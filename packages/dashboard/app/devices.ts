@@ -1,0 +1,38 @@
+/**
+ * Representative devices for the mobile preview, in CSS pixels (portrait). Sources: Apple and Google
+ * spec sheets as compiled by screensize.io, webmobilefirst.com and doesitfit.lol (checked 2026-12).
+ * Samsung Ultra models report different widths depending on the display scaling setting; the value
+ * here is the default ("standard") scaling.
+ */
+export interface Device {
+  id: string;
+  brand: string;
+  name: string;
+  width: number;
+  height: number;
+  /** Corner radius of the screen, for the frame. */
+  radius: number;
+  kind: "phone" | "tablet";
+}
+
+export const DEVICES: Device[] = [
+  { id: "iphone-17-pro-max", brand: "Apple", name: "iPhone 17 Pro Max", width: 440, height: 956, radius: 55, kind: "phone" },
+  { id: "iphone-17-pro", brand: "Apple", name: "iPhone 17 · 17 Pro", width: 402, height: 874, radius: 55, kind: "phone" },
+  { id: "iphone-air", brand: "Apple", name: "iPhone Air", width: 420, height: 912, radius: 55, kind: "phone" },
+  { id: "iphone-16e", brand: "Apple", name: "iPhone 16e", width: 390, height: 844, radius: 47, kind: "phone" },
+  { id: "iphone-se", brand: "Apple", name: "iPhone SE", width: 375, height: 667, radius: 0, kind: "phone" },
+  { id: "galaxy-s25-ultra", brand: "Samsung", name: "Galaxy S25 Ultra", width: 412, height: 891, radius: 24, kind: "phone" },
+  { id: "galaxy-s25", brand: "Samsung", name: "Galaxy S25", width: 360, height: 780, radius: 40, kind: "phone" },
+  { id: "galaxy-z-fold-cover", brand: "Samsung", name: "Galaxy Z Fold (접은 화면)", width: 344, height: 882, radius: 28, kind: "phone" },
+  { id: "pixel-10", brand: "Google", name: "Pixel 10", width: 412, height: 923, radius: 44, kind: "phone" },
+  { id: "ipad-mini", brand: "태블릿", name: "iPad mini", width: 744, height: 1133, radius: 22, kind: "tablet" },
+  { id: "ipad-air-11", brand: "태블릿", name: "iPad Air 11", width: 820, height: 1180, radius: 18, kind: "tablet" },
+];
+
+export const DEFAULT_DEVICE = "iphone-17-pro";
+
+export const deviceGroups = () => {
+  const groups = new Map<string, Device[]>();
+  for (const d of DEVICES) groups.set(d.brand, [...(groups.get(d.brand) ?? []), d]);
+  return [...groups].map(([label, list]) => ({ label, options: list.map((d) => ({ label: `${d.name}  ${d.width}×${d.height}`, value: d.id })) }));
+};

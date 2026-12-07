@@ -189,7 +189,7 @@ export function ComponentsScreen({ state }: { state: DashboardState }) {
           story={story}
           args={args}
           onStoryInfo={onStoryInfo}
-          height="calc(100vh - 92px)"
+         
           inspecting={inspecting}
           onInspectingChange={setInspecting}
           selectedSrc={selection?.src ?? null}

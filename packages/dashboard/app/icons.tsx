@@ -89,3 +89,51 @@ export const InspectIcon = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="12" cy="12" r="1.5" fill="currentColor" />
   </svg>
 );
+
+const small = (p: SVGProps<SVGSVGElement>) => base({ width: 18, height: 18, ...p });
+
+export const MoonIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...small(p)}>
+    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+  </svg>
+);
+
+export const SunIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...small(p)}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+  </svg>
+);
+
+export const DesktopIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...small(p)}>
+    <rect x="3" y="4" width="18" height="12" rx="2" />
+    <path d="M9 20h6M12 16v4" />
+  </svg>
+);
+
+export const PhoneIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...small(p)}>
+    <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+    <path d="M11 18.5h2" />
+  </svg>
+);
+
+export const ExpandIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...small(p)}>
+    <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+  </svg>
+);
+
+export const CollapseIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...small(p)}>
+    <path d="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5" />
+  </svg>
+);
+
+export const RotateIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...small(p)}>
+    <rect x="4" y="9" width="16" height="11" rx="2" />
+    <path d="M8 5.5A6 6 0 0 1 16.5 6M16.5 3v3h-3" />
+  </svg>
+);

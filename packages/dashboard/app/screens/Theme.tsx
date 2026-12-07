@@ -434,7 +434,7 @@ export function ThemeScreen({ state, onApplied }: { state: DashboardState; onApp
       </aside>
 
       <section className="canvas">
-        <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} story={story} onStoryChange={setStory} showPicker css={preview?.css} height="calc(100vh - 92px)" />
+        <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} story={story} onStoryChange={setStory} showPicker css={preview?.css} />
       </section>
     </div>
   );
