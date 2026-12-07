@@ -1,0 +1,5 @@
+{
+  "group": "flex h-control-md items-stretch overflow-hidden rounded-md border border-line-strong bg-surface focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus",
+  "button": "flex w-(--spacing-control-md) items-center justify-center text-fg-subtle hover:bg-surface-muted data-disabled:opacity-50",
+  "input": "w-[4.5rem] border-x border-line bg-transparent text-center text-body-sm text-fg tabular-nums outline-hidden"
+}

@@ -1,0 +1,39 @@
+{
+  "name": "checkbox-group",
+  "title": "Checkbox Group",
+  "description": "여러 항목을 함께 고르는 체크박스 묶음",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "checkbox"
+  ],
+  "files": [
+    {
+      "path": "checkbox-group.base-ui.tsx",
+      "target": "checkbox-group.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "checkbox-group.stories.tsx",
+      "target": "checkbox-group.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "CheckboxGroup",
+      "CheckboxGroupItem"
+    ],
+    "tokens": [
+      "spacing.xs"
+    ],
+    "client": true
+  }
+}

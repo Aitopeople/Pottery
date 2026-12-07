@@ -1,0 +1,38 @@
+{
+  "name": "switch",
+  "title": "Switch",
+  "description": "즉시 적용되는 켜기·끄기 설정",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "switch.base-ui.tsx",
+      "target": "switch.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "switch.stories.tsx",
+      "target": "switch.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Switch"
+    ],
+    "tokens": [
+      "color.primary",
+      "color.line.strong"
+    ],
+    "client": true
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "input-group",
+  "type": "registry:ui",
+  "title": "Input Group",
+  "description": "입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "input-group.tsx",
+      "type": "registry:ui",
+      "target": "input-group.tsx",
+      "content": "import * as React from \"react\";\nimport { Input as BaseInput } from \"@base-ui/react/input\";\nimport { cn } from \"@/lib/utils\";\n\nexport function InputGroup({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div data-slot=\"input-group\" className={cn(\"flex h-control-md w-full items-center rounded-md border border-line-strong bg-surface text-body-sm text-fg focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus\", className)} {...props} />;\n}\n\nexport function InputGroupAddon({ className, ...props }: React.ComponentProps<\"span\">) {\n  return <span data-slot=\"input-group-addon\" className={cn(\"flex shrink-0 items-center px-sm text-fg-subtle\", className)} {...props} />;\n}\n\nexport function InputGroupInput({ className, ...props }: Omit<React.ComponentProps<typeof BaseInput>, \"className\"> & { className?: string }) {\n  return <BaseInput className={cn(\"h-full min-w-0 flex-1 bg-transparent px-sm outline-hidden placeholder:text-fg-subtle\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "input-group.stories.tsx",
+      "type": "registry:example",
+      "target": "input-group.stories.tsx",
+      "content": "import { InputGroup, InputGroupAddon, InputGroupInput } from \"@/components/ui/input-group\";\n\nexport default {\n  title: \"Forms/Input Group\",\n  component: InputGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-sm\">\n      <InputGroup>\n        <InputGroupAddon>\n          <svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\" aria-hidden>\n            <circle cx=\"7\" cy=\"7\" r=\"4.5\" />\n            <path d=\"m10.5 10.5 3 3\" strokeLinecap=\"round\" />\n          </svg>\n        </InputGroupAddon>\n        <InputGroupInput placeholder=\"주문 검색\" aria-label=\"주문 검색\" />\n      </InputGroup>\n      <InputGroup>\n        <InputGroupInput placeholder=\"0\" aria-label=\"무게\" inputMode=\"decimal\" />\n        <InputGroupAddon>kg</InputGroupAddon>\n      </InputGroup>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "InputGroup",
+        "InputGroupAddon",
+        "InputGroupInput"
+      ],
+      "tokens": [
+        "color.line.strong",
+        "spacing.control-md"
+      ],
+      "client": true
+    }
+  }
+}

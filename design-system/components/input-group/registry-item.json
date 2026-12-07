@@ -1,0 +1,40 @@
+{
+  "name": "input-group",
+  "title": "Input Group",
+  "description": "입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "input-group.base-ui.tsx",
+      "target": "input-group.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "input-group.stories.tsx",
+      "target": "input-group.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "InputGroup",
+      "InputGroupAddon",
+      "InputGroupInput"
+    ],
+    "tokens": [
+      "color.line.strong",
+      "spacing.control-md"
+    ],
+    "client": true
+  }
+}

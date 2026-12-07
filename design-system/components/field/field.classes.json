@@ -1,0 +1,7 @@
+{
+  "root": "flex flex-col gap-2xs",
+  "label": "text-body-sm font-medium text-fg",
+  "control": "h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg",
+  "description": "text-label-sm text-fg-subtle",
+  "error": "text-label-sm text-danger-fg"
+}

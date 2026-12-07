@@ -1,0 +1,42 @@
+{
+  "name": "field",
+  "title": "Field",
+  "description": "레이블, 컨트롤, 도움말, 오류를 하나로 묶는 입력 단위",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "field.base-ui.tsx",
+      "target": "field.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "field.stories.tsx",
+      "target": "field.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Field",
+      "FieldLabel",
+      "FieldControl",
+      "FieldDescription",
+      "FieldError"
+    ],
+    "tokens": [
+      "spacing.2xs",
+      "color.danger.fg"
+    ],
+    "client": true
+  }
+}

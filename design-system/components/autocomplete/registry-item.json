@@ -1,0 +1,38 @@
+{
+  "name": "autocomplete",
+  "title": "Autocomplete",
+  "description": "입력하는 동안 후보를 제안하는 자유 입력",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "autocomplete.base-ui.tsx",
+      "target": "autocomplete.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "autocomplete.stories.tsx",
+      "target": "autocomplete.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Autocomplete"
+    ],
+    "tokens": [
+      "shadow.md",
+      "color.surface.muted"
+    ],
+    "client": true
+  }
+}

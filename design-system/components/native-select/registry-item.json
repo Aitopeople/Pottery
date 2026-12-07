@@ -1,0 +1,33 @@
+{
+  "name": "native-select",
+  "title": "Native Select",
+  "description": "브라우저 기본 select. 모바일과 긴 목록에 맞다",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "native-select.tsx",
+      "target": "native-select.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "native-select.stories.tsx",
+      "target": "native-select.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "NativeSelect"
+    ],
+    "tokens": [
+      "color.line.strong",
+      "spacing.control-md"
+    ]
+  }
+}

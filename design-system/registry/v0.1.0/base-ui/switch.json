@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "switch",
+  "type": "registry:ui",
+  "title": "Switch",
+  "description": "즉시 적용되는 켜기·끄기 설정",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "switch.tsx",
+      "type": "registry:ui",
+      "target": "switch.tsx",
+      "content": "import * as React from \"react\";\nimport { Switch as BaseSwitch } from \"@base-ui/react/switch\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Switch({ className, ...props }: Omit<React.ComponentProps<typeof BaseSwitch.Root>, \"className\" | \"children\"> & { className?: string }) {\n  return (\n    <BaseSwitch.Root data-slot=\"switch\" className={cn(\"relative inline-flex h-[1.25rem] w-[2.25rem] shrink-0 items-center rounded-max bg-line-strong p-3xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:bg-primary data-disabled:opacity-50\", className)} {...props}>\n      <BaseSwitch.Thumb className=\"size-[1rem] rounded-max bg-surface shadow-sm transition-transform data-checked:translate-x-[1rem]\" />\n    </BaseSwitch.Root>\n  );\n}\n"
+    },
+    {
+      "path": "switch.stories.tsx",
+      "type": "registry:example",
+      "target": "switch.stories.tsx",
+      "content": "import { Switch } from \"@/components/ui/switch\";\n\nexport default {\n  title: \"Forms/Switch\",\n  component: Switch,\n  args: { \"aria-label\": \"자동 송장 출력\" },\n};\n\nexport const Off = {};\nexport const On = { args: { defaultChecked: true } };\nexport const Disabled = { args: { disabled: true } };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Switch"
+      ],
+      "tokens": [
+        "color.primary",
+        "color.line.strong"
+      ],
+      "client": true
+    }
+  }
+}

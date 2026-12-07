@@ -1,0 +1,40 @@
+{
+  "name": "fieldset",
+  "title": "Fieldset",
+  "description": "관련 입력을 묶고 제목을 붙이는 그룹",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "field"
+  ],
+  "files": [
+    {
+      "path": "fieldset.base-ui.tsx",
+      "target": "fieldset.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "fieldset.stories.tsx",
+      "target": "fieldset.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Fieldset",
+      "FieldsetLegend"
+    ],
+    "tokens": [
+      "spacing.md",
+      "color.line.default"
+    ],
+    "client": true
+  }
+}

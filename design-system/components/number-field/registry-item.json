@@ -1,0 +1,38 @@
+{
+  "name": "number-field",
+  "title": "Number Field",
+  "description": "증감 버튼이 있는 숫자 입력",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "number-field.base-ui.tsx",
+      "target": "number-field.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "number-field.stories.tsx",
+      "target": "number-field.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "NumberField"
+    ],
+    "tokens": [
+      "color.line.strong",
+      "spacing.control-md"
+    ],
+    "client": true
+  }
+}

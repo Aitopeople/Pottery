@@ -1,0 +1,33 @@
+{
+  "name": "label",
+  "title": "Label",
+  "description": "입력 컨트롤의 이름표",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "label.tsx",
+      "target": "label.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "label.stories.tsx",
+      "target": "label.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Label"
+    ],
+    "tokens": [
+      "text.body-sm",
+      "color.fg"
+    ]
+  }
+}

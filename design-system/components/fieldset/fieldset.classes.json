@@ -1,0 +1,4 @@
+{
+  "root": "flex flex-col gap-md rounded-lg border border-line p-md",
+  "legend": "px-2xs text-body-md font-semibold text-fg"
+}

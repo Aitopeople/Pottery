@@ -1,0 +1,38 @@
+{
+  "name": "slider",
+  "title": "Slider",
+  "description": "범위 안에서 값을 끌어 고르는 슬라이더",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "slider.base-ui.tsx",
+      "target": "slider.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "slider.stories.tsx",
+      "target": "slider.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Slider"
+    ],
+    "tokens": [
+      "color.primary",
+      "color.surface.muted"
+    ],
+    "client": true
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "combobox",
+  "title": "Combobox",
+  "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "combobox.base-ui.tsx",
+      "target": "combobox.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "combobox.stories.tsx",
+      "target": "combobox.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Combobox"
+    ],
+    "tokens": [
+      "shadow.md",
+      "color.surface.muted"
+    ],
+    "client": true
+  }
+}

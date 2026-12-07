@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "input-otp",
+  "type": "registry:ui",
+  "title": "Input OTP",
+  "description": "인증번호처럼 자리수가 정해진 코드 입력",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "input-otp.tsx",
+      "type": "registry:ui",
+      "target": "input-otp.tsx",
+      "content": "import * as React from \"react\";\nimport { OTPField } from \"@base-ui/react/otp-field\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface InputOTPProps extends Omit<React.ComponentProps<typeof OTPField.Root>, \"className\" | \"children\" | \"length\"> {\n  length?: number;\n  className?: string;\n}\n\nexport function InputOTP({ length = 6, className, ...props }: InputOTPProps) {\n  return (\n    <OTPField.Root data-slot=\"input-otp\" length={length} className={cn(\"flex items-center gap-xs\", className)} {...props}>\n      {Array.from({ length }, (_, i) => (\n        <OTPField.Input key={i} className=\"size-(--spacing-control-lg) rounded-md border border-line-strong bg-surface text-center text-body-lg font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus\" aria-label={i === 0 ? undefined : i + 1 + \"번째 자리\"} />\n      ))}\n    </OTPField.Root>\n  );\n}\n"
+    },
+    {
+      "path": "input-otp.stories.tsx",
+      "type": "registry:example",
+      "target": "input-otp.stories.tsx",
+      "content": "import { InputOTP } from \"@/components/ui/input-otp\";\n\nexport default {\n  title: \"Forms/Input OTP\",\n  component: InputOTP,\n  args: { length: 6, \"aria-label\": \"인증번호\" },\n};\n\nexport const Default = {};\nexport const FourDigits = { args: { length: 4 } };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "InputOTP"
+      ],
+      "tokens": [
+        "color.line.strong",
+        "spacing.control-lg"
+      ],
+      "client": true
+    }
+  }
+}

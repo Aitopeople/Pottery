@@ -1,0 +1,5 @@
+{
+  "root": "flex h-control-md w-full items-center rounded-md border border-line-strong bg-surface text-body-sm text-fg focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus",
+  "addon": "flex shrink-0 items-center px-sm text-fg-subtle",
+  "input": "h-full min-w-0 flex-1 bg-transparent px-sm outline-hidden placeholder:text-fg-subtle"
+}

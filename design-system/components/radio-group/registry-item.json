@@ -1,0 +1,40 @@
+{
+  "name": "radio-group",
+  "title": "Radio Group",
+  "description": "여러 선택지 중 하나를 고르는 라디오 버튼 묶음",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "radio-group.base-ui.tsx",
+      "target": "radio-group.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "radio-group.stories.tsx",
+      "target": "radio-group.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "RadioGroup",
+      "RadioGroupItem"
+    ],
+    "tokens": [
+      "color.primary",
+      "color.line.strong",
+      "spacing.xs"
+    ],
+    "client": true
+  }
+}

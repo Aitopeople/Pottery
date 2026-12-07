@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "fieldset",
+  "type": "registry:ui",
+  "title": "Fieldset",
+  "description": "관련 입력을 묶고 제목을 붙이는 그룹",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "field"
+  ],
+  "files": [
+    {
+      "path": "fieldset.tsx",
+      "type": "registry:ui",
+      "target": "fieldset.tsx",
+      "content": "import * as React from \"react\";\nimport { Fieldset as BaseFieldset } from \"@base-ui/react/fieldset\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport function Fieldset({ className, ...props }: WithClass<React.ComponentProps<typeof BaseFieldset.Root>>) {\n  return <BaseFieldset.Root data-slot=\"fieldset\" className={cn(\"flex flex-col gap-md rounded-lg border border-line p-md\", className)} {...props} />;\n}\n\nexport function FieldsetLegend({ className, ...props }: WithClass<React.ComponentProps<typeof BaseFieldset.Legend>>) {\n  return <BaseFieldset.Legend className={cn(\"px-2xs text-body-md font-semibold text-fg\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "fieldset.stories.tsx",
+      "type": "registry:example",
+      "target": "fieldset.stories.tsx",
+      "content": "import { Field, FieldControl, FieldLabel } from \"@/components/ui/field\";\nimport { Fieldset, FieldsetLegend } from \"@/components/ui/fieldset\";\n\nexport default {\n  title: \"Forms/Fieldset\",\n  component: Fieldset,\n};\n\nexport const Default = {\n  render: () => (\n    <Fieldset className=\"max-w-[28rem]\">\n      <FieldsetLegend>배송지</FieldsetLegend>\n      <Field>\n        <FieldLabel>받는 분</FieldLabel>\n        <FieldControl placeholder=\"이름\" />\n      </Field>\n      <Field>\n        <FieldLabel>주소</FieldLabel>\n        <FieldControl placeholder=\"도로명 주소\" />\n      </Field>\n    </Fieldset>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Fieldset",
+        "FieldsetLegend"
+      ],
+      "tokens": [
+        "spacing.md",
+        "color.line.default"
+      ],
+      "client": true
+    }
+  }
+}

@@ -1,0 +1,33 @@
+import * as React from "react";
+import { Autocomplete as BaseAutocomplete } from "@base-ui/react/autocomplete";
+import { cn } from "@/lib/utils";
+
+export interface AutocompleteProps {
+  items: string[];
+  placeholder?: string;
+  emptyText?: string;
+  className?: string;
+  "aria-label"?: string;
+}
+
+export function Autocomplete({ items, placeholder, emptyText = "후보가 없다", className, ...props }: AutocompleteProps) {
+  return (
+    <BaseAutocomplete.Root items={items}>
+      <BaseAutocomplete.Input data-slot="autocomplete" placeholder={placeholder} aria-label={props["aria-label"]} className={cn("cn-input", className)} />
+      <BaseAutocomplete.Portal>
+        <BaseAutocomplete.Positioner className="cn-positioner" sideOffset={4}>
+          <BaseAutocomplete.Popup className="cn-popup">
+            <BaseAutocomplete.Empty className="cn-empty">{emptyText}</BaseAutocomplete.Empty>
+            <BaseAutocomplete.List className="cn-list">
+              {(item: string) => (
+                <BaseAutocomplete.Item key={item} value={item} className="cn-item">
+                  {item}
+                </BaseAutocomplete.Item>
+              )}
+            </BaseAutocomplete.List>
+          </BaseAutocomplete.Popup>
+        </BaseAutocomplete.Positioner>
+      </BaseAutocomplete.Portal>
+    </BaseAutocomplete.Root>
+  );
+}

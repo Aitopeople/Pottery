@@ -1,0 +1,38 @@
+{
+  "name": "input-otp",
+  "title": "Input OTP",
+  "description": "인증번호처럼 자리수가 정해진 코드 입력",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "input-otp.base-ui.tsx",
+      "target": "input-otp.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "input-otp.stories.tsx",
+      "target": "input-otp.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "InputOTP"
+    ],
+    "tokens": [
+      "color.line.strong",
+      "spacing.control-lg"
+    ],
+    "client": true
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "root": "relative inline-flex h-[1.25rem] w-[2.25rem] shrink-0 items-center rounded-max bg-line-strong p-3xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:bg-primary data-disabled:opacity-50",
+  "thumb": "size-[1rem] rounded-max bg-surface shadow-sm transition-transform data-checked:translate-x-[1rem]"
+}

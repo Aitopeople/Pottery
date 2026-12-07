@@ -6,6 +6,17 @@
   ],
   "items": [
     {
+      "name": "autocomplete",
+      "title": "Autocomplete",
+      "description": "입력하는 동안 후보를 제안하는 자유 입력",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Autocomplete"
+      ]
+    },
+    {
       "name": "badge",
       "title": "Badge",
       "description": "상태와 분류를 짧게 표시하는 배지",
@@ -36,6 +47,29 @@
       },
       "exports": [
         "Checkbox"
+      ]
+    },
+    {
+      "name": "checkbox-group",
+      "title": "Checkbox Group",
+      "description": "여러 항목을 함께 고르는 체크박스 묶음",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "CheckboxGroup",
+        "CheckboxGroupItem"
+      ]
+    },
+    {
+      "name": "combobox",
+      "title": "Combobox",
+      "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Combobox"
       ]
     },
     {
@@ -76,6 +110,55 @@
       ]
     },
     {
+      "name": "field",
+      "title": "Field",
+      "description": "레이블, 컨트롤, 도움말, 오류를 하나로 묶는 입력 단위",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Field",
+        "FieldLabel",
+        "FieldControl",
+        "FieldDescription",
+        "FieldError"
+      ]
+    },
+    {
+      "name": "fieldset",
+      "title": "Fieldset",
+      "description": "관련 입력을 묶고 제목을 붙이는 그룹",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Fieldset",
+        "FieldsetLegend"
+      ]
+    },
+    {
+      "name": "file-upload",
+      "title": "File Upload",
+      "description": "끌어다 놓거나 골라서 파일을 올리는 영역과 파일 목록",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "FileUpload"
+      ]
+    },
+    {
+      "name": "form",
+      "title": "Form",
+      "description": "제출과 서버 오류를 Field에 연결하는 폼",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Form"
+      ]
+    },
+    {
       "name": "input",
       "title": "Input",
       "description": "한 줄 텍스트 입력",
@@ -84,6 +167,63 @@
       },
       "exports": [
         "Input"
+      ]
+    },
+    {
+      "name": "input-group",
+      "title": "Input Group",
+      "description": "입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "InputGroup",
+        "InputGroupAddon",
+        "InputGroupInput"
+      ]
+    },
+    {
+      "name": "input-otp",
+      "title": "Input OTP",
+      "description": "인증번호처럼 자리수가 정해진 코드 입력",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "InputOTP"
+      ]
+    },
+    {
+      "name": "label",
+      "title": "Label",
+      "description": "입력 컨트롤의 이름표",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Label"
+      ]
+    },
+    {
+      "name": "native-select",
+      "title": "Native Select",
+      "description": "브라우저 기본 select. 모바일과 긴 목록에 맞다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "NativeSelect"
+      ]
+    },
+    {
+      "name": "number-field",
+      "title": "Number Field",
+      "description": "증감 버튼이 있는 숫자 입력",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "NumberField"
       ]
     },
     {
@@ -98,6 +238,18 @@
       ]
     },
     {
+      "name": "radio-group",
+      "title": "Radio Group",
+      "description": "여러 선택지 중 하나를 고르는 라디오 버튼 묶음",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "RadioGroup",
+        "RadioGroupItem"
+      ]
+    },
+    {
       "name": "select",
       "title": "Select",
       "description": "목록에서 값 하나를 고르는 선택 상자",
@@ -106,6 +258,17 @@
       },
       "exports": [
         "Select"
+      ]
+    },
+    {
+      "name": "slider",
+      "title": "Slider",
+      "description": "범위 안에서 값을 끌어 고르는 슬라이더",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Slider"
       ]
     },
     {
@@ -119,6 +282,17 @@
         "Stack",
         "HStack",
         "VStack"
+      ]
+    },
+    {
+      "name": "switch",
+      "title": "Switch",
+      "description": "즉시 적용되는 켜기·끄기 설정",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Switch"
       ]
     },
     {
@@ -136,6 +310,17 @@
         "TableHead",
         "TableCell",
         "TableCaption"
+      ]
+    },
+    {
+      "name": "textarea",
+      "title": "Textarea",
+      "description": "여러 줄 텍스트 입력",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Textarea"
       ]
     },
     {

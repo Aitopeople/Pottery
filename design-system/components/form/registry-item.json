@@ -1,0 +1,39 @@
+{
+  "name": "form",
+  "title": "Form",
+  "description": "제출과 서버 오류를 Field에 연결하는 폼",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "field",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "form.base-ui.tsx",
+      "target": "form.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "form.stories.tsx",
+      "target": "form.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Form"
+    ],
+    "tokens": [
+      "spacing.lg"
+    ],
+    "client": true
+  }
+}

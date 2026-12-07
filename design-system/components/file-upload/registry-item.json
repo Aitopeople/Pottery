@@ -1,0 +1,35 @@
+{
+  "name": "file-upload",
+  "title": "File Upload",
+  "description": "끌어다 놓거나 골라서 파일을 올리는 영역과 파일 목록",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "file-upload.tsx",
+      "target": "file-upload.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "file-upload.stories.tsx",
+      "target": "file-upload.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "FileUpload"
+    ],
+    "tokens": [
+      "color.line.strong",
+      "color.primary.subtle",
+      "radius.lg"
+    ],
+    "client": true
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "form",
+  "type": "registry:ui",
+  "title": "Form",
+  "description": "제출과 서버 오류를 Field에 연결하는 폼",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "field",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "form.tsx",
+      "type": "registry:ui",
+      "target": "form.tsx",
+      "content": "import * as React from \"react\";\nimport { Form as BaseForm } from \"@base-ui/react/form\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Form({ className, ...props }: Omit<React.ComponentProps<typeof BaseForm>, \"className\"> & { className?: string }) {\n  return <BaseForm data-slot=\"form\" className={cn(\"flex flex-col gap-lg\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "form.stories.tsx",
+      "type": "registry:example",
+      "target": "form.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Field, FieldControl, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { Form } from \"@/components/ui/form\";\n\nexport default {\n  title: \"Forms/Form\",\n  component: Form,\n};\n\nexport const Default = {\n  render: () => (\n    <Form className=\"max-w-[24rem]\" onSubmit={(e) => e.preventDefault()}>\n      <Field name=\"email\">\n        <FieldLabel>담당자 이메일</FieldLabel>\n        <FieldControl type=\"email\" required placeholder=\"name@company.com\" />\n        <FieldError />\n      </Field>\n      <Button type=\"submit\">저장</Button>\n    </Form>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Form"
+      ],
+      "tokens": [
+        "spacing.lg"
+      ],
+      "client": true
+    }
+  }
+}

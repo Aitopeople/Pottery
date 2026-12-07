@@ -1,0 +1,33 @@
+{
+  "name": "textarea",
+  "title": "Textarea",
+  "description": "여러 줄 텍스트 입력",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "textarea.tsx",
+      "target": "textarea.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "textarea.stories.tsx",
+      "target": "textarea.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Textarea"
+    ],
+    "tokens": [
+      "color.line.strong",
+      "spacing.sm"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "combobox",
+  "type": "registry:ui",
+  "title": "Combobox",
+  "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "combobox.tsx",
+      "type": "registry:ui",
+      "target": "combobox.tsx",
+      "content": "import * as React from \"react\";\nimport { Combobox as BaseCombobox } from \"@base-ui/react/combobox\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface ComboboxOption {\n  label: string;\n  value: string;\n}\n\nexport interface ComboboxProps {\n  options: ComboboxOption[];\n  placeholder?: string;\n  emptyText?: string;\n  defaultValue?: ComboboxOption | null;\n  onValueChange?: (value: ComboboxOption | null) => void;\n  className?: string;\n  \"aria-label\"?: string;\n}\n\nexport function Combobox({ options, placeholder, emptyText = \"찾는 항목이 없다\", className, onValueChange, defaultValue, ...props }: ComboboxProps) {\n  return (\n    <BaseCombobox.Root items={options} defaultValue={defaultValue} onValueChange={(v) => onValueChange?.(v as ComboboxOption | null)} itemToStringLabel={(o: ComboboxOption) => o.label}>\n      <BaseCombobox.InputGroup data-slot=\"combobox\" className={cn(\"relative w-full\", className)}>\n        <BaseCombobox.Input placeholder={placeholder} aria-label={props[\"aria-label\"]} className=\"h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg pr-xl\" />\n        <BaseCombobox.Trigger className=\"absolute top-0 right-0 flex h-full w-(--spacing-control-md) items-center justify-center text-fg-subtle\" aria-label=\"목록 열기\">\n          <svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" aria-hidden fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\">\n            <path d=\"m4 6 4 4 4-4\" strokeLinecap=\"round\" strokeLinejoin=\"round\" />\n          </svg>\n        </BaseCombobox.Trigger>\n      </BaseCombobox.InputGroup>\n      <BaseCombobox.Portal>\n        <BaseCombobox.Positioner className=\"z-10 outline-hidden\" sideOffset={4}>\n          <BaseCombobox.Popup className=\"w-(--anchor-width) py-2xs origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0\">\n            <BaseCombobox.Empty className=\"px-sm py-xs text-body-sm text-fg-subtle empty:hidden\">{emptyText}</BaseCombobox.Empty>\n            <BaseCombobox.List className=\"max-h-[16rem] overflow-y-auto\">\n              {(option: ComboboxOption) => (\n                <BaseCombobox.Item key={option.value} value={option} className=\"grid grid-cols-[1rem_1fr] flex cursor-default items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled\">\n                  <BaseCombobox.ItemIndicator className=\"col-start-1 text-primary\">✓</BaseCombobox.ItemIndicator>\n                  <span className=\"col-start-2\">{option.label}</span>\n                </BaseCombobox.Item>\n              )}\n            </BaseCombobox.List>\n          </BaseCombobox.Popup>\n        </BaseCombobox.Positioner>\n      </BaseCombobox.Portal>\n    </BaseCombobox.Root>\n  );\n}\n"
+    },
+    {
+      "path": "combobox.stories.tsx",
+      "type": "registry:example",
+      "target": "combobox.stories.tsx",
+      "content": "import { Combobox } from \"@/components/ui/combobox\";\n\nconst carriers = [\n  { label: \"CJ대한통운\", value: \"cj\" },\n  { label: \"한진택배\", value: \"hanjin\" },\n  { label: \"롯데택배\", value: \"lotte\" },\n  { label: \"우체국택배\", value: \"epost\" },\n  { label: \"로젠택배\", value: \"logen\" },\n];\n\nexport default {\n  title: \"Forms/Combobox\",\n  component: Combobox,\n  args: { options: carriers, placeholder: \"택배사 검색\", \"aria-label\": \"택배사\", className: \"max-w-[20rem]\" },\n};\n\nexport const Default = {};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Combobox"
+      ],
+      "tokens": [
+        "shadow.md",
+        "color.surface.muted"
+      ],
+      "client": true
+    }
+  }
+}

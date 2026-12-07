@@ -1,0 +1,41 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "label",
+  "type": "registry:ui",
+  "title": "Label",
+  "description": "입력 컨트롤의 이름표",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "label.tsx",
+      "type": "registry:ui",
+      "target": "label.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Label({ className, ...props }: React.ComponentProps<\"label\">) {\n  return <label data-slot=\"label\" className={cn(\"text-body-sm font-medium text-fg select-none\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "label.stories.tsx",
+      "type": "registry:example",
+      "target": "label.stories.tsx",
+      "content": "import { Label } from \"@/components/ui/label\";\n\nexport default {\n  title: \"Forms/Label\",\n  component: Label,\n  args: { children: \"주문번호\" },\n};\n\nexport const Default = {};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Label"
+      ],
+      "tokens": [
+        "text.body-sm",
+        "color.fg"
+      ],
+      "client": false
+    }
+  }
+}

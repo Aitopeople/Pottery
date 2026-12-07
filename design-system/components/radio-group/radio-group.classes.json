@@ -1,0 +1,6 @@
+{
+  "group": "flex flex-col gap-xs",
+  "label": "flex items-center gap-xs text-body-sm text-fg",
+  "radio": "flex size-[1.125rem] items-center justify-center rounded-max border border-line-strong bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:border-primary data-disabled:opacity-50",
+  "indicator": "size-[0.5rem] rounded-max bg-primary data-unchecked:hidden"
+}
