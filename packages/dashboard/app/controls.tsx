@@ -208,6 +208,185 @@ function usePointerDrag(onMove: (x: number, y: number) => void) {
   };
 }
 
+// --- Color values ---------------------------------------------------------------------------------
+
+type Rgb = [number, number, number];
+
+const hexToRgb = (hex: string): Rgb => {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const rgbToHex = (rgb: Rgb) => `#${rgb.map((c) => Math.round(Math.min(255, Math.max(0, c))).toString(16).padStart(2, "0")).join("")}`;
+
+function rgbToHsl([r, g, b]: Rgb): Rgb {
+  const [R, G, B] = [r / 255, g / 255, b / 255];
+  const max = Math.max(R, G, B);
+  const min = Math.min(R, G, B);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (!d) return [0, 0, Math.round(l * 100)];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let h = max === R ? ((G - B) / d) % 6 : max === G ? (B - R) / d + 2 : (R - G) / d + 4;
+  h = (h * 60 + 360) % 360;
+  return [Math.round(h), Math.round(s * 100), Math.round(l * 100)];
+}
+
+function hslToRgb([h, s, l]: Rgb): Rgb {
+  const S = s / 100;
+  const L = l / 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = S * Math.min(L, 1 - L);
+  const f = (n: number) => L - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+
+/** Naive device CMYK (no ICC profile): fine for finding a color, not for print proofs. */
+function rgbToCmyk([r, g, b]: Rgb): [number, number, number, number] {
+  const k = 1 - Math.max(r, g, b) / 255;
+  if (k >= 1) return [0, 0, 0, 100];
+  const c = (1 - r / 255 - k) / (1 - k);
+  const m = (1 - g / 255 - k) / (1 - k);
+  const y = (1 - b / 255 - k) / (1 - k);
+  return [c, m, y, k].map((v) => Math.round(v * 100)) as [number, number, number, number];
+}
+
+const cmykToRgb = ([c, m, y, k]: number[]): Rgb => [255 * (1 - c / 100) * (1 - k / 100), 255 * (1 - m / 100) * (1 - k / 100), 255 * (1 - y / 100) * (1 - k / 100)];
+
+type ColorFormat = "hex" | "rgb" | "hsl" | "cmyk";
+const FORMATS: { id: ColorFormat; label: string }[] = [
+  { id: "hex", label: "HEX" },
+  { id: "rgb", label: "RGB" },
+  { id: "hsl", label: "HSL" },
+  { id: "cmyk", label: "CMYK" },
+];
+const FORMAT_KEY = "pottery.color.format";
+
+/**
+ * A number field that keeps what is typed while it is being typed, commits every valid value right
+ * away, and steps with the arrow keys (Shift for 10).
+ */
+function ChannelInput({ label, value, max, onCommit }: { label: string; value: number; max: number; onCommit: (n: number) => void }) {
+  const [draft, setDraft] = useState<string>();
+  const commit = (n: number) => onCommit(Math.min(max, Math.max(0, n)));
+  return (
+    <label className="channel">
+      <input
+        value={draft ?? String(value)}
+        inputMode="numeric"
+        aria-label={label}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const n = Number(e.target.value);
+          if (e.target.value.trim() !== "" && Number.isFinite(n) && n >= 0 && n <= max) onCommit(n);
+        }}
+        onBlur={() => setDraft(undefined)}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+          e.preventDefault();
+          setDraft(undefined);
+          commit(value + (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1));
+        }}
+      />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+function HexInput({ hex, onCommit }: { hex: string; onCommit: (hex: string) => void }) {
+  const [draft, setDraft] = useState<string>();
+  return (
+    <label className="channel wide">
+      <input
+        value={draft ?? hex.toUpperCase()}
+        spellCheck={false}
+        aria-label="HEX"
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(e.target.value.trim());
+          if (m) onCommit(`#${m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1]}`.toLowerCase());
+        }}
+        onBlur={() => setDraft(undefined)}
+      />
+      <span>HEX</span>
+    </label>
+  );
+}
+
+function ColorInputs({ hex, onChange }: { hex: string; onChange: (hex: string) => void }) {
+  const [format, setFormat] = useState<ColorFormat>(() => {
+    try {
+      const saved = localStorage.getItem(FORMAT_KEY) as ColorFormat | null;
+      return saved && FORMATS.some((f) => f.id === saved) ? saved : "hex";
+    } catch {
+      return "hex";
+    }
+  });
+  const choose = (f: ColorFormat) => {
+    setFormat(f);
+    try {
+      localStorage.setItem(FORMAT_KEY, f);
+    } catch {
+      // Not remembered without storage; the picker still works.
+    }
+  };
+  const rgb = hexToRgb(hex);
+  const eyeDropper = typeof window !== "undefined" && "EyeDropper" in window;
+  const pick = async () => {
+    try {
+      const Ctor = (window as unknown as { EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper;
+      const result = await new Ctor().open();
+      if (/^#[0-9a-f]{6}$/i.test(result.sRGBHex)) onChange(result.sRGBHex.toLowerCase());
+    } catch {
+      // Cancelled with Esc.
+    }
+  };
+
+  let fields;
+  if (format === "hex") fields = <HexInput hex={hex} onCommit={onChange} />;
+  else if (format === "rgb")
+    fields = (["R", "G", "B"] as const).map((label, i) => (
+      <ChannelInput key={label} label={label} value={rgb[i]} max={255} onCommit={(n) => onChange(rgbToHex(rgb.map((c, j) => (j === i ? n : c)) as Rgb))} />
+    ));
+  else if (format === "hsl") {
+    const hsl = rgbToHsl(rgb);
+    fields = (["H", "S", "L"] as const).map((label, i) => (
+      <ChannelInput key={label} label={label} value={hsl[i]} max={i === 0 ? 360 : 100} onCommit={(n) => onChange(rgbToHex(hslToRgb(hsl.map((c, j) => (j === i ? n : c)) as Rgb)))} />
+    ));
+  } else {
+    const cmyk = rgbToCmyk(rgb);
+    fields = (["C", "M", "Y", "K"] as const).map((label, i) => (
+      <ChannelInput key={label} label={label} value={cmyk[i]} max={100} onCommit={(n) => onChange(rgbToHex(cmykToRgb(cmyk.map((c, j) => (j === i ? n : c)))))} />
+    ));
+  }
+
+  return (
+    <div className="color-inputs">
+      <div className="color-format">
+        <div className="format-tabs" role="group" aria-label="색 값 형식">
+          {FORMATS.map((f) => (
+            <button key={f.id} type="button" aria-pressed={format === f.id} onClick={() => choose(f.id)}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        {eyeDropper && (
+          <button type="button" className="eyedropper" onClick={pick} aria-label="화면에서 색 찍기" title="화면에서 색 찍기">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="m14.5 6.5 3 3M16 5l3 3a1.4 1.4 0 0 1 0 2l-1.5 1.5-5-5L14 5a1.4 1.4 0 0 1 2 0Z" />
+              <path d="M12.5 6.5 5 14v3.5h3.5L16 10" />
+              <path d="M3.5 20.5 5 19" />
+            </svg>
+          </button>
+        )}
+      </div>
+      <div className="color-channels">{fields}</div>
+      {format === "cmyk" && <p className="color-note">화면 기준 근사값이다. 인쇄 프로파일은 반영하지 않는다.</p>}
+    </div>
+  );
+}
+
 function ColorPicker({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
   // Keep hue while saturation or value is 0, where the hex alone cannot say which hue it was.
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value) ?? { h: 0, s: 0, v: 0 });
@@ -257,6 +436,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (hex: strin
       >
         <span className="picker-thumb" style={{ left: `${(hsv.h / 360) * 100}%`, top: "50%", background: `hsl(${hsv.h} 100% 50%)` }} />
       </div>
+      <ColorInputs hex={hsvToHex(hsv)} onChange={onChange} />
     </div>
   );
 }

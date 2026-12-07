@@ -131,7 +131,7 @@
 
 .popover-positioner { z-index: 70; }
 .popover-popup { padding: 12px; }
-.picker { display: flex; flex-direction: column; gap: 10px; width: 216px; }
+.picker { display: flex; flex-direction: column; gap: 10px; width: 236px; }
 .picker-area { position: relative; height: 150px; border-radius: 8px; touch-action: none; cursor: crosshair; background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent); outline: 0; }
 .picker-hue { position: relative; height: 12px; border-radius: 999px; touch-action: none; cursor: ew-resize; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); outline: 0; }
 .picker-thumb { position: absolute; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25), 0 1px 3px rgb(0 0 0 / 0.3); transform: translate(-50%, -50%); pointer-events: none; }
@@ -288,3 +288,18 @@
 .pill.status-modified { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 .pill.status-added, .pill.status-untracked { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
 .pill.status-deleted { background: var(--error-soft); color: var(--error); border-color: transparent; }
+
+/* Color values typed in by format */
+.color-inputs { display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
+.color-format { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.format-tabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: #eef0f3; }
+.format-tabs button { height: 22px; padding: 0 7px; border: 0; border-radius: 6px; background: none; color: var(--fg-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+.format-tabs button[aria-pressed="true"] { background: #fff; color: var(--fg); box-shadow: 0 1px 2px rgb(20 22 30 / 0.12); }
+.eyedropper { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 7px; background: none; color: var(--fg-muted); }
+.eyedropper:hover { background: var(--bg); color: var(--fg); }
+.color-channels { display: flex; gap: 6px; }
+.channel { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.channel input { width: 100%; height: 28px; border: 1px solid var(--line-strong); border-radius: 7px; padding: 0 4px; text-align: center; font: 12px/1 ui-monospace, monospace; color: var(--fg); background: #fff; outline: 0; }
+.channel input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.channel span { font-size: 10px; font-weight: 600; color: var(--fg-muted); letter-spacing: 0.04em; }
+.color-note { margin: 0; font-size: 10.5px; line-height: 1.4; color: var(--fg-muted); }
