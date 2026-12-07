@@ -125,7 +125,7 @@ function FileDetail({ file, state }: { file: FileReport; state: DashboardState }
         </div>
         <div className="file-actions">
           {story && (
-            <a className="button secondary" href={`#components/${encodeURIComponent(story.id)}`}>
+            <a className="button secondary" href={`#${story.id.startsWith("page:") ? "pages" : "components"}/${encodeURIComponent(story.id)}`}>
               미리보기에서 열기
             </a>
           )}

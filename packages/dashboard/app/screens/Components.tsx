@@ -42,7 +42,9 @@ function Spec({ text }: { text: string }) {
   );
 }
 
-export function ComponentsScreen({ state }: { state: DashboardState }) {
+export function ComponentsScreen({ state: all }: { state: DashboardState }) {
+  // Page files have their own screen; this one lists component examples only.
+  const state = useMemo(() => ({ ...all, stories: all.stories.filter((s) => !s.id.startsWith("page:")) }), [all]);
   const sections = useMemo(() => groupStories(state.stories), [state.stories]);
   const groups = useMemo(() => [...sections.values()].flat(), [sections]);
   const [story, setStory] = useState(() => {

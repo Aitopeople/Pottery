@@ -180,3 +180,10 @@ export const HistoryIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M12 7.5V12l3 2" />
   </svg>
 );
+
+export const PagesIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <rect x="4" y="3.5" width="16" height="17" rx="2.5" />
+    <path d="M4 8.5h16M8 12.5h8M8 16h5" />
+  </svg>
+);

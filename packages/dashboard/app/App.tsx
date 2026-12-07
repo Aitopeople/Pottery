@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type ComponentType, type SVGProps } from "react";
 import { api, CHANGED_EVENT, type DashboardState } from "./api.ts";
 import { Hint, TooltipProvider } from "./controls.tsx";
-import { ComponentsIcon, DriftIcon, FolderIcon, HistoryIcon, InfoIcon, Logo, PaletteIcon } from "./icons.tsx";
+import { ComponentsIcon, DriftIcon, FolderIcon, HistoryIcon, InfoIcon, Logo, PagesIcon, PaletteIcon } from "./icons.tsx";
+import { PagesScreen } from "./screens/Pages.tsx";
 import { ChangesScreen } from "./screens/Changes.tsx";
 import { ComponentsScreen } from "./screens/Components.tsx";
 import { DriftScreen } from "./screens/Drift.tsx";
@@ -11,6 +12,7 @@ import { ThemeScreen } from "./screens/Theme.tsx";
 const SCREENS: { id: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   { id: "theme", label: "테마 편집", icon: PaletteIcon },
   { id: "components", label: "컴포넌트", icon: ComponentsIcon },
+  { id: "pages", label: "페이지", icon: PagesIcon },
   { id: "drift", label: "Drift", icon: DriftIcon },
   { id: "project", label: "프로젝트 탐색", icon: FolderIcon },
   { id: "changes", label: "변경사항", icon: HistoryIcon },
@@ -135,6 +137,7 @@ export function App() {
             />
           )}
           {state && screen === "components" && <ComponentsScreen key={version} state={state} />}
+          {state && screen === "pages" && <PagesScreen key={version} state={state} />}
           {state && screen === "drift" && (
             <div className="pad">
               <DriftScreen root={state.project.root} onChanged={refresh} />
