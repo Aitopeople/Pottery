@@ -199,3 +199,7 @@
 /* The preview fills the canvas; the frame takes what the toolbar and device bar leave. */
 .canvas .preview { flex: 1; min-height: 0; }
 .preview .frame-wrap { flex: 1; min-height: 0; }
+/* Hinge of an unfolded foldable: a faint line where the panel bends, so layouts can be checked against it. */
+.frame-wrap.mobile .device { position: relative; }
+.crease { position: absolute; top: 12px; bottom: 12px; left: 50%; width: 2px; margin-left: -1px; background: linear-gradient(to right, rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.25), rgb(0 0 0 / 0.08)); pointer-events: none; }
+.crease.horizontal { top: 50%; bottom: auto; left: 12px; right: 12px; width: auto; height: 2px; margin: -1px 0 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.25), rgb(0 0 0 / 0.08)); }

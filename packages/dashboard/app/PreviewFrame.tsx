@@ -104,6 +104,11 @@ export function PreviewFrame({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  // Changing device, mode or 크게 보기 resizes the frame; measure now instead of waiting for the observer.
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    if (el) setAvailable({ width: el.clientWidth, height: el.clientHeight });
+  }, [view, expanded, selectedSrc]);
 
   useEffect(() => {
     if (ready && story) post({ type: "pottery:render", id: story });
@@ -233,6 +238,7 @@ export function PreviewFrame({
             }
           >
             <iframe ref={frame} title="컴포넌트 미리보기" src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
+            {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
           </div>
         </div>
         {mobile && (
