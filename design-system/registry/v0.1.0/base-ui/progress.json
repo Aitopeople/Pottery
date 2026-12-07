@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "progress",
+  "type": "registry:ui",
+  "title": "Progress",
+  "description": "작업이 얼마나 진행됐는지 보여주는 막대",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "progress.tsx",
+      "type": "registry:ui",
+      "target": "progress.tsx",
+      "content": "import * as React from \"react\";\nimport { Progress as Base } from \"@base-ui/react/progress\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface ProgressProps {\n  value: number | null;\n  label?: string;\n  className?: string;\n}\n\nexport function Progress({ value, label, className }: ProgressProps) {\n  return (\n    <Base.Root data-slot=\"progress\" value={value} className={cn(\"flex w-full flex-col gap-2xs\", className)}>\n      {label && (\n        <div className=\"flex items-center justify-between text-body-sm\">\n          <Base.Label className=\"font-medium text-fg\">{label}</Base.Label>\n          <Base.Value className=\"text-fg-subtle tabular-nums\" />\n        </div>\n      )}\n      <Base.Track className=\"h-[0.5rem] w-full overflow-hidden rounded-max bg-surface-muted\">\n        <Base.Indicator className=\"h-full rounded-max bg-primary transition-[width]\" />\n      </Base.Track>\n    </Base.Root>\n  );\n}\n"
+    },
+    {
+      "path": "progress.stories.tsx",
+      "type": "registry:example",
+      "target": "progress.stories.tsx",
+      "content": "import { Progress } from \"@/components/ui/progress\";\n\nexport default {\n  title: \"Feedback/Progress\",\n  component: Progress,\n  args: { value: 64, label: \"송장 일괄 출력\", className: \"max-w-[24rem]\" },\n};\n\nexport const Default = {};\nexport const Indeterminate = { args: { value: null, label: \"준비 중\" } };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Progress"
+      ],
+      "tokens": [
+        "color.primary",
+        "color.surface.muted"
+      ],
+      "client": true
+    }
+  }
+}

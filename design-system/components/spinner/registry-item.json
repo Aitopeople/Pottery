@@ -1,0 +1,32 @@
+{
+  "name": "spinner",
+  "title": "Spinner",
+  "description": "짧게 기다리는 동안의 회전 표시",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "spinner.tsx",
+      "target": "spinner.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "spinner.stories.tsx",
+      "target": "spinner.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Spinner"
+    ],
+    "tokens": [
+      "color.primary"
+    ]
+  }
+}

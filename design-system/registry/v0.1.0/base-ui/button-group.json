@@ -1,0 +1,41 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "button-group",
+  "type": "registry:ui",
+  "title": "Button Group",
+  "description": "관련 버튼을 하나로 붙인 묶음",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "button-group.tsx",
+      "type": "registry:ui",
+      "target": "button-group.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function ButtonGroup({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      role=\"group\"\n      data-slot=\"button-group\"\n      className={cn(\n        \"inline-flex items-stretch [&>*]:rounded-none! [&>*:first-child]:rounded-l-(--button-radius)! [&>*:last-child]:rounded-r-(--button-radius)! [&>*+*]:-ml-px\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n"
+    },
+    {
+      "path": "button-group.stories.tsx",
+      "type": "registry:example",
+      "target": "button-group.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { ButtonGroup } from \"@/components/ui/button-group\";\n\nexport default { title: \"Actions/Button Group\", component: ButtonGroup };\n\nexport const Default = {\n  render: () => (\n    <ButtonGroup aria-label=\"기간\">\n      <Button variant=\"secondary\">오늘</Button>\n      <Button variant=\"secondary\">이번 주</Button>\n      <Button variant=\"secondary\">이번 달</Button>\n    </ButtonGroup>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "ButtonGroup"
+      ],
+      "tokens": [
+        "component.button.radius"
+      ],
+      "client": false
+    }
+  }
+}

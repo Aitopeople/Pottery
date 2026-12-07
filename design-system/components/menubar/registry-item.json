@@ -1,0 +1,43 @@
+{
+  "name": "menubar",
+  "title": "Menubar",
+  "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "menubar.base-ui.tsx",
+      "target": "menubar.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "menubar.stories.tsx",
+      "target": "menubar.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Menubar",
+      "MenubarMenu",
+      "MenubarTrigger",
+      "MenubarContent",
+      "MenubarItem",
+      "MenubarSeparator"
+    ],
+    "tokens": [
+      "shadow.md",
+      "color.surface.muted"
+    ],
+    "client": true
+  }
+}

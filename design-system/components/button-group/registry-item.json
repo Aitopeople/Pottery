@@ -1,0 +1,33 @@
+{
+  "name": "button-group",
+  "title": "Button Group",
+  "description": "관련 버튼을 하나로 붙인 묶음",
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "button-group.tsx",
+      "target": "button-group.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "button-group.stories.tsx",
+      "target": "button-group.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "ButtonGroup"
+    ],
+    "tokens": [
+      "component.button.radius"
+    ]
+  }
+}

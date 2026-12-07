@@ -6,6 +6,33 @@
   ],
   "items": [
     {
+      "name": "accordion",
+      "title": "Accordion",
+      "description": "제목을 눌러 내용을 펼치고 접는 목록",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Accordion",
+        "AccordionItem",
+        "AccordionTrigger",
+        "AccordionContent"
+      ]
+    },
+    {
+      "name": "alert",
+      "title": "Alert",
+      "description": "화면 안에서 상태나 주의를 알리는 메시지",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Alert",
+        "AlertTitle",
+        "AlertDescription"
+      ]
+    },
+    {
       "name": "alert-dialog",
       "title": "Alert Dialog",
       "description": "되돌릴 수 없는 작업 전에 확인을 받는 대화 상자",
@@ -34,6 +61,17 @@
       ]
     },
     {
+      "name": "avatar",
+      "title": "Avatar",
+      "description": "사람이나 조직을 나타내는 이미지, 없으면 이니셜",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Avatar"
+      ]
+    },
+    {
       "name": "badge",
       "title": "Badge",
       "description": "상태와 분류를 짧게 표시하는 배지",
@@ -45,6 +83,20 @@
       ]
     },
     {
+      "name": "breadcrumb",
+      "title": "Breadcrumb",
+      "description": "현재 화면까지의 경로",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Breadcrumb",
+        "BreadcrumbItem",
+        "BreadcrumbLink",
+        "BreadcrumbPage"
+      ]
+    },
+    {
       "name": "button",
       "title": "Button",
       "description": "주요·보조·고스트·위험 액션 버튼",
@@ -53,6 +105,33 @@
       },
       "exports": [
         "Button"
+      ]
+    },
+    {
+      "name": "button-group",
+      "title": "Button Group",
+      "description": "관련 버튼을 하나로 붙인 묶음",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "ButtonGroup"
+      ]
+    },
+    {
+      "name": "card",
+      "title": "Card",
+      "description": "관련 내용을 묶는 표면",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Card",
+        "CardHeader",
+        "CardTitle",
+        "CardDescription",
+        "CardContent",
+        "CardFooter"
       ]
     },
     {
@@ -76,6 +155,19 @@
       "exports": [
         "CheckboxGroup",
         "CheckboxGroupItem"
+      ]
+    },
+    {
+      "name": "collapsible",
+      "title": "Collapsible",
+      "description": "한 영역을 펼치고 접는 토글",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Collapsible",
+        "CollapsibleTrigger",
+        "CollapsibleContent"
       ]
     },
     {
@@ -172,6 +264,17 @@
         "DropdownMenuContent",
         "DropdownMenuItem",
         "DropdownMenuSeparator"
+      ]
+    },
+    {
+      "name": "empty",
+      "title": "Empty",
+      "description": "보여줄 데이터가 없을 때의 안내와 다음 행동",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Empty"
       ]
     },
     {
@@ -272,6 +375,22 @@
       ]
     },
     {
+      "name": "item",
+      "title": "Item",
+      "description": "아이콘·제목·설명·작업으로 이루어진 목록 한 줄",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Item",
+        "ItemMedia",
+        "ItemContent",
+        "ItemTitle",
+        "ItemDescription",
+        "ItemActions"
+      ]
+    },
+    {
       "name": "label",
       "title": "Label",
       "description": "입력 컨트롤의 이름표",
@@ -283,6 +402,33 @@
       ]
     },
     {
+      "name": "menubar",
+      "title": "Menubar",
+      "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Menubar",
+        "MenubarMenu",
+        "MenubarTrigger",
+        "MenubarContent",
+        "MenubarItem",
+        "MenubarSeparator"
+      ]
+    },
+    {
+      "name": "meter",
+      "title": "Meter",
+      "description": "정해진 범위 안의 측정값(사용량, 점수)",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Meter"
+      ]
+    },
+    {
       "name": "native-select",
       "title": "Native Select",
       "description": "브라우저 기본 select. 모바일과 긴 목록에 맞다",
@@ -291,6 +437,21 @@
       },
       "exports": [
         "NativeSelect"
+      ]
+    },
+    {
+      "name": "navigation-menu",
+      "title": "Navigation Menu",
+      "description": "사이트 상단 내비게이션과 펼쳐지는 하위 메뉴",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "NavigationMenu",
+        "NavigationMenuItem",
+        "NavigationMenuTrigger",
+        "NavigationMenuContent",
+        "NavigationMenuLink"
       ]
     },
     {
@@ -329,6 +490,17 @@
         "PopoverTitle",
         "PopoverDescription",
         "PopoverClose"
+      ]
+    },
+    {
+      "name": "progress",
+      "title": "Progress",
+      "description": "작업이 얼마나 진행됐는지 보여주는 막대",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Progress"
       ]
     },
     {
@@ -372,6 +544,17 @@
       ]
     },
     {
+      "name": "skeleton",
+      "title": "Skeleton",
+      "description": "내용을 불러오는 동안 자리를 잡아두는 회색 블록",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Skeleton"
+      ]
+    },
+    {
       "name": "slider",
       "title": "Slider",
       "description": "범위 안에서 값을 끌어 고르는 슬라이더",
@@ -380,6 +563,17 @@
       },
       "exports": [
         "Slider"
+      ]
+    },
+    {
+      "name": "spinner",
+      "title": "Spinner",
+      "description": "짧게 기다리는 동안의 회전 표시",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Spinner"
       ]
     },
     {
@@ -393,6 +587,17 @@
         "Stack",
         "HStack",
         "VStack"
+      ]
+    },
+    {
+      "name": "stepper",
+      "title": "Stepper",
+      "description": "여러 단계로 나뉜 작업의 진행 위치",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Stepper"
       ]
     },
     {
@@ -424,6 +629,20 @@
       ]
     },
     {
+      "name": "tabs",
+      "title": "Tabs",
+      "description": "같은 화면 안에서 내용을 나눠 보여주는 탭",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Tabs",
+        "TabsList",
+        "TabsTab",
+        "TabsPanel"
+      ]
+    },
+    {
       "name": "textarea",
       "title": "Textarea",
       "description": "여러 줄 텍스트 입력",
@@ -435,6 +654,55 @@
       ]
     },
     {
+      "name": "toast",
+      "title": "Toast",
+      "description": "작업 결과를 잠깐 알리고 사라지는 알림",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "ToastProvider",
+        "useToast"
+      ]
+    },
+    {
+      "name": "toggle",
+      "title": "Toggle",
+      "description": "눌러서 켜고 끄는 버튼",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Toggle"
+      ]
+    },
+    {
+      "name": "toggle-group",
+      "title": "Toggle Group",
+      "description": "여러 토글 중 하나 또는 여러 개를 고르는 묶음",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "ToggleGroup",
+        "ToggleGroupItem"
+      ]
+    },
+    {
+      "name": "toolbar",
+      "title": "Toolbar",
+      "description": "편집 도구 버튼을 모은 막대. 화살표 키로 이동한다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Toolbar",
+        "ToolbarButton",
+        "ToolbarGroup",
+        "ToolbarSeparator"
+      ]
+    },
+    {
       "name": "tooltip",
       "title": "Tooltip",
       "description": "아이콘 버튼 같은 요소에 붙는 짧은 설명",
@@ -443,6 +711,17 @@
       },
       "exports": [
         "Tooltip"
+      ]
+    },
+    {
+      "name": "tree",
+      "title": "Tree",
+      "description": "펼치고 접는 계층 목록. 키보드 화살표로 이동한다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Tree"
       ]
     },
     {

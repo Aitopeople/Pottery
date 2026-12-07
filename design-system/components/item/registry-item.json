@@ -1,0 +1,40 @@
+{
+  "name": "item",
+  "title": "Item",
+  "description": "아이콘·제목·설명·작업으로 이루어진 목록 한 줄",
+  "registryDependencies": [
+    "utils",
+    "avatar",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "item.tsx",
+      "target": "item.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "item.stories.tsx",
+      "target": "item.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Item",
+      "ItemMedia",
+      "ItemContent",
+      "ItemTitle",
+      "ItemDescription",
+      "ItemActions"
+    ],
+    "tokens": [
+      "spacing.md",
+      "radius.md"
+    ]
+  }
+}

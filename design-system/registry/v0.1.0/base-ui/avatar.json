@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "avatar",
+  "type": "registry:ui",
+  "title": "Avatar",
+  "description": "사람이나 조직을 나타내는 이미지, 없으면 이니셜",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "avatar.tsx",
+      "type": "registry:ui",
+      "target": "avatar.tsx",
+      "content": "import * as React from \"react\";\nimport { Avatar as Base } from \"@base-ui/react/avatar\";\nimport { cn } from \"@/lib/utils\";\n\nconst sizes = { sm: \"size-(--spacing-control-sm) text-label-sm\", md: \"size-(--spacing-control-md) text-body-sm\", lg: \"size-(--spacing-2xl) text-body-md\" } as const;\n\nexport interface AvatarProps {\n  name: string;\n  src?: string;\n  size?: keyof typeof sizes;\n  className?: string;\n}\n\nconst initials = (name: string) => name.trim().slice(0, /[가-힣]/.test(name) ? 2 : 1).toUpperCase();\n\nexport function Avatar({ name, src, size = \"md\", className }: AvatarProps) {\n  return (\n    <Base.Root data-slot=\"avatar\" className={cn(\"inline-flex shrink-0 items-center justify-center overflow-hidden rounded-max bg-surface-muted font-medium text-fg-subtle select-none\", sizes[size], className)}>\n      {src && <Base.Image src={src} alt={name} className=\"size-full object-cover\" />}\n      <Base.Fallback>{initials(name)}</Base.Fallback>\n    </Base.Root>\n  );\n}\n"
+    },
+    {
+      "path": "avatar.stories.tsx",
+      "type": "registry:example",
+      "target": "avatar.stories.tsx",
+      "content": "import { Avatar } from \"@/components/ui/avatar\";\n\nexport default {\n  title: \"Data Display/Avatar\",\n  component: Avatar,\n  args: { name: \"김하늘\" },\n  argTypes: { size: { options: [\"sm\", \"md\", \"lg\"] } },\n};\n\nexport const Initials = {};\nexport const Sizes = {\n  render: () => (\n    <div className=\"flex items-center gap-sm\">\n      <Avatar name=\"김하늘\" size=\"sm\" />\n      <Avatar name=\"이도윤\" size=\"md\" />\n      <Avatar name=\"Park\" size=\"lg\" />\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Avatar"
+      ],
+      "tokens": [
+        "radius.max",
+        "color.surface.muted"
+      ],
+      "client": true
+    }
+  }
+}

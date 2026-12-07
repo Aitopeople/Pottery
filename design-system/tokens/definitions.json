@@ -754,5 +754,17 @@
         "$description": "헤더 좌우 패딩"
       }
     }
+  },
+  "animate": {
+    "spin": {
+      "$type": "string",
+      "$value": "spin 1s linear infinite",
+      "$description": "로딩 회전"
+    },
+    "pulse": {
+      "$type": "string",
+      "$value": "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+      "$description": "스켈레톤 깜빡임"
+    }
   }
 }

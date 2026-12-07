@@ -1,0 +1,41 @@
+{
+  "name": "toolbar",
+  "title": "Toolbar",
+  "description": "편집 도구 버튼을 모은 막대. 화살표 키로 이동한다",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "toolbar.base-ui.tsx",
+      "target": "toolbar.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "toolbar.stories.tsx",
+      "target": "toolbar.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Toolbar",
+      "ToolbarButton",
+      "ToolbarGroup",
+      "ToolbarSeparator"
+    ],
+    "tokens": [
+      "color.line.default",
+      "spacing.3xs"
+    ],
+    "client": true
+  }
+}

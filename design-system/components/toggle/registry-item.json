@@ -1,0 +1,38 @@
+{
+  "name": "toggle",
+  "title": "Toggle",
+  "description": "눌러서 켜고 끄는 버튼",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "toggle.base-ui.tsx",
+      "target": "toggle.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "toggle.stories.tsx",
+      "target": "toggle.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Toggle"
+    ],
+    "tokens": [
+      "color.surface.muted",
+      "spacing.control-md"
+    ],
+    "client": true
+  }
+}

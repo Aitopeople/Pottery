@@ -1,0 +1,36 @@
+{
+  "name": "alert",
+  "title": "Alert",
+  "description": "화면 안에서 상태나 주의를 알리는 메시지",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "alert.tsx",
+      "target": "alert.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "alert.stories.tsx",
+      "target": "alert.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Alert",
+      "AlertTitle",
+      "AlertDescription"
+    ],
+    "tokens": [
+      "color.info.subtle",
+      "color.danger.subtle",
+      "spacing.md"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "navigation-menu",
+  "title": "Navigation Menu",
+  "description": "사이트 상단 내비게이션과 펼쳐지는 하위 메뉴",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "navigation-menu.base-ui.tsx",
+      "target": "navigation-menu.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "navigation-menu.stories.tsx",
+      "target": "navigation-menu.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "NavigationMenu",
+      "NavigationMenuItem",
+      "NavigationMenuTrigger",
+      "NavigationMenuContent",
+      "NavigationMenuLink"
+    ],
+    "tokens": [
+      "shadow.md",
+      "spacing.md"
+    ],
+    "client": true
+  }
+}

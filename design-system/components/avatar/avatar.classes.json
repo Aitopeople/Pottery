@@ -1,0 +1,7 @@
+{
+  "root": "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-max bg-surface-muted font-medium text-fg-subtle select-none",
+  "sm": "size-(--spacing-control-sm) text-label-sm",
+  "md": "size-(--spacing-control-md) text-body-sm",
+  "lg": "size-(--spacing-2xl) text-body-md",
+  "image": "size-full object-cover"
+}

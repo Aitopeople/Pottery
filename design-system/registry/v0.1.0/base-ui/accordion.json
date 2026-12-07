@@ -1,0 +1,46 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "accordion",
+  "type": "registry:ui",
+  "title": "Accordion",
+  "description": "제목을 눌러 내용을 펼치고 접는 목록",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "accordion.tsx",
+      "type": "registry:ui",
+      "target": "accordion.tsx",
+      "content": "import * as React from \"react\";\nimport { Accordion as Base } from \"@base-ui/react/accordion\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport function Accordion({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Root>>) {\n  return <Base.Root data-slot=\"accordion\" className={cn(\"w-full divide-y divide-line border-y border-line\", className)} {...props} />;\n}\n\nexport const AccordionItem = Base.Item;\n\nexport function AccordionTrigger({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Trigger>>) {\n  return (\n    <Base.Header>\n      <Base.Trigger className={cn(\"group flex w-full items-center justify-between gap-sm py-md text-left text-body-md font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\", className)} {...props}>\n        {children}\n        <svg className=\"shrink-0 text-fg-subtle transition-transform group-data-panel-open:rotate-180\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" aria-hidden fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\">\n          <path d=\"m4 6 4 4 4-4\" strokeLinecap=\"round\" strokeLinejoin=\"round\" />\n        </svg>\n      </Base.Trigger>\n    </Base.Header>\n  );\n}\n\nexport function AccordionContent({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Panel>>) {\n  return (\n    <Base.Panel className=\"h-(--accordion-panel-height) overflow-hidden text-body-sm text-fg-subtle transition-[height] data-ending-style:h-0 data-starting-style:h-0\" {...props}>\n      <div className={cn(\"pb-md\", className)}>{children}</div>\n    </Base.Panel>\n  );\n}\n"
+    },
+    {
+      "path": "accordion.stories.tsx",
+      "type": "registry:example",
+      "target": "accordion.stories.tsx",
+      "content": "import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from \"@/components/ui/accordion\";\n\nexport default { title: \"Data Display/Accordion\", component: Accordion };\n\nexport const Default = {\n  render: () => (\n    <Accordion className=\"max-w-[32rem]\" defaultValue={[\"ship\"]}>\n      <AccordionItem value=\"ship\">\n        <AccordionTrigger>배송은 언제 시작되나요?</AccordionTrigger>\n        <AccordionContent>결제 후 영업일 기준 1일 안에 출고된다.</AccordionContent>\n      </AccordionItem>\n      <AccordionItem value=\"refund\">\n        <AccordionTrigger>취소하면 언제 환불되나요?</AccordionTrigger>\n        <AccordionContent>카드 결제는 3~5영업일, 계좌이체는 1영업일 안에 환불된다.</AccordionContent>\n      </AccordionItem>\n    </Accordion>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Accordion",
+        "AccordionItem",
+        "AccordionTrigger",
+        "AccordionContent"
+      ],
+      "tokens": [
+        "color.line.default",
+        "spacing.md"
+      ],
+      "client": true
+    }
+  }
+}

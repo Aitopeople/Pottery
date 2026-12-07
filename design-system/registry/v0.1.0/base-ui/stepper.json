@@ -1,0 +1,42 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "stepper",
+  "type": "registry:ui",
+  "title": "Stepper",
+  "description": "여러 단계로 나뉜 작업의 진행 위치",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "stepper.tsx",
+      "type": "registry:ui",
+      "target": "stepper.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface StepperProps {\n  steps: string[];\n  /** Zero-based index of the current step. */\n  current: number;\n  className?: string;\n}\n\nexport function Stepper({ steps, current, className }: StepperProps) {\n  return (\n    <ol data-slot=\"stepper\" className={cn(\"flex items-center gap-xs\", className)}>\n      {steps.map((label, i) => {\n        const state = i < current ? \"complete\" : i === current ? \"current\" : \"upcoming\";\n        return (\n          <li key={label} className=\"flex flex-1 items-center gap-xs last:flex-none\" aria-current={state === \"current\" ? \"step\" : undefined}>\n            <span\n              className={cn(\n                \"flex size-(--spacing-xl) shrink-0 items-center justify-center rounded-max border text-label-sm font-semibold\",\n                state === \"complete\" && \"border-primary bg-primary text-on-primary\",\n                state === \"current\" && \"border-primary bg-surface text-primary\",\n                state === \"upcoming\" && \"border-line-strong bg-surface text-fg-subtle\",\n              )}\n            >\n              {state === \"complete\" ? \"✓\" : i + 1}\n            </span>\n            <span className={cn(\"text-body-sm whitespace-nowrap\", state === \"upcoming\" ? \"text-fg-subtle\" : \"font-medium text-fg\")}>{label}</span>\n            {i < steps.length - 1 && <span aria-hidden className={cn(\"h-px min-w-[1.5rem] flex-1\", i < current ? \"bg-primary\" : \"bg-line-strong\")} />}\n          </li>\n        );\n      })}\n    </ol>\n  );\n}\n"
+    },
+    {
+      "path": "stepper.stories.tsx",
+      "type": "registry:example",
+      "target": "stepper.stories.tsx",
+      "content": "import { Stepper } from \"@/components/ui/stepper\";\n\nexport default {\n  title: \"Navigation/Stepper\",\n  component: Stepper,\n  args: { steps: [\"주문 접수\", \"결제 확인\", \"출고\", \"배송 완료\"], current: 2 },\n};\n\nexport const Default = {};\nexport const First = { args: { current: 0 } };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Stepper"
+      ],
+      "tokens": [
+        "color.primary",
+        "color.line.strong",
+        "spacing.xs"
+      ],
+      "client": false
+    }
+  }
+}

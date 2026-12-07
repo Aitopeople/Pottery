@@ -1,0 +1,40 @@
+{
+  "name": "toast",
+  "title": "Toast",
+  "description": "작업 결과를 잠깐 알리고 사라지는 알림",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "toast.base-ui.tsx",
+      "target": "toast.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "toast.stories.tsx",
+      "target": "toast.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "ToastProvider",
+      "useToast"
+    ],
+    "tokens": [
+      "color.surface.inverse",
+      "shadow.lg"
+    ],
+    "client": true
+  }
+}

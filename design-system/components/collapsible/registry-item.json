@@ -1,0 +1,39 @@
+{
+  "name": "collapsible",
+  "title": "Collapsible",
+  "description": "한 영역을 펼치고 접는 토글",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "collapsible.base-ui.tsx",
+      "target": "collapsible.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "collapsible.stories.tsx",
+      "target": "collapsible.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Collapsible",
+      "CollapsibleTrigger",
+      "CollapsibleContent"
+    ],
+    "tokens": [
+      "spacing.xs"
+    ],
+    "client": true
+  }
+}

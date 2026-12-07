@@ -1,0 +1,39 @@
+{
+  "name": "toggle-group",
+  "title": "Toggle Group",
+  "description": "여러 토글 중 하나 또는 여러 개를 고르는 묶음",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "toggle-group.base-ui.tsx",
+      "target": "toggle-group.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "toggle-group.stories.tsx",
+      "target": "toggle-group.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "ToggleGroup",
+      "ToggleGroupItem"
+    ],
+    "tokens": [
+      "color.surface.muted",
+      "spacing.3xs"
+    ],
+    "client": true
+  }
+}

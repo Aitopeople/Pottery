@@ -1,0 +1,36 @@
+{
+  "name": "breadcrumb",
+  "title": "Breadcrumb",
+  "description": "현재 화면까지의 경로",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "breadcrumb.tsx",
+      "target": "breadcrumb.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "breadcrumb.stories.tsx",
+      "target": "breadcrumb.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Breadcrumb",
+      "BreadcrumbItem",
+      "BreadcrumbLink",
+      "BreadcrumbPage"
+    ],
+    "tokens": [
+      "color.fg.subtle",
+      "spacing.xs"
+    ]
+  }
+}

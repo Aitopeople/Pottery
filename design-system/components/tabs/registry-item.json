@@ -1,0 +1,42 @@
+{
+  "name": "tabs",
+  "title": "Tabs",
+  "description": "같은 화면 안에서 내용을 나눠 보여주는 탭",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "tabs.base-ui.tsx",
+      "target": "tabs.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "tabs.stories.tsx",
+      "target": "tabs.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Tabs",
+      "TabsList",
+      "TabsTab",
+      "TabsPanel"
+    ],
+    "tokens": [
+      "color.line.default",
+      "color.fg.default",
+      "spacing.sm"
+    ],
+    "client": true
+  }
+}

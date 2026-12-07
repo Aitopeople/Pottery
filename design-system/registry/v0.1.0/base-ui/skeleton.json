@@ -1,0 +1,41 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "skeleton",
+  "type": "registry:ui",
+  "title": "Skeleton",
+  "description": "내용을 불러오는 동안 자리를 잡아두는 회색 블록",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "skeleton.tsx",
+      "type": "registry:ui",
+      "target": "skeleton.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Skeleton({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div data-slot=\"skeleton\" aria-hidden className={cn(\"animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "skeleton.stories.tsx",
+      "type": "registry:example",
+      "target": "skeleton.stories.tsx",
+      "content": "import { Skeleton } from \"@/components/ui/skeleton\";\n\nexport default { title: \"Feedback/Skeleton\", component: Skeleton };\n\nexport const Row = {\n  render: () => (\n    <div className=\"flex max-w-[28rem] items-center gap-sm\">\n      <Skeleton className=\"size-(--spacing-control-md) rounded-max\" />\n      <div className=\"flex flex-1 flex-col gap-xs\">\n        <Skeleton className=\"h-[0.75rem] w-2/3\" />\n        <Skeleton className=\"h-[0.75rem] w-1/3\" />\n      </div>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Skeleton"
+      ],
+      "tokens": [
+        "color.surface.muted",
+        "radius.md"
+      ],
+      "client": false
+    }
+  }
+}

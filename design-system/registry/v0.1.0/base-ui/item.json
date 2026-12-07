@@ -1,0 +1,48 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "item",
+  "type": "registry:ui",
+  "title": "Item",
+  "description": "아이콘·제목·설명·작업으로 이루어진 목록 한 줄",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "avatar",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "item.tsx",
+      "type": "registry:ui",
+      "target": "item.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Item({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div data-slot=\"item\" className={cn(\"flex items-center gap-md rounded-md border border-line bg-surface p-md\", className)} {...props} />;\n}\n\nexport function ItemMedia({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div className={cn(\"flex shrink-0 items-center justify-center text-fg-subtle\", className)} {...props} />;\n}\n\nexport function ItemContent({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div className={cn(\"flex min-w-0 flex-1 flex-col gap-3xs\", className)} {...props} />;\n}\n\nexport function ItemTitle({ className, ...props }: React.ComponentProps<\"p\">) {\n  return <p className={cn(\"truncate text-body-sm font-medium text-fg\", className)} {...props} />;\n}\n\nexport function ItemDescription({ className, ...props }: React.ComponentProps<\"p\">) {\n  return <p className={cn(\"truncate text-label-sm text-fg-subtle\", className)} {...props} />;\n}\n\nexport function ItemActions({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div className={cn(\"flex shrink-0 items-center gap-xs\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "item.stories.tsx",
+      "type": "registry:example",
+      "target": "item.stories.tsx",
+      "content": "import { Avatar } from \"@/components/ui/avatar\";\nimport { Button } from \"@/components/ui/button\";\nimport { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from \"@/components/ui/item\";\n\nexport default { title: \"Data Display/Item\", component: Item };\n\nexport const Default = {\n  render: () => (\n    <Item className=\"max-w-[28rem]\">\n      <ItemMedia>\n        <Avatar name=\"김하늘\" />\n      </ItemMedia>\n      <ItemContent>\n        <ItemTitle>김하늘</ItemTitle>\n        <ItemDescription>운영팀 · 주문 12건 처리 중</ItemDescription>\n      </ItemContent>\n      <ItemActions>\n        <Button variant=\"ghost\" size=\"sm\">\n          배정\n        </Button>\n      </ItemActions>\n    </Item>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Item",
+        "ItemMedia",
+        "ItemContent",
+        "ItemTitle",
+        "ItemDescription",
+        "ItemActions"
+      ],
+      "tokens": [
+        "spacing.md",
+        "radius.md"
+      ],
+      "client": false
+    }
+  }
+}

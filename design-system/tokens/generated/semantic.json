@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "48079aba252dabe7851075e23529a0f4f862e882c0e07e180a543096eb54cedd"
+    "sha256": "034171722d95275d44e9b3ec9462430ddb9ae1d95a594f67a842422001ba4b52"
   },
   "color": {
     "surface": {
@@ -716,6 +716,18 @@
         "$value": "16px",
         "$description": "헤더 좌우 패딩"
       }
+    }
+  },
+  "animate": {
+    "spin": {
+      "$type": "string",
+      "$value": "spin 1s linear infinite",
+      "$description": "로딩 회전"
+    },
+    "pulse": {
+      "$type": "string",
+      "$value": "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+      "$description": "스켈레톤 깜빡임"
     }
   }
 }

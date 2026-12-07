@@ -1,0 +1,5 @@
+{
+  "trigger": "group inline-flex items-center gap-xs rounded-sm text-body-sm font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+  "icon": "text-fg-subtle transition-transform group-data-panel-open:rotate-90",
+  "panel": "h-(--collapsible-panel-height) overflow-hidden transition-[height] data-ending-style:h-0 data-starting-style:h-0"
+}

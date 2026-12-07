@@ -1,0 +1,35 @@
+{
+  "name": "tree",
+  "title": "Tree",
+  "description": "펼치고 접는 계층 목록. 키보드 화살표로 이동한다",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "tree.tsx",
+      "target": "tree.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "tree.stories.tsx",
+      "target": "tree.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Tree"
+    ],
+    "tokens": [
+      "color.surface.muted",
+      "color.primary.subtle",
+      "spacing.xs"
+    ],
+    "client": true
+  }
+}

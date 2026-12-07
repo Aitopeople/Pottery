@@ -1,0 +1,40 @@
+{
+  "name": "card",
+  "title": "Card",
+  "description": "관련 내용을 묶는 표면",
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "card.tsx",
+      "target": "card.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "card.stories.tsx",
+      "target": "card.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Card",
+      "CardHeader",
+      "CardTitle",
+      "CardDescription",
+      "CardContent",
+      "CardFooter"
+    ],
+    "tokens": [
+      "radius.lg",
+      "spacing.lg",
+      "color.line.default"
+    ]
+  }
+}

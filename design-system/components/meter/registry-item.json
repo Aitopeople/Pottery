@@ -1,0 +1,38 @@
+{
+  "name": "meter",
+  "title": "Meter",
+  "description": "정해진 범위 안의 측정값(사용량, 점수)",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "meter.base-ui.tsx",
+      "target": "meter.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "meter.stories.tsx",
+      "target": "meter.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Meter"
+    ],
+    "tokens": [
+      "color.primary",
+      "color.surface.muted"
+    ],
+    "client": true
+  }
+}

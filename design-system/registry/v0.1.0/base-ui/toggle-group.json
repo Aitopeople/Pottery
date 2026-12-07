@@ -1,0 +1,44 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "toggle-group",
+  "type": "registry:ui",
+  "title": "Toggle Group",
+  "description": "여러 토글 중 하나 또는 여러 개를 고르는 묶음",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "toggle-group.tsx",
+      "type": "registry:ui",
+      "target": "toggle-group.tsx",
+      "content": "import * as React from \"react\";\nimport { Toggle } from \"@base-ui/react/toggle\";\nimport { ToggleGroup as Base } from \"@base-ui/react/toggle-group\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport function ToggleGroup({ className, ...props }: WithClass<React.ComponentProps<typeof Base>>) {\n  return <Base data-slot=\"toggle-group\" className={cn(\"inline-flex items-center gap-3xs rounded-md border border-line bg-surface p-3xs\", className)} {...props} />;\n}\n\nexport function ToggleGroupItem({ className, ...props }: WithClass<React.ComponentProps<typeof Toggle>>) {\n  return <Toggle className={cn(\"inline-flex h-control-sm items-center justify-center gap-xs rounded-md px-sm text-body-sm font-medium text-fg-subtle transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-pressed:bg-surface-muted data-pressed:text-fg data-disabled:opacity-50\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "toggle-group.stories.tsx",
+      "type": "registry:example",
+      "target": "toggle-group.stories.tsx",
+      "content": "import { ToggleGroup, ToggleGroupItem } from \"@/components/ui/toggle-group\";\n\nexport default { title: \"Actions/Toggle Group\", component: ToggleGroup };\n\nexport const Default = {\n  render: () => (\n    <ToggleGroup defaultValue={[\"list\"]} aria-label=\"보기 방식\">\n      <ToggleGroupItem value=\"list\">목록</ToggleGroupItem>\n      <ToggleGroupItem value=\"board\">보드</ToggleGroupItem>\n      <ToggleGroupItem value=\"calendar\">달력</ToggleGroupItem>\n    </ToggleGroup>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "ToggleGroup",
+        "ToggleGroupItem"
+      ],
+      "tokens": [
+        "color.surface.muted",
+        "spacing.3xs"
+      ],
+      "client": true
+    }
+  }
+}

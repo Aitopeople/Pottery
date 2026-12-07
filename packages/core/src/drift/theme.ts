@@ -30,7 +30,26 @@ export function hasName(theme: ThemeIndex, namespace: string, name: string): Res
   return theme.names.get(namespace)?.get(name);
 }
 
-/** Variables Tailwind and the browser define themselves; never "unknown". */
+/**
+ * Variables that Tailwind or the component primitives set at runtime (Base UI's panel sizes,
+ * popup sizes, tab indicator position, anchor geometry); never "unknown".
+ */
+const BUILTIN_VARS = [
+  /^--tw-/,
+  /^--radix-/,
+  /^--base-ui-/,
+  /^--anchor-/,
+  /^--available-/,
+  /^--transform-origin$/,
+  /-panel-(height|width)$/,
+  /^--popup-(height|width)$/,
+  /^--positioner-(height|width)$/,
+  /^--active-tab-(left|right|top|bottom|width|height)$/,
+  /^--drawer-/,
+  /^--toast-/,
+  /^--slider-/,
+];
+
 export function isBuiltinVar(name: string): boolean {
-  return name.startsWith("--tw-") || name.startsWith("--radix-") || name.startsWith("--base-ui-") || name.startsWith("--anchor-") || name.startsWith("--available-") || name.startsWith("--transform-origin");
+  return BUILTIN_VARS.some((pattern) => pattern.test(name));
 }

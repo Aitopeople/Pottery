@@ -1,0 +1,38 @@
+{
+  "name": "progress",
+  "title": "Progress",
+  "description": "작업이 얼마나 진행됐는지 보여주는 막대",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "progress.base-ui.tsx",
+      "target": "progress.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "progress.stories.tsx",
+      "target": "progress.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Progress"
+    ],
+    "tokens": [
+      "color.primary",
+      "color.surface.muted"
+    ],
+    "client": true
+  }
+}

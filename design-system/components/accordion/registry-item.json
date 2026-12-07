@@ -1,0 +1,41 @@
+{
+  "name": "accordion",
+  "title": "Accordion",
+  "description": "제목을 눌러 내용을 펼치고 접는 목록",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "accordion.base-ui.tsx",
+      "target": "accordion.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "accordion.stories.tsx",
+      "target": "accordion.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Accordion",
+      "AccordionItem",
+      "AccordionTrigger",
+      "AccordionContent"
+    ],
+    "tokens": [
+      "color.line.default",
+      "spacing.md"
+    ],
+    "client": true
+  }
+}

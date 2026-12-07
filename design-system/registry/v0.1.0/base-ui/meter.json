@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "meter",
+  "type": "registry:ui",
+  "title": "Meter",
+  "description": "정해진 범위 안의 측정값(사용량, 점수)",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "meter.tsx",
+      "type": "registry:ui",
+      "target": "meter.tsx",
+      "content": "import * as React from \"react\";\nimport { Meter as Base } from \"@base-ui/react/meter\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface MeterProps {\n  value: number;\n  min?: number;\n  max?: number;\n  label?: string;\n  className?: string;\n}\n\nexport function Meter({ value, min = 0, max = 100, label, className }: MeterProps) {\n  return (\n    <Base.Root data-slot=\"meter\" value={value} min={min} max={max} className={cn(\"flex w-full flex-col gap-2xs\", className)}>\n      {label && (\n        <div className=\"flex items-center justify-between text-body-sm\">\n          <Base.Label className=\"font-medium text-fg\">{label}</Base.Label>\n          <Base.Value className=\"text-fg-subtle tabular-nums\" />\n        </div>\n      )}\n      <Base.Track className=\"h-[0.5rem] w-full overflow-hidden rounded-max bg-surface-muted\">\n        <Base.Indicator className=\"h-full rounded-max bg-primary transition-[width]\" />\n      </Base.Track>\n    </Base.Root>\n  );\n}\n"
+    },
+    {
+      "path": "meter.stories.tsx",
+      "type": "registry:example",
+      "target": "meter.stories.tsx",
+      "content": "import { Meter } from \"@/components/ui/meter\";\n\nexport default {\n  title: \"Feedback/Meter\",\n  component: Meter,\n  args: { value: 72, label: \"이번 달 발송 한도\", className: \"max-w-[24rem]\" },\n};\n\nexport const Default = {};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Meter"
+      ],
+      "tokens": [
+        "color.primary",
+        "color.surface.muted"
+      ],
+      "client": true
+    }
+  }
+}

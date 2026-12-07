@@ -1,0 +1,9 @@
+{
+  "list": "flex items-center gap-3xs",
+  "trigger": "inline-flex items-center gap-2xs rounded-md px-sm py-xs text-body-sm font-medium text-fg outline-hidden hover:bg-surface-muted data-popup-open:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+  "content": "grid w-[24rem] grid-cols-2 gap-xs p-md",
+  "link": "block rounded-md px-sm py-xs text-body-sm text-fg outline-hidden hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+  "positioner": "z-10",
+  "popup": "h-(--popup-height) w-(--popup-width) overflow-hidden origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+  "viewport": "relative size-full"
+}

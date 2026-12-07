@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "toast",
+  "type": "registry:ui",
+  "title": "Toast",
+  "description": "작업 결과를 잠깐 알리고 사라지는 알림",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "toast.tsx",
+      "type": "registry:ui",
+      "target": "toast.tsx",
+      "content": "import * as React from \"react\";\nimport { Toast } from \"@base-ui/react/toast\";\n\n/** Wrap the app once. Toasts render in a fixed viewport at the bottom right. */\nexport function ToastProvider({ children }: { children: React.ReactNode }) {\n  return (\n    <Toast.Provider>\n      {children}\n      <Toast.Portal>\n        <Toast.Viewport className=\"fixed right-md bottom-md z-50 flex w-[22rem] flex-col gap-xs\">\n          <ToastList />\n        </Toast.Viewport>\n      </Toast.Portal>\n    </Toast.Provider>\n  );\n}\n\nfunction ToastList() {\n  const { toasts } = Toast.useToastManager();\n  return toasts.map((toast) => (\n    <Toast.Root key={toast.id} toast={toast} data-slot=\"toast\" className=\"rounded-md bg-surface-inverse p-md text-fg-inverse shadow-lg transition-[opacity,translate] data-ending-style:translate-y-[0.5rem] data-ending-style:opacity-0 data-starting-style:translate-y-[0.5rem] data-starting-style:opacity-0\">\n      <Toast.Content className=\"flex items-start justify-between gap-sm\">\n        <div>\n          <Toast.Title className=\"text-body-sm font-semibold\" />\n          <Toast.Description className=\"mt-3xs text-body-sm opacity-80\" />\n        </div>\n        <Toast.Close className=\"rounded-sm px-2xs text-body-sm opacity-70 hover:opacity-100\" aria-label=\"닫기\">\n          ✕\n        </Toast.Close>\n      </Toast.Content>\n    </Toast.Root>\n  ));\n}\n\n/** toast.add({ title, description }) */\nexport const useToast = Toast.useToastManager;\n"
+    },
+    {
+      "path": "toast.stories.tsx",
+      "type": "registry:example",
+      "target": "toast.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { ToastProvider, useToast } from \"@/components/ui/toast\";\n\nfunction Trigger() {\n  const toast = useToast();\n  return <Button onClick={() => toast.add({ title: \"송장 23건을 출력했다\", description: \"인쇄 대기열에 들어갔다.\" })}>알림 띄우기</Button>;\n}\n\nexport default { title: \"Feedback/Toast\", component: ToastProvider };\n\nexport const Default = {\n  render: () => (\n    <ToastProvider>\n      <Trigger />\n    </ToastProvider>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "ToastProvider",
+        "useToast"
+      ],
+      "tokens": [
+        "color.surface.inverse",
+        "shadow.lg"
+      ],
+      "client": true
+    }
+  }
+}

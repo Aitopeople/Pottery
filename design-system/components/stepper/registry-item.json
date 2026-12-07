@@ -1,0 +1,34 @@
+{
+  "name": "stepper",
+  "title": "Stepper",
+  "description": "여러 단계로 나뉜 작업의 진행 위치",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "stepper.tsx",
+      "target": "stepper.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "stepper.stories.tsx",
+      "target": "stepper.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Stepper"
+    ],
+    "tokens": [
+      "color.primary",
+      "color.line.strong",
+      "spacing.xs"
+    ]
+  }
+}

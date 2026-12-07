@@ -1,0 +1,8 @@
+{
+  "root": "flex w-full flex-col gap-2xs",
+  "head": "flex items-center justify-between text-body-sm",
+  "label": "font-medium text-fg",
+  "value": "text-fg-subtle tabular-nums",
+  "track": "h-[0.5rem] w-full overflow-hidden rounded-max bg-surface-muted",
+  "indicator": "h-full rounded-max bg-primary transition-[width]"
+}
