@@ -56,14 +56,50 @@ class Boundary extends Component {
   }
 }
 
-async function render(id) {
+let currentId = null;
+let overrides = {};
+
+const post = (msg) => { for (const o of window.__POTTERY_PARENTS__) window.parent.postMessage(msg, o); };
+
+/** Describe args the dashboard can edit. Options come from argTypes or from values other stories in the file use. */
+function describeArgs(mod, meta, args) {
+  const seen = {};
+  for (const [key, value] of Object.entries(mod)) {
+    if (key === "default" || !value || typeof value !== "object") continue;
+    for (const [k, v] of Object.entries(value.args || {})) (seen[k] ??= new Set()).add(v);
+  }
+  for (const [k, v] of Object.entries(meta.args || {})) (seen[k] ??= new Set()).add(v);
+  const out = [];
+  const keys = new Set([...Object.keys(args), ...Object.keys(meta.argTypes || {}), ...Object.keys(seen)]);
+  for (const key of keys) {
+    const value = args[key];
+    const declared = meta.argTypes && meta.argTypes[key] && meta.argTypes[key].options;
+    // Values like "primary" or "sm" are choices; free text like "저장" is content and stays a text field.
+    const observed = [...(seen[key] || [])].filter((v) => typeof v === "string");
+    const options = declared || (observed.every((v) => /^[a-z0-9][a-z0-9-]*$/i.test(v) && !/[가-힣]/.test(v)) ? observed : []);
+    const type = typeof value === "boolean" || [...(seen[key] || [])].some((v) => typeof v === "boolean") ? "boolean"
+      : options.length > 1 ? "select"
+      : typeof value === "number" ? "number"
+      : typeof value === "string" || value === undefined ? "text"
+      : "readonly";
+    out.push({ key, type, value: type === "readonly" ? (Array.isArray(value) ? "[" + value.length + "개]" : typeof value) : value ?? null, options: type === "select" ? options : undefined });
+  }
+  return out;
+}
+
+async function render(id, nextOverrides) {
+  if (id !== currentId) overrides = {};
+  if (nextOverrides) overrides = nextOverrides;
+  currentId = id;
   const [file, name] = id.split("::");
   const load = stories["/" + file];
   if (!load) { root.render(createElement("p", null, "예제를 찾을 수 없다: " + id)); return; }
   const mod = await load();
   const meta = mod.default || {};
   const story = mod[name] || {};
-  const args = { ...(meta.args || {}), ...(story.args || {}) };
+  const baseArgs = { ...(meta.args || {}), ...(story.args || {}) };
+  const args = { ...baseArgs, ...overrides };
+  post({ type: "pottery:story", id, hasRender: !!story.render, args: describeArgs(mod, meta, args) });
   const decorators = [...(story.decorators || []), ...(meta.decorators || []), ...(setup.decorators || (setup.default && setup.default.decorators) || [])];
   let Story = () => story.render ? story.render(args) : createElement(meta.component, args);
   for (const d of decorators) { const Inner = Story; Story = () => d(Inner); }
@@ -81,6 +117,7 @@ window.addEventListener("message", (event) => {
   if (!window.__POTTERY_PARENTS__.includes(event.origin)) return;
   const msg = event.data || {};
   if (msg.type === "pottery:render") render(msg.id);
+  if (msg.type === "pottery:args" && currentId) render(currentId, msg.args || {});
   if (msg.type === "pottery:vars") applyVars(msg.vars || {});
   if (msg.type === "pottery:mode") {
     const html = document.documentElement;
@@ -90,7 +127,7 @@ window.addEventListener("message", (event) => {
 
 const initial = new URLSearchParams(location.search).get("story");
 if (initial) render(initial);
-for (const o of window.__POTTERY_PARENTS__) window.parent.postMessage({ type: "pottery:ready" }, o);
+post({ type: "pottery:ready" });
 `;
 }
 

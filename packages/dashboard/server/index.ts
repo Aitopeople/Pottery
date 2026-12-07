@@ -11,6 +11,8 @@ import {
   loadConfig,
   previewVariables,
   readLock,
+  readRegistryIndex,
+  readRegistryItem,
   readTokenSource,
   runCheckWith,
   TOKEN_FILES,
@@ -93,11 +95,44 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
 
   const overridesFile = () => join(config.systemDir, TOKEN_FILES.overrides);
 
-  const state = () => {
+  /** Component catalog from the registry, with the spec text and the tokens each component reads. */
+  const catalog = () => {
+    try {
+      const index = readRegistryIndex(config.components.registry);
+      return index.items.map((item) => {
+        const impl = item.implementations[config.components.primitives] ? config.components.primitives : Object.keys(item.implementations)[0];
+        const built = readRegistryItem(config.components.registry, index.version, impl, item.name);
+        const specFile = join(config.systemDir, "components", item.name, "spec.md");
+        return {
+          name: item.name,
+          title: item.title,
+          description: item.description,
+          maturity: item.implementations[impl],
+          exports: item.exports,
+          tokens: built.meta.pottery.tokens,
+          spec: existsSync(specFile) ? readFileSync(specFile, "utf8") : undefined,
+        };
+      });
+    } catch {
+      return [];
+    }
+  };
+
+  /** How many project files reference each token, from the same analysis `check` runs. */
+  const usage = async () => {
+    const report = runCheckWith(await loadCheckEnvironment(config.root, config));
+    const counts: Record<string, number> = {};
+    for (const f of report.files) for (const t of f.tokens) counts[t] = (counts[t] ?? 0) + 1;
+    return counts;
+  };
+
+  const state = async () => {
     const source = readTokenSource(config.systemDir);
     const set = generateTokens(source);
     const lock = readLock(config.root);
     return {
+      catalog: catalog(),
+      usage: await usage(),
       project: { root: config.root, name: config.root.split(/[\\/]/).pop() },
       system: { dir: config.systemDir },
       previewUrl: `${previewAddress}${PREVIEW_PATH}`,

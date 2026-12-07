@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type DashboardState } from "./api.ts";
-import { PreviewFrame } from "./PreviewFrame.tsx";
+import { ComponentsScreen } from "./screens/Components.tsx";
 import { DriftScreen } from "./screens/Drift.tsx";
 import { ProjectScreen } from "./screens/Project.tsx";
 import { TokensScreen } from "./screens/Tokens.tsx";
 
 const SCREENS = [
   { id: "tokens", label: "토큰 편집" },
-  { id: "preview", label: "컴포넌트 미리보기" },
+  { id: "preview", label: "컴포넌트" },
   { id: "drift", label: "Drift" },
   { id: "project", label: "프로젝트 탐색" },
 ] as const;
@@ -84,14 +84,7 @@ export function App() {
             }}
           />
         )}
-        {state && screen === "preview" && (
-          <div className="single">
-            <header className="panel-head">
-              <h2>컴포넌트 미리보기</h2>
-            </header>
-            <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} />
-          </div>
-        )}
+        {state && screen === "preview" && <ComponentsScreen key={version} state={state} />}
         {state && screen === "drift" && <DriftScreen root={state.project.root} onChanged={refresh} />}
         {state && screen === "project" && <ProjectScreen key={version} state={state} />}
       </main>

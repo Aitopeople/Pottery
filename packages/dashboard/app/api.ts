@@ -24,7 +24,33 @@ export interface ComponentState {
   missing: string[];
 }
 
+export interface CatalogItem {
+  name: string;
+  title: string;
+  description: string;
+  maturity: string;
+  exports: string[];
+  tokens: string[];
+  spec?: string;
+}
+
+export interface StoryArg {
+  key: string;
+  type: "boolean" | "select" | "number" | "text" | "readonly";
+  value: unknown;
+  options?: string[];
+}
+
+export interface StoryInfo {
+  id: string;
+  hasRender: boolean;
+  args: StoryArg[];
+}
+
 export interface DashboardState {
+  catalog: CatalogItem[];
+  /** Token path → number of project files that reference it. */
+  usage: Record<string, number>;
   project: { root: string; name: string };
   system: { dir: string };
   previewUrl: string;
