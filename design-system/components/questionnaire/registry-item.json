@@ -1,0 +1,36 @@
+{
+  "name": "questionnaire",
+  "title": "Questionnaire",
+  "description": "에이전트가 선택지와 함께 되묻는 질문",
+  "registryDependencies": [
+    "utils",
+    "button",
+    "input"
+  ],
+  "files": [
+    {
+      "path": "questionnaire.tsx",
+      "target": "questionnaire.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "questionnaire.stories.tsx",
+      "target": "questionnaire.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Questionnaire"
+    ],
+    "tokens": [
+      "color.line.default",
+      "spacing.md"
+    ],
+    "client": true
+  }
+}

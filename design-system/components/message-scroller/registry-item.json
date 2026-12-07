@@ -1,0 +1,35 @@
+{
+  "name": "message-scroller",
+  "title": "Message Scroller",
+  "description": "새 메시지가 오면 아래로 따라가는 대화 영역",
+  "registryDependencies": [
+    "utils",
+    "button",
+    "message"
+  ],
+  "files": [
+    {
+      "path": "message-scroller.tsx",
+      "target": "message-scroller.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "message-scroller.stories.tsx",
+      "target": "message-scroller.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "MessageScroller"
+    ],
+    "tokens": [
+      "spacing.md"
+    ],
+    "client": true
+  }
+}

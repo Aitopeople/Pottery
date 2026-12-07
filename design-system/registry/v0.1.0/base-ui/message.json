@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "message",
+  "type": "registry:ui",
+  "title": "Message",
+  "description": "보낸 사람, 시간, 말풍선, 작업을 묶은 대화 한 줄",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "avatar",
+    "bubble"
+  ],
+  "files": [
+    {
+      "path": "message.tsx",
+      "type": "registry:ui",
+      "target": "message.tsx",
+      "content": "import * as React from \"react\";\nimport { Avatar } from \"@/components/ui/avatar\";\nimport { Bubble } from \"@/components/ui/bubble\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface MessageProps {\n  from: \"user\" | \"assistant\";\n  name: string;\n  time?: string;\n  children: React.ReactNode;\n  actions?: React.ReactNode;\n  className?: string;\n}\n\nexport function Message({ from, name, time, children, actions, className }: MessageProps) {\n  const mine = from === \"user\";\n  return (\n    <div data-slot=\"message\" className={cn(\"flex gap-sm\", mine && \"flex-row-reverse\", className)}>\n      {!mine && <Avatar name={name} size=\"sm\" />}\n      <div className={cn(\"flex min-w-0 flex-1 flex-col gap-2xs\", mine && \"items-end\")}>\n        <span className=\"text-label-sm text-fg-subtle\">\n          {name}\n          {time && \" · \" + time}\n        </span>\n        <Bubble from={from}>{children}</Bubble>\n        {actions && <div className=\"flex gap-2xs\">{actions}</div>}\n      </div>\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "message.stories.tsx",
+      "type": "registry:example",
+      "target": "message.stories.tsx",
+      "content": "import { Message } from \"@/components/ui/message\";\n\nexport default { title: \"AI/Message\", component: Message };\n\nexport const Conversation = {\n  render: () => (\n    <div className=\"flex max-w-[32rem] flex-col gap-md\">\n      <Message from=\"user\" name=\"나\" time=\"10:51\">\n        지연된 주문만 모아줘\n      </Message>\n      <Message from=\"assistant\" name=\"Pottery\" time=\"10:51\">\n        지연 주문 4건을 찾았다. 모두 같은 물류센터에서 출고 대기 중이다.\n      </Message>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Message"
+      ],
+      "tokens": [
+        "spacing.sm",
+        "color.fg.subtle"
+      ],
+      "client": false
+    }
+  }
+}

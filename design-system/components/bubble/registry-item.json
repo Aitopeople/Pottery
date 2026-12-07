@@ -1,0 +1,34 @@
+{
+  "name": "bubble",
+  "title": "Bubble",
+  "description": "대화 한 마디를 담는 말풍선",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "bubble.tsx",
+      "target": "bubble.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "bubble.stories.tsx",
+      "target": "bubble.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Bubble"
+    ],
+    "tokens": [
+      "color.primary",
+      "color.surface.muted",
+      "radius.xl"
+    ]
+  }
+}

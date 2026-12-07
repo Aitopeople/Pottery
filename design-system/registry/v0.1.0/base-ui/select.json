@@ -21,7 +21,7 @@
       "path": "select.stories.tsx",
       "type": "registry:example",
       "target": "select.stories.tsx",
-      "content": "import { Select } from \"@/components/ui/select\";\n\nconst statuses = [\n  { label: \"결제 완료\", value: \"paid\" },\n  { label: \"배송 중\", value: \"shipping\" },\n  { label: \"배송 완료\", value: \"delivered\" },\n  { label: \"취소\", value: \"canceled\" },\n];\n\nexport default {\n  title: \"Components/Select\",\n  component: Select,\n  args: { options: statuses, placeholder: \"주문 상태\", \"aria-label\": \"주문 상태\" },\n};\n\nexport const Default = {};\nexport const WithValue = { args: { defaultValue: \"shipping\" } };\nexport const Disabled = { args: { disabled: true } };\n"
+      "content": "import { Select } from \"@/components/ui/select\";\n\nconst statuses = [\n  { label: \"결제 완료\", value: \"paid\" },\n  { label: \"배송 중\", value: \"shipping\" },\n  { label: \"배송 완료\", value: \"delivered\" },\n  { label: \"취소\", value: \"canceled\" },\n];\n\nexport default {\n  title: \"Forms/Select\",\n  component: Select,\n  args: { options: statuses, placeholder: \"주문 상태\", \"aria-label\": \"주문 상태\" },\n};\n\nexport const Default = {};\nexport const WithValue = { args: { defaultValue: \"shipping\" } };\nexport const Disabled = { args: { disabled: true } };\n"
     }
   ],
   "meta": {

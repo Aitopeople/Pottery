@@ -1,0 +1,42 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "bubble",
+  "type": "registry:ui",
+  "title": "Bubble",
+  "description": "대화 한 마디를 담는 말풍선",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "bubble.tsx",
+      "type": "registry:ui",
+      "target": "bubble.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nconst tones = {\n  user: \"ml-auto rounded-br-sm bg-primary text-on-primary\",\n  assistant: \"rounded-bl-sm bg-surface-muted text-fg\",\n} as const;\n\nexport interface BubbleProps extends React.ComponentProps<\"div\"> {\n  from?: keyof typeof tones;\n}\n\nexport function Bubble({ from = \"assistant\", className, ...props }: BubbleProps) {\n  return <div data-slot=\"bubble\" data-from={from} className={cn(\"w-fit max-w-[80%] rounded-xl px-md py-sm text-body-sm whitespace-pre-wrap\", tones[from], className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "bubble.stories.tsx",
+      "type": "registry:example",
+      "target": "bubble.stories.tsx",
+      "content": "import { Bubble } from \"@/components/ui/bubble\";\n\nexport default {\n  title: \"AI/Bubble\",\n  component: Bubble,\n  args: { children: \"지연된 주문만 모아줘\" },\n  argTypes: { from: { options: [\"user\", \"assistant\"] } },\n};\n\nexport const User = { args: { from: \"user\" } };\nexport const Assistant = { args: { from: \"assistant\", children: \"지연 주문 4건을 찾았다. 모두 같은 물류센터에서 출고 대기 중이다.\" } };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Bubble"
+      ],
+      "tokens": [
+        "color.primary",
+        "color.surface.muted",
+        "radius.xl"
+      ],
+      "client": false
+    }
+  }
+}

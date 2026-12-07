@@ -8,7 +8,7 @@ const statuses = [
 ];
 
 export default {
-  title: "Components/Select",
+  title: "Forms/Select",
   component: Select,
   args: { options: statuses, placeholder: "주문 상태", "aria-label": "주문 상태" },
 };

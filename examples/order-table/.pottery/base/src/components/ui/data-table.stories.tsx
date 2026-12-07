@@ -26,7 +26,7 @@ const columns = [
 ];
 
 export default {
-  title: "Components/Data Table",
+  title: "Data Display/Data Table",
   component: DataTable,
   args: { columns, rows, getRowId: (o: Order) => o.id, "aria-label": "주문 목록" },
 };

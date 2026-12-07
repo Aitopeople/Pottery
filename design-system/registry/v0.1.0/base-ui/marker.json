@@ -1,0 +1,41 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "marker",
+  "type": "registry:ui",
+  "title": "Marker",
+  "description": "답변 속 출처 번호 표시. 누르면 출처로 간다",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "marker.tsx",
+      "type": "registry:ui",
+      "target": "marker.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface MarkerProps extends React.ComponentProps<\"a\"> {\n  index: number;\n  title?: string;\n}\n\nexport function Marker({ index, title, className, ...props }: MarkerProps) {\n  return (\n    <a\n      data-slot=\"marker\"\n      title={title}\n      aria-label={\"출처 \" + index + (title ? \": \" + title : \"\")}\n      className={cn(\"mx-3xs inline-flex h-[1.125rem] min-w-[1.125rem] -translate-y-px items-center justify-center rounded-max bg-primary-subtle px-3xs align-middle text-label-sm font-semibold text-primary no-underline hover:bg-primary hover:text-on-primary \" + \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\", className)}\n      {...props}\n    >\n      {index}\n    </a>\n  );\n}\n"
+    },
+    {
+      "path": "marker.stories.tsx",
+      "type": "registry:example",
+      "target": "marker.stories.tsx",
+      "content": "import { Marker } from \"@/components/ui/marker\";\n\nexport default { title: \"AI/Marker\", component: Marker };\n\nexport const InText = {\n  render: () => (\n    <p className=\"max-w-[28rem] text-body-sm text-fg\">\n      지연 주문은 모두 같은 물류센터에서 나왔다\n      <Marker index={1} href=\"#\" title=\"물류센터 출고 기록\" />. 이 센터는 오늘 오후 입고분을 다음 날 출고한다\n      <Marker index={2} href=\"#\" title=\"물류센터 공지\" />.\n    </p>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Marker"
+      ],
+      "tokens": [
+        "color.primary.subtle",
+        "radius.max"
+      ],
+      "client": false
+    }
+  }
+}

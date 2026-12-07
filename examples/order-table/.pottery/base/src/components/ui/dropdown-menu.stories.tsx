@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export default {
-  title: "Components/Dropdown Menu",
+  title: "Overlay/Dropdown Menu",
   component: DropdownMenu,
 };
 

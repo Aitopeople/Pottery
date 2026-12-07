@@ -61,6 +61,17 @@
       ]
     },
     {
+      "name": "attachment",
+      "title": "Attachment",
+      "description": "메시지에 붙인 파일. 올리는 중이면 진행률을 보여준다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Attachment"
+      ]
+    },
+    {
       "name": "autocomplete",
       "title": "Autocomplete",
       "description": "입력하는 동안 후보를 제안하는 자유 입력",
@@ -116,6 +127,17 @@
         "BreadcrumbItem",
         "BreadcrumbLink",
         "BreadcrumbPage"
+      ]
+    },
+    {
+      "name": "bubble",
+      "title": "Bubble",
+      "description": "대화 한 마디를 담는 말풍선",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Bubble"
       ]
     },
     {
@@ -223,6 +245,17 @@
       "exports": [
         "CheckboxGroup",
         "CheckboxGroupItem"
+      ]
+    },
+    {
+      "name": "code-block",
+      "title": "Code Block",
+      "description": "복사 버튼이 있는 코드 블록",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "CodeBlock"
       ]
     },
     {
@@ -544,6 +577,17 @@
       ]
     },
     {
+      "name": "marker",
+      "title": "Marker",
+      "description": "답변 속 출처 번호 표시. 누르면 출처로 간다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Marker"
+      ]
+    },
+    {
       "name": "menubar",
       "title": "Menubar",
       "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대",
@@ -557,6 +601,28 @@
         "MenubarContent",
         "MenubarItem",
         "MenubarSeparator"
+      ]
+    },
+    {
+      "name": "message",
+      "title": "Message",
+      "description": "보낸 사람, 시간, 말풍선, 작업을 묶은 대화 한 줄",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Message"
+      ]
+    },
+    {
+      "name": "message-scroller",
+      "title": "Message Scroller",
+      "description": "새 메시지가 오면 아래로 따라가는 대화 영역",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "MessageScroller"
       ]
     },
     {
@@ -643,6 +709,17 @@
       },
       "exports": [
         "Progress"
+      ]
+    },
+    {
+      "name": "questionnaire",
+      "title": "Questionnaire",
+      "description": "에이전트가 선택지와 함께 되묻는 질문",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Questionnaire"
       ]
     },
     {
@@ -937,6 +1014,17 @@
       },
       "exports": [
         "Tooltip"
+      ]
+    },
+    {
+      "name": "trace",
+      "title": "Trace",
+      "description": "에이전트가 거친 단계와 상태를 보여주는 기록",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Trace"
       ]
     },
     {

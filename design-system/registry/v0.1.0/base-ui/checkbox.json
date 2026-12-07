@@ -21,7 +21,7 @@
       "path": "checkbox.stories.tsx",
       "type": "registry:example",
       "target": "checkbox.stories.tsx",
-      "content": "import { Checkbox } from \"@/components/ui/checkbox\";\n\nexport default {\n  title: \"Components/Checkbox\",\n  component: Checkbox,\n  args: { \"aria-label\": \"선택\" },\n};\n\nexport const Unchecked = {};\nexport const Checked = { args: { defaultChecked: true } };\nexport const Indeterminate = { args: { indeterminate: true } };\nexport const Disabled = { args: { disabled: true, defaultChecked: true } };\nexport const WithLabel = {\n  render: () => (\n    <label className=\"flex items-center gap-xs text-body-sm text-fg\">\n      <Checkbox /> 약관에 동의합니다\n    </label>\n  ),\n};\n"
+      "content": "import { Checkbox } from \"@/components/ui/checkbox\";\n\nexport default {\n  title: \"Forms/Checkbox\",\n  component: Checkbox,\n  args: { \"aria-label\": \"선택\" },\n};\n\nexport const Unchecked = {};\nexport const Checked = { args: { defaultChecked: true } };\nexport const Indeterminate = { args: { indeterminate: true } };\nexport const Disabled = { args: { disabled: true, defaultChecked: true } };\nexport const WithLabel = {\n  render: () => (\n    <label className=\"flex items-center gap-xs text-body-sm text-fg\">\n      <Checkbox /> 약관에 동의합니다\n    </label>\n  ),\n};\n"
     }
   ],
   "meta": {

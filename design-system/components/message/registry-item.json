@@ -1,0 +1,35 @@
+{
+  "name": "message",
+  "title": "Message",
+  "description": "보낸 사람, 시간, 말풍선, 작업을 묶은 대화 한 줄",
+  "registryDependencies": [
+    "utils",
+    "avatar",
+    "bubble"
+  ],
+  "files": [
+    {
+      "path": "message.tsx",
+      "target": "message.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "message.stories.tsx",
+      "target": "message.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Message"
+    ],
+    "tokens": [
+      "spacing.sm",
+      "color.fg.subtle"
+    ]
+  }
+}

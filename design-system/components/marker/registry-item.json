@@ -1,0 +1,33 @@
+{
+  "name": "marker",
+  "title": "Marker",
+  "description": "답변 속 출처 번호 표시. 누르면 출처로 간다",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "marker.tsx",
+      "target": "marker.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "marker.stories.tsx",
+      "target": "marker.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Marker"
+    ],
+    "tokens": [
+      "color.primary.subtle",
+      "radius.max"
+    ]
+  }
+}

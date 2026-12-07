@@ -1,0 +1,35 @@
+{
+  "name": "trace",
+  "title": "Trace",
+  "description": "에이전트가 거친 단계와 상태를 보여주는 기록",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "trace.tsx",
+      "target": "trace.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "trace.stories.tsx",
+      "target": "trace.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Trace"
+    ],
+    "tokens": [
+      "color.success.fg",
+      "color.danger.fg",
+      "color.line.default"
+    ],
+    "client": true
+  }
+}

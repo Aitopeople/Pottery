@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 
 export default {
-  title: "Components/Button",
+  title: "Actions/Button",
   component: Button,
   args: { children: "저장" },
   argTypes: {

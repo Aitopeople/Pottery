@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 
 export default {
-  title: "Components/Badge",
+  title: "Data Display/Badge",
   component: Badge,
   args: { children: "배송 중" },
   argTypes: { tone: { options: ["neutral", "primary", "success", "warning", "danger", "info"] } },

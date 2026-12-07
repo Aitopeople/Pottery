@@ -20,7 +20,7 @@
       "path": "pagination.stories.tsx",
       "type": "registry:example",
       "target": "pagination.stories.tsx",
-      "content": "import * as React from \"react\";\nimport { Pagination } from \"@/components/ui/pagination\";\n\nfunction Controlled({ pageCount }: { pageCount: number }) {\n  const [page, setPage] = React.useState(3);\n  return <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />;\n}\n\nexport default {\n  title: \"Components/Pagination\",\n  component: Pagination,\n};\n\nexport const Default = { render: () => <Controlled pageCount={12} /> };\nexport const FewPages = { render: () => <Controlled pageCount={3} /> };\n"
+      "content": "import * as React from \"react\";\nimport { Pagination } from \"@/components/ui/pagination\";\n\nfunction Controlled({ pageCount }: { pageCount: number }) {\n  const [page, setPage] = React.useState(3);\n  return <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />;\n}\n\nexport default {\n  title: \"Navigation/Pagination\",\n  component: Pagination,\n};\n\nexport const Default = { render: () => <Controlled pageCount={12} /> };\nexport const FewPages = { render: () => <Controlled pageCount={3} /> };\n"
     }
   ],
   "meta": {

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "code-block",
+  "type": "registry:ui",
+  "title": "Code Block",
+  "description": "복사 버튼이 있는 코드 블록",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "code-block.tsx",
+      "type": "registry:ui",
+      "target": "code-block.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface CodeBlockProps {\n  code: string;\n  language?: string;\n  className?: string;\n}\n\nexport function CodeBlock({ code, language, className }: CodeBlockProps) {\n  const [copied, setCopied] = React.useState(false);\n  const copy = async () => {\n    await navigator.clipboard.writeText(code);\n    setCopied(true);\n    setTimeout(() => setCopied(false), 1500);\n  };\n  return (\n    <figure data-slot=\"code-block\" className={cn(\"overflow-hidden rounded-md border border-line bg-surface-subtle\", className)}>\n      <figcaption className=\"flex items-center justify-between border-b border-line px-sm py-2xs text-label-sm text-fg-subtle\">\n        <span>{language ?? \"code\"}</span>\n        <button type=\"button\" onClick={copy} className={\"rounded-sm px-xs py-3xs hover:bg-surface-muted hover:text-fg \" + \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\"}>\n          {copied ? \"복사됨\" : \"복사\"}\n        </button>\n      </figcaption>\n      <pre className=\"overflow-x-auto p-sm text-body-sm\">\n        <code className=\"font-mono\">{code}</code>\n      </pre>\n    </figure>\n  );\n}\n"
+    },
+    {
+      "path": "code-block.stories.tsx",
+      "type": "registry:example",
+      "target": "code-block.stories.tsx",
+      "content": "import { CodeBlock } from \"@/components/ui/code-block\";\n\nexport default {\n  title: \"AI/Code Block\",\n  component: CodeBlock,\n  args: { language: \"bash\", code: \"pnpm pottery add button table\\npnpm pottery check\", className: \"max-w-[28rem]\" },\n};\n\nexport const Default = {};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "CodeBlock"
+      ],
+      "tokens": [
+        "font.mono",
+        "color.surface.subtle"
+      ],
+      "client": true
+    }
+  }
+}

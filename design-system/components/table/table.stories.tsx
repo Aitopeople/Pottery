@@ -7,7 +7,7 @@ const orders = [
 ];
 
 export default {
-  title: "Components/Table",
+  title: "Data Display/Table",
   component: Table,
 };
 

@@ -1,7 +1,7 @@
 import { Checkbox } from "@/components/ui/checkbox";
 
 export default {
-  title: "Components/Checkbox",
+  title: "Forms/Checkbox",
   component: Checkbox,
   args: { "aria-label": "선택" },
 };

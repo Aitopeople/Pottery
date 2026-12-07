@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 
 export default {
-  title: "Components/Input",
+  title: "Forms/Input",
   component: Input,
   args: { placeholder: "주문번호 검색", "aria-label": "검색" },
 };

@@ -7,7 +7,7 @@ function Controlled({ pageCount }: { pageCount: number }) {
 }
 
 export default {
-  title: "Components/Pagination",
+  title: "Navigation/Pagination",
   component: Pagination,
 };
 
