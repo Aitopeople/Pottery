@@ -1,0 +1,118 @@
+/**
+ * Change history for the dashboard: every write it makes (token Apply, inspect prop saves, Drift
+ * replacements) is recorded with the files' content before and after, so the 변경사항 screen can show
+ * the change and revert it. Kept in .pottery/cache/history.json: local to this checkout, not committed.
+ */
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { compactDiff, lineDiff, type DiffLine } from "./diff.js";
+
+export type ChangeKind = "tokens" | "props" | "drift";
+
+export interface ChangeDetail {
+  label: string;
+  from?: string;
+  to?: string;
+}
+
+interface StoredFile {
+  /** Shown path: project-relative, or `디자인 시스템/<path>` for files in the system dir. */
+  display: string;
+  abs: string;
+  before: string;
+  after: string;
+}
+
+interface StoredEntry {
+  id: string;
+  at: string;
+  kind: ChangeKind;
+  title: string;
+  details: ChangeDetail[];
+  files: StoredFile[];
+  /** Inspect source reference (`file:line:col` or `story:…`) the change belongs to. */
+  src?: string;
+  /** Story to preview the change in. */
+  storyId?: string;
+  /** Props as they were, to show the "before" state live in the preview. */
+  beforeProps?: Record<string, string | number | boolean | null>;
+  /** Token changes rebuild dist/tokens.css after a revert. */
+  rebuild?: boolean;
+  revertedAt?: string;
+}
+
+export interface ChangeEntry extends Omit<StoredEntry, "files"> {
+  files: { display: string; diff: DiffLine[] }[];
+  /** False once a file changed again after this write: reverting would overwrite newer work. */
+  revertable: boolean;
+}
+
+const LIMIT = 100;
+
+export class ChangeHistory {
+  private entries: StoredEntry[] = [];
+  private readonly file: string;
+
+  constructor(root: string) {
+    this.file = join(root, ".pottery", "cache", "history.json");
+    try {
+      if (existsSync(this.file)) this.entries = JSON.parse(readFileSync(this.file, "utf8")) as StoredEntry[];
+    } catch {
+      this.entries = [];
+    }
+  }
+
+  private save() {
+    mkdirSync(dirname(this.file), { recursive: true });
+    const tmp = `${this.file}.tmp`;
+    writeFileSync(tmp, JSON.stringify(this.entries.slice(0, LIMIT)));
+    renameSync(tmp, this.file);
+  }
+
+  record(entry: Omit<StoredEntry, "id" | "at">): StoredEntry {
+    const files = entry.files.filter((f) => f.before !== f.after);
+    const stored: StoredEntry = { ...entry, files, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString() };
+    if (!files.length) return stored;
+    this.entries.unshift(stored);
+    this.entries = this.entries.slice(0, LIMIT);
+    this.save();
+    return stored;
+  }
+
+  private current(f: StoredFile) {
+    return existsSync(f.abs) ? readFileSync(f.abs, "utf8") : undefined;
+  }
+
+  private revertable(e: StoredEntry) {
+    return !e.revertedAt && e.files.every((f) => this.current(f) === f.after);
+  }
+
+  list(): ChangeEntry[] {
+    return this.entries.map(({ files, ...e }) => ({
+      ...e,
+      files: files.map((f) => ({ display: f.display, diff: compactDiff(lineDiff(f.before, f.after)) })),
+      revertable: this.revertable({ ...e, files }),
+    }));
+  }
+
+  get(id: string): StoredEntry | undefined {
+    return this.entries.find((e) => e.id === id);
+  }
+
+  latest(kind: ChangeKind): StoredEntry | undefined {
+    return this.entries.find((e) => e.kind === kind && !e.revertedAt);
+  }
+
+  /** Write the files back as they were. Refused when any of them changed after this write. */
+  revert(id: string): StoredEntry {
+    const e = this.get(id);
+    if (!e) throw new Error("변경 기록을 찾지 못했다");
+    if (e.revertedAt) throw new Error("이미 되돌렸다");
+    const moved = e.files.find((f) => this.current(f) !== f.after);
+    if (moved) throw new Error(`${moved.display}이 이 변경 뒤에 다시 바뀌어 되돌리지 않았다`);
+    for (const f of e.files) writeFileSync(f.abs, f.before);
+    e.revertedAt = new Date().toISOString();
+    this.save();
+    return e;
+  }
+}

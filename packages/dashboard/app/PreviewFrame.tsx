@@ -123,7 +123,8 @@ export function PreviewFrame({
     if (ready) post({ type: "pottery:mode", colorScheme: scheme || undefined });
   }, [ready, scheme]);
   useEffect(() => {
-    if (ready && onInspectingChange) post({ type: "pottery:inspect", on: inspecting, select: selectedSrc });
+    // Screens without inspect can still point at a usage (the changes screen highlights what changed).
+    if (ready && (onInspectingChange || selectedSrc)) post({ type: "pottery:inspect", on: inspecting, select: selectedSrc });
   }, [ready, inspecting, selectedSrc]);
   useEffect(() => {
     if (!ready || !override) return;

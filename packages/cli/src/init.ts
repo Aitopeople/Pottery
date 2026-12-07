@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import {
   buildRegistry,
@@ -39,6 +39,20 @@ function writeIfMissing(file: string, content: string, created: string[]): void 
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, content);
   created.push(file);
+}
+
+/** The dashboard keeps its change history and caches in .pottery/cache; they are per checkout, never committed. */
+function ignoreCache(root: string, created: string[]): void {
+  const file = join(root, ".gitignore");
+  const line = ".pottery/cache/";
+  if (existsSync(file)) {
+    const text = readFileSync(file, "utf8");
+    if (text.split(/\r?\n/).some((l) => l.trim() === line)) return;
+    appendFileSync(file, `${text.endsWith("\n") || !text ? "" : "\n"}${line}\n`);
+  } else {
+    writeFileSync(file, `${line}\n`);
+    created.push(file);
+  }
 }
 
 function ensureSystemBuilt(systemDir: string): void {
@@ -105,6 +119,8 @@ export async function runInit(
       created,
     );
   }
+
+  ignoreCache(root, created);
 
   const index = readRegistryIndex(config.components.registry);
   const requested = opts.components === "all" ? index.items.map((i) => i.name) : (opts.components ?? "").split(",").map((s) => s.trim()).filter(Boolean);

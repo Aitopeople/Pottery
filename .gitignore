@@ -3,4 +3,4 @@ dist/
 coverage/
 *.log
 .DS_Store
-.pottery/cache/
+**/.pottery/cache/

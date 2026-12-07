@@ -68,7 +68,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
 button.primary, button.secondary, a.button { border-radius: 6px; padding: 7px 14px; border: 1px solid transparent; text-decoration: none; font-size: 13px; }
 button.primary { background: var(--accent); color: #fff; }
-button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+button.primary:disabled, button.secondary:disabled { opacity: 0.45; cursor: not-allowed; }
 button.secondary, a.button.secondary { background: #fff; border-color: var(--line-strong); color: var(--fg); }
 button.small { padding: 3px 10px; font-size: 12px; }
 

@@ -103,6 +103,24 @@ export interface InspectResult {
   findings: Finding[];
 }
 
+export interface ChangeEntry {
+  id: string;
+  at: string;
+  kind: "tokens" | "props" | "drift";
+  title: string;
+  details: { label: string; from?: string; to?: string }[];
+  files: { display: string; diff: DiffLine[] }[];
+  src?: string;
+  storyId?: string;
+  beforeProps?: Record<string, PropValue>;
+  revertedAt?: string;
+  revertable: boolean;
+}
+
+/** Requests that write files; the 변경사항 badge refreshes after each. */
+const WRITES = new Set(["/api/tokens/apply", "/api/source/props", "/api/source/undo", "/api/drift/replace", "/api/changes/revert"]);
+export const CHANGED_EVENT = "pottery:changed";
+
 const token = document.querySelector<HTMLMetaElement>('meta[name="pottery-token"]')?.content ?? "";
 
 export class ApiError extends Error {
@@ -119,6 +137,7 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
   });
   const data = (await res.json()) as Record<string, unknown>;
   if (!res.ok) throw new ApiError(String(data.error ?? res.statusText), data);
+  if (method === "POST" && WRITES.has(path)) window.dispatchEvent(new Event(CHANGED_EVENT));
   return data as T;
 }
 
@@ -132,4 +151,7 @@ export const api = {
   inspect: (body: { src: string; component?: string; module?: string }) => call<InspectResult>("POST", "/api/source/inspect", body),
   saveProps: (body: { src: string; name: string; props: Record<string, PropValue> }) => call<{ file: string; diff: DiffLine[] }>("POST", "/api/source/props", body),
   undoSource: () => call<{ file: string }>("POST", "/api/source/undo"),
+  changes: () => call<{ entries: ChangeEntry[] }>("GET", "/api/changes"),
+  revertChange: (id: string) => call<{ id: string }>("POST", "/api/changes/revert", { id }),
+  beforeCss: (id: string) => call<{ css: string }>("GET", `/api/changes/before-css?id=${encodeURIComponent(id)}`),
 };

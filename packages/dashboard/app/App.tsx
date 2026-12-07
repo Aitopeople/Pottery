@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type ComponentType, type SVGProps } from "react";
-import { api, type DashboardState } from "./api.ts";
+import { api, CHANGED_EVENT, type DashboardState } from "./api.ts";
 import { Hint, TooltipProvider } from "./controls.tsx";
-import { ComponentsIcon, DriftIcon, FolderIcon, InfoIcon, Logo, PaletteIcon } from "./icons.tsx";
+import { ComponentsIcon, DriftIcon, FolderIcon, HistoryIcon, InfoIcon, Logo, PaletteIcon } from "./icons.tsx";
+import { ChangesScreen } from "./screens/Changes.tsx";
 import { ComponentsScreen } from "./screens/Components.tsx";
 import { DriftScreen } from "./screens/Drift.tsx";
 import { ProjectScreen } from "./screens/Project.tsx";
@@ -12,7 +13,18 @@ const SCREENS: { id: string; label: string; icon: ComponentType<SVGProps<SVGSVGE
   { id: "components", label: "컴포넌트", icon: ComponentsIcon },
   { id: "drift", label: "Drift", icon: DriftIcon },
   { id: "project", label: "프로젝트 탐색", icon: FolderIcon },
+  { id: "changes", label: "변경사항", icon: HistoryIcon },
 ];
+
+// When the changes screen was last opened, per browser: newer changes show as a badge on the rail.
+const SEEN_KEY = "pottery.changes.seen";
+const readSeen = () => {
+  try {
+    return localStorage.getItem(SEEN_KEY) ?? "";
+  } catch {
+    return "";
+  }
+};
 
 // `#components/<story id>`: the first segment is the screen, the rest belongs to that screen.
 const fromHash = () => {
@@ -26,6 +38,31 @@ export function App() {
   const [error, setError] = useState<string | undefined>();
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<string | undefined>();
+  const [unseen, setUnseen] = useState(0);
+
+  const countChanges = useCallback(() => {
+    api.changes().then(
+      (r) => {
+        const seen = readSeen();
+        setUnseen(r.entries.filter((e) => e.at > seen).length);
+      },
+      () => undefined,
+    );
+  }, []);
+  useEffect(() => {
+    countChanges();
+    window.addEventListener(CHANGED_EVENT, countChanges);
+    return () => window.removeEventListener(CHANGED_EVENT, countChanges);
+  }, [countChanges]);
+  useEffect(() => {
+    if (screen !== "changes") return;
+    try {
+      localStorage.setItem(SEEN_KEY, new Date().toISOString());
+    } catch {
+      // Without storage the badge simply counts again after a reload.
+    }
+    setUnseen(0);
+  }, [screen, unseen]);
 
   const refresh = useCallback(() => {
     api.state().then(
@@ -62,8 +99,9 @@ export function App() {
           </Hint>
           {SCREENS.map(({ id, label, icon: Icon }) => (
             <Hint key={id} content={label} side="right">
-              <button className="rail-button" aria-label={label} aria-current={screen === id ? "page" : undefined} onClick={() => setScreen(id)}>
+              <button className="rail-button" aria-label={id === "changes" && unseen ? `${label} ${unseen}개 새로 있음` : label} aria-current={screen === id ? "page" : undefined} onClick={() => setScreen(id)}>
                 <Icon />
+                {id === "changes" && unseen > 0 && <span className="rail-badge">{unseen > 99 ? "99+" : unseen}</span>}
               </button>
             </Hint>
           ))}
@@ -103,6 +141,7 @@ export function App() {
             </div>
           )}
           {state && screen === "project" && <ProjectScreen key={version} state={state} />}
+          {state && screen === "changes" && <ChangesScreen state={state} onChanged={refresh} />}
         </main>
       </div>
     </TooltipProvider>

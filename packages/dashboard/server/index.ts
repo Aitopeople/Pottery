@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, extname, join, normalize, resolve, sep } from "node:path";
+import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   buildTokens,
@@ -32,6 +32,7 @@ import {
   type ResolvedConfig,
 } from "@pottery/core";
 import { compactDiff, lineDiff } from "./diff.js";
+import { ChangeHistory, type ChangeDetail } from "./history.js";
 import { listStories, PREVIEW_PATH, startPreviewServer } from "./preview.js";
 import { allowedHosts, checkRequest, createSessionToken } from "./security.js";
 
@@ -132,7 +133,30 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const preview = await startPreviewServer(config, port + 1, origins);
   const previewAddress = preview.resolvedUrls?.local[0]?.replace(/\/$/, "") ?? `http://127.0.0.1:${port + 1}`;
 
-  let lastSourceWrite: { abs: string; file: string; before: string; after: string } | undefined;
+  const history = new ChangeHistory(config.root);
+  const display = (abs: string) => {
+    const inSystem = relative(config.systemDir, abs);
+    return inSystem.startsWith("..") ? relative(config.root, abs).replace(/\\/g, "/") : `디자인 시스템/${inSystem.replace(/\\/g, "/")}`;
+  };
+  const show = (v: unknown) => (v === null || v === undefined ? "(없음)" : typeof v === "string" ? v : JSON.stringify(v));
+
+  /** The story that shows a source location: the export around the line in a CSF file, or the file's own stories. */
+  const storyFor = (file: string, line?: number): string | undefined => {
+    const stories = listStories(config.root);
+    if (/\.stories\.[jt]sx$/.test(file)) {
+      const abs = join(config.root, file);
+      if (!existsSync(abs) || line === undefined) return stories.find((s) => s.file === file)?.id;
+      const text = readFileSync(abs, "utf8");
+      let best: string | undefined;
+      for (const m of text.matchAll(/export\s+const\s+([A-Z]\w*)/g)) {
+        const at = text.slice(0, m.index).split("\n").length;
+        if (at <= line) best = m[1];
+      }
+      return best ? `${file}::${best}` : stories.find((s) => s.file === file)?.id;
+    }
+    const own = file.replace(/\.([jt]sx)$/, ".stories.$1");
+    return stories.find((s) => s.file === own)?.id;
+  };
   const overridesFile = () => join(config.systemDir, TOKEN_FILES.overrides);
   const seedsFile = () => join(config.systemDir, TOKEN_FILES.seeds);
   const readOr = (file: string, fallback: string) => (existsSync(file) ? readFileSync(file, "utf8") : fallback);
@@ -222,6 +246,9 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         throw new HttpError(409, "overrides.json이 편집 중에 바뀌었다. 최신 내용으로 다시 검토한다", { conflict: true });
       }
       const changed: string[] = [];
+      const beforeSeeds = readOr(seedsFile(), "");
+      const beforeOverrides = readOr(overridesFile(), "{}\n");
+      const previous = generateTokens(source);
       if (seeds && Object.keys(seeds).length) {
         writeSeeds(config.systemDir, seeds);
         changed.push(TOKEN_FILES.seeds);
@@ -231,6 +258,26 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         changed.push(TOKEN_FILES.overrides);
       }
       const result = buildTokens(config.systemDir);
+      const details: ChangeDetail[] = [];
+      for (const [group, value] of Object.entries(seeds ?? {})) {
+        if (value && typeof value === "object") {
+          for (const [k, v] of Object.entries(value)) details.push({ label: `seeds.${group}.${k}`, from: show((source.seeds as unknown as Record<string, Record<string, unknown>>)[group]?.[k]), to: show(v) });
+        } else details.push({ label: `seeds.${group}`, from: show((source.seeds as unknown as Record<string, unknown>)[group]), to: show(value) });
+      }
+      for (const [path, value] of Object.entries(edits)) {
+        const old = previous.semantic.find((t) => t.path === path);
+        details.push({ label: path, from: old ? (old.light === old.dark ? old.light : `${old.light} / ${old.dark}`) : undefined, to: value === null ? "(기본값)" : typeof value === "string" ? value : `${value.light} / ${value.dark}` });
+      }
+      history.record({
+        kind: "tokens",
+        title: details.length === 1 ? `${details[0].label} 변경` : `토큰 ${details.length}개 변경`,
+        details,
+        files: [
+          { display: display(seedsFile()), abs: seedsFile(), before: beforeSeeds, after: readOr(seedsFile(), "") },
+          { display: display(overridesFile()), abs: overridesFile(), before: beforeOverrides, after: readOr(overridesFile(), "{}\n") },
+        ],
+        rebuild: true,
+      });
       return { files: [...changed, ...result.files], overridesHash: fileHash(overridesFile()) };
     },
 
@@ -278,19 +325,62 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       }
       if (after !== before) {
         writeFileSync(abs, after);
-        lastSourceWrite = { abs, file: ref.file, before, after };
+        const attrs = (ref.kind === "jsx" ? readJsxElement(before, ref.line, ref.column)?.attributes : readStoryArgs(before, ref.story)) ?? [];
+        const old = (k: string) => attrs.find((a) => a.name === k);
+        const beforeProps: Record<string, string | number | boolean | null> = {};
+        for (const k of Object.keys(body.props)) {
+          const a = old(k);
+          beforeProps[k] = a?.kind === "literal" ? (a.value ?? null) : null;
+        }
+        history.record({
+          kind: "props",
+          title: `${body.name} ${Object.keys(body.props).join(", ")} 변경`,
+          details: Object.entries(body.props).map(([k, v]) => ({ label: k, from: old(k) ? old(k)!.source : "(없음)", to: v === null ? "(삭제 · 기본값)" : show(v) })),
+          files: [{ display: ref.file, abs, before, after }],
+          src: body.src,
+          storyId: ref.kind === "story" ? `${ref.file}::${ref.story}` : storyFor(ref.file, ref.line),
+          beforeProps,
+        });
       }
       return { file: ref.file, diff: compactDiff(lineDiff(before, after)) };
     },
 
     /** Undo the last inspect write, unless the file changed again since. */
     "POST /api/source/undo": async () => {
-      const last = lastSourceWrite;
+      const last = history.latest("props");
       if (!last) throw new HttpError(409, "되돌릴 저장이 없다");
-      if (readFileSync(last.abs, "utf8") !== last.after) throw new HttpError(409, `${last.file}이 저장 후 다시 바뀌어 되돌리지 않았다`);
-      writeFileSync(last.abs, last.before);
-      lastSourceWrite = undefined;
-      return { file: last.file };
+      try {
+        history.revert(last.id);
+      } catch (error) {
+        throw new HttpError(409, (error as Error).message);
+      }
+      return { file: last.files[0]?.display };
+    },
+
+    "GET /api/changes": async () => ({ entries: history.list() }),
+
+    "POST /api/changes/revert": async (req) => {
+      const { id } = await readBody<{ id: string }>(req);
+      let entry;
+      try {
+        entry = history.revert(id);
+      } catch (error) {
+        throw new HttpError(409, (error as Error).message);
+      }
+      if (entry.rebuild) buildTokens(config.systemDir);
+      return { id };
+    },
+
+    /** Token CSS as it was before a token change, to show the "before" state in the preview. */
+    "GET /api/changes/before-css": async (_req, url) => {
+      const entry = history.get(url.searchParams.get("id") ?? "");
+      if (!entry || entry.kind !== "tokens") throw new HttpError(404, "토큰 변경 기록이 아니다");
+      const source = readTokenSource(config.systemDir);
+      const content = (abs: string) => entry.files.find((f) => f.abs === abs)?.before;
+      const seeds = content(seedsFile());
+      const overrides = content(overridesFile());
+      const set = generateTokens({ ...source, seeds: seeds ? JSON.parse(seeds) : source.seeds, overrides: overrides ? JSON.parse(overrides) : source.overrides });
+      return { css: previewCss(set) };
     },
 
     "POST /api/drift/replace": async (req) => {
@@ -309,6 +399,13 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       lines[body.line - 1] = line.slice(0, at) + body.to + line.slice(at + body.from.length);
       const after = lines.join(eol);
       writeFileSync(abs, after);
+      history.record({
+        kind: "drift",
+        title: `${body.from} → ${body.to}`,
+        details: [{ label: `${body.file}:${body.line}`, from: body.from, to: body.to }],
+        files: [{ display: body.file, abs, before, after }],
+        storyId: storyFor(body.file, body.line),
+      });
       return { diff: compactDiff(lineDiff(before, after)), report: runCheckWith(env) };
     },
   };
