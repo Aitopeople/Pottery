@@ -211,12 +211,16 @@ export function ProjectScreen({ state }: { state: DashboardState }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string>();
 
   useEffect(() => {
-    api.drift().then((r) => {
-      setReport(r);
-      setOpen(initiallyOpen(buildTree(r.files)));
-    });
+    api.drift().then(
+      (r) => {
+        setReport(r);
+        setOpen(initiallyOpen(buildTree(r.files)));
+      },
+      (e: Error) => setError(e.message),
+    );
   }, []);
 
   const visible = useMemo(() => report?.files.filter((f) => matches(f, query, filter)) ?? [], [report, query, filter]);
@@ -265,7 +269,9 @@ export function ProjectScreen({ state }: { state: DashboardState }) {
           )}
         </div>
         <div className="editor-body tree-body" role="tree" aria-label="프로젝트 파일">
-          {!report ? (
+          {error ? (
+            <p className="notice error">프로젝트를 분석하지 못했다: {error}</p>
+          ) : !report ? (
             <p className="ed-note">프로젝트를 분석하는 중…</p>
           ) : visible.length === 0 ? (
             <p className="ed-note">조건에 맞는 파일이 없다.</p>

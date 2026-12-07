@@ -1,10 +1,11 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   buildTokens,
   componentStatus,
+  findConfigFile,
   GENERATED_FILES,
   gitShowHead,
   extractPropsSchema,
@@ -35,8 +36,8 @@ import {
 } from "@pottery/core";
 import { compactDiff, lineDiff } from "./diff.js";
 import { ChangeHistory, type ChangeDetail } from "./history.js";
-import { isUnder, workingChanges, workingContents } from "./working.js";
-import { listPages, listStories, PREVIEW_PATH, startPreviewServer } from "./preview.js";
+import { isUnder, pathKey, samePath, workingChanges, workingContents } from "./working.js";
+import { listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
 import { allowedHosts, checkRequest, createSessionToken } from "./security.js";
 
 export interface DashboardOptions {
@@ -75,7 +76,15 @@ async function readBody<T>(req: IncomingMessage): Promise<T> {
     if (size > 1_000_000) throw new HttpError(413, "Body too large");
     chunks.push(chunk as Buffer);
   }
-  return (chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {}) as T;
+  if (!chunks.length) return {} as T;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw new HttpError(400, "Body is not JSON");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new HttpError(400, "Body must be a JSON object");
+  return parsed as T;
 }
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -113,8 +122,8 @@ function assertEditableSource(config: ResolvedConfig, rel: string): string {
   if (!abs.startsWith(normalize(config.root) + sep)) throw new HttpError(403, "Path outside the project");
   if (/[\\/](node_modules|dist)[\\/]/.test(abs)) throw new HttpError(403, "Generated or dependency path");
   if (!/\.[jt]sx$/.test(abs)) throw new HttpError(403, "Only JSX sources can be edited");
-  const componentsDir = normalize(resolve(config.root, config.components.dir)) + sep;
-  if (abs.startsWith(componentsDir) && !/\.stories\.[jt]sx$/.test(abs)) throw new HttpError(403, "Component implementations are edited in the design system");
+  const componentsDir = resolve(config.root, config.components.dir);
+  if (isUnder(abs, componentsDir) && !/\.stories\.[jt]sx$/i.test(abs)) throw new HttpError(403, "Component implementations are edited in the design system");
   if (!existsSync(abs)) throw new HttpError(404, "File not found");
   return abs;
 }
@@ -132,6 +141,11 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const port = options.port ?? 4100;
   const token = createSessionToken();
   let config = await loadConfig(options.root);
+  const configStamp = () => {
+    const file = findConfigFile(options.root);
+    return file ? `${file}:${statSync(file).mtimeMs}` : "";
+  };
+  let loadedStamp = configStamp();
   const origins = [...allowedHosts(port)].map((h) => `http://${h}`);
   const preview = await startPreviewServer(config, port + 1, origins);
   const previewAddress = preview.resolvedUrls?.local[0]?.replace(/\/$/, "") ?? `http://127.0.0.1:${port + 1}`;
@@ -141,6 +155,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     const inSystem = relative(config.systemDir, abs);
     return inSystem.startsWith("..") ? relative(config.root, abs).replace(/\\/g, "/") : `디자인 시스템/${inSystem.replace(/\\/g, "/")}`;
   };
+  const inScope = (abs: string) => isUnder(abs, config.root) || isUnder(abs, config.systemDir);
   const show = (v: unknown) => (v === null || v === undefined ? "(없음)" : typeof v === "string" ? v : JSON.stringify(v));
 
   /**
@@ -150,12 +165,15 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const otherChanges = () => {
     const { available, files } = workingChanges([config.root, config.systemDir]);
     if (!available) return { available, files: [] };
-    const generated = new Set(Object.values(GENERATED_FILES).map((f) => normalize(join(config.systemDir, f))));
+    const generated = new Set(Object.values(GENERATED_FILES).map((f) => pathKey(join(config.systemDir, f))));
+    // Story and page lists read every file; build them once per request, not per changed file.
+    let lists: { stories: StoryEntry[]; pages: StoryEntry[] } | undefined;
+    const storyLists = () => (lists ??= { stories: listStories(config.root), pages: listPages(config) });
     const cache = join(config.root, ".pottery", "cache");
     return {
       available,
       files: files
-        .filter((f) => (isUnder(f.abs, config.root) || isUnder(f.abs, config.systemDir)) && !generated.has(f.abs) && !isUnder(f.abs, cache))
+        .filter((f) => (isUnder(f.abs, config.root) || isUnder(f.abs, config.systemDir)) && !generated.has(pathKey(f.abs)) && !isUnder(f.abs, cache))
         .filter((f) => {
           if (f.status !== "modified") return true;
           const current = existsSync(f.abs) ? readFileSync(f.abs, "utf8") : "";
@@ -163,14 +181,14 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         })
         .map((f) => {
           const inProject = isUnder(f.abs, config.root) ? relative(config.root, f.abs).replace(/\\/g, "/") : undefined;
-          return { rel: f.rel, display: display(f.abs), status: f.status, projectPath: inProject, storyId: inProject ? storyFor(inProject) : undefined };
+          return { rel: f.rel, display: display(f.abs), status: f.status, projectPath: inProject, storyId: inProject ? storyFor(inProject, undefined, storyLists()) : undefined };
         }),
     };
   };
 
   /** The story that shows a source location: the export around the line in a CSF file, or the file's own stories. */
-  const storyFor = (file: string, line?: number): string | undefined => {
-    const stories = listStories(config.root);
+  const storyFor = (file: string, line?: number, lists?: { stories: StoryEntry[]; pages: StoryEntry[] }): string | undefined => {
+    const stories = lists?.stories ?? listStories(config.root);
     if (/\.stories\.[jt]sx$/.test(file)) {
       const abs = join(config.root, file);
       if (!existsSync(abs) || line === undefined) return stories.find((s) => s.file === file)?.id;
@@ -184,7 +202,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     }
     const own = file.replace(/\.([jt]sx)$/, ".stories.$1");
     // No story of its own: a page file renders directly.
-    return stories.find((s) => s.file === own)?.id ?? listPages(config).find((p) => p.file === file)?.id;
+    return stories.find((s) => s.file === own)?.id ?? (lists?.pages ?? listPages(config)).find((p) => p.file === file)?.id;
   };
   const overridesFile = () => join(config.systemDir, TOKEN_FILES.overrides);
   const seedsFile = () => join(config.systemDir, TOKEN_FILES.seeds);
@@ -379,7 +397,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const last = history.latest("props");
       if (!last) throw new HttpError(409, "되돌릴 저장이 없다");
       try {
-        history.revert(last.id);
+        history.revert(last.id, inScope);
       } catch (error) {
         throw new HttpError(409, (error as Error).message);
       }
@@ -403,7 +421,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const { id } = await readBody<{ id: string }>(req);
       let entry;
       try {
-        entry = history.revert(id);
+        entry = history.revert(id, inScope);
       } catch (error) {
         throw new HttpError(409, (error as Error).message);
       }
@@ -429,15 +447,16 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const scope = new Set(runCheckWith(env).files.map((f) => f.file));
       const abs = assertWritableSource(config, body.file, scope);
       const text = readFileSync(abs, "utf8");
-      const eol = text.includes("\r\n") ? "\r\n" : "\n";
-      const lines = text.split(/\r?\n/);
+      // Split keeping each line's own ending, so a mixed-EOL file changes on one line only.
+      const parts = text.split(/(\r?\n)/);
+      const lines = parts.filter((_, i) => i % 2 === 0);
       const line = lines[body.line - 1];
       if (line === undefined) throw new HttpError(409, "줄을 찾을 수 없다. 파일이 바뀌었다");
       const at = line.indexOf(body.from, Math.max(0, body.column - 1)) >= 0 ? line.indexOf(body.from, Math.max(0, body.column - 1)) : line.indexOf(body.from);
       if (at < 0) throw new HttpError(409, `${body.from}이(가) ${body.line}번째 줄에 없다. 파일이 바뀌었다`);
       const before = text;
-      lines[body.line - 1] = line.slice(0, at) + body.to + line.slice(at + body.from.length);
-      const after = lines.join(eol);
+      parts[(body.line - 1) * 2] = line.slice(0, at) + body.to + line.slice(at + body.from.length);
+      const after = parts.join("");
       writeFileSync(abs, after);
       history.record({
         kind: "drift",
@@ -462,7 +481,12 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       if (url.pathname.startsWith("/api/")) {
         const handler = routes[`${req.method} ${url.pathname}`];
         if (!handler) throw new HttpError(404, "Not found");
-        config = await loadConfig(options.root);
+        // Re-import the config only when it changed: each import adds a module instance that is never freed.
+        const stamp = configStamp();
+        if (stamp !== loadedStamp) {
+          config = await loadConfig(options.root);
+          loadedStamp = stamp;
+        }
         send(res, 200, await handler(req, url));
         return;
       }

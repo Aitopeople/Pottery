@@ -6,6 +6,11 @@ export const toPosix = (p: string) => p.split(sep).join("/");
 
 /** Glob → RegExp supporting `**`, `*`, `?` and `{a,b}`. */
 export function globToRegExp(glob: string): RegExp {
+  return new RegExp(`^${globSource(glob)}$`);
+}
+
+/** Glob → regex source. Brace alternatives are globs themselves; an unclosed brace is literal. */
+function globSource(glob: string): string {
   let re = "";
   for (let i = 0; i < glob.length; i++) {
     const ch = glob[i];
@@ -21,12 +26,41 @@ export function globToRegExp(glob: string): RegExp {
     } else if (ch === "*") re += "[^/]*";
     else if (ch === "?") re += "[^/]";
     else if (ch === "{") {
-      const end = glob.indexOf("}", i);
-      re += `(?:${glob.slice(i + 1, end).split(",").map((s) => s.replace(/[.+^$()|[\]\\]/g, "\\$&")).join("|")})`;
+      const end = closingBrace(glob, i);
+      if (end < 0) {
+        re += "\\{";
+        continue;
+      }
+      re += `(?:${splitTopLevel(glob.slice(i + 1, end)).map(globSource).join("|")})`;
       i = end;
     } else re += ch.replace(/[.+^$()|[\]\\]/g, "\\$&");
   }
-  return new RegExp(`^${re}$`);
+  return re;
+}
+
+function closingBrace(glob: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < glob.length; i++) {
+    if (glob[i] === "{") depth++;
+    else if (glob[i] === "}" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+function splitTopLevel(body: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] === "{") depth++;
+    else if (body[i] === "}") depth--;
+    else if (body[i] === "," && depth === 0) {
+      parts.push(body.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(body.slice(start));
+  return parts;
 }
 
 export function matchesAny(path: string, globs: string[]): boolean {
@@ -59,7 +93,8 @@ export function gitShowHead(file: string): string | undefined {
     const root = gitRoot(file.replace(/[\\/][^\\/]+$/, ""));
     if (!root) return undefined;
     const rel = toPosix(relative(root, file));
-    return execFileSync("git", ["show", `HEAD:${rel}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    // The default 1 MB buffer would make large files look new (ENOBUFS → undefined).
+    return execFileSync("git", ["show", `HEAD:${rel}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 });
   } catch {
     return undefined;
   }

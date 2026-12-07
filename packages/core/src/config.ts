@@ -70,7 +70,8 @@ export function resolveConfig(root: string, raw: PotteryConfig, configFile?: str
     systemDir = dirname(require.resolve(`${raw.system.package}/package.json`));
   } else throw new Error("pottery config: set system.source or system.package");
 
-  const componentsDir = raw.components?.dir ?? "src/components/ui";
+  // "./src/components/ui/" and "src/components/ui" name the same folder; prefix checks need one form.
+  const componentsDir = (raw.components?.dir ?? "src/components/ui").replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
   return {
     root,
     configFile,

@@ -175,8 +175,9 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           rule: verdict.rule,
           severity: ctx.rules.severity[verdict.rule],
           file: ctx.file,
-          line: s.line,
-          column: s.column + at,
+          // Classes on later lines of a template literal: count the line breaks before them.
+          line: s.line + (s.value.slice(0, at).match(/\n/g)?.length ?? 0),
+          column: s.value.lastIndexOf("\n", at - 1) >= 0 ? at - s.value.lastIndexOf("\n", at - 1) : s.column + at,
           message: verdict.message ?? cls,
           text: cls,
           category: verdict.category,

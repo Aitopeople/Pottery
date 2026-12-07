@@ -49,6 +49,7 @@ cli
   .option("--baseline", "현재 Drift를 기준선으로 기록한다")
   .option("--shrink-baseline", "기준선 개수를 줄이기만 한다 (CI용)")
   .action(async (opts: { format: ReportFormat; baseline?: boolean; shrinkBaseline?: boolean }) => {
+    if (!["text", "json", "sarif", "github"].includes(opts.format)) throw new Error(`--format은 text, json, sarif, github 중 하나다: ${opts.format}`);
     const env = await loadCheckEnvironment(process.cwd());
     const report = runCheckWith(env);
     if (opts.baseline || opts.shrinkBaseline) {
@@ -86,8 +87,10 @@ cli
   .command("dev", "웹 대시보드를 127.0.0.1에서 실행한다")
   .option("--port <port>", "대시보드 포트", { default: 4100 })
   .action(async (opts: { port: number }) => {
+    const port = Number(opts.port);
+    if (!Number.isInteger(port) || port < 1 || port > 65534) throw new Error(`--port는 1–65534 사이 정수다: ${opts.port}`);
     const { startDashboard } = await import("@pottery/dashboard");
-    const server = await startDashboard({ root: process.cwd(), port: Number(opts.port) });
+    const server = await startDashboard({ root: process.cwd(), port });
     console.log(`Pottery 대시보드: ${server.url}`);
     console.log(`미리보기 서버:    ${server.previewUrl}`);
   });
@@ -96,7 +99,8 @@ cli.help();
 cli.version("0.1.0");
 
 try {
-  cli.parse(process.argv, { run: false });
+  const parsed = cli.parse(process.argv, { run: false });
+  if (!cli.matchedCommand && parsed.args.length) throw new Error(`알 수 없는 명령: ${parsed.args[0]}. pottery --help로 명령을 본다`);
   await cli.runMatchedCommand();
 } catch (error) {
   if (error instanceof HandEditedError) console.error(error.message);

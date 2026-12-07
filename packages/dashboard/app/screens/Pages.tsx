@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState } from "react";
-import type { DashboardState, PropValue, Selection, StoryEntry } from "../api.ts";
+import { useMemo, useState } from "react";
+import type { DashboardState, StoryEntry } from "../api.ts";
 import { FileIcon16, FolderIcon16, SearchIcon } from "../icons.tsx";
 import { PreviewFrame } from "../PreviewFrame.tsx";
+import { idFromHash, useInspect } from "../useInspect.ts";
 import { SelectionPanel } from "./Inspect.tsx";
 
 /** One page file and the components it exports (usually one). */
@@ -34,13 +35,10 @@ export function PagesScreen({ state }: { state: DashboardState }) {
   const pages = useMemo(() => state.stories.filter(isPage), [state.stories]);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(() => {
-    const fromHash = decodeURIComponent(location.hash.split("/").slice(1).join("/"));
+    const fromHash = idFromHash();
     return pages.some((p) => p.id === fromHash) ? fromHash : (pages[0]?.id ?? "");
   });
-  const [inspecting, setInspecting] = useState(false);
-  const [selection, setSelection] = useState<Selection | null>(null);
-  const [override, setOverride] = useState<{ src: string; props: Record<string, PropValue | undefined>; saved?: boolean } | null>(null);
-  const [inspectError, setInspectError] = useState<string>();
+  const { inspecting, setInspecting, selection, override, setOverride, inspectError, setInspectError, onSelect, onSelectionProps, closeSelection, reset } = useInspect();
 
   const visible = useMemo(() => pages.filter((p) => !query || p.file.toLowerCase().includes(query.toLowerCase()) || p.name.toLowerCase().includes(query.toLowerCase())), [pages, query]);
   const groups = useMemo(() => pageFiles(visible), [visible]);
@@ -48,16 +46,7 @@ export function PagesScreen({ state }: { state: DashboardState }) {
   const open = (id: string) => {
     setPage(id);
     history.replaceState(null, "", `#pages/${encodeURIComponent(id)}`);
-    setSelection(null);
-  };
-  const onSelect = useCallback((s: Selection | null) => {
-    setSelection(s);
-    setInspectError(undefined);
-  }, []);
-  const onSelectionProps = useCallback((s: Selection) => setSelection((prev) => (prev && prev.src === s.src ? s : prev)), []);
-  const closeSelection = () => {
-    if (selection && override?.src === selection.src && !override.saved) setOverride({ src: selection.src, props: {} });
-    setSelection(null);
+    reset();
   };
 
   return (

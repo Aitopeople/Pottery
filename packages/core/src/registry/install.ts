@@ -74,8 +74,14 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
         const current = sha256(normalize(readFileSync(abs, "utf8")));
         const lockedHash = previous?.files[rel];
         if (current !== sha256(content) && current !== lockedHash) {
+          if (lockedHash === undefined) {
+            // The project's own file with the same name: never record it as ours, or the next add would
+            // see "unchanged since install" and overwrite it.
+            result.skipped.push({ name, file: rel, reason: "같은 이름의 직접 만든 파일이 있어 설치하지 않았다 (--overwrite로 덮어쓴다)" });
+            continue;
+          }
           result.skipped.push({ name, file: rel, reason: "팀이 고친 파일이라 덮어쓰지 않았다 (pottery update로 3-way diff를 본다)" });
-          files[rel] = lockedHash ?? current;
+          files[rel] = lockedHash;
           continue;
         }
       }
@@ -87,8 +93,10 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
       files[rel] = sha256(content);
       written.push(rel);
     }
+    // Nothing written and nothing installed before: the component is not installed.
+    if (!previous && Object.keys(files).length === 0) continue;
     lock.components[name] = { version: index.version, implementation: impl, maturity: item.meta.pottery.maturity, files };
-    result.installed.push({ name, files: written });
+    if (written.length) result.installed.push({ name, files: written });
   }
   writeLock(config.root, lock);
 

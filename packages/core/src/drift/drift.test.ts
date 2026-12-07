@@ -4,7 +4,7 @@ import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
 import { classifyClass } from "./classes.js";
 import { checkCss } from "./css.js";
-import { applyIgnores, isSuppressed } from "./exceptions.js";
+import { applyIgnores, isSuppressed, parseIgnore } from "./exceptions.js";
 import { resolveRules } from "./rules.js";
 import type { SpecRules } from "./suggest.js";
 import { buildThemeIndex } from "./theme.js";
@@ -99,5 +99,25 @@ describe("checkCss", () => {
     expect(out.findings.map((f) => f.rule).sort()).toEqual(["fixed-token-override", "hardcoded", "primitive-usage"]);
     const hardcoded = out.findings.find((f) => f.rule === "hardcoded")!;
     expect(hardcoded.candidates![0].replacement).toBe("var(--spacing-md)");
+  });
+});
+
+describe("review fixes", () => {
+  it("places classes on later lines of a template literal correctly", () => {
+    const code = "import { Box } from \"@/components/ui/box\";\nexport const A = () => (\n  <Box className={`\n    flex\n    p-[13px]\n  `} />\n);\n";
+    const hit = checkTsx(code, ctxFor()).findings.find((f) => f.text === "p-[13px]")!;
+    expect([hit.line, hit.column]).toEqual([5, 5]);
+  });
+
+  it("checks @apply classes and literals next to var()", () => {
+    const css = ".a { @apply p-[13px] flex; }\n.b { padding: var(--spacing-md) 13px; }\n";
+    const rules = checkCss(css, { ...ctxFor(), file: "src/x.css" }).findings.map((f) => `${f.rule}:${f.text}`);
+    expect(rules).toContain("arbitrary-value:p-[13px]");
+    expect(rules.some((r) => r.startsWith("hardcoded:padding"))).toBe(true);
+  });
+
+  it("keeps an ignore reason that contains *", () => {
+    expect(parseIgnore("// pottery-ignore drift: matches Figma *v2* spec", 3)?.reason).toBe("matches Figma *v2* spec");
+    expect(parseIgnore("/* pottery-ignore drift: legacy */", 3)?.reason).toBe("legacy");
   });
 });

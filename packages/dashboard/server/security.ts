@@ -28,7 +28,14 @@ export function checkRequest(req: IncomingMessage, port: number, token: string):
     return { ok: false, status: 403, reason: "Cross-site write" };
   }
 
-  if (req.url?.startsWith("/api/")) {
+  // Match the path the router sees: /./api/x, //host/api/x and absolute-form URLs all resolve to /api/x.
+  let pathname = "/";
+  try {
+    pathname = new URL(req.url ?? "/", "http://pottery.local").pathname;
+  } catch {
+    return { ok: false, status: 400, reason: "Bad request URL" };
+  }
+  if (pathname === "/api" || pathname.startsWith("/api/")) {
     const given = req.headers[TOKEN_HEADER];
     if (typeof given !== "string" || given.length !== token.length || !timingSafeEqual(Buffer.from(given), Buffer.from(token))) {
       return { ok: false, status: 401, reason: "Missing or wrong session token" };

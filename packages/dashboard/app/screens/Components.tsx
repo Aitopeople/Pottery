@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from "react";
-import type { DashboardState, PropValue, Selection, StoryArg, StoryInfo } from "../api.ts";
+import { useCallback, useMemo, useRef, useState } from "react";
+import type { DashboardState, StoryArg, StoryInfo } from "../api.ts";
 import { catalogFor, groupStories } from "../catalog.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { NumberInput, Select, Switch } from "../controls.tsx";
+import { idFromHash, useInspect } from "../useInspect.ts";
 import { SelectionPanel } from "./Inspect.tsx";
 
 function ArgControl({ arg, onChange }: { arg: StoryArg; onChange: (value: unknown) => void }) {
@@ -48,16 +49,13 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
   const sections = useMemo(() => groupStories(state.stories), [state.stories]);
   const groups = useMemo(() => [...sections.values()].flat(), [sections]);
   const [story, setStory] = useState(() => {
-    const fromHash = decodeURIComponent(location.hash.split("/").slice(1).join("/"));
+    const fromHash = idFromHash();
     return state.stories.some((s) => s.id === fromHash) ? fromHash : (state.stories[0]?.id ?? "");
   });
   const [info, setInfo] = useState<StoryInfo | undefined>();
   const [args, setArgs] = useState<Record<string, unknown>>({});
   const [tab, setTab] = useState<"props" | "spec" | "tokens">("props");
-  const [inspecting, setInspecting] = useState(false);
-  const [selection, setSelection] = useState<Selection | null>(null);
-  const [override, setOverride] = useState<{ src: string; props: Record<string, PropValue | undefined>; saved?: boolean } | null>(null);
-  const [inspectError, setInspectError] = useState<string>();
+  const { inspecting, setInspecting, selection, override, setOverride, inspectError, setInspectError, onSelect, onSelectionProps, closeSelection, reset } = useInspect();
 
   const entry = state.stories.find((s) => s.id === story);
   const group = groups.find((g) => g.stories.some((s) => s.id === story));
@@ -71,19 +69,14 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
     history.replaceState(null, "", `#components/${encodeURIComponent(id)}`);
     setArgs({});
     setInfo(undefined);
-    setSelection(null);
+    reset();
   };
-  const onStoryInfo = useCallback((i: StoryInfo) => setInfo(i), []);
-  const onSelect = useCallback((s: Selection | null) => {
-    setSelection(s);
-    setInspectError(undefined);
+  // Info for a story the user already left (a slow import finishing late) is ignored.
+  const storyRef = useRef(story);
+  storyRef.current = story;
+  const onStoryInfo = useCallback((i: StoryInfo) => {
+    if (i.id === storyRef.current) setInfo(i);
   }, []);
-  // Keep the instance count and live values fresh without resetting the panel.
-  const onSelectionProps = useCallback((s: Selection) => setSelection((prev) => (prev && prev.src === s.src ? s : prev)), []);
-  const closeSelection = () => {
-    if (selection && override?.src === selection.src && !override.saved) setOverride({ src: selection.src, props: {} });
-    setSelection(null);
-  };
 
   return (
     <div className="workspace">

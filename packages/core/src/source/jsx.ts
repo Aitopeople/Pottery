@@ -148,7 +148,7 @@ function childrenText(element: Node, code: string): (JsxAttribute & { span: [num
     const raw = code.slice(first.start!, first.end!);
     const lead = raw.length - raw.trimStart().length;
     const trail = raw.length - raw.trimEnd().length;
-    return { name: "children", kind: "literal", value: raw.trim().replace(/\s+/g, " "), source: raw.trim(), span: [first.start! + lead, first.end! - trail] };
+    return { name: "children", kind: "literal", value: decodeEntities(raw.trim().replace(/\s+/g, " ")), source: raw.trim(), span: [first.start! + lead, first.end! - trail] };
   }
   if (kids.length === 1 && first.type === "JSXExpressionContainer") {
     const lit = literalOf(first.expression);
@@ -188,9 +188,27 @@ interface Edit {
 }
 
 function applyEdits(code: string, edits: Edit[]): string {
+  // Removing neighbours yields overlapping deletions ([a.start, b.start) and [a.end, b.end)); merge
+  // them so the second never applies to text the first already removed.
+  const sorted = [...edits].sort((a, b) => a.start - b.start || a.end - b.end);
+  const merged: Edit[] = [];
+  for (const e of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && e.start < last.end && !e.text && !last.text) last.end = Math.max(last.end, e.end);
+    else merged.push({ ...e });
+  }
   let out = code;
-  for (const e of [...edits].sort((a, b) => b.start - a.start)) out = out.slice(0, e.start) + e.text + out.slice(e.end);
+  for (const e of merged.reverse()) out = out.slice(0, e.start) + e.text + out.slice(e.end);
   return out;
+}
+
+/** JSX text as React renders it: entities decoded. */
+function decodeEntities(text: string): string {
+  const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === "#") return String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+    return named[e.toLowerCase()] ?? m;
+  });
 }
 
 function formatAttribute(key: string, value: Exclude<PropValue, null>): string {
@@ -200,7 +218,9 @@ function formatAttribute(key: string, value: Exclude<PropValue, null>): string {
 }
 
 function formatChildren(value: string): string {
-  return /[{}<>&]/.test(value) || value !== value.trim() ? `{${JSON.stringify(value)}}` : value;
+  // Plain JSX text cannot hold braces, angle brackets, entities or line breaks as typed; a string
+  // expression keeps them exactly.
+  return /[{}<>&\r\n]/.test(value) || value !== value.trim() ? `{${JSON.stringify(value)}}` : value;
 }
 
 /**
@@ -297,14 +317,17 @@ export function setStoryArgs(code: string, story: string, props: Record<string, 
     const entries = Object.entries(props).filter(([, v]) => v !== null) as [string, Exclude<PropValue, null>][];
     if (!entries.length) return code;
     const text = `args: { ${entries.map(([k, v]) => `${safeKey(k)}: ${formatJs(v)}`).join(", ")} }`;
-    const first = (obj.properties as Node[])[0];
-    edits.push(first ? { start: first.start as number, end: first.start as number, text: `${text}, ` } : { start: (obj.start as number) + 1, end: (obj.end as number) - 1, text: ` ${text} ` });
+    // Last, so it wins over a spread such as { ...Primary, name: "Big" }.
+    const members = obj.properties as Node[];
+    const last = members[members.length - 1];
+    edits.push(last ? { start: last.end as number, end: last.end as number, text: `, ${text}` } : { start: (obj.start as number) + 1, end: (obj.end as number) - 1, text: ` ${text} ` });
     return applyEdits(code, edits);
   }
   const args = unwrap(argsProp.value);
   if (args.type !== "ObjectExpression") throw new SourceEditError("args가 객체 리터럴이 아니다. 소스에서 직접 고친다.");
   const list = args.properties as Node[];
   const additions: string[] = [];
+  const removed = new Set<number>();
   for (const [key, value] of Object.entries(props)) {
     const i = list.findIndex((p) => propKey(p) === key);
     if (i < 0) {
@@ -312,18 +335,32 @@ export function setStoryArgs(code: string, story: string, props: Record<string, 
       continue;
     }
     const p = list[i];
-    if (value === null) {
-      const next = list[i + 1];
-      const prev = list[i - 1];
-      edits.push(next ? { start: p.start as number, end: next.start as number, text: "" } : prev ? { start: prev.end as number, end: p.end as number, text: "" } : { start: p.start as number, end: p.end as number, text: "" });
-    } else {
+    if (value === null) removed.add(i);
+    else {
       if (!literalOf(p.value).ok) throw new SourceEditError(`args.${key}는 코드에서 계산된다. 소스에서 직접 고친다.`);
       edits.push({ start: p.value.start as number, end: p.value.end as number, text: formatJs(value) });
     }
   }
+  const inner = { start: (args.start as number) + 1, end: (args.end as number) - 1 };
+  if (list.length && removed.size === list.length) {
+    // Everything goes: the object keeps only what is added.
+    return applyEdits(code, [{ ...inner, text: additions.length ? ` ${additions.join(", ")} ` : " " }]);
+  }
+  // Remove each run of neighbouring props together, taking the comma on the side where a kept prop is.
+  for (let i = 0; i < list.length; i++) {
+    if (!removed.has(i)) continue;
+    let j = i;
+    while (removed.has(j + 1)) j++;
+    const next = list[j + 1];
+    const prev = list[i - 1];
+    edits.push(next ? { start: list[i].start as number, end: next.start as number, text: "" } : { start: prev.end as number, end: list[j].end as number, text: "" });
+    i = j;
+  }
   if (additions.length) {
-    const last = list[list.length - 1];
-    edits.push(last ? { start: last.end as number, end: last.end as number, text: `, ${additions.join(", ")}` } : { start: (args.start as number) + 1, end: (args.end as number) - 1, text: ` ${additions.join(", ")} ` });
+    let lastKept = list.length - 1;
+    while (removed.has(lastKept)) lastKept--;
+    const last = list[lastKept];
+    edits.push(last ? { start: last.end as number, end: last.end as number, text: `, ${additions.join(", ")}` } : { ...inner, text: ` ${additions.join(", ")} ` });
   }
   return applyEdits(code, edits);
 }
@@ -524,4 +561,25 @@ export function findComponentExports(code: string): string[] {
     }
   }
   return [...new Set(out)];
+}
+
+/** The CSF meta title: `export default { title }` or `const meta = { title }; export default meta`. */
+export function readMetaTitle(code: string): string | undefined {
+  const ast = parseTsx(code);
+  const body = ast.program.body as Node[];
+  const def = body.find((n) => n.type === "ExportDefaultDeclaration");
+  if (!def) return undefined;
+  let obj = unwrap(def.declaration);
+  if (obj?.type === "Identifier") {
+    let init: Node | undefined;
+    for (const stmt of body) {
+      const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
+      if (decl?.type === "VariableDeclaration") for (const d of decl.declarations as Node[]) if (d.id.type === "Identifier" && d.id.name === obj.name && d.init) init = unwrap(d.init);
+    }
+    obj = init as Node;
+  }
+  if (obj?.type !== "ObjectExpression") return undefined;
+  const prop = (obj.properties as Node[]).find((p) => propKey(p) === "title");
+  const lit = prop ? literalOf(prop.value) : undefined;
+  return lit?.ok && typeof lit.value === "string" ? lit.value : undefined;
 }

@@ -1,6 +1,6 @@
 import postcss, { type Declaration, type Root } from "postcss";
 import { isColor } from "../tokens/color.js";
-import { classifyVar, messageFor, referencedVars } from "./classes.js";
+import { classifyClass, classifyVar, messageFor, referencedVars } from "./classes.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { requiredCategory, type DriftRules } from "./rules.js";
 import { suggestTokens, type SpecRules } from "./suggest.js";
@@ -104,7 +104,7 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
     }
 
     const category = requiredCategory(ctx.rules, prop);
-    if (!category || decl.value.includes("var(")) return;
+    if (!category) return;
     const allowed = new Set([...ctx.rules.allow, ...(ctx.rules.allowByProperty[prop] ?? [])]);
     const literal = valueParts(decl.value).filter((part) => {
       if (allowed.has(part)) return false;
@@ -124,6 +124,29 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
           })
         : undefined;
     push(decl, "hardcoded", `${prop}: ${decl.value} — 토큰 필수 속성에 값을 직접 썼다`, { category, candidates });
+  });
+
+  // @apply carries utility classes; they follow the same rules as classes in TSX.
+  root.walkAtRules("apply", (rule) => {
+    if (insideTheme(rule as unknown as Declaration)) return;
+    for (const cls of rule.params.split(/\s+/).filter(Boolean)) {
+      if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) continue;
+      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars);
+      if (!verdict) continue;
+      if (verdict.token) tokens.add(verdict.token.path);
+      if (!verdict.rule) continue;
+      findings.push({
+        rule: verdict.rule,
+        severity: ctx.rules.severity[verdict.rule],
+        file: ctx.file,
+        line: rule.source?.start?.line ?? 0,
+        column: rule.source?.start?.column ?? 0,
+        message: verdict.message ?? cls,
+        text: cls,
+        category: verdict.category,
+        property: verdict.property,
+      });
+    }
   });
 
   return { findings, ignores, tokens };

@@ -81,8 +81,13 @@ export function generateScale(seed: string | HueChroma, withEnds = false): Recor
   return scale;
 }
 
+/** Contrast rounded for display. Pass/fail must use contrastExact: 4.496 shows as 4.5 but fails AA. */
 export function contrastRatio(a: string, b: string): number {
   return Math.round(wcagContrast(a, b) * 100) / 100;
+}
+
+export function contrastExact(a: string, b: string): number {
+  return wcagContrast(a, b);
 }
 
 export function isColor(value: string): boolean {

@@ -332,6 +332,15 @@ function ColorInputs({ hex, onChange }: { hex: string; onChange: (hex: string) =
     }
   };
   const rgb = hexToRgb(hex);
+  // HSL and CMYK lose information at their extremes (L=100 is white whatever the hue). Keep what was
+  // typed for as long as the color is the one those values produced; an outside change re-derives them.
+  const [typed, setTyped] = useState<{ format: ColorFormat; values: number[]; hex: string }>();
+  const channelsFor = (f: ColorFormat, derive: () => number[]) => (typed && typed.format === f && typed.hex === hex ? typed.values : derive());
+  const commitChannels = (f: ColorFormat, values: number[], toHex: (v: number[]) => string) => {
+    const next = toHex(values);
+    setTyped({ format: f, values, hex: next });
+    onChange(next);
+  };
   const eyeDropper = typeof window !== "undefined" && "EyeDropper" in window;
   const pick = async () => {
     try {
@@ -350,14 +359,14 @@ function ColorInputs({ hex, onChange }: { hex: string; onChange: (hex: string) =
       <ChannelInput key={label} label={label} value={rgb[i]} max={255} onCommit={(n) => onChange(rgbToHex(rgb.map((c, j) => (j === i ? n : c)) as Rgb))} />
     ));
   else if (format === "hsl") {
-    const hsl = rgbToHsl(rgb);
+    const hsl = channelsFor("hsl", () => rgbToHsl(rgb));
     fields = (["H", "S", "L"] as const).map((label, i) => (
-      <ChannelInput key={label} label={label} value={hsl[i]} max={i === 0 ? 360 : 100} onCommit={(n) => onChange(rgbToHex(hslToRgb(hsl.map((c, j) => (j === i ? n : c)) as Rgb)))} />
+      <ChannelInput key={label} label={label} value={hsl[i]} max={i === 0 ? 360 : 100} onCommit={(n) => commitChannels("hsl", hsl.map((c, j) => (j === i ? n : c)), (v) => rgbToHex(hslToRgb(v as Rgb)))} />
     ));
   } else {
-    const cmyk = rgbToCmyk(rgb);
+    const cmyk = channelsFor("cmyk", () => rgbToCmyk(rgb));
     fields = (["C", "M", "Y", "K"] as const).map((label, i) => (
-      <ChannelInput key={label} label={label} value={cmyk[i]} max={100} onCommit={(n) => onChange(rgbToHex(cmykToRgb(cmyk.map((c, j) => (j === i ? n : c)))))} />
+      <ChannelInput key={label} label={label} value={cmyk[i]} max={100} onCommit={(n) => commitChannels("cmyk", cmyk.map((c, j) => (j === i ? n : c)), (v) => rgbToHex(cmykToRgb(v)))} />
     ));
   }
 

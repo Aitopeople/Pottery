@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { compactDiff, lineDiff, type DiffLine } from "./diff.js";
+import { diffable, samePath } from "./working.js";
 
 export type ChangeKind = "tokens" | "props" | "drift";
 
@@ -90,7 +91,7 @@ export class ChangeHistory {
   list(): ChangeEntry[] {
     return this.entries.map(({ files, ...e }) => ({
       ...e,
-      files: files.map((f) => ({ display: f.display, diff: compactDiff(lineDiff(f.before, f.after)) })),
+      files: files.map((f) => ({ display: f.display, diff: diffable(f.before, f.after) ? compactDiff(lineDiff(f.before, f.after)) : [] })),
       revertable: this.revertable({ ...e, files }),
     }));
   }
@@ -109,23 +110,29 @@ export class ChangeHistory {
    */
   explains(abs: string, current: string, head: string | undefined): boolean {
     if (head === undefined) return false;
-    let content = current;
+    // git show prints the blob (LF); a CRLF checkout must still match.
+    const lf = (t: string) => t.replace(/\r\n/g, "\n");
+    const target = lf(head);
+    let content = lf(current);
     for (const e of this.entries) {
       if (e.revertedAt) continue;
-      const f = e.files.find((x) => x.abs === abs);
+      const f = e.files.find((x) => samePath(x.abs, abs));
       if (!f) continue;
-      if (f.after !== content) return false;
-      content = f.before;
-      if (content === head) return true;
+      if (lf(f.after) !== content) return false;
+      content = lf(f.before);
+      if (content === target) return true;
     }
     return false;
   }
 
   /** Write the files back as they were. Refused when any of them changed after this write. */
-  revert(id: string): StoredEntry {
+  revert(id: string, allowed: (abs: string) => boolean): StoredEntry {
     const e = this.get(id);
     if (!e) throw new Error("변경 기록을 찾지 못했다");
     if (e.revertedAt) throw new Error("이미 되돌렸다");
+    // history.json is a plain file; never write outside the project or the design system on its say-so.
+    const outside = e.files.find((f) => !allowed(f.abs));
+    if (outside) throw new Error(`${outside.display}은 프로젝트 밖이라 되돌리지 않는다`);
     const moved = e.files.find((f) => this.current(f) !== f.after);
     if (moved) throw new Error(`${moved.display}이 이 변경 뒤에 다시 바뀌어 되돌리지 않았다`);
     for (const f of e.files) writeFileSync(f.abs, f.before);

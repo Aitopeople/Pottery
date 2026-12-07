@@ -3,7 +3,7 @@
  * other tools. Read-only; the dashboard never reverts these (that is git's job).
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, normalize, relative, sep } from "node:path";
 import { gitRoot, gitShowHead } from "@pottery/core";
 
@@ -45,15 +45,20 @@ export function workingChanges(dirs: string[]): { available: boolean; root?: str
 }
 
 /** Line-diff input sizes beyond this are summarized instead of diffed (the diff is O(n·m)). */
-const MAX_CELLS = 4_000_000;
+export const MAX_CELLS = 4_000_000;
+export const diffable = (before: string, after: string) => before.split("\n").length * after.split("\n").length <= MAX_CELLS;
 
 export function workingContents(file: WorkingFile): { before: string; after: string } | { skipped: "binary" | "large" } {
   // New files have no HEAD version and diff against nothing.
   const before = gitShowHead(file.abs) ?? "";
+  if (existsSync(file.abs) && statSync(file.abs).size > 8 * 1024 * 1024) return { skipped: "large" };
   const after = file.status === "deleted" || !existsSync(file.abs) ? "" : readFileSync(file.abs, "utf8");
   if (before.includes("\0") || after.includes("\0")) return { skipped: "binary" };
-  if (before.split("\n").length * after.split("\n").length > MAX_CELLS) return { skipped: "large" };
+  if (!diffable(before, after)) return { skipped: "large" };
   return { before, after };
 }
 
-export const isUnder = (abs: string, dir: string) => normalize(abs).startsWith(normalize(dir) + sep);
+/** Path key for comparisons: Windows paths compare case-insensitively (git and cwd may differ in case). */
+export const pathKey = (p: string) => (process.platform === "win32" ? normalize(p).toLowerCase() : normalize(p));
+export const isUnder = (abs: string, dir: string) => pathKey(abs).startsWith(pathKey(dir) + sep);
+export const samePath = (a: string, b: string) => pathKey(a) === pathKey(b);

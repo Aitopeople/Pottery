@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { findComponentExports, findFiles, findUiUsages, toPosix, type ResolvedConfig } from "@pottery/core";
+import { findComponentExports, findFiles, findUiUsages, readMetaTitle, toPosix, type ResolvedConfig } from "@pottery/core";
 import MagicString from "magic-string";
 import type { Plugin, ViteDevServer } from "vite";
 
@@ -48,19 +48,13 @@ export interface StoryEntry {
 
 export const STORY_GLOBS = ["src/**/*.stories.tsx", "src/**/*.stories.jsx"];
 
-/**
- * The default export's title: `export default { title }` or `const meta = { title }; export default meta`.
- * Only the meta object counts, so a `title` passed to a function earlier in the file is ignored.
- */
+/** The default export's title, read from the AST so a `title` elsewhere in the file is never taken. */
 function metaTitle(code: string): string | undefined {
-  const TITLE = /^\s*\{[^]*?\btitle:\s*["'`]([^"'`]+)["'`]/;
-  const named = /export\s+default\s+([A-Za-z_$][\w$]*)\s*(?:satisfies\s+\w+(?:<[^>]*>)?)?\s*;?\s*$/m.exec(code);
-  if (named) {
-    const decl = new RegExp(`(?:const|let|var)\\s+${named[1]}\\b[^=]*=`).exec(code);
-    return decl ? TITLE.exec(code.slice(decl.index + decl[0].length))?.[1] : undefined;
+  try {
+    return readMetaTitle(code);
+  } catch {
+    return undefined;
   }
-  const inline = /export\s+default\s*/.exec(code);
-  return inline ? TITLE.exec(code.slice(inline.index + inline[0].length))?.[1] : undefined;
 }
 
 /** List stories by reading CSF files: the default export's title and every named export. */
@@ -102,7 +96,7 @@ export function listPages(config: ResolvedConfig): StoryEntry[] {
 /** Story renderer that runs inside the user's Vite build, so aliases, plugins and global CSS all apply. */
 function runtimeSource(config: ResolvedConfig): string {
   const setup = config.preview.setup && existsSync(join(config.root, config.preview.setup)) ? `/${toPosix(config.preview.setup)}` : undefined;
-  const storybookPreview = [".storybook/preview.tsx", ".storybook/preview.ts", ".storybook/preview.jsx"].find((f) => existsSync(join(config.root, f)));
+  const storybookPreview = [".storybook/preview.tsx", ".storybook/preview.ts", ".storybook/preview.jsx", ".storybook/preview.js", ".storybook/preview.mjs"].find((f) => existsSync(join(config.root, f)));
   const setupModule = storybookPreview ? `/${storybookPreview}` : setup;
   return `
 import { createElement, Fragment, Component } from "react";
@@ -128,6 +122,8 @@ class Boundary extends Component {
 
 let currentId = null;
 let overrides = {};
+// Each render request takes a number; an import that resolves after a newer request is dropped.
+let renderSeq = 0;
 
 const post = (msg) => { for (const o of window.__POTTERY_PARENTS__) window.parent.postMessage(msg, o); };
 const inspect = setupInspect(post);
@@ -162,11 +158,13 @@ async function render(id, nextOverrides) {
   if (id !== currentId) { overrides = {}; inspect.reset(); }
   if (nextOverrides) overrides = nextOverrides;
   currentId = id;
-  if (id.startsWith("${PAGE_PREFIX}")) return renderPage(id);
+  const seq = ++renderSeq;
+  if (id.startsWith("${PAGE_PREFIX}")) return renderPage(id, seq);
   const [file, name] = id.split("::");
   const load = stories["/" + file];
   if (!load) { root.render(createElement("p", null, "예제를 찾을 수 없다: " + id)); return; }
   const mod = await load();
+  if (seq !== renderSeq) return;
   const meta = mod.default || {};
   const story = mod[name] || {};
   const baseArgs = { ...(meta.args || {}), ...(story.args || {}) };
@@ -181,11 +179,12 @@ async function render(id, nextOverrides) {
 }
 
 /** A page component rendered as is: no props, wrapped in the preview setup's decorators. */
-async function renderPage(id) {
+async function renderPage(id, seq) {
   const [file, name] = id.slice("${PAGE_PREFIX}".length).split("::");
   const load = pages["/" + file];
   if (!load) { root.render(createElement("p", null, "페이지를 찾을 수 없다: " + id)); return; }
   const mod = await load();
+  if (seq !== renderSeq) return;
   const Page = name === "default" ? mod.default : mod[name];
   post({ type: "pottery:story", id, hasRender: true, args: [] });
   if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", null, "컴포넌트가 아니다: " + id)); return; }

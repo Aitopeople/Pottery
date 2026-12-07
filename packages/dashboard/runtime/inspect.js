@@ -240,7 +240,14 @@ function rewrite(fiber, changes) {
 
 function applyOverrides() {
   if (!renderer()) return;
-  for (const [src, props] of overrides) for (const f of fibersBySrc(src)) rewrite(f, props);
+  for (const [src, props] of overrides) {
+    for (const f of fibersBySrc(src)) {
+      // A remounted or reloaded instance meets the edit for the first time here: remember its source
+      // values first, or cancelling could not restore them.
+      rememberOriginals(f, props);
+      rewrite(f, props);
+    }
+  }
 }
 
 /**
@@ -257,6 +264,12 @@ function originalsOf(fiber) {
   return rec;
 }
 
+function rememberOriginals(f, props) {
+  const rec = originalsOf(f);
+  for (const k of Object.keys(props)) if (!(k in rec)) rec[k] = k in f.memoizedProps ? f.memoizedProps[k] : REMOVE;
+  return rec;
+}
+
 function setOverrides(src, props) {
   if (!renderer()) {
     post({ type: "pottery:inspect-error", message: "미리보기의 React가 개발 모드가 아니라 바로 반영할 수 없다." });
@@ -267,8 +280,7 @@ function setOverrides(src, props) {
   if (Object.keys(props).length) overrides.set(src, props);
   else overrides.delete(src);
   for (const f of fibersBySrc(src)) {
-    const rec = originalsOf(f);
-    for (const k of Object.keys(props)) if (!(k in rec)) rec[k] = k in f.memoizedProps ? f.memoizedProps[k] : REMOVE;
+    const rec = rememberOriginals(f, props);
     const changes = { ...props };
     for (const k of cleared) {
       changes[k] = k in rec ? rec[k] : REMOVE;
@@ -339,10 +351,13 @@ function onCommit() {
       post({ type: "pottery:selected", selection: describe(fibers[0]) });
     }
   } else if (selectedSrc) {
-    // Hot updates replace fibers; keep the panel's values in step with what renders now.
+    // Hot updates replace fibers; keep the panel's values in step with what renders now, for the
+    // instance that was clicked (a loop draws many from one line).
     const fibers = fibersBySrc(selectedSrc);
-    if (fibers.length) post({ type: "pottery:selection-props", selection: describe(fibers[0]) });
-    else select(null);
+    if (fibers.length) {
+      selectedFiber = fibers.find((f) => f === selectedFiber || f.alternate === selectedFiber) || fibers[0];
+      post({ type: "pottery:selection-props", selection: describe(selectedFiber) });
+    } else select(null);
   }
   draw();
 }
@@ -360,6 +375,8 @@ export function setupInspect(postMessage) {
     handle(msg) {
       if (msg.type === "pottery:inspect") {
         setEnabled(!!msg.on);
+        // Any newer request replaces a selection still waiting for its usage to render.
+        if (msg.select !== undefined && msg.select !== pendingSelect) pendingSelect = null;
         if (msg.select !== undefined && msg.select !== selectedSrc) {
           if (msg.select === null) select(null, true);
           else {

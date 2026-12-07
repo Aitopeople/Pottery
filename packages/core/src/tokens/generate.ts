@@ -1,4 +1,4 @@
-import { contrastRatio, generateScale } from "./color.js";
+import { contrastExact, contrastRatio, generateScale } from "./color.js";
 import type {
   ContrastResult,
   DefinitionGroup,
@@ -163,7 +163,7 @@ function checkContrast(defs: Map<string, TokenDefinition>, semantic: ResolvedTok
       if (!bg) continue;
       for (const mode of ["light", "dark"] as const) {
         const ratio = contrastRatio(fg[mode], bg[mode]);
-        results.push({ foreground: path, background: spec.against, mode, ratio, required: spec.min, pass: ratio >= spec.min });
+        results.push({ foreground: path, background: spec.against, mode, ratio, required: spec.min, pass: contrastExact(fg[mode], bg[mode]) >= spec.min });
       }
     }
   }

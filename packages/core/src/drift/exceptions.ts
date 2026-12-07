@@ -8,7 +8,7 @@ export interface IgnoreComment {
   used: boolean;
 }
 
-const IGNORE = /pottery-ignore\s+drift(?:\s+([a-z-]+))?(?:\s+until=(\d{4}-\d{2}-\d{2}))?\s*(?::\s*([^*]*?))?\s*(?:\*\/|$)/;
+const IGNORE = /pottery-ignore\s+drift(?:\s+([a-z-]+))?(?:\s+until=(\d{4}-\d{2}-\d{2}))?\s*(?::\s*((?:(?!\*\/).)*?))?\s*(?:\*\/|$)/;
 
 /** `pottery-ignore drift[ rule][ until=YYYY-MM-DD]: reason` */
 export function parseIgnore(text: string, line: number): IgnoreComment | undefined {

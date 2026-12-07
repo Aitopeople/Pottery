@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, type DashboardState, type Edits, type PreviewResult, type ResolvedToken, type SeedsPatch } from "../api.ts";
 import { componentsUsing } from "../catalog.ts";
 import { Diff } from "../Diff.tsx";
@@ -323,12 +323,26 @@ export function ThemeScreen({ state, onApplied }: { state: DashboardState; onApp
   const seedChanges = Object.entries(patch).flatMap(([k, v]) => (v && typeof v === "object" ? Object.keys(v).map((sub) => `${k}.${sub}`) : [k]));
   const changeCount = Object.keys(edits).length + seedChanges.length;
 
+  // Only the newest request may land: a slow answer for older edits (or after a reset) is dropped.
+  const previewSeq = useRef(0);
   useEffect(() => {
+    const seq = ++previewSeq.current;
     if (changeCount === 0) {
       setPreview(undefined);
       return;
     }
-    const timer = setTimeout(() => api.previewTokens(edits, patch).then(setPreview, (e: Error) => setError(e.message)), 120);
+    const timer = setTimeout(
+      () =>
+        api.previewTokens(edits, patch).then(
+          (r) => {
+            if (seq !== previewSeq.current) return;
+            setPreview(r);
+            setError(undefined);
+          },
+          (e: Error) => seq === previewSeq.current && setError(e.message),
+        ),
+      120,
+    );
     return () => clearTimeout(timer);
   }, [edits, patch, changeCount]);
 

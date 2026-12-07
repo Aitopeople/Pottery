@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractPropsSchema, findComponentExports, findUiUsages, readJsxElement, readStoryArgs, setJsxProps, setStoryArgs, SourceEditError } from "./jsx.js";
+import { extractPropsSchema, findComponentExports, findUiUsages, readMetaTitle, readJsxElement, readStoryArgs, setJsxProps, setStoryArgs, SourceEditError } from "./jsx.js";
 
 const moduleOf = (s: string) => (s.startsWith("@/components/ui/") ? s.slice("@/components/ui/".length) : undefined);
 
@@ -123,5 +123,27 @@ export { Inner as Panel };
     expect(findComponentExports(`const App = () => null;
 export default App;`)).toEqual(["default"]);
     expect(findComponentExports(`export const config = { a: 1 };`)).toEqual([]);
+  });
+
+  it("reads the CSF meta title, not a title arg further down", () => {
+    expect(readMetaTitle(`export default { title: "Actions/Button", component: Button };`)).toBe("Actions/Button");
+    expect(readMetaTitle(`const meta = { title: "Data/Card" } satisfies Meta;\nexport default meta;`)).toBe("Data/Card");
+    expect(readMetaTitle(`const meta = { component: Card } satisfies Meta;\nexport default meta;\nexport const A = { args: { title: "Welcome" } };`)).toBeUndefined();
+    expect(readMetaTitle(`function t() { toast.add({ title: "x" }); }\nexport default { component: Toast };`)).toBeUndefined();
+  });
+
+  it("removes neighbouring args and keeps edits after spreads", () => {
+    const story = `export const Primary = { args: { a: 1, b: 2 } };\nexport const Three = { args: { a: 1, b: 2, c: 3 } };\nexport const Big = { ...Primary, name: "Big" };\n`;
+    expect(setStoryArgs(story, "Primary", { a: null, b: null })).toContain("export const Primary = { args: { } };");
+    expect(setStoryArgs(story, "Three", { b: null, c: null })).toContain("export const Three = { args: { a: 1 } };");
+    expect(setStoryArgs(story, "Big", { size: "lg" })).toContain('export const Big = { ...Primary, name: "Big", args: { size: "lg" } };');
+  });
+
+  it("reads children as rendered and writes them back exactly", () => {
+    const code = `import { Button } from "@/components/ui/button";\nconst a = <Button>Save &amp; close</Button>;\n`;
+    const info = readJsxElement(code, 2, 11)!;
+    expect(info.attributes.find((a) => a.name === "children")?.value).toBe("Save & close");
+    expect(setJsxProps(code, 2, 11, "Button", { children: "Save & close" })).toContain('<Button>{"Save & close"}</Button>');
+    expect(setJsxProps(code, 2, 11, "Button", { children: "a\nb" })).toContain('<Button>{"a\\nb"}</Button>');
   });
 });

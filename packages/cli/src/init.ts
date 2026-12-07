@@ -47,8 +47,10 @@ function ignoreCache(root: string, created: string[]): void {
   const line = ".pottery/cache/";
   if (existsSync(file)) {
     const text = readFileSync(file, "utf8");
-    if (text.split(/\r?\n/).some((l) => l.trim() === line)) return;
-    appendFileSync(file, `${text.endsWith("\n") || !text ? "" : "\n"}${line}\n`);
+    const covered = [".pottery", ".pottery/", "/.pottery", "/.pottery/", ".pottery/cache", ".pottery/cache/", "/.pottery/cache", "/.pottery/cache/", "**/.pottery/cache/", "**/.pottery/"];
+    if (text.split(/\r?\n/).some((l) => covered.includes(l.trim()))) return;
+    const eol = text.includes("\r\n") ? "\r\n" : "\n";
+    appendFileSync(file, `${text.endsWith("\n") || !text ? "" : eol}${line}${eol}`);
   } else {
     writeFileSync(file, `${line}\n`);
     created.push(file);
