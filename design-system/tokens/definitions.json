@@ -766,5 +766,22 @@
       "$value": "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
       "$description": "스켈레톤 깜빡임"
     }
+  },
+  "layout": {
+    "page-top": {
+      "$type": "dimension",
+      "$value": "{spacing.xl}",
+      "$description": "헤더와 본문 사이"
+    },
+    "section-gap": {
+      "$type": "dimension",
+      "$value": "{spacing.2xl}",
+      "$description": "페이지 구역 사이"
+    },
+    "content-bottom": {
+      "$type": "dimension",
+      "$value": "{spacing.3xl}",
+      "$description": "본문과 푸터 사이"
+    }
   }
 }

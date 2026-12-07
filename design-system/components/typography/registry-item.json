@@ -1,0 +1,35 @@
+{
+  "name": "typography",
+  "title": "Typography",
+  "description": "제목, 본문, 인라인 코드의 글자 스타일",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "typography.tsx",
+      "target": "typography.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "typography.stories.tsx",
+      "target": "typography.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Heading",
+      "Text",
+      "Code"
+    ],
+    "tokens": [
+      "text.*",
+      "font.mono"
+    ]
+  }
+}

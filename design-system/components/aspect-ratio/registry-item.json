@@ -1,0 +1,30 @@
+{
+  "name": "aspect-ratio",
+  "title": "Aspect Ratio",
+  "description": "가로세로 비율을 고정한 영역",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "aspect-ratio.tsx",
+      "target": "aspect-ratio.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "aspect-ratio.stories.tsx",
+      "target": "aspect-ratio.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "AspectRatio"
+    ],
+    "tokens": []
+  }
+}

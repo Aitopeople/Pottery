@@ -1,0 +1,38 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "aspect-ratio",
+  "type": "registry:ui",
+  "title": "Aspect Ratio",
+  "description": "가로세로 비율을 고정한 영역",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "aspect-ratio.tsx",
+      "type": "registry:ui",
+      "target": "aspect-ratio.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function AspectRatio({ ratio = 16 / 9, className, style, ...props }: React.ComponentProps<\"div\"> & { ratio?: number }) {\n  return <div data-slot=\"aspect-ratio\" className={cn(\"relative w-full overflow-hidden\", className)} style={{ aspectRatio: ratio, ...style }} {...props} />;\n}\n"
+    },
+    {
+      "path": "aspect-ratio.stories.tsx",
+      "type": "registry:example",
+      "target": "aspect-ratio.stories.tsx",
+      "content": "import { AspectRatio } from \"@/components/ui/aspect-ratio\";\n\nexport default { title: \"Foundation/Aspect Ratio\", component: AspectRatio };\n\nexport const Wide = {\n  render: () => (\n    <AspectRatio ratio={16 / 9} className=\"max-w-[20rem] rounded-md bg-surface-muted\">\n      <span className=\"absolute inset-0 flex items-center justify-center text-body-sm text-fg-subtle\">16:9</span>\n    </AspectRatio>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "AspectRatio"
+      ],
+      "tokens": [],
+      "client": false
+    }
+  }
+}

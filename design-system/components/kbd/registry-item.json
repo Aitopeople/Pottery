@@ -1,0 +1,33 @@
+{
+  "name": "kbd",
+  "title": "Kbd",
+  "description": "키보드 단축키 표시",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "kbd.tsx",
+      "target": "kbd.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "kbd.stories.tsx",
+      "target": "kbd.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Kbd"
+    ],
+    "tokens": [
+      "font.mono",
+      "color.line.strong"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "scroll-area",
+  "type": "registry:ui",
+  "title": "Scroll Area",
+  "description": "운영체제와 상관없이 같은 모양의 스크롤 영역",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "scroll-area.tsx",
+      "type": "registry:ui",
+      "target": "scroll-area.tsx",
+      "content": "import * as React from \"react\";\nimport { ScrollArea as Base } from \"@base-ui/react/scroll-area\";\nimport { cn } from \"@/lib/utils\";\n\nexport function ScrollArea({ className, children }: { className?: string; children: React.ReactNode }) {\n  return (\n    <Base.Root data-slot=\"scroll-area\" className={cn(\"relative overflow-hidden\", className)}>\n      <Base.Viewport className=\"size-full overscroll-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\">\n        <Base.Content>{children}</Base.Content>\n      </Base.Viewport>\n      <Base.Scrollbar className=\"flex w-[0.5rem] justify-center rounded-max p-px opacity-0 transition-opacity data-hovering:opacity-100 data-scrolling:opacity-100\">\n        <Base.Thumb className=\"w-full rounded-max bg-line-strong\" />\n      </Base.Scrollbar>\n    </Base.Root>\n  );\n}\n"
+    },
+    {
+      "path": "scroll-area.stories.tsx",
+      "type": "registry:example",
+      "target": "scroll-area.stories.tsx",
+      "content": "import { ScrollArea } from \"@/components/ui/scroll-area\";\n\nexport default { title: \"Foundation/Scroll Area\", component: ScrollArea };\n\nexport const Default = {\n  render: () => (\n    <ScrollArea className=\"h-[10rem] max-w-[18rem] rounded-md border border-line\">\n      <ul className=\"p-sm text-body-sm\">\n        {Array.from({ length: 20 }, (_, i) => (\n          <li key={i} className=\"py-2xs\">\n            ORD-1207-{String(i + 1).padStart(4, \"0\")}\n          </li>\n        ))}\n      </ul>\n    </ScrollArea>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "ScrollArea"
+      ],
+      "tokens": [
+        "color.line.strong"
+      ],
+      "client": true
+    }
+  }
+}

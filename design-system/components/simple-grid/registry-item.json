@@ -1,0 +1,32 @@
+{
+  "name": "simple-grid",
+  "title": "SimpleGrid",
+  "description": "같은 너비의 칸을 반응형으로 나열",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "simple-grid.tsx",
+      "target": "simple-grid.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "simple-grid.stories.tsx",
+      "target": "simple-grid.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "SimpleGrid"
+    ],
+    "tokens": [
+      "spacing.*"
+    ]
+  }
+}

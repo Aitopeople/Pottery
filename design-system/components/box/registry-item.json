@@ -1,0 +1,32 @@
+{
+  "name": "box",
+  "title": "Box",
+  "description": "패딩을 토큰 이름으로만 받는 범용 블록",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "box.tsx",
+      "target": "box.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "box.stories.tsx",
+      "target": "box.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Box"
+    ],
+    "tokens": [
+      "spacing.*"
+    ]
+  }
+}

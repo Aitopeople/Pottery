@@ -1,0 +1,33 @@
+{
+  "name": "grid",
+  "title": "Grid",
+  "description": "열 수를 정하는 컬럼 그리드. 기본 4, md 8, lg 12",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "grid.tsx",
+      "target": "grid.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "grid.stories.tsx",
+      "target": "grid.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Grid",
+      "GridItem"
+    ],
+    "tokens": [
+      "spacing.*"
+    ]
+  }
+}

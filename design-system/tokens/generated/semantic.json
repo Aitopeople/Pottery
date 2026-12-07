@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "034171722d95275d44e9b3ec9462430ddb9ae1d95a594f67a842422001ba4b52"
+    "sha256": "0cc90b3c4cfc0899d1dcf5feca4a1df88a0c5dfbfb7c9912f78bd73a7b63a626"
   },
   "color": {
     "surface": {
@@ -728,6 +728,23 @@
       "$type": "string",
       "$value": "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
       "$description": "스켈레톤 깜빡임"
+    }
+  },
+  "layout": {
+    "page-top": {
+      "$type": "dimension",
+      "$value": "32px",
+      "$description": "헤더와 본문 사이"
+    },
+    "section-gap": {
+      "$type": "dimension",
+      "$value": "48px",
+      "$description": "페이지 구역 사이"
+    },
+    "content-bottom": {
+      "$type": "dimension",
+      "$value": "64px",
+      "$description": "본문과 푸터 사이"
     }
   }
 }

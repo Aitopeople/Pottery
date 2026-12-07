@@ -1,0 +1,41 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "wrap",
+  "type": "registry:ui",
+  "title": "Wrap",
+  "description": "넘치면 줄바꿈하는 가로 배치. 태그, 버튼 묶음에 쓴다",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "badge"
+  ],
+  "files": [
+    {
+      "path": "wrap.tsx",
+      "type": "registry:ui",
+      "target": "wrap.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport type Space = \"none\" | \"3xs\" | \"2xs\" | \"xs\" | \"sm\" | \"md\" | \"lg\" | \"xl\" | \"2xl\" | \"3xl\";\ntype Responsive<T> = T | { base?: T; md?: T; lg?: T };\n\nconst GAP = {\n  base: { \"none\": \"gap-0\", \"3xs\": \"gap-3xs\", \"2xs\": \"gap-2xs\", \"xs\": \"gap-xs\", \"sm\": \"gap-sm\", \"md\": \"gap-md\", \"lg\": \"gap-lg\", \"xl\": \"gap-xl\", \"2xl\": \"gap-2xl\", \"3xl\": \"gap-3xl\" },\n  md: { \"none\": \"md:gap-0\", \"3xs\": \"md:gap-3xs\", \"2xs\": \"md:gap-2xs\", \"xs\": \"md:gap-xs\", \"sm\": \"md:gap-sm\", \"md\": \"md:gap-md\", \"lg\": \"md:gap-lg\", \"xl\": \"md:gap-xl\", \"2xl\": \"md:gap-2xl\", \"3xl\": \"md:gap-3xl\" },\n  lg: { \"none\": \"lg:gap-0\", \"3xs\": \"lg:gap-3xs\", \"2xs\": \"lg:gap-2xs\", \"xs\": \"lg:gap-xs\", \"sm\": \"lg:gap-sm\", \"md\": \"lg:gap-md\", \"lg\": \"lg:gap-lg\", \"xl\": \"lg:gap-xl\", \"2xl\": \"lg:gap-2xl\", \"3xl\": \"lg:gap-3xl\" },\n};\n\nfunction responsive(table: Record<\"base\" | \"md\" | \"lg\", Record<Space, string>>, value: Responsive<Space> | undefined): string | undefined {\n  if (value === undefined) return undefined;\n  if (typeof value === \"string\") return table.base[value];\n  return cn(value.base && table.base[value.base], value.md && table.md[value.md], value.lg && table.lg[value.lg]);\n}\n\nexport interface WrapProps extends React.ComponentProps<\"div\"> {\n  gap?: Responsive<Space>;\n}\n\nexport function Wrap({ gap = \"xs\", className, ...props }: WrapProps) {\n  return <div data-slot=\"wrap\" className={cn(\"flex flex-wrap items-center\", responsive(GAP, gap), className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "wrap.stories.tsx",
+      "type": "registry:example",
+      "target": "wrap.stories.tsx",
+      "content": "import { Badge } from \"@/components/ui/badge\";\nimport { Wrap } from \"@/components/ui/wrap\";\n\nexport default { title: \"Layout/Wrap\", component: Wrap };\n\nexport const Tags = {\n  render: () => (\n    <Wrap className=\"max-w-[16rem]\">\n      {[\"결제 완료\", \"배송 중\", \"지연\", \"취소\", \"반품 요청\", \"교환\", \"부분 환불\"].map((t) => (\n        <Badge key={t}>{t}</Badge>\n      ))}\n    </Wrap>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Wrap"
+      ],
+      "tokens": [
+        "spacing.*"
+      ],
+      "client": false
+    }
+  }
+}

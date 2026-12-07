@@ -1,0 +1,33 @@
+{
+  "name": "wrap",
+  "title": "Wrap",
+  "description": "넘치면 줄바꿈하는 가로 배치. 태그, 버튼 묶음에 쓴다",
+  "registryDependencies": [
+    "utils",
+    "badge"
+  ],
+  "files": [
+    {
+      "path": "wrap.tsx",
+      "target": "wrap.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "wrap.stories.tsx",
+      "target": "wrap.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Wrap"
+    ],
+    "tokens": [
+      "spacing.*"
+    ]
+  }
+}

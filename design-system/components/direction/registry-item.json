@@ -1,0 +1,36 @@
+{
+  "name": "direction",
+  "title": "Direction",
+  "description": "하위 컴포넌트의 글쓰기 방향(LTR·RTL)을 정한다",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "tabs"
+  ],
+  "files": [
+    {
+      "path": "direction.base-ui.tsx",
+      "target": "direction.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "direction.stories.tsx",
+      "target": "direction.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Direction"
+    ],
+    "tokens": [],
+    "client": true
+  }
+}

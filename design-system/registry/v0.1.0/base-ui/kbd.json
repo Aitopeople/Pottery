@@ -1,0 +1,41 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "kbd",
+  "type": "registry:ui",
+  "title": "Kbd",
+  "description": "키보드 단축키 표시",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "kbd.tsx",
+      "type": "registry:ui",
+      "target": "kbd.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Kbd({ className, ...props }: React.ComponentProps<\"kbd\">) {\n  return <kbd data-slot=\"kbd\" className={cn(\"inline-flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-sm border border-b-2 border-line-strong bg-surface-subtle px-2xs font-mono text-label-sm text-fg\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "kbd.stories.tsx",
+      "type": "registry:example",
+      "target": "kbd.stories.tsx",
+      "content": "import { Kbd } from \"@/components/ui/kbd\";\n\nexport default { title: \"Foundation/Kbd\", component: Kbd };\n\nexport const Shortcut = {\n  render: () => (\n    <span className=\"inline-flex items-center gap-2xs text-body-sm text-fg-subtle\">\n      검색 <Kbd>Ctrl</Kbd> <Kbd>K</Kbd>\n    </span>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Kbd"
+      ],
+      "tokens": [
+        "font.mono",
+        "color.line.strong"
+      ],
+      "client": false
+    }
+  }
+}

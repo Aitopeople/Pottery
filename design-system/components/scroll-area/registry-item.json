@@ -1,0 +1,37 @@
+{
+  "name": "scroll-area",
+  "title": "Scroll Area",
+  "description": "운영체제와 상관없이 같은 모양의 스크롤 영역",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "scroll-area.base-ui.tsx",
+      "target": "scroll-area.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "scroll-area.stories.tsx",
+      "target": "scroll-area.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "ScrollArea"
+    ],
+    "tokens": [
+      "color.line.strong"
+    ],
+    "client": true
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "section",
+  "title": "Section",
+  "description": "페이지 구역. 구역 사이 세로 간격은 layout 토큰을 따른다",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "section.tsx",
+      "target": "section.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "section.stories.tsx",
+      "target": "section.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Section"
+    ],
+    "tokens": [
+      "layout.section-gap",
+      "layout.page-top"
+    ]
+  }
+}

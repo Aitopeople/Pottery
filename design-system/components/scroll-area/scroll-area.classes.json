@@ -1,0 +1,6 @@
+{
+  "root": "relative overflow-hidden",
+  "viewport": "size-full overscroll-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+  "scrollbar": "flex w-[0.5rem] justify-center rounded-max p-px opacity-0 transition-opacity data-hovering:opacity-100 data-scrolling:opacity-100",
+  "thumb": "w-full rounded-max bg-line-strong"
+}

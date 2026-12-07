@@ -50,6 +50,17 @@
       ]
     },
     {
+      "name": "aspect-ratio",
+      "title": "Aspect Ratio",
+      "description": "가로세로 비율을 고정한 영역",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "AspectRatio"
+      ]
+    },
+    {
       "name": "autocomplete",
       "title": "Autocomplete",
       "description": "입력하는 동안 후보를 제안하는 자유 입력",
@@ -80,6 +91,17 @@
       },
       "exports": [
         "Badge"
+      ]
+    },
+    {
+      "name": "box",
+      "title": "Box",
+      "description": "패딩을 토큰 이름으로만 받는 범용 블록",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Box"
       ]
     },
     {
@@ -132,6 +154,17 @@
         "CardDescription",
         "CardContent",
         "CardFooter"
+      ]
+    },
+    {
+      "name": "center",
+      "title": "Center",
+      "description": "가로·세로 가운데 정렬",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Center"
       ]
     },
     {
@@ -236,6 +269,17 @@
       ]
     },
     {
+      "name": "direction",
+      "title": "Direction",
+      "description": "하위 컴포넌트의 글쓰기 방향(LTR·RTL)을 정한다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Direction"
+      ]
+    },
+    {
       "name": "drawer",
       "title": "Drawer",
       "description": "화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다",
@@ -316,6 +360,17 @@
       ]
     },
     {
+      "name": "flex",
+      "title": "Flex",
+      "description": "정렬·줄바꿈·늘이기까지 조정하는 flex 배치",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Flex"
+      ]
+    },
+    {
       "name": "form",
       "title": "Form",
       "description": "제출과 서버 오류를 Field에 연결하는 폼",
@@ -324,6 +379,18 @@
       },
       "exports": [
         "Form"
+      ]
+    },
+    {
+      "name": "grid",
+      "title": "Grid",
+      "description": "열 수를 정하는 컬럼 그리드. 기본 4, md 8, lg 12",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Grid",
+        "GridItem"
       ]
     },
     {
@@ -388,6 +455,17 @@
         "ItemTitle",
         "ItemDescription",
         "ItemActions"
+      ]
+    },
+    {
+      "name": "kbd",
+      "title": "Kbd",
+      "description": "키보드 단축키 표시",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Kbd"
       ]
     },
     {
@@ -516,6 +594,28 @@
       ]
     },
     {
+      "name": "scroll-area",
+      "title": "Scroll Area",
+      "description": "운영체제와 상관없이 같은 모양의 스크롤 영역",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "ScrollArea"
+      ]
+    },
+    {
+      "name": "section",
+      "title": "Section",
+      "description": "페이지 구역. 구역 사이 세로 간격은 layout 토큰을 따른다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Section"
+      ]
+    },
+    {
       "name": "select",
       "title": "Select",
       "description": "목록에서 값 하나를 고르는 선택 상자",
@@ -524,6 +624,17 @@
       },
       "exports": [
         "Select"
+      ]
+    },
+    {
+      "name": "separator",
+      "title": "Separator",
+      "description": "내용을 나누는 가로·세로 구분선",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Separator"
       ]
     },
     {
@@ -541,6 +652,33 @@
         "SheetDescription",
         "SheetFooter",
         "SheetClose"
+      ]
+    },
+    {
+      "name": "sidebar",
+      "title": "Sidebar",
+      "description": "왼쪽 메뉴. lg 미만에서는 Drawer로 접는다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Sidebar",
+        "SidebarHeader",
+        "SidebarContent",
+        "SidebarGroup",
+        "SidebarItem",
+        "SidebarFooter"
+      ]
+    },
+    {
+      "name": "simple-grid",
+      "title": "SimpleGrid",
+      "description": "같은 너비의 칸을 반응형으로 나열",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "SimpleGrid"
       ]
     },
     {
@@ -563,6 +701,17 @@
       },
       "exports": [
         "Slider"
+      ]
+    },
+    {
+      "name": "spacer",
+      "title": "Spacer",
+      "description": "flex 안에서 남는 공간을 채워 형제를 양끝으로 민다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Spacer"
       ]
     },
     {
@@ -725,6 +874,19 @@
       ]
     },
     {
+      "name": "typography",
+      "title": "Typography",
+      "description": "제목, 본문, 인라인 코드의 글자 스타일",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Heading",
+        "Text",
+        "Code"
+      ]
+    },
+    {
       "name": "utils",
       "title": "cn",
       "description": "클래스 문자열을 합치는 유틸리티",
@@ -733,6 +895,17 @@
       },
       "exports": [
         "cn"
+      ]
+    },
+    {
+      "name": "wrap",
+      "title": "Wrap",
+      "description": "넘치면 줄바꿈하는 가로 배치. 태그, 버튼 묶음에 쓴다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Wrap"
       ]
     }
   ]

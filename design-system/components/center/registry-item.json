@@ -1,0 +1,30 @@
+{
+  "name": "center",
+  "title": "Center",
+  "description": "가로·세로 가운데 정렬",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "center.tsx",
+      "target": "center.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "center.stories.tsx",
+      "target": "center.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Center"
+    ],
+    "tokens": []
+  }
+}

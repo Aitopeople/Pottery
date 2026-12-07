@@ -1,0 +1,32 @@
+{
+  "name": "flex",
+  "title": "Flex",
+  "description": "정렬·줄바꿈·늘이기까지 조정하는 flex 배치",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "flex.tsx",
+      "target": "flex.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "flex.stories.tsx",
+      "target": "flex.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Flex"
+    ],
+    "tokens": [
+      "spacing.*"
+    ]
+  }
+}

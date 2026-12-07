@@ -1,0 +1,39 @@
+{
+  "name": "sidebar",
+  "title": "Sidebar",
+  "description": "왼쪽 메뉴. lg 미만에서는 Drawer로 접는다",
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "sidebar.tsx",
+      "target": "sidebar.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "sidebar.stories.tsx",
+      "target": "sidebar.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Sidebar",
+      "SidebarHeader",
+      "SidebarContent",
+      "SidebarGroup",
+      "SidebarItem",
+      "SidebarFooter"
+    ],
+    "tokens": [
+      "color.surface.subtle",
+      "color.primary.subtle",
+      "spacing.sm"
+    ]
+  }
+}
