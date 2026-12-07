@@ -186,13 +186,21 @@
 .mode-switch button:hover { color: var(--fg); }
 .mode-switch button[aria-pressed="true"] { background: #fff; color: var(--fg); box-shadow: 0 1px 2px rgb(20 22 30 / 0.12), 0 0 0 0.5px rgb(20 22 30 / 0.06); }
 .select-trigger.device-select { width: 220px; }
-.scale-badge { position: absolute; right: 10px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgb(255 255 255 / 0.85); font-size: 11px; color: var(--fg-muted); pointer-events: none; }
+.zoom-control { position: absolute; right: 10px; bottom: 8px; z-index: 1; display: flex; align-items: center; gap: 2px; padding: 2px 3px 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgb(255 255 255 / 0.94); box-shadow: 0 2px 8px rgb(20 22 30 / 0.08); font-size: 11px; color: var(--fg-muted); }
+.zoom-size { margin-right: 4px; }
+.zoom-control button { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border: 0; border-radius: 999px; background: none; color: var(--fg); font-size: 12px; }
+.zoom-control button:hover:not(:disabled) { background: var(--bg); }
+.zoom-control button:disabled { opacity: 0.35; cursor: default; }
+.zoom-control .zoom-value { min-width: 64px; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 /* Desktop fills the canvas; mobile centers a device frame scaled to fit */
+.frame-wrap.desktop .frame-scroll,
 .frame-wrap.desktop .device-slot,
 .frame-wrap.desktop .device,
 .frame-wrap.desktop iframe { width: 100%; height: 100%; }
-.frame-wrap.mobile { display: grid; place-items: center; background: radial-gradient(circle at 1px 1px, #d9dce2 1px, transparent 0) 0 0 / 16px 16px, #f3f4f6; }
+.frame-wrap.mobile { background: radial-gradient(circle at 1px 1px, #d9dce2 1px, transparent 0) 0 0 / 16px 16px, #f3f4f6; }
+/* "safe" keeps a zoomed-in device reachable from its top-left instead of centering it off-canvas. */
+.frame-wrap.mobile .frame-scroll { width: 100%; height: 100%; box-sizing: border-box; padding: 16px; overflow: auto; display: grid; place-items: safe center; }
 .frame-wrap.mobile .device { flex-shrink: 0; box-sizing: border-box; background: #16171a; box-shadow: 0 0 0 1px #2c2e33, 0 18px 50px rgb(20 22 30 / 0.25); transform-origin: 0 0; }
 .frame-wrap.mobile iframe { display: block; background: #fff; }
 

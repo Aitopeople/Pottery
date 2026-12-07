@@ -11,12 +11,16 @@ interface ViewSettings {
   mode: "desktop" | "mobile";
   device: string;
   landscape: boolean;
+  /** "fit" scales the device to the canvas; a number is a fixed percentage (100 = 1 CSS px per px). */
+  zoom: "fit" | number;
 }
+
+const ZOOM_STEPS = [25, 50, 67, 75, 90, 100, 125, 150, 200];
 
 // Per-viewer convenience only: the last device survives reloads in this browser.
 const VIEW_KEY = "pottery.preview.view";
 function loadView(): ViewSettings {
-  const fallback: ViewSettings = { mode: "desktop", device: DEFAULT_DEVICE, landscape: false };
+  const fallback: ViewSettings = { mode: "desktop", device: DEFAULT_DEVICE, landscape: false, zoom: "fit" };
   try {
     const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? "null") as Partial<ViewSettings> | null;
     if (!saved) return fallback;
@@ -182,10 +186,20 @@ export function PreviewFrame({
   const mobile = view.mode === "mobile";
   const screen = view.landscape ? (device.landscape ?? { width: device.height, height: device.width }) : { width: device.width, height: device.height };
   // The device keeps its real CSS size and is scaled down to fit the canvas.
-  const scale =
-    mobile && available.width && available.height
+  const fitScale =
+    mobile && available.width > 64 && available.height > 64
       ? Math.min(1, (available.width - 32) / (screen.width + BEZEL * 2), (available.height - 32) / (screen.height + BEZEL * 2))
       : 1;
+  const zoom = view.zoom ?? "fit";
+  const scale = !mobile ? 1 : zoom === "fit" ? fitScale : zoom / 100;
+  const percent = Math.round(scale * 100);
+  // Step from the latest setting, so quick repeated clicks each move one step.
+  const stepZoom = (dir: 1 | -1) =>
+    setView((v) => {
+      const now = v.zoom === "fit" || v.zoom === undefined ? Math.round(fitScale * 100) : v.zoom;
+      const next = dir > 0 ? ZOOM_STEPS.find((z) => z > now) : [...ZOOM_STEPS].reverse().find((z) => z < now);
+      return next ? { ...v, zoom: next } : v;
+    });
 
   const groups = new Map<string, StoryEntry[]>();
   for (const s of stories) groups.set(s.title, [...(groups.get(s.title) ?? []), s]);
@@ -267,24 +281,39 @@ export function PreviewFrame({
       <div ref={wrap} className={`frame-wrap ${mobile ? "mobile" : "desktop"}${hasEdits && !showOriginal ? " editing" : ""}`}>
         {/* One iframe for both modes: moving it in the tree would reload the preview. The slot takes the
             scaled size so the frame centers without overflowing; the device scales from its corner. */}
-        <div className="device-slot" style={mobile ? { width: (screen.width + BEZEL * 2) * scale, height: (screen.height + BEZEL * 2) * scale } : undefined}>
-          <div
-            className="device"
-            style={
-              mobile
-                ? { width: screen.width + BEZEL * 2, height: screen.height + BEZEL * 2, padding: BEZEL, borderRadius: device.radius ? device.radius + BEZEL : 20, transform: `scale(${scale})` }
-                : undefined
-            }
-          >
-            <iframe ref={frame} title="컴포넌트 미리보기" src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
-            {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
+        {/* Scrolls when the device is zoomed past the canvas; centered otherwise. */}
+        <div className="frame-scroll">
+          <div className="device-slot" style={mobile ? { width: (screen.width + BEZEL * 2) * scale, height: (screen.height + BEZEL * 2) * scale } : undefined}>
+            <div
+              className="device"
+              style={
+                mobile
+                  ? { width: screen.width + BEZEL * 2, height: screen.height + BEZEL * 2, padding: BEZEL, borderRadius: device.radius ? device.radius + BEZEL : 20, transform: `scale(${scale})` }
+                  : undefined
+              }
+            >
+              <iframe ref={frame} title="컴포넌트 미리보기" src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
+              {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
+            </div>
           </div>
         </div>
         {mobile && (
-          <span className="scale-badge">
-            {screen.width} × {screen.height}
-            {scale < 1 ? ` · ${Math.round(scale * 100)}%` : ""}
-          </span>
+          <div className="zoom-control" role="group" aria-label="미리보기 배율">
+            <span className="zoom-size">
+              {screen.width} × {screen.height}
+            </span>
+            <button aria-label="축소" disabled={percent <= ZOOM_STEPS[0]} onClick={() => stepZoom(-1)}>
+              −
+            </button>
+            <Hint content={zoom === "fit" ? "100%로 보기 (1 CSS px = 1 px)" : "칸에 맞추기"} side="top">
+              <button className="zoom-value" aria-label={zoom === "fit" ? `맞춤 ${percent}%, 누르면 100%` : `${percent}%, 누르면 맞춤`} onClick={() => setView({ ...view, zoom: zoom === "fit" ? 100 : "fit" })}>
+                {zoom === "fit" ? `맞춤 ${percent}%` : `${percent}%`}
+              </button>
+            </Hint>
+            <button aria-label="확대" disabled={percent >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} onClick={() => stepZoom(1)}>
+              +
+            </button>
+          </div>
         )}
       </div>
       {hasEdits && <p className="frame-note">{showOriginal ? "편집 전 값으로 보는 중" : "편집값을 미리보기에만 적용 중 · 원본 파일은 Apply할 때 바뀐다"}</p>}
