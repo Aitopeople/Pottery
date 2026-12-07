@@ -114,8 +114,20 @@ export function NumberInput({ value, onChange, label, min, max, step = 1, unit }
             <path d="M2 5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
         </BaseNumberField.Decrement>
-        <BaseNumberField.Input className="number-input" aria-label={label} />
-        {unit && <span className="number-unit">{unit}</span>}
+        {/* Value and unit sit together in the middle; clicking the empty space around them edits the value. */}
+        <span
+          className="number-value"
+          onMouseDown={(e) => {
+            const input = e.currentTarget.querySelector("input");
+            if (input && e.target !== input) {
+              e.preventDefault();
+              input.focus();
+            }
+          }}
+        >
+          <BaseNumberField.Input className="number-input" aria-label={label} />
+          {unit && <span className="number-unit">{unit}</span>}
+        </span>
         <BaseNumberField.Increment className="number-step" aria-label={`${label} 늘리기`}>
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
             <path d="M2 5h6M5 2v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
