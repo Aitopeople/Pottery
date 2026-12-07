@@ -13,16 +13,17 @@ interface ViewSettings {
   landscape: boolean;
   /** "fit" scales the device to the canvas; a number is a fixed percentage (100 = 1 CSS px per px). */
   zoom: "fit" | number;
-  /** Desktop screen: "fit" follows the canvas; otherwise one of DESKTOP_SIZES. */
+  /** Desktop width: "fit" follows the canvas; otherwise a width in px. */
   desktop: string;
 }
 
-/** Common desktop viewports (the former width presets, with typical heights). */
-const DESKTOP_SIZES = [
-  { id: "1024x768", label: "1024 × 768", width: 1024, height: 768 },
-  { id: "1280x800", label: "1280 × 800 · 노트북", width: 1280, height: 800 },
-  { id: "1440x900", label: "1440 × 900", width: 1440, height: 900 },
-  { id: "1920x1080", label: "1920 × 1080 · FHD", width: 1920, height: 1080 },
+/** Desktop widths. Desktop is not a canvas: the page fills the height, and a width wider than the pane
+ * is scaled down so the whole width stays visible. */
+const DESKTOP_WIDTHS = [
+  { width: 360, label: "360" },
+  { width: 768, label: "768" },
+  { width: 1280, label: "1280" },
+  { width: 1440, label: "1440" },
 ];
 
 const ZOOM_STEPS = [25, 50, 67, 75, 90, 100, 125, 150, 200];
@@ -203,25 +204,17 @@ export function PreviewFrame({
   const mobile = view.mode === "mobile";
   // Both modes are a canvas. Mobile shows a device at its real CSS size in a frame; desktop's "device" is
   // the canvas itself (no frame), so 맞춤 is 100% and zooming magnifies or shrinks the page.
-  const bezel = mobile ? BEZEL : 0;
-  const deskSize = mobile ? undefined : DESKTOP_SIZES.find((d) => d.id === view.desktop);
-  // A fixed screen: a phone, or a chosen desktop size. Otherwise desktop follows the canvas.
-  const sized = mobile || !!deskSize;
-  const screen = mobile
-    ? view.landscape
-      ? (device.landscape ?? { width: device.height, height: device.width })
-      : { width: device.width, height: device.height }
-    : deskSize
-      ? { width: deskSize.width, height: deskSize.height }
-      : { width: Math.max(320, Math.round(available.width)), height: Math.max(240, Math.round(available.height)) };
-  // A fixed screen keeps its real CSS size and is scaled down to fit the canvas.
+  // Desktop: a chosen width (an old "1440x900" setting reads as 1440), scaled down only when wider than the pane.
+  const deskWidth = mobile ? undefined : parseInt(view.desktop ?? "", 10) || undefined;
+  const deskScale = deskWidth && available.width > 64 && deskWidth > available.width ? available.width / deskWidth : 1;
+  // Mobile is a canvas: the device keeps its real CSS size and is scaled to fit, zoomed and moved.
+  const screen = view.landscape ? (device.landscape ?? { width: device.height, height: device.width }) : { width: device.width, height: device.height };
   const fitScale =
-    sized && available.width > 64 && available.height > 64
-      ? Math.min(1, (available.width - 32) / (screen.width + bezel * 2), (available.height - 32) / (screen.height + bezel * 2))
+    mobile && available.width > 64 && available.height > 64
+      ? Math.min(1, (available.width - 32) / (screen.width + BEZEL * 2), (available.height - 32) / (screen.height + BEZEL * 2))
       : 1;
-  const [deskZoom, setDeskZoom] = useState<"fit" | number>("fit");
-  const zoom = mobile ? (view.zoom ?? "fit") : deskZoom;
-  const setZoom = (z: "fit" | number) => (mobile ? setView((v) => ({ ...v, zoom: z })) : setDeskZoom(z));
+  const zoom = view.zoom ?? "fit";
+  const setZoom = (z: "fit" | number) => setView((v) => ({ ...v, zoom: z }));
   const scale = zoom === "fit" ? fitScale : zoom / 100;
   const percent = Math.round(scale * 100);
   const scaleNow = useRef(scale);
@@ -248,9 +241,11 @@ export function PreviewFrame({
   // A new device or orientation puts the device back in the middle (going back to 맞춤 does so too, where it is chosen).
   useEffect(() => setPan({ x: 0, y: 0 }), [view.device, view.landscape, view.mode, view.desktop]);
 
+  const mobileRef = useRef(mobile);
+  mobileRef.current = mobile;
   const zoomAt = (factor: number, clientX?: number, clientY?: number) => {
     const el = scroller.current;
-    if (!el) return;
+    if (!el || !mobileRef.current) return;
     const now = scaleRef.current;
     const next = Math.min(2, Math.max(0.25, now * factor));
     if (Math.abs(next - now) < 0.001) return;
@@ -272,6 +267,11 @@ export function PreviewFrame({
     const el = scroller.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      if (!mobileRef.current) {
+        // Desktop is no canvas: wheels scroll as usual, but Ctrl+wheel must not zoom the whole dashboard.
+        if (e.ctrlKey || e.metaKey) e.preventDefault();
+        return;
+      }
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) zoomAtRef.current(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
       else {
@@ -290,7 +290,7 @@ export function PreviewFrame({
   useEffect(() => {
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     const down = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || typing(e.target)) return;
+      if (e.code !== "Space" || typing(e.target) || !mobileRef.current) return;
       e.preventDefault();
       setSpaceHeld(true);
     };
@@ -307,7 +307,7 @@ export function PreviewFrame({
   }, []);
   const startPan = (e: ReactPointerEvent<HTMLDivElement>) => {
     const el = scroller.current;
-    if (!el || (e.button !== 0 && e.button !== 1)) return;
+    if (!el || !mobile || (e.button !== 0 && e.button !== 1)) return;
     // Anything but the page itself: the canvas, the slot, the bezel, the hinge line, the Space shield.
     const t = e.target as HTMLElement;
     const grabbable = t === el || t.classList.contains("device-slot") || t.classList.contains("device") || t.classList.contains("crease") || t.classList.contains("pan-shield");
@@ -375,14 +375,11 @@ export function PreviewFrame({
           {!mobile && (
             <Select
               className="device-select"
-              label="화면 크기"
-              value={view.desktop ?? "fit"}
-              onChange={(id) => {
-                setView({ ...view, desktop: id });
-                setDeskZoom("fit");
-              }}
-              options={[{ label: "맞춤 · 캔버스 크기", value: "fit" }, ...DESKTOP_SIZES.map((d) => ({ label: d.label, value: d.id }))]}
-              valueLabel={(id) => (id === "fit" ? "맞춤" : (DESKTOP_SIZES.find((d) => d.id === id)?.label.split(" · ")[0] ?? id))}
+              label="화면 너비"
+              value={deskWidth ? String(deskWidth) : "fit"}
+              onChange={(id) => setView({ ...view, desktop: id })}
+              options={[{ label: "맞춤 · 캔버스 너비", value: "fit" }, ...DESKTOP_WIDTHS.map((d) => ({ label: d.label, value: String(d.width) }))]}
+              valueLabel={(id) => (id === "fit" ? "너비 맞춤" : `${id}px${deskScale < 1 ? ` · ${Math.round(deskScale * 100)}%로 축소` : ""}`)}
             />
           )}
           {mobile && (
@@ -417,7 +414,7 @@ export function PreviewFrame({
           )}
         </div>
       </div>
-      <div ref={wrap} className={`frame-wrap ${mobile ? "mobile" : "desktop"}${sized ? " sized" : ""}${hasEdits && !showOriginal ? " editing" : ""}`}>
+      <div ref={wrap} className={`frame-wrap ${mobile ? "mobile" : "desktop"}${hasEdits && !showOriginal ? " editing" : ""}`}>
         {/* One iframe for both modes: moving it in the tree would reload the preview. The slot takes the
             scaled size so the frame centers without overflowing; the device scales from its corner. */}
         {/* The canvas: the device is centred, then offset by the pan. */}
@@ -426,32 +423,30 @@ export function PreviewFrame({
           className={`frame-scroll${spaceHeld ? " pan-ready" : ""}${panning ? " panning" : ""}`}
           onPointerDown={startPan}
           onDoubleClick={(e) => {
-            if (e.target !== scroller.current) return;
+            if (e.target !== scroller.current || !mobile) return;
             setZoom("fit");
             setPan({ x: 0, y: 0 });
           }}
         >
           <div
             className="device-slot"
-            style={{ width: (screen.width + bezel * 2) * scale, height: (screen.height + bezel * 2) * scale, transform: `translate(${pan.x}px, ${pan.y}px)` }}
+            style={mobile ? { width: (screen.width + BEZEL * 2) * scale, height: (screen.height + BEZEL * 2) * scale, transform: `translate(${pan.x}px, ${pan.y}px)` } : undefined}
           >
             <div
-              className="device"
-              style={{
-                width: screen.width + bezel * 2,
-                height: screen.height + bezel * 2,
-                padding: bezel,
-                borderRadius: mobile ? (device.radius ? device.radius + BEZEL : 20) : 0,
-                transform: `scale(${scale})`,
-              }}
+              className={`device${!mobile && deskWidth ? " fixed" : ""}`}
+              style={
+                mobile
+                  ? { width: screen.width + BEZEL * 2, height: screen.height + BEZEL * 2, padding: BEZEL, borderRadius: device.radius ? device.radius + BEZEL : 20, transform: `scale(${scale})` }
+                  : { width: deskWidth ?? "100%", height: deskScale < 1 ? `${100 / deskScale}%` : "100%", transform: deskScale < 1 ? `scale(${deskScale})` : undefined }
+              }
             >
-              <iframe ref={frame} title="컴포넌트 미리보기" src={src} style={{ width: screen.width, height: screen.height, borderRadius: mobile ? device.radius : 0 }} />
+              <iframe ref={frame} title="컴포넌트 미리보기" src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
               {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
               {(spaceHeld || panning) && <span className="pan-shield" aria-hidden />}
             </div>
           </div>
         </div>
-        {(sized || zoom !== "fit" || pan.x !== 0 || pan.y !== 0) && (
+        {mobile && (
           <div className="zoom-control" role="group" aria-label="미리보기 배율">
             <span className="zoom-size">
               {screen.width} × {screen.height}
@@ -460,8 +455,8 @@ export function PreviewFrame({
               −
             </button>
             <Hint content={`${zoom === "fit" ? "100%로 보기 (1 CSS px = 1 px)" : "칸에 맞추기"} · Ctrl+휠·핀치로 확대·축소, 빈 곳·테두리를 끌거나 휠로 이동, 빈 곳 더블클릭으로 원위치`} side="top">
-              <button className="zoom-value" aria-label={zoom === "fit" && sized ? `맞춤 ${percent}%, 누르면 100%` : `${percent}%, 누르면 맞춤`} onClick={() => {
-                  setZoom(zoom === "fit" && sized ? 100 : "fit");
+              <button className="zoom-value" aria-label={zoom === "fit" ? `맞춤 ${percent}%, 누르면 100%` : `${percent}%, 누르면 맞춤`} onClick={() => {
+                  setZoom(zoom === "fit" ? 100 : "fit");
                   setPan({ x: 0, y: 0 });
                 }}>
                 {zoom === "fit" ? `맞춤 ${percent}%` : `${percent}%`}
