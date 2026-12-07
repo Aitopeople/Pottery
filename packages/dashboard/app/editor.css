@@ -81,7 +81,7 @@
 .editor { --control-w: 216px; }
 .prop-control:has(> .chips) { width: var(--control-w); }
 .prop-control > .chips { flex: 1; justify-content: space-between; }
-.prop-control > .chips button { padding: 5px 8px; }
+.prop-control > .chips button { padding-inline: 8px; }
 .toolbar { --control-w: 260px; }
 .select-trigger:hover { border-color: #b3b6bf; }
 .select-trigger[data-popup-open] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -132,3 +132,14 @@
 .picker-area:focus-visible .picker-thumb,
 .picker-hue:focus-visible .picker-thumb { box-shadow: 0 0 0 2px var(--accent), 0 1px 3px rgb(0 0 0 / 0.3); }
 .select-value[data-placeholder] { color: var(--fg-muted); }
+
+/* Center text on its cap height, not on the font's line box: most fonts leave more room above
+   the letters than below, so flex-centered labels in fixed-height controls sit low. */
+.select-value,
+.select-item > span:last-child,
+.number-unit { text-box: trim-both cap alphabetic; }
+.chips button,
+.segmented button { display: inline-block; text-box: trim-both cap alphabetic; }
+.chips button { height: 28px; padding-block: calc((28px - 1cap) / 2); }
+.segmented button { height: 26px; padding-block: calc((26px - 2px - 1cap) / 2); }
+.nav-chips button { padding-block: calc((28px - 2px - 1cap) / 2); }
