@@ -9,7 +9,7 @@ const MOD = "data-pottery-module";
 const HOST = 5;
 const TEXT = 6;
 
-const hook = window.__REACT_DEVTOOLS_GLOBAL_HOOK__;
+const hook = typeof window === "undefined" ? undefined : window.__REACT_DEVTOOLS_GLOBAL_HOOK__;
 const roots = () => [...(window.__POTTERY_ROOTS__ || [])];
 const renderer = () => (window.__POTTERY_RENDERERS__ || []).find((r) => typeof r.overrideProps === "function");
 
@@ -27,7 +27,7 @@ const srcOf = (f) => (f.memoizedProps && typeof f.memoizedProps === "object" ? f
  * Components pass `{...props}` down, so the tag travels into their internals (Base UI parts, the DOM
  * node). The usage itself is the outermost fiber in an unbroken run carrying the same tag.
  */
-function isTop(f) {
+export function isTop(f) {
   const src = srcOf(f);
   for (let p = f.return; p; p = p.return) {
     const s = srcOf(p);
@@ -36,12 +36,22 @@ function isTop(f) {
   return true;
 }
 
-/** Nearest usage site above a fiber: the element a page or story wrote with a design-system tag. */
-function usageOf(fiber) {
+/**
+ * Nearest usage site above a fiber: the element a page or story wrote with a design-system tag. Climbs
+ * to the outermost fiber with the same tag; fibers in between (providers, memo wrappers) carry no tag
+ * and are skipped, so the result always has one.
+ */
+export function usageOf(fiber) {
   let f = fiber;
   while (f && !srcOf(f)) f = f.return;
   if (!f) return null;
-  while (!isTop(f)) f = f.return;
+  const src = srcOf(f);
+  for (let p = f.return; p; p = p.return) {
+    const s = srcOf(p);
+    if (!s) continue;
+    if (s !== src) break;
+    f = p;
+  }
   return f;
 }
 

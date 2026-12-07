@@ -91,7 +91,8 @@ function assertWritableSource(config: ResolvedConfig, rel: string, scope: Set<st
 /** `src/pages/a.tsx:12:5` (a JSX usage) or `story:src/x.stories.tsx::Default` (a story's own args). */
 type SourceRef = { kind: "jsx"; file: string; line: number; column: number } | { kind: "story"; file: string; story: string };
 
-function parseSourceRef(src: string): SourceRef {
+function parseSourceRef(src: unknown): SourceRef {
+  if (typeof src !== "string" || !src) throw new HttpError(400, "선택한 요소에 소스 위치가 없다. 다시 선택한다");
   if (src.startsWith("story:")) {
     const [file, story] = src.slice("story:".length).split("::");
     if (!file || !story) throw new HttpError(400, "Bad story reference");
