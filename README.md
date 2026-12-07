@@ -15,7 +15,7 @@
 <p align="center">
   <img alt="status: alpha" src="https://img.shields.io/badge/status-alpha-b9532c" />
   <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-2e6eec" />
-  <img alt="node >= 22.18" src="https://img.shields.io/badge/node-%E2%89%A522.18-198749" />
+  <img alt="node 22.18+" src="https://img.shields.io/badge/node-22.18%2B-198749" />
   <img alt="pnpm 10" src="https://img.shields.io/badge/pnpm-10-f69220" />
 </p>
 
