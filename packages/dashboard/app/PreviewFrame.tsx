@@ -149,7 +149,7 @@ export function PreviewFrame({
 
   const device = DEVICES.find((d) => d.id === view.device) ?? DEVICES[0];
   const mobile = view.mode === "mobile";
-  const screen = view.landscape ? { width: device.height, height: device.width } : { width: device.width, height: device.height };
+  const screen = view.landscape ? (device.landscape ?? { width: device.height, height: device.width }) : { width: device.width, height: device.height };
   // The device keeps its real CSS size and is scaled down to fit the canvas.
   const scale =
     mobile && available.width && available.height

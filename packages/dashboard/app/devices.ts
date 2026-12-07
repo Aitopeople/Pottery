@@ -3,7 +3,8 @@
  * spec sheets as compiled by screensize.io, webmobilefirst.com and doesitfit.lol (checked 2026-12).
  * Samsung Ultra models report different widths depending on the display scaling setting; the value
  * here is the default ("standard") scaling. Galaxy Z Fold7 sizes follow DeviceAtlas and Hoverify
- * (DPR 2.625 on the 1968×2184 inner and 1080×2520 cover panels).
+ * (DPR 2.625 on the 1968×2184 inner and 1080×2520 cover panels). iPhone Duo sizes are the Safari 27.1
+ * viewports WebKit published at launch (webkit.org/blog/18486); heights are the large viewport (lvh).
  */
 export interface Device {
   id: string;
@@ -15,6 +16,8 @@ export interface Device {
   radius: number;
   /** Unfolded foldables draw the hinge line across the middle of the screen. */
   fold?: boolean;
+  /** Landscape size when it is not the portrait size swapped (Safari moves its controls on iPhone Duo). */
+  landscape?: { width: number; height: number };
   kind: "phone" | "tablet";
 }
 
@@ -24,6 +27,8 @@ export const DEVICES: Device[] = [
   { id: "iphone-air", brand: "Apple", name: "iPhone Air", width: 420, height: 912, radius: 55, kind: "phone" },
   { id: "iphone-16e", brand: "Apple", name: "iPhone 16e", width: 390, height: 844, radius: 47, kind: "phone" },
   { id: "iphone-se", brand: "Apple", name: "iPhone SE", width: 375, height: 667, radius: 0, kind: "phone" },
+  { id: "iphone-duo-cover", brand: "Apple", name: "iPhone Duo (접은 화면)", width: 382, height: 618, radius: 40, kind: "phone", landscape: { width: 594, height: 406 } },
+  { id: "iphone-duo-open", brand: "Apple", name: "iPhone Duo (펼친 화면)", width: 669, height: 902, radius: 28, kind: "phone", fold: true, landscape: { width: 951, height: 620 } },
   { id: "galaxy-s25-ultra", brand: "Samsung", name: "Galaxy S25 Ultra", width: 412, height: 891, radius: 24, kind: "phone" },
   { id: "galaxy-s25", brand: "Samsung", name: "Galaxy S25", width: 360, height: 780, radius: 40, kind: "phone" },
   { id: "galaxy-z-fold7-cover", brand: "Samsung", name: "Galaxy Z Fold7 (접은 화면)", width: 412, height: 960, radius: 28, kind: "phone" },
