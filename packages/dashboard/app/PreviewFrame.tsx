@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
 import { DEFAULT_DEVICE, DEVICES, deviceGroups } from "./devices.ts";
@@ -126,6 +126,13 @@ export function PreviewFrame({
       if (data?.type === "pottery:selected") onSelect?.(data.selection ?? null);
       if (data?.type === "pottery:selection-props" && data.selection) onSelectionProps?.(data.selection);
       if (data?.type === "pottery:inspect-error" && data.message) onInspectError?.(data.message);
+      // Ctrl/⌘ + wheel or a pinch over the page itself: the page reports it in its own coordinates.
+      if (data?.type === "pottery:zoom-wheel") {
+        const d = e.data as { deltaY: number; x: number; y: number };
+        const r = frame.current?.getBoundingClientRect();
+        const s = scaleRef.current;
+        zoomAtRef.current(Math.exp(-d.deltaY * 0.0015), r ? r.left + d.x * s : undefined, r ? r.top + d.y * s : undefined);
+      }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
@@ -200,6 +207,91 @@ export function PreviewFrame({
       const next = dir > 0 ? ZOOM_STEPS.find((z) => z > now) : [...ZOOM_STEPS].reverse().find((z) => z < now);
       return next ? { ...v, zoom: next } : v;
     });
+
+  // Ctrl/⌘ + wheel and trackpad pinch zoom around the pointer; dragging the empty canvas (or anything
+  // with Space held) pans. The scroll position is corrected after the new scale renders.
+  const scroller = useRef<HTMLDivElement>(null);
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
+  const anchor = useRef<{ px: number; py: number; cx: number; cy: number; ratio: number } | null>(null);
+  const zoomAt = (factor: number, clientX?: number, clientY?: number) => {
+    const el = scroller.current;
+    if (!el || !mobile) return;
+    const now = scaleRef.current;
+    const next = Math.min(2, Math.max(0.25, now * factor));
+    if (Math.abs(next - now) < 0.001) return;
+    const r = el.getBoundingClientRect();
+    const px = (clientX ?? r.left + r.width / 2) - r.left;
+    const py = (clientY ?? r.top + r.height / 2) - r.top;
+    anchor.current = { px, py, cx: el.scrollLeft + px, cy: el.scrollTop + py, ratio: next / now };
+    setView((v) => ({ ...v, zoom: Math.round(next * 1000) / 10 }));
+  };
+  const zoomAtRef = useRef(zoomAt);
+  zoomAtRef.current = zoomAt;
+  const mobileRef = useRef(mobile);
+  mobileRef.current = mobile;
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    const el = scroller.current;
+    if (!a || !el) return;
+    anchor.current = null;
+    el.scrollLeft = a.cx * a.ratio - a.px;
+    el.scrollTop = a.cy * a.ratio - a.py;
+  }, [scale]);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || !mobileRef.current) return;
+      e.preventDefault();
+      zoomAtRef.current(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [panning, setPanning] = useState(false);
+  useEffect(() => {
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || typing(e.target) || !mobile) return;
+      e.preventDefault();
+      setSpaceHeld(true);
+    };
+    const up = (e: KeyboardEvent) => e.code === "Space" && setSpaceHeld(false);
+    const blur = () => setSpaceHeld(false);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+  }, [mobile]);
+  const startPan = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const el = scroller.current;
+    // Empty canvas, the pan shield (Space held), or the middle button anywhere.
+    if (!el || !mobile || !(e.target === el || spaceHeld || e.button === 1)) return;
+    if (e.button !== 0 && e.button !== 1) return;
+    e.preventDefault();
+    const start = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop };
+    setPanning(true);
+    const move = (m: PointerEvent) => {
+      el.scrollLeft = start.left - (m.clientX - start.x);
+      el.scrollTop = start.top - (m.clientY - start.y);
+    };
+    const end = () => {
+      setPanning(false);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
 
   const groups = new Map<string, StoryEntry[]>();
   for (const s of stories) groups.set(s.title, [...(groups.get(s.title) ?? []), s]);
@@ -282,7 +374,12 @@ export function PreviewFrame({
         {/* One iframe for both modes: moving it in the tree would reload the preview. The slot takes the
             scaled size so the frame centers without overflowing; the device scales from its corner. */}
         {/* Scrolls when the device is zoomed past the canvas; centered otherwise. */}
-        <div className="frame-scroll">
+        <div
+          ref={scroller}
+          className={`frame-scroll${spaceHeld ? " pan-ready" : ""}${panning ? " panning" : ""}`}
+          onPointerDown={startPan}
+          onDoubleClick={(e) => e.target === scroller.current && mobile && setView({ ...view, zoom: "fit" })}
+        >
           <div className="device-slot" style={mobile ? { width: (screen.width + BEZEL * 2) * scale, height: (screen.height + BEZEL * 2) * scale } : undefined}>
             <div
               className="device"
@@ -294,6 +391,7 @@ export function PreviewFrame({
             >
               <iframe ref={frame} title="컴포넌트 미리보기" src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
               {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
+              {mobile && (spaceHeld || panning) && <span className="pan-shield" aria-hidden />}
             </div>
           </div>
         </div>
@@ -305,7 +403,7 @@ export function PreviewFrame({
             <button aria-label="축소" disabled={percent <= ZOOM_STEPS[0]} onClick={() => stepZoom(-1)}>
               −
             </button>
-            <Hint content={zoom === "fit" ? "100%로 보기 (1 CSS px = 1 px)" : "칸에 맞추기"} side="top">
+            <Hint content={`${zoom === "fit" ? "100%로 보기 (1 CSS px = 1 px)" : "칸에 맞추기"} · Ctrl+휠로 확대·축소, 빈 곳이나 Space+드래그로 이동`} side="top">
               <button className="zoom-value" aria-label={zoom === "fit" ? `맞춤 ${percent}%, 누르면 100%` : `${percent}%, 누르면 맞춤`} onClick={() => setView({ ...view, zoom: zoom === "fit" ? 100 : "fit" })}>
                 {zoom === "fit" ? `맞춤 ${percent}%` : `${percent}%`}
               </button>

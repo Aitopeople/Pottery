@@ -205,6 +205,13 @@ function applyCss(css) {
   el.textContent = css || "";
 }
 
+// Ctrl/⌘ + wheel and trackpad pinch zoom the device in the dashboard, not this page.
+window.addEventListener("wheel", (e) => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  e.preventDefault();
+  post({ type: "pottery:zoom-wheel", deltaY: e.deltaY, x: e.clientX, y: e.clientY });
+}, { passive: false });
+
 window.addEventListener("message", (event) => {
   if (!window.__POTTERY_PARENTS__.includes(event.origin)) return;
   const msg = event.data || {};
