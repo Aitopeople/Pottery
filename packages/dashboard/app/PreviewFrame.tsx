@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
-import { Hint, Select, Switch } from "./controls.tsx";
+import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
 import { DEFAULT_DEVICE, DEVICES, deviceGroups } from "./devices.ts";
 import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, RotateIcon, SunIcon } from "./icons.tsx";
 
@@ -71,7 +71,37 @@ export function PreviewFrame({
   const wrap = useRef<HTMLDivElement>(null);
   const [scheme, setScheme] = useState<"" | "light" | "dark">("");
   const [view, setView] = useState(loadView);
+  // 전체 화면: the browser's fullscreen for the preview; `expanded` is the window-filling fallback when
+  // fullscreen is refused (for example inside a frame without allowfullscreen).
+  const root = useRef<HTMLDivElement>(null);
+  const [fullscreen, setFullscreen] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    const onChange = () => {
+      const on = !!root.current && document.fullscreenElement === root.current;
+      setFullscreen(on);
+      if (on) setExpanded(false);
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const big = fullscreen || expanded;
+  // Picking an element opens its editing panel, which fullscreen would hide: leave fullscreen first.
+  useEffect(() => {
+    if (fullscreen && inspecting && selectedSrc) void document.exitFullscreen();
+  }, [selectedSrc]);
+  const toggleFullscreen = () => {
+    if (fullscreen) void document.exitFullscreen();
+    else if (expanded) setExpanded(false);
+    else if (root.current?.requestFullscreen) {
+      const el = root.current;
+      el.requestFullscreen().catch(() => setExpanded(true));
+      // Some hosts (embedded browsers) neither grant nor refuse; fill the window instead after a moment.
+      setTimeout(() => {
+        if (document.fullscreenElement !== el) setExpanded(true);
+      }, 1000);
+    } else setExpanded(true);
+  };
   const [available, setAvailable] = useState({ width: 0, height: 0 });
   // Counts ready signals: the iframe reloads on some hot updates and then needs every setting again.
   const [ready, setReady] = useState(0);
@@ -108,7 +138,7 @@ export function PreviewFrame({
   useLayoutEffect(() => {
     const el = wrap.current;
     if (el) setAvailable({ width: el.clientWidth, height: el.clientHeight });
-  }, [view, expanded, selectedSrc]);
+  }, [view, expanded, fullscreen, selectedSrc]);
 
   useEffect(() => {
     if (ready && story) post({ type: "pottery:render", id: story });
@@ -162,7 +192,8 @@ export function PreviewFrame({
 
   return (
     // While a usage is selected, 크게 보기 leaves the editor panel visible so its props stay editable.
-    <div className={`preview${expanded ? " expanded" : ""}${expanded && selectedSrc ? " beside-editor" : ""}`}>
+    <PortalContainer.Provider value={fullscreen ? root.current : null}>
+    <div ref={root} className={`preview${expanded ? " expanded" : ""}${expanded && selectedSrc ? " beside-editor" : ""}`}>
       <div className="toolbar">
         <div className="toolbar-side">
           {onInspectingChange && (
@@ -218,9 +249,9 @@ export function PreviewFrame({
               </Hint>
             </>
           )}
-          <Hint content={expanded ? "원래 크기로 (Esc)" : "크게 보기"} side="bottom">
-            <button className="tool-button" aria-label={expanded ? "원래 크기로" : "크게 보기"} onClick={() => setExpanded(!expanded)}>
-              {expanded ? <CollapseIcon /> : <ExpandIcon />}
+          <Hint content={big ? "전체 화면 끝내기 (Esc)" : "전체 화면"} side="bottom">
+            <button className="tool-button" aria-label={big ? "전체 화면 끝내기" : "전체 화면"} aria-pressed={big} onClick={toggleFullscreen}>
+              {big ? <CollapseIcon /> : <ExpandIcon />}
             </button>
           </Hint>
         </div>
@@ -258,5 +289,6 @@ export function PreviewFrame({
       </div>
       {hasEdits && <p className="frame-note">{showOriginal ? "편집 전 값으로 보는 중" : "편집값을 미리보기에만 적용 중 · 원본 파일은 Apply할 때 바뀐다"}</p>}
     </div>
+    </PortalContainer.Provider>
   );
 }

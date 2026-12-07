@@ -319,3 +319,8 @@
 .page-export { font: 11px ui-monospace, monospace; color: var(--fg-muted); }
 .tree-tools .notice { margin: 0; font-size: 12px; }
 .ed-note p { margin: 0 0 6px; }
+
+/* 전체 화면: the preview alone fills the screen */
+.preview:fullscreen { padding: 12px 16px 16px; background: var(--panel); }
+.preview:fullscreen .frame-wrap { flex: 1; min-height: 0; }
+.preview:fullscreen::backdrop { background: var(--panel); }

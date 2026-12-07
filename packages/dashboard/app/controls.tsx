@@ -2,12 +2,19 @@
  * Dashboard form controls. Built on Base UI so every control looks the same on every OS instead of
  * falling back to the browser's native select, checkbox, number spinner, color dialog and tooltip.
  */
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from "react";
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
 import { Popover } from "@base-ui/react/popover";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { Tooltip } from "@base-ui/react/tooltip";
+
+/**
+ * Where popups, tooltips and popovers mount. Only the fullscreen element is drawn while the browser is in
+ * fullscreen, so a fullscreen area provides itself here; elsewhere popups go to the document body.
+ */
+export const PortalContainer = createContext<HTMLElement | null>(null);
+const usePortalContainer = () => useContext(PortalContainer) ?? undefined;
 
 export interface Option {
   label: string;
@@ -51,6 +58,7 @@ export function Select({
   /** Shorter text for the closed trigger than the option label (the list can say more). */
   valueLabel?: (value: string) => string;
 }) {
+  const portal = usePortalContainer();
   const sections = groups ?? [{ label: "", options: options ?? [] }];
   const items = sections.flatMap((g) => g.options);
   const item = (o: Option) => (
@@ -71,7 +79,7 @@ export function Select({
           <Chevron />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
-      <BaseSelect.Portal>
+      <BaseSelect.Portal container={portal}>
         <BaseSelect.Positioner className="select-positioner" sideOffset={4} align="start" alignItemWithTrigger={false}>
           <BaseSelect.Popup className="select-popup">
             <BaseSelect.List>
@@ -146,11 +154,12 @@ export function TooltipProvider({ children }: { children: ReactNode }) {
 
 /** Shows `content` on hover or focus of `children`. Without content it renders `children` as is. */
 export function Hint({ content, children, side = "top" }: { content?: ReactNode; children: ReactElement; side?: "top" | "right" | "bottom" | "left" }) {
+  const portal = usePortalContainer();
   if (!content) return children;
   return (
     <Tooltip.Root>
       <Tooltip.Trigger render={children} />
-      <Tooltip.Portal>
+      <Tooltip.Portal container={portal}>
         <Tooltip.Positioner side={side} sideOffset={6} className="tooltip-positioner">
           <Tooltip.Popup className="tooltip-popup">{content}</Tooltip.Popup>
         </Tooltip.Positioner>
@@ -451,12 +460,13 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (hex: strin
 }
 
 export function ColorField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const portal = usePortalContainer();
   const valid = /^#[0-9a-f]{6}$/i.test(value);
   return (
     <span className="color-field">
       <Popover.Root>
         <Popover.Trigger className="swatch-button" style={{ background: value }} aria-label={`${label} 색 선택`} />
-        <Popover.Portal>
+        <Popover.Portal container={portal}>
           <Popover.Positioner side="bottom" align="start" sideOffset={6} className="popover-positioner">
             <Popover.Popup className="popover-popup">
               <ColorPicker value={valid ? value : "#000000"} onChange={onChange} />
