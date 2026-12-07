@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "checkbox",
+  "type": "registry:ui",
+  "title": "Checkbox",
+  "description": "체크박스. indeterminate 상태를 지원한다",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "checkbox.tsx",
+      "type": "registry:ui",
+      "target": "checkbox.tsx",
+      "content": "import * as React from \"react\";\nimport { Checkbox as BaseCheckbox } from \"@base-ui/react/checkbox\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface CheckboxProps extends Omit<React.ComponentProps<typeof BaseCheckbox.Root>, \"className\"> {\n  className?: string;\n}\n\nexport function Checkbox({ className, ...props }: CheckboxProps) {\n  return (\n    <BaseCheckbox.Root data-slot=\"checkbox\" className={cn(\"inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-sm border border-line-strong bg-surface text-on-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-50\", className)} {...props}>\n      <BaseCheckbox.Indicator\n        className=\"flex data-unchecked:hidden\"\n        render={(indicatorProps, state) => (\n          <span {...indicatorProps}>\n            {state.indeterminate ? (\n              <svg viewBox=\"0 0 12 12\" aria-hidden className=\"size-[0.75rem]\">\n                <path d=\"M2.5 6h7\" stroke=\"currentColor\" strokeWidth=\"1.75\" strokeLinecap=\"round\" />\n              </svg>\n            ) : (\n              <svg viewBox=\"0 0 12 12\" aria-hidden className=\"size-[0.75rem]\">\n                <path d=\"M2.5 6.25 5 8.5l4.5-5\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.75\" strokeLinecap=\"round\" strokeLinejoin=\"round\" />\n              </svg>\n            )}\n          </span>\n        )}\n      />\n    </BaseCheckbox.Root>\n  );\n}\n"
+    },
+    {
+      "path": "checkbox.stories.tsx",
+      "type": "registry:example",
+      "target": "checkbox.stories.tsx",
+      "content": "import { Checkbox } from \"@/components/ui/checkbox\";\n\nexport default {\n  title: \"Components/Checkbox\",\n  component: Checkbox,\n  args: { \"aria-label\": \"선택\" },\n};\n\nexport const Unchecked = {};\nexport const Checked = { args: { defaultChecked: true } };\nexport const Indeterminate = { args: { indeterminate: true } };\nexport const Disabled = { args: { disabled: true, defaultChecked: true } };\nexport const WithLabel = {\n  render: () => (\n    <label className=\"flex items-center gap-xs text-body-sm text-fg\">\n      <Checkbox /> 약관에 동의합니다\n    </label>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Checkbox"
+      ],
+      "tokens": [
+        "color.primary",
+        "color.line.strong"
+      ],
+      "client": true
+    }
+  }
+}

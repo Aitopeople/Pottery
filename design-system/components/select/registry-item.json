@@ -1,0 +1,12 @@
+{
+  "name": "select",
+  "title": "Select",
+  "description": "목록에서 값 하나를 고르는 선택 상자",
+  "dependencies": ["@base-ui/react"],
+  "registryDependencies": ["utils"],
+  "files": [
+    { "path": "select.base-ui.tsx", "target": "select.tsx", "type": "registry:ui", "implementation": "base-ui" },
+    { "path": "select.stories.tsx", "target": "select.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Select"], "tokens": ["color.line.strong", "shadow.md", "spacing.control-md"], "client": true }
+}

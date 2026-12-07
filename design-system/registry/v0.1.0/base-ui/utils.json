@@ -1,0 +1,30 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "utils",
+  "type": "registry:lib",
+  "title": "cn",
+  "description": "클래스 문자열을 합치는 유틸리티",
+  "dependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "utils.ts",
+      "type": "registry:lib",
+      "target": "utils.ts",
+      "content": "export type ClassValue = string | number | null | undefined | false | ClassValue[] | Record<string, unknown>;\n\n/** Join class values. Later classes are appended; the design system avoids conflicting utilities instead of merging them. */\nexport function cn(...inputs: ClassValue[]): string {\n  const out: string[] = [];\n  const walk = (value: ClassValue) => {\n    if (!value) return;\n    if (typeof value === \"string\" || typeof value === \"number\") out.push(String(value));\n    else if (Array.isArray(value)) value.forEach(walk);\n    else for (const [key, on] of Object.entries(value)) if (on) out.push(key);\n  };\n  inputs.forEach(walk);\n  return out.join(\" \");\n}\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "stable",
+      "owner": "@design-system",
+      "exports": [
+        "cn"
+      ],
+      "tokens": [],
+      "client": false
+    }
+  }
+}

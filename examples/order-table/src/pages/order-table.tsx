@@ -1,0 +1,117 @@
+import { useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
+import { Select } from "@/components/ui/select";
+import { HStack, VStack } from "@/components/ui/stack";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { orders, type Order, type OrderStatus } from "./orders";
+
+const STATUS: Record<OrderStatus, { label: string; tone: "success" | "info" | "warning" | "danger" }> = {
+  paid: { label: "결제 완료", tone: "success" },
+  shipping: { label: "배송 중", tone: "info" },
+  delayed: { label: "지연", tone: "warning" },
+  canceled: { label: "취소", tone: "danger" },
+};
+
+const PAGE_SIZE = 8;
+const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+
+const columns: DataTableColumn<Order>[] = [
+  { key: "id", header: "주문번호", cell: (o) => <span className="font-mono">{o.id}</span> },
+  { key: "orderedAt", header: "주문일시", cell: (o) => o.orderedAt },
+  { key: "customer", header: "고객", cell: (o) => o.customer },
+  { key: "status", header: "상태", cell: (o) => <Badge tone={STATUS[o.status].tone}>{STATUS[o.status].label}</Badge> },
+  { key: "total", header: "결제 금액", align: "right", cell: (o) => won(o.total) },
+  {
+    key: "actions",
+    header: <span className="sr-only">작업</span>,
+    cell: (o) => (
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="sm" aria-label={`${o.id} 작업`} />}>⋯</DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem>송장 출력</DropdownMenuItem>
+          <DropdownMenuItem>배송 상태 변경</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="danger">주문 취소</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ),
+  },
+];
+
+export function OrderTablePage() {
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<string[]>([]);
+
+  const filtered = useMemo(
+    () => orders.filter((o) => (!status || o.status === status) && (!query || o.id.includes(query) || o.customer.includes(query))),
+    [query, status],
+  );
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const rows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const selectedTotal = orders.filter((o) => selected.includes(o.id)).reduce((sum, o) => sum + o.total, 0);
+
+  return (
+    <Container className="py-xl">
+      <VStack gap="lg">
+        <HStack justify="between" wrap gap="sm">
+          <VStack gap="3xs">
+            <h1 className="text-heading-md font-semibold">주문 운영</h1>
+            <p className="text-body-sm text-fg-subtle">오늘 들어온 주문 {orders.length}건</p>
+          </VStack>
+          <HStack gap="xs">
+            <Button variant="secondary" disabled={selected.length === 0}>
+              송장 일괄 출력
+            </Button>
+            <Button>주문 등록</Button>
+          </HStack>
+        </HStack>
+
+        <HStack gap="sm" wrap>
+          <Input
+            className="max-w-[20rem]"
+            placeholder="주문번호·고객 검색"
+            aria-label="주문 검색"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+          />
+          <Select
+            aria-label="주문 상태"
+            placeholder="전체 상태"
+            options={Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label }))}
+            value={status}
+            onValueChange={(v) => {
+              setStatus(v);
+              setPage(1);
+            }}
+          />
+        </HStack>
+
+        <DataTable aria-label="주문 목록" columns={columns} rows={rows} getRowId={(o) => o.id} selectable selected={selected} onSelectedChange={setSelected} empty="조건에 맞는 주문이 없습니다" />
+
+        <Table aria-label="선택 합계">
+          <TableBody>
+            <TableRow>
+              <TableCell className="p-[16px] text-fg-subtle">선택한 주문 {selected.length}건</TableCell>
+              <TableCell className="p-md text-right font-semibold">{won(selectedTotal)}</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+
+        <HStack justify="end">
+          <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />
+        </HStack>
+      </VStack>
+    </Container>
+  );
+}

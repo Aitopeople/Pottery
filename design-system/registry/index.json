@@ -1,0 +1,153 @@
+{
+  "name": "pottery-design-system",
+  "version": "0.1.0",
+  "implementations": [
+    "base-ui"
+  ],
+  "items": [
+    {
+      "name": "badge",
+      "title": "Badge",
+      "description": "상태와 분류를 짧게 표시하는 배지",
+      "implementations": {
+        "base-ui": "beta"
+      },
+      "exports": [
+        "Badge"
+      ]
+    },
+    {
+      "name": "button",
+      "title": "Button",
+      "description": "주요·보조·고스트·위험 액션 버튼",
+      "implementations": {
+        "base-ui": "beta"
+      },
+      "exports": [
+        "Button"
+      ]
+    },
+    {
+      "name": "checkbox",
+      "title": "Checkbox",
+      "description": "체크박스. indeterminate 상태를 지원한다",
+      "implementations": {
+        "base-ui": "beta"
+      },
+      "exports": [
+        "Checkbox"
+      ]
+    },
+    {
+      "name": "container",
+      "title": "Container",
+      "description": "콘텐츠 최대 너비와 좌우 여백",
+      "implementations": {
+        "base-ui": "beta"
+      },
+      "exports": [
+        "Container"
+      ]
+    },
+    {
+      "name": "data-table",
+      "title": "Data Table",
+      "description": "열 정의와 행 데이터로 그리는 표. 행 선택과 빈 상태를 지원한다",
+      "implementations": {
+        "base-ui": "beta"
+      },
+      "exports": [
+        "DataTable"
+      ]
+    },
+    {
+      "name": "dropdown-menu",
+      "title": "Dropdown Menu",
+      "description": "트리거를 누르면 열리는 액션 메뉴",
+      "implementations": {
+        "base-ui": "beta"
+      },
+      "exports": [
+        "DropdownMenu",
+        "DropdownMenuTrigger",
+        "DropdownMenuContent",
+        "DropdownMenuItem",
+        "DropdownMenuSeparator"
+      ]
+    },
+    {
+      "name": "input",
+      "title": "Input",
+      "description": "한 줄 텍스트 입력",
+      "implementations": {
+        "base-ui": "beta"
+      },
+      "exports": [
+        "Input"
+      ]
+    },
+    {
+      "name": "pagination",
+      "title": "Pagination",
+      "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다",
+      "implementations": {
+        "base-ui": "beta"
+      },
+      "exports": [
+        "Pagination"
+      ]
+    },
+    {
+      "name": "select",
+      "title": "Select",
+      "description": "목록에서 값 하나를 고르는 선택 상자",
+      "implementations": {
+        "base-ui": "beta"
+      },
+      "exports": [
+        "Select"
+      ]
+    },
+    {
+      "name": "stack",
+      "title": "Stack",
+      "description": "한 방향 배치와 간격. gap은 spacing 토큰 이름만 받는다",
+      "implementations": {
+        "base-ui": "beta"
+      },
+      "exports": [
+        "Stack",
+        "HStack",
+        "VStack"
+      ]
+    },
+    {
+      "name": "table",
+      "title": "Table",
+      "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
+      "implementations": {
+        "base-ui": "beta"
+      },
+      "exports": [
+        "Table",
+        "TableHeader",
+        "TableBody",
+        "TableRow",
+        "TableHead",
+        "TableCell",
+        "TableCaption"
+      ]
+    },
+    {
+      "name": "utils",
+      "title": "cn",
+      "description": "클래스 문자열을 합치는 유틸리티",
+      "implementations": {
+        "base-ui": "stable"
+      },
+      "exports": [
+        "cn"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "trigger": "flex h-control-md min-w-[10rem] items-center justify-between gap-sm rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg select-none transition-colors hover:not-data-disabled:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50",
+  "value": "truncate data-placeholder:text-fg-subtle",
+  "icon": "flex text-fg-subtle",
+  "positioner": "z-10 outline-hidden select-none",
+  "popup": "min-w-[var(--anchor-width)] origin-[var(--transform-origin)] rounded-md border border-line bg-surface py-2xs text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+  "list": "relative max-h-[var(--available-height)] overflow-y-auto",
+  "item": "grid cursor-default grid-cols-[1rem_1fr] items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled",
+  "item-indicator": "col-start-1 text-primary",
+  "item-text": "col-start-2"
+}

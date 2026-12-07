@@ -1,0 +1,7 @@
+{
+  "name": "utils",
+  "title": "cn",
+  "description": "클래스 문자열을 합치는 유틸리티",
+  "files": [{ "path": "utils.ts", "target": "utils.ts", "type": "registry:lib" }],
+  "meta": { "owner": "@design-system", "maturity": { "base-ui": "stable" }, "exports": ["cn"] }
+}

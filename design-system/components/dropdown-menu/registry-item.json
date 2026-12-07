@@ -1,0 +1,18 @@
+{
+  "name": "dropdown-menu",
+  "title": "Dropdown Menu",
+  "description": "트리거를 누르면 열리는 액션 메뉴",
+  "dependencies": ["@base-ui/react"],
+  "registryDependencies": ["utils"],
+  "files": [
+    { "path": "dropdown-menu.base-ui.tsx", "target": "dropdown-menu.tsx", "type": "registry:ui", "implementation": "base-ui" },
+    { "path": "dropdown-menu.stories.tsx", "target": "dropdown-menu.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "beta" },
+    "exports": ["DropdownMenu", "DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuItem", "DropdownMenuSeparator"],
+    "tokens": ["shadow.md", "color.surface.muted"],
+    "client": true
+  }
+}

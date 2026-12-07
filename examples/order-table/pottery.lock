@@ -1,0 +1,115 @@
+{
+  "registry": {
+    "source": "../../design-system/registry",
+    "version": "0.1.0"
+  },
+  "components": {
+    "badge": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "files": {
+        "src/components/ui/badge.tsx": "4c9576f08bdd54c906bd408ba0c5cba19d2eb4fb23e1210005c83803b041df19",
+        "src/components/ui/badge.stories.tsx": "d29de2557d491f781c86fbaf4ee819605fdb20a8ffa806029ebc461b83fd8efd"
+      }
+    },
+    "button": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "files": {
+        "src/components/ui/button.tsx": "9481edcbebfe83dd1d19bfe192b92b7711bd21bf0d515dc7e5cf1db92609461a",
+        "src/components/ui/button.stories.tsx": "ce78a34bf39ea98bf1ad1e00e256f0407f242c2c607dbd27d1d09bcc3f5ce656"
+      }
+    },
+    "checkbox": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "files": {
+        "src/components/ui/checkbox.tsx": "18b34abdd0ac805c9f37672480732299a3ff49b62b672dc187cc134dfbffaebc",
+        "src/components/ui/checkbox.stories.tsx": "c776836f1a6133e0266110e8a6b08d2c422222021dd796b37b3f0dee96117554"
+      }
+    },
+    "container": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "files": {
+        "src/components/ui/container.tsx": "b929f4498fb610e0d8dd4a5ba4b17fb76be614631b2f0cb5d2610ed9b3ea69aa",
+        "src/components/ui/container.stories.tsx": "048f9cf5053e1f90cefc27dfb9883fda3b9a2ae52d8d442daae836d63f425cae"
+      }
+    },
+    "data-table": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "files": {
+        "src/components/ui/data-table.tsx": "c017e02ffc5b793bc6889710dee8d3e6e576af863c05b1a880cc0dea86e1e817",
+        "src/components/ui/data-table.stories.tsx": "9aa42c996354462edc8da059df55a701bc25463abd0ef65f1ad77d9a5ebe1f1a"
+      }
+    },
+    "dropdown-menu": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "files": {
+        "src/components/ui/dropdown-menu.tsx": "52f6935bcadf779cebaf961619a74589eca842242e3ee97a7addadf555f3465b",
+        "src/components/ui/dropdown-menu.stories.tsx": "bf959d2ecea961ff46de0f232509138494bc9cfdbd18264c36381c45c7480f47"
+      }
+    },
+    "input": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "files": {
+        "src/components/ui/input.tsx": "566ec90dac1b817aa51e69fed9bbaa08ab640d4c552b77043301038574a53eef",
+        "src/components/ui/input.stories.tsx": "177af0044b27d87859bb88faa3ef091ec72ea74b45747102fe8a93574a3e3cab"
+      }
+    },
+    "pagination": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "files": {
+        "src/components/ui/pagination.tsx": "5b18b31b6df1220e52d134574fe0af6abb589fe080cc935ed086511c74fcbe9e",
+        "src/components/ui/pagination.stories.tsx": "77b902bd250317abd24e673a155361fcc4ccf61d07a81eab0f5b4cc7cb1f88cc"
+      }
+    },
+    "select": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "files": {
+        "src/components/ui/select.tsx": "523b583fcc1c25cc478e88db751d848680ad316def0172a89a9f6798d5f8e69d",
+        "src/components/ui/select.stories.tsx": "332167f63412046143d0cfe1a47d665401511a520a9c7d915c360e3159ff4f71"
+      }
+    },
+    "stack": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "files": {
+        "src/components/ui/stack.tsx": "ce716752378328989d46032104ed50e7a3e85eb0abb24c700a556593ff5b2499",
+        "src/components/ui/stack.stories.tsx": "d78df2bacb0cbca4c1abb02421403e07a580ecec724a3ecb536f194c726ffbcb"
+      }
+    },
+    "table": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "files": {
+        "src/components/ui/table.tsx": "602d3dec458836f57cdca410ad011385fd0c26d9198ea0e6693e0fae41dbf8a8",
+        "src/components/ui/table.stories.tsx": "b517f68e9898fba0ec5acbb2d642d8fc0dba68fdcd4d12bad1ee4c029c6d0f64"
+      }
+    },
+    "utils": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "stable",
+      "files": {
+        "src/lib/utils.ts": "5594d1dc959e9b792c4d1e4ac80a55dc3870f1978d1d71a9c444f7940c2acc75"
+      }
+    }
+  }
+}

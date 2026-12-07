@@ -1,0 +1,5 @@
+{
+  "select-cell": "w-[2.75rem] pr-0",
+  "empty": "h-[8rem] text-center text-fg-subtle",
+  "align-right": "text-right tabular-nums"
+}

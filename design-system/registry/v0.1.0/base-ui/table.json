@@ -1,0 +1,48 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "table",
+  "type": "registry:ui",
+  "title": "Table",
+  "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "table.tsx",
+      "type": "registry:ui",
+      "target": "table.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Table({ className, ...props }: React.ComponentProps<\"table\">) {\n  return (\n    <div data-slot=\"table-container\" className=\"relative w-full overflow-x-auto\">\n      <table data-slot=\"table\" className={cn(\"w-full caption-bottom border-collapse text-body-sm text-fg\", className)} {...props} />\n    </div>\n  );\n}\n\nexport function TableHeader({ className, ...props }: React.ComponentProps<\"thead\">) {\n  return <thead data-slot=\"table-header\" className={cn(\"border-b border-line\", className)} {...props} />;\n}\n\nexport function TableBody({ className, ...props }: React.ComponentProps<\"tbody\">) {\n  return <tbody data-slot=\"table-body\" className={cn(\"[&_tr:last-child]:border-b-0\", className)} {...props} />;\n}\n\nexport interface TableRowProps extends React.ComponentProps<\"tr\"> {\n  selected?: boolean;\n}\n\nexport function TableRow({ selected, className, ...props }: TableRowProps) {\n  return <tr data-slot=\"table-row\" data-selected={selected ? \"\" : undefined} className={cn(\"border-b border-line transition-colors hover:bg-surface-subtle data-selected:bg-primary-subtle\", className)} {...props} />;\n}\n\nexport function TableHead({ className, ...props }: React.ComponentProps<\"th\">) {\n  return <th data-slot=\"table-head\" className={cn(\"h-control-md px-md text-left align-middle font-medium whitespace-nowrap text-fg-subtle\", className)} {...props} />;\n}\n\nexport function TableCell({ className, ...props }: React.ComponentProps<\"td\">) {\n  return <td data-slot=\"table-cell\" className={cn(\"p-md align-middle\", className)} {...props} />;\n}\n\nexport function TableCaption({ className, ...props }: React.ComponentProps<\"caption\">) {\n  return <caption data-slot=\"table-caption\" className={cn(\"mt-sm text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "table.stories.tsx",
+      "type": "registry:example",
+      "target": "table.stories.tsx",
+      "content": "import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from \"@/components/ui/table\";\n\nconst orders = [\n  { id: \"ORD-0012\", customer: \"김하늘\", total: \"48,000원\" },\n  { id: \"ORD-0013\", customer: \"이도윤\", total: \"125,500원\" },\n  { id: \"ORD-0014\", customer: \"박서연\", total: \"9,900원\" },\n];\n\nexport default {\n  title: \"Components/Table\",\n  component: Table,\n};\n\nexport const Default = {\n  render: () => (\n    <Table>\n      <TableCaption>최근 주문 3건</TableCaption>\n      <TableHeader>\n        <TableRow>\n          <TableHead>주문번호</TableHead>\n          <TableHead>고객</TableHead>\n          <TableHead className=\"text-right\">결제 금액</TableHead>\n        </TableRow>\n      </TableHeader>\n      <TableBody>\n        {orders.map((o, i) => (\n          <TableRow key={o.id} selected={i === 1}>\n            <TableCell>{o.id}</TableCell>\n            <TableCell>{o.customer}</TableCell>\n            <TableCell className=\"text-right\">{o.total}</TableCell>\n          </TableRow>\n        ))}\n      </TableBody>\n    </Table>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Table",
+        "TableHeader",
+        "TableBody",
+        "TableRow",
+        "TableHead",
+        "TableCell",
+        "TableCaption"
+      ],
+      "tokens": [
+        "spacing.md",
+        "color.line.default",
+        "text.body-sm"
+      ],
+      "client": false
+    }
+  }
+}

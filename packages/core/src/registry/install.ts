@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import type { ResolvedConfig } from "../config.js";
 import { sha256 } from "../tokens/source.js";
 import { toPosix } from "../util.js";
@@ -39,8 +39,8 @@ export interface InstallResult {
 export function installComponents(config: ResolvedConfig, names: string[], options: { overwrite?: boolean } = {}): InstallResult {
   const index = readRegistryIndex(config.components.registry);
   const impl = config.components.primitives;
-  const lock: Lockfile = readLock(config.root) ?? { registry: { source: toPosix(config.components.registry), version: index.version }, components: {} };
-  lock.registry.version = index.version;
+  const lock: Lockfile = readLock(config.root) ?? { registry: { source: "", version: index.version }, components: {} };
+  lock.registry = { source: toPosix(relative(config.root, config.components.registry)), version: index.version };
 
   const result: InstallResult = { installed: [], skipped: [], dependencies: [] };
   const queue = [...names];

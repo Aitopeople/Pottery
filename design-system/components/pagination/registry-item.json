@@ -1,0 +1,11 @@
+{
+  "name": "pagination",
+  "title": "Pagination",
+  "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다",
+  "registryDependencies": ["utils", "button"],
+  "files": [
+    { "path": "pagination.tsx", "target": "pagination.tsx", "type": "registry:ui" },
+    { "path": "pagination.stories.tsx", "target": "pagination.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Pagination"], "tokens": ["spacing.2xs"], "client": true }
+}

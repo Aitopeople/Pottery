@@ -1,0 +1,11 @@
+{
+  "name": "badge",
+  "title": "Badge",
+  "description": "상태와 분류를 짧게 표시하는 배지",
+  "registryDependencies": ["utils"],
+  "files": [
+    { "path": "badge.tsx", "target": "badge.tsx", "type": "registry:ui" },
+    { "path": "badge.stories.tsx", "target": "badge.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Badge"], "tokens": ["color.success.subtle", "color.success.fg", "radius.max"] }
+}

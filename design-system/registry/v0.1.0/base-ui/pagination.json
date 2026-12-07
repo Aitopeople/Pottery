@@ -1,0 +1,41 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "pagination",
+  "type": "registry:ui",
+  "title": "Pagination",
+  "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "pagination.tsx",
+      "type": "registry:ui",
+      "target": "pagination.tsx",
+      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface PaginationProps {\n  page: number;\n  pageCount: number;\n  onPageChange: (page: number) => void;\n  className?: string;\n}\n\nfunction windowOf(page: number, pageCount: number, size = 5): number[] {\n  const start = Math.max(1, Math.min(page - Math.floor(size / 2), pageCount - size + 1));\n  return Array.from({ length: Math.min(size, pageCount) }, (_, i) => start + i);\n}\n\nexport function Pagination({ page, pageCount, onPageChange, className }: PaginationProps) {\n  return (\n    <nav aria-label=\"페이지 이동\" data-slot=\"pagination\" className={cn(\"flex items-center gap-2xs\", className)}>\n      <Button variant=\"ghost\" size=\"sm\" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label=\"이전 페이지\">\n        이전\n      </Button>\n      {windowOf(page, pageCount).map((p) => (\n        <Button\n          key={p}\n          variant=\"ghost\"\n          size=\"sm\"\n          aria-current={p === page ? \"page\" : undefined}\n          className={cn(\"min-w-[2.25rem] px-xs tabular-nums\", p === page && \"bg-primary-subtle text-primary\")}\n          onClick={() => onPageChange(p)}\n        >\n          {p}\n        </Button>\n      ))}\n      <Button variant=\"ghost\" size=\"sm\" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)} aria-label=\"다음 페이지\">\n        다음\n      </Button>\n      <span className=\"px-xs text-body-sm text-fg-subtle tabular-nums\">\n        {page} / {pageCount}\n      </span>\n    </nav>\n  );\n}\n"
+    },
+    {
+      "path": "pagination.stories.tsx",
+      "type": "registry:example",
+      "target": "pagination.stories.tsx",
+      "content": "import * as React from \"react\";\nimport { Pagination } from \"@/components/ui/pagination\";\n\nfunction Controlled({ pageCount }: { pageCount: number }) {\n  const [page, setPage] = React.useState(3);\n  return <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />;\n}\n\nexport default {\n  title: \"Components/Pagination\",\n  component: Pagination,\n};\n\nexport const Default = { render: () => <Controlled pageCount={12} /> };\nexport const FewPages = { render: () => <Controlled pageCount={3} /> };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Pagination"
+      ],
+      "tokens": [
+        "spacing.2xs"
+      ],
+      "client": true
+    }
+  }
+}

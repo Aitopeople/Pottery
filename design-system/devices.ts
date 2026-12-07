@@ -1,0 +1,25 @@
+// Device matrix for `pottery verify` (later release). Values are axis defaults; they are never multiplied.
+// The run picks one baseline combination, then changes one axis at a time (see the design doc, 사용성 검증).
+export default {
+  baseline: { viewport: 1280, input: "mouse", colorScheme: "light", contrast: "regular", density: "regular", textScale: 1, engine: "chromium", network: "normal" },
+  oneAxis: [
+    { viewport: 360, input: "touch" },
+    { viewport: 768, input: "touch" },
+    { colorScheme: "dark" },
+    { contrast: "high" },
+    { density: "compact", only: "density-aware" },
+    { textScale: 2 },
+    { input: "keyboard" },
+    { network: "slow", only: "data-loading" },
+  ],
+  overlaps: [
+    { viewport: 360, input: "touch", textScale: 2 },
+    { colorScheme: "dark", contrast: "high" },
+  ],
+  // Viewports and engines may follow team analytics; these conditions may not be removed.
+  locked: ["contrast:high", "textScale:2", "input:keyboard"],
+  sets: {
+    pr: { engines: ["chromium"], scope: "affected" },
+    full: { engines: ["chromium", "webkit", "firefox"], scope: "all" },
+  },
+} as const;

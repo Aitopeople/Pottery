@@ -1,0 +1,44 @@
+{
+  "$generated": {
+    "by": "pottery",
+    "sha256": "271f769a53d43792a2ea041e458ca0c4bb7d5803c63d375702241041ffb6304a"
+  },
+  "name": "pottery",
+  "version": "2025.10",
+  "sets": {
+    "primitive": {
+      "sources": [
+        {
+          "$ref": "generated/primitive.json"
+        }
+      ]
+    },
+    "semantic": {
+      "sources": [
+        {
+          "$ref": "generated/semantic.json"
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "color-scheme": {
+      "default": "light",
+      "contexts": {
+        "light": [],
+        "dark": []
+      }
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/primitive"
+    },
+    {
+      "$ref": "#/sets/semantic"
+    },
+    {
+      "$ref": "#/modifiers/color-scheme"
+    }
+  ]
+}

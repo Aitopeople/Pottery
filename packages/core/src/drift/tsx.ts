@@ -61,6 +61,23 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   }
 
   const slice = (n: Node) => code.slice(n.start ?? 0, n.end ?? 0);
+
+  // Top-level `const X = { ... }` maps. `className={X[key]}` is static: every value in X is a candidate class list.
+  const constObjects = new Map<string, Node>();
+  for (const stmt of (ast.program?.body ?? []) as Node[]) {
+    const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
+    if (decl?.type !== "VariableDeclaration" || decl.kind !== "const") continue;
+    for (const d of decl.declarations as Node[]) {
+      let init = d.init as Node | null;
+      while (init && (init.type === "TSAsExpression" || init.type === "TSSatisfiesExpression")) init = init.expression;
+      if (d.id.type === "Identifier" && init?.type === "ObjectExpression") constObjects.set(d.id.name, init);
+    }
+  }
+  const constLookup = (n: Node): Node | undefined => {
+    let obj = n;
+    while (obj.type === "MemberExpression") obj = obj.object;
+    return obj.type === "Identifier" ? constObjects.get(obj.name) : undefined;
+  };
   const addReview = (n: Node, reason: string) =>
     review.push({ file: ctx.file, line: n.loc!.start.line, column: n.loc!.start.column + 1, text: slice(n), reason });
 
@@ -107,6 +124,12 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       case "BooleanLiteral":
       case "NumericLiteral":
         return;
+      case "MemberExpression": {
+        const target = constLookup(n);
+        if (target) return collectVariantStrings(target, out);
+        if (!isClassNamePassthrough(n)) addReview(n, "클래스를 정적으로 확정할 수 없다");
+        return;
+      }
       case "Identifier":
         if (n.name === "undefined") return;
       // fall through

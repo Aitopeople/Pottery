@@ -109,7 +109,8 @@ export function runCheckWith(env: CheckEnvironment, only?: string[]): CheckRepor
       applyIgnores(out.findings, out.ignores);
       // Installed components are copied on purpose and edited by the team; raw elements inside them are the implementation.
       report.findings = installed.has(file) ? out.findings.filter((f) => f.rule !== "raw-html") : out.findings;
-      report.review = out.review;
+      // Dynamic class lookups inside installed components are the design system's own code, reviewed upstream.
+      report.review = installed.has(file) ? [] : out.review;
       report.tokens = [...out.tokens];
       report.components = [...new Set(out.imports.map((i) => componentFromImport(i.source, config)).filter((c): c is string => !!c))];
     }

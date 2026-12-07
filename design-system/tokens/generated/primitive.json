@@ -1,0 +1,327 @@
+{
+  "$generated": {
+    "by": "pottery",
+    "sha256": "338b80a5b614abe0bfb64431773a521aa41ecd169db564dffc64ce25c42c04ca"
+  },
+  "palette": {
+    "neutral": {
+      "0": {
+        "$value": "#ffffff"
+      },
+      "5": {
+        "$value": "#f1f2f4"
+      },
+      "10": {
+        "$value": "#e3e5e9"
+      },
+      "20": {
+        "$value": "#c5c8cd"
+      },
+      "30": {
+        "$value": "#a5aab2"
+      },
+      "40": {
+        "$value": "#8b8f97"
+      },
+      "50": {
+        "$value": "#71767d"
+      },
+      "60": {
+        "$value": "#5a5e65"
+      },
+      "70": {
+        "$value": "#42464c"
+      },
+      "80": {
+        "$value": "#2d3137"
+      },
+      "90": {
+        "$value": "#181a1d"
+      },
+      "95": {
+        "$value": "#0c0d0f"
+      },
+      "100": {
+        "$value": "#000000"
+      }
+    },
+    "primary": {
+      "5": {
+        "$value": "#ecf3ff"
+      },
+      "10": {
+        "$value": "#d8e6ff"
+      },
+      "20": {
+        "$value": "#abc9ff"
+      },
+      "30": {
+        "$value": "#7ba9ff"
+      },
+      "40": {
+        "$value": "#4f8bff"
+      },
+      "50": {
+        "$value": "#2e6eec"
+      },
+      "60": {
+        "$value": "#1555d1"
+      },
+      "70": {
+        "$value": "#003baa"
+      },
+      "80": {
+        "$value": "#00287c"
+      },
+      "90": {
+        "$value": "#001449"
+      },
+      "95": {
+        "$value": "#000a2b"
+      }
+    },
+    "danger": {
+      "5": {
+        "$value": "#ffefed"
+      },
+      "10": {
+        "$value": "#ffdedb"
+      },
+      "20": {
+        "$value": "#ffb5af"
+      },
+      "30": {
+        "$value": "#ff8681"
+      },
+      "40": {
+        "$value": "#f65958"
+      },
+      "50": {
+        "$value": "#d73a3f"
+      },
+      "60": {
+        "$value": "#ba1727"
+      },
+      "70": {
+        "$value": "#900017"
+      },
+      "80": {
+        "$value": "#68000e"
+      },
+      "90": {
+        "$value": "#3d0005"
+      },
+      "95": {
+        "$value": "#250002"
+      }
+    },
+    "warning": {
+      "5": {
+        "$value": "#fff0e1"
+      },
+      "10": {
+        "$value": "#ffe0c1"
+      },
+      "20": {
+        "$value": "#f4bd83"
+      },
+      "30": {
+        "$value": "#e6993c"
+      },
+      "40": {
+        "$value": "#c97e15"
+      },
+      "50": {
+        "$value": "#a76700"
+      },
+      "60": {
+        "$value": "#875200"
+      },
+      "70": {
+        "$value": "#653c00"
+      },
+      "80": {
+        "$value": "#482900"
+      },
+      "90": {
+        "$value": "#291500"
+      },
+      "95": {
+        "$value": "#170a00"
+      }
+    },
+    "success": {
+      "5": {
+        "$value": "#e1f8e7"
+      },
+      "10": {
+        "$value": "#caeed3"
+      },
+      "20": {
+        "$value": "#95d6a7"
+      },
+      "30": {
+        "$value": "#5bbd7b"
+      },
+      "40": {
+        "$value": "#3da162"
+      },
+      "50": {
+        "$value": "#198749"
+      },
+      "60": {
+        "$value": "#006d37"
+      },
+      "70": {
+        "$value": "#005127"
+      },
+      "80": {
+        "$value": "#00391a"
+      },
+      "90": {
+        "$value": "#001f0b"
+      },
+      "95": {
+        "$value": "#001104"
+      }
+    },
+    "info": {
+      "5": {
+        "$value": "#e8f4ff"
+      },
+      "10": {
+        "$value": "#d0e8ff"
+      },
+      "20": {
+        "$value": "#98cdff"
+      },
+      "30": {
+        "$value": "#58b0fc"
+      },
+      "40": {
+        "$value": "#3b94df"
+      },
+      "50": {
+        "$value": "#187ac2"
+      },
+      "60": {
+        "$value": "#0061a1"
+      },
+      "70": {
+        "$value": "#004879"
+      },
+      "80": {
+        "$value": "#003257"
+      },
+      "90": {
+        "$value": "#001b32"
+      },
+      "95": {
+        "$value": "#000e1e"
+      }
+    }
+  },
+  "space": {
+    "0": {
+      "$value": "0px"
+    },
+    "1": {
+      "$value": "4px"
+    },
+    "2": {
+      "$value": "8px"
+    },
+    "3": {
+      "$value": "12px"
+    },
+    "4": {
+      "$value": "16px"
+    },
+    "5": {
+      "$value": "20px"
+    },
+    "6": {
+      "$value": "24px"
+    },
+    "8": {
+      "$value": "32px"
+    },
+    "10": {
+      "$value": "40px"
+    },
+    "12": {
+      "$value": "48px"
+    },
+    "16": {
+      "$value": "64px"
+    },
+    "h": {
+      "$value": "2px"
+    }
+  },
+  "font-size": {
+    "0": {
+      "$value": "16px"
+    },
+    "1": {
+      "$value": "18px"
+    },
+    "2": {
+      "$value": "20px"
+    },
+    "3": {
+      "$value": "23px"
+    },
+    "4": {
+      "$value": "26px"
+    },
+    "5": {
+      "$value": "29px"
+    },
+    "6": {
+      "$value": "32px"
+    },
+    "n2": {
+      "$value": "13px"
+    },
+    "n1": {
+      "$value": "14px"
+    }
+  },
+  "radius-scale": {
+    "0": {
+      "$value": "0px"
+    },
+    "1": {
+      "$value": "4px"
+    },
+    "2": {
+      "$value": "6px"
+    },
+    "3": {
+      "$value": "8px"
+    },
+    "4": {
+      "$value": "12px"
+    }
+  },
+  "control": {
+    "sm": {
+      "$value": "32px"
+    },
+    "md": {
+      "$value": "36px"
+    },
+    "lg": {
+      "$value": "40px"
+    }
+  },
+  "font-family": {
+    "sans": {
+      "$value": "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Apple SD Gothic Neo\", \"Noto Sans KR\", system-ui, sans-serif"
+    },
+    "mono": {
+      "$value": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"
+    }
+  }
+}

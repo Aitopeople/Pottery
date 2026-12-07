@@ -1,0 +1,11 @@
+{
+  "name": "stack",
+  "title": "Stack",
+  "description": "한 방향 배치와 간격. gap은 spacing 토큰 이름만 받는다",
+  "registryDependencies": ["utils"],
+  "files": [
+    { "path": "stack.tsx", "target": "stack.tsx", "type": "registry:ui" },
+    { "path": "stack.stories.tsx", "target": "stack.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Stack", "HStack", "VStack"], "tokens": ["spacing.*"] }
+}

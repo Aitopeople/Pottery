@@ -1,0 +1,43 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "input",
+  "type": "registry:ui",
+  "title": "Input",
+  "description": "한 줄 텍스트 입력",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "input.tsx",
+      "type": "registry:ui",
+      "target": "input.tsx",
+      "content": "import * as React from \"react\";\nimport { Input as BaseInput } from \"@base-ui/react/input\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface InputProps extends Omit<React.ComponentProps<typeof BaseInput>, \"className\"> {\n  className?: string;\n}\n\nexport function Input({ className, ...props }: InputProps) {\n  return <BaseInput data-slot=\"input\" className={cn(\"h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "input.stories.tsx",
+      "type": "registry:example",
+      "target": "input.stories.tsx",
+      "content": "import { Input } from \"@/components/ui/input\";\n\nexport default {\n  title: \"Components/Input\",\n  component: Input,\n  args: { placeholder: \"주문번호 검색\", \"aria-label\": \"검색\" },\n};\n\nexport const Default = {};\nexport const Filled = { args: { defaultValue: \"ORD-20261207-0012\" } };\nexport const Disabled = { args: { disabled: true } };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Input"
+      ],
+      "tokens": [
+        "color.line.strong",
+        "spacing.control-md"
+      ],
+      "client": true
+    }
+  }
+}

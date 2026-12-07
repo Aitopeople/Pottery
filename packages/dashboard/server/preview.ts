@@ -1,0 +1,162 @@
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { findFiles, toPosix, type ResolvedConfig } from "@pottery/core";
+import type { Plugin, ViteDevServer } from "vite";
+
+export const PREVIEW_PATH = "/__pottery/preview";
+const VIRTUAL_ID = "virtual:pottery-preview";
+const RESOLVED_ID = "\0" + VIRTUAL_ID;
+
+export interface StoryEntry {
+  id: string;
+  file: string;
+  title: string;
+  name: string;
+}
+
+export const STORY_GLOBS = ["src/**/*.stories.tsx", "src/**/*.stories.jsx"];
+
+/** List stories by reading CSF files: the default export's title and every named export. */
+export function listStories(root: string): StoryEntry[] {
+  const entries: StoryEntry[] = [];
+  for (const file of findFiles(root, STORY_GLOBS, ["**/node_modules/**"])) {
+    const code = readFileSync(join(root, file), "utf8");
+    const title = /title:\s*["'`]([^"'`]+)["'`]/.exec(code)?.[1] ?? file.replace(/^.*\//, "").replace(/\.stories\.\w+$/, "");
+    for (const m of code.matchAll(/export\s+const\s+([A-Z]\w*)/g)) {
+      entries.push({ id: `${file}::${m[1]}`, file, title, name: m[1] });
+    }
+  }
+  return entries;
+}
+
+/** Story renderer that runs inside the user's Vite build, so aliases, plugins and global CSS all apply. */
+function runtimeSource(config: ResolvedConfig): string {
+  const setup = config.preview.setup && existsSync(join(config.root, config.preview.setup)) ? `/${toPosix(config.preview.setup)}` : undefined;
+  const storybookPreview = [".storybook/preview.tsx", ".storybook/preview.ts", ".storybook/preview.jsx"].find((f) => existsSync(join(config.root, f)));
+  const setupModule = storybookPreview ? `/${storybookPreview}` : setup;
+  return `
+import { createElement, Fragment, Component } from "react";
+import { createRoot } from "react-dom/client";
+import "/${toPosix(config.styles.global)}";
+${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"}
+
+const stories = import.meta.glob(${JSON.stringify(STORY_GLOBS.map((g) => `/${g}`))});
+const rootEl = document.getElementById("root");
+const root = createRoot(rootEl);
+let applied = [];
+
+class Boundary extends Component {
+  constructor(props) { super(props); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  render() {
+    if (this.state.error) return createElement("pre", { style: { color: "crimson", whiteSpace: "pre-wrap", font: "12px monospace" } }, String(this.state.error.stack || this.state.error));
+    return this.props.children;
+  }
+}
+
+async function render(id) {
+  const [file, name] = id.split("::");
+  const load = stories["/" + file];
+  if (!load) { root.render(createElement("p", null, "예제를 찾을 수 없다: " + id)); return; }
+  const mod = await load();
+  const meta = mod.default || {};
+  const story = mod[name] || {};
+  const args = { ...(meta.args || {}), ...(story.args || {}) };
+  const decorators = [...(story.decorators || []), ...(meta.decorators || []), ...(setup.decorators || (setup.default && setup.default.decorators) || [])];
+  let Story = () => story.render ? story.render(args) : createElement(meta.component, args);
+  for (const d of decorators) { const Inner = Story; Story = () => d(Inner); }
+  root.render(createElement(Boundary, { key: id }, createElement(Story)));
+}
+
+function applyVars(vars) {
+  const style = document.documentElement.style;
+  for (const k of applied) style.removeProperty(k);
+  applied = Object.keys(vars);
+  for (const k of applied) style.setProperty(k, vars[k]);
+}
+
+window.addEventListener("message", (event) => {
+  if (!window.__POTTERY_PARENTS__.includes(event.origin)) return;
+  const msg = event.data || {};
+  if (msg.type === "pottery:render") render(msg.id);
+  if (msg.type === "pottery:vars") applyVars(msg.vars || {});
+  if (msg.type === "pottery:mode") {
+    const html = document.documentElement;
+    if (msg.colorScheme) html.dataset.colorScheme = msg.colorScheme; else delete html.dataset.colorScheme;
+  }
+});
+
+const initial = new URLSearchParams(location.search).get("story");
+if (initial) render(initial);
+for (const o of window.__POTTERY_PARENTS__) window.parent.postMessage({ type: "pottery:ready" }, o);
+`;
+}
+
+function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin {
+  return {
+    name: "pottery:preview",
+    resolveId(id) {
+      return id === VIRTUAL_ID ? RESOLVED_ID : undefined;
+    },
+    load(id) {
+      return id === RESOLVED_ID ? runtimeSource(config) : undefined;
+    },
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if (!req.url?.startsWith(PREVIEW_PATH)) return next();
+        const html = `<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pottery preview</title>
+    <script>window.__POTTERY_PARENTS__ = ${JSON.stringify(parentOrigins)};</script>
+  </head>
+  <body>
+    <div id="root" style="padding: 24px"></div>
+    <script type="module">import "${VIRTUAL_ID}";</script>
+  </body>
+</html>`;
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.end(await server.transformIndexHtml(req.url, html));
+      });
+    },
+  };
+}
+
+/** Prefer the project's own Vite so its plugins run with the version they were written for. */
+async function importVite(root: string): Promise<typeof import("vite")> {
+  try {
+    const require = createRequire(join(root, "package.json"));
+    return (await import(pathToFileURL(require.resolve("vite")).href)) as typeof import("vite");
+  } catch {
+    return import("vite");
+  }
+}
+
+export async function startPreviewServer(config: ResolvedConfig, port: number, parentOrigins: string[]): Promise<ViteDevServer> {
+  const vite = await importVite(config.root);
+  const configFile = config.preview.viteConfig
+    ? join(config.root, config.preview.viteConfig)
+    : ["vite.config.ts", "vite.config.mts", "vite.config.js", "vite.config.mjs"].map((f) => join(config.root, f)).find((f) => existsSync(f));
+  // Inline config wins over the user's file for root/server: the preview runs on its own port and only on loopback.
+  const server = await vite.createServer({
+    root: config.root,
+    configFile: configFile ?? false,
+    appType: "custom",
+    clearScreen: false,
+    logLevel: "warn",
+    server: {
+      host: "127.0.0.1",
+      port,
+      strictPort: false,
+      fs: { allow: [config.root, config.systemDir] },
+      cors: false,
+    },
+    plugins: [previewPlugin(config, parentOrigins) as never],
+  });
+  await server.listen();
+  return server;
+}

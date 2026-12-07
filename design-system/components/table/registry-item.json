@@ -1,0 +1,16 @@
+{
+  "name": "table",
+  "title": "Table",
+  "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
+  "registryDependencies": ["utils"],
+  "files": [
+    { "path": "table.tsx", "target": "table.tsx", "type": "registry:ui" },
+    { "path": "table.stories.tsx", "target": "table.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "beta" },
+    "exports": ["Table", "TableHeader", "TableBody", "TableRow", "TableHead", "TableCell", "TableCaption"],
+    "tokens": ["spacing.md", "color.line.default", "text.body-sm"]
+  }
+}

@@ -1,0 +1,61 @@
+import * as React from "react";
+import { Select as BaseSelect } from "@base-ui/react/select";
+import { cn } from "@/lib/utils";
+
+export interface SelectOption {
+  label: string;
+  value: string;
+  disabled?: boolean;
+}
+
+export interface SelectProps {
+  options: SelectOption[];
+  value?: string | null;
+  defaultValue?: string | null;
+  onValueChange?: (value: string | null) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  name?: string;
+  "aria-label"?: string;
+  className?: string;
+}
+
+export function Select({ options, placeholder = "선택", className, onValueChange, ...props }: SelectProps) {
+  return (
+    <BaseSelect.Root
+      items={options}
+      value={props.value}
+      defaultValue={props.defaultValue}
+      onValueChange={(value) => onValueChange?.(value as string | null)}
+      disabled={props.disabled}
+      name={props.name}
+    >
+      <BaseSelect.Trigger data-slot="select" aria-label={props["aria-label"]} className={cn("cn-trigger", className)}>
+        <BaseSelect.Value className="cn-value" placeholder={placeholder} />
+        <BaseSelect.Icon className="cn-icon">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="m5 6.5 3-3 3 3M5 9.5l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </BaseSelect.Icon>
+      </BaseSelect.Trigger>
+      <BaseSelect.Portal>
+        <BaseSelect.Positioner className="cn-positioner" sideOffset={4}>
+          <BaseSelect.Popup className="cn-popup">
+            <BaseSelect.List className="cn-list">
+              {options.map((option) => (
+                <BaseSelect.Item key={option.value} value={option.value} disabled={option.disabled} className="cn-item">
+                  <BaseSelect.ItemIndicator className="cn-item-indicator">
+                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+                      <path d="M2.5 6.25 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                    </svg>
+                  </BaseSelect.ItemIndicator>
+                  <BaseSelect.ItemText className="cn-item-text">{option.label}</BaseSelect.ItemText>
+                </BaseSelect.Item>
+              ))}
+            </BaseSelect.List>
+          </BaseSelect.Popup>
+        </BaseSelect.Positioner>
+      </BaseSelect.Portal>
+    </BaseSelect.Root>
+  );
+}

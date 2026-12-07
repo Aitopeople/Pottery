@@ -656,5 +656,25 @@
       "$value": "1376px",
       "$description": "기본 페이지 최대 너비"
     }
+  },
+  "default": {
+    "font-family": {
+      "$type": "fontFamily",
+      "$value": "{font-family.sans}",
+      "$description": "Tailwind preflight 기본 서체"
+    },
+    "mono-font-family": {
+      "$type": "fontFamily",
+      "$value": "{font-family.mono}"
+    },
+    "transition-duration": {
+      "$type": "duration",
+      "$value": "150ms",
+      "$description": "transition-* 기본 지속 시간"
+    },
+    "transition-timing-function": {
+      "$type": "cubicBezier",
+      "$value": "cubic-bezier(0.2, 0, 0, 1)"
+    }
   }
 }

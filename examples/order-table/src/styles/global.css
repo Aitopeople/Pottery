@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "../../../../design-system/dist/tokens.css";
+
+@layer base {
+  body {
+    @apply bg-surface text-fg font-sans;
+  }
+}

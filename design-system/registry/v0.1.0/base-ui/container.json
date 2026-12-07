@@ -1,0 +1,42 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "container",
+  "type": "registry:ui",
+  "title": "Container",
+  "description": "콘텐츠 최대 너비와 좌우 여백",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "container.tsx",
+      "type": "registry:ui",
+      "target": "container.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\n// Complete class strings only, so Tailwind can find them in the source.\nconst SIZE = {\n  md: \"max-w-md\",\n  lg: \"max-w-lg\",\n  xl: \"max-w-xl\",\n  \"2xl\": \"max-w-2xl\",\n  none: \"max-w-none\",\n} as const;\n\nexport interface ContainerProps extends React.ComponentProps<\"div\"> {\n  /** Max width from the container tokens. Forms and long text stay at `md` even in the business preset. */\n  size?: keyof typeof SIZE;\n}\n\nexport function Container({ size = \"2xl\", className, ...props }: ContainerProps) {\n  return <div data-slot=\"container\" className={cn(\"mx-auto w-full px-md lg:px-lg\", SIZE[size], className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "container.stories.tsx",
+      "type": "registry:example",
+      "target": "container.stories.tsx",
+      "content": "import { Container } from \"@/components/ui/container\";\n\nexport default {\n  title: \"Layout/Container\",\n  component: Container,\n};\n\nexport const Page = {\n  render: () => (\n    <Container>\n      <div className=\"rounded-md border border-dashed border-line-strong p-md text-body-sm text-fg-subtle\">container.2xl (1376px), 좌우 spacing.md → lg 이상 spacing.lg</div>\n    </Container>\n  ),\n};\n\nexport const Form = {\n  render: () => (\n    <Container size=\"md\">\n      <div className=\"rounded-md border border-dashed border-line-strong p-md text-body-sm text-fg-subtle\">container.md (768px): 폼과 설명 글</div>\n    </Container>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Container"
+      ],
+      "tokens": [
+        "container.2xl",
+        "spacing.md",
+        "spacing.lg"
+      ],
+      "client": false
+    }
+  }
+}
