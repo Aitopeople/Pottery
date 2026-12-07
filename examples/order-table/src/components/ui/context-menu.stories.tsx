@@ -8,7 +8,7 @@ export default {
 export const Default = {
   render: () => (
     <ContextMenu>
-      <ContextMenuTrigger className="flex h-[8rem] w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle">
+      <ContextMenuTrigger className="flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle">
         여기를 오른쪽 클릭
       </ContextMenuTrigger>
       <ContextMenuContent>

@@ -18,7 +18,7 @@ function renderStory(mod: StoryModule, name: string): ReactNode {
 function Gallery() {
   const entries = Object.values(modules).sort((a, b) => (a.default.title ?? "").localeCompare(b.default.title ?? ""));
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] gap-lg">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(22rem,100%),1fr))] gap-lg">
       {entries.map((mod) => {
         const first = Object.keys(mod).find((k) => k !== "default");
         return (

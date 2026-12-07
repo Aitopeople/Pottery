@@ -235,7 +235,7 @@
       "maturity": "experimental",
       "files": {
         "src/components/ui/context-menu.tsx": "82ec404ae15a67e626f2bc937a6eccbf2224831ba738af2e78349d4a3e4d51d4",
-        "src/components/ui/context-menu.stories.tsx": "1420aab3485a1d6f653871c62d6ce7d4a5b2393e4fe1a65a9eeac616a3fc734a"
+        "src/components/ui/context-menu.stories.tsx": "687c8e9d2152d9538d708667da7456df8aea987e20246d1e8cec04d34dd56fa9"
       }
     },
     "data-table": {
@@ -495,7 +495,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/pagination.tsx": "5b18b31b6df1220e52d134574fe0af6abb589fe080cc935ed086511c74fcbe9e",
+        "src/components/ui/pagination.tsx": "db60f13017d4dcf63a9b0508a936ce3b986dd11f7ff134e070fbb3227c35dd01",
         "src/components/ui/pagination.stories.tsx": "c08e2fb9113f99da690953fe4f43bea18e23f18ed37722b509f507c70343ca4f"
       }
     },
@@ -657,7 +657,7 @@
       "implementation": "base-ui",
       "maturity": "experimental",
       "files": {
-        "src/components/ui/stepper.tsx": "7a4151518b91abf923ea726b38b1fd1c473c6e0a9ae3367fc816ee9191095ace",
+        "src/components/ui/stepper.tsx": "427ee1aca12d98e28e6729bdf38a0bf2dc5d90c3d2e1dd83e590da741e8b661c",
         "src/components/ui/stepper.stories.tsx": "e0248506ebd7d28cdd600c90a9a1e429aeee3b88c02f515731279ddab665787d"
       }
     },
