@@ -194,13 +194,13 @@
 .zoom-control .zoom-value { min-width: 64px; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 /* Desktop fills the canvas; mobile centers a device frame scaled to fit */
-.frame-wrap.desktop .frame-scroll,
-.frame-wrap.desktop .device-slot,
-.frame-wrap.desktop .device,
-.frame-wrap.desktop iframe { width: 100%; height: 100%; }
-.frame-wrap.mobile { background: radial-gradient(circle at 1px 1px, #d9dce2 1px, transparent 0) 0 0 / 16px 16px, #f3f4f6; }
-/* "safe" keeps a zoomed-in device reachable from its top-left instead of centering it off-canvas. */
-.frame-wrap.mobile .frame-scroll { width: 100%; height: 100%; box-sizing: border-box; padding: 16px; overflow: auto; display: grid; place-items: safe center; }
+.frame-wrap { background: radial-gradient(circle at 1px 1px, #d9dce2 1px, transparent 0) 0 0 / 16px 16px, #f3f4f6; }
+/* A canvas, not a scroller: the device is centred and moved with a transform. */
+.frame-wrap .frame-scroll { width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; display: grid; place-items: center; touch-action: none; }
+.frame-wrap.mobile .frame-scroll { padding: 16px; }
+.frame-wrap .device-slot { will-change: transform; }
+.frame-wrap.desktop .device { box-sizing: border-box; transform-origin: 0 0; box-shadow: 0 0 0 1px var(--line), 0 12px 40px rgb(20 22 30 / 0.12); }
+.frame-wrap.desktop iframe { display: block; background: #fff; }
 .frame-wrap.mobile .device { flex-shrink: 0; box-sizing: border-box; background: #16171a; box-shadow: 0 0 0 1px #2c2e33, 0 18px 50px rgb(20 22 30 / 0.25); transform-origin: 0 0; }
 .frame-wrap.mobile iframe { display: block; background: #fff; }
 
@@ -334,8 +334,11 @@
 .preview:fullscreen::backdrop { background: var(--panel); }
 
 /* Pan and zoom */
-.frame-wrap.mobile .frame-scroll { cursor: grab; }
-.frame-wrap.mobile .frame-scroll.panning { cursor: grabbing; user-select: none; }
-.frame-wrap.mobile .frame-scroll .device { cursor: auto; }
+.frame-wrap .frame-scroll { cursor: grab; }
+.frame-wrap .frame-scroll.panning { cursor: grabbing; user-select: none; }
+.frame-wrap.mobile .frame-scroll .device { cursor: grab; }
+.frame-wrap.mobile .frame-scroll.panning .device { cursor: grabbing; }
+.frame-wrap .frame-scroll iframe { cursor: auto; }
 .pan-shield { position: absolute; inset: 0; z-index: 2; cursor: grab; }
 .frame-scroll.panning .pan-shield { cursor: grabbing; }
+.frame-wrap.desktop .device { position: relative; }

@@ -191,60 +191,80 @@ export function PreviewFrame({
 
   const device = DEVICES.find((d) => d.id === view.device) ?? DEVICES[0];
   const mobile = view.mode === "mobile";
-  const screen = view.landscape ? (device.landscape ?? { width: device.height, height: device.width }) : { width: device.width, height: device.height };
+  // Both modes are a canvas. Mobile shows a device at its real CSS size in a frame; desktop's "device" is
+  // the canvas itself (no frame), so 맞춤 is 100% and zooming magnifies or shrinks the page.
+  const bezel = mobile ? BEZEL : 0;
+  const screen = mobile
+    ? view.landscape
+      ? (device.landscape ?? { width: device.height, height: device.width })
+      : { width: device.width, height: device.height }
+    : { width: Math.max(320, Math.round(available.width)), height: Math.max(240, Math.round(available.height)) };
   // The device keeps its real CSS size and is scaled down to fit the canvas.
   const fitScale =
     mobile && available.width > 64 && available.height > 64
       ? Math.min(1, (available.width - 32) / (screen.width + BEZEL * 2), (available.height - 32) / (screen.height + BEZEL * 2))
       : 1;
-  const zoom = view.zoom ?? "fit";
-  const scale = !mobile ? 1 : zoom === "fit" ? fitScale : zoom / 100;
+  const [deskZoom, setDeskZoom] = useState<"fit" | number>("fit");
+  const zoom = mobile ? (view.zoom ?? "fit") : deskZoom;
+  const setZoom = (z: "fit" | number) => (mobile ? setView((v) => ({ ...v, zoom: z })) : setDeskZoom(z));
+  const scale = zoom === "fit" ? fitScale : zoom / 100;
   const percent = Math.round(scale * 100);
-  // Step from the latest setting, so quick repeated clicks each move one step.
-  const stepZoom = (dir: 1 | -1) =>
-    setView((v) => {
-      const now = v.zoom === "fit" || v.zoom === undefined ? Math.round(fitScale * 100) : v.zoom;
-      const next = dir > 0 ? ZOOM_STEPS.find((z) => z > now) : [...ZOOM_STEPS].reverse().find((z) => z < now);
-      return next ? { ...v, zoom: next } : v;
-    });
+  const scaleNow = useRef(scale);
+  scaleNow.current = scale;
+  // Step from the latest scale, so quick repeated clicks each move one step.
+  const stepZoom = (dir: 1 | -1) => {
+    const now = Math.round(scaleNow.current * 100);
+    const next = dir > 0 ? ZOOM_STEPS.find((z) => z > now) : [...ZOOM_STEPS].reverse().find((z) => z < now);
+    if (next) {
+      scaleNow.current = next / 100;
+      setZoom(next);
+    }
+  };
 
-  // Ctrl/⌘ + wheel and trackpad pinch zoom around the pointer; dragging the empty canvas (or anything
-  // with Space held) pans. The scroll position is corrected after the new scale renders.
+  // The mobile canvas works like a design tool: the device sits at the canvas centre plus an offset.
+  // Dragging the canvas or the device bezel (or anything with Space held) moves it, a plain wheel over
+  // the canvas moves it, and Ctrl/⌘ + wheel or a pinch zooms around the pointer.
   const scroller = useRef<HTMLDivElement>(null);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
   const scaleRef = useRef(scale);
   scaleRef.current = scale;
-  const anchor = useRef<{ px: number; py: number; cx: number; cy: number; ratio: number } | null>(null);
+  const panRef = useRef(pan);
+  panRef.current = pan;
+  // A new device or orientation puts the device back in the middle (going back to 맞춤 does so too, where it is chosen).
+  useEffect(() => setPan({ x: 0, y: 0 }), [view.device, view.landscape, view.mode]);
+
   const zoomAt = (factor: number, clientX?: number, clientY?: number) => {
     const el = scroller.current;
-    if (!el || !mobile) return;
+    if (!el) return;
     const now = scaleRef.current;
     const next = Math.min(2, Math.max(0.25, now * factor));
     if (Math.abs(next - now) < 0.001) return;
     const r = el.getBoundingClientRect();
-    const px = (clientX ?? r.left + r.width / 2) - r.left;
-    const py = (clientY ?? r.top + r.height / 2) - r.top;
-    anchor.current = { px, py, cx: el.scrollLeft + px, cy: el.scrollTop + py, ratio: next / now };
-    setView((v) => ({ ...v, zoom: Math.round(next * 1000) / 10 }));
+    // Keep the point under the pointer still: offsets are measured from the canvas centre.
+    const qx = (clientX ?? r.left + r.width / 2) - (r.left + r.width / 2);
+    const qy = (clientY ?? r.top + r.height / 2) - (r.top + r.height / 2);
+    const ratio = next / now;
+    const p = panRef.current;
+    setPan({ x: qx - (qx - p.x) * ratio, y: qy - (qy - p.y) * ratio });
+    setZoomRef.current(Math.round(next * 1000) / 10);
   };
   const zoomAtRef = useRef(zoomAt);
   zoomAtRef.current = zoomAt;
-  const mobileRef = useRef(mobile);
-  mobileRef.current = mobile;
-  useLayoutEffect(() => {
-    const a = anchor.current;
-    const el = scroller.current;
-    if (!a || !el) return;
-    anchor.current = null;
-    el.scrollLeft = a.cx * a.ratio - a.px;
-    el.scrollTop = a.cy * a.ratio - a.py;
-  }, [scale]);
+  const setZoomRef = useRef(setZoom);
+  setZoomRef.current = setZoom;
+
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || !mobileRef.current) return;
       e.preventDefault();
-      zoomAtRef.current(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+      if (e.ctrlKey || e.metaKey) zoomAtRef.current(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+      else {
+        // Shift + wheel moves sideways on mice that only scroll vertically.
+        const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+        const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
+        setPan((p) => ({ x: p.x - dx, y: p.y - dy }));
+      }
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
@@ -255,7 +275,7 @@ export function PreviewFrame({
   useEffect(() => {
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     const down = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || typing(e.target) || !mobile) return;
+      if (e.code !== "Space" || typing(e.target)) return;
       e.preventDefault();
       setSpaceHeld(true);
     };
@@ -269,19 +289,18 @@ export function PreviewFrame({
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, [mobile]);
+  }, []);
   const startPan = (e: ReactPointerEvent<HTMLDivElement>) => {
     const el = scroller.current;
-    // Empty canvas, the pan shield (Space held), or the middle button anywhere.
-    if (!el || !mobile || !(e.target === el || spaceHeld || e.button === 1)) return;
-    if (e.button !== 0 && e.button !== 1) return;
+    if (!el || (e.button !== 0 && e.button !== 1)) return;
+    // Anything but the page itself: the canvas, the slot, the bezel, the hinge line, the Space shield.
+    const t = e.target as HTMLElement;
+    const grabbable = t === el || t.classList.contains("device-slot") || t.classList.contains("device") || t.classList.contains("crease") || t.classList.contains("pan-shield");
+    if (!grabbable && e.button !== 1) return;
     e.preventDefault();
-    const start = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop };
+    const start = { x: e.clientX, y: e.clientY, pan: panRef.current };
     setPanning(true);
-    const move = (m: PointerEvent) => {
-      el.scrollLeft = start.left - (m.clientX - start.x);
-      el.scrollTop = start.top - (m.clientY - start.y);
-    };
+    const move = (m: PointerEvent) => setPan({ x: start.pan.x + (m.clientX - start.x), y: start.pan.y + (m.clientY - start.y) });
     const end = () => {
       setPanning(false);
       window.removeEventListener("pointermove", move);
@@ -373,29 +392,38 @@ export function PreviewFrame({
       <div ref={wrap} className={`frame-wrap ${mobile ? "mobile" : "desktop"}${hasEdits && !showOriginal ? " editing" : ""}`}>
         {/* One iframe for both modes: moving it in the tree would reload the preview. The slot takes the
             scaled size so the frame centers without overflowing; the device scales from its corner. */}
-        {/* Scrolls when the device is zoomed past the canvas; centered otherwise. */}
+        {/* The canvas: the device is centred, then offset by the pan. */}
         <div
           ref={scroller}
           className={`frame-scroll${spaceHeld ? " pan-ready" : ""}${panning ? " panning" : ""}`}
           onPointerDown={startPan}
-          onDoubleClick={(e) => e.target === scroller.current && mobile && setView({ ...view, zoom: "fit" })}
+          onDoubleClick={(e) => {
+            if (e.target !== scroller.current) return;
+            setZoom("fit");
+            setPan({ x: 0, y: 0 });
+          }}
         >
-          <div className="device-slot" style={mobile ? { width: (screen.width + BEZEL * 2) * scale, height: (screen.height + BEZEL * 2) * scale } : undefined}>
+          <div
+            className="device-slot"
+            style={{ width: (screen.width + bezel * 2) * scale, height: (screen.height + bezel * 2) * scale, transform: `translate(${pan.x}px, ${pan.y}px)` }}
+          >
             <div
               className="device"
-              style={
-                mobile
-                  ? { width: screen.width + BEZEL * 2, height: screen.height + BEZEL * 2, padding: BEZEL, borderRadius: device.radius ? device.radius + BEZEL : 20, transform: `scale(${scale})` }
-                  : undefined
-              }
+              style={{
+                width: screen.width + bezel * 2,
+                height: screen.height + bezel * 2,
+                padding: bezel,
+                borderRadius: mobile ? (device.radius ? device.radius + BEZEL : 20) : 0,
+                transform: `scale(${scale})`,
+              }}
             >
-              <iframe ref={frame} title="컴포넌트 미리보기" src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
+              <iframe ref={frame} title="컴포넌트 미리보기" src={src} style={{ width: screen.width, height: screen.height, borderRadius: mobile ? device.radius : 0 }} />
               {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
-              {mobile && (spaceHeld || panning) && <span className="pan-shield" aria-hidden />}
+              {(spaceHeld || panning) && <span className="pan-shield" aria-hidden />}
             </div>
           </div>
         </div>
-        {mobile && (
+        {(mobile || zoom !== "fit" || pan.x !== 0 || pan.y !== 0) && (
           <div className="zoom-control" role="group" aria-label="미리보기 배율">
             <span className="zoom-size">
               {screen.width} × {screen.height}
@@ -403,8 +431,11 @@ export function PreviewFrame({
             <button aria-label="축소" disabled={percent <= ZOOM_STEPS[0]} onClick={() => stepZoom(-1)}>
               −
             </button>
-            <Hint content={`${zoom === "fit" ? "100%로 보기 (1 CSS px = 1 px)" : "칸에 맞추기"} · Ctrl+휠로 확대·축소, 빈 곳이나 Space+드래그로 이동`} side="top">
-              <button className="zoom-value" aria-label={zoom === "fit" ? `맞춤 ${percent}%, 누르면 100%` : `${percent}%, 누르면 맞춤`} onClick={() => setView({ ...view, zoom: zoom === "fit" ? 100 : "fit" })}>
+            <Hint content={`${zoom === "fit" ? "100%로 보기 (1 CSS px = 1 px)" : "칸에 맞추기"} · Ctrl+휠·핀치로 확대·축소, 빈 곳·테두리를 끌거나 휠로 이동, 빈 곳 더블클릭으로 원위치`} side="top">
+              <button className="zoom-value" aria-label={zoom === "fit" && mobile ? `맞춤 ${percent}%, 누르면 100%` : `${percent}%, 누르면 맞춤`} onClick={() => {
+                  setZoom(zoom === "fit" && mobile ? 100 : "fit");
+                  setPan({ x: 0, y: 0 });
+                }}>
                 {zoom === "fit" ? `맞춤 ${percent}%` : `${percent}%`}
               </button>
             </Hint>
