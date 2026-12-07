@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.png" alt="pottery: block wordmark above the output of pnpm pottery dev" width="100%" />
+  <img src="docs/assets/hero.png?v=2" alt="pottery: block wordmark above the output of pnpm pottery dev" width="100%" />
 </p>
 
 <h1 align="center">Pottery</h1>
