@@ -18,12 +18,27 @@ export interface StoryEntry {
 
 export const STORY_GLOBS = ["src/**/*.stories.tsx", "src/**/*.stories.jsx"];
 
+/**
+ * The default export's title: `export default { title }` or `const meta = { title }; export default meta`.
+ * Only the meta object counts, so a `title` passed to a function earlier in the file is ignored.
+ */
+function metaTitle(code: string): string | undefined {
+  const TITLE = /^\s*\{[^]*?\btitle:\s*["'`]([^"'`]+)["'`]/;
+  const named = /export\s+default\s+([A-Za-z_$][\w$]*)\s*(?:satisfies\s+\w+(?:<[^>]*>)?)?\s*;?\s*$/m.exec(code);
+  if (named) {
+    const decl = new RegExp(`(?:const|let|var)\\s+${named[1]}\\b[^=]*=`).exec(code);
+    return decl ? TITLE.exec(code.slice(decl.index + decl[0].length))?.[1] : undefined;
+  }
+  const inline = /export\s+default\s*/.exec(code);
+  return inline ? TITLE.exec(code.slice(inline.index + inline[0].length))?.[1] : undefined;
+}
+
 /** List stories by reading CSF files: the default export's title and every named export. */
 export function listStories(root: string): StoryEntry[] {
   const entries: StoryEntry[] = [];
   for (const file of findFiles(root, STORY_GLOBS, ["**/node_modules/**"])) {
     const code = readFileSync(join(root, file), "utf8");
-    const title = /title:\s*["'`]([^"'`]+)["'`]/.exec(code)?.[1] ?? file.replace(/^.*\//, "").replace(/\.stories\.\w+$/, "");
+    const title = metaTitle(code) ?? file.replace(/^.*\//, "").replace(/\.stories\.\w+$/, "");
     for (const m of code.matchAll(/export\s+const\s+([A-Z]\w*)/g)) {
       entries.push({ id: `${file}::${m[1]}`, file, title, name: m[1] });
     }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ComponentType, type SVGProps } from "react";
 import { api, type DashboardState } from "./api.ts";
+import { Hint, TooltipProvider } from "./controls.tsx";
 import { ComponentsIcon, DriftIcon, FolderIcon, InfoIcon, Logo, PaletteIcon } from "./icons.tsx";
 import { ComponentsScreen } from "./screens/Components.tsx";
 import { DriftScreen } from "./screens/Drift.tsx";
@@ -50,57 +51,63 @@ export function App() {
   }, [notice]);
 
   return (
-    <div className="app">
-      <nav className="rail" aria-label="화면">
-        <span className="rail-logo" data-tip={state ? `Pottery · ${state.project.name}` : "Pottery"}>
-          <Logo />
-        </span>
-        {SCREENS.map(({ id, label, icon: Icon }) => (
-          <button key={id} className="rail-button" data-tip={label} aria-label={label} aria-current={screen === id ? "page" : undefined} onClick={() => setScreen(id)}>
-            <Icon />
-          </button>
-        ))}
-        {state && (
-          <span
-            className="rail-button rail-foot"
-            tabIndex={0}
-            data-tip={`프로젝트 ${state.project.name} · 원본 ${state.system.dir.split(/[\\/]/).slice(-2).join("/")} · 컴포넌트 ${state.components.length}개 설치`}
-            aria-label="프로젝트 정보"
-          >
-            <InfoIcon />
-          </span>
-        )}
-      </nav>
-      <main className="main">
-        {error && <div className="notice error">{error}</div>}
-        {notice && (
-          <div className="toast" role="status">
-            {notice}
-          </div>
-        )}
-        {!state && !error && <p className="muted pad">불러오는 중…</p>}
-        {state && screen === "theme" && (
-          <ThemeScreen
-            key={version}
-            state={state}
-            onApplied={(message) => {
-              if (message) setNotice(message);
-              refresh();
-            }}
-          />
-        )}
-        {state && screen === "components" && <ComponentsScreen key={version} state={state} />}
-        {state && screen === "drift" && (
-          <div className="pad">
-            <DriftScreen root={state.project.root} onChanged={refresh} />
-          </div>
-        )}
-        {state && screen === "project" && (
-          <div className="pad">
-            <ProjectScreen key={version} state={state} />
-          </div>
-        )}
-      </main>
-    </div>
+    <TooltipProvider>
+      <div className="app">
+        <nav className="rail" aria-label="화면">
+          <Hint content={state ? `Pottery · ${state.project.name}` : "Pottery"} side="right">
+            <span className="rail-logo">
+              <Logo />
+            </span>
+          </Hint>
+          {SCREENS.map(({ id, label, icon: Icon }) => (
+            <Hint key={id} content={label} side="right">
+              <button className="rail-button" aria-label={label} aria-current={screen === id ? "page" : undefined} onClick={() => setScreen(id)}>
+                <Icon />
+              </button>
+            </Hint>
+          ))}
+          {state && (
+            <Hint
+              content={`프로젝트 ${state.project.name} · 원본 ${state.system.dir.split(/[\\/]/).slice(-2).join("/")} · 컴포넌트 ${state.components.length}개 설치`}
+              side="right"
+            >
+              <span className="rail-button rail-foot" tabIndex={0} aria-label="프로젝트 정보">
+                <InfoIcon />
+              </span>
+            </Hint>
+          )}
+        </nav>
+        <main className="main">
+          {error && <div className="notice error">{error}</div>}
+          {notice && (
+            <div className="toast" role="status">
+              {notice}
+            </div>
+          )}
+          {!state && !error && <p className="muted pad">불러오는 중…</p>}
+          {state && screen === "theme" && (
+            <ThemeScreen
+              key={version}
+              state={state}
+              onApplied={(message) => {
+                if (message) setNotice(message);
+                refresh();
+              }}
+            />
+          )}
+          {state && screen === "components" && <ComponentsScreen key={version} state={state} />}
+          {state && screen === "drift" && (
+            <div className="pad">
+              <DriftScreen root={state.project.root} onChanged={refresh} />
+            </div>
+          )}
+          {state && screen === "project" && (
+            <div className="pad">
+              <ProjectScreen key={version} state={state} />
+            </div>
+          )}
+        </main>
+      </div>
+    </TooltipProvider>
   );
 }

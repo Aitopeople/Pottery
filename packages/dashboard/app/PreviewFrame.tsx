@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { StoryEntry, StoryInfo } from "./api.ts";
+import { Select, Switch } from "./controls.tsx";
 
 const VIEWPORTS = [
   { label: "맞춤", width: undefined },
@@ -86,20 +87,16 @@ export function PreviewFrame({ previewUrl, stories, story, onStoryChange, showPi
     <div className="preview">
       <div className="toolbar">
         {showPicker && (
-          <label className="field">
+          <div className="field">
             <span>예제</span>
-            <select value={story} onChange={(e) => onStoryChange?.(e.target.value)}>
-              {[...groups].map(([title, items]) => (
-                <optgroup key={title} label={title}>
-                  {items.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {title.split("/").pop()} · {s.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+            <Select
+              className="wide"
+              label="예제"
+              value={story}
+              onChange={(id) => onStoryChange?.(id)}
+              groups={[...groups].map(([title, items]) => ({ label: title, options: items.map((s) => ({ label: `${title.split("/").pop()} · ${s.name}`, value: s.id })) }))}
+            />
+          </div>
         )}
         <div className="field">
           <span>색상</span>
@@ -124,7 +121,7 @@ export function PreviewFrame({ previewUrl, stories, story, onStoryChange, showPi
         {scale < 1 && <span className="muted small-text">{Math.round(scale * 100)}%로 축소</span>}
         {hasEdits && (
           <label className="compare">
-            <input type="checkbox" checked={showOriginal} onChange={(e) => setShowOriginal(e.target.checked)} />
+            <Switch checked={showOriginal} onChange={setShowOriginal} label="편집 전 값으로 보기" />
             편집 전 값으로 보기
           </label>
         )}

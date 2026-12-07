@@ -28,7 +28,7 @@ code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo
 h2 { font-size: 16px; margin: 0; }
 h3 { font-size: 13px; margin: 16px 0 8px; }
 button { font: inherit; cursor: pointer; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .app { display: grid; grid-template-columns: 200px 1fr; height: 100vh; }
 .sidebar { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; padding: 16px 10px; gap: 16px; }
@@ -49,7 +49,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .muted { color: var(--fg-muted); }
 .small-text { font-size: 11px; line-height: 1.6; }
 
-.search, select, .arg-row input[type="text"], .arg-row input[type="number"] { border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 8px; font: inherit; background: #fff; }
+.search, .arg-row input[type="text"], .arg-row input[type="number"] { border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 8px; font: inherit; background: #fff; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .tabs button, .segmented button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 4px 10px; font-size: 12px; }
 .tabs button[aria-pressed="true"], .segmented button[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: #fff; }
@@ -151,9 +151,8 @@ button.small { padding: 3px 10px; font-size: 12px; }
 
 /* Preview */
 .field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-muted); }
-.field select { max-width: 260px; }
 .segmented.wrap { flex-wrap: wrap; }
-.compare { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; margin-left: auto; }
+.compare { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; margin-left: auto; }
 .frame-wrap { border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; position: relative; }
 .frame-wrap.editing { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .frame-wrap iframe { display: block; border: 0; background: #fff; }
@@ -191,3 +190,6 @@ button.small { padding: 3px 10px; font-size: 12px; }
 .spec h4 { margin: 12px 0 4px; font-size: 13px; }
 .spec p { margin: 6px 0; }
 .spec ul { margin: 4px 0; padding-left: 18px; }
+
+/* Scrollbars: thin and the same on every OS */
+* { scrollbar-width: thin; scrollbar-color: #c9cbd2 transparent; }

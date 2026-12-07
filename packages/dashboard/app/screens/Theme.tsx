@@ -4,6 +4,7 @@ import { componentsUsing } from "../catalog.ts";
 import { Diff } from "../Diff.tsx";
 import { DensityGlyph, ResetIcon, ShapeGlyph } from "../icons.tsx";
 import { PreviewFrame } from "../PreviewFrame.tsx";
+import { ColorField, Hint, NumberInput, Select } from "../controls.tsx";
 
 type Tab = "base" | "components" | "advanced";
 type Value = Edits[string] | undefined;
@@ -17,38 +18,14 @@ const px = (v: string) => {
 
 function Row({ label, hint, children, changed }: { label: string; hint?: string; children: ReactNode; changed?: boolean }) {
   return (
-    <div className={`prop-row${changed ? " changed" : ""}`} title={hint}>
-      <span className="prop-label">{label}</span>
+    <div className={`prop-row${changed ? " changed" : ""}`}>
+      <Hint content={hint && <span className="tooltip-text">{hint}</span>} side="right">
+        <span className="prop-label" tabIndex={hint ? 0 : undefined}>
+          {label}
+        </span>
+      </Hint>
       <div className="prop-control">{children}</div>
     </div>
-  );
-}
-
-function ColorField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
-  const hex = /^#[0-9a-f]{6}$/i.test(value) ? value : "#000000";
-  return (
-    <span className="color-field">
-      <label className="swatch-button" style={{ background: value }} title={`${label} 색 선택`}>
-        <input type="color" value={hex} onChange={(e) => onChange(e.target.value)} aria-label={`${label} 색 선택`} />
-      </label>
-      <input className="pill-input mono" value={value} spellCheck={false} aria-label={`${label} 값`} onChange={(e) => onChange(e.target.value)} />
-    </span>
-  );
-}
-
-function PxField({ value, onChange, label, min = 0 }: { value: number; onChange: (v: number) => void; label: string; min?: number }) {
-  return (
-    <span className="px-field">
-      <input
-        type="number"
-        className="pill-input"
-        value={value}
-        min={min}
-        aria-label={label}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
-      <span className="unit">px</span>
-    </span>
   );
 }
 
@@ -74,18 +51,6 @@ function Cards<T extends string>({ options, value, onChange, label }: { options:
         </button>
       ))}
     </div>
-  );
-}
-
-function Select({ value, options, onChange, label }: { value: string; options: { label: string; value: string }[]; onChange: (v: string) => void; label: string }) {
-  return (
-    <select className="pill-select" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
   );
 }
 
@@ -186,15 +151,15 @@ function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; see
             onChange={(v) => set("type", { ratio: Number(v) })}
           />
         </Row>
-        <Row label="기준 글자 크기" changed={changed("type", "base")} hint="본문(body-md)의 크기. 다른 크기는 비율로 계산한다">
-          <Chips label="기준 글자 크기" value={seeds.type.base} onChange={(v) => set("type", { base: v })} options={[{ label: "S", value: 14 }, { label: "M", value: 16 }, { label: "L", value: 17 }, { label: "XL", value: 18 }]} />
-          <PxField label="기준 글자 크기" value={seeds.type.base} onChange={(v) => set("type", { base: v })} min={10} />
+        <Row label="본문 크기" changed={changed("type", "base")} hint="본문(body-md)의 크기. 다른 크기는 비율로 계산한다">
+          <Chips label="본문 크기" value={seeds.type.base} onChange={(v) => set("type", { base: v })} options={[{ label: "S", value: 14 }, { label: "M", value: 16 }, { label: "L", value: 17 }, { label: "XL", value: 18 }]} />
+          <NumberInput unit="px" label="본문 크기" value={seeds.type.base} onChange={(v) => set("type", { base: v })} min={10} />
         </Row>
       </Section>
       <Section title="간격">
         <Row label="간격 단위" changed={changed("space", "unit")} hint="spacing 토큰은 이 값의 배수다. md = 단위 × 4">
           <Chips label="간격 단위" value={seeds.space.unit} onChange={(v) => set("space", { unit: v })} options={[{ label: "S", value: 3 }, { label: "M", value: 4 }, { label: "L", value: 5 }]} />
-          <PxField label="간격 단위" value={seeds.space.unit} onChange={(v) => set("space", { unit: v })} min={1} />
+          <NumberInput unit="px" label="간격 단위" value={seeds.space.unit} onChange={(v) => set("space", { unit: v })} min={1} />
         </Row>
       </Section>
     </>
@@ -281,7 +246,7 @@ function AdvancedRow({ token, current, edit, onEdit, usedBy }: { token: Resolved
   return (
     <Row label={label} changed={edit !== undefined} hint={`${token.cssVar}\n${token.description ?? ""}${usedBy ? `\n사용: ${usedBy}` : ""}`}>
       {n !== undefined ? (
-        <PxField label={label} value={n} onChange={(v) => onEdit(`${v}px` === token.light ? undefined : `${v}px`)} />
+        <NumberInput unit="px" label={label} value={n} onChange={(v) => onEdit(`${v}px` === token.light ? undefined : `${v}px`)} />
       ) : (
         <input className="pill-input wide" value={light} spellCheck={false} aria-label={label} onChange={(e) => onEdit(e.target.value === token.light ? undefined : e.target.value)} />
       )}
@@ -406,9 +371,11 @@ export function ThemeScreen({ state, onApplied }: { state: DashboardState; onApp
         <header className="editor-head">
           <h2>테마</h2>
           {changeCount > 0 && (
-            <button className="icon-button" onClick={reset} title="모든 변경 되돌리기" aria-label="모든 변경 되돌리기">
-              <ResetIcon />
-            </button>
+            <Hint content="모든 변경 되돌리기" side="bottom">
+              <button className="icon-button" onClick={reset} aria-label="모든 변경 되돌리기">
+                <ResetIcon />
+              </button>
+            </Hint>
           )}
         </header>
         <nav className="editor-tabs" role="tablist">

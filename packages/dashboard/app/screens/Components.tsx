@@ -2,28 +2,16 @@ import { useCallback, useMemo, useState } from "react";
 import type { DashboardState, StoryArg, StoryInfo } from "../api.ts";
 import { catalogFor, groupStories } from "../catalog.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
+import { NumberInput, Select, Switch } from "../controls.tsx";
 
 function ArgControl({ arg, onChange }: { arg: StoryArg; onChange: (value: unknown) => void }) {
   switch (arg.type) {
     case "boolean":
-      return (
-        <label className="toggle">
-          <input type="checkbox" checked={arg.value === true} onChange={(e) => onChange(e.target.checked)} />
-          <span className="toggle-track" />
-        </label>
-      );
+      return <Switch checked={arg.value === true} onChange={onChange} label={arg.key} />;
     case "select":
-      return (
-        <select className="pill-select" value={String(arg.value ?? "")} onChange={(e) => onChange(e.target.value)} aria-label={arg.key}>
-          {arg.options!.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-      );
+      return <Select value={String(arg.value ?? "")} onChange={onChange} label={arg.key} placeholder="기본값" options={arg.options!.map((o) => ({ label: o, value: o }))} />;
     case "number":
-      return <input className="pill-input" type="number" value={Number(arg.value ?? 0)} onChange={(e) => onChange(Number(e.target.value))} aria-label={arg.key} />;
+      return <NumberInput value={Number(arg.value ?? 0)} onChange={onChange} label={arg.key} />;
     case "text":
       return <input className="pill-input wide" value={String(arg.value ?? "")} onChange={(e) => onChange(e.target.value)} aria-label={arg.key} />;
     default:
@@ -85,17 +73,13 @@ export function ComponentsScreen({ state }: { state: DashboardState }) {
             <div className="prop-row">
               <span className="prop-label">컴포넌트</span>
               <div className="prop-control">
-                <select className="pill-select" value={group?.stories[0].id ?? ""} onChange={(e) => select(e.target.value)} aria-label="컴포넌트">
-                  {[...sections].map(([section, gs]) => (
-                    <optgroup key={section} label={section}>
-                      {gs.map((g) => (
-                        <option key={g.title} value={g.stories[0].id}>
-                          {g.title}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                <Select
+                  className="wide"
+                  label="컴포넌트"
+                  value={group?.stories[0].id ?? ""}
+                  onChange={select}
+                  groups={[...sections].map(([section, gs]) => ({ label: section, options: gs.map((g) => ({ label: g.title, value: g.stories[0].id })) }))}
+                />
               </div>
             </div>
             {item && (
