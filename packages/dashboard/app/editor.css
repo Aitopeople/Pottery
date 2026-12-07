@@ -345,3 +345,4 @@
 .frame-scroll.panning .pan-shield { cursor: grabbing; }
 .frame-wrap.desktop .device { position: relative; }
 .frame-wrap.desktop .device.fixed { box-shadow: 0 0 0 1px var(--line); }
+.notice.stale-server { margin: 0; font-size: 12px; }

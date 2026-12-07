@@ -7,6 +7,9 @@ import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon
 /** Device frame thickness around the screen, in CSS px before scaling. */
 const BEZEL = 12;
 
+/** Must match PREVIEW_PROTOCOL in server/preview.ts; a running preview server older than this page says so. */
+const PREVIEW_PROTOCOL = 3;
+
 interface ViewSettings {
   mode: "desktop" | "mobile";
   device: string;
@@ -120,6 +123,7 @@ export function PreviewFrame({
   const [available, setAvailable] = useState({ width: 0, height: 0 });
   // Counts ready signals: the iframe reloads on some hot updates and then needs every setting again.
   const [ready, setReady] = useState(0);
+  const [staleServer, setStaleServer] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
   const previewOrigin = new URL(previewUrl).origin;
   // The iframe loads once; later story, token and mode changes travel by postMessage.
@@ -132,7 +136,10 @@ export function PreviewFrame({
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== previewOrigin) return;
       const data = e.data as { type?: string; selection?: Selection | null; message?: string } & StoryInfo;
-      if (data?.type === "pottery:ready") setReady((n) => n + 1);
+      if (data?.type === "pottery:ready") {
+        setReady((n) => n + 1);
+        setStaleServer((data as { protocol?: number }).protocol !== PREVIEW_PROTOCOL);
+      }
       if (data?.type === "pottery:story") onStoryInfo?.({ id: data.id, hasRender: data.hasRender, args: data.args });
       if (data?.type === "pottery:selected") onSelect?.(data.selection ?? null);
       if (data?.type === "pottery:selection-props" && data.selection) onSelectionProps?.(data.selection);
@@ -468,6 +475,11 @@ export function PreviewFrame({
           </div>
         )}
       </div>
+      {staleServer && (
+        <p className="notice warn stale-server">
+          미리보기 서버가 이전 버전으로 실행 중이라 일부 기능(기기 화면 위 Ctrl+휠 확대 등)이 동작하지 않는다. 터미널에서 <code>pottery dev</code>를 다시 시작한다.
+        </p>
+      )}
       {hasEdits && <p className="frame-note">{showOriginal ? "편집 전 값으로 보는 중" : "편집값을 미리보기에만 적용 중 · 원본 파일은 Apply할 때 바뀐다"}</p>}
     </div>
     </PortalContainer.Provider>

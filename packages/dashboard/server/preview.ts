@@ -7,6 +7,12 @@ import MagicString from "magic-string";
 import type { Plugin, ViteDevServer } from "vite";
 
 export const PREVIEW_PATH = "/__pottery/preview";
+/**
+ * Version of the messages between the dashboard and the preview runtime. The runtime is generated when
+ * `pottery dev` starts, while the dashboard page reloads from disk, so after an update the two can
+ * differ until the server restarts. Bump together with PREVIEW_PROTOCOL in app/PreviewFrame.tsx.
+ */
+export const PREVIEW_PROTOCOL = 3;
 const VIRTUAL_ID = "virtual:pottery-preview";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const INSPECT_ID = "virtual:pottery-inspect";
@@ -227,7 +233,7 @@ window.addEventListener("message", (event) => {
 
 const initial = new URLSearchParams(location.search).get("story");
 if (initial) render(initial);
-post({ type: "pottery:ready" });
+post({ type: "pottery:ready", protocol: ${PREVIEW_PROTOCOL} });
 `;
 }
 
