@@ -676,5 +676,70 @@
       "$type": "cubicBezier",
       "$value": "cubic-bezier(0.2, 0, 0, 1)"
     }
+  },
+  "component": {
+    "button": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.md}",
+        "$description": "모서리"
+      }
+    },
+    "input": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.md}",
+        "$description": "모서리"
+      }
+    },
+    "select": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.md}",
+        "$description": "모서리"
+      }
+    },
+    "checkbox": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.sm}",
+        "$description": "모서리"
+      }
+    },
+    "badge": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.max}",
+        "$description": "모서리"
+      }
+    },
+    "dropdown-menu-content": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.md}",
+        "$description": "메뉴 모서리"
+      }
+    },
+    "dropdown-menu-item": {
+      "padding-x": {
+        "$type": "dimension",
+        "$value": "{spacing.sm}",
+        "$description": "항목 좌우 패딩"
+      }
+    },
+    "table-cell": {
+      "padding": {
+        "$type": "dimension",
+        "$value": "{spacing.md}",
+        "$description": "셀 패딩"
+      }
+    },
+    "table-head": {
+      "padding-x": {
+        "$type": "dimension",
+        "$value": "{spacing.md}",
+        "$description": "헤더 좌우 패딩"
+      }
+    }
   }
 }

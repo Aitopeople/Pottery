@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "2f3cebd3786f6f8af221396b6bd5a279af7ffe4c7e346108879c0768cfc8cb5c"
+    "sha256": "d61d1ca3a99625f971b56fa7a05dbf65978741f8b9a359294b03eba481214e2c"
   },
   "color": {
     "surface": {
@@ -634,6 +634,71 @@
     "transition-timing-function": {
       "$type": "cubicBezier",
       "$value": "cubic-bezier(0.2, 0, 0, 1)"
+    }
+  },
+  "component": {
+    "button": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "6px",
+        "$description": "모서리"
+      }
+    },
+    "input": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "6px",
+        "$description": "모서리"
+      }
+    },
+    "select": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "6px",
+        "$description": "모서리"
+      }
+    },
+    "checkbox": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "4px",
+        "$description": "모서리"
+      }
+    },
+    "badge": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "9999px",
+        "$description": "모서리"
+      }
+    },
+    "dropdown-menu-content": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "6px",
+        "$description": "메뉴 모서리"
+      }
+    },
+    "dropdown-menu-item": {
+      "padding-x": {
+        "$type": "dimension",
+        "$value": "12px",
+        "$description": "항목 좌우 패딩"
+      }
+    },
+    "table-cell": {
+      "padding": {
+        "$type": "dimension",
+        "$value": "16px",
+        "$description": "셀 패딩"
+      }
+    },
+    "table-head": {
+      "padding-x": {
+        "$type": "dimension",
+        "$value": "16px",
+        "$description": "헤더 좌우 패딩"
+      }
     }
   }
 }

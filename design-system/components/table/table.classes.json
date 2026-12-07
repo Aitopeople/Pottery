@@ -4,7 +4,7 @@
   "header": "border-b border-line",
   "body": "[&_tr:last-child]:border-b-0",
   "row": "border-b border-line transition-colors hover:bg-surface-subtle data-selected:bg-primary-subtle",
-  "head": "h-control-md px-md text-left align-middle font-medium whitespace-nowrap text-fg-subtle",
-  "cell": "p-md align-middle",
+  "head": "h-control-md px-(--table-head-padding-x) text-left align-middle font-medium whitespace-nowrap text-fg-subtle",
+  "cell": "p-(--table-cell-padding) align-middle",
   "caption": "mt-sm text-body-sm text-fg-subtle"
 }

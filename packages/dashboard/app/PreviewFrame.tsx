@@ -21,15 +21,15 @@ export interface PreviewFrameProps {
   onStoryChange?: (id: string) => void;
   /** Show the story picker in the toolbar (the token screen has no story list of its own). */
   showPicker?: boolean;
-  /** Edited token values to apply on top of the source. */
-  vars?: Record<string, string>;
+  /** Stylesheet with edited token values, applied on top of the built CSS. */
+  css?: string;
   /** Edited story args. */
   args?: Record<string, unknown>;
   onStoryInfo?: (info: StoryInfo) => void;
   height: string;
 }
 
-export function PreviewFrame({ previewUrl, stories, story, onStoryChange, showPicker, vars, args, onStoryInfo, height }: PreviewFrameProps) {
+export function PreviewFrame({ previewUrl, stories, story, onStoryChange, showPicker, css, args, onStoryInfo, height }: PreviewFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [scheme, setScheme] = useState<"" | "light" | "dark">("");
@@ -40,7 +40,7 @@ export function PreviewFrame({ previewUrl, stories, story, onStoryChange, showPi
   const previewOrigin = new URL(previewUrl).origin;
   // The iframe loads once; later story, token and mode changes travel by postMessage.
   const [src] = useState(() => `${previewUrl}?story=${encodeURIComponent(story)}`);
-  const hasEdits = !!vars && Object.keys(vars).length > 0;
+  const hasEdits = !!css;
 
   const post = (msg: unknown) => frame.current?.contentWindow?.postMessage(msg, previewOrigin);
 
@@ -70,8 +70,8 @@ export function PreviewFrame({ previewUrl, stories, story, onStoryChange, showPi
     if (ready && args) post({ type: "pottery:args", args });
   }, [ready, args]);
   useEffect(() => {
-    if (ready) post({ type: "pottery:vars", vars: showOriginal ? {} : (vars ?? {}) });
-  }, [ready, vars, showOriginal]);
+    if (ready) post({ type: "pottery:css", css: showOriginal ? "" : (css ?? "") });
+  }, [ready, css, showOriginal]);
   useEffect(() => {
     if (ready) post({ type: "pottery:mode", colorScheme: scheme || undefined });
   }, [ready, scheme]);

@@ -1,20 +1,25 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ComponentType, type SVGProps } from "react";
 import { api, type DashboardState } from "./api.ts";
+import { ComponentsIcon, DriftIcon, FolderIcon, InfoIcon, Logo, PaletteIcon } from "./icons.tsx";
 import { ComponentsScreen } from "./screens/Components.tsx";
 import { DriftScreen } from "./screens/Drift.tsx";
 import { ProjectScreen } from "./screens/Project.tsx";
-import { TokensScreen } from "./screens/Tokens.tsx";
+import { ThemeScreen } from "./screens/Theme.tsx";
 
-const SCREENS = [
-  { id: "tokens", label: "토큰 편집" },
-  { id: "preview", label: "컴포넌트" },
-  { id: "drift", label: "Drift" },
-  { id: "project", label: "프로젝트 탐색" },
-] as const;
-type ScreenId = (typeof SCREENS)[number]["id"];
+const SCREENS: { id: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
+  { id: "theme", label: "테마 편집", icon: PaletteIcon },
+  { id: "components", label: "컴포넌트", icon: ComponentsIcon },
+  { id: "drift", label: "Drift", icon: DriftIcon },
+  { id: "project", label: "프로젝트 탐색", icon: FolderIcon },
+];
+
+const fromHash = () => {
+  const id = location.hash.slice(1);
+  return SCREENS.some((s) => s.id === id) ? id : "theme";
+};
 
 export function App() {
-  const [screen, setScreen] = useState<ScreenId>(() => (location.hash.slice(1) as ScreenId) || "tokens");
+  const [screen, setScreen] = useState(fromHash);
   const [state, setState] = useState<DashboardState | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [version, setVersion] = useState(0);
@@ -34,48 +39,48 @@ export function App() {
     if (location.hash.slice(1) !== screen) location.hash = screen;
   }, [screen]);
   useEffect(() => {
-    const onHash = () => {
-      const id = location.hash.slice(1) as ScreenId;
-      if (SCREENS.some((s) => s.id === id)) setScreen(id);
-    };
+    const onHash = () => setScreen(fromHash());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(undefined), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="brand">
-          <strong>Pottery</strong>
-          {state && <span className="muted">{state.project.name}</span>}
-        </div>
-        <nav>
-          {SCREENS.map((s) => (
-            <button key={s.id} aria-current={screen === s.id ? "page" : undefined} onClick={() => setScreen(s.id)}>
-              {s.label}
-            </button>
-          ))}
-        </nav>
+      <nav className="rail" aria-label="화면">
+        <span className="rail-logo" data-tip={state ? `Pottery · ${state.project.name}` : "Pottery"}>
+          <Logo />
+        </span>
+        {SCREENS.map(({ id, label, icon: Icon }) => (
+          <button key={id} className="rail-button" data-tip={label} aria-label={label} aria-current={screen === id ? "page" : undefined} onClick={() => setScreen(id)}>
+            <Icon />
+          </button>
+        ))}
         {state && (
-          <div className="sidebar-foot muted">
-            <div>원본: {state.system.dir.split(/[\\/]/).slice(-2).join("/")}</div>
-            <div>컴포넌트 {state.components.length}개 설치</div>
-          </div>
+          <span
+            className="rail-button rail-foot"
+            tabIndex={0}
+            data-tip={`프로젝트 ${state.project.name} · 원본 ${state.system.dir.split(/[\\/]/).slice(-2).join("/")} · 컴포넌트 ${state.components.length}개 설치`}
+            aria-label="프로젝트 정보"
+          >
+            <InfoIcon />
+          </span>
         )}
-      </aside>
+      </nav>
       <main className="main">
         {error && <div className="notice error">{error}</div>}
         {notice && (
-          <div className="notice ok" role="status">
-            {notice}{" "}
-            <button className="link" onClick={() => setNotice(undefined)}>
-              닫기
-            </button>
+          <div className="toast" role="status">
+            {notice}
           </div>
         )}
-        {!state && !error && <p className="muted">불러오는 중…</p>}
-        {state && screen === "tokens" && (
-          <TokensScreen
+        {!state && !error && <p className="muted pad">불러오는 중…</p>}
+        {state && screen === "theme" && (
+          <ThemeScreen
             key={version}
             state={state}
             onApplied={(message) => {
@@ -84,9 +89,17 @@ export function App() {
             }}
           />
         )}
-        {state && screen === "preview" && <ComponentsScreen key={version} state={state} />}
-        {state && screen === "drift" && <DriftScreen root={state.project.root} onChanged={refresh} />}
-        {state && screen === "project" && <ProjectScreen key={version} state={state} />}
+        {state && screen === "components" && <ComponentsScreen key={version} state={state} />}
+        {state && screen === "drift" && (
+          <div className="pad">
+            <DriftScreen root={state.project.root} onChanged={refresh} />
+          </div>
+        )}
+        {state && screen === "project" && (
+          <div className="pad">
+            <ProjectScreen key={version} state={state} />
+          </div>
+        )}
       </main>
     </div>
   );

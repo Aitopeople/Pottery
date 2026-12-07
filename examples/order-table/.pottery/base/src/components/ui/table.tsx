@@ -26,11 +26,11 @@ export function TableRow({ selected, className, ...props }: TableRowProps) {
 }
 
 export function TableHead({ className, ...props }: React.ComponentProps<"th">) {
-  return <th data-slot="table-head" className={cn("h-control-md px-md text-left align-middle font-medium whitespace-nowrap text-fg-subtle", className)} {...props} />;
+  return <th data-slot="table-head" className={cn("h-control-md px-(--table-head-padding-x) text-left align-middle font-medium whitespace-nowrap text-fg-subtle", className)} {...props} />;
 }
 
 export function TableCell({ className, ...props }: React.ComponentProps<"td">) {
-  return <td data-slot="table-cell" className={cn("p-md align-middle", className)} {...props} />;
+  return <td data-slot="table-cell" className={cn("p-(--table-cell-padding) align-middle", className)} {...props} />;
 }
 
 export function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {

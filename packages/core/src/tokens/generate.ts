@@ -54,10 +54,18 @@ export function primitiveCssVar(path: string): string {
   return head === "palette" ? `--palette-${rest.join("-")}` : `--scale-${head}-${rest.join("-")}`;
 }
 
-/** Map a semantic token path to its CSS variable and Tailwind utility name. */
-export function semanticCssName(path: string): { cssVar: string; namespace: string; name: string } {
+/**
+ * Map a token path to its CSS variable and Tailwind utility name.
+ * Component tokens (`component.<slot>.<prop>`) become `--<slot>-<prop>` and are declared on the
+ * component root, `[data-slot="<slot>"]`, so they resolve where they are used.
+ */
+export function semanticCssName(path: string): { cssVar: string; namespace: string; name: string; slot?: string } {
   const segments = path.split(".");
   const namespace = segments[0];
+  if (namespace === "component") {
+    const name = segments.slice(1).join("-");
+    return { cssVar: `--${name}`, namespace, name, slot: segments[1] };
+  }
   const rest = segments.slice(1);
   if (rest[rest.length - 1] === "default") rest.pop();
   const name = rest.join("-");
@@ -114,7 +122,7 @@ export function generateTokens({ seeds, definitions, overrides }: GenerateInput)
   const semantic: ResolvedToken[] = [];
   for (const [path, def] of defs) {
     const raw = overrides[path] ?? def.$value;
-    const { cssVar, namespace, name } = semanticCssName(path);
+    const { cssVar, namespace, name, slot } = semanticCssName(path);
     const ext = def.$extensions?.pottery ?? {};
     semantic.push({
       path,
@@ -122,11 +130,13 @@ export function generateTokens({ seeds, definitions, overrides }: GenerateInput)
       cssVar,
       namespace,
       name,
+      slot,
       light: resolveOne(pickMode(raw, "light"), "light", new Set([path])),
       dark: resolveOne(pickMode(raw, "dark"), "dark", new Set([path])),
       ref: raw,
       description: def.$description,
-      extendable: ext.extendable === true,
+      // Component tokens are the official extension point: products may override them.
+      extendable: ext.extendable === true || namespace === "component",
       deprecated: def.$deprecated,
       replacement: ext.replacement,
       overridden: overrides[path] !== undefined,

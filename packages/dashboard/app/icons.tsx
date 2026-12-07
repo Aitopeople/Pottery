@@ -1,0 +1,83 @@
+import type { SVGProps } from "react";
+
+const base = (props: SVGProps<SVGSVGElement>) => ({
+  width: 20,
+  height: 20,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.75,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+  ...props,
+});
+
+export const PaletteIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4Z" />
+    <circle cx="7.5" cy="11" r="1" fill="currentColor" />
+    <circle cx="10" cy="7" r="1" fill="currentColor" />
+    <circle cx="15" cy="7.5" r="1" fill="currentColor" />
+  </svg>
+);
+
+export const ComponentsIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+    <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+    <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+    <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+  </svg>
+);
+
+export const DriftIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M12 4 2.8 19.5h18.4L12 4Z" />
+    <path d="M12 10v4.2" />
+    <circle cx="12" cy="17" r=".6" fill="currentColor" />
+  </svg>
+);
+
+export const FolderIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10Z" />
+  </svg>
+);
+
+export const InfoIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 11v5" />
+    <circle cx="12" cy="8" r=".6" fill="currentColor" />
+  </svg>
+);
+
+export const ResetIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base({ width: 14, height: 14, ...p })}>
+    <path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6" />
+    <path d="M4 4v4.6h4.6" />
+  </svg>
+);
+
+export const Logo = () => (
+  <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden>
+    <path d="M9 6h14l-2 5c3 1.5 5 4.6 5 8.2C26 24.6 21.5 28 16 28S6 24.6 6 19.2c0-3.6 2-6.7 5-8.2L9 6Z" fill="#2f6fed" />
+    <path d="M11 6h10" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+/** Small diagrams for the density and shape preset cards. */
+export const DensityGlyph = ({ compact }: { compact: boolean }) => (
+  <svg width="40" height="28" viewBox="0 0 40 28" aria-hidden>
+    {(compact ? [3, 10, 17, 24] : [4, 14, 24]).map((y) => (
+      <rect key={y} x="4" y={y - 2} width="32" height={compact ? 4 : 6} rx="1.5" fill="currentColor" opacity={y === (compact ? 3 : 4) ? 0.9 : 0.45} />
+    ))}
+  </svg>
+);
+
+export const ShapeGlyph = ({ radius }: { radius: number }) => (
+  <svg width="40" height="28" viewBox="0 0 40 28" aria-hidden>
+    <rect x="6" y="4" width="28" height="20" rx={radius} fill="none" stroke="currentColor" strokeWidth="2" />
+  </svg>
+);

@@ -8,7 +8,7 @@ export interface CheckboxProps extends Omit<React.ComponentProps<typeof BaseChec
 
 export function Checkbox({ className, ...props }: CheckboxProps) {
   return (
-    <BaseCheckbox.Root data-slot="checkbox" className={cn("inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-sm border border-line-strong bg-surface text-on-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-50", className)} {...props}>
+    <BaseCheckbox.Root data-slot="checkbox" className={cn("inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-(--checkbox-radius) border border-line-strong bg-surface text-on-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-50", className)} {...props}>
       <BaseCheckbox.Indicator
         className="flex data-unchecked:hidden"
         render={(indicatorProps, state) => (

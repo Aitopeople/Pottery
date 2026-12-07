@@ -15,5 +15,5 @@ export interface BadgeProps extends React.ComponentProps<"span"> {
 }
 
 export function Badge({ tone = "neutral", className, ...props }: BadgeProps) {
-  return <span data-slot="badge" className={cn("inline-flex h-[1.375rem] items-center gap-3xs rounded-max border px-xs text-label-sm font-medium whitespace-nowrap", tones[tone], className)} {...props} />;
+  return <span data-slot="badge" className={cn("inline-flex h-[1.375rem] items-center gap-3xs rounded-(--badge-radius) border px-xs text-label-sm font-medium whitespace-nowrap", tones[tone], className)} {...props} />;
 }

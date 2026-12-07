@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { DefinitionGroup, Overrides, Seeds } from "./types.js";
+import type { DefinitionGroup, Overrides, Seeds, SeedsPatch } from "./types.js";
 
 export const TOKEN_FILES = {
   seeds: "tokens/seeds.json",
@@ -80,4 +80,23 @@ export function writeOverrides(
 
 export function fileHash(file: string): string | undefined {
   return existsSync(file) ? sha256(readFileSync(file)) : undefined;
+}
+
+/** Merge a partial seed edit into the current seeds, one level deep. */
+export function mergeSeeds(base: Seeds, patch: SeedsPatch | undefined): Seeds {
+  if (!patch) return base;
+  const out = { ...base } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(patch)) {
+    const current = out[key];
+    out[key] = value && typeof value === "object" && current && typeof current === "object" && !Array.isArray(value) ? { ...current, ...value } : value;
+  }
+  return out as unknown as Seeds;
+}
+
+/** Write seed edits to tokens/seeds.json, keeping key order and indentation. */
+export function writeSeeds(systemDir: string, patch: SeedsPatch, expectedHash?: string): Seeds {
+  const file = join(systemDir, TOKEN_FILES.seeds);
+  const next = mergeSeeds(JSON.parse(readFileSync(file, "utf8")) as Seeds, patch);
+  writeJsonPreserving(file, next, expectedHash);
+  return next;
 }

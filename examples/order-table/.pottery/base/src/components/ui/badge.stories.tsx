@@ -4,6 +4,7 @@ export default {
   title: "Components/Badge",
   component: Badge,
   args: { children: "배송 중" },
+  argTypes: { tone: { options: ["neutral", "primary", "success", "warning", "danger", "info"] } },
 };
 
 export const Neutral = { args: { tone: "neutral" } };

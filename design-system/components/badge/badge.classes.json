@@ -1,5 +1,5 @@
 {
-  "root": "inline-flex h-[1.375rem] items-center gap-3xs rounded-max border px-xs text-label-sm font-medium whitespace-nowrap",
+  "root": "inline-flex h-[1.375rem] items-center gap-3xs rounded-(--badge-radius) border px-xs text-label-sm font-medium whitespace-nowrap",
   "tone-neutral": "border-line bg-surface-subtle text-fg-subtle",
   "tone-primary": "border-transparent bg-primary-subtle text-primary",
   "tone-success": "border-success-line bg-success-subtle text-success-fg",

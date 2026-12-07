@@ -1,4 +1,4 @@
-import type { CheckReport, ContrastResult, PrimitiveToken, ResolvedToken } from "@pottery/core";
+import type { CheckReport, ContrastResult, PrimitiveToken, ResolvedToken, Seeds } from "@pottery/core";
 
 export type { CheckReport, ContrastResult, Finding, Candidate, ResolvedToken } from "@pottery/core";
 
@@ -55,6 +55,7 @@ export interface DashboardState {
   system: { dir: string };
   previewUrl: string;
   tokens: { semantic: ResolvedToken[]; primitives: PrimitiveToken[]; contrast: ContrastResult[] };
+  seeds: Seeds;
   overrides: Record<string, unknown>;
   overridesHash?: string;
   stories: StoryEntry[];
@@ -64,11 +65,21 @@ export interface DashboardState {
 export type Edits = Record<string, string | { light: string; dark: string } | null>;
 
 export interface PreviewResult {
-  vars: Record<string, string>;
+  css: string;
+  tokens: ResolvedToken[];
   contrast: ContrastResult[];
-  diff: { file: string; lines: DiffLine[] };
+  diffs: { file: string; lines: DiffLine[] }[];
   generated: string[];
 }
+
+export type SeedsPatch = Partial<{
+  color: Partial<Record<string, string | { hue: number; chroma: number }>>;
+  font: Partial<{ sans: string; mono: string }>;
+  type: Partial<{ base: number; ratio: number }>;
+  space: Partial<{ unit: number }>;
+  shape: Partial<{ radius: "square" | "medium" | "round" }>;
+  density: "regular" | "compact";
+}>;
 
 const token = document.querySelector<HTMLMetaElement>('meta[name="pottery-token"]')?.content ?? "";
 
@@ -91,8 +102,8 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
 
 export const api = {
   state: () => call<DashboardState>("GET", "/api/state"),
-  previewTokens: (edits: Edits) => call<PreviewResult>("POST", "/api/tokens/preview", { edits }),
-  applyTokens: (edits: Edits, hash?: string) => call<{ files: string[]; diff: DiffLine[]; overridesHash?: string }>("POST", "/api/tokens/apply", { edits, hash }),
+  previewTokens: (edits: Edits, seeds: SeedsPatch) => call<PreviewResult>("POST", "/api/tokens/preview", { edits, seeds }),
+  applyTokens: (edits: Edits, seeds: SeedsPatch, hash?: string) => call<{ files: string[]; overridesHash?: string }>("POST", "/api/tokens/apply", { edits, seeds, hash }),
   drift: () => call<CheckReport>("GET", "/api/drift"),
   replace: (body: { file: string; line: number; column: number; from: string; to: string }) =>
     call<{ diff: DiffLine[]; report: CheckReport }>("POST", "/api/drift/replace", body),

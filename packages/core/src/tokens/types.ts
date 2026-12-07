@@ -1,4 +1,6 @@
 /** Seed values that drive the whole scale. Stored in tokens/seeds.json. */
+export type SeedsPatch = { [K in keyof Seeds]?: Seeds[K] extends object ? Partial<Seeds[K]> : Seeds[K] };
+
 export interface Seeds {
   color: {
     neutral: string | { hue: number; chroma: number };
@@ -65,6 +67,8 @@ export interface ResolvedToken {
   overridden: boolean;
   /** Line height paired with a text size token. */
   lineHeight?: string;
+  /** Component tokens only: the `data-slot` of the element that declares the variable. */
+  slot?: string;
 }
 
 export interface PrimitiveToken {

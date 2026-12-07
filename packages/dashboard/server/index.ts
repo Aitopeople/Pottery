@@ -9,7 +9,11 @@ import {
   generateTokens,
   loadCheckEnvironment,
   loadConfig,
-  previewVariables,
+  mergeSeeds,
+  previewCss,
+  writeOverrides,
+  writeSeeds,
+  type SeedsPatch,
   readLock,
   readRegistryIndex,
   readRegistryItem,
@@ -94,6 +98,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const previewAddress = preview.resolvedUrls?.local[0]?.replace(/\/$/, "") ?? `http://127.0.0.1:${port + 1}`;
 
   const overridesFile = () => join(config.systemDir, TOKEN_FILES.overrides);
+  const seedsFile = () => join(config.systemDir, TOKEN_FILES.seeds);
+  const readOr = (file: string, fallback: string) => (existsSync(file) ? readFileSync(file, "utf8") : fallback);
 
   /** Component catalog from the registry, with the spec text and the tokens each component reads. */
   const catalog = () => {
@@ -137,6 +143,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       system: { dir: config.systemDir },
       previewUrl: `${previewAddress}${PREVIEW_PATH}`,
       tokens: set,
+      seeds: source.seeds,
       overrides: source.overrides,
       overridesHash: fileHash(overridesFile()),
       stories: listStories(config.root),
@@ -148,35 +155,47 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     "GET /api/state": async () => state(),
 
     "POST /api/tokens/preview": async (req) => {
-      const { edits } = await readBody<{ edits: Edits }>(req);
+      const { edits = {}, seeds } = await readBody<{ edits?: Edits; seeds?: SeedsPatch }>(req);
       const source = readTokenSource(config.systemDir);
       const overrides = mergeOverrides(source.overrides, edits);
-      const set = generateTokens({ ...source, overrides });
-      const before = existsSync(overridesFile()) ? readFileSync(overridesFile(), "utf8") : "{}\n";
-      const after = JSON.stringify(overrides, null, 2) + "\n";
+      const nextSeeds = mergeSeeds(source.seeds, seeds);
+      const set = generateTokens({ ...source, seeds: nextSeeds, overrides });
+      const diffs: { file: string; lines: ReturnType<typeof compactDiff> }[] = [];
+      if (Object.keys(edits).length) {
+        diffs.push({ file: TOKEN_FILES.overrides, lines: compactDiff(lineDiff(readOr(overridesFile(), "{}\n"), JSON.stringify(overrides, null, 2) + "\n")) });
+      }
+      if (seeds && Object.keys(seeds).length) {
+        diffs.push({ file: TOKEN_FILES.seeds, lines: compactDiff(lineDiff(readOr(seedsFile(), ""), JSON.stringify(nextSeeds, null, 2) + "\n")) });
+      }
       return {
-        vars: previewVariables(set),
+        css: previewCss(set),
+        tokens: set.semantic,
         contrast: set.contrast.filter((c) => !c.pass),
-        diff: { file: TOKEN_FILES.overrides, lines: compactDiff(lineDiff(before, after)) },
+        diffs,
         generated: ["tokens/generated/primitive.json", "tokens/generated/semantic.json", "tokens/pottery.resolver.json", "dist/tokens.css"],
       };
     },
 
     "POST /api/tokens/apply": async (req) => {
-      const { edits, hash } = await readBody<{ edits: Edits; hash?: string }>(req);
+      const { edits = {}, seeds, hash } = await readBody<{ edits?: Edits; seeds?: SeedsPatch; hash?: string }>(req);
       const source = readTokenSource(config.systemDir);
-      const set = generateTokens({ ...source, overrides: mergeOverrides(source.overrides, edits) });
+      const set = generateTokens({ ...source, seeds: mergeSeeds(source.seeds, seeds), overrides: mergeOverrides(source.overrides, edits) });
       const failures = set.contrast.filter((c) => !c.pass);
       if (failures.length) throw new HttpError(409, "대비 기준 미달 토큰이 있어 Apply하지 않았다", { contrast: failures });
       if (hash && fileHash(overridesFile()) !== hash) {
         throw new HttpError(409, "overrides.json이 편집 중에 바뀌었다. 최신 내용으로 다시 검토한다", { conflict: true });
       }
-      const before = existsSync(overridesFile()) ? readFileSync(overridesFile(), "utf8") : "{}\n";
-      const { writeOverrides } = await import("@pottery/core");
-      writeOverrides(config.systemDir, edits, hash);
+      const changed: string[] = [];
+      if (seeds && Object.keys(seeds).length) {
+        writeSeeds(config.systemDir, seeds);
+        changed.push(TOKEN_FILES.seeds);
+      }
+      if (Object.keys(edits).length) {
+        writeOverrides(config.systemDir, edits, hash);
+        changed.push(TOKEN_FILES.overrides);
+      }
       const result = buildTokens(config.systemDir);
-      const after = readFileSync(overridesFile(), "utf8");
-      return { files: [TOKEN_FILES.overrides, ...result.files], diff: compactDiff(lineDiff(before, after)), overridesHash: fileHash(overridesFile()) };
+      return { files: [...changed, ...result.files], overridesHash: fileHash(overridesFile()) };
     },
 
     "GET /api/drift": async () => runCheckWith(await loadCheckEnvironment(config.root, config)),

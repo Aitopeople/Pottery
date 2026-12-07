@@ -45,7 +45,7 @@ ${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"
 const stories = import.meta.glob(${JSON.stringify(STORY_GLOBS.map((g) => `/${g}`))});
 const rootEl = document.getElementById("root");
 const root = createRoot(rootEl);
-let applied = [];
+
 
 class Boundary extends Component {
   constructor(props) { super(props); this.state = { error: null }; }
@@ -106,11 +106,15 @@ async function render(id, nextOverrides) {
   root.render(createElement(Boundary, { key: id }, createElement(Story)));
 }
 
-function applyVars(vars) {
-  const style = document.documentElement.style;
-  for (const k of applied) style.removeProperty(k);
-  applied = Object.keys(vars);
-  for (const k of applied) style.setProperty(k, vars[k]);
+/** Edited tokens arrive as a stylesheet: root variables plus component-root rules. Empty text removes it. */
+function applyCss(css) {
+  let el = document.getElementById("pottery-preview-tokens");
+  if (!el) {
+    el = document.createElement("style");
+    el.id = "pottery-preview-tokens";
+    document.head.appendChild(el);
+  }
+  el.textContent = css || "";
 }
 
 window.addEventListener("message", (event) => {
@@ -118,7 +122,7 @@ window.addEventListener("message", (event) => {
   const msg = event.data || {};
   if (msg.type === "pottery:render") render(msg.id);
   if (msg.type === "pottery:args" && currentId) render(currentId, msg.args || {});
-  if (msg.type === "pottery:vars") applyVars(msg.vars || {});
+  if (msg.type === "pottery:css") applyCss(msg.css);
   if (msg.type === "pottery:mode") {
     const html = document.documentElement;
     if (msg.colorScheme) html.dataset.colorScheme = msg.colorScheme; else delete html.dataset.colorScheme;

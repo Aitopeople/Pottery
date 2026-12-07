@@ -4,6 +4,10 @@ export default {
   title: "Components/Button",
   component: Button,
   args: { children: "저장" },
+  argTypes: {
+    variant: { options: ["primary", "secondary", "ghost", "danger"] },
+    size: { options: ["sm", "md", "lg"] },
+  },
 };
 
 export const Primary = { args: { variant: "primary" } };
