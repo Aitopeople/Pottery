@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.png" alt="pottery: a clay vessel being shaped with bezier handles" width="100%" />
+  <img src="docs/assets/hero.png" alt="pottery: block wordmark above the output of pnpm pottery dev" width="100%" />
 </p>
 
 <h1 align="center">Pottery</h1>
