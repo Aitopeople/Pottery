@@ -103,6 +103,24 @@ export class ChangeHistory {
     return this.entries.find((e) => e.kind === kind && !e.revertedAt);
   }
 
+  /**
+   * Whether the dashboard's own writes account for a file's whole uncommitted change: walking back
+   * from the current content through each recorded write must land exactly on the HEAD version.
+   */
+  explains(abs: string, current: string, head: string | undefined): boolean {
+    if (head === undefined) return false;
+    let content = current;
+    for (const e of this.entries) {
+      if (e.revertedAt) continue;
+      const f = e.files.find((x) => x.abs === abs);
+      if (!f) continue;
+      if (f.after !== content) return false;
+      content = f.before;
+      if (content === head) return true;
+    }
+    return false;
+  }
+
   /** Write the files back as they were. Refused when any of them changed after this write. */
   revert(id: string): StoredEntry {
     const e = this.get(id);

@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import {
   buildTokens,
   componentStatus,
+  GENERATED_FILES,
+  gitShowHead,
   extractPropsSchema,
   readJsxElement,
   readStoryArgs,
@@ -33,6 +35,7 @@ import {
 } from "@pottery/core";
 import { compactDiff, lineDiff } from "./diff.js";
 import { ChangeHistory, type ChangeDetail } from "./history.js";
+import { isUnder, workingChanges, workingContents } from "./working.js";
 import { listStories, PREVIEW_PATH, startPreviewServer } from "./preview.js";
 import { allowedHosts, checkRequest, createSessionToken } from "./security.js";
 
@@ -139,6 +142,31 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     return inSystem.startsWith("..") ? relative(config.root, abs).replace(/\\/g, "/") : `디자인 시스템/${inSystem.replace(/\\/g, "/")}`;
   };
   const show = (v: unknown) => (v === null || v === undefined ? "(없음)" : typeof v === "string" ? v : JSON.stringify(v));
+
+  /**
+   * Uncommitted files the dashboard's own history does not account for: edits made in an editor or by
+   * other tools. Generated token outputs are left out; the token entry that rebuilt them shows the change.
+   */
+  const otherChanges = () => {
+    const { available, files } = workingChanges([config.root, config.systemDir]);
+    if (!available) return { available, files: [] };
+    const generated = new Set(Object.values(GENERATED_FILES).map((f) => normalize(join(config.systemDir, f))));
+    const cache = join(config.root, ".pottery", "cache");
+    return {
+      available,
+      files: files
+        .filter((f) => (isUnder(f.abs, config.root) || isUnder(f.abs, config.systemDir)) && !generated.has(f.abs) && !isUnder(f.abs, cache))
+        .filter((f) => {
+          if (f.status !== "modified") return true;
+          const current = existsSync(f.abs) ? readFileSync(f.abs, "utf8") : "";
+          return !history.explains(f.abs, current, gitShowHead(f.abs));
+        })
+        .map((f) => {
+          const inProject = isUnder(f.abs, config.root) ? relative(config.root, f.abs).replace(/\\/g, "/") : undefined;
+          return { rel: f.rel, display: display(f.abs), status: f.status, projectPath: inProject, storyId: inProject ? storyFor(inProject) : undefined };
+        }),
+    };
+  };
 
   /** The story that shows a source location: the export around the line in a CSF file, or the file's own stories. */
   const storyFor = (file: string, line?: number): string | undefined => {
@@ -357,7 +385,18 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       return { file: last.files[0]?.display };
     },
 
-    "GET /api/changes": async () => ({ entries: history.list() }),
+    "GET /api/changes": async () => ({ entries: history.list(), working: otherChanges() }),
+
+    /** Diff of one uncommitted file from the "그 밖에" list, against HEAD. */
+    "GET /api/changes/working-diff": async (_req, url) => {
+      const rel = url.searchParams.get("rel") ?? "";
+      const { files } = workingChanges([config.root, config.systemDir]);
+      const file = files.find((f) => f.rel === rel);
+      if (!file) throw new HttpError(404, "커밋 안 된 변경 목록에 없는 파일이다");
+      const contents = workingContents(file);
+      if ("skipped" in contents) return { skipped: contents.skipped };
+      return { diff: compactDiff(lineDiff(contents.before, contents.after)) };
+    },
 
     "POST /api/changes/revert": async (req) => {
       const { id } = await readBody<{ id: string }>(req);

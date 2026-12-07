@@ -282,3 +282,9 @@
 .change-preview { height: 460px; display: flex; flex-direction: column; }
 .change-preview .preview { flex: 1; min-height: 0; }
 .detail-card .diff { margin: 0 0 8px; }
+.change-section { display: flex; align-items: center; gap: 6px; margin: 14px 8px 2px; font-size: 12px; font-weight: 700; color: var(--fg); }
+.change-list > .change-section:first-child { margin-top: 6px; }
+.change-icon.git { background: #eef0f3; color: #5b6170; }
+.pill.status-modified { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.status-added, .pill.status-untracked { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.pill.status-deleted { background: var(--error-soft); color: var(--error); border-color: transparent; }

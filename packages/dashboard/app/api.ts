@@ -117,6 +117,17 @@ export interface ChangeEntry {
   revertable: boolean;
 }
 
+/** An uncommitted file the dashboard did not write: edited in an editor or by another tool. */
+export interface WorkingChange {
+  /** Path relative to the git root; the key for its diff. */
+  rel: string;
+  display: string;
+  status: "modified" | "added" | "deleted" | "untracked" | "renamed";
+  /** Project-relative path, when the file is in the project (not the design system). */
+  projectPath?: string;
+  storyId?: string;
+}
+
 /** Requests that write files; the 변경사항 badge refreshes after each. */
 const WRITES = new Set(["/api/tokens/apply", "/api/source/props", "/api/source/undo", "/api/drift/replace", "/api/changes/revert"]);
 export const CHANGED_EVENT = "pottery:changed";
@@ -151,7 +162,8 @@ export const api = {
   inspect: (body: { src: string; component?: string; module?: string }) => call<InspectResult>("POST", "/api/source/inspect", body),
   saveProps: (body: { src: string; name: string; props: Record<string, PropValue> }) => call<{ file: string; diff: DiffLine[] }>("POST", "/api/source/props", body),
   undoSource: () => call<{ file: string }>("POST", "/api/source/undo"),
-  changes: () => call<{ entries: ChangeEntry[] }>("GET", "/api/changes"),
+  changes: () => call<{ entries: ChangeEntry[]; working: { available: boolean; files: WorkingChange[] } }>("GET", "/api/changes"),
+  workingDiff: (rel: string) => call<{ diff?: DiffLine[]; skipped?: "binary" | "large" }>("GET", `/api/changes/working-diff?rel=${encodeURIComponent(rel)}`),
   revertChange: (id: string) => call<{ id: string }>("POST", "/api/changes/revert", { id }),
   beforeCss: (id: string) => call<{ css: string }>("GET", `/api/changes/before-css?id=${encodeURIComponent(id)}`),
 };
