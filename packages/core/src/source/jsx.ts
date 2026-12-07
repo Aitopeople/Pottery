@@ -1,0 +1,474 @@
+/**
+ * Source-level JSX helpers for the dashboard's inspect mode: tag design-system usages with their
+ * location, read an element's props back, rewrite literal props in place, and read a component's
+ * prop types into a schema the editor can render.
+ */
+import { parse } from "@babel/parser";
+
+// Babel's AST is walked generically; a loose node type keeps the walker short.
+type Node = { type: string; loc?: { start: { line: number; column: number }; end: { line: number; column: number } }; start?: number | null; end?: number | null; [key: string]: any };
+
+export type PropValue = string | number | boolean | null;
+
+function parseTsx(code: string): Node {
+  return parse(code, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true }) as unknown as Node;
+}
+
+function walk(node: unknown, visit: (n: Node) => void): void {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const child of node) walk(child, visit);
+    return;
+  }
+  const n = node as Node;
+  if (typeof n.type !== "string") return;
+  visit(n);
+  for (const [key, value] of Object.entries(n)) {
+    if (key === "loc" || key === "leadingComments" || key === "trailingComments" || key === "innerComments" || key === "extra") continue;
+    if (value && typeof value === "object") walk(value, visit);
+  }
+}
+
+export class SourceEditError extends Error {}
+
+// --- Tagging ------------------------------------------------------------------------------------
+
+export interface JsxUsage {
+  /** Offset right after the tag name, where attributes can be inserted. */
+  insertAt: number;
+  /** 1-based line and column of the opening `<`. */
+  line: number;
+  column: number;
+  /** Tag as written: `Button`, `Tabs.List`. */
+  name: string;
+  /** Component module the tag was imported from, e.g. `button`. */
+  module: string;
+}
+
+/**
+ * JSX elements whose tag was imported from the components dir. `moduleOf` maps an import specifier to
+ * the component module name (`@/components/ui/button` → `button`) or undefined for other imports.
+ */
+export function findUiUsages(code: string, moduleOf: (specifier: string) => string | undefined): JsxUsage[] {
+  const ast = parseTsx(code);
+  const locals = new Map<string, string>();
+  for (const stmt of ast.program.body as Node[]) {
+    if (stmt.type !== "ImportDeclaration" || stmt.importKind === "type") continue;
+    const module = moduleOf(stmt.source.value);
+    if (!module) continue;
+    for (const s of stmt.specifiers as Node[]) if (s.importKind !== "type") locals.set(s.local.name, module);
+  }
+  if (!locals.size) return [];
+  const out: JsxUsage[] = [];
+  walk(ast, (n) => {
+    if (n.type !== "JSXOpeningElement") return;
+    const tag = n.name as Node;
+    const root = tag.type === "JSXIdentifier" ? tag.name : tag.type === "JSXMemberExpression" ? rootOf(tag) : undefined;
+    const module = root ? locals.get(root) : undefined;
+    if (!module) return;
+    const nameEnd = (n.typeArguments ?? n.typeParameters ?? tag).end as number;
+    out.push({ insertAt: nameEnd, line: n.loc!.start.line, column: n.loc!.start.column + 1, name: jsxName(tag), module });
+  });
+  return out;
+}
+
+function rootOf(tag: Node): string | undefined {
+  let t = tag;
+  while (t.type === "JSXMemberExpression") t = t.object;
+  return t.type === "JSXIdentifier" ? t.name : undefined;
+}
+
+function jsxName(tag: Node): string {
+  if (tag.type === "JSXIdentifier") return tag.name;
+  if (tag.type === "JSXMemberExpression") return `${jsxName(tag.object)}.${tag.property.name}`;
+  if (tag.type === "JSXNamespacedName") return `${tag.namespace.name}:${tag.name.name}`;
+  return "?";
+}
+
+// --- Reading ------------------------------------------------------------------------------------
+
+export interface JsxAttribute {
+  name: string;
+  /** literal: a value Pottery can rewrite. expression: computed in code. spread: `{...props}`. */
+  kind: "literal" | "expression" | "spread";
+  value?: PropValue;
+  /** Source text of the value, for display. */
+  source: string;
+}
+
+export interface JsxElementInfo {
+  name: string;
+  line: number;
+  column: number;
+  /** Last line of the opening tag; drift findings in [line, endLine] belong to this element. */
+  endLine: number;
+  attributes: JsxAttribute[];
+}
+
+function literalOf(expr: Node | null | undefined): { ok: true; value: PropValue } | { ok: false } {
+  if (!expr) return { ok: true, value: true };
+  switch (expr.type) {
+    case "StringLiteral":
+      return { ok: true, value: expr.value };
+    case "NumericLiteral":
+      return { ok: true, value: expr.value };
+    case "BooleanLiteral":
+      return { ok: true, value: expr.value };
+    case "NullLiteral":
+      return { ok: true, value: null };
+    case "TemplateLiteral":
+      return expr.expressions.length ? { ok: false } : { ok: true, value: expr.quasis.map((q: Node) => q.value.cooked).join("") };
+    case "UnaryExpression":
+      return expr.operator === "-" && expr.argument.type === "NumericLiteral" ? { ok: true, value: -expr.argument.value } : { ok: false };
+    case "JSXExpressionContainer":
+      return literalOf(expr.expression);
+    default:
+      return { ok: false };
+  }
+}
+
+function findOpening(ast: Node, line: number, column: number): { opening: Node; element: Node } | undefined {
+  let found: { opening: Node; element: Node } | undefined;
+  walk(ast, (n) => {
+    if (found || n.type !== "JSXElement") return;
+    const o = n.openingElement as Node;
+    if (o.loc!.start.line === line && o.loc!.start.column + 1 === column) found = { opening: o, element: n };
+  });
+  return found;
+}
+
+/** Children as editable text: plain text, or a single string literal in braces. `span` is the editable range. */
+function childrenText(element: Node, code: string): (JsxAttribute & { span: [number, number] }) | undefined {
+  const kids = (element.children as Node[]).filter((c) => !(c.type === "JSXText" && !c.value.trim()));
+  if (!kids.length) return undefined;
+  const first = kids[0];
+  const span: [number, number] = [first.start!, kids[kids.length - 1].end!];
+  const source = code.slice(span[0], span[1]);
+  if (kids.length === 1 && first.type === "JSXText") {
+    const raw = code.slice(first.start!, first.end!);
+    const lead = raw.length - raw.trimStart().length;
+    const trail = raw.length - raw.trimEnd().length;
+    return { name: "children", kind: "literal", value: raw.trim().replace(/\s+/g, " "), source: raw.trim(), span: [first.start! + lead, first.end! - trail] };
+  }
+  if (kids.length === 1 && first.type === "JSXExpressionContainer") {
+    const lit = literalOf(first.expression);
+    if (lit.ok && typeof lit.value === "string") return { name: "children", kind: "literal", value: lit.value, source, span };
+  }
+  return { name: "children", kind: "expression", source, span };
+}
+
+export function readJsxElement(code: string, line: number, column: number): JsxElementInfo | undefined {
+  const ast = parseTsx(code);
+  const hit = findOpening(ast, line, column);
+  if (!hit) return undefined;
+  const { opening, element } = hit;
+  const attributes: JsxAttribute[] = [];
+  for (const a of opening.attributes as Node[]) {
+    if (a.type === "JSXSpreadAttribute") {
+      attributes.push({ name: "...", kind: "spread", source: code.slice(a.start!, a.end!) });
+      continue;
+    }
+    const name = a.name.type === "JSXNamespacedName" ? `${a.name.namespace.name}:${a.name.name.name}` : a.name.name;
+    if (name.startsWith("data-pottery-")) continue;
+    const lit = literalOf(a.value);
+    const source = a.value ? code.slice(a.value.start!, a.value.end!) : "true";
+    attributes.push(lit.ok ? { name, kind: "literal", value: lit.value, source } : { name, kind: "expression", source });
+  }
+  const kids = childrenText(element, code);
+  if (kids) attributes.push({ name: kids.name, kind: kids.kind, value: kids.value, source: kids.source });
+  return { name: jsxName(opening.name), line, column, endLine: opening.loc!.end.line, attributes };
+}
+
+// --- Writing ------------------------------------------------------------------------------------
+
+interface Edit {
+  start: number;
+  end: number;
+  text: string;
+}
+
+function applyEdits(code: string, edits: Edit[]): string {
+  let out = code;
+  for (const e of [...edits].sort((a, b) => b.start - a.start)) out = out.slice(0, e.start) + e.text + out.slice(e.end);
+  return out;
+}
+
+function formatAttribute(key: string, value: Exclude<PropValue, null>): string {
+  if (value === true) return key;
+  if (typeof value === "string" && !/["&\n\\{}]/.test(value)) return `${key}="${value}"`;
+  return `${key}={${JSON.stringify(value)}}`;
+}
+
+function formatChildren(value: string): string {
+  return /[{}<>&]/.test(value) || value !== value.trim() ? `{${JSON.stringify(value)}}` : value;
+}
+
+/**
+ * Rewrite literal props of the element whose `<` is at line:column. `null` removes the prop so the
+ * component default applies. Props computed in code are refused rather than overwritten.
+ */
+export function setJsxProps(code: string, line: number, column: number, expectedName: string, props: Record<string, PropValue>): string {
+  const ast = parseTsx(code);
+  const hit = findOpening(ast, line, column);
+  if (!hit) throw new SourceEditError(`${line}:${column}에서 JSX 요소를 찾지 못했다. 파일이 바뀌었으면 다시 선택한다.`);
+  const { opening, element } = hit;
+  const name = jsxName(opening.name);
+  if (name !== expectedName) throw new SourceEditError(`${line}:${column}의 요소가 ${expectedName}이 아니라 ${name}이다. 다시 선택한다.`);
+
+  const edits: Edit[] = [];
+  const attrs = (opening.attributes as Node[]).filter((a) => a.type === "JSXAttribute");
+  const lastAttr = (opening.attributes as Node[])[opening.attributes.length - 1];
+  const insertAt = (lastAttr ?? opening.typeArguments ?? opening.typeParameters ?? opening.name).end as number;
+  const additions: string[] = [];
+
+  for (const [key, value] of Object.entries(props)) {
+    if (key === "children" && !opening.selfClosing) {
+      const kids = childrenText(element, code);
+      if (kids?.kind === "expression") throw new SourceEditError("children이 코드에서 계산된다. 소스에서 직접 고친다.");
+      const text = value === null ? "" : formatChildren(String(value));
+      const [start, end] = kids?.span ?? [opening.end as number, element.closingElement.start as number];
+      edits.push({ start, end, text });
+      continue;
+    }
+    const existing = attrs.find((a) => a.name.type === "JSXIdentifier" && a.name.name === key);
+    if (existing) {
+      if (!literalOf(existing.value).ok) throw new SourceEditError(`${key}는 코드에서 계산된다 (${code.slice(existing.value.start, existing.value.end)}). 소스에서 직접 고친다.`);
+      if (value === null) {
+        // Take the whitespace before the attribute with it.
+        let start = existing.start as number;
+        while (start > 0 && /\s/.test(code[start - 1])) start--;
+        edits.push({ start, end: existing.end as number, text: "" });
+      } else edits.push({ start: existing.start as number, end: existing.end as number, text: formatAttribute(key, value) });
+    } else if (value !== null) additions.push(formatAttribute(key, value));
+  }
+  if (additions.length) {
+    // Attributes after a spread override it, so new props go last.
+    edits.push({ start: insertAt, end: insertAt, text: ` ${additions.join(" ")}` });
+  }
+  return applyEdits(code, edits);
+}
+
+function unwrap(expr: Node): Node {
+  let e = expr;
+  while (e && (e.type === "TSSatisfiesExpression" || e.type === "TSAsExpression" || e.type === "ParenthesizedExpression")) e = e.expression;
+  return e;
+}
+
+function propKey(p: Node): string | undefined {
+  if (p.type !== "ObjectProperty" || p.computed) return undefined;
+  return p.key.type === "Identifier" ? p.key.name : p.key.type === "StringLiteral" ? p.key.value : undefined;
+}
+
+const formatJs = (v: Exclude<PropValue, null>) => JSON.stringify(v);
+const safeKey = (k: string) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k));
+
+function storyObject(ast: Node, story: string): Node | undefined {
+  for (const stmt of ast.program.body as Node[]) {
+    if (stmt.type !== "ExportNamedDeclaration" || stmt.declaration?.type !== "VariableDeclaration") continue;
+    for (const d of stmt.declaration.declarations as Node[]) if (d.id.name === story && d.init) return unwrap(d.init);
+  }
+  return undefined;
+}
+
+/** A CSF story's own `args`, as attributes: literal values can be rewritten by `setStoryArgs`. */
+export function readStoryArgs(code: string, story: string): JsxAttribute[] | undefined {
+  const obj = storyObject(parseTsx(code), story);
+  if (!obj || obj.type !== "ObjectExpression") return undefined;
+  const argsProp = (obj.properties as Node[]).find((p) => propKey(p) === "args");
+  if (!argsProp) return [];
+  const args = unwrap(argsProp.value);
+  if (args.type !== "ObjectExpression") return [];
+  return (args.properties as Node[]).flatMap((p): JsxAttribute[] => {
+    const key = propKey(p);
+    if (!key) return [];
+    const lit = literalOf(p.value);
+    const source = code.slice(p.value.start, p.value.end);
+    return [lit.ok ? { name: key, kind: "literal", value: lit.value, source } : { name: key, kind: "expression", source }];
+  });
+}
+
+/** Rewrite `export const <story> = { args: { … } }` in a CSF file. `null` removes the arg. */
+export function setStoryArgs(code: string, story: string, props: Record<string, PropValue>): string {
+  const obj = storyObject(parseTsx(code), story);
+  if (!obj || obj.type !== "ObjectExpression") throw new SourceEditError(`예제 ${story}를 객체로 찾지 못했다.`);
+  const argsProp = (obj.properties as Node[]).find((p) => propKey(p) === "args");
+  const edits: Edit[] = [];
+  if (!argsProp) {
+    const entries = Object.entries(props).filter(([, v]) => v !== null) as [string, Exclude<PropValue, null>][];
+    if (!entries.length) return code;
+    const text = `args: { ${entries.map(([k, v]) => `${safeKey(k)}: ${formatJs(v)}`).join(", ")} }`;
+    const first = (obj.properties as Node[])[0];
+    edits.push(first ? { start: first.start as number, end: first.start as number, text: `${text}, ` } : { start: (obj.start as number) + 1, end: (obj.end as number) - 1, text: ` ${text} ` });
+    return applyEdits(code, edits);
+  }
+  const args = unwrap(argsProp.value);
+  if (args.type !== "ObjectExpression") throw new SourceEditError("args가 객체 리터럴이 아니다. 소스에서 직접 고친다.");
+  const list = args.properties as Node[];
+  const additions: string[] = [];
+  for (const [key, value] of Object.entries(props)) {
+    const i = list.findIndex((p) => propKey(p) === key);
+    if (i < 0) {
+      if (value !== null) additions.push(`${safeKey(key)}: ${formatJs(value)}`);
+      continue;
+    }
+    const p = list[i];
+    if (value === null) {
+      const next = list[i + 1];
+      const prev = list[i - 1];
+      edits.push(next ? { start: p.start as number, end: next.start as number, text: "" } : prev ? { start: prev.end as number, end: p.end as number, text: "" } : { start: p.start as number, end: p.end as number, text: "" });
+    } else {
+      if (!literalOf(p.value).ok) throw new SourceEditError(`args.${key}는 코드에서 계산된다. 소스에서 직접 고친다.`);
+      edits.push({ start: p.value.start as number, end: p.value.end as number, text: formatJs(value) });
+    }
+  }
+  if (additions.length) {
+    const last = list[list.length - 1];
+    edits.push(last ? { start: last.end as number, end: last.end as number, text: `, ${additions.join(", ")}` } : { start: (args.start as number) + 1, end: (args.end as number) - 1, text: ` ${additions.join(", ")} ` });
+  }
+  return applyEdits(code, edits);
+}
+
+// --- Prop schema --------------------------------------------------------------------------------
+
+export interface PropSchema {
+  name: string;
+  type: "boolean" | "number" | "string" | "select" | "node" | "other";
+  options?: string[];
+  default?: PropValue;
+  description?: string;
+}
+
+/**
+ * Read a component's declared props from its source: the first parameter's type (a local interface,
+ * type alias or literal, following local `extends`, `Omit` and intersections), select options from
+ * string unions and `keyof typeof <const object>`, and defaults from the parameter destructuring.
+ * Props inherited from libraries are not visible here; the editor adds them from the live values.
+ */
+export function extractPropsSchema(code: string, component: string): PropSchema[] {
+  const ast = parseTsx(code);
+  const types = new Map<string, Node>();
+  const consts = new Map<string, Node>();
+  let fn: Node | undefined;
+  walk(ast.program, (n) => {
+    if (n.type === "TSInterfaceDeclaration" || n.type === "TSTypeAliasDeclaration") types.set(n.id.name, n);
+    if (n.type === "FunctionDeclaration" && n.id?.name === component) fn ??= n;
+    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) {
+      const init = unwrap(n.init);
+      consts.set(n.id.name, init);
+      if (n.id.name === component && (init.type === "ArrowFunctionExpression" || init.type === "FunctionExpression")) fn ??= init;
+    }
+  });
+  const param = fn?.params?.[0] as Node | undefined;
+  if (!param) return [];
+
+  const defaults = new Map<string, PropValue>();
+  if (param.type === "ObjectPattern") {
+    for (const p of param.properties as Node[]) {
+      const key = propKey(p);
+      if (key && p.value?.type === "AssignmentPattern") {
+        const lit = literalOf(p.value.right);
+        if (lit.ok) defaults.set(key, lit.value);
+      }
+    }
+  }
+
+  const members = new Map<string, Node>();
+  const omitted = new Set<string>();
+  const seen = new Set<string>();
+  const collect = (type: Node | undefined, omit: Set<string>): void => {
+    if (!type) return;
+    if (type.type === "TSTypeLiteral") {
+      for (const m of type.members as Node[]) addMember(m, omit);
+    } else if (type.type === "TSIntersectionType") {
+      for (const t of type.types as Node[]) collect(t, omit);
+    } else if (type.type === "TSTypeReference" || type.type === "TSInterfaceHeritage") {
+      const ref = type.type === "TSTypeReference" ? type.typeName : type.expression;
+      const name = ref.type === "Identifier" ? ref.name : undefined;
+      const params = ((type.typeArguments ?? type.typeParameters)?.params ?? []) as Node[];
+      if (name === "Omit" && params[0]) {
+        const keys = new Set(omit);
+        for (const k of literalStrings(params[1])) keys.add(k);
+        collect(params[0], keys);
+      } else if (name && types.has(name) && !seen.has(name)) {
+        seen.add(name);
+        const decl = types.get(name)!;
+        if (decl.type === "TSInterfaceDeclaration") {
+          for (const m of decl.body.body as Node[]) addMember(m, omit);
+          for (const h of (decl.extends ?? []) as Node[]) collect(h, omit);
+        } else collect(decl.typeAnnotation, omit);
+      } else if (params[0]) {
+        // Wrappers like WithClass<…>: the wrapped type carries the props.
+        collect(params[0], omit);
+      }
+    }
+  };
+  const addMember = (m: Node, omit: Set<string>) => {
+    if (m.type !== "TSPropertySignature") return;
+    const key = m.key.type === "Identifier" ? m.key.name : m.key.type === "StringLiteral" ? m.key.value : undefined;
+    if (!key) return;
+    if (omit.has(key)) omitted.add(key);
+    else if (!members.has(key)) members.set(key, m);
+  };
+  collect(param.typeAnnotation?.typeAnnotation, new Set());
+
+  const out: PropSchema[] = [];
+  for (const [name, m] of members) {
+    const t = m.typeAnnotation?.typeAnnotation as Node | undefined;
+    const schema = describeType(t, consts);
+    if (!schema) continue;
+    const comment = (m.leadingComments as Node[] | undefined)?.map((c) => c.value).join("\n");
+    out.push({
+      name,
+      ...schema,
+      ...(defaults.has(name) ? { default: defaults.get(name) } : {}),
+      ...(comment ? { description: comment.replace(/^\s*\*+\s?/gm, "").replace(/\s+/g, " ").trim() } : {}),
+    });
+  }
+  return out;
+}
+
+function literalStrings(type: Node | undefined): string[] {
+  if (!type) return [];
+  if (type.type === "TSLiteralType" && type.literal.type === "StringLiteral") return [type.literal.value];
+  if (type.type === "TSUnionType") return (type.types as Node[]).flatMap(literalStrings);
+  return [];
+}
+
+function describeType(t: Node | undefined, consts: Map<string, Node>): Pick<PropSchema, "type" | "options"> | undefined {
+  if (!t) return { type: "other" };
+  switch (t.type) {
+    case "TSBooleanKeyword":
+      return { type: "boolean" };
+    case "TSNumberKeyword":
+      return { type: "number" };
+    case "TSStringKeyword":
+      return { type: "string" };
+    case "TSFunctionType":
+      return undefined;
+    case "TSLiteralType":
+      return t.literal.type === "StringLiteral" ? { type: "select", options: [t.literal.value] } : { type: "other" };
+    case "TSUnionType": {
+      const parts = (t.types as Node[]).filter((p) => p.type !== "TSUndefinedKeyword" && p.type !== "TSNullKeyword");
+      if (parts.every((p) => p.type === "TSLiteralType" && p.literal.type === "BooleanLiteral")) return { type: "boolean" };
+      const strings = literalStrings({ type: "TSUnionType", types: parts });
+      if (strings.length === parts.length) return { type: "select", options: strings };
+      if (parts.length === 1) return describeType(parts[0], consts);
+      if (parts.some((p) => p.type === "TSFunctionType")) return undefined;
+      return { type: "other" };
+    }
+    case "TSTypeOperator": {
+      if (t.operator === "keyof" && t.typeAnnotation.type === "TSTypeQuery" && t.typeAnnotation.exprName.type === "Identifier") {
+        const obj = consts.get(t.typeAnnotation.exprName.name);
+        const keys = obj?.type === "ObjectExpression" ? (obj.properties as Node[]).map(propKey).filter((k): k is string => !!k) : [];
+        return keys.length ? { type: "select", options: keys } : { type: "string" };
+      }
+      return { type: "other" };
+    }
+    case "TSTypeReference": {
+      const name = t.typeName.type === "TSQualifiedName" ? t.typeName.right.name : t.typeName.name;
+      return name === "ReactNode" || name === "ReactElement" ? { type: "node" } : { type: "other" };
+    }
+    default:
+      return { type: "other" };
+  }
+}

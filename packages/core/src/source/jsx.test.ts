@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { extractPropsSchema, findUiUsages, readJsxElement, readStoryArgs, setJsxProps, setStoryArgs, SourceEditError } from "./jsx.js";
+
+const moduleOf = (s: string) => (s.startsWith("@/components/ui/") ? s.slice("@/components/ui/".length) : undefined);
+
+const PAGE = `import { Button } from "@/components/ui/button";
+import * as T from "@/components/ui/tabs";
+import { useState } from "react";
+
+export function Page({ busy }: { busy: boolean }) {
+  return (
+    <div>
+      <Button variant="secondary" size={"sm"} disabled={busy}>
+        저장
+      </Button>
+      <T.Tabs defaultValue="a" />
+      <Button {...rest} />
+    </div>
+  );
+}
+`;
+
+describe("inspect: source", () => {
+  it("finds JSX elements imported from the components dir", () => {
+    const usages = findUiUsages(PAGE, moduleOf);
+    expect(usages.map((u) => [u.name, u.module, u.line, u.column])).toEqual([
+      ["Button", "button", 8, 7],
+      ["T.Tabs", "tabs", 11, 7],
+      ["Button", "button", 12, 7],
+    ]);
+    expect(PAGE.slice(usages[0].insertAt - 6, usages[0].insertAt)).toBe("Button");
+  });
+
+  it("reads literal, computed and children props", () => {
+    const info = readJsxElement(PAGE, 8, 7)!;
+    expect(info.name).toBe("Button");
+    expect(info.endLine).toBe(8);
+    expect(info.attributes).toEqual([
+      { name: "variant", kind: "literal", value: "secondary", source: '"secondary"' },
+      { name: "size", kind: "literal", value: "sm", source: '{"sm"}' },
+      { name: "disabled", kind: "expression", source: "{busy}" },
+      { name: "children", kind: "literal", value: "저장", source: "저장" },
+    ]);
+  });
+
+  it("rewrites, adds and removes literal props and keeps formatting", () => {
+    const out = setJsxProps(PAGE, 8, 7, "Button", { variant: "danger", size: null, type: "button", children: "삭제" });
+    expect(out).toContain('<Button variant="danger" disabled={busy} type="button">\n        삭제\n      </Button>');
+    expect(() => setJsxProps(PAGE, 8, 7, "Button", { disabled: true })).toThrow(SourceEditError);
+    expect(() => setJsxProps(PAGE, 8, 7, "Input", { size: "lg" })).toThrow(/Input이 아니라 Button/);
+    // New props go after a spread so they win.
+    expect(setJsxProps(PAGE, 12, 7, "Button", { size: "lg", loading: false })).toContain('<Button {...rest} size="lg" loading={false} />');
+    expect(setJsxProps(PAGE, 11, 7, "T.Tabs", { defaultValue: 'say "hi"' })).toContain('<T.Tabs defaultValue={"say \\"hi\\""} />');
+  });
+
+  it("rewrites story args", () => {
+    const story = `export default { title: "Actions/Button", component: Button, args: { children: "저장" } };
+export const Default = {};
+export const Ghost = { args: { variant: "ghost", size: "sm" } };
+`;
+    expect(setStoryArgs(story, "Default", { variant: "danger" })).toContain('export const Default = { args: { variant: "danger" } };');
+    const ghost = setStoryArgs(story, "Ghost", { variant: "secondary", size: null, disabled: true });
+    expect(ghost).toContain('export const Ghost = { args: { variant: "secondary", disabled: true } };');
+    expect(() => setStoryArgs(story, "Missing", { a: 1 })).toThrow(SourceEditError);
+    expect(readStoryArgs(story, "Ghost")).toEqual([
+      { name: "variant", kind: "literal", value: "ghost", source: '"ghost"' },
+      { name: "size", kind: "literal", value: "sm", source: '"sm"' },
+    ]);
+    expect(readStoryArgs(story, "Default")).toEqual([]);
+  });
+
+  it("reads a prop schema from the component source", () => {
+    const button = `import * as React from "react";
+const variants = { primary: "a", secondary: "b", ghost: "c" } as const;
+const sizes = { sm: "", md: "" } as const;
+interface Shared { /** 버튼 아래 보조 문구 */ hint?: string }
+export interface ButtonProps extends Omit<React.ComponentProps<typeof Base>, "className">, Shared {
+  variant?: keyof typeof variants;
+  size?: keyof typeof sizes;
+  tone?: "neutral" | "danger";
+  loading?: boolean;
+  count?: number;
+  icon?: React.ReactNode;
+  onPress?: () => void;
+  className?: string;
+}
+export function Button({ variant = "primary", size = "md", loading = false, ...props }: ButtonProps) { return null; }
+export const Chip = ({ label }: Omit<ButtonProps, "tone" | "count"> & { label: string }) => null;
+`;
+    const schema = extractPropsSchema(button, "Button");
+    const by = Object.fromEntries(schema.map((s) => [s.name, s]));
+    expect(by.variant).toEqual({ name: "variant", type: "select", options: ["primary", "secondary", "ghost"], default: "primary" });
+    expect(by.size.options).toEqual(["sm", "md"]);
+    expect(by.tone.options).toEqual(["neutral", "danger"]);
+    expect(by.loading).toMatchObject({ type: "boolean", default: false });
+    expect(by.count.type).toBe("number");
+    expect(by.icon.type).toBe("node");
+    expect(by.hint).toMatchObject({ type: "string", description: "버튼 아래 보조 문구" });
+    expect(by.onPress).toBeUndefined();
+    const chip = extractPropsSchema(button, "Chip").map((s) => s.name);
+    expect(chip).toContain("label");
+    expect(chip).toContain("variant");
+    expect(chip).not.toContain("tone");
+    expect(chip).not.toContain("count");
+  });
+});

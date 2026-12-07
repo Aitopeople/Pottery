@@ -1,6 +1,7 @@
 import type { CheckReport, ContrastResult, PrimitiveToken, ResolvedToken, Seeds } from "@pottery/core";
 
-export type { CheckReport, ContrastResult, Finding, Candidate, ResolvedToken } from "@pottery/core";
+export type { CheckReport, ContrastResult, Finding, Candidate, ResolvedToken, JsxAttribute, PropSchema, PropValue } from "@pottery/core";
+import type { Finding, JsxAttribute, PropSchema, PropValue } from "@pottery/core";
 
 export interface DiffLine {
   type: " " | "+" | "-";
@@ -81,6 +82,27 @@ export type SeedsPatch = Partial<{
   density: "regular" | "compact";
 }>;
 
+/** A prop value as the preview reports it: primitives as-is, everything else summarized. */
+export type LiveValue = PropValue | { kind: "undefined" | "function" | "node" | "object" } | { kind: "array"; length: number };
+
+/** A usage selected in inspect mode, as the preview iframe describes it. */
+export interface Selection {
+  /** `src/pages/a.tsx:12:5` or `story:<file>::<Story>`. */
+  src: string;
+  module?: string;
+  component: string;
+  props: Record<string, LiveValue>;
+  /** How many rendered elements come from this same source location. */
+  instances: number;
+}
+
+export interface InspectResult {
+  ref: { kind: "jsx"; file: string; line: number; column: number } | { kind: "story"; file: string; story: string };
+  element: { name: string; line?: number; endLine?: number; attributes: JsxAttribute[] };
+  schema: PropSchema[];
+  findings: Finding[];
+}
+
 const token = document.querySelector<HTMLMetaElement>('meta[name="pottery-token"]')?.content ?? "";
 
 export class ApiError extends Error {
@@ -107,4 +129,7 @@ export const api = {
   drift: () => call<CheckReport>("GET", "/api/drift"),
   replace: (body: { file: string; line: number; column: number; from: string; to: string }) =>
     call<{ diff: DiffLine[]; report: CheckReport }>("POST", "/api/drift/replace", body),
+  inspect: (body: { src: string; component?: string; module?: string }) => call<InspectResult>("POST", "/api/source/inspect", body),
+  saveProps: (body: { src: string; name: string; props: Record<string, PropValue> }) => call<{ file: string; diff: DiffLine[] }>("POST", "/api/source/props", body),
+  undoSource: () => call<{ file: string }>("POST", "/api/source/undo"),
 };

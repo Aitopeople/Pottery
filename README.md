@@ -43,6 +43,17 @@ The dashboard runs at http://127.0.0.1:4100 and the component preview at http://
 4. Apply the replacement; the recheck clears it.
 5. `pnpm pottery check` gives the same result and exits 0.
 
+### Inspect mode
+
+On the **컴포넌트** screen, turn on **요소 선택** and click any design-system component in the preview (Pages/Order Table is the useful one). The editor panel then shows that usage:
+
+- Props come from the component's TypeScript types: `keyof typeof sizes` and string unions become choices, and the defaults come from the parameter destructuring.
+- Changes show in the preview right away and leave files alone. **소스에 저장** rewrites only the attributes you changed on that JSX element, or the story's `args` for a story without `render`. **되돌리기** undoes the last save.
+- Values computed in code (`disabled={selected.length === 0}`) are shown but not editable. An element drawn from a loop says how many instances one edit changes.
+- Drift findings on the element's opening tag are listed with the recommended replacement.
+
+How it works: the preview server tags every usage of a component from the components dir with `data-pottery-src="file:line:col"`. It does this only in the preview build, never in your app's own dev server or build. A DevTools hook captures React's dev-mode renderer, which provides `overrideProps` for live edits. Component implementations are never edited from here. Change those in the design system.
+
 ## License
 
 MIT

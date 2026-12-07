@@ -5,6 +5,14 @@ import { fileURLToPath } from "node:url";
 import {
   buildTokens,
   componentStatus,
+  extractPropsSchema,
+  readJsxElement,
+  readStoryArgs,
+  setJsxProps,
+  setStoryArgs,
+  SourceEditError,
+  type JsxAttribute,
+  type PropValue,
   fileHash,
   generateTokens,
   loadCheckEnvironment,
@@ -80,6 +88,32 @@ function assertWritableSource(config: ResolvedConfig, rel: string, scope: Set<st
   return abs;
 }
 
+/** `src/pages/a.tsx:12:5` (a JSX usage) or `story:src/x.stories.tsx::Default` (a story's own args). */
+type SourceRef = { kind: "jsx"; file: string; line: number; column: number } | { kind: "story"; file: string; story: string };
+
+function parseSourceRef(src: string): SourceRef {
+  if (src.startsWith("story:")) {
+    const [file, story] = src.slice("story:".length).split("::");
+    if (!file || !story) throw new HttpError(400, "Bad story reference");
+    return { kind: "story", file, story };
+  }
+  const m = /^(.+):(\d+):(\d+)$/.exec(src);
+  if (!m) throw new HttpError(400, "Bad source reference");
+  return { kind: "jsx", file: m[1], line: Number(m[2]), column: Number(m[3]) };
+}
+
+/** Inspect edits may touch project sources and stories, never component implementations or deps. */
+function assertEditableSource(config: ResolvedConfig, rel: string): string {
+  const abs = normalize(resolve(config.root, rel));
+  if (!abs.startsWith(normalize(config.root) + sep)) throw new HttpError(403, "Path outside the project");
+  if (/[\\/](node_modules|dist)[\\/]/.test(abs)) throw new HttpError(403, "Generated or dependency path");
+  if (!/\.[jt]sx$/.test(abs)) throw new HttpError(403, "Only JSX sources can be edited");
+  const componentsDir = normalize(resolve(config.root, config.components.dir)) + sep;
+  if (abs.startsWith(componentsDir) && !/\.stories\.[jt]sx$/.test(abs)) throw new HttpError(403, "Component implementations are edited in the design system");
+  if (!existsSync(abs)) throw new HttpError(404, "File not found");
+  return abs;
+}
+
 function mergeOverrides(current: Overrides, edits: Edits): Overrides {
   const next: Overrides = { ...current };
   for (const [path, value] of Object.entries(edits)) {
@@ -97,6 +131,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const preview = await startPreviewServer(config, port + 1, origins);
   const previewAddress = preview.resolvedUrls?.local[0]?.replace(/\/$/, "") ?? `http://127.0.0.1:${port + 1}`;
 
+  let lastSourceWrite: { abs: string; file: string; before: string; after: string } | undefined;
   const overridesFile = () => join(config.systemDir, TOKEN_FILES.overrides);
   const seedsFile = () => join(config.systemDir, TOKEN_FILES.seeds);
   const readOr = (file: string, fallback: string) => (existsSync(file) ? readFileSync(file, "utf8") : fallback);
@@ -199,6 +234,63 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     },
 
     "GET /api/drift": async () => runCheckWith(await loadCheckEnvironment(config.root, config)),
+
+    /** What inspect mode needs for a selected usage: its attributes as written, the prop schema, Drift hits. */
+    "POST /api/source/inspect": async (req) => {
+      const body = await readBody<{ src: string; component?: string; module?: string }>(req);
+      const ref = parseSourceRef(body.src);
+      const abs = assertEditableSource(config, ref.file);
+      const code = readFileSync(abs, "utf8");
+      let element: { name: string; line?: number; endLine?: number; attributes: JsxAttribute[] };
+      if (ref.kind === "jsx") {
+        const info = readJsxElement(code, ref.line, ref.column);
+        if (!info) throw new HttpError(409, "선택한 요소를 소스에서 찾지 못했다. 파일이 바뀌었으면 다시 선택한다");
+        element = info;
+      } else {
+        const attributes = readStoryArgs(code, ref.story);
+        if (!attributes) throw new HttpError(409, `예제 ${ref.story}를 찾지 못했다`);
+        element = { name: body.component ?? "", attributes };
+      }
+      const module = body.module && /^[\w-]+$/.test(body.module) ? body.module : undefined;
+      const exportName = (ref.kind === "jsx" ? element.name.split(".").pop() : body.component) ?? "";
+      const componentFile = module ? ["tsx", "jsx"].map((ext) => join(config.root, config.components.dir, `${module}.${ext}`)).find((f) => existsSync(f)) : undefined;
+      const schema = componentFile && exportName ? extractPropsSchema(readFileSync(componentFile, "utf8"), exportName) : [];
+      let findings: unknown[] = [];
+      if (ref.kind === "jsx" && element.line) {
+        const report = runCheckWith(await loadCheckEnvironment(config.root, config), [ref.file]);
+        findings = report.findings.filter((f) => f.file === ref.file && f.line >= element.line! && f.line <= element.endLine!);
+      }
+      return { ref, element, schema, findings };
+    },
+
+    "POST /api/source/props": async (req) => {
+      const body = await readBody<{ src: string; name: string; props: Record<string, PropValue> }>(req);
+      const ref = parseSourceRef(body.src);
+      const abs = assertEditableSource(config, ref.file);
+      const before = readFileSync(abs, "utf8");
+      let after: string;
+      try {
+        after = ref.kind === "jsx" ? setJsxProps(before, ref.line, ref.column, body.name, body.props) : setStoryArgs(before, ref.story, body.props);
+      } catch (error) {
+        if (error instanceof SourceEditError) throw new HttpError(409, error.message);
+        throw error;
+      }
+      if (after !== before) {
+        writeFileSync(abs, after);
+        lastSourceWrite = { abs, file: ref.file, before, after };
+      }
+      return { file: ref.file, diff: compactDiff(lineDiff(before, after)) };
+    },
+
+    /** Undo the last inspect write, unless the file changed again since. */
+    "POST /api/source/undo": async () => {
+      const last = lastSourceWrite;
+      if (!last) throw new HttpError(409, "되돌릴 저장이 없다");
+      if (readFileSync(last.abs, "utf8") !== last.after) throw new HttpError(409, `${last.file}이 저장 후 다시 바뀌어 되돌리지 않았다`);
+      writeFileSync(last.abs, last.before);
+      lastSourceWrite = undefined;
+      return { file: last.file };
+    },
 
     "POST /api/drift/replace": async (req) => {
       const body = await readBody<{ file: string; line: number; column: number; from: string; to: string }>(req);

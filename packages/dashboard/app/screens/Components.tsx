@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
-import type { DashboardState, StoryArg, StoryInfo } from "../api.ts";
+import type { DashboardState, PropValue, Selection, StoryArg, StoryInfo } from "../api.ts";
 import { catalogFor, groupStories } from "../catalog.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { NumberInput, Select, Switch } from "../controls.tsx";
+import { SelectionPanel } from "./Inspect.tsx";
 
 function ArgControl({ arg, onChange }: { arg: StoryArg; onChange: (value: unknown) => void }) {
   switch (arg.type) {
@@ -48,6 +49,10 @@ export function ComponentsScreen({ state }: { state: DashboardState }) {
   const [info, setInfo] = useState<StoryInfo | undefined>();
   const [args, setArgs] = useState<Record<string, unknown>>({});
   const [tab, setTab] = useState<"props" | "spec" | "tokens">("props");
+  const [inspecting, setInspecting] = useState(false);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [override, setOverride] = useState<{ src: string; props: Record<string, PropValue | undefined>; saved?: boolean } | null>(null);
+  const [inspectError, setInspectError] = useState<string>();
 
   const entry = state.stories.find((s) => s.id === story);
   const group = groups.find((g) => g.stories.some((s) => s.id === story));
@@ -59,8 +64,19 @@ export function ComponentsScreen({ state }: { state: DashboardState }) {
     setStory(id);
     setArgs({});
     setInfo(undefined);
+    setSelection(null);
   };
   const onStoryInfo = useCallback((i: StoryInfo) => setInfo(i), []);
+  const onSelect = useCallback((s: Selection | null) => {
+    setSelection(s);
+    setInspectError(undefined);
+  }, []);
+  // Keep the instance count and live values fresh without resetting the panel.
+  const onSelectionProps = useCallback((s: Selection) => setSelection((prev) => (prev && prev.src === s.src ? s : prev)), []);
+  const closeSelection = () => {
+    if (selection && override?.src === selection.src && !override.saved) setOverride({ src: selection.src, props: {} });
+    setSelection(null);
+  };
 
   return (
     <div className="workspace">
@@ -68,93 +84,115 @@ export function ComponentsScreen({ state }: { state: DashboardState }) {
         <header className="editor-head">
           <h2>컴포넌트</h2>
         </header>
-        <div className="editor-body">
-          <section className="ed-section">
-            <div className="prop-row">
-              <span className="prop-label">컴포넌트</span>
-              <div className="prop-control">
-                <Select
-                  className="wide"
-                  label="컴포넌트"
-                  value={group?.stories[0].id ?? ""}
-                  onChange={select}
-                  groups={[...sections].map(([section, gs]) => ({ label: section, options: gs.map((g) => ({ label: g.title, value: g.stories[0].id })) }))}
-                />
-              </div>
-            </div>
-            {item && (
-              <p className="ed-note">
-                {item.description}
-                <span className="meta-line">
-                  <span className={`pill maturity-${item.maturity}`}>{item.maturity}</span>
-                  {installed && <span className="pill">{installed.modified.length ? "원본 대비 수정됨" : `설치됨 v${installed.version}`}</span>}
-                </span>
-              </p>
-            )}
-            {group && group.stories.length > 1 && (
-              <div className="chips wrap" role="group" aria-label="예제">
-                {group.stories.map((s) => (
-                  <button key={s.id} aria-pressed={s.id === story} onClick={() => select(s.id)}>
-                    {s.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <nav className="editor-tabs inner" role="tablist">
-            {(
-              [
-                ["props", "Props"],
-                ["spec", "명세"],
-                ["tokens", "토큰"],
-              ] as const
-            ).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} disabled={id !== "props" && !item} onClick={() => setTab(id)}>
-                {label}
-              </button>
-            ))}
-          </nav>
-
-          {tab === "props" && (
+        {selection ? (
+          <div className="editor-body">
+            <SelectionPanel key={selection.src} selection={selection} onClose={closeSelection} onLive={setOverride} />
+          </div>
+        ) : (
+          <div className="editor-body">
+            {inspecting && <p className="notice confirm">미리보기에서 컴포넌트를 클릭하면 여기서 props를 바꿀 수 있다. Esc로 선택을 푼다.</p>}
+            {inspectError && <p className="notice error">{inspectError}</p>}
             <section className="ed-section">
-              {editable.length === 0 ? (
-                <p className="ed-note">{info?.hasRender ? "직접 그린 조합 예제라 바꿀 props가 없다. 다른 예제를 고른다." : "바꿀 수 있는 props가 없다."}</p>
-              ) : (
-                editable.map((arg) => (
-                  <div key={arg.key} className="prop-row">
-                    <span className="prop-label mono">{arg.key}</span>
-                    <div className="prop-control">
-                      <ArgControl arg={arg} onChange={(v) => setArgs((prev) => ({ ...prev, [arg.key]: v }))} />
-                    </div>
-                  </div>
-                ))
-              )}
-              {Object.keys(args).length > 0 && (
-                <button className="link" onClick={() => setArgs({})}>
-                  예제 값으로 되돌리기
-                </button>
-              )}
-            </section>
-          )}
-          {tab === "spec" && item?.spec && (
-            <section className="ed-section">
-              <Spec text={item.spec} />
-            </section>
-          )}
-          {tab === "tokens" && item && (
-            <section className="ed-section">
-              {item.tokens.map((t) => (
-                <div key={t} className="prop-row">
-                  <span className="prop-label mono">{t}</span>
+              <div className="prop-row">
+                <span className="prop-label">컴포넌트</span>
+                <div className="prop-control">
+                  <Select
+                    className="wide"
+                    label="컴포넌트"
+                    value={group?.stories[0].id ?? ""}
+                    onChange={select}
+                    groups={[...sections].map(([section, gs]) => ({ label: section, options: gs.map((g) => ({ label: g.title, value: g.stories[0].id })) }))}
+                  />
                 </div>
-              ))}
+              </div>
+              {item && (
+                <p className="ed-note">
+                  {item.description}
+                  <span className="meta-line">
+                    <span className={`pill maturity-${item.maturity}`}>{item.maturity}</span>
+                    {installed && <span className="pill">{installed.modified.length ? "원본 대비 수정됨" : `설치됨 v${installed.version}`}</span>}
+                  </span>
+                </p>
+              )}
+              {group && group.stories.length > 1 && (
+                <div className="chips wrap" role="group" aria-label="예제">
+                  {group.stories.map((s) => (
+                    <button key={s.id} aria-pressed={s.id === story} onClick={() => select(s.id)}>
+                      {s.name}
+                    </button>
+                  ))}
+                </div>
+              )}
             </section>
-          )}
-        </div>
+
+            <nav className="editor-tabs inner" role="tablist">
+              {(
+                [
+                  ["props", "Props"],
+                  ["spec", "명세"],
+                  ["tokens", "토큰"],
+                ] as const
+              ).map(([id, label]) => (
+                <button key={id} role="tab" aria-selected={tab === id} disabled={id !== "props" && !item} onClick={() => setTab(id)}>
+                  {label}
+                </button>
+              ))}
+            </nav>
+
+            {tab === "props" && (
+              <section className="ed-section">
+                {editable.length === 0 ? (
+                  <p className="ed-note">{info?.hasRender ? "직접 그린 조합 예제라 바꿀 props가 없다. 다른 예제를 고른다." : "바꿀 수 있는 props가 없다."}</p>
+                ) : (
+                  editable.map((arg) => (
+                    <div key={arg.key} className="prop-row">
+                      <span className="prop-label mono">{arg.key}</span>
+                      <div className="prop-control">
+                        <ArgControl arg={arg} onChange={(v) => setArgs((prev) => ({ ...prev, [arg.key]: v }))} />
+                      </div>
+                    </div>
+                  ))
+                )}
+                {Object.keys(args).length > 0 && (
+                  <button className="link" onClick={() => setArgs({})}>
+                    예제 값으로 되돌리기
+                  </button>
+                )}
+              </section>
+            )}
+            {tab === "spec" && item?.spec && (
+              <section className="ed-section">
+                <Spec text={item.spec} />
+              </section>
+            )}
+            {tab === "tokens" && item && (
+              <section className="ed-section">
+                {item.tokens.map((t) => (
+                  <div key={t} className="prop-row">
+                    <span className="prop-label mono">{t}</span>
+                  </div>
+                ))}
+              </section>
+            )}
+          </div>
+        )}
       </aside>
       <section className="canvas">
-        <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} story={story} args={args} onStoryInfo={onStoryInfo} height="calc(100vh - 92px)" />
+        <PreviewFrame
+          previewUrl={state.previewUrl}
+          stories={state.stories}
+          story={story}
+          args={args}
+          onStoryInfo={onStoryInfo}
+          height="calc(100vh - 92px)"
+          inspecting={inspecting}
+          onInspectingChange={setInspecting}
+          selectedSrc={selection?.src ?? null}
+          onSelect={onSelect}
+          onSelectionProps={onSelectionProps}
+          override={override}
+          onInspectError={setInspectError}
+        />
       </section>
     </div>
   );

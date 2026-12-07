@@ -81,3 +81,11 @@ export const ShapeGlyph = ({ radius }: { radius: number }) => (
     <rect x="6" y="4" width="28" height="20" rx={radius} fill="none" stroke="currentColor" strokeWidth="2" />
   </svg>
 );
+
+export const InspectIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base({ width: 16, height: 16, ...p })}>
+    <circle cx="12" cy="12" r="7" />
+    <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+  </svg>
+);

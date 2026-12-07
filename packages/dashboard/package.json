@@ -13,7 +13,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "runtime"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.server.json && vite build --config app/vite.config.ts",
@@ -21,6 +22,7 @@
   },
   "dependencies": {
     "@pottery/core": "workspace:*",
+    "magic-string": "^1.4.5",
     "vite": "^8.4.1"
   },
   "devDependencies": {

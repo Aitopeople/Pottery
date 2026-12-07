@@ -22,3 +22,4 @@ export * from "./drift/format.js";
 export * from "./registry/build.js";
 export * from "./registry/lock.js";
 export * from "./registry/install.js";
+export * from "./source/jsx.js";

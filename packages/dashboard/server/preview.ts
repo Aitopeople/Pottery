@@ -1,13 +1,43 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { findFiles, toPosix, type ResolvedConfig } from "@pottery/core";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { findFiles, findUiUsages, toPosix, type ResolvedConfig } from "@pottery/core";
+import MagicString from "magic-string";
 import type { Plugin, ViteDevServer } from "vite";
 
 export const PREVIEW_PATH = "/__pottery/preview";
 const VIRTUAL_ID = "virtual:pottery-preview";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
+const INSPECT_ID = "virtual:pottery-inspect";
+const RESOLVED_INSPECT_ID = "\0" + INSPECT_ID;
+const INSPECT_RUNTIME = fileURLToPath(new URL("../../runtime/inspect.js", import.meta.url));
+
+/**
+ * Runs before React loads: a minimal DevTools hook (or the real one, when installed) wrapped to keep
+ * the renderer, whose dev build exposes overrideProps, and every committed root for inspect mode.
+ */
+const DEVTOOLS_HOOK = `
+window.__POTTERY_ROOTS__ = new Set();
+window.__POTTERY_RENDERERS__ = [];
+if (!window.__REACT_DEVTOOLS_GLOBAL_HOOK__) {
+  window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+    renderers: new Map(), supportsFiber: true, isDisabled: false,
+    inject(r) { const id = this.renderers.size + 1; this.renderers.set(id, r); return id; },
+    onScheduleFiberRoot() {}, onCommitFiberRoot() {}, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, checkDCE() {},
+  };
+}
+(function (hook) {
+  const inject = hook.inject;
+  hook.inject = function (r) { window.__POTTERY_RENDERERS__.push(r); return inject.apply(this, arguments); };
+  const commit = hook.onCommitFiberRoot;
+  hook.onCommitFiberRoot = function (id, root) {
+    window.__POTTERY_ROOTS__.add(root);
+    if (window.__POTTERY_ON_COMMIT__) window.__POTTERY_ON_COMMIT__(root);
+    return commit && commit.apply(this, arguments);
+  };
+})(window.__REACT_DEVTOOLS_GLOBAL_HOOK__);
+`;
 
 export interface StoryEntry {
   id: string;
@@ -54,6 +84,7 @@ function runtimeSource(config: ResolvedConfig): string {
   return `
 import { createElement, Fragment, Component } from "react";
 import { createRoot } from "react-dom/client";
+import { setupInspect } from "${INSPECT_ID}";
 import "/${toPosix(config.styles.global)}";
 ${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"}
 
@@ -75,6 +106,7 @@ let currentId = null;
 let overrides = {};
 
 const post = (msg) => { for (const o of window.__POTTERY_PARENTS__) window.parent.postMessage(msg, o); };
+const inspect = setupInspect(post);
 
 /** Describe args the dashboard can edit. Options come from argTypes or from values other stories in the file use. */
 function describeArgs(mod, meta, args) {
@@ -103,7 +135,7 @@ function describeArgs(mod, meta, args) {
 }
 
 async function render(id, nextOverrides) {
-  if (id !== currentId) overrides = {};
+  if (id !== currentId) { overrides = {}; inspect.reset(); }
   if (nextOverrides) overrides = nextOverrides;
   currentId = id;
   const [file, name] = id.split("::");
@@ -116,7 +148,9 @@ async function render(id, nextOverrides) {
   const args = { ...baseArgs, ...overrides };
   post({ type: "pottery:story", id, hasRender: !!story.render, args: describeArgs(mod, meta, args) });
   const decorators = [...(story.decorators || []), ...(meta.decorators || []), ...(setup.decorators || (setup.default && setup.default.decorators) || [])];
-  let Story = () => story.render ? story.render(args) : createElement(meta.component, args);
+  // A story without render draws meta.component itself; tag it so inspect mode can edit its args.
+  const tagged = { ...args, "data-pottery-src": "story:" + id, "data-pottery-module": file.split("/").pop().split(".stories.")[0] };
+  let Story = () => story.render ? story.render(args) : createElement(meta.component, tagged);
   for (const d of decorators) { const Inner = Story; Story = () => d(Inner); }
   root.render(createElement(Boundary, { key: id }, createElement(Story)));
 }
@@ -138,6 +172,7 @@ window.addEventListener("message", (event) => {
   if (msg.type === "pottery:render") render(msg.id);
   if (msg.type === "pottery:args" && currentId) render(currentId, msg.args || {});
   if (msg.type === "pottery:css") applyCss(msg.css);
+  inspect.handle(msg);
   if (msg.type === "pottery:mode") {
     const html = document.documentElement;
     if (msg.colorScheme) html.dataset.colorScheme = msg.colorScheme; else delete html.dataset.colorScheme;
@@ -150,14 +185,58 @@ post({ type: "pottery:ready" });
 `;
 }
 
+/**
+ * Tag every design-system usage in project sources with `data-pottery-src="file:line:col"` and the
+ * component module, so inspect mode can map a clicked element back to the JSX that wrote it. Component
+ * implementation files are skipped (their internals are not usage sites); their stories are not.
+ */
+function locatePlugin(config: ResolvedConfig): Plugin {
+  const root = resolve(config.root);
+  const componentsDir = toPosix(config.components.dir).replace(/\/$/, "");
+  const alias = config.components.alias.replace(/\/$/, "");
+  return {
+    name: "pottery:locate",
+    enforce: "pre",
+    transform(code, id) {
+      const file = id.split("?")[0];
+      if (!/\.[jt]sx$/.test(file) || file.includes("/node_modules/") || file.startsWith("\0")) return undefined;
+      const rel = toPosix(relative(root, file));
+      if (rel.startsWith("..") || /^[a-z]:/i.test(rel)) return undefined;
+      if (rel.startsWith(`${componentsDir}/`) && !/\.stories\.[jt]sx$/.test(rel)) return undefined;
+      const moduleOf = (spec: string): string | undefined => {
+        if (spec.startsWith(`${alias}/`)) return spec.slice(alias.length + 1).split("/")[0];
+        if (spec.startsWith(".")) {
+          const target = toPosix(relative(root, resolve(dirname(file), spec)));
+          if (target.startsWith(`${componentsDir}/`)) return basename(target).replace(/\.[jt]sx?$/, "");
+        }
+        return undefined;
+      };
+      let usages;
+      try {
+        usages = findUiUsages(code, moduleOf);
+      } catch {
+        return undefined;
+      }
+      if (!usages.length) return undefined;
+      const s = new MagicString(code);
+      for (const u of usages) s.appendLeft(u.insertAt, ` data-pottery-src="${rel}:${u.line}:${u.column}" data-pottery-module="${u.module}"`);
+      return { code: s.toString(), map: s.generateMap({ hires: "boundary", source: file, includeContent: true }) };
+    },
+  };
+}
+
 function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin {
   return {
     name: "pottery:preview",
     resolveId(id) {
-      return id === VIRTUAL_ID ? RESOLVED_ID : undefined;
+      if (id === VIRTUAL_ID) return RESOLVED_ID;
+      if (id === INSPECT_ID) return RESOLVED_INSPECT_ID;
+      return undefined;
     },
     load(id) {
-      return id === RESOLVED_ID ? runtimeSource(config) : undefined;
+      if (id === RESOLVED_ID) return runtimeSource(config);
+      if (id === RESOLVED_INSPECT_ID) return readFileSync(INSPECT_RUNTIME, "utf8");
+      return undefined;
     },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
@@ -168,7 +247,7 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pottery preview</title>
-    <script>window.__POTTERY_PARENTS__ = ${JSON.stringify(parentOrigins)};</script>
+    <script>window.__POTTERY_PARENTS__ = ${JSON.stringify(parentOrigins)};${DEVTOOLS_HOOK}</script>
   </head>
   <body>
     <div id="root" style="padding: 24px"></div>
@@ -217,7 +296,7 @@ export async function startPreviewServer(config: ResolvedConfig, port: number, p
       entries: [...STORY_GLOBS, ...(config.preview.setup ? [config.preview.setup] : [])],
       include: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime"],
     },
-    plugins: [previewPlugin(config, parentOrigins) as never],
+    plugins: [locatePlugin(config) as never, previewPlugin(config, parentOrigins) as never],
   });
   await server.listen();
   return server;

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { StoryEntry, StoryInfo } from "./api.ts";
-import { Select, Switch } from "./controls.tsx";
+import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
+import { Hint, Select, Switch } from "./controls.tsx";
+import { InspectIcon } from "./icons.tsx";
 
 const VIEWPORTS = [
   { label: "맞춤", width: undefined },
@@ -28,15 +29,43 @@ export interface PreviewFrameProps {
   args?: Record<string, unknown>;
   onStoryInfo?: (info: StoryInfo) => void;
   height: string;
+  /** Inspect mode: shows the toolbar toggle when a handler is given. */
+  inspecting?: boolean;
+  onInspectingChange?: (on: boolean) => void;
+  selectedSrc?: string | null;
+  onSelect?: (selection: Selection | null) => void;
+  /** The selected usage re-rendered (hot update, live edit): fresh prop values. */
+  onSelectionProps?: (selection: Selection) => void;
+  /** Live prop edits for one usage. `saved` drops them without restoring, because the source now matches. */
+  override?: { src: string; props: Record<string, PropValue | undefined>; saved?: boolean } | null;
+  onInspectError?: (message: string) => void;
 }
 
-export function PreviewFrame({ previewUrl, stories, story, onStoryChange, showPicker, css, args, onStoryInfo, height }: PreviewFrameProps) {
+export function PreviewFrame({
+  previewUrl,
+  stories,
+  story,
+  onStoryChange,
+  showPicker,
+  css,
+  args,
+  onStoryInfo,
+  height,
+  inspecting = false,
+  onInspectingChange,
+  selectedSrc = null,
+  onSelect,
+  onSelectionProps,
+  override,
+  onInspectError,
+}: PreviewFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [scheme, setScheme] = useState<"" | "light" | "dark">("");
   const [width, setWidth] = useState<number | undefined>(undefined);
   const [available, setAvailable] = useState(0);
-  const [ready, setReady] = useState(false);
+  // Counts ready signals: the iframe reloads on some hot updates and then needs every setting again.
+  const [ready, setReady] = useState(0);
   const [showOriginal, setShowOriginal] = useState(false);
   const previewOrigin = new URL(previewUrl).origin;
   // The iframe loads once; later story, token and mode changes travel by postMessage.
@@ -48,13 +77,16 @@ export function PreviewFrame({ previewUrl, stories, story, onStoryChange, showPi
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== previewOrigin) return;
-      const data = e.data as { type?: string } & StoryInfo;
-      if (data?.type === "pottery:ready") setReady(true);
+      const data = e.data as { type?: string; selection?: Selection | null; message?: string } & StoryInfo;
+      if (data?.type === "pottery:ready") setReady((n) => n + 1);
       if (data?.type === "pottery:story") onStoryInfo?.({ id: data.id, hasRender: data.hasRender, args: data.args });
+      if (data?.type === "pottery:selected") onSelect?.(data.selection ?? null);
+      if (data?.type === "pottery:selection-props" && data.selection) onSelectionProps?.(data.selection);
+      if (data?.type === "pottery:inspect-error" && data.message) onInspectError?.(data.message);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [previewOrigin, onStoryInfo]);
+  }, [previewOrigin, onStoryInfo, onSelect, onSelectionProps, onInspectError]);
 
   useLayoutEffect(() => {
     const el = wrap.current;
@@ -76,6 +108,13 @@ export function PreviewFrame({ previewUrl, stories, story, onStoryChange, showPi
   useEffect(() => {
     if (ready) post({ type: "pottery:mode", colorScheme: scheme || undefined });
   }, [ready, scheme]);
+  useEffect(() => {
+    if (ready && onInspectingChange) post({ type: "pottery:inspect", on: inspecting, select: selectedSrc });
+  }, [ready, inspecting, selectedSrc]);
+  useEffect(() => {
+    if (!ready || !override) return;
+    post(override.saved ? { type: "pottery:override-clear", src: override.src } : { type: "pottery:override", src: override.src, props: override.props });
+  }, [ready, override]);
 
   // A fixed viewport wider than the pane is scaled down so the whole width stays visible.
   const scale = width && available && width > available ? available / width : 1;
@@ -86,6 +125,14 @@ export function PreviewFrame({ previewUrl, stories, story, onStoryChange, showPi
   return (
     <div className="preview">
       <div className="toolbar">
+        {onInspectingChange && (
+          <Hint content={inspecting ? "요소 선택 끄기 (Esc로 선택 해제)" : "미리보기에서 요소를 골라 props를 바꾼다"} side="bottom">
+            <button className={`inspect-toggle${inspecting ? " on" : ""}`} aria-pressed={inspecting} aria-label="요소 선택" onClick={() => onInspectingChange(!inspecting)}>
+              <InspectIcon />
+              <span>요소 선택</span>
+            </button>
+          </Hint>
+        )}
         {showPicker && (
           <div className="field">
             <span>예제</span>
