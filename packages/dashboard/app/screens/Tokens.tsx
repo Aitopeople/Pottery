@@ -75,7 +75,7 @@ function ValueInput({ value, onChange, color, label }: { value: string; onChange
   );
 }
 
-export function TokensScreen({ state, onApplied }: { state: DashboardState; onApplied: () => void }) {
+export function TokensScreen({ state, onApplied }: { state: DashboardState; onApplied: (message?: string) => void }) {
   const [edits, setEdits] = useState<Edits>({});
   const [filter, setFilter] = useState("");
   const [namespace, setNamespace] = useState("spacing");
@@ -105,8 +105,7 @@ export function TokensScreen({ state, onApplied }: { state: DashboardState; onAp
     try {
       const result = await api.applyTokens(edits, state.overridesHash);
       setEdits({});
-      setMessage({ kind: "ok", text: `Apply 완료: ${result.files.join(", ")}` });
-      onApplied();
+      onApplied(`Apply 완료: ${result.files.join(", ")}`);
     } catch (e) {
       const data = e instanceof ApiError ? e.data : {};
       setMessage({ kind: "error", text: (e as Error).message + (data.conflict ? " (다시 불러온 뒤 검토한다)" : "") });

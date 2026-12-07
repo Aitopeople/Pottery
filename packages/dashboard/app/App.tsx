@@ -18,6 +18,7 @@ export function App() {
   const [state, setState] = useState<DashboardState | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [version, setVersion] = useState(0);
+  const [notice, setNotice] = useState<string | undefined>();
 
   const refresh = useCallback(() => {
     api.state().then(
@@ -30,8 +31,16 @@ export function App() {
   }, []);
   useEffect(refresh, [refresh]);
   useEffect(() => {
-    location.hash = screen;
+    if (location.hash.slice(1) !== screen) location.hash = screen;
   }, [screen]);
+  useEffect(() => {
+    const onHash = () => {
+      const id = location.hash.slice(1) as ScreenId;
+      if (SCREENS.some((s) => s.id === id)) setScreen(id);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   return (
     <div className="app">
@@ -56,8 +65,25 @@ export function App() {
       </aside>
       <main className="main">
         {error && <div className="notice error">{error}</div>}
+        {notice && (
+          <div className="notice ok" role="status">
+            {notice}{" "}
+            <button className="link" onClick={() => setNotice(undefined)}>
+              닫기
+            </button>
+          </div>
+        )}
         {!state && !error && <p className="muted">불러오는 중…</p>}
-        {state && screen === "tokens" && <TokensScreen key={version} state={state} onApplied={refresh} />}
+        {state && screen === "tokens" && (
+          <TokensScreen
+            key={version}
+            state={state}
+            onApplied={(message) => {
+              if (message) setNotice(message);
+              refresh();
+            }}
+          />
+        )}
         {state && screen === "preview" && (
           <div className="single">
             <header className="panel-head">

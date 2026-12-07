@@ -21,7 +21,7 @@ const verdict = (cls: string) => classifyClass(cls, buildThemeIndex(current), ru
 
 describe("classifyClass", () => {
   it("accepts on-theme utilities", () => {
-    for (const cls of ["p-md", "md:px-lg", "bg-surface-subtle", "text-fg", "text-body-sm", "border-line", "border-2", "rounded-md", "rounded-full", "h-control-md", "max-w-2xl", "w-full", "font-semibold", "bg-primary/50", "hover:bg-primary-hover", "flex", "grid-cols-2"]) {
+    for (const cls of ["p-md", "md:px-lg", "bg-surface-subtle", "text-fg", "text-body-sm", "border-line", "border-2", "rounded-md", "rounded-full", "h-control-md", "max-w-(--container-2xl)", "w-full", "font-semibold", "bg-primary/50", "hover:bg-primary-hover", "flex", "grid-cols-2"]) {
       expect(verdict(cls), cls).toBeUndefined();
     }
   });
@@ -38,6 +38,11 @@ describe("classifyClass", () => {
     expect(verdict("bg-blue-500")).toBe("off-theme-class");
     expect(verdict("p-4")).toBe("off-theme-class");
     expect(verdict("text-xs")).toBe("off-theme-class");
+  });
+
+  it("flags sizing names that Tailwind resolves to spacing instead of container", () => {
+    expect(verdict("max-w-2xl")).toBe("off-theme-class");
+    expect(verdict("w-md")).toBe("off-theme-class");
   });
 
   it("flags primitive variables", () => {

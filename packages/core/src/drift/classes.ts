@@ -147,6 +147,15 @@ export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: S
   if (family.fractions && /^\d+\/\d+$/.test(rest)) return undefined;
   if (prefix === "from" || prefix === "via" || prefix === "to") if (/^\d+%$/.test(name)) return undefined;
 
+  // Tailwind v4 looks up sizing names in --spacing-* before --container-*, so `max-w-2xl` silently becomes 48px.
+  if (family.category === "layout" && hasName(theme, "spacing", name) && hasName(theme, "container", name)) {
+    return {
+      ...base,
+      rule: "off-theme-class",
+      message: `${cls}: Tailwind는 이 이름을 spacing.${name}으로 해석한다. 컨테이너 너비면 ${prefix}-(--container-${name})를 쓴다`,
+    };
+  }
+
   for (const ns of family.namespaces) {
     const token = hasName(theme, ns, name);
     if (token) {

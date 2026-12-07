@@ -36,7 +36,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/container.tsx": "b929f4498fb610e0d8dd4a5ba4b17fb76be614631b2f0cb5d2610ed9b3ea69aa",
+        "src/components/ui/container.tsx": "00c25f20daeef474dad353b22f3bddfa8131c2693c2cf8d2c00075611dcf55f2",
         "src/components/ui/container.stories.tsx": "048f9cf5053e1f90cefc27dfb9883fda3b9a2ae52d8d442daae836d63f425cae"
       }
     },

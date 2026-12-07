@@ -84,6 +84,7 @@ export async function runInit(
       "@layer base {",
       "  body {",
       "    @apply bg-surface text-fg font-sans;",
+      "    word-break: keep-all; /* 한국어는 어절 단위로 줄바꿈한다 */",
       "  }",
       "}",
       "",
