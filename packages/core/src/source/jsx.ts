@@ -477,3 +477,51 @@ function describeType(t: Node | undefined, consts: Map<string, Node>): Pick<Prop
       return { type: "other" };
   }
 }
+
+// --- Page components ----------------------------------------------------------------------------
+
+const isComponentName = (name: string) => /^[A-Z]/.test(name) && !/Props$/.test(name);
+const isFunctionLike = (n: Node | undefined): boolean => {
+  const e = n && unwrap(n);
+  if (!e) return false;
+  if (e.type === "ArrowFunctionExpression" || e.type === "FunctionExpression" || e.type === "FunctionDeclaration") return true;
+  // memo(...), forwardRef(...), React.memo(...)
+  return e.type === "CallExpression" && /^(memo|forwardRef|lazy)$/.test(e.callee.type === "MemberExpression" ? e.callee.property.name : e.callee.name ?? "");
+};
+
+/**
+ * React components a module exports, for rendering a page file without a story: `default` for the
+ * default export, otherwise the export's name. Only function components count (capitalized names).
+ */
+export function findComponentExports(code: string): string[] {
+  const ast = parseTsx(code);
+  const locals = new Map<string, Node>();
+  for (const stmt of ast.program.body as Node[]) {
+    const decl = stmt.type === "ExportNamedDeclaration" || stmt.type === "ExportDefaultDeclaration" ? stmt.declaration : stmt;
+    if (decl?.type === "FunctionDeclaration" && decl.id) locals.set(decl.id.name, decl);
+    if (decl?.type === "VariableDeclaration") for (const d of decl.declarations as Node[]) if (d.id.type === "Identifier") locals.set(d.id.name, d.init);
+  }
+  const out: string[] = [];
+  for (const stmt of ast.program.body as Node[]) {
+    if (stmt.type === "ExportDefaultDeclaration") {
+      const d = stmt.declaration as Node;
+      const ok =
+        (d.type === "FunctionDeclaration" && (!d.id || isComponentName(d.id.name))) ||
+        d.type === "ArrowFunctionExpression" ||
+        (d.type === "Identifier" && isComponentName(d.name) && isFunctionLike(locals.get(d.name))) ||
+        isFunctionLike(d);
+      if (ok) out.push("default");
+    } else if (stmt.type === "ExportNamedDeclaration" && stmt.exportKind !== "type") {
+      const d = stmt.declaration as Node | null;
+      if (d?.type === "FunctionDeclaration" && d.id && isComponentName(d.id.name)) out.push(d.id.name);
+      if (d?.type === "VariableDeclaration") for (const v of d.declarations as Node[]) if (v.id.type === "Identifier" && isComponentName(v.id.name) && isFunctionLike(v.init)) out.push(v.id.name);
+      if (!d && !stmt.source)
+        for (const sp of stmt.specifiers as Node[]) {
+          const local = sp.local?.name;
+          const exported = sp.exported.type === "Identifier" ? sp.exported.name : sp.exported.value;
+          if (exported === "default" ? isFunctionLike(locals.get(local)) : isComponentName(exported) && isFunctionLike(locals.get(local))) out.push(exported);
+        }
+    }
+  }
+  return [...new Set(out)];
+}

@@ -113,7 +113,8 @@ function TreeRows({
 
 function FileDetail({ file, state }: { file: FileReport; state: DashboardState }) {
   const components = new Map(state.components.map((c) => [c.name, c]));
-  const story = state.stories.find((s) => s.file === file.file.replace(/\.(tsx|jsx)$/, ".stories.$1"));
+  // The file's own story, or the file itself when it is a page the preview renders directly.
+  const story = state.stories.find((s) => s.file === file.file.replace(/\.(tsx|jsx)$/, ".stories.$1")) ?? state.stories.find((s) => s.id.startsWith("page:") && s.file === file.file);
   const active = file.findings.filter((f) => f.severity !== "off");
   return (
     <div className="file-detail">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractPropsSchema, findUiUsages, readJsxElement, readStoryArgs, setJsxProps, setStoryArgs, SourceEditError } from "./jsx.js";
+import { extractPropsSchema, findComponentExports, findUiUsages, readJsxElement, readStoryArgs, setJsxProps, setStoryArgs, SourceEditError } from "./jsx.js";
 
 const moduleOf = (s: string) => (s.startsWith("@/components/ui/") ? s.slice("@/components/ui/".length) : undefined);
 
@@ -105,5 +105,23 @@ export const Chip = ({ label }: Omit<ButtonProps, "tone" | "count"> & { label: s
     // DOM-typed parts still expose className when they take it.
     const card = `export function Card({ className, ...props }: React.ComponentProps<"div">) { return null; }`;
     expect(extractPropsSchema(card, "Card")).toEqual([{ name: "className", type: "string" }]);
+  });
+
+  it("finds the components a page module exports", () => {
+    const page = `import { memo } from "react";
+export default function OrdersPage() { return null; }
+export function OrderRow() { return null; }
+export const Summary = () => null;
+export const Badge2 = memo(() => null);
+export const columns = [];
+export function useOrders() { return []; }
+export type PageProps = { a: string };
+const Inner = () => null;
+export { Inner as Panel };
+`;
+    expect(findComponentExports(page)).toEqual(["default", "OrderRow", "Summary", "Badge2", "Panel"]);
+    expect(findComponentExports(`const App = () => null;
+export default App;`)).toEqual(["default"]);
+    expect(findComponentExports(`export const config = { a: 1 };`)).toEqual([]);
   });
 });

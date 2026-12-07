@@ -147,7 +147,13 @@ export function ComponentsScreen({ state }: { state: DashboardState }) {
             {tab === "props" && (
               <section className="ed-section">
                 {editable.length === 0 ? (
-                  <p className="ed-note">{info?.hasRender ? "직접 그린 조합 예제라 바꿀 props가 없다. 다른 예제를 고른다." : "바꿀 수 있는 props가 없다."}</p>
+                  <p className="ed-note">
+                    {story.startsWith("page:")
+                      ? "페이지 파일을 그대로 띄운 화면이다. 위의 요소 선택을 켜고 고칠 컴포넌트를 누른다."
+                      : info?.hasRender
+                        ? "직접 그린 조합 예제라 바꿀 props가 없다. 요소 선택으로 안의 컴포넌트를 고친다."
+                        : "바꿀 수 있는 props가 없다."}
+                  </p>
                 ) : (
                   editable.map((arg) => (
                     <div key={arg.key} className="prop-row">

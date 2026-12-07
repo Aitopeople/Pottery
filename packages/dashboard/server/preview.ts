@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { findFiles, findUiUsages, toPosix, type ResolvedConfig } from "@pottery/core";
+import { findComponentExports, findFiles, findUiUsages, toPosix, type ResolvedConfig } from "@pottery/core";
 import MagicString from "magic-string";
 import type { Plugin, ViteDevServer } from "vite";
 
@@ -76,6 +76,29 @@ export function listStories(root: string): StoryEntry[] {
   return entries;
 }
 
+export const PAGE_PREFIX = "page:";
+
+/**
+ * Page files rendered without a story: every component a file under `preview.pages` exports, as
+ * `page:<file>::<export>`. Stories, tests and component implementations are left out.
+ */
+export function listPages(config: ResolvedConfig): StoryEntry[] {
+  const componentsDir = `${toPosix(config.components.dir).replace(/\/$/, "")}/`;
+  const files = findFiles(config.root, config.preview.pages, ["**/node_modules/**", "**/*.stories.*", "**/*.test.*", "**/*.spec.*"]).filter((f) => !f.startsWith(componentsDir));
+  const entries: StoryEntry[] = [];
+  for (const file of files) {
+    let names: string[] = [];
+    try {
+      names = findComponentExports(readFileSync(join(config.root, file), "utf8"));
+    } catch {
+      continue;
+    }
+    const title = `화면/${file.replace(/^src\//, "").replace(/\.[jt]sx$/, "").split("/").join(" › ")}`;
+    for (const name of names) entries.push({ id: `${PAGE_PREFIX}${file}::${name}`, file, title, name: name === "default" ? "기본" : name });
+  }
+  return entries;
+}
+
 /** Story renderer that runs inside the user's Vite build, so aliases, plugins and global CSS all apply. */
 function runtimeSource(config: ResolvedConfig): string {
   const setup = config.preview.setup && existsSync(join(config.root, config.preview.setup)) ? `/${toPosix(config.preview.setup)}` : undefined;
@@ -89,6 +112,7 @@ import "/${toPosix(config.styles.global)}";
 ${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"}
 
 const stories = import.meta.glob(${JSON.stringify(STORY_GLOBS.map((g) => `/${g}`))});
+const pages = import.meta.glob(${JSON.stringify(config.preview.pages.map((g) => `/${g}`))});
 const rootEl = document.getElementById("root");
 const root = createRoot(rootEl);
 
@@ -138,6 +162,7 @@ async function render(id, nextOverrides) {
   if (id !== currentId) { overrides = {}; inspect.reset(); }
   if (nextOverrides) overrides = nextOverrides;
   currentId = id;
+  if (id.startsWith("${PAGE_PREFIX}")) return renderPage(id);
   const [file, name] = id.split("::");
   const load = stories["/" + file];
   if (!load) { root.render(createElement("p", null, "예제를 찾을 수 없다: " + id)); return; }
@@ -153,6 +178,21 @@ async function render(id, nextOverrides) {
   let Story = () => story.render ? story.render(args) : createElement(meta.component, tagged);
   for (const d of decorators) { const Inner = Story; Story = () => d(Inner); }
   root.render(createElement(Boundary, { key: id }, createElement(Story)));
+}
+
+/** A page component rendered as is: no props, wrapped in the preview setup's decorators. */
+async function renderPage(id) {
+  const [file, name] = id.slice("${PAGE_PREFIX}".length).split("::");
+  const load = pages["/" + file];
+  if (!load) { root.render(createElement("p", null, "페이지를 찾을 수 없다: " + id)); return; }
+  const mod = await load();
+  const Page = name === "default" ? mod.default : mod[name];
+  post({ type: "pottery:story", id, hasRender: true, args: [] });
+  if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", null, "컴포넌트가 아니다: " + id)); return; }
+  const decorators = setup.decorators || (setup.default && setup.default.decorators) || [];
+  let View = () => createElement(Page);
+  for (const d of decorators) { const Inner = View; View = () => d(Inner); }
+  root.render(createElement(Boundary, { key: id }, createElement(View)));
 }
 
 /** Edited tokens arrive as a stylesheet: root variables plus component-root rules. Empty text removes it. */
@@ -293,7 +333,7 @@ export async function startPreviewServer(config: ResolvedConfig, port: number, p
     // Scan every story up front so all dependencies are pre-bundled once. Discovering them later makes
     // Vite re-optimize mid-session, and a page can end up with two copies of React.
     optimizeDeps: {
-      entries: [...STORY_GLOBS, ...(config.preview.setup ? [config.preview.setup] : [])],
+      entries: [...STORY_GLOBS, ...config.preview.pages, ...(config.preview.setup ? [config.preview.setup] : [])],
       include: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime"],
     },
     plugins: [locatePlugin(config) as never, previewPlugin(config, parentOrigins) as never],

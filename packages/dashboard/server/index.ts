@@ -36,7 +36,7 @@ import {
 import { compactDiff, lineDiff } from "./diff.js";
 import { ChangeHistory, type ChangeDetail } from "./history.js";
 import { isUnder, workingChanges, workingContents } from "./working.js";
-import { listStories, PREVIEW_PATH, startPreviewServer } from "./preview.js";
+import { listPages, listStories, PREVIEW_PATH, startPreviewServer } from "./preview.js";
 import { allowedHosts, checkRequest, createSessionToken } from "./security.js";
 
 export interface DashboardOptions {
@@ -183,7 +183,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       return best ? `${file}::${best}` : stories.find((s) => s.file === file)?.id;
     }
     const own = file.replace(/\.([jt]sx)$/, ".stories.$1");
-    return stories.find((s) => s.file === own)?.id;
+    // No story of its own: a page file renders directly.
+    return stories.find((s) => s.file === own)?.id ?? listPages(config).find((p) => p.file === file)?.id;
   };
   const overridesFile = () => join(config.systemDir, TOKEN_FILES.overrides);
   const seedsFile = () => join(config.systemDir, TOKEN_FILES.seeds);
@@ -234,7 +235,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       seeds: source.seeds,
       overrides: source.overrides,
       overridesHash: fileHash(overridesFile()),
-      stories: listStories(config.root),
+      stories: [...listStories(config.root), ...listPages(config)],
       components: lock ? componentStatus(config.root, lock).map((c) => ({ name: c.name, version: c.entry.version, maturity: c.entry.maturity, implementation: c.entry.implementation, modified: c.modified, missing: c.missing })) : [],
     };
   };

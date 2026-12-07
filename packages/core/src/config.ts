@@ -19,7 +19,11 @@ export interface PotteryConfig {
   };
   styles?: { global?: string };
   drift?: { include?: string[]; exclude?: string[] };
-  preview?: { setup?: string; viteConfig?: string };
+  /**
+   * `pages`: globs for page files the dashboard renders directly, no story needed. Their exported
+   * components render without props, wrapped in the preview setup's decorators (routers, providers).
+   */
+  preview?: { setup?: string; viteConfig?: string; pages?: string[] };
   inspect?: { url?: string };
   rsc?: boolean;
 }
@@ -31,7 +35,7 @@ export interface ResolvedConfig {
   components: { dir: string; alias: string; primitives: Primitives; registry: string };
   styles: { global: string };
   drift: { include: string[]; exclude: string[] };
-  preview: { setup?: string; viteConfig?: string };
+  preview: { setup?: string; viteConfig?: string; pages: string[] };
   inspect: { url?: string };
   rsc: boolean;
   raw: PotteryConfig;
@@ -53,6 +57,9 @@ export function findConfigFile(root: string): string | undefined {
 
 export const DEFAULT_DRIFT_INCLUDE = ["src/**/*.{ts,tsx,js,jsx,css}"];
 export const DEFAULT_DRIFT_EXCLUDE = ["**/node_modules/**", "**/dist/**", "**/*.stories.tsx", "**/*.test.*"];
+
+/** Where pages usually live: Vite/React Router layouts, Next.js app router, views and screens. */
+export const DEFAULT_PAGE_GLOBS = ["src/pages/**/*.tsx", "src/app/**/page.tsx", "src/routes/**/*.tsx", "src/views/**/*.tsx", "src/screens/**/*.tsx"];
 
 export function resolveConfig(root: string, raw: PotteryConfig, configFile?: string): ResolvedConfig {
   const abs = (p: string) => (isAbsolute(p) ? p : resolve(root, p));
@@ -79,7 +86,7 @@ export function resolveConfig(root: string, raw: PotteryConfig, configFile?: str
       include: raw.drift?.include ?? DEFAULT_DRIFT_INCLUDE,
       exclude: [...DEFAULT_DRIFT_EXCLUDE, ...(raw.drift?.exclude ?? [])],
     },
-    preview: raw.preview ?? {},
+    preview: { ...raw.preview, pages: raw.preview?.pages ?? DEFAULT_PAGE_GLOBS },
     inspect: raw.inspect ?? {},
     rsc: raw.rsc ?? false,
     raw,
