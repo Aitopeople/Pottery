@@ -1,0 +1,21 @@
+import * as React from "react";
+import { PreviewCard as Base } from "@base-ui/react/preview-card";
+import { cn } from "@/lib/utils";
+
+type WithClass<T> = Omit<T, "className"> & { className?: string };
+
+export const HoverCard = Base.Root;
+
+export function HoverCardTrigger({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Trigger>>) {
+  return <Base.Trigger className={cn("text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", className)} {...props} />;
+}
+
+export function HoverCardContent({ className, sideOffset = 6, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { sideOffset?: number }) {
+  return (
+    <Base.Portal>
+      <Base.Positioner className="z-10 outline-hidden" sideOffset={sideOffset}>
+        <Base.Popup data-slot="hover-card" className={cn("w-[18rem] p-md origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0", className)} {...props} />
+      </Base.Positioner>
+    </Base.Portal>
+  );
+}

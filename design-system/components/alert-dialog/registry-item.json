@@ -1,0 +1,46 @@
+{
+  "name": "alert-dialog",
+  "title": "Alert Dialog",
+  "description": "되돌릴 수 없는 작업 전에 확인을 받는 대화 상자",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "alert-dialog.base-ui.tsx",
+      "target": "alert-dialog.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "alert-dialog.stories.tsx",
+      "target": "alert-dialog.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "AlertDialog",
+      "AlertDialogTrigger",
+      "AlertDialogContent",
+      "AlertDialogTitle",
+      "AlertDialogDescription",
+      "AlertDialogFooter",
+      "AlertDialogClose"
+    ],
+    "tokens": [
+      "color.overlay",
+      "shadow.lg",
+      "spacing.lg"
+    ],
+    "client": true
+  }
+}

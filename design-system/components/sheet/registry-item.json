@@ -1,0 +1,46 @@
+{
+  "name": "sheet",
+  "title": "Sheet",
+  "description": "화면 옆에서 밀려 나오는 패널. 상세 보기와 긴 편집에 쓴다",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "sheet.base-ui.tsx",
+      "target": "sheet.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "sheet.stories.tsx",
+      "target": "sheet.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Sheet",
+      "SheetTrigger",
+      "SheetContent",
+      "SheetTitle",
+      "SheetDescription",
+      "SheetFooter",
+      "SheetClose"
+    ],
+    "tokens": [
+      "color.overlay",
+      "shadow.lg",
+      "spacing.lg"
+    ],
+    "client": true
+  }
+}

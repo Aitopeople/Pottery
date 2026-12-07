@@ -196,6 +196,12 @@ export async function startPreviewServer(config: ResolvedConfig, port: number, p
       fs: { allow: [config.root, config.systemDir] },
       cors: false,
     },
+    // Scan every story up front so all dependencies are pre-bundled once. Discovering them later makes
+    // Vite re-optimize mid-session, and a page can end up with two copies of React.
+    optimizeDeps: {
+      entries: [...STORY_GLOBS, ...(config.preview.setup ? [config.preview.setup] : [])],
+      include: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime"],
+    },
     plugins: [previewPlugin(config, parentOrigins) as never],
   });
   await server.listen();

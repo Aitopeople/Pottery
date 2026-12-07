@@ -1,0 +1,40 @@
+{
+  "name": "hover-card",
+  "title": "Hover Card",
+  "description": "링크에 마우스를 올리면 뜨는 미리보기 카드",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "hover-card.base-ui.tsx",
+      "target": "hover-card.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "hover-card.stories.tsx",
+      "target": "hover-card.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "HoverCard",
+      "HoverCardTrigger",
+      "HoverCardContent"
+    ],
+    "tokens": [
+      "shadow.md",
+      "spacing.md"
+    ],
+    "client": true
+  }
+}

@@ -1,0 +1,34 @@
+import * as React from "react";
+import { AlertDialog as Base } from "@base-ui/react/alert-dialog";
+import { cn } from "@/lib/utils";
+
+type WithClass<T> = Omit<T, "className"> & { className?: string };
+
+export const AlertDialog = Base.Root;
+export const AlertDialogTrigger = Base.Trigger;
+export const AlertDialogClose = Base.Close;
+
+export function AlertDialogContent({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>>) {
+  return (
+    <Base.Portal>
+      <Base.Backdrop className="cn-backdrop" />
+      <Base.Viewport className="cn-viewport">
+        <Base.Popup data-slot="alert-dialog" className={cn("cn-popup", className)} {...props}>
+          {children}
+        </Base.Popup>
+      </Base.Viewport>
+    </Base.Portal>
+  );
+}
+
+export function AlertDialogTitle({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Title>>) {
+  return <Base.Title className={cn("cn-title", className)} {...props} />;
+}
+
+export function AlertDialogDescription({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Description>>) {
+  return <Base.Description className={cn("cn-description", className)} {...props} />;
+}
+
+export function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return <div className={cn("cn-footer", className)} {...props} />;
+}

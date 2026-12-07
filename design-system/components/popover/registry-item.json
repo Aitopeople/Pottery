@@ -1,0 +1,44 @@
+{
+  "name": "popover",
+  "title": "Popover",
+  "description": "트리거 옆에 떠서 짧은 내용이나 입력을 보여주는 패널",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "popover.base-ui.tsx",
+      "target": "popover.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "popover.stories.tsx",
+      "target": "popover.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Popover",
+      "PopoverTrigger",
+      "PopoverContent",
+      "PopoverTitle",
+      "PopoverDescription",
+      "PopoverClose"
+    ],
+    "tokens": [
+      "shadow.md",
+      "spacing.md"
+    ],
+    "client": true
+  }
+}

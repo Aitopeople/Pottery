@@ -1,0 +1,51 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "sheet",
+  "type": "registry:ui",
+  "title": "Sheet",
+  "description": "화면 옆에서 밀려 나오는 패널. 상세 보기와 긴 편집에 쓴다",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "sheet.tsx",
+      "type": "registry:ui",
+      "target": "sheet.tsx",
+      "content": "import * as React from \"react\";\nimport { Dialog as Base } from \"@base-ui/react/dialog\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const Sheet = Base.Root;\nexport const SheetTrigger = Base.Trigger;\nexport const SheetClose = Base.Close;\n\nexport function SheetContent({ side = \"right\", className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { side?: \"left\" | \"right\" }) {\n  return (\n    <Base.Portal>\n      <Base.Backdrop className=\"fixed inset-0 bg-overlay transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0\" />\n      <Base.Popup data-slot=\"sheet\" className={cn(\"fixed inset-y-0 flex h-full w-full max-w-[26rem] flex-col bg-surface p-lg text-fg shadow-lg outline-hidden transition-transform\", side === \"left\" ? \"left-0 data-ending-style:-translate-x-full data-starting-style:-translate-x-full\" : \"right-0 data-ending-style:translate-x-full data-starting-style:translate-x-full\", className)} {...props}>\n        {children}\n      </Base.Popup>\n    </Base.Portal>\n  );\n}\n\nexport function SheetTitle({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Title>>) {\n  return <Base.Title className={cn(\"text-heading-sm font-semibold\", className)} {...props} />;\n}\n\nexport function SheetDescription({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Description>>) {\n  return <Base.Description className={cn(\"mt-xs text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n\nexport function SheetFooter({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div className={cn(\"mt-auto flex justify-end gap-sm pt-lg\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "sheet.stories.tsx",
+      "type": "registry:example",
+      "target": "sheet.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetTitle, SheetTrigger } from \"@/components/ui/sheet\";\n\nexport default {\n  title: \"Overlay/Sheet\",\n  component: Sheet,\n};\n\nexport const Right = {\n  render: () => (\n    <Sheet>\n      <SheetTrigger render={<Button variant=\"secondary\" />}>주문 상세</SheetTrigger>\n      <SheetContent>\n        <SheetTitle>ORD-1207-0004</SheetTitle>\n        <SheetDescription>최지호 · 121,800원 · 지연</SheetDescription>\n        <SheetFooter>\n          <SheetClose render={<Button variant=\"secondary\" />}>닫기</SheetClose>\n        </SheetFooter>\n      </SheetContent>\n    </Sheet>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Sheet",
+        "SheetTrigger",
+        "SheetContent",
+        "SheetTitle",
+        "SheetDescription",
+        "SheetFooter",
+        "SheetClose"
+      ],
+      "tokens": [
+        "color.overlay",
+        "shadow.lg",
+        "spacing.lg"
+      ],
+      "client": true
+    }
+  }
+}

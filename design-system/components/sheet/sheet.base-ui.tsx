@@ -1,0 +1,32 @@
+import * as React from "react";
+import { Dialog as Base } from "@base-ui/react/dialog";
+import { cn } from "@/lib/utils";
+
+type WithClass<T> = Omit<T, "className"> & { className?: string };
+
+export const Sheet = Base.Root;
+export const SheetTrigger = Base.Trigger;
+export const SheetClose = Base.Close;
+
+export function SheetContent({ side = "right", className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { side?: "left" | "right" }) {
+  return (
+    <Base.Portal>
+      <Base.Backdrop className="cn-backdrop" />
+      <Base.Popup data-slot="sheet" className={cn("cn-popup", side === "left" ? "cn-left" : "cn-right", className)} {...props}>
+        {children}
+      </Base.Popup>
+    </Base.Portal>
+  );
+}
+
+export function SheetTitle({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Title>>) {
+  return <Base.Title className={cn("cn-title", className)} {...props} />;
+}
+
+export function SheetDescription({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Description>>) {
+  return <Base.Description className={cn("cn-description", className)} {...props} />;
+}
+
+export function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return <div className={cn("cn-footer", className)} {...props} />;
+}

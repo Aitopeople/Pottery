@@ -409,9 +409,22 @@
           }
         }
       }
+    },
+    "overlay": {
+      "$type": "color",
+      "$value": {
+        "light": "rgb(0 0 0 / 0.4)",
+        "dark": "rgb(0 0 0 / 0.6)"
+      },
+      "$description": "모달 뒤 배경"
     }
   },
   "spacing": {
+    "0": {
+      "$type": "dimension",
+      "$value": "0px",
+      "$description": "0 값 유틸리티(top-0, inset-0, p-0)용. 테마를 비워 기본 --spacing이 없기 때문에 필요하다"
+    },
     "3xs": {
       "$type": "dimension",
       "$value": "{space.h}"

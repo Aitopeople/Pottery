@@ -1,0 +1,46 @@
+{
+  "name": "dialog",
+  "title": "Dialog",
+  "description": "작업을 잠시 멈추고 입력이나 확인을 받는 대화 상자",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "dialog.base-ui.tsx",
+      "target": "dialog.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "dialog.stories.tsx",
+      "target": "dialog.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Dialog",
+      "DialogTrigger",
+      "DialogContent",
+      "DialogTitle",
+      "DialogDescription",
+      "DialogFooter",
+      "DialogClose"
+    ],
+    "tokens": [
+      "color.overlay",
+      "shadow.lg",
+      "spacing.lg"
+    ],
+    "client": true
+  }
+}

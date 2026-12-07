@@ -1,0 +1,42 @@
+{
+  "name": "context-menu",
+  "title": "Context Menu",
+  "description": "오른쪽 클릭이나 길게 누르면 열리는 메뉴",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "context-menu.base-ui.tsx",
+      "target": "context-menu.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "context-menu.stories.tsx",
+      "target": "context-menu.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "ContextMenu",
+      "ContextMenuTrigger",
+      "ContextMenuContent",
+      "ContextMenuItem",
+      "ContextMenuSeparator"
+    ],
+    "tokens": [
+      "shadow.md",
+      "color.surface.muted"
+    ],
+    "client": true
+  }
+}

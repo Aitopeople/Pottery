@@ -1,0 +1,49 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "drawer",
+  "type": "registry:ui",
+  "title": "Drawer",
+  "description": "화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "drawer.tsx",
+      "type": "registry:ui",
+      "target": "drawer.tsx",
+      "content": "import * as React from \"react\";\nimport { Drawer as Base } from \"@base-ui/react/drawer\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const Drawer = Base.Root;\nexport const DrawerTrigger = Base.Trigger;\nexport const DrawerClose = Base.Close;\n\nexport function DrawerContent({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>>) {\n  return (\n    <Base.Portal>\n      <Base.Backdrop className=\"fixed inset-0 bg-overlay transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0\" />\n      <Base.Viewport className=\"fixed inset-0 flex items-end justify-center\">\n        <Base.Popup data-slot=\"drawer\" className={cn(\"w-full max-w-[40rem] rounded-t-xl bg-surface px-lg pt-sm pb-xl text-fg shadow-lg outline-hidden transition-transform data-ending-style:translate-y-full data-starting-style:translate-y-full\", className)} {...props}>\n          <div className=\"mx-auto mb-md h-[0.3rem] w-[2.5rem] rounded-max bg-line-strong\" aria-hidden />\n          {children}\n        </Base.Popup>\n      </Base.Viewport>\n    </Base.Portal>\n  );\n}\n\nexport function DrawerTitle({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Title>>) {\n  return <Base.Title className={cn(\"text-heading-sm font-semibold\", className)} {...props} />;\n}\n\nexport function DrawerDescription({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Description>>) {\n  return <Base.Description className={cn(\"mt-xs text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "drawer.stories.tsx",
+      "type": "registry:example",
+      "target": "drawer.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from \"@/components/ui/drawer\";\n\nexport default {\n  title: \"Overlay/Drawer\",\n  component: Drawer,\n};\n\nexport const Default = {\n  render: () => (\n    <Drawer>\n      <DrawerTrigger render={<Button variant=\"secondary\" />}>필터</DrawerTrigger>\n      <DrawerContent>\n        <DrawerTitle>필터</DrawerTitle>\n        <DrawerDescription>주문 상태와 기간으로 좁힌다.</DrawerDescription>\n        <div className=\"mt-lg flex justify-end\">\n          <DrawerClose render={<Button />}>적용</DrawerClose>\n        </div>\n      </DrawerContent>\n    </Drawer>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Drawer",
+        "DrawerTrigger",
+        "DrawerContent",
+        "DrawerTitle",
+        "DrawerDescription",
+        "DrawerClose"
+      ],
+      "tokens": [
+        "color.overlay",
+        "radius.xl"
+      ],
+      "client": true
+    }
+  }
+}

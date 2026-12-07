@@ -1,0 +1,39 @@
+{
+  "name": "tooltip",
+  "title": "Tooltip",
+  "description": "아이콘 버튼 같은 요소에 붙는 짧은 설명",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "tooltip.base-ui.tsx",
+      "target": "tooltip.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "tooltip.stories.tsx",
+      "target": "tooltip.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Tooltip"
+    ],
+    "tokens": [
+      "color.surface.inverse",
+      "color.fg.inverse"
+    ],
+    "client": true
+  }
+}

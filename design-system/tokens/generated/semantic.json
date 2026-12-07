@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "d61d1ca3a99625f971b56fa7a05dbf65978741f8b9a359294b03eba481214e2c"
+    "sha256": "48079aba252dabe7851075e23529a0f4f862e882c0e07e180a543096eb54cedd"
   },
   "color": {
     "surface": {
@@ -408,9 +408,26 @@
         "$value": "#3da162",
         "$description": "차트 계열 3"
       }
+    },
+    "overlay": {
+      "$type": "color",
+      "$value": "rgb(0 0 0 / 0.4)",
+      "$description": "모달 뒤 배경",
+      "$extensions": {
+        "pottery": {
+          "modes": {
+            "dark": "rgb(0 0 0 / 0.6)"
+          }
+        }
+      }
     }
   },
   "spacing": {
+    "0": {
+      "$type": "dimension",
+      "$value": "0px",
+      "$description": "0 값 유틸리티(top-0, inset-0, p-0)용. 테마를 비워 기본 --spacing이 없기 때문에 필요하다"
+    },
     "3xs": {
       "$type": "dimension",
       "$value": "2px"

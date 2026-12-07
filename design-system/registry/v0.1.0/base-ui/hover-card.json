@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "hover-card",
+  "type": "registry:ui",
+  "title": "Hover Card",
+  "description": "링크에 마우스를 올리면 뜨는 미리보기 카드",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "hover-card.tsx",
+      "type": "registry:ui",
+      "target": "hover-card.tsx",
+      "content": "import * as React from \"react\";\nimport { PreviewCard as Base } from \"@base-ui/react/preview-card\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const HoverCard = Base.Root;\n\nexport function HoverCardTrigger({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Trigger>>) {\n  return <Base.Trigger className={cn(\"text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\", className)} {...props} />;\n}\n\nexport function HoverCardContent({ className, sideOffset = 6, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { sideOffset?: number }) {\n  return (\n    <Base.Portal>\n      <Base.Positioner className=\"z-10 outline-hidden\" sideOffset={sideOffset}>\n        <Base.Popup data-slot=\"hover-card\" className={cn(\"w-[18rem] p-md origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0\", className)} {...props} />\n      </Base.Positioner>\n    </Base.Portal>\n  );\n}\n"
+    },
+    {
+      "path": "hover-card.stories.tsx",
+      "type": "registry:example",
+      "target": "hover-card.stories.tsx",
+      "content": "import { HoverCard, HoverCardContent, HoverCardTrigger } from \"@/components/ui/hover-card\";\n\nexport default {\n  title: \"Overlay/Hover Card\",\n  component: HoverCard,\n};\n\nexport const Default = {\n  render: () => (\n    <p className=\"text-body-sm text-fg\">\n      담당자{\" \"}\n      <HoverCard>\n        <HoverCardTrigger href=\"#\">김하늘</HoverCardTrigger>\n        <HoverCardContent>\n          <p className=\"text-body-md font-semibold\">김하늘</p>\n          <p className=\"mt-2xs text-body-sm text-fg-subtle\">운영팀 · 주문 12건 처리 중</p>\n        </HoverCardContent>\n      </HoverCard>\n      이 확인 중이다.\n    </p>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "HoverCard",
+        "HoverCardTrigger",
+        "HoverCardContent"
+      ],
+      "tokens": [
+        "shadow.md",
+        "spacing.md"
+      ],
+      "client": true
+    }
+  }
+}

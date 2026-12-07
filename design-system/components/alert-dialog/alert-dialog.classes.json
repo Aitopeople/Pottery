@@ -1,0 +1,8 @@
+{
+  "backdrop": "fixed inset-0 bg-overlay transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0",
+  "viewport": "fixed inset-0 flex items-center justify-center p-md",
+  "popup": "w-full max-w-[32rem] rounded-lg bg-surface p-lg text-fg shadow-lg outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+  "title": "text-heading-sm font-semibold",
+  "description": "mt-xs text-body-sm text-fg-subtle",
+  "footer": "mt-lg flex justify-end gap-sm"
+}

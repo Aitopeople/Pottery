@@ -6,6 +6,23 @@
   ],
   "items": [
     {
+      "name": "alert-dialog",
+      "title": "Alert Dialog",
+      "description": "되돌릴 수 없는 작업 전에 확인을 받는 대화 상자",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "AlertDialog",
+        "AlertDialogTrigger",
+        "AlertDialogContent",
+        "AlertDialogTitle",
+        "AlertDialogDescription",
+        "AlertDialogFooter",
+        "AlertDialogClose"
+      ]
+    },
+    {
       "name": "autocomplete",
       "title": "Autocomplete",
       "description": "입력하는 동안 후보를 제안하는 자유 입력",
@@ -84,6 +101,21 @@
       ]
     },
     {
+      "name": "context-menu",
+      "title": "Context Menu",
+      "description": "오른쪽 클릭이나 길게 누르면 열리는 메뉴",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "ContextMenu",
+        "ContextMenuTrigger",
+        "ContextMenuContent",
+        "ContextMenuItem",
+        "ContextMenuSeparator"
+      ]
+    },
+    {
       "name": "data-table",
       "title": "Data Table",
       "description": "열 정의와 행 데이터로 그리는 표. 행 선택과 빈 상태를 지원한다",
@@ -92,6 +124,39 @@
       },
       "exports": [
         "DataTable"
+      ]
+    },
+    {
+      "name": "dialog",
+      "title": "Dialog",
+      "description": "작업을 잠시 멈추고 입력이나 확인을 받는 대화 상자",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Dialog",
+        "DialogTrigger",
+        "DialogContent",
+        "DialogTitle",
+        "DialogDescription",
+        "DialogFooter",
+        "DialogClose"
+      ]
+    },
+    {
+      "name": "drawer",
+      "title": "Drawer",
+      "description": "화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Drawer",
+        "DrawerTrigger",
+        "DrawerContent",
+        "DrawerTitle",
+        "DrawerDescription",
+        "DrawerClose"
       ]
     },
     {
@@ -156,6 +221,19 @@
       },
       "exports": [
         "Form"
+      ]
+    },
+    {
+      "name": "hover-card",
+      "title": "Hover Card",
+      "description": "링크에 마우스를 올리면 뜨는 미리보기 카드",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "HoverCard",
+        "HoverCardTrigger",
+        "HoverCardContent"
       ]
     },
     {
@@ -238,6 +316,22 @@
       ]
     },
     {
+      "name": "popover",
+      "title": "Popover",
+      "description": "트리거 옆에 떠서 짧은 내용이나 입력을 보여주는 패널",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Popover",
+        "PopoverTrigger",
+        "PopoverContent",
+        "PopoverTitle",
+        "PopoverDescription",
+        "PopoverClose"
+      ]
+    },
+    {
       "name": "radio-group",
       "title": "Radio Group",
       "description": "여러 선택지 중 하나를 고르는 라디오 버튼 묶음",
@@ -258,6 +352,23 @@
       },
       "exports": [
         "Select"
+      ]
+    },
+    {
+      "name": "sheet",
+      "title": "Sheet",
+      "description": "화면 옆에서 밀려 나오는 패널. 상세 보기와 긴 편집에 쓴다",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Sheet",
+        "SheetTrigger",
+        "SheetContent",
+        "SheetTitle",
+        "SheetDescription",
+        "SheetFooter",
+        "SheetClose"
       ]
     },
     {
@@ -321,6 +432,17 @@
       },
       "exports": [
         "Textarea"
+      ]
+    },
+    {
+      "name": "tooltip",
+      "title": "Tooltip",
+      "description": "아이콘 버튼 같은 요소에 붙는 짧은 설명",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Tooltip"
       ]
     },
     {

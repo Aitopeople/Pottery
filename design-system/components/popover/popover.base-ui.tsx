@@ -1,0 +1,27 @@
+import * as React from "react";
+import { Popover as Base } from "@base-ui/react/popover";
+import { cn } from "@/lib/utils";
+
+type WithClass<T> = Omit<T, "className"> & { className?: string };
+
+export const Popover = Base.Root;
+export const PopoverTrigger = Base.Trigger;
+export const PopoverClose = Base.Close;
+
+export function PopoverContent({ className, align = "center", sideOffset = 6, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { align?: "start" | "center" | "end"; sideOffset?: number }) {
+  return (
+    <Base.Portal>
+      <Base.Positioner className="cn-positioner" align={align} sideOffset={sideOffset}>
+        <Base.Popup data-slot="popover" className={cn("cn-popup", className)} {...props} />
+      </Base.Positioner>
+    </Base.Portal>
+  );
+}
+
+export function PopoverTitle({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Title>>) {
+  return <Base.Title className={cn("cn-title", className)} {...props} />;
+}
+
+export function PopoverDescription({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Description>>) {
+  return <Base.Description className={cn("cn-description", className)} {...props} />;
+}

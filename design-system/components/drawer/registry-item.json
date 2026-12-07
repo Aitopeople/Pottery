@@ -1,0 +1,44 @@
+{
+  "name": "drawer",
+  "title": "Drawer",
+  "description": "화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "drawer.base-ui.tsx",
+      "target": "drawer.tsx",
+      "type": "registry:ui",
+      "implementation": "base-ui"
+    },
+    {
+      "path": "drawer.stories.tsx",
+      "target": "drawer.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Drawer",
+      "DrawerTrigger",
+      "DrawerContent",
+      "DrawerTitle",
+      "DrawerDescription",
+      "DrawerClose"
+    ],
+    "tokens": [
+      "color.overlay",
+      "radius.xl"
+    ],
+    "client": true
+  }
+}
