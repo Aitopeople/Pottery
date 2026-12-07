@@ -202,7 +202,14 @@ export function PreviewFrame({
           </div>
           {mobile && (
             <>
-              <Select className="device-select" label="기기" value={device.id} onChange={(id) => setView({ ...view, device: id })} groups={deviceGroups()} />
+              <Select
+                className="device-select"
+                label="기기"
+                value={device.id}
+                onChange={(id) => setView({ ...view, device: id })}
+                groups={deviceGroups()}
+                valueLabel={(id) => DEVICES.find((d) => d.id === id)?.name ?? id}
+              />
               <Hint content={view.landscape ? "세로로 돌리기" : "가로로 돌리기"} side="bottom">
                 <button className="tool-button" aria-label="가로/세로 돌리기" aria-pressed={view.landscape} onClick={() => setView({ ...view, landscape: !view.landscape })}>
                   <RotateIcon />

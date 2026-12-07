@@ -39,6 +39,7 @@ export function Select({
   groups,
   className,
   placeholder = "선택",
+  valueLabel,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -47,6 +48,8 @@ export function Select({
   groups?: OptionGroup[];
   className?: string;
   placeholder?: string;
+  /** Shorter text for the closed trigger than the option label (the list can say more). */
+  valueLabel?: (value: string) => string;
 }) {
   const sections = groups ?? [{ label: "", options: options ?? [] }];
   const items = sections.flatMap((g) => g.options);
@@ -61,7 +64,9 @@ export function Select({
   return (
     <BaseSelect.Root items={items} value={items.some((o) => o.value === value) ? value : null} onValueChange={(v) => v !== null && onChange(v as string)}>
       <BaseSelect.Trigger className={`select-trigger${className ? ` ${className}` : ""}`} aria-label={label}>
-        <BaseSelect.Value className="select-value" placeholder={placeholder} />
+        <BaseSelect.Value className="select-value" placeholder={placeholder}>
+          {valueLabel ? (v: unknown) => (v == null ? placeholder : valueLabel(String(v))) : undefined}
+        </BaseSelect.Value>
         <BaseSelect.Icon className="select-icon">
           <Chevron />
         </BaseSelect.Icon>

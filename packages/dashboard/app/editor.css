@@ -85,7 +85,9 @@
 .toolbar { --control-w: 260px; }
 .select-trigger:hover { border-color: #b3b6bf; }
 .select-trigger[data-popup-open] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The label is trimmed to cap height for centering; padding outside the trim (cancelled by the margin)
+   keeps descenders, parentheses and Hangul from being clipped by the overflow used for the ellipsis. */
+.select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 0.35em; margin-block: -0.35em; }
 .select-icon { display: flex; color: var(--fg-muted); flex-shrink: 0; }
 .select-positioner { z-index: 70; outline: 0; }
 .select-popup,
