@@ -219,7 +219,7 @@ function locatePlugin(config: ResolvedConfig): Plugin {
       }
       if (!usages.length) return undefined;
       const s = new MagicString(code);
-      for (const u of usages) s.appendLeft(u.insertAt, ` data-pottery-src="${rel}:${u.line}:${u.column}" data-pottery-module="${u.module}"`);
+      for (const u of usages) s.appendLeft(u.insertAt, ` data-pottery-src="${rel}:${u.line}:${u.column}" data-pottery-module="${u.module}" data-pottery-name="${u.name}"`);
       return { code: s.toString(), map: s.generateMap({ hires: "boundary", source: file, includeContent: true }) };
     },
   };

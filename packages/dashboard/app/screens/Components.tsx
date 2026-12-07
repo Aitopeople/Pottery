@@ -45,7 +45,10 @@ function Spec({ text }: { text: string }) {
 export function ComponentsScreen({ state }: { state: DashboardState }) {
   const sections = useMemo(() => groupStories(state.stories), [state.stories]);
   const groups = useMemo(() => [...sections.values()].flat(), [sections]);
-  const [story, setStory] = useState(state.stories[0]?.id ?? "");
+  const [story, setStory] = useState(() => {
+    const fromHash = decodeURIComponent(location.hash.split("/").slice(1).join("/"));
+    return state.stories.some((s) => s.id === fromHash) ? fromHash : (state.stories[0]?.id ?? "");
+  });
   const [info, setInfo] = useState<StoryInfo | undefined>();
   const [args, setArgs] = useState<Record<string, unknown>>({});
   const [tab, setTab] = useState<"props" | "spec" | "tokens">("props");
@@ -62,6 +65,8 @@ export function ComponentsScreen({ state }: { state: DashboardState }) {
 
   const select = (id: string) => {
     setStory(id);
+    // Keep the example in the address so a reload or a shared link opens it again.
+    history.replaceState(null, "", `#components/${encodeURIComponent(id)}`);
     setArgs({});
     setInfo(undefined);
     setSelection(null);

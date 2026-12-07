@@ -14,8 +14,9 @@ const SCREENS: { id: string; label: string; icon: ComponentType<SVGProps<SVGSVGE
   { id: "project", label: "프로젝트 탐색", icon: FolderIcon },
 ];
 
+// `#components/<story id>`: the first segment is the screen, the rest belongs to that screen.
 const fromHash = () => {
-  const id = location.hash.slice(1);
+  const id = location.hash.slice(1).split("/")[0];
   return SCREENS.some((s) => s.id === id) ? id : "theme";
 };
 
@@ -37,7 +38,7 @@ export function App() {
   }, []);
   useEffect(refresh, [refresh]);
   useEffect(() => {
-    if (location.hash.slice(1) !== screen) location.hash = screen;
+    if (location.hash.slice(1).split("/")[0] !== screen) location.hash = screen;
   }, [screen]);
   useEffect(() => {
     const onHash = () => setScreen(fromHash());

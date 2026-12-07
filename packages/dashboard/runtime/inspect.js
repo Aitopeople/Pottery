@@ -102,7 +102,8 @@ function rectOf(fiber) {
   return { left, top, width: right - left, height: bottom - top };
 }
 
-const displayName = (f) => (f.type && (f.type.displayName || f.type.name)) || "Component";
+// The tag as written in the source (`Tabs`), not the library's internal name for it (`TabsRoot`).
+const displayName = (f) => f.memoizedProps?.["data-pottery-name"] || (f.type && (f.type.displayName || f.type.name)) || "Component";
 
 function serialize(value) {
   if (value === null || ["string", "number", "boolean"].includes(typeof value)) return value;
@@ -117,7 +118,7 @@ function describe(fiber) {
   const props = fiber.memoizedProps;
   const src = props[SRC];
   const out = {};
-  for (const [k, v] of Object.entries(props)) if (k !== SRC && k !== MOD) out[k] = serialize(v);
+  for (const [k, v] of Object.entries(props)) if (!k.startsWith("data-pottery-")) out[k] = serialize(v);
   return { src, module: props[MOD], component: displayName(fiber), props: out, instances: fibersBySrc(src).length };
 }
 
@@ -184,9 +185,8 @@ let enabled = false;
 let hovered = null;
 let selectedSrc = null;
 let post = () => {};
-/** src → { key: value } edits shown live, and the values they replaced. */
+/** src → { key: value } edits shown live. */
 const overrides = new Map();
-const originals = new Map();
 
 function draw() {
   const o = overlay();
@@ -214,39 +214,68 @@ function select(fiber, quiet) {
   if (!quiet) post(fiber ? { type: "pottery:selected", selection: describe(fiber) } : { type: "pottery:selected", selection: null });
 }
 
-function applyOverrides() {
-  const r = renderer();
-  if (!r) return;
-  for (const [src, props] of overrides) {
-    for (const f of fibersBySrc(src)) {
-      for (const [k, v] of Object.entries(props)) if (f.memoizedProps[k] !== v) r.overrideProps(f, [k], v);
+const REMOVE = Symbol("remove");
+
+/**
+ * Replace a fiber's props in one call. overrideProps(fiber, path, value) derives the new props from the
+ * last rendered ones, so several calls before React re-renders would each undo the previous one; an
+ * empty path swaps the whole props object instead.
+ */
+function rewrite(fiber, changes) {
+  const next = { ...fiber.memoizedProps };
+  let dirty = false;
+  for (const [k, v] of Object.entries(changes)) {
+    if (v === REMOVE) {
+      if (k in next) {
+        delete next[k];
+        dirty = true;
+      }
+    } else if (next[k] !== v || !(k in next)) {
+      next[k] = v;
+      dirty = true;
     }
   }
+  if (dirty) renderer().overrideProps(fiber, [], next);
+}
+
+function applyOverrides() {
+  if (!renderer()) return;
+  for (const [src, props] of overrides) for (const f of fibersBySrc(src)) rewrite(f, props);
+}
+
+/**
+ * Source values each rendered instance had before its first edit. Instances drawn from one line in a
+ * loop differ (one badge per status), so the values are kept per fiber, under both of React's copies.
+ */
+const instanceOriginals = new WeakMap();
+
+function originalsOf(fiber) {
+  let rec = instanceOriginals.get(fiber) || (fiber.alternate && instanceOriginals.get(fiber.alternate));
+  if (!rec) rec = {};
+  instanceOriginals.set(fiber, rec);
+  if (fiber.alternate) instanceOriginals.set(fiber.alternate, rec);
+  return rec;
 }
 
 function setOverrides(src, props) {
-  const r = renderer();
-  if (!r) {
+  if (!renderer()) {
     post({ type: "pottery:inspect-error", message: "미리보기의 React가 개발 모드가 아니라 바로 반영할 수 없다." });
     return;
   }
   const before = overrides.get(src) || {};
-  const saved = originals.get(src) || {};
-  const fibers = fibersBySrc(src);
-  // Remember the source values the first time a key is overridden, so clearing it can restore them.
-  for (const k of Object.keys(props)) if (!(k in saved) && fibers[0]) saved[k] = fibers[0].memoizedProps[k];
-  originals.set(src, saved);
-  for (const k of Object.keys(before)) {
-    if (k in props) continue;
-    for (const f of fibers) {
-      if (saved[k] === undefined) r.overridePropsDeletePath(f, [k]);
-      else r.overrideProps(f, [k], saved[k]);
-    }
-    delete saved[k];
-  }
+  const cleared = Object.keys(before).filter((k) => !(k in props));
   if (Object.keys(props).length) overrides.set(src, props);
   else overrides.delete(src);
-  applyOverrides();
+  for (const f of fibersBySrc(src)) {
+    const rec = originalsOf(f);
+    for (const k of Object.keys(props)) if (!(k in rec)) rec[k] = k in f.memoizedProps ? f.memoizedProps[k] : REMOVE;
+    const changes = { ...props };
+    for (const k of cleared) {
+      changes[k] = k in rec ? rec[k] : REMOVE;
+      delete rec[k];
+    }
+    rewrite(f, changes);
+  }
 }
 
 // --- Events -------------------------------------------------------------------------------------
@@ -321,13 +350,13 @@ function onCommit() {
 export function setupInspect(postMessage) {
   post = postMessage;
   // Debug handle and a direct-open switch: /__pottery/preview?story=…&inspect=1
-  window.__POTTERY_INSPECT__ = { fibersBySrc, usageOf, fiberOf, rectOf, describe, overlay: () => ui };
+  window.__POTTERY_INSPECT__ = { fibersBySrc, usageOf, fiberOf, rectOf, describe, setOverrides, eachFiber, srcOf, isTop, overlay: () => ui };
   if (new URLSearchParams(location.search).get("inspect") === "1") queueMicrotask(() => setEnabled(true));
   window.__POTTERY_ON_COMMIT__ = () => queueMicrotask(onCommit);
   window.addEventListener("keydown", onKey, true);
   window.addEventListener("scroll", draw, true);
   window.addEventListener("resize", draw);
-  return {
+  const api = {
     handle(msg) {
       if (msg.type === "pottery:inspect") {
         setEnabled(!!msg.on);
@@ -343,17 +372,19 @@ export function setupInspect(postMessage) {
       if (msg.type === "pottery:override") setOverrides(msg.src, msg.props || {});
       if (msg.type === "pottery:override-clear") {
         overrides.delete(msg.src);
-        originals.delete(msg.src);
+        for (const f of fibersBySrc(msg.src)) for (const k of Object.keys(originalsOf(f))) delete originalsOf(f)[k];
       }
     },
     /** A new story renders: drop the selection and edits that belonged to the old tree. */
     reset() {
       overrides.clear();
-      originals.clear();
       hovered = null;
       pendingSelect = null;
       if (selectedSrc) select(null);
     },
     available: () => !!renderer() || !hook,
   };
+  window.__POTTERY_INSPECT__.handle = api.handle;
+  window.__POTTERY_INSPECT__.state = () => ({ enabled, selectedSrc, pendingSelect, overrides: Object.fromEntries(overrides) });
+  return api;
 }

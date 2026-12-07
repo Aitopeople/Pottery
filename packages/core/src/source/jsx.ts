@@ -411,6 +411,11 @@ export function extractPropsSchema(code: string, component: string): PropSchema[
   };
   collect(param.typeAnnotation?.typeAnnotation, new Set());
 
+  // Parts typed as plain DOM or library props still take className when they destructure it.
+  if (!members.has("className") && !omitted.has("className") && param.type === "ObjectPattern" && (param.properties as Node[]).some((p) => propKey(p) === "className")) {
+    members.set("className", { type: "TSPropertySignature", key: { type: "Identifier", name: "className" }, typeAnnotation: { typeAnnotation: { type: "TSStringKeyword" } } });
+  }
+
   const out: PropSchema[] = [];
   for (const [name, m] of members) {
     const t = m.typeAnnotation?.typeAnnotation as Node | undefined;

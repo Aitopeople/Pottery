@@ -102,5 +102,8 @@ export const Chip = ({ label }: Omit<ButtonProps, "tone" | "count"> & { label: s
     expect(chip).toContain("variant");
     expect(chip).not.toContain("tone");
     expect(chip).not.toContain("count");
+    // DOM-typed parts still expose className when they take it.
+    const card = `export function Card({ className, ...props }: React.ComponentProps<"div">) { return null; }`;
+    expect(extractPropsSchema(card, "Card")).toEqual([{ name: "className", type: "string" }]);
   });
 });
