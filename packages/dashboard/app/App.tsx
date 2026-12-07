@@ -102,11 +102,7 @@ export function App() {
               <DriftScreen root={state.project.root} onChanged={refresh} />
             </div>
           )}
-          {state && screen === "project" && (
-            <div className="pad">
-              <ProjectScreen key={version} state={state} />
-            </div>
-          )}
+          {state && screen === "project" && <ProjectScreen key={version} state={state} />}
         </main>
       </div>
     </TooltipProvider>

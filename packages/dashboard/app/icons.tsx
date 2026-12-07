@@ -137,3 +137,38 @@ export const RotateIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M8 5.5A6 6 0 0 1 16.5 6M16.5 3v3h-3" />
   </svg>
 );
+
+const tiny = (p: SVGProps<SVGSVGElement>) => base({ width: 16, height: 16, strokeWidth: 1.6, ...p });
+
+export const ChevronIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...tiny({ width: 12, height: 12, strokeWidth: 2, ...p })}>
+    <path d="m9 6 6 6-6 6" />
+  </svg>
+);
+
+export const FolderIcon16 = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...tiny(p)}>
+    <path d="M3.5 7.5v10a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-7l-2-2.5h-4a2 2 0 0 0-2 2Z" />
+  </svg>
+);
+
+export const FolderOpenIcon16 = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...tiny(p)}>
+    <path d="M3.5 17.5v-11a2 2 0 0 1 2-2h4l2 2.5h6a2 2 0 0 1 2 2V10" />
+    <path d="M3.5 17.5 6 11.3A2 2 0 0 1 7.9 10h12.2a1 1 0 0 1 .9 1.4l-2.4 6.8a2 2 0 0 1-1.9 1.3H5.5a2 2 0 0 1-2-2Z" />
+  </svg>
+);
+
+export const FileIcon16 = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...tiny(p)}>
+    <path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8Z" />
+    <path d="M14 3.5V8h4.5" />
+  </svg>
+);
+
+export const SearchIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...tiny(p)}>
+    <circle cx="11" cy="11" r="6" />
+    <path d="m20 20-4.5-4.5" />
+  </svg>
+);
