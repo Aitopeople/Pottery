@@ -1,0 +1,660 @@
+{
+  "color": {
+    "surface": {
+      "default": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.0}",
+          "dark": "{palette.neutral.95}"
+        },
+        "$description": "기본 배경"
+      },
+      "subtle": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.5}",
+          "dark": "{palette.neutral.90}"
+        },
+        "$description": "구획을 나누는 옅은 배경"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.10}",
+          "dark": "{palette.neutral.80}"
+        },
+        "$description": "비활성·hover 배경"
+      },
+      "inverse": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.90}",
+          "dark": "{palette.neutral.5}"
+        },
+        "$description": "반전 배경"
+      }
+    },
+    "fg": {
+      "default": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.90}",
+          "dark": "{palette.neutral.5}"
+        },
+        "$description": "본문 텍스트",
+        "$extensions": {
+          "pottery": {
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 4.5
+              }
+            ]
+          }
+        }
+      },
+      "subtle": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.60}",
+          "dark": "{palette.neutral.30}"
+        },
+        "$description": "보조 텍스트",
+        "$extensions": {
+          "pottery": {
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 4.5
+              }
+            ]
+          }
+        }
+      },
+      "disabled": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.40}",
+          "dark": "{palette.neutral.60}"
+        },
+        "$description": "비활성 텍스트"
+      },
+      "inverse": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.0}",
+          "dark": "{palette.neutral.95}"
+        },
+        "$description": "반전 배경 위 텍스트"
+      }
+    },
+    "line": {
+      "default": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.20}",
+          "dark": "{palette.neutral.70}"
+        },
+        "$description": "구분선, 카드 보더"
+      },
+      "strong": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.40}",
+          "dark": "{palette.neutral.50}"
+        },
+        "$description": "입력 컨트롤 보더",
+        "$extensions": {
+          "pottery": {
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 3
+              }
+            ]
+          }
+        }
+      }
+    },
+    "primary": {
+      "default": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.primary.50}",
+          "dark": "{palette.primary.40}"
+        },
+        "$description": "주요 액션 배경, 링크 텍스트",
+        "$extensions": {
+          "pottery": {
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 4.5
+              }
+            ]
+          }
+        }
+      },
+      "hover": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.primary.60}",
+          "dark": "{palette.primary.30}"
+        },
+        "$description": "주요 액션 hover 배경"
+      },
+      "subtle": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.primary.5}",
+          "dark": "{palette.primary.90}"
+        },
+        "$description": "선택 상태 옅은 배경"
+      }
+    },
+    "on-primary": {
+      "$type": "color",
+      "$value": {
+        "light": "{palette.neutral.0}",
+        "dark": "{palette.neutral.95}"
+      },
+      "$description": "주요 액션 위 텍스트",
+      "$extensions": {
+        "pottery": {
+          "contrast": [
+            {
+              "against": "color.primary.default",
+              "min": 4.5
+            }
+          ]
+        }
+      }
+    },
+    "focus": {
+      "$type": "color",
+      "$value": {
+        "light": "{palette.primary.50}",
+        "dark": "{palette.primary.40}"
+      },
+      "$description": "포커스 링"
+    },
+    "danger": {
+      "default": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.danger.50}",
+          "dark": "{palette.danger.40}"
+        },
+        "$description": "위험 아이콘·채움 배경"
+      },
+      "fg": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.danger.60}",
+          "dark": "{palette.danger.30}"
+        },
+        "$description": "위험 텍스트",
+        "$extensions": {
+          "pottery": {
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 4.5
+              }
+            ]
+          }
+        }
+      },
+      "subtle": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.danger.5}",
+          "dark": "{palette.danger.90}"
+        },
+        "$description": "위험 옅은 배경"
+      },
+      "line": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.danger.30}",
+          "dark": "{palette.danger.60}"
+        },
+        "$description": "위험 보더"
+      }
+    },
+    "warning": {
+      "default": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.warning.50}",
+          "dark": "{palette.warning.40}"
+        },
+        "$description": "경고 아이콘·채움 배경"
+      },
+      "fg": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.warning.60}",
+          "dark": "{palette.warning.30}"
+        },
+        "$description": "경고 텍스트",
+        "$extensions": {
+          "pottery": {
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 4.5
+              }
+            ]
+          }
+        }
+      },
+      "subtle": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.warning.5}",
+          "dark": "{palette.warning.90}"
+        },
+        "$description": "경고 옅은 배경"
+      },
+      "line": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.warning.30}",
+          "dark": "{palette.warning.60}"
+        },
+        "$description": "경고 보더"
+      }
+    },
+    "success": {
+      "default": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.success.50}",
+          "dark": "{palette.success.40}"
+        },
+        "$description": "성공 아이콘·채움 배경"
+      },
+      "fg": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.success.60}",
+          "dark": "{palette.success.30}"
+        },
+        "$description": "성공 텍스트",
+        "$extensions": {
+          "pottery": {
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 4.5
+              }
+            ]
+          }
+        }
+      },
+      "subtle": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.success.5}",
+          "dark": "{palette.success.90}"
+        },
+        "$description": "성공 옅은 배경"
+      },
+      "line": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.success.30}",
+          "dark": "{palette.success.60}"
+        },
+        "$description": "성공 보더"
+      }
+    },
+    "info": {
+      "default": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.info.50}",
+          "dark": "{palette.info.40}"
+        },
+        "$description": "안내 아이콘·채움 배경"
+      },
+      "fg": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.info.60}",
+          "dark": "{palette.info.30}"
+        },
+        "$description": "안내 텍스트",
+        "$extensions": {
+          "pottery": {
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 4.5
+              }
+            ]
+          }
+        }
+      },
+      "subtle": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.info.5}",
+          "dark": "{palette.info.90}"
+        },
+        "$description": "안내 옅은 배경"
+      },
+      "line": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.info.30}",
+          "dark": "{palette.info.60}"
+        },
+        "$description": "안내 보더"
+      }
+    },
+    "graphic": {
+      "1": {
+        "$type": "color",
+        "$value": "{palette.primary.50}",
+        "$description": "차트 계열 1",
+        "$extensions": {
+          "pottery": {
+            "extendable": true
+          }
+        }
+      },
+      "2": {
+        "$type": "color",
+        "$value": "{palette.info.30}",
+        "$description": "차트 계열 2",
+        "$extensions": {
+          "pottery": {
+            "extendable": true
+          }
+        }
+      },
+      "3": {
+        "$type": "color",
+        "$value": "{palette.success.40}",
+        "$description": "차트 계열 3",
+        "$extensions": {
+          "pottery": {
+            "extendable": true
+          }
+        }
+      }
+    }
+  },
+  "spacing": {
+    "3xs": {
+      "$type": "dimension",
+      "$value": "{space.h}"
+    },
+    "2xs": {
+      "$type": "dimension",
+      "$value": "{space.1}"
+    },
+    "xs": {
+      "$type": "dimension",
+      "$value": "{space.2}"
+    },
+    "sm": {
+      "$type": "dimension",
+      "$value": "{space.3}"
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": "{space.4}",
+      "$description": "기본 간격, 셀·카드 패딩"
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": "{space.6}"
+    },
+    "xl": {
+      "$type": "dimension",
+      "$value": "{space.8}"
+    },
+    "2xl": {
+      "$type": "dimension",
+      "$value": "{space.12}"
+    },
+    "3xl": {
+      "$type": "dimension",
+      "$value": "{space.16}"
+    },
+    "control-sm": {
+      "$type": "dimension",
+      "$value": "{control.sm}",
+      "$description": "작은 컨트롤 높이"
+    },
+    "control-md": {
+      "$type": "dimension",
+      "$value": "{control.md}",
+      "$description": "기본 컨트롤 높이"
+    },
+    "control-lg": {
+      "$type": "dimension",
+      "$value": "{control.lg}",
+      "$description": "큰 컨트롤 높이"
+    }
+  },
+  "radius": {
+    "sm": {
+      "$type": "dimension",
+      "$value": "{radius-scale.1}"
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": "{radius-scale.2}"
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": "{radius-scale.3}"
+    },
+    "xl": {
+      "$type": "dimension",
+      "$value": "{radius-scale.4}"
+    },
+    "max": {
+      "$type": "dimension",
+      "$value": "9999px",
+      "$description": "완전한 원형"
+    }
+  },
+  "text": {
+    "label-sm": {
+      "$type": "dimension",
+      "$value": "{font-size.n2}",
+      "$description": "작은 레이블",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.4"
+        }
+      }
+    },
+    "body-sm": {
+      "$type": "dimension",
+      "$value": "{font-size.n1}",
+      "$description": "작은 본문, 테이블",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.6"
+        }
+      }
+    },
+    "body-md": {
+      "$type": "dimension",
+      "$value": "{font-size.0}",
+      "$description": "기본 본문",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.6"
+        }
+      }
+    },
+    "body-lg": {
+      "$type": "dimension",
+      "$value": "{font-size.1}",
+      "$description": "큰 본문",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.6"
+        }
+      }
+    },
+    "heading-sm": {
+      "$type": "dimension",
+      "$value": "{font-size.2}",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.4"
+        }
+      }
+    },
+    "heading-md": {
+      "$type": "dimension",
+      "$value": "{font-size.3}",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.35"
+        }
+      }
+    },
+    "heading-lg": {
+      "$type": "dimension",
+      "$value": "{font-size.4}",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.3"
+        }
+      }
+    },
+    "display-md": {
+      "$type": "dimension",
+      "$value": "{font-size.6}",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.2"
+        }
+      }
+    }
+  },
+  "font": {
+    "sans": {
+      "$type": "fontFamily",
+      "$value": "{font-family.sans}"
+    },
+    "mono": {
+      "$type": "fontFamily",
+      "$value": "{font-family.mono}"
+    }
+  },
+  "font-weight": {
+    "regular": {
+      "$type": "fontWeight",
+      "$value": "400"
+    },
+    "medium": {
+      "$type": "fontWeight",
+      "$value": "500"
+    },
+    "semibold": {
+      "$type": "fontWeight",
+      "$value": "600"
+    },
+    "bold": {
+      "$type": "fontWeight",
+      "$value": "700"
+    }
+  },
+  "shadow": {
+    "sm": {
+      "$type": "shadow",
+      "$value": "0 1px 2px rgb(0 0 0 / 0.06)"
+    },
+    "md": {
+      "$type": "shadow",
+      "$value": "0 4px 12px rgb(0 0 0 / 0.1)",
+      "$description": "팝오버, 메뉴"
+    },
+    "lg": {
+      "$type": "shadow",
+      "$value": "0 12px 32px rgb(0 0 0 / 0.14)",
+      "$description": "다이얼로그"
+    }
+  },
+  "breakpoint": {
+    "md": {
+      "$type": "dimension",
+      "$value": "768px"
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": "1024px",
+      "$description": "레이아웃 전환과 반응형 모드 경계"
+    },
+    "xl": {
+      "$type": "dimension",
+      "$value": "1280px"
+    },
+    "2xl": {
+      "$type": "dimension",
+      "$value": "1440px"
+    },
+    "3xl": {
+      "$type": "dimension",
+      "$value": "1920px"
+    }
+  },
+  "container": {
+    "sm": {
+      "$type": "dimension",
+      "$value": "640px"
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": "768px",
+      "$description": "폼, 상세, 설명 글"
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": "1024px"
+    },
+    "xl": {
+      "$type": "dimension",
+      "$value": "1280px"
+    },
+    "2xl": {
+      "$type": "dimension",
+      "$value": "1376px",
+      "$description": "기본 페이지 최대 너비"
+    }
+  }
+}

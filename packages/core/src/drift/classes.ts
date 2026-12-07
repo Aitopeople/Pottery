@@ -1,0 +1,172 @@
+import type { ResolvedToken } from "../tokens/types.js";
+import { hasName, isBuiltinVar, type ThemeIndex } from "./theme.js";
+import type { RuleId, TokenCategory } from "./types.js";
+
+/** Split `md:hover:!p-[13px]` into variants and the utility, ignoring `:` inside brackets. */
+export function splitVariants(cls: string): { variants: string[]; utility: string } {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of cls) {
+    if (ch === "[" || ch === "(") depth++;
+    else if (ch === "]" || ch === ")") depth--;
+    if (ch === ":" && depth === 0) {
+      parts.push(current);
+      current = "";
+    } else current += ch;
+  }
+  parts.push(current);
+  const utility = parts.pop()!;
+  return { variants: parts, utility };
+}
+
+interface Family {
+  namespaces: string[];
+  category: TokenCategory;
+  /** Static values that never come from the theme. */
+  keywords?: string[];
+  /** Values like `2` in border-2, which are widths, not theme names. */
+  numeric?: boolean;
+  fractions?: boolean;
+  /** Prefixes of sub-utilities that are not theme lookups (bg-clip-text, border-collapse…). */
+  passthrough?: RegExp;
+  /** Never report unknown values; only arbitrary values. Used where false positives are likely. */
+  lenient?: boolean;
+  /** CSS property, used to look up spec rules. */
+  property: string;
+}
+
+const SPACE_KW = ["0", "px"];
+const sides = (base: string, suffixes: string[]) => [base, ...suffixes.map((s) => `${base}${s}`)];
+
+const FAMILIES: [string[], Family][] = [
+  [sides("p", ["x", "y", "t", "r", "b", "l", "s", "e"]), { namespaces: ["spacing"], category: "spacing", keywords: SPACE_KW, property: "padding" }],
+  [sides("m", ["x", "y", "t", "r", "b", "l", "s", "e"]), { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "auto"], property: "margin" }],
+  [["gap", "gap-x", "gap-y"], { namespaces: ["spacing"], category: "spacing", keywords: SPACE_KW, property: "gap" }],
+  [["space-x", "space-y"], { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "reverse"], property: "gap" }],
+  [["inset", "inset-x", "inset-y", "top", "right", "bottom", "left", "start", "end"], { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "auto", "full"], fractions: true, property: "inset" }],
+  [["w", "h", "size", "min-w", "min-h", "max-w", "max-h"], {
+    namespaces: ["spacing", "container", "breakpoint"],
+    category: "layout",
+    keywords: ["0", "px", "auto", "full", "screen", "svw", "lvw", "dvw", "svh", "lvh", "dvh", "min", "max", "fit", "none", "prose", "lh"],
+    fractions: true,
+    property: "size",
+  }],
+  [["bg"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "none"], passthrough: /^(clip|origin|repeat|no-repeat|blend|linear|radial|conic|fixed|local|scroll|cover|contain|auto|center|top|bottom|left|right|position|size|gradient)/, property: "background-color" }],
+  [["text"], { namespaces: ["text", "color"], category: "color", keywords: ["transparent", "current", "inherit", "left", "center", "right", "justify", "start", "end", "wrap", "nowrap", "balance", "pretty", "ellipsis", "clip"], property: "color" }],
+  [sides("border", ["-x", "-y", "-t", "-r", "-b", "-l", "-s", "-e"]), { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "solid", "dashed", "dotted", "double", "hidden", "none", "collapse", "separate"], numeric: true, passthrough: /^spacing/, property: "border-color" }],
+  [["ring", "ring-offset", "inset-ring"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "inset"], numeric: true, property: "box-shadow" }],
+  [["outline"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "none", "hidden", "solid", "dashed", "dotted", "double"], numeric: true, passthrough: /^offset/, property: "outline-color" }],
+  [["divide"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "x", "y", "x-reverse", "y-reverse", "solid", "dashed", "dotted", "double", "hidden", "none"], numeric: true, passthrough: /^[xy]-/, property: "border-color" }],
+  [["fill", "caret", "accent", "placeholder", "from", "via", "to"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "none", "auto"], lenient: false, property: "color" }],
+  [["stroke"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "none"], numeric: true, property: "stroke" }],
+  [["decoration"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "solid", "double", "dotted", "dashed", "wavy", "auto", "from-font", "clone", "slice"], numeric: true, property: "text-decoration-color" }],
+  [sides("rounded", ["-t", "-r", "-b", "-l", "-s", "-e", "-tl", "-tr", "-br", "-bl", "-ss", "-se", "-es", "-ee"]), { namespaces: ["radius"], category: "radius", keywords: ["none", "full"], property: "border-radius" }],
+  [["shadow", "inset-shadow"], { namespaces: ["shadow", "color"], category: "shadow", keywords: ["none", "transparent", "inherit", "current"], property: "box-shadow" }],
+  [["font"], { namespaces: ["font", "font-weight"], category: "other", passthrough: /^(stretch|features)/, property: "font" }],
+];
+
+const FAMILY_BY_PREFIX = new Map<string, Family>();
+for (const [prefixes, family] of FAMILIES) for (const p of prefixes) FAMILY_BY_PREFIX.set(p, family);
+const PREFIXES = [...FAMILY_BY_PREFIX.keys()].sort((a, b) => b.length - a.length);
+
+export interface ClassVerdict {
+  rule?: RuleId;
+  category: TokenCategory;
+  property: string;
+  prefix: string;
+  /** The theme token the class resolves to, when it is on-theme. */
+  token?: ResolvedToken;
+  /** For arbitrary values: the raw value inside the brackets. */
+  arbitrary?: string;
+  message?: string;
+}
+
+const COLOR_LIKE = /^(#|rgb|hsl|oklch|oklab|lab|lch|color\(|color-mix)/i;
+const LENGTH_LIKE = /^-?\d*\.?\d+(px|rem|em|%|vh|vw|ch|lh)?$/;
+
+/** Arbitrary values: is the category one the team requires tokens for? */
+function arbitraryCategory(family: Family, prefix: string, value: string): TokenCategory {
+  if (prefix === "text") return COLOR_LIKE.test(value) ? "color" : LENGTH_LIKE.test(value) ? "font-size" : "other";
+  if (prefix === "bg" && !COLOR_LIKE.test(value) && !value.startsWith("var(")) return "other";
+  if (family.category === "color" && !COLOR_LIKE.test(value) && !value.startsWith("var(")) return "layout";
+  return family.category;
+}
+
+/** Variables referenced by `var(--x)` or v4's `(--x)` shorthand. */
+export function referencedVars(value: string): string[] {
+  const found = [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
+  if (/^--[\w-]+$/.test(value)) found.push(value);
+  return found;
+}
+
+export function classifyVar(theme: ThemeIndex, name: string, localVars: Set<string>): { rule?: RuleId; token?: ResolvedToken } {
+  if (theme.primitiveVars.has(name)) return { rule: "primitive-usage" };
+  const token = theme.vars.get(name);
+  if (token) return token.deprecated ? { rule: "deprecated-usage", token } : { token };
+  if (localVars.has(name) || isBuiltinVar(name)) return {};
+  return { rule: "unknown-token" };
+}
+
+/**
+ * Classify one class against the team theme. Classes that are not Tailwind utilities we know
+ * (custom classes, third-party classes) return undefined and are never reported.
+ */
+export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: Set<TokenCategory>, localVars: Set<string>): ClassVerdict | undefined {
+  let { utility } = splitVariants(cls);
+  utility = utility.replace(/^!/, "").replace(/!$/, "").replace(/^-/, "");
+
+  const prefix = PREFIXES.find((p) => utility === p || utility.startsWith(`${p}-`));
+  if (!prefix) return undefined;
+  const family = FAMILY_BY_PREFIX.get(prefix)!;
+  const rest = utility.slice(prefix.length + 1);
+  const base = { category: family.category, property: family.property, prefix };
+
+  // Arbitrary value: p-[13px], bg-[#3b82f6], p-(--gap)
+  const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((--[\w-]+)\)$/.exec(rest)?.[1];
+  if (arbitrary !== undefined) {
+    const value = arbitrary.replace(/_/g, " ");
+    const vars = referencedVars(value);
+    if (vars.length) {
+      for (const v of vars) {
+        const verdict = classifyVar(theme, v, localVars);
+        if (verdict.rule) return { ...base, rule: verdict.rule, arbitrary: value, message: messageFor(verdict.rule, v) };
+      }
+      return undefined;
+    }
+    const category = arbitraryCategory(family, prefix, value);
+    if (!tokenCategories.has(category)) return undefined;
+    return { ...base, category, rule: "arbitrary-value", arbitrary: value, message: `임의값 ${cls}: ${category} 값은 토큰으로 써야 한다` };
+  }
+
+  if (!rest) return undefined; // bare `border`, `rounded`, `shadow`
+  if (family.passthrough?.test(rest)) return undefined;
+  const name = rest.split("/")[0]; // strip opacity modifier: bg-primary/50
+  if (family.keywords?.includes(name)) return undefined;
+  if (family.numeric && /^\d+$/.test(name)) return undefined;
+  if (family.fractions && /^\d+\/\d+$/.test(rest)) return undefined;
+  if (prefix === "from" || prefix === "via" || prefix === "to") if (/^\d+%$/.test(name)) return undefined;
+
+  for (const ns of family.namespaces) {
+    const token = hasName(theme, ns, name);
+    if (token) {
+      if (token.deprecated) return { ...base, token, rule: "deprecated-usage", message: `폐기 예정 토큰 ${token.path}${token.replacement ? ` (대체: ${token.replacement})` : ""}` };
+      return { ...base, category: ns === "text" ? "font-size" : family.category, token };
+    }
+  }
+  if (family.lenient) return undefined;
+  return { ...base, rule: "off-theme-class", message: `${cls}: 팀 토큰에 없는 유틸리티라 스타일이 생성되지 않는다` };
+}
+
+export function messageFor(rule: RuleId, subject: string): string {
+  switch (rule) {
+    case "primitive-usage":
+      return `${subject}: Primitive 변수를 직접 참조한다. Semantic 토큰을 쓴다`;
+    case "unknown-token":
+      return `${subject}: 토큰 원본에 없는 변수다`;
+    case "deprecated-usage":
+      return `${subject}: 폐기 예정 토큰이다`;
+    default:
+      return subject;
+  }
+}

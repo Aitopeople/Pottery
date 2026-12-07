@@ -1,0 +1,102 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import type { ResolvedConfig } from "../config.js";
+import { sha256 } from "../tokens/source.js";
+import { toPosix } from "../util.js";
+import type { RegistryIndex, RegistryItem } from "./build.js";
+import { BASE_DIR, readLock, writeLock, type Lockfile } from "./lock.js";
+
+export function readRegistryIndex(registryDir: string): RegistryIndex {
+  const file = join(registryDir, "index.json");
+  if (!existsSync(file)) throw new Error(`No registry at ${registryDir}. Run \`pottery registry build\` in the design system.`);
+  return JSON.parse(readFileSync(file, "utf8")) as RegistryIndex;
+}
+
+export function readRegistryItem(registryDir: string, version: string, implementation: string, name: string): RegistryItem {
+  const file = join(registryDir, `v${version}`, implementation, `${name}.json`);
+  if (!existsSync(file)) throw new Error(`"${name}" has no ${implementation} implementation in registry v${version}`);
+  return JSON.parse(readFileSync(file, "utf8")) as RegistryItem;
+}
+
+const normalize = (text: string) => text.replace(/\r\n/g, "\n");
+
+/** Rewrite the registry's own import paths to the project's alias. */
+function rewriteImports(content: string, config: ResolvedConfig): string {
+  return content.replaceAll('"@/components/ui/', `"${config.components.alias}/`);
+}
+
+export interface InstallResult {
+  installed: { name: string; files: string[] }[];
+  skipped: { name: string; file: string; reason: string }[];
+  dependencies: string[];
+}
+
+/**
+ * Copy components (and their registry dependencies) into the project. Each file is recorded in
+ * pottery.lock with its hash, and the untouched copy goes to .pottery/base/ as the 3-way diff base.
+ * A file the team has edited is never overwritten unless `overwrite` is set.
+ */
+export function installComponents(config: ResolvedConfig, names: string[], options: { overwrite?: boolean } = {}): InstallResult {
+  const index = readRegistryIndex(config.components.registry);
+  const impl = config.components.primitives;
+  const lock: Lockfile = readLock(config.root) ?? { registry: { source: toPosix(config.components.registry), version: index.version }, components: {} };
+  lock.registry.version = index.version;
+
+  const result: InstallResult = { installed: [], skipped: [], dependencies: [] };
+  const queue = [...names];
+  const seen = new Set<string>();
+  while (queue.length) {
+    const name = queue.shift()!;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const entry = index.items.find((i) => i.name === name);
+    if (!entry) throw new Error(`Unknown component "${name}". Available: ${index.items.map((i) => i.name).join(", ")}`);
+    if (!entry.implementations[impl]) {
+      result.skipped.push({ name, file: "", reason: `${impl} 구현 미제공` });
+      continue;
+    }
+    const item = readRegistryItem(config.components.registry, index.version, impl, name);
+    queue.push(...item.registryDependencies);
+    result.dependencies.push(...item.dependencies);
+
+    const previous = lock.components[name];
+    const files: Record<string, string> = {};
+    const written: string[] = [];
+    for (const f of item.files) {
+      const targetDir = f.type === "registry:lib" ? "src/lib" : config.components.dir;
+      const rel = toPosix(join(targetDir, f.target));
+      let content = rewriteImports(normalize(f.content), config);
+      if (config.rsc && item.meta.pottery.client && f.type === "registry:ui" && !content.startsWith('"use client"')) {
+        content = `"use client";\n\n${content}`;
+      }
+      const abs = join(config.root, rel);
+      if (existsSync(abs) && !options.overwrite) {
+        const current = sha256(normalize(readFileSync(abs, "utf8")));
+        const lockedHash = previous?.files[rel];
+        if (current !== sha256(content) && current !== lockedHash) {
+          result.skipped.push({ name, file: rel, reason: "팀이 고친 파일이라 덮어쓰지 않았다 (pottery update로 3-way diff를 본다)" });
+          files[rel] = lockedHash ?? current;
+          continue;
+        }
+      }
+      mkdirSync(dirname(abs), { recursive: true });
+      writeFileSync(abs, content);
+      const base = join(config.root, BASE_DIR, rel);
+      mkdirSync(dirname(base), { recursive: true });
+      writeFileSync(base, content);
+      files[rel] = sha256(content);
+      written.push(rel);
+    }
+    lock.components[name] = { version: index.version, implementation: impl, maturity: item.meta.pottery.maturity, files };
+    result.installed.push({ name, files: written });
+  }
+  writeLock(config.root, lock);
+
+  const pkgFile = join(config.root, "package.json");
+  if (existsSync(pkgFile)) {
+    const pkg = JSON.parse(readFileSync(pkgFile, "utf8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+    const have = new Set([...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})]);
+    result.dependencies = [...new Set(result.dependencies)].filter((d) => !have.has(d.replace(/@[^@/]+$/, "")));
+  }
+  return result;
+}

@@ -1,0 +1,134 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+/** Authoring metadata: design-system/components/<name>/registry-item.json. */
+export interface ComponentSource {
+  name: string;
+  title: string;
+  description: string;
+  dependencies?: string[];
+  registryDependencies?: string[];
+  /** Files per implementation. A file without `implementation` is shared by every implementation. */
+  files: { path: string; target: string; type: "registry:ui" | "registry:lib" | "registry:example"; implementation?: string }[];
+  meta: {
+    owner: string;
+    maturity: Record<string, "experimental" | "beta" | "stable" | "deprecated">;
+    exports: string[];
+    tokens?: string[];
+    client?: boolean;
+  };
+}
+
+/** Built item: shadcn registry-item.json compatible, Pottery data under `meta.pottery`. */
+export interface RegistryItem {
+  $schema: string;
+  name: string;
+  type: "registry:ui" | "registry:lib";
+  title: string;
+  description: string;
+  dependencies: string[];
+  registryDependencies: string[];
+  files: { path: string; type: string; target: string; content: string }[];
+  meta: {
+    pottery: {
+      version: string;
+      implementation: string;
+      maturity: string;
+      owner: string;
+      exports: string[];
+      tokens: string[];
+      client: boolean;
+    };
+  };
+}
+
+export interface RegistryIndex {
+  name: string;
+  version: string;
+  implementations: string[];
+  items: { name: string; title: string; description: string; implementations: Record<string, string>; exports: string[] }[];
+}
+
+const PLACEHOLDER = /\bcn-([a-z0-9]+(?:-[a-z0-9]+)*)\b/g;
+
+/** Replace `cn-<key>` placeholders with the shared class map. Unknown keys fail the build. */
+export function applyClassMap(source: string, classes: Record<string, string>, file: string): string {
+  const out = source.replace(PLACEHOLDER, (match, key: string) => {
+    if (!(key in classes)) throw new Error(`${file}: placeholder ${match} has no entry in the class map`);
+    return classes[key];
+  });
+  const leftover = /\bcn-[a-z]/.exec(out);
+  if (leftover) throw new Error(`${file}: unreplaced placeholder near "${out.slice(leftover.index, leftover.index + 30)}"`);
+  return out;
+}
+
+export interface BuildRegistryResult {
+  index: RegistryIndex;
+  written: string[];
+}
+
+/**
+ * Build every component into one file per implementation: registry/v<version>/<impl>/<name>.json.
+ * Versioned paths stay fixed, so `update` can always fetch the exact version a project installed.
+ */
+export function buildRegistry(systemDir: string): BuildRegistryResult {
+  const pkg = JSON.parse(readFileSync(join(systemDir, "package.json"), "utf8")) as { name: string; version: string };
+  const componentsDir = join(systemDir, "components");
+  const sources: { dir: string; src: ComponentSource }[] = readdirSync(componentsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(componentsDir, d.name, "registry-item.json")))
+    .map((d) => ({ dir: join(componentsDir, d.name), src: JSON.parse(readFileSync(join(componentsDir, d.name, "registry-item.json"), "utf8")) as ComponentSource }));
+
+  const implementations = new Set<string>();
+  for (const { src } of sources) for (const impl of Object.keys(src.meta.maturity)) implementations.add(impl);
+
+  const index: RegistryIndex = { name: pkg.name, version: pkg.version, implementations: [...implementations], items: [] };
+  const written: string[] = [];
+
+  for (const { dir, src } of sources) {
+    const classFile = join(dir, `${src.name}.classes.json`);
+    const classes = existsSync(classFile) ? (JSON.parse(readFileSync(classFile, "utf8")) as Record<string, string>) : {};
+    const implVersions: Record<string, string> = {};
+    for (const impl of Object.keys(src.meta.maturity)) {
+      const files = src.files
+        .filter((f) => !f.implementation || f.implementation === impl)
+        .map((f) => ({
+          path: f.target,
+          type: f.type,
+          target: f.target,
+          content: applyClassMap(readFileSync(join(dir, f.path), "utf8").replace(/\r\n/g, "\n"), classes, `${src.name}/${f.path}`),
+        }));
+      const item: RegistryItem = {
+        $schema: "https://ui.shadcn.com/schema/registry-item.json",
+        name: src.name,
+        type: src.files.some((f) => f.type === "registry:ui") ? "registry:ui" : "registry:lib",
+        title: src.title,
+        description: src.description,
+        dependencies: src.dependencies ?? [],
+        registryDependencies: src.registryDependencies ?? [],
+        files,
+        meta: {
+          pottery: {
+            version: pkg.version,
+            implementation: impl,
+            maturity: src.meta.maturity[impl],
+            owner: src.meta.owner,
+            exports: src.meta.exports,
+            tokens: src.meta.tokens ?? [],
+            client: src.meta.client ?? false,
+          },
+        },
+      };
+      const out = join(systemDir, "registry", `v${pkg.version}`, impl, `${src.name}.json`);
+      mkdirSync(join(out, ".."), { recursive: true });
+      writeFileSync(out, JSON.stringify(item, null, 2) + "\n");
+      written.push(out);
+      implVersions[impl] = src.meta.maturity[impl];
+    }
+    index.items.push({ name: src.name, title: src.title, description: src.description, implementations: implVersions, exports: src.meta.exports });
+  }
+  index.items.sort((a, b) => a.name.localeCompare(b.name));
+  const indexFile = join(systemDir, "registry", "index.json");
+  writeFileSync(indexFile, JSON.stringify(index, null, 2) + "\n");
+  written.push(indexFile);
+  return { index, written };
+}

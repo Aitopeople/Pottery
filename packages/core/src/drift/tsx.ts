@@ -1,0 +1,255 @@
+import { parse } from "@babel/parser";
+import { classifyClass } from "./classes.js";
+import type { CheckContext } from "./css.js";
+import { parseIgnore, type IgnoreComment } from "./exceptions.js";
+import { requiredCategory } from "./rules.js";
+import { suggestTokens } from "./suggest.js";
+import type { Finding, ReviewCandidate } from "./types.js";
+
+// Babel's AST is walked generically; a loose node type keeps the walker short.
+type Node = { type: string; loc?: { start: { line: number; column: number }; end: { line: number; column: number } }; start?: number; end?: number; [key: string]: any };
+
+const CLASS_FNS = new Set(["cn", "clsx", "cx", "classnames", "classNames", "twMerge", "twJoin"]);
+const VARIANT_FNS = new Set(["cva", "tv"]);
+
+interface StaticString {
+  value: string;
+  line: number;
+  column: number;
+}
+
+export interface TsxOutput {
+  findings: Finding[];
+  review: ReviewCandidate[];
+  ignores: IgnoreComment[];
+  tokens: Set<string>;
+  /** Import source → imported names, for imports that point into the components dir. */
+  imports: { source: string; names: string[] }[];
+}
+
+const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
+function elementName(name: Node): string {
+  if (name.type === "JSXIdentifier") return name.name;
+  if (name.type === "JSXMemberExpression") return `${elementName(name.object)}.${name.property.name}`;
+  if (name.type === "JSXNamespacedName") return `${name.namespace.name}:${name.name.name}`;
+  return "?";
+}
+
+function isClassNamePassthrough(node: Node): boolean {
+  if (node.type === "Identifier") return /classname/i.test(node.name);
+  if (node.type === "MemberExpression") return isClassNamePassthrough(node.property);
+  return false;
+}
+
+export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
+  const findings: Finding[] = [];
+  const review: ReviewCandidate[] = [];
+  const ignores: IgnoreComment[] = [];
+  const tokens = new Set<string>();
+  const imports: TsxOutput["imports"] = [];
+
+  let ast: Node;
+  try {
+    ast = parse(code, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true }) as unknown as Node;
+  } catch {
+    return { findings, review, ignores, tokens, imports };
+  }
+  for (const c of (ast.comments ?? []) as Node[]) {
+    const ignore = parseIgnore(c.value, c.loc!.end.line);
+    if (ignore) ignores.push(ignore);
+  }
+
+  const slice = (n: Node) => code.slice(n.start ?? 0, n.end ?? 0);
+  const addReview = (n: Node, reason: string) =>
+    review.push({ file: ctx.file, line: n.loc!.start.line, column: n.loc!.start.column + 1, text: slice(n), reason });
+
+  /** Collect class strings from a className expression. Dynamic parts become review candidates. */
+  const collectClasses = (n: Node | null | undefined, out: StaticString[]): void => {
+    if (!n) return;
+    switch (n.type) {
+      case "StringLiteral":
+        out.push({ value: n.value, line: n.loc!.start.line, column: n.loc!.start.column + 2 });
+        return;
+      case "TemplateLiteral":
+        for (const q of n.quasis) out.push({ value: q.value.cooked ?? "", line: q.loc!.start.line, column: q.loc!.start.column + 1 });
+        for (const e of n.expressions) collectClasses(e, out);
+        return;
+      case "JSXExpressionContainer":
+        return collectClasses(n.expression, out);
+      case "CallExpression":
+        if (n.callee.type === "Identifier" && CLASS_FNS.has(n.callee.name)) for (const a of n.arguments) collectClasses(a, out);
+        else if (!(n.callee.type === "Identifier" && VARIANT_FNS.has(n.callee.name))) addReview(n, "클래스를 정적으로 확정할 수 없다");
+        return;
+      case "ConditionalExpression":
+        collectClasses(n.consequent, out);
+        collectClasses(n.alternate, out);
+        return;
+      case "LogicalExpression":
+        if (n.operator !== "&&") collectClasses(n.left, out);
+        collectClasses(n.right, out);
+        return;
+      case "ArrayExpression":
+        for (const e of n.elements) collectClasses(e, out);
+        return;
+      case "ObjectExpression":
+        for (const p of n.properties) {
+          if (p.type !== "ObjectProperty") continue;
+          if (p.key.type === "StringLiteral") collectClasses(p.key, out);
+          else if (p.key.type === "Identifier" && !p.computed) out.push({ value: p.key.name, line: p.key.loc.start.line, column: p.key.loc.start.column + 1 });
+        }
+        return;
+      case "TSAsExpression":
+      case "TSSatisfiesExpression":
+      case "ParenthesizedExpression":
+        return collectClasses(n.expression, out);
+      case "NullLiteral":
+      case "BooleanLiteral":
+      case "NumericLiteral":
+        return;
+      case "Identifier":
+        if (n.name === "undefined") return;
+      // fall through
+      default:
+        if (!isClassNamePassthrough(n)) addReview(n, "클래스를 정적으로 확정할 수 없다");
+    }
+  };
+
+  /** cva()/tv(): every string literal in base and variant values is a class list. */
+  const collectVariantStrings = (n: Node | null | undefined, out: StaticString[]): void => {
+    if (!n) return;
+    if (n.type === "StringLiteral") out.push({ value: n.value, line: n.loc!.start.line, column: n.loc!.start.column + 2 });
+    else if (n.type === "TemplateLiteral") for (const q of n.quasis) out.push({ value: q.value.cooked ?? "", line: q.loc!.start.line, column: q.loc!.start.column + 1 });
+    else if (n.type === "ArrayExpression") for (const e of n.elements) collectVariantStrings(e, out);
+    else if (n.type === "ObjectExpression") for (const p of n.properties) if (p.type === "ObjectProperty") collectVariantStrings(p.value, out);
+  };
+
+  const checkClasses = (strings: StaticString[], element?: string) => {
+    for (const s of strings) {
+      let offset = 0;
+      for (const cls of s.value.split(/(\s+)/)) {
+        const at = offset;
+        offset += cls.length;
+        if (!cls.trim()) continue;
+        if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) continue;
+        const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars);
+        if (!verdict) continue;
+        if (verdict.token) tokens.add(verdict.token.path);
+        if (!verdict.rule) continue;
+        const candidates =
+          verdict.rule === "arbitrary-value" && verdict.arbitrary
+            ? suggestTokens({
+                theme: ctx.theme,
+                category: verdict.category,
+                value: verdict.arbitrary,
+                element,
+                property: verdict.property,
+                spec: ctx.spec,
+                format: (t) => cls.replace(/-\[[^\]]+\]$/, `-${t.name}`),
+              })
+            : undefined;
+        findings.push({
+          rule: verdict.rule,
+          severity: ctx.rules.severity[verdict.rule],
+          file: ctx.file,
+          line: s.line,
+          column: s.column + at,
+          message: verdict.message ?? cls,
+          text: cls,
+          category: verdict.category,
+          property: verdict.property,
+          element,
+          candidates,
+        });
+      }
+    }
+  };
+
+  const checkStyle = (obj: Node, element: string) => {
+    for (const p of obj.properties) {
+      if (p.type !== "ObjectProperty") continue;
+      const key = p.key.type === "Identifier" ? p.key.name : p.key.type === "StringLiteral" ? p.key.value : undefined;
+      if (!key) continue;
+      const prop = kebab(key);
+      const category = requiredCategory(ctx.rules, prop);
+      if (!category) continue;
+      const v = p.value as Node;
+      let literal: string | undefined;
+      if (v.type === "NumericLiteral") literal = v.value === 0 ? undefined : `${v.value}px`;
+      else if (v.type === "StringLiteral") literal = v.value.includes("var(") || ctx.rules.allow.has(v.value) ? undefined : v.value;
+      else {
+        addReview(v, `style.${key}: 값을 정적으로 확정할 수 없다`);
+        continue;
+      }
+      if (!literal) continue;
+      findings.push({
+        rule: "hardcoded",
+        severity: ctx.rules.severity.hardcoded,
+        file: ctx.file,
+        line: v.loc!.start.line,
+        column: v.loc!.start.column + 1,
+        message: `style.${key}: ${literal} — 토큰 필수 속성에 값을 직접 썼다`,
+        text: `${key}: ${slice(v)}`,
+        category,
+        property: prop,
+        element,
+        candidates: suggestTokens({ theme: ctx.theme, category, value: literal, element, property: prop, spec: ctx.spec, format: (t) => `var(${t.cssVar})` }),
+      });
+    }
+  };
+
+  const walk = (n: Node, element?: string): void => {
+    if (!n || typeof n.type !== "string") return;
+    if (n.type === "ImportDeclaration") {
+      imports.push({
+        source: n.source.value,
+        names: n.specifiers.map((s: Node) => s.local?.name).filter(Boolean),
+      });
+    }
+    if (n.type === "JSXElement") {
+      const open = n.openingElement;
+      const name = elementName(open.name);
+      if (/^[a-z]/.test(name) && ctx.rules.rawHtml.has(name)) {
+        findings.push({
+          rule: "raw-html",
+          severity: ctx.rules.severity["raw-html"],
+          file: ctx.file,
+          line: open.loc.start.line,
+          column: open.loc.start.column + 1,
+          message: `<${name}>: 디자인 시스템 컴포넌트가 있는 원시 요소다`,
+          text: `<${name}>`,
+          element: name,
+        });
+      }
+      for (const attr of open.attributes) {
+        if (attr.type !== "JSXAttribute") continue;
+        const attrName = attr.name.name;
+        if (attrName === "className" || attrName === "class") {
+          const strings: StaticString[] = [];
+          collectClasses(attr.value, strings);
+          checkClasses(strings, name);
+        } else if (attrName === "style" && attr.value?.expression?.type === "ObjectExpression") {
+          checkStyle(attr.value.expression, name);
+        } else if (attr.value) {
+          walk(attr.value, name);
+        }
+      }
+      for (const child of n.children) walk(child, name);
+      return;
+    }
+    if (n.type === "CallExpression" && n.callee.type === "Identifier" && VARIANT_FNS.has(n.callee.name)) {
+      const strings: StaticString[] = [];
+      for (const a of n.arguments) collectVariantStrings(a, strings);
+      checkClasses(strings);
+    }
+    for (const key of Object.keys(n)) {
+      if (key === "loc" || key === "comments" || key === "leadingComments" || key === "trailingComments" || key === "innerComments") continue;
+      const value = n[key];
+      if (Array.isArray(value)) for (const v of value) walk(v, element);
+      else if (value && typeof value === "object" && typeof value.type === "string") walk(value, element);
+    }
+  };
+  walk(ast);
+
+  return { findings, review, ignores, tokens, imports };
+}

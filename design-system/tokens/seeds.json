@@ -1,0 +1,18 @@
+{
+  "color": {
+    "neutral": { "hue": 260, "chroma": 0.012 },
+    "primary": "#2f6fed",
+    "danger": "#d1343a",
+    "warning": "#c27803",
+    "success": "#1f8a4c",
+    "info": "#0f75bd"
+  },
+  "font": {
+    "sans": "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Apple SD Gothic Neo\", \"Noto Sans KR\", system-ui, sans-serif",
+    "mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"
+  },
+  "type": { "base": 16, "ratio": 1.125 },
+  "space": { "unit": 4 },
+  "shape": { "radius": "medium" },
+  "density": "regular"
+}

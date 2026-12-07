@@ -1,0 +1,130 @@
+import postcss, { type Declaration, type Root } from "postcss";
+import { isColor } from "../tokens/color.js";
+import { classifyVar, messageFor, referencedVars } from "./classes.js";
+import { parseIgnore, type IgnoreComment } from "./exceptions.js";
+import { requiredCategory, type DriftRules } from "./rules.js";
+import { suggestTokens, type SpecRules } from "./suggest.js";
+import type { ThemeIndex } from "./theme.js";
+import type { Finding, RuleId } from "./types.js";
+
+export interface CheckContext {
+  file: string;
+  theme: ThemeIndex;
+  rules: DriftRules;
+  spec: SpecRules;
+  localVars: Set<string>;
+}
+
+export interface CheckOutput {
+  findings: Finding[];
+  ignores: IgnoreComment[];
+  tokens: Set<string>;
+}
+
+/** Split a CSS value on top-level spaces and commas. */
+function valueParts(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of value) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    if ((ch === " " || ch === ",") && depth === 0) {
+      if (current) parts.push(current);
+      current = "";
+    } else current += ch;
+  }
+  if (current) parts.push(current);
+  return parts;
+}
+
+const LENGTH = /^-?\d*\.?\d+(px|rem|em|%|vh|vw|ch)?$/;
+
+/** Custom properties declared in a stylesheet (outside @theme), so references to them are not "unknown". */
+export function collectDeclaredVars(css: string, into: Set<string>): void {
+  try {
+    postcss.parse(css).walkDecls((d) => {
+      if (d.prop.startsWith("--")) into.add(d.prop);
+    });
+  } catch {
+    // unparsable files are reported by the check itself
+  }
+}
+
+function insideTheme(decl: Declaration): boolean {
+  for (let p = decl.parent; p; p = p.parent as typeof p) {
+    if (p.type === "atrule" && (p as unknown as { name: string }).name === "theme") return true;
+  }
+  return false;
+}
+
+export function checkCss(css: string, ctx: CheckContext): CheckOutput {
+  const findings: Finding[] = [];
+  const ignores: IgnoreComment[] = [];
+  const tokens = new Set<string>();
+  let root: Root;
+  try {
+    root = postcss.parse(css, { from: ctx.file });
+  } catch (error) {
+    return { findings, ignores, tokens };
+  }
+  root.walkComments((c) => {
+    const ignore = parseIgnore(c.text, c.source?.end?.line ?? c.source?.start?.line ?? 0);
+    if (ignore) ignores.push(ignore);
+  });
+
+  const push = (decl: Declaration, rule: RuleId, message: string, extra: Partial<Finding> = {}) =>
+    findings.push({
+      rule,
+      severity: ctx.rules.severity[rule],
+      file: ctx.file,
+      line: decl.source?.start?.line ?? 0,
+      column: decl.source?.start?.column ?? 0,
+      message,
+      text: `${decl.prop}: ${decl.value}`,
+      property: decl.prop,
+      ...extra,
+    });
+
+  root.walkDecls((decl) => {
+    if (insideTheme(decl)) return;
+    const prop = decl.prop;
+
+    if (prop.startsWith("--")) {
+      const token = ctx.theme.vars.get(prop);
+      if (token && !token.extendable) {
+        push(decl, "fixed-token-override", `${prop}: 고정 토큰(${token.path})은 제품에서 재정의할 수 없다. extendable 토큰이나 Component 토큰을 쓴다`);
+      }
+    }
+
+    for (const name of referencedVars(decl.value)) {
+      const verdict = classifyVar(ctx.theme, name, ctx.localVars);
+      if (verdict.token) tokens.add(verdict.token.path);
+      if (verdict.rule) push(decl, verdict.rule, messageFor(verdict.rule, name));
+    }
+
+    const category = requiredCategory(ctx.rules, prop);
+    if (!category || decl.value.includes("var(")) return;
+    const allowed = new Set([...ctx.rules.allow, ...(ctx.rules.allowByProperty[prop] ?? [])]);
+    const literal = valueParts(decl.value).filter((part) => {
+      if (allowed.has(part)) return false;
+      if (category === "color") return isColor(part);
+      return LENGTH.test(part) && Number.parseFloat(part) !== 0;
+    });
+    if (literal.length === 0) return;
+    const candidates =
+      literal.length === 1
+        ? suggestTokens({
+            theme: ctx.theme,
+            category,
+            value: literal[0],
+            property: prop,
+            spec: ctx.spec,
+            format: (t) => `var(${t.cssVar})`,
+          })
+        : undefined;
+    push(decl, "hardcoded", `${prop}: ${decl.value} — 토큰 필수 속성에 값을 직접 썼다`, { category, candidates });
+  });
+
+  return { findings, ignores, tokens };
+}

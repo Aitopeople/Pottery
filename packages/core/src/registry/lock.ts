@@ -1,0 +1,54 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { sha256, writeJsonPreserving } from "../tokens/source.js";
+
+export const LOCK_FILE = "pottery.lock";
+export const BASE_DIR = ".pottery/base";
+
+export interface LockEntry {
+  version: string;
+  implementation: string;
+  maturity?: string;
+  /** Project-relative path → sha256 of the file as installed. */
+  files: Record<string, string>;
+}
+
+export interface Lockfile {
+  registry: { source: string; version: string };
+  components: Record<string, LockEntry>;
+}
+
+export function readLock(root: string): Lockfile | undefined {
+  const file = join(root, LOCK_FILE);
+  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Lockfile) : undefined;
+}
+
+export function writeLock(root: string, lock: Lockfile): void {
+  const sorted = { ...lock, components: Object.fromEntries(Object.entries(lock.components).sort(([a], [b]) => a.localeCompare(b))) };
+  writeJsonPreserving(join(root, LOCK_FILE), sorted);
+}
+
+export interface ComponentStatus {
+  name: string;
+  entry: LockEntry;
+  /** Files whose content no longer matches the installed hash. */
+  modified: string[];
+  missing: string[];
+}
+
+export function componentStatus(root: string, lock: Lockfile): ComponentStatus[] {
+  return Object.entries(lock.components).map(([name, entry]) => {
+    const modified: string[] = [];
+    const missing: string[] = [];
+    for (const [rel, hash] of Object.entries(entry.files)) {
+      const file = join(root, rel);
+      if (!existsSync(file)) missing.push(rel);
+      else if (sha256(readFileSync(file, "utf8").replace(/\r\n/g, "\n")) !== hash) modified.push(rel);
+    }
+    return { name, entry, modified, missing };
+  });
+}
+
+export function installedFiles(lock: Lockfile | undefined): Set<string> {
+  return new Set(Object.values(lock?.components ?? {}).flatMap((c) => Object.keys(c.files)));
+}

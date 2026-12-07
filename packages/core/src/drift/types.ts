@@ -1,0 +1,83 @@
+export type Severity = "off" | "warn" | "error";
+
+export type RuleId =
+  | "hardcoded"
+  | "arbitrary-value"
+  | "off-theme-class"
+  | "primitive-usage"
+  | "fixed-token-override"
+  | "deprecated-usage"
+  | "experimental-usage"
+  | "unknown-token"
+  | "raw-html"
+  | "modified-component"
+  | "custom-component";
+
+export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "other";
+
+export interface Candidate {
+  token: string;
+  /** What to write instead: a utility class (`p-md`) or a CSS value (`var(--spacing-md)`). */
+  replacement: string;
+  reason: "현재 값 일치" | "이전 값 일치" | "가장 가까운 값";
+  /** Value the code renders today, and the value it would render after the swap. */
+  from: string;
+  to: string;
+  recommended: boolean;
+}
+
+export interface Finding {
+  rule: RuleId;
+  severity: Severity;
+  file: string;
+  line: number;
+  column: number;
+  message: string;
+  /** The offending text: a class, a declaration value, an element. */
+  text: string;
+  category?: TokenCategory;
+  /** CSS property the value feeds (padding, color…), when known. */
+  property?: string;
+  /** JSX element that carries the class, when known (e.g. TableCell). */
+  element?: string;
+  candidates?: Candidate[];
+  /** Set when a `pottery-ignore` comment covers this finding. */
+  exception?: { reason: string; valid: boolean; until?: string };
+  /** Set when the finding is part of the recorded baseline. */
+  baseline?: boolean;
+}
+
+/** Places where the value cannot be resolved statically. Not a verdict; shown for review. */
+export interface ReviewCandidate {
+  file: string;
+  line: number;
+  column: number;
+  text: string;
+  reason: string;
+}
+
+export interface FileReport {
+  file: string;
+  findings: Finding[];
+  review: ReviewCandidate[];
+  /** Design-system components this file imports. */
+  components: string[];
+  /** Semantic tokens this file references (utility or var). */
+  tokens: string[];
+}
+
+export interface CheckReport {
+  root: string;
+  files: FileReport[];
+  findings: Finding[];
+  review: ReviewCandidate[];
+  unusedTokens: string[];
+  summary: {
+    files: number;
+    errors: number;
+    warnings: number;
+    baseline: number;
+    exceptions: number;
+    review: number;
+  };
+}
