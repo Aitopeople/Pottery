@@ -1,10 +1,46 @@
-Pottery
-Your design system is the clay. Shape it into working UI.
+<p align="center">
+  <img src="docs/assets/hero.png" alt="pottery: a clay vessel being shaped with bezier handles" width="100%" />
+</p>
+
+<h1 align="center">Pottery</h1>
+
+<p align="center">
+  Your design system is the clay. Shape it into working UI.
+</p>
+
+<p align="center">
+  <b>Early development</b> · Built on <a href="https://react.dev">React 19</a>, <a href="https://base-ui.com">Base UI</a> and <a href="https://tailwindcss.com">Tailwind CSS v4</a>
+</p>
+
+<p align="center">
+  <img alt="status: alpha" src="https://img.shields.io/badge/status-alpha-b9532c" />
+  <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-2e6eec" />
+  <img alt="node >= 22.18" src="https://img.shields.io/badge/node-%E2%89%A522.18-198749" />
+  <img alt="pnpm 10" src="https://img.shields.io/badge/pnpm-10-f69220" />
+</p>
+
+<p align="center">
+  <a href="#development">Getting started</a> · <a href="#inspect-mode">Inspect mode</a> · <a href="#repository">Repository</a> · <a href="LICENSE">License</a>
+</p>
+
+---
 
 Pottery brings your design system, product design skills, and UI code into one workflow. Give the Pottery agent a product task, use individual skills with your own agent, or pick up a single component from the CLI.
+
 - Shape the experience around what users need to do.
 - Build with your team’s tokens, components, and patterns.
 - Refine the result in a local dashboard. Preview token changes, apply them to source, and find where the UI drifts from your system.
+
+## What's in the dashboard
+
+| Screen | What it does |
+| --- | --- |
+| **테마 편집** | Edit color, spacing and radius tokens with a live preview, then apply them to `tokens/overrides.json` and rebuild `tokens.css`. |
+| **컴포넌트** | Preview every component and story on desktop widths or real devices (phones, foldables, tablets). Turn on **요소 선택** to pick a usage and edit its props. |
+| **페이지** | Render your app's own page files and edit them the same way. |
+| **Drift** | Find arbitrary values and off-system patterns, with the token to use instead. `pottery check` gives the same verdict in CI. |
+| **프로젝트 탐색** | Browse the project's files as a folder tree. |
+| **변경사항** | See what the dashboard wrote and your uncommitted git changes, with diffs and revert. |
 
 ## Repository
 
@@ -37,7 +73,7 @@ The dashboard runs at http://127.0.0.1:4100 and the component preview at http://
 
 ### First validation case
 
-1. In **토큰 편집**, change `spacing.md` from 16px to 20px. Only the preview changes.
+1. In **테마 편집**, change `spacing.md` from 16px to 20px. Only the preview changes.
 2. Apply. `tokens/overrides.json` gets the edit, `dist/tokens.css` is rebuilt, and cells using `p-md` become 20px.
 3. In **Drift**, the cell using `p-[16px]` shows up as an arbitrary value. `p-md` is recommended: its previous value matched, applying it changes 16px → 20px, and Table's `spec.md` names `spacing.md` for cell padding.
 4. Apply the replacement; the recheck clears it.
@@ -52,7 +88,7 @@ On the **컴포넌트** screen, turn on **요소 선택** and click any design-s
 - Values computed in code (`disabled={selected.length === 0}`) are shown but not editable. An element drawn from a loop says how many instances one edit changes.
 - Drift findings on the element's opening tag are listed with the recommended replacement.
 
-Pages work too, no story needed. Exported components in `src/pages`, `src/app/**/page.tsx`, `src/routes`, `src/views` and `src/screens` appear under **화면** in the picker. They render without props, wrapped in the decorators from `.pottery/preview.tsx`, which is where a router or providers go. Change the locations with `preview.pages` in `pottery.config.ts`. Server components (async Next.js pages) do not render in the preview.
+Pages work too, no story needed. Exported components in `src/pages`, `src/app/**/page.tsx`, `src/routes`, `src/views` and `src/screens` appear on the **페이지** screen, where **요소 선택** works the same way. They render without props, wrapped in the decorators from `.pottery/preview.tsx`, which is where a router or providers go. Change the locations with `preview.pages` in `pottery.config.ts`. Server components (async Next.js pages) do not render in the preview.
 
 How it works: the preview server tags every usage of a component from the components dir with `data-pottery-src="file:line:col"`. It does this only in the preview build, never in your app's own dev server or build. A DevTools hook captures React's dev-mode renderer, which provides `overrideProps` for live edits. Component implementations are never edited from here. Change those in the design system.
 
