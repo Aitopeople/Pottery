@@ -195,6 +195,16 @@ export function PreviewFrame({
               </button>
             </Hint>
           </div>
+          {mobile && (
+            <>
+              <Select className="device-select" label="기기" value={device.id} onChange={(id) => setView({ ...view, device: id })} groups={deviceGroups()} />
+              <Hint content={view.landscape ? "세로로 돌리기" : "가로로 돌리기"} side="bottom">
+                <button className="tool-button" aria-label="가로/세로 돌리기" aria-pressed={view.landscape} onClick={() => setView({ ...view, landscape: !view.landscape })}>
+                  <RotateIcon />
+                </button>
+              </Hint>
+            </>
+          )}
           <Hint content={expanded ? "원래 크기로 (Esc)" : "크게 보기"} side="bottom">
             <button className="tool-button" aria-label={expanded ? "원래 크기로" : "크게 보기"} onClick={() => setExpanded(!expanded)}>
               {expanded ? <CollapseIcon /> : <ExpandIcon />}
@@ -210,20 +220,6 @@ export function PreviewFrame({
           )}
         </div>
       </div>
-      {mobile && (
-        <div className="device-bar">
-          <Select className="wide" label="기기" value={device.id} onChange={(id) => setView({ ...view, device: id })} groups={deviceGroups()} />
-          <Hint content={view.landscape ? "세로로 돌리기" : "가로로 돌리기"} side="bottom">
-            <button className="tool-button" aria-label="가로/세로 돌리기" aria-pressed={view.landscape} onClick={() => setView({ ...view, landscape: !view.landscape })}>
-              <RotateIcon />
-            </button>
-          </Hint>
-          <span className="muted small-text">
-            {screen.width} × {screen.height}
-            {scale < 1 ? ` · ${Math.round(scale * 100)}%로 보는 중` : ""}
-          </span>
-        </div>
-      )}
       <div ref={wrap} className={`frame-wrap ${mobile ? "mobile" : "desktop"}${hasEdits && !showOriginal ? " editing" : ""}`}>
         {/* One iframe for both modes: moving it in the tree would reload the preview. The slot takes the
             scaled size so the frame centers without overflowing; the device scales from its corner. */}
@@ -239,6 +235,12 @@ export function PreviewFrame({
             <iframe ref={frame} title="컴포넌트 미리보기" src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
           </div>
         </div>
+        {mobile && (
+          <span className="scale-badge">
+            {screen.width} × {screen.height}
+            {scale < 1 ? ` · ${Math.round(scale * 100)}%` : ""}
+          </span>
+        )}
       </div>
       {hasEdits && <p className="frame-note">{showOriginal ? "편집 전 값으로 보는 중" : "편집값을 미리보기에만 적용 중 · 원본 파일은 Apply할 때 바뀐다"}</p>}
     </div>
