@@ -103,6 +103,15 @@
         "src/components/ui/button-group.stories.tsx": "93eaf336e5414a5a2e1adf13a6394641a9b335b2509e0bed8ea145757c678f0d"
       }
     },
+    "calendar": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "files": {
+        "src/components/ui/calendar.tsx": "3922bcd9181656cbe6effb5e219d2b717c87e81359020f852574ee60afbd366c",
+        "src/components/ui/calendar.stories.tsx": "4855108636625ab98f0f555d0f25d67408089900eeb4cad1a6139139d3ee725d"
+      }
+    },
     "card": {
       "version": "0.1.0",
       "implementation": "base-ui",
@@ -112,6 +121,15 @@
         "src/components/ui/card.stories.tsx": "d53286c513fe4145aedbfb841db094562acde25ce904a9725cbcd61e23a6390e"
       }
     },
+    "carousel": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "files": {
+        "src/components/ui/carousel.tsx": "3235dc96dbeeffd650f1b7e8b64c026c505c336c953336e86169a9f11955d019",
+        "src/components/ui/carousel.stories.tsx": "ac8e80323a56d74c30f3c09f10d6d2ef59fff558ee30140a7a2f6ca2f2ad9804"
+      }
+    },
     "center": {
       "version": "0.1.0",
       "implementation": "base-ui",
@@ -119,6 +137,15 @@
       "files": {
         "src/components/ui/center.tsx": "412b696aaee955e63ca94a994d198aea58412bce4e707a27ddbd1a1f69e0f597",
         "src/components/ui/center.stories.tsx": "f22465baa2169a841b7d583e7e1ce33f4c9d994053b91fa88d0eb53d890620ca"
+      }
+    },
+    "chart": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "files": {
+        "src/components/ui/chart.tsx": "8933f7fc9e2e4e2c05cff59f3dc6e45042b58ef7d8de3250b3d7eecdc987cbfe",
+        "src/components/ui/chart.stories.tsx": "5bfa7d409a32c108e24fd56be6c14e5e834f602f17e899061a9da43a4e0460b3"
       }
     },
     "checkbox": {
@@ -157,6 +184,15 @@
         "src/components/ui/combobox.stories.tsx": "2eec96e9a93d41ade41810810ea6e8a366b1621d3dc04b17f60e28c1c6e5c6e6"
       }
     },
+    "command": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "files": {
+        "src/components/ui/command.tsx": "3919603ebde0b5545561da2cc475c64753fb7d64e45e2588d8a602085a35d340",
+        "src/components/ui/command.stories.tsx": "524c224ed92597d5b8a0a37d15b7f835164b1c815fffebfb95a015111153c708"
+      }
+    },
     "container": {
       "version": "0.1.0",
       "implementation": "base-ui",
@@ -182,6 +218,15 @@
       "files": {
         "src/components/ui/data-table.tsx": "c017e02ffc5b793bc6889710dee8d3e6e576af863c05b1a880cc0dea86e1e817",
         "src/components/ui/data-table.stories.tsx": "9aa42c996354462edc8da059df55a701bc25463abd0ef65f1ad77d9a5ebe1f1a"
+      }
+    },
+    "date-picker": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "files": {
+        "src/components/ui/date-picker.tsx": "cb3cd696524be58e8cc459e601ab683e05ae61a601b08269ccf79b642a2af8d6",
+        "src/components/ui/date-picker.stories.tsx": "83b9109908eede4f585c0611cd02624d2c41bcce6d26d831e69b31b089770fc9"
       }
     },
     "dialog": {
@@ -425,6 +470,15 @@
       "files": {
         "src/components/ui/radio-group.tsx": "293b38bde312df91382552706a7ae9a991cf1a2b3104a268277deee7dc591407",
         "src/components/ui/radio-group.stories.tsx": "f102b094222669e3f4cbbd5e6b9c0993174a5ce763b4e06332f133c31b30e4e6"
+      }
+    },
+    "resizable": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "files": {
+        "src/components/ui/resizable.tsx": "7ce82bdbad9d1262d8c1c29d1a8db11f44f82324ad4dead1e06e020eb7baa846",
+        "src/components/ui/resizable.stories.tsx": "854e1d04992154c3f755a4f65b65bee8c9cf8452727508d9a178c00c889f7680"
       }
     },
     "scroll-area": {

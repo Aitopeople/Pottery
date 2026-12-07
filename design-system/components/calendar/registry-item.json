@@ -1,0 +1,38 @@
+{
+  "name": "calendar",
+  "title": "Calendar",
+  "description": "날짜 하나나 기간을 고르는 달력",
+  "dependencies": [
+    "react-day-picker@^10.0.2"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "calendar.tsx",
+      "target": "calendar.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "calendar.stories.tsx",
+      "target": "calendar.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Calendar"
+    ],
+    "tokens": [
+      "color.primary",
+      "color.primary.subtle",
+      "spacing.control-sm"
+    ],
+    "client": true
+  }
+}

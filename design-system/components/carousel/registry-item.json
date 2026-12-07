@@ -1,0 +1,38 @@
+{
+  "name": "carousel",
+  "title": "Carousel",
+  "description": "가로로 넘겨 보는 슬라이드",
+  "dependencies": [
+    "embla-carousel-react@^8.6.0"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "carousel.tsx",
+      "target": "carousel.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "carousel.stories.tsx",
+      "target": "carousel.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Carousel",
+      "CarouselItem"
+    ],
+    "tokens": [
+      "spacing.md"
+    ],
+    "client": true
+  }
+}

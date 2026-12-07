@@ -1,0 +1,38 @@
+import * as React from "react";
+import { DayPicker } from "react-day-picker";
+import { ko } from "react-day-picker/locale";
+import { cn } from "@/lib/utils";
+
+export type CalendarProps = React.ComponentProps<typeof DayPicker>;
+
+const day = "flex size-(--spacing-control-md) items-center justify-center rounded-md text-body-sm";
+
+export function Calendar({ className, classNames, ...props }: CalendarProps) {
+  return (
+    <DayPicker
+      locale={ko}
+      showOutsideDays
+      className={cn("w-fit text-fg", className)}
+      classNames={{
+        months: "relative flex flex-col gap-md",
+        month: "flex flex-col gap-sm",
+        month_caption: "flex h-control-sm items-center justify-center text-body-sm font-semibold",
+        nav: "absolute inset-x-0 top-0 flex items-center justify-between",
+        button_previous: "flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle hover:bg-surface-muted",
+        button_next: "flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle hover:bg-surface-muted",
+        weekdays: "flex",
+        weekday: "flex size-(--spacing-control-md) items-center justify-center text-label-sm text-fg-subtle",
+        week: "flex",
+        day: day,
+        day_button: "flex size-full items-center justify-center rounded-md outline-hidden hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus",
+        selected: "bg-primary text-on-primary hover:bg-primary-hover [&>button]:hover:bg-transparent",
+        range_middle: "rounded-none bg-primary-subtle text-primary",
+        today: "font-semibold text-primary",
+        outside: "text-fg-disabled",
+        disabled: "text-fg-disabled opacity-50",
+        ...classNames,
+      }}
+      {...props}
+    />
+  );
+}

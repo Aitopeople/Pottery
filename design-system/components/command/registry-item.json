@@ -1,0 +1,45 @@
+{
+  "name": "command",
+  "title": "Command",
+  "description": "검색해서 명령이나 항목을 실행하는 팔레트",
+  "dependencies": [
+    "cmdk@^1.1.1"
+  ],
+  "registryDependencies": [
+    "utils",
+    "dialog"
+  ],
+  "files": [
+    {
+      "path": "command.tsx",
+      "target": "command.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "command.stories.tsx",
+      "target": "command.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Command",
+      "CommandInput",
+      "CommandList",
+      "CommandEmpty",
+      "CommandGroup",
+      "CommandItem",
+      "CommandSeparator",
+      "CommandDialog"
+    ],
+    "tokens": [
+      "color.surface.muted",
+      "spacing.sm"
+    ],
+    "client": true
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "resizable",
+  "title": "Resizable",
+  "description": "경계를 끌어 크기를 조절하는 패널 묶음",
+  "dependencies": [
+    "react-resizable-panels@^4.27.1"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "resizable.tsx",
+      "target": "resizable.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "resizable.stories.tsx",
+      "target": "resizable.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "ResizablePanelGroup",
+      "ResizablePanel",
+      "ResizableHandle"
+    ],
+    "tokens": [
+      "color.line.default",
+      "color.focus"
+    ],
+    "client": true
+  }
+}

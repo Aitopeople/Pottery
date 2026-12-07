@@ -141,6 +141,17 @@
       ]
     },
     {
+      "name": "calendar",
+      "title": "Calendar",
+      "description": "날짜 하나나 기간을 고르는 달력",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Calendar"
+      ]
+    },
+    {
       "name": "card",
       "title": "Card",
       "description": "관련 내용을 묶는 표면",
@@ -157,6 +168,18 @@
       ]
     },
     {
+      "name": "carousel",
+      "title": "Carousel",
+      "description": "가로로 넘겨 보는 슬라이드",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Carousel",
+        "CarouselItem"
+      ]
+    },
+    {
       "name": "center",
       "title": "Center",
       "description": "가로·세로 가운데 정렬",
@@ -165,6 +188,18 @@
       },
       "exports": [
         "Center"
+      ]
+    },
+    {
+      "name": "chart",
+      "title": "Chart",
+      "description": "recharts 차트에 팀 토큰(색, 글자)을 입히는 틀",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "ChartContainer",
+        "chartColors"
       ]
     },
     {
@@ -215,6 +250,24 @@
       ]
     },
     {
+      "name": "command",
+      "title": "Command",
+      "description": "검색해서 명령이나 항목을 실행하는 팔레트",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Command",
+        "CommandInput",
+        "CommandList",
+        "CommandEmpty",
+        "CommandGroup",
+        "CommandItem",
+        "CommandSeparator",
+        "CommandDialog"
+      ]
+    },
+    {
       "name": "container",
       "title": "Container",
       "description": "콘텐츠 최대 너비와 좌우 여백",
@@ -249,6 +302,17 @@
       },
       "exports": [
         "DataTable"
+      ]
+    },
+    {
+      "name": "date-picker",
+      "title": "Date Picker",
+      "description": "입력 칸을 누르면 달력이 열리는 날짜 선택",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "DatePicker"
       ]
     },
     {
@@ -591,6 +655,19 @@
       "exports": [
         "RadioGroup",
         "RadioGroupItem"
+      ]
+    },
+    {
+      "name": "resizable",
+      "title": "Resizable",
+      "description": "경계를 끌어 크기를 조절하는 패널 묶음",
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "ResizablePanelGroup",
+        "ResizablePanel",
+        "ResizableHandle"
       ]
     },
     {

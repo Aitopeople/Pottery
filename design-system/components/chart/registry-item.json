@@ -1,0 +1,41 @@
+{
+  "name": "chart",
+  "title": "Chart",
+  "description": "recharts 차트에 팀 토큰(색, 글자)을 입히는 틀",
+  "dependencies": [
+    "recharts@^3.11.3"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "chart.tsx",
+      "target": "chart.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "chart.stories.tsx",
+      "target": "chart.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "ChartContainer",
+      "chartColors"
+    ],
+    "tokens": [
+      "color.graphic.1",
+      "color.graphic.2",
+      "color.graphic.3",
+      "color.fg.subtle",
+      "color.line.default"
+    ],
+    "client": true
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "command",
+  "type": "registry:ui",
+  "title": "Command",
+  "description": "검색해서 명령이나 항목을 실행하는 팔레트",
+  "dependencies": [
+    "cmdk@^1.1.1"
+  ],
+  "registryDependencies": [
+    "utils",
+    "dialog"
+  ],
+  "files": [
+    {
+      "path": "command.tsx",
+      "type": "registry:ui",
+      "target": "command.tsx",
+      "content": "import * as React from \"react\";\nimport { Command as Cmdk } from \"cmdk\";\nimport { Dialog, DialogContent } from \"@/components/ui/dialog\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Command({ className, ...props }: React.ComponentProps<typeof Cmdk>) {\n  return <Cmdk data-slot=\"command\" className={cn(\"flex w-full flex-col overflow-hidden rounded-lg border border-line bg-surface text-fg\", className)} {...props} />;\n}\n\nexport function CommandInput({ className, ...props }: React.ComponentProps<typeof Cmdk.Input>) {\n  return <Cmdk.Input className={cn(\"h-control-lg w-full border-b border-line bg-transparent px-md text-body-sm outline-hidden placeholder:text-fg-subtle\", className)} {...props} />;\n}\n\nexport function CommandList({ className, ...props }: React.ComponentProps<typeof Cmdk.List>) {\n  return <Cmdk.List className={cn(\"max-h-[18rem] overflow-y-auto p-2xs\", className)} {...props} />;\n}\n\nexport function CommandEmpty({ className, ...props }: React.ComponentProps<typeof Cmdk.Empty>) {\n  return <Cmdk.Empty className={cn(\"px-sm py-md text-center text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n\nexport function CommandGroup({ className, ...props }: React.ComponentProps<typeof Cmdk.Group>) {\n  return <Cmdk.Group className={cn(\"[&_[cmdk-group-heading]]:px-sm [&_[cmdk-group-heading]]:py-2xs [&_[cmdk-group-heading]]:text-label-sm [&_[cmdk-group-heading]]:text-fg-subtle\", className)} {...props} />;\n}\n\nexport function CommandItem({ className, ...props }: React.ComponentProps<typeof Cmdk.Item>) {\n  return <Cmdk.Item className={cn(\"flex cursor-default items-center gap-xs rounded-md px-sm py-xs text-body-sm outline-hidden select-none data-[selected=true]:bg-surface-muted data-[disabled=true]:text-fg-disabled\", className)} {...props} />;\n}\n\nexport function CommandSeparator({ className, ...props }: React.ComponentProps<typeof Cmdk.Separator>) {\n  return <Cmdk.Separator className={cn(\"my-2xs h-px bg-line\", className)} {...props} />;\n}\n\nexport function CommandDialog({ open, onOpenChange, children }: { open: boolean; onOpenChange: (open: boolean) => void; children: React.ReactNode }) {\n  return (\n    <Dialog open={open} onOpenChange={onOpenChange}>\n      <DialogContent className=\"p-0\">\n        <Command>{children}</Command>\n      </DialogContent>\n    </Dialog>\n  );\n}\n"
+    },
+    {
+      "path": "command.stories.tsx",
+      "type": "registry:example",
+      "target": "command.stories.tsx",
+      "content": "import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from \"@/components/ui/command\";\n\nexport default { title: \"Navigation/Command\", component: Command };\n\nexport const Default = {\n  render: () => (\n    <Command className=\"max-w-[24rem]\">\n      <CommandInput placeholder=\"명령이나 주문번호 검색\" />\n      <CommandList>\n        <CommandEmpty>결과가 없다</CommandEmpty>\n        <CommandGroup heading=\"이동\">\n          <CommandItem>전체 주문</CommandItem>\n          <CommandItem>배송 현황</CommandItem>\n        </CommandGroup>\n        <CommandSeparator />\n        <CommandGroup heading=\"작업\">\n          <CommandItem>송장 일괄 출력</CommandItem>\n          <CommandItem>엑셀로 내보내기</CommandItem>\n        </CommandGroup>\n      </CommandList>\n    </Command>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Command",
+        "CommandInput",
+        "CommandList",
+        "CommandEmpty",
+        "CommandGroup",
+        "CommandItem",
+        "CommandSeparator",
+        "CommandDialog"
+      ],
+      "tokens": [
+        "color.surface.muted",
+        "spacing.sm"
+      ],
+      "client": true
+    }
+  }
+}

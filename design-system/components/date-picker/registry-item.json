@@ -1,0 +1,39 @@
+{
+  "name": "date-picker",
+  "title": "Date Picker",
+  "description": "입력 칸을 누르면 달력이 열리는 날짜 선택",
+  "dependencies": [
+    "react-day-picker@^10.0.2"
+  ],
+  "registryDependencies": [
+    "utils",
+    "calendar",
+    "popover"
+  ],
+  "files": [
+    {
+      "path": "date-picker.tsx",
+      "target": "date-picker.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "date-picker.stories.tsx",
+      "target": "date-picker.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "DatePicker"
+    ],
+    "tokens": [
+      "color.line.strong",
+      "spacing.control-md"
+    ],
+    "client": true
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "resizable",
+  "type": "registry:ui",
+  "title": "Resizable",
+  "description": "경계를 끌어 크기를 조절하는 패널 묶음",
+  "dependencies": [
+    "react-resizable-panels@^4.27.1"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "resizable.tsx",
+      "type": "registry:ui",
+      "target": "resizable.tsx",
+      "content": "import * as React from \"react\";\nimport { Group, Panel, Separator } from \"react-resizable-panels\";\nimport { cn } from \"@/lib/utils\";\n\nexport function ResizablePanelGroup({ className, ...props }: React.ComponentProps<typeof Group>) {\n  return <Group data-slot=\"resizable\" className={cn(\"flex size-full\", className)} {...props} />;\n}\n\nexport const ResizablePanel = Panel;\n\nexport function ResizableHandle({ className, ...props }: React.ComponentProps<typeof Separator>) {\n  return (\n    <Separator\n      className={cn(\n        \"relative flex w-px items-center justify-center bg-line outline-hidden after:absolute after:inset-y-0 after:-left-2xs after:-right-2xs data-[separator=active]:bg-focus focus-visible:bg-focus\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n"
+    },
+    {
+      "path": "resizable.stories.tsx",
+      "type": "registry:example",
+      "target": "resizable.stories.tsx",
+      "content": "import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from \"@/components/ui/resizable\";\n\nexport default { title: \"Foundation/Resizable\", component: ResizablePanelGroup };\n\nexport const Default = {\n  render: () => (\n    <div className=\"h-[12rem] max-w-[32rem] overflow-hidden rounded-md border border-line\">\n      <ResizablePanelGroup orientation=\"horizontal\">\n        <ResizablePanel defaultSize=\"35%\" minSize=\"20%\">\n          <div className=\"flex h-full items-center justify-center text-body-sm text-fg-subtle\">주문 목록</div>\n        </ResizablePanel>\n        <ResizableHandle />\n        <ResizablePanel>\n          <div className=\"flex h-full items-center justify-center text-body-sm text-fg-subtle\">주문 상세</div>\n        </ResizablePanel>\n      </ResizablePanelGroup>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.1.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "ResizablePanelGroup",
+        "ResizablePanel",
+        "ResizableHandle"
+      ],
+      "tokens": [
+        "color.line.default",
+        "color.focus"
+      ],
+      "client": true
+    }
+  }
+}

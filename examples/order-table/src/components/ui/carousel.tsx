@@ -1,0 +1,42 @@
+import * as React from "react";
+import useEmblaCarousel from "embla-carousel-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+export interface CarouselProps {
+  children: React.ReactNode;
+  loop?: boolean;
+  className?: string;
+  "aria-label"?: string;
+}
+
+export function Carousel({ children, loop = false, className, ...props }: CarouselProps) {
+  const [viewportRef, api] = useEmblaCarousel({ loop, align: "start" });
+  const [state, setState] = React.useState({ prev: false, next: false });
+  React.useEffect(() => {
+    if (!api) return;
+    const update = () => setState({ prev: api.canScrollPrev(), next: api.canScrollNext() });
+    update();
+    api.on("select", update).on("reInit", update);
+  }, [api]);
+
+  return (
+    <div role="region" aria-roledescription="carousel" aria-label={props["aria-label"]} data-slot="carousel" className={cn("relative", className)}>
+      <div ref={viewportRef} className="overflow-hidden">
+        <div className="-ml-md flex">{children}</div>
+      </div>
+      <div className="mt-sm flex justify-end gap-xs">
+        <Button variant="secondary" size="sm" aria-label="이전" disabled={!state.prev} onClick={() => api?.scrollPrev()}>
+          ←
+        </Button>
+        <Button variant="secondary" size="sm" aria-label="다음" disabled={!state.next} onClick={() => api?.scrollNext()}>
+          →
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function CarouselItem({ className, ...props }: React.ComponentProps<"div">) {
+  return <div role="group" aria-roledescription="slide" className={cn("min-w-0 shrink-0 grow-0 basis-full pl-md", className)} {...props} />;
+}
