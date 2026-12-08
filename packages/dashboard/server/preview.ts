@@ -13,7 +13,7 @@ export const PREVIEW_PATH = "/__pottery/preview";
  * `pottery dev` starts, while the dashboard page reloads from disk, so after an update the two can
  * differ until the server restarts. Bump together with PREVIEW_PROTOCOL in app/PreviewFrame.tsx.
  */
-export const PREVIEW_PROTOCOL = 5;
+export const PREVIEW_PROTOCOL = 6;
 const VIRTUAL_ID = "virtual:pottery-preview";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const INSPECT_ID = "virtual:pottery-inspect";

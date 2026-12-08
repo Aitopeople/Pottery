@@ -162,3 +162,31 @@ describe("PreviewFrame animation speed", () => {
     expect(localStorage.getItem("pottery.preview.speed")).toBeNull();
   });
 });
+
+describe("PreviewFrame reduced motion", () => {
+  beforeEach(() => localStorage.clear());
+  const reload = () => act(() => window.dispatchEvent(new MessageEvent("message", { origin: new URL(PREVIEW).origin, data: { type: "pottery:ready", protocol: PREVIEW_PROTOCOL } })));
+  const sent = (posted: { type: string }[]) => posted.filter((m) => m.type === "pottery:reduced-motion").map((m) => (m as { type: string; on?: boolean }).on);
+
+  it("sends the saved switch, and again after the preview reloads", () => {
+    localStorage.setItem("pottery.preview.motion", "reduce");
+    const view = mount();
+    expect(sent(view.posted)).toEqual([true]);
+    reload();
+    expect(sent(view.posted)).toEqual([true, true]);
+  });
+
+  it("toggles from the toolbar and stores only the on state", () => {
+    const view = mount();
+    expect(sent(view.posted)).toEqual([false]);
+    const toggle = container.querySelector<HTMLButtonElement>('button[aria-label="Reduce motion"]')!;
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    act(() => toggle.click());
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(sent(view.posted).at(-1)).toBe(true);
+    expect(localStorage.getItem("pottery.preview.motion")).toBe("reduce");
+    act(() => toggle.click());
+    expect(sent(view.posted).at(-1)).toBe(false);
+    expect(localStorage.getItem("pottery.preview.motion")).toBeNull();
+  });
+});

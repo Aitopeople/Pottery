@@ -105,3 +105,16 @@ describe("motion runtime: playback rate", () => {
     expect(motion.rate()).toBe(1);
   });
 });
+
+describe("motion runtime: reduced motion", () => {
+  it("sets data-motion on the root element and removes it again", () => {
+    const motion = setup();
+    const root = document.documentElement;
+    motion.handle({ type: "pottery:reduced-motion", on: true });
+    expect(root.getAttribute("data-motion")).toBe("reduce");
+    // tokens.css keys the fallback values on exactly this selector.
+    expect(root.matches('[data-motion="reduce"]')).toBe(true);
+    motion.handle({ type: "pottery:reduced-motion", on: false });
+    expect(root.hasAttribute("data-motion")).toBe(false);
+  });
+});

@@ -4,6 +4,7 @@
  * The logo and the density / shape preview glyphs are illustrations, not icons, and stay hand-drawn.
  */
 import {
+  Accessibility,
   ChevronRight,
   Crosshair,
   File,
@@ -52,6 +53,8 @@ export const PhoneIcon = icon(Smartphone, 18);
 export const ExpandIcon = icon(Maximize2, 18);
 export const CollapseIcon = icon(Minimize2, 18);
 export const RotateIcon = icon(RotateCwSquare, 18);
+/** The OS puts "reduce motion" under accessibility; the toggle emulates that setting. */
+export const ReduceMotionIcon = icon(Accessibility, 18);
 
 // Small controls and the project tree (12–16px)
 export const InspectIcon = icon(Crosshair, 16);

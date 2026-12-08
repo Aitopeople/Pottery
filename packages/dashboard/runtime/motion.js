@@ -4,6 +4,10 @@
 // Slow motion: every animation the document runs (CSS transitions, CSS animations and Web Animations
 // started from script) plays at a fraction of its speed, so a designer can watch a 150 ms transition
 // frame by frame. The Web Animations API exposes all three as Animation objects with a playbackRate.
+//
+// Reduced motion: `data-motion="reduce"` on the root element. tokens.css gives the movement tokens
+// their reduced values under it as well as under `prefers-reduced-motion: reduce`, so the preview can
+// show the fallback without changing the OS setting.
 
 /**
  * @param {Window} win the preview window (a jsdom window in tests)
@@ -66,6 +70,10 @@ export function setupMotion(win = window) {
     handle(msg) {
       if (!msg || typeof msg !== "object") return;
       if (msg.type === "pottery:playback-rate") setRate(msg.rate);
+      if (msg.type === "pottery:reduced-motion") {
+        if (msg.on) doc.documentElement.dataset.motion = "reduce";
+        else delete doc.documentElement.dataset.motion;
+      }
     },
     rate: () => rate,
   };

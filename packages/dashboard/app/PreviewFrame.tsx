@@ -3,13 +3,13 @@ import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
 import { DEFAULT_DEVICE, DEVICES, deviceGroups, deviceName } from "./devices.ts";
 import { useLocale, useT } from "./i18n.tsx";
-import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, RotateIcon, SunIcon } from "./icons.tsx";
+import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, ReduceMotionIcon, RotateIcon, SunIcon } from "./icons.tsx";
 
 /** Device frame thickness around the screen, in CSS px before scaling. */
 const BEZEL = 12;
 
 /** Must match PREVIEW_PROTOCOL in server/preview.ts; a running preview server older than this page says so. */
-export const PREVIEW_PROTOCOL = 5;
+export const PREVIEW_PROTOCOL = 6;
 
 interface ViewSettings {
   mode: "desktop" | "mobile";
@@ -70,6 +70,17 @@ function loadSpeed(): number {
   }
 }
 
+// Reduced motion as well. Off follows the system, like an empty scheme: the preview's own
+// prefers-reduced-motion still applies.
+const MOTION_KEY = "pottery.preview.motion";
+function loadReduceMotion(): boolean {
+  try {
+    return localStorage.getItem(MOTION_KEY) === "reduce";
+  } catch {
+    return false;
+  }
+}
+
 export interface PreviewFrameProps {
   previewUrl: string;
   stories: StoryEntry[];
@@ -122,6 +133,7 @@ export const PreviewFrame = memo(function PreviewFrame({
   const [scheme, setScheme] = useState<Scheme>(loadScheme);
   const [view, setView] = useState(loadView);
   const [speed, setSpeed] = useState(loadSpeed);
+  const [reduceMotion, setReduceMotion] = useState(loadReduceMotion);
   // 전체 화면: the browser's fullscreen for the preview; `expanded` is the window-filling fallback when
   // fullscreen is refused (for example inside a frame without allowfullscreen).
   const root = useRef<HTMLDivElement>(null);
@@ -237,6 +249,9 @@ export const PreviewFrame = memo(function PreviewFrame({
     if (ready) post({ type: "pottery:playback-rate", rate: speed });
   }, [ready, speed]);
   useEffect(() => {
+    if (ready) post({ type: "pottery:reduced-motion", on: reduceMotion });
+  }, [ready, reduceMotion]);
+  useEffect(() => {
     // Screens without inspect can still point at a usage (the changes screen highlights what changed).
     if (ready && (onInspectingChange || selectedSrc)) post({ type: "pottery:inspect", on: inspecting, select: selectedSrc });
   }, [ready, inspecting, selectedSrc]);
@@ -269,6 +284,14 @@ export const PreviewFrame = memo(function PreviewFrame({
       // As above.
     }
   }, [speed]);
+  useEffect(() => {
+    try {
+      if (reduceMotion) localStorage.setItem(MOTION_KEY, "reduce");
+      else localStorage.removeItem(MOTION_KEY);
+    } catch {
+      // As above.
+    }
+  }, [reduceMotion]);
   useEffect(() => {
     if (!expanded) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setExpanded(false);
@@ -444,6 +467,11 @@ export const PreviewFrame = memo(function PreviewFrame({
                 setScheme(next === (prefersDark ? "dark" : "light") ? "" : next);
               }}>
               {dark ? <SunIcon /> : <MoonIcon />}
+            </button>
+          </Hint>
+          <Hint content={reduceMotion ? t.reduceMotionOff : t.reduceMotionOn} side="bottom">
+            <button className="tool-button" aria-label={t.reduceMotion} aria-pressed={reduceMotion} onClick={() => setReduceMotion(!reduceMotion)}>
+              <ReduceMotionIcon />
             </button>
           </Hint>
           {/* "Slow it down before you call it done": a 150 ms transition is too quick to judge at full speed. */}
