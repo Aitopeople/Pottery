@@ -51,7 +51,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
 
-      # Trusted publishing needs npm 11.5.1 or later; pnpm hands the publish to npm.
+      # Trusted publishing needs npm 11.5.1 or later. npm does the publish, not pnpm: npm's OIDC sign-in
+      # is the documented trusted-publishing path, and it is how 0.1.0 was published by hand.
       - name: Check the npm version
         run: |
           node -e '
@@ -59,6 +60,10 @@ jobs:
             if (a < 11 || (a === 11 && (b < 5 || (b === 5 && c < 1)))) { console.error(`npm ${process.argv[1]} is too old for trusted publishing`); process.exit(1); }
           ' "$(npm --version)"
 
-      # Publishes every non-private workspace package whose version is not on npm yet. pnpm swaps
-      # workspace:* for the real version, and design-system's prepack writes drift-rules.js.
-      - run: pnpm -r publish --access public --no-git-checks
+      # pnpm pack swaps workspace:* for the real version, and design-system's prepack writes drift-rules.js.
+      - name: Pack the four packages
+        run: pnpm --filter "./packages/*" --filter ./design-system pack --pack-destination "$RUNNER_TEMP/packs"
+
+      # Skips a version that is already on npm, so a re-run after a partial publish finishes the rest.
+      - name: Publish to npm
+        run: node .github/scripts/publish.mjs "$RUNNER_TEMP/packs"
