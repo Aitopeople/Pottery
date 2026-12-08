@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const variants = {
   primary: "bg-primary text-on-primary hover:not-data-disabled:bg-primary-hover",
   secondary: "border border-line-strong bg-surface text-fg hover:not-data-disabled:bg-surface-muted",
-  ghost: "bg-transparent text-fg hover:not-data-disabled:bg-surface-muted",
+  ghost: "bg-transparent text-fg hover:not-data-disabled:bg-surface-muted aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary-fg",
   danger: "bg-danger text-on-primary hover:not-data-disabled:bg-danger-fg",
 } as const;
 

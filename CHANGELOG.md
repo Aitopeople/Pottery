@@ -16,6 +16,7 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 
 **Default design system**
 - New `color.primary.fg` for primary text on `primary-subtle`: the selected Pagination page, Sidebar and Tree items, primary Badge, Marker, Attachment and Trace now pass 4.5:1 contrast in light and dark. Calendar days outside the month are readable too.
+- A ghost Button with `aria-current="page"` shows as the current item, and a TableHead or TableCell holding a checkbox drops its end padding, so Pagination and DataTable no longer restyle Button and Table cells through `className`.
 - Box, Center, AspectRatio, ScrollArea and MessageScroller declare in `meta.classNameAccepts` and their specs which look classes their `className` takes.
 - ButtonGroup keeps the focused button's ring above its neighbours; Chart shows a focus ring; DatePicker inside a Field takes its name from FieldLabel.
 

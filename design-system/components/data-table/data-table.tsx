@@ -66,8 +66,8 @@ export function DataTable<T>({ columns, rows, getRowId, selectable, empty = "No 
       <TableBody>
         {rows.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={columns.length + (selectable ? 1 : 0)} className="cn-empty">
-              {empty}
+            <TableCell colSpan={columns.length + (selectable ? 1 : 0)} align="center" className="cn-empty">
+              <span className="cn-empty-text">{empty}</span>
             </TableCell>
           </TableRow>
         ) : (

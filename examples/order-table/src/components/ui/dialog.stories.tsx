@@ -59,9 +59,9 @@ export const Flush = {
           <li className="px-lg py-xs">{sample({ en: "Icheon center", ko: "이천 센터" })}</li>
           <li className="px-lg py-xs">{sample({ en: "Yongin center", ko: "용인 센터" })}</li>
         </ul>
-        <DialogFooter className="border-t border-line p-lg">
+        <div className="flex justify-end gap-sm border-t border-line p-lg">
           <DialogClose render={<Button variant="secondary" />}>{sample({ en: "Close", ko: "닫기" })}</DialogClose>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   ),
