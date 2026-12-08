@@ -209,7 +209,7 @@ export function SelectionPanel({
                 </p>
                 {best && (
                   <button className="link" disabled={busy} onClick={() => replace(f, best.replacement)}>
-                    {t.inspect.replaceWith(best.replacement)}
+                    {best.replacement ? t.inspect.replaceWith(best.replacement) : t.inspect.removeClass(f.text)}
                   </button>
                 )}
               </div>

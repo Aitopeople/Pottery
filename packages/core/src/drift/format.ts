@@ -22,7 +22,7 @@ export function formatText(report: CheckReport): string {
     for (const f of findings) {
       lines.push(`  ${f.line}:${f.column}  ${f.severity.padEnd(5)}  ${f.rule.padEnd(21)} ${f.message}`);
       for (const c of f.candidates ?? []) {
-        lines.push(`        ${c.recommended ? m.recommended : m.candidate} ${c.replacement}  (${m.reason[c.reason]}${c.from !== c.to ? m.changesTo(c.from, c.to) : ""})`);
+        lines.push(`        ${c.recommended ? m.recommended : m.candidate} ${c.replacement || m.removeClass}  (${m.reason[c.reason]}${c.from !== c.to ? m.changesTo(c.from, c.to) : ""})`);
       }
       if (f.exception && !f.exception.valid) lines.push(`        ${m.invalidException(f.exception.reason ? String(f.exception.until) : undefined)}`);
     }

@@ -5,7 +5,7 @@ import { motionLiterals, swapMotion, transitionsAll, type CheckContext } from ".
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { requiredCategory, severityOf } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
-import type { Finding, ReviewCandidate } from "./types.js";
+import type { Candidate, Finding, ReviewCandidate } from "./types.js";
 import { defaultComponentOf, isReachIn, isThemeOverride, restyleGroup } from "./usage.js";
 
 // Babel's AST is walked generically; a loose node type keeps the walker short.
@@ -431,7 +431,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       if (!verdict) return;
       if (verdict.token) tokens.add(verdict.token.path);
       if (!verdict.rule) return;
-      const candidates =
+      const suggested =
         verdict.rule === "arbitrary-value" && verdict.arbitrary
           ? suggestTokens({
               theme: ctx.theme,
@@ -443,6 +443,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
               format: (t) => tokenClass(cls, verdict.prefix, t, ctx.theme),
             })
           : varCandidates(cls, verdict, element, ctx);
+      const candidates = element && suggested ? preferRemoval(suggested, cls, element) : suggested;
       findings.push({
         rule: verdict.rule,
         severity: severityOf(ctx.rules, verdict.rule, verdict.category),
@@ -457,6 +458,31 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         candidates,
       });
     });
+  };
+
+  /** A class that layout-only-classname would report on this element: it restyles a design-system component. */
+  const restylesComponent = (cls: string, element: string): boolean => {
+    const system = systemElement(element);
+    if (!system || ctx.rules.severity["layout-only-classname"] === "off") return false;
+    const accepted = new Set<string>(ctx.usage?.get(system.item)?.classNameAccepts?.[system.name] ?? []);
+    if (accepted.has("*")) return false;
+    const group = restyleGroup(cls, ctx.theme);
+    return !!group && !accepted.has(group);
+  };
+
+  /**
+   * When the spec names the token for this spot on a design-system component, the component already applies
+   * it, so the class only fights the component's own (cn joins, it does not merge). Swapping in the token
+   * class would trade one finding for layout-only-classname; deleting the class is the fix, so it comes
+   * first and is the recommendation.
+   */
+  const preferRemoval = (candidates: Candidate[], cls: string, element: string): Candidate[] => {
+    const spec = candidates.find((c) => c.recommended);
+    if (!spec || !restylesComponent(cls, element)) return candidates;
+    return [
+      { token: spec.token, replacement: "", reason: "already-applied", from: spec.from, to: spec.to, recommended: true },
+      ...candidates.map((c) => ({ ...c, recommended: false })),
+    ];
   };
 
   /**

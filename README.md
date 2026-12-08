@@ -176,8 +176,8 @@ cd design-system && node ../packages/cli/dist/index.js maturity        # or: mat
 
 1. In **테마 편집**, change `spacing.md` from 16px to 20px. Only the preview changes.
 2. Apply. `tokens/overrides.json` gets the edit, `dist/tokens.css` is rebuilt, and the order table's cells, padded with `spacing.md` through `component.table-cell.padding`, become 20px.
-3. In **Drift**, the cell using `p-[16px]` shows up as an arbitrary value. `p-md` is recommended: its previous value matched, applying it changes 16px → 20px, and Table's `spec.md` names `spacing.md` for cell padding. The same class also gets a `layout-only-classname` warning: TableCell pads itself, so a padding class fights its own.
-4. Apply the replacement; the recheck clears the arbitrary value. Deleting the class clears the warning too, since the cell's own padding is already `spacing.md`.
+3. In **Drift**, the cell using `p-[16px]` shows up twice: as an arbitrary value, and as `layout-only-classname`, because TableCell pads itself and a padding class fights its own. The recommendation is to delete the class: Table's `spec.md` names `spacing.md` for cell padding, which the cell already applies, so the cell goes from 16px to 20px with the rest. `p-md` is still offered (its previous value matched), but it would keep the warning.
+4. Apply the recommendation; the recheck clears both findings.
 5. `pnpm pottery check` gives the same result and exits 0.
 
 ### Inspect mode

@@ -239,3 +239,20 @@ describe("no-theme-overrides", () => {
     expect(texts(`<div className="dark:bg-surface-muted" />`, "no-theme-overrides", { inSystem: true })).toEqual([]);
   });
 });
+
+describe("removal before a token swap on a design-system component", () => {
+  const spec = new Map([["TableCell", new Map([["padding", "spacing.md"]])]]);
+  const code = `import { TableCell } from "@/components/ui/table";\nexport const A = () => <TableCell className="p-[16px] text-right">x</TableCell>;\n`;
+
+  it("recommends deleting a class the component already applies through its spec token", () => {
+    const hit = checkTsx(code, ctx({ spec })).findings.find((f) => f.rule === "arbitrary-value")!;
+    expect(hit.candidates![0]).toMatchObject({ replacement: "", reason: "already-applied", recommended: true });
+    expect(hit.candidates!.slice(1).some((c) => c.replacement === "p-md" && !c.recommended)).toBe(true);
+  });
+
+  it("keeps the token swap recommended on a raw element, where nothing applies the token", () => {
+    const raw = `export const A = () => <td className="p-[16px]">x</td>;\n`;
+    const hit = checkTsx(raw, ctx({ spec: new Map([["td", new Map([["padding", "spacing.md"]])]]) })).findings.find((f) => f.rule === "arbitrary-value")!;
+    expect(hit.candidates![0]).toMatchObject({ replacement: "p-md", recommended: true });
+  });
+});
