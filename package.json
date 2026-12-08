@@ -7,8 +7,9 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "build": "pnpm --filter @ptry/core run build && pnpm --filter @ptry/dashboard run build && pnpm --filter @ptry/cli run build",
+    "build": "pnpm --filter \"./packages/*\" run build",
     "test": "vitest run",
+    "test:failed": "vitest run --lastFailed",
     "typecheck": "pnpm -r run typecheck",
     "pottery": "node packages/cli/dist/index.js"
   },
