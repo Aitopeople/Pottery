@@ -14,10 +14,10 @@ None.
 
 ## States
 
-- `default` — closed; the trigger is a `color.primary.default` link → `Default`
+- `default` — closed; the trigger is an underlined `color.primary.default` link. The underline is always there: the link usually sits inside a sentence, and in dark mode its colour alone is below 3:1 against the text around it → `Default`
 - `open` — after 600ms of hover or focus on the link, or `defaultOpen` → `Open`
 - `focus-visible` — focus ring on the link after keyboard focus; the card follows after the delay → `FocusVisible`
-- Hover underlines the link and opens the card after the delay; the card closes 300ms after the pointer leaves. These are pointer interactions, so they have no story.
+- Hover opens the card after the delay; the card closes 300ms after the pointer leaves. These are pointer interactions, so they have no story.
 
 ## Motion
 

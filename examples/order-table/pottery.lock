@@ -360,7 +360,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/hover-card.tsx": "4eb001bf269ab99048a32765fe58e1319a9d9bc8a7bb446067905b0ca61e2cb2",
+        "src/components/ui/hover-card.tsx": "0ad249e8f7cdeb1ef9c9e2f05454ee7f9f1e2bca3405f744c61201905d600562",
         "src/components/ui/hover-card.stories.tsx": "39a85d82abaad62d010145fd76c84dc20d026831dec0deb0a71d74ceead08fc3"
       }
     },

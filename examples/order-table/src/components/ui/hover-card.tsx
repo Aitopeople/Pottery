@@ -7,7 +7,7 @@ type WithClass<T> = Omit<T, "className"> & { className?: string };
 export const HoverCard = Base.Root;
 
 export function HoverCardTrigger({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Trigger>>) {
-  return <Base.Trigger className={cn("text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", className)} {...props} />;
+  return <Base.Trigger className={cn("text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", className)} {...props} />;
 }
 
 export function HoverCardContent({ className, sideOffset = 6, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { sideOffset?: number }) {
