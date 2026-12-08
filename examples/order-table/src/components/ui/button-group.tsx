@@ -6,8 +6,10 @@ export function ButtonGroup({ className, ...props }: React.ComponentProps<"div">
     <div
       role="group"
       data-slot="button-group"
+      // Each button overlaps the previous one by 1px, so a later sibling would paint over the focus
+      // ring of the one before it. Lift the focused button above its neighbours to keep the ring whole.
       className={cn(
-        "inline-flex items-stretch [&>*]:rounded-none! [&>*:first-child]:rounded-l-(--button-radius)! [&>*:last-child]:rounded-r-(--button-radius)! [&>*+*]:-ml-px",
+        "inline-flex items-stretch [&>*]:rounded-none! [&>*:first-child]:rounded-l-(--button-radius)! [&>*:last-child]:rounded-r-(--button-radius)! [&>*+*]:-ml-px [&>*:focus-visible]:relative [&>*:focus-visible]:z-10",
         className,
       )}
       {...props}

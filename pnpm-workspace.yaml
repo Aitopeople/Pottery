@@ -2,3 +2,10 @@ packages:
   - packages/*
   - design-system
   - examples/*
+
+# pnpm 12 task scheduler: a package builds once the workspace packages it depends on have built
+# (core → dashboard → cli), and packages with no dependency between them build in parallel.
+tasks:
+  build:
+    dependsOn:
+      - ^build

@@ -33,14 +33,15 @@
   },
   "files": [
     "dist",
-    "runtime"
+    "runtime",
+    "!dist/**/*.tsbuildinfo"
   ],
   "publishConfig": {
     "access": "public",
     "provenance": true
   },
   "scripts": {
-    "build": "tsc -p tsconfig.server.json && vite build --config app/vite.config.ts",
+    "build": "tsc -b tsconfig.server.json && vite build --config app/vite.config.ts",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {
@@ -49,11 +50,14 @@
     "vite": "^8.4.1"
   },
   "devDependencies": {
+    "@babel/core": "^8.1.5",
     "@base-ui/react": "^1.9.0",
+    "@rolldown/plugin-babel": "^0.3.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "lucide-react": "1.83.0",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "lucide-react": "1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

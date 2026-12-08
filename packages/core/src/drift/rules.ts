@@ -73,6 +73,8 @@ function categoryOf(tokenPattern: string): TokenCategory {
   const head = tokenPattern.split(".")[0];
   if (head === "text") return "font-size";
   if (head === "color" || head === "spacing" || head === "radius" || head === "shadow") return head;
+  // Sizes and page spacing: `"max-width": "container.*"` or `"height": "layout.*"` require tokens for w-*/h-*/max-w-*.
+  if (head === "layout" || head === "container") return "layout";
   return "other";
 }
 

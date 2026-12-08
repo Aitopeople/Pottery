@@ -13,7 +13,7 @@
       "path": "marker.tsx",
       "type": "registry:ui",
       "target": "marker.tsx",
-      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface MarkerProps extends React.ComponentProps<\"a\"> {\n  index: number;\n  title?: string;\n}\n\n/** `autoFocus` works too: React only auto-focuses form controls, so Marker focuses the link itself on mount. */\nexport function Marker({ index, title, className, autoFocus, ref, ...props }: MarkerProps) {\n  const own = React.useRef<HTMLAnchorElement | null>(null);\n  React.useEffect(() => {\n    if (autoFocus) own.current?.focus();\n  }, [autoFocus]);\n  return (\n    <a\n      ref={(el) => {\n        own.current = el;\n        if (typeof ref === \"function\") ref(el);\n        else if (ref) ref.current = el;\n      }}\n      data-slot=\"marker\"\n      title={title}\n      aria-label={\"Source \" + index + (title ? \": \" + title : \"\")}\n      className={cn(\"mx-3xs inline-flex h-[1.125rem] min-w-[1.125rem] -translate-y-px items-center justify-center rounded-max bg-primary-subtle px-3xs align-middle text-label-sm font-semibold text-primary no-underline hover:bg-primary hover:text-on-primary \" + \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\", className)}\n      {...props}\n    >\n      {index}\n    </a>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface MarkerProps extends React.ComponentProps<\"a\"> {\n  index: number;\n  title?: string;\n}\n\n/** `autoFocus` works too: React only auto-focuses form controls, so Marker focuses the link itself on mount. */\nexport function Marker({ index, title, className, autoFocus, ref, ...props }: MarkerProps) {\n  const own = React.useRef<HTMLAnchorElement | null>(null);\n  React.useEffect(() => {\n    if (autoFocus) own.current?.focus();\n  }, [autoFocus]);\n  return (\n    <a\n      ref={(el) => {\n        own.current = el;\n        if (typeof ref === \"function\") ref(el);\n        else if (ref) ref.current = el;\n      }}\n      data-slot=\"marker\"\n      title={title}\n      aria-label={\"Source \" + index + (title ? \": \" + title : \"\")}\n      className={cn(\"mx-3xs inline-flex h-[1.125rem] min-w-[1.125rem] -translate-y-px items-center justify-center rounded-max bg-primary-subtle px-3xs align-middle text-label-sm font-semibold text-primary-fg no-underline hover:bg-primary hover:text-on-primary \" + \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\", className)}\n      {...props}\n    >\n      {index}\n    </a>\n  );\n}\n"
     },
     {
       "path": "marker.stories.tsx",
@@ -33,6 +33,7 @@
       ],
       "tokens": [
         "color.primary.subtle",
+        "color.primary.fg",
         "radius.max",
         "color.primary",
         "color.on-primary",

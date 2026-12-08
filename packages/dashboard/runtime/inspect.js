@@ -15,10 +15,18 @@ const hook = typeof window === "undefined" ? undefined : window.__REACT_DEVTOOLS
 const roots = () => [...(window.__POTTERY_ROOTS__ || [])];
 const renderer = () => (window.__POTTERY_RENDERERS__ || []).find((r) => typeof r.overrideProps === "function");
 
+// React names the property `__reactFiber$<random>` once per copy of React: remember it instead of
+// listing every node's keys.
+let fiberKey = null;
 function fiberOf(node) {
   for (let n = node; n; n = n.parentNode) {
+    const known = fiberKey && n[fiberKey];
+    if (known) return known;
     const key = Object.keys(n).find((k) => k.startsWith("__reactFiber$"));
-    if (key) return n[key];
+    if (key) {
+      fiberKey = key;
+      return n[key];
+    }
   }
   return null;
 }
@@ -116,12 +124,13 @@ function serialize(value) {
   return { kind: "object" };
 }
 
-function describe(fiber) {
+/** `instances`: the count when the caller already listed the usage's fibers, saving a second walk. */
+function describe(fiber, instances) {
   const props = fiber.memoizedProps;
   const src = props[SRC];
   const out = {};
   for (const [k, v] of Object.entries(props)) if (!k.startsWith("data-pottery-")) out[k] = serialize(v);
-  return { src, module: props[MOD], component: displayName(fiber), props: out, instances: fibersBySrc(src).length };
+  return { src, module: props[MOD], component: displayName(fiber), props: out, instances: instances ?? fibersBySrc(src).length };
 }
 
 // --- Overlay ------------------------------------------------------------------------------------
@@ -191,8 +200,17 @@ let post = () => {};
 const overrides = new Map();
 
 function draw() {
+  drawHover();
+  drawSelection();
+}
+
+function drawHover() {
   const o = overlay();
   place(o.hoverBox, o.hoverTag, enabled && hovered && hovered.memoizedProps?.[SRC] !== selectedSrc ? rectOf(hovered) : null, hovered ? displayName(hovered) : "");
+}
+
+function drawSelection() {
+  const o = overlay();
   const fibers = selectedSrc ? fibersBySrc(selectedSrc) : [];
   const primary = fibers.find((f) => f === selectedFiber || f.alternate === selectedFiber) || fibers[0];
   place(o.selBox, o.selTag, primary ? rectOf(primary) : null, primary ? displayName(primary) : "");
@@ -208,12 +226,71 @@ function draw() {
   );
 }
 
+// --- Frame scheduling ---------------------------------------------------------------------------
+// Pointer moves, scrolls and React commits arrive many times a frame. Each only notes what changed;
+// the work (finding the usage under the pointer, measuring boxes, walking the fiber tree, telling
+// the dashboard) runs once in the next frame, on the newest state.
+
+let frameRequested = false;
+const due = { hover: false, selection: false, report: false };
+/** Where the pointer last was, and the element `hovered` was last worked out from. */
+let pointerTarget = null;
+let resolvedTarget = null;
+
+function later(...what) {
+  for (const w of what) due[w] = true;
+  if (frameRequested) return;
+  frameRequested = true;
+  requestAnimationFrame(runFrame);
+}
+
+function runFrame() {
+  frameRequested = false;
+  const { selection, report } = due;
+  let hover = due.hover;
+  due.hover = due.selection = due.report = false;
+  if (pointerTarget !== resolvedTarget) {
+    resolvedTarget = pointerTarget;
+    const next = enabled && pointerTarget ? usageOf(fiberOf(pointerTarget)) : null;
+    if (next !== hovered) {
+      hovered = next;
+      hover = true;
+    }
+  }
+  if (report) reportSelection();
+  if (selection) drawSelection();
+  if (hover) drawHover();
+}
+
+/** The last selection the dashboard was told about, so an unchanged one is not sent again. */
+let lastReport = "";
+const reported = (selection) => {
+  lastReport = selection ? JSON.stringify(selection) : "";
+  return selection;
+};
+
+/** After commits: keep the panel's values in step with what renders now. */
+function reportSelection() {
+  if (!selectedSrc) return;
+  // Hot updates replace fibers; follow the instance that was clicked (a loop draws many from one line).
+  const fibers = fibersBySrc(selectedSrc);
+  if (!fibers.length) {
+    select(null);
+    return;
+  }
+  selectedFiber = fibers.find((f) => f === selectedFiber || f.alternate === selectedFiber) || fibers[0];
+  const selection = describe(selectedFiber, fibers.length);
+  if (JSON.stringify(selection) === lastReport) return;
+  post({ type: "pottery:selection-props", selection: reported(selection) });
+}
+
 let selectedFiber = null;
 function select(fiber, quiet) {
   selectedFiber = fiber;
   selectedSrc = fiber ? fiber.memoizedProps[SRC] : null;
   draw();
-  if (!quiet) post(fiber ? { type: "pottery:selected", selection: describe(fiber) } : { type: "pottery:selected", selection: null });
+  const selection = reported(fiber ? describe(fiber) : null);
+  if (!quiet) post({ type: "pottery:selected", selection });
 }
 
 const REMOVE = Symbol("remove");
@@ -296,14 +373,14 @@ function setOverrides(src, props) {
 
 const inOverlay = (e) => host && e.composedPath().includes(host);
 
+// Only note where the pointer is; the next frame works out the usage, and only if the element changed.
 function onMove(e) {
   if (inOverlay(e)) return;
-  const next = usageOf(fiberOf(e.target));
-  if (next !== hovered) {
-    hovered = next;
-    draw();
-  }
+  pointerTarget = e.target;
+  later();
 }
+
+const onViewport = () => later("hover", "selection");
 
 function block(e) {
   if (inOverlay(e)) return;
@@ -338,10 +415,15 @@ function setEnabled(on) {
   for (const type of BLOCKED) window[method](type, block, true);
   document.documentElement.style.cursor = on ? "crosshair" : "";
   if (!on) hovered = null;
+  pointerTarget = resolvedTarget = null;
   draw();
 }
 
 let pendingSelect = null;
+/**
+ * After React commits. Overrides are applied in the same task, before the browser paints, so a newly
+ * mounted instance never shows its source values for a frame. Reporting and drawing wait for the frame.
+ */
 function onCommit() {
   applyOverrides();
   if (pendingSelect) {
@@ -350,18 +432,12 @@ function onCommit() {
       selectedFiber = fibers[0];
       selectedSrc = pendingSelect;
       pendingSelect = null;
-      post({ type: "pottery:selected", selection: describe(fibers[0]) });
+      post({ type: "pottery:selected", selection: reported(describe(fibers[0], fibers.length)) });
     }
-  } else if (selectedSrc) {
-    // Hot updates replace fibers; keep the panel's values in step with what renders now, for the
-    // instance that was clicked (a loop draws many from one line).
-    const fibers = fibersBySrc(selectedSrc);
-    if (fibers.length) {
-      selectedFiber = fibers.find((f) => f === selectedFiber || f.alternate === selectedFiber) || fibers[0];
-      post({ type: "pottery:selection-props", selection: describe(selectedFiber) });
-    } else select(null);
-  }
-  draw();
+  } else if (selectedSrc) later("report");
+  // The fibers under the pointer may have been replaced: work the hovered usage out again.
+  resolvedTarget = null;
+  later("hover", "selection");
 }
 
 export function setupInspect(postMessage) {
@@ -369,10 +445,19 @@ export function setupInspect(postMessage) {
   // Debug handle and a direct-open switch: /__pottery/preview?story=…&inspect=1
   window.__POTTERY_INSPECT__ = { fibersBySrc, usageOf, fiberOf, rectOf, describe, setOverrides, eachFiber, srcOf, isTop, overlay: () => ui };
   if (new URLSearchParams(location.search).get("inspect") === "1") queueMicrotask(() => setEnabled(true));
-  window.__POTTERY_ON_COMMIT__ = () => queueMicrotask(onCommit);
+  // A burst of commits in one task (a hot update, a live edit) is handled once.
+  let commitQueued = false;
+  window.__POTTERY_ON_COMMIT__ = () => {
+    if (commitQueued) return;
+    commitQueued = true;
+    queueMicrotask(() => {
+      commitQueued = false;
+      onCommit();
+    });
+  };
   window.addEventListener("keydown", onKey, true);
-  window.addEventListener("scroll", draw, true);
-  window.addEventListener("resize", draw);
+  window.addEventListener("scroll", onViewport, true);
+  window.addEventListener("resize", onViewport);
   const api = {
     handle(msg) {
       if (msg.type === "pottery:inspect") {
@@ -398,6 +483,7 @@ export function setupInspect(postMessage) {
     reset() {
       overrides.clear();
       hovered = null;
+      resolvedTarget = null;
       pendingSelect = null;
       if (selectedSrc) select(null);
     },

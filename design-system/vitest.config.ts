@@ -12,6 +12,9 @@ export default defineConfig({
     name: "design-system",
     root: systemDir,
     environment: "jsdom",
+    // One jsdom per worker instead of one per file, each file still in its own VM context. Building
+    // jsdom 61 times was half the run: 77 s → 35 s for these tests.
+    pool: "vmThreads",
     include: ["components/**/*.test.tsx", "test/**/*.test.tsx"],
     setupFiles: ["./test/setup.ts"],
     testTimeout: 20_000,

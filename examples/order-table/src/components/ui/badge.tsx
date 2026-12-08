@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const tones = {
   neutral: "border-line bg-surface-subtle text-fg-subtle",
-  primary: "border-transparent bg-primary-subtle text-primary",
+  primary: "border-transparent bg-primary-subtle text-primary-fg",
   success: "border-success-line bg-success-subtle text-success-fg",
   warning: "border-warning-line bg-warning-subtle text-warning-fg",
   danger: "border-danger-line bg-danger-subtle text-danger-fg",

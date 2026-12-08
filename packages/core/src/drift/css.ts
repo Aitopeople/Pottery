@@ -1,10 +1,10 @@
 import postcss, { type Declaration, type Root } from "postcss";
 import { coreMessages } from "../i18n/index.js";
 import { isColor } from "../tokens/color.js";
-import { classifyClass, classifyVar, messageFor, referencedVars } from "./classes.js";
+import { classifyClass, classifyVar, messageFor, referencedVars, swapVar } from "./classes.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { requiredCategory, type DriftRules } from "./rules.js";
-import { suggestTokens, type SpecRules } from "./suggest.js";
+import { suggestForVar, suggestTokens, type SpecRules } from "./suggest.js";
 import type { ThemeIndex } from "./theme.js";
 import type { Finding, RuleId } from "./types.js";
 
@@ -112,7 +112,21 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
     for (const name of referencedVars(decl.value)) {
       const verdict = classifyVar(ctx.theme, name, ctx.localVars);
       if (verdict.token) tokens.add(verdict.token.path);
-      if (verdict.rule) push(decl, verdict.rule, messageFor(verdict.rule, name));
+      if (!verdict.rule) continue;
+      const rule = verdict.rule;
+      const candidates =
+        rule === "deprecated-usage" || rule === "unknown-token" || rule === "primitive-usage"
+          ? suggestForVar({
+              theme: ctx.theme,
+              rule,
+              name,
+              token: verdict.token,
+              property: prop,
+              spec: ctx.spec,
+              format: (t) => `${prop}: ${swapVar(decl.value, name, t.cssVar)}`,
+            })
+          : [];
+      push(decl, rule, messageFor(rule, name), candidates.length ? { candidates } : {});
     }
 
     const category = requiredCategory(ctx.rules, prop);
@@ -132,7 +146,8 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
             value: literal[0],
             property: prop,
             spec: ctx.spec,
-            format: (t) => `var(${t.cssVar})`,
+            // The replacement takes the place of `text` (`padding: 13px`), so it is the whole declaration.
+            format: (t) => `${prop}: ${decl.value.replace(literal[0], `var(${t.cssVar})`)}`,
           })
         : undefined;
     push(decl, "hardcoded", coreMessages().drift.hardcoded(prop, decl.value), { category, candidates });

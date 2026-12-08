@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useLabelableContext, useLabelableId } from "@base-ui/react/internals/labelable-provider";
 import { Calendar, type CalendarProps } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -26,19 +27,29 @@ export function DatePicker({ value, onChange, placeholder = "Pick a date", local
   const [inner, setInner] = React.useState<Date | undefined>(value);
   const date = value ?? inner;
   const format = (d: Date) => formatDate(d, locale);
+  // Inside a Field, take the id FieldLabel's `htmlFor` points at, so clicking the label reaches the
+  // trigger, and name the trigger from the label plus the chosen date (the visible text it replaces).
+  const id = useLabelableId();
+  const { labelId, getDescriptionProps } = useLabelableContext();
+  const valueId = React.useId();
+  const ariaLabel = props["aria-label"];
+  const labelledBy = !ariaLabel && labelId ? (date ? labelId + " " + valueId : labelId) : undefined;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
+        {...getDescriptionProps({})}
+        id={id}
         data-slot="date-picker"
         disabled={disabled}
         autoFocus={autoFocus}
         aria-invalid={invalid || undefined}
         data-invalid={invalid ? "" : undefined}
         // An aria-label replaces the visible text, so repeat the chosen date in it.
-        aria-label={props["aria-label"] && date ? props["aria-label"] + ", " + format(date) : props["aria-label"]}
+        aria-label={ariaLabel && date ? ariaLabel + ", " + format(date) : ariaLabel}
+        aria-labelledby={labelledBy}
         className={cn("h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg flex items-center justify-between text-left", date ? "text-fg" : "text-fg-subtle", className)}
       >
-        {date ? format(date) : placeholder}
+        <span id={valueId}>{date ? format(date) : placeholder}</span>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden className="text-fg-subtle">
           <rect x="2.5" y="3.5" width="11" height="10" rx="1.5" />
           <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" strokeLinecap="round" />

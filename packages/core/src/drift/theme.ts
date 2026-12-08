@@ -5,7 +5,11 @@ export interface ThemeIndex {
   names: Map<string, Map<string, ResolvedToken>>;
   /** CSS variable → semantic token. */
   vars: Map<string, ResolvedToken>;
+  /** Token path → semantic token (for a deprecated token's `replacement`). */
+  paths: Map<string, ResolvedToken>;
   primitiveVars: Set<string>;
+  /** Primitive CSS variable → its path (--palette-primary-50 → palette.primary.50) and value. */
+  primitivePaths: Map<string, { path: string; value: string }>;
   /** Token path → value at git HEAD, when available. Used for "previous" (matched before the change) candidates. */
   headValues: Map<string, string>;
 }
@@ -13,15 +17,19 @@ export interface ThemeIndex {
 export function buildThemeIndex(set: TokenSet, head?: TokenSet): ThemeIndex {
   const names = new Map<string, Map<string, ResolvedToken>>();
   const vars = new Map<string, ResolvedToken>();
+  const paths = new Map<string, ResolvedToken>();
   for (const token of set.semantic) {
     if (!names.has(token.namespace)) names.set(token.namespace, new Map());
     names.get(token.namespace)!.set(token.name, token);
     vars.set(token.cssVar, token);
+    paths.set(token.path, token);
   }
   return {
     names,
     vars,
+    paths,
     primitiveVars: new Set(set.primitives.map((p) => p.cssVar)),
+    primitivePaths: new Map(set.primitives.map((p) => [p.cssVar, { path: p.path, value: p.value }])),
     headValues: new Map((head?.semantic ?? []).map((t) => [t.path, t.light])),
   };
 }

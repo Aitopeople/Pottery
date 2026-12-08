@@ -31,7 +31,7 @@
       "color.primary",
       "radius.md",
       "color.surface.default",
-      "color.primary.subtle",
+      "color.primary.subtle", "color.primary.fg",
       "color.fg.default",
       "color.fg.subtle",
       "radius.sm",

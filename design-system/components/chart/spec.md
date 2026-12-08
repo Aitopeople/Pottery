@@ -23,6 +23,7 @@ None. Choose the recharts chart type (BarChart, LineChart, …) inside ChartCont
 - Role: a `<figure>`; describe what the chart shows with `aria-label` ("요일별 주문 수").
 - The plotted values are not exposed as text. Put the key numbers in the surrounding copy or a Table so screen-reader users get the same information.
 - Keyboard: recharts' accessibility layer is on by default. The chart surface (`<svg role="application">`) is a tab stop; `←` and `→` move the tooltip between data points and `Enter` shows or hides it.
+- Focus: the chart surface shows a `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
 - Color: don't tell series apart by color alone; add a Legend or direct labels when there is more than one series.
 
 ## Spacing

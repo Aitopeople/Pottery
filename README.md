@@ -16,7 +16,7 @@
   <img alt="status: alpha" src="https://img.shields.io/badge/status-alpha-b9532c" />
   <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-2e6eec" />
   <img alt="node 22.18+" src="https://img.shields.io/badge/node-22.18%2B-198749" />
-  <img alt="pnpm 10" src="https://img.shields.io/badge/pnpm-10-f69220" />
+  <img alt="pnpm 12" src="https://img.shields.io/badge/pnpm-12-f69220" />
 </p>
 
 <p align="center">
@@ -87,6 +87,28 @@ A product in one language can instead change the defaults in its installed copy:
 
 `cn` joins class strings; it does not merge them. When `className` repeats a property a component already sets (`p-0` on a padded dialog, `text-right` on a left-aligned table head), Tailwind's stylesheet order decides which wins, not the order you wrote. So components expose those choices as props instead: `align` on TableHead and TableCell, `fit` on PopoverContent, `flush` on DialogContent, `shape` on Skeleton, `headingLevel` on headings. Use `className` for what the component leaves open (width, margin, layout around it). The design system's tests render every story and fail on an element that carries two classes for the same property.
 
+### How Drift picks a replacement
+
+Drift suggests a token only from something the design system declares or a value that clearly matches; otherwise it reports the finding without a suggestion. The dashboard applies a suggestion only when you press it.
+
+| Finding | Candidates | Recommended |
+| --- | --- | --- |
+| Arbitrary or hard-coded value (`p-[13px]`, `padding: 13px`) | Tokens with today's value, the value before the last token change, or the closest one | The token the component's `spec.md` names for that spot |
+| Deprecated token | Its declared `replacement` only | That replacement |
+| Unknown variable (`p-(--gap)`) | Tokens whose variable is a near miss (`--spacing-mdd`), and the spec's token | The spec's token |
+| Primitive (`var(--palette-neutral-90)`) | Up to three semantic tokens that point at that primitive, and the spec's token | The spec's token; Drift never picks one of several on its own |
+
+A design system declares a deprecated token's replacement in its definition:
+
+```json
+"old-gap": {
+  "$type": "dimension",
+  "$value": "{space.4}",
+  "$deprecated": "Use spacing.md",
+  "$extensions": { "pottery": { "replacement": "spacing.md", "removeIn": "0.3.0" } }
+}
+```
+
 ## Quick start
 
 In a Vite + React 19 + Tailwind CSS v4 project with an `@/` alias for `src` (in both `tsconfig` paths and Vite), on Node 22.18+:
@@ -110,7 +132,7 @@ To make your own design system, copy [`design-system`](design-system) into its o
 
 ## Development
 
-Requires Node 22.18+ (for native TypeScript config loading) and pnpm 10.
+Requires Node 22.18+ (for native TypeScript config loading) and pnpm 12.
 
 ```bash
 pnpm install
@@ -138,7 +160,7 @@ cd design-system && node ../packages/cli/dist/index.js maturity        # or: mat
 ### First validation case
 
 1. In **테마 편집**, change `spacing.md` from 16px to 20px. Only the preview changes.
-2. Apply. `tokens/overrides.json` gets the edit, `dist/tokens.css` is rebuilt, and cells using `p-md` become 20px.
+2. Apply. `tokens/overrides.json` gets the edit, `dist/tokens.css` is rebuilt, and the order table's cells, padded with `spacing.md` through `component.table-cell.padding`, become 20px.
 3. In **Drift**, the cell using `p-[16px]` shows up as an arbitrary value. `p-md` is recommended: its previous value matched, applying it changes 16px → 20px, and Table's `spec.md` names `spacing.md` for cell padding.
 4. Apply the replacement; the recheck clears it.
 5. `pnpm pottery check` gives the same result and exits 0.

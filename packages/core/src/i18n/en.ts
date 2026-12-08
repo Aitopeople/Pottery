@@ -23,7 +23,7 @@ export const en = {
     status: { exception: "exception", baseline: "baseline" },
     recommended: "recommended",
     candidate: "candidate",
-    reason: { current: "matches current value", previous: "matches previous value", nearest: "closest value" },
+    reason: { current: "matches current value", previous: "matches previous value", nearest: "closest value", replacement: "declared replacement", spec: "named in the component spec", similar: "similar name", "same-primitive": "uses the same primitive" },
     changesTo: (from: string, to: string) => `, applying changes ${from} → ${to}`,
     invalidException: (until?: string) => `Invalid exception comment: ${until !== undefined ? `expired (${until})` : "no reason given"}`,
     summary: (s: { files: number; errors: number; warnings: number; baseline: number; exceptions: number; review: number }) =>

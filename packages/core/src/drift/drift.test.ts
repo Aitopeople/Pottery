@@ -5,8 +5,8 @@ import { readTokenSource } from "../tokens/source.js";
 import { classifyClass } from "./classes.js";
 import { checkCss } from "./css.js";
 import { applyIgnores, isSuppressed, parseIgnore } from "./exceptions.js";
-import { resolveRules } from "./rules.js";
-import type { SpecRules } from "./suggest.js";
+import { DEFAULT_TOKEN_REQUIRED, resolveRules } from "./rules.js";
+import { editDistance, specToken, type SpecRules } from "./suggest.js";
 import { buildThemeIndex } from "./theme.js";
 import { checkTsx } from "./tsx.js";
 
@@ -47,6 +47,89 @@ describe("classifyClass", () => {
 
   it("flags primitive variables", () => {
     expect(verdict("bg-[var(--palette-primary-50)]")).toBe("primitive-usage");
+  });
+});
+
+describe("spec rules by property", () => {
+  const property = (cls: string) => classifyClass(cls, buildThemeIndex(current), new Set(["spacing", "layout"]), new Set())?.property;
+  const sizing: SpecRules = new Map([
+    ["Button", new Map([["height", "spacing.control-md"]])],
+    ["Avatar", new Map([["size", "spacing.control-md"]])],
+    ["Panel", new Map([["max-width", "container.md"], ["min-height", "spacing.3xl"]])],
+    ["NativeSelect", new Map([["padding-right", "spacing.xl"], ["padding", "spacing.sm"]])],
+  ]);
+
+  it("gives each sizing and side utility the property it sets, through variants and arbitrary values", () => {
+    expect(property("h-[13px]")).toBe("height");
+    expect(property("md:hover:h-10")).toBe("height");
+    expect(property("!min-h-[2rem]")).toBe("min-height");
+    expect(property("max-w-[960px]")).toBe("max-width");
+    expect(property("lg:w-(--container-md)")).toBeUndefined(); // on-theme variable: no verdict to carry a property
+    expect(property("size-[40px]")).toBe("size");
+    expect(property("pr-[13px]")).toBe("padding-right");
+    expect(property("-mx-[3px]")).toBe("margin-inline");
+    expect(property("p-[13px]")).toBe("padding");
+  });
+
+  it("matches a rule on the property, its shorthand, or size for width and height", () => {
+    expect(specToken(sizing, "Button", "height")).toBe("spacing.control-md");
+    expect(specToken(sizing, "Button", "size")).toBe("spacing.control-md");
+    expect(specToken(sizing, "Button", "min-height")).toBeUndefined();
+    expect(specToken(sizing, "Button", "width")).toBeUndefined();
+    expect(specToken(sizing, "Avatar", "width")).toBe("spacing.control-md");
+    expect(specToken(sizing, "Avatar", "height")).toBe("spacing.control-md");
+    expect(specToken(sizing, "Panel", "max-width")).toBe("container.md");
+    expect(specToken(sizing, "Panel", "width")).toBeUndefined();
+    expect(specToken(sizing, "Panel", "min-height")).toBe("spacing.3xl");
+  });
+
+  it("prefers the exact side rule over the shorthand, whatever the order", () => {
+    expect(specToken(sizing, "NativeSelect", "padding-right")).toBe("spacing.xl");
+    expect(specToken(sizing, "NativeSelect", "padding-left")).toBe("spacing.sm");
+    expect(specToken(sizing, "NativeSelect", "padding")).toBe("spacing.sm");
+    const out = checkTsx(`const a = <NativeSelect className="pr-[32px] md:p-[12px]" />;`, { ...ctxFor(), spec: sizing });
+    const rec = (text: string) => out.findings.find((f) => f.text === text)!.candidates!.find((c) => c.recommended)?.replacement;
+    expect(rec("pr-[32px]")).toBe("pr-xl");
+    expect(rec("md:p-[12px]")).toBe("md:p-sm");
+  });
+});
+
+describe("layout and size candidates", () => {
+  const sizeRules = resolveRules({ css: { tokenRequired: { ...DEFAULT_TOKEN_REQUIRED, height: "layout.*", "max-width": "container.*" } } });
+  const layoutSpec: SpecRules = new Map([
+    ["Container", new Map([["padding", "layout.gutter-narrow"]])],
+    ["Button", new Map([["height", "spacing.control-md"]])],
+  ]);
+  const ctx = (r = rules) => ({ ...ctxFor(), rules: r, spec: layoutSpec });
+  const candidates = (code: string, text: string, r = rules) =>
+    checkTsx(code, ctx(r)).findings.find((f) => f.text === text)?.candidates?.map((c) => `${c.recommended ? "*" : ""}${c.replacement}`);
+
+  it("offers a layout token for spacing only when the spec names it, as a variable", () => {
+    // layout.section-gap is also 48px, but a value match alone is noise next to spacing.2xl.
+    expect(candidates(`<div className="p-[48px]" />`, "p-[48px]")).toEqual(["p-2xl"]);
+    expect(candidates(`<Container className="lg:px-[16px]" />`, "lg:px-[16px]")).toEqual(["*lg:px-(--layout-gutter-narrow)", "lg:px-md"]);
+  });
+
+  it("treats layout.* and container.* in tokenRequired as the size category", () => {
+    expect(sizeRules.tokenCategories.has("layout")).toBe(true);
+    expect(rules.tokenCategories.has("layout")).toBe(false);
+    expect(candidates(`<div className="h-[40px]" />`, "h-[40px]")).toBeUndefined(); // sizes are not required by default
+  });
+
+  it("suggests spacing, layout and container tokens for arbitrary sizes", () => {
+    expect(candidates(`<Button className="md:h-[36px]" />`, "md:h-[36px]", sizeRules)).toEqual(["*md:h-control-md"]);
+    expect(candidates(`<div className="max-w-[1376px]" />`, "max-w-[1376px]", sizeRules)).toEqual(["max-w-(--container-2xl)"]);
+    // spacing.2xl by name would be max-w-2xl, which Drift flags because container has a 2xl too.
+    expect(candidates(`<div className="max-w-[48px]" />`, "max-w-[48px]", sizeRules)).toEqual(["max-w-(--spacing-2xl)", "max-w-(--layout-section-gap)"]);
+    expect(candidates(`<div className="max-w-[1000px]" />`, "max-w-[1000px]", sizeRules)).toEqual(["max-w-(--container-lg)"]); // nearest
+  });
+
+  it("suggests layout tokens for hard-coded CSS sizes", () => {
+    const out = checkCss(".page { height: 24px; max-width: 64rem; }", { ...ctx(sizeRules), file: "src/a.css" });
+    const replacements = (prop: string) => out.findings.find((f) => f.property === prop)?.candidates?.map((c) => c.replacement);
+    // A replacement takes the place of the finding's text, the whole declaration.
+    expect(replacements("height")).toEqual(["height: var(--spacing-lg)", "height: var(--layout-gutter)"]);
+    expect(replacements("max-width")).toEqual(["max-width: var(--container-lg)"]);
   });
 });
 
@@ -98,7 +181,8 @@ describe("checkCss", () => {
     const out = checkCss(css, { ...ctxFor(), file: "src/a.css" });
     expect(out.findings.map((f) => f.rule).sort()).toEqual(["fixed-token-override", "hardcoded", "primitive-usage"]);
     const hardcoded = out.findings.find((f) => f.rule === "hardcoded")!;
-    expect(hardcoded.candidates![0].replacement).toBe("var(--spacing-md)");
+    expect(hardcoded.text).toBe("padding: 16px");
+    expect(hardcoded.candidates![0].replacement).toBe("padding: var(--spacing-md)");
   });
 });
 
@@ -119,5 +203,68 @@ describe("review fixes", () => {
   it("keeps an ignore reason that contains *", () => {
     expect(parseIgnore("// pottery-ignore drift: matches Figma *v2* spec", 3)?.reason).toBe("matches Figma *v2* spec");
     expect(parseIgnore("/* pottery-ignore drift: legacy */", 3)?.reason).toBe("legacy");
+  });
+});
+
+describe("candidates for variables", () => {
+  // A deprecated spacing token that names its replacement, and one that names none.
+  const md = current.semantic.find((t) => t.path === "spacing.md")!;
+  const withDeprecated = {
+    ...current,
+    semantic: [
+      ...current.semantic,
+      { ...md, path: "spacing.old", name: "old", cssVar: "--spacing-old", deprecated: true, replacement: "spacing.md" },
+      { ...md, path: "spacing.gone", name: "gone", cssVar: "--spacing-gone", deprecated: true, replacement: undefined },
+    ],
+  };
+  const ctxD = () => ctxFor(buildThemeIndex(withDeprecated));
+  const tsx = (code: string, text: string) =>
+    checkTsx(code, ctxD()).findings.find((f) => f.text === text)?.candidates?.map((c) => `${c.recommended ? "*" : ""}${c.replacement}`);
+
+  it("offers a deprecated token's declared replacement, and nothing without one", () => {
+    expect(tsx(`<div className="p-old" />`, "p-old")).toEqual(["*p-md"]);
+    expect(tsx(`<div className="md:!p-old" />`, "md:!p-old")).toEqual(["*md:!p-md"]);
+    expect(tsx(`<div className="p-(--spacing-old)" />`, "p-(--spacing-old)")).toEqual(["*p-md"]);
+    expect(tsx(`<div className="p-gone" />`, "p-gone")).toBeUndefined();
+    const css = checkCss(".a { padding: var(--spacing-old) 0; }", { ...ctxD(), file: "src/a.css" });
+    expect(css.findings[0].candidates?.map((c) => c.replacement)).toEqual(["padding: var(--spacing-md) 0"]);
+  });
+
+  it("offers near-miss names for an unknown variable, unrecommended, and the spec's token, recommended", () => {
+    const typo = tsx(`<div className="p-(--spacing-mdd)" />`, "p-(--spacing-mdd)");
+    expect(typo).toContain("p-md");
+    expect(typo!.every((c) => !c.startsWith("*"))).toBe(true);
+    expect(tsx(`<div className="p-(--gap)" />`, "p-(--gap)")).toBeUndefined();
+    expect(tsx(`<TableCell className="p-(--gap)" />`, "p-(--gap)")).toEqual(["*p-md"]);
+    // Inside a longer value the variable is swapped in place.
+    expect(tsx(`<div className="p-[calc(var(--spacing-mdd)*2)]" />`, "p-[calc(var(--spacing-mdd)*2)]")).toContain("p-[calc(var(--spacing-md)*2)]");
+  });
+
+  it("offers semantic tokens on the same primitive without picking one", () => {
+    const out = checkCss(".a { color: var(--palette-neutral-90); }", { ...ctxD(), file: "src/a.css" }).findings[0];
+    expect(out.rule).toBe("primitive-usage");
+    expect(out.candidates?.length).toBeGreaterThan(0);
+    // "From" is what the primitive renders today, and tokens using it in light mode come first.
+    const primitive = current.primitives.find((p) => p.cssVar === "--palette-neutral-90")!;
+    expect(out.candidates![0].from).toBe(primitive.value);
+    const firstRef = current.semantic.find((t) => t.path === out.candidates![0].token)!.ref;
+    expect(typeof firstRef === "string" ? firstRef : firstRef!.light).toBe("{palette.neutral.90}");
+    for (const c of out.candidates!) {
+      expect(c.reason).toBe("same-primitive");
+      expect(c.recommended).toBe(false);
+      const ref = current.semantic.find((t) => t.path === c.token)!.ref;
+      expect(JSON.stringify(ref)).toContain("{palette.neutral.90}");
+    }
+  });
+
+  it("keeps the key and quotes when replacing a style value", () => {
+    const out = checkTsx(`<div style={{ padding: '16px', margin: 16 }} />`, ctxD()).findings;
+    expect(out.find((f) => f.text === "padding: '16px'")?.candidates?.[0].replacement).toBe("padding: 'var(--spacing-md)'");
+    expect(out.find((f) => f.text === "margin: 16")?.candidates?.[0].replacement).toBe('margin: "var(--spacing-md)"');
+  });
+
+  it("measures edit distance with an early exit", () => {
+    expect(editDistance("--spacing-mdd", "--spacing-md", 2)).toBe(1);
+    expect(editDistance("--gap", "--spacing-md", 1)).toBe(2);
   });
 });

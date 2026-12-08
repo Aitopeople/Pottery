@@ -128,11 +128,17 @@ const rootEl = document.getElementById("root");
 const root = createRoot(rootEl);
 
 
+// The story that threw, and a counter that gives its next boundary a fresh key.
+let failedId = null;
+let attempt = 0;
+
 class Boundary extends Component {
   constructor(props) { super(props); this.state = { error: null }; }
   static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch() { failedId = this.props.storyId; }
   render() {
-    if (this.state.error) return createElement("pre", { style: { color: "crimson", whiteSpace: "pre-wrap", font: "12px monospace" } }, String(this.state.error.stack || this.state.error));
+    // light-dark() keeps the stack readable on a dark preview as well as a light one.
+    if (this.state.error) return createElement("pre", { style: { color: "light-dark(#b42318, #ff9b8f)", whiteSpace: "pre-wrap", font: "12px monospace" } }, String(this.state.error.stack || this.state.error));
     return this.props.children;
   }
 }
@@ -194,7 +200,16 @@ async function render(id, nextOverrides) {
   const tagged = { ...args, "data-pottery-src": "story:" + id, "data-pottery-module": file.split("/").pop().split(".stories.")[0] };
   let Story = () => story.render ? story.render(args) : createElement(meta.component, tagged);
   for (const d of decorators) { const Inner = Story; Story = () => d(Inner); }
-  root.render(createElement(Boundary, { key: id }, createElement(Story)));
+  root.render(boundaryFor(id, createElement(Story)));
+}
+
+/**
+ * A boundary keeps its error until it remounts. A story that threw gets a fresh one on its next draw
+ * (new args, or new code after a hot update); any other redraw keeps the key, and the story's state with it.
+ */
+function boundaryFor(id, child) {
+  if (failedId === id) { failedId = null; attempt++; }
+  return createElement(Boundary, { key: id + "#" + attempt, storyId: id }, child);
 }
 
 /** A page component rendered as is: no props, wrapped in the preview setup's decorators. */
@@ -210,7 +225,7 @@ async function renderPage(id, seq) {
   const decorators = setup.decorators || (setup.default && setup.default.decorators) || [];
   let View = () => createElement(Page);
   for (const d of decorators) { const Inner = View; View = () => d(Inner); }
-  root.render(createElement(Boundary, { key: id }, createElement(View)));
+  root.render(boundaryFor(id, createElement(View)));
 }
 
 /** Edited tokens arrive as a stylesheet: root variables plus component-root rules. Empty text removes it. */
@@ -243,6 +258,16 @@ window.addEventListener("message", (event) => {
     if (msg.colorScheme) html.dataset.colorScheme = msg.colorScheme; else delete html.dataset.colorScheme;
   }
 });
+
+// Fast Refresh retries a failed boundary only after its first update has run, so a story that threw on
+// its first draw would keep showing the error after the fix. Draw it again after each hot update, a
+// moment later so the refresh (debounced by the React plugin) has swapped in the new code first.
+if (import.meta.hot) {
+  import.meta.hot.on("vite:afterUpdate", () => {
+    if (failedId === null || failedId !== currentId) return;
+    setTimeout(() => { if (failedId === currentId) render(currentId); }, 100);
+  });
+}
 
 const initial = new URLSearchParams(location.search).get("story");
 if (initial) render(initial);
@@ -346,7 +371,11 @@ async function importVite(root: string): Promise<typeof import("vite")> {
   }
 }
 
-export async function startPreviewServer(config: ResolvedConfig, port: number, parentOrigins: string[]): Promise<ViteDevServer> {
+/**
+ * `strictPort`: a restart must come back on the same port, because the open dashboard page's iframe
+ * points at it; the first start may move to a free one.
+ */
+export async function startPreviewServer(config: ResolvedConfig, port: number, parentOrigins: string[], { strictPort = false }: { strictPort?: boolean } = {}): Promise<ViteDevServer> {
   const vite = await importVite(config.root);
   const configFile = config.preview.viteConfig
     ? join(config.root, config.preview.viteConfig)
@@ -361,9 +390,15 @@ export async function startPreviewServer(config: ResolvedConfig, port: number, p
     server: {
       host: "127.0.0.1",
       port,
-      strictPort: false,
-      fs: { allow: [config.root, config.systemDir] },
+      strictPort,
+      // "extended" (Vite 8.4+) also checks modules requested by URL before plugin load hooks, so a file
+      // outside the allow-list cannot be read through a module request. Modules reached by imports
+      // stay allowed. An older Vite reads it as `true`.
+      fs: { strict: "extended", allow: [config.root, config.systemDir] },
       cors: false,
+      // Transform the stories while the dashboard is still opening, so the first preview does not wait
+      // for its whole module graph to be compiled on demand.
+      warmup: { clientFiles: warmupFiles(config) },
     },
     // Scan every story up front so all dependencies are pre-bundled once. Discovering them later makes
     // Vite re-optimize mid-session, and a page can end up with two copies of React.
@@ -375,4 +410,12 @@ export async function startPreviewServer(config: ResolvedConfig, port: number, p
   });
   await server.listen();
   return server;
+}
+
+/**
+ * Files a first preview needs: the stories (each pulls in its components; the theme screen opens on
+ * one) and the setup module. Page files are left out: their globs can match a whole application.
+ */
+export function warmupFiles(config: ResolvedConfig): string[] {
+  return [...STORY_GLOBS, ...(config.preview.setup ? [config.preview.setup] : [])];
 }

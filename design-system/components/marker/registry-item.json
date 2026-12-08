@@ -32,6 +32,7 @@
     ],
     "tokens": [
       "color.primary.subtle",
+      "color.primary.fg",
       "radius.max",
       "color.primary",
       "color.on-primary",

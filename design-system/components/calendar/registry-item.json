@@ -31,7 +31,7 @@
     ],
     "tokens": [
       "color.primary",
-      "color.primary.subtle",
+      "color.primary.subtle", "color.primary.fg",
       "spacing.control-sm",
       "spacing.control-md",
       "spacing.md",

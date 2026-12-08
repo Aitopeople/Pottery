@@ -1,10 +1,10 @@
 import { parse } from "@babel/parser";
 import { coreMessages } from "../i18n/index.js";
-import { classifyClass } from "./classes.js";
+import { classifyClass, swapVar, tokenClass, type ClassVerdict } from "./classes.js";
 import type { CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { requiredCategory } from "./rules.js";
-import { suggestTokens } from "./suggest.js";
+import { suggestForVar, suggestTokens } from "./suggest.js";
 import type { Finding, ReviewCandidate } from "./types.js";
 
 // Babel's AST is walked generically; a loose node type keeps the walker short.
@@ -197,9 +197,9 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
                 element,
                 property: verdict.property,
                 spec: ctx.spec,
-                format: (t) => cls.replace(/-\[[^\]]+\]$/, `-${t.name}`),
+                format: (t) => tokenClass(cls, verdict.prefix, t, ctx.theme),
               })
-            : undefined;
+            : varCandidates(cls, verdict, element, ctx);
         findings.push({
           rule: verdict.rule,
           severity: ctx.rules.severity[verdict.rule],
@@ -235,6 +235,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         continue;
       }
       if (!literal) continue;
+      const quote = v.type === "StringLiteral" && slice(v).startsWith("'") ? "'" : '"';
       findings.push({
         rule: "hardcoded",
         severity: ctx.rules.severity.hardcoded,
@@ -246,7 +247,8 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         category,
         property: prop,
         element,
-        candidates: suggestTokens({ theme: ctx.theme, category, value: literal, element, property: prop, spec: ctx.spec, format: (t) => `var(${t.cssVar})` }),
+        // The replacement takes the place of `text`, so it keeps the key and the source's quote style.
+        candidates: suggestTokens({ theme: ctx.theme, category, value: literal, element, property: prop, spec: ctx.spec, format: (t) => `${key}: ${quote}var(${t.cssVar})${quote}` }),
       });
     }
   };
@@ -307,4 +309,27 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   walk(ast);
 
   return { findings, review, ignores, tokens, imports };
+}
+
+/**
+ * Candidates for a class whose variable is deprecated, unknown or a primitive. A class that is just the
+ * variable (`p-(--gap)`, `p-[var(--gap)]`) or a theme name (`bg-old-blue`) becomes the token's class;
+ * a variable inside a longer value (`p-[calc(var(--gap)*2)]`) is swapped in place.
+ */
+function varCandidates(cls: string, verdict: ClassVerdict, element: string | undefined, ctx: CheckContext) {
+  if (verdict.rule !== "deprecated-usage" && verdict.rule !== "unknown-token" && verdict.rule !== "primitive-usage") return undefined;
+  const name = verdict.varName ?? verdict.token?.cssVar;
+  if (!name) return undefined;
+  const whole = !verdict.varName || verdict.arbitrary === verdict.varName || /^var\(\s*--[\w-]+\s*\)$/.test(verdict.arbitrary ?? "");
+  const candidates = suggestForVar({
+    theme: ctx.theme,
+    rule: verdict.rule,
+    name,
+    token: verdict.rule === "deprecated-usage" ? verdict.token : undefined,
+    element,
+    property: verdict.property,
+    spec: ctx.spec,
+    format: (t) => (whole ? tokenClass(cls, verdict.prefix, t, ctx.theme) : swapVar(cls, name, t.cssVar)),
+  });
+  return candidates.length ? candidates : undefined;
 }

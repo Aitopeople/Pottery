@@ -1,10 +1,12 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { existsSync, globSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
+import { existsSync, globSync, readFileSync, statSync, watch, type FSWatcher } from "node:fs";
+import { basename, dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { ViteDevServer } from "vite";
 import {
   buildTokens,
   CheckSession,
+  CONFIG_FILES,
   fileStamp,
   componentStatus,
   findConfigFile,
@@ -156,8 +158,91 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   };
   let loadedStamp = configStamp();
   const origins = [...allowedHosts(port)].map((h) => `http://${h}`);
-  const preview = await startPreviewServer(config, port + 1, origins);
-  const previewAddress = preview.resolvedUrls?.local[0]?.replace(/\/$/, "") ?? `http://127.0.0.1:${port + 1}`;
+  const addressOf = (server: ViteDevServer, fallbackPort: number) => server.resolvedUrls?.local[0]?.replace(/\/$/, "") ?? `http://127.0.0.1:${fallbackPort}`;
+  let preview = await startPreviewServer(config, port + 1, origins);
+  let previewAddress = addressOf(preview, port + 1);
+  // A restart takes the port the first server got, so the dashboard page's iframe keeps its address.
+  const previewPort = Number(new URL(previewAddress).port) || port + 1;
+  let previewRunning = true;
+  let closed = false;
+
+  /**
+   * The preview server is built from the config (story and page globs, the global stylesheet, the setup
+   * file, the Vite config, the fs allow-list), so a config change starts a new one. Restarts run one
+   * at a time and several saves during one restart cause one more, with the newest config.
+   */
+  /** A config or preview-restart failure the dashboard shows until a later load or restart succeeds. */
+  let configProblem: { kind: "load" | "restart"; file: string; message: string } | undefined;
+  let restarting: Promise<void> = Promise.resolve();
+  let restartQueued = false;
+  const restartPreview = (file: string) => {
+    if (restartQueued) return restarting;
+    restartQueued = true;
+    restarting = restarting.then(async () => {
+      restartQueued = false;
+      if (closed) return;
+      try {
+        if (previewRunning) await preview.close();
+        previewRunning = false;
+        // Same port or fail: the dashboard page's iframe keeps the address it has.
+        preview = await startPreviewServer(config, previewPort, origins, { strictPort: true });
+        previewRunning = true;
+        previewAddress = addressOf(preview, previewPort);
+        if (configProblem?.kind === "restart") configProblem = undefined;
+        console.log(`[pottery] ${t().configReloaded(file)}`);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        configProblem = { kind: "restart", file, message };
+        console.error(`[pottery] ${t().previewRestartFailed(message)}`);
+      }
+    });
+    return restarting;
+  };
+
+  /**
+   * Load the config again if its file changed, then restart the preview. The watcher calls this as soon
+   * as the file is saved; API requests call it too, in case the watcher missed the change. A file that
+   * fails to load is reported once and the previous config stays in use until the next save.
+   */
+  let syncing: Promise<void> | undefined;
+  const syncConfig = (): Promise<void> => {
+    if (syncing) return syncing;
+    const stamp = configStamp();
+    if (stamp === loadedStamp) return Promise.resolve();
+    const file = basename(findConfigFile(options.root) ?? CONFIG_FILES[0]);
+    syncing = (async () => {
+      try {
+        // Re-import only on a change: each import adds a module instance that is never freed.
+        config = await loadConfig(options.root);
+        if (configProblem?.kind === "load") configProblem = undefined;
+        void restartPreview(file);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        configProblem = { kind: "load", file, message };
+        console.error(`[pottery] ${t().configReloadFailed(file, message)}`);
+      } finally {
+        loadedStamp = stamp;
+        syncing = undefined;
+      }
+    })();
+    return syncing;
+  };
+
+  // Watch the project folder rather than the file: editors that save by renaming a temporary file
+  // would leave a watcher on the file itself looking at a file that is gone.
+  let configWatcher: FSWatcher | undefined;
+  let watchTimer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    configWatcher = watch(options.root, { persistent: false }, (_event, name) => {
+      if (name && !CONFIG_FILES.includes(basename(name.toString()))) return;
+      // One save can arrive as several events; read the file once they settle.
+      clearTimeout(watchTimer);
+      watchTimer = setTimeout(() => void syncConfig(), 100);
+    });
+    configWatcher.on("error", () => configWatcher?.close());
+  } catch {
+    // No watcher on this file system: API requests still pick the change up.
+  }
 
   const history = new ChangeHistory(config.root);
   const display = (abs: string) => {
@@ -295,6 +380,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       overrides: source.overrides,
       overridesHash: fileHash(overridesFile()),
       stories: [...listStories(config.root), ...listPages(config)],
+      // In the request's language; the dashboard shows it until the config loads again.
+      configError: configProblem ? (configProblem.kind === "load" ? t().configReloadFailed(configProblem.file, configProblem.message) : t().previewRestartFailed(configProblem.message)) : undefined,
       components: lock ? componentStatus(config.root, lock).map((c) => ({ name: c.name, version: c.entry.version, maturity: c.entry.maturity, implementation: c.entry.implementation, modified: c.modified, missing: c.missing })) : [],
     };
   };
@@ -521,12 +608,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       if (url.pathname.startsWith("/api/")) {
         const handler = routes[`${req.method} ${url.pathname}`];
         if (!handler) throw new HttpError(404, "Not found");
-        // Re-import the config only when it changed: each import adds a module instance that is never freed.
-        const stamp = configStamp();
-        if (stamp !== loadedStamp) {
-          config = await loadConfig(options.root);
-          loadedStamp = stamp;
-        }
+        await syncConfig();
         send(res, 200, await handler(req, url));
         return;
       }
@@ -568,6 +650,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     });
   } catch (error) {
     // The preview server is already running; left open, its watcher keeps the process alive with no dashboard.
+    closed = true;
+    configWatcher?.close();
     await preview.close().catch(() => {});
     if ((error as NodeJS.ErrnoException).code === "EADDRINUSE") {
       throw new Error(t().portInUse(port), { cause: error });
@@ -580,12 +664,19 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
 
   return {
     url: `http://127.0.0.1:${port}`,
-    previewUrl: previewAddress,
+    get previewUrl() {
+      return previewAddress;
+    },
     async close() {
-      const closed = new Promise<void>((done) => server.close(() => done()));
+      closed = true;
+      configWatcher?.close();
+      clearTimeout(watchTimer);
+      const done = new Promise<void>((resolve) => server.close(() => resolve()));
       // Open keep-alive connections would otherwise hold server.close() open.
       server.closeAllConnections();
-      await Promise.all([preview.close(), closed]);
+      // A restart in progress finishes first, so the server it starts is the one closed here.
+      await restarting;
+      await Promise.all([previewRunning ? preview.close() : undefined, done]);
     },
   };
 }

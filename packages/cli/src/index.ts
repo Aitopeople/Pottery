@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { cac } from "cac";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   buildRegistry,
@@ -147,7 +147,9 @@ cli
   });
 
 cli.help();
-cli.version("0.1.0");
+// From the package manifest (dist/index.js → ../package.json), so a release bump can't leave it behind.
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+cli.version(version);
 
 try {
   const parsed = cli.parse(process.argv, { run: false });

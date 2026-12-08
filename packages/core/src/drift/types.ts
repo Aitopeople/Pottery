@@ -18,10 +18,14 @@ export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shad
 
 export interface Candidate {
   token: string;
-  /** What to write instead: a utility class (`p-md`) or a CSS value (`var(--spacing-md)`). */
+  /** What to write in place of the finding's `text`: a utility class (`p-md`) or a declaration (`padding: var(--spacing-md)`). */
   replacement: string;
-  /** Why it is a candidate: its value matches today's, matched before the last token change, or is closest. */
-  reason: "current" | "previous" | "nearest";
+  /**
+   * Why it is a candidate. By value: matches today's value, matched before the last token change, or is
+   * closest. For a variable: the deprecated token's declared replacement, the token the component spec
+   * names for the spot, a near-miss name of an unknown variable, or a semantic token on the same primitive.
+   */
+  reason: "current" | "previous" | "nearest" | "replacement" | "spec" | "similar" | "same-primitive";
   /** Value the code renders today, and the value it would render after the swap. */
   from: string;
   to: string;

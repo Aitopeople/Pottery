@@ -29,9 +29,9 @@ export function Calendar({ className, classNames, ...props }: CalendarProps) {
         // react-day-picker puts every modifier's classes on one cell (a selected day in a range is also
         // range_middle, and may be today), so each colour is scoped to the cells no other colour targets.
         selected: "not-[.rdp-range_middle]:bg-primary not-[.rdp-range_middle]:text-on-primary not-[.rdp-range_middle]:hover:bg-primary-hover [&>button]:hover:bg-transparent",
-        range_middle: "rdp-range_middle bg-primary-subtle text-primary",
+        range_middle: "rdp-range_middle bg-primary-subtle text-primary-fg",
         today: "font-semibold not-data-selected:not-data-outside:text-primary",
-        outside: "not-data-selected:text-fg-disabled",
+        outside: "not-data-selected:text-fg-subtle",
         disabled: "text-fg-disabled opacity-50",
         ...classNames,
       }}

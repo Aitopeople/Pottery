@@ -14,7 +14,7 @@ const defaultLabels = { done: "Done", running: "In progress", error: "Failed", p
 const ICON = { done: "✓", running: "…", error: "!", pending: "" } as const;
 const TONE = {
   done: "border-success-line bg-success-subtle text-success-fg",
-  running: "border-primary bg-primary-subtle text-primary",
+  running: "border-primary bg-primary-subtle text-primary-fg",
   error: "border-danger-line bg-danger-subtle text-danger-fg",
   pending: "border-line-strong bg-surface text-fg-subtle",
 } as const;

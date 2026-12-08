@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError, type DashboardState, type Edits, type PreviewResult, type ResolvedToken, type SeedsPatch } from "../api.ts";
 import { componentsUsing } from "../catalog.ts";
 import { Diff } from "../Diff.tsx";
 import { DensityGlyph, ResetIcon, ShapeGlyph } from "../icons.tsx";
+import { colorEditsCss } from "../instantCss.ts";
+import { latestRequest } from "../latest.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { ColorField, Hint, NumberInput, Select } from "../controls.tsx";
 import { useT, type Messages } from "../i18n.tsx";
+import { useAction } from "../useAction.ts";
 
 type Tab = "base" | "components" | "advanced";
 type Value = Edits[string] | undefined;
@@ -91,11 +94,32 @@ function fontLabel(options: { label: string; value: string }[], value: string, c
   return options.some((o) => o.value === value) ? options : [...options, { label: custom, value }];
 }
 
+/** Seed values compare by value; hex colours ignore case. */
+function sameSeed(a: unknown, b: unknown): boolean {
+  if (typeof a === "string" && typeof b === "string") return a.toLowerCase() === b.toLowerCase();
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; seeds: DashboardState["seeds"]; patch: SeedsPatch; setPatch: (p: SeedsPatch) => void }) {
   const m = useT().theme;
+  // A value set back to the saved one leaves the patch, like token edits do, so "1 change" and Apply
+  // don't stay on for an edit that changes nothing.
   const set = <K extends keyof SeedsPatch>(key: K, value: SeedsPatch[K]) => {
-    const current = patch[key];
-    setPatch({ ...patch, [key]: value && typeof value === "object" ? { ...(current as object), ...value } : value });
+    const saved = (state.seeds as unknown as Record<string, unknown>)[key];
+    const next: Record<string, unknown> = { ...patch };
+    if (value && typeof value === "object") {
+      const merged: Record<string, unknown> = { ...(patch[key] as object), ...value };
+      for (const [sub, v] of Object.entries(merged)) {
+        const before = (saved as Record<string, unknown> | undefined)?.[sub];
+        // A neutral saved as { hue, chroma } shows (and is edited) as its palette hex: compare that.
+        const shown = key === "color" && before && typeof before === "object" ? neutralHex(before as { hue: number; chroma: number }) : before;
+        if (sameSeed(v, shown)) delete merged[sub];
+      }
+      if (Object.keys(merged).length > 0) next[key] = merged;
+      else delete next[key];
+    } else if (sameSeed(value, saved)) delete next[key];
+    else next[key] = value;
+    setPatch(next as SeedsPatch);
   };
   const neutralHex = (v: string | { hue: number; chroma: number }) =>
     typeof v === "string" ? v : state.tokens.primitives.find((p) => p.path === "palette.neutral.50")?.value ?? "#808080";
@@ -294,7 +318,7 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
   const [patch, setPatch] = useState<SeedsPatch>({});
   const [preview, setPreview] = useState<PreviewResult | undefined>();
   const [error, setError] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
+  const [run, busy] = useAction(setError);
   const [showChanges, setShowChanges] = useState(false);
   const [story, setStory] = useState(() => state.stories.find((s) => s.title.startsWith("Pages/"))?.id ?? state.stories[0]?.id ?? "");
 
@@ -310,31 +334,34 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
   const seedChanges = Object.entries(patch).flatMap(([k, v]) => (v && typeof v === "object" ? Object.keys(v).map((sub) => `${k}.${sub}`) : [k]));
   const changeCount = Object.keys(edits).length + seedChanges.length;
 
-  // Only the newest request may land: a slow answer for older edits (or after a reset) is dropped.
-  const previewSeq = useRef(0);
+  // A colour drag changes the edits on every pointer move. The server sees the newest edits at most once
+  // per frame with one request out at a time, and always the final value; a reset aborts what is out.
+  const [previewer] = useState(() =>
+    latestRequest<{ edits: Edits; patch: SeedsPatch }, PreviewResult>({
+      run: (v, signal) => api.previewTokens(v.edits, v.patch, signal),
+      onResult: (r) => {
+        setPreview(r);
+        setError(undefined);
+      },
+      onError: (e) => setError(e.message),
+    }),
+  );
+  useEffect(() => () => previewer.cancel(), [previewer]);
   useEffect(() => {
-    const seq = ++previewSeq.current;
     if (changeCount === 0) {
+      previewer.cancel();
       setPreview(undefined);
       return;
     }
-    const timer = setTimeout(
-      () =>
-        api.previewTokens(edits, patch).then(
-          (r) => {
-            if (seq !== previewSeq.current) return;
-            setPreview(r);
-            setError(undefined);
-          },
-          (e: Error) => seq === previewSeq.current && setError(e.message),
-        ),
-      120,
-    );
-    return () => clearTimeout(timer);
-  }, [edits, patch, changeCount]);
+    previewer.push({ edits, patch });
+  }, [edits, patch, changeCount, previewer]);
 
   // Values shown in the panel follow the edits (a seed change regenerates every token).
   const tokens = preview?.tokens ?? state.tokens.semantic;
+  // Edited colours reach the preview at once, ahead of the server's stylesheet; seed changes, which
+  // regenerate whole palettes, wait for the server.
+  const instantCss = useMemo(() => colorEditsCss(edits, state.tokens.semantic), [edits, state.tokens.semantic]);
+  const previewCss = preview || instantCss ? [preview?.css, instantCss].filter(Boolean).join("\n") : undefined;
 
   const setEdit = (path: string, v: Value) =>
     setEdits((prev) => {
@@ -350,22 +377,19 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
     setError(undefined);
   };
 
-  const apply = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      const result = await api.applyTokens(edits, patch, state.overridesHash);
-      reset();
-      onApplied(m.applied(result.files.join(", ")));
-    } catch (e) {
-      const data = e instanceof ApiError ? e.data : {};
-      setError((e as Error).message);
-      // Remounting here (onApplied) would throw away the edits and this very message.
-      if (data.conflict) onConflict();
-    } finally {
-      setBusy(false);
-    }
-  };
+  const apply = () =>
+    run(async () => {
+      setError(undefined);
+      try {
+        const result = await api.applyTokens(edits, patch, state.overridesHash);
+        reset();
+        onApplied(m.applied(result.files.join(", ")));
+      } catch (e) {
+        // Remounting here (onApplied) would throw away the edits and this very message.
+        if (e instanceof ApiError && e.data.conflict) onConflict();
+        throw e;
+      }
+    });
 
   return (
     <div className="workspace">
@@ -439,7 +463,7 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
       </aside>
 
       <section className="canvas">
-        <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} story={story} onStoryChange={setStory} showPicker css={preview?.css} />
+        <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} story={story} onStoryChange={setStory} showPicker css={previewCss} />
       </section>
     </div>
   );
