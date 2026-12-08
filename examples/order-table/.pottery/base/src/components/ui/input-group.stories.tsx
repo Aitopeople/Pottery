@@ -1,3 +1,4 @@
+import { SearchIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 
 export default {
@@ -10,10 +11,7 @@ export const Default = {
     <div className="flex max-w-[20rem] flex-col gap-sm">
       <InputGroup>
         <InputGroupAddon>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-            <circle cx="7" cy="7" r="4.5" />
-            <path d="m10.5 10.5 3 3" strokeLinecap="round" />
-          </svg>
+          <SearchIcon size={16} aria-hidden />
         </InputGroupAddon>
         <InputGroupInput placeholder="주문 검색" aria-label="주문 검색" />
       </InputGroup>

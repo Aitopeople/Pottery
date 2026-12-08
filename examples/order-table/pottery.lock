@@ -379,7 +379,7 @@
       "maturity": "experimental",
       "files": {
         "src/components/ui/input-group.tsx": "12a7911f789a04bb94e6c7b7a3820c3a4c3777f324ea78f5a14b6fda931ed393",
-        "src/components/ui/input-group.stories.tsx": "c690ff9c7dfe436a479f8bb52e86802ec3b2d8d3396a2b4e9934a03e84543a9d"
+        "src/components/ui/input-group.stories.tsx": "ef71e3819ed3c1328c09aaa4e2ba1b651566efe93e0e778f020a7f41de498ac1"
       }
     },
     "input-otp": {

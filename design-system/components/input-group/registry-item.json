@@ -3,7 +3,8 @@
   "title": "Input Group",
   "description": "입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력",
   "dependencies": [
-    "@base-ui/react"
+    "@base-ui/react",
+    "lucide-react"
   ],
   "registryDependencies": [
     "utils"

@@ -51,8 +51,17 @@ The dashboard and CLI speak English and Korean. The dashboard follows the browse
 | `packages/core` | Token generator, Drift engine, registry build and install. The dashboard, CLI and (later) lint plugins all call it, so every entry point gives the same verdict. |
 | `packages/cli` | `pottery init`, `add`, `check`, `tokens build`, `registry build`, `dev` |
 | `packages/dashboard` | Local dashboard on 127.0.0.1: token editing and Apply, component preview, Drift, project explorer |
-| `design-system` | The default set: token sources, 11 components (Base UI), Drift rules, device matrix. Teams start their own design system from it. |
+| `design-system` | The default set: token sources, 87 components (Base UI), Drift rules, device matrix. Teams start their own design system from it. |
 | `examples/order-table` | First validation case: an order operations table in Vite + React + Tailwind v4 |
+
+### Icons
+
+Two kinds of icons, handled differently:
+
+- **A component's own affordances** (checkbox check, select and accordion chevrons, spinner) are inline SVG in the component source. Installing a component never pulls in an icon package, and Base UI parts take children, so a team can swap any of them.
+- **Content icons** (in stories, examples, buttons, empty states) come from one icon set chosen by the design system. The default design system uses [Lucide](https://lucide.dev) (`lucide-react`). A component whose files import it lists `lucide-react` in its `registry-item.json` dependencies, and `pottery add` prints the `pnpm add` line.
+
+The dashboard's own UI also uses Lucide; it is bundled into the dashboard, so product projects do not install it for that.
 
 ## Development
 

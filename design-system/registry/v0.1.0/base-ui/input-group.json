@@ -5,7 +5,8 @@
   "title": "Input Group",
   "description": "입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력",
   "dependencies": [
-    "@base-ui/react"
+    "@base-ui/react",
+    "lucide-react"
   ],
   "registryDependencies": [
     "utils"
@@ -21,7 +22,7 @@
       "path": "input-group.stories.tsx",
       "type": "registry:example",
       "target": "input-group.stories.tsx",
-      "content": "import { InputGroup, InputGroupAddon, InputGroupInput } from \"@/components/ui/input-group\";\n\nexport default {\n  title: \"Forms/Input Group\",\n  component: InputGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-sm\">\n      <InputGroup>\n        <InputGroupAddon>\n          <svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\" aria-hidden>\n            <circle cx=\"7\" cy=\"7\" r=\"4.5\" />\n            <path d=\"m10.5 10.5 3 3\" strokeLinecap=\"round\" />\n          </svg>\n        </InputGroupAddon>\n        <InputGroupInput placeholder=\"주문 검색\" aria-label=\"주문 검색\" />\n      </InputGroup>\n      <InputGroup>\n        <InputGroupInput placeholder=\"0\" aria-label=\"무게\" inputMode=\"decimal\" />\n        <InputGroupAddon>kg</InputGroupAddon>\n      </InputGroup>\n    </div>\n  ),\n};\n"
+      "content": "import { SearchIcon } from \"lucide-react\";\nimport { InputGroup, InputGroupAddon, InputGroupInput } from \"@/components/ui/input-group\";\n\nexport default {\n  title: \"Forms/Input Group\",\n  component: InputGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-sm\">\n      <InputGroup>\n        <InputGroupAddon>\n          <SearchIcon size={16} aria-hidden />\n        </InputGroupAddon>\n        <InputGroupInput placeholder=\"주문 검색\" aria-label=\"주문 검색\" />\n      </InputGroup>\n      <InputGroup>\n        <InputGroupInput placeholder=\"0\" aria-label=\"무게\" inputMode=\"decimal\" />\n        <InputGroupAddon>kg</InputGroupAddon>\n      </InputGroup>\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {
