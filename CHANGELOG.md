@@ -5,6 +5,8 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 ## Unreleased
 
 **Tooling**
+- `pottery info` reports what an agent needs before it writes UI code: installed versions of React, Tailwind, Base UI, Vite and Motion, the package manager and import alias, the config, installed and available components (with maturity and edits), every token name with the utility to write, deprecated tokens, the Drift categories and their levels, and the checks to run before finishing. `--json` gives a stable shape (about 35 KB for the example), `--values` adds token values.
+- `pottery find` looks up tokens and components by words in English or Korean (`pottery find 날짜 선택`), or tokens by value (`--value 16px`, `#2f6fed`, `150ms`) with exact matches first and the nearest within a tolerance marked with their distance. Each hit says what to write (a utility or an import line) and whether a component is installed; when the top two are within 10% it says the result is ambiguous instead of picking one.
 - Drift suggests a replacement for deprecated tokens (their declared `replacement`), unknown variables (near-miss names and the component spec's token) and primitive variables (semantic tokens on the same primitive). Without a declared or clearly matching token it still reports the finding without a suggestion.
 - A suggested replacement for a CSS declaration or a JSX `style` value is the whole `property: value`, so applying it in the dashboard no longer drops the property name.
 - `pottery add` asks for a newer dependency when the installed version is below what an item needs (DatePicker needs `@base-ui/react@^1.9.0`).

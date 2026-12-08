@@ -59,7 +59,7 @@ Pottery's preview sets the language before any story loads and reloads when you 
 | Path | What it is |
 | --- | --- |
 | `packages/core` | Token generator, Drift engine, registry build and install. The dashboard, CLI and (later) lint plugins all call it, so every entry point gives the same verdict. |
-| `packages/cli` | `pottery init`, `add`, `check`, `tokens build`, `registry build`, `dev` |
+| `packages/cli` | `pottery init`, `add`, `check`, `info`, `find`, `tokens build`, `registry build`, `maturity`, `dev` |
 | `packages/dashboard` | Local dashboard on 127.0.0.1: token editing and Apply, component preview, Drift, project explorer |
 | `design-system` | The default set: token sources, 87 components (Base UI), Drift rules, device matrix. Teams start their own design system from it. Component maturity levels and promotion gates are in [`design-system/MATURITY.md`](design-system/MATURITY.md). |
 | `examples/order-table` | First validation case: an order operations table in Vite + React + Tailwind v4 |
@@ -125,6 +125,8 @@ pnpm pottery init --package @ptry/design-system --components button,table
 pnpm pottery check   # Drift: hardcoded values and off-system classes, exit 1 on errors
 pnpm pottery dev     # dashboard at http://127.0.0.1:4100
 pnpm pottery add dialog select   # more components later
+pnpm pottery info    # versions, components, token names and Drift rules (--json for agents)
+pnpm pottery find date picker   # look up a component or token; --value 16px maps a design value to a token
 ```
 
 With npm, use `npx pottery …` instead of `pnpm pottery …`. Add `--lang ko` (or set `POTTERY_LANG=ko`) for Korean output.
