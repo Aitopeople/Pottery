@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
 import { DEFAULT_DEVICE, DEVICES, deviceGroups, deviceName } from "./devices.ts";
@@ -69,7 +69,12 @@ export interface PreviewFrameProps {
   onInspectError?: (message: string) => void;
 }
 
-export function PreviewFrame({
+/**
+ * Memoized: screens re-render on every keystroke and edit (a search box, a colour drag, a toast), and
+ * none of that reaches the preview unless one of these props changes. Handlers are read through a ref,
+ * so a screen that passes a new function each render does not re-subscribe the message listener.
+ */
+export const PreviewFrame = memo(function PreviewFrame({
   previewUrl,
   stories,
   story,
@@ -136,20 +141,35 @@ export function PreviewFrame({
   const src = `${previewUrl}?story=${encodeURIComponent(firstStory)}&lang=${locale}`;
   const hasEdits = !!css;
 
-  const post = (msg: unknown) => frame.current?.contentWindow?.postMessage(msg, previewOrigin);
+  // The last message of each kind the current page received. An equal value in a new object (a reloaded
+  // change list, args rebuilt by a parent) is not sent again; a reloaded page starts from nothing.
+  const sent = useRef(new Map<string, string>());
+  const post = (msg: { type: string; [field: string]: unknown }, key: string = msg.type) => {
+    const json = JSON.stringify(msg);
+    if (sent.current.get(key) === json) return;
+    sent.current.set(key, json);
+    frame.current?.contentWindow?.postMessage(msg, previewOrigin);
+  };
+
+  const handlers = useRef({ onStoryInfo, onSelect, onSelectionProps, onInspectError });
+  useLayoutEffect(() => {
+    handlers.current = { onStoryInfo, onSelect, onSelectionProps, onInspectError };
+  });
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== previewOrigin) return;
       const data = e.data as { type?: string; selection?: Selection | null; message?: string } & StoryInfo;
+      const on = handlers.current;
       if (data?.type === "pottery:ready") {
+        sent.current.clear();
         setReady((n) => n + 1);
         setStaleServer((data as { protocol?: number }).protocol !== PREVIEW_PROTOCOL);
       }
-      if (data?.type === "pottery:story") onStoryInfo?.({ id: data.id, hasRender: data.hasRender, args: data.args });
-      if (data?.type === "pottery:selected") onSelect?.(data.selection ?? null);
-      if (data?.type === "pottery:selection-props" && data.selection) onSelectionProps?.(data.selection);
-      if (data?.type === "pottery:inspect-error" && data.message) onInspectError?.(data.message);
+      if (data?.type === "pottery:story") on.onStoryInfo?.({ id: data.id, hasRender: data.hasRender, args: data.args });
+      if (data?.type === "pottery:selected") on.onSelect?.(data.selection ?? null);
+      if (data?.type === "pottery:selection-props" && data.selection) on.onSelectionProps?.(data.selection);
+      if (data?.type === "pottery:inspect-error" && data.message) on.onInspectError?.(data.message);
       // Ctrl/⌘ + wheel or a pinch over the page itself: the page reports it in its own coordinates.
       if (data?.type === "pottery:zoom-wheel") {
         const d = e.data as { deltaY: number; x: number; y: number };
@@ -160,7 +180,7 @@ export function PreviewFrame({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [previewOrigin, onStoryInfo, onSelect, onSelectionProps, onInspectError]);
+  }, [previewOrigin]);
 
   useLayoutEffect(() => {
     const el = wrap.current;
@@ -193,7 +213,8 @@ export function PreviewFrame({
   }, [ready, inspecting, selectedSrc]);
   useEffect(() => {
     if (!ready || !override) return;
-    post(override.saved ? { type: "pottery:override-clear", src: override.src } : { type: "pottery:override", src: override.src, props: override.props });
+    // One key for both kinds: an override sent again after a clear is not a repeat.
+    post(override.saved ? { type: "pottery:override-clear", src: override.src } : { type: "pottery:override", src: override.src, props: override.props }, "override");
   }, [ready, override]);
 
   useEffect(() => {
@@ -340,8 +361,11 @@ export function PreviewFrame({
     window.addEventListener("pointercancel", end);
   };
 
-  const groups = new Map<string, StoryEntry[]>();
-  for (const s of stories) groups.set(s.title, [...(groups.get(s.title) ?? []), s]);
+  const groups = useMemo(() => {
+    const out = new Map<string, StoryEntry[]>();
+    for (const s of stories) out.set(s.title, [...(out.get(s.title) ?? []), s]);
+    return out;
+  }, [stories]);
 
   return (
     // While a usage is selected, 크게 보기 leaves the editor panel visible so its props stay editable.
@@ -495,4 +519,4 @@ export function PreviewFrame({
     </div>
     </PortalContainer.Provider>
   );
-}
+});
