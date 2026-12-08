@@ -26,6 +26,7 @@
     "registry",
     "tokens",
     "drift-rules.js",
+    "copy.json",
     "components/*/spec.md",
     "components/*/spec.ko.md",
     "MATURITY.md",
