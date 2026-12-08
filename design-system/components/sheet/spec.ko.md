@@ -18,6 +18,11 @@
 - `default` — 닫힘. 트리거만 보인다 → `Right`
 - `open` — `defaultOpen` 또는 `open`. 화면 높이만큼의 패널이 어두워진 페이지 위로 밀려 나온다 → `Open`
 
+## 모션
+
+- 배경은 `transition-duration.slow` 동안 흐려지며 나타나고 `transition-duration.normal` 동안 사라진다. SheetContent는 `side` 쪽에서 자기 크기만큼 `transition-duration.slow` 동안 `ease.out`으로 밀려 들어오고, `transition-duration.normal` 동안 밀려 나간다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 `motion.slide`가 0이 되어 밀리지 않고 제자리에서 흐려진다.
+
 ## 접근성
 
 - 역할: Sheet는 Base UI Dialog다. SheetContent는 모달 `role="dialog"`로 렌더링된다. SheetTitle이 이름(`aria-labelledby`), SheetDescription이 설명(`aria-describedby`)이 된다. 트리거는 `aria-haspopup="dialog"`와 `aria-expanded`가 붙은 `<button>`이다.

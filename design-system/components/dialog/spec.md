@@ -12,11 +12,17 @@ Collects short input or a confirmation on top of the current screen.
 
 None. Width and layout come from what you put in DialogContent.
 - `flush` — `flush` on DialogContent: no padding, so the content runs to the edges (CommandDialog uses it). Use it instead of `p-0` in `className`, which would conflict with the dialog's own padding.
+- `still` — `still` on DialogContent: the popup fades without scaling, for a dialog opened many times a day from the keyboard (CommandDialog uses it).
 
 ## States
 
 - `default` — closed; only the trigger shows → `Default`
 - `open` — `defaultOpen` or `open`; the backdrop dims the page and the popup scales in → `Open`
+
+## Motion
+
+- The backdrop fades in over `transition-duration.slow`. DialogContent fades in and grows from `motion.scale-enter` over the same duration with `ease.out`. Both leave faster, over `transition-duration.normal`. With `still` the popup fades without scaling.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) both only fade.
 
 ## Accessibility
 

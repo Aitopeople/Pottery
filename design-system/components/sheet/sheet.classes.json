@@ -1,8 +1,8 @@
 {
-  "backdrop": "fixed inset-0 bg-overlay transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0",
-  "popup": "fixed inset-y-0 flex h-full w-full max-w-[26rem] flex-col bg-surface p-lg text-fg shadow-lg outline-hidden transition-transform",
-  "right": "right-0 data-ending-style:translate-x-full data-starting-style:translate-x-full",
-  "left": "left-0 data-ending-style:-translate-x-full data-starting-style:-translate-x-full",
+  "backdrop": "fixed inset-0 bg-overlay transition-opacity duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal",
+  "popup": "fixed inset-y-0 flex h-full w-full max-w-[26rem] flex-col bg-surface p-lg text-fg shadow-lg outline-hidden transition-[translate,opacity] duration-slow ease-out data-starting-style:opacity-(--motion-slide) data-ending-style:opacity-(--motion-slide) data-ending-style:duration-normal",
+  "right": "right-0 data-starting-style:translate-x-[calc(100%*var(--motion-slide))] data-ending-style:translate-x-[calc(100%*var(--motion-slide))]",
+  "left": "left-0 data-starting-style:-translate-x-[calc(100%*var(--motion-slide))] data-ending-style:-translate-x-[calc(100%*var(--motion-slide))]",
   "title": "text-heading-sm font-semibold",
   "description": "mt-xs text-body-sm text-fg-subtle",
   "footer": "mt-auto flex justify-end gap-sm pt-lg"
