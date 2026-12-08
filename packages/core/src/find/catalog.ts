@@ -1,0 +1,163 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { findConfigFile, loadConfig, type ResolvedConfig } from "../config.js";
+import type { ContentTranslations } from "../i18n/index.js";
+import type { ComponentSource, RegistryIndex } from "../registry/build.js";
+import { readLock, type Lockfile } from "../registry/lock.js";
+import { generateTokens } from "../tokens/generate.js";
+import { readTokenSource } from "../tokens/source.js";
+import type { ResolvedToken, TokenSet } from "../tokens/types.js";
+import { readJson } from "../util.js";
+
+/** Where a command runs: a product project with a config, or a design-system repository. */
+export interface PotteryContext {
+  root: string;
+  config?: ResolvedConfig;
+  systemDir: string;
+  /** The current directory is a design system (tokens/seeds.json and components/), not a product. */
+  inSystem: boolean;
+  registryDir: string;
+  /** Import alias for installed component files. */
+  alias: string;
+  implementation: string;
+  lock?: Lockfile;
+}
+
+export const DEFAULT_COMPONENT_ALIAS = "@/components/ui";
+
+const isSystemDir = (dir: string) => existsSync(join(dir, "tokens", "seeds.json")) && existsSync(join(dir, "components"));
+
+/** The context for `cwd`, or undefined when it is neither a product with a pottery config nor a design system. */
+export async function loadContext(cwd: string): Promise<PotteryContext | undefined> {
+  if (findConfigFile(cwd)) {
+    const config = await loadConfig(cwd);
+    return {
+      root: cwd,
+      config,
+      systemDir: config.systemDir,
+      inSystem: false,
+      registryDir: config.components.registry,
+      alias: config.components.alias,
+      implementation: config.components.primitives,
+      lock: readLock(cwd),
+    };
+  }
+  if (!isSystemDir(cwd)) return undefined;
+  const index = readRegistryIndexIfBuilt(join(cwd, "registry"));
+  return {
+    root: cwd,
+    systemDir: cwd,
+    inSystem: true,
+    registryDir: join(cwd, "registry"),
+    alias: DEFAULT_COMPONENT_ALIAS,
+    implementation: index?.implementations[0] ?? "base-ui",
+  };
+}
+
+/** The built registry index, or undefined before `pottery registry build` has run. */
+export function readRegistryIndexIfBuilt(registryDir: string): RegistryIndex | undefined {
+  const file = join(registryDir, "index.json");
+  return existsSync(file) ? readJson<RegistryIndex>(file) : undefined;
+}
+
+export interface CatalogComponent {
+  name: string;
+  title: string;
+  /** English; other languages in `i18n`. */
+  description: string;
+  i18n?: ContentTranslations;
+  exports: string[];
+  /** Maturity of the implementation the project uses; undefined when the item has none. */
+  maturity?: string;
+  installed: boolean;
+  /** Headings and first paragraphs of spec.md and spec.ko.md (empty when there is no spec). */
+  spec: { en: string; ko: string };
+}
+
+export interface FindCatalog {
+  tokens: ResolvedToken[];
+  components: CatalogComponent[];
+  alias: string;
+}
+
+/**
+ * The searchable text of a component spec: every heading and the first paragraph (or first list item)
+ * under it. The rest is detail an agent reads in the spec itself once it has found the component.
+ */
+export function specSummary(markdown: string): string {
+  const out: string[] = [];
+  let takeNext = true;
+  let inFence = false;
+  let inParagraph = false;
+  for (const raw of markdown.replace(/\r\n/g, "\n").split("\n")) {
+    const line = raw.trim();
+    if (line.startsWith("```")) {
+      inFence = !inFence;
+      inParagraph = false;
+      continue;
+    }
+    if (inFence) continue;
+    const heading = /^#{1,6}\s+(.*)$/.exec(line);
+    if (heading) {
+      out.push(heading[1]);
+      takeNext = true;
+      inParagraph = false;
+      continue;
+    }
+    if (!line) {
+      if (inParagraph) takeNext = false;
+      inParagraph = false;
+      continue;
+    }
+    if (inParagraph) out.push(line);
+    else if (takeNext) {
+      out.push(line.replace(/^[-*]\s+/, ""));
+      // A list item stands alone; a paragraph runs to the next blank line.
+      if (/^[-*]\s/.test(line)) takeNext = false;
+      else inParagraph = true;
+    }
+  }
+  return out
+    .join("\n")
+    .replace(/`/g, "")
+    .replace(/\s*→\s*\S+/g, "");
+}
+
+function readSpec(systemDir: string, name: string): { en: string; ko: string } {
+  const read = (file: string) => {
+    const path = join(systemDir, "components", name, file);
+    return existsSync(path) ? specSummary(readFileSync(path, "utf8")) : "";
+  };
+  return { en: read("spec.md"), ko: read("spec.ko.md") };
+}
+
+/** Registry items from the built index, or from the authoring sources when the registry was never built. */
+function registryItems(systemDir: string, registryDir: string): RegistryIndex["items"] {
+  const index = readRegistryIndexIfBuilt(registryDir);
+  if (index) return index.items;
+  const dir = join(systemDir, "components");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(dir, d.name, "registry-item.json")))
+    .map((d) => {
+      const src = readJson<ComponentSource>(join(dir, d.name, "registry-item.json"));
+      return { name: src.name, title: src.title, description: src.description, i18n: src.i18n, implementations: src.meta.maturity, exports: src.meta.exports };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Tokens and components to search. `specs: false` skips reading spec files (info lists components without them). */
+export function loadCatalog(context: PotteryContext, tokens: TokenSet = generateTokens(readTokenSource(context.systemDir)), options: { specs?: boolean } = {}): FindCatalog {
+  const installed = new Set(Object.keys(context.lock?.components ?? {}));
+  const components = registryItems(context.systemDir, context.registryDir).map((item) => ({
+    name: item.name,
+    title: item.title,
+    description: item.description,
+    ...(item.i18n ? { i18n: item.i18n } : {}),
+    exports: item.exports,
+    maturity: item.implementations[context.implementation],
+    installed: installed.has(item.name),
+    spec: options.specs === false ? { en: "", ko: "" } : readSpec(context.systemDir, item.name),
+  }));
+  return { tokens: tokens.semantic, components, alias: context.alias };
+}

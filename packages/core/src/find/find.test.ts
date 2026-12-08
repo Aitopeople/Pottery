@@ -1,0 +1,251 @@
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { ResolvedToken } from "../tokens/types.js";
+import { loadCatalog, loadContext, specSummary, type CatalogComponent, type FindCatalog } from "./catalog.js";
+import { find, findByValue, parseQuery, parseValue, tokenize } from "./search.js";
+import { tokenWrite } from "./usage.js";
+
+const systemDir = resolve(import.meta.dirname, "../../../../design-system");
+
+function token(path: string, light: string, extra: Partial<ResolvedToken> = {}): ResolvedToken {
+  const [namespace, ...rest] = path.split(".");
+  if (rest[rest.length - 1] === "default") rest.pop();
+  const name = rest.join("-");
+  return {
+    path,
+    type: extra.type ?? "dimension",
+    cssVar: `--${namespace}-${name}`,
+    namespace,
+    name,
+    light,
+    dark: light,
+    extendable: false,
+    overridden: false,
+    ...extra,
+  };
+}
+
+function component(name: string, description: string, extra: Partial<CatalogComponent> = {}): CatalogComponent {
+  const title = name.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
+  return { name, title, description, exports: [title], maturity: "beta", installed: false, spec: { en: "", ko: "" }, ...extra };
+}
+
+const ko = (description: string) => ({ ko: { description } });
+
+const catalog: FindCatalog = {
+  alias: "@/components/ui",
+  tokens: [
+    token("color.surface.default", "#ffffff", { type: "color", dark: "#111111", description: "Default background", i18n: ko("기본 배경") }),
+    token("color.fg.default", "#1a1a1a", { type: "color", description: "Body text", i18n: ko("본문 텍스트") }),
+    token("color.primary.default", "#2f6fed", { type: "color", description: "Primary action background", i18n: ko("주요 액션 배경") }),
+    token("color.primary.hover", "#245bd0", { type: "color", description: "Primary action hover background", i18n: ko("주요 액션 hover 배경") }),
+    token("color.on-primary", "#ffffff", { type: "color", description: "Text on primary actions", i18n: ko("주요 액션 위 텍스트") }),
+    token("color.overlay", "rgb(0 0 0 / 0.4)", { type: "color", description: "Backdrop behind modals" }),
+    token("color.old-blue", "#0000ff", { type: "color", deprecated: true, replacement: "color.primary.default" }),
+    token("spacing.sm", "12px"),
+    token("spacing.md", "16px", { description: "Default spacing; cell and card padding", i18n: ko("기본 간격, 셀·카드 패딩") }),
+    token("spacing.lg", "24px"),
+    token("text.body-md", "16px", { description: "Default body text" }),
+    token("container.md", "768px"),
+    token("breakpoint.md", "768px"),
+    token("transition-duration.fast", "150ms", { type: "duration" }),
+    token("transition-duration.normal", "200ms", { type: "duration" }),
+    token("ease.out", "cubic-bezier(0.23, 1, 0.32, 1)", { type: "cubicBezier" }),
+    token("motion.scale-enter", "0.95", { type: "number" }),
+    token("component.button.padding-x-md", "16px", { cssVar: "--button-padding-x-md", name: "button-padding-x-md" }),
+  ],
+  components: [
+    component("button", "An action button in primary, secondary, ghost and danger variants", { i18n: ko("주요·보조·고스트·위험 액션 버튼"), installed: true }),
+    component("date-picker", "A date input that opens a calendar when pressed", { i18n: ko("입력 칸을 누르면 달력이 열리는 날짜 선택"), exports: ["DatePicker"] }),
+    component("calendar", "A calendar for picking a single date or a range", { i18n: ko("날짜 하나나 기간을 고르는 달력") }),
+    component("dialog", "A dialog that pauses the current task", { exports: ["Dialog", "DialogTrigger", "DialogContent"], installed: true }),
+    component("alert-dialog", "A dialog that asks for confirmation before an irreversible action", { exports: ["AlertDialog"] }),
+  ],
+};
+
+const ids = (catalogResult: { hits: { id: string }[] }) => catalogResult.hits.map((h) => h.id);
+
+describe("tokenize", () => {
+  it("splits on punctuation, dashes and camelCase, and keeps Korean words", () => {
+    expect(tokenize("DatePicker, date-picker/주요 버튼")).toEqual(["date", "picker", "date", "picker", "주요", "버튼"]);
+  });
+
+  it("adds singular forms, particle-free stems and glossary words", () => {
+    const [buttons, background] = parseQuery("buttons 배경을");
+    expect(buttons.variants.map((v) => v.word)).toEqual(["button"]);
+    expect(background.variants.map((v) => v.word)).toEqual(["배경을", "배경", "background", "surface"]);
+  });
+});
+
+describe("tokenWrite", () => {
+  const byPath = (path: string) => catalog.tokens.find((t) => t.path === path)!;
+
+  it("writes Tailwind utilities for namespaces Tailwind looks up by name", () => {
+    expect(tokenWrite(byPath("color.primary.default"))).toEqual({ write: "bg-primary", also: ["text-primary", "border-primary"] });
+    expect(tokenWrite(byPath("transition-duration.fast")).write).toBe("duration-fast");
+    expect(tokenWrite(byPath("ease.out")).write).toBe("ease-out");
+  });
+
+  it("writes the variable form where Tailwind has no namespace or prefers another one", () => {
+    expect(tokenWrite(byPath("motion.scale-enter")).write).toBe("(--motion-scale-enter)");
+    expect(tokenWrite(byPath("container.md")).write).toBe("max-w-(--container-md)");
+  });
+
+  it("puts the form a query word names first, unless the token's name fixes its role", () => {
+    expect(tokenWrite(byPath("color.primary.default"), ["text"]).write).toBe("text-primary");
+    expect(tokenWrite(byPath("color.fg.default")).write).toBe("text-fg");
+    expect(tokenWrite(byPath("color.on-primary"), ["background"]).write).toBe("text-on-primary");
+  });
+});
+
+describe("find", () => {
+  it("ranks the token whose whole name the query covers above longer names", () => {
+    const result = find(catalog, "primary background", { kind: "token" });
+    expect(ids(result).slice(0, 2)).toEqual(["color.primary.default", "color.primary.hover"]);
+    expect(result.hits[0].write).toBe("bg-primary");
+    expect(result.ambiguous).toBe(false);
+  });
+
+  it("finds a token by the class, variable or path written in full", () => {
+    for (const q of ["bg-primary", "--color-primary", "var(--color-primary)", "color.primary.default"]) {
+      expect(find(catalog, q).hits[0].id).toBe("color.primary.default");
+    }
+  });
+
+  it("says when the top two are too close to pick, and lists them", () => {
+    const result = find(catalog, "dialog confirmation");
+    expect(result.ambiguous).toBe(true);
+    expect(result.alternatives).toEqual(expect.arrayContaining(["dialog", "alert-dialog"]));
+    // The full ranking decides, so a limit of 1 still reports it.
+    expect(find(catalog, "dialog confirmation", { limit: 1 }).ambiguous).toBe(true);
+  });
+
+  it("is not ambiguous when one hit clearly wins", () => {
+    const result = find(catalog, "date picker");
+    expect(result.hits[0].id).toBe("date-picker");
+    expect(result.ambiguous).toBe(false);
+    expect(result.alternatives).toEqual([]);
+  });
+
+  it("answers Korean queries through descriptions and the glossary", () => {
+    expect(find(catalog, "날짜 선택").hits[0].id).toBe("date-picker");
+    expect(find(catalog, "주요 배경", { kind: "token" }).hits[0].id).toBe("color.primary.default");
+    expect(find(catalog, "버튼을").hits[0].id).toBe("button");
+    expect(find(catalog, "날짜선택").hits[0].id).toBe("date-picker");
+  });
+
+  it("gives an import line for components and says whether they are installed", () => {
+    const [hit] = find(catalog, "dialog", { kind: "component" }).hits;
+    expect(hit).toMatchObject({ kind: "component", id: "dialog", write: 'import { Dialog } from "@/components/ui/dialog"', installed: true, maturity: "beta" });
+    expect(hit.also).toEqual(["DialogTrigger", "DialogContent"]);
+    expect(find(catalog, "calendar").hits[0].installed).toBe(false);
+  });
+
+  it("describes hits in the requested language", () => {
+    expect(find(catalog, "date picker", { locale: "ko" }).hits[0].description).toBe("입력 칸을 누르면 달력이 열리는 날짜 선택");
+    expect(find(catalog, "date picker", { locale: "en" }).hits[0].description).toBe("A date input that opens a calendar when pressed");
+  });
+
+  it("filters by kind and limits the hits", () => {
+    expect(find(catalog, "primary", { kind: "component" }).hits.every((h) => h.kind === "component")).toBe(true);
+    expect(find(catalog, "color", { limit: 2 }).hits).toHaveLength(2);
+  });
+
+  it("ranks deprecated tokens down and names their replacement", () => {
+    const hit = find(catalog, "old blue").hits.find((h) => h.id === "color.old-blue")!;
+    expect(hit).toMatchObject({ deprecated: true, replacement: "color.primary.default" });
+  });
+
+  it("returns nothing for words nothing contains", () => {
+    expect(find(catalog, "zebra").hits).toEqual([]);
+  });
+});
+
+describe("findByValue", () => {
+  it("parses lengths, colors, durations, easings and numbers", () => {
+    expect(parseValue("16px")).toEqual({ kind: "length", number: 16 });
+    expect(parseValue("1rem")).toEqual({ kind: "length", number: 16 });
+    expect(parseValue("0.15s")).toEqual({ kind: "duration", number: 150 });
+    expect(parseValue("#2f6fed")?.kind).toBe("color");
+    expect(parseValue("cubic-bezier(0.23,1,0.32,1)")?.kind).toBe("easing");
+    expect(parseValue("0.95")).toEqual({ kind: "number", number: 0.95 });
+    expect(parseValue("wide")).toBeUndefined();
+  });
+
+  it("lists exact matches first, then the nearest within the tolerance with the distance", () => {
+    const result = findByValue(catalog, "1rem");
+    expect(result.hits.filter((h) => h.match === "exact").map((h) => h.id)).toEqual(["spacing.md", "text.body-md"]);
+    const nearest = result.hits.filter((h) => h.match === "nearest");
+    expect(nearest.map((h) => [h.id, h.distance])).toEqual([["spacing.sm", "-4px"]]);
+    expect(nearest[0].score).toBeLessThan(1);
+  });
+
+  it("leaves component tokens out: product code applies semantic tokens", () => {
+    expect(ids(findByValue(catalog, "16px"))).not.toContain("component.button.padding-x-md");
+  });
+
+  it("is ambiguous when tokens share the value, and query words can settle it", () => {
+    const plain = findByValue(catalog, "16px");
+    expect(plain.ambiguous).toBe(true);
+    expect(plain.alternatives).toEqual(["spacing.md", "text.body-md"]);
+    const padding = find(catalog, "padding", { value: "16px" });
+    expect(padding.hits[0].id).toBe("spacing.md");
+    expect(padding.ambiguous).toBe(false);
+    const korean = find(catalog, "패딩", { value: "16px" });
+    expect(korean.hits[0].id).toBe("spacing.md");
+  });
+
+  it("matches colors however they are written, in either mode", () => {
+    expect(findByValue(catalog, "rgb(47 111 237)").hits[0]).toMatchObject({ id: "color.primary.default", match: "exact" });
+    expect(findByValue(catalog, "#111").hits[0]).toMatchObject({ id: "color.surface.default", match: "exact", mode: "dark" });
+    expect(findByValue(catalog, "rgb(0 0 0 / 40%)").hits[0]).toMatchObject({ id: "color.overlay", match: "exact" });
+  });
+
+  it("offers the nearest color with its OKLab distance, and nothing far away", () => {
+    const [hit] = findByValue(catalog, "#3373f0").hits;
+    expect(hit).toMatchObject({ id: "color.primary.default", match: "nearest" });
+    expect(hit.distance).toMatch(/^ΔE 0\.0\d\d$/);
+    expect(findByValue(catalog, "#00ff00").hits).toEqual([]);
+  });
+
+  it("compares durations in ms and easings by their numbers", () => {
+    expect(findByValue(catalog, "0.15s").hits[0]).toMatchObject({ id: "transition-duration.fast", match: "exact" });
+    expect(findByValue(catalog, "160ms").hits.map((h) => [h.id, h.distance])).toEqual([
+      ["transition-duration.fast", "-10ms"],
+      ["transition-duration.normal", "+40ms"],
+    ]);
+    expect(findByValue(catalog, "cubic-bezier(0.23, 1, 0.32, 1)").hits[0]).toMatchObject({ id: "ease.out", match: "exact" });
+    expect(findByValue(catalog, "0.95").hits[0]).toMatchObject({ id: "motion.scale-enter", match: "exact" });
+  });
+
+  it("is ambiguous when the value sits halfway between two steps", () => {
+    const result = findByValue(catalog, "20px");
+    expect(result.hits.every((h) => h.match === "nearest")).toBe(true);
+    expect(result.ambiguous).toBe(true);
+    expect(result.alternatives).toEqual(expect.arrayContaining(["spacing.md", "spacing.lg"]));
+  });
+});
+
+describe("specSummary", () => {
+  it("keeps headings and the first paragraph or list item under each, without code", () => {
+    const md = ["# Button", "", "Starts an action.", "Second line.", "", "More detail.", "", "## Usage", "", "- Use for actions → `Primary`", "- Not for links", "", "```pottery-rules", "{}", "```"].join("\n");
+    expect(specSummary(md)).toBe(["Button", "Starts an action.", "Second line.", "Usage", "Use for actions"].join("\n"));
+  });
+});
+
+describe("the default design system", () => {
+  it("answers the lookups a design-engineering agent makes", async () => {
+    const context = (await loadContext(systemDir))!;
+    expect(context.inSystem).toBe(true);
+    const real = loadCatalog(context);
+    expect(find(real, "date picker").hits[0].id).toBe("date-picker");
+    expect(find(real, "날짜 선택").hits[0].id).toBe("date-picker");
+    expect(find(real, "dialog", { kind: "component" }).hits[0].id).toBe("dialog");
+    // A token and a component both fit; find says so instead of picking one.
+    const primary = find(real, "primary button background");
+    expect(ids(primary).slice(0, 2).sort()).toEqual(["button", "color.primary.default"]);
+    expect(primary.ambiguous).toBe(true);
+    expect(find(real, "primary background", { kind: "token" }).hits[0]).toMatchObject({ id: "color.primary.default", write: "bg-primary" });
+    expect(findByValue(real, "16px").hits[0]).toMatchObject({ id: "spacing.md", write: "p-md", match: "exact" });
+  });
+});

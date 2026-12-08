@@ -1,0 +1,419 @@
+import { toMs, toPx } from "../drift/suggest.js";
+import { localized } from "../i18n/index.js";
+import { colorDistance, colorKey } from "../tokens/color.js";
+import type { ResolvedToken } from "../tokens/types.js";
+import type { CatalogComponent, FindCatalog } from "./catalog.js";
+import { EN_SYNONYMS, KO_GLOSSARY, stripParticle } from "./glossary.js";
+import { HIDDEN_NAMESPACES, NAMESPACE_USAGE, tokenForms, tokenWrite } from "./usage.js";
+
+export type FindKind = "token" | "component";
+
+export interface FindHit {
+  kind: FindKind;
+  /** Token path or component name. */
+  id: string;
+  /** What to write: a utility, a variable form, or an import line. */
+  write: string;
+  /** Other forms of the same token (`text-primary` next to `bg-primary`). */
+  also?: string[];
+  /** In the current language, falling back to English. */
+  description?: string;
+  /** Text search: the sum of each query word's best match. Value lookup: 1 when equal, falling to 0.5 at the tolerance. */
+  score: number;
+  /** Tokens: the light value, and the dark one when it differs. */
+  value?: string;
+  dark?: string;
+  /** Value lookup: equal to the value asked for, or the closest within the tolerance. */
+  match?: "exact" | "nearest";
+  /** Value lookup, nearest: how far the token is from the value (`+4px`, `-50ms`, `ΔE 0.031`). */
+  distance?: string;
+  /** Value lookup: matched only in this mode. */
+  mode?: "light" | "dark";
+  deprecated?: boolean;
+  replacement?: string;
+  /** Components. */
+  installed?: boolean;
+  maturity?: string;
+}
+
+export interface FindResult {
+  query: string;
+  value?: string;
+  kind?: FindKind;
+  /** The top two hits are too close to pick one: see `alternatives`. */
+  ambiguous: boolean;
+  /** When ambiguous: every hit within the margin of the top one. */
+  alternatives: string[];
+  hits: FindHit[];
+}
+
+export interface FindOptions {
+  kind?: FindKind;
+  /** Default 8. */
+  limit?: number;
+  /** Reverse lookup by value: `16px`, `1rem`, `#2f6fed`, `150ms`, `cubic-bezier(…)`, `0.95`. */
+  value?: string;
+  locale?: "en" | "ko";
+}
+
+/**
+ * Two hits are ambiguous when the second scores at least this share of the first: within 10%, a
+ * word in a description decides between them, which is not enough to pick one silently.
+ */
+export const AMBIGUITY_RATIO = 0.9;
+
+/** Match weights. A name says what a thing is; a description only mentions words. */
+const WEIGHT = { name: 10, path: 8, title: 8, exports: 8, usage: 5, description: 4, spec: 1.5 } as const;
+/** A query word that is a prefix of a field word (or the reverse) counts for this share. */
+const PREFIX_FACTOR = 0.6;
+/** A word translated through the glossary (Korean) or a synonym (English) counts for this share of a direct match. */
+const GLOSSARY_FACTOR = 0.9;
+/** Added in proportion to how much of the hit's own name the query covers: `primary` over `primary-hover`. */
+const NAME_COVERAGE_BONUS = 5;
+/** The whole query is the hit's id, class, variable or export. */
+const EXACT_BONUS = 50;
+const DEPRECATED_FACTOR = 0.5;
+
+const STOP_WORDS = new Set(["a", "an", "the", "for", "of", "to", "in", "on", "with", "and", "or", "use", "using", "my", "i", "is", "it", "that", "this"]);
+const HANGUL = /[가-힣]/;
+
+/** Lower-case words, split on spaces, punctuation, `-`, `_` and camelCase. */
+export function tokenize(text: string): string[] {
+  return text
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+/** `buttons` → `button`, `boxes` stays (rare in UI names), `radius` and `class` stay. */
+function singular(word: string): string {
+  return word.length > 3 && word.endsWith("s") && !/(ss|us|is)$/.test(word) ? word.slice(0, -1) : word;
+}
+
+interface Field {
+  words: Set<string>;
+  weight: number;
+  /** Korean text matched by substring: Korean words carry particles, so whole-word matching misses. */
+  text?: string;
+}
+
+interface Doc {
+  kind: FindKind;
+  id: string;
+  fields: Field[];
+  nameWords: string[];
+  /** Whole-query forms that identify the hit exactly. */
+  exact: Set<string>;
+  deprecated: boolean;
+  token?: ResolvedToken;
+  component?: CatalogComponent;
+}
+
+const words = (...texts: (string | undefined)[]) => new Set(texts.flatMap((t) => (t ? tokenize(t).map(singular) : [])));
+const korean = (text: string | undefined) => (text ? { text: text.toLowerCase() } : {});
+
+function tokenDoc(token: ResolvedToken): Doc {
+  const ko = token.i18n?.ko?.description;
+  return {
+    kind: "token",
+    id: token.path,
+    nameWords: tokenize(token.name).map(singular),
+    fields: [
+      { words: words(token.name), weight: WEIGHT.name },
+      { words: words(...token.path.split(".")), weight: WEIGHT.path },
+      { words: words(...(NAMESPACE_USAGE[token.namespace]?.words ?? [])), weight: WEIGHT.usage },
+      { words: words(token.description, ko), weight: WEIGHT.description, ...korean(ko) },
+    ],
+    exact: new Set(tokenForms(token).map((f) => f.toLowerCase())),
+    deprecated: Boolean(token.deprecated),
+    token,
+  };
+}
+
+function componentDoc(component: CatalogComponent): Doc {
+  const ko = component.i18n?.ko?.description;
+  return {
+    kind: "component",
+    id: component.name,
+    nameWords: tokenize(component.name).map(singular),
+    fields: [
+      { words: words(component.name), weight: WEIGHT.name },
+      { words: words(component.title), weight: WEIGHT.title },
+      { words: words(...component.exports), weight: WEIGHT.exports },
+      { words: words(component.description, ko), weight: WEIGHT.description, ...korean(ko) },
+      { words: words(component.spec.en, component.spec.ko), weight: WEIGHT.spec, ...korean(component.spec.ko) },
+    ],
+    exact: new Set([component.name, component.title, ...component.exports].map((f) => f.toLowerCase())),
+    deprecated: component.maturity === "deprecated",
+    component,
+  };
+}
+
+/** A query word and the forms it also matches as: singular, without a Korean particle, English through the glossary. */
+interface QueryWord {
+  word: string;
+  variants: { word: string; factor: number }[];
+}
+
+export function parseQuery(query: string): QueryWord[] {
+  return tokenize(query)
+    .filter((w) => !STOP_WORDS.has(w))
+    .map((word) => {
+      const variants = [{ word: singular(word), factor: 1 }];
+      if (HANGUL.test(word)) {
+        const stem = stripParticle(word);
+        if (stem) variants.push({ word: stem, factor: 1 });
+        for (const ko of [word, stem]) for (const en of (ko && KO_GLOSSARY[ko]) || []) variants.push({ word: en, factor: GLOSSARY_FACTOR });
+      } else for (const en of EN_SYNONYMS[singular(word)] ?? []) variants.push({ word: en, factor: GLOSSARY_FACTOR });
+      return { word, variants };
+    });
+}
+
+function fieldScore(field: Field, word: string): number {
+  if (field.words.has(word)) return field.weight;
+  if (HANGUL.test(word)) {
+    // Korean: a substring of the text, also with spaces dropped (`날짜선택` finds `날짜 선택`).
+    if (field.text && (field.text.includes(word) || field.text.replace(/\s+/g, "").includes(word))) return field.weight;
+    return 0;
+  }
+  if (word.length < 3) return 0;
+  for (const w of field.words) if (w.length >= 3 && (w.startsWith(word) || word.startsWith(w))) return field.weight * PREFIX_FACTOR;
+  return 0;
+}
+
+function scoreDoc(doc: Doc, query: QueryWord[], whole: string): number {
+  let total = 0;
+  const namesHit = new Set<string>();
+  for (const q of query) {
+    let best = 0;
+    for (const v of q.variants) {
+      for (const field of doc.fields) best = Math.max(best, fieldScore(field, v.word) * v.factor);
+      for (const n of doc.nameWords) if (n === v.word || (v.word.length >= 3 && n.length >= 3 && (n.startsWith(v.word) || v.word.startsWith(n)))) namesHit.add(n);
+    }
+    total += best;
+  }
+  if (total === 0 && !doc.exact.has(whole)) return 0;
+  if (doc.nameWords.length) total += (NAME_COVERAGE_BONUS * namesHit.size) / doc.nameWords.length;
+  if (doc.exact.has(whole)) total += EXACT_BONUS;
+  if (doc.deprecated) total *= DEPRECATED_FACTOR;
+  return Math.round(total * 10) / 10;
+}
+
+function tokenHit(token: ResolvedToken, score: number, hints: string[], locale?: "en" | "ko"): FindHit {
+  const { write, also } = tokenWrite(token, hints);
+  const description = localized(token.description, token.i18n, "description", locale);
+  return {
+    kind: "token",
+    id: token.path,
+    write,
+    ...(also.length ? { also } : {}),
+    ...(description ? { description } : {}),
+    score,
+    value: token.light,
+    ...(token.dark !== token.light ? { dark: token.dark } : {}),
+    ...(token.deprecated ? { deprecated: true, ...(token.replacement ? { replacement: token.replacement } : {}) } : {}),
+  };
+}
+
+function componentHit(component: CatalogComponent, alias: string, score: number, locale?: "en" | "ko"): FindHit {
+  const names = component.exports.length ? component.exports.slice(0, 1).join(", ") : component.title;
+  return {
+    kind: "component",
+    id: component.name,
+    write: `import { ${names} } from "${alias}/${component.name}"`,
+    ...(component.exports.length > 1 ? { also: component.exports.slice(1) } : {}),
+    description: localized(component.description, component.i18n, "description", locale),
+    score,
+    installed: component.installed,
+    ...(component.maturity ? { maturity: component.maturity } : {}),
+    ...(component.maturity === "deprecated" ? { deprecated: true } : {}),
+  };
+}
+
+function ambiguity(hits: { id: string; score: number }[]): Pick<FindResult, "ambiguous" | "alternatives"> {
+  if (hits.length < 2 || hits[0].score <= 0) return { ambiguous: false, alternatives: [] };
+  const floor = hits[0].score * AMBIGUITY_RATIO;
+  if (hits[1].score < floor) return { ambiguous: false, alternatives: [] };
+  return { ambiguous: true, alternatives: hits.filter((h) => h.score >= floor).map((h) => h.id) };
+}
+
+/** Search tokens and components by words, in English or Korean. */
+export function find(catalog: FindCatalog, query: string, options: FindOptions = {}): FindResult {
+  if (options.value !== undefined) return findByValue(catalog, options.value, { ...options, query });
+  const limit = options.limit ?? 8;
+  const parsed = parseQuery(query);
+  const whole = query.trim().toLowerCase();
+  const hints = parsed.flatMap((q) => q.variants.map((v) => v.word));
+  const docs = [
+    ...(options.kind === "component" ? [] : catalog.tokens.filter((t) => !HIDDEN_NAMESPACES.has(t.namespace)).map(tokenDoc)),
+    ...(options.kind === "token" ? [] : catalog.components.map(componentDoc)),
+  ];
+  // Ties keep catalog order (the sort is stable): tokens as the design system defines them, then components.
+  const ranked = docs
+    .map((doc) => ({ id: doc.id, doc, score: scoreDoc(doc, parsed, whole) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score);
+  const hits = ranked
+    .slice(0, limit)
+    .map(({ doc, score }) => (doc.token ? tokenHit(doc.token, score, hints, options.locale) : componentHit(doc.component!, catalog.alias, score, options.locale)));
+  // Judged on the full ranking, so --limit 1 still says when the pick was a coin toss.
+  return { query, ...(options.kind ? { kind: options.kind } : {}), ...ambiguity(ranked), hits };
+}
+
+// ── Reverse lookup by value ────────────────────────────────────────────────────────────────────────
+
+type ValueKind = "color" | "length" | "duration" | "easing" | "number";
+
+interface ParsedValue {
+  kind: ValueKind;
+  /** Comparable form: px, ms, a number, the four bezier numbers, or the color key. */
+  number?: number;
+  bezier?: number[];
+  color?: string;
+}
+
+function bezierNumbers(value: string): number[] | undefined {
+  const m = /^cubic-bezier\(([^)]*)\)$/i.exec(value.trim());
+  const n = m?.[1].split(",").map((x) => Number(x.trim()));
+  return n?.length === 4 && n.every(Number.isFinite) ? n : undefined;
+}
+
+export function parseValue(value: string): ParsedValue | undefined {
+  const v = value.trim();
+  const ms = toMs(v);
+  if (ms !== undefined) return { kind: "duration", number: ms };
+  const bezier = bezierNumbers(v);
+  if (bezier) return { kind: "easing", bezier };
+  if (/^-?\d*\.?\d+$/.test(v)) return { kind: "number", number: Number(v) };
+  const px = toPx(v);
+  if (px !== undefined) return { kind: "length", number: px };
+  const color = colorKey(v);
+  if (color) return { kind: "color", color: v };
+  return undefined;
+}
+
+const TOKEN_TYPES: Record<ValueKind, string[]> = {
+  color: ["color"],
+  length: ["dimension"],
+  duration: ["duration"],
+  easing: ["cubicBezier"],
+  // A bare number is a scale or a weight, or a length written without its unit.
+  number: ["number", "fontWeight", "dimension"],
+};
+
+/** How close counts as "nearest", for a value asked for. */
+function tolerance(parsed: ParsedValue): number {
+  switch (parsed.kind) {
+    case "color":
+      return 0.06; // OKLab; about three just-noticeable differences
+    case "easing":
+      return 0.1; // largest difference between the four control numbers
+    case "duration":
+      return Math.max(25, Math.abs(parsed.number!) * 0.3);
+    case "length":
+      return Math.min(8, Math.max(1, Math.abs(parsed.number!) * 0.25));
+    case "number":
+      return Math.max(0.01, Math.abs(parsed.number!) * 0.1);
+  }
+}
+
+/** Signed distance from the asked value to a token value, in the kind's unit. Undefined when not comparable. */
+function compare(parsed: ParsedValue, tokenType: string, tokenValue: string): number | undefined {
+  switch (parsed.kind) {
+    case "color": {
+      if (colorKey(tokenValue) === colorKey(parsed.color!)) return 0;
+      return colorDistance(parsed.color!, tokenValue);
+    }
+    case "easing": {
+      const b = bezierNumbers(tokenValue);
+      return b ? Math.max(...b.map((n, i) => Math.abs(n - parsed.bezier![i]))) : undefined;
+    }
+    case "duration": {
+      const ms = toMs(tokenValue);
+      return ms === undefined ? undefined : ms - parsed.number!;
+    }
+    case "length": {
+      const px = toPx(tokenValue);
+      return px === undefined ? undefined : px - parsed.number!;
+    }
+    case "number": {
+      const n = tokenType === "dimension" ? toPx(tokenValue) : Number(tokenValue);
+      return n === undefined || !Number.isFinite(n) ? undefined : n - parsed.number!;
+    }
+  }
+}
+
+function distanceText(parsed: ParsedValue, d: number, tokenType: string): string {
+  if (parsed.kind === "color") return `ΔE ${d.toFixed(3)}`;
+  if (parsed.kind === "easing") return `±${Number(d.toFixed(3))}`;
+  const sign = d > 0 ? "+" : "-";
+  const n = Number(Math.abs(d).toFixed(3));
+  const unit = parsed.kind === "duration" ? "ms" : parsed.kind === "length" || tokenType === "dimension" ? "px" : "";
+  return `${sign}${n}${unit}`;
+}
+
+/** Namespaces in the order a value usually means them: spacing before the layout tokens that share its values. */
+const NAMESPACE_ORDER = ["spacing", "color", "text", "radius", "transition-duration", "ease", "font-weight", "motion", "shadow", "layout", "container", "breakpoint"];
+const nsRank = (ns: string) => (NAMESPACE_ORDER.includes(ns) ? NAMESPACE_ORDER.indexOf(ns) : NAMESPACE_ORDER.length);
+
+/**
+ * Tokens whose value equals `value` (exact), then those within the tolerance (nearest, with the
+ * distance). Component tokens are left out: product code applies semantic tokens, and a component token
+ * is the component's own extension point. Words in `query` rank among equal values (`16px padding`).
+ */
+export function findByValue(catalog: FindCatalog, value: string, options: FindOptions & { query?: string } = {}): FindResult {
+  const limit = options.limit ?? 8;
+  const query = options.query ?? "";
+  const base: FindResult = { query, value, kind: "token", ambiguous: false, alternatives: [], hits: [] };
+  const parsed = parseValue(value);
+  if (!parsed || options.kind === "component") return base;
+  const types = TOKEN_TYPES[parsed.kind];
+  const words = parseQuery(query);
+  const hints = words.flatMap((q) => q.variants.map((v) => v.word));
+  const tol = tolerance(parsed);
+
+  const matches: { token: ResolvedToken; d: number; mode?: "light" | "dark"; text: number }[] = [];
+  for (const token of catalog.tokens) {
+    if (token.namespace === "component" || HIDDEN_NAMESPACES.has(token.namespace) || !types.includes(token.type)) continue;
+    const light = compare(parsed, token.type, token.light);
+    const dark = token.dark !== token.light ? compare(parsed, token.type, token.dark) : light;
+    const best = [
+      { d: light, mode: "light" as const },
+      { d: dark, mode: "dark" as const },
+    ]
+      .filter((x): x is { d: number; mode: "light" | "dark" } => x.d !== undefined && Math.abs(x.d) <= tol)
+      .sort((a, b) => Math.abs(a.d) - Math.abs(b.d))[0];
+    if (!best) continue;
+    // Report the mode only when the other one does not match as well.
+    const both = light !== undefined && dark !== undefined && Math.abs(light) === Math.abs(dark);
+    matches.push({ token, d: best.d, ...(both ? {} : { mode: best.mode }), text: words.length ? scoreDoc(tokenDoc(token), words, "") : 0 });
+  }
+  matches.sort(
+    (a, b) =>
+      Number(a.d !== 0) - Number(b.d !== 0) ||
+      b.text - a.text ||
+      Number(Boolean(a.token.deprecated)) - Number(Boolean(b.token.deprecated)) ||
+      Math.abs(a.d) - Math.abs(b.d) ||
+      nsRank(a.token.namespace) - nsRank(b.token.namespace),
+  ); // stable: equal values keep the order the design system defines its tokens in
+
+  const hits = matches.slice(0, limit).map(({ token, d, mode }) => ({
+    ...tokenHit(token, Math.round((1 - Math.abs(d) / (2 * tol)) * 1000) / 1000, hints, options.locale),
+    match: d === 0 ? ("exact" as const) : ("nearest" as const),
+    ...(d !== 0 ? { distance: distanceText(parsed, d, token.type) } : {}),
+    ...(mode ? { mode } : {}),
+  }));
+
+  // Ambiguous: several tokens hold the same value (and the query words do not separate them), or the
+  // value sits halfway between two steps.
+  const top = matches[0];
+  const rivals = top ? matches.filter((m) => Math.abs(m.d) === Math.abs(top.d) && m.text >= top.text * AMBIGUITY_RATIO && !m.token.deprecated) : [];
+  const ambiguous = rivals.length > 1;
+  return {
+    ...base,
+    ambiguous,
+    alternatives: ambiguous ? rivals.map((m) => m.token.path) : [],
+    hits,
+  };
+}

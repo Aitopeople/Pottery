@@ -3,7 +3,7 @@ import type * as Culori from "culori";
 
 // culori's ESM entry is 150+ source files (~150 ms to load, paid by every CLI command, even --help);
 // its CJS entry is one bundled file. Same API, loaded through require.
-const { clampChroma, converter, formatHex, parse, wcagContrast, wcagLuminance } = createRequire(import.meta.url)("culori") as typeof Culori;
+const { clampChroma, converter, differenceEuclidean, formatHex, formatHex8, parse, wcagContrast, wcagLuminance } = createRequire(import.meta.url)("culori") as typeof Culori;
 
 const toOklch = converter("oklch");
 
@@ -102,4 +102,23 @@ export function isColor(value: string): boolean {
 export function normalizeHex(value: string): string | undefined {
   const parsed = parse(value);
   return parsed ? formatHex(parsed) : undefined;
+}
+
+/** One key per color however it is written: hex, with the alpha channel only when it is not opaque. */
+export function colorKey(value: string): string | undefined {
+  const parsed = parse(value);
+  if (!parsed) return undefined;
+  return parsed.alpha !== undefined && parsed.alpha < 1 ? formatHex8(parsed) : formatHex(parsed);
+}
+
+const oklabDistance = differenceEuclidean("oklab");
+
+/**
+ * Euclidean distance in OKLab, where about 0.02 is the smallest difference people notice. Undefined
+ * when either value is not a color.
+ */
+export function colorDistance(a: string, b: string): number | undefined {
+  const pa = parse(a);
+  const pb = parse(b);
+  return pa && pb ? oklabDistance(pa, pb) : undefined;
 }

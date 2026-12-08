@@ -26,3 +26,8 @@ export * from "./registry/lock.js";
 export * from "./registry/install.js";
 export * from "./source/jsx.js";
 export * from "./maturity/gates.js";
+
+export * from "./find/catalog.js";
+export * from "./find/glossary.js";
+export * from "./find/usage.js";
+export * from "./find/search.js";
