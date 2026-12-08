@@ -22,6 +22,8 @@ export interface CheckContext {
   componentOf?: (source: string) => string | undefined;
   /** Usage metadata from the design system's registry, such as the class groups a component's className takes. */
   usage?: UsageIndex;
+  /** The file is one of the design system's own components (the configured components dir), where tokens are defined. */
+  inSystem?: boolean;
 }
 
 export interface CheckOutput {

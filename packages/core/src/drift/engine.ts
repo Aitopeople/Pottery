@@ -213,7 +213,8 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
   const allTokens = new Set<string>();
   for (const file of files) {
     const abs = join(root, file);
-    const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage };
+    const inSystem = installed.has(file) || file.startsWith(`${config.components.dir}/`);
+    const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage, inSystem };
     const compute = () => analyze(readFileSync(abs, "utf8"), ctx);
     const cached = session ? session.analysis(abs, varsKey, compute) : compute();
     const report: FileReport = { file, findings: [], review: [], components: [], tokens: [] };

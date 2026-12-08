@@ -50,6 +50,32 @@ const TEXT_ALIGN = /^(left|center|right|justify|start|end)$/;
 const TEXT_LAYOUT = /^(wrap|nowrap|balance|pretty|ellipsis|clip)$/;
 const COLOR_VALUE = /^(#|rgb|hsl|oklch|oklab|lab|lch|color\(|color-mix|var\(--color)/i;
 
+const COLOR_PREFIXES = [
+  "bg", "text", "border", "border-x", "border-y", "border-t", "border-r", "border-b", "border-l", "border-s", "border-e", "divide",
+  "outline", "ring", "ring-offset", "inset-ring", "fill", "stroke", "decoration", "caret", "accent", "placeholder", "from", "via", "to", "shadow", "inset-shadow",
+].sort((a, b) => b.length - a.length);
+
+/** A variant that applies only in one colour scheme: `dark:`, `[.dark_&]:`, `in-data-[color-scheme=dark]:`. */
+const isSchemeVariant = (variant: string) => variant === "dark" || /\[[^\]]*\bdark\b/.test(variant);
+
+/**
+ * A colour utility under a dark-scheme variant (`dark:bg-surface-muted`, `[[data-color-scheme=dark]_&]:text-[#fff]`).
+ * Only values that are clearly colours count: theme colours, palette names, colour keywords and colour
+ * literals. `dark:hidden` or `dark:border-2` are not colour overrides.
+ */
+export function isThemeOverride(cls: string, theme: ThemeIndex): boolean {
+  const { variants } = splitVariants(cls);
+  if (!variants.some(isSchemeVariant)) return false;
+  const u = bareUtility(cls);
+  const prefix = COLOR_PREFIXES.find((p) => u.startsWith(`${p}-`));
+  if (!prefix) return false;
+  const rest = u.slice(prefix.length + 1);
+  const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((--[\w-]+)\)$/.exec(rest)?.[1];
+  if (arbitrary !== undefined) return COLOR_VALUE.test(arbitrary.replace(/^color:/, "")) || arbitrary.startsWith("--color");
+  const name = rest.split("/")[0];
+  return !!hasName(theme, "color", name) || /^(transparent|current|white|black)$/.test(name) || /^[a-z]+-\d{2,3}$/.test(name);
+}
+
 /**
  * The look a class changes, or undefined for a class that only places the element (margin, size,
  * position, display, flex and grid item properties) or that Drift does not know. Unknown classes are

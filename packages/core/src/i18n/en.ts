@@ -21,6 +21,8 @@ export const en = {
     rawHtml: (name: string) => `<${name}>: raw element with a design-system component available`,
     layoutOnlyClassName: (cls: string, element: string, source: string) =>
       `${cls} restyles ${element} instead of placing it: className is for margin, size and position. Use a prop or variant, or add one in ${source}`,
+    themeOverride: (cls: string) =>
+      `${cls}: sets a colour for dark mode only. Tokens already switch between light and dark with light-dark(); use a semantic token that has both values`,
     experimentalComponent: (name: string) => `${name} is experimental: its API and look may change in any release`,
     deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,
   },

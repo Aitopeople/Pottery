@@ -6,7 +6,7 @@ import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { requiredCategory, severityOf } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
 import type { Finding, ReviewCandidate } from "./types.js";
-import { defaultComponentOf, restyleGroup } from "./usage.js";
+import { defaultComponentOf, isThemeOverride, restyleGroup } from "./usage.js";
 
 // Babel's AST is walked generically; a loose node type keeps the walker short.
 type Node = { type: string; loc?: { start: { line: number; column: number }; end: { line: number; column: number } }; start?: number; end?: number; [key: string]: any };
@@ -236,6 +236,20 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   const checkClasses = (strings: StaticString[], element?: string) => {
     eachClass(strings, (cls, line, column) => {
       if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) return;
+      // The design system's own components may set scheme-specific colours; a product's call site may not.
+      if (!ctx.inSystem && ctx.rules.severity["no-theme-overrides"] !== "off" && isThemeOverride(cls, ctx.theme)) {
+        findings.push({
+          rule: "no-theme-overrides",
+          severity: ctx.rules.severity["no-theme-overrides"],
+          file: ctx.file,
+          line,
+          column,
+          message: coreMessages().drift.themeOverride(cls),
+          text: cls,
+          category: "color",
+          element,
+        });
+      }
       const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars);
       if (!verdict) return;
       if (verdict.token) tokens.add(verdict.token.path);

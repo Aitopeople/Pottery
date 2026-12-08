@@ -41,6 +41,8 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   "transition-all": "warn",
   // className on a design-system component restyles it instead of placing it; cn joins, so the result depends on stylesheet order.
   "layout-only-classname": "warn",
+  // dark: colours at a call site fork the theme; tokens already switch with light-dark().
+  "no-theme-overrides": "warn",
   "modified-component": "off",
   "custom-component": "off",
   // A file that does not parse was not checked; passing it silently would hide every finding in it.

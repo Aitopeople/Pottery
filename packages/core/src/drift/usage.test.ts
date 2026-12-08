@@ -100,3 +100,20 @@ describe("layout-only-classname", () => {
     expect(index.get("popover")?.classNameAccepts?.PopoverTrigger).toEqual(["*"]);
   });
 });
+
+describe("no-theme-overrides", () => {
+  it("flags dark-scheme colours on any element, in className and cva()", () => {
+    const out = run(`<div className="dark:bg-surface-muted md:dark:text-fg dark:border-gray-700/50 dark:hover:bg-[#111] [[data-color-scheme=dark]_&]:fill-primary" />`, "no-theme-overrides");
+    expect(out.map((f) => f.text)).toEqual(["dark:bg-surface-muted", "md:dark:text-fg", "dark:border-gray-700/50", "dark:hover:bg-[#111]", "[[data-color-scheme=dark]_&]:fill-primary"]);
+    expect(out[0]).toMatchObject({ severity: "warn", element: "div", category: "color" });
+    expect(texts(`cva("dark:bg-black")`, "no-theme-overrides")).toEqual(["dark:bg-black"]);
+  });
+
+  it("leaves non-colour dark utilities and plain colours alone", () => {
+    expect(texts(`<div className="dark:hidden dark:block dark:border-2 dark:shadow-lg dark:text-body-sm dark:bg-none bg-surface hover:text-fg" />`, "no-theme-overrides")).toEqual([]);
+  });
+
+  it("skips the design system's own components", () => {
+    expect(texts(`<div className="dark:bg-surface-muted" />`, "no-theme-overrides", { inSystem: true })).toEqual([]);
+  });
+});

@@ -15,6 +15,7 @@ export const en = {
     "modified-component": "Modified installed component",
     "custom-component": "Custom component",
     "layout-only-classname": "Restyling className",
+    "no-theme-overrides": "Dark-mode colour override",
     "parse-error": "Parse error (not checked)",
   },
   reasons: {
@@ -76,6 +77,7 @@ export const ko: typeof en = {
     "modified-component": "수정된 설치 컴포넌트",
     "custom-component": "직접 만든 컴포넌트",
     "layout-only-classname": "모양을 바꾸는 className",
+    "no-theme-overrides": "다크 모드 색 재정의",
     "parse-error": "구문 오류 (검사 못 함)",
   },
   reasons: {

@@ -175,7 +175,7 @@ async function shared(systemDir: string, all: LoadedComponent[], impl: string | 
     memo.set(name, value);
     return value;
   };
-  const drift = { theme: buildThemeIndex(tokens), rules: await loadDriftRules(systemDir), spec: loadSpecRules(systemDir), localVars: new Set<string>(), usage };
+  const drift = { theme: buildThemeIndex(tokens), rules: await loadDriftRules(systemDir), spec: loadSpecRules(systemDir), localVars: new Set<string>(), usage, inSystem: true };
   return { drift, interactive, tokenPaths: new Set(tokens.semantic.map((t) => t.path)) };
 }
 
