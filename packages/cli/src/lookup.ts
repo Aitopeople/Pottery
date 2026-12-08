@@ -77,7 +77,7 @@ export function formatFind(result: FindResult): string {
   result.hits.forEach((hit, i) => {
     const notes: string[] = [];
     if (hit.kind === "component") {
-      notes.push(hit.installed ? m.installed : m.notInstalled(hit.id));
+      if (hit.installed !== undefined) notes.push(hit.installed ? m.installed : m.notInstalled(hit.id));
       if (hit.maturity) notes.push(hit.maturity);
     } else {
       if (hit.match === "exact") notes.push(m.exact);

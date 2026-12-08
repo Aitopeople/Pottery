@@ -69,7 +69,8 @@ export interface CatalogComponent {
   exports: string[];
   /** Maturity of the implementation the project uses; undefined when the item has none. */
   maturity?: string;
-  installed: boolean;
+  /** Whether the product installed it; undefined inside a design-system repository, which installs nothing. */
+  installed?: boolean;
   /** Headings and first paragraphs of spec.md and spec.ko.md (empty when there is no spec). */
   spec: { en: string; ko: string };
 }
@@ -156,7 +157,7 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
     ...(item.i18n ? { i18n: item.i18n } : {}),
     exports: item.exports,
     maturity: item.implementations[context.implementation],
-    installed: installed.has(item.name),
+    ...(context.config ? { installed: installed.has(item.name) } : {}),
     spec: options.specs === false ? { en: "", ko: "" } : readSpec(context.systemDir, item.name),
   }));
   return { tokens: tokens.semantic, components, alias: context.alias };
