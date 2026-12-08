@@ -52,6 +52,11 @@
         "ko": {
           "description": "한 영역을 펼치고 접는 토글"
         }
+      },
+      "classNameAccepts": {
+        "Collapsible": [
+          "*"
+        ]
       }
     }
   }

@@ -22,7 +22,7 @@ async function check(page: string) {
     join(root, "pottery.lock"),
     JSON.stringify({ registry: { source: systemDir, version: "0.1.0" }, components: { button: entry("beta", "button"), carousel: entry("experimental", "carousel"), old: entry("deprecated", "old") } }),
   );
-  for (const n of ["button", "carousel", "old"]) writeFileSync(join(root, "src", "components", "ui", `${n}.tsx`), `export const X = () => null;\n`);
+  for (const n of ["button", "carousel", "old"]) writeFileSync(join(root, "src", "components", "ui", `${n}.tsx`), `export const X = () => <i className="dark:bg-surface-muted" />;\n`);
   writeFileSync(join(root, "src", "page.tsx"), page);
   const config = resolveConfig(root, { system: { source: systemDir }, drift: { include: ["src/**/*.{ts,tsx,css}"] } });
   return runCheckWith(await loadCheckEnvironment(root, config));
@@ -45,5 +45,22 @@ describe("drift: component maturity", () => {
     expect(report.findings).toHaveLength(1);
     expect(report.findings[0].exception?.valid).toBe(true);
     expect(report.summary.warnings).toBe(0);
+  });
+});
+
+describe("drift: usage rules in a product", () => {
+  it("resolves components through the config, reads the registry index, and spares installed components", async () => {
+    const page = [
+      'import { Button } from "@/components/ui/button";',
+      'import { Box } from "@/components/ui/box";',
+      'export const Page = () => <Box className="bg-surface-muted dark:bg-surface"><Button className="mt-md rounded-full" /></Box>;',
+      "",
+    ].join("\n");
+    const report = await check(page);
+    const found = report.findings.map((f) => [f.file, f.rule, f.text]);
+    expect(found).toEqual([
+      ["src/page.tsx", "no-theme-overrides", "dark:bg-surface"],
+      ["src/page.tsx", "layout-only-classname", "rounded-full"],
+    ]);
   });
 });

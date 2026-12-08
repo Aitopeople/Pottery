@@ -63,6 +63,11 @@
         "ko": {
           "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대"
         }
+      },
+      "classNameAccepts": {
+        "MenubarMenu": [
+          "*"
+        ]
       }
     }
   }

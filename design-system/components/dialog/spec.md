@@ -30,6 +30,7 @@ None. Width and layout come from what you put in DialogContent.
 - Keyboard: `Enter` or `Space` on the trigger opens it. While open, `Tab` and `Shift+Tab` cycle inside the dialog. `Escape` closes it, and so does a click on the backdrop.
 - Focus: on open, focus moves to the first focusable element, usually the first field. On close, focus returns to the trigger. The page behind is inert and its scroll is locked.
 - Name: always render DialogTitle. Label every field (Field, or `aria-label`).
+- Required part: DialogTitle inside DialogContent. Drift's `complete-composition` reports a DialogContent without one; only where no visible title fits, name it with `aria-label` or `aria-labelledby` instead.
 
 ## Spacing
 

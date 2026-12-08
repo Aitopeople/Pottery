@@ -33,6 +33,7 @@ None. Alignment comes from `align` on TableHead and TableCell (`align="right"` f
 - Cell padding is `component.table-cell.padding` (`spacing.md`, `spacing.sm` at compact density).
 - Header cell height is `spacing.control-md`; horizontal padding is `component.table-head.padding-x` (`spacing.md`, `spacing.sm` at compact density).
 - `spacing.sm` between the table and the caption below it.
+- A head or cell that holds a checkbox has no end padding, so a selection column stays narrow.
 - Text is `text.body-sm`; rows are divided by `color.line.default`.
 
 ```pottery-rules

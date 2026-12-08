@@ -20,6 +20,7 @@ export * from "./drift/css.js";
 export * from "./drift/tsx.js";
 export * from "./drift/engine.js";
 export * from "./drift/format.js";
+export * from "./drift/usage.js";
 
 export * from "./registry/build.js";
 export * from "./registry/lock.js";

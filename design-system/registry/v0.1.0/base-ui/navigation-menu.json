@@ -64,6 +64,11 @@
         "ko": {
           "description": "사이트 상단 내비게이션과 펼쳐지는 하위 메뉴"
         }
+      },
+      "classNameAccepts": {
+        "NavigationMenuItem": [
+          "*"
+        ]
       }
     }
   }

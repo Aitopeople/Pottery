@@ -43,6 +43,12 @@
         "ko": {
           "description": "새 메시지가 오면 아래로 따라가는 대화 영역"
         }
+      },
+      "classNameAccepts": {
+        "MessageScroller": [
+          "border",
+          "radius"
+        ]
       }
     }
   }

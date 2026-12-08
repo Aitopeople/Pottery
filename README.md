@@ -87,6 +87,18 @@ A product in one language can instead change the defaults in its installed copy:
 
 `cn` joins class strings; it does not merge them. When `className` repeats a property a component already sets (`p-0` on a padded dialog, `text-right` on a left-aligned table head), Tailwind's stylesheet order decides which wins, not the order you wrote. So components expose those choices as props instead: `align` on TableHead and TableCell, `fit` on PopoverContent, `flush` on DialogContent, `shape` on Skeleton, `headingLevel` on headings. Use `className` for what the component leaves open (width, margin, layout around it). The design system's tests render every story and fail on an element that carries two classes for the same property.
 
+### Usage rules
+
+Besides values, Drift checks how product code uses the design system's components. A component counts as the design system's when it is imported from the configured components alias or folder (`@/components/ui/<name>`); raw elements and the project's own components are not checked by these rules. Change a rule's level in `drift-rules.ts`.
+
+| Rule | Level | Flags | Allows |
+| --- | --- | --- | --- |
+| `layout-only-classname` | warn | A `className` class that changes a component's look: text and background colour, border, radius, shadow, typography (size, weight, leading, tracking, font, alignment), padding, opacity, outline and ring, transitions and animation. `<Button className="rounded-full">` | Placement: margin, width and height (`w-*`, `h-*`, `size-*`, min and max), position and inset, `z-*`, flex and grid item properties (`flex-1`, `grow`, `shrink-0`, `basis-*`, `self-*`, `justify-self-*`, `order-*`, `col-*`, `row-*`), display, visibility, `sr-only`, and classes Drift does not know. Also the groups an export lists in `meta.classNameAccepts` of its `registry-item.json` (Box takes background, border, radius, shadow and text style; ScrollArea and MessageScroller a frame; Center and AspectRatio anything), and anything on a bare primitive part such as `PopoverTrigger`, which has no look of its own. With `render={<Button />}` the rendered component decides. |
+| `no-reach-in-selectors` | warn | A variant on a component's `className` that styles its inside: `*:`, `**:`, or an arbitrary variant with a combinator after `&` (`[&_svg]:size-sm`, `[&>*]:p-0`). Its props and variants own its internals. | State and ancestor variants (`[&:hover]:`, `[.dark_&]:`), named variants (`has-[…]:`, `group-hover:`, `data-[…]:`), and bare primitive parts, which have no internals of their own. Raw elements and project components are not checked. |
+| `icon-button-label` | error | A Button, Toggle, ToggleGroupItem or raw `<button>` whose only content is an icon (a component named `…Icon`, one imported from `lucide-react` or another icon package, or an `<svg>` without `<title>`) and that has no non-empty `aria-label`, `aria-labelledby` or `title`. With `render={<Button />}` the trigger and the Button are one button. | Text or `sr-only` text next to the icon, an icon that carries its own label, and anything Drift cannot see: a spread, an expression child (`{icon}`), an empty button, `aria-hidden`. |
+| `complete-composition` | warn | A composable component used without a part it requires, listed in `meta.composition` of its `registry-item.json`: DialogContent, AlertDialogContent, SheetContent and DrawerContent without their Title, which gives the dialog its accessible name. | The part anywhere in the subtree (wrappers and conditional branches included), `aria-label` or `aria-labelledby` on the element in its place, and anything Drift cannot see into: a spread on the element, an expression child (`{children}`, `{renderHeader()}`, `.map(…)`) or a project component in its structure. |
+| `no-theme-overrides` | warn | A colour set for dark mode only, on any element: `dark:bg-surface-muted`, `dark:text-[#fff]`, `[[data-color-scheme=dark]_&]:fill-primary`. Tokens already switch between light and dark with `light-dark()`, so a dark-only colour forks the theme at one call site. | Non-colour utilities under `dark:` (`dark:hidden`, `dark:border-2`, `dark:shadow-lg`), and files in the components folder, where the design system defines its own colours. |
+
 ### How Drift picks a replacement
 
 Drift suggests a token only from something the design system declares or a value that clearly matches; otherwise it reports the finding without a suggestion. The dashboard applies a suggestion only when you press it.
@@ -164,8 +176,8 @@ cd design-system && node ../packages/cli/dist/index.js maturity        # or: mat
 
 1. In **테마 편집**, change `spacing.md` from 16px to 20px. Only the preview changes.
 2. Apply. `tokens/overrides.json` gets the edit, `dist/tokens.css` is rebuilt, and the order table's cells, padded with `spacing.md` through `component.table-cell.padding`, become 20px.
-3. In **Drift**, the cell using `p-[16px]` shows up as an arbitrary value. `p-md` is recommended: its previous value matched, applying it changes 16px → 20px, and Table's `spec.md` names `spacing.md` for cell padding.
-4. Apply the replacement; the recheck clears it.
+3. In **Drift**, the cell using `p-[16px]` shows up as an arbitrary value. `p-md` is recommended: its previous value matched, applying it changes 16px → 20px, and Table's `spec.md` names `spacing.md` for cell padding. The same class also gets a `layout-only-classname` warning: TableCell pads itself, so a padding class fights its own.
+4. Apply the replacement; the recheck clears the arbitrary value. Deleting the class clears the warning too, since the cell's own padding is already `spacing.md`.
 5. `pnpm pottery check` gives the same result and exits 0.
 
 ### Inspect mode

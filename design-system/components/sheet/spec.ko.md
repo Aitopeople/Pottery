@@ -29,6 +29,7 @@
 - 키보드: 트리거에서 `Enter`나 `Space`로 연다. 열려 있는 동안 `Tab`과 `Shift+Tab`은 시트 안에서만 돈다. `Escape`로 닫고, 배경을 눌러도 닫힌다.
 - 포커스: 열리면 첫 번째 포커스 가능한 요소로 가고, 닫히면 트리거로 돌아온다. 뒤쪽 페이지는 비활성이 되고 스크롤이 잠긴다.
 - 이름: SheetTitle은 항상 넣는다.
+- 필수 부품: SheetContent 안의 SheetTitle. 없으면 Drift의 `complete-composition`이 보고한다. 보이는 제목이 맞지 않을 때만 대신 `aria-label`이나 `aria-labelledby`로 이름을 준다.
 
 ## 간격
 

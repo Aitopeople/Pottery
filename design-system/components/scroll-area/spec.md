@@ -11,7 +11,7 @@ A vertical scroll area that looks the same on every operating system.
 
 ## Variants
 
-None.
+None. ScrollArea draws no frame: give it a border, radius or background with `className`.
 
 ## States
 

@@ -6,6 +6,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
+import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { HStack, VStack } from "@/components/ui/stack";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
@@ -60,74 +61,80 @@ export function OrderTablePage() {
   const selectedTotal = orders.filter((o) => selected.includes(o.id)).reduce((sum, o) => sum + o.total, 0);
 
   return (
-    <Container className="py-xl">
-      <VStack gap="lg">
-        <HStack justify="between" wrap gap="sm">
-          <VStack gap="3xs">
-            <h1 className="text-heading-md font-semibold">{sample({ en: "Orders", ko: "주문 운영" })}</h1>
-            <p className="text-body-sm text-fg-subtle">{sample({ en: `${orders.length} orders today`, ko: `오늘 들어온 주문 ${orders.length}건` })}</p>
-          </VStack>
-          <HStack gap="xs">
-            <Button variant="secondary" disabled={selected.length === 0}>
-              {sample({ en: "Print invoices", ko: "송장 일괄 출력" })}
-            </Button>
-            <Button>{sample({ en: "New order", ko: "주문 등록" })}</Button>
+    <Container>
+      <Section>
+        <VStack gap="lg">
+          <HStack justify="between" wrap gap="sm">
+            <VStack gap="3xs">
+              <h1 className="text-heading-md font-semibold">{sample({ en: "Orders", ko: "주문 운영" })}</h1>
+              <p className="text-body-sm text-fg-subtle">{sample({ en: `${orders.length} orders today`, ko: `오늘 들어온 주문 ${orders.length}건` })}</p>
+            </VStack>
+            <HStack gap="xs">
+              <Button variant="secondary" disabled={selected.length === 0}>
+                {sample({ en: "Print invoices", ko: "송장 일괄 출력" })}
+              </Button>
+              <Button>{sample({ en: "New order", ko: "주문 등록" })}</Button>
+            </HStack>
           </HStack>
-        </HStack>
 
-        <HStack gap="sm" wrap>
-          <Input
-            className="max-w-[20rem]"
-            placeholder={sample({ en: "Search order or customer", ko: "주문번호·고객 검색" })}
-            aria-label={sample({ en: "Search orders", ko: "주문 검색" })}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
+          <HStack gap="sm" wrap>
+            <Input
+              className="max-w-[20rem]"
+              placeholder={sample({ en: "Search order or customer", ko: "주문번호·고객 검색" })}
+              aria-label={sample({ en: "Search orders", ko: "주문 검색" })}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+            />
+            <Select
+              aria-label={sample({ en: "Order status", ko: "주문 상태" })}
+              placeholder={sample({ en: "All statuses", ko: "전체 상태" })}
+              options={Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label }))}
+              value={status}
+              onValueChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+            />
+          </HStack>
+
+          <DataTable
+            aria-label={sample({ en: "Orders", ko: "주문 목록" })}
+            labels={sample({ en: undefined, ko: { selectAll: "전체 선택", selectRow: (id: string) => `${id} 선택` } })}
+            columns={columns}
+            rows={rows}
+            getRowId={(o) => o.id}
+            selectable
+            selected={selected}
+            onSelectedChange={setSelected}
+            empty={sample({ en: "No orders match these filters", ko: "조건에 맞는 주문이 없습니다" })}
           />
-          <Select
-            aria-label={sample({ en: "Order status", ko: "주문 상태" })}
-            placeholder={sample({ en: "All statuses", ko: "전체 상태" })}
-            options={Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label }))}
-            value={status}
-            onValueChange={(v) => {
-              setStatus(v);
-              setPage(1);
-            }}
-          />
-        </HStack>
 
-        <DataTable
-          aria-label={sample({ en: "Orders", ko: "주문 목록" })}
-          labels={sample({ en: undefined, ko: { selectAll: "전체 선택", selectRow: (id: string) => `${id} 선택` } })}
-          columns={columns}
-          rows={rows}
-          getRowId={(o) => o.id}
-          selectable
-          selected={selected}
-          onSelectedChange={setSelected}
-          empty={sample({ en: "No orders match these filters", ko: "조건에 맞는 주문이 없습니다" })}
-        />
+          <Table aria-label={sample({ en: "Selection total", ko: "선택 합계" })}>
+            <TableBody>
+              <TableRow>
+                <TableCell className="p-[16px]">
+                  <span className="text-fg-subtle">{sample({ en: `${selected.length} selected`, ko: `선택한 주문 ${selected.length}건` })}</span>
+                </TableCell>
+                <TableCell align="right">
+                  <span className="font-semibold tabular-nums">{won(selectedTotal)}</span>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
 
-        <Table aria-label={sample({ en: "Selection total", ko: "선택 합계" })}>
-          <TableBody>
-            <TableRow>
-              <TableCell className="p-[16px] text-fg-subtle">{sample({ en: `${selected.length} selected`, ko: `선택한 주문 ${selected.length}건` })}</TableCell>
-              <TableCell align="right" className="font-semibold tabular-nums">{won(selectedTotal)}</TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-
-        <HStack justify="end">
-          <Pagination
-            page={page}
-            pageCount={pageCount}
-            onPageChange={setPage}
-            labels={sample({ en: undefined, ko: { navigation: "페이지 이동", previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" } })}
-          />
-        </HStack>
-      </VStack>
+          <HStack justify="end">
+            <Pagination
+              page={page}
+              pageCount={pageCount}
+              onPageChange={setPage}
+              labels={sample({ en: undefined, ko: { navigation: "페이지 이동", previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" } })}
+            />
+          </HStack>
+        </VStack>
+      </Section>
     </Container>
   );
 }

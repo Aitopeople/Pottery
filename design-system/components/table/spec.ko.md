@@ -33,6 +33,7 @@
 - 셀 패딩은 `component.table-cell.padding` (`spacing.md`, compact 밀도에서는 `spacing.sm`).
 - 헤더 셀 높이는 `spacing.control-md`, 좌우 패딩은 `component.table-head.padding-x` (`spacing.md`, compact 밀도에서는 `spacing.sm`).
 - 표와 아래 캡션 사이는 `spacing.sm`.
+- 체크박스가 든 헤더 셀과 셀은 끝 패딩이 없어 선택 열이 좁게 유지된다.
 - 글자는 `text.body-sm`, 행 구분선은 `color.line.default`.
 
 ```pottery-rules

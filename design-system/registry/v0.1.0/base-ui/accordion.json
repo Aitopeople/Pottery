@@ -55,6 +55,11 @@
         "ko": {
           "description": "제목을 눌러 내용을 펼치고 접는 목록"
         }
+      },
+      "classNameAccepts": {
+        "AccordionItem": [
+          "*"
+        ]
       }
     }
   }

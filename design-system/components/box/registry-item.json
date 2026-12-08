@@ -26,6 +26,7 @@
     "exports": [
       "Box"
     ],
+    "classNameAccepts": { "Box": ["background", "border", "radius", "shadow", "color", "typography"] },
     "tokens": [
       "spacing.*"
     ]
