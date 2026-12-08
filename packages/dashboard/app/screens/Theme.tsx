@@ -93,11 +93,27 @@ function fontLabel(options: { label: string; value: string }[], value: string, c
   return options.some((o) => o.value === value) ? options : [...options, { label: custom, value }];
 }
 
+/** Seed values compare by value; hex colours ignore case. */
+function sameSeed(a: unknown, b: unknown): boolean {
+  if (typeof a === "string" && typeof b === "string") return a.toLowerCase() === b.toLowerCase();
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; seeds: DashboardState["seeds"]; patch: SeedsPatch; setPatch: (p: SeedsPatch) => void }) {
   const m = useT().theme;
+  // A value set back to the saved one leaves the patch, like token edits do, so "1 change" and Apply
+  // don't stay on for an edit that changes nothing.
   const set = <K extends keyof SeedsPatch>(key: K, value: SeedsPatch[K]) => {
-    const current = patch[key];
-    setPatch({ ...patch, [key]: value && typeof value === "object" ? { ...(current as object), ...value } : value });
+    const saved = (state.seeds as unknown as Record<string, unknown>)[key];
+    const next: Record<string, unknown> = { ...patch };
+    if (value && typeof value === "object") {
+      const merged: Record<string, unknown> = { ...(patch[key] as object), ...value };
+      for (const [sub, v] of Object.entries(merged)) if (sameSeed(v, (saved as Record<string, unknown> | undefined)?.[sub])) delete merged[sub];
+      if (Object.keys(merged).length > 0) next[key] = merged;
+      else delete next[key];
+    } else if (sameSeed(value, saved)) delete next[key];
+    else next[key] = value;
+    setPatch(next as SeedsPatch);
   };
   const neutralHex = (v: string | { hue: number; chroma: number }) =>
     typeof v === "string" ? v : state.tokens.primitives.find((p) => p.path === "palette.neutral.50")?.value ?? "#808080";
