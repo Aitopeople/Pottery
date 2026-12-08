@@ -52,6 +52,9 @@ import { listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEnt
 import { t } from "./messages.js";
 import { allowedHosts, checkRequest, createSessionToken } from "./security.js";
 
+export { changedFiles, DEFAULT_MATRIX, loadMatrix, OUTPUT_DIR, planConditions, runVerify, selectTargets, VerifySetupError } from "./verify.js";
+export type { Condition, DeviceMatrix, VerifyFinding, VerifyOptions, VerifyReport, VerifyRun, VerifySet } from "./verify.js";
+
 export interface DashboardOptions {
   root: string;
   port?: number;
