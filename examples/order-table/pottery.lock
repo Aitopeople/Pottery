@@ -775,7 +775,8 @@
       "maturity": "stable",
       "files": {
         "src/lib/utils.ts": "5594d1dc959e9b792c4d1e4ac80a55dc3870f1978d1d71a9c444f7940c2acc75",
-        "src/lib/sample.ts": "e31c102a6983067c47c819c9d9f342505bff57f29ea9dd2eb57e61474685a9f3"
+        "src/lib/sample.ts": "e31c102a6983067c47c819c9d9f342505bff57f29ea9dd2eb57e61474685a9f3",
+        "src/lib/format.ts": "acd1f370a7f625bc63db1514c280f8e4194f5c3b07b14ada4108ad5ab2f73f52"
       }
     },
     "wrap": {

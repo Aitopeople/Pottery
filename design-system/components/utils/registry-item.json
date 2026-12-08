@@ -1,11 +1,47 @@
 {
   "name": "utils",
   "title": "cn",
-  "description": "Utility that merges class strings, and sample() for story text in the preview's language",
-  "i18n": { "ko": { "description": "클래스 문자열을 합치는 유틸리티와 미리보기 언어에 맞춰 스토리 문구를 고르는 sample()" } },
+  "description": "Utility that merges class strings, sample() for story text in the preview's language, and Korean and English formatting for money, numbers, dates and particles",
+  "i18n": {
+    "ko": {
+      "description": "클래스 문자열을 합치는 유틸리티, 미리보기 언어에 맞춰 스토리 문구를 고르는 sample(), 금액·숫자·날짜·조사를 한국어와 영어로 쓰는 서식 도우미"
+    }
+  },
   "files": [
-    { "path": "utils.ts", "target": "utils.ts", "type": "registry:lib" },
-    { "path": "sample.ts", "target": "sample.ts", "type": "registry:lib" }
+    {
+      "path": "utils.ts",
+      "target": "utils.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "sample.ts",
+      "target": "sample.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "format.ts",
+      "target": "format.ts",
+      "type": "registry:lib"
+    }
   ],
-  "meta": { "owner": "@design-system", "maturity": { "base-ui": "stable" }, "exports": ["cn", "sample", "sampleLocale"] }
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "stable"
+    },
+    "exports": [
+      "cn",
+      "sample",
+      "sampleLocale",
+      "formatLocale",
+      "formatMoney",
+      "formatCompact",
+      "formatDate",
+      "formatDateTime",
+      "formatRelative",
+      "formatRange",
+      "formatCount",
+      "josa"
+    ]
+  }
 }
