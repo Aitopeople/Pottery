@@ -362,8 +362,14 @@ export async function startPreviewServer(config: ResolvedConfig, port: number, p
       host: "127.0.0.1",
       port,
       strictPort: false,
-      fs: { allow: [config.root, config.systemDir] },
+      // "extended" (Vite 8.4+) also checks modules requested by URL before plugin load hooks, so a file
+      // outside the allow-list cannot be read through a module request. Modules reached by imports
+      // stay allowed. An older Vite reads it as `true`.
+      fs: { strict: "extended", allow: [config.root, config.systemDir] },
       cors: false,
+      // Transform the stories while the dashboard is still opening, so the first preview does not wait
+      // for its whole module graph to be compiled on demand.
+      warmup: { clientFiles: warmupFiles(config) },
     },
     // Scan every story up front so all dependencies are pre-bundled once. Discovering them later makes
     // Vite re-optimize mid-session, and a page can end up with two copies of React.
@@ -375,4 +381,12 @@ export async function startPreviewServer(config: ResolvedConfig, port: number, p
   });
   await server.listen();
   return server;
+}
+
+/**
+ * Files a first preview needs: the stories (each pulls in its components; the theme screen opens on
+ * one) and the setup module. Page files are left out: their globs can match a whole application.
+ */
+export function warmupFiles(config: ResolvedConfig): string[] {
+  return [...STORY_GLOBS, ...(config.preview.setup ? [config.preview.setup] : [])];
 }

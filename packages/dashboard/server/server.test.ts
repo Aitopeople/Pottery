@@ -91,6 +91,14 @@ describe("dashboard server", () => {
     expect(other).toContain('window.__POTTERY_LOCALE__ = "en";');
   });
 
+  it("serves project modules but not linked files outside the allow-list, even by module URL", async () => {
+    const get = async (path: string) => (await fetch(`${server.previewUrl}${path}`, { headers: { "sec-fetch-dest": "script" } })).status;
+    expect(await get("/src/main.tsx")).toBe(200);
+    // node_modules/@ptry/core links to packages/core, outside the project and the design system.
+    // fs.strict "extended" refuses it; plain strict mode transformed and served it.
+    expect(await get("/node_modules/@ptry/core/package.json?import")).toBe(403);
+  });
+
   it("restarts the preview on its own port when the config file changes", async () => {
     const file = join(root, "pottery.config.ts");
     const { atime, mtime } = statSync(file);
