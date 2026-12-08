@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
-import { api, CHANGED_EVENT, type DashboardState } from "./api.ts";
+import { api, type DashboardState } from "./api.ts";
+import { useChanges } from "./changes.ts";
 import { Hint, TooltipProvider } from "./controls.tsx";
 import { ScreenBoundary } from "./ErrorBoundary.tsx";
 import { LOCALES, useLocale, type Messages } from "./i18n.tsx";
@@ -44,31 +45,20 @@ export function App() {
   const [error, setError] = useState<string | undefined>();
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<string | undefined>();
-  const [unseen, setUnseen] = useState(0);
-
-  const countChanges = useCallback(() => {
-    api.changes().then(
-      (r) => {
-        const seen = readSeen();
-        setUnseen(r.entries.filter((e) => e.at > seen).length);
-      },
-      () => undefined,
-    );
-  }, []);
-  useEffect(() => {
-    countChanges();
-    window.addEventListener(CHANGED_EVENT, countChanges);
-    return () => window.removeEventListener(CHANGED_EVENT, countChanges);
-  }, [countChanges]);
+  // The same list the changes screen shows: one request serves both.
+  const changes = useChanges().data;
+  const [seen, setSeen] = useState(readSeen);
+  const unseen = changes?.entries.filter((e) => e.at > seen).length ?? 0;
   useEffect(() => {
     if (screen !== "changes") return;
+    const now = new Date().toISOString();
     try {
-      localStorage.setItem(SEEN_KEY, new Date().toISOString());
+      localStorage.setItem(SEEN_KEY, now);
     } catch {
       // Without storage the badge simply counts again after a reload.
     }
-    setUnseen(0);
-  }, [screen, unseen]);
+    setSeen(now);
+  }, [screen, changes]);
 
   /**
    * Reload the dashboard state. `remount` starts the open screen fresh (after a write it made); without
