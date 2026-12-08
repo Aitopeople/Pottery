@@ -261,7 +261,8 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         const childName = elementName(node.openingElement.name);
         const childSystem = systemElement(childName);
         if (childSystem) found.add(childSystem.name);
-        else if (structural && /^[A-Z]/.test(childName)) opaque = true;
+        // A project component may render the part; an icon cannot.
+        else if (structural && /^[A-Z]/.test(childName) && !/Icon$/.test(childName) && !iconLocals.has(childName.split(".")[0])) opaque = true;
         for (const attr of node.openingElement.attributes as Node[]) if (attr.type === "JSXAttribute" && attr.value) visit(attr.value, false);
         const inner = structural && !family(childSystem) && !PHRASING.has(childName);
         for (const c of node.children as Node[]) visit(c, inner);

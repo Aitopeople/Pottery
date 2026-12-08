@@ -207,6 +207,7 @@ describe("complete-composition", () => {
 
   it("does not treat text inside the component's own parts or text elements as hidden parts", () => {
     expect(missing(`<DialogContent><p>{t("body")}</p><DialogDescription>{t("more")}<Trans /></DialogDescription></DialogContent>`)).toEqual(["<DialogContent>"]);
+    expect(missing(`<DialogContent><Button aria-label="Search"><Search /></Button><Stack><CheckIcon /></Stack></DialogContent>`)).toEqual(["<DialogContent>"]);
   });
 
   it("is off without composition metadata", () => {
