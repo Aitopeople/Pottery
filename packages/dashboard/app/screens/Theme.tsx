@@ -109,7 +109,12 @@ function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; see
     const next: Record<string, unknown> = { ...patch };
     if (value && typeof value === "object") {
       const merged: Record<string, unknown> = { ...(patch[key] as object), ...value };
-      for (const [sub, v] of Object.entries(merged)) if (sameSeed(v, (saved as Record<string, unknown> | undefined)?.[sub])) delete merged[sub];
+      for (const [sub, v] of Object.entries(merged)) {
+        const before = (saved as Record<string, unknown> | undefined)?.[sub];
+        // A neutral saved as { hue, chroma } shows (and is edited) as its palette hex: compare that.
+        const shown = key === "color" && before && typeof before === "object" ? neutralHex(before as { hue: number; chroma: number }) : before;
+        if (sameSeed(v, shown)) delete merged[sub];
+      }
       if (Object.keys(merged).length > 0) next[key] = merged;
       else delete next[key];
     } else if (sameSeed(value, saved)) delete next[key];
