@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, type Candidate, type CheckReport, type DiffLine, type Finding } from "../api.ts";
 import { Diff } from "../Diff.tsx";
 import { messages, useT } from "../i18n.tsx";
+import { useAction } from "../useAction.ts";
 
 /** Localized rule name; unknown ids show as they are. Read at call time so a language switch applies. */
 export const ruleLabel = (rule: string) => (messages().drift.rules as Record<string, string>)[rule] ?? rule;
@@ -34,7 +35,8 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
   const [error, setError] = useState<string | undefined>();
   const [pending, setPending] = useState<{ finding: Finding; candidate: Candidate } | undefined>();
   const [applied, setApplied] = useState<{ file: string; lines: DiffLine[] } | undefined>();
-  const [busy, setBusy] = useState(false);
+  // A second click while the first replace is in flight would send the same edit again: useAction drops it.
+  const [run, busy] = useAction(setError);
   // Only the newest scan may land: clicking 재검사 twice must not let the older answer win.
   const loadSeq = useRef(0);
 
@@ -50,23 +52,17 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
     load();
   }, []);
 
-  const confirm = async () => {
-    // A second click while the first replace is in flight would send the same edit again.
-    if (!pending || busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
-      const { finding, candidate } = pending;
+  const confirm = () => {
+    if (!pending) return;
+    const { finding, candidate } = pending;
+    run(async () => {
+      setError(undefined);
       const result = await api.replace({ file: finding.file, line: finding.line, column: finding.column, from: finding.text, to: candidate.replacement });
       setApplied({ file: finding.file, lines: result.diff });
       setReport(result.report);
       setPending(undefined);
       onChanged();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   // Errors are shown inline and cleared by the next scan, so 재검사 always stays reachable.

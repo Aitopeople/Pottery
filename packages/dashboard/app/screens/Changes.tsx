@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, ApiError, type ChangeEntry, type DashboardState, type DiffLine, type WorkingChange } from "../api.ts";
+import { api, type ChangeEntry, type DashboardState, type DiffLine, type WorkingChange } from "../api.ts";
 import { useChanges } from "../changes.ts";
 import { Diff } from "../Diff.tsx";
 import { messages, useT } from "../i18n.tsx";
 import { ComponentsIcon, DriftIcon, FileIcon16, PaletteIcon } from "../icons.tsx";
 import { editorLink } from "./Drift.tsx";
 import { PreviewFrame } from "../PreviewFrame.tsx";
+import { useAction } from "../useAction.ts";
 
 // Labels live in messages (changes.kind).
 const KIND = {
@@ -40,7 +41,7 @@ function ChangeDetail({ entry, state, onReverted }: { entry: ChangeEntry; state:
   const [view, setView] = useState<"after" | "before">("after");
   const [beforeCss, setBeforeCss] = useState<string>();
   const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const [run, busy] = useAction(setError);
   const hasBefore = entry.kind === "tokens" || (entry.kind === "props" && !!entry.src && !!entry.beforeProps);
   const story = entry.storyId && state.stories.some((s) => s.id === entry.storyId) ? entry.storyId : state.stories.some((s) => s.id === GALLERY) ? GALLERY : state.stories[0]?.id;
 
@@ -58,18 +59,12 @@ function ChangeDetail({ entry, state, onReverted }: { entry: ChangeEntry; state:
     return { src: entry.src, props: Object.fromEntries(Object.entries(entry.beforeProps).map(([k, v]) => [k, v === null ? undefined : v])) };
   }, [entry, view]);
 
-  const revert = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
+  const revert = () =>
+    run(async () => {
+      setError(undefined);
       await api.revertChange(entry.id);
       onReverted();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
 
   const Kind = KIND[entry.kind];
   return (
