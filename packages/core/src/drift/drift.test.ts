@@ -104,8 +104,9 @@ describe("layout and size candidates", () => {
   const candidates = (code: string, text: string, r = rules) =>
     checkTsx(code, ctx(r)).findings.find((f) => f.text === text)?.candidates?.map((c) => `${c.recommended ? "*" : ""}${c.replacement}`);
 
-  it("offers layout tokens next to spacing, as a variable, and recommends one the spec names", () => {
-    expect(candidates(`<div className="p-[48px]" />`, "p-[48px]")).toEqual(["p-2xl", "p-(--layout-section-gap)"]);
+  it("offers a layout token for spacing only when the spec names it, as a variable", () => {
+    // layout.section-gap is also 48px, but a value match alone is noise next to spacing.2xl.
+    expect(candidates(`<div className="p-[48px]" />`, "p-[48px]")).toEqual(["p-2xl"]);
     expect(candidates(`<Container className="lg:px-[16px]" />`, "lg:px-[16px]")).toEqual(["*lg:px-(--layout-gutter-narrow)", "lg:px-md"]);
   });
 

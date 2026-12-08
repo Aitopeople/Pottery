@@ -7,16 +7,20 @@ import type { Candidate, TokenCategory } from "./types.js";
 export type SpecRules = Map<string, Map<string, string>>;
 
 /**
- * Namespaces searched for candidates, in order of preference when several match. `layout.*` tokens
- * (page gutters, section gaps) are spacing values with a page-level meaning, so they are offered next to
- * spacing; sizes also search `container.*`, the max widths.
+ * Namespaces searched for candidates, in order of preference when several match. Sizes search
+ * `layout.*` and `container.*` (the max widths) next to spacing.
  */
 const NAMESPACES_BY_CATEGORY: Partial<Record<TokenCategory, string[]>> = {
-  spacing: ["spacing", "layout"],
+  spacing: ["spacing"],
   layout: ["spacing", "layout", "container"],
   radius: ["radius"],
   "font-size": ["text"],
   color: ["color"],
+};
+
+/** Namespaces searched only for the token a component spec recommends. */
+const SPEC_ONLY_NAMESPACES: Partial<Record<TokenCategory, string[]>> = {
+  spacing: ["layout"],
 };
 
 export function toPx(value: string | number): number | undefined {
@@ -72,8 +76,13 @@ export function suggestTokens(opts: {
 }): Candidate[] {
   const namespaces = NAMESPACES_BY_CATEGORY[opts.category];
   if (!namespaces) return [];
-  const tokens = namespaces.flatMap((ns) => [...(opts.theme.names.get(ns)?.values() ?? [])]).filter((t) => !t.deprecated);
   const recommendedPath = specToken(opts.spec, opts.element, opts.property);
+  // `layout.*` tokens (page gutters, section gaps) share most values with spacing.*, so offering them on
+  // every padding or margin finding is noise. They join spacing candidates only when the spec names one.
+  const extra = SPEC_ONLY_NAMESPACES[opts.category]?.find((ns) => recommendedPath?.startsWith(`${ns}.`));
+  const tokens = [...namespaces, ...(extra ? [extra] : [])]
+    .flatMap((ns) => [...(opts.theme.names.get(ns)?.values() ?? [])])
+    .filter((t) => !t.deprecated && (t.path === recommendedPath || !t.path.startsWith(`${extra}.`)));
   const out: Candidate[] = [];
   const push = (token: ResolvedToken, reason: Candidate["reason"]) => {
     if (out.some((c) => c.token === token.path)) return;
