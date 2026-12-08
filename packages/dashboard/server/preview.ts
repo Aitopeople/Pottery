@@ -329,10 +329,12 @@ function locatePlugin(config: ResolvedConfig): Plugin {
 
 /**
  * The dashboard's language, passed as ?lang=. Stories show sample text in it (sample() in the design
- * system's lib/sample.ts) and the runtime its own few messages. Anything but "ko" is English.
+ * system's lib/sample.ts) and the runtime its own few messages. "pseudo" is pottery verify's
+ * pseudo-translation: sample() pads and accents the English. Anything else is English.
  */
-export function previewLocale(url: string): "en" | "ko" {
-  return new URL(url, "http://localhost").searchParams.get("lang") === "ko" ? "ko" : "en";
+export function previewLocale(url: string): "en" | "ko" | "pseudo" {
+  const lang = new URL(url, "http://localhost").searchParams.get("lang");
+  return lang === "ko" || lang === "pseudo" ? lang : "en";
 }
 
 function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin {
@@ -356,7 +358,7 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
         const lang = previewLocale(req.url);
         // __POTTERY_LOCALE__ is set before any story module loads: sample() in story args reads it at import.
         const html = `<!doctype html>
-<html lang="${lang}">
+<html lang="${lang === "pseudo" ? "en-XA" : lang}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

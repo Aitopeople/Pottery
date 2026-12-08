@@ -1673,7 +1673,9 @@
         "formatRelative",
         "formatRange",
         "formatCount",
-        "josa"
+        "josa",
+        "expansion",
+        "pseudoText"
       ]
     },
     {

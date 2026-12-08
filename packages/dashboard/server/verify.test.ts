@@ -20,6 +20,7 @@ describe("planConditions", () => {
       "contrast:high",
       "textScale:2",
       "lang:ko",
+      "lang:pseudo",
       "motion:reduce",
     ]);
     expect(conditions[0]).toMatchObject({ viewport: 1280, input: "mouse", colorScheme: "light", lang: "en", motion: "full", engine: "chromium" });

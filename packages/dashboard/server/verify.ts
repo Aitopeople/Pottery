@@ -32,13 +32,14 @@ export interface Condition {
   colorScheme: "light" | "dark";
   contrast: "regular" | "high";
   textScale: number;
-  lang: "en" | "ko";
+  /** `pseudo`: sample() text accented and padded to the length a translation may reach. */
+  lang: "en" | "ko" | "pseudo";
   motion: "full" | "reduce";
   engine: "chromium" | "webkit" | "firefox";
 }
 
 export interface VerifyFinding {
-  kind: "render" | "exception" | "console" | "axe" | "overflow";
+  kind: "render" | "exception" | "console" | "axe" | "overflow" | "clipped";
   severity: "error" | "warn";
   message: string;
   /** axe rule id. */
@@ -103,8 +104,12 @@ export const DEFAULT_MATRIX: DeviceMatrix = {
   sets: { pr: { engines: ["chromium"], scope: "affected" }, full: { engines: ["chromium", "webkit", "firefox"], scope: "all" } },
 };
 
-/** Axes Pottery adds to the matrix: every target is also seen in Korean and with reduced motion. */
-const POTTERY_AXES: Record<string, string>[] = [{ lang: "ko" }, { motion: "reduce" }];
+/**
+ * Axes Pottery adds to the matrix: every target is also seen in Korean, pseudo-translated (text grown to
+ * what a translation may reach, so cut-off and overflowing text shows before anyone translates) and
+ * with reduced motion.
+ */
+const POTTERY_AXES: Record<string, string>[] = [{ lang: "ko" }, { lang: "pseudo" }, { motion: "reduce" }];
 
 /** Axis values this release renders. Anything else in the matrix is reported as not checked. */
 const SUPPORTED: Record<string, (value: string | number) => boolean> = {
@@ -113,7 +118,7 @@ const SUPPORTED: Record<string, (value: string | number) => boolean> = {
   colorScheme: (v) => v === "light" || v === "dark",
   contrast: (v) => v === "regular" || v === "high",
   textScale: (v) => typeof v === "number" && v > 0,
-  lang: (v) => v === "en" || v === "ko",
+  lang: (v) => v === "en" || v === "ko" || v === "pseudo",
   motion: (v) => v === "full" || v === "reduce",
   engine: (v) => v === "chromium" || v === "webkit" || v === "firefox",
   // At their baseline value these change nothing, so a condition may carry them.
@@ -266,6 +271,22 @@ const OVERFLOW = `(() => {
   return { scrollWidth: html.scrollWidth, width, nodes: outermost.slice(0, 5).map(describe) };
 })()`;
 
+/** Text cut off inside its box: a clipped or ellipsized element whose content is wider than it. */
+const CLIPPED = `(() => {
+  const out = [];
+  for (const el of document.querySelectorAll("#root *")) {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const style = getComputedStyle(el);
+    // Visually hidden text (sr-only) is a 1px clipped box on purpose.
+    if (el.clientWidth <= 1 || el.clientHeight <= 1 || style.clipPath !== "none" || (style.clip && style.clip !== "auto")) continue;
+    if (style.overflowX === "visible" && style.textOverflow !== "ellipsis") continue;
+    if (el.scrollWidth <= el.clientWidth + 1) continue;
+    out.push(el.tagName.toLowerCase() + (el.getAttribute("data-pottery-name") ? "[" + el.getAttribute("data-pottery-name") + "]" : "") + " “" + el.textContent.trim().slice(0, 40) + "”");
+    if (out.length === 5) break;
+  }
+  return out;
+})()`;
+
 const viewportHeight = (width: number) => (width <= 480 ? 800 : width <= 1024 ? 1024 : 900);
 const safe = (text: string) => text.replace(/[^a-zA-Z0-9.-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 120) || "_";
 
@@ -296,6 +317,8 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     if (failed) findings.push({ kind: "render", severity: "error", message: failed });
     const overflow = await page.evaluate<{ scrollWidth: number; width: number; nodes: string[] } | null>(OVERFLOW);
     if (overflow) findings.push({ kind: "overflow", severity: "error", message: `${overflow.scrollWidth}px > ${overflow.width}px`, nodes: overflow.nodes });
+    const clipped = await page.evaluate<string[]>(CLIPPED);
+    if (clipped.length) findings.push({ kind: "clipped", severity: "warn", message: "text cut off inside its box", nodes: clipped });
     if (!failed) {
       await page.addScriptTag({ path: axePath });
       const violations = await page.evaluate<{ id: string; impact: string | null; help: string; nodes: string[] }[]>(AXE_RUN);
