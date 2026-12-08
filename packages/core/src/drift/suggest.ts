@@ -66,17 +66,17 @@ export function suggestTokens(opts: {
     out.push({ token: token.path, replacement: opts.format(token), reason, from: opts.value, to: token.light, recommended: token.path === recommendedPath });
   };
 
-  for (const t of tokens) if (sameValue(opts.category, t.light, opts.value)) push(t, "현재 값 일치");
+  for (const t of tokens) if (sameValue(opts.category, t.light, opts.value)) push(t, "current");
   for (const t of tokens) {
     const head = opts.theme.headValues.get(t.path);
-    if (head !== undefined && head !== t.light && sameValue(opts.category, head, opts.value)) push(t, "이전 값 일치");
+    if (head !== undefined && head !== t.light && sameValue(opts.category, head, opts.value)) push(t, "previous");
   }
   if (out.length === 0) {
     const nearest = tokens
       .map((t) => ({ t, d: distance(opts.category, t.light, opts.value) }))
       .filter((x) => Number.isFinite(x.d))
       .sort((a, b) => a.d - b.d)[0];
-    if (nearest) push(nearest.t, "가장 가까운 값");
+    if (nearest) push(nearest.t, "nearest");
   }
   // The spec's token always shows up, even when no value matches, but only as a recommendation if it is a candidate.
   return out.sort((a, b) => Number(b.recommended) - Number(a.recommended));

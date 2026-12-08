@@ -5,6 +5,7 @@ import { Diff } from "../Diff.tsx";
 import { DensityGlyph, ResetIcon, ShapeGlyph } from "../icons.tsx";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { ColorField, Hint, NumberInput, Select } from "../controls.tsx";
+import { useT, type Messages } from "../i18n.tsx";
 
 type Tab = "base" | "components" | "advanced";
 type Value = Edits[string] | undefined;
@@ -65,15 +66,17 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 // --- Base styles (seeds) ------------------------------------------------------------------------
 
-const SANS_OPTIONS = [
+type ThemeMessages = Messages["theme"];
+
+const sansOptions = (m: ThemeMessages) => [
   { label: "Pretendard", value: '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif' },
   { label: "Noto Sans KR", value: '"Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif' },
-  { label: "시스템 기본", value: 'system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' },
+  { label: m.systemFont, value: 'system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' },
 ];
-const MONO_OPTIONS = [
+const monoOptions = (m: ThemeMessages) => [
   { label: "JetBrains Mono", value: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' },
   { label: "D2Coding", value: "D2Coding, ui-monospace, SFMono-Regular, Menlo, monospace" },
-  { label: "시스템 기본", value: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" },
+  { label: m.systemFont, value: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" },
 ];
 const RATIOS = [
   { label: "1.067 — Minor Second", value: "1.067" },
@@ -82,20 +85,14 @@ const RATIOS = [
   { label: "1.25 — Major Third", value: "1.25" },
   { label: "1.333 — Perfect Fourth", value: "1.333" },
 ];
-const COLOR_SEEDS = [
-  { key: "primary", label: "브랜드" },
-  { key: "neutral", label: "중립" },
-  { key: "danger", label: "위험" },
-  { key: "warning", label: "경고" },
-  { key: "success", label: "성공" },
-  { key: "info", label: "안내" },
-];
+const COLOR_SEEDS = ["primary", "neutral", "danger", "warning", "success", "info"] as const;
 
-function fontLabel(options: { label: string; value: string }[], value: string) {
-  return options.some((o) => o.value === value) ? options : [...options, { label: "직접 지정", value }];
+function fontLabel(options: { label: string; value: string }[], value: string, custom: string) {
+  return options.some((o) => o.value === value) ? options : [...options, { label: custom, value }];
 }
 
 function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; seeds: DashboardState["seeds"]; patch: SeedsPatch; setPatch: (p: SeedsPatch) => void }) {
+  const m = useT().theme;
   const set = <K extends keyof SeedsPatch>(key: K, value: SeedsPatch[K]) => {
     const current = patch[key];
     setPatch({ ...patch, [key]: value && typeof value === "object" ? { ...(current as object), ...value } : value });
@@ -106,16 +103,16 @@ function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; see
 
   return (
     <>
-      <Section title="색상">
-        {COLOR_SEEDS.map(({ key, label }) => (
-          <Row key={key} label={label} changed={changed("color", key)} hint={`seeds.color.${key}: 이 색으로 11단계 팔레트를 다시 만든다`}>
-            <ColorField label={label} value={neutralHex(seeds.color[key])} onChange={(v) => set("color", { [key]: v })} />
+      <Section title={m.sections.color}>
+        {COLOR_SEEDS.map((key) => (
+          <Row key={key} label={m.colorSeeds[key]} changed={changed("color", key)} hint={m.colorSeedHint(key)}>
+            <ColorField label={m.colorSeeds[key]} value={neutralHex(seeds.color[key])} onChange={(v) => set("color", { [key]: v })} />
           </Row>
         ))}
       </Section>
-      <Section title="밀도">
+      <Section title={m.sections.density}>
         <Cards
-          label="밀도"
+          label={m.sections.density}
           value={seeds.density}
           onChange={(v) => set("density", v)}
           options={[
@@ -124,42 +121,42 @@ function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; see
           ]}
         />
       </Section>
-      <Section title="모서리 형태">
+      <Section title={m.sections.shape}>
         <Cards
-          label="모서리 형태"
+          label={m.sections.shape}
           value={seeds.shape.radius}
           onChange={(v) => set("shape", { radius: v })}
           options={[
-            { label: "각짐", value: "square", glyph: <ShapeGlyph radius={1} /> },
-            { label: "기본", value: "medium", glyph: <ShapeGlyph radius={4} /> },
-            { label: "둥긂", value: "round", glyph: <ShapeGlyph radius={9} /> },
+            { label: m.shapes.square, value: "square", glyph: <ShapeGlyph radius={1} /> },
+            { label: m.shapes.medium, value: "medium", glyph: <ShapeGlyph radius={4} /> },
+            { label: m.shapes.round, value: "round", glyph: <ShapeGlyph radius={9} /> },
           ]}
         />
       </Section>
-      <Section title="타이포그래피">
-        <Row label="본문 서체" changed={changed("font", "sans")}>
-          <Select label="본문 서체" value={seeds.font.sans} options={fontLabel(SANS_OPTIONS, seeds.font.sans)} onChange={(v) => set("font", { sans: v })} />
+      <Section title={m.sections.typography}>
+        <Row label={m.sansFont} changed={changed("font", "sans")}>
+          <Select label={m.sansFont} value={seeds.font.sans} options={fontLabel(sansOptions(m), seeds.font.sans, m.customFont)} onChange={(v) => set("font", { sans: v })} />
         </Row>
-        <Row label="고정폭 서체" changed={changed("font", "mono")}>
-          <Select label="고정폭 서체" value={seeds.font.mono} options={fontLabel(MONO_OPTIONS, seeds.font.mono)} onChange={(v) => set("font", { mono: v })} />
+        <Row label={m.monoFont} changed={changed("font", "mono")}>
+          <Select label={m.monoFont} value={seeds.font.mono} options={fontLabel(monoOptions(m), seeds.font.mono, m.customFont)} onChange={(v) => set("font", { mono: v })} />
         </Row>
-        <Row label="타입 스케일" changed={changed("type", "ratio")} hint="단계마다 곱하는 비율">
+        <Row label={m.typeScale} changed={changed("type", "ratio")} hint={m.typeScaleHint}>
           <Select
-            label="타입 스케일"
+            label={m.typeScale}
             value={String(seeds.type.ratio)}
             options={RATIOS.some((r) => r.value === String(seeds.type.ratio)) ? RATIOS : [...RATIOS, { label: String(seeds.type.ratio), value: String(seeds.type.ratio) }]}
             onChange={(v) => set("type", { ratio: Number(v) })}
           />
         </Row>
-        <Row label="본문 크기" changed={changed("type", "base")} hint="본문(body-md)의 크기. 다른 크기는 비율로 계산한다">
-          <Chips label="본문 크기" value={seeds.type.base} onChange={(v) => set("type", { base: v })} options={[{ label: "S", value: 14 }, { label: "M", value: 16 }, { label: "L", value: 17 }, { label: "XL", value: 18 }]} />
-          <NumberInput unit="px" label="본문 크기" value={seeds.type.base} onChange={(v) => set("type", { base: v })} min={10} />
+        <Row label={m.baseSize} changed={changed("type", "base")} hint={m.baseSizeHint}>
+          <Chips label={m.baseSize} value={seeds.type.base} onChange={(v) => set("type", { base: v })} options={[{ label: "S", value: 14 }, { label: "M", value: 16 }, { label: "L", value: 17 }, { label: "XL", value: 18 }]} />
+          <NumberInput unit="px" label={m.baseSize} value={seeds.type.base} onChange={(v) => set("type", { base: v })} min={10} />
         </Row>
       </Section>
-      <Section title="간격">
-        <Row label="간격 단위" changed={changed("space", "unit")} hint="spacing 토큰은 이 값의 배수다. md = 단위 × 4">
-          <Chips label="간격 단위" value={seeds.space.unit} onChange={(v) => set("space", { unit: v })} options={[{ label: "S", value: 3 }, { label: "M", value: 4 }, { label: "L", value: 5 }]} />
-          <NumberInput unit="px" label="간격 단위" value={seeds.space.unit} onChange={(v) => set("space", { unit: v })} min={1} />
+      <Section title={m.sections.spacing}>
+        <Row label={m.spaceUnit} changed={changed("space", "unit")} hint={m.spaceUnitHint}>
+          <Chips label={m.spaceUnit} value={seeds.space.unit} onChange={(v) => set("space", { unit: v })} options={[{ label: "S", value: 3 }, { label: "M", value: 4 }, { label: "L", value: 5 }]} />
+          <NumberInput unit="px" label={m.spaceUnit} value={seeds.space.unit} onChange={(v) => set("space", { unit: v })} min={1} />
         </Row>
       </Section>
     </>
@@ -169,16 +166,17 @@ function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; see
 // --- Components (component tokens) -------------------------------------------------------------
 
 function ComponentsTab({ state, tokens, edits, setEdit }: { state: DashboardState; tokens: ResolvedToken[]; edits: Edits; setEdit: (path: string, v: Value) => void }) {
+  const m = useT().theme;
   const componentTokens = tokens.filter((t) => t.namespace === "component");
   const groups = new Map<string, ResolvedToken[]>();
   for (const t of componentTokens) {
     const item = [...state.catalog].sort((a, b) => b.name.length - a.name.length).find((c) => t.slot === c.name || t.slot?.startsWith(`${c.name}-`));
-    const title = item?.title ?? t.slot ?? "기타";
+    const title = item?.title ?? t.slot ?? m.otherGroup;
     groups.set(title, [...(groups.get(title) ?? []), t]);
   }
   return (
     <>
-      <p className="ed-note">컴포넌트 하나만 바꾼다. 고른 값은 Semantic 토큰을 가리키므로 다크 모드와 밀도도 그대로 따른다.</p>
+      <p className="ed-note">{m.componentsNote}</p>
       {[...groups].map(([title, list]) => (
         <Section key={title} title={title}>
           {list.map((t) => {
@@ -202,32 +200,15 @@ function ComponentsTab({ state, tokens, edits, setEdit }: { state: DashboardStat
 
 // --- Advanced (every semantic token) ------------------------------------------------------------
 
-const ADVANCED = [
-  { ns: "color", label: "색상" },
-  { ns: "spacing", label: "간격" },
-  { ns: "layout", label: "레이아웃" },
-  { ns: "container", label: "최대 너비" },
-  { ns: "radius", label: "래디어스" },
-  { ns: "text", label: "글자 크기" },
-  { ns: "font-weight", label: "굵기" },
-  { ns: "shadow", label: "그림자" },
-  { ns: "font", label: "서체" },
-];
-const COLOR_GROUP_LABEL: Record<string, string> = {
-  surface: "배경",
-  fg: "텍스트",
-  line: "보더",
-  primary: "주요 색",
-  "on-primary": "주요 색",
-  focus: "주요 색",
-  danger: "위험",
-  warning: "경고",
-  success: "성공",
-  info: "안내",
-  graphic: "그래픽",
-};
+const ADVANCED = ["color", "spacing", "layout", "container", "radius", "text", "font-weight", "shadow", "font"] as const;
+const colorGroupLabel = (m: ThemeMessages): Record<string, string> => ({
+  ...m.colorGroups,
+  "on-primary": m.colorGroups.primary,
+  focus: m.colorGroups.primary,
+});
 
 function AdvancedRow({ token, current, edit, onEdit, usedBy }: { token: ResolvedToken; current: ResolvedToken; edit: Value; onEdit: (v: Value) => void; usedBy: string }) {
+  const m = useT().theme;
   // `token` is the source value (edits compare against it); `current` follows seed edits.
   const light = edit && typeof edit === "object" ? edit.light : typeof edit === "string" ? edit : current.light;
   const dark = edit && typeof edit === "object" ? edit.dark : typeof edit === "string" ? edit : current.dark;
@@ -238,15 +219,15 @@ function AdvancedRow({ token, current, edit, onEdit, usedBy }: { token: Resolved
       onEdit(next.light === token.light && next.dark === token.dark ? undefined : next);
     };
     return (
-      <Row label={label} changed={edit !== undefined} hint={`${token.cssVar}\n${token.description ?? ""}${usedBy ? `\n사용: ${usedBy}` : ""}`}>
-        <ColorField label={`${label} 라이트`} value={light} onChange={(v) => setMode("light", v)} />
-        <ColorField label={`${label} 다크`} value={dark} onChange={(v) => setMode("dark", v)} />
+      <Row label={label} changed={edit !== undefined} hint={`${token.cssVar}\n${token.description ?? ""}${usedBy ? `\n${m.usedBy(usedBy)}` : ""}`}>
+        <ColorField label={m.lightOf(label)} value={light} onChange={(v) => setMode("light", v)} />
+        <ColorField label={m.darkOf(label)} value={dark} onChange={(v) => setMode("dark", v)} />
       </Row>
     );
   }
   const n = px(light);
   return (
-    <Row label={label} changed={edit !== undefined} hint={`${token.cssVar}\n${token.description ?? ""}${usedBy ? `\n사용: ${usedBy}` : ""}`}>
+    <Row label={label} changed={edit !== undefined} hint={`${token.cssVar}\n${token.description ?? ""}${usedBy ? `\n${m.usedBy(usedBy)}` : ""}`}>
       {n !== undefined ? (
         <NumberInput unit="px" label={label} value={n} onChange={(v) => onEdit(`${v}px` === token.light ? undefined : `${v}px`)} />
       ) : (
@@ -257,21 +238,24 @@ function AdvancedRow({ token, current, edit, onEdit, usedBy }: { token: Resolved
 }
 
 function AdvancedTab({ state, tokens, edits, setEdit }: { state: DashboardState; tokens: ResolvedToken[]; edits: Edits; setEdit: (path: string, v: Value) => void }) {
+  const m = useT().theme;
+  const groupLabels = colorGroupLabel(m);
+  const nsLabel = (n: string) => (m.namespaces as Record<string, string | undefined>)[n];
   const [ns, setNs] = useState("color");
   const list = tokens.filter((t) => t.namespace === ns);
   const groups = new Map<string, ResolvedToken[]>();
   for (const t of list) {
-    const key = ns === "color" ? COLOR_GROUP_LABEL[t.path.split(".")[1]] ?? t.path.split(".")[1] : (ADVANCED.find((a) => a.ns === ns)?.label ?? ns);
+    const key = ns === "color" ? groupLabels[t.path.split(".")[1]] ?? t.path.split(".")[1] : (nsLabel(ns) ?? ns);
     groups.set(key, [...(groups.get(key) ?? []), t]);
   }
   return (
     <>
-      <div className="chips nav-chips" role="tablist" aria-label="토큰 분류">
+      <div className="chips nav-chips" role="tablist" aria-label={m.tokenCategories}>
         {ADVANCED.map((a) => {
-          const edited = Object.keys(edits).filter((p) => p.startsWith(`${a.ns}.`)).length;
+          const edited = Object.keys(edits).filter((p) => p.startsWith(`${a}.`)).length;
           return (
-            <button key={a.ns} aria-pressed={a.ns === ns} onClick={() => setNs(a.ns)}>
-              {a.label}
+            <button key={a} aria-pressed={a === ns} onClick={() => setNs(a)}>
+              {m.namespaces[a]}
               {edited > 0 && <span className="badge-dot">{edited}</span>}
             </button>
           );
@@ -279,8 +263,8 @@ function AdvancedTab({ state, tokens, edits, setEdit }: { state: DashboardState;
       </div>
       {ns === "color" && (
         <div className="mode-head">
-          <span>라이트</span>
-          <span>다크</span>
+          <span>{m.light}</span>
+          <span>{m.dark}</span>
         </div>
       )}
       {[...groups].map(([title, items]) => (
@@ -304,6 +288,7 @@ function AdvancedTab({ state, tokens, edits, setEdit }: { state: DashboardState;
 // --- Screen -----------------------------------------------------------------------------------
 
 export function ThemeScreen({ state, onApplied, onConflict }: { state: DashboardState; onApplied: (message?: string) => void; onConflict: () => void }) {
+  const m = useT().theme;
   const [tab, setTab] = useState<Tab>("base");
   const [edits, setEdits] = useState<Edits>({});
   const [patch, setPatch] = useState<SeedsPatch>({});
@@ -371,7 +356,7 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
     try {
       const result = await api.applyTokens(edits, patch, state.overridesHash);
       reset();
-      onApplied(`Apply 완료: ${result.files.join(", ")}`);
+      onApplied(m.applied(result.files.join(", ")));
     } catch (e) {
       const data = e instanceof ApiError ? e.data : {};
       setError((e as Error).message);
@@ -386,10 +371,10 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
     <div className="workspace">
       <aside className="editor">
         <header className="editor-head">
-          <h2>테마</h2>
+          <h2>{m.title}</h2>
           {changeCount > 0 && (
-            <Hint content="모든 변경 되돌리기" side="bottom">
-              <button className="icon-button" onClick={reset} aria-label="모든 변경 되돌리기">
+            <Hint content={m.resetAll} side="bottom">
+              <button className="icon-button" onClick={reset} aria-label={m.resetAll}>
                 <ResetIcon />
               </button>
             </Hint>
@@ -398,9 +383,9 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
         <nav className="editor-tabs" role="tablist">
           {(
             [
-              ["base", "기본 스타일"],
-              ["components", "컴포넌트"],
-              ["advanced", "고급"],
+              ["base", m.tabs.base],
+              ["components", m.tabs.components],
+              ["advanced", m.tabs.advanced],
             ] as const
           ).map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
@@ -425,7 +410,7 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
                 ))}
                 {Object.entries(edits).map(([path, v]) => (
                   <div key={path} className="change">
-                    <code>{path}</code> → <strong>{v === null ? "삭제" : typeof v === "string" ? v : `${v.light} / ${v.dark}`}</strong>
+                    <code>{path}</code> → <strong>{v === null ? m.removed : typeof v === "string" ? v : `${v.light} / ${v.dark}`}</strong>
                   </div>
                 ))}
                 {preview?.diffs.map((d) => <Diff key={d.file} file={d.file} lines={d.lines} />)}
@@ -433,14 +418,17 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
             )}
             {preview && preview.contrast.length > 0 && (
               <div className="notice error">
-                대비 기준 미달 {preview.contrast.length}건: {preview.contrast.slice(0, 3).map((c) => `${c.foreground} (${c.mode}) ${c.ratio}:1`).join(", ")}
-                {preview.contrast.length > 3 ? " 외" : ""}
+                {m.contrastFailures(
+                  preview.contrast.length,
+                  preview.contrast.slice(0, 3).map((c) => `${c.foreground} (${c.mode}) ${c.ratio}:1`).join(", "),
+                  preview.contrast.length > 3,
+                )}
               </div>
             )}
             {error && <div className="notice error">{error}</div>}
             <div className="foot-bar">
               <button className="link" onClick={() => setShowChanges((v) => !v)}>
-                변경 {changeCount}개 {showChanges ? "접기" : "보기"}
+                {m.toggleChanges(changeCount, showChanges)}
               </button>
               <button className="primary" onClick={apply} disabled={busy || !preview || preview.contrast.length > 0}>
                 Apply

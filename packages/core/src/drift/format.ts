@@ -1,11 +1,16 @@
+import { coreMessages } from "../i18n/index.js";
 import { isSuppressed } from "./exceptions.js";
 import type { CheckReport, Finding } from "./types.js";
 
 export type ReportFormat = "text" | "json" | "sarif" | "github";
 
-const status = (f: Finding) => (isSuppressed(f) ? "예외" : f.baseline ? "기존" : f.severity);
+const status = (f: Finding) => {
+  const s = coreMessages().report.status;
+  return isSuppressed(f) ? s.exception : f.baseline ? s.baseline : f.severity;
+};
 
 export function formatText(report: CheckReport): string {
+  const m = coreMessages().report;
   const lines: string[] = [];
   const byFile = new Map<string, Finding[]>();
   for (const f of report.findings) {
@@ -17,16 +22,13 @@ export function formatText(report: CheckReport): string {
     for (const f of findings) {
       lines.push(`  ${f.line}:${f.column}  ${f.severity.padEnd(5)}  ${f.rule.padEnd(20)} ${f.message}`);
       for (const c of f.candidates ?? []) {
-        lines.push(`        ${c.recommended ? "추천" : "후보"} ${c.replacement}  (${c.reason}${c.from !== c.to ? `, 적용하면 ${c.from} → ${c.to}` : ""})`);
+        lines.push(`        ${c.recommended ? m.recommended : m.candidate} ${c.replacement}  (${m.reason[c.reason]}${c.from !== c.to ? m.changesTo(c.from, c.to) : ""})`);
       }
-      if (f.exception && !f.exception.valid) lines.push(`        예외 주석이 무효다: ${f.exception.reason ? `만료됨(${f.exception.until})` : "사유가 없다"}`);
+      if (f.exception && !f.exception.valid) lines.push(`        ${m.invalidException(f.exception.reason ? String(f.exception.until) : undefined)}`);
     }
     lines.push("");
   }
-  const s = report.summary;
-  lines.push(
-    `${s.files}개 파일 검사 · error ${s.errors} · warn ${s.warnings} · 기존(기준선) ${s.baseline} · 예외 ${s.exceptions} · 검토 후보 ${s.review}`,
-  );
+  lines.push(m.summary(report.summary));
   return lines.join("\n");
 }
 

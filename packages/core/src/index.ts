@@ -1,5 +1,6 @@
 export * from "./config.js";
 export * from "./util.js";
+export * from "./i18n/index.js";
 
 export * from "./tokens/types.js";
 export * from "./tokens/color.js";

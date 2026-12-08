@@ -4,6 +4,8 @@
 // project's CSS cannot touch them, and overrides props live through the renderer the DevTools hook
 // captured, the same path React DevTools uses.
 
+/** Messages in the dashboard's language, set by the preview runtime; English when run on its own (tests). */
+const text = () => (typeof window !== "undefined" && window.__POTTERY_TEXT__) || { clearSelection: "Clear selection", notDevReact: "The preview's React is not in development mode, so edits cannot be shown live." };
 const SRC = "data-pottery-src";
 const MOD = "data-pottery-module";
 const HOST = 5;
@@ -144,7 +146,7 @@ function overlay() {
   </style>
   <div class="box hover"></div><div class="tag hover"></div>
   <div class="siblings"></div><div class="box selected"></div>
-  <div class="tag sel"><span class="name"></span><button class="close" aria-label="선택 해제" title="선택 해제">
+  <div class="tag sel"><span class="name"></span><button class="close" aria-label="${text().clearSelection}" title="${text().clearSelection}">
     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>`;
   document.documentElement.appendChild(host);
   ui = {
@@ -272,7 +274,7 @@ function rememberOriginals(f, props) {
 
 function setOverrides(src, props) {
   if (!renderer()) {
-    post({ type: "pottery:inspect-error", message: "미리보기의 React가 개발 모드가 아니라 바로 반영할 수 없다." });
+    post({ type: "pottery:inspect-error", message: text().notDevReact });
     return;
   }
   const before = overrides.get(src) || {};

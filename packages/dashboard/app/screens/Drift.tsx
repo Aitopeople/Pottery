@@ -1,51 +1,39 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type Candidate, type CheckReport, type DiffLine, type Finding } from "../api.ts";
 import { Diff } from "../Diff.tsx";
+import { messages, useT } from "../i18n.tsx";
 
-const RULE_LABEL: Record<string, string> = {
-  hardcoded: "하드코딩 값",
-  "arbitrary-value": "임의값 클래스",
-  "off-theme-class": "토큰 밖 클래스",
-  "primitive-usage": "Primitive 직접 사용",
-  "fixed-token-override": "고정 토큰 재정의",
-  "deprecated-usage": "폐기 예정 사용",
-  "experimental-usage": "미성숙 구현 사용",
-  "unknown-token": "정의 없는 토큰 참조",
-  "raw-html": "원시 HTML",
-  "modified-component": "수정된 설치 컴포넌트",
-  "custom-component": "직접 만든 컴포넌트",
-  "parse-error": "구문 오류 (검사 못 함)",
-};
-
-export const ruleLabel = (rule: string) => RULE_LABEL[rule] ?? rule;
+/** Localized rule name; unknown ids show as they are. Read at call time so a language switch applies. */
+export const ruleLabel = (rule: string) => (messages().drift.rules as Record<string, string>)[rule] ?? rule;
 
 export function editorLink(root: string, file: string, line: number): string {
   return `vscode://file/${root.replace(/\\/g, "/")}/${file}:${line}`;
 }
 
 function CandidateRow({ finding, candidate, onApply }: { finding: Finding; candidate: Candidate; onApply: () => void }) {
+  const t = useT().drift;
   const changes = candidate.from !== candidate.to;
   return (
     <li className={`candidate${candidate.recommended ? " recommended" : ""}`}>
-      <span className="pill">{candidate.recommended ? "추천" : "후보"}</span>
+      <span className="pill">{candidate.recommended ? t.recommended : t.candidate}</span>
       <code>{finding.text}</code> → <code>{candidate.replacement}</code>
       <span className="muted">
-        {candidate.reason}
-        {changes ? `, 적용하면 ${candidate.from} → ${candidate.to}` : ", 화면 값 그대로"}
+        {t.reasons[candidate.reason]}
+        {changes ? t.changesOnApply(candidate.from, candidate.to) : t.noVisualChange}
       </span>
       <button className="secondary small" onClick={onApply}>
-        교체 검토
+        {t.reviewSwap}
       </button>
     </li>
   );
 }
 
 export function DriftScreen({ root, onChanged }: { root: string; onChanged: () => void }) {
+  const t = useT().drift;
   const [report, setReport] = useState<CheckReport | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [pending, setPending] = useState<{ finding: Finding; candidate: Candidate } | undefined>();
   const [applied, setApplied] = useState<{ file: string; lines: DiffLine[] } | undefined>();
-
   const [busy, setBusy] = useState(false);
   // Only the newest scan may land: clicking 재검사 twice must not let the older answer win.
   const loadSeq = useRef(0);
@@ -92,11 +80,11 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
       <div className="single">
         {errorNotice}
         <button className="secondary small" onClick={load}>
-          다시 검사
+          {t.scanAgain}
         </button>
       </div>
     ) : (
-      <p className="muted">검사 중…</p>
+      <p className="muted">{t.scanning}</p>
     );
   }
 
@@ -112,11 +100,11 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
         <div className="summary">
           <span className="pill pill-error">error {report.summary.errors}</span>
           <span className="pill pill-warn">warn {report.summary.warnings}</span>
-          <span className="pill">기존 {report.summary.baseline}</span>
-          <span className="pill">예외 {report.summary.exceptions}</span>
-          <span className="pill">검토 후보 {report.summary.review}</span>
+          <span className="pill">{t.baselineCount(report.summary.baseline)}</span>
+          <span className="pill">{t.exceptionCount(report.summary.exceptions)}</span>
+          <span className="pill">{t.reviewCount(report.summary.review)}</span>
           <button className="secondary small" onClick={load}>
-            재검사
+            {t.rescan}
           </button>
         </div>
       </header>
@@ -125,27 +113,37 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
       {pending && (
         <div className="notice confirm">
           <p>
-            <code>{pending.finding.file}:{pending.finding.line}</code>의 <code>{pending.finding.text}</code>를 <code>{pending.candidate.replacement}</code>로 바꾼다.
+            {t.confirmReplace(
+              <code key="location">
+                {pending.finding.file}:{pending.finding.line}
+              </code>,
+              <code key="text">{pending.finding.text}</code>,
+              <code key="replacement">{pending.candidate.replacement}</code>,
+            )}
             {pending.candidate.from !== pending.candidate.to && (
               <>
                 {" "}
-                화면 값이 <strong>{pending.candidate.from} → {pending.candidate.to}</strong>로 바뀐다. 미리보기에서 확인한 뒤 Apply한다.
+                {t.confirmValueChange(
+                  <strong key="change">
+                    {pending.candidate.from} → {pending.candidate.to}
+                  </strong>,
+                )}
               </>
             )}
           </p>
           <div className="actions">
             <button className="secondary" onClick={() => setPending(undefined)} disabled={busy}>
-              취소
+              {t.cancel}
             </button>
             <button className="primary" onClick={confirm} disabled={busy}>
-              {busy ? "적용 중…" : "Apply"}
+              {busy ? t.applying : t.apply}
             </button>
           </div>
         </div>
       )}
       {applied && <Diff file={applied.file} lines={applied.lines} />}
 
-      {byFile.size === 0 && <p className="notice ok">Drift가 없다.</p>}
+      {byFile.size === 0 && <p className="notice ok">{t.noDrift}</p>}
       {[...byFile].map(([file, findings]) => (
         <section key={file} className="file-block">
           <h3 className="mono">{file}</h3>
@@ -161,7 +159,7 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
                   {f.element && <span className="muted">&lt;{f.element}&gt;</span>}
                 </div>
                 <p>{f.message}</p>
-                {f.exception && !f.exception.valid && <p className="muted">예외 주석이 무효다: {f.exception.reason ? `만료(${f.exception.until})` : "사유가 없다"}</p>}
+                {f.exception && !f.exception.valid && <p className="muted">{t.invalidException(f.exception.reason ? t.expired(f.exception.until) : t.noReason)}</p>}
                 {f.candidates && f.candidates.length > 0 && (
                   <ul className="candidates">
                     {f.candidates.map((c) => (
@@ -177,7 +175,7 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
 
       {report.review.length > 0 && (
         <section className="file-block">
-          <h3>검토 후보 (판정 아님)</h3>
+          <h3>{t.reviewHeading}</h3>
           <ul className="plain">
             {report.review.map((r, i) => (
               <li key={i}>
@@ -192,18 +190,18 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
       )}
       {exceptions.length > 0 && (
         <section className="file-block">
-          <h3>예외 {exceptions.length}건</h3>
+          <h3>{t.exceptionsHeading(exceptions.length)}</h3>
           <ul className="plain">
             {exceptions.map((f, i) => (
               <li key={i}>
-                <span className="mono">{f.file}:{f.line}</span> <code>{f.text}</code> <span className="muted">사유: {f.exception?.reason}</span>
+                <span className="mono">{f.file}:{f.line}</span> <code>{f.text}</code> <span className="muted">{t.exceptionReason(f.exception?.reason)}</span>
               </li>
             ))}
           </ul>
         </section>
       )}
       <section className="file-block">
-        <h3>미사용 토큰 {report.unusedTokens.length}개</h3>
+        <h3>{t.unusedTokens(report.unusedTokens.length)}</h3>
         <p className="muted mono small-text">{report.unusedTokens.join(" · ")}</p>
       </section>
     </div>

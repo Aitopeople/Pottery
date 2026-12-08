@@ -63,7 +63,7 @@ export function Row({ dense }: { dense: boolean }) {
     expect(finding.element).toBe("TableCell");
     const rec = finding.candidates!.find((c) => c.recommended)!;
     expect(rec.replacement).toBe("p-md");
-    expect(rec.reason).toBe("이전 값 일치");
+    expect(rec.reason).toBe("previous");
     expect(rec.to).toBe("20px");
     expect(out.review).toEqual([]);
     expect(out.imports[0].source).toBe("@/components/ui/table");

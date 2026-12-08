@@ -1,4 +1,5 @@
 import { parse } from "@babel/parser";
+import { coreMessages } from "../i18n/index.js";
 import { classifyClass } from "./classes.js";
 import type { CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
@@ -63,7 +64,7 @@ export function parseErrorFinding(ctx: Pick<CheckContext, "file" | "rules">, err
     file: ctx.file,
     line: loc?.line ?? 1,
     column: (loc?.column ?? 0) + 1,
-    message: `구문 오류로 이 파일을 검사하지 못했다: ${message}`,
+    message: coreMessages().drift.parseError(message),
     text: "",
   };
 }
@@ -123,7 +124,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         return collectClasses(n.expression, out);
       case "CallExpression":
         if (n.callee.type === "Identifier" && CLASS_FNS.has(n.callee.name)) for (const a of n.arguments) collectClasses(a, out);
-        else if (!(n.callee.type === "Identifier" && VARIANT_FNS.has(n.callee.name))) addReview(n, "클래스를 정적으로 확정할 수 없다");
+        else if (!(n.callee.type === "Identifier" && VARIANT_FNS.has(n.callee.name))) addReview(n, coreMessages().drift.dynamicClass);
         return;
       case "ConditionalExpression":
         collectClasses(n.consequent, out);
@@ -154,14 +155,14 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       case "MemberExpression": {
         const target = constLookup(n);
         if (target) return collectVariantStrings(target, out);
-        if (!isClassNamePassthrough(n)) addReview(n, "클래스를 정적으로 확정할 수 없다");
+        if (!isClassNamePassthrough(n)) addReview(n, coreMessages().drift.dynamicClass);
         return;
       }
       case "Identifier":
         if (n.name === "undefined") return;
       // fall through
       default:
-        if (!isClassNamePassthrough(n)) addReview(n, "클래스를 정적으로 확정할 수 없다");
+        if (!isClassNamePassthrough(n)) addReview(n, coreMessages().drift.dynamicClass);
     }
   };
 
@@ -229,7 +230,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       if (v.type === "NumericLiteral") literal = v.value === 0 ? undefined : `${v.value}px`;
       else if (v.type === "StringLiteral") literal = v.value.includes("var(") || ctx.rules.allow.has(v.value) ? undefined : v.value;
       else {
-        addReview(v, `style.${key}: 값을 정적으로 확정할 수 없다`);
+        addReview(v, coreMessages().drift.dynamicStyle(key));
         continue;
       }
       if (!literal) continue;
@@ -239,7 +240,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         file: ctx.file,
         line: v.loc!.start.line,
         column: v.loc!.start.column + 1,
-        message: `style.${key}: ${literal} — 토큰 필수 속성에 값을 직접 썼다`,
+        message: coreMessages().drift.hardcoded(`style.${key}`, literal),
         text: `${key}: ${slice(v)}`,
         category,
         property: prop,
@@ -267,7 +268,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           file: ctx.file,
           line: open.loc.start.line,
           column: open.loc.start.column + 1,
-          message: `<${name}>: 디자인 시스템 컴포넌트가 있는 원시 요소다`,
+          message: coreMessages().drift.rawHtml(name),
           text: `<${name}>`,
           element: name,
         });

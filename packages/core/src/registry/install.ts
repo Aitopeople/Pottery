@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import type { ResolvedConfig } from "../config.js";
+import { coreMessages } from "../i18n/index.js";
 import { sha256 } from "../tokens/source.js";
 import { readJson, toPosix, writeFileAtomic } from "../util.js";
 import type { RegistryIndex, RegistryItem } from "./build.js";
@@ -52,7 +53,7 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
     const entry = index.items.find((i) => i.name === name);
     if (!entry) throw new Error(`Unknown component "${name}". Available: ${index.items.map((i) => i.name).join(", ")}`);
     if (!entry.implementations[impl]) {
-      result.skipped.push({ name, file: "", reason: `${impl} 구현 미제공` });
+      result.skipped.push({ name, file: "", reason: coreMessages().install.noImplementation(impl) });
       continue;
     }
     const item = readRegistryItem(config.components.registry, index.version, impl, name);
@@ -77,10 +78,10 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
           if (lockedHash === undefined) {
             // The project's own file with the same name: never record it as ours, or the next add would
             // see "unchanged since install" and overwrite it.
-            result.skipped.push({ name, file: rel, reason: "같은 이름의 직접 만든 파일이 있어 설치하지 않았다 (--overwrite로 덮어쓴다)" });
+            result.skipped.push({ name, file: rel, reason: coreMessages().install.ownFile });
             continue;
           }
-          result.skipped.push({ name, file: rel, reason: "팀이 고친 파일이라 덮어쓰지 않았다 (pottery update로 3-way diff를 본다)" });
+          result.skipped.push({ name, file: rel, reason: coreMessages().install.teamEdited });
           files[rel] = lockedHash;
           continue;
         }

@@ -4,6 +4,7 @@
  * prop types into a schema the editor can render.
  */
 import { parse } from "@babel/parser";
+import { coreMessages } from "../i18n/index.js";
 
 // Babel's AST is walked generically; a loose node type keeps the walker short.
 type Node = { type: string; loc?: { start: { line: number; column: number }; end: { line: number; column: number } }; start?: number | null; end?: number | null; [key: string]: any };
@@ -20,11 +21,11 @@ function parseTsx(code: string, purpose: "read" | "write" = "read"): Node {
   try {
     ast = parse(code, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true }) as unknown as Node;
   } catch (error) {
-    throw new SourceEditError(`파일에 구문 오류가 있어 읽지 못했다: ${error instanceof Error ? error.message : String(error)}. 에디터에서 고친 뒤 다시 선택한다.`);
+    throw new SourceEditError(coreMessages().source.unreadable(error instanceof Error ? error.message : String(error)));
   }
   const errors = (ast.errors ?? []) as Error[];
   if (purpose === "write" && errors.length) {
-    throw new SourceEditError(`파일에 구문 오류가 있어 고치지 않았다: ${errors[0].message}. 에디터에서 고친 뒤 다시 시도한다.`);
+    throw new SourceEditError(coreMessages().source.notWritten(errors[0].message));
   }
   return ast;
 }
@@ -250,10 +251,10 @@ function formatChildren(value: string): string {
 export function setJsxProps(code: string, line: number, column: number, expectedName: string, props: Record<string, PropValue>): string {
   const ast = parseTsx(code, "write");
   const hit = findOpening(ast, line, column);
-  if (!hit) throw new SourceEditError(`${line}:${column}에서 JSX 요소를 찾지 못했다. 파일이 바뀌었으면 다시 선택한다.`);
+  if (!hit) throw new SourceEditError(coreMessages().source.elementNotFound(line, column));
   const { opening, element } = hit;
   const name = jsxName(opening.name);
-  if (name !== expectedName) throw new SourceEditError(`${line}:${column}의 요소가 ${expectedName}이 아니라 ${name}이다. 다시 선택한다.`);
+  if (name !== expectedName) throw new SourceEditError(coreMessages().source.elementMismatch(line, column, expectedName, name));
 
   const edits: Edit[] = [];
   const attrs = (opening.attributes as Node[]).filter((a) => a.type === "JSXAttribute");
@@ -264,7 +265,7 @@ export function setJsxProps(code: string, line: number, column: number, expected
   for (const [key, value] of Object.entries(props)) {
     if (key === "children" && !opening.selfClosing) {
       const kids = childrenText(element, code);
-      if (kids?.kind === "expression") throw new SourceEditError("children이 코드에서 계산된다. 소스에서 직접 고친다.");
+      if (kids?.kind === "expression") throw new SourceEditError(coreMessages().source.computedChildren);
       const text = value === null ? "" : formatChildren(String(value));
       const [start, end] = kids?.span ?? [opening.end as number, element.closingElement.start as number];
       edits.push({ start, end, text });
@@ -272,7 +273,7 @@ export function setJsxProps(code: string, line: number, column: number, expected
     }
     const existing = attrs.find((a) => a.name.type === "JSXIdentifier" && a.name.name === key);
     if (existing) {
-      if (!literalOf(existing.value).ok) throw new SourceEditError(`${key}는 코드에서 계산된다 (${code.slice(existing.value.start, existing.value.end)}). 소스에서 직접 고친다.`);
+      if (!literalOf(existing.value).ok) throw new SourceEditError(coreMessages().source.computedProp(key, code.slice(existing.value.start, existing.value.end)));
       if (value === null) {
         // Take the whitespace before the attribute with it.
         let start = existing.start as number;
@@ -330,7 +331,7 @@ export function readStoryArgs(code: string, story: string): JsxAttribute[] | und
 /** Rewrite `export const <story> = { args: { … } }` in a CSF file. `null` removes the arg. */
 export function setStoryArgs(code: string, story: string, props: Record<string, PropValue>): string {
   const obj = storyObject(parseTsx(code, "write"), story);
-  if (!obj || obj.type !== "ObjectExpression") throw new SourceEditError(`예제 ${story}를 객체로 찾지 못했다.`);
+  if (!obj || obj.type !== "ObjectExpression") throw new SourceEditError(coreMessages().source.storyNotFound(story));
   const argsProp = (obj.properties as Node[]).find((p) => propKey(p) === "args");
   const edits: Edit[] = [];
   if (!argsProp) {
@@ -344,7 +345,7 @@ export function setStoryArgs(code: string, story: string, props: Record<string, 
     return applyEdits(code, edits);
   }
   const args = unwrap(argsProp.value);
-  if (args.type !== "ObjectExpression") throw new SourceEditError("args가 객체 리터럴이 아니다. 소스에서 직접 고친다.");
+  if (args.type !== "ObjectExpression") throw new SourceEditError(coreMessages().source.argsNotLiteral);
   const list = args.properties as Node[];
   const additions: string[] = [];
   const removed = new Set<number>();
@@ -357,7 +358,7 @@ export function setStoryArgs(code: string, story: string, props: Record<string, 
     const p = list[i];
     if (value === null) removed.add(i);
     else {
-      if (!literalOf(p.value).ok) throw new SourceEditError(`args.${key}는 코드에서 계산된다. 소스에서 직접 고친다.`);
+      if (!literalOf(p.value).ok) throw new SourceEditError(coreMessages().source.computedArg(key));
       edits.push({ start: p.value.start as number, end: p.value.end as number, text: formatJs(value) });
     }
   }

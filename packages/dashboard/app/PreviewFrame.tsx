@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
-import { DEFAULT_DEVICE, DEVICES, deviceGroups } from "./devices.ts";
+import { DEFAULT_DEVICE, DEVICES, deviceGroups, deviceName } from "./devices.ts";
+import { currentLocale, useT } from "./i18n.tsx";
 import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, RotateIcon, SunIcon } from "./icons.tsx";
 
 /** Device frame thickness around the screen, in CSS px before scaling. */
@@ -85,6 +86,7 @@ export function PreviewFrame({
   override,
   onInspectError,
 }: PreviewFrameProps) {
+  const t = useT().preview;
   const frame = useRef<HTMLIFrameElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [scheme, setScheme] = useState<"" | "light" | "dark">("");
@@ -127,7 +129,8 @@ export function PreviewFrame({
   const [showOriginal, setShowOriginal] = useState(false);
   const previewOrigin = new URL(previewUrl).origin;
   // The iframe loads once; later story, token and mode changes travel by postMessage.
-  const [src] = useState(() => `${previewUrl}?story=${encodeURIComponent(story)}`);
+  // lang: the preview shows a few messages of its own (missing story, inspect errors) in the dashboard's language.
+  const [src] = useState(() => `${previewUrl}?story=${encodeURIComponent(story)}&lang=${currentLocale()}`);
   const hasEdits = !!css;
 
   const post = (msg: unknown) => frame.current?.contentWindow?.postMessage(msg, previewOrigin);
@@ -344,17 +347,17 @@ export function PreviewFrame({
       <div className="toolbar">
         <div className="toolbar-side">
           {onInspectingChange && (
-            <Hint content={inspecting ? "요소 선택 끄기 (Esc로 선택 해제)" : "미리보기에서 요소를 골라 props를 바꾼다"} side="bottom">
-              <button className={`inspect-toggle${inspecting ? " on" : ""}`} aria-pressed={inspecting} aria-label="요소 선택" onClick={() => onInspectingChange(!inspecting)}>
+            <Hint content={inspecting ? t.inspectOff : t.inspectOn} side="bottom">
+              <button className={`inspect-toggle${inspecting ? " on" : ""}`} aria-pressed={inspecting} aria-label={t.inspect} onClick={() => onInspectingChange(!inspecting)}>
                 <InspectIcon />
-                <span>요소 선택</span>
+                <span>{t.inspect}</span>
               </button>
             </Hint>
           )}
           {showPicker && (
             <Select
               className="wide"
-              label="예제"
+              label={t.story}
               value={story}
               onChange={(id) => onStoryChange?.(id)}
               groups={[...groups].map(([title, items]) => ({ label: title, options: items.map((s) => ({ label: `${title.split("/").pop()} · ${s.name}`, value: s.id })) }))}
@@ -362,19 +365,19 @@ export function PreviewFrame({
           )}
         </div>
         <div className="toolbar-center">
-          <Hint content={dark ? "라이트 모드로 보기" : "다크 모드로 보기"} side="bottom">
-            <button className="tool-button" aria-label={dark ? "라이트 모드로 보기" : "다크 모드로 보기"} onClick={() => setScheme(dark ? "light" : "dark")}>
+          <Hint content={dark ? t.lightMode : t.darkMode} side="bottom">
+            <button className="tool-button" aria-label={dark ? t.lightMode : t.darkMode} onClick={() => setScheme(dark ? "light" : "dark")}>
               {dark ? <SunIcon /> : <MoonIcon />}
             </button>
           </Hint>
-          <div className="mode-switch" role="group" aria-label="미리보기 화면">
-            <Hint content="데스크톱" side="bottom">
-              <button aria-label="데스크톱" aria-pressed={!mobile} onClick={() => setView({ ...view, mode: "desktop" })}>
+          <div className="mode-switch" role="group" aria-label={t.viewport}>
+            <Hint content={t.desktop} side="bottom">
+              <button aria-label={t.desktop} aria-pressed={!mobile} onClick={() => setView({ ...view, mode: "desktop" })}>
                 <DesktopIcon />
               </button>
             </Hint>
-            <Hint content="모바일 기기" side="bottom">
-              <button aria-label="모바일 기기" aria-pressed={mobile} onClick={() => setView({ ...view, mode: "mobile" })}>
+            <Hint content={t.mobile} side="bottom">
+              <button aria-label={t.mobile} aria-pressed={mobile} onClick={() => setView({ ...view, mode: "mobile" })}>
                 <PhoneIcon />
               </button>
             </Hint>
@@ -382,32 +385,35 @@ export function PreviewFrame({
           {!mobile && (
             <Select
               className="device-select"
-              label="화면 너비"
+              label={t.screenWidth}
               value={deskWidth ? String(deskWidth) : "fit"}
               onChange={(id) => setView({ ...view, desktop: id })}
-              options={[{ label: "맞춤 · 캔버스 너비", value: "fit" }, ...DESKTOP_WIDTHS.map((d) => ({ label: d.label, value: String(d.width) }))]}
-              valueLabel={(id) => (id === "fit" ? "너비 맞춤" : `${id}px${deskScale < 1 ? ` · ${Math.round(deskScale * 100)}%로 축소` : ""}`)}
+              options={[{ label: t.fitOption, value: "fit" }, ...DESKTOP_WIDTHS.map((d) => ({ label: d.label, value: String(d.width) }))]}
+              valueLabel={(id) => (id === "fit" ? t.fitWidth : t.widthValue(id, deskScale < 1 ? Math.round(deskScale * 100) : undefined))}
             />
           )}
           {mobile && (
             <>
               <Select
                 className="device-select"
-                label="기기"
+                label={t.device}
                 value={device.id}
                 onChange={(id) => setView({ ...view, device: id })}
                 groups={deviceGroups()}
-                valueLabel={(id) => DEVICES.find((d) => d.id === id)?.name ?? id}
+                valueLabel={(id) => {
+                  const d = DEVICES.find((x) => x.id === id);
+                  return d ? deviceName(d) : id;
+                }}
               />
-              <Hint content={view.landscape ? "세로로 돌리기" : "가로로 돌리기"} side="bottom">
-                <button className="tool-button" aria-label="가로/세로 돌리기" aria-pressed={view.landscape} onClick={() => setView({ ...view, landscape: !view.landscape })}>
+              <Hint content={view.landscape ? t.rotatePortrait : t.rotateLandscape} side="bottom">
+                <button className="tool-button" aria-label={t.rotate} aria-pressed={view.landscape} onClick={() => setView({ ...view, landscape: !view.landscape })}>
                   <RotateIcon />
                 </button>
               </Hint>
             </>
           )}
-          <Hint content={big ? "전체 화면 끝내기 (Esc)" : "전체 화면"} side="bottom">
-            <button className="tool-button" aria-label={big ? "전체 화면 끝내기" : "전체 화면"} aria-pressed={big} onClick={toggleFullscreen}>
+          <Hint content={big ? t.exitFullscreenHint : t.fullscreen} side="bottom">
+            <button className="tool-button" aria-label={big ? t.exitFullscreen : t.fullscreen} aria-pressed={big} onClick={toggleFullscreen}>
               {big ? <CollapseIcon /> : <ExpandIcon />}
             </button>
           </Hint>
@@ -415,8 +421,8 @@ export function PreviewFrame({
         <div className="toolbar-side end">
           {hasEdits && (
             <label className="compare">
-              <Switch checked={showOriginal} onChange={setShowOriginal} label="편집 전 값으로 보기" />
-              편집 전 값으로 보기
+              <Switch checked={showOriginal} onChange={setShowOriginal} label={t.showOriginal} />
+              {t.showOriginal}
             </label>
           )}
         </div>
@@ -447,29 +453,29 @@ export function PreviewFrame({
                   : { width: deskWidth ?? "100%", height: deskScale < 1 ? `${100 / deskScale}%` : "100%", transform: deskScale < 1 ? `scale(${deskScale})` : undefined }
               }
             >
-              <iframe ref={frame} title="컴포넌트 미리보기" src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
+              <iframe ref={frame} title={t.frameTitle} src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
               {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
               {(spaceHeld || panning) && <span className="pan-shield" aria-hidden />}
             </div>
           </div>
         </div>
         {mobile && (
-          <div className="zoom-control" role="group" aria-label="미리보기 배율">
+          <div className="zoom-control" role="group" aria-label={t.zoom}>
             <span className="zoom-size">
               {screen.width} × {screen.height}
             </span>
-            <button aria-label="축소" disabled={percent <= ZOOM_STEPS[0]} onClick={() => stepZoom(-1)}>
+            <button aria-label={t.zoomOut} disabled={percent <= ZOOM_STEPS[0]} onClick={() => stepZoom(-1)}>
               −
             </button>
-            <Hint content={`${zoom === "fit" ? "100%로 보기 (1 CSS px = 1 px)" : "칸에 맞추기"} · Ctrl+휠·핀치로 확대·축소, 빈 곳·테두리를 끌거나 휠로 이동, 빈 곳 더블클릭으로 원위치`} side="top">
-              <button className="zoom-value" aria-label={zoom === "fit" ? `맞춤 ${percent}%, 누르면 100%` : `${percent}%, 누르면 맞춤`} onClick={() => {
+            <Hint content={t.zoomHint(zoom === "fit")} side="top">
+              <button className="zoom-value" aria-label={t.zoomButtonLabel(zoom === "fit", percent)} onClick={() => {
                   setZoom(zoom === "fit" ? 100 : "fit");
                   setPan({ x: 0, y: 0 });
                 }}>
-                {zoom === "fit" ? `맞춤 ${percent}%` : `${percent}%`}
+                {zoom === "fit" ? t.zoomFit(percent) : `${percent}%`}
               </button>
             </Hint>
-            <button aria-label="확대" disabled={percent >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} onClick={() => stepZoom(1)}>
+            <button aria-label={t.zoomIn} disabled={percent >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} onClick={() => stepZoom(1)}>
               +
             </button>
           </div>
@@ -477,10 +483,12 @@ export function PreviewFrame({
       </div>
       {staleServer && (
         <p className="notice warn stale-server">
-          미리보기 서버가 이전 버전으로 실행 중이라 일부 기능(기기 화면 위 Ctrl+휠 확대 등)이 동작하지 않는다. 터미널에서 <code>pottery dev</code>를 다시 시작한다.
+          {t.staleServerBefore}
+          <code>pottery dev</code>
+          {t.staleServerAfter}
         </p>
       )}
-      {hasEdits && <p className="frame-note">{showOriginal ? "편집 전 값으로 보는 중" : "편집값을 미리보기에만 적용 중 · 원본 파일은 Apply할 때 바뀐다"}</p>}
+      {hasEdits && <p className="frame-note">{showOriginal ? t.showingOriginal : t.previewOnly}</p>}
     </div>
     </PortalContainer.Provider>
   );

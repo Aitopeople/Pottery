@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type CheckReport, type DashboardState } from "../api.ts";
 import { ChevronIcon, FileIcon16, FolderIcon16, FolderOpenIcon16, SearchIcon } from "../icons.tsx";
+import { useT } from "../i18n.tsx";
 import { editorLink, ruleLabel } from "./Drift.tsx";
 
 type FileReport = CheckReport["files"][number];
@@ -84,6 +85,7 @@ function TreeRows({
   onSelect: (path: string) => void;
   forceOpen: boolean;
 }) {
+  const t = useT().project;
   return (
     <ul className="tree" role="group">
       {nodes.map((node) => {
@@ -99,7 +101,7 @@ function TreeRows({
               <span className="tree-icon">{node.file ? <FileIcon16 /> : isOpen ? <FolderOpenIcon16 /> : <FolderIcon16 />}</span>
               <span className="tree-name">{node.name}</span>
               <span className="tree-badges">
-                {node.file && node.usesSystem && <span className="tree-ds" title="디자인 시스템 컴포넌트를 쓴다" />}
+                {node.file && node.usesSystem && <span className="tree-ds" title={t.usesSystem} />}
                 {node.drift > 0 && <span className="pill pill-error">{node.drift}</span>}
               </span>
             </button>
@@ -112,6 +114,7 @@ function TreeRows({
 }
 
 function FileDetail({ file, state }: { file: FileReport; state: DashboardState }) {
+  const t = useT().project;
   const components = new Map(state.components.map((c) => [c.name, c]));
   // The file's own story, or the file itself when it is a page the preview renders directly.
   const story = state.stories.find((s) => s.file === file.file.replace(/\.(tsx|jsx)$/, ".stories.$1")) ?? state.stories.find((s) => s.id.startsWith("page:") && s.file === file.file);
@@ -126,21 +129,21 @@ function FileDetail({ file, state }: { file: FileReport; state: DashboardState }
         <div className="file-actions">
           {story && (
             <a className="button secondary" href={`#${story.id.startsWith("page:") ? "pages" : "components"}/${encodeURIComponent(story.id)}`}>
-              미리보기에서 열기
+              {t.openInPreview}
             </a>
           )}
           <a className="button secondary" href={editorLink(state.project.root, file.file, 1)}>
-            편집기에서 열기
+            {t.openInEditor}
           </a>
         </div>
       </header>
 
       <section className="detail-card">
         <h3>
-          사용 중인 컴포넌트 <span className="count">{file.components.length}</span>
+          {t.componentsInUse} <span className="count">{file.components.length}</span>
         </h3>
         {file.components.length === 0 ? (
-          <p className="muted small-text">디자인 시스템 컴포넌트를 쓰지 않는다.</p>
+          <p className="muted small-text">{t.noComponents}</p>
         ) : (
           <ul className="component-list">
             {file.components.map((name) => {
@@ -152,10 +155,10 @@ function FileDetail({ file, state }: { file: FileReport; state: DashboardState }
                     <span className="meta-line">
                       <span className={`pill maturity-${c.maturity}`}>{c.maturity}</span>
                       <span className="pill">v{c.version}</span>
-                      {c.modified.length > 0 && <span className="pill pill-warn">원본 대비 수정됨</span>}
+                      {c.modified.length > 0 && <span className="pill pill-warn">{t.modified}</span>}
                     </span>
                   ) : (
-                    <span className="muted small-text">lock에 없음 (직접 만든 컴포넌트)</span>
+                    <span className="muted small-text">{t.notInLock}</span>
                   )}
                 </li>
               );
@@ -166,14 +169,14 @@ function FileDetail({ file, state }: { file: FileReport; state: DashboardState }
 
       <section className="detail-card">
         <h3>
-          사용 토큰 <span className="count">{file.tokens.length}</span>
+          {t.tokensUsed} <span className="count">{file.tokens.length}</span>
         </h3>
         {file.tokens.length === 0 ? (
-          <p className="muted small-text">없음</p>
+          <p className="muted small-text">{t.none}</p>
         ) : (
           <div className="token-chips">
-            {file.tokens.map((t) => (
-              <code key={t}>{t}</code>
+            {file.tokens.map((token) => (
+              <code key={token}>{token}</code>
             ))}
           </div>
         )}
@@ -184,7 +187,7 @@ function FileDetail({ file, state }: { file: FileReport; state: DashboardState }
           Drift <span className={`count${activeFindings(file) ? " error" : ""}`}>{active.length}</span>
         </h3>
         {active.length === 0 ? (
-          <p className="muted small-text">없음</p>
+          <p className="muted small-text">{t.none}</p>
         ) : (
           <ul className="finding-list">
             {active.map((f, i) => (
@@ -194,8 +197,8 @@ function FileDetail({ file, state }: { file: FileReport; state: DashboardState }
                 </a>
                 <span className={`pill ${f.severity === "error" ? "pill-error" : ""}`}>{ruleLabel(f.rule)}</span>
                 <code>{f.text}</code>
-                {f.baseline && <span className="pill">기존</span>}
-                {f.exception?.valid && <span className="pill">예외</span>}
+                {f.baseline && <span className="pill">{t.baseline}</span>}
+                {f.exception?.valid && <span className="pill">{t.exception}</span>}
               </li>
             ))}
           </ul>
@@ -206,6 +209,7 @@ function FileDetail({ file, state }: { file: FileReport; state: DashboardState }
 }
 
 export function ProjectScreen({ state }: { state: DashboardState }) {
+  const t = useT().project;
   const [report, setReport] = useState<CheckReport | undefined>();
   const [selected, setSelected] = useState<string | undefined>();
   const [query, setQuery] = useState("");
@@ -245,20 +249,20 @@ export function ProjectScreen({ state }: { state: DashboardState }) {
     <div className="workspace">
       <aside className="editor">
         <header className="editor-head">
-          <h2>프로젝트 탐색</h2>
+          <h2>{t.title}</h2>
         </header>
         <div className="tree-tools">
           <label className="tree-search">
             <SearchIcon />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="파일 이름으로 찾기" aria-label="파일 이름으로 찾기" spellCheck={false} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.findByName} aria-label={t.findByName} spellCheck={false} />
           </label>
           {counts && (
-            <div className="chips" role="group" aria-label="파일 필터">
+            <div className="chips" role="group" aria-label={t.fileFilter}>
               {(
                 [
-                  ["all", "전체", counts.all],
-                  ["system", "DS 사용", counts.system],
-                  ["drift", "Drift", counts.drift],
+                  ["all", t.filters.all, counts.all],
+                  ["system", t.filters.system, counts.system],
+                  ["drift", t.filters.drift, counts.drift],
                 ] as const
               ).map(([id, label, n]) => (
                 <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>
@@ -268,13 +272,13 @@ export function ProjectScreen({ state }: { state: DashboardState }) {
             </div>
           )}
         </div>
-        <div className="editor-body tree-body" role="tree" aria-label="프로젝트 파일">
+        <div className="editor-body tree-body" role="tree" aria-label={t.projectFiles}>
           {error ? (
-            <p className="notice error">프로젝트를 분석하지 못했다: {error}</p>
+            <p className="notice error">{t.analyzeFailed(error)}</p>
           ) : !report ? (
-            <p className="ed-note">프로젝트를 분석하는 중…</p>
+            <p className="ed-note">{t.analyzing}</p>
           ) : visible.length === 0 ? (
-            <p className="ed-note">조건에 맞는 파일이 없다.</p>
+            <p className="ed-note">{t.noMatch}</p>
           ) : (
             <TreeRows nodes={tree.children} open={open} toggle={toggle} selected={selected} onSelect={setSelected} forceOpen={narrowed} />
           )}
@@ -286,8 +290,8 @@ export function ProjectScreen({ state }: { state: DashboardState }) {
         ) : (
           <div className="empty-detail">
             <FileIcon16 width={28} height={28} />
-            <p>파일을 고르면 사용 중인 컴포넌트, 토큰, Drift를 보여준다.</p>
-            <p className="muted small-text">초록 점은 디자인 시스템 컴포넌트를 쓰는 파일, 빨간 숫자는 Drift 개수다.</p>
+            <p>{t.emptyDetail}</p>
+            <p className="muted small-text">{t.legend}</p>
           </div>
         )}
       </section>

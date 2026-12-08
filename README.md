@@ -35,12 +35,14 @@ Pottery brings your design system, product design skills, and UI code into one w
 
 | Screen | What it does |
 | --- | --- |
-| **테마 편집** | Edit color, spacing and radius tokens with a live preview, then apply them to `tokens/overrides.json` and rebuild `tokens.css`. |
-| **컴포넌트** | Preview every component and story on desktop widths or real devices (phones, foldables, tablets). Turn on **요소 선택** to pick a usage and edit its props. |
-| **페이지** | Render your app's own page files and edit them the same way. |
+| **Theme** | Edit color, spacing, layout and radius tokens with a live preview, then apply them to `tokens/overrides.json` and rebuild `tokens.css`. |
+| **Components** | Preview every component and story on desktop widths or real devices (phones, foldables, tablets). Turn on **Pick element** to pick a usage and edit its props. |
+| **Pages** | Render your app's own page files and edit them the same way. |
 | **Drift** | Find arbitrary values and off-system patterns, with the token to use instead. `pottery check` gives the same verdict in CI. |
-| **프로젝트 탐색** | Browse the project's files as a folder tree. |
-| **변경사항** | See what the dashboard wrote and your uncommitted git changes, with diffs and revert. |
+| **Project** | Browse the project's files as a folder tree. |
+| **Changes** | See what the dashboard wrote and your uncommitted git changes, with diffs and revert. |
+
+The dashboard and CLI speak English and Korean. The dashboard follows the browser language and has a switch on the rail; the CLI takes `--lang en|ko`, then `POTTERY_LANG`, then the system language.
 
 ## Repository
 

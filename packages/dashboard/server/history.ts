@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { writeFileAtomic } from "@pottery/core";
 import { compactDiff, lineDiff, type DiffLine } from "./diff.js";
+import { t } from "./messages.js";
 import { diffable, samePath } from "./working.js";
 
 export type ChangeKind = "tokens" | "props" | "drift";
@@ -127,13 +128,13 @@ export class ChangeHistory {
   /** Write the files back as they were. Refused when any of them changed after this write. */
   revert(id: string, allowed: (abs: string) => boolean): StoredEntry {
     const e = this.get(id);
-    if (!e) throw new Error("변경 기록을 찾지 못했다");
-    if (e.revertedAt) throw new Error("이미 되돌렸다");
+    if (!e) throw new Error(t().history.notFound);
+    if (e.revertedAt) throw new Error(t().history.alreadyReverted);
     // history.json is a plain file; never write outside the project or the design system on its say-so.
     const outside = e.files.find((f) => !allowed(f.abs));
-    if (outside) throw new Error(`${outside.display}은 프로젝트 밖이라 되돌리지 않는다`);
+    if (outside) throw new Error(t().history.outsideProject(outside.display));
     const moved = e.files.find((f) => this.current(f) !== f.after);
-    if (moved) throw new Error(`${moved.display}이 이 변경 뒤에 다시 바뀌어 되돌리지 않았다`);
+    if (moved) throw new Error(t().history.changedSince(moved.display));
     for (const f of e.files) writeFileAtomic(f.abs, f.before);
     e.revertedAt = new Date().toISOString();
     this.save();

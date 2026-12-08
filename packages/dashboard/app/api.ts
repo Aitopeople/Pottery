@@ -1,4 +1,5 @@
 import type { CheckReport, ContrastResult, PrimitiveToken, ResolvedToken, Seeds } from "@pottery/core";
+import { currentLocale } from "./i18n.tsx";
 
 export type { CheckReport, ContrastResult, Finding, Candidate, ResolvedToken, JsxAttribute, PropSchema, PropValue } from "@pottery/core";
 import type { Finding, JsxAttribute, PropSchema, PropValue } from "@pottery/core";
@@ -143,7 +144,8 @@ export class ApiError extends Error {
 async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
     method,
-    headers: { "x-pottery-token": token, ...(body ? { "Content-Type": "application/json" } : {}) },
+    // The server answers in this language: Drift findings, errors, generated labels.
+    headers: { "x-pottery-token": token, "x-pottery-lang": currentLocale(), ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = (await res.json()) as Record<string, unknown>;

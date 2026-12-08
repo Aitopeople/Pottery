@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type ComponentType, type SVGProps } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import { api, CHANGED_EVENT, type DashboardState } from "./api.ts";
 import { Hint, TooltipProvider } from "./controls.tsx";
 import { ScreenBoundary } from "./ErrorBoundary.tsx";
+import { LOCALES, useLocale, type Messages } from "./i18n.tsx";
 import { ComponentsIcon, DriftIcon, FolderIcon, HistoryIcon, InfoIcon, Logo, PagesIcon, PaletteIcon } from "./icons.tsx";
 import { PagesScreen } from "./screens/Pages.tsx";
 import { ChangesScreen } from "./screens/Changes.tsx";
@@ -10,13 +11,14 @@ import { DriftScreen } from "./screens/Drift.tsx";
 import { ProjectScreen } from "./screens/Project.tsx";
 import { ThemeScreen } from "./screens/Theme.tsx";
 
-const SCREENS: { id: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
-  { id: "theme", label: "테마 편집", icon: PaletteIcon },
-  { id: "components", label: "컴포넌트", icon: ComponentsIcon },
-  { id: "pages", label: "페이지", icon: PagesIcon },
-  { id: "drift", label: "Drift", icon: DriftIcon },
-  { id: "project", label: "프로젝트 탐색", icon: FolderIcon },
-  { id: "changes", label: "변경사항", icon: HistoryIcon },
+type ScreenId = keyof Messages["app"]["screens"];
+const SCREENS: { id: ScreenId; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
+  { id: "theme", icon: PaletteIcon },
+  { id: "components", icon: ComponentsIcon },
+  { id: "pages", icon: PagesIcon },
+  { id: "drift", icon: DriftIcon },
+  { id: "project", icon: FolderIcon },
+  { id: "changes", icon: HistoryIcon },
 ];
 
 // When the changes screen was last opened, per browser: newer changes show as a badge on the rail.
@@ -30,12 +32,13 @@ const readSeen = () => {
 };
 
 // `#components/<story id>`: the first segment is the screen, the rest belongs to that screen.
-const fromHash = () => {
+const fromHash = (): ScreenId => {
   const id = location.hash.slice(1).split("/")[0];
-  return SCREENS.some((s) => s.id === id) ? id : "theme";
+  return SCREENS.find((s) => s.id === id)?.id ?? "theme";
 };
 
 export function App() {
+  const { locale, t, setLocale } = useLocale();
   const [screen, setScreen] = useState(fromHash);
   const [state, setState] = useState<DashboardState | undefined>();
   const [error, setError] = useState<string | undefined>();
@@ -82,6 +85,13 @@ export function App() {
   }, []);
   const refresh = useCallback(() => reload(true), [reload]);
   useEffect(refresh, [refresh]);
+  // After a language switch, reload the state without remounting: unsaved theme edits survive, and the
+  // screens that show server-written text (Drift findings) are keyed by locale below and fetch again.
+  const firstLocale = useRef(locale);
+  useEffect(() => {
+    if (locale !== firstLocale.current) reload(false);
+  }, [locale, reload]);
+  const next = LOCALES.find((l) => l.id !== locale)!;
   useEffect(() => {
     if (location.hash.slice(1).split("/")[0] !== screen) location.hash = screen;
   }, [screen]);
@@ -99,26 +109,31 @@ export function App() {
   return (
     <TooltipProvider>
       <div className="app">
-        <nav className="rail" aria-label="화면">
+        <nav className="rail" aria-label={t.app.screensLabel}>
           <Hint content={state ? `Pottery · ${state.project.name}` : "Pottery"} side="right">
             <span className="rail-logo">
               <Logo />
             </span>
           </Hint>
-          {SCREENS.map(({ id, label, icon: Icon }) => (
-            <Hint key={id} content={label} side="right">
-              <button className="rail-button" aria-label={id === "changes" && unseen ? `${label} ${unseen}개 새로 있음` : label} aria-current={screen === id ? "page" : undefined} onClick={() => setScreen(id)}>
-                <Icon />
-                {id === "changes" && unseen > 0 && <span className="rail-badge">{unseen > 99 ? "99+" : unseen}</span>}
-              </button>
-            </Hint>
-          ))}
+          {SCREENS.map(({ id, icon: Icon }) => {
+            const label = t.app.screens[id];
+            return (
+              <Hint key={id} content={label} side="right">
+                <button className="rail-button" aria-label={id === "changes" && unseen ? t.app.newChanges(label, unseen) : label} aria-current={screen === id ? "page" : undefined} onClick={() => setScreen(id)}>
+                  <Icon />
+                  {id === "changes" && unseen > 0 && <span className="rail-badge">{unseen > 99 ? "99+" : unseen}</span>}
+                </button>
+              </Hint>
+            );
+          })}
+          <Hint content={`${t.app.language}: ${LOCALES.find((l) => l.id === locale)!.label}`} side="right">
+            <button className="rail-button rail-foot rail-lang" aria-label={t.app.switchLanguage(next.label)} onClick={() => setLocale(next.id)}>
+              {locale.toUpperCase()}
+            </button>
+          </Hint>
           {state && (
-            <Hint
-              content={`프로젝트 ${state.project.name} · 원본 ${state.system.dir.split(/[\\/]/).slice(-2).join("/")} · 컴포넌트 ${state.components.length}개 설치`}
-              side="right"
-            >
-              <span className="rail-button rail-foot" tabIndex={0} aria-label="프로젝트 정보">
+            <Hint content={t.app.projectSummary(state.project.name, state.system.dir.split(/[\\/]/).slice(-2).join("/"), state.components.length)} side="right">
+              <span className="rail-button rail-info" tabIndex={0} aria-label={t.app.projectInfo}>
                 <InfoIcon />
               </span>
             </Hint>
@@ -131,9 +146,9 @@ export function App() {
               {notice}
             </div>
           )}
-          {!state && !error && <p className="muted pad">불러오는 중…</p>}
+          {!state && !error && <p className="muted pad">{t.app.loading}</p>}
           {/* Keyed by screen: moving to another screen clears an error, so one broken screen never blanks the rest. */}
-          <ScreenBoundary key={screen} name={SCREENS.find((s) => s.id === screen)?.label ?? screen}>
+          <ScreenBoundary key={screen} name={t.app.screens[screen]}>
           {state && screen === "theme" && (
             <ThemeScreen
               key={version}
@@ -150,10 +165,10 @@ export function App() {
           {state && screen === "pages" && <PagesScreen key={version} state={state} />}
           {state && screen === "drift" && (
             <div className="pad">
-              <DriftScreen root={state.project.root} onChanged={refresh} />
+              <DriftScreen key={locale} root={state.project.root} onChanged={refresh} />
             </div>
           )}
-          {state && screen === "project" && <ProjectScreen key={version} state={state} />}
+          {state && screen === "project" && <ProjectScreen key={`${version}-${locale}`} state={state} />}
           {state && screen === "changes" && <ChangesScreen state={state} onChanged={refresh} />}
           </ScreenBoundary>
         </main>

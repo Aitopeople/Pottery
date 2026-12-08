@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { messages } from "./i18n.tsx";
 
 interface Props {
   /** Screen name shown in the message. */
@@ -13,6 +14,7 @@ interface State {
 /**
  * Catches a render error in one screen so the rail and the other screens keep working. Without it,
  * React unmounts the whole tree and the dashboard goes blank. Class component: React has no hook for this.
+ * It reads messages() at render; App re-renders it on a language switch.
  */
 export class ScreenBoundary extends Component<Props, State> {
   state: State = {};
@@ -22,20 +24,19 @@ export class ScreenBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error(`[pottery] ${this.props.name} 화면 오류`, error, info.componentStack);
+    console.error(`[pottery] ${this.props.name}`, error, info.componentStack);
   }
 
   render(): ReactNode {
     const { error } = this.state;
     if (!error) return this.props.children;
+    const t = messages().app;
     return (
       <div className="pad">
         <div className="notice error" role="alert">
-          <p>
-            {this.props.name} 화면을 그리다 오류가 났다: {error.message}
-          </p>
+          <p>{t.screenError(this.props.name, error.message)}</p>
           <button className="secondary small" onClick={() => this.setState({ error: undefined })}>
-            다시 시도
+            {t.retry}
           </button>
         </div>
       </div>

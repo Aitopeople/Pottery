@@ -6,7 +6,7 @@ export interface ThemeIndex {
   /** CSS variable → semantic token. */
   vars: Map<string, ResolvedToken>;
   primitiveVars: Set<string>;
-  /** Token path → value at git HEAD, when available. Used for "이전 값 일치" candidates. */
+  /** Token path → value at git HEAD, when available. Used for "previous" (matched before the change) candidates. */
   headValues: Map<string, string>;
 }
 

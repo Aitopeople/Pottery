@@ -8,7 +8,9 @@
 .rail-button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: var(--fg-muted); }
 .rail-button:hover { background: var(--bg); color: var(--fg); }
 .rail-button[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
-.rail-foot { margin-top: auto; cursor: default; }
+.rail-foot { margin-top: auto; }
+.rail-info { cursor: default; }
+.rail-lang { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
 
 /* Workspace: editor panel + canvas */
 .workspace { display: grid; grid-template-columns: 380px minmax(0, 1fr); height: 100vh; }

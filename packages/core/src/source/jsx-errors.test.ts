@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { withLocale } from "../i18n/index.js";
 import { readJsxElement, setJsxProps, setStoryArgs, SourceEditError } from "./jsx.js";
 
 describe("inspect: sources that are broken or unusual", () => {
@@ -18,7 +19,8 @@ describe("inspect: sources that are broken or unusual", () => {
     // A duplicate declaration is recoverable: reading works, splicing offsets into it is refused.
     const recovered = `let a = 1;\nlet a = 2;\nexport const A = () => <Button variant="a" />;\n`;
     expect(readJsxElement(recovered, 3, 24)?.name).toBe("Button");
-    expect(() => setJsxProps(recovered, 3, 24, "Button", { variant: "b" })).toThrow(/구문 오류/);
+    expect(() => withLocale("ko", () => setJsxProps(recovered, 3, 24, "Button", { variant: "b" }))).toThrow(/구문 오류/);
+    expect(() => withLocale("en", () => setJsxProps(recovered, 3, 24, "Button", { variant: "b" }))).toThrow(/syntax error/);
     expect(() => setStoryArgs(`let a = 1;\nlet a = 2;\nexport const Default = { args: { x: 1 } };\n`, "Default", { x: 2 })).toThrow(SourceEditError);
   });
 });

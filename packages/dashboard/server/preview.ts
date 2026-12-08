@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { findComponentExports, findFiles, findUiUsages, readMetaTitle, toPosix, type ResolvedConfig } from "@pottery/core";
 import MagicString from "magic-string";
 import type { Plugin, ViteDevServer } from "vite";
+import { catalogs, t } from "./messages.js";
 
 export const PREVIEW_PATH = "/__pottery/preview";
 /**
@@ -93,8 +94,8 @@ export function listPages(config: ResolvedConfig): StoryEntry[] {
     } catch {
       continue;
     }
-    const title = `화면/${file.replace(/^src\//, "").replace(/\.[jt]sx$/, "").split("/").join(" › ")}`;
-    for (const name of names) entries.push({ id: `${PAGE_PREFIX}${file}::${name}`, file, title, name: name === "default" ? "기본" : name });
+    const title = `${t().pagesSection}/${file.replace(/^src\//, "").replace(/\.[jt]sx$/, "").split("/").join(" › ")}`;
+    for (const name of names) entries.push({ id: `${PAGE_PREFIX}${file}::${name}`, file, title, name: name === "default" ? t().defaultExport : name });
   }
   return entries;
 }
@@ -113,6 +114,8 @@ ${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"
 
 const stories = import.meta.glob(${JSON.stringify(STORY_GLOBS.map((g) => `/${g}`))});
 const pages = import.meta.glob(${JSON.stringify(config.preview.pages.map((g) => `/${g}`))});
+// The dashboard passes its language as ?lang=; the preview shows its own few messages in it.
+const L = ${JSON.stringify(catalogs)}[new URLSearchParams(location.search).get("lang") === "ko" ? "ko" : "en"].runtime;
 const rootEl = document.getElementById("root");
 const root = createRoot(rootEl);
 
@@ -132,6 +135,7 @@ let overrides = {};
 let renderSeq = 0;
 
 const post = (msg) => { for (const o of window.__POTTERY_PARENTS__) window.parent.postMessage(msg, o); };
+window.__POTTERY_TEXT__ = L;
 const inspect = setupInspect(post);
 
 /** Describe args the dashboard can edit. Options come from argTypes or from values other stories in the file use. */
@@ -155,7 +159,7 @@ function describeArgs(mod, meta, args) {
       : typeof value === "number" ? "number"
       : typeof value === "string" || value === undefined ? "text"
       : "readonly";
-    out.push({ key, type, value: type === "readonly" ? (Array.isArray(value) ? "[" + value.length + "개]" : typeof value) : value ?? null, options: type === "select" ? options : undefined });
+    out.push({ key, type, value: type === "readonly" ? (Array.isArray(value) ? "[" + value.length + " " + L.items + "]" : typeof value) : value ?? null, options: type === "select" ? options : undefined });
   }
   return out;
 }
@@ -168,7 +172,7 @@ async function render(id, nextOverrides) {
   if (id.startsWith("${PAGE_PREFIX}")) return renderPage(id, seq);
   const [file, name] = id.split("::");
   const load = stories["/" + file];
-  if (!load) { root.render(createElement("p", null, "예제를 찾을 수 없다: " + id)); return; }
+  if (!load) { root.render(createElement("p", null, L.storyNotFound + id)); return; }
   const mod = await load();
   if (seq !== renderSeq) return;
   const meta = mod.default || {};
@@ -188,12 +192,12 @@ async function render(id, nextOverrides) {
 async function renderPage(id, seq) {
   const [file, name] = id.slice("${PAGE_PREFIX}".length).split("::");
   const load = pages["/" + file];
-  if (!load) { root.render(createElement("p", null, "페이지를 찾을 수 없다: " + id)); return; }
+  if (!load) { root.render(createElement("p", null, L.pageNotFound + id)); return; }
   const mod = await load();
   if (seq !== renderSeq) return;
   const Page = name === "default" ? mod.default : mod[name];
   post({ type: "pottery:story", id, hasRender: true, args: [] });
-  if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", null, "컴포넌트가 아니다: " + id)); return; }
+  if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", null, L.notComponent + id)); return; }
   const decorators = setup.decorators || (setup.default && setup.default.decorators) || [];
   let View = () => createElement(Page);
   for (const d of decorators) { const Inner = View; View = () => d(Inner); }

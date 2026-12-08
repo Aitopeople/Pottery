@@ -8,6 +8,7 @@ import { Popover } from "@base-ui/react/popover";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { Tooltip } from "@base-ui/react/tooltip";
+import { useT } from "./i18n.tsx";
 
 /**
  * Where popups, tooltips and popovers mount. Only the fullscreen element is drawn while the browser is in
@@ -45,7 +46,7 @@ export function Select({
   options,
   groups,
   className,
-  placeholder = "선택",
+  placeholder: placeholderProp,
   valueLabel,
 }: {
   value: string;
@@ -59,6 +60,8 @@ export function Select({
   valueLabel?: (value: string) => string;
 }) {
   const portal = usePortalContainer();
+  const t = useT().controls;
+  const placeholder = placeholderProp ?? t.selectPlaceholder;
   const sections = groups ?? [{ label: "", options: options ?? [] }];
   const items = sections.flatMap((g) => g.options);
   const item = (o: Option) => (
@@ -114,10 +117,11 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 // --- Number -------------------------------------------------------------------------------------
 
 export function NumberInput({ value, onChange, label, min, max, step = 1, unit }: { value: number; onChange: (value: number) => void; label: string; min?: number; max?: number; step?: number; unit?: string }) {
+  const t = useT().controls;
   return (
     <BaseNumberField.Root value={value} min={min} max={max} step={step} onValueChange={(v) => v !== null && onChange(v)}>
       <BaseNumberField.Group className="number-field">
-        <BaseNumberField.Decrement className="number-step" aria-label={`${label} 줄이기`}>
+        <BaseNumberField.Decrement className="number-step" aria-label={t.decrease(label)}>
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
             <path d="M2 5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
@@ -136,7 +140,7 @@ export function NumberInput({ value, onChange, label, min, max, step = 1, unit }
           <BaseNumberField.Input className="number-input" aria-label={label} />
           {unit && <span className="number-unit">{unit}</span>}
         </span>
-        <BaseNumberField.Increment className="number-step" aria-label={`${label} 늘리기`}>
+        <BaseNumberField.Increment className="number-step" aria-label={t.increase(label)}>
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
             <path d="M2 5h6M5 2v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
@@ -324,6 +328,7 @@ function HexInput({ hex, onCommit }: { hex: string; onCommit: (hex: string) => v
 }
 
 function ColorInputs({ hex, onChange }: { hex: string; onChange: (hex: string) => void }) {
+  const t = useT().controls;
   const [format, setFormat] = useState<ColorFormat>(() => {
     try {
       const saved = localStorage.getItem(FORMAT_KEY) as ColorFormat | null;
@@ -382,7 +387,7 @@ function ColorInputs({ hex, onChange }: { hex: string; onChange: (hex: string) =
   return (
     <div className="color-inputs">
       <div className="color-format">
-        <div className="format-tabs" role="group" aria-label="색 값 형식">
+        <div className="format-tabs" role="group" aria-label={t.colorFormat}>
           {FORMATS.map((f) => (
             <button key={f.id} type="button" aria-pressed={format === f.id} onClick={() => choose(f.id)}>
               {f.label}
@@ -390,7 +395,7 @@ function ColorInputs({ hex, onChange }: { hex: string; onChange: (hex: string) =
           ))}
         </div>
         {eyeDropper && (
-          <button type="button" className="eyedropper" onClick={pick} aria-label="화면에서 색 찍기" title="화면에서 색 찍기">
+          <button type="button" className="eyedropper" onClick={pick} aria-label={t.eyedropper} title={t.eyedropper}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="m14.5 6.5 3 3M16 5l3 3a1.4 1.4 0 0 1 0 2l-1.5 1.5-5-5L14 5a1.4 1.4 0 0 1 2 0Z" />
               <path d="M12.5 6.5 5 14v3.5h3.5L16 10" />
@@ -400,12 +405,13 @@ function ColorInputs({ hex, onChange }: { hex: string; onChange: (hex: string) =
         )}
       </div>
       <div className="color-channels">{fields}</div>
-      {format === "cmyk" && <p className="color-note">화면 기준 근사값이다. 인쇄 프로파일은 반영하지 않는다.</p>}
+      {format === "cmyk" && <p className="color-note">{t.cmykNote}</p>}
     </div>
   );
 }
 
 function ColorPicker({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
+  const t = useT().controls;
   // Keep hue while saturation or value is 0, where the hex alone cannot say which hue it was.
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value) ?? { h: 0, s: 0, v: 0 });
   useEffect(() => {
@@ -435,8 +441,8 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (hex: strin
         style={{ backgroundColor: `hsl(${hsv.h} 100% 50%)` }}
         role="slider"
         tabIndex={0}
-        aria-label="채도와 명도"
-        aria-valuetext={`채도 ${Math.round(hsv.s * 100)}%, 명도 ${Math.round(hsv.v * 100)}%`}
+        aria-label={t.saturationBrightness}
+        aria-valuetext={t.saturationBrightnessValue(Math.round(hsv.s * 100), Math.round(hsv.v * 100))}
         onKeyDown={keys("sv")}
       >
         <span className="picker-thumb" style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: hsvToHex(hsv) }} />
@@ -446,7 +452,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (hex: strin
         className="picker-hue"
         role="slider"
         tabIndex={0}
-        aria-label="색조"
+        aria-label={t.hue}
         aria-valuemin={0}
         aria-valuemax={360}
         aria-valuenow={Math.round(hsv.h)}
@@ -461,11 +467,12 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (hex: strin
 
 export function ColorField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
   const portal = usePortalContainer();
+  const t = useT().controls;
   const valid = /^#[0-9a-f]{6}$/i.test(value);
   return (
     <span className="color-field">
       <Popover.Root>
-        <Popover.Trigger className="swatch-button" style={{ background: value }} aria-label={`${label} 색 선택`} />
+        <Popover.Trigger className="swatch-button" style={{ background: value }} aria-label={t.pickColor(label)} />
         <Popover.Portal container={portal}>
           <Popover.Positioner side="bottom" align="start" sideOffset={6} className="popover-positioner">
             <Popover.Popup className="popover-popup">
@@ -474,7 +481,7 @@ export function ColorField({ value, onChange, label }: { value: string; onChange
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>
-      <input className="pill-input mono" value={value} spellCheck={false} aria-label={`${label} 값`} onChange={(e) => onChange(e.target.value)} />
+      <input className="pill-input mono" value={value} spellCheck={false} aria-label={t.colorValue(label)} onChange={(e) => onChange(e.target.value)} />
     </span>
   );
 }
