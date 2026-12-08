@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Field } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 
 describe("DatePicker keyboard", () => {
   it("opens with Enter on the selected day, picks another with the arrows and Enter, and returns focus", async () => {
@@ -46,6 +46,32 @@ describe("DatePicker keyboard", () => {
     );
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "On" }));
+  });
+});
+
+describe("DatePicker in a Field", () => {
+  it("takes its name from FieldLabel, adds the chosen date, and opens when the label is clicked", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <Field>
+        <FieldLabel>Ship date</FieldLabel>
+        <DatePicker />
+        <FieldDescription>Orders ship on weekdays</FieldDescription>
+      </Field>,
+    );
+    const trigger = screen.getByRole("button", { name: "Ship date" });
+    expect(screen.getByText("Ship date").getAttribute("for")).toBe(trigger.id);
+    expect(trigger.getAttribute("aria-describedby")).toBe(screen.getByText("Orders ship on weekdays").id);
+    await user.click(screen.getByText("Ship date"));
+    await screen.findByRole("dialog");
+    rerender(
+      <Field>
+        <FieldLabel>Ship date</FieldLabel>
+        <DatePicker value={new Date(2026, 11, 9)} />
+        <FieldDescription>Orders ship on weekdays</FieldDescription>
+      </Field>,
+    );
+    expect(screen.getByRole("button", { name: "Ship date Dec 9, 2026" })).toBe(trigger);
   });
 });
 
