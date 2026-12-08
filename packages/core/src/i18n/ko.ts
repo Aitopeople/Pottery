@@ -26,6 +26,16 @@ export const ko: CoreMessages = {
       `<${element}>: 아이콘만 있고 접근 가능한 이름이 없다${empty ? ` (${empty}가 비어 있다)` : ""}. aria-label을 주거나 아이콘 옆에 글자(보이는 글자나 sr-only)를 둔다`,
     missingPart: (element, parts, props) =>
       `<${element}>에 필수 부품 ${parts.map((p) => `<${p}>`).join(", ")}이(가) 없다${props.length ? `. 추가하거나, 부품이 맞지 않으면 ${props.join(" 또는 ")}를 준다` : ""}`,
+    copyTerm: (found, use, why) => `"${found}" 대신 쓸 것: ${use}. ${why}`,
+    copyRegister: (text, register) =>
+      register === "haeyo"
+        ? `"${text}"은(는) 합니다체로 끝난다. 이 디자인 시스템은 해요체로 쓴다 (copy.json ko.register)`
+        : `"${text}"은(는) 해요체로 끝난다. 이 디자인 시스템은 합니다체로 쓴다 (copy.json ko.register)`,
+    hardcodedJosa: (particle, pair) =>
+      `넣은 값 뒤에 "${particle}"을(를) 직접 붙였다. 맞는 조사는 값의 끝소리에 달려 있다. @/lib/format의 josa(값, "${pair}")를 쓴다`,
+    localeFreeMoney: () => "값 뒤에 금액 단위를 직접 붙였다. @/lib/format의 formatMoney()를 쓴다",
+    localeFreeDate: () => "날짜를 부분에서 직접 조립했다. @/lib/format의 formatDate()나 formatDateTime()을 쓴다",
+    localeFreeCall: (name) => `로캘 없는 ${name}()는 화면이 아니라 브라우저 언어를 따른다. 로캘을 넘기거나 @/lib/format을 쓴다`,
     experimentalComponent: (name) => `${name}은(는) experimental이다: API와 모양이 어느 릴리스에서든 바뀔 수 있다`,
     deprecatedComponent: (name) => `${name}은(는) 폐기 예정이다: 제거되기 전에 대체 컴포넌트로 옮긴다`,
   },

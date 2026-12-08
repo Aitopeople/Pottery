@@ -10,6 +10,7 @@ import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { HStack, VStack } from "@/components/ui/stack";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { formatMoney } from "@/lib/format";
 import { sample } from "@/lib/sample";
 import { orders, type Order, type OrderStatus } from "./orders";
 
@@ -21,14 +22,13 @@ const STATUS: Record<OrderStatus, { label: string; tone: "success" | "info" | "w
 };
 
 const PAGE_SIZE = 8;
-const won = (n: number) => sample({ en: `₩${n.toLocaleString("en-US")}`, ko: `${n.toLocaleString("ko-KR")}원` });
 
 const columns: DataTableColumn<Order>[] = [
   { key: "id", header: sample({ en: "Order", ko: "주문번호" }), cell: (o) => <span className="font-mono">{o.id}</span> },
   { key: "orderedAt", header: sample({ en: "Ordered", ko: "주문일시" }), cell: (o) => o.orderedAt },
   { key: "customer", header: sample({ en: "Customer", ko: "고객" }), cell: (o) => o.customer },
   { key: "status", header: sample({ en: "Status", ko: "상태" }), cell: (o) => <Badge tone={STATUS[o.status].tone}>{STATUS[o.status].label}</Badge> },
-  { key: "total", header: sample({ en: "Total", ko: "결제 금액" }), align: "right", cell: (o) => won(o.total) },
+  { key: "total", header: sample({ en: "Total", ko: "결제 금액" }), align: "right", cell: (o) => formatMoney(o.total) },
   {
     key: "actions",
     header: <span className="sr-only">{sample({ en: "Actions", ko: "작업" })}</span>,
@@ -109,7 +109,7 @@ export function OrderTablePage() {
             selectable
             selected={selected}
             onSelectedChange={setSelected}
-            empty={sample({ en: "No orders match these filters", ko: "조건에 맞는 주문이 없습니다" })}
+            empty={sample({ en: "No orders match these filters", ko: "조건에 맞는 주문이 없어요" })}
           />
 
           <Table aria-label={sample({ en: "Selection total", ko: "선택 합계" })}>
@@ -119,7 +119,7 @@ export function OrderTablePage() {
                   <span className="text-fg-subtle">{sample({ en: `${selected.length} selected`, ko: `선택한 주문 ${selected.length}건` })}</span>
                 </TableCell>
                 <TableCell align="right">
-                  <span className="font-semibold tabular-nums">{won(selectedTotal)}</span>
+                  <span className="font-semibold tabular-nums">{formatMoney(selectedTotal)}</span>
                 </TableCell>
               </TableRow>
             </TableBody>

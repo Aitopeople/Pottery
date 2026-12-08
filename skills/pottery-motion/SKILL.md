@@ -23,6 +23,7 @@ Design-system components already move the way their spec's Motion section descri
 - **M6** Reduced motion lives in the tokens: under `prefers-reduced-motion`, or `data-motion="reduce"` on an ancestor, the scale, offset and slide tokens stop moving things. Write movement with the tokens and it follows; do not write your own reduced-motion media query.
 - **M7** When `project.packages.motion` in `pottery info` is not null and the code already animates with it, do it the way that code does, with durations and easings that match the tokens (`pottery find --value` turns a number into the token). Do not animate one element with both.
 - **M8** Never wait for an animation with a timer. React to Base UI's open state or to `transitionend` and `animationend`.
+- **M9** An animation that runs two seconds or longer, or loops, is rare, and the person can pause or skip it; a loading indicator that stops when loading ends is the exception. Interface motion stays within `duration-slow`.
 
 ## Check it
 
@@ -39,4 +40,5 @@ Watch it at 10% speed (DevTools, Animations panel) from start to end: no jump, n
 | `@media (prefers-reduced-motion` or `motion-reduce:` | Delete it; use the tokens (M6) |
 | `setTimeout` whose delay matches an animation | Base UI state or `transitionend` (M8) |
 | An `animate-` class or transition on something used on every keystroke or row | Delete it (M1) |
+| A looping animation, or one of 2s or more, with no pause or skip | Add the control, or shorten it (M9) |
 | The new motion not watched slowed down, or no `motion:reduce` screenshot looked at | Do both (Check it) |

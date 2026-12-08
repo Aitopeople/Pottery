@@ -18,6 +18,7 @@
 - **M6** 감소된 모션은 토큰 안에 있다. `prefers-reduced-motion`이나 조상 요소의 `data-motion="reduce"` 아래에서는 scale, offset, slide 토큰이 움직임을 멈춘다. 토큰으로 쓰면 저절로 따르니, 감소된 모션 미디어 쿼리를 직접 쓰지 않는다.
 - **M7** `pottery info`의 `project.packages.motion`이 null이 아니고 코드가 이미 그것으로 움직이면, 그 코드가 하는 방식을 따르되 시간과 이징은 토큰과 맞춘다(`pottery find --value`가 숫자를 토큰으로 바꿔 준다). 한 요소를 두 방식으로 함께 움직이지 않는다.
 - **M8** 애니메이션을 타이머로 기다리지 않는다. Base UI의 열림 상태나 `transitionend`, `animationend`에 반응한다.
+- **M9** 2초 이상 이어지거나 반복되는 애니메이션은 드물게 쓰고, 사용자가 멈추거나 건너뛸 수 있다. 불러오기가 끝나면 멈추는 로딩 표시는 예외다. 인터페이스 모션은 `duration-slow` 안에 머문다.
 
 ## 확인
 
@@ -34,4 +35,5 @@
 | `@media (prefers-reduced-motion`, `motion-reduce:` | 지우고 토큰을 쓴다 (M6) |
 | 애니메이션 길이와 같은 지연의 `setTimeout` | Base UI 상태나 `transitionend` (M8) |
 | 키 입력이나 행마다 쓰이는 것의 `animate-` 클래스나 전환 | 지운다 (M1) |
+| 멈춤이나 건너뛰기 없는 반복 애니메이션이나 2초 이상의 애니메이션 | 조작을 더하거나 줄인다 (M9) |
 | 새 모션을 느리게 보지 않았거나 `motion:reduce` 스크린샷을 보지 않음 | 둘 다 한다 (확인) |

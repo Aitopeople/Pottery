@@ -166,6 +166,20 @@ pnpm pottery check --fix
     ]);
   });
 
+  it("checks that links into the skill's folder point at a file it ships", () => {
+    const rules = ["- **P1** One rule."];
+    const extra = "\nUse [the template](references/brief-template.md), not [this](references/missing.md) or [that](../other/SKILL.md). [Docs](https://example.com) are fine.\n";
+    const dir = setup({
+      "pottery/SKILL.md": knowledge("pottery", rules, extra),
+      "pottery/SKILL.ko.md": knowledgeKo(rules),
+      "pottery/references/brief-template.md": "# Brief",
+    });
+    expect(messages(dir)).toEqual([
+      "pottery/SKILL.md: link references/missing.md points at no file",
+      "pottery/SKILL.md: link ../other/SKILL.md leaves the skill's folder; installed skills ship only their own files",
+    ]);
+  });
+
   it("keeps the Korean copy in step", () => {
     const rules = ["- **P1** One rule.", "- **P2** Another."];
     const dir = setup({ "pottery/SKILL.md": knowledge("pottery", rules), "pottery/SKILL.ko.md": "# 이름\n\n> 근거.\n\n## 규칙\n\n- **P1** 하나.\n" });

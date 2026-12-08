@@ -44,7 +44,7 @@ Pottery brings your design system, product design skills, and UI code into one w
 
 The dashboard and CLI speak English and Korean. The dashboard follows the browser language and has a switch on the rail; the CLI takes `--lang en|ko`, then `POTTERY_LANG`, then the system language.
 
-Previews follow the dashboard language too. Stories and example pages write their sample text with `sample()` from `@/lib/sample`, which comes with the `utils` item:
+Previews follow the dashboard language too. Stories and example pages write their sample text with `sample()` from `@/lib/sample`, which comes with the `utils` item along with `@/lib/format` (money, large numbers, dates, ranges, counts and Korean particles, in Korean and English):
 
 ```tsx
 import { sample } from "@/lib/sample";
@@ -99,6 +99,16 @@ Besides values, Drift checks how product code uses the design system's component
 | `icon-button-label` | error | A Button, Toggle, ToggleGroupItem or raw `<button>` whose only content is an icon (a component named `…Icon`, one imported from `lucide-react` or another icon package, or an `<svg>` without `<title>`) and that has no non-empty `aria-label`, `aria-labelledby` or `title`. With `render={<Button />}` the trigger and the Button are one button. | Text or `sr-only` text next to the icon, an icon that carries its own label, and anything Drift cannot see: a spread, an expression child (`{icon}`), an empty button, `aria-hidden`. |
 | `complete-composition` | warn | A composable component used without a part it requires, listed in `meta.composition` of its `registry-item.json`: DialogContent, AlertDialogContent, SheetContent and DrawerContent without their Title, which gives the dialog its accessible name. | The part anywhere in the subtree (wrappers and conditional branches included), `aria-label` or `aria-labelledby` on the element in its place, and anything Drift cannot see into: a spread on the element, an expression child (`{children}`, `{renderHeader()}`, `.map(…)`) or a project component in its structure. |
 | `no-theme-overrides` | warn | A colour set for dark mode only, on any element: `dark:bg-surface-muted`, `dark:text-[#fff]`, `[[data-color-scheme=dark]_&]:fill-primary`. Tokens already switch between light and dark with `light-dark()`, so a dark-only colour forks the theme at one call site. | Non-colour utilities under `dark:` (`dark:hidden`, `dark:border-2`, `dark:shadow-lg`), and files in the components folder, where the design system defines its own colours. |
+
+### Copy rules
+
+The design system's voice lives in `copy.json` next to its tokens: the Korean speech level (해요체 by default) and spelling choices, and `terms`, words its products do not use with what to write instead. A product adds `copy` to `pottery.config.ts` to change the settings or add terms. These rules read what a person reads: JSX text, text attributes (`aria-label`, `title`, `placeholder`, `alt`, `label`, …), `labels={{ … }}` and the strings in `sample({ … })`. Stories are outside Drift's default scope.
+
+| Rule | Level | Flags | Allows |
+| --- | --- | --- | --- |
+| `copy-terms` | warn | A term from `copy.json` (`하실 수`, `오류가 발생했습니다`, `click here`, `successfully`, …), with what to write instead and why. A Korean sentence that ends in the other speech level: `없습니다` in a 해요체 design system. | Code strings (class names, ids, `data-*`), and 합니다체 when `ko.formalForWarnings` is on. |
+| `hardcoded-josa` | warn | A particle whose form depends on the word before it, glued to an inserted value: `` `${name}을` ``, `{item}를`. Use `josa(value, "을/를")` from `@/lib/format`. | Words that only start like a particle (`${n}이번`, `${n}가지`), and particles that never change (의, 도, 만). |
+| `locale-free-format` | warn | `toLocaleString()`, `toLocaleDateString()` and `toLocaleTimeString()` without a locale; money written by hand after a value (`` `${n}원` ``, `{n}원`); a date put together from `getMonth()`, `getDate()` and the like. Use `@/lib/format`. | A locale passed explicitly, and words that start with 원 (`원짜리`). |
 
 ### How Drift picks a replacement
 
@@ -157,19 +167,22 @@ Pottery gives your coding agent the habits of a product design engineer, grounde
 | `pottery` | knowledge | Reads `pottery info` once per session, looks a component or token up before writing one, keeps `className` to placement, and ends with the project's checks |
 | `pottery-a11y` | knowledge | The accessibility floor, and which check proves each part: Drift, the token build, `pottery verify`, or a person |
 | `pottery-motion` | knowledge | Whether something should move at all, then the motion tokens and Base UI's starting and ending styles, checked slowed down and with reduced motion |
-| `pottery-build` | procedure | Brief, Figma frame, image or description → a screen from registry components; every design value maps to a token or becomes a question |
-| `pottery-review` | procedure | Drift, the floor, then the rendered screens; fixes the cheapest way first and reports Fixed, Needs a decision and Not verified |
+| `pottery-copy` | knowledge | How every string is worded in Korean and English, in the design system's voice (`copy.json`); values through `@/lib/format` and `josa()` |
+| `pottery-shape` | procedure | A request → a brief in words (the job, a fixed time budget, a breadboard, the states, what is not being done); stops for your approval |
+| `pottery-build` | procedure | Approved brief, Figma frame, image or description → a screen from registry components; every design value maps to a token or becomes a question |
+| `pottery-states` | procedure | Every state off the normal path as its own story with realistic worst-case data, checked with `pottery verify` |
+| `pottery-review` | procedure | Drift, the floor, a copy pass, then the rendered screens; fixes the cheapest way first and reports Fixed, Blocking, Recommended and Not verified |
 
 Knowledge skills load when the agent's task matches them; procedure skills are the steps you or an agent call. Each rule lives in one skill, and each skill ends with a "Before you finish" table of what to search the code for. `pottery init` installs them; `pottery skills update` updates them and leaves files you edited alone. With another agent, `pottery skills add --dir <its skills folder>` or `npx skills add Aitopeople/Pottery`.
 
-`pottery verify` is how the skills look at their own work: it renders stories and pages in Chromium at the widths, color schemes, contrast and text sizes in the design system's `devices.ts`, in Korean and with reduced motion, and reports axe violations (contrast included), runtime errors and sideways overflow, with a screenshot for each. Install Playwright in the project first:
+`pottery verify` is how the skills look at their own work: it renders stories and pages in Chromium at the widths, color schemes, contrast and text sizes in the design system's `devices.ts`, in Korean, pseudo-translated (`lang:pseudo`: English accented and padded to the length a translation of the Korean may reach) and with reduced motion, and reports axe violations (contrast included), runtime errors, sideways overflow and text cut off in its box, with a screenshot for each. Install Playwright in the project first:
 
 ```bash
 pnpm add -D playwright
 pnpm exec playwright install chromium
 ```
 
-Shaping a brief, states, variants, copy and extending the design system come next, then a Pottery agent that runs them in order with you deciding at the brief, the variant and the final review.
+Variants and extending the design system come next, then a Pottery agent that runs shape → build → states → review with you deciding at the brief, the variant and the final review.
 
 ## Development
 

@@ -7,7 +7,10 @@ Skills for coding agents working in a project that uses [Pottery](https://github
 | [`pottery`](pottery/SKILL.md) | knowledge | Writing or changing UI code in a Pottery project |
 | [`pottery-a11y`](pottery-a11y/SKILL.md) | knowledge | Deciding what a screen owes keyboard, screen reader, zoom, contrast and reduced-motion users |
 | [`pottery-motion`](pottery-motion/SKILL.md) | knowledge | Adding or reviewing a transition or animation, or deciding whether to |
-| [`pottery-build`](pottery-build/SKILL.md) | procedure | Turning a brief, Figma frame, image or description into a screen |
+| [`pottery-copy`](pottery-copy/SKILL.md) | knowledge | Writing or reviewing the words in the UI, in Korean and English |
+| [`pottery-shape`](pottery-shape/SKILL.md) | procedure | Turning a problem or feature request into a brief, before building |
+| [`pottery-build`](pottery-build/SKILL.md) | procedure | Turning an approved brief, Figma frame, image or description into a screen |
+| [`pottery-states`](pottery-states/SKILL.md) | procedure | Designing every state off the normal path, each as a story |
 | [`pottery-review`](pottery-review/SKILL.md) | procedure | Reviewing UI changes before they are shown or merged |
 
 Each skill has a Korean copy (`SKILL.ko.md`) for people; agents read `SKILL.md`.

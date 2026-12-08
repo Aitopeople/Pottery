@@ -247,6 +247,13 @@ export function lintSkills(dir: string, options: LintOptions): { skills: SkillDo
     }
     body.forEach((l, i) => {
       for (const m of l.matchAll(/Drift `([a-z][a-z-]*)`/g)) if (!drift.has(m[1])) report(file, i + 1, `Drift has no rule \`${m[1]}\``);
+      // Links into the skill's own folder (references/, templates) must point at a file that ships with it.
+      for (const m of l.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+        const target = m[1];
+        if (/^[a-z]+:/i.test(target) || target.startsWith("/")) continue;
+        if (target.startsWith("..")) report(file, i + 1, `link ${target} leaves the skill's folder; installed skills ship only their own files`);
+        else if (!existsSync(join(dir, skill.name, target))) report(file, i + 1, `link ${target} points at no file`);
+      }
     });
   }
 

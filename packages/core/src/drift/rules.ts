@@ -49,6 +49,12 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   "icon-button-label": "error",
   // A composable component without a part it requires, such as DialogContent without DialogTitle.
   "complete-composition": "warn",
+  // A word the design system's voice (copy.json) does not use, or a sentence in the other Korean speech level.
+  "copy-terms": "warn",
+  // A particle glued to an inserted value: 을/를 and the like depend on the value's last sound.
+  "hardcoded-josa": "warn",
+  // toLocaleString() without a locale, money or a date put together by hand.
+  "locale-free-format": "warn",
   "modified-component": "off",
   "custom-component": "off",
   // A file that does not parse was not checked; passing it silently would hide every finding in it.

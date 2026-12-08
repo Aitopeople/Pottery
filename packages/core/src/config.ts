@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import type { CopyFile } from "./copy/copy.js";
 
 export type Primitives = "base-ui" | "radix" | "react-aria";
 
@@ -26,6 +27,8 @@ export interface PotteryConfig {
   preview?: { setup?: string; viteConfig?: string; pages?: string[] };
   inspect?: { url?: string };
   rsc?: boolean;
+  /** The product's voice on top of the design system's copy.json: Korean speech level and extra terms. */
+  copy?: CopyFile;
 }
 
 export interface ResolvedConfig {

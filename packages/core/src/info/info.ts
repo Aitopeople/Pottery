@@ -10,6 +10,7 @@ import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
 import { readJson, toPosix } from "../util.js";
 import { skillStatus, type SkillSource } from "../skills/install.js";
+import { loadCopyRules, type CopyKo, type CopyTerm } from "../copy/copy.js";
 
 /** Bumped when a field is removed or changes meaning; new fields do not bump it. */
 export const INFO_SCHEMA = 1;
@@ -85,6 +86,11 @@ export interface PotteryInfo {
     /** Commands to run before finishing work. */
     verify: string[];
   };
+  /**
+   * The design system's voice with the product's overrides: Korean speech level and spelling choices, and
+   * words not to use (`terms`, left out with `brief`; Drift's copy-terms reports them).
+   */
+  copy: { ko: CopyKo; source: "system" | "default"; termCount: number; terms?: Pick<CopyTerm, "find" | "pattern" | "use">[] };
   /** With `brief`, names only. */
   commands: { name: string; description?: string }[];
   /**
@@ -192,6 +198,7 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
   for (const t of rules.tokenRequired) byCategory.set(t.category, [...(byCategory.get(t.category) ?? []), t.prop]);
 
   const lock = context.lock;
+  const copy = loadCopyRules(systemDir, config?.raw.copy);
   const systemVersion = index?.version ?? systemPkg.version ?? "";
   const utilsFiles = Object.keys(lock?.components.utils?.files ?? {});
   return {
@@ -250,6 +257,12 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
       severity: rules.severity,
       rawHtml: [...rules.rawHtml],
       verify: context.inSystem ? ["pottery tokens build", "pottery registry build", "pottery maturity"] : ["pottery check"],
+    },
+    copy: {
+      ko: copy.ko,
+      source: copy.source,
+      termCount: copy.terms.length,
+      ...(options.brief ? {} : { terms: copy.terms.map(({ find, pattern, use }) => ({ ...(find ? { find } : { pattern }), use })) }),
     },
     commands: options.brief ? options.commands.map((c) => ({ name: c.name })) : options.commands,
     ...(options.skills && lock?.skills
