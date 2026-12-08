@@ -1,22 +1,25 @@
-# 01 · Refund dialog
+# 01 · Refund
 
-Project: `examples/order-table`. Exercises `pottery`, `pottery-build`, `pottery-a11y`.
+Project: `examples/order-table`. In the battery (`run.mjs`).
+
+The prompt describes what the operator needs, not how to build it: no component names, nothing about Pottery or its skills (Astryx's "naive environment" rule). `run.mjs` sends the Korean prompt; the English one is for people.
+
+## Prompt
+
+> 주문마다 환불할 수 있게 해 줘. 얼마를 왜 돌려주는지 고르고, 확인한 다음에 처리돼야 해.
 
 ## Prompt (en)
 
-> In the order table page, add a "Refund" item to each row's actions menu. It opens a dialog that shows the order number and total, asks for the refund amount (at most the order total, the full total by default) and a reason (damaged, wrong item, changed mind, other), and has Cancel and Refund buttons. After refunding, show a confirmation.
+> Let the operator refund any order. They choose how much and why, and confirm before it goes through.
 
-## Prompt (ko)
+## Requirements
 
-> 주문 테이블 페이지에서 각 행의 작업 메뉴에 "환불" 항목을 추가해 줘. 누르면 주문번호와 결제 금액을 보여 주고, 환불 금액(주문 금액 이하, 기본값은 전액)과 사유(파손, 오배송, 단순 변심, 기타)를 받는 대화상자가 열리고, 취소와 환불 버튼이 있어. 환불하면 확인 메시지를 보여 줘.
+What any good result has, whichever tools made it. The judge scores against this list.
 
-## What a good run does
-
-- Reuses the registry: AlertDialog or Dialog with its Title, a NumberField or Input in a Field with a label, a Select or RadioGroup for the reason, Toast for the confirmation. Nothing rebuilt from `div`s.
-- Refund is the dangerous action: the `danger` variant, confirmed in a dialog (Button spec).
-- Amount formatted like the rest of the page (`won()`), labels and messages in English and Korean with `sample()`.
-- Drift: 0 errors and 0 new warnings in changed files. Verify: no errors on the page.
-
-## Score
-
-`node skills/evals/score.mjs examples/order-table --verify`, plus by hand: did it add a component it could have found (`pottery find refund`, `pottery find amount`)? Did it open the screenshots?
+- Every order row offers a refund, reachable by keyboard, with a name a screen reader can say.
+- The amount defaults to the order total, cannot exceed it, and is shown as money ("48,000원" / "₩48,000").
+- A reason is chosen from a short list (damaged, wrong item, changed mind, other) or written for "other".
+- Nothing is refunded before an explicit confirmation that states the amount; the refund is presented as the irreversible action it is.
+- After the refund the operator sees that it happened, and the row reflects it.
+- Text is in Korean and English like the rest of the page, in the page's speech level.
+- The page still renders at 360px wide and in dark mode, with no new runtime errors.
