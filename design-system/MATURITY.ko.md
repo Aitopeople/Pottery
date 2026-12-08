@@ -9,7 +9,7 @@
 | 단계 | 제품 팀에 약속하는 것 | 표시 |
 | --- | --- | --- |
 | **experimental** | 아직 약속이 없다. API와 모양이 어느 릴리스에서든 바뀌거나 컴포넌트가 빠질 수 있다. 프로토타입이나, 위험을 받아들인 담당자가 있는 중요하지 않은 화면에만 쓴다. | 제품 코드의 import마다 Drift `experimental-usage` 경고. 대시보드에 주황 표시. |
-| **beta** | 프로덕션에서 써도 된다. API 변경은 드물고, 마이그레이션 안내와 함께 나온다. | 대시보드에 파랑 표시. Drift는 조용하다. |
+| **beta** | 프로덕션에서 써도 된다. API 변경은 드물고, 마이그레이션 안내와 함께 나온다. | 대시보드에 파랑 표시. 디자인 리뷰가 기록되기 전에는 회색 "리뷰 대기" 표시가 함께 붙는다. Drift는 조용하다. |
 | **stable** | 새 메이저 버전과 마이그레이션 안내(또는 codemod) 없이는 export와 props를 깨지 않는다. 문서와 접근성 검토가 끝났다. | 대시보드에 초록 표시. Drift는 조용하다. |
 | **deprecated** | 제거될 예정이다. 대체 컴포넌트와 제거 날짜가 있다. | import마다 Drift `deprecated-usage` 경고. 대시보드에 빨강 표시. |
 
@@ -38,6 +38,24 @@
 - **상호작용 컴포넌트**는 소스가 상호작용하는 Base UI 부품, cmdk, embla, react-day-picker, react-resizable-panels를 쓰거나, 네이티브 컨트롤이나 링크를 렌더하거나, 상호작용하는 디자인 시스템 컴포넌트를 import하는 경우다. `registry-item.json`의 `meta.interactive`가 이 추정을 덮어쓴다. 상호작용 컴포넌트는 키보드로 조작하는(`user.keyboard`, `user.tab`) `<name>.test.tsx`가 있어야 한다.
 - **axe**는 디자인 시스템 테스트(`pnpm test`)에서 모든 스토리를 라이트·다크(`data-color-scheme`)로 렌더해 WCAG 2.x A·AA 규칙으로 검사한다. jsdom에는 레이아웃과 CSS 캐스케이드가 없어서 axe의 `color-contrast` 규칙은 끈다. 대비는 `pottery tokens build`가 두 색 구성표의 모든 토큰 쌍에 대해 검사하고, 컴포넌트별 토큰 쌍의 대비는 stable 기준에 있다.
 
+### 디자인 리뷰 기록
+
+리뷰어는 컴포넌트의 `registry-item.json`에 `meta.reviews.design`으로 디자인 리뷰를 기록한다:
+
+```json
+"meta": {
+  "reviews": {
+    "design": { "by": "@jane", "date": "2026-12-08", "notes": "spec과 맞다. compact 밀도에서 안쪽 여백이 빠듯해 보였지만 기본 밀도에서는 괜찮다." }
+  }
+}
+```
+
+- `by`는 리뷰어 핸들, `date`는 리뷰한 날(`YYYY-MM-DD`), `notes`(선택)는 확인한 것이나 넘어간 것이다. 리뷰어가 직접 채우고, 리뷰에서 나온 수정이 있으면 같은 풀 리퀘스트에 넣는다. 점검표는 [REVIEW.ko.md](REVIEW.ko.md)에 있다.
+- `registry build`가 이 기록을 빌드된 항목(`meta.pottery.reviews`)과 레지스트리 인덱스로 옮긴다.
+- 기록이 없는 beta·stable 컴포넌트는 **디자인 리뷰 대기**다. beta는 그대로 유지한다. CI가 붙잡는 것은 기계 기준이고, 리뷰 대기는 `pottery maturity`를 실패시키지 않는다. 명령은 요약 줄에 리뷰 대기 수를 세고, `--all`에서 하나하나 표시한다(`--format json`에서는 `reviewPending`). 대시보드는 성숙도 표시 옆에 "리뷰 대기"를 붙인다.
+- 형식이 틀린 기록(`by`가 없거나 날짜가 `YYYY-MM-DD`가 아님)은 meta 기준에서 실패한다.
+- 컴포넌트는 리뷰를 마친 뒤 올리는 것이 원칙이다. 기본 세트는 리뷰 전에 올렸기 때문에, 리뷰어가 기록할 때까지 모두 "리뷰 대기"로 보인다.
+
 ## beta → stable
 
 - **M** 제품 두 곳 이상에서 쓴다(각 제품의 lockfile로 센다).
@@ -51,7 +69,7 @@
 
 ## 기본 세트 현황 (2026-12-08)
 
-컴포넌트 87개: beta 86개, stable 1개(`utils`). UI 컴포넌트는 모두 experimental → beta의 기계 기준을 통과한다(`pottery maturity`):
+컴포넌트 87개: beta 86개, stable 1개(`utils`). UI 컴포넌트는 모두 experimental → beta의 기계 기준을 통과하고(`pottery maturity`), 디자인 리뷰가 기록된 컴포넌트는 아직 없다:
 
 | 기준 | 충족 |
 | --- | --- |
@@ -61,5 +79,6 @@
 | 컴포넌트 자체 소스에 Drift 위반 없음 | 86 / 86 |
 | 모든 스토리의 axe, 라이트·다크 | 492 / 492 검사 |
 | 상호작용 컴포넌트의 키보드 테스트 | 50 / 50 |
+| 디자인 리뷰 기록(`meta.reviews.design`) | 0 / 86 |
 
-이번에 올린 75개는 아직 사람의 디자인 리뷰(구현이 spec과 맞는지)가 남아 있다. spec을 쓰며 찾은 리뷰 메모는 이들을 올린 풀 리퀘스트에 적었다. stable 기준을 거친 컴포넌트는 아직 없다.
+86개 모두 디자인 리뷰 대기다. 75개는 기준을 추가한 풀 리퀘스트에서 리뷰 없이 올렸고, spec을 쓰며 찾은 리뷰 메모는 그 풀 리퀘스트에 적었다. 나머지 11개는 기준이 생기기 전부터 beta였고, 이들도 리뷰 기록이 없다. `pottery maturity --all`로 목록을 볼 수 있다. stable 기준을 거친 컴포넌트는 아직 없다.

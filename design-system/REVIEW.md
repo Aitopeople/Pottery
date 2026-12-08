@@ -1,0 +1,54 @@
+# Design review checklist
+
+The experimental → beta gate in [MATURITY.md](MATURITY.md) ends with a human step: the implementation matches the spec. The machine gates have already checked that the spec has its sections, that each listed variant and state has a story, and that axe and the keyboard test pass. The reviewer checks what a machine cannot: that what renders is what the spec describes.
+
+## Which components
+
+```bash
+cd design-system && node ../packages/cli/dist/index.js maturity --all
+```
+
+Each beta or stable component without a recorded review is marked `design review pending`, and the summary line counts them. Review one component at a time, or a small family together (Select and Combobox, Dialog and Alert Dialog).
+
+## Set up
+
+1. Build and open the dashboard on a product that has the component installed. `examples/order-table` has all of them:
+
+   ```bash
+   pnpm build
+   cd design-system && node ../packages/cli/dist/index.js tokens build && node ../packages/cli/dist/index.js registry build
+   cd ../examples/order-table && pnpm pottery dev
+   ```
+
+   If the component changed since the example installed it, reinstall it first: `pnpm pottery add <name> --overwrite`.
+2. Open the **Components** screen and pick the component. Its spec is in the **Spec** tab beside the preview. Keep `spec.md` (or `spec.ko.md`) open too.
+
+## Check
+
+- [ ] **Usage**: the component does what the spec says it is for. Note anything the spec forbids that the API invites.
+- [ ] **Variants**: step through each story the Variants section lists. Each looks like the spec describes it: color, size, emphasis, icon placement.
+- [ ] **States**: step through each listed state story (disabled, focus-visible, error, loading, selected…). Hover and pressed have no story; check them with the pointer in the preview.
+- [ ] **Spacing**: padding, gaps and heights match the Spacing section and its `pottery-rules` block. The **Tokens** tab lists the tokens the component reads.
+- [ ] **Accessibility, keyboard**: with only the keyboard, reach the component, operate it the way the Accessibility section says (Tab, arrows, Enter, Space, Esc), and see the focus ring every time. Focus goes where the spec says when a popup opens or closes.
+- [ ] **Accessibility, screen reader**: a spot check with NVDA or VoiceOver. The role, name and state read as the spec lists them. A full audit is a stable gate, not this one.
+- [ ] **Light and dark**: switch the preview between light and dark mode and repeat the variants and states. Nothing disappears, and text stays readable.
+- [ ] **Compact density**: on the **Theme** screen, set Density to Compact and pick the component's story in that screen's preview. It changes the preview only; do not press Apply, and discard the change when done. The component tightens and nothing overlaps or clips.
+- [ ] **Narrow width**: set the preview to a mobile device or 320px. Text wraps or truncates the way the spec says.
+
+## Record it
+
+When the implementation matches the spec, or once the fixes the review asked for are in, add the record to the component's `registry-item.json`:
+
+```json
+"meta": {
+  "reviews": {
+    "design": { "by": "@your-handle", "date": "2026-12-08", "notes": "What you checked, and anything you let pass." }
+  }
+}
+```
+
+- `by`: your handle. `date`: the day of the review, `YYYY-MM-DD`. `notes`: optional, but write down what you let pass and why, so the next reviewer does not have to find it again.
+- When the spec is what was wrong, fix the spec (both languages) in the same pull request.
+- Run `node ../packages/cli/dist/index.js registry build` and `maturity` again. The component drops out of the pending count, and the dashboard stops showing "Review pending".
+
+If the implementation does not match and the fix is not small, leave the record out and open an issue with what you found. The component stays beta and pending.

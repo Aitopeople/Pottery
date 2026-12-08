@@ -9,7 +9,7 @@ The levels and gates below follow what established systems do: GitHub Primer's l
 | Level | What it promises a product team | How it shows up |
 | --- | --- | --- |
 | **experimental** | Nothing yet. The API and look may change or the component may be dropped in any release. Use it for prototypes, or on a non-critical screen whose owner accepts the risk. | Drift `experimental-usage` warns at each import in product code. The dashboard shows an amber pill. |
-| **beta** | Safe in production. API changes are rare and ship with a migration note. | Blue pill in the dashboard. Drift is silent. |
+| **beta** | Safe in production. API changes are rare and ship with a migration note. | Blue pill in the dashboard, with a grey "Review pending" pill until the design review is recorded. Drift is silent. |
 | **stable** | No breaking change to exports or props without a new major version and a migration note or codemod. Docs and accessibility review are complete. | Green pill in the dashboard. Drift is silent. |
 | **deprecated** | Will be removed. Has a replacement and a removal date. | Drift `deprecated-usage` warns at each import. The dashboard shows a red pill. |
 
@@ -38,6 +38,24 @@ Machine-checkable (M) unless marked as human (H):
 - **Interactive** means the source uses an interactive Base UI part, cmdk, embla, react-day-picker or react-resizable-panels, renders a native control or link, or imports an interactive design-system component. `meta.interactive` in `registry-item.json` overrides the guess. An interactive component needs `<name>.test.tsx` that drives it from the keyboard (`user.keyboard`, `user.tab`).
 - **axe** runs in the design system's tests (`pnpm test`), on every story in light and dark (`data-color-scheme`), with WCAG 2.x A and AA rules. The tests render in jsdom, which has no layout or CSS cascade, so axe's `color-contrast` rule is off there: `pottery tokens build` checks contrast for every token pair in both schemes instead, and contrast of each component's own pairs is a stable gate.
 
+### Recording the design review
+
+The reviewer records the design review in the component's `registry-item.json`, under `meta.reviews.design`:
+
+```json
+"meta": {
+  "reviews": {
+    "design": { "by": "@jane", "date": "2026-12-08", "notes": "Matches the spec. Compact padding looked tight; fine at default density." }
+  }
+}
+```
+
+- `by` is the reviewer's handle, `date` the day of the review (`YYYY-MM-DD`), and `notes` (optional) what they checked or let pass. The reviewer fills it in, in the same pull request as any fix the review asked for. [REVIEW.md](REVIEW.md) is the checklist.
+- `registry build` carries it into the built item (`meta.pottery.reviews`) and the registry index.
+- A beta or stable component without a record is **design review pending**. It stays beta: the gate's machine checks are what CI holds it to, and a pending review does not fail `pottery maturity`. The command counts pending reviews in its summary line and marks each one with `--all` (and in `--format json`, as `reviewPending`). The dashboard shows a "Review pending" pill next to the maturity pill.
+- A malformed record (no `by`, or a date that is not `YYYY-MM-DD`) fails the meta gate.
+- A component should be promoted only after its review. The default set was promoted before review, so every component in it shows "review pending" until a reviewer records one.
+
 ## beta → stable
 
 - **M** Used in at least two products (counted from their lockfiles).
@@ -51,7 +69,7 @@ A stable component whose audit expired, or whose accessibility check fails, goes
 
 ## Where the default set stands (2026-12-08)
 
-87 components: 86 beta, 1 stable (`utils`). Every UI component passes the machine gates of experimental → beta (`pottery maturity`):
+87 components: 86 beta, 1 stable (`utils`). Every UI component passes the machine gates of experimental → beta (`pottery maturity`), and none has a recorded design review yet:
 
 | Gate | Met |
 | --- | --- |
@@ -61,5 +79,6 @@ A stable component whose audit expired, or whose accessibility check fails, goes
 | Drift clean on the component's own source | 86 / 86 |
 | axe on every story, light and dark | 492 / 492 checks |
 | Keyboard test for interactive components | 50 / 50 |
+| Design review recorded (`meta.reviews.design`) | 0 / 86 |
 
-The 75 components promoted in this pass still owe the human design review (implementation matches spec); the reviewer notes found while writing the specs are listed in the pull request that promoted them. Nothing has been through the stable gates yet.
+All 86 are design review pending. 75 were promoted in the pull request that added the gate, before any review; the reviewer notes found while writing their specs are listed in that pull request. The other 11 were beta before the gate existed and have no review record either. `pottery maturity --all` lists them. Nothing has been through the stable gates yet.

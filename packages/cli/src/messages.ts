@@ -47,7 +47,7 @@ const en = {
   },
   maturity: {
     description: "Check components against the experimental → beta gates (MATURITY.md). Exits with code 1 when a beta or stable component fails",
-    all: "Also list components that pass",
+    all: "Also list components that pass, and mark the ones whose design review is pending",
     badFormat: (value: string) => `--format must be text or json: ${value}`,
   },
   dev: {
@@ -108,7 +108,7 @@ const ko: CliMessages = {
   },
   maturity: {
     description: "컴포넌트를 experimental → beta 기준(MATURITY.md)으로 검사한다. beta·stable 컴포넌트가 기준에 못 미치면 종료 코드 1",
-    all: "통과한 컴포넌트도 보여 준다",
+    all: "통과한 컴포넌트도 보여 주고, 디자인 리뷰 대기 중인 컴포넌트를 표시한다",
     badFormat: (value) => `--format은 text 또는 json이다: ${value}`,
   },
   dev: {

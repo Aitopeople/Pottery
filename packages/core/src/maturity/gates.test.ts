@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { withLocale } from "../i18n/index.js";
-import { checkMaturity, isInteractiveSource, listedItems, specSections } from "./gates.js";
+import { checkMaturity, formatMaturityReport, isInteractiveSource, listedItems, specSections } from "./gates.js";
 
 const realSystem = resolve(import.meta.dirname, "../../../../design-system");
 const dirs: string[] = [];
@@ -46,7 +46,7 @@ const SPEC_KO = SPEC_EN.replace("## Usage", "## 사용")
   .replace("## Spacing", "## 간격");
 
 /** A design system with the real tokens and one component, `pill`, built from the given parts. */
-function system(parts: { maturity?: string; spec?: string; specKo?: string | null; stories?: string; source?: string; tokens?: string[]; test?: string }) {
+function system(parts: { maturity?: string; spec?: string; specKo?: string | null; stories?: string; source?: string; tokens?: string[]; test?: string; reviews?: unknown }) {
   const root = mkdtempSync(join(tmpdir(), "pottery-gates-"));
   dirs.push(root);
   cpSync(join(realSystem, "tokens"), join(root, "tokens"), { recursive: true });
@@ -63,7 +63,10 @@ function system(parts: { maturity?: string; spec?: string; specKo?: string | nul
         { path: "pill.tsx", target: "pill.tsx", type: "registry:ui" },
         { path: "pill.stories.tsx", target: "pill.stories.tsx", type: "registry:example" },
       ],
-      meta: { owner: "@ds", maturity: { "base-ui": parts.maturity ?? "beta" }, exports: ["Pill"], tokens: parts.tokens ?? ["spacing.xs"] },
+      meta: { owner: "@ds", maturity: { "base-ui": parts.maturity ?? "beta" }, exports: ["Pill"],
+        tokens: parts.tokens ?? ["spacing.xs"],
+        ...(parts.reviews === undefined ? {} : { reviews: parts.reviews }),
+      },
     }),
   );
   writeFileSync(join(dir, "pill.tsx"), parts.source ?? `export const Pill = () => <span className="p-xs" />;\n`);
@@ -156,6 +159,38 @@ describe("checkMaturity", () => {
     expect((await failing(system({ source }))).problems).toEqual(["keyboard: interactive, but pill.test.tsx is missing (needs a keyboard interaction test)"]);
     expect((await failing(system({ source, test: "it('x', () => {});" }))).problems).toEqual(["keyboard: pill.test.tsx has no keyboard interaction (user.keyboard / user.tab)"]);
     expect((await failing(system({ source, test: "await user.keyboard('{Enter}');" }))).problems).toEqual([]);
+  });
+
+  it("reports a beta component without a design review as pending, without blocking", async () => {
+    const { pill, report, problems } = await failing(system({}));
+    expect(problems).toEqual([]);
+    expect(pill).toMatchObject({ ready: true, blocking: false, reviewPending: true });
+    expect(pill.designReview).toBeUndefined();
+    expect(report.summary).toMatchObject({ blocking: 0, reviewPending: 1 });
+  });
+
+  it("clears the pending review once one is recorded, and leaves experimental components out", async () => {
+    const review = { by: "@design", date: "2026-12-08", notes: "Matches the spec." };
+    const { pill, report } = await failing(system({ reviews: { design: review } }));
+    expect(pill).toMatchObject({ reviewPending: false, designReview: review });
+    expect(report.summary.reviewPending).toBe(0);
+    expect((await failing(system({ maturity: "experimental" }))).pill.reviewPending).toBe(false);
+  });
+
+  it("rejects a malformed design review record", async () => {
+    for (const design of [{ by: "@design" }, { by: "", date: "2026-12-08" }, { by: "@design", date: "2026-13-01" }, { by: "@design", date: "08/12/2026" }]) {
+      const { pill, problems } = await failing(system({ reviews: { design } }));
+      expect(problems).toEqual(['meta: registry-item.json: meta.reviews.design needs "by" and a "date" written YYYY-MM-DD (see MATURITY.md)']);
+      expect(pill.reviewPending).toBe(true);
+    }
+  });
+
+  it("counts pending reviews in the summary and lists them with --all", async () => {
+    const report = await withLocale("en", () => checkMaturity(system({})));
+    const text = (all: boolean) => withLocale("en", () => formatMaturityReport(report, { all }));
+    expect(text(false)).not.toContain("✓ pill");
+    expect(text(false)).toMatch(/· design review pending 1$/);
+    expect(text(true).split("\n")[0]).toBe("✓ pill (beta) — design review pending");
   });
 
   it("rejects unknown component names", async () => {
