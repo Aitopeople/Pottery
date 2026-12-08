@@ -22,24 +22,41 @@ export interface CheckOutput {
   tokens: Set<string>;
 }
 
-/** Split a CSS value on top-level spaces and commas. */
-function valueParts(value: string): string[] {
+/** Split a CSS value on top-level whitespace and commas, or on top-level commas only (a list's layers). */
+function valueParts(value: string, layers = false): string[] {
   const parts: string[] = [];
   let depth = 0;
   let current = "";
   for (const ch of value) {
     if (ch === "(") depth++;
     if (ch === ")") depth--;
-    if ((ch === " " || ch === ",") && depth === 0) {
-      if (current) parts.push(current);
+    if ((ch === "," || (!layers && /\s/.test(ch))) && depth === 0) {
+      if (current.trim()) parts.push(current.trim());
       current = "";
     } else current += ch;
   }
-  if (current) parts.push(current);
+  if (current.trim()) parts.push(current.trim());
   return parts;
 }
 
 const LENGTH = /^-?\d*\.?\d+(px|rem|em|%|vh|vw|ch)?$/;
+const TIME = /^-?\d*\.?\d+m?s$/i;
+const TIMING_FUNCTION = /^(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end|(cubic-bezier|steps|linear)\(.*\))$/i;
+const CSS_WIDE = new Set(["inherit", "initial", "unset", "revert", "revert-layer"]);
+
+/**
+ * Whether a transition animates every property: `all` named in `transition-property` or in a layer of
+ * the shorthand, or a shorthand layer that names no property (`transition: 200ms` means all).
+ */
+export function transitionsAll(prop: string, value: string): boolean {
+  const v = value.toLowerCase();
+  if (prop === "transition-property") return valueParts(v).includes("all");
+  if (prop !== "transition" || CSS_WIDE.has(v.trim())) return false;
+  return valueParts(v, true).some((layer) => {
+    const parts = valueParts(layer);
+    return parts.includes("all") || parts.every((p) => TIME.test(p) || TIMING_FUNCTION.test(p) || p === "normal" || p === "allow-discrete");
+  });
+}
 
 /** Custom properties declared in a stylesheet (outside @theme), so references to them are not "unknown". */
 export function collectDeclaredVars(css: string, into: Set<string>): void {
@@ -127,6 +144,10 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
             })
           : [];
       push(decl, rule, messageFor(rule, name), candidates.length ? { candidates } : {});
+    }
+
+    if (transitionsAll(prop, decl.value)) {
+      push(decl, "transition-all", coreMessages().drift.transitionAll(`${prop}: ${decl.value}`), { category: "motion" });
     }
 
     const category = requiredCategory(ctx.rules, prop);

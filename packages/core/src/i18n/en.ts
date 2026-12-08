@@ -16,6 +16,8 @@ export const en = {
     hardcoded: (subject: string, value: string) => `${subject}: ${value} — hardcoded value on a property that requires a token`,
     dynamicClass: "Class cannot be determined statically",
     dynamicStyle: (key: string) => `style.${key}: value cannot be determined statically`,
+    transitionAll: (subject: string) =>
+      `${subject}: animates every property, layout and paint ones included. Name the properties that change, e.g. transition-[opacity,scale] or transition-property: opacity, scale`,
     rawHtml: (name: string) => `<${name}>: raw element with a design-system component available`,
     experimentalComponent: (name: string) => `${name} is experimental: its API and look may change in any release`,
     deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,

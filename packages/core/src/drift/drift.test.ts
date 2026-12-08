@@ -182,6 +182,31 @@ describe("motion classes", () => {
   });
 });
 
+describe("transition-all", () => {
+  const cssRules = (css: string) => checkCss(css, { ...ctxFor(), file: "src/a.css" }).findings.filter((f) => f.rule === "transition-all").map((f) => f.text);
+
+  it("flags the class, as a warning without a candidate", () => {
+    const out = checkTsx(`<div className="transition-all hover:transition-all transition-colors transition-[opacity,scale] transition" />`, ctxFor()).findings;
+    expect(out.map((f) => f.text)).toEqual(["transition-all", "hover:transition-all"]);
+    expect(out[0]).toMatchObject({ rule: "transition-all", severity: "warn", candidates: undefined });
+    expect(out[0].message).toContain("transition-[opacity,scale]");
+  });
+
+  it("flags transition: all, an implicit all, and transition-property: all in CSS", () => {
+    expect(cssRules(".a { transition: all 150ms ease; }")).toEqual(["transition: all 150ms ease"]);
+    expect(cssRules(".a { transition: opacity 150ms, all 200ms; }")).toHaveLength(1);
+    expect(cssRules(".a { transition: 200ms ease-out; }")).toHaveLength(1);
+    expect(cssRules(".a { transition-property: all; }")).toEqual(["transition-property: all"]);
+    expect(cssRules(".a { transition: opacity 150ms; transition-property: opacity, scale; transition: none; transition: inherit; transition: var(--t); }")).toEqual([]);
+    expect(cssRules(".a { @apply transition-all; }")).toEqual(["transition-all"]);
+  });
+
+  it("flags a style object's transition: all", () => {
+    const out = checkTsx(`<div style={{ transition: "all 150ms", transitionProperty: "opacity" }} />`, ctxFor()).findings;
+    expect(out.filter((f) => f.rule === "transition-all").map((f) => f.text)).toEqual([`transition: "all 150ms"`]);
+  });
+});
+
 describe("checkTsx", () => {
   it("finds the order-table drift and recommends the spec token by its previous value", () => {
     const code = `import { TableCell } from "@/components/ui/table";

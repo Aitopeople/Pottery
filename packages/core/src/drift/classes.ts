@@ -148,6 +148,11 @@ export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: S
   let { utility } = splitVariants(cls);
   utility = utility.replace(/^!/, "").replace(/!$/, "").replace(/^-/, "");
 
+  // Not a token question: no token replaces it, so it is reported whatever the token categories are.
+  if (utility === "transition-all" || utility === "transition-[all]") {
+    return { rule: "transition-all", category: "motion", property: "transition-property", prefix: "transition", message: coreMessages().drift.transitionAll(cls) };
+  }
+
   const prefix = PREFIXES.find((p) => utility === p || utility.startsWith(`${p}-`));
   if (!prefix) return undefined;
   const family = FAMILY_BY_PREFIX.get(prefix)!;

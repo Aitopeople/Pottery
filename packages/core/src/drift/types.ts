@@ -9,6 +9,7 @@ export type RuleId =
   | "deprecated-usage"
   | "experimental-usage"
   | "unknown-token"
+  | "transition-all"
   | "raw-html"
   | "modified-component"
   | "custom-component"

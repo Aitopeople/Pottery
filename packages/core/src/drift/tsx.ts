@@ -1,7 +1,7 @@
 import { parse } from "@babel/parser";
 import { coreMessages } from "../i18n/index.js";
 import { classifyClass, swapVar, tokenClass, type ClassVerdict } from "./classes.js";
-import type { CheckContext } from "./css.js";
+import { transitionsAll, type CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { requiredCategory, severityOf } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
@@ -224,9 +224,23 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       const key = p.key.type === "Identifier" ? p.key.name : p.key.type === "StringLiteral" ? p.key.value : undefined;
       if (!key) continue;
       const prop = kebab(key);
+      const v = p.value as Node;
+      if (v.type === "StringLiteral" && transitionsAll(prop, v.value)) {
+        findings.push({
+          rule: "transition-all",
+          severity: ctx.rules.severity["transition-all"],
+          file: ctx.file,
+          line: v.loc!.start.line,
+          column: v.loc!.start.column + 1,
+          message: coreMessages().drift.transitionAll(`style.${key}`),
+          text: `${key}: ${slice(v)}`,
+          category: "motion",
+          property: prop,
+          element,
+        });
+      }
       const category = requiredCategory(ctx.rules, prop);
       if (!category) continue;
-      const v = p.value as Node;
       let literal: string | undefined;
       if (v.type === "NumericLiteral") literal = v.value === 0 ? undefined : `${v.value}px`;
       else if (v.type === "StringLiteral") literal = v.value.includes("var(") || ctx.rules.allow.has(v.value) ? undefined : v.value;

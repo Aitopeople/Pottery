@@ -38,6 +38,7 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   "deprecated-usage": "warn",
   "experimental-usage": "warn",
   "raw-html": "warn",
+  "transition-all": "warn",
   "modified-component": "off",
   "custom-component": "off",
   // A file that does not parse was not checked; passing it silently would hide every finding in it.
