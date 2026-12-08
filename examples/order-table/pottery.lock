@@ -126,7 +126,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/calendar.tsx": "dd8992eea655c2081e1b3b8a1beadf829c54948553f6ada213470e2b8ed878c1",
+        "src/components/ui/calendar.tsx": "6e54f9b893f574022d07d66e33e36fded8d4c619e5c82e340aea19fc6776a9ad",
         "src/components/ui/calendar.stories.tsx": "ae4b9b155de066ad9aea6851443503591270e6a2f4182ef2b2c67d557072bd44"
       }
     },

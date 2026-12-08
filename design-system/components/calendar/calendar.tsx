@@ -1,6 +1,20 @@
 import * as React from "react";
-import { DayPicker } from "react-day-picker";
+import { DayButton as DayPickerDayButton, DayPicker, type DayButtonProps } from "react-day-picker";
 import { cn } from "@/lib/utils";
+
+/**
+ * A day's name starts with the number shown on it, then the full date and state from the locale:
+ * "7, Monday, December 7th, 2026". Speech input users say what they see (WCAG 2.5.3), and no date
+ * format contains the bare number as a word: English writes "7th", Korean "7일".
+ */
+function DayButton({ children, "aria-label": label, ...props }: DayButtonProps) {
+  const shown = typeof children === "string" || typeof children === "number" ? String(children) : undefined;
+  return (
+    <DayPickerDayButton aria-label={label && shown ? `${shown}, ${label}` : label} {...props}>
+      {children}
+    </DayPickerDayButton>
+  );
+}
 
 /** Pass `locale` (from `react-day-picker/locale`) for month and day names in another language, `labels` for the screen-reader text. */
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
@@ -9,10 +23,11 @@ const day = "flex size-(--spacing-control-md) items-center justify-center not-[.
 const monthButton =
   "flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle outline-hidden hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
-export function Calendar({ className, classNames, ...props }: CalendarProps) {
+export function Calendar({ className, classNames, components, ...props }: CalendarProps) {
   return (
     <DayPicker
       showOutsideDays
+      components={{ DayButton, ...components }}
       className={cn("w-fit text-fg", className)}
       classNames={{
         months: "relative flex flex-col gap-md",
