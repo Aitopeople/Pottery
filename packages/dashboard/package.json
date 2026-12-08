@@ -4,6 +4,25 @@
   "description": "Pottery local dashboard: token editing, preview, Drift, project explorer",
   "type": "module",
   "license": "MIT",
+  "keywords": [
+    "design-system",
+    "dashboard",
+    "design-tokens",
+    "vite",
+    "react"
+  ],
+  "homepage": "https://github.com/Aitopeople/Pottery#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aitopeople/Pottery.git",
+    "directory": "packages/dashboard"
+  },
+  "bugs": {
+    "url": "https://github.com/Aitopeople/Pottery/issues"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
   "main": "./dist/server/index.js",
   "types": "./dist/server/index.d.ts",
   "exports": {
@@ -16,6 +35,10 @@
     "dist",
     "runtime"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "tsc -p tsconfig.server.json && vite build --config app/vite.config.ts",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.app.json --noEmit"

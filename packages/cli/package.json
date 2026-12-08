@@ -4,8 +4,36 @@
   "description": "Pottery CLI: init, add, check, tokens build, dev",
   "type": "module",
   "license": "MIT",
-  "bin": { "pottery": "./dist/index.js" },
-  "files": ["dist"],
+  "keywords": [
+    "design-system",
+    "cli",
+    "design-tokens",
+    "tailwindcss",
+    "base-ui",
+    "react"
+  ],
+  "homepage": "https://github.com/Aitopeople/Pottery#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aitopeople/Pottery.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/Aitopeople/Pottery/issues"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "pottery": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"

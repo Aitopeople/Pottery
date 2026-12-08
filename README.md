@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="#development">Getting started</a> · <a href="#inspect-mode">Inspect mode</a> · <a href="#repository">Repository</a> · <a href="LICENSE">License</a>
+  <a href="#quick-start">Quick start</a> · <a href="#development">Development</a> · <a href="#inspect-mode">Inspect mode</a> · <a href="#repository">Repository</a> · <a href="LICENSE">License</a>
 </p>
 
 ---
@@ -86,6 +86,27 @@ A product in one language can instead change the defaults in its installed copy:
 ### Overriding classes
 
 `cn` joins class strings; it does not merge them. When `className` repeats a property a component already sets (`p-0` on a padded dialog, `text-right` on a left-aligned table head), Tailwind's stylesheet order decides which wins, not the order you wrote. So components expose those choices as props instead: `align` on TableHead and TableCell, `fit` on PopoverContent, `flush` on DialogContent, `shape` on Skeleton, `headingLevel` on headings. Use `className` for what the component leaves open (width, margin, layout around it). The design system's tests render every story and fail on an element that carries two classes for the same property.
+
+## Quick start
+
+In a Vite + React 19 + Tailwind CSS v4 project with an `@/` alias for `src` (in both `tsconfig` paths and Vite), on Node 22.18+:
+
+```bash
+pnpm add -D @pottery/cli @pottery/design-system
+pnpm pottery init --package @pottery/design-system --components button,table
+```
+
+`init` writes `pottery.config.ts`, imports the design system's tokens in `src/styles/global.css`, copies the components into `src/components/ui`, and prints the packages they need (for example `pnpm add @base-ui/react`). Then:
+
+```bash
+pnpm pottery check   # Drift: hardcoded values and off-system classes, exit 1 on errors
+pnpm pottery dev     # dashboard at http://127.0.0.1:4100
+pnpm pottery add dialog select   # more components later
+```
+
+With npm, use `npx pottery …` instead of `pnpm pottery …`. Add `--lang ko` (or set `POTTERY_LANG=ko`) for Korean output.
+
+To make your own design system, copy [`design-system`](design-system) into its own repository, change its tokens and components, and point `system.source` (a path) or `system.package` (a package name) in `pottery.config.ts` at it.
 
 ## Development
 

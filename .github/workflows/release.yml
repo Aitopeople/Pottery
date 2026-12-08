@@ -1,0 +1,58 @@
+name: Release
+
+# Push a tag like v0.1.0 to publish @pottery/cli, core, dashboard and design-system to npm.
+# Needs an npm automation token with publish rights on the @pottery scope, saved as the NPM_TOKEN secret.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  # npm provenance: the registry records which workflow run built each package.
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          registry-url: "https://registry.npmjs.org"
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check the tag matches every package version
+        run: |
+          node -e '
+            const tag = process.env.GITHUB_REF_NAME.replace(/^v/, "");
+            const dirs = ["packages/core", "packages/cli", "packages/dashboard", "design-system"];
+            const wrong = dirs.map((d) => [d, require(`./${d}/package.json`).version]).filter(([, v]) => v !== tag);
+            if (wrong.length) { console.error(`Tag ${tag} does not match: ${wrong.map(([d, v]) => `${d}@${v}`).join(", ")}`); process.exit(1); }
+          '
+
+      # The same gates as CI, so a tag on a broken commit never reaches npm.
+      - run: pnpm build
+      - name: Build the design system and check generated files are up to date
+        working-directory: design-system
+        run: |
+          node ../packages/cli/dist/index.js tokens build
+          node ../packages/cli/dist/index.js registry build
+          git diff --exit-code -- tokens registry
+          node ../packages/cli/dist/index.js maturity
+      - run: pnpm typecheck
+      - run: pnpm test
+
+      # Publishes every non-private workspace package whose version is not on npm yet. pnpm swaps
+      # workspace:* for the real version, and design-system's prepack writes drift-rules.js.
+      - run: pnpm -r publish --access public --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"

@@ -1,23 +1,47 @@
 {
-  "name": "pottery-design-system",
+  "name": "@pottery/design-system",
   "version": "0.1.0",
-  "description": "Pottery default set: tokens, components, patterns and Drift rules. Copy this folder to start your own design system.",
-  "private": true,
+  "description": "Pottery default design system: tokens, 87 Base UI + Tailwind components, specs in English and Korean, and Drift rules. Install it to start, or copy it to make your own.",
   "type": "module",
   "license": "MIT",
+  "keywords": [
+    "design-system",
+    "design-tokens",
+    "tailwindcss",
+    "base-ui",
+    "react",
+    "pottery"
+  ],
+  "homepage": "https://github.com/Aitopeople/Pottery#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aitopeople/Pottery.git",
+    "directory": "design-system"
+  },
+  "bugs": {
+    "url": "https://github.com/Aitopeople/Pottery/issues"
+  },
   "files": [
     "dist",
     "registry",
     "tokens",
-    "drift-rules.ts",
-    "devices.ts"
+    "drift-rules.js",
+    "components/*/spec.md",
+    "components/*/spec.ko.md",
+    "MATURITY.md",
+    "MATURITY.ko.md"
   ],
   "exports": {
     "./tokens.css": "./dist/tokens.css",
     "./package.json": "./package.json"
   },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "pottery tokens build && pottery registry build",
+    "prepack": "node scripts/prepack.mjs",
     "test": "vitest run",
     "maturity": "pottery maturity"
   },
