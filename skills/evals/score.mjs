@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Scores one eval run: what an agent changed in a project, measured the same way with and without the
-// skills. Usage: node skills/evals/score.mjs <project> [--base <ref>] [--verify]
+// skills. Usage: node skills/evals/score.mjs <project> [--base <ref>] [--before <check.json>] [--verify] [--typecheck]
 // Prints JSON. Run it after the agent finishes, before anything is committed (or pass --base).
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -11,6 +11,8 @@ const args = process.argv.slice(2);
 const root = resolve(args.find((a) => !a.startsWith("--")) ?? ".");
 const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : "HEAD";
 const withVerify = args.includes("--verify");
+const withTypecheck = args.includes("--typecheck");
+const beforeFile = args.includes("--before") ? args[args.indexOf("--before") + 1] : undefined;
 
 const cli = join(dirname(createRequire(join(root, "package.json")).resolve("@ptry/cli/package.json")), "dist/index.js");
 const pottery = (...rest) => {
@@ -31,7 +33,19 @@ const source = changed.filter((f) => /\.(tsx?|jsx?|css)$/.test(f) && existsSync(
 
 // Drift on the changed files only: what the agent added, not what the project already had.
 const report = JSON.parse(pottery("check", "--format", "json"));
-const findings = report.files.filter((f) => source.includes(f.file)).flatMap((f) => f.findings.filter((x) => !x.baseline && !x.exception));
+let findings = report.files.filter((f) => source.includes(f.file)).flatMap((f) => f.findings.filter((x) => !x.baseline && !x.exception));
+// Findings the project had before the run (pottery check --format json saved at the start) are not the run's.
+if (beforeFile) {
+  const before = JSON.parse(readFileSync(beforeFile, "utf8"));
+  const left = new Map();
+  for (const f of before.findings ?? []) left.set(`${f.file}|${f.rule}|${f.text}`, (left.get(`${f.file}|${f.rule}|${f.text}`) ?? 0) + 1);
+  findings = findings.filter((f) => {
+    const k = `${f.file}|${f.rule}|${f.text}`;
+    if (!left.get(k)) return true;
+    left.set(k, left.get(k) - 1);
+    return false;
+  });
+}
 const byRule = {};
 for (const f of findings) byRule[f.rule] = (byRule[f.rule] ?? 0) + 1;
 
@@ -50,10 +64,32 @@ const notes = existsSync(join(root, ".pottery/work"))
       .map((e) => ({ task: e.name, files: readdirSync(join(root, ".pottery/work", e.name)) }))
   : [];
 
+// Does the project still compile? A run that leaves type errors is not correct, however it looks.
+let typecheck = null;
+if (withTypecheck) {
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  const tsc = join(dirname(createRequire(join(root, "package.json")).resolve("typescript/package.json")), "bin", "tsc");
+  let out = "";
+  let ok = true;
+  try {
+    out = execFileSync(process.execPath, [tsc, "--noEmit", "-p", "."], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
+  } catch (error) {
+    ok = false;
+    out = `${error.stdout ?? ""}${error.stderr ?? ""}`;
+  }
+  typecheck = { ok, errors: (out.match(/error TSd+/g) ?? []).length, script: pkg.scripts?.typecheck ?? null };
+}
+
 let verify = null;
 if (withVerify) {
-  const result = JSON.parse(pottery("verify", "--changed", "--base", base, "--format", "json"));
-  verify = { targets: result.summary.targets, errors: result.summary.errors, warnings: result.summary.warnings, notChecked: result.notChecked };
+  // A run that touched no story or page has nothing to render: verify says so on stderr and prints no JSON.
+  const text = pottery("verify", "--changed", "--base", base, "--format", "json");
+  try {
+    const result = JSON.parse(text);
+    verify = { targets: result.summary.targets, errors: result.summary.errors, warnings: result.summary.warnings, notChecked: result.notChecked };
+  } catch {
+    verify = { targets: 0, errors: 0, warnings: 0, notChecked: [], note: "no changed story or page to render" };
+  }
 }
 
 console.log(
@@ -63,8 +99,10 @@ console.log(
       base,
       changed,
       drift: { errors: findings.filter((f) => f.severity === "error").length, warnings: findings.filter((f) => f.severity === "warn").length, byRule },
+      lines: source.reduce((n, f) => n + readFileSync(join(root, f), "utf8").split(String.fromCharCode(10)).length, 0),
       copy: { oneLanguageSamples, bareJsxText },
       notes,
+      typecheck,
       verify,
     },
     null,

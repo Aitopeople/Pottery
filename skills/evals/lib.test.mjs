@@ -1,0 +1,61 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { blindLabels, clearlyDifferent, extractJson, parseTask, redact, runNumbers, stats, summarize } from "./lib.mjs";
+
+describe("parseTask", () => {
+  it("reads the Korean prompt and the requirements from the battery's task files", () => {
+    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy"]) {
+      const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
+      expect(task.prompt).toMatch(/[가-힣]/);
+      expect(task.promptEn).toMatch(/^[A-Z]/);
+      expect(task.requirements.length).toBeGreaterThan(4);
+    }
+  });
+
+  it("refuses a task without a prompt or requirements", () => {
+    expect(() => parseTask("x", "# X\n\n## Requirements\n\n- a\n")).toThrow(/no "## Prompt"/);
+    expect(() => parseTask("x", "# X\n\n## Prompt\n\n> do it\n")).toThrow(/no "## Requirements"/);
+  });
+});
+
+describe("blinding", () => {
+  it("gives unique labels that name no configuration", () => {
+    const labels = blindLabels(27);
+    expect(new Set(labels).size).toBe(27);
+    for (const l of labels) expect(l).toMatch(/^run-[a-z]{4}$/);
+  });
+
+  it("takes skill names and skill talk out of the agent's report", () => {
+    const text = "I followed pottery-build and .claude/skills/pottery/SKILL.md; 스킬에 따라 만들었어요. The skills said so.";
+    expect(redact(text)).not.toMatch(/pottery-build|SKILL\.md|스킬|skills/);
+  });
+});
+
+describe("numbers", () => {
+  it("computes mean and sample deviation, skipping missing values", () => {
+    expect(stats([2, 4, 6, null])).toEqual({ mean: 4, sd: 2, n: 3 });
+    expect(stats([])).toEqual({ mean: null, sd: null, n: 0 });
+  });
+
+  it("claims a difference only when it is larger than the spread", () => {
+    expect(clearlyDifferent({ mean: 8, sd: 0.5, n: 3 }, { mean: 6, sd: 1, n: 3 })).toBe(true);
+    expect(clearlyDifferent({ mean: 8, sd: 2, n: 3 }, { mean: 7, sd: 1, n: 3 })).toBe(false);
+  });
+
+  it("reads the last JSON block of a reply", () => {
+    expect(extractJson('notes\n```json\n{"a":1}\n```\nmore\n```json\n{"b":2}\n```')).toEqual({ b: 2 });
+  });
+
+  it("summarizes runs per task and configuration", () => {
+    const metrics = { drift: { errors: 1, warnings: 2, byRule: { "copy-terms": 1, "hardcoded-josa": 1 } }, copy: { oneLanguageSamples: 0 }, verify: { errors: 0 }, typecheck: { ok: true } };
+    const agent = { total_cost_usd: 1.2, num_turns: 30, duration_ms: 600000 };
+    const numbers = runNumbers(metrics, agent, { requirements: 8, accessibility: 7, system: 9, copy: 6, states: 5, design: 6 });
+    expect(numbers).toMatchObject({ copyFindings: 2, typecheckOk: 1, minutes: 10, requirements: 8 });
+    const table = summarize([
+      { task: "01", config: "none", numbers },
+      { task: "01", config: "full", numbers: { ...numbers, requirements: 10 } },
+    ]);
+    expect(table).toContain("| Measure | none | full |");
+    expect(table).toContain("| requirements | 8.0 ± 0.0 | 10.0 ± 0.0 |");
+  });
+});

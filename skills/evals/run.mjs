@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+// Runs the eval battery: each task × configuration × run in its own git worktree, a headless Claude Code
+// agent with an empty config folder (no user memory, CLAUDE.md, plugins or skills of yours), then the
+// score script, then a blind judge per task. Method after Astryx's vibe tests: naive prompts, isolated
+// runs, a separate judge, repeated runs, differences claimed only beyond the spread.
+//
+//   node skills/evals/run.mjs [--tasks 01,05,06] [--configs none,thin,full] [--runs 3] [--model opus]
+//                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
+//
+// Needs ANTHROPIC_API_KEY in the environment (an empty config folder has no login), Chromium for
+// Playwright, and a clean working tree: runs start from HEAD.
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, runNumbers, summarize } from "./lib.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, "../..");
+const args = process.argv.slice(2);
+const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
+const flag = (name) => args.includes(`--${name}`);
+
+const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy" };
+const CONFIGS = ["none", "thin", "full"];
+const tasks = opt("tasks", "01,05,06").split(",").map((t) => {
+  const file = TASKS[t] ?? t;
+  return parseTask(t, readFileSync(join(here, "tasks", `${file}.md`), "utf8"));
+});
+const configs = opt("configs", CONFIGS.join(",")).split(",");
+for (const c of configs) if (!CONFIGS.includes(c)) throw new Error(`unknown configuration ${c}; use ${CONFIGS.join(", ")}`);
+const runs = Number(opt("runs", "3"));
+const model = opt("model", "opus");
+const budget = opt("budget", "3");
+const concurrency = Number(opt("concurrency", "2"));
+const dryRun = flag("dry-run");
+const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+const out = resolve(opt("out", join(here, "results", stamp)));
+const scratch = join(tmpdir(), "pottery-evals", stamp);
+
+/** Tools every run may use, the same for every configuration: files, and the project's own commands. */
+const ALLOWED = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pnpm *)", "Bash(npx *)", "Bash(node *)", "Bash(pottery *)", "Bash(git status*)", "Bash(git diff*)", "Bash(ls *)"];
+const SCREEN_CONDITIONS = ["baseline", "viewport_360_input_touch", "colorScheme_dark", "lang_ko", "lang_pseudo"];
+
+const sh = (cmd, cmdArgs, cwd, extra = {}) => execFileSync(cmd, cmdArgs, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024, shell: process.platform === "win32" && cmd === "pnpm", ...extra });
+/** A child process as a promise, so several runs can work at once. */
+function run(cmd, cmdArgs, { cwd, input, env, timeout = 60 * 60 * 1000 } = {}) {
+  return new Promise((resolvePromise) => {
+    const child = spawn(cmd, cmdArgs, { cwd, env: env ?? process.env, stdio: ["pipe", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    const timer = setTimeout(() => child.kill(), timeout);
+    child.on("close", (status) => {
+      clearTimeout(timer);
+      resolvePromise({ status, stdout, stderr });
+    });
+    child.stdin.end(input ?? "");
+  });
+}
+
+const log = (...m) => console.log(`[${new Date().toLocaleTimeString()}]`, ...m);
+
+function preflight() {
+  if (sh("git", ["status", "--porcelain"], repo).trim()) console.warn("Working tree has changes; runs start from HEAD and will not include them.");
+  if (dryRun) return;
+  if (!process.env.ANTHROPIC_API_KEY) throw new Error("Set ANTHROPIC_API_KEY first: runs use an empty Claude config folder, which has no login.");
+  const version = spawnSync("claude", ["--version"], { encoding: "utf8" });
+  if (version.status !== 0) throw new Error("claude (Claude Code) is not on PATH.");
+}
+
+/** A worktree at HEAD with dependencies, a build, and the configuration's skills committed as the starting point. */
+function prepare(job) {
+  const wt = join(scratch, job.label);
+  sh("git", ["worktree", "add", "--detach", wt, "HEAD"], repo);
+  sh("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], wt);
+  sh("pnpm", ["build"], wt);
+  // The design system's tokens.css is generated, not committed; the example's global.css imports it.
+  sh(process.execPath, [join(wt, "packages", "cli", "dist", "index.js"), "tokens", "build"], join(wt, "design-system"));
+  const project = join(wt, "examples", "order-table");
+  const skills = join(project, ".claude", "skills");
+  if (job.config === "thin") cpSync(join(here, "configs", "thin"), skills, { recursive: true });
+  if (job.config === "full") cpSync(join(wt, "packages", "cli", "skills"), skills, { recursive: true, filter: (src) => !src.endsWith("README.md") });
+  sh("git", ["add", "-A"], wt);
+  sh("git", ["-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "-q", "--allow-empty", "-m", `eval setup (${job.label})`], wt);
+  // Drift as the run found it, so the score counts only what the run added.
+  const before = join(scratch, `${job.label}-before.json`);
+  try {
+    writeFileSync(before, sh(process.execPath, [join(wt, "packages", "cli", "dist", "index.js"), "check", "--format", "json"], project));
+  } catch (error) {
+    writeFileSync(before, error.stdout ?? "{}");
+  }
+  return { wt, project, before };
+}
+
+async function runAgent(job, project) {
+  const configDir = join(scratch, `${job.label}-config`);
+  mkdirSync(configDir, { recursive: true });
+  const cliArgs = ["-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--model", model, "--max-budget-usd", budget, "--strict-mcp-config", "--allowedTools", ALLOWED.join(","), "--disallowedTools", "WebFetch,WebSearch"];
+  if (dryRun) return { dry: true, command: `claude ${cliArgs.join(" ")}`, cwd: project };
+  const res = await run("claude", cliArgs, { cwd: project, input: job.task.prompt, env: { ...process.env, CLAUDE_CONFIG_DIR: configDir } });
+  try {
+    return JSON.parse(res.stdout);
+  } catch {
+    return { is_error: true, result: `no JSON from claude (exit ${res.status}): ${(res.stderr || res.stdout || "").slice(0, 2000)}` };
+  }
+}
+
+async function score(project, before) {
+  const res = await run(process.execPath, [join(here, "score.mjs"), project, "--base", "HEAD", "--before", before, "--verify", "--typecheck"], { cwd: project });
+  try {
+    return JSON.parse(res.stdout);
+  } catch {
+    return { error: `score failed (exit ${res.status}): ${res.stderr.slice(0, 2000)}` };
+  }
+}
+
+/** The run's changes as one patch (new files included), without caches. */
+function diff(wt) {
+  sh("git", ["add", "-A", "-N"], wt);
+  return sh("git", ["diff", "HEAD", "--", ".", ":(exclude)**/.pottery/cache/**"], wt);
+}
+
+function copyScreens(project, dest) {
+  const src = join(project, ".pottery", "cache", "verify");
+  if (!existsSync(src)) return;
+  for (const target of readdirSync(src, { withFileTypes: true }).filter((e) => e.isDirectory())) {
+    for (const cond of SCREEN_CONDITIONS) {
+      const file = join(src, target.name, `${cond}.png`);
+      if (existsSync(file)) cpSync(file, join(dest, "screens", target.name, `${cond}.png`));
+    }
+  }
+}
+
+async function runJob(job) {
+  const dest = join(out, job.label);
+  mkdirSync(dest, { recursive: true });
+  log(`${job.label}: preparing`);
+  const { wt, project, before } = prepare(job);
+  try {
+    log(`${job.label}: running the agent`);
+    const agent = await runAgent(job, project);
+    const { result, ...rest } = agent;
+    writeFileSync(join(dest, "agent.json"), `${JSON.stringify(rest, null, 2)}\n`);
+    writeFileSync(join(dest, "final.md"), `${redact(result)}\n`);
+    if (agent.dry) return;
+    log(`${job.label}: scoring`);
+    writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(await score(project, before), null, 2)}\n`);
+    writeFileSync(join(dest, "diff.patch"), diff(wt));
+    copyScreens(project, dest);
+  } finally {
+    if (!flag("keep")) {
+      // node_modules paths pass Windows' 260-character limit; git needs core.longpaths to delete them.
+      sh("git", ["-c", "core.longpaths=true", "worktree", "remove", "--force", wt], repo);
+      rmSync(join(scratch, `${job.label}-config`), { recursive: true, force: true });
+      rmSync(join(scratch, `${job.label}-before.json`), { force: true });
+    }
+  }
+}
+
+async function judge(task, labels) {
+  const prompt = [
+    readFileSync(join(here, "judge.md"), "utf8"),
+    `## The task\n\nPrompt the runs were given:\n\n> ${task.prompt}\n\n(${task.promptEn})\n\nRequirements:\n\n${task.requirements.map((r) => `- ${r}`).join("\n")}`,
+    `## The runs\n\n${labels.map((l) => `- ${l}`).join("\n")}`,
+  ].join("\n\n");
+  const configDir = join(scratch, `judge-${task.id}-config`);
+  mkdirSync(configDir, { recursive: true });
+  const res = await run("claude", ["-p", "--output-format", "json", "--model", model, "--max-budget-usd", budget, "--strict-mcp-config", "--allowedTools", "Read,Glob,Grep"], { cwd: out, input: prompt, env: { ...process.env, CLAUDE_CONFIG_DIR: configDir } });
+  const reply = JSON.parse(res.stdout);
+  writeFileSync(join(out, `judge-${task.id}.md`), `${reply.result}\n`);
+  return extractJson(reply.result);
+}
+
+async function pool(items, limit, fn) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) await fn(items[next++]);
+  }));
+}
+
+preflight();
+const plan = tasks.flatMap((task) => configs.flatMap((config) => Array.from({ length: runs }, (_, i) => ({ task, config, run: i + 1 }))));
+const labels = blindLabels(plan.length);
+plan.forEach((job, i) => (job.label = labels[i]));
+mkdirSync(out, { recursive: true });
+mkdirSync(scratch, { recursive: true });
+// The key stays outside the results until the judges are done, so no judge can read it.
+const keyFile = join(scratch, "key.json");
+writeFileSync(keyFile, JSON.stringify(Object.fromEntries(plan.map((j) => [j.label, { task: j.task.id, config: j.config, run: j.run }])), null, 2));
+log(`${plan.length} runs (${tasks.length} tasks × ${configs.length} configurations × ${runs}), model ${model}, up to $${budget} each → ${out}`);
+
+// Run jobs in a shuffled order so time of day or API load does not line up with a configuration.
+const shuffled = [...plan].sort(() => Math.random() - 0.5);
+// Preparing a worktree (install, build) is synchronous; agents, scoring and judges run in parallel up to --concurrency.
+await pool(shuffled, dryRun ? 1 : concurrency, runJob);
+
+const judged = {};
+if (!dryRun && !flag("no-judge")) {
+  for (const task of tasks) {
+    log(`judging ${task.id}`);
+    try {
+      const verdict = await judge(task, plan.filter((j) => j.task.id === task.id).map((j) => j.label).sort());
+      for (const r of verdict.runs ?? []) judged[r.label] = r;
+    } catch (error) {
+      console.error(`judge ${task.id} failed: ${error.message}`);
+    }
+  }
+}
+
+const key = JSON.parse(readFileSync(keyFile, "utf8"));
+writeFileSync(join(out, "key.json"), `${JSON.stringify(key, null, 2)}\n`);
+const read = (label, file) => {
+  const path = join(out, label, file);
+  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined;
+};
+const rows = plan.map((j) => ({ task: j.task.id, config: j.config, label: j.label, numbers: runNumbers(read(j.label, "metrics.json"), read(j.label, "agent.json"), judged[j.label]) }));
+writeFileSync(join(out, "rows.json"), `${JSON.stringify(rows, null, 2)}\n`);
+const summary = `# Eval ${basename(out)}\n\nModel ${model}, ${runs} runs per task and configuration, budget $${budget} a run. Judge dimensions: ${JUDGE_DIMENSIONS.join(", ")} (0-10, higher is better); the rest are counts, cost and time (lower is better). Mean ± sd over runs.\n\n${summarize(rows)}`;
+writeFileSync(join(out, "summary.md"), summary);
+log(`done: ${join(out, "summary.md")}`);

@@ -1,0 +1,108 @@
+// Pure parts of the eval runner: tasks, blind labels, statistics and the summary. run.mjs does the I/O.
+
+/** A battery task from its markdown: the prompt `run.mjs` sends (## Prompt) and the judge's checklist (## Requirements). */
+export function parseTask(id, markdown) {
+  const section = (name) => {
+    const match = markdown.match(new RegExp(`^## ${name}\\s*\\n([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`, "m"));
+    return match ? match[1].trim() : undefined;
+  };
+  const quote = (text) =>
+    text
+      ?.split("\n")
+      .filter((l) => l.startsWith(">"))
+      .map((l) => l.replace(/^>\s?/, ""))
+      .join("\n")
+      .trim();
+  const prompt = quote(section("Prompt"));
+  const requirements = (section("Requirements") ?? "")
+    .split("\n")
+    .filter((l) => /^- /.test(l))
+    .map((l) => l.slice(2).trim());
+  const title = markdown.match(/^# (.+)$/m)?.[1].trim() ?? id;
+  if (!prompt) throw new Error(`task ${id}: no "## Prompt" quote`);
+  if (!requirements.length) throw new Error(`task ${id}: no "## Requirements" list`);
+  return { id, title, prompt, promptEn: quote(section("Prompt \\(en\\)")), requirements };
+}
+
+/** Labels that say nothing about the configuration: run-<4 letters>, unique, in shuffled order. */
+export function blindLabels(count, random = Math.random) {
+  const letters = "abcdefghjkmnpqrstuvwxyz";
+  const labels = new Set();
+  while (labels.size < count) labels.add(`run-${Array.from({ length: 4 }, () => letters[Math.floor(random() * letters.length)]).join("")}`);
+  return [...labels];
+}
+
+/** Mean and sample standard deviation; null values (a run that failed to report) are left out. */
+export function stats(values) {
+  const xs = values.filter((v) => typeof v === "number" && Number.isFinite(v));
+  if (!xs.length) return { mean: null, sd: null, n: 0 };
+  const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const sd = xs.length > 1 ? Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / (xs.length - 1)) : 0;
+  return { mean, sd, n: xs.length };
+}
+
+/**
+ * The agent's final message with the words that name a configuration taken out, so the judge cannot
+ * tell which runs had the skills from the runs' own reports.
+ */
+export function redact(text) {
+  return String(text ?? "")
+    .replace(/\bpottery-(?:a11y|build|copy|motion|review|shape|states)\b/gi, "[skill]")
+    .replace(/\.claude\/skills\S*/gi, "[skills folder]")
+    .replace(/SKILL(?:\.ko)?\.md/g, "[skill file]")
+    .replace(/(?:스킬|\bskills?\b)/gi, "[…]");
+}
+
+/** The last fenced JSON block in a reply, parsed. */
+export function extractJson(text) {
+  const blocks = [...String(text).matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)];
+  const raw = blocks.length ? blocks[blocks.length - 1][1] : String(text);
+  return JSON.parse(raw);
+}
+
+export const JUDGE_DIMENSIONS = ["requirements", "accessibility", "system", "copy", "states", "design"];
+
+/** One run's numbers, from its metrics, its agent report and the judge's scores. */
+export function runNumbers(metrics, agent, judged) {
+  const byRule = metrics?.drift?.byRule ?? {};
+  return {
+    ...Object.fromEntries(JUDGE_DIMENSIONS.map((d) => [d, judged?.[d] ?? null])),
+    driftErrors: metrics?.drift?.errors ?? null,
+    driftWarnings: metrics?.drift?.warnings ?? null,
+    copyFindings: metrics ? (byRule["copy-terms"] ?? 0) + (byRule["hardcoded-josa"] ?? 0) + (byRule["locale-free-format"] ?? 0) : null,
+    oneLanguage: metrics?.copy?.oneLanguageSamples ?? null,
+    verifyErrors: metrics?.verify?.errors ?? null,
+    typecheckOk: metrics?.typecheck ? (metrics.typecheck.ok ? 1 : 0) : null,
+    costUsd: agent?.total_cost_usd ?? null,
+    turns: agent?.num_turns ?? null,
+    minutes: agent?.duration_ms != null ? agent.duration_ms / 60000 : null,
+  };
+}
+
+const fmt = ({ mean, sd, n }, digits = 1) => (n ? `${mean.toFixed(digits)} ± ${sd.toFixed(digits)}` : "—");
+
+/**
+ * Per task, a table of configurations by measure (mean ± sd over runs). Higher is better for the judge's
+ * dimensions and typecheck; lower for findings, errors, cost, turns and minutes.
+ */
+export function summarize(rows) {
+  const tasks = [...new Set(rows.map((r) => r.task))];
+  const configs = [...new Set(rows.map((r) => r.config))];
+  const measures = Object.keys(rows[0]?.numbers ?? {});
+  const lines = [];
+  for (const task of tasks) {
+    lines.push(`### ${task}`, "", `| Measure | ${configs.join(" | ")} |`, `| --- | ${configs.map(() => "---").join(" | ")} |`);
+    for (const m of measures) {
+      const cells = configs.map((c) => fmt(stats(rows.filter((r) => r.task === task && r.config === c).map((r) => r.numbers[m])), m === "costUsd" ? 2 : 1));
+      lines.push(`| ${m} | ${cells.join(" | ")} |`);
+    }
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
+/** Whether two configurations differ by more than their runs vary: the only difference a report may claim. */
+export function clearlyDifferent(a, b) {
+  if (!a.n || !b.n) return false;
+  return Math.abs(a.mean - b.mean) > Math.max(a.sd, b.sd, 0.0001);
+}
