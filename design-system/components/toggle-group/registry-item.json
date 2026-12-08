@@ -1,7 +1,12 @@
 {
   "name": "toggle-group",
   "title": "Toggle Group",
-  "description": "여러 토글 중 하나 또는 여러 개를 고르는 묶음",
+  "description": "Group for choosing one or more of several toggles",
+  "i18n": {
+    "ko": {
+      "description": "여러 토글 중 하나 또는 여러 개를 고르는 묶음"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],

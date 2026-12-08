@@ -1,7 +1,8 @@
 {
   "name": "box",
   "title": "Box",
-  "description": "패딩을 토큰 이름으로만 받는 범용 블록",
+  "description": "A general-purpose block that accepts padding only as token names",
+  "i18n": { "ko": { "description": "패딩을 토큰 이름으로만 받는 범용 블록" } },
   "registryDependencies": [
     "utils"
   ],

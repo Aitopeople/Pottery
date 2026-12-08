@@ -1,7 +1,8 @@
 {
   "name": "collapsible",
   "title": "Collapsible",
-  "description": "한 영역을 펼치고 접는 토글",
+  "description": "A toggle that expands and collapses a single region",
+  "i18n": { "ko": { "description": "한 영역을 펼치고 접는 토글" } },
   "dependencies": [
     "@base-ui/react"
   ],

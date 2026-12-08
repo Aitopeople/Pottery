@@ -3,7 +3,7 @@
   "name": "pagination",
   "type": "registry:ui",
   "title": "Pagination",
-  "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다",
+  "description": "Page navigation. Shows 5 page numbers around the current page plus previous and next",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -35,7 +35,12 @@
       "tokens": [
         "spacing.2xs"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다"
+        }
+      }
     }
   }
 }

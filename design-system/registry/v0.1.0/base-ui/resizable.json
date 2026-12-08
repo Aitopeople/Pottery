@@ -3,7 +3,7 @@
   "name": "resizable",
   "type": "registry:ui",
   "title": "Resizable",
-  "description": "경계를 끌어 크기를 조절하는 패널 묶음",
+  "description": "Group of panels resized by dragging the boundary",
   "dependencies": [
     "react-resizable-panels@^4.27.1"
   ],
@@ -39,7 +39,12 @@
         "color.line.default",
         "color.focus"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "경계를 끌어 크기를 조절하는 패널 묶음"
+        }
+      }
     }
   }
 }

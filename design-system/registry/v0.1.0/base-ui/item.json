@@ -3,7 +3,7 @@
   "name": "item",
   "type": "registry:ui",
   "title": "Item",
-  "description": "아이콘·제목·설명·작업으로 이루어진 목록 한 줄",
+  "description": "A list row made of an icon, title, description and actions",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -42,7 +42,12 @@
         "spacing.md",
         "radius.md"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "아이콘·제목·설명·작업으로 이루어진 목록 한 줄"
+        }
+      }
     }
   }
 }

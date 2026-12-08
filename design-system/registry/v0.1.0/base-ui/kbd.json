@@ -3,7 +3,7 @@
   "name": "kbd",
   "type": "registry:ui",
   "title": "Kbd",
-  "description": "키보드 단축키 표시",
+  "description": "Displays a keyboard shortcut",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -35,7 +35,12 @@
         "font.mono",
         "color.line.strong"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "키보드 단축키 표시"
+        }
+      }
     }
   }
 }

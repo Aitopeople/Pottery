@@ -1,3 +1,3 @@
 # Meter
 
-현재 값의 크기를 보여준다. 진행 중인 작업에는 Progress.
+Shows the magnitude of the current value. For tasks in progress, use Progress.

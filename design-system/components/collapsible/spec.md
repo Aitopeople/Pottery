@@ -1,3 +1,3 @@
 # Collapsible
 
-한 영역만 접을 때 쓴다. 여러 항목을 접는 목록은 Accordion.
+Use to collapse a single region. For a list of collapsible items, use Accordion.

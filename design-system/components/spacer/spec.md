@@ -1,3 +1,3 @@
 # Spacer
 
-양끝 정렬을 한 요소만 밀고 싶을 때 쓴다. 전체를 양끝 정렬하면 Flex justify="between".
+Use to push just one element to the far end. To spread everything between both ends, use Flex justify="between".

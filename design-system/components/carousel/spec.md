@@ -1,6 +1,6 @@
 # Carousel
 
-같은 무게의 콘텐츠를 넘겨 볼 때만 쓴다. 중요한 정보는 첫 장에 둔다. 자동 넘김은 쓰지 않는다.
+Use only for browsing content of equal weight. Put important information on the first slide. Don't auto-advance.
 ```pottery-rules
 {
   "CarouselItem": {

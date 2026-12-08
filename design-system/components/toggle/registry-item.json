@@ -1,7 +1,12 @@
 {
   "name": "toggle",
   "title": "Toggle",
-  "description": "눌러서 켜고 끄는 버튼",
+  "description": "Button that turns on and off when pressed",
+  "i18n": {
+    "ko": {
+      "description": "눌러서 켜고 끄는 버튼"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],

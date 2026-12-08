@@ -1,6 +1,6 @@
 # Sheet
 
-목록을 보면서 한 항목의 상세나 편집을 할 때 쓴다. 너비는 26rem, 패딩은 `spacing.lg`.
+Use to view or edit one item's details while the list stays in view. Width is 26rem, padding is `spacing.lg`.
 ```pottery-rules
 {
   "SheetContent": {

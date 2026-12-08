@@ -1,7 +1,12 @@
 {
   "name": "toolbar",
   "title": "Toolbar",
-  "description": "편집 도구 버튼을 모은 막대. 화살표 키로 이동한다",
+  "description": "Bar of editing tool buttons. Navigated with arrow keys",
+  "i18n": {
+    "ko": {
+      "description": "편집 도구 버튼을 모은 막대. 화살표 키로 이동한다"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],

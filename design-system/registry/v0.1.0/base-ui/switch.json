@@ -3,7 +3,7 @@
   "name": "switch",
   "type": "registry:ui",
   "title": "Switch",
-  "description": "즉시 적용되는 켜기·끄기 설정",
+  "description": "On/off setting that applies immediately",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -37,7 +37,12 @@
         "color.primary",
         "color.line.strong"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "즉시 적용되는 켜기·끄기 설정"
+        }
+      }
     }
   }
 }

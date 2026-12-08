@@ -1,7 +1,8 @@
 {
   "name": "dropdown-menu",
   "title": "Dropdown Menu",
-  "description": "트리거를 누르면 열리는 액션 메뉴",
+  "description": "A menu of actions that opens when the trigger is pressed",
+  "i18n": { "ko": { "description": "트리거를 누르면 열리는 액션 메뉴" } },
   "dependencies": ["@base-ui/react"],
   "registryDependencies": ["utils"],
   "files": [

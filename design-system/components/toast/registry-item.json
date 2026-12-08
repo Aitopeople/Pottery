@@ -1,7 +1,12 @@
 {
   "name": "toast",
   "title": "Toast",
-  "description": "작업 결과를 잠깐 알리고 사라지는 알림",
+  "description": "Notification that briefly reports the result of an action, then disappears",
+  "i18n": {
+    "ko": {
+      "description": "작업 결과를 잠깐 알리고 사라지는 알림"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],

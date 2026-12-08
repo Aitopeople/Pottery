@@ -1,7 +1,8 @@
 {
   "name": "button",
   "title": "Button",
-  "description": "주요·보조·고스트·위험 액션 버튼",
+  "description": "An action button in primary, secondary, ghost and danger variants",
+  "i18n": { "ko": { "description": "주요·보조·고스트·위험 액션 버튼" } },
   "dependencies": ["@base-ui/react"],
   "registryDependencies": ["utils"],
   "files": [

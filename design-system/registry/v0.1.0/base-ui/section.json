@@ -3,7 +3,7 @@
   "name": "section",
   "type": "registry:ui",
   "title": "Section",
-  "description": "페이지 구역. 구역 사이 세로 간격은 layout 토큰을 따른다",
+  "description": "Page section. Vertical spacing between sections follows layout tokens",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -35,7 +35,12 @@
         "layout.section-gap",
         "layout.page-top"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "페이지 구역. 구역 사이 세로 간격은 layout 토큰을 따른다"
+        }
+      }
     }
   }
 }

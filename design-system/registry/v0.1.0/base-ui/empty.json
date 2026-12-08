@@ -3,7 +3,7 @@
   "name": "empty",
   "type": "registry:ui",
   "title": "Empty",
-  "description": "보여줄 데이터가 없을 때의 안내와 다음 행동",
+  "description": "Guidance and a next action for when there is no data to show",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -36,7 +36,12 @@
         "spacing.xl",
         "color.fg.subtle"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "보여줄 데이터가 없을 때의 안내와 다음 행동"
+        }
+      }
     }
   }
 }

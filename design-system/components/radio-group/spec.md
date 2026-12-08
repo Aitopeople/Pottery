@@ -1,6 +1,6 @@
 # Radio Group
 
-선택지가 2~4개이고 모두 보여야 할 때 쓴다. 5개 이상이면 Select.
+Use when there are 2–4 options and all of them should be visible. For 5 or more, use Select.
 ```pottery-rules
 {
   "RadioGroupItem": {

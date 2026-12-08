@@ -1,6 +1,6 @@
 # Empty
 
-왜 비었는지와 무엇을 하면 되는지를 함께 적는다.
+Explain both why it is empty and what to do next.
 ```pottery-rules
 {
   "Empty": {

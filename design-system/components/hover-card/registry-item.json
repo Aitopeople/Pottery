@@ -1,7 +1,8 @@
 {
   "name": "hover-card",
   "title": "Hover Card",
-  "description": "링크에 마우스를 올리면 뜨는 미리보기 카드",
+  "description": "A preview card that appears when you hover over a link",
+  "i18n": { "ko": { "description": "링크에 마우스를 올리면 뜨는 미리보기 카드" } },
   "dependencies": [
     "@base-ui/react"
   ],

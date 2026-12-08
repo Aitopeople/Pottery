@@ -3,7 +3,7 @@
   "name": "input-group",
   "type": "registry:ui",
   "title": "Input Group",
-  "description": "입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력",
+  "description": "An input with icons, units or buttons attached before or after it",
   "dependencies": [
     "@base-ui/react",
     "lucide-react"
@@ -40,7 +40,12 @@
         "color.line.strong",
         "spacing.control-md"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력"
+        }
+      }
     }
   }
 }

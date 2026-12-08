@@ -1,16 +1,16 @@
 # Button
 
-한 화면에서 주요 액션(`primary`)은 하나만 둔다. 되돌릴 수 없는 액션은 `danger`를 쓴다.
+Use only one primary action (`primary`) per screen. Use `danger` for irreversible actions.
 
-## 상태
+## States
 
-기본 · hover · focus-visible · disabled(`data-disabled`) · 로딩(`focusableWhenDisabled`로 포커스 유지)
+Default · hover · focus-visible · disabled (`data-disabled`) · loading (keeps focus with `focusableWhenDisabled`)
 
-## 간격 규칙
+## Spacing
 
-- 높이는 `spacing.control-*`, 좌우 패딩은 크기별 `spacing.sm`·`spacing.md`·`spacing.lg`
-- 아이콘과 레이블 사이는 `spacing.xs`
-- 나란한 버튼 사이는 `spacing.sm`
+- Height uses `spacing.control-*`; horizontal padding is `spacing.sm`·`spacing.md`·`spacing.lg` by size
+- `spacing.xs` between icon and label
+- `spacing.sm` between adjacent buttons
 
 ```pottery-rules
 {
@@ -18,7 +18,7 @@
 }
 ```
 
-## 접근성
+## Accessibility
 
-- 아이콘만 있는 버튼은 `aria-label`을 둔다
-- 포커스 링은 `color.focus`, 2px, 오프셋 2px
+- Give icon-only buttons an `aria-label`
+- Focus ring is `color.focus`, 2px, with a 2px offset

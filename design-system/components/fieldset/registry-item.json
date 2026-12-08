@@ -1,7 +1,8 @@
 {
   "name": "fieldset",
   "title": "Fieldset",
-  "description": "관련 입력을 묶고 제목을 붙이는 그룹",
+  "description": "A titled group of related inputs",
+  "i18n": { "ko": { "description": "관련 입력을 묶고 제목을 붙이는 그룹" } },
   "dependencies": [
     "@base-ui/react"
   ],

@@ -3,7 +3,7 @@
   "name": "button-group",
   "type": "registry:ui",
   "title": "Button Group",
-  "description": "관련 버튼을 하나로 붙인 묶음",
+  "description": "Related buttons joined into a single group",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -35,7 +35,12 @@
       "tokens": [
         "component.button.radius"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "관련 버튼을 하나로 붙인 묶음"
+        }
+      }
     }
   }
 }

@@ -1,3 +1,3 @@
 # Kbd
 
-단축키를 안내할 때 쓴다. 키마다 Kbd 하나.
+Use to show keyboard shortcuts. One Kbd per key.

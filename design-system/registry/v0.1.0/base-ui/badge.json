@@ -3,7 +3,7 @@
   "name": "badge",
   "type": "registry:ui",
   "title": "Badge",
-  "description": "상태와 분류를 짧게 표시하는 배지",
+  "description": "A short label for status or category",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -36,7 +36,12 @@
         "color.success.fg",
         "radius.max"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "상태와 분류를 짧게 표시하는 배지"
+        }
+      }
     }
   }
 }

@@ -3,7 +3,7 @@
   "name": "table",
   "type": "registry:ui",
   "title": "Table",
-  "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
+  "description": "Structural parts of a data table (Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -42,7 +42,12 @@
         "color.line.default",
         "text.body-sm"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)"
+        }
+      }
     }
   }
 }

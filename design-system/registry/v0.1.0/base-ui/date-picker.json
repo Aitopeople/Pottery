@@ -3,7 +3,7 @@
   "name": "date-picker",
   "type": "registry:ui",
   "title": "Date Picker",
-  "description": "입력 칸을 누르면 달력이 열리는 날짜 선택",
+  "description": "A date input that opens a calendar when pressed",
   "dependencies": [
     "react-day-picker@^10.0.2"
   ],
@@ -39,7 +39,12 @@
         "color.line.strong",
         "spacing.control-md"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "입력 칸을 누르면 달력이 열리는 날짜 선택"
+        }
+      }
     }
   }
 }

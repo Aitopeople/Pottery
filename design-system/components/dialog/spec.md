@@ -1,6 +1,6 @@
 # Dialog
 
-현재 화면 위에서 짧은 입력이나 확인을 받는다. 긴 편집은 Sheet나 별도 화면을 쓴다. 닫기 버튼과 Esc로 항상 닫을 수 있어야 한다.
+Collects short input or confirmation on top of the current screen. For long edits, use Sheet or a separate screen. It must always close with the close button and Esc.
 ```pottery-rules
 {
   "DialogContent": {

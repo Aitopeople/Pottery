@@ -1,6 +1,6 @@
 # Combobox
 
-선택지가 많아 검색이 필요할 때 쓴다.
+Use when there are enough options that search is needed.
 ```pottery-rules
 {
   "Combobox": {

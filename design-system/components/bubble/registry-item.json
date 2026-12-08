@@ -1,7 +1,8 @@
 {
   "name": "bubble",
   "title": "Bubble",
-  "description": "대화 한 마디를 담는 말풍선",
+  "description": "A speech bubble that holds a single chat message",
+  "i18n": { "ko": { "description": "대화 한 마디를 담는 말풍선" } },
   "registryDependencies": [
     "utils"
   ],

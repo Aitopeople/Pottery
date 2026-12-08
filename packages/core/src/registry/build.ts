@@ -1,12 +1,15 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import type { ContentTranslations } from "../i18n/index.js";
 import { readJson, writeFileAtomic } from "../util.js";
 
 /** Authoring metadata: design-system/components/<name>/registry-item.json. */
 export interface ComponentSource {
   name: string;
   title: string;
+  /** English. Other languages go in `i18n`. */
   description: string;
+  i18n?: ContentTranslations;
   dependencies?: string[];
   registryDependencies?: string[];
   /** Files per implementation. A file without `implementation` is shared by every implementation. */
@@ -39,6 +42,7 @@ export interface RegistryItem {
       exports: string[];
       tokens: string[];
       client: boolean;
+      i18n?: ContentTranslations;
     };
   };
 }
@@ -47,7 +51,7 @@ export interface RegistryIndex {
   name: string;
   version: string;
   implementations: string[];
-  items: { name: string; title: string; description: string; implementations: Record<string, string>; exports: string[] }[];
+  items: { name: string; title: string; description: string; i18n?: ContentTranslations; implementations: Record<string, string>; exports: string[] }[];
 }
 
 const PLACEHOLDER = /\bcn-([a-z0-9]+(?:-[a-z0-9]+)*)\b/g;
@@ -116,6 +120,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
             exports: src.meta.exports,
             tokens: src.meta.tokens ?? [],
             client: src.meta.client ?? false,
+            ...(src.i18n ? { i18n: src.i18n } : {}),
           },
         },
       };
@@ -125,7 +130,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
       written.push(out);
       implVersions[impl] = src.meta.maturity[impl];
     }
-    index.items.push({ name: src.name, title: src.title, description: src.description, implementations: implVersions, exports: src.meta.exports });
+    index.items.push({ name: src.name, title: src.title, description: src.description, ...(src.i18n ? { i18n: src.i18n } : {}), implementations: implVersions, exports: src.meta.exports });
   }
   index.items.sort((a, b) => a.name.localeCompare(b.name));
   const indexFile = join(systemDir, "registry", "index.json");

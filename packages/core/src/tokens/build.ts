@@ -81,7 +81,9 @@ export function buildTokens(systemDir: string, options: { force?: boolean } = {}
         $type: t.type,
         $value: t.light,
         ...(t.description ? { $description: t.description } : {}),
-        ...(t.dark !== t.light ? { $extensions: { pottery: { modes: { dark: t.dark } } } } : {}),
+        ...(t.dark !== t.light || t.i18n
+          ? { $extensions: { pottery: { ...(t.dark !== t.light ? { modes: { dark: t.dark } } : {}), ...(t.i18n ? { i18n: t.i18n } : {}) } } }
+          : {}),
       },
     ]),
   );

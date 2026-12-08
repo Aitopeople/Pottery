@@ -3,7 +3,7 @@
   "name": "simple-grid",
   "type": "registry:ui",
   "title": "SimpleGrid",
-  "description": "같은 너비의 칸을 반응형으로 나열",
+  "description": "Lays out equal-width cells responsively",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -34,7 +34,12 @@
       "tokens": [
         "spacing.*"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "같은 너비의 칸을 반응형으로 나열"
+        }
+      }
     }
   }
 }

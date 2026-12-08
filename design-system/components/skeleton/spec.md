@@ -1,3 +1,3 @@
 # Skeleton
 
-불러올 내용의 모양을 미리 보여준다. 모션 줄이기를 켜면 깜빡이지 않는다.
+Previews the shape of the content being loaded. With reduced motion turned on, it does not pulse.

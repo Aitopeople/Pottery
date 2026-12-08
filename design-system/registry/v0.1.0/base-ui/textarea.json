@@ -3,7 +3,7 @@
   "name": "textarea",
   "type": "registry:ui",
   "title": "Textarea",
-  "description": "여러 줄 텍스트 입력",
+  "description": "Multi-line text input",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -35,7 +35,12 @@
         "color.line.strong",
         "spacing.sm"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "여러 줄 텍스트 입력"
+        }
+      }
     }
   }
 }

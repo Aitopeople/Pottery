@@ -3,7 +3,7 @@
   "name": "questionnaire",
   "type": "registry:ui",
   "title": "Questionnaire",
-  "description": "에이전트가 선택지와 함께 되묻는 질문",
+  "description": "Question the agent asks back, with options",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -37,7 +37,12 @@
         "color.line.default",
         "spacing.md"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "에이전트가 선택지와 함께 되묻는 질문"
+        }
+      }
     }
   }
 }

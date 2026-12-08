@@ -3,7 +3,7 @@
   "name": "code-block",
   "type": "registry:ui",
   "title": "Code Block",
-  "description": "복사 버튼이 있는 코드 블록",
+  "description": "A code block with a copy button",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -35,7 +35,12 @@
         "font.mono",
         "color.surface.subtle"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "복사 버튼이 있는 코드 블록"
+        }
+      }
     }
   }
 }

@@ -1,7 +1,12 @@
 {
   "name": "questionnaire",
   "title": "Questionnaire",
-  "description": "에이전트가 선택지와 함께 되묻는 질문",
+  "description": "Question the agent asks back, with options",
+  "i18n": {
+    "ko": {
+      "description": "에이전트가 선택지와 함께 되묻는 질문"
+    }
+  },
   "registryDependencies": [
     "utils",
     "button",

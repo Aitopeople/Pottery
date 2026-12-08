@@ -3,7 +3,7 @@
   "name": "native-select",
   "type": "registry:ui",
   "title": "Native Select",
-  "description": "브라우저 기본 select. 모바일과 긴 목록에 맞다",
+  "description": "Native browser select. Suits mobile and long lists",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -35,7 +35,12 @@
         "color.line.strong",
         "spacing.control-md"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "브라우저 기본 select. 모바일과 긴 목록에 맞다"
+        }
+      }
     }
   }
 }

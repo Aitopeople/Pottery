@@ -1,3 +1,3 @@
 # Aspect Ratio
 
-이미지·영상처럼 비율이 정해진 내용에 쓴다. 이미지가 늦게 불러와도 레이아웃이 흔들리지 않는다.
+Use for content with a fixed ratio, such as images and video. The layout stays stable even when an image loads late.

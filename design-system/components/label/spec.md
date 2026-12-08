@@ -1,6 +1,6 @@
 # Label
 
-입력 컨트롤 위에 둔다. 레이블과 입력 사이는 `spacing.2xs`.
+Place above the input control. The space between label and input is `spacing.2xs`.
 ```pottery-rules
 {
   "Label": {

@@ -1,6 +1,6 @@
 # Toggle
 
-보기 방식처럼 켜고 끄는 상태가 있는 버튼에 쓴다.
+Use for buttons that have an on/off state, such as view modes.
 ```pottery-rules
 {
   "Toggle": {

@@ -1,7 +1,8 @@
 {
   "name": "aspect-ratio",
   "title": "Aspect Ratio",
-  "description": "가로세로 비율을 고정한 영역",
+  "description": "An area locked to a fixed aspect ratio",
+  "i18n": { "ko": { "description": "가로세로 비율을 고정한 영역" } },
   "registryDependencies": [
     "utils"
   ],

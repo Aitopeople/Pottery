@@ -3,7 +3,7 @@
   "name": "fieldset",
   "type": "registry:ui",
   "title": "Fieldset",
-  "description": "관련 입력을 묶고 제목을 붙이는 그룹",
+  "description": "A titled group of related inputs",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -39,7 +39,12 @@
         "spacing.md",
         "color.line.default"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "관련 입력을 묶고 제목을 붙이는 그룹"
+        }
+      }
     }
   }
 }

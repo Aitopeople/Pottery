@@ -3,7 +3,7 @@
   "name": "select",
   "type": "registry:ui",
   "title": "Select",
-  "description": "목록에서 값 하나를 고르는 선택 상자",
+  "description": "Select box for picking one value from a list",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -38,7 +38,12 @@
         "shadow.md",
         "spacing.control-md"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "목록에서 값 하나를 고르는 선택 상자"
+        }
+      }
     }
   }
 }

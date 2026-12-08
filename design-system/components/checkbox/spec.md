@@ -1,10 +1,10 @@
 # Checkbox
 
-목록에서 여러 항목을 고르거나 하나의 설정을 켜고 끈다. 상위 항목이 일부만 선택되면 `indeterminate`를 쓴다.
+Selects multiple items in a list, or turns a single setting on and off. Use `indeterminate` when only some children of a parent item are selected.
 
-## 간격 규칙
+## Spacing
 
-- 체크박스와 레이블 사이는 `spacing.xs`
+- `spacing.xs` between checkbox and label
 
 ```pottery-rules
 {
@@ -12,7 +12,7 @@
 }
 ```
 
-## 접근성
+## Accessibility
 
-- 레이블이 없으면 `aria-label`을 둔다
-- 체크 영역은 18px이지만 레이블을 감싸 터치 영역을 넓힌다
+- Add an `aria-label` when there is no label
+- The check area is 18px, but wrap the label to enlarge the touch target

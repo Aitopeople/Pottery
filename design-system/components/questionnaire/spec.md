@@ -1,6 +1,6 @@
 # Questionnaire
 
-에이전트가 진행 전에 사용자의 결정이 필요할 때 쓴다. 선택지는 2~4개, 답한 뒤에는 다른 선택지를 잠근다.
+Use when the agent needs a decision from the user before continuing. Offer 2–4 options; once answered, lock the other options.
 ```pottery-rules
 {
   "Questionnaire": {

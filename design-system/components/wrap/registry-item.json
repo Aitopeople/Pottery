@@ -1,7 +1,12 @@
 {
   "name": "wrap",
   "title": "Wrap",
-  "description": "넘치면 줄바꿈하는 가로 배치. 태그, 버튼 묶음에 쓴다",
+  "description": "Horizontal layout that wraps on overflow. Used for tags and button groups",
+  "i18n": {
+    "ko": {
+      "description": "넘치면 줄바꿈하는 가로 배치. 태그, 버튼 묶음에 쓴다"
+    }
+  },
   "registryDependencies": [
     "utils",
     "badge"

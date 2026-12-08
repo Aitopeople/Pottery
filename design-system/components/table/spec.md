@@ -1,12 +1,12 @@
 # Table
 
-행과 열로 비교하는 데이터를 보여준다. 정렬·선택·페이지네이션이 필요하면 Data Table을 쓴다.
+Shows data compared across rows and columns. If you need sorting, selection or pagination, use Data Table.
 
-## 간격 규칙
+## Spacing
 
-- 셀 패딩은 `spacing.md`. 업무형 프리셋은 밀도 compact에서 같은 토큰이 줄어든다
-- 헤더 셀 높이는 `spacing.control-md`, 좌우 패딩은 `spacing.md`
-- 표 아래 캡션과의 간격은 `spacing.sm`
+- Cell padding is `spacing.md`. In business presets, the same token shrinks at compact density
+- Header cell height is `spacing.control-md`, horizontal padding is `spacing.md`
+- Space to the caption below the table is `spacing.sm`
 
 ```pottery-rules
 {
@@ -15,7 +15,7 @@
 }
 ```
 
-## 접근성
+## Accessibility
 
-- 숫자 열은 오른쪽 정렬한다
-- 선택된 행은 `selected`로 표시하고, 색 외에 체크박스로도 상태를 드러낸다
+- Right-align numeric columns
+- Mark selected rows with `selected`, and show the state with a checkbox as well as color

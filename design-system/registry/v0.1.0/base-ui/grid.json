@@ -3,7 +3,7 @@
   "name": "grid",
   "type": "registry:ui",
   "title": "Grid",
-  "description": "열 수를 정하는 컬럼 그리드. 기본 4, md 8, lg 12",
+  "description": "A column grid with a set column count: 4 by default, 8 at md, 12 at lg",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -35,7 +35,12 @@
       "tokens": [
         "spacing.*"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "열 수를 정하는 컬럼 그리드. 기본 4, md 8, lg 12"
+        }
+      }
     }
   }
 }

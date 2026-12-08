@@ -65,4 +65,17 @@ describe("dashboard server", () => {
     expect(await ask("en")).toMatch(/no source location/i);
     expect(await ask("ko")).toMatch(/소스 위치가 없다/);
   });
+
+  it("serves design-system content in the request language, English by default", async () => {
+    type State = { catalog: { name: string; description: string; spec?: string }[]; tokens: { semantic: { path: string; description?: string }[] } };
+    const read = async (lang: string) => (await (await api("/api/state", { lang })).json()) as State;
+    const [en, ko] = [await read("en"), await read("ko")];
+    const button = (s: State) => s.catalog.find((c) => c.name === "button")!;
+    const body = (s: State) => s.tokens.semantic.find((t) => t.path === "color.fg.default")!;
+    expect(button(en).description).not.toMatch(/[가-힣]/);
+    expect(button(ko).description).toMatch(/[가-힣]/);
+    expect(button(en).spec).not.toEqual(button(ko).spec);
+    expect(body(en).description).toBe("Body text");
+    expect(body(ko).description).toBe("본문 텍스트");
+  });
 });

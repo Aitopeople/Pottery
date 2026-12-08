@@ -1,7 +1,8 @@
 {
   "name": "form",
   "title": "Form",
-  "description": "제출과 서버 오류를 Field에 연결하는 폼",
+  "description": "A form that connects submission and server errors to each Field",
+  "i18n": { "ko": { "description": "제출과 서버 오류를 Field에 연결하는 폼" } },
   "dependencies": [
     "@base-ui/react"
   ],

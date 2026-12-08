@@ -3,7 +3,7 @@
   "name": "form",
   "type": "registry:ui",
   "title": "Form",
-  "description": "제출과 서버 오류를 Field에 연결하는 폼",
+  "description": "A form that connects submission and server errors to each Field",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -38,7 +38,12 @@
       "tokens": [
         "spacing.lg"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "제출과 서버 오류를 Field에 연결하는 폼"
+        }
+      }
     }
   }
 }

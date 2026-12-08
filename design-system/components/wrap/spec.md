@@ -1,6 +1,6 @@
 # Wrap
 
-개수가 바뀌는 태그나 칩 목록에 쓴다.
+Use for tag or chip lists whose count changes.
 ```pottery-rules
 {
   "Wrap": {

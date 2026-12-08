@@ -3,7 +3,7 @@
   "name": "spinner",
   "type": "registry:ui",
   "title": "Spinner",
-  "description": "짧게 기다리는 동안의 회전 표시",
+  "description": "Rotating indicator for short waits",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -34,7 +34,12 @@
       "tokens": [
         "color.primary"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "짧게 기다리는 동안의 회전 표시"
+        }
+      }
     }
   }
 }

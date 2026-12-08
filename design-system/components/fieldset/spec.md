@@ -1,6 +1,6 @@
 # Fieldset
 
-제목이 필요한 입력 묶음에 쓴다. 입력 사이는 `spacing.md`.
+Use for groups of inputs that need a title. Inputs are spaced `spacing.md` apart.
 ```pottery-rules
 {
   "Fieldset": {

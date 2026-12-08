@@ -1,7 +1,8 @@
 {
   "name": "avatar",
   "title": "Avatar",
-  "description": "사람이나 조직을 나타내는 이미지, 없으면 이니셜",
+  "description": "An image representing a person or organization, with initials as a fallback",
+  "i18n": { "ko": { "description": "사람이나 조직을 나타내는 이미지, 없으면 이니셜" } },
   "dependencies": [
     "@base-ui/react"
   ],

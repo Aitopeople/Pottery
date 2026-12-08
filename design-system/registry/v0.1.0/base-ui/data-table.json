@@ -3,7 +3,7 @@
   "name": "data-table",
   "type": "registry:ui",
   "title": "Data Table",
-  "description": "열 정의와 행 데이터로 그리는 표. 행 선택과 빈 상태를 지원한다",
+  "description": "A table rendered from column definitions and row data, with row selection and an empty state",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -37,7 +37,12 @@
         "spacing.md",
         "color.primary.subtle"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "열 정의와 행 데이터로 그리는 표. 행 선택과 빈 상태를 지원한다"
+        }
+      }
     }
   }
 }

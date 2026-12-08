@@ -3,7 +3,7 @@
   "name": "avatar",
   "type": "registry:ui",
   "title": "Avatar",
-  "description": "사람이나 조직을 나타내는 이미지, 없으면 이니셜",
+  "description": "An image representing a person or organization, with initials as a fallback",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -37,7 +37,12 @@
         "radius.max",
         "color.surface.muted"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "사람이나 조직을 나타내는 이미지, 없으면 이니셜"
+        }
+      }
     }
   }
 }

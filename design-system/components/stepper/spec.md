@@ -1,8 +1,8 @@
 # Stepper
 
-MUI·Ant Design을 참고해 추가했다. 3~5단계 작업에 쓴다. 현재 단계는 aria-current="step"으로 표시한다.
+Added with MUI and Ant Design as references. Use for tasks with 3–5 steps. Mark the current step with aria-current="step".
 
-좁은 칸(컨테이너 sm 미만)에서는 단계 이름이 원 아래로 내려간다. 너비 기준은 화면이 아니라 Stepper가 놓인 칸이라 카드·사이드 패널에서도 넘치지 않는다.
+In narrow containers (below container sm), step names move below the circles. Width is measured from the container Stepper sits in, not the screen, so it doesn't overflow in cards or side panels.
 
 ```pottery-rules
 {

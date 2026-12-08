@@ -3,7 +3,7 @@
   "name": "calendar",
   "type": "registry:ui",
   "title": "Calendar",
-  "description": "날짜 하나나 기간을 고르는 달력",
+  "description": "A calendar for picking a single date or a range",
   "dependencies": [
     "react-day-picker@^10.0.2"
   ],
@@ -38,7 +38,12 @@
         "color.primary.subtle",
         "spacing.control-sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "날짜 하나나 기간을 고르는 달력"
+        }
+      }
     }
   }
 }

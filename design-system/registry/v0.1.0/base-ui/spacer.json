@@ -3,7 +3,7 @@
   "name": "spacer",
   "type": "registry:ui",
   "title": "Spacer",
-  "description": "flex 안에서 남는 공간을 채워 형제를 양끝으로 민다",
+  "description": "Fills leftover space in a flex container, pushing siblings to opposite ends",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -33,7 +33,12 @@
         "Spacer"
       ],
       "tokens": [],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "flex 안에서 남는 공간을 채워 형제를 양끝으로 민다"
+        }
+      }
     }
   }
 }

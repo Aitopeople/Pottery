@@ -1,6 +1,6 @@
 # Sidebar
 
-페이지 레이아웃 패턴의 왼쪽 메뉴다. lg 이상에서 펼치고, 그보다 좁으면 Drawer 안에 같은 내용을 넣는다.
+The left-hand menu of the page layout pattern. Expanded at lg and up; on narrower screens the same content goes inside a Drawer.
 ```pottery-rules
 {
   "SidebarItem": {

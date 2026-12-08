@@ -3,7 +3,7 @@
   "name": "alert-dialog",
   "type": "registry:ui",
   "title": "Alert Dialog",
-  "description": "되돌릴 수 없는 작업 전에 확인을 받는 대화 상자",
+  "description": "A dialog that asks for confirmation before an irreversible action",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -45,7 +45,12 @@
         "shadow.lg",
         "spacing.lg"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "되돌릴 수 없는 작업 전에 확인을 받는 대화 상자"
+        }
+      }
     }
   }
 }

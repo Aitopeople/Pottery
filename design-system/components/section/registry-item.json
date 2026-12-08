@@ -1,7 +1,12 @@
 {
   "name": "section",
   "title": "Section",
-  "description": "페이지 구역. 구역 사이 세로 간격은 layout 토큰을 따른다",
+  "description": "Page section. Vertical spacing between sections follows layout tokens",
+  "i18n": {
+    "ko": {
+      "description": "페이지 구역. 구역 사이 세로 간격은 layout 토큰을 따른다"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],

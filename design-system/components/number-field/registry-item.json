@@ -1,7 +1,12 @@
 {
   "name": "number-field",
   "title": "Number Field",
-  "description": "증감 버튼이 있는 숫자 입력",
+  "description": "Number input with increment and decrement buttons",
+  "i18n": {
+    "ko": {
+      "description": "증감 버튼이 있는 숫자 입력"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],

@@ -3,7 +3,7 @@
   "name": "input",
   "type": "registry:ui",
   "title": "Input",
-  "description": "한 줄 텍스트 입력",
+  "description": "A single-line text input",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -37,7 +37,12 @@
         "color.line.strong",
         "spacing.control-md"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "한 줄 텍스트 입력"
+        }
+      }
     }
   }
 }

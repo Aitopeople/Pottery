@@ -1,3 +1,3 @@
 # Progress
 
-끝이 있는 작업의 진행률에 쓴다. 값이 고정된 측정값(용량, 점수)은 Meter.
+Use for the progress of a task that has an end. For fixed measurements (capacity, score), use Meter.

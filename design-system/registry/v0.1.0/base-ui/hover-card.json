@@ -3,7 +3,7 @@
   "name": "hover-card",
   "type": "registry:ui",
   "title": "Hover Card",
-  "description": "링크에 마우스를 올리면 뜨는 미리보기 카드",
+  "description": "A preview card that appears when you hover over a link",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -39,7 +39,12 @@
         "shadow.md",
         "spacing.md"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "링크에 마우스를 올리면 뜨는 미리보기 카드"
+        }
+      }
     }
   }
 }

@@ -3,7 +3,7 @@
   "name": "direction",
   "type": "registry:ui",
   "title": "Direction",
-  "description": "하위 컴포넌트의 글쓰기 방향(LTR·RTL)을 정한다",
+  "description": "Sets the writing direction (LTR or RTL) for descendant components",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -35,7 +35,12 @@
         "Direction"
       ],
       "tokens": [],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "하위 컴포넌트의 글쓰기 방향(LTR·RTL)을 정한다"
+        }
+      }
     }
   }
 }

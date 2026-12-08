@@ -1,7 +1,8 @@
 {
   "name": "calendar",
   "title": "Calendar",
-  "description": "날짜 하나나 기간을 고르는 달력",
+  "description": "A calendar for picking a single date or a range",
+  "i18n": { "ko": { "description": "날짜 하나나 기간을 고르는 달력" } },
   "dependencies": [
     "react-day-picker@^10.0.2"
   ],

@@ -3,7 +3,7 @@
   "name": "aspect-ratio",
   "type": "registry:ui",
   "title": "Aspect Ratio",
-  "description": "가로세로 비율을 고정한 영역",
+  "description": "An area locked to a fixed aspect ratio",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -32,7 +32,12 @@
         "AspectRatio"
       ],
       "tokens": [],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "가로세로 비율을 고정한 영역"
+        }
+      }
     }
   }
 }

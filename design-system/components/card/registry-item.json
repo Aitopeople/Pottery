@@ -1,7 +1,8 @@
 {
   "name": "card",
   "title": "Card",
-  "description": "관련 내용을 묶는 표면",
+  "description": "A surface that groups related content",
+  "i18n": { "ko": { "description": "관련 내용을 묶는 표면" } },
   "registryDependencies": [
     "utils",
     "button"

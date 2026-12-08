@@ -1,6 +1,6 @@
 # Toggle Group
 
-보기 방식처럼 짧은 선택지 2~4개에 쓴다. 폼 안의 선택은 Radio Group.
+Use for 2–4 short options, such as view modes. For choices inside a form, use Radio Group.
 ```pottery-rules
 {
   "ToggleGroup": {

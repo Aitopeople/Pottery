@@ -1,6 +1,6 @@
 # Input
 
-레이블과 함께 쓴다. 레이블·입력·도움말 사이는 `spacing.2xs`, 나란한 입력 사이는 `spacing.sm`.
+Use with a label. Label, input and help text are spaced `spacing.2xs` apart; adjacent inputs are spaced `spacing.sm`.
 
 ```pottery-rules
 {

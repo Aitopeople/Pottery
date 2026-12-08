@@ -1,3 +1,3 @@
 # Center
 
-빈 상태, 로딩 표시처럼 한 요소를 영역 가운데에 둘 때 쓴다.
+Use to place a single element in the middle of an area, such as an empty state or loading indicator.

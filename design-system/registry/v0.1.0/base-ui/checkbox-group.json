@@ -3,7 +3,7 @@
   "name": "checkbox-group",
   "type": "registry:ui",
   "title": "Checkbox Group",
-  "description": "여러 항목을 함께 고르는 체크박스 묶음",
+  "description": "A group of checkboxes for selecting multiple items",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -38,7 +38,12 @@
       "tokens": [
         "spacing.xs"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "여러 항목을 함께 고르는 체크박스 묶음"
+        }
+      }
     }
   }
 }

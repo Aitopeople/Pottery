@@ -1,3 +1,3 @@
 # Resizable
 
-목록과 상세처럼 사용자가 비율을 정하고 싶은 두 영역에 쓴다. 경계는 키보드 화살표로도 움직인다.
+Use for two regions whose ratio the user wants to set, such as list and detail. The boundary also moves with the arrow keys.

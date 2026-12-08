@@ -1,7 +1,12 @@
 {
   "name": "progress",
   "title": "Progress",
-  "description": "작업이 얼마나 진행됐는지 보여주는 막대",
+  "description": "Bar that shows how far a task has progressed",
+  "i18n": {
+    "ko": {
+      "description": "작업이 얼마나 진행됐는지 보여주는 막대"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],

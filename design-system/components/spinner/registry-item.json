@@ -1,7 +1,12 @@
 {
   "name": "spinner",
   "title": "Spinner",
-  "description": "짧게 기다리는 동안의 회전 표시",
+  "description": "Rotating indicator for short waits",
+  "i18n": {
+    "ko": {
+      "description": "짧게 기다리는 동안의 회전 표시"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],

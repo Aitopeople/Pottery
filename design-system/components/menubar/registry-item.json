@@ -1,7 +1,12 @@
 {
   "name": "menubar",
   "title": "Menubar",
-  "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대",
+  "description": "Bar that lists menus across the top, like a desktop app",
+  "i18n": {
+    "ko": {
+      "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],

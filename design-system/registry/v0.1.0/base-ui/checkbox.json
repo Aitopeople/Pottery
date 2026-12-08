@@ -3,7 +3,7 @@
   "name": "checkbox",
   "type": "registry:ui",
   "title": "Checkbox",
-  "description": "체크박스. indeterminate 상태를 지원한다",
+  "description": "A checkbox with support for the indeterminate state",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -37,7 +37,12 @@
         "color.primary",
         "color.line.strong"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "체크박스. indeterminate 상태를 지원한다"
+        }
+      }
     }
   }
 }

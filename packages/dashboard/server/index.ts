@@ -17,6 +17,8 @@ import {
   setStoryArgs,
   SourceEditError,
   getLocale,
+  localized,
+  type TokenSet,
   localeFromAcceptLanguage,
   parseLocale,
   withLocale,
@@ -237,6 +239,12 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     return catalogCache.value;
   };
 
+  /** Token descriptions in the request language (English is the base text). */
+  const localizeTokens = (set: TokenSet): TokenSet => ({
+    ...set,
+    semantic: set.semantic.map((t) => (t.i18n ? { ...t, description: localized(t.description, t.i18n, "description") } : t)),
+  });
+
   /** Component catalog from the registry, with the spec text and the tokens each component reads. */
   const readCatalog = () => {
     try {
@@ -244,11 +252,14 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       return index.items.map((item) => {
         const impl = item.implementations[config.components.primitives] ? config.components.primitives : Object.keys(item.implementations)[0];
         const built = readRegistryItem(config.components.registry, index.version, impl, item.name);
-        const specFile = join(config.systemDir, "components", item.name, "spec.md");
+        // A translated spec sits next to the English one: spec.ko.md beside spec.md.
+        const specDir = join(config.systemDir, "components", item.name);
+        const localSpec = join(specDir, `spec.${getLocale()}.md`);
+        const specFile = getLocale() !== "en" && existsSync(localSpec) ? localSpec : join(specDir, "spec.md");
         return {
           name: item.name,
           title: item.title,
-          description: item.description,
+          description: localized(item.description, item.i18n, "description") ?? item.description,
           maturity: item.implementations[impl],
           exports: item.exports,
           tokens: built.meta.pottery.tokens,
@@ -278,7 +289,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       project: { root: config.root, name: config.root.split(/[\\/]/).pop() },
       system: { dir: config.systemDir },
       previewUrl: `${previewAddress}${PREVIEW_PATH}`,
-      tokens: set,
+      tokens: localizeTokens(set),
       seeds: source.seeds,
       overrides: source.overrides,
       overridesHash: fileHash(overridesFile()),
@@ -305,7 +316,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       }
       return {
         css: previewCss(set),
-        tokens: set.semantic,
+        tokens: localizeTokens(set).semantic,
         contrast: set.contrast.filter((c) => !c.pass),
         diffs,
         generated: ["tokens/generated/primitive.json", "tokens/generated/semantic.json", "tokens/pottery.resolver.json", "dist/tokens.css"],

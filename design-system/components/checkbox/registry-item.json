@@ -1,7 +1,8 @@
 {
   "name": "checkbox",
   "title": "Checkbox",
-  "description": "체크박스. indeterminate 상태를 지원한다",
+  "description": "A checkbox with support for the indeterminate state",
+  "i18n": { "ko": { "description": "체크박스. indeterminate 상태를 지원한다" } },
   "dependencies": ["@base-ui/react"],
   "registryDependencies": ["utils"],
   "files": [

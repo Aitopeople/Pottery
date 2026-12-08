@@ -3,7 +3,7 @@
   "name": "breadcrumb",
   "type": "registry:ui",
   "title": "Breadcrumb",
-  "description": "현재 화면까지의 경로",
+  "description": "The path to the current page",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -38,7 +38,12 @@
         "color.fg.subtle",
         "spacing.xs"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "현재 화면까지의 경로"
+        }
+      }
     }
   }
 }

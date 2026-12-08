@@ -1,3 +1,3 @@
 # Flex
 
-한 방향 배치와 간격만 필요하면 Stack을 먼저 쓴다. Flex는 방향 반전, 양끝 정렬처럼 더 많은 조정이 필요할 때 쓴다.
+If you only need a single direction and spacing, use Stack first. Use Flex when you need more control, such as reversed direction or space-between alignment.

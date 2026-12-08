@@ -1,6 +1,6 @@
 # Select
 
-선택지가 5개 이상이거나 화면 공간이 좁을 때 쓴다. 4개 이하는 RadioGroup을 검토한다.
+Use when there are 5 or more options or screen space is tight. For 4 or fewer, consider RadioGroup.
 
 ```pottery-rules
 {

@@ -1,3 +1,3 @@
 # Date Picker
 
-폼 안에서 날짜 하나를 고를 때 쓴다. 직접 입력이 더 빠른 생년월일 같은 값은 Input을 쓴다.
+Use to pick a single date in a form. For values that are faster to type, such as a date of birth, use Input.

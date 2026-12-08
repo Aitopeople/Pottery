@@ -1,7 +1,8 @@
 {
   "name": "input-otp",
   "title": "Input OTP",
-  "description": "인증번호처럼 자리수가 정해진 코드 입력",
+  "description": "An input for fixed-length codes such as verification codes",
+  "i18n": { "ko": { "description": "인증번호처럼 자리수가 정해진 코드 입력" } },
   "dependencies": [
     "@base-ui/react"
   ],

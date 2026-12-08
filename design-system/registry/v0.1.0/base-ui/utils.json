@@ -3,7 +3,7 @@
   "name": "utils",
   "type": "registry:lib",
   "title": "cn",
-  "description": "클래스 문자열을 합치는 유틸리티",
+  "description": "Utility that merges class strings",
   "dependencies": [],
   "registryDependencies": [],
   "files": [
@@ -24,7 +24,12 @@
         "cn"
       ],
       "tokens": [],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "클래스 문자열을 합치는 유틸리티"
+        }
+      }
     }
   }
 }

@@ -3,7 +3,7 @@
   "name": "button",
   "type": "registry:ui",
   "title": "Button",
-  "description": "주요·보조·고스트·위험 액션 버튼",
+  "description": "An action button in primary, secondary, ghost and danger variants",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -40,7 +40,12 @@
         "spacing.control-md",
         "radius.md"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "주요·보조·고스트·위험 액션 버튼"
+        }
+      }
     }
   }
 }

@@ -3,7 +3,7 @@
   "name": "wrap",
   "type": "registry:ui",
   "title": "Wrap",
-  "description": "넘치면 줄바꿈하는 가로 배치. 태그, 버튼 묶음에 쓴다",
+  "description": "Horizontal layout that wraps on overflow. Used for tags and button groups",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -35,7 +35,12 @@
       "tokens": [
         "spacing.*"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "넘치면 줄바꿈하는 가로 배치. 태그, 버튼 묶음에 쓴다"
+        }
+      }
     }
   }
 }

@@ -1,7 +1,8 @@
 {
   "name": "checkbox-group",
   "title": "Checkbox Group",
-  "description": "여러 항목을 함께 고르는 체크박스 묶음",
+  "description": "A group of checkboxes for selecting multiple items",
+  "i18n": { "ko": { "description": "여러 항목을 함께 고르는 체크박스 묶음" } },
   "dependencies": [
     "@base-ui/react"
   ],

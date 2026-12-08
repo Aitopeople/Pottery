@@ -3,7 +3,7 @@
   "name": "tree",
   "type": "registry:ui",
   "title": "Tree",
-  "description": "펼치고 접는 계층 목록. 키보드 화살표로 이동한다",
+  "description": "Hierarchical list that expands and collapses. Navigated with arrow keys",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -36,7 +36,12 @@
         "color.primary.subtle",
         "spacing.xs"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "펼치고 접는 계층 목록. 키보드 화살표로 이동한다"
+        }
+      }
     }
   }
 }

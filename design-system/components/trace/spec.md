@@ -1,3 +1,3 @@
 # Trace
 
-에이전트가 한 일을 순서대로 보여준다. 실패한 단계는 danger로, 상세 내용은 눌러서 펼친다.
+Shows what the agent did, in order. Failed steps use danger; details expand on click.

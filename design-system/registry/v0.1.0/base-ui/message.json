@@ -3,7 +3,7 @@
   "name": "message",
   "type": "registry:ui",
   "title": "Message",
-  "description": "보낸 사람, 시간, 말풍선, 작업을 묶은 대화 한 줄",
+  "description": "One conversation entry that groups sender, time, bubble and actions",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -37,7 +37,12 @@
         "spacing.sm",
         "color.fg.subtle"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "보낸 사람, 시간, 말풍선, 작업을 묶은 대화 한 줄"
+        }
+      }
     }
   }
 }

@@ -1,3 +1,3 @@
 # Message Scroller
 
-읽는 사람이 맨 아래에 있을 때만 새 메시지를 따라간다. 위로 올려 읽는 중이면 위치를 지키고 이동 버튼을 보여준다. 새 메시지는 aria-live로 읽어준다.
+Follows new messages only while the reader is at the bottom. If they have scrolled up to read, it keeps their position and shows a jump button. New messages are announced through aria-live.

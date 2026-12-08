@@ -1,6 +1,6 @@
 # Bubble
 
-사용자 말은 오른쪽 primary, 어시스턴트 말은 왼쪽 surface-muted. 너비는 대화 영역의 80%까지.
+User messages are right-aligned in primary; assistant messages are left-aligned in surface-muted. Width is at most 80% of the conversation area.
 ```pottery-rules
 {
   "Bubble": {

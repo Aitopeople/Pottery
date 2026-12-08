@@ -1,7 +1,12 @@
 {
   "name": "marker",
   "title": "Marker",
-  "description": "답변 속 출처 번호 표시. 누르면 출처로 간다",
+  "description": "Citation number inside an answer. Clicking it goes to the source",
+  "i18n": {
+    "ko": {
+      "description": "답변 속 출처 번호 표시. 누르면 출처로 간다"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],

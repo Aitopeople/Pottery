@@ -3,7 +3,7 @@
   "name": "tooltip",
   "type": "registry:ui",
   "title": "Tooltip",
-  "description": "아이콘 버튼 같은 요소에 붙는 짧은 설명",
+  "description": "Short description attached to elements such as icon buttons",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -38,7 +38,12 @@
         "color.surface.inverse",
         "color.fg.inverse"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "아이콘 버튼 같은 요소에 붙는 짧은 설명"
+        }
+      }
     }
   }
 }

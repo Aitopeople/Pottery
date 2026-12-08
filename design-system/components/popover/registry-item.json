@@ -1,7 +1,12 @@
 {
   "name": "popover",
   "title": "Popover",
-  "description": "트리거 옆에 떠서 짧은 내용이나 입력을 보여주는 패널",
+  "description": "Panel that floats next to its trigger to show short content or input",
+  "i18n": {
+    "ko": {
+      "description": "트리거 옆에 떠서 짧은 내용이나 입력을 보여주는 패널"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],

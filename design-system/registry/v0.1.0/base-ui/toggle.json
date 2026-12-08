@@ -3,7 +3,7 @@
   "name": "toggle",
   "type": "registry:ui",
   "title": "Toggle",
-  "description": "눌러서 켜고 끄는 버튼",
+  "description": "Button that turns on and off when pressed",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -37,7 +37,12 @@
         "color.surface.muted",
         "spacing.control-md"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "눌러서 켜고 끄는 버튼"
+        }
+      }
     }
   }
 }

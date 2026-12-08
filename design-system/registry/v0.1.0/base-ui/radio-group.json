@@ -3,7 +3,7 @@
   "name": "radio-group",
   "type": "registry:ui",
   "title": "Radio Group",
-  "description": "여러 선택지 중 하나를 고르는 라디오 버튼 묶음",
+  "description": "Group of radio buttons for choosing one of several options",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -39,7 +39,12 @@
         "color.line.strong",
         "spacing.xs"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "여러 선택지 중 하나를 고르는 라디오 버튼 묶음"
+        }
+      }
     }
   }
 }

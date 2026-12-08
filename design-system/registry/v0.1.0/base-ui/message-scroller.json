@@ -3,7 +3,7 @@
   "name": "message-scroller",
   "type": "registry:ui",
   "title": "Message Scroller",
-  "description": "새 메시지가 오면 아래로 따라가는 대화 영역",
+  "description": "Conversation area that follows new messages to the bottom",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -36,7 +36,12 @@
       "tokens": [
         "spacing.md"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "새 메시지가 오면 아래로 따라가는 대화 영역"
+        }
+      }
     }
   }
 }

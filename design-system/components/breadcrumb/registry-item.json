@@ -1,7 +1,8 @@
 {
   "name": "breadcrumb",
   "title": "Breadcrumb",
-  "description": "현재 화면까지의 경로",
+  "description": "The path to the current page",
+  "i18n": { "ko": { "description": "현재 화면까지의 경로" } },
   "registryDependencies": [
     "utils"
   ],

@@ -3,7 +3,7 @@
   "name": "file-upload",
   "type": "registry:ui",
   "title": "File Upload",
-  "description": "끌어다 놓거나 골라서 파일을 올리는 영역과 파일 목록",
+  "description": "A drop zone or file picker for uploading files, with a file list",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -36,7 +36,12 @@
         "color.primary.subtle",
         "radius.lg"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "끌어다 놓거나 골라서 파일을 올리는 영역과 파일 목록"
+        }
+      }
     }
   }
 }

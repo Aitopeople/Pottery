@@ -1,7 +1,12 @@
 {
   "name": "scroll-area",
   "title": "Scroll Area",
-  "description": "운영체제와 상관없이 같은 모양의 스크롤 영역",
+  "description": "Scroll area that looks the same on every operating system",
+  "i18n": {
+    "ko": {
+      "description": "운영체제와 상관없이 같은 모양의 스크롤 영역"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],

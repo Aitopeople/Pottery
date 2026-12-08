@@ -3,7 +3,7 @@
   "name": "combobox",
   "type": "registry:ui",
   "title": "Combobox",
-  "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자",
+  "description": "A searchable select for picking one value from a fixed set",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -37,7 +37,12 @@
         "shadow.md",
         "color.surface.muted"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자"
+        }
+      }
     }
   }
 }

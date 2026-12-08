@@ -1,3 +1,3 @@
 # Avatar
 
-이미지가 없거나 불러오지 못하면 이니셜을 보여준다. 이름은 alt로 전달한다.
+Shows initials when there is no image or it fails to load. Pass the name as alt.

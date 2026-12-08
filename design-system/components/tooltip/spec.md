@@ -1,3 +1,3 @@
 # Tooltip
 
-아이콘만 있는 버튼의 이름을 보여준다. 툴팁에만 있는 정보는 터치 기기에서 볼 수 없으므로, 필요한 정보는 화면에 둔다.
+Shows the name of an icon-only button. Information that exists only in a tooltip can't be seen on touch devices, so keep anything necessary on screen.

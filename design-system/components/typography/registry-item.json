@@ -1,7 +1,12 @@
 {
   "name": "typography",
   "title": "Typography",
-  "description": "제목, 본문, 인라인 코드의 글자 스타일",
+  "description": "Text styles for headings, body and inline code",
+  "i18n": {
+    "ko": {
+      "description": "제목, 본문, 인라인 코드의 글자 스타일"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],

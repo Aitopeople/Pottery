@@ -7,7 +7,16 @@
           "light": "{palette.neutral.0}",
           "dark": "{palette.neutral.95}"
         },
-        "$description": "기본 배경"
+        "$description": "Default background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "기본 배경"
+              }
+            }
+          }
+        }
       },
       "subtle": {
         "$type": "color",
@@ -15,7 +24,16 @@
           "light": "{palette.neutral.5}",
           "dark": "{palette.neutral.90}"
         },
-        "$description": "구획을 나누는 옅은 배경"
+        "$description": "Faint background that sets off a region",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "구획을 나누는 옅은 배경"
+              }
+            }
+          }
+        }
       },
       "muted": {
         "$type": "color",
@@ -23,7 +41,16 @@
           "light": "{palette.neutral.10}",
           "dark": "{palette.neutral.80}"
         },
-        "$description": "비활성·hover 배경"
+        "$description": "Disabled and hover background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "비활성·hover 배경"
+              }
+            }
+          }
+        }
       },
       "inverse": {
         "$type": "color",
@@ -31,7 +58,16 @@
           "light": "{palette.neutral.90}",
           "dark": "{palette.neutral.5}"
         },
-        "$description": "반전 배경"
+        "$description": "Inverse background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "반전 배경"
+              }
+            }
+          }
+        }
       }
     },
     "fg": {
@@ -41,7 +77,7 @@
           "light": "{palette.neutral.90}",
           "dark": "{palette.neutral.5}"
         },
-        "$description": "본문 텍스트",
+        "$description": "Body text",
         "$extensions": {
           "pottery": {
             "contrast": [
@@ -53,7 +89,12 @@
                 "against": "color.surface.subtle",
                 "min": 4.5
               }
-            ]
+            ],
+            "i18n": {
+              "ko": {
+                "description": "본문 텍스트"
+              }
+            }
           }
         }
       },
@@ -63,7 +104,7 @@
           "light": "{palette.neutral.60}",
           "dark": "{palette.neutral.30}"
         },
-        "$description": "보조 텍스트",
+        "$description": "Secondary text",
         "$extensions": {
           "pottery": {
             "contrast": [
@@ -75,7 +116,12 @@
                 "against": "color.surface.subtle",
                 "min": 4.5
               }
-            ]
+            ],
+            "i18n": {
+              "ko": {
+                "description": "보조 텍스트"
+              }
+            }
           }
         }
       },
@@ -85,7 +131,16 @@
           "light": "{palette.neutral.40}",
           "dark": "{palette.neutral.60}"
         },
-        "$description": "비활성 텍스트"
+        "$description": "Disabled text",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "비활성 텍스트"
+              }
+            }
+          }
+        }
       },
       "inverse": {
         "$type": "color",
@@ -93,7 +148,16 @@
           "light": "{palette.neutral.0}",
           "dark": "{palette.neutral.95}"
         },
-        "$description": "반전 배경 위 텍스트"
+        "$description": "Text on inverse background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "반전 배경 위 텍스트"
+              }
+            }
+          }
+        }
       }
     },
     "line": {
@@ -103,7 +167,16 @@
           "light": "{palette.neutral.20}",
           "dark": "{palette.neutral.70}"
         },
-        "$description": "구분선, 카드 보더"
+        "$description": "Dividers and card borders",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "구분선, 카드 보더"
+              }
+            }
+          }
+        }
       },
       "strong": {
         "$type": "color",
@@ -111,7 +184,7 @@
           "light": "{palette.neutral.40}",
           "dark": "{palette.neutral.50}"
         },
-        "$description": "입력 컨트롤 보더",
+        "$description": "Input control borders",
         "$extensions": {
           "pottery": {
             "contrast": [
@@ -119,7 +192,12 @@
                 "against": "color.surface.default",
                 "min": 3
               }
-            ]
+            ],
+            "i18n": {
+              "ko": {
+                "description": "입력 컨트롤 보더"
+              }
+            }
           }
         }
       }
@@ -131,7 +209,7 @@
           "light": "{palette.primary.50}",
           "dark": "{palette.primary.40}"
         },
-        "$description": "주요 액션 배경, 링크 텍스트",
+        "$description": "Primary action background and link text",
         "$extensions": {
           "pottery": {
             "contrast": [
@@ -139,7 +217,12 @@
                 "against": "color.surface.default",
                 "min": 4.5
               }
-            ]
+            ],
+            "i18n": {
+              "ko": {
+                "description": "주요 액션 배경, 링크 텍스트"
+              }
+            }
           }
         }
       },
@@ -149,7 +232,16 @@
           "light": "{palette.primary.60}",
           "dark": "{palette.primary.30}"
         },
-        "$description": "주요 액션 hover 배경"
+        "$description": "Primary action hover background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "주요 액션 hover 배경"
+              }
+            }
+          }
+        }
       },
       "subtle": {
         "$type": "color",
@@ -157,7 +249,16 @@
           "light": "{palette.primary.5}",
           "dark": "{palette.primary.90}"
         },
-        "$description": "선택 상태 옅은 배경"
+        "$description": "Faint background for selected state",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "선택 상태 옅은 배경"
+              }
+            }
+          }
+        }
       }
     },
     "on-primary": {
@@ -166,7 +267,7 @@
         "light": "{palette.neutral.0}",
         "dark": "{palette.neutral.95}"
       },
-      "$description": "주요 액션 위 텍스트",
+      "$description": "Text on primary actions",
       "$extensions": {
         "pottery": {
           "contrast": [
@@ -174,7 +275,12 @@
               "against": "color.primary.default",
               "min": 4.5
             }
-          ]
+          ],
+          "i18n": {
+            "ko": {
+              "description": "주요 액션 위 텍스트"
+            }
+          }
         }
       }
     },
@@ -184,7 +290,16 @@
         "light": "{palette.primary.50}",
         "dark": "{palette.primary.40}"
       },
-      "$description": "포커스 링"
+      "$description": "Focus ring",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "포커스 링"
+            }
+          }
+        }
+      }
     },
     "danger": {
       "default": {
@@ -193,7 +308,16 @@
           "light": "{palette.danger.50}",
           "dark": "{palette.danger.40}"
         },
-        "$description": "위험 아이콘·채움 배경"
+        "$description": "Danger icon and fill background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "위험 아이콘·채움 배경"
+              }
+            }
+          }
+        }
       },
       "fg": {
         "$type": "color",
@@ -201,7 +325,7 @@
           "light": "{palette.danger.60}",
           "dark": "{palette.danger.30}"
         },
-        "$description": "위험 텍스트",
+        "$description": "Danger text",
         "$extensions": {
           "pottery": {
             "contrast": [
@@ -213,7 +337,12 @@
                 "against": "color.surface.subtle",
                 "min": 4.5
               }
-            ]
+            ],
+            "i18n": {
+              "ko": {
+                "description": "위험 텍스트"
+              }
+            }
           }
         }
       },
@@ -223,7 +352,16 @@
           "light": "{palette.danger.5}",
           "dark": "{palette.danger.90}"
         },
-        "$description": "위험 옅은 배경"
+        "$description": "Faint danger background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "위험 옅은 배경"
+              }
+            }
+          }
+        }
       },
       "line": {
         "$type": "color",
@@ -231,7 +369,16 @@
           "light": "{palette.danger.30}",
           "dark": "{palette.danger.60}"
         },
-        "$description": "위험 보더"
+        "$description": "Danger border",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "위험 보더"
+              }
+            }
+          }
+        }
       }
     },
     "warning": {
@@ -241,7 +388,16 @@
           "light": "{palette.warning.50}",
           "dark": "{palette.warning.40}"
         },
-        "$description": "경고 아이콘·채움 배경"
+        "$description": "Warning icon and fill background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "경고 아이콘·채움 배경"
+              }
+            }
+          }
+        }
       },
       "fg": {
         "$type": "color",
@@ -249,7 +405,7 @@
           "light": "{palette.warning.60}",
           "dark": "{palette.warning.30}"
         },
-        "$description": "경고 텍스트",
+        "$description": "Warning text",
         "$extensions": {
           "pottery": {
             "contrast": [
@@ -261,7 +417,12 @@
                 "against": "color.surface.subtle",
                 "min": 4.5
               }
-            ]
+            ],
+            "i18n": {
+              "ko": {
+                "description": "경고 텍스트"
+              }
+            }
           }
         }
       },
@@ -271,7 +432,16 @@
           "light": "{palette.warning.5}",
           "dark": "{palette.warning.90}"
         },
-        "$description": "경고 옅은 배경"
+        "$description": "Faint warning background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "경고 옅은 배경"
+              }
+            }
+          }
+        }
       },
       "line": {
         "$type": "color",
@@ -279,7 +449,16 @@
           "light": "{palette.warning.30}",
           "dark": "{palette.warning.60}"
         },
-        "$description": "경고 보더"
+        "$description": "Warning border",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "경고 보더"
+              }
+            }
+          }
+        }
       }
     },
     "success": {
@@ -289,7 +468,16 @@
           "light": "{palette.success.50}",
           "dark": "{palette.success.40}"
         },
-        "$description": "성공 아이콘·채움 배경"
+        "$description": "Success icon and fill background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "성공 아이콘·채움 배경"
+              }
+            }
+          }
+        }
       },
       "fg": {
         "$type": "color",
@@ -297,7 +485,7 @@
           "light": "{palette.success.60}",
           "dark": "{palette.success.30}"
         },
-        "$description": "성공 텍스트",
+        "$description": "Success text",
         "$extensions": {
           "pottery": {
             "contrast": [
@@ -309,7 +497,12 @@
                 "against": "color.surface.subtle",
                 "min": 4.5
               }
-            ]
+            ],
+            "i18n": {
+              "ko": {
+                "description": "성공 텍스트"
+              }
+            }
           }
         }
       },
@@ -319,7 +512,16 @@
           "light": "{palette.success.5}",
           "dark": "{palette.success.90}"
         },
-        "$description": "성공 옅은 배경"
+        "$description": "Faint success background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "성공 옅은 배경"
+              }
+            }
+          }
+        }
       },
       "line": {
         "$type": "color",
@@ -327,7 +529,16 @@
           "light": "{palette.success.30}",
           "dark": "{palette.success.60}"
         },
-        "$description": "성공 보더"
+        "$description": "Success border",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "성공 보더"
+              }
+            }
+          }
+        }
       }
     },
     "info": {
@@ -337,7 +548,16 @@
           "light": "{palette.info.50}",
           "dark": "{palette.info.40}"
         },
-        "$description": "안내 아이콘·채움 배경"
+        "$description": "Info icon and fill background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "안내 아이콘·채움 배경"
+              }
+            }
+          }
+        }
       },
       "fg": {
         "$type": "color",
@@ -345,7 +565,7 @@
           "light": "{palette.info.60}",
           "dark": "{palette.info.30}"
         },
-        "$description": "안내 텍스트",
+        "$description": "Info text",
         "$extensions": {
           "pottery": {
             "contrast": [
@@ -357,7 +577,12 @@
                 "against": "color.surface.subtle",
                 "min": 4.5
               }
-            ]
+            ],
+            "i18n": {
+              "ko": {
+                "description": "안내 텍스트"
+              }
+            }
           }
         }
       },
@@ -367,7 +592,16 @@
           "light": "{palette.info.5}",
           "dark": "{palette.info.90}"
         },
-        "$description": "안내 옅은 배경"
+        "$description": "Faint info background",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "안내 옅은 배경"
+              }
+            }
+          }
+        }
       },
       "line": {
         "$type": "color",
@@ -375,37 +609,61 @@
           "light": "{palette.info.30}",
           "dark": "{palette.info.60}"
         },
-        "$description": "안내 보더"
+        "$description": "Info border",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "안내 보더"
+              }
+            }
+          }
+        }
       }
     },
     "graphic": {
       "1": {
         "$type": "color",
         "$value": "{palette.primary.50}",
-        "$description": "차트 계열 1",
+        "$description": "Chart series 1",
         "$extensions": {
           "pottery": {
-            "extendable": true
+            "extendable": true,
+            "i18n": {
+              "ko": {
+                "description": "차트 계열 1"
+              }
+            }
           }
         }
       },
       "2": {
         "$type": "color",
         "$value": "{palette.info.30}",
-        "$description": "차트 계열 2",
+        "$description": "Chart series 2",
         "$extensions": {
           "pottery": {
-            "extendable": true
+            "extendable": true,
+            "i18n": {
+              "ko": {
+                "description": "차트 계열 2"
+              }
+            }
           }
         }
       },
       "3": {
         "$type": "color",
         "$value": "{palette.success.40}",
-        "$description": "차트 계열 3",
+        "$description": "Chart series 3",
         "$extensions": {
           "pottery": {
-            "extendable": true
+            "extendable": true,
+            "i18n": {
+              "ko": {
+                "description": "차트 계열 3"
+              }
+            }
           }
         }
       }
@@ -416,14 +674,32 @@
         "light": "rgb(0 0 0 / 0.4)",
         "dark": "rgb(0 0 0 / 0.6)"
       },
-      "$description": "모달 뒤 배경"
+      "$description": "Backdrop behind modals",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "모달 뒤 배경"
+            }
+          }
+        }
+      }
     }
   },
   "spacing": {
     "0": {
       "$type": "dimension",
       "$value": "0px",
-      "$description": "0 값 유틸리티(top-0, inset-0, p-0)용. 테마를 비워 기본 --spacing이 없기 때문에 필요하다"
+      "$description": "For zero-value utilities (top-0, inset-0, p-0). Needed because the theme is cleared and the default --spacing does not exist",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "0 값 유틸리티(top-0, inset-0, p-0)용. 테마를 비워 기본 --spacing이 없기 때문에 필요하다"
+            }
+          }
+        }
+      }
     },
     "3xs": {
       "$type": "dimension",
@@ -444,7 +720,16 @@
     "md": {
       "$type": "dimension",
       "$value": "{space.4}",
-      "$description": "기본 간격, 셀·카드 패딩"
+      "$description": "Default spacing; cell and card padding",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "기본 간격, 셀·카드 패딩"
+            }
+          }
+        }
+      }
     },
     "lg": {
       "$type": "dimension",
@@ -465,17 +750,44 @@
     "control-sm": {
       "$type": "dimension",
       "$value": "{control.sm}",
-      "$description": "작은 컨트롤 높이"
+      "$description": "Small control height",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "작은 컨트롤 높이"
+            }
+          }
+        }
+      }
     },
     "control-md": {
       "$type": "dimension",
       "$value": "{control.md}",
-      "$description": "기본 컨트롤 높이"
+      "$description": "Default control height",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "기본 컨트롤 높이"
+            }
+          }
+        }
+      }
     },
     "control-lg": {
       "$type": "dimension",
       "$value": "{control.lg}",
-      "$description": "큰 컨트롤 높이"
+      "$description": "Large control height",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "큰 컨트롤 높이"
+            }
+          }
+        }
+      }
     }
   },
   "radius": {
@@ -498,47 +810,76 @@
     "max": {
       "$type": "dimension",
       "$value": "9999px",
-      "$description": "완전한 원형"
+      "$description": "Fully round",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "완전한 원형"
+            }
+          }
+        }
+      }
     }
   },
   "text": {
     "label-sm": {
       "$type": "dimension",
       "$value": "{font-size.n2}",
-      "$description": "작은 레이블",
+      "$description": "Small label",
       "$extensions": {
         "pottery": {
-          "lineHeight": "1.4"
+          "lineHeight": "1.4",
+          "i18n": {
+            "ko": {
+              "description": "작은 레이블"
+            }
+          }
         }
       }
     },
     "body-sm": {
       "$type": "dimension",
       "$value": "{font-size.n1}",
-      "$description": "작은 본문, 테이블",
+      "$description": "Small body text, tables",
       "$extensions": {
         "pottery": {
-          "lineHeight": "1.6"
+          "lineHeight": "1.6",
+          "i18n": {
+            "ko": {
+              "description": "작은 본문, 테이블"
+            }
+          }
         }
       }
     },
     "body-md": {
       "$type": "dimension",
       "$value": "{font-size.0}",
-      "$description": "기본 본문",
+      "$description": "Default body text",
       "$extensions": {
         "pottery": {
-          "lineHeight": "1.6"
+          "lineHeight": "1.6",
+          "i18n": {
+            "ko": {
+              "description": "기본 본문"
+            }
+          }
         }
       }
     },
     "body-lg": {
       "$type": "dimension",
       "$value": "{font-size.1}",
-      "$description": "큰 본문",
+      "$description": "Large body text",
       "$extensions": {
         "pottery": {
-          "lineHeight": "1.6"
+          "lineHeight": "1.6",
+          "i18n": {
+            "ko": {
+              "description": "큰 본문"
+            }
+          }
         }
       }
     },
@@ -615,12 +956,30 @@
     "md": {
       "$type": "shadow",
       "$value": "0 4px 12px rgb(0 0 0 / 0.1)",
-      "$description": "팝오버, 메뉴"
+      "$description": "Popovers, menus",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "팝오버, 메뉴"
+            }
+          }
+        }
+      }
     },
     "lg": {
       "$type": "shadow",
       "$value": "0 12px 32px rgb(0 0 0 / 0.14)",
-      "$description": "다이얼로그"
+      "$description": "Dialogs",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "다이얼로그"
+            }
+          }
+        }
+      }
     }
   },
   "breakpoint": {
@@ -631,7 +990,16 @@
     "lg": {
       "$type": "dimension",
       "$value": "1024px",
-      "$description": "레이아웃 전환과 반응형 모드 경계"
+      "$description": "Boundary for layout switches and responsive mode",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "레이아웃 전환과 반응형 모드 경계"
+            }
+          }
+        }
+      }
     },
     "xl": {
       "$type": "dimension",
@@ -654,7 +1022,16 @@
     "md": {
       "$type": "dimension",
       "$value": "768px",
-      "$description": "폼, 상세, 설명 글"
+      "$description": "Forms, detail views, prose",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "폼, 상세, 설명 글"
+            }
+          }
+        }
+      }
     },
     "lg": {
       "$type": "dimension",
@@ -667,14 +1044,32 @@
     "2xl": {
       "$type": "dimension",
       "$value": "1376px",
-      "$description": "기본 페이지 최대 너비"
+      "$description": "Default page max width",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "기본 페이지 최대 너비"
+            }
+          }
+        }
+      }
     }
   },
   "default": {
     "font-family": {
       "$type": "fontFamily",
       "$value": "{font-family.sans}",
-      "$description": "Tailwind preflight 기본 서체"
+      "$description": "Tailwind preflight default font",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "Tailwind preflight 기본 서체"
+            }
+          }
+        }
+      }
     },
     "mono-font-family": {
       "$type": "fontFamily",
@@ -683,7 +1078,16 @@
     "transition-duration": {
       "$type": "duration",
       "$value": "150ms",
-      "$description": "transition-* 기본 지속 시간"
+      "$description": "Default duration for transition-*",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "transition-* 기본 지속 시간"
+            }
+          }
+        }
+      }
     },
     "transition-timing-function": {
       "$type": "cubicBezier",
@@ -695,63 +1099,144 @@
       "radius": {
         "$type": "dimension",
         "$value": "{radius.md}",
-        "$description": "모서리"
+        "$description": "Corner radius",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "모서리"
+              }
+            }
+          }
+        }
       }
     },
     "input": {
       "radius": {
         "$type": "dimension",
         "$value": "{radius.md}",
-        "$description": "모서리"
+        "$description": "Corner radius",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "모서리"
+              }
+            }
+          }
+        }
       }
     },
     "select": {
       "radius": {
         "$type": "dimension",
         "$value": "{radius.md}",
-        "$description": "모서리"
+        "$description": "Corner radius",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "모서리"
+              }
+            }
+          }
+        }
       }
     },
     "checkbox": {
       "radius": {
         "$type": "dimension",
         "$value": "{radius.sm}",
-        "$description": "모서리"
+        "$description": "Corner radius",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "모서리"
+              }
+            }
+          }
+        }
       }
     },
     "badge": {
       "radius": {
         "$type": "dimension",
         "$value": "{radius.max}",
-        "$description": "모서리"
+        "$description": "Corner radius",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "모서리"
+              }
+            }
+          }
+        }
       }
     },
     "dropdown-menu-content": {
       "radius": {
         "$type": "dimension",
         "$value": "{radius.md}",
-        "$description": "메뉴 모서리"
+        "$description": "Menu corner radius",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "메뉴 모서리"
+              }
+            }
+          }
+        }
       }
     },
     "dropdown-menu-item": {
       "padding-x": {
         "$type": "dimension",
         "$value": "{spacing.sm}",
-        "$description": "항목 좌우 패딩"
+        "$description": "Item horizontal padding",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "항목 좌우 패딩"
+              }
+            }
+          }
+        }
       }
     },
     "table-cell": {
       "padding": {
         "$type": "dimension",
         "$value": "{spacing.md}",
-        "$description": "셀 패딩"
+        "$description": "Cell padding",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "셀 패딩"
+              }
+            }
+          }
+        }
       }
     },
     "table-head": {
       "padding-x": {
         "$type": "dimension",
         "$value": "{spacing.md}",
-        "$description": "헤더 좌우 패딩"
+        "$description": "Header horizontal padding",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "헤더 좌우 패딩"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -759,39 +1244,102 @@
     "spin": {
       "$type": "string",
       "$value": "spin 1s linear infinite",
-      "$description": "로딩 회전"
+      "$description": "Loading spin",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "로딩 회전"
+            }
+          }
+        }
+      }
     },
     "pulse": {
       "$type": "string",
       "$value": "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-      "$description": "스켈레톤 깜빡임"
+      "$description": "Skeleton pulse",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "스켈레톤 깜빡임"
+            }
+          }
+        }
+      }
     }
   },
   "layout": {
     "page-top": {
       "$type": "dimension",
       "$value": "{spacing.xl}",
-      "$description": "헤더와 본문 사이"
+      "$description": "Between header and content",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "헤더와 본문 사이"
+            }
+          }
+        }
+      }
     },
     "section-gap": {
       "$type": "dimension",
       "$value": "{spacing.2xl}",
-      "$description": "페이지 구역 사이"
+      "$description": "Between page sections",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "페이지 구역 사이"
+            }
+          }
+        }
+      }
     },
     "content-bottom": {
       "$type": "dimension",
       "$value": "{spacing.3xl}",
-      "$description": "본문과 푸터 사이"
+      "$description": "Between content and footer",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "본문과 푸터 사이"
+            }
+          }
+        }
+      }
     },
     "gutter": {
       "$type": "dimension",
       "$value": "{spacing.lg}",
-      "$description": "페이지 좌우 여백 (1024px 이상)"
+      "$description": "Page side margin (1024px and up)",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "페이지 좌우 여백 (1024px 이상)"
+            }
+          }
+        }
+      }
     },
     "gutter-narrow": {
       "$type": "dimension",
       "$value": "{spacing.md}",
-      "$description": "페이지 좌우 여백 (1024px 미만)"
+      "$description": "Page side margin (below 1024px)",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "페이지 좌우 여백 (1024px 미만)"
+            }
+          }
+        }
+      }
     }
   }
 }

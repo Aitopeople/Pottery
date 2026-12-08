@@ -1,6 +1,6 @@
 # Grid
 
-페이지 레이아웃 단위의 컬럼 배치에 쓴다. 같은 너비의 카드 나열은 SimpleGrid.
+Use for column layout at the page-layout level. For rows of equal-width cards, use SimpleGrid.
 ```pottery-rules
 {
   "Grid": {

@@ -1,7 +1,8 @@
 {
   "name": "chart",
   "title": "Chart",
-  "description": "recharts 차트에 팀 토큰(색, 글자)을 입히는 틀",
+  "description": "A wrapper that applies team tokens (color, type) to recharts charts",
+  "i18n": { "ko": { "description": "recharts 차트에 팀 토큰(색, 글자)을 입히는 틀" } },
   "dependencies": [
     "recharts@^3.11.3"
   ],

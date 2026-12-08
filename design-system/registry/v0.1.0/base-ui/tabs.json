@@ -3,7 +3,7 @@
   "name": "tabs",
   "type": "registry:ui",
   "title": "Tabs",
-  "description": "같은 화면 안에서 내용을 나눠 보여주는 탭",
+  "description": "Tabs that divide content within the same screen",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -41,7 +41,12 @@
         "color.fg.default",
         "spacing.sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "같은 화면 안에서 내용을 나눠 보여주는 탭"
+        }
+      }
     }
   }
 }

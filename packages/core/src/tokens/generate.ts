@@ -135,6 +135,7 @@ export function generateTokens({ seeds, definitions, overrides }: GenerateInput)
       dark: resolveOne(pickMode(raw, "dark"), "dark", new Set([path])),
       ref: raw,
       description: def.$description,
+      i18n: ext.i18n,
       // Component tokens are the official extension point: products may override them.
       extendable: ext.extendable === true || namespace === "component",
       deprecated: def.$deprecated,

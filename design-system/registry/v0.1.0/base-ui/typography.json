@@ -3,7 +3,7 @@
   "name": "typography",
   "type": "registry:ui",
   "title": "Typography",
-  "description": "제목, 본문, 인라인 코드의 글자 스타일",
+  "description": "Text styles for headings, body and inline code",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -37,7 +37,12 @@
         "text.*",
         "font.mono"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "제목, 본문, 인라인 코드의 글자 스타일"
+        }
+      }
     }
   }
 }

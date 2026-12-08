@@ -1,8 +1,8 @@
 # Container
 
-페이지 콘텐츠의 최대 너비와 좌우 여백을 정한다. 기본은 `container.2xl`. 폼, 상세 정보, 설명 글은 줄 길이 때문에 `md`로 제한한다.
+Sets the maximum width and horizontal padding of page content. The default is `container.2xl`. Limit forms, detail views and prose to `md` for readable line length.
 
-좌우 여백은 페이지 거터 토큰을 따른다: 1024px 미만은 `layout.gutter-narrow`, 이상은 `layout.gutter`. 거터를 바꾸려면 Container에 패딩 클래스를 덧붙이지 말고 테마에서 이 두 토큰을 바꾼다.
+Horizontal padding follows the page gutter tokens: `layout.gutter-narrow` below 1024px, `layout.gutter` at 1024px and above. To change the gutter, change these two tokens in the theme rather than adding padding classes to Container.
 
 ```pottery-rules
 {

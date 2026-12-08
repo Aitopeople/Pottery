@@ -3,7 +3,7 @@
   "name": "field",
   "type": "registry:ui",
   "title": "Field",
-  "description": "레이블, 컨트롤, 도움말, 오류를 하나로 묶는 입력 단위",
+  "description": "An input unit that ties together a label, control, help text and error",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -41,7 +41,12 @@
         "spacing.2xs",
         "color.danger.fg"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "레이블, 컨트롤, 도움말, 오류를 하나로 묶는 입력 단위"
+        }
+      }
     }
   }
 }

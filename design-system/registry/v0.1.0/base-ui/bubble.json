@@ -3,7 +3,7 @@
   "name": "bubble",
   "type": "registry:ui",
   "title": "Bubble",
-  "description": "대화 한 마디를 담는 말풍선",
+  "description": "A speech bubble that holds a single chat message",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -36,7 +36,12 @@
         "color.surface.muted",
         "radius.xl"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "대화 한 마디를 담는 말풍선"
+        }
+      }
     }
   }
 }

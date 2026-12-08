@@ -3,7 +3,7 @@
   "name": "command",
   "type": "registry:ui",
   "title": "Command",
-  "description": "검색해서 명령이나 항목을 실행하는 팔레트",
+  "description": "A searchable palette for running commands or opening items",
   "dependencies": [
     "cmdk@^1.1.1"
   ],
@@ -45,7 +45,12 @@
         "color.surface.muted",
         "spacing.sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "검색해서 명령이나 항목을 실행하는 팔레트"
+        }
+      }
     }
   }
 }

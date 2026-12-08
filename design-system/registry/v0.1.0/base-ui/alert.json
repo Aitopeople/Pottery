@@ -3,7 +3,7 @@
   "name": "alert",
   "type": "registry:ui",
   "title": "Alert",
-  "description": "화면 안에서 상태나 주의를 알리는 메시지",
+  "description": "An inline message that communicates status or a warning",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -38,7 +38,12 @@
         "color.danger.subtle",
         "spacing.md"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "화면 안에서 상태나 주의를 알리는 메시지"
+        }
+      }
     }
   }
 }

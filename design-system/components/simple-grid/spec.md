@@ -1,6 +1,6 @@
 # SimpleGrid
 
-카드 목록처럼 같은 너비의 칸을 나열한다. 열 수는 화면 너비에 따라 저절로 바뀐다.
+Lays out equal-width cells, such as a list of cards. The number of columns changes with the screen width.
 ```pottery-rules
 {
   "SimpleGrid": {

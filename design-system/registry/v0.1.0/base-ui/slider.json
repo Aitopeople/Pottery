@@ -3,7 +3,7 @@
   "name": "slider",
   "type": "registry:ui",
   "title": "Slider",
-  "description": "범위 안에서 값을 끌어 고르는 슬라이더",
+  "description": "Slider for picking a value in a range by dragging",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -37,7 +37,12 @@
         "color.primary",
         "color.surface.muted"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "범위 안에서 값을 끌어 고르는 슬라이더"
+        }
+      }
     }
   }
 }

@@ -3,7 +3,7 @@
   "name": "navigation-menu",
   "type": "registry:ui",
   "title": "Navigation Menu",
-  "description": "사이트 상단 내비게이션과 펼쳐지는 하위 메뉴",
+  "description": "Top site navigation with expandable submenus",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -41,7 +41,12 @@
         "shadow.md",
         "spacing.md"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "사이트 상단 내비게이션과 펼쳐지는 하위 메뉴"
+        }
+      }
     }
   }
 }

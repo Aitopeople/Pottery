@@ -3,7 +3,7 @@
   "name": "toolbar",
   "type": "registry:ui",
   "title": "Toolbar",
-  "description": "편집 도구 버튼을 모은 막대. 화살표 키로 이동한다",
+  "description": "Bar of editing tool buttons. Navigated with arrow keys",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -40,7 +40,12 @@
         "color.line.default",
         "spacing.3xs"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "편집 도구 버튼을 모은 막대. 화살표 키로 이동한다"
+        }
+      }
     }
   }
 }

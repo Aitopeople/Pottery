@@ -1,6 +1,6 @@
 # Checkbox Group
 
-필터처럼 여러 값을 함께 고를 때 쓴다. 항목 사이는 `spacing.xs`.
+Use to select several values together, such as filters. Items are spaced `spacing.xs` apart.
 ```pottery-rules
 {
   "CheckboxGroupItem": {

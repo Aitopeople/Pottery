@@ -1,6 +1,6 @@
 # Textarea
 
-세 줄 이상 쓰는 입력에 쓴다. 한 줄이면 Input.
+Use for input of three or more lines. For a single line, use Input.
 ```pottery-rules
 {
   "Textarea": {

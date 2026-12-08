@@ -3,7 +3,7 @@
   "name": "accordion",
   "type": "registry:ui",
   "title": "Accordion",
-  "description": "제목을 눌러 내용을 펼치고 접는 목록",
+  "description": "A list whose sections expand and collapse when you press their headings",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -40,7 +40,12 @@
         "color.line.default",
         "spacing.md"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "제목을 눌러 내용을 펼치고 접는 목록"
+        }
+      }
     }
   }
 }

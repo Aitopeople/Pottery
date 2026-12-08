@@ -1,6 +1,6 @@
 # Message
 
-메시지 사이는 `spacing.md`, 이름·말풍선·작업 사이는 `spacing.2xs`.
+Space between messages is `spacing.md`; between name, bubble and actions it is `spacing.2xs`.
 ```pottery-rules
 {
   "Message": {

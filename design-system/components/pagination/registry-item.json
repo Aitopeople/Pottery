@@ -1,7 +1,8 @@
 {
   "name": "pagination",
   "title": "Pagination",
-  "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다",
+  "description": "Page navigation. Shows 5 page numbers around the current page plus previous and next",
+  "i18n": { "ko": { "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다" } },
   "registryDependencies": ["utils", "button"],
   "files": [
     { "path": "pagination.tsx", "target": "pagination.tsx", "type": "registry:ui" },

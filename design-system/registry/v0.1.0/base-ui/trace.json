@@ -3,7 +3,7 @@
   "name": "trace",
   "type": "registry:ui",
   "title": "Trace",
-  "description": "에이전트가 거친 단계와 상태를 보여주는 기록",
+  "description": "Record of the steps an agent took and their status",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -36,7 +36,12 @@
         "color.danger.fg",
         "color.line.default"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "에이전트가 거친 단계와 상태를 보여주는 기록"
+        }
+      }
     }
   }
 }

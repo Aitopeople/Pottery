@@ -1,6 +1,6 @@
 # Popover
 
-누르면 열리는 짧은 정보나 작은 입력에 쓴다. 마우스를 올려 여는 미리보기는 Hover Card.
+Use for short information or small inputs that open on click. For previews that open on hover, use Hover Card.
 ```pottery-rules
 {
   "PopoverContent": {

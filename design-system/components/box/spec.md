@@ -1,3 +1,3 @@
 # Box
 
-간격을 토큰 이름으로만 받는다. 임의 px 값은 받지 않는다.
+Accepts spacing only as token names. Arbitrary px values are not accepted.

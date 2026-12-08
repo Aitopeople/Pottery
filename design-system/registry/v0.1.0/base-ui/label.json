@@ -3,7 +3,7 @@
   "name": "label",
   "type": "registry:ui",
   "title": "Label",
-  "description": "입력 컨트롤의 이름표",
+  "description": "Names an input control",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -35,7 +35,12 @@
         "text.body-sm",
         "color.fg"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "입력 컨트롤의 이름표"
+        }
+      }
     }
   }
 }

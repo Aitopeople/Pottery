@@ -3,7 +3,7 @@
   "name": "sheet",
   "type": "registry:ui",
   "title": "Sheet",
-  "description": "화면 옆에서 밀려 나오는 패널. 상세 보기와 긴 편집에 쓴다",
+  "description": "Panel that slides in from the side of the screen. Used for detail views and long edits",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -45,7 +45,12 @@
         "shadow.lg",
         "spacing.lg"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "화면 옆에서 밀려 나오는 패널. 상세 보기와 긴 편집에 쓴다"
+        }
+      }
     }
   }
 }

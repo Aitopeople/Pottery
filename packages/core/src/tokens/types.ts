@@ -1,3 +1,5 @@
+import type { ContentTranslations } from "../i18n/index.js";
+
 /** Seed values that drive the whole scale. Stored in tokens/seeds.json. */
 export type SeedsPatch = { [K in keyof Seeds]?: Seeds[K] extends object ? Partial<Seeds[K]> : Seeds[K] };
 
@@ -33,6 +35,8 @@ export interface TokenDefinition {
       removeIn?: string;
       lineHeight?: string;
       contrast?: { against: string; min: number }[];
+      /** Description in other languages; `$description` is the English text. */
+      i18n?: ContentTranslations;
     };
   };
 }
@@ -60,6 +64,8 @@ export interface ResolvedToken {
   /** The reference before resolution, e.g. "{space.4}". */
   ref?: ModeValue;
   description?: string;
+  /** `description` in other languages (see `localized`). */
+  i18n?: ContentTranslations;
   extendable: boolean;
   deprecated?: boolean | string;
   replacement?: string;

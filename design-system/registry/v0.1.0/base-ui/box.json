@@ -3,7 +3,7 @@
   "name": "box",
   "type": "registry:ui",
   "title": "Box",
-  "description": "패딩을 토큰 이름으로만 받는 범용 블록",
+  "description": "A general-purpose block that accepts padding only as token names",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -34,7 +34,12 @@
       "tokens": [
         "spacing.*"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "패딩을 토큰 이름으로만 받는 범용 블록"
+        }
+      }
     }
   }
 }

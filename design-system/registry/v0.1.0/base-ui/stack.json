@@ -3,7 +3,7 @@
   "name": "stack",
   "type": "registry:ui",
   "title": "Stack",
-  "description": "한 방향 배치와 간격. gap은 spacing 토큰 이름만 받는다",
+  "description": "One-direction layout with spacing. gap accepts only spacing token names",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -36,7 +36,12 @@
       "tokens": [
         "spacing.*"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "한 방향 배치와 간격. gap은 spacing 토큰 이름만 받는다"
+        }
+      }
     }
   }
 }

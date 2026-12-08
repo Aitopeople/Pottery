@@ -1,7 +1,8 @@
 {
   "name": "field",
   "title": "Field",
-  "description": "레이블, 컨트롤, 도움말, 오류를 하나로 묶는 입력 단위",
+  "description": "An input unit that ties together a label, control, help text and error",
+  "i18n": { "ko": { "description": "레이블, 컨트롤, 도움말, 오류를 하나로 묶는 입력 단위" } },
   "dependencies": [
     "@base-ui/react"
   ],

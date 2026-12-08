@@ -3,7 +3,7 @@
   "name": "toast",
   "type": "registry:ui",
   "title": "Toast",
-  "description": "작업 결과를 잠깐 알리고 사라지는 알림",
+  "description": "Notification that briefly reports the result of an action, then disappears",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -39,7 +39,12 @@
         "color.surface.inverse",
         "shadow.lg"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "작업 결과를 잠깐 알리고 사라지는 알림"
+        }
+      }
     }
   }
 }

@@ -1,7 +1,12 @@
 {
   "name": "navigation-menu",
   "title": "Navigation Menu",
-  "description": "사이트 상단 내비게이션과 펼쳐지는 하위 메뉴",
+  "description": "Top site navigation with expandable submenus",
+  "i18n": {
+    "ko": {
+      "description": "사이트 상단 내비게이션과 펼쳐지는 하위 메뉴"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],

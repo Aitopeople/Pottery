@@ -3,7 +3,7 @@
   "name": "collapsible",
   "type": "registry:ui",
   "title": "Collapsible",
-  "description": "한 영역을 펼치고 접는 토글",
+  "description": "A toggle that expands and collapses a single region",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -38,7 +38,12 @@
       "tokens": [
         "spacing.xs"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "한 영역을 펼치고 접는 토글"
+        }
+      }
     }
   }
 }

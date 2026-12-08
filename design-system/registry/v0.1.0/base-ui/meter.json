@@ -3,7 +3,7 @@
   "name": "meter",
   "type": "registry:ui",
   "title": "Meter",
-  "description": "정해진 범위 안의 측정값(사용량, 점수)",
+  "description": "Measured value within a fixed range (usage, score)",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -37,7 +37,12 @@
         "color.primary",
         "color.surface.muted"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "정해진 범위 안의 측정값(사용량, 점수)"
+        }
+      }
     }
   }
 }

@@ -1,7 +1,8 @@
 {
   "name": "input",
   "title": "Input",
-  "description": "한 줄 텍스트 입력",
+  "description": "A single-line text input",
+  "i18n": { "ko": { "description": "한 줄 텍스트 입력" } },
   "dependencies": ["@base-ui/react"],
   "registryDependencies": ["utils"],
   "files": [

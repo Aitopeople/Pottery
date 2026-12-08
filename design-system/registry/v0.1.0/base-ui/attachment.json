@@ -3,7 +3,7 @@
   "name": "attachment",
   "type": "registry:ui",
   "title": "Attachment",
-  "description": "메시지에 붙인 파일. 올리는 중이면 진행률을 보여준다",
+  "description": "A file attached to a message; shows progress while uploading",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -36,7 +36,12 @@
         "color.primary",
         "radius.md"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "메시지에 붙인 파일. 올리는 중이면 진행률을 보여준다"
+        }
+      }
     }
   }
 }

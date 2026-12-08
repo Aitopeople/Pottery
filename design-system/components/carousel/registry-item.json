@@ -1,7 +1,8 @@
 {
   "name": "carousel",
   "title": "Carousel",
-  "description": "가로로 넘겨 보는 슬라이드",
+  "description": "Slides you browse horizontally",
+  "i18n": { "ko": { "description": "가로로 넘겨 보는 슬라이드" } },
   "dependencies": [
     "embla-carousel-react@^8.6.0"
   ],

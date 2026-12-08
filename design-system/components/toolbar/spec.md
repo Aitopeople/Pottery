@@ -1,3 +1,3 @@
 # Toolbar
 
-같은 대상에 대한 도구를 한 줄에 모은다. Tab으로 막대에 들어오고 화살표로 도구 사이를 이동한다.
+Groups tools for the same target in one row. Tab moves into the bar and the arrow keys move between tools.

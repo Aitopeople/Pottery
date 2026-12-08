@@ -1,3 +1,3 @@
 # Switch
 
-누르는 즉시 적용되는 설정에만 쓴다. 저장 버튼을 눌러야 반영되는 값은 Checkbox.
+Use only for settings that apply as soon as they are toggled. For values that take effect after pressing a save button, use Checkbox.

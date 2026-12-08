@@ -3,7 +3,7 @@
   "name": "container",
   "type": "registry:ui",
   "title": "Container",
-  "description": "콘텐츠 최대 너비와 좌우 여백",
+  "description": "Sets the maximum content width and horizontal padding",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -36,7 +36,12 @@
         "layout.gutter",
         "layout.gutter-narrow"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "콘텐츠 최대 너비와 좌우 여백"
+        }
+      }
     }
   }
 }

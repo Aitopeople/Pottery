@@ -1,6 +1,6 @@
 # Badge
 
-상태 하나를 짧은 단어로 표시한다. 색만으로 상태를 구분하지 않도록 항상 텍스트를 둔다.
+Shows a single status in a short word. Always include text so color isn't the only way to tell statuses apart.
 
 ```pottery-rules
 {

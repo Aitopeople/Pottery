@@ -1,3 +1,3 @@
 # Code Block
 
-에이전트가 제안한 코드나 명령을 보여준다. 줄바꿈은 그대로 두고 가로로 스크롤한다.
+Shows code or commands suggested by the agent. Line breaks are preserved and content scrolls horizontally.

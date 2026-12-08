@@ -1,3 +1,3 @@
 # Tree
 
-MUI·Ant Design을 참고해 추가했다. 화살표 위·아래로 이동하고, 오른쪽으로 펼치고, 왼쪽으로 접거나 부모로 간다. 들여쓰기는 단계마다 1.25rem.
+Added with MUI and Ant Design as references. Up and down arrows move, right expands, and left collapses or moves to the parent. Indentation is 1.25rem per level.

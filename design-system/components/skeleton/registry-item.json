@@ -1,7 +1,12 @@
 {
   "name": "skeleton",
   "title": "Skeleton",
-  "description": "내용을 불러오는 동안 자리를 잡아두는 회색 블록",
+  "description": "Gray block that holds space while content loads",
+  "i18n": {
+    "ko": {
+      "description": "내용을 불러오는 동안 자리를 잡아두는 회색 블록"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],

@@ -3,7 +3,7 @@
   "name": "drawer",
   "type": "registry:ui",
   "title": "Drawer",
-  "description": "화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다",
+  "description": "A panel that slides up from the bottom of the screen, for secondary tasks on mobile",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -43,7 +43,12 @@
         "color.overlay",
         "radius.xl"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다"
+        }
+      }
     }
   }
 }

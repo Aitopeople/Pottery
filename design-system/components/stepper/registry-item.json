@@ -1,7 +1,12 @@
 {
   "name": "stepper",
   "title": "Stepper",
-  "description": "여러 단계로 나뉜 작업의 진행 위치",
+  "description": "Shows the current position in a task split into steps",
+  "i18n": {
+    "ko": {
+      "description": "여러 단계로 나뉜 작업의 진행 위치"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],

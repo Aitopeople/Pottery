@@ -1,7 +1,8 @@
 {
   "name": "combobox",
   "title": "Combobox",
-  "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자",
+  "description": "A searchable select for picking one value from a fixed set",
+  "i18n": { "ko": { "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자" } },
   "dependencies": [
     "@base-ui/react"
   ],

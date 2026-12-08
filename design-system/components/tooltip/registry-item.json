@@ -1,7 +1,12 @@
 {
   "name": "tooltip",
   "title": "Tooltip",
-  "description": "아이콘 버튼 같은 요소에 붙는 짧은 설명",
+  "description": "Short description attached to elements such as icon buttons",
+  "i18n": {
+    "ko": {
+      "description": "아이콘 버튼 같은 요소에 붙는 짧은 설명"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],

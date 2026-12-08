@@ -3,7 +3,7 @@
   "name": "autocomplete",
   "type": "registry:ui",
   "title": "Autocomplete",
-  "description": "입력하는 동안 후보를 제안하는 자유 입력",
+  "description": "A free-text input that suggests options as you type",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -37,7 +37,12 @@
         "shadow.md",
         "color.surface.muted"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "입력하는 동안 후보를 제안하는 자유 입력"
+        }
+      }
     }
   }
 }

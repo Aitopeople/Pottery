@@ -1,7 +1,12 @@
 {
   "name": "textarea",
   "title": "Textarea",
-  "description": "여러 줄 텍스트 입력",
+  "description": "Multi-line text input",
+  "i18n": {
+    "ko": {
+      "description": "여러 줄 텍스트 입력"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],

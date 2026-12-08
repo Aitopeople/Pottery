@@ -1,3 +1,3 @@
 # Drawer
 
-모바일에서 화면 아래에 띄우는 보조 작업에 쓴다. 끌어내려 닫을 수 있다. 데스크톱의 보조 작업은 Sheet.
+Use for secondary tasks shown from the bottom of the screen on mobile. It can be dragged down to close. For secondary tasks on desktop, use Sheet.

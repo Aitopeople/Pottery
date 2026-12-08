@@ -1,7 +1,8 @@
 {
   "name": "table",
   "title": "Table",
-  "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
+  "description": "Structural parts of a data table (Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
+  "i18n": { "ko": { "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)" } },
   "registryDependencies": ["utils"],
   "files": [
     { "path": "table.tsx", "target": "table.tsx", "type": "registry:ui" },

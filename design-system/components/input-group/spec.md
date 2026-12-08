@@ -1,6 +1,6 @@
 # Input Group
 
-검색 아이콘, 단위, 복사 버튼처럼 입력에 딸린 요소에만 쓴다.
+Use only for elements tied to the input, such as a search icon, unit or copy button.
 ```pottery-rules
 {
   "InputGroupAddon": {

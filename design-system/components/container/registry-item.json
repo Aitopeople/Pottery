@@ -1,7 +1,8 @@
 {
   "name": "container",
   "title": "Container",
-  "description": "콘텐츠 최대 너비와 좌우 여백",
+  "description": "Sets the maximum content width and horizontal padding",
+  "i18n": { "ko": { "description": "콘텐츠 최대 너비와 좌우 여백" } },
   "registryDependencies": ["utils"],
   "files": [
     { "path": "container.tsx", "target": "container.tsx", "type": "registry:ui" },
