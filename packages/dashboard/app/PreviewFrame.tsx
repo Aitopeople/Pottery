@@ -421,7 +421,7 @@ export function PreviewFrame({
           )}
         </div>
       </div>
-      <div ref={wrap} className={`frame-wrap ${mobile ? "mobile" : "desktop"}${hasEdits && !showOriginal ? " editing" : ""}`}>
+      <div ref={wrap} className={`frame-wrap ${mobile ? "mobile" : "desktop"}${!mobile && deskWidth ? " fixed-width" : ""}${hasEdits && !showOriginal ? " editing" : ""}`}>
         {/* One iframe for both modes: moving it in the tree would reload the preview. The slot takes the
             scaled size so the frame centers without overflowing; the device scales from its corner. */}
         {/* The canvas: the device is centred, then offset by the pan. */}
