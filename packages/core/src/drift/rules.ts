@@ -34,6 +34,8 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   "raw-html": "warn",
   "modified-component": "off",
   "custom-component": "off",
+  // A file that does not parse was not checked; passing it silently would hide every finding in it.
+  "parse-error": "error",
 };
 
 export const DEFAULT_TOKEN_REQUIRED: Record<string, string> = {

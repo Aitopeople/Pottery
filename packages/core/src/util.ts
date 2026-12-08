@@ -1,8 +1,56 @@
 import { execFileSync } from "node:child_process";
-import { globSync, readFileSync } from "node:fs";
-import { relative, sep } from "node:path";
+import { randomBytes } from "node:crypto";
+import { globSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, sep } from "node:path";
 
 export const toPosix = (p: string) => p.split(sep).join("/");
+
+/** Text without a leading byte-order mark (PowerShell 5 and older Notepad write one). */
+export const stripBom = (text: string) => (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
+
+/** JSON.parse that tolerates a BOM and names the file when the text is not JSON. */
+export function parseJson<T>(text: string, file: string): T {
+  try {
+    return JSON.parse(stripBom(text)) as T;
+  } catch (error) {
+    throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
+export function readJson<T>(file: string): T {
+  return parseJson<T>(readFileSync(file, "utf8"), file);
+}
+
+const RETRYABLE = new Set(["EPERM", "EACCES", "EBUSY"]);
+
+function sleepSync(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/**
+ * Write through a temp file in the same directory and rename it over the target, so readers (Vite's
+ * watcher, an editor) never see a half-written file and a crash mid-write leaves the old file intact.
+ * On Windows a rename fails with EPERM/EBUSY while an antivirus scanner or indexer holds the target,
+ * so it is retried briefly. The temp file is removed if the write does not complete.
+ */
+export function writeFileAtomic(file: string, content: string | Buffer): void {
+  const tmp = join(dirname(file), `.${basename(file)}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`);
+  try {
+    writeFileSync(tmp, content);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        renameSync(tmp, file);
+        return;
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (!code || !RETRYABLE.has(code) || attempt >= 5) throw error;
+        sleepSync(20 * 2 ** attempt);
+      }
+    }
+  } finally {
+    rmSync(tmp, { force: true });
+  }
+}
 
 /** Glob → RegExp supporting `**`, `*`, `?` and `{a,b}`. */
 export function globToRegExp(glob: string): RegExp {

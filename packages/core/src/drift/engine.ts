@@ -1,11 +1,11 @@
-import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadConfig, type ResolvedConfig } from "../config.js";
 import { installedFiles, readLock } from "../registry/lock.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource, TOKEN_FILES } from "../tokens/source.js";
 import type { DefinitionGroup, Overrides, Seeds, TokenSet } from "../tokens/types.js";
-import { findFiles, gitShowHead, toPosix } from "../util.js";
+import { findFiles, gitShowHead, parseJson, toPosix, writeFileAtomic } from "../util.js";
 import { checkCss, collectDeclaredVars, type CheckContext } from "./css.js";
 import { applyIgnores, isSuppressed } from "./exceptions.js";
 import { loadDriftRules, type DriftRules } from "./rules.js";
@@ -16,14 +16,15 @@ import type { CheckReport, FileReport, Finding } from "./types.js";
 
 /** Token set as it is at git HEAD, so a token whose value was just changed can still be matched. */
 export function headTokenSet(systemDir: string): TokenSet | undefined {
-  const read = <T>(rel: string) => {
-    const text = gitShowHead(join(systemDir, rel));
-    return text === undefined ? undefined : (JSON.parse(text) as T);
-  };
-  const seeds = read<Seeds>(TOKEN_FILES.seeds);
-  const definitions = read<DefinitionGroup>(TOKEN_FILES.definitions);
-  if (!seeds || !definitions) return undefined;
+  // HEAD values are a hint for matching; a token file that is broken at HEAD must not fail the check.
   try {
+    const read = <T>(rel: string) => {
+      const text = gitShowHead(join(systemDir, rel));
+      return text === undefined ? undefined : parseJson<T>(text, `HEAD:${rel}`);
+    };
+    const seeds = read<Seeds>(TOKEN_FILES.seeds);
+    const definitions = read<DefinitionGroup>(TOKEN_FILES.definitions);
+    if (!seeds || !definitions) return undefined;
     return generateTokens({ seeds, definitions, overrides: read<Overrides>(TOKEN_FILES.overrides) ?? {} });
   } catch {
     return undefined;
@@ -191,6 +192,6 @@ export function writeBaseline(root: string, rules: DriftRules, findings: Finding
   if (onlyShrink) for (const [k, n] of counts) counts.set(k, Math.min(n, previous.get(k) ?? 0));
   const lines = ["# pottery drift baseline: file\trule\tcount", ...[...counts].filter(([, n]) => n > 0).sort().map(([k, n]) => `${k}\t${n}`)];
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, lines.join("\n") + "\n");
+  writeFileAtomic(file, lines.join("\n") + "\n");
   return file;
 }

@@ -1,21 +1,21 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import type { ResolvedConfig } from "../config.js";
 import { sha256 } from "../tokens/source.js";
-import { toPosix } from "../util.js";
+import { readJson, toPosix, writeFileAtomic } from "../util.js";
 import type { RegistryIndex, RegistryItem } from "./build.js";
 import { BASE_DIR, readLock, writeLock, type Lockfile } from "./lock.js";
 
 export function readRegistryIndex(registryDir: string): RegistryIndex {
   const file = join(registryDir, "index.json");
   if (!existsSync(file)) throw new Error(`No registry at ${registryDir}. Run \`pottery registry build\` in the design system.`);
-  return JSON.parse(readFileSync(file, "utf8")) as RegistryIndex;
+  return readJson<RegistryIndex>(file);
 }
 
 export function readRegistryItem(registryDir: string, version: string, implementation: string, name: string): RegistryItem {
   const file = join(registryDir, `v${version}`, implementation, `${name}.json`);
   if (!existsSync(file)) throw new Error(`"${name}" has no ${implementation} implementation in registry v${version}`);
-  return JSON.parse(readFileSync(file, "utf8")) as RegistryItem;
+  return readJson<RegistryItem>(file);
 }
 
 const normalize = (text: string) => text.replace(/\r\n/g, "\n");
@@ -86,10 +86,10 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
         }
       }
       mkdirSync(dirname(abs), { recursive: true });
-      writeFileSync(abs, content);
+      writeFileAtomic(abs, content);
       const base = join(config.root, BASE_DIR, rel);
       mkdirSync(dirname(base), { recursive: true });
-      writeFileSync(base, content);
+      writeFileAtomic(base, content);
       files[rel] = sha256(content);
       written.push(rel);
     }
@@ -102,7 +102,7 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
 
   const pkgFile = join(config.root, "package.json");
   if (existsSync(pkgFile)) {
-    const pkg = JSON.parse(readFileSync(pkgFile, "utf8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+    const pkg = readJson<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(pkgFile);
     const have = new Set([...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})]);
     result.dependencies = [...new Set(result.dependencies)].filter((d) => !have.has(d.replace(/@[^@/]+$/, "")));
   }

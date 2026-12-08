@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Candidate, type CheckReport, type DiffLine, type Finding } from "../api.ts";
 import { Diff } from "../Diff.tsx";
 
@@ -13,6 +13,8 @@ const RULE_LABEL: Record<string, string> = {
   "unknown-token": "정의 없는 토큰 참조",
   "raw-html": "원시 HTML",
   "modified-component": "수정된 설치 컴포넌트",
+  "custom-component": "직접 만든 컴포넌트",
+  "parse-error": "구문 오류 (검사 못 함)",
 };
 
 export const ruleLabel = (rule: string) => RULE_LABEL[rule] ?? rule;
@@ -44,13 +46,27 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
   const [pending, setPending] = useState<{ finding: Finding; candidate: Candidate } | undefined>();
   const [applied, setApplied] = useState<{ file: string; lines: DiffLine[] } | undefined>();
 
-  const load = () => api.drift().then(setReport, (e: Error) => setError(e.message));
+  const [busy, setBusy] = useState(false);
+  // Only the newest scan may land: clicking 재검사 twice must not let the older answer win.
+  const loadSeq = useRef(0);
+
+  const load = () => {
+    const seq = ++loadSeq.current;
+    setError(undefined);
+    api.drift().then(
+      (r) => seq === loadSeq.current && setReport(r),
+      (e: Error) => seq === loadSeq.current && setError(e.message),
+    );
+  };
   useEffect(() => {
     load();
   }, []);
 
   const confirm = async () => {
-    if (!pending) return;
+    // A second click while the first replace is in flight would send the same edit again.
+    if (!pending || busy) return;
+    setBusy(true);
+    setError(undefined);
     try {
       const { finding, candidate } = pending;
       const result = await api.replace({ file: finding.file, line: finding.line, column: finding.column, from: finding.text, to: candidate.replacement });
@@ -60,11 +76,29 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
       onChanged();
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
 
-  if (error) return <div className="notice error">{error}</div>;
-  if (!report) return <p className="muted">검사 중…</p>;
+  // Errors are shown inline and cleared by the next scan, so 재검사 always stays reachable.
+  const errorNotice = error && (
+    <div className="notice error" role="alert">
+      {error}
+    </div>
+  );
+  if (!report) {
+    return errorNotice ? (
+      <div className="single">
+        {errorNotice}
+        <button className="secondary small" onClick={load}>
+          다시 검사
+        </button>
+      </div>
+    ) : (
+      <p className="muted">검사 중…</p>
+    );
+  }
 
   const active = report.findings.filter((f) => !f.baseline && !f.exception?.valid);
   const exceptions = report.findings.filter((f) => f.exception?.valid);
@@ -87,6 +121,7 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
         </div>
       </header>
 
+      {errorNotice}
       {pending && (
         <div className="notice confirm">
           <p>
@@ -99,11 +134,11 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
             )}
           </p>
           <div className="actions">
-            <button className="secondary" onClick={() => setPending(undefined)}>
+            <button className="secondary" onClick={() => setPending(undefined)} disabled={busy}>
               취소
             </button>
-            <button className="primary" onClick={confirm}>
-              Apply
+            <button className="primary" onClick={confirm} disabled={busy}>
+              {busy ? "적용 중…" : "Apply"}
             </button>
           </div>
         </div>

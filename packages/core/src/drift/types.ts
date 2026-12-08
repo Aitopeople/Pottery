@@ -11,7 +11,8 @@ export type RuleId =
   | "unknown-token"
   | "raw-html"
   | "modified-component"
-  | "custom-component";
+  | "custom-component"
+  | "parse-error";
 
 export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "other";
 

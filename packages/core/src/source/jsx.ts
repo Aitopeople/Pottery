@@ -10,8 +10,23 @@ type Node = { type: string; loc?: { start: { line: number; column: number }; end
 
 export type PropValue = string | number | boolean | null;
 
-function parseTsx(code: string): Node {
-  return parse(code, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true }) as unknown as Node;
+/**
+ * A file that does not parse (often one mid-edit) is a conflict the user resolves in the editor, not a
+ * server error. Writes also refuse a file Babel only recovered from: offsets in a recovered AST are not
+ * trustworthy enough to splice text at.
+ */
+function parseTsx(code: string, purpose: "read" | "write" = "read"): Node {
+  let ast: Node;
+  try {
+    ast = parse(code, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true }) as unknown as Node;
+  } catch (error) {
+    throw new SourceEditError(`파일에 구문 오류가 있어 읽지 못했다: ${error instanceof Error ? error.message : String(error)}. 에디터에서 고친 뒤 다시 선택한다.`);
+  }
+  const errors = (ast.errors ?? []) as Error[];
+  if (purpose === "write" && errors.length) {
+    throw new SourceEditError(`파일에 구문 오류가 있어 고치지 않았다: ${errors[0].message}. 에디터에서 고친 뒤 다시 시도한다.`);
+  }
+  return ast;
 }
 
 function walk(node: unknown, visit: (n: Node) => void): void {
@@ -206,7 +221,12 @@ function applyEdits(code: string, edits: Edit[]): string {
 function decodeEntities(text: string): string {
   const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
-    if (e[0] === "#") return String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+    if (e[0] === "#") {
+      const code = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      // fromCodePoint throws above U+10FFFF; lone surrogates are not text. Keep such entities as written.
+      const valid = code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);
+      return valid ? String.fromCodePoint(code) : m;
+    }
     return named[e.toLowerCase()] ?? m;
   });
 }
@@ -228,7 +248,7 @@ function formatChildren(value: string): string {
  * component default applies. Props computed in code are refused rather than overwritten.
  */
 export function setJsxProps(code: string, line: number, column: number, expectedName: string, props: Record<string, PropValue>): string {
-  const ast = parseTsx(code);
+  const ast = parseTsx(code, "write");
   const hit = findOpening(ast, line, column);
   if (!hit) throw new SourceEditError(`${line}:${column}에서 JSX 요소를 찾지 못했다. 파일이 바뀌었으면 다시 선택한다.`);
   const { opening, element } = hit;
@@ -309,7 +329,7 @@ export function readStoryArgs(code: string, story: string): JsxAttribute[] | und
 
 /** Rewrite `export const <story> = { args: { … } }` in a CSF file. `null` removes the arg. */
 export function setStoryArgs(code: string, story: string, props: Record<string, PropValue>): string {
-  const obj = storyObject(parseTsx(code), story);
+  const obj = storyObject(parseTsx(code, "write"), story);
   if (!obj || obj.type !== "ObjectExpression") throw new SourceEditError(`예제 ${story}를 객체로 찾지 못했다.`);
   const argsProp = (obj.properties as Node[]).find((p) => propKey(p) === "args");
   const edits: Edit[] = [];

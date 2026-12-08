@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ComponentType, type SVGProps } from "react";
 import { api, CHANGED_EVENT, type DashboardState } from "./api.ts";
 import { Hint, TooltipProvider } from "./controls.tsx";
+import { ScreenBoundary } from "./ErrorBoundary.tsx";
 import { ComponentsIcon, DriftIcon, FolderIcon, HistoryIcon, InfoIcon, Logo, PagesIcon, PaletteIcon } from "./icons.tsx";
 import { PagesScreen } from "./screens/Pages.tsx";
 import { ChangesScreen } from "./screens/Changes.tsx";
@@ -66,15 +67,20 @@ export function App() {
     setUnseen(0);
   }, [screen, unseen]);
 
-  const refresh = useCallback(() => {
+  /**
+   * Reload the dashboard state. `remount` starts the open screen fresh (after a write it made); without
+   * it the screen keeps its own state, such as unsaved edits the user still has to reconcile.
+   */
+  const reload = useCallback((remount: boolean) => {
     api.state().then(
       (s) => {
         setState(s);
-        setVersion((v) => v + 1);
+        if (remount) setVersion((v) => v + 1);
       },
       (e: Error) => setError(e.message),
     );
   }, []);
+  const refresh = useCallback(() => reload(true), [reload]);
   useEffect(refresh, [refresh]);
   useEffect(() => {
     if (location.hash.slice(1).split("/")[0] !== screen) location.hash = screen;
@@ -126,6 +132,8 @@ export function App() {
             </div>
           )}
           {!state && !error && <p className="muted pad">불러오는 중…</p>}
+          {/* Keyed by screen: moving to another screen clears an error, so one broken screen never blanks the rest. */}
+          <ScreenBoundary key={screen} name={SCREENS.find((s) => s.id === screen)?.label ?? screen}>
           {state && screen === "theme" && (
             <ThemeScreen
               key={version}
@@ -134,6 +142,8 @@ export function App() {
                 if (message) setNotice(message);
                 refresh();
               }}
+              // The file changed under the user: load the new hash and values but keep their edits on screen.
+              onConflict={() => reload(false)}
             />
           )}
           {state && screen === "components" && <ComponentsScreen key={version} state={state} />}
@@ -145,6 +155,7 @@ export function App() {
           )}
           {state && screen === "project" && <ProjectScreen key={version} state={state} />}
           {state && screen === "changes" && <ChangesScreen state={state} onChanged={refresh} />}
+          </ScreenBoundary>
         </main>
       </div>
     </TooltipProvider>

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sha256, writeJsonPreserving } from "../tokens/source.js";
+import { readJson } from "../util.js";
 
 export const LOCK_FILE = "pottery.lock";
 export const BASE_DIR = ".pottery/base";
@@ -20,7 +21,7 @@ export interface Lockfile {
 
 export function readLock(root: string): Lockfile | undefined {
   const file = join(root, LOCK_FILE);
-  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Lockfile) : undefined;
+  return existsSync(file) ? readJson<Lockfile>(file) : undefined;
 }
 
 export function writeLock(root: string, lock: Lockfile): void {

@@ -3,8 +3,9 @@
  * replacements) is recorded with the files' content before and after, so the 변경사항 screen can show
  * the change and revert it. Kept in .pottery/cache/history.json: local to this checkout, not committed.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { writeFileAtomic } from "@pottery/core";
 import { compactDiff, lineDiff, type DiffLine } from "./diff.js";
 import { diffable, samePath } from "./working.js";
 
@@ -65,9 +66,7 @@ export class ChangeHistory {
 
   private save() {
     mkdirSync(dirname(this.file), { recursive: true });
-    const tmp = `${this.file}.tmp`;
-    writeFileSync(tmp, JSON.stringify(this.entries.slice(0, LIMIT)));
-    renameSync(tmp, this.file);
+    writeFileAtomic(this.file, JSON.stringify(this.entries.slice(0, LIMIT)));
   }
 
   record(entry: Omit<StoredEntry, "id" | "at">): StoredEntry {
@@ -135,7 +134,7 @@ export class ChangeHistory {
     if (outside) throw new Error(`${outside.display}은 프로젝트 밖이라 되돌리지 않는다`);
     const moved = e.files.find((f) => this.current(f) !== f.after);
     if (moved) throw new Error(`${moved.display}이 이 변경 뒤에 다시 바뀌어 되돌리지 않았다`);
-    for (const f of e.files) writeFileSync(f.abs, f.before);
+    for (const f of e.files) writeFileAtomic(f.abs, f.before);
     e.revertedAt = new Date().toISOString();
     this.save();
     return e;

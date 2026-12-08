@@ -42,6 +42,32 @@ function isClassNamePassthrough(node: Node): boolean {
   return false;
 }
 
+/**
+ * `.ts` files must not get the `jsx` plugin: `<T>value` is a type assertion there, and with JSX enabled
+ * Babel reads it as an unterminated element and the whole file fails to parse.
+ */
+export function parserPlugins(file: string): ("jsx" | "typescript")[] {
+  if (/\.[cm]?ts$/i.test(file)) return ["typescript"];
+  if (/\.[cm]?js$/i.test(file)) return ["jsx"];
+  if (/\.jsx$/i.test(file)) return ["jsx"];
+  return ["jsx", "typescript"];
+}
+
+/** A file the parser gives up on was not checked at all, so it gets an error finding instead of a clean result. */
+export function parseErrorFinding(ctx: Pick<CheckContext, "file" | "rules">, error: unknown): Finding {
+  const loc = (error as { loc?: { line: number; column: number } }).loc;
+  const message = error instanceof Error ? error.message.replace(/\s*\(\d+:\d+\)$/, "") : String(error);
+  return {
+    rule: "parse-error",
+    severity: ctx.rules.severity["parse-error"],
+    file: ctx.file,
+    line: loc?.line ?? 1,
+    column: (loc?.column ?? 0) + 1,
+    message: `구문 오류로 이 파일을 검사하지 못했다: ${message}`,
+    text: "",
+  };
+}
+
 export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   const findings: Finding[] = [];
   const review: ReviewCandidate[] = [];
@@ -51,8 +77,9 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
 
   let ast: Node;
   try {
-    ast = parse(code, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true }) as unknown as Node;
-  } catch {
+    ast = parse(code, { sourceType: "module", plugins: parserPlugins(ctx.file), errorRecovery: true }) as unknown as Node;
+  } catch (error) {
+    findings.push(parseErrorFinding(ctx, error));
     return { findings, review, ignores, tokens, imports };
   }
   for (const c of (ast.comments ?? []) as Node[]) {

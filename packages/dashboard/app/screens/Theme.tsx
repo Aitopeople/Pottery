@@ -301,7 +301,7 @@ function AdvancedTab({ state, tokens, edits, setEdit }: { state: DashboardState;
 
 // --- Screen -----------------------------------------------------------------------------------
 
-export function ThemeScreen({ state, onApplied }: { state: DashboardState; onApplied: (message?: string) => void }) {
+export function ThemeScreen({ state, onApplied, onConflict }: { state: DashboardState; onApplied: (message?: string) => void; onConflict: () => void }) {
   const [tab, setTab] = useState<Tab>("base");
   const [edits, setEdits] = useState<Edits>({});
   const [patch, setPatch] = useState<SeedsPatch>({});
@@ -373,7 +373,8 @@ export function ThemeScreen({ state, onApplied }: { state: DashboardState; onApp
     } catch (e) {
       const data = e instanceof ApiError ? e.data : {};
       setError((e as Error).message);
-      if (data.conflict) onApplied();
+      // Remounting here (onApplied) would throw away the edits and this very message.
+      if (data.conflict) onConflict();
     } finally {
       setBusy(false);
     }

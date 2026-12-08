@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -31,6 +31,7 @@ import {
   readTokenSource,
   runCheckWith,
   TOKEN_FILES,
+  writeFileAtomic,
   type Overrides,
   type ResolvedConfig,
 } from "@pottery/core";
@@ -371,7 +372,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         throw error;
       }
       if (after !== before) {
-        writeFileSync(abs, after);
+        writeFileAtomic(abs, after);
         const attrs = (ref.kind === "jsx" ? readJsxElement(before, ref.line, ref.column)?.attributes : readStoryArgs(before, ref.story)) ?? [];
         const old = (k: string) => attrs.find((a) => a.name === k);
         const beforeProps: Record<string, string | number | boolean | null> = {};
@@ -457,7 +458,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const before = text;
       parts[(body.line - 1) * 2] = line.slice(0, at) + body.to + line.slice(at + body.from.length);
       const after = parts.join("");
-      writeFileSync(abs, after);
+      writeFileAtomic(abs, after);
       history.record({
         kind: "drift",
         title: `${body.from} → ${body.to}`,
@@ -470,14 +471,14 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   };
 
   const server = createServer(async (req, res) => {
-    const check = checkRequest(req, port, token);
-    if (!check.ok) {
-      res.writeHead(check.status, { "Content-Type": "text/plain" });
-      res.end(check.reason);
-      return;
-    }
-    const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
     try {
+      const check = checkRequest(req, port, token);
+      if (!check.ok) {
+        res.writeHead(check.status, { "Content-Type": "text/plain" });
+        res.end(check.reason);
+        return;
+      }
+      const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
       if (url.pathname.startsWith("/api/")) {
         const handler = routes[`${req.method} ${url.pathname}`];
         if (!handler) throw new HttpError(404, "Not found");
@@ -499,22 +500,44 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store", "X-Frame-Options": "DENY" });
       res.end(body);
     } catch (error) {
+      // An async request listener that throws becomes an unhandled rejection, which ends the process
+      // (and the preview server with it). Every failure has to end here as a response.
+      if (res.headersSent) {
+        res.destroy();
+        return;
+      }
       if (error instanceof HttpError) send(res, error.status, { error: error.message, ...((error.data as object) ?? {}) });
+      else if (error instanceof SourceEditError) send(res, 409, { error: error.message });
       else send(res, 500, { error: error instanceof Error ? error.message : String(error) });
     }
   });
 
-  await new Promise<void>((done, fail) => {
-    server.once("error", fail);
-    server.listen(port, "127.0.0.1", done);
-  });
+  try {
+    await new Promise<void>((done, fail) => {
+      server.once("error", fail);
+      server.listen(port, "127.0.0.1", () => {
+        server.off("error", fail);
+        done();
+      });
+    });
+  } catch (error) {
+    // The preview server is already running; left open, its watcher keeps the process alive with no dashboard.
+    await preview.close().catch(() => {});
+    if ((error as NodeJS.ErrnoException).code === "EADDRINUSE") {
+      throw new Error(`포트 ${port}를 이미 다른 프로세스가 쓰고 있다. pottery dev가 이미 떠 있는지 확인하거나 --port로 다른 포트를 준다`, { cause: error });
+    }
+    throw error;
+  }
+  server.on("error", (error) => console.error("[pottery] dashboard server error:", error));
 
   return {
     url: `http://127.0.0.1:${port}`,
     previewUrl: previewAddress,
     async close() {
-      await preview.close();
-      await new Promise<void>((done) => server.close(() => done()));
+      const closed = new Promise<void>((done) => server.close(() => done()));
+      // Open keep-alive connections would otherwise hold server.close() open.
+      server.closeAllConnections();
+      await Promise.all([preview.close(), closed]);
     },
   };
 }

@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { stripBom, writeFileAtomic } from "../util.js";
 import { renderTokensCss } from "./css.js";
 import { generateTokens } from "./generate.js";
 import { readTokenSource, sha256 } from "./source.js";
@@ -36,7 +37,9 @@ function renderGenerated(rel: string, data: unknown): string {
   return jsonBody({ $generated: { by: "pottery", sha256: sha256(jsonBody(data)) }, ...(data as object) }) + "\n";
 }
 
-function isUntouched(text: string, rel: string): boolean {
+function isUntouched(raw: string, rel: string): boolean {
+  // An editor that only added a BOM or converted line endings did not change the content.
+  const text = stripBom(raw).replace(/\r\n/g, "\n");
   if (rel.endsWith(".css")) {
     const firstBreak = text.indexOf("\n");
     const header = /pottery:generated sha256=([0-9a-f]{64})/.exec(text.slice(0, firstBreak));
@@ -106,7 +109,7 @@ export function buildTokens(systemDir: string, options: { force?: boolean } = {}
   for (const [rel, data] of outputs) {
     const file = join(systemDir, rel);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, renderGenerated(rel, data));
+    writeFileAtomic(file, renderGenerated(rel, data));
   }
 
   return { set, files: outputs.map(([rel]) => rel), contrastFailures: set.contrast.filter((c) => !c.pass) };

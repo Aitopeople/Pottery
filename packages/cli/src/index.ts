@@ -93,6 +93,24 @@ cli
     const server = await startDashboard({ root: process.cwd(), port });
     console.log(`Pottery 대시보드: ${server.url}`);
     console.log(`미리보기 서버:    ${server.previewUrl}`);
+    // Close both servers on Ctrl+C so Vite stops its watcher and child processes instead of orphaning them.
+    // Writes are synchronous, so a signal is only handled between requests, never in the middle of one.
+    let closing = false;
+    const shutdown = () => {
+      if (closing) process.exit(130); // a second Ctrl+C forces it
+      closing = true;
+      const force = setTimeout(() => process.exit(1), 3000);
+      force.unref();
+      server.close().then(
+        () => process.exit(0),
+        (error: unknown) => {
+          console.error(error instanceof Error ? error.message : error);
+          process.exit(1);
+        },
+      );
+    };
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
   });
 
 cli.help();

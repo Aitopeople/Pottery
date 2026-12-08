@@ -66,6 +66,17 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
   try {
     root = postcss.parse(css, { from: ctx.file });
   } catch (error) {
+    // postcss's CssSyntaxError carries line/column (1-based column) and a `reason` without the location.
+    const e = error as { line?: number; column?: number; reason?: string; message?: string };
+    findings.push({
+      rule: "parse-error",
+      severity: ctx.rules.severity["parse-error"],
+      file: ctx.file,
+      line: e.line ?? 1,
+      column: e.column ?? 1,
+      message: `구문 오류로 이 파일을 검사하지 못했다: ${e.reason ?? e.message ?? String(error)}`,
+      text: "",
+    });
     return { findings, ignores, tokens };
   }
   root.walkComments((c) => {

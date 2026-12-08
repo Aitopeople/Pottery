@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { readJson, writeFileAtomic } from "../util.js";
 
 /** Authoring metadata: design-system/components/<name>/registry-item.json. */
 export interface ComponentSource {
@@ -72,11 +73,11 @@ export interface BuildRegistryResult {
  * Versioned paths stay fixed, so `update` can always fetch the exact version a project installed.
  */
 export function buildRegistry(systemDir: string): BuildRegistryResult {
-  const pkg = JSON.parse(readFileSync(join(systemDir, "package.json"), "utf8")) as { name: string; version: string };
+  const pkg = readJson<{ name: string; version: string }>(join(systemDir, "package.json"));
   const componentsDir = join(systemDir, "components");
   const sources: { dir: string; src: ComponentSource }[] = readdirSync(componentsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && existsSync(join(componentsDir, d.name, "registry-item.json")))
-    .map((d) => ({ dir: join(componentsDir, d.name), src: JSON.parse(readFileSync(join(componentsDir, d.name, "registry-item.json"), "utf8")) as ComponentSource }));
+    .map((d) => ({ dir: join(componentsDir, d.name), src: readJson<ComponentSource>(join(componentsDir, d.name, "registry-item.json")) }));
 
   const implementations = new Set<string>();
   for (const { src } of sources) for (const impl of Object.keys(src.meta.maturity)) implementations.add(impl);
@@ -86,7 +87,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
 
   for (const { dir, src } of sources) {
     const classFile = join(dir, `${src.name}.classes.json`);
-    const classes = existsSync(classFile) ? (JSON.parse(readFileSync(classFile, "utf8")) as Record<string, string>) : {};
+    const classes = existsSync(classFile) ? readJson<Record<string, string>>(classFile) : {};
     const implVersions: Record<string, string> = {};
     for (const impl of Object.keys(src.meta.maturity)) {
       const files = src.files
@@ -120,7 +121,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
       };
       const out = join(systemDir, "registry", `v${pkg.version}`, impl, `${src.name}.json`);
       mkdirSync(join(out, ".."), { recursive: true });
-      writeFileSync(out, JSON.stringify(item, null, 2) + "\n");
+      writeFileAtomic(out, JSON.stringify(item, null, 2) + "\n");
       written.push(out);
       implVersions[impl] = src.meta.maturity[impl];
     }
@@ -128,7 +129,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
   }
   index.items.sort((a, b) => a.name.localeCompare(b.name));
   const indexFile = join(systemDir, "registry", "index.json");
-  writeFileSync(indexFile, JSON.stringify(index, null, 2) + "\n");
+  writeFileAtomic(indexFile, JSON.stringify(index, null, 2) + "\n");
   written.push(indexFile);
   return { index, written };
 }
