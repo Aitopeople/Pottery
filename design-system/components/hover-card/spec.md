@@ -19,6 +19,11 @@ None.
 - `focus-visible` — focus ring on the link after keyboard focus; the card follows after the delay → `FocusVisible`
 - Hover underlines the link and opens the card after the delay; the card closes 300ms after the pointer leaves. These are pointer interactions, so they have no story.
 
+## Motion
+
+- HoverCardContent fades in and grows from `motion.scale-enter` out of the trigger (`--transform-origin`) over `transition-duration.fast` with `ease.out`, sliding `motion.offset-enter` away from the trigger's side. It leaves faster, over `transition-duration.instant`: a fade and the same scale, no slide.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) it only fades.
+
 ## Accessibility
 
 - Role: HoverCardTrigger is an `<a>`; give it a real `href`. The card has no role and is not linked to the trigger, so screen readers read only the link: the link text must make sense on its own.

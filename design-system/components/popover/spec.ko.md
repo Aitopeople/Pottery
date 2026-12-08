@@ -18,6 +18,11 @@
 - `default` — 닫힘. 트리거만 보인다 → `Default`
 - `open` — `defaultOpen` 또는 `open`. 트리거 옆에 팝업이 커지며 나타난다 → `Open`
 
+## 모션
+
+- PopoverContent는 `transition-duration.fast` 동안 `ease.out`으로 나타난다. 트리거 쪽(`--transform-origin`)에서 `motion.scale-enter`부터 커지고, 트리거 쪽에서 `motion.offset-enter`만큼 밀려 나온다. 사라질 때는 더 짧게(`transition-duration.instant`) 흐려지며 같은 비율로 작아지고, 밀리지 않는다. 키보드로 열고 닫으면(Base UI의 `data-instant`) 전환 없이 바로 나타나고 사라진다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 흐려지기만 한다.
+
 ## 접근성
 
 - 역할: PopoverContent는 모달이 아닌 `role="dialog"`로 렌더링된다. PopoverTitle이 이름(`aria-labelledby`), PopoverDescription이 설명(`aria-describedby`)이 된다. 트리거는 `aria-haspopup="dialog"`와 `aria-expanded`가 붙은 `<button>`이다.

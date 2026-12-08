@@ -19,6 +19,11 @@
 - `focus-visible` — 키보드로 포커스한 링크의 포커스 링. 지연 뒤 카드가 따라 열린다 → `FocusVisible`
 - 마우스를 올리면 링크에 밑줄이 생기고 지연 뒤 카드가 열린다. 포인터가 떠나고 300ms 뒤 닫힌다. 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- HoverCardContent는 `transition-duration.fast` 동안 `ease.out`으로 나타난다. 트리거 쪽(`--transform-origin`)에서 `motion.scale-enter`부터 커지고, 트리거 쪽에서 `motion.offset-enter`만큼 밀려 나온다. 사라질 때는 더 짧게(`transition-duration.instant`) 흐려지며 같은 비율로 작아지고, 밀리지 않는다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 흐려지기만 한다.
+
 ## 접근성
 
 - 역할: HoverCardTrigger는 `<a>`다. 실제 `href`를 준다. 카드에는 역할이 없고 트리거와 연결되지 않아서 스크린 리더는 링크만 읽는다. 링크 텍스트만으로 뜻이 통해야 한다.

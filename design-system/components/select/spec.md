@@ -23,6 +23,11 @@ None. One trigger style at `spacing.control-md` height; change the width with `c
 - `invalid` — inside an invalid Field the trigger's border turns `color.danger.fg` (`data-invalid`) → `Invalid`
 - Hover tints the trigger with `color.surface.subtle` and the pointed option with `color.surface.muted`; it is a pointer interaction, so it has no story.
 
+## Motion
+
+- The list fades in over `transition-duration.fast` with `ease.out`. Placed above or below the trigger, it also grows from `motion.scale-enter` out of the trigger and slides `motion.offset-enter` away from it. Opened over the trigger with the selected item lined up (`data-side="none"`, Base UI's default with a mouse), it only fades, so the item stays where the trigger showed it. It leaves faster, over `transition-duration.instant`.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) it only fades.
+
 ## Accessibility
 
 - Role: the trigger is a `<button>` with `role="combobox"` and `aria-expanded`; the popup is a `listbox` of `option`s (Base UI Select). The selected option has `aria-selected`.

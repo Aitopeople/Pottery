@@ -24,6 +24,11 @@
 - `invalid` — 유효하지 않은 Field 안에서 입력에 `data-invalid`가 붙고 테두리가 `color.danger.fg`가 된다 → `Invalid`
 - hover는 가리킨 후보를 `color.surface.muted`로 칠한다. 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- 목록는 `transition-duration.instant` 동안 `ease.out`으로 흐려지며 나타나고 사라진다. 움직이거나 커지지 않는다. 입력하는 동안 열리는 목록이라 움직이면 글자를 칠 때마다 눈에 걸린다.
+- 움직임이 없으므로 동작 줄이기에서도 같다.
+
 ## 접근성
 
 - 역할: `aria-autocomplete="list"`, `aria-expanded`, `aria-activedescendant`를 가진 `<input role="combobox">`이고, 팝업은 `option`으로 이뤄진 `listbox`다(Base UI Autocomplete).

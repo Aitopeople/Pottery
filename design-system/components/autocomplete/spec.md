@@ -24,6 +24,11 @@ None. One input style at `spacing.control-md` height; change the width with `cla
 - `invalid` — inside an invalid Field the input gets `data-invalid` and a `color.danger.fg` border → `Invalid`
 - Hover highlights the pointed suggestion with `color.surface.muted`; it is a pointer interaction, so it has no story.
 
+## Motion
+
+- The list fades in and out over `transition-duration.instant` with `ease.out` and does not move or scale: it opens while the user types, and movement would follow every keystroke.
+- Nothing moves, so reduced motion changes nothing.
+
 ## Accessibility
 
 - Role: `<input role="combobox">` with `aria-autocomplete="list"`, `aria-expanded` and `aria-activedescendant`; the popup is a `listbox` of `option`s (Base UI Autocomplete).

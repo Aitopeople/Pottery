@@ -19,6 +19,11 @@
 - `disabled` — ContextMenuItem의 `disabled`. `color.fg.disabled`로 보이고, 하이라이트는 되지만 실행되지 않는다 → `Disabled`
 - 하이라이트된 항목(화살표 키나 hover)은 배경이 `color.surface.muted`가 된다. 포인터나 키보드를 따라가므로 스토리가 없다.
 
+## 모션
+
+- ContextMenuContent는 전환 없이 바로 열린다. 하루에도 여러 번 포인터 아래에 뜨는 메뉴라 조금만 늦어도 굼뜨게 느껴진다. 닫힐 때는 `transition-duration.instant` 동안 `ease.out`으로 흐려진다(`Escape`로 닫으면 바로 사라진다).
+- 움직임이 없으므로 동작 줄이기에서도 같다.
+
 ## 접근성
 
 - 역할: ContextMenuContent는 `role="menu"`, ContextMenuItem은 `role="menuitem"`, ContextMenuSeparator는 `role="separator"`다. ContextMenuTrigger는 평범한 `<div>` 영역이다.

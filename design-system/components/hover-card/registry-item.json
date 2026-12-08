@@ -40,7 +40,12 @@
       "color.focus",
       "shadow.md",
       "radius.md",
-      "spacing.md"
+      "spacing.md",
+      "transition-duration.fast",
+      "transition-duration.instant",
+      "ease.out",
+      "motion.scale-enter",
+      "motion.offset-enter"
     ],
     "client": true
   }

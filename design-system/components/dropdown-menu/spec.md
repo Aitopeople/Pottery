@@ -19,6 +19,11 @@ A menu of actions that opens when the trigger is pressed.
 - `disabled` — `disabled` on DropdownMenuItem: `color.fg.disabled`, can still be highlighted but does nothing → `Disabled`
 - The highlighted item (arrow keys or hover) gets a `color.surface.muted` background. It follows the pointer or the keyboard, so it has no story.
 
+## Motion
+
+- DropdownMenuContent fades in over `transition-duration.fast` with `ease.out` and slides `motion.offset-enter` away from the trigger's side. It does not scale: menus open many times a day, so they move as little as possible. It fades out over `transition-duration.instant`. Opened from the keyboard or closed with `Escape` (Base UI's `data-instant`), it appears and disappears at once.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) it only fades.
+
 ## Accessibility
 
 - Role: DropdownMenuTrigger is a `<button>` with `aria-haspopup="menu"` and `aria-expanded`. DropdownMenuContent is `role="menu"`, each DropdownMenuItem `role="menuitem"` and DropdownMenuSeparator `role="separator"`.

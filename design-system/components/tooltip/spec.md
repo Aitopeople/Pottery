@@ -18,6 +18,11 @@ None. `side` (`top` by default, or `bottom`, `left`, `right`) sets placement, an
 - `focus-visible` — keyboard focus on the trigger shows the tooltip at once, without the delay → `FocusVisible`
 - Hover shows it after `delay` and hides it when the pointer leaves. It is a pointer interaction, so it has no story.
 
+## Motion
+
+- The tooltip fades in over `transition-duration.fast` and out over `transition-duration.instant`, with `ease.out`; it does not move or scale. Moving from one tooltip to the next, or showing one on keyboard focus (Base UI's `data-instant`), it appears at once.
+- Nothing moves, so reduced motion changes nothing.
+
 ## Accessibility
 
 - Role: the child element becomes the trigger (Base UI `render`) and keeps its own role. The popup is visual only: it has no role and is not linked with `aria-describedby`, so screen readers don't read it.

@@ -19,6 +19,11 @@
 - `focus-visible` — 키보드로 포커스한 트리거의 포커스 링 → `FocusVisible`
 - 트리거에 마우스를 올리면 배경이 `color.surface.muted`가 된다. 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- MenubarContent는 `transition-duration.fast` 동안 `ease.out`으로 흐려졌다 나타나며 트리거 쪽에서 `motion.offset-enter`만큼 밀려 나온다. 커지지는 않는다. 메뉴는 하루에도 여러 번 열리므로 되도록 적게 움직인다. 사라질 때는 `transition-duration.instant` 동안 흐려진다. 키보드로 열거나, 열린 채로 옆 메뉴로 옮기거나, `Escape`로 닫으면(Base UI의 `data-instant`) 전환 없이 바로 나타나고 사라진다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 흐려지기만 한다.
+
 ## 접근성
 
 - 역할: Menubar는 `role="menubar"`다. MenubarTrigger는 `aria-haspopup="menu"`와 `aria-expanded`가 붙은 `role="menuitem"`이다. MenubarContent는 `role="menu"`, MenubarItem은 `role="menuitem"`, MenubarSeparator는 `role="separator"`다.

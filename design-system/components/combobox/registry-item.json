@@ -48,7 +48,9 @@
       "color.focus",
       "color.danger.fg",
       "color.primary.default",
-      "text.body-sm"
+      "text.body-sm",
+      "transition-duration.instant",
+      "ease.out"
     ],
     "client": true
   }

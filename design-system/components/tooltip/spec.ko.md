@@ -18,6 +18,11 @@
 - `focus-visible` — 키보드로 트리거에 포커스하면 지연 없이 바로 툴팁이 뜬다 → `FocusVisible`
 - 마우스를 올리면 `delay` 뒤에 뜨고, 포인터가 떠나면 사라진다. 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- 툴팁은 `transition-duration.fast` 동안 흐려지며 나타나고 `transition-duration.instant` 동안 사라진다(`ease.out`). 움직이거나 커지지 않는다. 한 툴팁에서 다음 툴팁으로 옮겨 가거나 키보드 포커스로 보이면(Base UI의 `data-instant`) 바로 나타난다.
+- 움직임이 없으므로 동작 줄이기에서도 같다.
+
 ## 접근성
 
 - 역할: 자식 요소가 트리거가 되고(Base UI `render`) 자기 역할을 그대로 가진다. 팝업은 시각 정보일 뿐이다. 역할이 없고 `aria-describedby`로 연결되지 않아서 스크린 리더는 읽지 않는다.
