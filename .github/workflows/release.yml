@@ -1,14 +1,15 @@
 name: Release
 
-# Push a tag like v0.1.0 to publish @ptry/cli, core, dashboard and design-system to npm.
-# Needs an npm automation token with publish rights on the @ptry scope, saved as the NPM_TOKEN secret.
+# Push a tag like v0.2.0 to publish @ptry/cli, core, dashboard and design-system to npm.
+# npm Trusted Publishing (OIDC): no npm token. Each of the four packages needs a trusted publisher on
+# npmjs.com (Aitopeople/Pottery, release.yml, "npm publish" allowed). See CONTRIBUTING.md → Releases.
 on:
   push:
     tags: ["v*"]
 
 permissions:
   contents: read
-  # npm provenance: the registry records which workflow run built each package.
+  # Trusted publishing signs in to npm with this OIDC token, and npm adds provenance from it.
   id-token: write
 
 concurrency:
@@ -50,9 +51,14 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
 
+      # Trusted publishing needs npm 11.5.1 or later; pnpm hands the publish to npm.
+      - name: Check the npm version
+        run: |
+          node -e '
+            const [a, b, c] = process.argv[1].split(".").map(Number);
+            if (a < 11 || (a === 11 && (b < 5 || (b === 5 && c < 1)))) { console.error(`npm ${process.argv[1]} is too old for trusted publishing`); process.exit(1); }
+          ' "$(npm --version)"
+
       # Publishes every non-private workspace package whose version is not on npm yet. pnpm swaps
       # workspace:* for the real version, and design-system's prepack writes drift-rules.js.
       - run: pnpm -r publish --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
