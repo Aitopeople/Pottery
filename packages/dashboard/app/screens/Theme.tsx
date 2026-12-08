@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError, type DashboardState, type Edits, type PreviewResult, type ResolvedToken, type SeedsPatch } from "../api.ts";
 import { componentsUsing } from "../catalog.ts";
 import { Diff } from "../Diff.tsx";
 import { DensityGlyph, ResetIcon, ShapeGlyph } from "../icons.tsx";
+import { colorEditsCss } from "../instantCss.ts";
+import { latestRequest } from "../latest.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { ColorField, Hint, NumberInput, Select } from "../controls.tsx";
 import { useT, type Messages } from "../i18n.tsx";
@@ -310,31 +312,34 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
   const seedChanges = Object.entries(patch).flatMap(([k, v]) => (v && typeof v === "object" ? Object.keys(v).map((sub) => `${k}.${sub}`) : [k]));
   const changeCount = Object.keys(edits).length + seedChanges.length;
 
-  // Only the newest request may land: a slow answer for older edits (or after a reset) is dropped.
-  const previewSeq = useRef(0);
+  // A colour drag changes the edits on every pointer move. The server sees the newest edits at most once
+  // per frame with one request out at a time, and always the final value; a reset aborts what is out.
+  const [previewer] = useState(() =>
+    latestRequest<{ edits: Edits; patch: SeedsPatch }, PreviewResult>({
+      run: (v, signal) => api.previewTokens(v.edits, v.patch, signal),
+      onResult: (r) => {
+        setPreview(r);
+        setError(undefined);
+      },
+      onError: (e) => setError(e.message),
+    }),
+  );
+  useEffect(() => () => previewer.cancel(), [previewer]);
   useEffect(() => {
-    const seq = ++previewSeq.current;
     if (changeCount === 0) {
+      previewer.cancel();
       setPreview(undefined);
       return;
     }
-    const timer = setTimeout(
-      () =>
-        api.previewTokens(edits, patch).then(
-          (r) => {
-            if (seq !== previewSeq.current) return;
-            setPreview(r);
-            setError(undefined);
-          },
-          (e: Error) => seq === previewSeq.current && setError(e.message),
-        ),
-      120,
-    );
-    return () => clearTimeout(timer);
-  }, [edits, patch, changeCount]);
+    previewer.push({ edits, patch });
+  }, [edits, patch, changeCount, previewer]);
 
   // Values shown in the panel follow the edits (a seed change regenerates every token).
   const tokens = preview?.tokens ?? state.tokens.semantic;
+  // Edited colours reach the preview at once, ahead of the server's stylesheet; seed changes, which
+  // regenerate whole palettes, wait for the server.
+  const instantCss = useMemo(() => colorEditsCss(edits, state.tokens.semantic), [edits, state.tokens.semantic]);
+  const previewCss = preview || instantCss ? [preview?.css, instantCss].filter(Boolean).join("\n") : undefined;
 
   const setEdit = (path: string, v: Value) =>
     setEdits((prev) => {
@@ -439,7 +444,7 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
       </aside>
 
       <section className="canvas">
-        <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} story={story} onStoryChange={setStory} showPicker css={preview?.css} />
+        <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} story={story} onStoryChange={setStory} showPicker css={previewCss} />
       </section>
     </div>
   );
