@@ -35,14 +35,28 @@ interface Family {
   lenient?: boolean;
   /** CSS property, used to look up spec rules. */
   property: string;
+  /** Prefixes in the family that set a narrower property than `property` (`h` → height, `pr` → padding-right). */
+  propertyByPrefix?: Record<string, string>;
 }
 
 const SPACE_KW = ["0", "px"];
 const sides = (base: string, suffixes: string[]) => [base, ...suffixes.map((s) => `${base}${s}`)];
 
+/** The property each side utility sets, so a spec rule on `padding-right` finds `pr-*` and one on `padding` still finds all of them. */
+const sideProperties = (base: string, property: string): Record<string, string> => ({
+  [`${base}x`]: `${property}-inline`,
+  [`${base}y`]: `${property}-block`,
+  [`${base}t`]: `${property}-top`,
+  [`${base}r`]: `${property}-right`,
+  [`${base}b`]: `${property}-bottom`,
+  [`${base}l`]: `${property}-left`,
+  [`${base}s`]: `${property}-inline-start`,
+  [`${base}e`]: `${property}-inline-end`,
+});
+
 const FAMILIES: [string[], Family][] = [
-  [sides("p", ["x", "y", "t", "r", "b", "l", "s", "e"]), { namespaces: ["spacing"], category: "spacing", keywords: SPACE_KW, property: "padding" }],
-  [sides("m", ["x", "y", "t", "r", "b", "l", "s", "e"]), { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "auto"], property: "margin" }],
+  [sides("p", ["x", "y", "t", "r", "b", "l", "s", "e"]), { namespaces: ["spacing"], category: "spacing", keywords: SPACE_KW, property: "padding", propertyByPrefix: sideProperties("p", "padding") }],
+  [sides("m", ["x", "y", "t", "r", "b", "l", "s", "e"]), { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "auto"], property: "margin", propertyByPrefix: sideProperties("m", "margin") }],
   [["gap", "gap-x", "gap-y"], { namespaces: ["spacing"], category: "spacing", keywords: SPACE_KW, property: "gap" }],
   [["space-x", "space-y"], { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "reverse"], property: "gap" }],
   [["inset", "inset-x", "inset-y", "top", "right", "bottom", "left", "start", "end"], { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "auto", "full"], fractions: true, property: "inset" }],
@@ -51,7 +65,9 @@ const FAMILIES: [string[], Family][] = [
     category: "layout",
     keywords: ["0", "px", "auto", "full", "screen", "svw", "lvw", "dvw", "svh", "lvh", "dvh", "min", "max", "fit", "none", "prose", "lh"],
     fractions: true,
+    // `size-*` sets width and height together; spec rules name either, or `size` for both.
     property: "size",
+    propertyByPrefix: { w: "width", h: "height", "min-w": "min-width", "min-h": "min-height", "max-w": "max-width", "max-h": "max-height" },
   }],
   [["bg"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "none"], passthrough: /^(clip|origin|repeat|no-repeat|blend|linear|radial|conic|fixed|local|scroll|cover|contain|auto|center|top|bottom|left|right|position|size|gradient)/, property: "background-color" }],
   [["text"], { namespaces: ["text", "color"], category: "color", keywords: ["transparent", "current", "inherit", "left", "center", "right", "justify", "start", "end", "wrap", "nowrap", "balance", "pretty", "ellipsis", "clip"], property: "color" }],
@@ -68,7 +84,13 @@ const FAMILIES: [string[], Family][] = [
 ];
 
 const FAMILY_BY_PREFIX = new Map<string, Family>();
-for (const [prefixes, family] of FAMILIES) for (const p of prefixes) FAMILY_BY_PREFIX.set(p, family);
+const PROPERTY_BY_PREFIX = new Map<string, string>();
+for (const [prefixes, family] of FAMILIES) {
+  for (const p of prefixes) {
+    FAMILY_BY_PREFIX.set(p, family);
+    PROPERTY_BY_PREFIX.set(p, family.propertyByPrefix?.[p] ?? family.property);
+  }
+}
 const PREFIXES = [...FAMILY_BY_PREFIX.keys()].sort((a, b) => b.length - a.length);
 
 export interface ClassVerdict {
@@ -121,7 +143,7 @@ export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: S
   if (!prefix) return undefined;
   const family = FAMILY_BY_PREFIX.get(prefix)!;
   const rest = utility.slice(prefix.length + 1);
-  const base = { category: family.category, property: family.property, prefix };
+  const base = { category: family.category, property: PROPERTY_BY_PREFIX.get(prefix)!, prefix };
 
   // Arbitrary value: p-[13px], bg-[#3b82f6], p-(--gap)
   const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((--[\w-]+)\)$/.exec(rest)?.[1];

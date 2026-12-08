@@ -6,7 +6,7 @@ import { classifyClass } from "./classes.js";
 import { checkCss } from "./css.js";
 import { applyIgnores, isSuppressed, parseIgnore } from "./exceptions.js";
 import { resolveRules } from "./rules.js";
-import type { SpecRules } from "./suggest.js";
+import { specToken, type SpecRules } from "./suggest.js";
 import { buildThemeIndex } from "./theme.js";
 import { checkTsx } from "./tsx.js";
 
@@ -47,6 +47,50 @@ describe("classifyClass", () => {
 
   it("flags primitive variables", () => {
     expect(verdict("bg-[var(--palette-primary-50)]")).toBe("primitive-usage");
+  });
+});
+
+describe("spec rules by property", () => {
+  const property = (cls: string) => classifyClass(cls, buildThemeIndex(current), new Set(["spacing", "layout"]), new Set())?.property;
+  const sizing: SpecRules = new Map([
+    ["Button", new Map([["height", "spacing.control-md"]])],
+    ["Avatar", new Map([["size", "spacing.control-md"]])],
+    ["Panel", new Map([["max-width", "container.md"], ["min-height", "spacing.3xl"]])],
+    ["NativeSelect", new Map([["padding-right", "spacing.xl"], ["padding", "spacing.sm"]])],
+  ]);
+
+  it("gives each sizing and side utility the property it sets, through variants and arbitrary values", () => {
+    expect(property("h-[13px]")).toBe("height");
+    expect(property("md:hover:h-10")).toBe("height");
+    expect(property("!min-h-[2rem]")).toBe("min-height");
+    expect(property("max-w-[960px]")).toBe("max-width");
+    expect(property("lg:w-(--container-md)")).toBeUndefined(); // on-theme variable: no verdict to carry a property
+    expect(property("size-[40px]")).toBe("size");
+    expect(property("pr-[13px]")).toBe("padding-right");
+    expect(property("-mx-[3px]")).toBe("margin-inline");
+    expect(property("p-[13px]")).toBe("padding");
+  });
+
+  it("matches a rule on the property, its shorthand, or size for width and height", () => {
+    expect(specToken(sizing, "Button", "height")).toBe("spacing.control-md");
+    expect(specToken(sizing, "Button", "size")).toBe("spacing.control-md");
+    expect(specToken(sizing, "Button", "min-height")).toBeUndefined();
+    expect(specToken(sizing, "Button", "width")).toBeUndefined();
+    expect(specToken(sizing, "Avatar", "width")).toBe("spacing.control-md");
+    expect(specToken(sizing, "Avatar", "height")).toBe("spacing.control-md");
+    expect(specToken(sizing, "Panel", "max-width")).toBe("container.md");
+    expect(specToken(sizing, "Panel", "width")).toBeUndefined();
+    expect(specToken(sizing, "Panel", "min-height")).toBe("spacing.3xl");
+  });
+
+  it("prefers the exact side rule over the shorthand, whatever the order", () => {
+    expect(specToken(sizing, "NativeSelect", "padding-right")).toBe("spacing.xl");
+    expect(specToken(sizing, "NativeSelect", "padding-left")).toBe("spacing.sm");
+    expect(specToken(sizing, "NativeSelect", "padding")).toBe("spacing.sm");
+    const out = checkTsx(`const a = <NativeSelect className="pr-[32px] md:p-[12px]" />;`, { ...ctxFor(), spec: sizing });
+    const rec = (text: string) => out.findings.find((f) => f.text === text)!.candidates!.find((c) => c.recommended)?.replacement;
+    expect(rec("pr-[32px]")).toBe("pr-xl");
+    expect(rec("md:p-[12px]")).toBe("md:p-sm");
   });
 });
 
