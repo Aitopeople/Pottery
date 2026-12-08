@@ -2,6 +2,20 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
+## Unreleased
+
+**Tooling**
+- Drift suggests a replacement for deprecated tokens (their declared `replacement`), unknown variables (near-miss names and the component spec's token) and primitive variables (semantic tokens on the same primitive). Without a declared or clearly matching token it still reports the finding without a suggestion.
+- A suggested replacement for a CSS declaration or a JSX `style` value is the whole `property: value`, so applying it in the dashboard no longer drops the property name.
+- `pottery add` asks for a newer dependency when the installed version is below what an item needs (DatePicker needs `@base-ui/react@^1.9.0`).
+- The dashboard restarts its preview server when `pottery.config.ts` changes, and shows a config that fails to load.
+- Drift matches spec rules on `height`, `width` and other sizes to `h-*`, `w-*`, `size-*` and the min/max forms, and suggests `layout.*` and `container.*` tokens for arbitrary sizes.
+- Dashboard: faster first preview, a colour drag previews as it moves, fewer repeated requests, and the light/dark choice holds across screens.
+
+**Default design system**
+- New `color.primary.fg` for primary text on `primary-subtle`: the selected Pagination page, Sidebar and Tree items, primary Badge, Marker, Attachment and Trace now pass 4.5:1 contrast in light and dark. Calendar days outside the month are readable too.
+- ButtonGroup keeps the focused button's ring above its neighbours; Chart shows a focus ring; DatePicker inside a Field takes its name from FieldLabel.
+
 ## 0.1.0 — first public release
 
 **Tooling**

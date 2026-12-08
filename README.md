@@ -87,6 +87,28 @@ A product in one language can instead change the defaults in its installed copy:
 
 `cn` joins class strings; it does not merge them. When `className` repeats a property a component already sets (`p-0` on a padded dialog, `text-right` on a left-aligned table head), Tailwind's stylesheet order decides which wins, not the order you wrote. So components expose those choices as props instead: `align` on TableHead and TableCell, `fit` on PopoverContent, `flush` on DialogContent, `shape` on Skeleton, `headingLevel` on headings. Use `className` for what the component leaves open (width, margin, layout around it). The design system's tests render every story and fail on an element that carries two classes for the same property.
 
+### How Drift picks a replacement
+
+Drift suggests a token only from something the design system declares or a value that clearly matches; otherwise it reports the finding without a suggestion. The dashboard applies a suggestion only when you press it.
+
+| Finding | Candidates | Recommended |
+| --- | --- | --- |
+| Arbitrary or hard-coded value (`p-[13px]`, `padding: 13px`) | Tokens with today's value, the value before the last token change, or the closest one | The token the component's `spec.md` names for that spot |
+| Deprecated token | Its declared `replacement` only | That replacement |
+| Unknown variable (`p-(--gap)`) | Tokens whose variable is a near miss (`--spacing-mdd`), and the spec's token | The spec's token |
+| Primitive (`var(--palette-neutral-90)`) | Up to three semantic tokens that point at that primitive, and the spec's token | The spec's token; Drift never picks one of several on its own |
+
+A design system declares a deprecated token's replacement in its definition:
+
+```json
+"old-gap": {
+  "$type": "dimension",
+  "$value": "{space.4}",
+  "$deprecated": "Use spacing.md",
+  "$extensions": { "pottery": { "replacement": "spacing.md", "removeIn": "0.3.0" } }
+}
+```
+
 ## Quick start
 
 In a Vite + React 19 + Tailwind CSS v4 project with an `@/` alias for `src` (in both `tsconfig` paths and Vite), on Node 22.18+:
