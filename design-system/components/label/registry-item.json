@@ -32,7 +32,8 @@
     ],
     "tokens": [
       "text.body-sm",
-      "color.fg"
+      "color.fg.default",
+      "font-weight.medium"
     ]
   }
 }

@@ -1,3 +1,40 @@
 # Calendar
 
-Use when dates are laid out on the page. For the version that opens from an input, use Date Picker.
+A month grid for picking a single date or a range, built on react-day-picker with the Korean locale.
+
+## Usage
+
+- Use when dates are laid out on the page: a booking screen, a shipping schedule, a range filter that stays open.
+- For the version that opens from an input in a form, use Date Picker. For dates that are faster to type, such as a date of birth, use Input.
+- Pass react-day-picker props as they are: `mode`, `selected`, `onSelect`, `disabled`, `defaultMonth`, `numberOfMonths`. Outside days are shown by default.
+
+## Variants
+
+- `single` — `mode="single"`, one date → `Default`
+- `range` — `mode="range"`; the ends use `color.primary.default`, the days between `color.primary.subtle` → `Range`
+
+## States
+
+- `default` — a month with one selected day in `color.primary.default` → `Default`
+- `disabled` — days matched by `disabled` are 50% opacity in `color.fg.disabled`, cannot be picked and are skipped by the arrow keys → `Disabled`
+- `focus-visible` — focus ring on the focused day after keyboard focus → `FocusVisible`
+- Today is bold in `color.primary.default`; days from the next and previous month are `color.fg.disabled`. Both depend on the date, so they have no story of their own.
+- Hover tints a day or a month button with `color.surface.muted`; it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: each month is a `grid` named by its month ("2026년 12월"); days are `<button>`s whose names read the full date and state ("2026년 12월 7일 월요일, 선택됨"). The month caption is a polite live region, so changing months is announced. Weekday headers are hidden from screen readers; the day names carry the weekday.
+- Keyboard: `Tab` goes to the previous and next month buttons, then into the grid on the selected day (or today); only one day is in the Tab order. `ArrowLeft`/`ArrowRight` move a day, `ArrowUp`/`ArrowDown` a week, `Home`/`End` to the start or end of the week (weeks start on Sunday), `PageUp`/`PageDown` a month, `Shift`+`PageUp`/`PageDown` a year. `Enter` or `Space` selects the focused day. Disabled days are skipped.
+- Focus: `color.focus` ring, 2px, on the day button on `:focus-visible`. `autoFocus` focuses the selected day (or today) on mount. The month buttons have no ring of their own (see review notes).
+- Name: the grid and day names come from react-day-picker's Korean locale. Give the surrounding region a heading or label when the calendar's purpose isn't obvious.
+
+## Spacing
+
+- Days and weekday headers are `spacing.control-md` squares with `radius.md`; month buttons are `spacing.control-sm` squares.
+- The caption row is `spacing.control-sm` tall; `spacing.sm` between the caption and the grid; `spacing.md` between months when `numberOfMonths` is more than 1.
+
+```pottery-rules
+{
+  "Calendar": { "gap": "spacing.md" }
+}
+```

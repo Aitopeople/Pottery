@@ -13,13 +13,13 @@
       "path": "textarea.tsx",
       "type": "registry:ui",
       "target": "textarea.tsx",
-      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Textarea({ className, ...props }: React.ComponentProps<\"textarea\">) {\n  return <textarea data-slot=\"textarea\" className={cn(\"min-h-[5rem] w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg py-xs disabled:cursor-not-allowed disabled:bg-surface-muted\", className)} {...props} />;\n}\n"
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Textarea({ className, ...props }: React.ComponentProps<\"textarea\">) {\n  return <textarea data-slot=\"textarea\" className={cn(\"min-h-[5rem] w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg aria-[invalid=true]:border-danger-fg py-xs disabled:cursor-not-allowed disabled:bg-surface-muted\", className)} {...props} />;\n}\n"
     },
     {
       "path": "textarea.stories.tsx",
       "type": "registry:example",
       "target": "textarea.stories.tsx",
-      "content": "import { Textarea } from \"@/components/ui/textarea\";\n\nexport default {\n  title: \"Forms/Textarea\",\n  component: Textarea,\n  args: { placeholder: \"배송 메모\", \"aria-label\": \"배송 메모\", rows: 3 },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n"
+      "content": "import { Textarea } from \"@/components/ui/textarea\";\n\nexport default {\n  title: \"Forms/Textarea\",\n  component: Textarea,\n  args: { placeholder: \"배송 메모\", \"aria-label\": \"배송 메모\", rows: 3 },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\nexport const Invalid = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-2xs\">\n      <Textarea aria-label=\"배송 메모\" aria-invalid aria-describedby=\"delivery-note-error\" rows={3} />\n      <p id=\"delivery-note-error\" className=\"text-label-sm text-danger-fg\">\n        배송 메모를 입력한다\n      </p>\n    </div>\n  ),\n};\nexport const FocusVisible = { args: { autoFocus: true } };\n"
     }
   ],
   "meta": {
@@ -33,7 +33,17 @@
       ],
       "tokens": [
         "color.line.strong",
-        "spacing.sm"
+        "spacing.sm",
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.danger.fg",
+        "color.focus",
+        "spacing.xs",
+        "radius.md",
+        "color.fg.disabled",
+        "text.body-sm"
       ],
       "client": false,
       "i18n": {

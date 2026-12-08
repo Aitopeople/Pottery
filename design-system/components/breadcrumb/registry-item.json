@@ -31,7 +31,13 @@
     ],
     "tokens": [
       "color.fg.subtle",
-      "spacing.xs"
+      "spacing.xs",
+      "color.fg.default",
+      "color.fg.disabled",
+      "color.focus",
+      "radius.sm",
+      "text.body-sm",
+      "font-weight.medium"
     ]
   }
 }

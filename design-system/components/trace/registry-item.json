@@ -33,7 +33,29 @@
     "tokens": [
       "color.success.fg",
       "color.danger.fg",
-      "color.line.default"
+      "color.line.default",
+      "color.success.subtle",
+      "color.success.line",
+      "color.danger.subtle",
+      "color.danger.line",
+      "color.primary",
+      "color.primary.subtle",
+      "color.line.strong",
+      "color.surface.default",
+      "color.surface.subtle",
+      "color.fg.default",
+      "color.fg.subtle",
+      "radius.max",
+      "radius.sm",
+      "spacing.lg",
+      "spacing.sm",
+      "spacing.2xs",
+      "spacing.xs",
+      "font.mono",
+      "text.body-sm",
+      "text.label-sm",
+      "color.focus",
+      "font-weight.bold"
     ],
     "client": true
   }

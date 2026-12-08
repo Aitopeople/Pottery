@@ -32,7 +32,9 @@
       "CarouselItem"
     ],
     "tokens": [
-      "spacing.md"
+      "spacing.md",
+      "spacing.sm",
+      "spacing.xs"
     ],
     "client": true
   }

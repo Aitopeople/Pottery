@@ -8,3 +8,5 @@ export default {
 
 export const Default = {};
 export const Pressed = { args: { defaultPressed: true } };
+export const Disabled = { args: { disabled: true } };
+export const FocusVisible = { args: { autoFocus: true } };

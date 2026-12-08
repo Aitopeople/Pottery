@@ -29,7 +29,25 @@
     "tokens": [
       "color.line.strong",
       "color.primary.subtle",
-      "radius.lg"
+      "radius.lg",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "spacing.md",
+      "spacing.xl",
+      "radius.md",
+      "color.line.default",
+      "color.surface.subtle",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.focus",
+      "color.danger.fg",
+      "color.primary.default",
+      "text.body-sm",
+      "text.label-sm",
+      "font-weight.medium",
+      "radius.sm"
     ],
     "client": true
   }

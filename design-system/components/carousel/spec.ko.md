@@ -1,10 +1,38 @@
 # Carousel
 
-같은 무게의 콘텐츠를 넘겨 볼 때만 쓴다. 중요한 정보는 첫 장에 둔다. 자동 넘김은 쓰지 않는다.
+같은 무게의 슬라이드를 한 장씩 가로로 넘겨 보는 목록이다.
+
+## 사용
+
+- 공지나 상품 이미지처럼 같은 무게의 콘텐츠를 넘겨 볼 때만 쓴다.
+- 중요한 정보는 첫 장에 둔다. 다음 장으로 넘기지 않는 사람이 많다.
+- 자동 넘김은 쓰지 않는다. Carousel에는 자동 재생이 없고, 바깥에서 덧붙이지도 않는다.
+- 모든 항목이 중요하면 목록이나 그리드로 한꺼번에 보여준다. 순서가 있는 단계는 Stepper, 한 대상의 여러 보기는 Tabs를 쓴다.
+
+## 변형
+
+- `loop` — Carousel에 `loop`. 마지막 장에서 첫 장으로 돌아가므로 두 버튼 모두 비활성화되지 않는다
+
+## 상태
+
+- `default` — 첫 장이 보인다. 돌아갈 장이 생길 때까지 이전 버튼이, 마지막 장에서는 다음 버튼이 비활성화된다 → `Default`
+- 밀기와 끌기로도 장을 넘긴다. 포인터 상호작용이라 스토리가 없다.
+
+## 접근성
+
+- 역할: `aria-roledescription="carousel"`인 region이다. `aria-label`로 이름을 준다. CarouselItem은 `aria-roledescription="slide"`인 `role="group"`이고, "1 / 3"처럼 `aria-label`을 준다.
+- 컨트롤: "이전", "다음" 레이블(한국어로 고정)을 가진 secondary `sm` Button 두 개이며, 내용은 화살표 글자다.
+- 키보드: `Tab`으로 이전, 다음 버튼에 간다. `Enter`와 `Space`로 한 장씩 넘긴다. 슬라이드 위에서 화살표 키로 넘기는 기능은 없다.
+- 포커스: 양 끝에서 버튼이 비활성화되어도 포커스를 유지하므로(`focusableWhenDisabled`, `aria-disabled`) 키보드 사용자가 페이지 맨 앞으로 튕기지 않는다. `:focus-visible`에서 Button의 `color.focus` 링이 보인다.
+- 화면 밖으로 넘어간 슬라이드도 탭 순서에 남는다. 슬라이드 안에 링크나 버튼을 두지 않거나, 첫 장에만 둔다.
+
+## 간격
+
+- 슬라이드 사이는 `spacing.md` 간격(CarouselItem의 왼쪽 패딩을 트랙이 상쇄한다).
+- 컨트롤은 슬라이드 아래 `spacing.sm`에 오른쪽 정렬로 두고, 버튼 사이는 `spacing.xs`.
+
 ```pottery-rules
 {
-  "CarouselItem": {
-    "padding": "spacing.md"
-  }
+  "CarouselItem": { "padding": "spacing.md" }
 }
 ```

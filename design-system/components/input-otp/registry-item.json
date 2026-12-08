@@ -32,7 +32,14 @@
     ],
     "tokens": [
       "color.line.strong",
-      "spacing.control-lg"
+      "spacing.control-lg",
+      "color.surface.default",
+      "color.fg.default",
+      "color.focus",
+      "spacing.xs",
+      "radius.md",
+      "font-weight.semibold",
+      "text.body-lg"
     ],
     "client": true
   }

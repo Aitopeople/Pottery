@@ -17,3 +17,18 @@ export const Default = {
     </Breadcrumb>
   ),
 };
+
+export const FocusVisible = {
+  render: () => (
+    <Breadcrumb>
+      <BreadcrumbItem>
+        <BreadcrumbLink href="#" ref={(el: HTMLAnchorElement | null) => el?.focus()}>
+          운영
+        </BreadcrumbLink>
+      </BreadcrumbItem>
+      <BreadcrumbItem>
+        <BreadcrumbPage>주문</BreadcrumbPage>
+      </BreadcrumbItem>
+    </Breadcrumb>
+  ),
+};

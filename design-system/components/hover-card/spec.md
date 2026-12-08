@@ -1,10 +1,38 @@
 # Hover Card
 
-Previews a summary of the link target. Don't put essential information in it, because it doesn't open on touch devices.
+A preview card that appears when you hover over or focus a link.
+
+## Usage
+
+- Previews a summary of the link target: a person, an order, a product.
+- Don't put essential information in it, because it doesn't open on touch devices. Everything in it must also be on the linked page.
+- Don't put buttons or links in it: keyboard focus never moves into the card. For interactive content that opens on click, use Popover.
+
+## Variants
+
+None.
+
+## States
+
+- `default` — closed; the trigger is a `color.primary.default` link → `Default`
+- `open` — after 600ms of hover or focus on the link, or `defaultOpen` → `Open`
+- `focus-visible` — focus ring on the link after keyboard focus; the card follows after the delay → `FocusVisible`
+- Hover underlines the link and opens the card after the delay; the card closes 300ms after the pointer leaves. These are pointer interactions, so they have no story.
+
+## Accessibility
+
+- Role: HoverCardTrigger is an `<a>`; give it a real `href`. The card has no role and is not linked to the trigger, so screen readers read only the link: the link text must make sense on its own.
+- Keyboard: `Tab` to the link opens the card after the delay, and focus stays on the link. `Escape` closes the card. `Enter` follows the link.
+- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. Focus never moves into the card.
+- Name: the link text.
+
+## Spacing
+
+- HoverCardContent is 18rem wide, with `spacing.md` padding, `radius.md` corners, a `color.line.default` border and `shadow.md`, 6px from the link (`sideOffset`).
+- Space the content inside yourself; the stories put `spacing.2xs` between the name and the details.
+
 ```pottery-rules
 {
-  "HoverCardContent": {
-    "padding": "spacing.md"
-  }
+  "HoverCardContent": { "padding": "spacing.md", "border-radius": "radius.md" }
 }
 ```

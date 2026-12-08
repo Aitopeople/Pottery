@@ -35,7 +35,9 @@
       "ScrollArea"
     ],
     "tokens": [
-      "color.line.strong"
+      "color.line.strong",
+      "color.focus",
+      "radius.max"
     ],
     "client": true
   }

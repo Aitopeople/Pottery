@@ -8,3 +8,4 @@ export default {
 
 export const Default = {};
 export const Indeterminate = { args: { value: null, label: "준비 중" } };
+export const Complete = { args: { value: 100 } };

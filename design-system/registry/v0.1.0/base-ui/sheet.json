@@ -22,7 +22,7 @@
       "path": "sheet.stories.tsx",
       "type": "registry:example",
       "target": "sheet.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetTitle, SheetTrigger } from \"@/components/ui/sheet\";\n\nexport default {\n  title: \"Overlay/Sheet\",\n  component: Sheet,\n};\n\nexport const Right = {\n  render: () => (\n    <Sheet>\n      <SheetTrigger render={<Button variant=\"secondary\" />}>주문 상세</SheetTrigger>\n      <SheetContent>\n        <SheetTitle>ORD-1207-0004</SheetTitle>\n        <SheetDescription>최지호 · 121,800원 · 지연</SheetDescription>\n        <SheetFooter>\n          <SheetClose render={<Button variant=\"secondary\" />}>닫기</SheetClose>\n        </SheetFooter>\n      </SheetContent>\n    </Sheet>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetTitle, SheetTrigger } from \"@/components/ui/sheet\";\n\nexport default {\n  title: \"Overlay/Sheet\",\n  component: Sheet,\n};\n\nexport const Right = {\n  render: () => (\n    <Sheet>\n      <SheetTrigger render={<Button variant=\"secondary\" />}>주문 상세</SheetTrigger>\n      <SheetContent>\n        <SheetTitle>ORD-1207-0004</SheetTitle>\n        <SheetDescription>최지호 · 121,800원 · 지연</SheetDescription>\n        <SheetFooter>\n          <SheetClose render={<Button variant=\"secondary\" />}>닫기</SheetClose>\n        </SheetFooter>\n      </SheetContent>\n    </Sheet>\n  ),\n};\n\nexport const Left = {\n  render: () => (\n    <Sheet>\n      <SheetTrigger render={<Button variant=\"secondary\" />}>메뉴</SheetTrigger>\n      <SheetContent side=\"left\">\n        <SheetTitle>매장 메뉴</SheetTitle>\n        <SheetDescription>주문, 상품, 정산 화면으로 이동한다.</SheetDescription>\n        <SheetFooter>\n          <SheetClose render={<Button variant=\"secondary\" />}>닫기</SheetClose>\n        </SheetFooter>\n      </SheetContent>\n    </Sheet>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <Sheet defaultOpen>\n      <SheetTrigger render={<Button variant=\"secondary\" />}>주문 상세</SheetTrigger>\n      <SheetContent>\n        <SheetTitle>ORD-1207-0011</SheetTitle>\n        <SheetDescription>박서연 · 48,500원 · 배송 준비</SheetDescription>\n        <SheetFooter>\n          <SheetClose render={<Button variant=\"secondary\" />}>닫기</SheetClose>\n        </SheetFooter>\n      </SheetContent>\n    </Sheet>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -42,8 +42,16 @@
       ],
       "tokens": [
         "color.overlay",
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
         "shadow.lg",
-        "spacing.lg"
+        "spacing.lg",
+        "spacing.sm",
+        "spacing.xs",
+        "text.heading-sm",
+        "text.body-sm",
+        "font-weight.semibold"
       ],
       "client": true,
       "i18n": {

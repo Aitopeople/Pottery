@@ -39,8 +39,21 @@
       "NavigationMenuLink"
     ],
     "tokens": [
+      "color.surface.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.line.default",
+      "color.focus",
       "shadow.md",
-      "spacing.md"
+      "radius.md",
+      "spacing.md",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "spacing.3xs",
+      "text.body-sm",
+      "font-weight.medium"
     ],
     "client": true
   }

@@ -33,7 +33,9 @@
       "CheckboxGroupItem"
     ],
     "tokens": [
-      "spacing.xs"
+      "spacing.xs",
+      "color.fg.default",
+      "text.body-sm"
     ],
     "client": true
   }

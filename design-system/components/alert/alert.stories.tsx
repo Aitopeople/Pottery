@@ -20,3 +20,21 @@ export const Tones = {
     </div>
   ),
 };
+
+export const Success = {
+  render: () => (
+    <Alert tone="success" className="max-w-[32rem]">
+      <AlertTitle>정산 완료</AlertTitle>
+      <AlertDescription>12월 1주 차 정산금 4,218,000원이 지급되었다.</AlertDescription>
+    </Alert>
+  ),
+};
+
+export const Warning = {
+  render: () => (
+    <Alert tone="warning" className="max-w-[32rem]">
+      <AlertTitle>재고 부족 5건</AlertTitle>
+      <AlertDescription>출고 전에 재고를 다시 확인해야 한다.</AlertDescription>
+    </Alert>
+  ),
+};

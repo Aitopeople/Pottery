@@ -26,3 +26,23 @@ export const Default = {
     </div>
   ),
 };
+
+export const FocusVisible = {
+  render: () => (
+    <div className="h-[16rem] overflow-hidden rounded-md border border-line">
+      <Sidebar>
+        <SidebarHeader>주문 운영</SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup label="주문">
+            <SidebarItem href="#" active>
+              전체 주문
+            </SidebarItem>
+            <SidebarItem href="#" ref={(el: HTMLAnchorElement | null) => el?.focus()}>
+              취소·반품
+            </SidebarItem>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+    </div>
+  ),
+};

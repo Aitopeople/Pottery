@@ -36,7 +36,20 @@
     ],
     "tokens": [
       "spacing.2xs",
-      "color.danger.fg"
+      "color.danger.fg",
+      "color.fg.default",
+      "color.fg.disabled",
+      "color.fg.subtle",
+      "color.focus",
+      "color.line.strong",
+      "color.surface.default",
+      "color.surface.muted",
+      "font-weight.medium",
+      "radius.md",
+      "spacing.control-md",
+      "spacing.sm",
+      "text.body-sm",
+      "text.label-sm"
     ],
     "client": true
   }

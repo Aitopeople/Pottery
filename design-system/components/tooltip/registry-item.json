@@ -37,7 +37,12 @@
     ],
     "tokens": [
       "color.surface.inverse",
-      "color.fg.inverse"
+      "color.fg.inverse",
+      "shadow.sm",
+      "radius.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "text.label-sm"
     ],
     "client": true
   }

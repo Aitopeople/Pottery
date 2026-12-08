@@ -22,7 +22,7 @@
       "path": "direction.stories.tsx",
       "type": "registry:example",
       "target": "direction.stories.tsx",
-      "content": "import { Direction } from \"@/components/ui/direction\";\nimport { Tabs, TabsList, TabsTab } from \"@/components/ui/tabs\";\n\nexport default { title: \"Foundation/Direction\", component: Direction };\n\nexport const RightToLeft = {\n  render: () => (\n    <Direction dir=\"rtl\">\n      <Tabs defaultValue=\"a\">\n        <TabsList>\n          <TabsTab value=\"a\">الطلبات</TabsTab>\n          <TabsTab value=\"b\">الشحن</TabsTab>\n        </TabsList>\n      </Tabs>\n    </Direction>\n  ),\n};\n"
+      "content": "import { Direction } from \"@/components/ui/direction\";\nimport { Tabs, TabsList, TabsTab } from \"@/components/ui/tabs\";\n\nexport default { title: \"Foundation/Direction\", component: Direction };\n\nexport const RightToLeft = {\n  render: () => (\n    <Direction dir=\"rtl\">\n      <Tabs defaultValue=\"a\">\n        <TabsList>\n          <TabsTab value=\"a\">الطلبات</TabsTab>\n          <TabsTab value=\"b\">الشحن</TabsTab>\n        </TabsList>\n      </Tabs>\n    </Direction>\n  ),\n};\n\nexport const LeftToRight = {\n  render: () => (\n    <Direction dir=\"ltr\">\n      <Tabs defaultValue=\"a\">\n        <TabsList>\n          <TabsTab value=\"a\">주문</TabsTab>\n          <TabsTab value=\"b\">배송</TabsTab>\n        </TabsList>\n      </Tabs>\n    </Direction>\n  ),\n};\n"
     }
   ],
   "meta": {

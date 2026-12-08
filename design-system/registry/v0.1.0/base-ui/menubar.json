@@ -21,7 +21,7 @@
       "path": "menubar.stories.tsx",
       "type": "registry:example",
       "target": "menubar.stories.tsx",
-      "content": "import { Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarTrigger } from \"@/components/ui/menubar\";\n\nexport default { title: \"Navigation/Menubar\", component: Menubar };\n\nexport const Default = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu>\n        <MenubarTrigger>파일</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>새 주문</MenubarItem>\n          <MenubarItem>엑셀로 내보내기</MenubarItem>\n          <MenubarSeparator />\n          <MenubarItem>인쇄</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n      <MenubarMenu>\n        <MenubarTrigger>보기</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>밀도: 촘촘하게</MenubarItem>\n          <MenubarItem>밀도: 기본</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n"
+      "content": "import { Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarTrigger } from \"@/components/ui/menubar\";\n\nexport default { title: \"Navigation/Menubar\", component: Menubar };\n\nexport const Default = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu>\n        <MenubarTrigger>파일</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>새 주문</MenubarItem>\n          <MenubarItem>엑셀로 내보내기</MenubarItem>\n          <MenubarSeparator />\n          <MenubarItem>인쇄</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n      <MenubarMenu>\n        <MenubarTrigger>보기</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>밀도: 촘촘하게</MenubarItem>\n          <MenubarItem>밀도: 기본</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu defaultOpen>\n        <MenubarTrigger>편집</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>실행 취소</MenubarItem>\n          <MenubarItem>다시 실행</MenubarItem>\n          <MenubarSeparator />\n          <MenubarItem>모두 선택</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n      <MenubarMenu>\n        <MenubarTrigger>보기</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>열 고정</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu defaultOpen>\n        <MenubarTrigger>편집</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem disabled>실행 취소</MenubarItem>\n          <MenubarItem>모두 선택</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu>\n        <MenubarTrigger autoFocus>파일</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>새 주문</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n      <MenubarMenu>\n        <MenubarTrigger>보기</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>열 고정</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -39,8 +39,20 @@
         "MenubarSeparator"
       ],
       "tokens": [
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.disabled",
+        "color.line.default",
+        "color.focus",
         "shadow.md",
-        "color.surface.muted"
+        "radius.md",
+        "radius.sm",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "spacing.3xs",
+        "text.body-sm"
       ],
       "client": true,
       "i18n": {

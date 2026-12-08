@@ -1,11 +1,42 @@
 # Item
 
-목록의 한 줄을 일정한 구조로 만든다. 요소 사이는 `spacing.md`.
+목록의 한 줄을 미디어, 제목과 설명, 작업이라는 일정한 구조로 만든다.
+
+## 사용
+
+- 사람, 파일, 연동 항목 같은 짧은 목록의 행에 쓴다. 각 행에 제목, 필요하면 설명, 작업 한두 개가 있다.
+- Avatar나 아이콘은 `ItemMedia`, 글자는 `ItemContent`(`ItemTitle`, `ItemDescription`), Button은 `ItemActions`에 둔다.
+- 행을 열 기준으로 비교한다면 Table이나 Data Table을 쓴다. 목록에 속하지 않는 독립된 덩어리는 Card를 쓴다.
+- 제목과 설명은 한 줄로 잘린다. 끝까지 읽어야 하는 글은 넣지 않는다.
+
+## 변형
+
+없음. 행에 필요 없으면 `ItemMedia`, `ItemDescription`, `ItemActions`를 뺀다.
+
+## 상태
+
+- `default` — 미디어, 제목, 설명, 작업 하나가 있는 기본 상태 → `Default`
+- 항목은 상호작용하지 않으므로 자체 hover, 선택, 눌림 상태가 없다.
+
+## 접근성
+
+- 역할: `Item`은 일반 `<div>`, `ItemTitle`과 `ItemDescription`은 `<p>`다. 목록이라면 `<ul>`/`<li>` 안에 넣어서(또는 `role="list"` 안에서 `role="listitem"`을 줘서) 스크린 리더가 개수를 알리게 한다.
+- 키보드: 항목 자체에는 없다. `ItemActions` 안의 컨트롤만 일반 `Tab` 순서로 포커스를 받는다.
+- 포커스: 항목에는 없다. 안의 컨트롤이 자기 포커스 링을 보여 준다.
+- 이름: 작업 버튼은 행의 제목 없이 읽히므로, 혼자 읽어도 뜻이 통하게 이름을 짓거나 제목을 넣는다(`aria-label="김하늘 배정"`).
+- 잘린 글도 DOM에는 전부 남아 있어 스크린 리더는 끝까지 읽는다. 화면에서는 한 줄만 보인다.
+
+## 간격
+
+- 패딩은 `spacing.md`, 미디어·본문·작업 사이도 `spacing.md`.
+- 제목과 설명 사이는 `spacing.3xs`.
+- 작업 버튼 사이는 `spacing.xs`.
+- 모서리 `radius.md`, 테두리 `color.line.default`, 표면 `color.surface.default`.
+
 ```pottery-rules
 {
-  "Item": {
-    "padding": "spacing.md",
-    "gap": "spacing.md"
-  }
+  "Item": { "padding": "spacing.md", "gap": "spacing.md" },
+  "ItemContent": { "gap": "spacing.3xs" },
+  "ItemActions": { "gap": "spacing.xs" }
 }
 ```

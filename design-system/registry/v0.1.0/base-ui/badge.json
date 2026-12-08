@@ -34,7 +34,27 @@
       "tokens": [
         "color.success.subtle",
         "color.success.fg",
-        "radius.max"
+        "radius.max",
+        "component.badge.radius",
+        "spacing.xs",
+        "spacing.3xs",
+        "text.label-sm",
+        "color.line.default",
+        "color.surface.subtle",
+        "color.fg.subtle",
+        "color.primary.subtle",
+        "color.primary.default",
+        "color.success.line",
+        "color.warning.subtle",
+        "color.warning.fg",
+        "color.warning.line",
+        "color.danger.subtle",
+        "color.danger.fg",
+        "color.danger.line",
+        "color.info.subtle",
+        "color.info.fg",
+        "color.info.line",
+        "font-weight.medium"
       ],
       "client": false,
       "i18n": {

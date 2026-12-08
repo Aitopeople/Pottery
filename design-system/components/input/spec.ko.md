@@ -1,9 +1,41 @@
 # Input
 
-레이블과 함께 쓴다. 레이블·입력·도움말 사이는 `spacing.2xs`, 나란한 입력 사이는 `spacing.sm`.
+한 줄 텍스트 입력이다. 레이블과 함께 쓴다.
+
+## 사용
+
+- 이름, 주문번호, 검색어, 이메일처럼 짧은 자유 입력에 쓴다. 내용에 맞게 `type`, `inputMode`, `autoComplete`를 준다.
+- FieldLabel(필요하면 FieldDescription이나 FieldError도)과 함께 Field 안에 둔다. 레이블·입력·도움말 사이는 `spacing.2xs`, 나란한 입력 사이는 `spacing.sm`.
+- 세 줄 이상의 텍스트는 Textarea를 쓴다. 입력에 아이콘, 단위, 버튼을 붙이려면 InputGroup을 쓴다. 작은 범위의 정수는 NumberField, 자리수가 정해진 코드는 InputOTP를 쓴다.
+- placeholder를 레이블 대신 쓰지 않는다. 입력하는 동안 사라지고 대비도 낮다.
+
+## 변형
+
+없음. 크기는 하나(높이 `spacing.control-md`)이고 컨테이너 너비를 채운다.
+
+## 상태
+
+- `default` — 비어 있고 placeholder를 `color.fg.subtle`로 보여 준다 → `Default`
+- `filled` — 입력했거나 `defaultValue`로 준 값이 `color.fg.default`로 보인다 → `Filled`
+- `disabled` — `disabled` prop. `data-disabled`가 붙고 배경 `color.surface.muted`, 텍스트 `color.fg.disabled`, 금지 커서가 되며 탭 순서에서 빠진다 → `Disabled`
+- `invalid` — `invalid`인(또는 검증에 실패한) Field 안에서 Base UI가 `data-invalid`와 `aria-invalid`를 붙인다. 테두리가 `color.danger.fg`가 된다 → `Invalid`
+- `focus-visible` — 테두리 위로 안쪽에 그리는 포커스 링 → `FocusVisible`
+- hover 스타일은 없다.
+
+## 접근성
+
+- 역할: 네이티브 `<input>`(Base UI Input, 즉 Field.Control). Field 안에서는 FieldLabel이 이름을 주고, FieldDescription과 FieldError는 `aria-describedby`로 이어진다.
+- 키보드: 비활성화되지 않았다면 `Tab`으로 포커스가 온다. 입력과 편집은 네이티브 동작이다. `Enter`는 감싼 폼을 제출한다.
+- 포커스: `:focus-visible`에서 `color.focus` 링, 두께 2px, 테두리를 덮도록 1px 안쪽. 텍스트 입력은 클릭해도 보인다.
+- 이름: FieldLabel이나 `<label htmlFor>`. 레이블이 다른 방식으로 보일 때만(검색 버튼 옆의 검색창 등) `aria-label`을 쓴다.
+- 오류 문구는 값을 어떻게 고치면 되는지 말하고, 입력과 함께 읽히도록 FieldError에 둔다.
+
+## 간격
+
+- 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `component.input.radius`(`radius.md`), 테두리 `color.line.strong`.
 
 ```pottery-rules
 {
-  "Input": { "padding": "spacing.sm", "height": "spacing.control-md" }
+  "Input": { "padding": "spacing.sm", "height": "spacing.control-md", "border-radius": "radius.md" }
 }
 ```

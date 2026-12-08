@@ -33,7 +33,19 @@
     "tokens": [
       "color.primary",
       "color.line.strong",
-      "spacing.xs"
+      "spacing.xs",
+      "color.on-primary",
+      "color.surface.default",
+      "color.fg.default",
+      "color.fg.subtle",
+      "spacing.2xs",
+      "spacing.lg",
+      "spacing.xl",
+      "radius.max",
+      "text.label-sm",
+      "text.body-sm",
+      "font-weight.medium",
+      "font-weight.semibold"
     ]
   }
 }

@@ -19,3 +19,16 @@ export const Default = {
     </Form>
   ),
 };
+
+export const Invalid = {
+  render: () => (
+    <Form className="max-w-[24rem]" errors={{ email: "이미 다른 담당자가 쓰는 이메일이다. 다른 이메일을 입력한다" }} onSubmit={(e) => e.preventDefault()}>
+      <Field name="email">
+        <FieldLabel>담당자 이메일</FieldLabel>
+        <FieldControl type="email" required defaultValue="order@pottery.kr" />
+        <FieldError />
+      </Field>
+      <Button type="submit">저장</Button>
+    </Form>
+  ),
+};

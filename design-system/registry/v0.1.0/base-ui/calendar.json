@@ -21,7 +21,7 @@
       "path": "calendar.stories.tsx",
       "type": "registry:example",
       "target": "calendar.stories.tsx",
-      "content": "import * as React from \"react\";\nimport { Calendar } from \"@/components/ui/calendar\";\n\nfunction Single() {\n  const [date, setDate] = React.useState<Date | undefined>(new Date(2026, 11, 7));\n  return <Calendar mode=\"single\" selected={date} onSelect={setDate} defaultMonth={new Date(2026, 11, 1)} />;\n}\n\nexport default { title: \"Forms/Calendar\", component: Calendar };\n\nexport const Default = { render: () => <Single /> };\n"
+      "content": "import * as React from \"react\";\nimport type { DateRange } from \"react-day-picker\";\nimport { Calendar } from \"@/components/ui/calendar\";\n\nfunction Single() {\n  const [date, setDate] = React.useState<Date | undefined>(new Date(2026, 11, 7));\n  return <Calendar mode=\"single\" selected={date} onSelect={setDate} defaultMonth={new Date(2026, 11, 1)} />;\n}\n\nexport default { title: \"Forms/Calendar\", component: Calendar };\n\nexport const Default = { render: () => <Single /> };\n\nfunction RangeCalendar() {\n  const [range, setRange] = React.useState<DateRange | undefined>({ from: new Date(2026, 11, 7), to: new Date(2026, 11, 11) });\n  return <Calendar mode=\"range\" selected={range} onSelect={setRange} defaultMonth={new Date(2026, 11, 1)} />;\n}\n\nexport const Range = { render: () => <RangeCalendar /> };\nexport const Disabled = {\n  render: () => <Calendar mode=\"single\" defaultMonth={new Date(2026, 11, 1)} disabled={[{ dayOfWeek: [0, 6] }, { before: new Date(2026, 11, 3) }]} />,\n};\nexport const FocusVisible = {\n  render: () => <Calendar mode=\"single\" autoFocus selected={new Date(2026, 11, 7)} defaultMonth={new Date(2026, 11, 1)} />,\n};\n"
     }
   ],
   "meta": {
@@ -36,7 +36,20 @@
       "tokens": [
         "color.primary",
         "color.primary.subtle",
-        "spacing.control-sm"
+        "spacing.control-sm",
+        "spacing.control-md",
+        "spacing.md",
+        "spacing.sm",
+        "radius.md",
+        "color.on-primary",
+        "color.primary.hover",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.fg.disabled",
+        "color.surface.muted",
+        "color.focus",
+        "text.body-sm",
+        "text.label-sm"
       ],
       "client": true,
       "i18n": {

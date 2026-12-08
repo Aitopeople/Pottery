@@ -38,7 +38,22 @@
     "tokens": [
       "color.surface.subtle",
       "color.primary.subtle",
-      "spacing.sm"
+      "spacing.sm",
+      "color.line.default",
+      "color.surface.muted",
+      "color.primary.default",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.focus",
+      "spacing.md",
+      "spacing.xs",
+      "spacing.2xs",
+      "spacing.3xs",
+      "radius.md",
+      "text.body-md",
+      "text.body-sm",
+      "text.label-sm",
+      "font-weight.semibold"
     ]
   }
 }

@@ -15,3 +15,13 @@ export const Default = {
     </Tooltip>
   ),
 };
+
+export const FocusVisible = {
+  render: () => (
+    <Tooltip content="주문 새로고침">
+      <Button variant="ghost" size="sm" aria-label="주문 새로고침" autoFocus>
+        ↻
+      </Button>
+    </Tooltip>
+  ),
+};

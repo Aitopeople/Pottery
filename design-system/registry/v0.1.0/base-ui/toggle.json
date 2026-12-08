@@ -21,7 +21,7 @@
       "path": "toggle.stories.tsx",
       "type": "registry:example",
       "target": "toggle.stories.tsx",
-      "content": "import { Toggle } from \"@/components/ui/toggle\";\n\nexport default {\n  title: \"Actions/Toggle\",\n  component: Toggle,\n  args: { children: \"굵게\", \"aria-label\": \"굵게\" },\n};\n\nexport const Default = {};\nexport const Pressed = { args: { defaultPressed: true } };\n"
+      "content": "import { Toggle } from \"@/components/ui/toggle\";\n\nexport default {\n  title: \"Actions/Toggle\",\n  component: Toggle,\n  args: { children: \"굵게\", \"aria-label\": \"굵게\" },\n};\n\nexport const Default = {};\nexport const Pressed = { args: { defaultPressed: true } };\nexport const Disabled = { args: { disabled: true } };\nexport const FocusVisible = { args: { autoFocus: true } };\n"
     }
   ],
   "meta": {
@@ -35,7 +35,15 @@
       ],
       "tokens": [
         "color.surface.muted",
-        "spacing.control-md"
+        "spacing.control-md",
+        "color.fg.subtle",
+        "color.fg.default",
+        "color.focus",
+        "spacing.sm",
+        "spacing.xs",
+        "radius.md",
+        "font-weight.medium",
+        "text.body-sm"
       ],
       "client": true,
       "i18n": {

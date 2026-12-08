@@ -1,10 +1,38 @@
 # Carousel
 
-Use only for browsing content of equal weight. Put important information on the first slide. Don't auto-advance.
+Slides of equal weight that people browse horizontally, one at a time.
+
+## Usage
+
+- Use only for browsing content of equal weight, such as notices or product images.
+- Put important information on the first slide: many people never move past it.
+- Don't auto-advance. Carousel has no autoplay, and none should be added around it.
+- When every item matters, show them all in a list or grid instead. For steps in order, use Stepper; for views of one subject, use Tabs.
+
+## Variants
+
+- `loop` — `loop` on Carousel; the controls wrap from the last slide to the first, so neither is ever disabled
+
+## States
+
+- `default` — the first slide shows; the previous button is disabled until there is a slide to go back to, and the next button is disabled at the last slide → `Default`
+- Swiping and dragging move between slides too; they are pointer interactions, so they have no story.
+
+## Accessibility
+
+- Role: a region with `aria-roledescription="carousel"`; pass `aria-label` to name it. Each CarouselItem is `role="group"` with `aria-roledescription="slide"`; give it an `aria-label` such as "1 / 3".
+- Controls: two secondary `sm` Buttons labelled "이전" and "다음" (fixed Korean labels), with arrow glyphs as their content.
+- Keyboard: `Tab` reaches the previous and next buttons; `Enter` and `Space` scroll by one slide. There is no arrow-key navigation on the slides.
+- Focus: the buttons keep focus when they become disabled at either end (`focusableWhenDisabled`, `aria-disabled`), so keyboard users aren't dropped to the page. Button's `color.focus` ring shows on `:focus-visible`.
+- Slides that are scrolled out of view stay in the tab order; avoid putting links or buttons inside slides, or keep them to the first slide.
+
+## Spacing
+
+- Slides are separated by a `spacing.md` gutter (CarouselItem's left padding, offset by the track).
+- The controls sit `spacing.sm` below the slides, right-aligned, with `spacing.xs` between them.
+
 ```pottery-rules
 {
-  "CarouselItem": {
-    "padding": "spacing.md"
-  }
+  "CarouselItem": { "padding": "spacing.md" }
 }
 ```

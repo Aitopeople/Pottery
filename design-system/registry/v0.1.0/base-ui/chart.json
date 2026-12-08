@@ -39,7 +39,8 @@
         "color.graphic.2",
         "color.graphic.3",
         "color.fg.subtle",
-        "color.line.default"
+        "color.line.default",
+        "text.label-sm"
       ],
       "client": true,
       "i18n": {

@@ -29,7 +29,20 @@
     "tokens": [
       "color.line.default",
       "color.primary",
-      "radius.md"
+      "radius.md",
+      "color.surface.default",
+      "color.primary.subtle",
+      "color.fg.default",
+      "color.fg.subtle",
+      "radius.sm",
+      "spacing.sm",
+      "spacing.2xs",
+      "spacing.control-md",
+      "text.body-sm",
+      "text.label-sm",
+      "color.focus",
+      "font-weight.medium",
+      "font-weight.semibold"
     ]
   }
 }

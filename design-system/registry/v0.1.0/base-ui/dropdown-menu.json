@@ -21,7 +21,7 @@
       "path": "dropdown-menu.stories.tsx",
       "type": "registry:example",
       "target": "dropdown-menu.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from \"@/components/ui/dropdown-menu\";\n\nexport default {\n  title: \"Overlay/Dropdown Menu\",\n  component: DropdownMenu,\n};\n\nexport const Default = {\n  render: () => (\n    <DropdownMenu>\n      <DropdownMenuTrigger render={<Button variant=\"secondary\" />}>주문 작업</DropdownMenuTrigger>\n      <DropdownMenuContent>\n        <DropdownMenuItem>송장 출력</DropdownMenuItem>\n        <DropdownMenuItem>배송 상태 변경</DropdownMenuItem>\n        <DropdownMenuSeparator />\n        <DropdownMenuItem variant=\"danger\">주문 취소</DropdownMenuItem>\n      </DropdownMenuContent>\n    </DropdownMenu>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from \"@/components/ui/dropdown-menu\";\n\nexport default {\n  title: \"Overlay/Dropdown Menu\",\n  component: DropdownMenu,\n};\n\nexport const Default = {\n  render: () => (\n    <DropdownMenu>\n      <DropdownMenuTrigger render={<Button variant=\"secondary\" />}>주문 작업</DropdownMenuTrigger>\n      <DropdownMenuContent>\n        <DropdownMenuItem>송장 출력</DropdownMenuItem>\n        <DropdownMenuItem>배송 상태 변경</DropdownMenuItem>\n        <DropdownMenuSeparator />\n        <DropdownMenuItem variant=\"danger\">주문 취소</DropdownMenuItem>\n      </DropdownMenuContent>\n    </DropdownMenu>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <DropdownMenu defaultOpen>\n      <DropdownMenuTrigger render={<Button variant=\"secondary\" />}>상품 작업</DropdownMenuTrigger>\n      <DropdownMenuContent>\n        <DropdownMenuItem>복제</DropdownMenuItem>\n        <DropdownMenuItem>판매 중지</DropdownMenuItem>\n        <DropdownMenuSeparator />\n        <DropdownMenuItem variant=\"danger\">상품 삭제</DropdownMenuItem>\n      </DropdownMenuContent>\n    </DropdownMenu>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <DropdownMenu defaultOpen>\n      <DropdownMenuTrigger render={<Button variant=\"secondary\" />}>주문 작업</DropdownMenuTrigger>\n      <DropdownMenuContent>\n        <DropdownMenuItem>송장 출력</DropdownMenuItem>\n        <DropdownMenuItem disabled>환불 (결제 확인 중)</DropdownMenuItem>\n        <DropdownMenuSeparator />\n        <DropdownMenuItem variant=\"danger\">주문 취소</DropdownMenuItem>\n      </DropdownMenuContent>\n    </DropdownMenu>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -38,8 +38,20 @@
         "DropdownMenuSeparator"
       ],
       "tokens": [
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.disabled",
+        "color.danger.fg",
+        "color.line.default",
         "shadow.md",
-        "color.surface.muted"
+        "radius.md",
+        "component.dropdown-menu-content.radius",
+        "component.dropdown-menu-item.padding-x",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "text.body-sm"
       ],
       "client": true,
       "i18n": {

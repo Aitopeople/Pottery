@@ -40,7 +40,17 @@
       "tokens": [
         "radius.lg",
         "spacing.lg",
-        "color.line.default"
+        "color.line.default",
+        "spacing.md",
+        "spacing.2xs",
+        "spacing.sm",
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "shadow.sm",
+        "text.heading-sm",
+        "text.body-sm",
+        "font-weight.semibold"
       ],
       "client": false,
       "i18n": {

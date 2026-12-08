@@ -13,13 +13,13 @@
       "path": "trace.tsx",
       "type": "registry:ui",
       "target": "trace.tsx",
-      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface TraceStep {\n  title: string;\n  status: \"done\" | \"running\" | \"error\" | \"pending\";\n  detail?: string;\n  duration?: string;\n}\n\nconst ICON = { done: \"✓\", running: \"…\", error: \"!\", pending: \"\" } as const;\nconst TONE = {\n  done: \"border-success-line bg-success-subtle text-success-fg\",\n  running: \"border-primary bg-primary-subtle text-primary\",\n  error: \"border-danger-line bg-danger-subtle text-danger-fg\",\n  pending: \"border-line-strong bg-surface text-fg-subtle\",\n} as const;\n\nexport function Trace({ steps, className }: { steps: TraceStep[]; className?: string }) {\n  const [open, setOpen] = React.useState<number | undefined>();\n  return (\n    <ol data-slot=\"trace\" className={cn(\"flex flex-col\", className)}>\n      {steps.map((s, i) => (\n        <li key={i} className=\"relative flex gap-sm pb-sm last:pb-0\">\n          {i < steps.length - 1 && <span aria-hidden className=\"absolute top-(--spacing-lg) bottom-0 left-sm w-px bg-line\" />}\n          <span aria-hidden className={cn(\"relative flex size-(--spacing-lg) shrink-0 items-center justify-center rounded-max border text-label-sm font-bold\", TONE[s.status], s.status === \"running\" && \"animate-pulse\")}>\n            {ICON[s.status]}\n          </span>\n          <div className=\"flex min-w-0 flex-1 flex-col\">\n            <button\n              type=\"button\"\n              disabled={!s.detail}\n              aria-expanded={s.detail ? open === i : undefined}\n              onClick={() => setOpen(open === i ? undefined : i)}\n              className=\"flex items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg disabled:cursor-default\"\n            >\n              <span className={cn(s.status === \"pending\" && \"text-fg-subtle\")}>{s.title}</span>\n              {s.duration && <span className=\"shrink-0 text-label-sm text-fg-subtle tabular-nums\">{s.duration}</span>}\n            </button>\n            {s.detail && open === i && <p className=\"mt-2xs rounded-sm bg-surface-subtle p-xs font-mono text-label-sm text-fg-subtle\">{s.detail}</p>}\n          </div>\n        </li>\n      ))}\n    </ol>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface TraceStep {\n  title: string;\n  status: \"done\" | \"running\" | \"error\" | \"pending\";\n  detail?: string;\n  duration?: string;\n}\n\nconst ICON = { done: \"✓\", running: \"…\", error: \"!\", pending: \"\" } as const;\nconst TONE = {\n  done: \"border-success-line bg-success-subtle text-success-fg\",\n  running: \"border-primary bg-primary-subtle text-primary\",\n  error: \"border-danger-line bg-danger-subtle text-danger-fg\",\n  pending: \"border-line-strong bg-surface text-fg-subtle\",\n} as const;\n\nexport function Trace({ steps, className }: { steps: TraceStep[]; className?: string }) {\n  const [open, setOpen] = React.useState<number | undefined>();\n  return (\n    <ol data-slot=\"trace\" className={cn(\"flex flex-col\", className)}>\n      {steps.map((s, i) => (\n        <li key={i} className=\"relative flex gap-sm pb-sm last:pb-0\">\n          {i < steps.length - 1 && <span aria-hidden className=\"absolute top-(--spacing-lg) bottom-0 left-sm w-px bg-line\" />}\n          <span aria-hidden className={cn(\"relative flex size-(--spacing-lg) shrink-0 items-center justify-center rounded-max border text-label-sm font-bold\", TONE[s.status], s.status === \"running\" && \"animate-pulse\")}>\n            {ICON[s.status]}\n          </span>\n          <div className=\"flex min-w-0 flex-1 flex-col\">\n            <button\n              type=\"button\"\n              disabled={!s.detail}\n              aria-expanded={s.detail ? open === i : undefined}\n              onClick={() => setOpen(open === i ? undefined : i)}\n              className={\"flex items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg disabled:cursor-default \" + \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\"}\n            >\n              <span className={cn(s.status === \"pending\" && \"text-fg-subtle\")}>{s.title}</span>\n              {s.duration && <span className=\"shrink-0 text-label-sm text-fg-subtle tabular-nums\">{s.duration}</span>}\n            </button>\n            {s.detail && open === i && <p className=\"mt-2xs rounded-sm bg-surface-subtle p-xs font-mono text-label-sm text-fg-subtle\">{s.detail}</p>}\n          </div>\n        </li>\n      ))}\n    </ol>\n  );\n}\n"
     },
     {
       "path": "trace.stories.tsx",
       "type": "registry:example",
       "target": "trace.stories.tsx",
-      "content": "import { Trace } from \"@/components/ui/trace\";\n\nexport default {\n  title: \"AI/Trace\",\n  component: Trace,\n  args: {\n    className: \"max-w-[28rem]\",\n    steps: [\n      { title: \"주문 목록 조회\", status: \"done\", duration: \"0.4s\", detail: \"GET /orders?status=delayed → 4건\" },\n      { title: \"물류센터 출고 기록 확인\", status: \"done\", duration: \"1.2s\" },\n      { title: \"고객 안내 문구 작성\", status: \"running\" },\n      { title: \"안내 발송\", status: \"pending\" },\n    ],\n  },\n};\n\nexport const Default = {};\n"
+      "content": "import * as React from \"react\";\nimport { Trace } from \"@/components/ui/trace\";\n\ntype TraceProps = React.ComponentProps<typeof Trace>;\n\nexport default {\n  title: \"AI/Trace\",\n  component: Trace,\n  args: {\n    className: \"max-w-[28rem]\",\n    steps: [\n      { title: \"주문 목록 조회\", status: \"done\", duration: \"0.4s\", detail: \"GET /orders?status=delayed → 4건\" },\n      { title: \"물류센터 출고 기록 확인\", status: \"done\", duration: \"1.2s\" },\n      { title: \"고객 안내 문구 작성\", status: \"running\" },\n      { title: \"안내 발송\", status: \"pending\" },\n    ],\n  },\n};\n\nexport const Default = {};\n\nexport const Failed = {\n  args: {\n    steps: [\n      { title: \"주문 목록 조회\", status: \"done\", duration: \"0.4s\" },\n      { title: \"안내 문자 발송 실패\", status: \"error\", duration: \"2.1s\", detail: \"SMS 게이트웨이 응답 없음 (timeout 2s)\" },\n      { title: \"담당자에게 알림\", status: \"pending\" },\n    ],\n  },\n};\n\n/** Runs `act` on the first step that has details, once mounted. Trace keeps which step is open internally. */\nfunction OnFirstDetail({ act, ...props }: TraceProps & { act: (button: HTMLButtonElement) => void }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  const done = React.useRef(false); // once, even when StrictMode runs effects twice\n  React.useEffect(() => {\n    if (done.current) return;\n    done.current = true;\n    const button = ref.current?.querySelector<HTMLButtonElement>(\"button[aria-expanded]\");\n    if (button) act(button);\n  }, []);\n  return (\n    <div ref={ref}>\n      <Trace {...props} />\n    </div>\n  );\n}\n\nexport const Expanded = { render: (args: TraceProps) => <OnFirstDetail {...args} act={(b) => b.click()} /> };\nexport const FocusVisible = { render: (args: TraceProps) => <OnFirstDetail {...args} act={(b) => b.focus()} /> };\n"
     }
   ],
   "meta": {
@@ -34,7 +34,29 @@
       "tokens": [
         "color.success.fg",
         "color.danger.fg",
-        "color.line.default"
+        "color.line.default",
+        "color.success.subtle",
+        "color.success.line",
+        "color.danger.subtle",
+        "color.danger.line",
+        "color.primary",
+        "color.primary.subtle",
+        "color.line.strong",
+        "color.surface.default",
+        "color.surface.subtle",
+        "color.fg.default",
+        "color.fg.subtle",
+        "radius.max",
+        "radius.sm",
+        "spacing.lg",
+        "spacing.sm",
+        "spacing.2xs",
+        "spacing.xs",
+        "font.mono",
+        "text.body-sm",
+        "text.label-sm",
+        "color.focus",
+        "font-weight.bold"
       ],
       "client": true,
       "i18n": {

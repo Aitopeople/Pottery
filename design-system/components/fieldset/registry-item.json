@@ -34,7 +34,12 @@
     ],
     "tokens": [
       "spacing.md",
-      "color.line.default"
+      "color.line.default",
+      "color.fg.default",
+      "font-weight.semibold",
+      "radius.lg",
+      "spacing.2xs",
+      "text.body-md"
     ],
     "client": true
   }

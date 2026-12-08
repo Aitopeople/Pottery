@@ -1,0 +1,50 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { Calendar } from "@/components/ui/calendar";
+
+const focusedDay = () => document.activeElement?.textContent;
+
+describe("Calendar keyboard", () => {
+  it("tabs through the month buttons to the selected day, then moves by day, week and month", async () => {
+    const user = userEvent.setup();
+    render(<Calendar mode="single" selected={new Date(2026, 11, 7)} defaultMonth={new Date(2026, 11, 1)} />);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "이전 달로 이동" }));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "다음 달로 이동" }));
+    await user.tab();
+    expect(focusedDay()).toBe("7");
+    await user.keyboard("{ArrowRight}");
+    expect(focusedDay()).toBe("8");
+    await user.keyboard("{ArrowDown}");
+    expect(focusedDay()).toBe("15");
+    await user.keyboard("{Home}");
+    expect(focusedDay()).toBe("13"); // weeks start on Sunday in the ko locale
+    await user.keyboard("{End}");
+    expect(focusedDay()).toBe("19");
+    await user.keyboard("{PageDown}");
+    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("2027년 1월");
+    expect(focusedDay()).toBe("19");
+    await user.keyboard("{PageUp}{ArrowLeft}");
+    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("2026년 12월");
+    expect(focusedDay()).toBe("18");
+  });
+
+  it("selects the focused day with Enter and Space, but not a disabled day", async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(<Calendar mode="single" defaultMonth={new Date(2026, 11, 1)} selected={new Date(2026, 11, 7)} onSelect={onSelect} disabled={{ dayOfWeek: [0, 6] }} />);
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    await user.keyboard("{ArrowRight}{Enter}");
+    expect((onSelect.mock.lastCall?.[0] as Date).getDate()).toBe(8);
+    await user.keyboard("{ArrowRight} ");
+    expect((onSelect.mock.lastCall?.[0] as Date).getDate()).toBe(9);
+    // Saturday the 12th is disabled: arrow keys skip over it and land on Monday the 14th.
+    await user.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
+    expect(focusedDay()).toBe("14");
+    expect(screen.getByRole("button", { name: /12일/ }).hasAttribute("disabled")).toBe(true);
+  });
+});

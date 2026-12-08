@@ -13,7 +13,7 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "beta" },
     "exports": ["DropdownMenu", "DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuItem", "DropdownMenuSeparator"],
-    "tokens": ["shadow.md", "color.surface.muted"],
+    "tokens": ["color.surface.default", "color.surface.muted", "color.fg.default", "color.fg.disabled", "color.danger.fg", "color.line.default", "shadow.md", "radius.md", "component.dropdown-menu-content.radius", "component.dropdown-menu-item.padding-x", "spacing.sm", "spacing.xs", "spacing.2xs", "text.body-sm"],
     "client": true
   }
 }

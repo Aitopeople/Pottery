@@ -31,7 +31,27 @@
     "tokens": [
       "color.info.subtle",
       "color.danger.subtle",
-      "spacing.md"
+      "spacing.md",
+      "color.info.line",
+      "color.info.fg",
+      "color.success.subtle",
+      "color.success.line",
+      "color.success.fg",
+      "color.warning.subtle",
+      "color.warning.line",
+      "color.warning.fg",
+      "color.danger.line",
+      "color.danger.fg",
+      "color.fg.default",
+      "spacing.sm",
+      "spacing.3xs",
+      "spacing.lg",
+      "radius.md",
+      "radius.max",
+      "text.body-sm",
+      "text.label-sm",
+      "font-weight.bold",
+      "font-weight.semibold"
     ]
   }
 }

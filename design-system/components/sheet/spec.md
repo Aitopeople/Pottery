@@ -1,10 +1,41 @@
 # Sheet
 
-Use to view or edit one item's details while the list stays in view. Width is 26rem, padding is `spacing.lg`.
+A panel that slides in from the side of the screen, for detail views and long edits.
+
+## Usage
+
+- Use to view or edit one item's details while the list stays in view.
+- For a short input or confirmation, use Dialog. On mobile, use Drawer.
+- Put the close action in SheetFooter so there is always a visible way out.
+
+## Variants
+
+- `right` — slides in from the right edge; the default `side` → `Right`
+- `left` — `side="left"`, for navigation panels → `Left`
+
+## States
+
+- `default` — closed; only the trigger shows → `Right`
+- `open` — `defaultOpen` or `open`; the full-height panel slides in over the dimmed page → `Open`
+
+## Accessibility
+
+- Role: Sheet is a Base UI Dialog. SheetContent renders a modal `role="dialog"`, named by SheetTitle (`aria-labelledby`) and described by SheetDescription (`aria-describedby`). The trigger is a `<button>` with `aria-haspopup="dialog"` and `aria-expanded`.
+- Keyboard: `Enter` or `Space` on the trigger opens it. While open, `Tab` and `Shift+Tab` cycle inside the sheet. `Escape` closes it, and so does a click on the backdrop.
+- Focus: on open, focus moves to the first focusable element; on close, it returns to the trigger. The page behind is inert and its scroll is locked.
+- Name: always render SheetTitle.
+
+## Spacing
+
+- SheetContent is full height and at most 26rem wide, with `spacing.lg` padding and `shadow.lg`. It has no corner radius.
+- SheetDescription sits `spacing.xs` below the title.
+- SheetFooter sticks to the bottom, with `spacing.lg` above it and `spacing.sm` between its buttons, aligned right.
+- The backdrop is `color.overlay`.
+
 ```pottery-rules
 {
-  "SheetContent": {
-    "padding": "spacing.lg"
-  }
+  "SheetContent": { "padding": "spacing.lg" },
+  "SheetDescription": { "margin": "spacing.xs" },
+  "SheetFooter": { "padding": "spacing.lg", "gap": "spacing.sm" }
 }
 ```

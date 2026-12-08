@@ -1,3 +1,39 @@
 # Button Group
 
-Groups side-by-side actions on the same target. For choosing a single option, use Toggle Group.
+Joins related buttons into one block, so they read as a set of actions on the same target.
+
+## Usage
+
+- Use for two to four side-by-side actions on the same target, such as zoom in and out or the parts of a split button.
+- For choosing a single option (a filter, a view, a period), use ToggleGroup: it shows which option is on.
+- For many tools with arrow-key navigation, use Toolbar. For unrelated actions, keep separate buttons with `spacing.sm` between them.
+- Use the same `variant` and `size` for every button in a group; `secondary` reads best because its borders join.
+
+## Variants
+
+None. Variant and size come from the Buttons inside.
+
+## States
+
+- `default` — buttons joined edge to edge; only the outer corners are rounded → `Default`
+- `disabled` — `disabled` on one Button; it fades to 50% opacity and leaves the tab order, while the group keeps its shape → `Disabled`
+- `focus-visible` — the focused Button shows its focus ring → `FocusVisible`
+- Hover and press styles come from Button; they are pointer interactions, so they have no story.
+
+## Accessibility
+
+- Role: `role="group"`. Pass `aria-label` naming what the buttons act on ("기간"), so screen readers announce the group.
+- Keyboard: every Button is its own tab stop; `Enter` and `Space` activate the focused one. There is no arrow-key navigation (Toolbar and ToggleGroup have it).
+- Focus: each Button's `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
+- Name: each Button's visible label; icon-only buttons need an `aria-label`.
+
+## Spacing
+
+- No gap: buttons touch, and each overlaps the previous one by 1px so adjacent borders don't double.
+- Inner corners are square; the first and last buttons keep `component.button.radius` on their outer corners.
+
+```pottery-rules
+{
+  "ButtonGroup": { "border-radius": "component.button.radius" }
+}
+```

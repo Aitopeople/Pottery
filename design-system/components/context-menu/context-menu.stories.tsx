@@ -20,3 +20,35 @@ export const Default = {
     </ContextMenu>
   ),
 };
+
+export const Open = {
+  render: () => (
+    <ContextMenu defaultOpen>
+      <ContextMenuTrigger className="flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle">
+        주문 행을 오른쪽 클릭
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem>주문 번호 복사</ContextMenuItem>
+        <ContextMenuItem>송장 출력</ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem variant="danger">주문 취소</ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  ),
+};
+
+export const Disabled = {
+  render: () => (
+    <ContextMenu defaultOpen>
+      <ContextMenuTrigger className="flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle">
+        주문 행을 오른쪽 클릭
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem>주문 번호 복사</ContextMenuItem>
+        <ContextMenuItem disabled>송장 출력 (출고 전)</ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem variant="danger">주문 취소</ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  ),
+};

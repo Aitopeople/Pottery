@@ -1,10 +1,41 @@
 # Alert Dialog
 
-삭제, 취소처럼 되돌릴 수 없는 작업에만 쓴다. 바깥을 눌러 닫히지 않는다. 위험한 버튼은 danger로, 취소 버튼을 먼저 둔다.
+삭제나 취소처럼 되돌릴 수 없는 작업 전에 확인을 받는다.
+
+## 사용
+
+- 삭제, 취소처럼 되돌릴 수 없는 작업에만 쓴다. 무슨 일이 일어나는지 제목과 설명에 적는다.
+- 위험한 버튼은 `danger`(Button)로 하고, 취소 버튼을 먼저 둔다.
+- 바깥을 눌러도 닫히지 않는다. 사용자는 버튼 중 하나를 골라야 한다.
+- 입력을 받거나 되돌릴 수 있는 선택이면 Dialog를 쓴다. 끝난 작업의 결과를 알릴 때는 Toast를 쓴다.
+
+## 변형
+
+없음. AlertDialogClose마다 Button을 넣고, 위험한 쪽에 `variant="danger"`를 준다.
+
+## 상태
+
+- `default` — 닫힘. 트리거만 보인다 → `Default`
+- `open` — `defaultOpen` 또는 `open`. 배경이 어두워지고 팝업이 커지며 나타난다 → `Open`
+
+## 접근성
+
+- 역할: AlertDialogContent는 `role="alertdialog"`로 렌더링된다. AlertDialogTitle이 이름(`aria-labelledby`), AlertDialogDescription이 설명(`aria-describedby`)이 된다. 트리거는 `aria-haspopup="dialog"`와 `aria-expanded`가 붙은 `<button>`이다.
+- 키보드: 트리거에서 `Enter`나 `Space`로 연다. 열려 있는 동안 `Tab`과 `Shift+Tab`은 안쪽 버튼만 돌고 대화상자 밖으로 나가지 않는다. `Escape`로 닫는다. 배경을 눌러서는 닫히지 않는다.
+- 포커스: 열리면 첫 번째 포커스 가능한 요소로 간다. 취소 버튼을 먼저 두면 취소 버튼이다. 닫히면 트리거로 돌아온다. 뒤쪽 페이지는 비활성이 되고 스크롤이 잠긴다.
+- 이름: AlertDialogTitle은 항상 넣고, 결과는 AlertDialogDescription에 적는다.
+
+## 간격
+
+- AlertDialogContent는 패딩 `spacing.lg`, 모서리 `radius.lg`, 그림자 `shadow.lg`, 너비는 최대 32rem이다. 화면 가장자리와는 `spacing.md`만큼 띄운다.
+- AlertDialogDescription은 제목 아래 `spacing.xs`에 둔다.
+- AlertDialogFooter는 본문 아래 `spacing.lg`에 두고, 버튼 사이는 `spacing.sm`, 오른쪽 정렬이다.
+- 배경은 `color.overlay`.
+
 ```pottery-rules
 {
-  "AlertDialogContent": {
-    "padding": "spacing.lg"
-  }
+  "AlertDialogContent": { "padding": "spacing.lg", "border-radius": "radius.lg" },
+  "AlertDialogDescription": { "margin": "spacing.xs" },
+  "AlertDialogFooter": { "margin": "spacing.lg", "gap": "spacing.sm" }
 }
 ```

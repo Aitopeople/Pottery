@@ -1,3 +1,40 @@
 # Calendar
 
-날짜를 화면에 펼쳐 둘 때 쓴다. 입력 칸에서 열리는 형태는 Date Picker.
+날짜 하나나 기간을 고르는 월 단위 달력. react-day-picker에 한국어 로캘을 붙였다.
+
+## 사용
+
+- 날짜를 화면에 펼쳐 둘 때 쓴다: 예약 화면, 배송 일정, 계속 열려 있는 기간 필터.
+- 폼 안의 입력 칸에서 열리는 형태는 Date Picker를 쓴다. 생년월일처럼 직접 입력이 더 빠른 값은 Input을 쓴다.
+- react-day-picker의 prop을 그대로 넘긴다: `mode`, `selected`, `onSelect`, `disabled`, `defaultMonth`, `numberOfMonths`. 앞뒤 달의 날짜도 기본으로 보인다.
+
+## 변형
+
+- `single` — `mode="single"`, 날짜 하나 → `Default`
+- `range` — `mode="range"`. 양 끝은 `color.primary.default`, 사이 날짜는 `color.primary.subtle` → `Range`
+
+## 상태
+
+- `default` — 선택한 날짜 하나가 `color.primary.default`로 표시된 한 달 → `Default`
+- `disabled` — `disabled`에 걸린 날짜는 불투명도 50%의 `color.fg.disabled`로 보이고, 고를 수 없으며 화살표 키가 건너뛴다 → `Disabled`
+- `focus-visible` — 키보드로 포커스한 날짜의 포커스 링 → `FocusVisible`
+- 오늘은 `color.primary.default` 굵은 글씨, 앞뒤 달의 날짜는 `color.fg.disabled`다. 둘 다 날짜에 따라 달라서 따로 스토리가 없다.
+- hover는 날짜나 달 이동 버튼을 `color.surface.muted`로 칠한다. 포인터 상호작용이라 스토리가 없다.
+
+## 접근성
+
+- 역할: 달마다 그 달 이름("2026년 12월")을 가진 `grid`이고, 날짜는 전체 날짜와 상태를 읽어 주는 `<button>`이다("2026년 12월 7일 월요일, 선택됨"). 달 제목은 polite 라이브 영역이라 달을 바꾸면 읽힌다. 요일 머리글은 스크린 리더에서 숨기고, 날짜 이름에 요일이 들어간다.
+- 키보드: `Tab`은 이전 달·다음 달 버튼을 거쳐 그리드의 선택한 날짜(없으면 오늘)로 간다. Tab 순서에는 날짜 하나만 들어간다. `ArrowLeft`/`ArrowRight`로 하루, `ArrowUp`/`ArrowDown`으로 한 주, `Home`/`End`로 주의 처음이나 끝(일요일 시작), `PageUp`/`PageDown`으로 한 달, `Shift`+`PageUp`/`PageDown`으로 한 해를 옮긴다. `Enter`나 `Space`로 포커스한 날짜를 고른다. 비활성 날짜는 건너뛴다.
+- 포커스: `:focus-visible`에서 날짜 버튼에 `color.focus` 링, 두께 2px. `autoFocus`를 주면 마운트할 때 선택한 날짜(없으면 오늘)에 포커스한다. 달 이동 버튼에는 따로 포커스 링이 없다(리뷰 메모 참고).
+- 이름: 그리드와 날짜 이름은 react-day-picker의 한국어 로캘이 만든다. 달력의 용도가 분명하지 않으면 둘러싼 영역에 제목이나 레이블을 붙인다.
+
+## 간격
+
+- 날짜와 요일 머리글은 `radius.md`를 가진 `spacing.control-md` 정사각형이고, 달 이동 버튼은 `spacing.control-sm` 정사각형이다.
+- 제목 줄 높이는 `spacing.control-sm`. 제목과 그리드 사이 `spacing.sm`, `numberOfMonths`가 2 이상이면 달 사이 `spacing.md`.
+
+```pottery-rules
+{
+  "Calendar": { "gap": "spacing.md" }
+}
+```

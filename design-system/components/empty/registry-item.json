@@ -2,7 +2,11 @@
   "name": "empty",
   "title": "Empty",
   "description": "Guidance and a next action for when there is no data to show",
-  "i18n": { "ko": { "description": "보여줄 데이터가 없을 때의 안내와 다음 행동" } },
+  "i18n": {
+    "ko": {
+      "description": "보여줄 데이터가 없을 때의 안내와 다음 행동"
+    }
+  },
   "registryDependencies": [
     "utils",
     "button"
@@ -29,7 +33,17 @@
     ],
     "tokens": [
       "spacing.xl",
-      "color.fg.subtle"
+      "color.fg.subtle",
+      "spacing.md",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xl",
+      "radius.max",
+      "color.surface.muted",
+      "color.fg.default",
+      "text.body-md",
+      "text.body-sm",
+      "font-weight.semibold"
     ]
   }
 }

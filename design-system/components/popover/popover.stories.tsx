@@ -17,3 +17,15 @@ export const Default = {
     </Popover>
   ),
 };
+
+export const Open = {
+  render: () => (
+    <Popover defaultOpen>
+      <PopoverTrigger render={<Button variant="secondary" />}>정산 예정일</PopoverTrigger>
+      <PopoverContent>
+        <PopoverTitle>12월 15일 정산</PopoverTitle>
+        <PopoverDescription>구매 확정 후 7일이 지나면 정산 대상이 된다.</PopoverDescription>
+      </PopoverContent>
+    </Popover>
+  ),
+};

@@ -19,7 +19,7 @@
       "path": "typography.stories.tsx",
       "type": "registry:example",
       "target": "typography.stories.tsx",
-      "content": "import { Code, Heading, Text } from \"@/components/ui/typography\";\n\nexport default {\n  title: \"Foundation/Typography\",\n  component: Text,\n  args: { children: \"오늘 들어온 주문 23건 중 4건이 지연됐다.\" },\n  argTypes: { size: { options: [\"lg\", \"md\", \"sm\", \"label\"] }, tone: { options: [\"default\", \"subtle\", \"danger\", \"success\"] } },\n};\n\nexport const Body = {};\nexport const Scale = {\n  render: () => (\n    <div className=\"flex flex-col gap-xs\">\n      <Heading size=\"display\">23건</Heading>\n      <Heading size=\"lg\">주문 운영</Heading>\n      <Heading size=\"md\">오늘 주문</Heading>\n      <Heading size=\"sm\">배송 지연</Heading>\n      <Text>본문은 한국어에 맞춘 줄 간격 1.6을 쓴다.</Text>\n      <Text size=\"sm\" tone=\"subtle\">\n        보조 설명 <Code>ORD-1207-0004</Code>\n      </Text>\n    </div>\n  ),\n};\n"
+      "content": "import { Code, Heading, Text } from \"@/components/ui/typography\";\n\nexport default {\n  title: \"Foundation/Typography\",\n  component: Text,\n  args: { children: \"오늘 들어온 주문 23건 중 4건이 지연됐다.\" },\n  argTypes: { size: { options: [\"lg\", \"md\", \"sm\", \"label\"] }, tone: { options: [\"default\", \"subtle\", \"danger\", \"success\"] } },\n};\n\nexport const Body = {};\nexport const Scale = {\n  render: () => (\n    <div className=\"flex flex-col gap-xs\">\n      <Heading size=\"display\">23건</Heading>\n      <Heading size=\"lg\">주문 운영</Heading>\n      <Heading size=\"md\">오늘 주문</Heading>\n      <Heading size=\"sm\">배송 지연</Heading>\n      <Text>본문은 한국어에 맞춘 줄 간격 1.6을 쓴다.</Text>\n      <Text size=\"sm\" tone=\"subtle\">\n        보조 설명 <Code>ORD-1207-0004</Code>\n      </Text>\n    </div>\n  ),\n};\nexport const TextSizes = {\n  render: () => (\n    <div className=\"flex flex-col gap-xs\">\n      <Text size=\"lg\">큰 본문: 주문 요약 첫 문단</Text>\n      <Text size=\"md\">기본 본문: 오늘 들어온 주문 23건</Text>\n      <Text size=\"sm\">작은 본문: 표와 보조 설명</Text>\n      <Text size=\"label\">레이블: 필드 이름과 배지</Text>\n    </div>\n  ),\n};\nexport const Tones = {\n  render: () => (\n    <div className=\"flex flex-col gap-xs\">\n      <Text tone=\"default\">기본: 주문 23건</Text>\n      <Text tone=\"subtle\">보조: 12월 7일 09시 기준</Text>\n      <Text tone=\"danger\">위험: 결제 실패 2건</Text>\n      <Text tone=\"success\">성공: 발송 완료 19건</Text>\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -35,7 +35,15 @@
       ],
       "tokens": [
         "text.*",
-        "font.mono"
+        "font.mono",
+        "font-weight.semibold",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.danger.fg",
+        "color.success.fg",
+        "color.surface.muted",
+        "spacing.2xs",
+        "radius.sm"
       ],
       "client": false,
       "i18n": {

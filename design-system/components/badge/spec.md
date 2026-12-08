@@ -1,6 +1,40 @@
 # Badge
 
-Shows a single status in a short word. Always include text so color isn't the only way to tell statuses apart.
+Shows a single status or category in a short word. Always include text so color isn't the only way to tell statuses apart.
+
+## Usage
+
+- Use next to a record to show its status (배송 중, 취소) or category (신규). Keep the text to one or two words.
+- Pick the tone by meaning, not by look: the same status always gets the same tone across the product.
+- Don't use a badge as a control: for an action use Button, for an on/off filter use Toggle.
+- Don't use it for a message the user must read: use Alert inline, or Toast for a passing confirmation.
+
+## Variants
+
+- `neutral` — the default; drafts, archived or other inactive statuses
+- `primary` — new or highlighted items → `Tones`
+- `info` — in progress, informational → `Tones`
+- `success` — done, paid, delivered → `Tones`
+- `warning` — delayed or needs attention → `Tones`
+- `danger` — canceled, failed → `Tones`
+
+## States
+
+- `default` — a badge has no interactive states → `Neutral`
+
+## Accessibility
+
+- Role: a plain `<span>` with no role; it is read as part of the surrounding text.
+- Keyboard: none; a badge is not focusable.
+- Focus: none.
+- Name: its text. Never rely on the tone alone: the word carries the meaning. If a status changes while the user watches, announce the change elsewhere (a `role="status"` region or Toast); the badge does not.
+
+## Spacing
+
+- Horizontal padding is `spacing.xs`; `spacing.3xs` between an icon and the text.
+- Height is fixed at 1.375rem; text is `text.label-sm`.
+- Corner radius is `component.badge.radius` (`radius.max`).
+- `spacing.xs` between adjacent badges.
 
 ```pottery-rules
 {

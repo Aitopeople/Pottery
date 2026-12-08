@@ -22,7 +22,7 @@
       "path": "input-group.stories.tsx",
       "type": "registry:example",
       "target": "input-group.stories.tsx",
-      "content": "import { SearchIcon } from \"lucide-react\";\nimport { InputGroup, InputGroupAddon, InputGroupInput } from \"@/components/ui/input-group\";\n\nexport default {\n  title: \"Forms/Input Group\",\n  component: InputGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-sm\">\n      <InputGroup>\n        <InputGroupAddon>\n          <SearchIcon size={16} aria-hidden />\n        </InputGroupAddon>\n        <InputGroupInput placeholder=\"주문 검색\" aria-label=\"주문 검색\" />\n      </InputGroup>\n      <InputGroup>\n        <InputGroupInput placeholder=\"0\" aria-label=\"무게\" inputMode=\"decimal\" />\n        <InputGroupAddon>kg</InputGroupAddon>\n      </InputGroup>\n    </div>\n  ),\n};\n"
+      "content": "import { SearchIcon } from \"lucide-react\";\nimport { Button } from \"@/components/ui/button\";\nimport { InputGroup, InputGroupAddon, InputGroupInput } from \"@/components/ui/input-group\";\n\nexport default {\n  title: \"Forms/Input Group\",\n  component: InputGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-sm\">\n      <InputGroup>\n        <InputGroupAddon>\n          <SearchIcon size={16} aria-hidden />\n        </InputGroupAddon>\n        <InputGroupInput placeholder=\"주문 검색\" aria-label=\"주문 검색\" />\n      </InputGroup>\n      <InputGroup>\n        <InputGroupInput placeholder=\"0\" aria-label=\"무게\" inputMode=\"decimal\" />\n        <InputGroupAddon>kg</InputGroupAddon>\n      </InputGroup>\n    </div>\n  ),\n};\n\nexport const WithButton = {\n  render: () => (\n    <InputGroup className=\"max-w-[20rem]\">\n      <InputGroupInput readOnly defaultValue=\"https://pottery.shop/t/8F2KQ\" aria-label=\"배송 조회 링크\" />\n      <InputGroupAddon>\n        <Button variant=\"ghost\" size=\"sm\">\n          복사\n        </Button>\n      </InputGroupAddon>\n    </InputGroup>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <InputGroup className=\"max-w-[20rem]\">\n      <InputGroupAddon>\n        <SearchIcon size={16} aria-hidden />\n      </InputGroupAddon>\n      <InputGroupInput placeholder=\"주문 검색\" aria-label=\"주문 검색\" autoFocus />\n    </InputGroup>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -38,7 +38,14 @@
       ],
       "tokens": [
         "color.line.strong",
-        "spacing.control-md"
+        "spacing.control-md",
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.focus",
+        "spacing.sm",
+        "radius.md",
+        "text.body-sm"
       ],
       "client": true,
       "i18n": {

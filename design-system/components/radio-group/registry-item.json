@@ -38,7 +38,12 @@
     "tokens": [
       "color.primary",
       "color.line.strong",
-      "spacing.xs"
+      "spacing.xs",
+      "color.surface.default",
+      "color.fg.default",
+      "color.focus",
+      "radius.max",
+      "text.body-sm"
     ],
     "client": true
   }

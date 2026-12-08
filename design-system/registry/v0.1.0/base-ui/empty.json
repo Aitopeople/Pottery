@@ -34,7 +34,17 @@
       ],
       "tokens": [
         "spacing.xl",
-        "color.fg.subtle"
+        "color.fg.subtle",
+        "spacing.md",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xl",
+        "radius.max",
+        "color.surface.muted",
+        "color.fg.default",
+        "text.body-md",
+        "text.body-sm",
+        "font-weight.semibold"
       ],
       "client": false,
       "i18n": {

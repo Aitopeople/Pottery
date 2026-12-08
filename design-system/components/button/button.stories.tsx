@@ -24,3 +24,5 @@ export const Sizes = {
     </div>
   ),
 };
+export const FocusVisible = { args: { autoFocus: true } };
+export const Loading = { args: { disabled: true, focusableWhenDisabled: true, children: "저장 중…" } };

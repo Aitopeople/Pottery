@@ -13,7 +13,7 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "beta" },
     "exports": ["Button"],
-    "tokens": ["color.primary", "color.on-primary", "color.line.strong", "spacing.control-md", "radius.md", "component.button.padding-x-sm", "component.button.padding-x-md", "component.button.padding-x-lg"],
+    "tokens": ["color.primary", "color.on-primary", "color.line.strong", "spacing.control-md", "radius.md", "component.button.padding-x-sm", "component.button.padding-x-md", "component.button.padding-x-lg", "color.danger.default", "color.danger.fg", "color.fg.default", "color.focus", "color.surface.default", "color.surface.muted", "font-weight.medium", "spacing.control-lg", "spacing.control-sm", "spacing.xs", "text.body-md", "text.body-sm"],
     "client": true
   }
 }

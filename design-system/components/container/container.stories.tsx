@@ -20,3 +20,15 @@ export const Form = {
     </Container>
   ),
 };
+
+export const Sizes = {
+  render: () => (
+    <div className="flex flex-col gap-sm">
+      {(["lg", "xl", "none"] as const).map((size) => (
+        <Container key={size} size={size}>
+          <div className="rounded-md border border-dashed border-line-strong p-md text-body-sm text-fg-subtle">size = {size}</div>
+        </Container>
+      ))}
+    </div>
+  ),
+};

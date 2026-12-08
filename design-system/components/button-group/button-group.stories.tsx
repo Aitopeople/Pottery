@@ -12,3 +12,27 @@ export const Default = {
     </ButtonGroup>
   ),
 };
+
+export const Disabled = {
+  render: () => (
+    <ButtonGroup aria-label="기간">
+      <Button variant="secondary">오늘</Button>
+      <Button variant="secondary">이번 주</Button>
+      <Button variant="secondary" disabled>
+        이번 달
+      </Button>
+    </ButtonGroup>
+  ),
+};
+
+export const FocusVisible = {
+  render: () => (
+    <ButtonGroup aria-label="기간">
+      <Button variant="secondary">오늘</Button>
+      <Button variant="secondary" autoFocus>
+        이번 주
+      </Button>
+      <Button variant="secondary">이번 달</Button>
+    </ButtonGroup>
+  ),
+};

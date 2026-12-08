@@ -15,3 +15,17 @@ export default {
 
 export const Default = {};
 export const Disabled = { args: { disabled: true } };
+export const FocusVisible = { args: { autoFocus: true } };
+export const Invalid = {
+  args: {
+    "aria-invalid": true,
+    defaultValue: "",
+    children: [
+      <option key="none" value="" disabled>
+        택배사 선택
+      </option>,
+      <option key="cj" value="cj">CJ대한통운</option>,
+      <option key="hj" value="hj">한진택배</option>,
+    ],
+  },
+};

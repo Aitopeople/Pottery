@@ -26,12 +26,14 @@ export function MessageScroller({ children, className, ...props }: MessageScroll
         role="log"
         aria-live="polite"
         aria-label={props["aria-label"]}
+        // A tab stop so keyboard users can scroll the history even when no message holds a control.
+        tabIndex={0}
         data-slot="message-scroller"
         onScroll={(e) => {
           const el = e.currentTarget;
           setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 24);
         }}
-        className="flex h-full flex-col gap-md overflow-y-auto p-md"
+        className={"flex h-full flex-col gap-md overflow-y-auto p-md " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
       >
         {children}
       </div>

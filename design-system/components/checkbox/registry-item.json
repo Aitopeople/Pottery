@@ -9,5 +9,5 @@
     { "path": "checkbox.base-ui.tsx", "target": "checkbox.tsx", "type": "registry:ui", "implementation": "base-ui" },
     { "path": "checkbox.stories.tsx", "target": "checkbox.stories.tsx", "type": "registry:example" }
   ],
-  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Checkbox"], "tokens": ["color.primary", "color.line.strong"], "client": true }
+  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Checkbox"], "tokens": ["color.primary", "color.line.strong", "color.on-primary", "color.surface.default", "color.focus", "component.checkbox.radius", "radius.sm"], "client": true }
 }

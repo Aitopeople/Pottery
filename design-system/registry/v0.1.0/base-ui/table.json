@@ -40,7 +40,16 @@
       "tokens": [
         "spacing.md",
         "color.line.default",
-        "text.body-sm"
+        "text.body-sm",
+        "component.table-cell.padding",
+        "component.table-head.padding-x",
+        "spacing.control-md",
+        "spacing.sm",
+        "color.surface.subtle",
+        "color.primary.subtle",
+        "color.fg.subtle",
+        "color.fg.default",
+        "font-weight.medium"
       ],
       "client": false,
       "i18n": {

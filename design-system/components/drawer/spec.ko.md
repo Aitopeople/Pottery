@@ -1,3 +1,40 @@
 # Drawer
 
-모바일에서 화면 아래에 띄우는 보조 작업에 쓴다. 끌어내려 닫을 수 있다. 데스크톱의 보조 작업은 Sheet.
+화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다.
+
+## 사용
+
+- 모바일에서 화면 아래에 띄우는 보조 작업에 쓴다. 필터, 정렬, 짧은 폼 같은 것이다.
+- 끌어내려 닫을 수 있다. 모두가 스와이프할 수 있는 것은 아니므로 보이는 DrawerClose도 둔다.
+- 데스크톱의 보조 작업은 Sheet를 쓴다. 화면 크기와 상관없이 짧은 확인은 Dialog를 쓴다.
+
+## 변형
+
+없음. 항상 아래에서 올라온다. 스타일은 Base UI 기본값인 `swipeDirection` `down`을 전제로 한다.
+
+## 상태
+
+- `default` — 닫힘. 트리거만 보인다 → `Default`
+- `open` — `defaultOpen` 또는 `open`. 어두워진 페이지 위로 패널이 올라온다 → `Open`
+- 패널을 아래로 끌면 포인터를 따라 내려가고, 기준선을 넘으면 닫힌다. 포인터 제스처라 스토리가 없다.
+
+## 접근성
+
+- 역할: DrawerContent는 모달 `role="dialog"`로 렌더링된다. DrawerTitle이 이름(`aria-labelledby`), DrawerDescription이 설명(`aria-describedby`)이 된다. 손잡이는 장식이다(`aria-hidden`). 트리거는 `aria-haspopup="dialog"`와 `aria-expanded`가 붙은 `<button>`이다.
+- 키보드: 트리거에서 `Enter`나 `Space`로 연다. 열려 있는 동안 `Tab`과 `Shift+Tab`은 드로어 안에 머문다. `Escape`로 닫고, 배경을 눌러도 닫힌다.
+- 포커스: 열리면 포커스가 드로어 안으로 들어가고, 닫히면 트리거로 돌아온다. 뒤쪽 페이지는 비활성이 되고 스크롤이 잠긴다.
+- 이름: DrawerTitle은 항상 넣는다. 스와이프만으로 닫게 하지 말고 DrawerClose 버튼을 둔다.
+
+## 간격
+
+- DrawerContent는 좌우 패딩 `spacing.lg`, 위 `spacing.sm`, 아래 `spacing.xl`, 위쪽 모서리 `radius.xl`, 그림자 `shadow.lg`, 너비는 최대 40rem이다.
+- 손잡이는 `color.line.strong` 색의 `radius.max` 알약 모양이고, 제목 위 `spacing.md`에 있다.
+- DrawerDescription은 제목 아래 `spacing.xs`에 둔다.
+- 배경은 `color.overlay`.
+
+```pottery-rules
+{
+  "DrawerContent": { "padding": "spacing.lg", "border-radius": "radius.xl" },
+  "DrawerDescription": { "margin": "spacing.xs" }
+}
+```

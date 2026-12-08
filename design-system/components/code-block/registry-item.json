@@ -28,7 +28,20 @@
     ],
     "tokens": [
       "font.mono",
-      "color.surface.subtle"
+      "color.surface.subtle",
+      "color.line.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.subtle",
+      "radius.md",
+      "radius.sm",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "spacing.3xs",
+      "text.body-sm",
+      "text.label-sm",
+      "color.focus"
     ],
     "client": true
   }

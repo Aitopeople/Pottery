@@ -31,7 +31,11 @@
       "Spinner"
     ],
     "tokens": [
-      "color.primary"
+      "color.primary.default",
+      "spacing.md",
+      "spacing.lg",
+      "spacing.xl",
+      "animate.spin"
     ]
   }
 }

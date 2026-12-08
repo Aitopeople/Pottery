@@ -32,7 +32,8 @@
     ],
     "tokens": [
       "color.surface.muted",
-      "radius.md"
+      "radius.md",
+      "animate.pulse"
     ]
   }
 }

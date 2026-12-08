@@ -33,7 +33,8 @@
       ],
       "tokens": [
         "layout.section-gap",
-        "layout.page-top"
+        "layout.page-top",
+        "layout.content-bottom"
       ],
       "client": false,
       "i18n": {

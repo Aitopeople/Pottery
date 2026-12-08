@@ -21,7 +21,7 @@
       "path": "radio-group.stories.tsx",
       "type": "registry:example",
       "target": "radio-group.stories.tsx",
-      "content": "import { RadioGroup, RadioGroupItem } from \"@/components/ui/radio-group\";\n\nexport default {\n  title: \"Forms/Radio Group\",\n  component: RadioGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <RadioGroup defaultValue=\"standard\" aria-label=\"배송 방식\">\n      <RadioGroupItem value=\"standard\">일반 배송</RadioGroupItem>\n      <RadioGroupItem value=\"dawn\">새벽 배송</RadioGroupItem>\n      <RadioGroupItem value=\"pickup\">매장 픽업</RadioGroupItem>\n      <RadioGroupItem value=\"quick\" disabled>\n        퀵 배송 (준비 중)\n      </RadioGroupItem>\n    </RadioGroup>\n  ),\n};\n"
+      "content": "import * as React from \"react\";\nimport { RadioGroup, RadioGroupItem } from \"@/components/ui/radio-group\";\n\nexport default {\n  title: \"Forms/Radio Group\",\n  component: RadioGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <RadioGroup defaultValue=\"standard\" aria-label=\"배송 방식\">\n      <RadioGroupItem value=\"standard\">일반 배송</RadioGroupItem>\n      <RadioGroupItem value=\"dawn\">새벽 배송</RadioGroupItem>\n      <RadioGroupItem value=\"pickup\">매장 픽업</RadioGroupItem>\n      <RadioGroupItem value=\"quick\" disabled>\n        퀵 배송 (준비 중)\n      </RadioGroupItem>\n    </RadioGroup>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <RadioGroup defaultValue=\"standard\" disabled aria-label=\"배송 방식\">\n      <RadioGroupItem value=\"standard\">일반 배송</RadioGroupItem>\n      <RadioGroupItem value=\"dawn\">새벽 배송</RadioGroupItem>\n      <RadioGroupItem value=\"pickup\">매장 픽업</RadioGroupItem>\n    </RadioGroup>\n  ),\n};\n\n/** Focuses the checked radio on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector<HTMLElement>('[role=\"radio\"][aria-checked=\"true\"]')?.focus(), []);\n  return <div ref={ref}>{children}</div>;\n}\n\nexport const FocusVisible = {\n  render: () => (\n    <FocusFirst>\n      <RadioGroup defaultValue=\"standard\" aria-label=\"배송 방식\">\n        <RadioGroupItem value=\"standard\">일반 배송</RadioGroupItem>\n        <RadioGroupItem value=\"dawn\">새벽 배송</RadioGroupItem>\n        <RadioGroupItem value=\"pickup\">매장 픽업</RadioGroupItem>\n      </RadioGroup>\n    </FocusFirst>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -37,7 +37,12 @@
       "tokens": [
         "color.primary",
         "color.line.strong",
-        "spacing.xs"
+        "spacing.xs",
+        "color.surface.default",
+        "color.fg.default",
+        "color.focus",
+        "radius.max",
+        "text.body-sm"
       ],
       "client": true,
       "i18n": {

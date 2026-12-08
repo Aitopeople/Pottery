@@ -13,3 +13,13 @@ export default {
 };
 
 export const Default = {};
+
+export const Collapsed = { args: { defaultExpanded: [], selected: undefined } };
+
+export const FocusVisible = {
+  render: (args: Parameters<typeof Tree>[0]) => (
+    <div ref={(el) => el?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus()}>
+      <Tree {...args} />
+    </div>
+  ),
+};

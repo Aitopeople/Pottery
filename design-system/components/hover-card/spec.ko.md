@@ -1,10 +1,38 @@
 # Hover Card
 
-링크 대상의 요약을 미리 보여준다. 꼭 필요한 정보는 넣지 않는다. 터치 기기에서는 열리지 않기 때문이다.
+링크에 마우스를 올리거나 포커스하면 뜨는 미리보기 카드.
+
+## 사용
+
+- 링크 대상의 요약을 미리 보여준다. 사람, 주문, 상품 같은 것이다.
+- 꼭 필요한 정보는 넣지 않는다. 터치 기기에서는 열리지 않기 때문이다. 카드의 내용은 링크한 페이지에도 모두 있어야 한다.
+- 버튼이나 링크를 넣지 않는다. 키보드 포커스가 카드 안으로 들어가지 않는다. 누르면 열리는 상호작용 내용은 Popover를 쓴다.
+
+## 변형
+
+없음.
+
+## 상태
+
+- `default` — 닫힘. 트리거는 `color.primary.default` 색 링크다 → `Default`
+- `open` — 링크에 마우스를 올리거나 포커스하고 600ms 뒤, 또는 `defaultOpen` → `Open`
+- `focus-visible` — 키보드로 포커스한 링크의 포커스 링. 지연 뒤 카드가 따라 열린다 → `FocusVisible`
+- 마우스를 올리면 링크에 밑줄이 생기고 지연 뒤 카드가 열린다. 포인터가 떠나고 300ms 뒤 닫힌다. 포인터 상호작용이라 스토리가 없다.
+
+## 접근성
+
+- 역할: HoverCardTrigger는 `<a>`다. 실제 `href`를 준다. 카드에는 역할이 없고 트리거와 연결되지 않아서 스크린 리더는 링크만 읽는다. 링크 텍스트만으로 뜻이 통해야 한다.
+- 키보드: `Tab`으로 링크에 가면 지연 뒤 카드가 열리고, 포커스는 링크에 남는다. `Escape`로 카드를 닫는다. `Enter`는 링크로 이동한다.
+- 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px. 포커스가 카드 안으로 들어가지 않는다.
+- 이름: 링크 텍스트.
+
+## 간격
+
+- HoverCardContent는 너비 18rem, 패딩 `spacing.md`, 모서리 `radius.md`, 테두리 `color.line.default`, 그림자 `shadow.md`이고, 링크에서 6px 떨어진다(`sideOffset`).
+- 안쪽 내용의 간격은 직접 정한다. 스토리는 이름과 세부 정보 사이에 `spacing.2xs`를 둔다.
+
 ```pottery-rules
 {
-  "HoverCardContent": {
-    "padding": "spacing.md"
-  }
+  "HoverCardContent": { "padding": "spacing.md", "border-radius": "radius.md" }
 }
 ```

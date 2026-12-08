@@ -9,5 +9,5 @@
     { "path": "select.base-ui.tsx", "target": "select.tsx", "type": "registry:ui", "implementation": "base-ui" },
     { "path": "select.stories.tsx", "target": "select.stories.tsx", "type": "registry:example" }
   ],
-  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Select"], "tokens": ["color.line.strong", "shadow.md", "spacing.control-md"], "client": true }
+  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Select"], "tokens": ["color.line.strong", "shadow.md", "spacing.control-md", "component.select.radius", "spacing.sm", "spacing.xs", "spacing.2xs", "radius.md", "color.line.default", "color.surface.default", "color.surface.subtle", "color.surface.muted", "color.fg.default", "color.fg.subtle", "color.fg.disabled", "color.focus", "color.primary.default", "text.body-sm"], "client": true }
 }

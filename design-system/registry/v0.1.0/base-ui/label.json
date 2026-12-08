@@ -33,7 +33,8 @@
       ],
       "tokens": [
         "text.body-sm",
-        "color.fg"
+        "color.fg.default",
+        "font-weight.medium"
       ],
       "client": false,
       "i18n": {

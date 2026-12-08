@@ -19,7 +19,7 @@
       "path": "simple-grid.stories.tsx",
       "type": "registry:example",
       "target": "simple-grid.stories.tsx",
-      "content": "import { SimpleGrid } from \"@/components/ui/simple-grid\";\n\nexport default { title: \"Layout/SimpleGrid\", component: SimpleGrid };\n\nexport const Cards = {\n  render: () => (\n    <SimpleGrid minChildWidth=\"sm\" gap=\"sm\">\n      {[\"오늘 주문\", \"배송 중\", \"지연\", \"취소\"].map((t) => (\n        <div key={t} className=\"rounded-md border border-line p-md text-body-sm\">\n          {t}\n        </div>\n      ))}\n    </SimpleGrid>\n  ),\n};\n"
+      "content": "import { SimpleGrid } from \"@/components/ui/simple-grid\";\n\nexport default { title: \"Layout/SimpleGrid\", component: SimpleGrid };\n\nexport const Cards = {\n  render: () => (\n    <SimpleGrid minChildWidth=\"sm\" gap=\"sm\">\n      {[\"오늘 주문\", \"배송 중\", \"지연\", \"취소\"].map((t) => (\n        <div key={t} className=\"rounded-md border border-line p-md text-body-sm\">\n          {t}\n        </div>\n      ))}\n    </SimpleGrid>\n  ),\n};\n\nexport const MinChildWidths = {\n  render: () => (\n    <div className=\"flex flex-col gap-lg\">\n      {([\"sm\", \"md\", \"lg\"] as const).map((w) => (\n        <SimpleGrid key={w} minChildWidth={w} gap=\"sm\">\n          {[\"최소 너비\", w, \"칸\", \"칸\"].map((t, i) => (\n            <div key={i} className=\"rounded-md border border-line p-md text-body-sm\">\n              {t}\n            </div>\n          ))}\n        </SimpleGrid>\n      ))}\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {

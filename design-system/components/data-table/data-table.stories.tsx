@@ -34,3 +34,4 @@ export default {
 export const Default = {};
 export const Selectable = { args: { selectable: true, selected: ["ORD-0013"] } };
 export const Empty = { args: { rows: [], empty: "조건에 맞는 주문이 없습니다" } };
+export const AllSelected = { args: { selectable: true, selected: ["ORD-0012", "ORD-0013", "ORD-0014"] } };

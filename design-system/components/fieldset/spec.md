@@ -1,11 +1,38 @@
 # Fieldset
 
-Use for groups of inputs that need a title. Inputs are spaced `spacing.md` apart.
+Groups related Fields under a title, such as an address or a payment method.
+
+## Usage
+
+- Use for groups of inputs that need a title: shipping address, recipient, refund account.
+- A single input needs only a Field. A whole page section with its own heading and actions belongs in a Card or under a heading, not a Fieldset.
+- Put FieldsetLegend first. Keep the legend short; screen readers repeat it when focus enters the group.
+- For a set of radio buttons or checkboxes, use the RadioGroup or CheckboxGroup labelling instead of nesting another Fieldset.
+
+## Variants
+
+None. One bordered style; compose Fields inside.
+
+## States
+
+- `default` — legend and its Fields → `Default`
+- `disabled` — `disabled` on Fieldset disables every control inside it, which then shows its own disabled style → `Disabled`
+
+## Accessibility
+
+- Role: a native `<fieldset>` (`group` role) named by FieldsetLegend through `aria-labelledby`. FieldsetLegend renders a `<div>`, not a `<legend>`.
+- Keyboard: Fieldset adds no keys. `Tab` moves through the controls inside; disabled controls are skipped.
+- Focus: the controls inside show their own focus rings; the fieldset itself takes no focus.
+- Name: always give a FieldsetLegend, so the group has a name.
+
+## Spacing
+
+- `spacing.md` padding inside the border and `spacing.md` between the legend and each Field.
+- `radius.lg` corners with a `color.line.default` border.
+- FieldsetLegend: `spacing.2xs` horizontal padding, `text.body-md` semibold.
+
 ```pottery-rules
 {
-  "Fieldset": {
-    "padding": "spacing.md",
-    "gap": "spacing.md"
-  }
+  "Fieldset": { "padding": "spacing.md", "gap": "spacing.md", "border-radius": "radius.lg" }
 }
 ```

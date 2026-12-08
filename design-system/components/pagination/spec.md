@@ -1,8 +1,39 @@
 # Pagination
 
-Place at the bottom right of a table. Mark the current page with `aria-current="page"`.
+Moves between pages of a long table or list: Previous, five page numbers around the current page, Next, and a "3 / 12" summary.
 
-In narrow containers (below container sm), page numbers are hidden and only Previous · 3 / 12 · Next is shown.
+## Usage
+
+- Place it at the bottom right of a table (Table or Data Table) or a list whose rows span pages.
+- Keep the page in your own state: Pagination is controlled through `page`, `pageCount` and `onPageChange`.
+- Don't use it for steps in a flow: use Stepper. Don't use it to switch views of the same content: use Tabs.
+- For a feed that keeps growing, a "더 보기" Button under the list is simpler than page numbers.
+
+## Variants
+
+None. The layout follows its container: below container `sm` the page numbers are hidden and only Previous · 3 / 12 · Next is shown; from `sm` up the numbers return.
+
+## States
+
+- `default` — the current page (`aria-current="page"`) is tinted with `color.primary.subtle` and set in `color.primary` → `Default`
+- `first-page` — on page 1, Previous is disabled → `FirstPage`
+- `last-page` — on the last page, Next is disabled → `LastPage`
+- `few-pages` — five pages or fewer: every page number shows → `FewPages`
+- Hover tints a button with `color.surface.muted` (ghost Button); it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: a `<nav>` landmark named "페이지 이동", holding ghost Buttons (native `<button>`). The current page has `aria-current="page"`.
+- Keyboard: `Tab` moves through Previous, the page numbers and Next in order. `Enter` and `Space` go to that page. A disabled Previous or Next is skipped.
+- Focus: the Button focus ring (`color.focus`). Focus stays on the button that was pressed while the page changes. Pressing Next onto the last page (or Previous onto page 1) disables that button, and the browser drops focus to the document.
+- Name: Previous and Next are named "이전 페이지" and "다음 페이지"; each page button is named by its number. If a screen has two paginations, tell them apart by the region around them.
+- The "3 / 12" summary is plain text, not a live region: announce a new page's results elsewhere if they load asynchronously.
+
+## Spacing
+
+- `spacing.2xs` between the buttons.
+- Buttons are ghost Buttons at `sm` size: height `spacing.control-sm`.
+- Page buttons are at least 2.25rem wide with `spacing.xs` horizontal padding; the summary has `spacing.xs` horizontal padding.
 
 ```pottery-rules
 {

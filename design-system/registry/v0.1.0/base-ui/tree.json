@@ -19,7 +19,7 @@
       "path": "tree.stories.tsx",
       "type": "registry:example",
       "target": "tree.stories.tsx",
-      "content": "import { Tree } from \"@/components/ui/tree\";\n\nconst categories = [\n  { id: \"fashion\", label: \"패션\", children: [{ id: \"top\", label: \"상의\" }, { id: \"bottom\", label: \"하의\" }, { id: \"shoes\", label: \"신발\", children: [{ id: \"sneakers\", label: \"스니커즈\" }, { id: \"boots\", label: \"부츠\" }] }] },\n  { id: \"living\", label: \"리빙\", children: [{ id: \"kitchen\", label: \"주방\" }, { id: \"bath\", label: \"욕실\" }] },\n  { id: \"food\", label: \"식품\" },\n];\n\nexport default {\n  title: \"Data Display/Tree\",\n  component: Tree,\n  args: { items: categories, defaultExpanded: [\"fashion\"], selected: \"top\", \"aria-label\": \"카테고리\", className: \"max-w-[16rem]\" },\n};\n\nexport const Default = {};\n"
+      "content": "import { Tree } from \"@/components/ui/tree\";\n\nconst categories = [\n  { id: \"fashion\", label: \"패션\", children: [{ id: \"top\", label: \"상의\" }, { id: \"bottom\", label: \"하의\" }, { id: \"shoes\", label: \"신발\", children: [{ id: \"sneakers\", label: \"스니커즈\" }, { id: \"boots\", label: \"부츠\" }] }] },\n  { id: \"living\", label: \"리빙\", children: [{ id: \"kitchen\", label: \"주방\" }, { id: \"bath\", label: \"욕실\" }] },\n  { id: \"food\", label: \"식품\" },\n];\n\nexport default {\n  title: \"Data Display/Tree\",\n  component: Tree,\n  args: { items: categories, defaultExpanded: [\"fashion\"], selected: \"top\", \"aria-label\": \"카테고리\", className: \"max-w-[16rem]\" },\n};\n\nexport const Default = {};\n\nexport const Collapsed = { args: { defaultExpanded: [], selected: undefined } };\n\nexport const FocusVisible = {\n  render: (args: Parameters<typeof Tree>[0]) => (\n    <div ref={(el) => el?.querySelector<HTMLElement>('[role=\"treeitem\"][tabindex=\"0\"]')?.focus()}>\n      <Tree {...args} />\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -34,7 +34,14 @@
       "tokens": [
         "color.surface.muted",
         "color.primary.subtle",
-        "spacing.xs"
+        "spacing.xs",
+        "color.primary.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.focus",
+        "spacing.2xs",
+        "radius.sm",
+        "text.body-sm"
       ],
       "client": true,
       "i18n": {

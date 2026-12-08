@@ -15,3 +15,16 @@ export const RightToLeft = {
     </Direction>
   ),
 };
+
+export const LeftToRight = {
+  render: () => (
+    <Direction dir="ltr">
+      <Tabs defaultValue="a">
+        <TabsList>
+          <TabsTab value="a">주문</TabsTab>
+          <TabsTab value="b">배송</TabsTab>
+        </TabsList>
+      </Tabs>
+    </Direction>
+  ),
+};

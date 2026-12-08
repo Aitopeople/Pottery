@@ -19,7 +19,7 @@
       "path": "spinner.stories.tsx",
       "type": "registry:example",
       "target": "spinner.stories.tsx",
-      "content": "import { Spinner } from \"@/components/ui/spinner\";\n\nexport default {\n  title: \"Feedback/Spinner\",\n  component: Spinner,\n  argTypes: { size: { options: [\"sm\", \"md\", \"lg\"] } },\n  args: { size: \"md\" },\n};\n\nexport const Default = {};\n"
+      "content": "import { Spinner } from \"@/components/ui/spinner\";\n\nexport default {\n  title: \"Feedback/Spinner\",\n  component: Spinner,\n  argTypes: { size: { options: [\"sm\", \"md\", \"lg\"] } },\n  args: { size: \"md\" },\n};\n\nexport const Default = {};\nexport const Sizes = {\n  render: () => (\n    <div className=\"flex items-center gap-sm\">\n      <Spinner size=\"sm\" label=\"작게 불러오는 중\" />\n      <Spinner size=\"md\" label=\"기본 크기로 불러오는 중\" />\n      <Spinner size=\"lg\" label=\"크게 불러오는 중\" />\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -32,7 +32,11 @@
         "Spinner"
       ],
       "tokens": [
-        "color.primary"
+        "color.primary.default",
+        "spacing.md",
+        "spacing.lg",
+        "spacing.xl",
+        "animate.spin"
       ],
       "client": false,
       "i18n": {

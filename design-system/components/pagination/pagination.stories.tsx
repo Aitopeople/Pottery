@@ -13,3 +13,5 @@ export default {
 
 export const Default = { render: () => <Controlled pageCount={12} /> };
 export const FewPages = { render: () => <Controlled pageCount={3} /> };
+export const FirstPage = { render: () => <Pagination page={1} pageCount={12} onPageChange={() => {}} /> };
+export const LastPage = { render: () => <Pagination page={12} pageCount={12} onPageChange={() => {}} /> };

@@ -20,3 +20,39 @@ export const Default = {
     </NavigationMenu>
   ),
 };
+
+export const Open = {
+  render: () => (
+    <NavigationMenu defaultValue="products">
+      <NavigationMenuItem value="products">
+        <NavigationMenuTrigger>상품</NavigationMenuTrigger>
+        <NavigationMenuContent>
+          <NavigationMenuLink href="#">전체 상품</NavigationMenuLink>
+          <NavigationMenuLink href="#">재고</NavigationMenuLink>
+          <NavigationMenuLink href="#">카테고리</NavigationMenuLink>
+          <NavigationMenuLink href="#">리뷰</NavigationMenuLink>
+        </NavigationMenuContent>
+      </NavigationMenuItem>
+      <NavigationMenuItem>
+        <NavigationMenuLink href="#">고객</NavigationMenuLink>
+      </NavigationMenuItem>
+    </NavigationMenu>
+  ),
+};
+
+export const FocusVisible = {
+  render: () => (
+    <NavigationMenu>
+      <NavigationMenuItem>
+        <NavigationMenuTrigger autoFocus>정산</NavigationMenuTrigger>
+        <NavigationMenuContent>
+          <NavigationMenuLink href="#">정산 내역</NavigationMenuLink>
+          <NavigationMenuLink href="#">세금계산서</NavigationMenuLink>
+        </NavigationMenuContent>
+      </NavigationMenuItem>
+      <NavigationMenuItem>
+        <NavigationMenuLink href="#">설정</NavigationMenuLink>
+      </NavigationMenuItem>
+    </NavigationMenu>
+  ),
+};

@@ -26,10 +26,10 @@ export function Carousel({ children, loop = false, className, ...props }: Carous
         <div className="-ml-md flex">{children}</div>
       </div>
       <div className="mt-sm flex justify-end gap-xs">
-        <Button variant="secondary" size="sm" aria-label="이전" disabled={!state.prev} onClick={() => api?.scrollPrev()}>
+        <Button variant="secondary" size="sm" aria-label="이전" disabled={!state.prev} focusableWhenDisabled onClick={() => api?.scrollPrev()}>
           ←
         </Button>
-        <Button variant="secondary" size="sm" aria-label="다음" disabled={!state.next} onClick={() => api?.scrollNext()}>
+        <Button variant="secondary" size="sm" aria-label="다음" disabled={!state.next} focusableWhenDisabled onClick={() => api?.scrollNext()}>
           →
         </Button>
       </div>

@@ -22,7 +22,7 @@
       "path": "fieldset.stories.tsx",
       "type": "registry:example",
       "target": "fieldset.stories.tsx",
-      "content": "import { Field, FieldControl, FieldLabel } from \"@/components/ui/field\";\nimport { Fieldset, FieldsetLegend } from \"@/components/ui/fieldset\";\n\nexport default {\n  title: \"Forms/Fieldset\",\n  component: Fieldset,\n};\n\nexport const Default = {\n  render: () => (\n    <Fieldset className=\"max-w-[28rem]\">\n      <FieldsetLegend>배송지</FieldsetLegend>\n      <Field>\n        <FieldLabel>받는 분</FieldLabel>\n        <FieldControl placeholder=\"이름\" />\n      </Field>\n      <Field>\n        <FieldLabel>주소</FieldLabel>\n        <FieldControl placeholder=\"도로명 주소\" />\n      </Field>\n    </Fieldset>\n  ),\n};\n"
+      "content": "import { Field, FieldControl, FieldLabel } from \"@/components/ui/field\";\nimport { Fieldset, FieldsetLegend } from \"@/components/ui/fieldset\";\n\nexport default {\n  title: \"Forms/Fieldset\",\n  component: Fieldset,\n};\n\nexport const Default = {\n  render: () => (\n    <Fieldset className=\"max-w-[28rem]\">\n      <FieldsetLegend>배송지</FieldsetLegend>\n      <Field>\n        <FieldLabel>받는 분</FieldLabel>\n        <FieldControl placeholder=\"이름\" />\n      </Field>\n      <Field>\n        <FieldLabel>주소</FieldLabel>\n        <FieldControl placeholder=\"도로명 주소\" />\n      </Field>\n    </Fieldset>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <Fieldset disabled className=\"max-w-[28rem]\">\n      <FieldsetLegend>반품 회수지</FieldsetLegend>\n      <Field>\n        <FieldLabel>받는 분</FieldLabel>\n        <FieldControl defaultValue=\"김도예\" />\n      </Field>\n      <Field>\n        <FieldLabel>주소</FieldLabel>\n        <FieldControl defaultValue=\"서울특별시 성동구 성수이로 20\" />\n      </Field>\n    </Fieldset>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -37,7 +37,12 @@
       ],
       "tokens": [
         "spacing.md",
-        "color.line.default"
+        "color.line.default",
+        "color.fg.default",
+        "font-weight.semibold",
+        "radius.lg",
+        "spacing.2xs",
+        "text.body-md"
       ],
       "client": true,
       "i18n": {

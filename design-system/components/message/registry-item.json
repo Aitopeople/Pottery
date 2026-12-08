@@ -34,7 +34,9 @@
     ],
     "tokens": [
       "spacing.sm",
-      "color.fg.subtle"
+      "color.fg.subtle",
+      "spacing.2xs",
+      "text.label-sm"
     ]
   }
 }

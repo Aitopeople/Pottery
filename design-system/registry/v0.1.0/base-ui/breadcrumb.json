@@ -19,7 +19,7 @@
       "path": "breadcrumb.stories.tsx",
       "type": "registry:example",
       "target": "breadcrumb.stories.tsx",
-      "content": "import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage } from \"@/components/ui/breadcrumb\";\n\nexport default { title: \"Navigation/Breadcrumb\", component: Breadcrumb };\n\nexport const Default = {\n  render: () => (\n    <Breadcrumb>\n      <BreadcrumbItem>\n        <BreadcrumbLink href=\"#\">운영</BreadcrumbLink>\n      </BreadcrumbItem>\n      <BreadcrumbItem>\n        <BreadcrumbLink href=\"#\">주문</BreadcrumbLink>\n      </BreadcrumbItem>\n      <BreadcrumbItem>\n        <BreadcrumbPage>ORD-1207-0004</BreadcrumbPage>\n      </BreadcrumbItem>\n    </Breadcrumb>\n  ),\n};\n"
+      "content": "import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage } from \"@/components/ui/breadcrumb\";\n\nexport default { title: \"Navigation/Breadcrumb\", component: Breadcrumb };\n\nexport const Default = {\n  render: () => (\n    <Breadcrumb>\n      <BreadcrumbItem>\n        <BreadcrumbLink href=\"#\">운영</BreadcrumbLink>\n      </BreadcrumbItem>\n      <BreadcrumbItem>\n        <BreadcrumbLink href=\"#\">주문</BreadcrumbLink>\n      </BreadcrumbItem>\n      <BreadcrumbItem>\n        <BreadcrumbPage>ORD-1207-0004</BreadcrumbPage>\n      </BreadcrumbItem>\n    </Breadcrumb>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Breadcrumb>\n      <BreadcrumbItem>\n        <BreadcrumbLink href=\"#\" ref={(el: HTMLAnchorElement | null) => el?.focus()}>\n          운영\n        </BreadcrumbLink>\n      </BreadcrumbItem>\n      <BreadcrumbItem>\n        <BreadcrumbPage>주문</BreadcrumbPage>\n      </BreadcrumbItem>\n    </Breadcrumb>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -36,7 +36,13 @@
       ],
       "tokens": [
         "color.fg.subtle",
-        "spacing.xs"
+        "spacing.xs",
+        "color.fg.default",
+        "color.fg.disabled",
+        "color.focus",
+        "radius.sm",
+        "text.body-sm",
+        "font-weight.medium"
       ],
       "client": false,
       "i18n": {

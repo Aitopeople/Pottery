@@ -21,7 +21,7 @@
       "path": "toolbar.stories.tsx",
       "type": "registry:example",
       "target": "toolbar.stories.tsx",
-      "content": "import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from \"@/components/ui/toolbar\";\n\nexport default { title: \"Actions/Toolbar\", component: Toolbar };\n\nexport const Default = {\n  render: () => (\n    <Toolbar aria-label=\"주문 일괄 작업\">\n      <ToolbarGroup>\n        <ToolbarButton>송장 출력</ToolbarButton>\n        <ToolbarButton>상태 변경</ToolbarButton>\n      </ToolbarGroup>\n      <ToolbarSeparator />\n      <ToolbarButton>내보내기</ToolbarButton>\n    </Toolbar>\n  ),\n};\n"
+      "content": "import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from \"@/components/ui/toolbar\";\n\nexport default { title: \"Actions/Toolbar\", component: Toolbar };\n\nexport const Default = {\n  render: () => (\n    <Toolbar aria-label=\"주문 일괄 작업\">\n      <ToolbarGroup>\n        <ToolbarButton>송장 출력</ToolbarButton>\n        <ToolbarButton>상태 변경</ToolbarButton>\n      </ToolbarGroup>\n      <ToolbarSeparator />\n      <ToolbarButton>내보내기</ToolbarButton>\n    </Toolbar>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <Toolbar aria-label=\"주문 일괄 작업\">\n      <ToolbarButton>송장 출력</ToolbarButton>\n      <ToolbarButton disabled>상태 변경</ToolbarButton>\n      <ToolbarSeparator />\n      <ToolbarButton>내보내기</ToolbarButton>\n    </Toolbar>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Toolbar aria-label=\"주문 일괄 작업\">\n      <ToolbarButton autoFocus>송장 출력</ToolbarButton>\n      <ToolbarButton>상태 변경</ToolbarButton>\n    </Toolbar>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -38,7 +38,20 @@
       ],
       "tokens": [
         "color.line.default",
-        "spacing.3xs"
+        "spacing.3xs",
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.focus",
+        "spacing.2xs",
+        "spacing.xs",
+        "spacing.sm",
+        "spacing.md",
+        "spacing.control-sm",
+        "radius.md",
+        "text.body-sm",
+        "font-weight.medium"
       ],
       "client": true,
       "i18n": {

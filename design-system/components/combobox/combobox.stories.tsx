@@ -1,4 +1,5 @@
 import { Combobox } from "@/components/ui/combobox";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 
 const carriers = [
   { label: "CJ대한통운", value: "cj" },
@@ -15,3 +16,17 @@ export default {
 };
 
 export const Default = {};
+export const WithValue = { args: { defaultValue: carriers[1] } };
+export const Open = { args: { defaultOpen: true, defaultValue: carriers[0] } };
+export const Empty = { args: { defaultOpen: true, options: [] } };
+export const FocusVisible = { args: { autoFocus: true } };
+export const Disabled = { args: { disabled: true } };
+export const Invalid = {
+  render: () => (
+    <Field invalid className="max-w-[20rem]">
+      <FieldLabel>택배사</FieldLabel>
+      <Combobox options={carriers} placeholder="택배사 검색" />
+      <FieldError match>택배사를 고른다</FieldError>
+    </Field>
+  ),
+};

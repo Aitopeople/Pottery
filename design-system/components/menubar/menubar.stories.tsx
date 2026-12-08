@@ -24,3 +24,58 @@ export const Default = {
     </Menubar>
   ),
 };
+
+export const Open = {
+  render: () => (
+    <Menubar>
+      <MenubarMenu defaultOpen>
+        <MenubarTrigger>편집</MenubarTrigger>
+        <MenubarContent>
+          <MenubarItem>실행 취소</MenubarItem>
+          <MenubarItem>다시 실행</MenubarItem>
+          <MenubarSeparator />
+          <MenubarItem>모두 선택</MenubarItem>
+        </MenubarContent>
+      </MenubarMenu>
+      <MenubarMenu>
+        <MenubarTrigger>보기</MenubarTrigger>
+        <MenubarContent>
+          <MenubarItem>열 고정</MenubarItem>
+        </MenubarContent>
+      </MenubarMenu>
+    </Menubar>
+  ),
+};
+
+export const Disabled = {
+  render: () => (
+    <Menubar>
+      <MenubarMenu defaultOpen>
+        <MenubarTrigger>편집</MenubarTrigger>
+        <MenubarContent>
+          <MenubarItem disabled>실행 취소</MenubarItem>
+          <MenubarItem>모두 선택</MenubarItem>
+        </MenubarContent>
+      </MenubarMenu>
+    </Menubar>
+  ),
+};
+
+export const FocusVisible = {
+  render: () => (
+    <Menubar>
+      <MenubarMenu>
+        <MenubarTrigger autoFocus>파일</MenubarTrigger>
+        <MenubarContent>
+          <MenubarItem>새 주문</MenubarItem>
+        </MenubarContent>
+      </MenubarMenu>
+      <MenubarMenu>
+        <MenubarTrigger>보기</MenubarTrigger>
+        <MenubarContent>
+          <MenubarItem>열 고정</MenubarItem>
+        </MenubarContent>
+      </MenubarMenu>
+    </Menubar>
+  ),
+};

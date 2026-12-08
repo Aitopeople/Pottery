@@ -32,7 +32,20 @@
     "tokens": [
       "color.primary",
       "color.primary.subtle",
-      "spacing.control-sm"
+      "spacing.control-sm",
+      "spacing.control-md",
+      "spacing.md",
+      "spacing.sm",
+      "radius.md",
+      "color.on-primary",
+      "color.primary.hover",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.fg.disabled",
+      "color.surface.muted",
+      "color.focus",
+      "text.body-sm",
+      "text.label-sm"
     ],
     "client": true
   }

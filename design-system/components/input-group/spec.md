@@ -1,10 +1,42 @@
 # Input Group
 
-Use only for elements tied to the input, such as a search icon, unit or copy button.
+An input with icons, units or buttons attached before or after it, inside one bordered frame.
+
+## Usage
+
+- Use only for elements tied to the input, such as a search icon, unit or copy button.
+- Keep addons short: one icon, a unit like `kg` or `원`, or one small button.
+- For a plain text field, use Input. For a button that acts on a whole form, put a Button beside the field instead of inside it.
+- Don't put the label in an addon: label the input itself.
+
+## Variants
+
+- `leading` — an InputGroupAddon before the input, such as a search icon → `Default`
+- `trailing` — an InputGroupAddon after the input, such as a unit → `Default`
+- `with-button` — a small ghost Button in a trailing addon, such as Copy → `WithButton`
+
+## States
+
+- `default` — at rest, with a `color.line.strong` border around the whole group → `Default`
+- `focus-visible` — the ring goes around the whole group while the input has focus → `FocusVisible`
+- There is no hover, disabled or invalid style yet; `disabled` on InputGroupInput disables the input but does not change the frame.
+
+## Accessibility
+
+- Role: InputGroup is a plain `<div>` and InputGroupAddon a `<span>`, with no roles. InputGroupInput is a native `<input>` (Base UI Input), so it works with FieldLabel inside a Field.
+- Keyboard: `Tab` skips text and icon addons and lands on the input; a button in an addon is its own `Tab` stop after the input.
+- Focus: `color.focus` ring, 2px wide and inset by 1px over the frame border, on `:focus-within` (it also shows after a click into the input).
+- Name: label InputGroupInput with FieldLabel, `<label htmlFor>` or `aria-label`. Addon text is not part of the name, so include a unit that matters in the label ("Weight (kg)"). Mark decorative icons `aria-hidden`, and name icon-only buttons with `aria-label`.
+
+## Spacing
+
+- The group is `spacing.control-md` high with `radius.md` corners.
+- Addons and the input each have `spacing.sm` horizontal padding; addon content is `color.fg.subtle`.
+
 ```pottery-rules
 {
-  "InputGroupAddon": {
-    "padding": "spacing.sm"
-  }
+  "InputGroup": { "height": "spacing.control-md", "border-radius": "radius.md" },
+  "InputGroupAddon": { "padding": "spacing.sm" },
+  "InputGroupInput": { "padding": "spacing.sm" }
 }
 ```

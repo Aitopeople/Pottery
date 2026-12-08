@@ -21,7 +21,7 @@
       "path": "questionnaire.stories.tsx",
       "type": "registry:example",
       "target": "questionnaire.stories.tsx",
-      "content": "import { Questionnaire } from \"@/components/ui/questionnaire\";\n\nexport default {\n  title: \"AI/Questionnaire\",\n  component: Questionnaire,\n  args: { question: \"지연 주문 4건을 어떻게 처리할까?\", options: [\"고객에게 지연 안내\", \"다른 센터로 재배정\", \"그대로 두기\"], className: \"max-w-[30rem]\" },\n};\n\nexport const Default = {};\n"
+      "content": "import * as React from \"react\";\nimport { Questionnaire, type QuestionnaireProps } from \"@/components/ui/questionnaire\";\n\nexport default {\n  title: \"AI/Questionnaire\",\n  component: Questionnaire,\n  args: { question: \"지연 주문 4건을 어떻게 처리할까?\", options: [\"고객에게 지연 안내\", \"다른 센터로 재배정\", \"그대로 두기\"], className: \"max-w-[30rem]\" },\n};\n\nexport const Default = {};\n\nexport const OptionsOnly = { args: { allowOther: false } };\n\n/** Runs `act` on the first option once mounted. Questionnaire keeps its answer internally. */\nfunction OnFirstOption({ act, ...props }: QuestionnaireProps & { act: (button: HTMLButtonElement) => void }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  const done = React.useRef(false); // once, even when StrictMode runs effects twice\n  React.useEffect(() => {\n    if (done.current) return;\n    done.current = true;\n    const button = ref.current?.querySelector<HTMLButtonElement>(\"[role=group] button\");\n    if (button) act(button);\n  }, []);\n  return (\n    <div ref={ref}>\n      <Questionnaire {...props} />\n    </div>\n  );\n}\n\nexport const Answered = { render: (args: QuestionnaireProps) => <OnFirstOption {...args} act={(b) => b.click()} /> };\nexport const FocusVisible = { render: (args: QuestionnaireProps) => <OnFirstOption {...args} act={(b) => b.focus()} /> };\n"
     }
   ],
   "meta": {
@@ -35,7 +35,14 @@
       ],
       "tokens": [
         "color.line.default",
-        "spacing.md"
+        "spacing.md",
+        "spacing.sm",
+        "spacing.xs",
+        "radius.lg",
+        "color.surface.default",
+        "color.fg.default",
+        "text.body-sm",
+        "font-weight.medium"
       ],
       "client": true,
       "i18n": {

@@ -1,9 +1,42 @@
 # Select
 
-Use when there are 5 or more options or screen space is tight. For 4 or fewer, consider RadioGroup.
+Picks one value from a list that opens in a popup.
+
+## Usage
+
+- Use when there are 5 or more options or screen space is tight. For 4 or fewer, consider RadioGroup.
+- When the list is long enough that people need to search it, use Combobox. When values outside the list are allowed, use Autocomplete.
+- On mobile-first screens or for very long plain lists, NativeSelect gives the platform picker.
+- Write the placeholder as the thing being chosen ("주문 상태"), not an instruction.
+
+## Variants
+
+None. One trigger style at `spacing.control-md` height; change the width with `className`.
+
+## States
+
+- `default` — no value yet, the placeholder shows in `color.fg.subtle` → `Default`
+- `selected` — a value is chosen; the trigger shows its label → `WithValue`
+- `open` — the popup lists the options, the selected one checked, with a disabled option → `Open`
+- `focus-visible` — focus ring after keyboard focus → `FocusVisible`
+- `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, not focusable
+- Hover tints the trigger with `color.surface.subtle` and the pointed option with `color.surface.muted`; it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: the trigger is a `<button>` with `role="combobox"` and `aria-expanded`; the popup is a `listbox` of `option`s (Base UI Select). The selected option has `aria-selected`.
+- Keyboard: `Tab` focuses the trigger. `Enter`, `Space`, `ArrowDown` or `ArrowUp` open the list. In the list, `ArrowDown`/`ArrowUp` move the highlight, `Home`/`End` jump to the first or last option, and typing a letter jumps to the next option that starts with it. `Enter` or `Space` picks the highlighted option and closes the list. `Escape` closes without changing the value. Disabled options can be highlighted but not picked.
+- Focus: `color.focus` ring, 2px, on `:focus-visible` only. Opening moves focus into the list onto the selected option; closing returns it to the trigger.
+- Name: pass `aria-label`, or put the Select inside a Field with a FieldLabel. The placeholder is not a label.
+
+## Spacing
+
+- Trigger: height `spacing.control-md`, horizontal padding `spacing.sm`, `spacing.sm` between the value and the chevron, radius `component.select.radius`.
+- Popup: `spacing.2xs` vertical padding, `radius.md`, `shadow.md`, 4px from the trigger.
+- Option: `spacing.xs` vertical and `spacing.sm` horizontal padding, `spacing.xs` between the check and the label.
 
 ```pottery-rules
 {
-  "Select": { "padding": "spacing.sm", "height": "spacing.control-md" }
+  "Select": { "padding": "spacing.sm", "gap": "spacing.sm", "height": "spacing.control-md", "border-radius": "component.select.radius" }
 }
 ```

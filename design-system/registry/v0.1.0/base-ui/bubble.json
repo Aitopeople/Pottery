@@ -34,7 +34,13 @@
       "tokens": [
         "color.primary",
         "color.surface.muted",
-        "radius.xl"
+        "radius.xl",
+        "color.on-primary",
+        "color.fg.default",
+        "radius.sm",
+        "spacing.md",
+        "spacing.sm",
+        "text.body-sm"
       ],
       "client": false,
       "i18n": {

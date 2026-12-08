@@ -19,7 +19,7 @@
       "path": "stepper.stories.tsx",
       "type": "registry:example",
       "target": "stepper.stories.tsx",
-      "content": "import { Stepper } from \"@/components/ui/stepper\";\n\nexport default {\n  title: \"Navigation/Stepper\",\n  component: Stepper,\n  args: { steps: [\"주문 접수\", \"결제 확인\", \"출고\", \"배송 완료\"], current: 2 },\n};\n\nexport const Default = {};\nexport const First = { args: { current: 0 } };\n"
+      "content": "import { Stepper } from \"@/components/ui/stepper\";\n\nexport default {\n  title: \"Navigation/Stepper\",\n  component: Stepper,\n  args: { steps: [\"주문 접수\", \"결제 확인\", \"출고\", \"배송 완료\"], current: 2 },\n};\n\nexport const Default = {};\nexport const First = { args: { current: 0 } };\nexport const AllComplete = { args: { current: 4 } };\n"
     }
   ],
   "meta": {
@@ -34,7 +34,19 @@
       "tokens": [
         "color.primary",
         "color.line.strong",
-        "spacing.xs"
+        "spacing.xs",
+        "color.on-primary",
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "spacing.2xs",
+        "spacing.lg",
+        "spacing.xl",
+        "radius.max",
+        "text.label-sm",
+        "text.body-sm",
+        "font-weight.medium",
+        "font-weight.semibold"
       ],
       "client": false,
       "i18n": {

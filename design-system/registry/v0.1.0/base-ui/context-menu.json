@@ -21,7 +21,7 @@
       "path": "context-menu.stories.tsx",
       "type": "registry:example",
       "target": "context-menu.stories.tsx",
-      "content": "import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from \"@/components/ui/context-menu\";\n\nexport default {\n  title: \"Overlay/Context Menu\",\n  component: ContextMenu,\n};\n\nexport const Default = {\n  render: () => (\n    <ContextMenu>\n      <ContextMenuTrigger className=\"flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle\">\n        여기를 오른쪽 클릭\n      </ContextMenuTrigger>\n      <ContextMenuContent>\n        <ContextMenuItem>복사</ContextMenuItem>\n        <ContextMenuItem>새 탭에서 열기</ContextMenuItem>\n        <ContextMenuSeparator />\n        <ContextMenuItem variant=\"danger\">삭제</ContextMenuItem>\n      </ContextMenuContent>\n    </ContextMenu>\n  ),\n};\n"
+      "content": "import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from \"@/components/ui/context-menu\";\n\nexport default {\n  title: \"Overlay/Context Menu\",\n  component: ContextMenu,\n};\n\nexport const Default = {\n  render: () => (\n    <ContextMenu>\n      <ContextMenuTrigger className=\"flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle\">\n        여기를 오른쪽 클릭\n      </ContextMenuTrigger>\n      <ContextMenuContent>\n        <ContextMenuItem>복사</ContextMenuItem>\n        <ContextMenuItem>새 탭에서 열기</ContextMenuItem>\n        <ContextMenuSeparator />\n        <ContextMenuItem variant=\"danger\">삭제</ContextMenuItem>\n      </ContextMenuContent>\n    </ContextMenu>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <ContextMenu defaultOpen>\n      <ContextMenuTrigger className=\"flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle\">\n        주문 행을 오른쪽 클릭\n      </ContextMenuTrigger>\n      <ContextMenuContent>\n        <ContextMenuItem>주문 번호 복사</ContextMenuItem>\n        <ContextMenuItem>송장 출력</ContextMenuItem>\n        <ContextMenuSeparator />\n        <ContextMenuItem variant=\"danger\">주문 취소</ContextMenuItem>\n      </ContextMenuContent>\n    </ContextMenu>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <ContextMenu defaultOpen>\n      <ContextMenuTrigger className=\"flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle\">\n        주문 행을 오른쪽 클릭\n      </ContextMenuTrigger>\n      <ContextMenuContent>\n        <ContextMenuItem>주문 번호 복사</ContextMenuItem>\n        <ContextMenuItem disabled>송장 출력 (출고 전)</ContextMenuItem>\n        <ContextMenuSeparator />\n        <ContextMenuItem variant=\"danger\">주문 취소</ContextMenuItem>\n      </ContextMenuContent>\n    </ContextMenu>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -38,8 +38,18 @@
         "ContextMenuSeparator"
       ],
       "tokens": [
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.disabled",
+        "color.danger.fg",
+        "color.line.default",
         "shadow.md",
-        "color.surface.muted"
+        "radius.md",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "text.body-sm"
       ],
       "client": true,
       "i18n": {

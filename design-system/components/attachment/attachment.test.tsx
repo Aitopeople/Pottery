@@ -1,0 +1,25 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { Attachment } from "@/components/ui/attachment";
+
+describe("Attachment keyboard", () => {
+  it("reaches the remove button with Tab and removes with Enter and Space", async () => {
+    const user = userEvent.setup();
+    const onRemove = vi.fn();
+    render(<Attachment name="주문내역_1207.xlsx" size="48 KB" onRemove={onRemove} />);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "주문내역_1207.xlsx 제거" }));
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
+    expect(onRemove).toHaveBeenCalledTimes(2);
+  });
+
+  it("has no tab stop without onRemove", async () => {
+    const user = userEvent.setup();
+    render(<Attachment name="주문내역_1207.xlsx" progress={42} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    await user.tab();
+    expect(document.activeElement).toBe(document.body);
+  });
+});

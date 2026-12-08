@@ -2,7 +2,11 @@
   "name": "avatar",
   "title": "Avatar",
   "description": "An image representing a person or organization, with initials as a fallback",
-  "i18n": { "ko": { "description": "사람이나 조직을 나타내는 이미지, 없으면 이니셜" } },
+  "i18n": {
+    "ko": {
+      "description": "사람이나 조직을 나타내는 이미지, 없으면 이니셜"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -32,7 +36,15 @@
     ],
     "tokens": [
       "radius.max",
-      "color.surface.muted"
+      "color.surface.muted",
+      "color.fg.subtle",
+      "spacing.control-sm",
+      "spacing.control-md",
+      "spacing.2xl",
+      "text.label-sm",
+      "text.body-sm",
+      "text.body-md",
+      "font-weight.medium"
     ],
     "client": true
   }

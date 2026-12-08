@@ -33,7 +33,17 @@
     ],
     "tokens": [
       "color.line.strong",
-      "spacing.control-md"
+      "spacing.control-md",
+      "spacing.sm",
+      "radius.md",
+      "color.surface.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.fg.disabled",
+      "color.focus",
+      "text.body-sm",
+      "color.danger.fg"
     ],
     "client": true
   }

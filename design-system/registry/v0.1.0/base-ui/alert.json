@@ -19,7 +19,7 @@
       "path": "alert.stories.tsx",
       "type": "registry:example",
       "target": "alert.stories.tsx",
-      "content": "import { Alert, AlertDescription, AlertTitle } from \"@/components/ui/alert\";\n\nexport default {\n  title: \"Feedback/Alert\",\n  component: Alert,\n  argTypes: { tone: { options: [\"info\", \"success\", \"warning\", \"danger\"] } },\n};\n\nexport const Tones = {\n  render: () => (\n    <div className=\"flex max-w-[32rem] flex-col gap-sm\">\n      <Alert tone=\"info\">\n        <AlertTitle>배송사 점검</AlertTitle>\n        <AlertDescription>오늘 22시부터 1시간 동안 송장 조회가 늦어질 수 있다.</AlertDescription>\n      </Alert>\n      <Alert tone=\"danger\">\n        <AlertTitle>결제 승인 실패 3건</AlertTitle>\n        <AlertDescription>카드사 응답이 없어 재시도가 필요하다.</AlertDescription>\n      </Alert>\n    </div>\n  ),\n};\n"
+      "content": "import { Alert, AlertDescription, AlertTitle } from \"@/components/ui/alert\";\n\nexport default {\n  title: \"Feedback/Alert\",\n  component: Alert,\n  argTypes: { tone: { options: [\"info\", \"success\", \"warning\", \"danger\"] } },\n};\n\nexport const Tones = {\n  render: () => (\n    <div className=\"flex max-w-[32rem] flex-col gap-sm\">\n      <Alert tone=\"info\">\n        <AlertTitle>배송사 점검</AlertTitle>\n        <AlertDescription>오늘 22시부터 1시간 동안 송장 조회가 늦어질 수 있다.</AlertDescription>\n      </Alert>\n      <Alert tone=\"danger\">\n        <AlertTitle>결제 승인 실패 3건</AlertTitle>\n        <AlertDescription>카드사 응답이 없어 재시도가 필요하다.</AlertDescription>\n      </Alert>\n    </div>\n  ),\n};\n\nexport const Success = {\n  render: () => (\n    <Alert tone=\"success\" className=\"max-w-[32rem]\">\n      <AlertTitle>정산 완료</AlertTitle>\n      <AlertDescription>12월 1주 차 정산금 4,218,000원이 지급되었다.</AlertDescription>\n    </Alert>\n  ),\n};\n\nexport const Warning = {\n  render: () => (\n    <Alert tone=\"warning\" className=\"max-w-[32rem]\">\n      <AlertTitle>재고 부족 5건</AlertTitle>\n      <AlertDescription>출고 전에 재고를 다시 확인해야 한다.</AlertDescription>\n    </Alert>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -36,7 +36,27 @@
       "tokens": [
         "color.info.subtle",
         "color.danger.subtle",
-        "spacing.md"
+        "spacing.md",
+        "color.info.line",
+        "color.info.fg",
+        "color.success.subtle",
+        "color.success.line",
+        "color.success.fg",
+        "color.warning.subtle",
+        "color.warning.line",
+        "color.warning.fg",
+        "color.danger.line",
+        "color.danger.fg",
+        "color.fg.default",
+        "spacing.sm",
+        "spacing.3xs",
+        "spacing.lg",
+        "radius.md",
+        "radius.max",
+        "text.body-sm",
+        "text.label-sm",
+        "font-weight.bold",
+        "font-weight.semibold"
       ],
       "client": false,
       "i18n": {

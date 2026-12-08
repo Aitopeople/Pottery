@@ -39,8 +39,18 @@
     ],
     "tokens": [
       "color.overlay",
+      "color.surface.default",
+      "color.fg.default",
+      "color.fg.subtle",
       "shadow.lg",
-      "spacing.lg"
+      "radius.lg",
+      "spacing.lg",
+      "spacing.md",
+      "spacing.sm",
+      "spacing.xs",
+      "text.heading-sm",
+      "text.body-sm",
+      "font-weight.semibold"
     ],
     "client": true
   }

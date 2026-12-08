@@ -1,3 +1,37 @@
 # Box
 
-Accepts spacing only as token names. Arbitrary px values are not accepted.
+A general-purpose block that takes padding only as spacing token names. Arbitrary px values are not accepted.
+
+## Usage
+
+- Use for a block that needs padding from the spacing scale and nothing else: a panel body, a padded wrapper around custom content.
+- `p`, `px` and `py` take spacing token names (`none`, `3xs` … `3xl`) or a responsive object `{ base, md, lg }`.
+- Don't use it to lay out children: use Stack for one direction with a gap, Flex for alignment, Grid for columns.
+- Don't use it for a bordered surface with a title and content: use Card.
+
+## Variants
+
+None. Padding comes from `p`, `px` and `py`; background and border come from `className`.
+
+## States
+
+- `default` — at rest → `Default`
+- Box has no interactive states.
+
+## Accessibility
+
+- Role: a plain `<div>` with no role. It adds nothing to the accessibility tree.
+- Keyboard: not focusable. Children keep their own keyboard behaviour.
+- Focus: no focus style of its own.
+- Name: none. When the block is a page region, use Section or a heading inside it instead of an unnamed `<div>`.
+
+## Spacing
+
+- Padding is `spacing.*` from `p` (all sides), `px` (inline) and `py` (block). `px` and `py` refine `p`.
+- There is no default padding. `spacing.md` is the usual inset for a block of content.
+
+```pottery-rules
+{
+  "Box": { "padding": "spacing.md" }
+}
+```

@@ -33,7 +33,9 @@
       "MessageScroller"
     ],
     "tokens": [
-      "spacing.md"
+      "spacing.md",
+      "spacing.sm",
+      "color.focus"
     ],
     "client": true
   }

@@ -1,10 +1,40 @@
 # Dialog
 
-현재 화면 위에서 짧은 입력이나 확인을 받는다. 긴 편집은 Sheet나 별도 화면을 쓴다. 닫기 버튼과 Esc로 항상 닫을 수 있어야 한다.
+현재 화면 위에서 짧은 입력이나 확인을 받는다.
+
+## 사용
+
+- 지금 하던 작업을 잠시 멈추는 짧은 작업에 쓴다. 입력 몇 개, 선택 하나, 확인 같은 것이다.
+- 긴 편집은 Sheet(모바일은 Drawer)나 별도 화면을 쓴다. 되돌릴 수 없는 작업은 AlertDialog를 쓴다.
+- 닫기 버튼과 `Escape`로 항상 닫을 수 있어야 한다. DialogContent 안에 DialogClose를 둔다.
+
+## 변형
+
+없음. 너비와 배치는 DialogContent에 넣는 내용으로 정한다.
+
+## 상태
+
+- `default` — 닫힘. 트리거만 보인다 → `Default`
+- `open` — `defaultOpen` 또는 `open`. 배경이 어두워지고 팝업이 커지며 나타난다 → `Open`
+
+## 접근성
+
+- 역할: DialogContent는 모달 `role="dialog"`로 렌더링된다. DialogTitle이 이름(`aria-labelledby`), DialogDescription이 설명(`aria-describedby`)이 된다. 트리거는 `aria-haspopup="dialog"`와 `aria-expanded`가 붙은 `<button>`이다.
+- 키보드: 트리거에서 `Enter`나 `Space`로 연다. 열려 있는 동안 `Tab`과 `Shift+Tab`은 대화상자 안에서만 돈다. `Escape`로 닫고, 배경을 눌러도 닫힌다.
+- 포커스: 열리면 첫 번째 포커스 가능한 요소, 보통 첫 입력 필드로 간다. 닫히면 트리거로 돌아온다. 뒤쪽 페이지는 비활성이 되고 스크롤이 잠긴다.
+- 이름: DialogTitle은 항상 넣는다. 입력 필드마다 레이블을 단다(Field 또는 `aria-label`).
+
+## 간격
+
+- DialogContent는 패딩 `spacing.lg`, 모서리 `radius.lg`, 그림자 `shadow.lg`, 너비는 최대 32rem이다. 화면 가장자리와는 `spacing.md`만큼 띄운다.
+- DialogDescription은 제목 아래 `spacing.xs`에 둔다.
+- DialogFooter는 본문 아래 `spacing.lg`에 두고, 버튼 사이는 `spacing.sm`, 오른쪽 정렬이다.
+- 배경은 `color.overlay`.
+
 ```pottery-rules
 {
-  "DialogContent": {
-    "padding": "spacing.lg"
-  }
+  "DialogContent": { "padding": "spacing.lg", "border-radius": "radius.lg" },
+  "DialogDescription": { "margin": "spacing.xs" },
+  "DialogFooter": { "margin": "spacing.lg", "gap": "spacing.sm" }
 }
 ```

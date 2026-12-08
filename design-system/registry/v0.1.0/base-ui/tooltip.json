@@ -22,7 +22,7 @@
       "path": "tooltip.stories.tsx",
       "type": "registry:example",
       "target": "tooltip.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { Tooltip } from \"@/components/ui/tooltip\";\n\nexport default {\n  title: \"Overlay/Tooltip\",\n  component: Tooltip,\n};\n\nexport const Default = {\n  render: () => (\n    <Tooltip content=\"송장 출력\">\n      <Button variant=\"ghost\" size=\"sm\" aria-label=\"송장 출력\">\n        🖨\n      </Button>\n    </Tooltip>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Tooltip } from \"@/components/ui/tooltip\";\n\nexport default {\n  title: \"Overlay/Tooltip\",\n  component: Tooltip,\n};\n\nexport const Default = {\n  render: () => (\n    <Tooltip content=\"송장 출력\">\n      <Button variant=\"ghost\" size=\"sm\" aria-label=\"송장 출력\">\n        🖨\n      </Button>\n    </Tooltip>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Tooltip content=\"주문 새로고침\">\n      <Button variant=\"ghost\" size=\"sm\" aria-label=\"주문 새로고침\" autoFocus>\n        ↻\n      </Button>\n    </Tooltip>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -36,7 +36,12 @@
       ],
       "tokens": [
         "color.surface.inverse",
-        "color.fg.inverse"
+        "color.fg.inverse",
+        "shadow.sm",
+        "radius.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "text.label-sm"
       ],
       "client": true,
       "i18n": {

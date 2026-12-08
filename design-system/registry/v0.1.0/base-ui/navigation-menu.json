@@ -21,7 +21,7 @@
       "path": "navigation-menu.stories.tsx",
       "type": "registry:example",
       "target": "navigation-menu.stories.tsx",
-      "content": "import { NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuTrigger } from \"@/components/ui/navigation-menu\";\n\nexport default { title: \"Navigation/Navigation Menu\", component: NavigationMenu };\n\nexport const Default = {\n  render: () => (\n    <NavigationMenu>\n      <NavigationMenuItem>\n        <NavigationMenuTrigger>주문</NavigationMenuTrigger>\n        <NavigationMenuContent>\n          <NavigationMenuLink href=\"#\">전체 주문</NavigationMenuLink>\n          <NavigationMenuLink href=\"#\">취소·반품</NavigationMenuLink>\n          <NavigationMenuLink href=\"#\">배송 현황</NavigationMenuLink>\n          <NavigationMenuLink href=\"#\">정산</NavigationMenuLink>\n        </NavigationMenuContent>\n      </NavigationMenuItem>\n      <NavigationMenuItem>\n        <NavigationMenuLink href=\"#\">상품</NavigationMenuLink>\n      </NavigationMenuItem>\n    </NavigationMenu>\n  ),\n};\n"
+      "content": "import { NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuTrigger } from \"@/components/ui/navigation-menu\";\n\nexport default { title: \"Navigation/Navigation Menu\", component: NavigationMenu };\n\nexport const Default = {\n  render: () => (\n    <NavigationMenu>\n      <NavigationMenuItem>\n        <NavigationMenuTrigger>주문</NavigationMenuTrigger>\n        <NavigationMenuContent>\n          <NavigationMenuLink href=\"#\">전체 주문</NavigationMenuLink>\n          <NavigationMenuLink href=\"#\">취소·반품</NavigationMenuLink>\n          <NavigationMenuLink href=\"#\">배송 현황</NavigationMenuLink>\n          <NavigationMenuLink href=\"#\">정산</NavigationMenuLink>\n        </NavigationMenuContent>\n      </NavigationMenuItem>\n      <NavigationMenuItem>\n        <NavigationMenuLink href=\"#\">상품</NavigationMenuLink>\n      </NavigationMenuItem>\n    </NavigationMenu>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <NavigationMenu defaultValue=\"products\">\n      <NavigationMenuItem value=\"products\">\n        <NavigationMenuTrigger>상품</NavigationMenuTrigger>\n        <NavigationMenuContent>\n          <NavigationMenuLink href=\"#\">전체 상품</NavigationMenuLink>\n          <NavigationMenuLink href=\"#\">재고</NavigationMenuLink>\n          <NavigationMenuLink href=\"#\">카테고리</NavigationMenuLink>\n          <NavigationMenuLink href=\"#\">리뷰</NavigationMenuLink>\n        </NavigationMenuContent>\n      </NavigationMenuItem>\n      <NavigationMenuItem>\n        <NavigationMenuLink href=\"#\">고객</NavigationMenuLink>\n      </NavigationMenuItem>\n    </NavigationMenu>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <NavigationMenu>\n      <NavigationMenuItem>\n        <NavigationMenuTrigger autoFocus>정산</NavigationMenuTrigger>\n        <NavigationMenuContent>\n          <NavigationMenuLink href=\"#\">정산 내역</NavigationMenuLink>\n          <NavigationMenuLink href=\"#\">세금계산서</NavigationMenuLink>\n        </NavigationMenuContent>\n      </NavigationMenuItem>\n      <NavigationMenuItem>\n        <NavigationMenuLink href=\"#\">설정</NavigationMenuLink>\n      </NavigationMenuItem>\n    </NavigationMenu>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -38,8 +38,21 @@
         "NavigationMenuLink"
       ],
       "tokens": [
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.line.default",
+        "color.focus",
         "shadow.md",
-        "spacing.md"
+        "radius.md",
+        "spacing.md",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "spacing.3xs",
+        "text.body-sm",
+        "font-weight.medium"
       ],
       "client": true,
       "i18n": {

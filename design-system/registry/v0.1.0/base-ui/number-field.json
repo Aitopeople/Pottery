@@ -21,7 +21,7 @@
       "path": "number-field.stories.tsx",
       "type": "registry:example",
       "target": "number-field.stories.tsx",
-      "content": "import { NumberField } from \"@/components/ui/number-field\";\n\nexport default {\n  title: \"Forms/Number Field\",\n  component: NumberField,\n  args: { defaultValue: 1, min: 0, max: 99, \"aria-label\": \"수량\" },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n"
+      "content": "import * as React from \"react\";\nimport { NumberField, type NumberFieldProps } from \"@/components/ui/number-field\";\n\nexport default {\n  title: \"Forms/Number Field\",\n  component: NumberField,\n  args: { defaultValue: 1, min: 0, max: 99, \"aria-label\": \"수량\" },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n\n/** Focuses the input on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector<HTMLElement>(\"input\")?.focus(), []);\n  return <div ref={ref}>{children}</div>;\n}\n\nexport const FocusVisible = {\n  render: (args: NumberFieldProps) => (\n    <FocusFirst>\n      <NumberField {...args} />\n    </FocusFirst>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -35,7 +35,15 @@
       ],
       "tokens": [
         "color.line.strong",
-        "spacing.control-md"
+        "spacing.control-md",
+        "color.line.default",
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.focus",
+        "radius.md",
+        "text.body-sm"
       ],
       "client": true,
       "i18n": {

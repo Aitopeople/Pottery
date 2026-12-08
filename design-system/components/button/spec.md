@@ -1,24 +1,47 @@
 # Button
 
-Use only one primary action (`primary`) per screen. Use `danger` for irreversible actions.
+Starts an action on the current screen: save, submit, open a dialog.
+
+## Usage
+
+- Use for an action the user takes now. Keep one `primary` button per screen or dialog.
+- Use `danger` only for irreversible actions, and confirm them (AlertDialog).
+- Don't use a button to navigate to another page: use a link. Pass `render={<a href="…" />}` only when a link must look like a button.
+- Don't disable a submit button to hint that a form is incomplete: leave it enabled and show the errors on submit.
+
+## Variants
+
+- `primary` — the main action; at most one per screen
+- `secondary` — alternative or supporting actions (cancel, export)
+- `ghost` — low-emphasis actions in toolbars, table rows and cards
+- `danger` — irreversible actions such as delete
+- `sm` · `md` · `lg` — sizes from `size`; `md` is the default → `Sizes`
 
 ## States
 
-Default · hover · focus-visible · disabled (`data-disabled`) · loading (keeps focus with `focusableWhenDisabled`)
+- `default` — at rest → `Primary`
+- `focus-visible` — focus ring after keyboard focus → `FocusVisible`
+- `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, not focusable
+- `loading` — `disabled` with `focusableWhenDisabled`, so focus stays on the button while the action runs
+- Hover darkens the background (`color.primary-hover` or `color.surface-muted`); it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: native `<button>` (Base UI Button). Use `render` for another element; Base UI keeps the button role and keyboard handling.
+- Keyboard: `Enter` and `Space` activate it. `Tab` moves focus to it unless it is disabled.
+- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
+- Name: the visible label. Give icon-only buttons an `aria-label`.
+- While loading, keep focus with `focusableWhenDisabled` and announce the result elsewhere (toast or inline status).
 
 ## Spacing
 
-- Height uses `spacing.control-*`; horizontal padding is `component.button.padding-x-sm`·`-md`·`-lg` (`spacing.sm`·`spacing.md`·`spacing.lg`, one step tighter at compact density)
-- `spacing.xs` between icon and label
-- `spacing.sm` between adjacent buttons
+- Height is `spacing.control-sm` · `-md` · `-lg` by size.
+- Horizontal padding is `component.button.padding-x-sm` · `-md` · `-lg` (`spacing.sm` · `spacing.md` · `spacing.lg`, one step tighter at compact density).
+- `spacing.xs` between icon and label.
+- `spacing.sm` between adjacent buttons (ButtonGroup or a flex row).
 
 ```pottery-rules
 {
   "Button": { "padding": "spacing.md", "gap": "spacing.xs", "height": "spacing.control-md" }
 }
 ```
-
-## Accessibility
-
-- Give icon-only buttons an `aria-label`
-- Focus ring is `color.focus`, 2px, with a 2px offset

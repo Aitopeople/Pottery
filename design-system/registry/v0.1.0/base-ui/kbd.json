@@ -33,7 +33,12 @@
       ],
       "tokens": [
         "font.mono",
-        "color.line.strong"
+        "color.line.strong",
+        "spacing.2xs",
+        "radius.sm",
+        "color.surface.subtle",
+        "color.fg.default",
+        "text.label-sm"
       ],
       "client": false,
       "i18n": {

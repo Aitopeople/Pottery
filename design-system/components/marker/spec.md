@@ -1,3 +1,37 @@
 # Marker
 
-Attaches the evidence for an agent answer as a number at the end of a sentence. Numbers follow the order of the source list.
+A citation number inside an agent's answer that links to its source.
+
+## Usage
+
+- Attach the evidence for an agent answer as a number at the end of the sentence it supports. Numbers follow the order of the source list.
+- Always pass `href` (the source, or its entry in the source list) and `title` (the source's name).
+- Don't use it for counts or statuses: use Badge. Don't use it for an ordinary inline link: use a text link.
+
+## Variants
+
+None. One look: a small `color.primary.subtle` pill with the number in `color.primary`.
+
+## States
+
+- `default` — inline in a sentence → `InText`
+- `focus-visible` — focus ring after keyboard focus → `FocusVisible`
+- Hover fills the pill with `color.primary` and turns the number `color.on-primary`; it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: a native `<a>`, so a link when `href` is set. Without `href` it is neither a link nor focusable.
+- Keyboard: `Tab` reaches each marker in reading order; `Enter` follows the link. (`Space` does not: it is a link, not a button.)
+- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
+- Name: built in as `출처 {index}: {title}` (or `출처 {index}` without `title`), so a screen reader hears more than a bare number. The visible number stays part of the name. The built-in name is Korean: pass `aria-label` to name it in another language. `title` also shows as the native tooltip.
+
+## Spacing
+
+- `spacing.3xs` horizontal margin from the surrounding text and `spacing.3xs` horizontal padding.
+- `radius.max` pill, `text.label-sm` number.
+
+```pottery-rules
+{
+  "Marker": { "padding": "spacing.3xs", "margin": "spacing.3xs" }
+}
+```

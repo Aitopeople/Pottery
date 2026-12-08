@@ -19,7 +19,7 @@
       "path": "attachment.stories.tsx",
       "type": "registry:example",
       "target": "attachment.stories.tsx",
-      "content": "import { Attachment } from \"@/components/ui/attachment\";\n\nexport default {\n  title: \"AI/Attachment\",\n  component: Attachment,\n  args: { name: \"주문내역_1207.xlsx\", size: \"48 KB\" },\n};\n\nexport const Default = {};\nexport const Uploading = { args: { progress: 42 } };\n"
+      "content": "import * as React from \"react\";\nimport { Attachment, type AttachmentProps } from \"@/components/ui/attachment\";\n\nexport default {\n  title: \"AI/Attachment\",\n  component: Attachment,\n  args: { name: \"주문내역_1207.xlsx\", size: \"48 KB\" },\n};\n\nexport const Default = {};\nexport const Uploading = { args: { progress: 42 } };\n\nexport const Removable = { args: { onRemove: () => {} } };\n\n/** Focuses the remove button on mount, as keyboard focus would. Attachment does not forward `autoFocus`. */\nfunction FocusRemove(props: AttachmentProps) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector(\"button\")?.focus(), []);\n  return (\n    <div ref={ref}>\n      <Attachment {...props} />\n    </div>\n  );\n}\n\nexport const FocusVisible = { render: (args: AttachmentProps) => <FocusRemove {...args} onRemove={() => {}} /> };\n"
     }
   ],
   "meta": {
@@ -34,7 +34,20 @@
       "tokens": [
         "color.line.default",
         "color.primary",
-        "radius.md"
+        "radius.md",
+        "color.surface.default",
+        "color.primary.subtle",
+        "color.fg.default",
+        "color.fg.subtle",
+        "radius.sm",
+        "spacing.sm",
+        "spacing.2xs",
+        "spacing.control-md",
+        "text.body-sm",
+        "text.label-sm",
+        "color.focus",
+        "font-weight.medium",
+        "font-weight.semibold"
       ],
       "client": false,
       "i18n": {

@@ -33,7 +33,8 @@
       ],
       "tokens": [
         "color.surface.muted",
-        "radius.md"
+        "radius.md",
+        "animate.pulse"
       ],
       "client": false,
       "i18n": {

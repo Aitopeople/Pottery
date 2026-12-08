@@ -21,7 +21,7 @@
       "path": "switch.stories.tsx",
       "type": "registry:example",
       "target": "switch.stories.tsx",
-      "content": "import { Switch } from \"@/components/ui/switch\";\n\nexport default {\n  title: \"Forms/Switch\",\n  component: Switch,\n  args: { \"aria-label\": \"자동 송장 출력\" },\n};\n\nexport const Off = {};\nexport const On = { args: { defaultChecked: true } };\nexport const Disabled = { args: { disabled: true } };\n"
+      "content": "import * as React from \"react\";\nimport { Switch } from \"@/components/ui/switch\";\n\nexport default {\n  title: \"Forms/Switch\",\n  component: Switch,\n  args: { \"aria-label\": \"자동 송장 출력\" },\n};\n\nexport const Off = {};\nexport const On = { args: { defaultChecked: true } };\nexport const Disabled = { args: { disabled: true } };\n\n/** Focuses the switch on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector<HTMLElement>('[role=\"switch\"]')?.focus(), []);\n  return <div ref={ref}>{children}</div>;\n}\n\nexport const FocusVisible = {\n  render: (args: React.ComponentProps<typeof Switch>) => (\n    <FocusFirst>\n      <Switch {...args} />\n    </FocusFirst>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -35,7 +35,12 @@
       ],
       "tokens": [
         "color.primary",
-        "color.line.strong"
+        "color.line.strong",
+        "color.surface.default",
+        "color.focus",
+        "spacing.3xs",
+        "radius.max",
+        "shadow.sm"
       ],
       "client": true,
       "i18n": {

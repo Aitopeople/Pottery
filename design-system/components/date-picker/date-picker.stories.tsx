@@ -8,3 +8,6 @@ export default {
 
 export const Default = {};
 export const WithValue = { args: { value: new Date(2026, 11, 9) } };
+export const Open = { args: { defaultOpen: true, value: new Date(2026, 11, 9) } };
+export const FocusVisible = { args: { autoFocus: true } };
+export const Disabled = { args: { disabled: true } };

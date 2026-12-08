@@ -33,7 +33,13 @@
       "CollapsibleContent"
     ],
     "tokens": [
-      "spacing.xs"
+      "spacing.xs",
+      "radius.sm",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.focus",
+      "text.body-sm",
+      "font-weight.medium"
     ],
     "client": true
   }

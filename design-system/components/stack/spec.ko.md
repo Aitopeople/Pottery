@@ -1,6 +1,42 @@
 # Stack
 
-형제 요소 사이의 간격을 한 곳에서 정한다. 자식에 margin을 주지 않는다.
+형제 요소 사이의 간격을 한 방향으로, 한 곳에서 정한다. 자식에 margin을 주지 않는다.
 
-- `gap`은 `spacing` 토큰 이름만 받는다. 반응형 값은 `{ base, md, lg }`
-- 페이지 단위 세로 간격은 Section의 `layout.*`를 쓴다
+## 사용
+
+- 폼 필드, 카드 내용, 필터 행처럼 한 열이나 한 행에 고른 간격으로 놓을 요소에 쓴다.
+- `Stack`은 기본이 열이다. `HStack`은 항목을 세로 가운데로 맞춘 행, `VStack`은 열이다.
+- 페이지 단위 세로 간격은 Stack의 gap이 아니라 Section의 `layout.*` 토큰을 쓴다.
+- 방향 반전이나 균등 배치가 필요하면 Flex, 넘치면 줄이 바뀌는 태그나 칩은 Wrap을 쓴다.
+
+## 변형
+
+- `column` — Stack과 VStack. 자식을 위에서 아래로 놓는다
+- `row` — HStack 또는 `direction="row"`. 자식을 왼쪽에서 오른쪽으로 놓고 세로 가운데로 맞춘다
+
+정렬(`align`, `justify`)과 `wrap`은 스택을 조정하지만 따로 스토리를 둘 만큼 모양을 바꾸지 않는다.
+
+## 상태
+
+- `default` — 기본 상태의 열 → `Column`
+- Stack에는 상호작용 상태가 없다.
+
+## 접근성
+
+- 역할: 역할이 없는 `<div>`.
+- 키보드: 포커스를 받지 않는다. 탭 순서와 읽기 순서는 자식의 DOM 순서를 따른다.
+- 포커스: 자체 포커스 표시가 없다.
+- 관련된 컨트롤 묶음에 이름이 필요하면 Fieldset이나 ButtonGroup을 쓰거나, Stack에 `role="group"`과 `aria-label`을 준다.
+
+## 간격
+
+- `gap`은 `spacing` 토큰 이름만 받는다. 반응형 값은 `{ base, md, lg }`.
+- 기본 간격은 Stack, HStack, VStack 모두 `spacing.md`.
+
+```pottery-rules
+{
+  "Stack": { "gap": "spacing.md" },
+  "HStack": { "gap": "spacing.md" },
+  "VStack": { "gap": "spacing.md" }
+}
+```

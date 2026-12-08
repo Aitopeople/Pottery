@@ -8,5 +8,5 @@
     { "path": "container.tsx", "target": "container.tsx", "type": "registry:ui" },
     { "path": "container.stories.tsx", "target": "container.stories.tsx", "type": "registry:example" }
   ],
-  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Container"], "tokens": ["container.2xl", "layout.gutter", "layout.gutter-narrow"] }
+  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Container"], "tokens": ["container.md", "container.lg", "container.xl", "container.2xl", "layout.gutter", "layout.gutter-narrow"] }
 }

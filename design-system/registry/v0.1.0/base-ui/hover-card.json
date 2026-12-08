@@ -21,7 +21,7 @@
       "path": "hover-card.stories.tsx",
       "type": "registry:example",
       "target": "hover-card.stories.tsx",
-      "content": "import { HoverCard, HoverCardContent, HoverCardTrigger } from \"@/components/ui/hover-card\";\n\nexport default {\n  title: \"Overlay/Hover Card\",\n  component: HoverCard,\n};\n\nexport const Default = {\n  render: () => (\n    <p className=\"text-body-sm text-fg\">\n      담당자{\" \"}\n      <HoverCard>\n        <HoverCardTrigger href=\"#\">김하늘</HoverCardTrigger>\n        <HoverCardContent>\n          <p className=\"text-body-md font-semibold\">김하늘</p>\n          <p className=\"mt-2xs text-body-sm text-fg-subtle\">운영팀 · 주문 12건 처리 중</p>\n        </HoverCardContent>\n      </HoverCard>\n      이 확인 중이다.\n    </p>\n  ),\n};\n"
+      "content": "import { useEffect, useRef } from \"react\";\nimport { HoverCard, HoverCardContent, HoverCardTrigger } from \"@/components/ui/hover-card\";\n\nexport default {\n  title: \"Overlay/Hover Card\",\n  component: HoverCard,\n};\n\nexport const Default = {\n  render: () => (\n    <p className=\"text-body-sm text-fg\">\n      담당자{\" \"}\n      <HoverCard>\n        <HoverCardTrigger href=\"#\">김하늘</HoverCardTrigger>\n        <HoverCardContent>\n          <p className=\"text-body-md font-semibold\">김하늘</p>\n          <p className=\"mt-2xs text-body-sm text-fg-subtle\">운영팀 · 주문 12건 처리 중</p>\n        </HoverCardContent>\n      </HoverCard>\n      이 확인 중이다.\n    </p>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <p className=\"text-body-sm text-fg\">\n      검수자{\" \"}\n      <HoverCard defaultOpen>\n        <HoverCardTrigger href=\"#\">이도윤</HoverCardTrigger>\n        <HoverCardContent>\n          <p className=\"text-body-md font-semibold\">이도윤</p>\n          <p className=\"mt-2xs text-body-sm text-fg-subtle\">물류팀 · 오늘 출고 검수 40건</p>\n        </HoverCardContent>\n      </HoverCard>\n      이 출고를 승인했다.\n    </p>\n  ),\n};\n\nfunction FocusedTrigger() {\n  const ref = useRef<HTMLAnchorElement>(null);\n  useEffect(() => ref.current?.focus(), []);\n  return (\n    <HoverCard>\n      <HoverCardTrigger ref={ref} href=\"#\">\n        이도윤\n      </HoverCardTrigger>\n      <HoverCardContent>\n        <p className=\"text-body-md font-semibold\">이도윤</p>\n        <p className=\"mt-2xs text-body-sm text-fg-subtle\">물류팀 · 오늘 출고 검수 40건</p>\n      </HoverCardContent>\n    </HoverCard>\n  );\n}\n\nexport const FocusVisible = {\n  render: () => (\n    <p className=\"text-body-sm text-fg\">\n      검수자 <FocusedTrigger />이 출고를 승인했다.\n    </p>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -36,7 +36,13 @@
         "HoverCardContent"
       ],
       "tokens": [
+        "color.surface.default",
+        "color.fg.default",
+        "color.line.default",
+        "color.primary.default",
+        "color.focus",
         "shadow.md",
+        "radius.md",
         "spacing.md"
       ],
       "client": true,

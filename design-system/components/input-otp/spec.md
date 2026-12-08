@@ -1,10 +1,40 @@
 # Input OTP
 
-Slots are spaced `spacing.xs` apart. Pasting is supported, so don't force people to enter each slot separately.
+An input for fixed-length codes such as verification codes, with one box per character.
+
+## Usage
+
+- Use for one-time codes and PINs of a known length (4–8 characters). Pasting is supported, so don't force people to enter each slot separately.
+- The first slot has `autoComplete="one-time-code"`, so phones can offer a code from SMS; don't turn it off.
+- Say where the code was sent and offer a way to resend it next to the field.
+- For passwords or codes of unknown length, use Input.
+
+## Variants
+
+- `length` — the number of slots; 6 by default, 4 for short codes → `FourDigits`
+- `mask` — `mask` prop; slots render as password inputs so typed characters are hidden → `Masked`
+
+## States
+
+- `default` — empty slots with a `color.line.strong` border → `Default`
+- `filled` — each slot shows one character in `text.body-lg` semibold → `Filled`
+- `focus-visible` — focus ring inset over the border of the active slot → `FocusVisible`
+- There is no hover, disabled or invalid style yet.
+
+## Accessibility
+
+- Role: InputOTP renders `<div role="group">` around one `<input>` per slot (Base UI OTPField). By default only digits are accepted (`inputMode="numeric"`).
+- Keyboard: the field is one `Tab` stop that lands on the first empty slot. Typing fills a slot and moves to the next; `Backspace` clears and moves back; `ArrowLeft` and `ArrowRight` move between slots; `Home` and `End` go to the first and last slot. Pasting fills the slots from the focused one.
+- Focus: `color.focus` ring, 2px wide and inset by 1px so it covers the slot border, on `:focus-visible`.
+- Name: label it with `<label htmlFor>` pointing at the `id` you give InputOTP (the first slot gets that `id`), or with FieldLabel inside a Field. Base UI ignores `aria-label` on the first slot, and an `aria-label` on InputOTP names only the group. The other slots are named by position ("2번째 자리", …).
+
+## Spacing
+
+- `spacing.xs` between slots.
+- Each slot is a `spacing.control-lg` square with `radius.md` corners.
+
 ```pottery-rules
 {
-  "InputOTP": {
-    "gap": "spacing.xs"
-  }
+  "InputOTP": { "gap": "spacing.xs" }
 }
 ```

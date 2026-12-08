@@ -15,3 +15,32 @@ export const Default = {
     </Field>
   ),
 };
+
+export const FocusVisible = {
+  render: () => (
+    <Field className="max-w-[20rem]">
+      <FieldLabel>받는 분 연락처</FieldLabel>
+      <FieldControl autoFocus placeholder="010-0000-0000" />
+    </Field>
+  ),
+};
+
+export const Disabled = {
+  render: () => (
+    <Field disabled className="max-w-[20rem]">
+      <FieldLabel>주문번호</FieldLabel>
+      <FieldControl defaultValue="ORD-1207-0004" />
+      <FieldDescription>주문번호는 바꿀 수 없다</FieldDescription>
+    </Field>
+  ),
+};
+
+export const Invalid = {
+  render: () => (
+    <Field invalid className="max-w-[20rem]">
+      <FieldLabel>받는 분 연락처</FieldLabel>
+      <FieldControl defaultValue="010-12" />
+      <FieldError match>연락처를 010-0000-0000 형식으로 입력한다</FieldError>
+    </Field>
+  ),
+};

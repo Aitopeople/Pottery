@@ -22,7 +22,7 @@
       "path": "toast.stories.tsx",
       "type": "registry:example",
       "target": "toast.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { ToastProvider, useToast } from \"@/components/ui/toast\";\n\nfunction Trigger() {\n  const toast = useToast();\n  return <Button onClick={() => toast.add({ title: \"송장 23건을 출력했다\", description: \"인쇄 대기열에 들어갔다.\" })}>알림 띄우기</Button>;\n}\n\nexport default { title: \"Feedback/Toast\", component: ToastProvider };\n\nexport const Default = {\n  render: () => (\n    <ToastProvider>\n      <Trigger />\n    </ToastProvider>\n  ),\n};\n"
+      "content": "import { useEffect, useRef } from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { ToastProvider, useToast } from \"@/components/ui/toast\";\n\nfunction Trigger() {\n  const toast = useToast();\n  return <Button onClick={() => toast.add({ title: \"송장 23건을 출력했다\", description: \"인쇄 대기열에 들어갔다.\" })}>알림 띄우기</Button>;\n}\n\nexport default { title: \"Feedback/Toast\", component: ToastProvider };\n\nexport const Default = {\n  render: () => (\n    <ToastProvider>\n      <Trigger />\n    </ToastProvider>\n  ),\n};\n\nfunction ShownOnMount() {\n  const toast = useToast();\n  const added = useRef(false);\n  useEffect(() => {\n    if (added.current) return;\n    added.current = true;\n    toast.add({ title: \"주문 12건을 배송 중으로 바꿨다\", description: \"고객에게 배송 시작 알림이 갔다.\", timeout: 0 });\n  }, [toast]);\n  return <Button variant=\"secondary\">상태 변경</Button>;\n}\n\nexport const Open = {\n  render: () => (\n    <ToastProvider>\n      <ShownOnMount />\n    </ToastProvider>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -37,7 +37,17 @@
       ],
       "tokens": [
         "color.surface.inverse",
-        "shadow.lg"
+        "color.fg.inverse",
+        "shadow.lg",
+        "radius.md",
+        "radius.sm",
+        "spacing.md",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "spacing.3xs",
+        "text.body-sm",
+        "font-weight.semibold"
       ],
       "client": true,
       "i18n": {

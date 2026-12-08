@@ -19,7 +19,7 @@
       "path": "marker.stories.tsx",
       "type": "registry:example",
       "target": "marker.stories.tsx",
-      "content": "import { Marker } from \"@/components/ui/marker\";\n\nexport default { title: \"AI/Marker\", component: Marker };\n\nexport const InText = {\n  render: () => (\n    <p className=\"max-w-[28rem] text-body-sm text-fg\">\n      지연 주문은 모두 같은 물류센터에서 나왔다\n      <Marker index={1} href=\"#\" title=\"물류센터 출고 기록\" />. 이 센터는 오늘 오후 입고분을 다음 날 출고한다\n      <Marker index={2} href=\"#\" title=\"물류센터 공지\" />.\n    </p>\n  ),\n};\n"
+      "content": "import * as React from \"react\";\nimport { Marker } from \"@/components/ui/marker\";\n\nexport default { title: \"AI/Marker\", component: Marker };\n\nexport const InText = {\n  render: () => (\n    <p className=\"max-w-[28rem] text-body-sm text-fg\">\n      지연 주문은 모두 같은 물류센터에서 나왔다\n      <Marker index={1} href=\"#\" title=\"물류센터 출고 기록\" />. 이 센터는 오늘 오후 입고분을 다음 날 출고한다\n      <Marker index={2} href=\"#\" title=\"물류센터 공지\" />.\n    </p>\n  ),\n};\n\n/** Focuses the marker on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLParagraphElement>(null);\n  React.useEffect(() => ref.current?.querySelector(\"a\")?.focus(), []);\n  return (\n    <p ref={ref} className=\"max-w-[28rem] text-body-sm text-fg\">\n      {children}\n    </p>\n  );\n}\n\nexport const FocusVisible = {\n  render: () => (\n    <FocusFirst>\n      주문 4건이 내일 오전에 출고된다\n      <Marker index={1} href=\"#\" title=\"물류센터 공지\" />.\n    </FocusFirst>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -33,7 +33,12 @@
       ],
       "tokens": [
         "color.primary.subtle",
-        "radius.max"
+        "radius.max",
+        "color.primary",
+        "color.on-primary",
+        "spacing.3xs",
+        "text.label-sm",
+        "color.focus"
       ],
       "client": false,
       "i18n": {

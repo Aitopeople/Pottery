@@ -21,7 +21,7 @@
       "path": "input.stories.tsx",
       "type": "registry:example",
       "target": "input.stories.tsx",
-      "content": "import { Input } from \"@/components/ui/input\";\n\nexport default {\n  title: \"Forms/Input\",\n  component: Input,\n  args: { placeholder: \"주문번호 검색\", \"aria-label\": \"검색\" },\n};\n\nexport const Default = {};\nexport const Filled = { args: { defaultValue: \"ORD-20261207-0012\" } };\nexport const Disabled = { args: { disabled: true } };\n"
+      "content": "import { Field, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { Input } from \"@/components/ui/input\";\n\nexport default {\n  title: \"Forms/Input\",\n  component: Input,\n  args: { placeholder: \"주문번호 검색\", \"aria-label\": \"검색\" },\n};\n\nexport const Default = {};\nexport const Filled = { args: { defaultValue: \"ORD-20261207-0012\" } };\nexport const Disabled = { args: { disabled: true } };\nexport const Invalid = {\n  render: () => (\n    <Field invalid className=\"max-w-[20rem]\">\n      <FieldLabel>주문번호</FieldLabel>\n      <Input defaultValue=\"ORD-2026\" />\n      <FieldError match>주문번호는 ORD-로 시작하는 16자리로 입력한다</FieldError>\n    </Field>\n  ),\n};\nexport const FocusVisible = { args: { autoFocus: true } };\n"
     }
   ],
   "meta": {
@@ -35,7 +35,18 @@
       ],
       "tokens": [
         "color.line.strong",
-        "spacing.control-md"
+        "spacing.control-md",
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.fg.disabled",
+        "color.danger.fg",
+        "color.focus",
+        "component.input.radius",
+        "radius.md",
+        "spacing.sm",
+        "text.body-sm"
       ],
       "client": true,
       "i18n": {

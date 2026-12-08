@@ -1,3 +1,43 @@
 # Typography
 
-Pick font sizes only by text token name. Heading level (level) and size (size) are set separately: level for document structure, size for visual size.
+Text styles for headings, body and inline code. Pick font sizes only by text token name.
+
+## Usage
+
+- Use `Heading` for section titles, `Text` for paragraphs and supporting copy, and `Code` for identifiers inline in text (an order number, a token name).
+- Heading level (`level`) and size (`size`) are set separately: `level` for document structure, `size` for visual size. A small heading can still be an `h2`.
+- Use CodeBlock for multi-line code, Kbd for keys, and Label for form field labels.
+- Don't set sizes with arbitrary classes (`text-[15px]`): pick the nearest text token.
+
+## Variants
+
+- `heading-size` — Heading `size`: `display` · `lg` · `md` (default) · `sm` → `Scale`
+- `text-size` — Text `size`: `lg` · `md` (default) · `sm` · `label` → `TextSizes`
+- `tone` — Text `tone`: `default` · `subtle` · `danger` · `success` → `Tones`
+- `code` — inline `Code` on `color.surface.muted` in `font.mono` → `Scale`
+
+## States
+
+- `default` — body text at `md` → `Body`
+- Text styles have no interactive states.
+
+## Accessibility
+
+- Role: `Heading` renders `h1`–`h4` from `level` (default `h2`); `Text` renders `<p>`; `Code` renders `<code>`.
+- Keyboard: none; text is not focusable.
+- Focus: none.
+- Name: headings name the sections they start, and screen-reader users navigate by them. Choose `level` by the page outline (don't skip levels), never by how big it should look.
+- `danger` and `success` tones are color only: say what happened in the words too ("결제 실패 2건", not just red text).
+- Body text uses the text token's line height (1.6 for Korean body copy); don't tighten it with `leading-*` on paragraphs.
+
+## Spacing
+
+- Sizes are `text.display-md`, `text.heading-lg`, `text.heading-md`, `text.heading-sm` for Heading and `text.body-lg`, `text.body-md`, `text.body-sm`, `text.label-sm` for Text.
+- `Code` has `spacing.2xs` horizontal padding and `radius.sm`.
+- Space between headings and paragraphs comes from the layout (Stack `gap`), not from the text components.
+
+```pottery-rules
+{
+  "Code": { "padding": "spacing.2xs", "border-radius": "radius.sm" }
+}
+```

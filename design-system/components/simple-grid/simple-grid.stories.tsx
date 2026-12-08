@@ -13,3 +13,19 @@ export const Cards = {
     </SimpleGrid>
   ),
 };
+
+export const MinChildWidths = {
+  render: () => (
+    <div className="flex flex-col gap-lg">
+      {(["sm", "md", "lg"] as const).map((w) => (
+        <SimpleGrid key={w} minChildWidth={w} gap="sm">
+          {["최소 너비", w, "칸", "칸"].map((t, i) => (
+            <div key={i} className="rounded-md border border-line p-md text-body-sm">
+              {t}
+            </div>
+          ))}
+        </SimpleGrid>
+      ))}
+    </div>
+  ),
+};

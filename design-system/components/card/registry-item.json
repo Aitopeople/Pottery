@@ -2,7 +2,11 @@
   "name": "card",
   "title": "Card",
   "description": "A surface that groups related content",
-  "i18n": { "ko": { "description": "관련 내용을 묶는 표면" } },
+  "i18n": {
+    "ko": {
+      "description": "관련 내용을 묶는 표면"
+    }
+  },
   "registryDependencies": [
     "utils",
     "button"
@@ -35,7 +39,17 @@
     "tokens": [
       "radius.lg",
       "spacing.lg",
-      "color.line.default"
+      "color.line.default",
+      "spacing.md",
+      "spacing.2xs",
+      "spacing.sm",
+      "color.surface.default",
+      "color.fg.default",
+      "color.fg.subtle",
+      "shadow.sm",
+      "text.heading-sm",
+      "text.body-sm",
+      "font-weight.semibold"
     ]
   }
 }

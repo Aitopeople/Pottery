@@ -32,7 +32,23 @@
     ],
     "tokens": [
       "shadow.md",
-      "color.surface.muted"
+      "color.surface.muted",
+      "color.line.strong",
+      "color.line.default",
+      "spacing.control-md",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "spacing.xl",
+      "radius.md",
+      "color.surface.default",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.fg.disabled",
+      "color.focus",
+      "color.danger.fg",
+      "color.primary.default",
+      "text.body-sm"
     ],
     "client": true
   }

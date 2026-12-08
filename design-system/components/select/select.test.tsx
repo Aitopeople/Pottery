@@ -1,0 +1,85 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { Select } from "@/components/ui/select";
+
+const options = [
+  { label: "Paid", value: "paid" },
+  { label: "Shipping", value: "shipping" },
+  { label: "Delivered", value: "delivered", disabled: true },
+  { label: "Canceled", value: "canceled" },
+];
+
+describe("Select keyboard", () => {
+  it("takes focus with Tab and opens with Enter, Space and ArrowDown", async () => {
+    const user = userEvent.setup();
+    render(<Select options={options} aria-label="Status" />);
+    await user.tab();
+    const trigger = screen.getByRole("combobox", { name: "Status" });
+    expect(document.activeElement).toBe(trigger);
+    for (const key of ["{Enter}", " ", "{ArrowDown}"]) {
+      await user.keyboard(key);
+      expect(screen.queryByRole("listbox")).not.toBeNull();
+      await user.keyboard("{Escape}");
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      await waitFor(() => expect(document.activeElement).toBe(trigger));
+    }
+  });
+
+  it("moves through options with the arrow keys and picks with Enter, but not a disabled option", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<Select options={options} defaultValue="shipping" onValueChange={onValueChange} aria-label="Status" />);
+    await user.tab();
+    await user.keyboard("{Enter}");
+    // Opening highlights the selected option. Disabled options can be highlighted but not picked.
+    const highlighted = () => screen.getAllByRole("option").find((o) => o.hasAttribute("data-highlighted"));
+    expect(highlighted()?.textContent).toBe("Shipping");
+    expect(document.activeElement).toBe(highlighted());
+    await user.keyboard("{ArrowDown}");
+    expect(highlighted()?.textContent).toBe("Delivered");
+    await user.keyboard("{Enter}");
+    expect(onValueChange).not.toHaveBeenCalled();
+    await user.keyboard("{ArrowDown}");
+    expect(highlighted()?.textContent).toBe("Canceled");
+    await user.keyboard("{Enter}");
+    expect(onValueChange).toHaveBeenLastCalledWith("canceled");
+    const trigger = screen.getByRole("combobox", { name: "Status" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it("jumps with Home, End and typeahead, and picks with Space", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<Select options={options} onValueChange={onValueChange} aria-label="Status" />);
+    await user.tab();
+    await user.keyboard("{ArrowUp}");
+    const highlighted = () => screen.getAllByRole("option").find((o) => o.hasAttribute("data-highlighted"));
+    await user.keyboard("{End}");
+    expect(highlighted()?.textContent).toBe("Canceled");
+    await user.keyboard("{Home}");
+    expect(highlighted()?.textContent).toBe("Paid");
+    await user.keyboard("s");
+    expect(highlighted()?.textContent).toBe("Shipping");
+    await user.keyboard("{Escape}");
+    expect(onValueChange).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Status" })));
+    await user.keyboard("{ArrowDown}");
+    await user.keyboard("{ArrowDown}");
+    await user.keyboard(" ");
+    expect(onValueChange).toHaveBeenLastCalledWith("shipping");
+  });
+
+  it("is skipped by Tab when disabled", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Select options={options} disabled aria-label="Off" />
+        <button type="button">Next</button>
+      </>,
+    );
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Next" }));
+  });
+});

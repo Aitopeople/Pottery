@@ -41,8 +41,17 @@
       "PopoverClose"
     ],
     "tokens": [
+      "color.surface.default",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.line.default",
       "shadow.md",
-      "spacing.md"
+      "radius.md",
+      "spacing.md",
+      "spacing.2xs",
+      "text.body-md",
+      "text.body-sm",
+      "font-weight.semibold"
     ],
     "client": true
   }

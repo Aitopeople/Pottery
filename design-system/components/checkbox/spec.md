@@ -2,17 +2,41 @@
 
 Selects multiple items in a list, or turns a single setting on and off. Use `indeterminate` when only some children of a parent item are selected.
 
-## Spacing
+## Usage
 
-- `spacing.xs` between checkbox and label
+- Use for independent yes/no choices that take effect when the form is saved, such as accepting terms or picking rows in a table.
+- For several related options under one question, use CheckboxGroup.
+- For a setting that applies the moment it changes, use Switch. When only one option of several may be chosen, use RadioGroup.
+- Set `indeterminate` on a parent checkbox while only some of its children are selected; it is a display state, so clear it yourself when all or none are selected.
 
-```pottery-rules
-{
-  "Checkbox": { "gap": "spacing.xs" }
-}
-```
+## Variants
+
+None. There is one size (18px box); put the label beside it, not inside.
+
+## States
+
+- `default` — unchecked: an empty box with a `color.line.strong` border → `Unchecked`
+- `checked` — `checked` or `defaultChecked`; the box fills with `color.primary` and shows a `color.on-primary` check mark → `Checked`
+- `indeterminate` — `indeterminate`; the same fill with a dash instead of the check, `aria-checked="mixed"` → `Indeterminate`
+- `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, a not-allowed cursor, and leaves the tab order → `Disabled`
+- `focus-visible` — focus ring after keyboard focus → `FocusVisible`
+- There is no hover style and no invalid style.
 
 ## Accessibility
 
-- Add an `aria-label` when there is no label
-- The check area is 18px, but wrap the label to enlarge the touch target
+- Role: a `<span role="checkbox">` with `aria-checked` (`true`, `false` or `mixed`), plus a hidden `<input type="checkbox">` that carries `name` and `value` into form submission (Base UI Checkbox).
+- Keyboard: `Tab` moves focus to it unless it is disabled. `Space` toggles it. `Enter` does not toggle; Base UI submits the enclosing form instead.
+- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
+- Name: wrap the checkbox and its text in a `<label>` (Base UI links them with `aria-labelledby`), or add an `aria-label` when there is no visible label.
+- The check area is 18px, but wrap the label to enlarge the touch target; the whole label then toggles the checkbox (story `WithLabel`).
+
+## Spacing
+
+- The box is 18px square with `component.checkbox.radius` corners (`radius.sm`); the check icon is 12px.
+- `spacing.xs` between checkbox and label (on the wrapping `<label>`, as CheckboxGroupItem does).
+
+```pottery-rules
+{
+  "Checkbox": { "border-radius": "radius.sm" }
+}
+```

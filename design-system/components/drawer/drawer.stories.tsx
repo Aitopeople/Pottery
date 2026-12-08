@@ -20,3 +20,18 @@ export const Default = {
     </Drawer>
   ),
 };
+
+export const Open = {
+  render: () => (
+    <Drawer defaultOpen>
+      <DrawerTrigger render={<Button variant="secondary" />}>정렬</DrawerTrigger>
+      <DrawerContent>
+        <DrawerTitle>정렬</DrawerTitle>
+        <DrawerDescription>주문 목록을 최근 주문 순으로 보여 준다.</DrawerDescription>
+        <div className="mt-lg flex justify-end">
+          <DrawerClose render={<Button />}>닫기</DrawerClose>
+        </div>
+      </DrawerContent>
+    </Drawer>
+  ),
+};

@@ -1,10 +1,42 @@
 # File Upload
 
-MUI·Ant Design을 참고해 추가했다. 끌어다 놓기와 키보드(Enter·Space) 선택을 모두 지원한다. 업로드 진행률은 Progress와 함께 쓴다.
+파일 대화상자도 여는 끌어다 놓기 영역과, 고른 파일 목록.
+
+## 사용
+
+- 폼에 파일을 붙일 때 쓴다: 주문 엑셀, 세금계산서, 이미지. MUI·Ant Design을 참고해 추가했다.
+- 파일을 모으기만 한다. `onFilesChange`가 현재 목록을 받는다. 업로드는 직접 하고, 업로드 진행률은 Progress와 함께 쓴다.
+- `accept`와 `maxSizeMB`를 준다. 둘 다 영역 안에 보여서 고르기 전에 제한을 알 수 있다. 제한을 넘는 파일은 문구와 함께 거절하고 나머지는 남긴다.
+- 촘촘한 폼에서 작은 파일 하나만 받으면 Field 안의 기본 `<input type="file">`로 충분하다.
+
+## 변형
+
+- `multiple` — 기본값. 고르거나 놓을 때마다 목록에 더한다 → `Default`
+- `single` — `multiple={false}`. 새로 고르면 파일을 바꾼다 → `Single`
+
+## 상태
+
+- `default` — 허용 형식과 크기 제한이 적힌 빈 영역 → `Default`
+- `with-files` — 고른 파일이 크기, 삭제 버튼과 함께 아래에 나열된다. `defaultFiles`로 이미 붙은 파일을 준다 → `WithFiles`
+- `error` — `maxSizeMB`를 넘는 파일을 거절했다. 파일 이름과 제한이 `color.danger.fg`로 보인다 → `TooLarge`
+- `focus-visible` — 키보드로 포커스했을 때 영역의 포커스 링 → `FocusVisible`
+- 파일을 끌고 영역 위에 있으면 `data-dragging`이 붙어 테두리 `color.primary.default`, 배경 `color.primary.subtle`이 된다. hover는 `color.surface.muted`로 칠한다. 둘 다 포인터 상호작용이라 스토리가 없다.
+
+## 접근성
+
+- 역할: 영역은 보이는 글자(안내, 형식, 제한)를 이름으로 갖는 `role="button"` 요소이고, 숨은 네이티브 파일 입력을 연다. 나열된 파일마다 "<파일 이름> 삭제"라는 이름의 `<button>`이 있다. 거절 문구는 `role="alert"`라 나타날 때 읽힌다.
+- 키보드: `Tab`으로 영역에 포커스하고 `Enter`나 `Space`로 파일 대화상자를 연다(Space로 페이지가 스크롤되지 않는다). 이어서 `Tab`으로 각 삭제 버튼에 가고 `Enter`나 `Space`로 그 파일을 지운다. 끌어다 놓기에는 키보드 대응이 없고 필요하지도 않다. 대화상자가 같은 일을 한다.
+- 포커스: `:focus-visible`에서 영역에 `color.focus` 링, 두께 2px, 오프셋 2px. 파일을 지우면 그 버튼이 사라지고 포커스를 옮기지 않는다(리뷰 메모 참고).
+- 이름: 영역의 보이는 글자가 이름이 된다. 파일의 용도를 알 수 있게 Fieldset이나 제목 아래에 둔다.
+
+## 간격
+
+- 영역, 오류 문구, 목록 사이는 `spacing.sm`.
+- 영역: 상하 패딩 `spacing.xl`, 좌우 패딩 `spacing.md`, 줄 사이 `spacing.2xs`, `radius.lg`, `color.line.strong` 점선 테두리.
+- 파일 목록: 행 사이 `spacing.2xs`. 각 행은 상하 패딩 `spacing.xs`, 좌우 패딩 `spacing.sm`, 이름과 크기 사이 `spacing.sm`, `radius.md`.
+
 ```pottery-rules
 {
-  "FileUpload": {
-    "gap": "spacing.sm"
-  }
+  "FileUpload": { "gap": "spacing.sm" }
 }
 ```

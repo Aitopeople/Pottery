@@ -19,7 +19,7 @@
       "path": "code-block.stories.tsx",
       "type": "registry:example",
       "target": "code-block.stories.tsx",
-      "content": "import { CodeBlock } from \"@/components/ui/code-block\";\n\nexport default {\n  title: \"AI/Code Block\",\n  component: CodeBlock,\n  args: { language: \"bash\", code: \"pnpm pottery add button table\\npnpm pottery check\", className: \"max-w-[28rem]\" },\n};\n\nexport const Default = {};\n"
+      "content": "import * as React from \"react\";\nimport { CodeBlock, type CodeBlockProps } from \"@/components/ui/code-block\";\n\nexport default {\n  title: \"AI/Code Block\",\n  component: CodeBlock,\n  args: { language: \"bash\", code: \"pnpm pottery add button table\\npnpm pottery check\", className: \"max-w-[28rem]\" },\n};\n\nexport const Default = {};\n\n/** Focuses the copy button on mount, as keyboard focus would. CodeBlock does not forward `autoFocus`. */\nfunction FocusCopy(props: CodeBlockProps) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector(\"button\")?.focus(), []);\n  return (\n    <div ref={ref}>\n      <CodeBlock {...props} />\n    </div>\n  );\n}\n\nexport const FocusVisible = { render: (args: CodeBlockProps) => <FocusCopy {...args} /> };\n"
     }
   ],
   "meta": {
@@ -33,7 +33,20 @@
       ],
       "tokens": [
         "font.mono",
-        "color.surface.subtle"
+        "color.surface.subtle",
+        "color.line.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.subtle",
+        "radius.md",
+        "radius.sm",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "spacing.3xs",
+        "text.body-sm",
+        "text.label-sm",
+        "color.focus"
       ],
       "client": true,
       "i18n": {

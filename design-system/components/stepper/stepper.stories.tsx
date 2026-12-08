@@ -8,3 +8,4 @@ export default {
 
 export const Default = {};
 export const First = { args: { current: 0 } };
+export const AllComplete = { args: { current: 4 } };

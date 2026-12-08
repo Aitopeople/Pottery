@@ -34,7 +34,15 @@
     ],
     "tokens": [
       "text.*",
-      "font.mono"
+      "font.mono",
+      "font-weight.semibold",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.danger.fg",
+      "color.success.fg",
+      "color.surface.muted",
+      "spacing.2xs",
+      "radius.sm"
     ]
   }
 }

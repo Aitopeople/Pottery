@@ -21,3 +21,19 @@ export const Default = {
     </Fieldset>
   ),
 };
+
+export const Disabled = {
+  render: () => (
+    <Fieldset disabled className="max-w-[28rem]">
+      <FieldsetLegend>반품 회수지</FieldsetLegend>
+      <Field>
+        <FieldLabel>받는 분</FieldLabel>
+        <FieldControl defaultValue="김도예" />
+      </Field>
+      <Field>
+        <FieldLabel>주소</FieldLabel>
+        <FieldControl defaultValue="서울특별시 성동구 성수이로 20" />
+      </Field>
+    </Fieldset>
+  ),
+};

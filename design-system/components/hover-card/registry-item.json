@@ -33,7 +33,13 @@
       "HoverCardContent"
     ],
     "tokens": [
+      "color.surface.default",
+      "color.fg.default",
+      "color.line.default",
+      "color.primary.default",
+      "color.focus",
       "shadow.md",
+      "radius.md",
       "spacing.md"
     ],
     "client": true

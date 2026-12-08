@@ -12,7 +12,7 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "beta" },
     "exports": ["DataTable"],
-    "tokens": ["spacing.md", "color.primary.subtle"],
+    "tokens": ["spacing.md", "color.primary.subtle", "component.table-cell.padding", "spacing.control-md", "color.fg.subtle"],
     "client": true
   }
 }

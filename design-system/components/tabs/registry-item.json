@@ -40,7 +40,12 @@
     "tokens": [
       "color.line.default",
       "color.fg.default",
-      "spacing.sm"
+      "spacing.sm",
+      "color.fg.subtle",
+      "color.focus",
+      "spacing.md",
+      "text.body-sm",
+      "font-weight.medium"
     ],
     "client": true
   }

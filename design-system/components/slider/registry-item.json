@@ -36,7 +36,12 @@
     ],
     "tokens": [
       "color.primary",
-      "color.surface.muted"
+      "color.surface.muted",
+      "color.surface.default",
+      "color.focus",
+      "spacing.control-sm",
+      "radius.max",
+      "shadow.sm"
     ],
     "client": true
   }

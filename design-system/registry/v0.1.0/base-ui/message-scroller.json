@@ -15,7 +15,7 @@
       "path": "message-scroller.tsx",
       "type": "registry:ui",
       "target": "message-scroller.tsx",
-      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface MessageScrollerProps {\n  children: React.ReactNode;\n  className?: string;\n  \"aria-label\"?: string;\n}\n\n/** Follows new messages while the reader is at the bottom; shows a jump button once they scroll up. */\nexport function MessageScroller({ children, className, ...props }: MessageScrollerProps) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  const [atBottom, setAtBottom] = React.useState(true);\n  const count = React.Children.count(children);\n\n  const toBottom = (behavior: ScrollBehavior = \"smooth\") => ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior });\n  React.useEffect(() => {\n    if (atBottom) toBottom(\"auto\");\n  }, [count]);\n\n  return (\n    <div className={cn(\"relative\", className)}>\n      <div\n        ref={ref}\n        role=\"log\"\n        aria-live=\"polite\"\n        aria-label={props[\"aria-label\"]}\n        data-slot=\"message-scroller\"\n        onScroll={(e) => {\n          const el = e.currentTarget;\n          setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 24);\n        }}\n        className=\"flex h-full flex-col gap-md overflow-y-auto p-md\"\n      >\n        {children}\n      </div>\n      {!atBottom && (\n        <div className=\"absolute inset-x-0 bottom-sm flex justify-center\">\n          <Button size=\"sm\" variant=\"secondary\" onClick={() => toBottom()}>\n            새 메시지로 이동\n          </Button>\n        </div>\n      )}\n    </div>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface MessageScrollerProps {\n  children: React.ReactNode;\n  className?: string;\n  \"aria-label\"?: string;\n}\n\n/** Follows new messages while the reader is at the bottom; shows a jump button once they scroll up. */\nexport function MessageScroller({ children, className, ...props }: MessageScrollerProps) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  const [atBottom, setAtBottom] = React.useState(true);\n  const count = React.Children.count(children);\n\n  const toBottom = (behavior: ScrollBehavior = \"smooth\") => ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior });\n  React.useEffect(() => {\n    if (atBottom) toBottom(\"auto\");\n  }, [count]);\n\n  return (\n    <div className={cn(\"relative\", className)}>\n      <div\n        ref={ref}\n        role=\"log\"\n        aria-live=\"polite\"\n        aria-label={props[\"aria-label\"]}\n        // A tab stop so keyboard users can scroll the history even when no message holds a control.\n        tabIndex={0}\n        data-slot=\"message-scroller\"\n        onScroll={(e) => {\n          const el = e.currentTarget;\n          setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 24);\n        }}\n        className={\"flex h-full flex-col gap-md overflow-y-auto p-md \" + \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\"}\n      >\n        {children}\n      </div>\n      {!atBottom && (\n        <div className=\"absolute inset-x-0 bottom-sm flex justify-center\">\n          <Button size=\"sm\" variant=\"secondary\" onClick={() => toBottom()}>\n            새 메시지로 이동\n          </Button>\n        </div>\n      )}\n    </div>\n  );\n}\n"
     },
     {
       "path": "message-scroller.stories.tsx",
@@ -34,7 +34,9 @@
         "MessageScroller"
       ],
       "tokens": [
-        "spacing.md"
+        "spacing.md",
+        "spacing.sm",
+        "color.focus"
       ],
       "client": true,
       "i18n": {

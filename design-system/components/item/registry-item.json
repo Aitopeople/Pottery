@@ -2,7 +2,11 @@
   "name": "item",
   "title": "Item",
   "description": "A list row made of an icon, title, description and actions",
-  "i18n": { "ko": { "description": "아이콘·제목·설명·작업으로 이루어진 목록 한 줄" } },
+  "i18n": {
+    "ko": {
+      "description": "아이콘·제목·설명·작업으로 이루어진 목록 한 줄"
+    }
+  },
   "registryDependencies": [
     "utils",
     "avatar",
@@ -35,7 +39,16 @@
     ],
     "tokens": [
       "spacing.md",
-      "radius.md"
+      "radius.md",
+      "spacing.3xs",
+      "spacing.xs",
+      "color.line.default",
+      "color.surface.default",
+      "color.fg.default",
+      "color.fg.subtle",
+      "text.body-sm",
+      "text.label-sm",
+      "font-weight.medium"
     ]
   }
 }
