@@ -23,7 +23,7 @@ None. Compose `CardHeader`, `CardTitle`, `CardDescription`, `CardContent` and `C
 - Role: `Card` is a plain `<div>`. `CardTitle` is an `<h3>` and `CardDescription` a `<p>`.
 - Keyboard: none of its own; only the controls inside it (in `CardFooter`) take focus, in the normal `Tab` order.
 - Focus: none on the card; its controls show their own focus ring.
-- Name: `CardTitle` is a heading, so screen-reader users can jump between cards. It is always `h3`: keep the page's heading outline so that `h3` makes sense (an `h2` above it).
+- Name: `CardTitle` is a heading, so screen-reader users can jump between cards. It is `h3` by default; set `headingLevel` (2–6) to fit the page outline (page `h1`, section `h2`, card `h3`).
 - Don't make the whole card clickable: put a Button or link in `CardFooter` so the action has a name.
 
 ## Spacing

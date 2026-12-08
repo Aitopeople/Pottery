@@ -19,6 +19,7 @@ None. There is one size: a 36 × 20px track with a 16px thumb.
 - `checked` — on: the track turns `color.primary` and the thumb slides to the end side → `On`
 - `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, and leaves the tab order → `Disabled`
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
+- `invalid` — inside an invalid Field a 1px `color.danger.fg` ring surrounds the track (`data-invalid`); the switch has no border to recolour → `Invalid`
 - There is no hover style.
 
 ## Accessibility

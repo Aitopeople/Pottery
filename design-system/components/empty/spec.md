@@ -20,10 +20,10 @@ Explains why there is nothing to show and what to do next.
 
 ## Accessibility
 
-- Role: a plain `<div>`. The title and the description are `<p>`, not headings.
+- Role: a plain `<div>`. The title is a heading, `<h3>` by default; set `headingLevel` (2–6) to fit the page outline. The description is a `<p>`.
 - Keyboard: none of its own; the `action` takes focus in the normal `Tab` order.
 - Focus: none on Empty; the action shows its own focus ring. When Empty replaces results after a filter, leave focus on the filter control.
-- Name: the text is read in order: icon, title, description, action. The icon is not hidden from screen readers, so pass a decorative icon with `aria-hidden` (an emoji is read aloud).
+- Name: the text is read in order: title, description, action. The icon is decorative and hidden from screen readers (`aria-hidden`), so an emoji is not read aloud.
 - Empty does not announce itself. If it appears after a search, announce the result count in a `role="status"` region.
 
 ## Spacing

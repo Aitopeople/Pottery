@@ -25,6 +25,7 @@ None. One look: a small `color.primary.subtle` pill with the number in `color.pr
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
 - Name: built in as `Source {index}: {title}` (or `Source {index}` without `title`), so a screen reader hears more than a bare number. The visible number stays part of the name. `title` also shows as the native tooltip.
 - Built-in text: the name is English by default ("Source 1: <title>"); pass `aria-label` in your product's language, for example `aria-label="출처 1: 물류센터 출고 기록"`, keeping the number in it.
+- `autoFocus` focuses the marker on mount; Marker does it itself, since React only auto-focuses form controls.
 
 ## Spacing
 

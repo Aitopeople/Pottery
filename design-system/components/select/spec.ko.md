@@ -20,6 +20,7 @@
 - `open` — 팝업에 선택지가 펼쳐지고 고른 항목에 체크가 붙는다. 비활성 선택지를 포함한다 → `Open`
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
 - `disabled` — `disabled` prop. `data-disabled`가 붙고 불투명도 50%, 포커스할 수 없다
+- `invalid` — invalid인 Field 안에서 트리거 테두리가 `color.danger.fg`가 된다(`data-invalid`) → `Invalid`
 - hover는 트리거를 `color.surface.subtle`로, 가리킨 선택지를 `color.surface.muted`로 칠한다. 포인터 상호작용이라 스토리가 없다.
 
 ## 접근성

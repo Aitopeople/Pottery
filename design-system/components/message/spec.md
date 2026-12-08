@@ -12,7 +12,7 @@ One conversation entry: the sender's name and time, the message bubble, and opti
 ## Variants
 
 - `user` — the person's message: right-aligned, primary bubble, no avatar
-- `assistant` — the agent's message: left-aligned, Avatar from `name`, surface-muted bubble
+- `assistant` — the agent's message: left-aligned, a decorative Avatar from `name` (hidden from screen readers, since the name is shown), surface-muted bubble
 - `actions` — a row of controls under the bubble → `WithActions`
 
 ## States

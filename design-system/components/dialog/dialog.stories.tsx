@@ -45,3 +45,24 @@ export const Open = {
     </Dialog>
   ),
 };
+
+/** `flush`: no padding, so a list or an image runs to the dialog's edges. The content brings its own spacing. */
+export const Flush = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogTrigger render={<Button variant="secondary" />}>{sample({ en: "Pick a warehouse", ko: "물류센터 선택" })}</DialogTrigger>
+      <DialogContent flush>
+        <div className="border-b border-line p-lg">
+          <DialogTitle>{sample({ en: "Pick a warehouse", ko: "물류센터 선택" })}</DialogTitle>
+        </div>
+        <ul className="flex flex-col py-xs text-body-sm text-fg">
+          <li className="px-lg py-xs">{sample({ en: "Icheon center", ko: "이천 센터" })}</li>
+          <li className="px-lg py-xs">{sample({ en: "Yongin center", ko: "용인 센터" })}</li>
+        </ul>
+        <DialogFooter className="border-t border-line p-lg">
+          <DialogClose render={<Button variant="secondary" />}>{sample({ en: "Close", ko: "닫기" })}</DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+};

@@ -20,7 +20,7 @@ None.
 
 ## Accessibility
 
-- Role: NavigationMenu renders a `<nav>` around a list of items. NavigationMenuTrigger is a `<button>` with `aria-expanded`, and its ▾ icon is `aria-hidden`. NavigationMenuLink is an `<a>`; pass `active` to mark the current page with `aria-current="page"`.
+- Role: NavigationMenu renders a `<nav>` around a list of items. NavigationMenuTrigger is a `<button>` with `aria-expanded`, and its chevron is an inline SVG with `aria-hidden`. NavigationMenuLink is an `<a>`; pass `active` to mark the current page with `aria-current="page"`.
 - Keyboard: `Tab` reaches the first item. `ArrowLeft` and `ArrowRight` move between top-level items. `Enter`, `Space` or `ArrowDown` on a trigger opens its submenu, and `Tab` then moves into its links. `Escape` closes the submenu and returns focus to the trigger.
 - Focus: triggers and links show a `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible`.
 - Name: the trigger and link text. Give the `<nav>` an `aria-label` when the page has more than one.

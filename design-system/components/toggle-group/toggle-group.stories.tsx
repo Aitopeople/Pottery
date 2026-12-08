@@ -44,3 +44,14 @@ export const FocusVisible = {
     </ToggleGroup>
   ),
 };
+
+/** `required`: pressing the pressed view again keeps it pressed, so one view is always chosen. */
+export const Required = {
+  render: () => (
+    <ToggleGroup required defaultValue={["list"]} aria-label={sample({ en: "View", ko: "보기 방식" })}>
+      <ToggleGroupItem value="list">{sample({ en: "List", ko: "목록" })}</ToggleGroupItem>
+      <ToggleGroupItem value="board">{sample({ en: "Board", ko: "보드" })}</ToggleGroupItem>
+      <ToggleGroupItem value="calendar">{sample({ en: "Calendar", ko: "달력" })}</ToggleGroupItem>
+    </ToggleGroup>
+  ),
+};

@@ -42,7 +42,8 @@
       "text.body-sm",
       "color.fg.default",
       "color.fg.subtle",
-      "font-weight.medium"
+      "font-weight.medium",
+      "animate.progress"
     ],
     "client": true
   }

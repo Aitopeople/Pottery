@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { InputOTP } from "@/components/ui/input-otp";
+import { Field } from "@/components/ui/field";
 
 function Code(props: { onValueComplete?: (value: string) => void }) {
   return (
@@ -66,5 +67,25 @@ describe("InputOTP keyboard", () => {
     await user.tab();
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Verify" }));
+  });
+});
+
+describe("InputOTP states", () => {
+  it("marks every slot disabled or invalid with a style for each", () => {
+    const { rerender } = render(<InputOTP length={4} aria-label="Code" disabled />);
+    const slots = () => screen.getAllByRole("textbox"); // the slots, not the hidden form input
+    for (const slot of slots()) {
+      expect(slot.hasAttribute("data-disabled")).toBe(true);
+      expect(slot.className).toContain("data-disabled:text-fg-disabled");
+    }
+    rerender(
+      <Field invalid>
+        <InputOTP length={4} aria-label="Code" />
+      </Field>,
+    );
+    for (const slot of slots()) {
+      expect(slot.hasAttribute("data-invalid")).toBe(true);
+      expect(slot.className).toContain("data-invalid:border-danger-fg");
+    }
   });
 });

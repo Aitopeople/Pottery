@@ -44,7 +44,9 @@ export function Combobox({ options, placeholder, emptyText = "No matches", label
             <BaseCombobox.List className="cn-list">
               {(option: ComboboxOption) => (
                 <BaseCombobox.Item key={option.value} value={option} className="cn-item">
-                  <BaseCombobox.ItemIndicator className="cn-indicator">✓</BaseCombobox.ItemIndicator>
+                  <BaseCombobox.ItemIndicator className="cn-indicator">
+                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.75"><path d="M2.5 6.25 5 8.5l4.5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </BaseCombobox.ItemIndicator>
                   <span className="col-start-2">{option.label}</span>
                 </BaseCombobox.Item>
               )}

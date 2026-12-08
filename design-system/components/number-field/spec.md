@@ -16,9 +16,10 @@ None. There is one size (`spacing.control-md` high); `className` goes on the fra
 ## States
 
 - `default` — the value from `defaultValue` (or `value`), centred in tabular figures → `Default`
-- `disabled` — `disabled` prop; the stepper buttons fade to 50% (`data-disabled`), and the input is not focusable and ignores typing → `Disabled`
+- `disabled` — `disabled` prop: the frame turns `color.surface.muted` with a not-allowed cursor, the value `color.fg.disabled`, the stepper buttons fade to 50% (`data-disabled`), and the input is not focusable and ignores typing → `Disabled`
+- `invalid` — inside an invalid Field the frame's border turns `color.danger.fg` (`data-invalid`) → `Invalid`
 - `focus-visible` — a `color.focus` ring around the whole frame while the input has focus → `FocusVisible`
-- At `min` or `max` the matching stepper button is disabled. Hovering a stepper button shows `color.surface.muted`; it is a pointer interaction, so it has no story.
+- At `min` or `max` the matching stepper button is disabled. Hovering an enabled stepper button shows `color.surface.muted`; it is a pointer interaction, so it has no story.
 
 ## Accessibility
 
@@ -27,6 +28,7 @@ None. There is one size (`spacing.control-md` high); `className` goes on the fra
 - Focus: `color.focus` ring, 2px wide and inset by 1px over the frame border, on `:focus-within` (it also shows after a click into the input).
 - Name: give NumberField an `aria-label` that matches the visible label. The stepper buttons are named "Decrease" and "Increase" by default.
 - Built-in text: English by default (`Decrease`, `Increase`); pass `labels` with only the entries to change, e.g. `labels={{ decrement: "줄이기", increment: "늘리기" }}`.
+- The − and + signs are inline SVG hidden from screen readers; the buttons are named only by `labels`.
 
 ## Spacing
 

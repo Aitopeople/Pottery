@@ -19,7 +19,7 @@ function Trigger() {
   );
 }
 
-const labels = sample({ en: undefined, ko: { close: "닫기" } });
+const labels = sample({ en: undefined, ko: { close: "닫기", viewport: "알림" } });
 
 export default { title: "Feedback/Toast", component: ToastProvider };
 

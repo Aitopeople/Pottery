@@ -18,13 +18,16 @@ function windowOf(page: number, pageCount: number, size = 5): number[] {
   return Array.from({ length: Math.min(size, pageCount) }, (_, i) => start + i);
 }
 
-/** Narrow containers drop the page numbers and keep Previous · 3 / 12 · Next; the numbers return from `sm` up. */
+/**
+ * Narrow containers drop the page numbers and keep Previous · 3 / 12 · Next; the numbers return from `sm` up.
+ * Previous and Next stay focusable when disabled, so pressing Next onto the last page keeps focus on it.
+ */
 export function Pagination({ page, pageCount, onPageChange, labels, className }: PaginationProps) {
   const l = { ...defaultLabels, ...labels };
   return (
     <div data-slot="pagination" className={cn("cn-container", className)}>
       <nav aria-label={l.navigation} className="cn-root">
-        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label={l.previousPage}>
+        <Button variant="ghost" size="sm" disabled={page <= 1} focusableWhenDisabled onClick={() => onPageChange(page - 1)} aria-label={l.previousPage}>
           {l.previous}
         </Button>
         <span className="cn-pages">
@@ -34,14 +37,14 @@ export function Pagination({ page, pageCount, onPageChange, labels, className }:
               variant="ghost"
               size="sm"
               aria-current={p === page ? "page" : undefined}
-              className={cn("cn-page", p === page && "cn-current")}
+              className="cn-page"
               onClick={() => onPageChange(p)}
             >
               {p}
             </Button>
           ))}
         </span>
-        <Button variant="ghost" size="sm" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)} aria-label={l.nextPage}>
+        <Button variant="ghost" size="sm" disabled={page >= pageCount} focusableWhenDisabled onClick={() => onPageChange(page + 1)} aria-label={l.nextPage}>
           {l.next}
         </Button>
         <span className="cn-summary">

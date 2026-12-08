@@ -21,11 +21,11 @@
 ## 접근성
 
 - 역할: `aria-roledescription="carousel"`인 region이다. `aria-label`로 이름을 준다. CarouselItem은 `aria-roledescription="slide"`인 `role="group"`이고, "1 / 3"처럼 `aria-label`을 준다.
-- 컨트롤: "Previous slide", "Next slide" 레이블을 가진 secondary `sm` Button 두 개이며, 내용은 화살표 글자다.
+- 컨트롤: "Previous slide", "Next slide" 레이블을 가진 secondary `sm` Button 두 개이며, 내용은 스크린 리더에서 숨긴 인라인 SVG 화살표다.
 - 내장 문구: 영어가 기본이다("Previous slide", "Next slide"). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ previous: "이전", next: "다음" }}`
 - 키보드: `Tab`으로 이전, 다음 버튼에 간다. `Enter`와 `Space`로 한 장씩 넘긴다. 슬라이드 위에서 화살표 키로 넘기는 기능은 없다.
 - 포커스: 양 끝에서 버튼이 비활성화되어도 포커스를 유지하므로(`focusableWhenDisabled`, `aria-disabled`) 키보드 사용자가 페이지 맨 앞으로 튕기지 않는다. `:focus-visible`에서 Button의 `color.focus` 링이 보인다.
-- 화면 밖으로 넘어간 슬라이드도 탭 순서에 남는다. 슬라이드 안에 링크나 버튼을 두지 않거나, 첫 장에만 둔다.
+- 화면 밖으로 넘어간 슬라이드는 `inert`가 된다. 그 안의 링크와 버튼은 탭 순서에서 빠지고 스크린 리더도 건너뛴다. Embla가 어떤 장이 보이는지 재기 전까지는 모든 장에 닿을 수 있다.
 
 ## 간격
 

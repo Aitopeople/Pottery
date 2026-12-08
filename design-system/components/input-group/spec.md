@@ -19,7 +19,9 @@ An input with icons, units or buttons attached before or after it, inside one bo
 
 - `default` — at rest, with a `color.line.strong` border around the whole group → `Default`
 - `focus-visible` — the ring goes around the whole group while the input has focus → `FocusVisible`
-- There is no hover, disabled or invalid style yet; `disabled` on InputGroupInput disables the input but does not change the frame.
+- `disabled` — `disabled` on InputGroupInput: the frame turns `color.surface.muted` with a not-allowed cursor, and the input and addon text turn `color.fg.disabled` → `Disabled`
+- `invalid` — the input is invalid (inside an invalid Field, or `aria-invalid`): the frame's border turns `color.danger.fg` → `Invalid`
+- There is no hover style.
 
 ## Accessibility
 

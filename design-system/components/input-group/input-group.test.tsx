@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Field } from "@/components/ui/field";
 
 describe("InputGroup keyboard", () => {
   it("tabs past the addons to the input and accepts typing", async () => {
@@ -36,5 +37,30 @@ describe("InputGroup keyboard", () => {
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Link" }));
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy" }));
+  });
+});
+
+describe("InputGroup states", () => {
+  it("styles the frame from the input's disabled and invalid state", () => {
+    const { rerender, container } = render(
+      <InputGroup>
+        <InputGroupInput aria-label="Weight" disabled />
+        <InputGroupAddon>kg</InputGroupAddon>
+      </InputGroup>,
+    );
+    const frame = () => container.querySelector('[data-slot="input-group"]') as HTMLElement;
+    expect(screen.getByRole("textbox").hasAttribute("data-disabled")).toBe(true);
+    expect(frame().className).toContain("has-data-disabled:bg-surface-muted");
+    expect(screen.getByText("kg").className).toContain("group-has-data-disabled/input-group:text-fg-disabled");
+    rerender(
+      <Field invalid>
+        <InputGroup>
+          <InputGroupInput aria-label="Weight" />
+          <InputGroupAddon>kg</InputGroupAddon>
+        </InputGroup>
+      </Field>,
+    );
+    expect(screen.getByRole("textbox").hasAttribute("data-invalid")).toBe(true);
+    expect(frame().className).toContain("has-data-invalid:border-danger-fg");
   });
 });

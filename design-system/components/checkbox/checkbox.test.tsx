@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
 
 describe("Checkbox keyboard", () => {
   it("takes focus with Tab and toggles with Space, not Enter", async () => {
@@ -34,5 +35,18 @@ describe("Checkbox keyboard", () => {
   it("reports the indeterminate state as mixed", () => {
     render(<Checkbox aria-label="All" indeterminate />);
     expect(screen.getByRole("checkbox", { name: "All" }).getAttribute("aria-checked")).toBe("mixed");
+  });
+});
+
+describe("Checkbox states", () => {
+  it("shows a danger border inside an invalid Field", () => {
+    render(
+      <Field invalid>
+        <Checkbox aria-label="Agree" />
+      </Field>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Agree" });
+    expect(box.hasAttribute("data-invalid")).toBe(true);
+    expect(box.className).toContain("data-invalid:border-danger-fg");
   });
 });

@@ -12,6 +12,7 @@
 ## 변형
 
 없음. CheckboxGroupItem은 항상 Checkbox 뒤에 텍스트를 둔다. 다른 배치가 필요하면 CheckboxGroup 안에 Checkbox를 직접 조합한다.
+CheckboxGroupItem은 레이블 줄에 붙는 `className`을 받고, 나머지 Checkbox prop(`disabled`, `autoFocus`)은 그대로 넘긴다.
 
 ## 상태
 
@@ -26,7 +27,7 @@
 - 그룹 이름: `aria-label`을 주거나, 화면에 보이는 질문을 `aria-labelledby`로 가리킨다. 폼 안이라면 legend가 있는 Fieldset도 된다.
 - 키보드: 체크박스마다 `Tab` 정지점이 하나씩 있고 순서대로 이동한다. 비활성 항목은 건너뛴다. `Space`로 포커스된 체크박스를 켜고 끈다. 화살표 키 이동은 없다.
 - 포커스: Checkbox의 포커스 링. `:focus-visible`에서만 `color.focus`, 두께 2px, 오프셋 2px.
-- 그룹 값은 선택된 항목 `value`의 배열이고 `onValueChange`로 알려 준다.
+- 그룹 값은 선택된 항목 `value`의 배열이고 `onValueChange`로 알려 준다. 폼과 함께 제출하려면 CheckboxGroup에 `name`을 준다. 체크된 항목마다 그 이름으로 `value`를 보낸다.
 
 ## 간격
 

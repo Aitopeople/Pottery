@@ -20,7 +20,7 @@ export const Default = {
         <TableRow>
           <TableHead>{sample({ en: "Order", ko: "주문번호" })}</TableHead>
           <TableHead>{sample({ en: "Customer", ko: "고객" })}</TableHead>
-          <TableHead className="text-right">{sample({ en: "Total", ko: "결제 금액" })}</TableHead>
+          <TableHead align="right">{sample({ en: "Total", ko: "결제 금액" })}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -28,7 +28,7 @@ export const Default = {
           <TableRow key={o.id} selected={i === 1}>
             <TableCell>{o.id}</TableCell>
             <TableCell>{o.customer}</TableCell>
-            <TableCell className="text-right">{o.total}</TableCell>
+            <TableCell align="right">{o.total}</TableCell>
           </TableRow>
         ))}
       </TableBody>

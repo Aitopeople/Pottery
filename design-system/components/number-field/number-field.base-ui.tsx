@@ -17,11 +17,15 @@ export function NumberField({ labels, className, "aria-label": ariaLabel, ...pro
     <BaseNumberField.Root data-slot="number-field" {...props}>
       <BaseNumberField.Group className={cn("cn-group", className)}>
         <BaseNumberField.Decrement className="cn-button" aria-label={l.decrement}>
-          −
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="M2.5 6h7" strokeLinecap="round" />
+          </svg>
         </BaseNumberField.Decrement>
         <BaseNumberField.Input className="cn-input" aria-label={ariaLabel} />
         <BaseNumberField.Increment className="cn-button" aria-label={l.increment}>
-          +
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="M2.5 6h7M6 2.5v7" strokeLinecap="round" />
+          </svg>
         </BaseNumberField.Increment>
       </BaseNumberField.Group>
     </BaseNumberField.Root>

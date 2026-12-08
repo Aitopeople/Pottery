@@ -8,6 +8,7 @@ A question the agent asks back, with a few options and an optional free-text ans
 - Once answered, the other options lock and the free-text field goes away: the choice is final. If the user may need to change it, ask again in a new Questionnaire.
 - Keep `allowOther` on (the default) unless the options cover every reasonable answer.
 - Don't use it for a form field the user fills in at their own pace: use RadioGroup or Select. Don't use it to confirm a destructive action: use AlertDialog.
+- To show a question that was already answered (a past conversation), pass `defaultAnswer`; `onAnswer` is not called for it.
 
 ## Variants
 

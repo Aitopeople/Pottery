@@ -1,3 +1,4 @@
+import { Field, FieldError } from "@/components/ui/field";
 import * as React from "react";
 import { Checkbox, type CheckboxProps } from "@/components/ui/checkbox";
 import { sample } from "@/lib/sample";
@@ -32,5 +33,17 @@ export const FocusVisible = {
     <FocusFirst>
       <Checkbox {...args} />
     </FocusFirst>
+  ),
+};
+
+/** Inside an invalid Field the box gets the danger border. */
+export const Invalid = {
+  render: () => (
+    <Field invalid>
+      <label className="flex items-center gap-xs text-body-sm text-fg">
+        <Checkbox /> {sample({ en: "I agree to the terms", ko: "약관에 동의합니다" })}
+      </label>
+      <FieldError match>{sample({ en: "Agree to the terms to continue", ko: "계속하려면 약관에 동의한다" })}</FieldError>
+    </Field>
   ),
 };

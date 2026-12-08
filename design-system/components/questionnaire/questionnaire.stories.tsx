@@ -20,16 +20,10 @@ export const Default = {};
 
 export const OptionsOnly = { args: { allowOther: false } };
 
-/** Runs `act` on the first option once mounted. Questionnaire keeps its answer internally. */
-function OnFirstOption({ act, ...props }: QuestionnaireProps & { act: (button: HTMLButtonElement) => void }) {
+/** Focuses the first option on mount, as keyboard focus would. */
+function FocusFirstOption(props: QuestionnaireProps) {
   const ref = React.useRef<HTMLDivElement>(null);
-  const done = React.useRef(false); // once, even when StrictMode runs effects twice
-  React.useEffect(() => {
-    if (done.current) return;
-    done.current = true;
-    const button = ref.current?.querySelector<HTMLButtonElement>("[role=group] button");
-    if (button) act(button);
-  }, []);
+  React.useEffect(() => ref.current?.querySelector<HTMLButtonElement>("[role=group] button")?.focus(), []);
   return (
     <div ref={ref}>
       <Questionnaire {...props} />
@@ -37,5 +31,5 @@ function OnFirstOption({ act, ...props }: QuestionnaireProps & { act: (button: H
   );
 }
 
-export const Answered = { render: (args: QuestionnaireProps) => <OnFirstOption {...args} act={(b) => b.click()} /> };
-export const FocusVisible = { render: (args: QuestionnaireProps) => <OnFirstOption {...args} act={(b) => b.focus()} /> };
+export const Answered = { args: { defaultAnswer: sample({ en: "Notify customers of the delay", ko: "고객에게 지연 안내" }) } };
+export const FocusVisible = { render: (args: QuestionnaireProps) => <FocusFirstOption {...args} /> };

@@ -12,9 +12,9 @@ function Trigger() {
   );
 }
 
-function Example() {
+function Example({ labels }: { labels?: { close?: string; viewport?: string } }) {
   return (
-    <ToastProvider>
+    <ToastProvider labels={labels}>
       <Trigger />
     </ToastProvider>
   );
@@ -51,5 +51,23 @@ describe("Toast keyboard", () => {
     expect(close.getAttribute("aria-label")).toBeTruthy();
     await user.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Printed 23 labels" })).toBeNull());
+  });
+
+  it("shows a focus ring on the toast and its close button, and takes the viewport name from labels", async () => {
+    const user = userEvent.setup();
+    render(<Example labels={{ close: "닫기", viewport: "알림" }} />);
+    await user.tab();
+    await user.keyboard("{Enter}");
+    const toast = await screen.findByRole("dialog", { name: "Printed 23 labels" });
+    await user.keyboard("{F6}");
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "알림" }));
+    await user.tab();
+    expect(document.activeElement).toBe(toast);
+    expect(toast.className).toContain("focus-visible:outline-focus");
+    await user.tab();
+    const close = screen.getByRole("button", { name: "닫기" });
+    expect(document.activeElement).toBe(close);
+    expect(close.className).toContain("focus-visible:outline-focus");
+    expect(close.textContent).toBe(""); // an inline SVG, not a text glyph
   });
 });

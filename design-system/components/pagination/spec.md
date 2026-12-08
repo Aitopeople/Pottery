@@ -16,16 +16,16 @@ None. The layout follows its container: below container `sm` the page numbers ar
 ## States
 
 - `default` — the current page (`aria-current="page"`) is tinted with `color.primary.subtle` and set in `color.primary` → `Default`
-- `first-page` — on page 1, Previous is disabled → `FirstPage`
-- `last-page` — on the last page, Next is disabled → `LastPage`
+- `first-page` — on page 1, Previous is disabled (`aria-disabled`) but stays focusable → `FirstPage`
+- `last-page` — on the last page, Next is disabled (`aria-disabled`) but stays focusable → `LastPage`
 - `few-pages` — five pages or fewer: every page number shows → `FewPages`
 - Hover tints a button with `color.surface.muted` (ghost Button); it is a pointer interaction, so it has no story.
 
 ## Accessibility
 
 - Role: a `<nav>` landmark named "Pagination" by default, holding ghost Buttons (native `<button>`). The current page has `aria-current="page"`.
-- Keyboard: `Tab` moves through Previous, the page numbers and Next in order. `Enter` and `Space` go to that page. A disabled Previous or Next is skipped.
-- Focus: the Button focus ring (`color.focus`). Focus stays on the button that was pressed while the page changes. Pressing Next onto the last page (or Previous onto page 1) disables that button, and the browser drops focus to the document.
+- Keyboard: `Tab` moves through Previous, the page numbers and Next in order. `Enter` and `Space` go to that page. A disabled Previous or Next stays in the Tab order and does nothing when pressed.
+- Focus: the Button focus ring (`color.focus`). Focus stays on the button that was pressed while the page changes. Pressing Next onto the last page (or Previous onto page 1) disables that button but keeps it focusable (`focusableWhenDisabled`, as in Carousel), so focus stays on it.
 - Name: Previous and Next are named "Previous page" and "Next page" by default; each page button is named by its number. If a screen has two paginations, tell them apart by the region around them.
 - Built-in text: English by default (`Pagination`, `Previous`, `Next`, `Previous page`, `Next page`); pass `labels` with only the entries to change, e.g. `labels={{ navigation: "페이지 이동", previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" }}`.
 - The "3 / 12" summary is plain text, not a live region: announce a new page's results elsewhere if they load asynchronously.
@@ -35,6 +35,7 @@ None. The layout follows its container: below container `sm` the page numbers ar
 - `spacing.2xs` between the buttons.
 - Buttons are ghost Buttons at `sm` size: height `spacing.control-sm`.
 - Page buttons are at least 2.25rem wide with `spacing.xs` horizontal padding; the summary has `spacing.xs` horizontal padding.
+- Page number buttons keep Button's `sm` padding and are at least 2.25rem wide.
 
 ```pottery-rules
 {

@@ -16,7 +16,7 @@
 ## 상태
 
 - `default` — 확정 상태. 막대가 `value` 퍼센트만큼 차고 백분율이 보인다 → `Default`
-- `indeterminate` — `value={null}`. 채움도 백분율도 없다 → `Indeterminate`
+- `indeterminate` — `value={null}`. 트랙의 1/3 길이 막대가 트랙을 가로질러 움직인다(`animate.progress`). 동작 줄이기에서는 대신 트랙 전체가 불투명도 50%로 찬다. 백분율은 없어서 0%와 헷갈리지 않는다 → `Indeterminate`
 - `complete` — `value`가 최댓값(100). Base UI가 `data-complete`를 붙인다 → `Complete`
 
 ## 접근성
@@ -24,8 +24,9 @@
 - 역할: Base UI Progress가 `role="progressbar"`와 `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext`(서식을 적용한 백분율)를 그린다. 미확정 상태에서는 `aria-valuenow`가 빠지고 "indeterminate progress"로 읽힌다.
 - 키보드: 없음. Progress는 포커스를 받지 않는다.
 - 포커스: 없음.
-- 이름: `label`은 Base UI `Progress.Label`을 그리고, `aria-labelledby`로 막대의 이름이 된다. `label`이 없으면 막대에 접근 가능한 이름이 없고 컴포넌트가 `aria-label`도 받지 않으므로, 빼지 않는다.
+- 이름: `label`은 Base UI `Progress.Label`을 그리고, `aria-labelledby`로 막대의 이름이 된다. 보이는 `label`이 없으면 `aria-label`을 준다 → `BarOnly`. 둘 중 하나는 있어야 한다.
 - 진행 변화는 그때그때 알리지 않는다. 작업이 끝나면 `role="status"` 영역이나 Toast로 알린다.
+- 내장 문구: 미확정 막대는 기본으로 "Indeterminate progress"로 읽힌다(`aria-valuetext`). `labels={{ indeterminate: "진행 중" }}`로 바꾼다.
 
 ## 간격
 

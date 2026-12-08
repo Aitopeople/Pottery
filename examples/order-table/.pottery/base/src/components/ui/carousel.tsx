@@ -20,9 +20,18 @@ export function Carousel({ children, loop = false, labels, className, ...props }
   const [state, setState] = React.useState({ prev: false, next: false });
   React.useEffect(() => {
     if (!api) return;
-    const update = () => setState({ prev: api.canScrollPrev(), next: api.canScrollNext() });
+    const update = () => {
+      setState({ prev: api.canScrollPrev(), next: api.canScrollNext() });
+      // Slides out of view are inert: out of the tab order and hidden from screen readers. Until Embla has
+      // measured which slides are in view (an empty list), every slide stays reachable.
+      const inView = new Set(api.slidesInView());
+      api.slideNodes().forEach((node, i) => node.toggleAttribute("inert", inView.size > 0 && !inView.has(i)));
+    };
     update();
-    api.on("select", update).on("reInit", update);
+    api.on("select", update).on("reInit", update).on("slidesInView", update);
+    return () => {
+      api.off("select", update).off("reInit", update).off("slidesInView", update);
+    };
   }, [api]);
 
   return (
@@ -32,10 +41,14 @@ export function Carousel({ children, loop = false, labels, className, ...props }
       </div>
       <div className="mt-sm flex justify-end gap-xs">
         <Button variant="secondary" size="sm" aria-label={l.previous} disabled={!state.prev} focusableWhenDisabled onClick={() => api?.scrollPrev()}>
-          ←
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="M10 3.5 5.5 8l4.5 4.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </Button>
         <Button variant="secondary" size="sm" aria-label={l.next} disabled={!state.next} focusableWhenDisabled onClick={() => api?.scrollNext()}>
-          →
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="m6 3.5 4.5 4.5L6 12.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </Button>
       </div>
     </div>

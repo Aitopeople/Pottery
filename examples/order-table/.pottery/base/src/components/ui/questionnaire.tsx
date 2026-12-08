@@ -11,14 +11,16 @@ export interface QuestionnaireProps {
   /** Allow a free-text answer besides the options. */
   allowOther?: boolean;
   onAnswer?: (answer: string) => void;
+  /** Start answered, e.g. when showing a past conversation. `onAnswer` is not called for it. */
+  defaultAnswer?: string;
   /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
   labels?: Partial<typeof defaultLabels>;
   className?: string;
 }
 
-export function Questionnaire({ question, options, allowOther = true, onAnswer, labels, className }: QuestionnaireProps) {
+export function Questionnaire({ question, options, allowOther = true, onAnswer, defaultAnswer, labels, className }: QuestionnaireProps) {
   const l = { ...defaultLabels, ...labels };
-  const [answer, setAnswer] = React.useState<string | undefined>();
+  const [answer, setAnswer] = React.useState<string | undefined>(defaultAnswer);
   const [other, setOther] = React.useState("");
   const submit = (value: string) => {
     setAnswer(value);

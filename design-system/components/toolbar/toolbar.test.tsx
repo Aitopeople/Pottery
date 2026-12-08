@@ -64,4 +64,23 @@ describe("Toolbar keyboard", () => {
     await user.keyboard("{Enter}");
     expect(onStatus).not.toHaveBeenCalled();
   });
+
+
+  it("stacks vertically and moves with the up and down arrows", async () => {
+    const user = userEvent.setup();
+    render(
+      <Toolbar orientation="vertical" aria-label="Bulk actions">
+        <ToolbarButton>Print labels</ToolbarButton>
+        <ToolbarSeparator />
+        <ToolbarButton>Export</ToolbarButton>
+      </Toolbar>,
+    );
+    const toolbar = screen.getByRole("toolbar");
+    expect(toolbar.getAttribute("aria-orientation")).toBe("vertical");
+    expect(toolbar.className).toContain("data-[orientation=vertical]:flex-col");
+    expect(screen.getByRole("separator").getAttribute("aria-orientation")).toBe("horizontal");
+    await user.tab();
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(button("Export"));
+  });
 });

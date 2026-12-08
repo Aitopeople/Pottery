@@ -42,4 +42,27 @@ describe("Trace keyboard", () => {
     expect(last.getAttribute("aria-expanded")).toBe("true");
     expect(first.getAttribute("aria-expanded")).toBe("false");
   });
+
+  it("names each step's status for screen readers and links an open step to its detail", async () => {
+    const user = userEvent.setup();
+    render(<Trace steps={[...steps, { title: "담당자 알림", status: "pending" }]} labels={{ error: "실패", pending: "대기" }} />);
+    const first = screen.getByRole("button", { name: "주문 목록 조회, Done 0.4s" });
+    expect(screen.getByRole("button", { name: "안내 문자 발송 실패, 실패" })).toBeTruthy();
+    // Steps without detail are plain text, not disabled buttons.
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.getByText("물류센터 출고 기록 확인").textContent).toBe("물류센터 출고 기록 확인, Done");
+    expect(screen.getByText("담당자 알림").textContent).toBe("담당자 알림, 대기");
+
+    expect(first.hasAttribute("aria-controls")).toBe(false);
+    await user.click(first);
+    const detail = screen.getByText("GET /orders?status=delayed → 4건");
+    expect(first.getAttribute("aria-controls")).toBe(detail.id);
+  });
+
+
+  it("starts with one step open through defaultOpen", () => {
+    render(<Trace steps={steps} defaultOpen={2} />);
+    expect(screen.getByRole("button", { name: /안내 문자 발송 실패/ }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("SMS 게이트웨이 응답 없음")).toBeTruthy();
+  });
 });

@@ -23,7 +23,7 @@
 - 역할: Base UI Meter가 `role="meter"`와 `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext`(서식을 적용한 백분율)를 그린다.
 - 키보드: 없음. Meter는 포커스를 받지 않는다.
 - 포커스: 없음.
-- 이름: `label`은 Base UI `Meter.Label`을 그리고, `aria-labelledby`로 미터의 이름이 된다. `label`이 없으면 미터에 접근 가능한 이름이 없고 컴포넌트가 `aria-label`도 받지 않으므로, 빼지 않는다.
+- 이름: `label`은 Base UI `Meter.Label`을 그리고, `aria-labelledby`로 미터의 이름이 된다. 보이는 `label`이 없으면 `aria-label`을 준다 → `BarOnly`. 둘 중 하나는 있어야 한다.
 - `aria-valuetext`는 백분율이다. 실제 양("7,200 / 10,000건")이 중요하면 레이블이나 미터 옆에 적는다.
 
 ## 간격

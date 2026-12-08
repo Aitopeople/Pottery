@@ -25,12 +25,15 @@ export function TableRow({ selected, className, ...props }: TableRowProps) {
   return <tr data-slot="table-row" data-selected={selected ? "" : undefined} className={cn("cn-row", className)} {...props} />;
 }
 
-export function TableHead({ className, ...props }: React.ComponentProps<"th">) {
-  return <th data-slot="table-head" className={cn("cn-head", className)} {...props} />;
+const aligns = { left: "cn-align-left", center: "cn-align-center", right: "cn-align-right" } as const;
+
+/** `align` sets the text alignment; right-align amounts and counts. Headers are left-aligned by default. */
+export function TableHead({ className, align = "left", ...props }: React.ComponentProps<"th"> & { align?: keyof typeof aligns }) {
+  return <th data-slot="table-head" className={cn("cn-head", aligns[align], className)} {...props} />;
 }
 
-export function TableCell({ className, ...props }: React.ComponentProps<"td">) {
-  return <td data-slot="table-cell" className={cn("cn-cell", className)} {...props} />;
+export function TableCell({ className, align, ...props }: React.ComponentProps<"td"> & { align?: keyof typeof aligns }) {
+  return <td data-slot="table-cell" className={cn("cn-cell", align && aligns[align], className)} {...props} />;
 }
 
 export function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {

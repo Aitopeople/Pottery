@@ -33,7 +33,8 @@
     "tokens": [
       "color.surface.muted",
       "radius.md",
-      "animate.pulse"
+      "animate.pulse",
+      "radius.max"
     ]
   }
 }

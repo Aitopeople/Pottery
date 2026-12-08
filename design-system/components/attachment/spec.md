@@ -11,7 +11,7 @@ A file attached to a message: its type, name and size, upload progress, and an o
 
 ## Variants
 
-- `removable` — `onRemove` adds a remove button (✕) at the end
+- `removable` — `onRemove` adds a remove button at the end, an inline SVG ✕
 
 ## States
 
@@ -27,6 +27,7 @@ A file attached to a message: its type, name and size, upload progress, and an o
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. After a removal, move focus to a sensible place (the next attachment or the message field), since the button is gone.
 - Name: the remove button's `aria-label` includes the file name (`Remove orders_1207.xlsx`), so several attachments stay distinguishable.
 - Built-in text: English by default (`Uploading 42%`, `Remove <name>`). To show it in another language, pass `labels` with only the entries to change, for example `` labels={{ uploading: (p) => `올리는 중 ${p}%`, remove: (name) => `${name} 제거` }} ``.
+- `autoFocus` focuses the remove button on mount.
 
 ## Spacing
 

@@ -10,9 +10,15 @@ export function Accordion({ className, ...props }: WithClass<React.ComponentProp
 
 export const AccordionItem = Base.Item;
 
-export function AccordionTrigger({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Trigger>>) {
+export interface AccordionTriggerProps extends WithClass<React.ComponentProps<typeof Base.Trigger>> {
+  /** Level of the heading around the trigger: pick the one that fits the page outline. */
+  headingLevel?: 2 | 3 | 4 | 5 | 6;
+}
+
+export function AccordionTrigger({ className, children, headingLevel = 3, ...props }: AccordionTriggerProps) {
+  const Heading = `h${headingLevel}` as const;
   return (
-    <Base.Header>
+    <Base.Header render={<Heading />}>
       <Base.Trigger className={cn("group flex w-full items-center justify-between gap-sm py-md text-left text-body-md font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:opacity-50", className)} {...props}>
         {children}
         <svg className="shrink-0 text-fg-subtle transition-transform group-data-panel-open:rotate-180" width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">

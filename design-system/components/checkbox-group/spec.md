@@ -12,6 +12,7 @@ A labelled list of checkboxes for selecting several values together, such as fil
 ## Variants
 
 None. CheckboxGroupItem always renders a Checkbox followed by its text; for other layouts compose Checkbox inside CheckboxGroup yourself.
+CheckboxGroupItem takes `className` for its label row and passes other Checkbox props (`disabled`, `autoFocus`) on.
 
 ## States
 
@@ -26,7 +27,7 @@ None. CheckboxGroupItem always renders a Checkbox followed by its text; for othe
 - Name the group: `aria-label`, or `aria-labelledby` pointing at the visible question. Inside a form, a Fieldset with a legend also works.
 - Keyboard: every checkbox is its own `Tab` stop, in order; disabled ones are skipped. `Space` toggles the focused checkbox. There is no arrow-key navigation.
 - Focus: the Checkbox focus ring, `color.focus`, 2px wide with a 2px offset, on `:focus-visible` only.
-- The group value is the array of checked item `value`s, reported by `onValueChange`.
+- The group value is the array of checked item `value`s, reported by `onValueChange`. Give CheckboxGroup a `name` to submit it with a form: every checked item sends its `value` under that name.
 
 ## Spacing
 

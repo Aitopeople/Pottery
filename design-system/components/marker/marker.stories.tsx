@@ -1,4 +1,3 @@
-import * as React from "react";
 import { Marker } from "@/components/ui/marker";
 import { sample } from "@/lib/sample";
 
@@ -15,22 +14,11 @@ export const InText = {
   ),
 };
 
-/** Focuses the marker on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */
-function FocusFirst({ children }: { children: React.ReactNode }) {
-  const ref = React.useRef<HTMLParagraphElement>(null);
-  React.useEffect(() => ref.current?.querySelector("a")?.focus(), []);
-  return (
-    <p ref={ref} className="max-w-[28rem] text-body-sm text-fg">
-      {children}
-    </p>
-  );
-}
-
 export const FocusVisible = {
   render: () => (
-    <FocusFirst>
+    <p className="max-w-[28rem] text-body-sm text-fg">
       {sample({ en: "Four orders ship tomorrow morning", ko: "주문 4건이 내일 오전에 출고된다" })}
-      <Marker index={1} href="#" title={sample({ en: "Fulfillment center notice", ko: "물류센터 공지" })} />.
-    </FocusFirst>
+      <Marker index={1} href="#" autoFocus title={sample({ en: "Fulfillment center notice", ko: "물류센터 공지" })} />.
+    </p>
   ),
 };

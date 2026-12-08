@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
 
 const options = [
   { label: "Paid", value: "paid" },
@@ -81,5 +82,18 @@ describe("Select keyboard", () => {
     );
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Next" }));
+  });
+});
+
+describe("Select states", () => {
+  it("shows a danger border on the trigger inside an invalid Field", () => {
+    render(
+      <Field invalid>
+        <Select options={[{ label: "Paid", value: "paid" }]} aria-label="Status" />
+      </Field>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Status" });
+    expect(trigger.hasAttribute("data-invalid")).toBe(true);
+    expect(trigger.className).toContain("data-invalid:border-danger-fg");
   });
 });

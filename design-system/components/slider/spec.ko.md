@@ -7,11 +7,12 @@
 - 할인율이나 음량처럼 정확한 값보다 대략적인 범위가 중요할 때 쓴다. 정확한 값이 필요하면 Number Field를 함께 둔다.
 - 사람들이 값을 읽어야 하면 현재 값을 슬라이더 옆(또는 레이블)에 보여 준다.
 - `min`, `max`, `step`을 의미 있는 값으로 정한다. 기본 범위는 0~100, 간격 1이다.
-- 정확한 숫자 입력만 필요하면 Number Field나 Input을 쓴다. Slider는 썸이 하나라서 두 값 사이의 범위는 고르지 못한다.
+- 정확한 숫자 입력만 필요하면 Number Field나 Input을 쓴다. 범위를 고르려면 값을 두 개 넘긴다(`defaultValue={[20, 60]}`). 값마다 썸을 하나씩 그린다.
 
 ## 변형
 
 없음. 가로 방향이고 컨테이너 너비를 채운다. 너비는 `className`(예: `max-w-…`)으로 제한한다.
+- `range` — 값 두 개, 썸 두 개. 채움이 둘 사이에 놓인다 → `Range`
 
 ## 상태
 
@@ -25,7 +26,7 @@
 - 역할: 썸 안에 화면에 보이지 않는 `<input type="range">`(역할 `slider`)가 있고 `aria-valuenow`, `min`, `max`를 가진다(Base UI Slider). Slider에 준 `aria-label`은 이 input에 붙는다.
 - 키보드: `Tab`으로 썸에 포커스가 온다. `ArrowRight`/`ArrowUp`은 `step`만큼 올리고 `ArrowLeft`/`ArrowDown`은 내린다. `Shift`와 함께 누르거나 `PageUp`/`PageDown`을 누르면 `largeStep`(기본 10)만큼 움직인다. `Home`과 `End`는 `min`과 `max`로 간다.
 - 포커스: 썸의 input이 `:focus-visible`일 때 썸 둘레에 `color.focus` 링, 두께 2px, 오프셋 2px.
-- 이름: 보이는 레이블과 같은 `aria-label`을 Slider에 준다. 래퍼는 `aria-label`만 썸의 input으로 넘긴다. 숫자만으로 뜻이 모호하면(퍼센트, 금액) Slider에 `format`(`Intl.NumberFormat` 옵션)을 준다. Base UI가 서식을 적용한 값을 `aria-valuetext`로 읽어 준다.
+- 이름: 보이는 레이블과 같은 `aria-label`을 Slider에 준다. 래퍼는 `aria-label`만 썸의 input으로 넘긴다. 범위에서는 `labels.thumb`가 그 이름으로 썸마다 이름을 만든다("Price, minimum", "Price, maximum"). 숫자만으로 뜻이 모호하면(퍼센트, 금액) Slider에 `format`(`Intl.NumberFormat` 옵션)을 준다. Base UI가 서식을 적용한 값을 `aria-valuetext`로 읽어 준다.
 
 ## 간격
 

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import * as React from "react";
+import { describe, expect, it, vi } from "vitest";
 import { Autocomplete } from "@/components/ui/autocomplete";
 
 const cities = ["Seoul", "Busan", "Daegu", "Sejong"];
@@ -50,5 +51,37 @@ describe("Autocomplete keyboard", () => {
     );
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "On" }));
+  });
+
+  it("reports its text through onValueChange, follows a controlled value and submits under its name", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    function Controlled() {
+      const [city, setCity] = React.useState("Bu");
+      return (
+        <form aria-label="Address">
+          <Autocomplete
+            items={cities}
+            aria-label="City"
+            name="city"
+            value={city}
+            onValueChange={(next) => {
+              onValueChange(next);
+              setCity(next);
+            }}
+          />
+        </form>
+      );
+    }
+    render(<Controlled />);
+    const input = screen.getByRole("combobox", { name: "City" }) as HTMLInputElement;
+    expect(input.value).toBe("Bu");
+    await user.click(input);
+    await user.keyboard("s");
+    expect(onValueChange).toHaveBeenLastCalledWith("Bus");
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onValueChange).toHaveBeenLastCalledWith("Busan");
+    expect(input.value).toBe("Busan");
+    expect(new FormData(screen.getByRole("form", { name: "Address" }) as HTMLFormElement).get("city")).toBe("Busan");
   });
 });

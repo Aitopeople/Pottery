@@ -43,19 +43,28 @@ describe("Pagination keyboard", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "4" }));
   });
 
-  it("skips Previous on the first page and Next on the last", async () => {
+  it("keeps focus on Next when it moves onto the last page, and Previous stays reachable but inert on page 1", async () => {
     const user = userEvent.setup();
-    const onPageChange = vi.fn();
-    const { rerender } = render(<Pagination page={1} pageCount={3} onPageChange={onPageChange} />);
-    await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "1" }));
-
-    rerender(<Pagination page={3} pageCount={3} onPageChange={onPageChange} />);
-    (document.activeElement as HTMLElement).blur();
-    await user.tab({ shift: true });
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "3" }));
+    render(<Controlled initial={2} pageCount={3} />);
+    const next = screen.getByRole("button", { name: "Next page" });
+    next.focus();
     await user.keyboard("{Enter}");
-    expect(onPageChange).toHaveBeenCalledWith(3);
-    expect(screen.getByRole("button", { name: "Next page" }).hasAttribute("disabled")).toBe(true);
+    expect(current()?.textContent).toBe("3");
+    expect(document.activeElement).toBe(next);
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    await user.keyboard("{Enter}");
+    expect(current()?.textContent).toBe("3");
+
+    const previous = screen.getByRole("button", { name: "Previous page" });
+    previous.focus();
+    await user.keyboard("{Enter}{Enter}");
+    expect(current()?.textContent).toBe("1");
+    expect(document.activeElement).toBe(previous);
+    expect(previous.getAttribute("aria-disabled")).toBe("true");
+    await user.keyboard(" ");
+    expect(current()?.textContent).toBe("1");
+    previous.blur();
+    await user.tab();
+    expect(document.activeElement).toBe(previous); // still in the tab order while disabled
   });
 });

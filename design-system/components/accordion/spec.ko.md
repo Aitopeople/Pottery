@@ -25,10 +25,10 @@
 
 ## 접근성
 
-- 역할: AccordionTrigger는 `<h3>`(Base UI Accordion.Header) 안의 네이티브 `<button>`이고 `aria-expanded`를 가진다(열려 있을 때는 `aria-controls`도). 패널은 `role="region"`이며 트리거가 이름을 준다.
+- 역할: AccordionTrigger는 제목(기본 `<h3>`, Base UI Accordion.Header) 안의 네이티브 `<button>`이고 `aria-expanded`를 가진다(열려 있을 때는 `aria-controls`도). 패널은 `role="region"`이며 트리거가 이름을 준다.
 - 키보드: `Tab`으로 트리거 사이를 이동한다(트리거마다 탭 정지점이 하나씩). `Enter`와 `Space`로 포커스된 항목을 펼치고 접는다. Base UI 1.9는 개정된 APG 패턴을 따르므로 화살표 키로 트리거 사이를 이동하지 않는다.
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px. 패널을 펼치거나 접어도 포커스는 트리거에 남는다.
-- 이름: 트리거 텍스트. AccordionTrigger는 항상 `<h3>`로 감싼다. 페이지 구조상 다른 제목 수준이 필요하면 설치된 파일에서 바꾼다.
+- 이름: 트리거 텍스트. AccordionTrigger는 기본으로 `<h3>`로 감싼다. 페이지 구조에 맞게 `headingLevel`(2–6)로 바꾼다.
 - `hiddenUntilFound`를 주면 닫힌 패널도 DOM에 남아 브라우저의 페이지 내 검색으로 열 수 있다.
 
 ## 간격

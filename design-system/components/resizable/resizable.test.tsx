@@ -45,6 +45,7 @@ describe("Resizable keyboard", () => {
     await user.tab(); // "Before"
     await user.tab();
     expect(document.activeElement).toBe(handle());
+    expect(handle().className).toContain("focus-visible:outline-focus"); // a ring, not only the 1px line
     expect(size()).toBe("40");
     await user.keyboard("{ArrowRight}");
     expect(size()).toBe("45");
@@ -84,5 +85,27 @@ describe("Resizable keyboard", () => {
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "After" }));
     expect(handle().getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("draws a vertical line in a horizontal group and a horizontal line in a vertical one", () => {
+    const { unmount } = render(<Panels />);
+    expect(handle().getAttribute("aria-orientation")).toBe("vertical");
+    expect(handle().className).toContain("aria-[orientation=vertical]:w-px");
+    expect(handle().className).toContain("aria-[orientation=horizontal]:h-px");
+    unmount();
+    render(
+      <ResizablePanelGroup orientation="vertical">
+        <ResizablePanel defaultSize="50%">Top</ResizablePanel>
+        <ResizableHandle aria-label="Resize list" />
+        <ResizablePanel>Bottom</ResizablePanel>
+      </ResizablePanelGroup>,
+    );
+    expect(handle().getAttribute("aria-orientation")).toBe("horizontal");
+  });
+
+  it("fades a disabled handle", () => {
+    render(<Panels disabled />);
+    expect(handle().getAttribute("aria-disabled")).toBe("true");
+    expect(handle().className).toContain("aria-disabled:opacity-50");
   });
 });

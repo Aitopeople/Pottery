@@ -1,3 +1,4 @@
+import { Field, FieldError } from "@/components/ui/field";
 import * as React from "react";
 import { InputOTP } from "@/components/ui/input-otp";
 import { sample } from "@/lib/sample";
@@ -45,5 +46,17 @@ export const FocusVisible = {
     <FocusFirst>
       <InputOTP {...args} />
     </FocusFirst>
+  ),
+};
+
+export const Disabled = { args: { disabled: true, defaultValue: "4829" } };
+
+/** Inside an invalid Field every slot gets the danger border. */
+export const Invalid = {
+  render: (args: React.ComponentProps<typeof InputOTP>) => (
+    <Field invalid className="gap-2xs">
+      <InputOTP {...args} defaultValue="482" />
+      <FieldError match>{sample({ en: "Enter all 6 digits", ko: "6자리를 모두 입력한다" })}</FieldError>
+    </Field>
   ),
 };

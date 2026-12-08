@@ -31,6 +31,7 @@ Renders a table from column definitions (`columns`) and rows (`rows`), with row 
 - Name: pass `aria-label`; it names the `<table>`. The checkboxes are named "Select all rows" and "Select `<row id>`" from `getRowId`, so make row ids readable (an order number, not a database key).
 - Built-in text: English by default (`Select all rows`, `Select <row id>`); pass `labels` with only the entries to change, for example `` labels={{ selectAll: "전체 선택", selectRow: (id) => `${id} 선택` }} ``. The empty-state text is `empty` ("No data" by default).
 - A selected row is tinted and its checkbox is checked, so the state is not shown by color alone.
+- A column with `align: "right"` passes `align="right"` to its TableHead and TableCells and uses tabular figures.
 
 ## Spacing
 

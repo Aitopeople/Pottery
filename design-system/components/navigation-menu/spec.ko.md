@@ -20,7 +20,7 @@
 
 ## 접근성
 
-- 역할: NavigationMenu는 항목 목록을 감싼 `<nav>`로 렌더링된다. NavigationMenuTrigger는 `aria-expanded`가 붙은 `<button>`이고, ▾ 아이콘은 `aria-hidden`이다. NavigationMenuLink는 `<a>`다. 현재 페이지는 `active`를 줘서 `aria-current="page"`로 표시한다.
+- 역할: NavigationMenu는 항목 목록을 감싼 `<nav>`로 렌더링된다. NavigationMenuTrigger는 `aria-expanded`가 붙은 `<button>`이고, 꺾쇠 아이콘은 `aria-hidden`인 인라인 SVG다. NavigationMenuLink는 `<a>`다. 현재 페이지는 `active`를 줘서 `aria-current="page"`로 표시한다.
 - 키보드: `Tab`으로 첫 항목에 간다. `ArrowLeft`와 `ArrowRight`로 최상위 항목 사이를 움직인다. 트리거에서 `Enter`, `Space`, `ArrowDown`을 누르면 하위 메뉴가 열리고, 이어서 `Tab`으로 그 안의 링크로 간다. `Escape`는 하위 메뉴를 닫고 트리거로 포커스를 돌려준다.
 - 포커스: 트리거와 링크는 `:focus-visible`에서 `color.focus` 링, 두께 2px, 오프셋 2px을 보인다.
 - 이름: 트리거와 링크의 텍스트. 한 페이지에 `<nav>`가 둘 이상이면 `aria-label`을 준다.

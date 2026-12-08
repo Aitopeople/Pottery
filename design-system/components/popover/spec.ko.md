@@ -11,6 +11,7 @@
 ## 변형
 
 없음. PopoverContent의 `align`(`start`, `center`, `end`. 기본은 `center`)과 `sideOffset`(6px)은 위치만 바꾼다.
+- `fit` — PopoverContent에 `fit`. 18rem 패널에 `spacing.md` 패딩 대신 내용 크기에 `spacing.sm` 패딩을 쓴다(DatePicker의 달력이 쓴다). 크기는 `className`의 `w-…`/`p-…`가 아니라 이것으로 바꾼다. 그렇지 않으면 패널 자체의 클래스와 충돌한다.
 
 ## 상태
 

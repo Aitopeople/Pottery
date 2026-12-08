@@ -31,6 +31,7 @@ None. One input style at `spacing.control-md` height; change the width with `cla
 - Focus: stays in the input the whole time; the highlighted option is announced through `aria-activedescendant`. `color.focus` outline, 2px, inset by 1px, on `:focus-visible` only.
 - Name: pass `aria-label`, or put the Combobox in a Field with a FieldLabel (Base UI links the label and FieldError to the input). The placeholder is not a label.
 - Built-in text: English by default (the chevron button's name "Show options", `emptyText` "No matches"). To show it in another language, pass `labels` with only the entries to change, for example `labels={{ open: "목록 열기" }}`, and pass `emptyText`.
+- The check on the selected option is an inline SVG hidden from screen readers; `aria-selected` carries the state.
 
 ## Spacing
 

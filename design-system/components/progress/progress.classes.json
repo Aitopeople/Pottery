@@ -4,5 +4,5 @@
   "label": "font-medium text-fg",
   "value": "text-fg-subtle tabular-nums",
   "track": "h-[0.5rem] w-full overflow-hidden rounded-max bg-surface-muted",
-  "indicator": "h-full rounded-max bg-primary transition-[width]"
+  "indicator": "h-full rounded-max bg-primary transition-[width] motion-safe:data-indeterminate:w-1/3 motion-safe:data-indeterminate:animate-progress motion-reduce:data-indeterminate:w-full motion-reduce:data-indeterminate:opacity-50"
 }

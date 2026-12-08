@@ -11,7 +11,8 @@ Divides content about the same subject into views on the same screen.
 
 ## Variants
 
-None. The styling is horizontal only (the indicator runs along the bottom of the list); `orientation="vertical"` would change the arrow keys but has no matching layout here.
+- `horizontal` — the default: tabs in a row, the indicator under the selected one → `Default`
+- `vertical` — `orientation="vertical"` on Tabs: the list stands left of the panels with the indicator on its right edge, and `↑`/`↓` move between tabs → `Vertical`
 
 ## States
 
@@ -23,7 +24,7 @@ None. The styling is horizontal only (the indicator runs along the bottom of the
 ## Accessibility
 
 - Role: TabsList is `role="tablist"`, each TabsTab a `<button role="tab">` with `aria-selected` and `aria-controls`, each TabsPanel `role="tabpanel"` labelled by its tab.
-- Keyboard: `Tab` enters the list on the selected tab (one tab stop for the whole list). `←` and `→` move focus and wrap at the ends; `Home` and `End` jump to the first and last tab. `Enter` or `Space` selects the focused tab; pass `activateOnFocus` to TabsList to select on focus instead. `Tab` from the list moves to the open panel.
+- Keyboard: `Tab` enters the list on the selected tab (one tab stop for the whole list). `←` and `→` (`↑` and `↓` in a vertical list) move focus and wrap at the ends; `Home` and `End` jump to the first and last tab. `Enter` or `Space` selects the focused tab; pass `activateOnFocus` to TabsList to select on focus instead. `Tab` from the list moves to the open panel.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only, on the tab and on the panel.
 - Name: the tab label. Panels take their name from their tab, so don't give them another.
 - Only the selected panel is mounted unless `keepMounted` is set on TabsPanel; keep form state outside the panel (or use `keepMounted`) so values survive switching.
@@ -34,6 +35,7 @@ None. The styling is horizontal only (the indicator runs along the bottom of the
 - `spacing.sm` above and below each tab label.
 - `spacing.md` between the tab list and the panel content.
 - The list sits on a `color.line.default` bottom border; the 2px indicator uses `color.fg.default`.
+- Vertical: `spacing.2xs` between tabs, `spacing.xs` above and below each label, `spacing.lg` between the list and the panels; the list's right border carries the indicator.
 
 ```pottery-rules
 {

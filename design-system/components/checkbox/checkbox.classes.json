@@ -1,5 +1,5 @@
 {
-  "root": "inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-(--checkbox-radius) border border-line-strong bg-surface text-on-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-50",
+  "root": "inline-flex size-[1.125rem] shrink-0 items-center justify-center rounded-(--checkbox-radius) border border-line-strong bg-surface text-on-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:border-primary data-checked:bg-primary data-indeterminate:border-primary data-indeterminate:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-50 data-invalid:border-danger-fg",
   "indicator": "flex data-unchecked:hidden",
   "icon": "size-[0.75rem]"
 }

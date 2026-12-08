@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "fcb185c3deabc73a41c06e3f48fea2a8d48cb07af32605b9c2a65a41ebaf2c91"
+    "sha256": "9f56276a20d3577dd417fa05b5e6af3be09a5cef57f2b1a6b2acdd63ab43c33d"
   },
   "color": {
     "surface": {
@@ -1205,6 +1205,20 @@
           "i18n": {
             "ko": {
               "description": "스켈레톤 깜빡임"
+            }
+          }
+        }
+      }
+    },
+    "progress": {
+      "$type": "string",
+      "$value": "progress-slide 1.5s ease-in-out infinite",
+      "$description": "Indeterminate progress bar sliding across its track",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "미확정 진행 막대가 트랙을 가로질러 움직임"
             }
           }
         }

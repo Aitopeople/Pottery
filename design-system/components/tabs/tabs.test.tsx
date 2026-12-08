@@ -79,4 +79,27 @@ describe("Tabs keyboard", () => {
     expect(history.getAttribute("aria-selected")).toBe("false");
     expect(tab("Details").getAttribute("aria-selected")).toBe("true");
   });
+
+
+  it("lays out vertically and moves with the up and down arrows", async () => {
+    const user = userEvent.setup();
+    render(
+      <Tabs defaultValue="info" orientation="vertical">
+        <TabsList>
+          <TabsTab value="info">Details</TabsTab>
+          <TabsTab value="ship">Shipping</TabsTab>
+        </TabsList>
+        <TabsPanel value="info">Paid by card</TabsPanel>
+        <TabsPanel value="ship">No tracking number yet</TabsPanel>
+      </Tabs>,
+    );
+    const list = screen.getByRole("tablist");
+    expect(list.getAttribute("aria-orientation")).toBe("vertical");
+    expect(list.className).toContain("data-[orientation=vertical]:flex-col");
+    await user.tab();
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(tab("Shipping"));
+    await user.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(tab("Details"));
+  });
 });

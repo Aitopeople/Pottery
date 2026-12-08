@@ -78,4 +78,42 @@ describe("Tree keyboard", () => {
     expect(onSelect).toHaveBeenLastCalledWith(items[0].children![1]);
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
+
+  it("gives the Tab stop to the closest visible ancestor when the selected item is in a closed branch", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Tree items={items} defaultExpanded={["fashion"]} selected="sneakers" aria-label="Categories" />);
+    await user.tab();
+    expect(document.activeElement).toBe(item("Shoes"));
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(document.activeElement).toBe(item("Sneakers"));
+    expect(item("Sneakers").getAttribute("aria-selected")).toBe("true");
+    unmount();
+
+    render(<Tree items={items} selected="sneakers" aria-label="Categories" />);
+    await user.tab();
+    expect(document.activeElement).toBe(item("Fashion"));
+  });
+
+  it("jumps to the first and last visible item with Home and End, and to an item by typing its first letters", async () => {
+    const user = userEvent.setup();
+    render(<Tree items={items} defaultExpanded={["fashion", "shoes"]} aria-label="Categories" />);
+    await user.tab();
+    await user.keyboard("{End}");
+    expect(document.activeElement).toBe(item("Food"));
+    await user.keyboard("{Home}");
+    expect(document.activeElement).toBe(item("Fashion"));
+    await user.keyboard("s");
+    expect(document.activeElement).toBe(item("Shoes"));
+    await user.keyboard("s");
+    expect(document.activeElement).toBe(item("Sneakers")); // the same letter again moves to the next match
+    await user.keyboard("t");
+    expect(document.activeElement).toBe(item("Sneakers")); // "st" matches nothing: focus stays
+  });
+
+
+  it("draws the branch chevron as a hidden inline SVG", () => {
+    render(<Tree items={items} aria-label="Categories" />);
+    expect(item("Fashion").textContent).toBe("Fashion");
+    expect(item("Fashion").querySelector("[aria-hidden] svg")).not.toBeNull();
+  });
 });

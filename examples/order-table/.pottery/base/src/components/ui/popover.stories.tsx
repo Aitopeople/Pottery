@@ -32,3 +32,16 @@ export const Open = {
     </Popover>
   ),
 };
+
+/** `fit`: sized to its content with compact padding, for a calendar or a small set of choices. */
+export const Fit = {
+  render: () => (
+    <Popover defaultOpen>
+      <PopoverTrigger render={<Button variant="secondary" />}>{sample({ en: "Label color", ko: "라벨 색" })}</PopoverTrigger>
+      <PopoverContent fit>
+        <PopoverTitle>{sample({ en: "Label color", ko: "라벨 색" })}</PopoverTitle>
+        <PopoverDescription>{sample({ en: "Blue · Green · Gray", ko: "파랑 · 초록 · 회색" })}</PopoverDescription>
+      </PopoverContent>
+    </Popover>
+  ),
+};

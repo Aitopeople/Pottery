@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, useCommandShortcut } from "@/components/ui/command";
 
 const selected = () => screen.queryAllByRole("option").find((o) => o.getAttribute("aria-selected") === "true")?.textContent;
 
@@ -95,5 +95,48 @@ describe("Command keyboard", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it("shows a focus ring on the input and names the list from labels", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Palette />);
+    await user.tab();
+    expect(screen.getByRole("combobox").className).toContain("focus-visible:outline-focus");
+    expect(screen.getByRole("listbox", { name: "Suggestions" })).toBeTruthy();
+    rerender(
+      <Command label="명령" labels={{ list: "검색 결과" }}>
+        <CommandInput />
+        <CommandList>
+          <CommandItem>주문</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+    expect(screen.getByRole("listbox", { name: "검색 결과" })).toBeTruthy();
+  });
+
+
+  it("useCommandShortcut opens the palette with Ctrl+K and leaves Ctrl+K to cmdk while it is open", async () => {
+    const user = userEvent.setup();
+    function App() {
+      const [open, setOpen] = React.useState(false);
+      useCommandShortcut(() => setOpen(true));
+      return (
+        <CommandDialog open={open} onOpenChange={setOpen} label="Palette">
+          <CommandInput />
+          <CommandList>
+            <CommandItem>Orders</CommandItem>
+            <CommandItem>Shipping</CommandItem>
+          </CommandList>
+        </CommandDialog>
+      );
+    }
+    render(<App />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.keyboard("{Control>}k{/Control}");
+    await screen.findByRole("dialog", { name: "Palette" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox")));
+    await user.keyboard("{ArrowDown}{Control>}k{/Control}");
+    expect(selected()).toBe("Orders"); // cmdk moved up; the palette stayed open
+    expect(screen.getByRole("dialog", { name: "Palette" })).toBeTruthy();
   });
 });

@@ -45,7 +45,10 @@
       "color.focus",
       "spacing.md",
       "text.body-sm",
-      "font-weight.medium"
+      "font-weight.medium",
+      "spacing.2xs",
+      "spacing.lg",
+      "spacing.xs"
     ],
     "client": true
   }

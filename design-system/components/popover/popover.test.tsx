@@ -46,4 +46,19 @@ describe("Popover keyboard", () => {
     await user.keyboard(" ");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
+
+
+  it("sizes to its content with fit, replacing the panel width and padding", async () => {
+    render(
+      <Popover defaultOpen>
+        <PopoverTrigger>Color</PopoverTrigger>
+        <PopoverContent fit>
+          <PopoverTitle>Label color</PopoverTitle>
+        </PopoverContent>
+      </Popover>,
+    );
+    const popup = await screen.findByRole("dialog");
+    expect(popup.className).toContain("w-auto");
+    expect(popup.className).not.toContain("w-[18rem]");
+  });
 });

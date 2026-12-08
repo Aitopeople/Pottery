@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Field } from "@/components/ui/field";
 
 function Shipping({ onValueChange }: { onValueChange?: (value: unknown) => void }) {
   return (
@@ -72,5 +73,22 @@ describe("RadioGroup keyboard", () => {
     await user.tab();
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Next" }));
+  });
+});
+
+describe("RadioGroup states", () => {
+  it("shows a danger border on each radio inside an invalid Field", () => {
+    render(
+      <Field invalid>
+        <RadioGroup aria-label="Delivery">
+          <RadioGroupItem value="a">Standard</RadioGroupItem>
+          <RadioGroupItem value="b">Pickup</RadioGroupItem>
+        </RadioGroup>
+      </Field>,
+    );
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio.hasAttribute("data-invalid")).toBe(true);
+      expect(radio.className).toContain("data-invalid:border-danger-fg");
+    }
   });
 });

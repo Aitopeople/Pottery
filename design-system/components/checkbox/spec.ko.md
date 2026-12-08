@@ -20,7 +20,8 @@
 - `indeterminate` — `indeterminate`. 같은 채움에 체크 대신 가로줄이 나오고 `aria-checked="mixed"`가 된다 → `Indeterminate`
 - `disabled` — `disabled` prop. `data-disabled`가 붙고 불투명도 50%, 금지 커서가 되며 탭 순서에서 빠진다 → `Disabled`
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
-- hover 스타일과 invalid 스타일은 없다.
+- `invalid` — invalid인 Field 안에서 상자 테두리가 `color.danger.fg`가 된다(`data-invalid`) → `Invalid`
+- hover 스타일은 없다.
 
 ## 접근성
 

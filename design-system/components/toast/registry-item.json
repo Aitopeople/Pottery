@@ -48,7 +48,8 @@
       "spacing.2xs",
       "spacing.3xs",
       "text.body-sm",
-      "font-weight.semibold"
+      "font-weight.semibold",
+      "color.focus"
     ],
     "client": true
   }

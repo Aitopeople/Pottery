@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
 export function Toolbar({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Root>>) {
-  return <Base.Root data-slot="toolbar" className={cn("flex items-center gap-3xs rounded-md border border-line bg-surface p-3xs", className)} {...props} />;
+  return <Base.Root data-slot="toolbar" className={cn("flex items-center gap-3xs rounded-md border border-line bg-surface p-3xs data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch", className)} {...props} />;
 }
 
 export function ToolbarButton({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Button>>) {
@@ -13,9 +13,9 @@ export function ToolbarButton({ className, ...props }: WithClass<React.Component
 }
 
 export function ToolbarGroup({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Group>>) {
-  return <Base.Group className={cn("flex items-center gap-3xs", className)} {...props} />;
+  return <Base.Group className={cn("flex items-center gap-3xs data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch", className)} {...props} />;
 }
 
 export function ToolbarSeparator({ className }: { className?: string }) {
-  return <Base.Separator className={cn("mx-2xs h-(--spacing-md) w-px bg-line", className)} />;
+  return <Base.Separator className={cn("mx-2xs h-(--spacing-md) w-px bg-line data-[orientation=horizontal]:mx-0 data-[orientation=horizontal]:my-2xs data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-auto", className)} />;
 }

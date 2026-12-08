@@ -19,7 +19,8 @@ None. Items stack vertically; each RadioGroupItem renders the radio followed by 
 - `checked` — the radio's border turns `color.primary` and an 8px `color.primary` dot appears → `Default`
 - `disabled` — `disabled` on RadioGroup disables every option, `disabled` on one RadioGroupItem only that option (as `Default` shows). Disabled radios fade to 50% and are skipped by the arrow keys → `Disabled`
 - `focus-visible` — focus ring on the radio after keyboard focus → `FocusVisible`
-- There is no hover style and no invalid style.
+- `invalid` — inside an invalid Field each radio's border turns `color.danger.fg` (`data-invalid`) → `Invalid`
+- There is no hover style.
 
 ## Accessibility
 

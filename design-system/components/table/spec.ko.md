@@ -11,7 +11,7 @@
 
 ## 변형
 
-없음. 정렬과 너비는 `TableHead`와 `TableCell`의 `className`으로 정한다(숫자 열에는 `text-right`).
+없음. 정렬은 TableHead와 TableCell의 `align`으로 정하고(숫자 열에는 `align="right"`, 머리글 기본은 왼쪽), 너비는 `className`으로 정한다.
 
 ## 상태
 

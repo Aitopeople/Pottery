@@ -21,10 +21,10 @@ Represents a person or organization with an image, and shows initials when there
 
 ## Accessibility
 
-- Role: Base UI Avatar, a `<span>`. When the image loads it renders `<img alt={name}>`; until then (or on error) it renders the initials as text.
+- Role: Base UI Avatar, a `<span role="img">` named by `name`. Inside it the loaded `<img>` (empty `alt`) or the initials are hidden from screen readers, so the full name is read either way. `decorative` hides the whole avatar instead (`aria-hidden`).
 - Keyboard: none; Avatar is not focusable.
 - Focus: none. A wrapping Button or link provides the focus ring.
-- Name: the loaded image is named by `name`. The initials fallback is read as the initials only, so keep the full name in visible text next to the avatar (as Item does); when the avatar sits inside a control, name the control instead.
+- Name: `name`, never the initials. When the name is already visible next to the avatar (Item, Message), pass `decorative` so it isn't read twice → `Decorative`; when the avatar sits inside a control, name the control instead.
 
 ## Spacing
 

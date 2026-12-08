@@ -44,7 +44,9 @@
       "color.fg.subtle",
       "color.focus",
       "radius.md",
-      "text.body-sm"
+      "text.body-sm",
+      "color.danger.fg",
+      "color.fg.disabled"
     ],
     "client": true
   }

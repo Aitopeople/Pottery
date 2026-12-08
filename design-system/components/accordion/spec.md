@@ -25,10 +25,10 @@ A list of sections whose headings expand and collapse their content.
 
 ## Accessibility
 
-- Role: each AccordionTrigger is a native `<button>` inside an `<h3>` (Base UI Accordion.Header), with `aria-expanded` (and `aria-controls` while open). Each panel has `role="region"` labelled by its trigger.
+- Role: each AccordionTrigger is a native `<button>` inside a heading, `<h3>` by default (Base UI Accordion.Header), with `aria-expanded` (and `aria-controls` while open). Each panel has `role="region"` labelled by its trigger.
 - Keyboard: `Tab` moves between triggers (each is its own tab stop); `Enter` and `Space` toggle the focused item. Base UI 1.9 follows the updated APG pattern, so arrow keys do not move between triggers.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. Focus stays on the trigger when its panel opens or closes.
-- Name: the trigger text. AccordionTrigger always renders an `<h3>`; if the page outline needs another level, change it in the installed file.
+- Name: the trigger text. AccordionTrigger sits in an `<h3>` by default; set `headingLevel` (2–6) to fit the page outline.
 - `hiddenUntilFound` keeps closed panels in the DOM so the browser's find-in-page can open them.
 
 ## Spacing

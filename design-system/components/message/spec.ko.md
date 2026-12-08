@@ -12,7 +12,7 @@
 ## 변형
 
 - `user` — 사용자의 말. 오른쪽 정렬, primary 말풍선, 아바타 없음
-- `assistant` — 에이전트의 말. 왼쪽 정렬, `name`으로 만든 Avatar, surface-muted 말풍선
+- `assistant` — 에이전트의 말. 왼쪽 정렬, `name`으로 만든 장식용 Avatar(이름이 보이므로 스크린 리더에서 숨김), surface-muted 말풍선
 - `actions` — 말풍선 아래의 작업 줄 → `WithActions`
 
 ## 상태

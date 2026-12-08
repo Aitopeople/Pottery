@@ -26,4 +26,10 @@ describe("Marker keyboard", () => {
     render(<Marker index={3} href="#source-3" title="배송 기록" aria-label="출처 3: 배송 기록" />);
     expect(screen.getByRole("link", { name: "출처 3: 배송 기록" }).getAttribute("href")).toBe("#source-3");
   });
+
+
+  it("focuses the link on mount with autoFocus, though React only auto-focuses form controls", () => {
+    render(<Marker index={2} href="#source-2" autoFocus />);
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Source 2" }));
+  });
 });

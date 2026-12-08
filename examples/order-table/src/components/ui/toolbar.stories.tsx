@@ -35,3 +35,17 @@ export const FocusVisible = {
     </Toolbar>
   ),
 };
+
+/** Tools stacked in a column; `↑` and `↓` move between them and the separator runs across. */
+export const Vertical = {
+  render: () => (
+    <Toolbar orientation="vertical" aria-label={sample({ en: "Bulk order actions", ko: "주문 일괄 작업" })} className="w-fit">
+      <ToolbarGroup>
+        <ToolbarButton>{sample({ en: "Print labels", ko: "송장 출력" })}</ToolbarButton>
+        <ToolbarButton>{sample({ en: "Change status", ko: "상태 변경" })}</ToolbarButton>
+      </ToolbarGroup>
+      <ToolbarSeparator />
+      <ToolbarButton>{sample({ en: "Export", ko: "내보내기" })}</ToolbarButton>
+    </Toolbar>
+  ),
+};

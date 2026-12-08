@@ -74,4 +74,26 @@ describe("Accordion keyboard", () => {
     expect(document.activeElement).toBe(document.body);
     expect(screen.getByRole("button", { name: "Exchanges" }).getAttribute("aria-expanded")).toBe("false");
   });
+
+
+  it("wraps the trigger in an h3 by default and in the heading level asked for", () => {
+    const { rerender } = render(
+      <Accordion>
+        <AccordionItem value="a">
+          <AccordionTrigger>Refunds</AccordionTrigger>
+          <AccordionContent>3–5 business days</AccordionContent>
+        </AccordionItem>
+      </Accordion>,
+    );
+    expect(screen.getByRole("heading", { level: 3, name: "Refunds" })).toBeTruthy();
+    rerender(
+      <Accordion>
+        <AccordionItem value="a">
+          <AccordionTrigger headingLevel={4}>Refunds</AccordionTrigger>
+          <AccordionContent>3–5 business days</AccordionContent>
+        </AccordionItem>
+      </Accordion>,
+    );
+    expect(screen.getByRole("heading", { level: 4, name: "Refunds" })).toBeTruthy();
+  });
 });

@@ -19,7 +19,8 @@
 - `checked` — 라디오 테두리가 `color.primary`가 되고 8px `color.primary` 점이 나온다 → `Default`
 - `disabled` — RadioGroup에 `disabled`를 주면 모든 선택지가, RadioGroupItem 하나에 주면 그 선택지만 비활성화된다(`Default`에 있다). 비활성 라디오는 불투명도 50%가 되고 화살표 키 이동에서 빠진다 → `Disabled`
 - `focus-visible` — 키보드로 라디오에 포커스했을 때의 포커스 링 → `FocusVisible`
-- hover 스타일과 invalid 스타일은 없다.
+- `invalid` — invalid인 Field 안에서 라디오마다 테두리가 `color.danger.fg`가 된다(`data-invalid`) → `Invalid`
+- hover 스타일은 없다.
 
 ## 접근성
 

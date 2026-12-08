@@ -8,12 +8,20 @@ export const Dialog = Base.Root;
 export const DialogTrigger = Base.Trigger;
 export const DialogClose = Base.Close;
 
-export function DialogContent({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>>) {
+export function DialogContent({
+  className,
+  children,
+  flush = false,
+  ...props
+}: WithClass<React.ComponentProps<typeof Base.Popup>> & {
+  /** No padding: the content runs to the dialog's edges (a command palette, an image). */
+  flush?: boolean;
+}) {
   return (
     <Base.Portal>
       <Base.Backdrop className="cn-backdrop" />
       <Base.Viewport className="cn-viewport">
-        <Base.Popup data-slot="dialog" className={cn("cn-popup", className)} {...props}>
+        <Base.Popup data-slot="dialog" className={cn("cn-popup", !flush && "cn-padding-default", className)} {...props}>
           {children}
         </Base.Popup>
       </Base.Viewport>

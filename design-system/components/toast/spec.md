@@ -20,11 +20,11 @@ None. Every toast uses the inverted surface. A `type` passed to `add()` shows up
 
 ## Accessibility
 
-- Role: the viewport is a `role="region"` landmark named "Notifications" with `aria-live="polite"`, so new toasts are announced. Each toast is a non-modal `role="dialog"`, named by its title and described by its description.
+- Role: the viewport is a `role="region"` landmark named "Notifications" by default with `aria-live="polite"`, so new toasts are announced. Each toast is a non-modal `role="dialog"`, named by its title and described by its description.
 - Keyboard: `F6` moves focus to the viewport and pauses the timers. `Tab` then moves to the toast and its close button. `Escape` dismisses the focused toast, and `Enter` or `Space` on the close button does too. `Shift+Tab` from the viewport returns focus to where it was.
-- Focus: a toast never takes focus on its own. The toast and its close button have no `color.focus` ring yet; they rely on the browser outline.
-- Name: the close button's `aria-label` is "Close" by default. The viewport name "Notifications" comes from Base UI and is not part of `labels`, so it does not follow the product language yet.
-- Built-in text: English by default (`Close`); pass `labels` with only the entries to change, e.g. `<ToastProvider labels={{ close: "닫기" }}>`.
+- Focus: a toast never takes focus on its own. The toast and its close button show a `color.focus` ring, 2px with a 2px offset, on `:focus-visible`; the close button also turns fully opaque. The close icon is an inline SVG hidden from screen readers.
+- Name: the close button's `aria-label` is "Close" and the viewport's is "Notifications" by default; both come from `labels`.
+- Built-in text: English by default (`Close`, `Notifications`); pass `labels` with only the entries to change, e.g. `<ToastProvider labels={{ close: "닫기", viewport: "알림" }}>`.
 
 ## Spacing
 

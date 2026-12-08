@@ -15,13 +15,13 @@
       "path": "progress.tsx",
       "type": "registry:ui",
       "target": "progress.tsx",
-      "content": "import * as React from \"react\";\nimport { Progress as Base } from \"@base-ui/react/progress\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface ProgressProps {\n  value: number | null;\n  label?: string;\n  className?: string;\n}\n\nexport function Progress({ value, label, className }: ProgressProps) {\n  return (\n    <Base.Root data-slot=\"progress\" value={value} className={cn(\"flex w-full flex-col gap-2xs\", className)}>\n      {label && (\n        <div className=\"flex items-center justify-between text-body-sm\">\n          <Base.Label className=\"font-medium text-fg\">{label}</Base.Label>\n          <Base.Value className=\"text-fg-subtle tabular-nums\" />\n        </div>\n      )}\n      <Base.Track className=\"h-[0.5rem] w-full overflow-hidden rounded-max bg-surface-muted\">\n        <Base.Indicator className=\"h-full rounded-max bg-primary transition-[width]\" />\n      </Base.Track>\n    </Base.Root>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { Progress as Base } from \"@base-ui/react/progress\";\nimport { cn } from \"@/lib/utils\";\n\nconst defaultLabels = { indeterminate: \"Indeterminate progress\" };\n\nexport interface ProgressProps {\n  value: number | null;\n  label?: string;\n  /** Names the bar when there is no visible `label`. */\n  \"aria-label\"?: string;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n  className?: string;\n}\n\nexport function Progress({ value, label, labels, className, ...props }: ProgressProps) {\n  const l = { ...defaultLabels, ...labels };\n  return (\n    <Base.Root data-slot=\"progress\" value={value} getAriaValueText={(formatted, raw) => (raw == null ? l.indeterminate : formatted)} className={cn(\"flex w-full flex-col gap-2xs\", className)} aria-label={label ? undefined : props[\"aria-label\"]}>\n      {label && (\n        <div className=\"flex items-center justify-between text-body-sm\">\n          <Base.Label className=\"font-medium text-fg\">{label}</Base.Label>\n          <Base.Value className=\"text-fg-subtle tabular-nums\" />\n        </div>\n      )}\n      <Base.Track className=\"h-[0.5rem] w-full overflow-hidden rounded-max bg-surface-muted\">\n        <Base.Indicator className=\"h-full rounded-max bg-primary transition-[width] motion-safe:data-indeterminate:w-1/3 motion-safe:data-indeterminate:animate-progress motion-reduce:data-indeterminate:w-full motion-reduce:data-indeterminate:opacity-50\" />\n      </Base.Track>\n    </Base.Root>\n  );\n}\n"
     },
     {
       "path": "progress.stories.tsx",
       "type": "registry:example",
       "target": "progress.stories.tsx",
-      "content": "import { Progress } from \"@/components/ui/progress\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Feedback/Progress\",\n  component: Progress,\n  args: { value: 64, label: sample({ en: \"Printing shipping labels\", ko: \"송장 일괄 출력\" }), className: \"max-w-[24rem]\" },\n};\n\nexport const Default = {};\nexport const Indeterminate = { args: { value: null, label: sample({ en: \"Preparing\", ko: \"준비 중\" }) } };\nexport const Complete = { args: { value: 100 } };\n"
+      "content": "import { Progress } from \"@/components/ui/progress\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Feedback/Progress\",\n  component: Progress,\n  args: { value: 64, label: sample({ en: \"Printing shipping labels\", ko: \"송장 일괄 출력\" }), className: \"max-w-[24rem]\" },\n};\n\nexport const Default = {};\nexport const Indeterminate = { args: { value: null, label: sample({ en: \"Preparing\", ko: \"준비 중\" }) } };\nexport const Complete = { args: { value: 100 } };\n/** No visible label: `aria-label` names the bar. */\nexport const BarOnly = { args: { label: undefined, \"aria-label\": sample({ en: \"Printing shipping labels\", ko: \"송장 일괄 출력\" }) } };\n"
     }
   ],
   "meta": {
@@ -41,7 +41,8 @@
         "text.body-sm",
         "color.fg.default",
         "color.fg.subtle",
-        "font-weight.medium"
+        "font-weight.medium",
+        "animate.progress"
       ],
       "client": true,
       "i18n": {

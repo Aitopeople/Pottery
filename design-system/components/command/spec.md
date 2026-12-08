@@ -5,7 +5,7 @@ A searchable palette for running commands or jumping to items, built on cmdk.
 ## Usage
 
 - Use in feature-rich tools for fast navigation and actions: "go to orders", "export to Excel", an order number.
-- Use CommandDialog for the global palette. The component does not register a shortcut: bind Ctrl·⌘+K in the product and set `open`.
+- Use CommandDialog for the global palette. To open it with ⌘K on macOS and Ctrl+K elsewhere, call `useCommandShortcut(() => setOpen(true))` → `Shortcut`. It only opens the palette: while it is open, Ctrl+K stays cmdk's "previous item" and `Escape` closes it.
 - Don't use it to pick a form value: use Combobox. Don't use it as the only way to reach a feature; the same action needs a visible control elsewhere.
 - Group items with CommandGroup `heading`s and keep item text short, verb first for actions.
 
@@ -19,15 +19,17 @@ A searchable palette for running commands or jumping to items, built on cmdk.
 - `default` — the first matching item is selected (`color.surface.muted`) → `Default`
 - `empty` — nothing matches; CommandEmpty shows in `color.fg.subtle` → `Empty`
 - `disabled` — CommandItem `disabled`; `color.fg.disabled` text, skipped by the arrow keys and Enter → `Disabled`
-- `focus-visible` — the input has focus; there is no ring, the caret and the selected item show where you are → `FocusVisible`
+- `focus-visible` — the input has focus: a `color.focus` ring, 2px, inset inside the input; the selected item shows where you are in the list → `FocusVisible`
 - Hovering an item selects it; it is a pointer interaction, so it has no story.
 
 ## Accessibility
 
 - Role: the input is `role="combobox"` controlling a `listbox`; items are `option`s with `aria-selected`, inside `group`s labelled by their headings. CommandEmpty renders as a disabled `option`, so the "no results" text is part of the list. CommandSeparator is decorative (`aria-hidden`).
 - Keyboard: `Tab` focuses the input. Typing filters the items. `ArrowDown`/`ArrowUp` (or `Ctrl`+`N`/`Ctrl`+`P`, `Ctrl`+`J`/`Ctrl`+`K`) move the selection and skip disabled items; it does not wrap. `Home`/`End` go to the first or last item; `Alt`+`ArrowUp`/`ArrowDown` jump between groups. `Enter` runs the selected item's `onSelect`. In CommandDialog, `Escape` closes the dialog.
-- Focus: stays in the input; the selected item is announced through `aria-activedescendant`. CommandDialog moves focus to the input when it opens and returns it to the element that opened it when it closes.
-- Name: pass `label` to Command (cmdk renders it as a visually hidden label for the input), or `label` to CommandDialog, which names both the dialog and the input. The placeholder is not a label.
+- Focus: stays in the input, which shows a 2px `color.focus` ring inset by 2px; the selected item is announced through `aria-activedescendant`. CommandDialog moves focus to the input when it opens and returns it to the element that opened it when it closes.
+- Name: pass `label` to Command (cmdk renders it as a visually hidden label for the input), or `label` to CommandDialog, which names both the dialog and the input. The placeholder is not a label. The list is named "Suggestions" by default.
+- Built-in text: English by default (`Suggestions`, the list's screen-reader name). Pass `labels` to Command or CommandDialog with only the entries to change, e.g. `labels={{ list: "검색 결과" }}`; a `label` on CommandList wins over it.
+- CommandDialog renders its DialogContent `flush` (no padding), so the input and list run to the dialog's edges.
 
 ## Spacing
 

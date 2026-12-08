@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Switch } from "@/components/ui/switch";
+import { Field } from "@/components/ui/field";
 
 describe("Switch keyboard", () => {
   it("takes focus with Tab and toggles with Space and Enter", async () => {
@@ -28,5 +29,18 @@ describe("Switch keyboard", () => {
     );
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("switch", { name: "On" }));
+  });
+});
+
+describe("Switch states", () => {
+  it("shows a danger ring inside an invalid Field", () => {
+    render(
+      <Field invalid>
+        <Switch aria-label="Auto-print" />
+      </Field>,
+    );
+    const toggle = screen.getByRole("switch", { name: "Auto-print" });
+    expect(toggle.hasAttribute("data-invalid")).toBe(true);
+    expect(toggle.className).toContain("data-invalid:ring-danger-fg");
   });
 });

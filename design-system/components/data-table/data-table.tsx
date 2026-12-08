@@ -57,7 +57,7 @@ export function DataTable<T>({ columns, rows, getRowId, selectable, empty = "No 
             </TableHead>
           )}
           {columns.map((col) => (
-            <TableHead key={col.key} className={cn(col.align === "right" && "cn-align-right", col.className)}>
+            <TableHead key={col.key} align={col.align === "right" ? "right" : undefined} className={cn(col.align === "right" && "cn-numeric", col.className)}>
               {col.header}
             </TableHead>
           ))}
@@ -86,7 +86,7 @@ export function DataTable<T>({ columns, rows, getRowId, selectable, empty = "No 
                   </TableCell>
                 )}
                 {columns.map((col) => (
-                  <TableCell key={col.key} className={cn(col.align === "right" && "cn-align-right", col.className)}>
+                  <TableCell key={col.key} align={col.align === "right" ? "right" : undefined} className={cn(col.align === "right" && "cn-numeric", col.className)}>
                     {col.cell(row)}
                   </TableCell>
                 ))}

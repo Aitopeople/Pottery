@@ -12,7 +12,12 @@ export function ResizableHandle({ className, ...props }: React.ComponentProps<ty
   return (
     <Separator
       className={cn(
-        "relative flex w-px items-center justify-center bg-line outline-hidden after:absolute after:inset-y-0 after:-left-2xs after:-right-2xs data-[separator=active]:bg-focus focus-visible:bg-focus",
+        // The line is 1px; the invisible ::after widens the grab area to about 24px (WCAG 2.5.8 target size).
+        // A horizontal group has a vertical separator, and a vertical group a horizontal one.
+        "relative flex shrink-0 items-center justify-center bg-line outline-hidden after:absolute",
+        "aria-[orientation=vertical]:w-px aria-[orientation=vertical]:after:inset-y-0 aria-[orientation=vertical]:after:-inset-x-sm",
+        "aria-[orientation=horizontal]:h-px aria-[orientation=horizontal]:after:inset-x-0 aria-[orientation=horizontal]:after:-inset-y-sm",
+        "data-[separator=active]:bg-focus focus-visible:bg-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:cursor-default aria-disabled:opacity-50",
         className,
       )}
       {...props}

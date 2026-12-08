@@ -11,7 +11,10 @@ Groups tools for the same target in one row that the keyboard treats as a single
 
 ## Variants
 
-None. The styling is horizontal only; group related tools with ToolbarGroup and split groups with ToolbarSeparator.
+- `horizontal` — the default: tools in a row → `Default`
+- `vertical` — `orientation="vertical"`: tools stack in a column, ToolbarSeparator runs across, and `↑`/`↓` move between tools → `Vertical`
+
+Group related tools with ToolbarGroup and split groups with ToolbarSeparator.
 
 ## States
 
@@ -23,7 +26,7 @@ None. The styling is horizontal only; group related tools with ToolbarGroup and 
 ## Accessibility
 
 - Role: Toolbar is `role="toolbar"` with `aria-orientation`; give it an `aria-label` naming the target ("주문 일괄 작업"). ToolbarGroup is `role="group"`, ToolbarSeparator `role="separator"`, ToolbarButton a native `<button>`.
-- Keyboard: `Tab` enters the bar on one tool and the next `Tab` leaves it. `←` and `→` move between tools and wrap at the ends. `Enter` and `Space` activate the focused tool. `Home` and `End` are not supported.
+- Keyboard: `Tab` enters the bar on one tool and the next `Tab` leaves it. `←` and `→` (`↑` and `↓` in a vertical toolbar) move between tools and wrap at the ends. `Enter` and `Space` activate the focused tool. `Home` and `End` are not supported.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. The bar remembers the last focused tool when focus comes back.
 - Name: each tool's visible label. Icon-only tools need an `aria-label`.
 

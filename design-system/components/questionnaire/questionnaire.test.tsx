@@ -49,4 +49,14 @@ describe("Questionnaire keyboard", () => {
     expect(onAnswer).toHaveBeenCalledWith("내일 다시 확인");
     expect(screen.queryByRole("textbox", { name: "Write your own answer" })).toBeNull();
   });
+
+
+  it("starts answered with defaultAnswer and does not report it", () => {
+    const onAnswer = vi.fn();
+    render(<Questionnaire question="지연 주문 4건을 어떻게 처리할까?" options={options} defaultAnswer="그대로 두기" onAnswer={onAnswer} />);
+    expect(screen.getByRole("button", { name: "그대로 두기" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "고객에게 지연 안내" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
 });

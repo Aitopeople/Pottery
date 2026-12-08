@@ -7,6 +7,7 @@ A record of the steps an agent took, in order, with each step's status and optio
 - Use to show what the agent did, in order, while it works and afterwards, so the user can check its reasoning or see where it failed.
 - Give a step `detail` (a request, a query, an error message) when it helps someone check the step; details expand on click.
 - Don't use it for steps the user walks through in a form or wizard: use Stepper. Don't use it for an activity feed of events by people: use a list or Table.
+- `defaultOpen` opens one step's detail on first render (its index), e.g. the failed step.
 
 ## Variants
 
@@ -15,19 +16,20 @@ None. Each step's look comes from its `status` (see States).
 ## States
 
 - `done` — success tone and a ✓ icon → `Default`
-- `running` — primary tone, a pulsing … icon → `Default`
+- `running` — primary tone, a … icon that pulses unless reduced motion is requested → `Default`
 - `pending` — neutral tone, empty icon, title in `color.fg.subtle` → `Default`
 - `error` — failed steps use danger: `color.danger.*` tone and a ! icon → `Failed`
 - `expanded` — a step with `detail` opened; one step is open at a time → `Expanded`
 - `focus-visible` — focus ring on a step title after keyboard focus → `FocusVisible`
-- A step without `detail` renders its title as a disabled button: it cannot be focused or expanded.
+- A step without `detail` renders its title as plain text, not a button: there is nothing to focus or expand.
 
 ## Accessibility
 
-- Role: an ordered list (`<ol>`), one `<li>` per step. Each title is a native `<button>`; on steps with `detail` it carries `aria-expanded`.
+- Role: an ordered list (`<ol>`), one `<li>` per step. The title of a step with `detail` is a native `<button>` with `aria-expanded`, and `aria-controls` pointing at the detail while it is open; other titles are text.
 - Keyboard: `Tab` moves between steps that have details (others are skipped); `Enter` or `Space` opens a step's detail and closes it again. Opening another step closes the first.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. Focus stays on the title when its detail opens.
-- Name: the step title, followed by `duration` when given. The status icon is `aria-hidden`, so a screen reader does not hear the status: put the outcome in the title when it matters (`안내 문자 발송 실패`, not `안내 문자 발송`).
+- Name: the step title, then its status as visually hidden text ("Look up orders, Done"), then `duration` when given. The status icon itself is `aria-hidden`.
+- Built-in text: English by default (`Done`, `In progress`, `Failed`, `Not started`); pass `labels` with only the entries to change, e.g. `labels={{ done: "완료", running: "진행 중", error: "실패", pending: "대기" }}`.
 
 ## Spacing
 
