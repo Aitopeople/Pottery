@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError, type DashboardState, type Edits, type PreviewResult, type ResolvedToken, type SeedsPatch } from "../api.ts";
 import { componentsUsing } from "../catalog.ts";
 import { Diff } from "../Diff.tsx";
-import { DensityGlyph, ResetIcon, ShapeGlyph } from "../icons.tsx";
+import { DensityGlyph, ReplayIcon, ResetIcon, ShapeGlyph } from "../icons.tsx";
 import { colorEditsCss } from "../instantCss.ts";
 import { latestRequest } from "../latest.ts";
+import { COMMON_EASINGS, MOTION_NAMESPACES, normalizeBezier, parseBezier, parseDuration } from "../motion.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { ColorField, Hint, NumberInput, Select } from "../controls.tsx";
 import { useT, type Messages } from "../i18n.tsx";
@@ -224,26 +225,134 @@ function ComponentsTab({ state, tokens, edits, setEdit }: { state: DashboardStat
 
 // --- Advanced (every semantic token) ------------------------------------------------------------
 
-const ADVANCED = ["color", "spacing", "layout", "container", "radius", "text", "font-weight", "shadow", "font"] as const;
+const ADVANCED = ["color", "spacing", "layout", "container", "radius", "text", "font-weight", "shadow", "font", "motion"] as const;
+/** Namespaces each category lists: its own name, except motion, which spans durations, easings and movement. */
+const namespacesOf = (category: string) => (category === "motion" ? MOTION_NAMESPACES : [category]);
 const colorGroupLabel = (m: ThemeMessages): Record<string, string> => ({
   ...m.colorGroups,
   "on-primary": m.colorGroups.primary,
   focus: m.colorGroups.primary,
 });
 
-function AdvancedRow({ token, current, edit, onEdit, usedBy }: { token: ResolvedToken; current: ResolvedToken; edit: Value; onEdit: (v: Value) => void; usedBy: string }) {
+const CUSTOM_EASING = "custom";
+
+/**
+ * An easing: the design system's own curves, well-known ones, or a cubic-bezier() typed in. Typed text
+ * reaches the preview only once it is a valid curve; until then the field says what is wrong.
+ */
+function EasingField({ label, value, saved, presets, onEdit }: { label: string; value: string; saved: string; presets: { label: string; value: string }[]; onEdit: (v: Value) => void }) {
+  const m = useT().theme;
+  const errorId = useId();
+  const own = presets.flatMap((p) => {
+    const v = normalizeBezier(p.value);
+    return v ? [{ label: p.label, value: v }] : [];
+  });
+  const common = COMMON_EASINGS.filter((e) => !own.some((o) => o.value === e.value));
+  const known = [...own, ...common].find((o) => o.value === normalizeBezier(value));
+  const [custom, setCustom] = useState(false);
+  const [draft, setDraft] = useState(value);
+  // A value changed from outside (discard all, a preset picked) replaces the draft; one typed here stays as typed.
+  const [shown, setShown] = useState(value);
+  if (value !== shown) {
+    setShown(value);
+    if (normalizeBezier(value) !== normalizeBezier(draft)) {
+      setDraft(value);
+      setCustom(false);
+    }
+  }
+  const showCustom = custom || !known;
+  const valid = parseBezier(draft) !== undefined;
+  const emit = (v: string) => onEdit(normalizeBezier(v) === normalizeBezier(saved) ? undefined : v.trim());
+  return (
+    <div className="easing-field">
+      <Select
+        label={label}
+        value={showCustom ? CUSTOM_EASING : known.value}
+        onChange={(v) => {
+          if (v === CUSTOM_EASING) {
+            setCustom(true);
+            setDraft(value);
+            return;
+          }
+          setCustom(false);
+          setDraft(v);
+          emit(v);
+        }}
+        groups={[
+          { label: m.easingGroups.system, options: own },
+          { label: m.easingGroups.common, options: common },
+          { label: m.easingGroups.other, options: [{ label: m.customEasing, value: CUSTOM_EASING }] },
+        ]}
+        valueLabel={(v) => (v === CUSTOM_EASING ? m.customEasing : ([...own, ...common].find((o) => o.value === v)?.label ?? v))}
+      />
+      {showCustom && (
+        <input
+          className={`pill-input wide${valid ? "" : " invalid"}`}
+          value={draft}
+          spellCheck={false}
+          aria-label={m.customEasingOf(label)}
+          aria-invalid={!valid}
+          aria-describedby={valid ? undefined : errorId}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (parseBezier(e.target.value)) emit(e.target.value);
+          }}
+        />
+      )}
+      {showCustom && !valid && (
+        <span id={errorId} className="field-error">
+          {m.invalidEasing}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function AdvancedRow({ token, current, edit, onEdit, usedBy, easings }: { token: ResolvedToken; current: ResolvedToken; edit: Value; onEdit: (v: Value) => void; usedBy: string; easings: { label: string; value: string }[] }) {
   const m = useT().theme;
   // `token` is the source value (edits compare against it); `current` follows seed edits.
   const light = edit && typeof edit === "object" ? edit.light : typeof edit === "string" ? edit : current.light;
   const dark = edit && typeof edit === "object" ? edit.dark : typeof edit === "string" ? edit : current.dark;
   const label = token.name || token.namespace;
+  const hint = `${token.cssVar}\n${token.description ?? ""}${token.reducedMotion !== undefined ? `\n${m.reducedMotionValue(token.reducedMotion)}` : ""}${usedBy ? `\n${m.usedBy(usedBy)}` : ""}`;
+  const ms = token.type === "duration" ? parseDuration(light) : undefined;
+  if (ms !== undefined) {
+    return (
+      <Row label={label} changed={edit !== undefined} hint={hint}>
+        <NumberInput unit="ms" label={label} value={ms} min={0} max={5000} step={10} onChange={(v) => onEdit(`${v}ms` === token.light ? undefined : `${v}ms`)} />
+      </Row>
+    );
+  }
+  if (token.type === "cubicBezier") {
+    return (
+      <Row label={label} changed={edit !== undefined} hint={hint}>
+        <EasingField label={label} value={light} saved={token.light} presets={easings} onEdit={onEdit} />
+      </Row>
+    );
+  }
+  if (token.type === "number" && Number.isFinite(Number(light))) {
+    return (
+      <Row label={label} changed={edit !== undefined} hint={hint}>
+        <NumberInput
+          label={label}
+          value={Number(light)}
+          min={0}
+          step={0.01}
+          onChange={(v) => {
+            const text = String(Math.round(v * 1000) / 1000);
+            onEdit(text === token.light ? undefined : text);
+          }}
+        />
+      </Row>
+    );
+  }
   if (token.type === "color") {
     const setMode = (mode: "light" | "dark", v: string) => {
       const next = { light, dark, [mode]: v };
       onEdit(next.light === token.light && next.dark === token.dark ? undefined : next);
     };
     return (
-      <Row label={label} changed={edit !== undefined} hint={`${token.cssVar}\n${token.description ?? ""}${usedBy ? `\n${m.usedBy(usedBy)}` : ""}`}>
+      <Row label={label} changed={edit !== undefined} hint={hint}>
         <ColorField label={m.lightOf(label)} value={light} onChange={(v) => setMode("light", v)} />
         <ColorField label={m.darkOf(label)} value={dark} onChange={(v) => setMode("dark", v)} />
       </Row>
@@ -251,7 +360,7 @@ function AdvancedRow({ token, current, edit, onEdit, usedBy }: { token: Resolved
   }
   const n = px(light);
   return (
-    <Row label={label} changed={edit !== undefined} hint={`${token.cssVar}\n${token.description ?? ""}${usedBy ? `\n${m.usedBy(usedBy)}` : ""}`}>
+    <Row label={label} changed={edit !== undefined} hint={hint}>
       {n !== undefined ? (
         <NumberInput unit="px" label={label} value={n} onChange={(v) => onEdit(`${v}px` === token.light ? undefined : `${v}px`)} />
       ) : (
@@ -261,22 +370,25 @@ function AdvancedRow({ token, current, edit, onEdit, usedBy }: { token: Resolved
   );
 }
 
-function AdvancedTab({ state, tokens, edits, setEdit }: { state: DashboardState; tokens: ResolvedToken[]; edits: Edits; setEdit: (path: string, v: Value) => void }) {
+function AdvancedTab({ state, tokens, edits, setEdit, onReplay }: { state: DashboardState; tokens: ResolvedToken[]; edits: Edits; setEdit: (path: string, v: Value) => void; onReplay: () => void }) {
   const m = useT().theme;
   const groupLabels = colorGroupLabel(m);
   const nsLabel = (n: string) => (m.namespaces as Record<string, string | undefined>)[n];
+  const motionLabel = (n: string) => (m.motionGroups as Record<string, string | undefined>)[n] ?? n;
   const [ns, setNs] = useState("color");
-  const list = tokens.filter((t) => t.namespace === ns);
+  const list = tokens.filter((t) => namespacesOf(ns).includes(t.namespace));
   const groups = new Map<string, ResolvedToken[]>();
   for (const t of list) {
-    const key = ns === "color" ? groupLabels[t.path.split(".")[1]] ?? t.path.split(".")[1] : (nsLabel(ns) ?? ns);
+    const key = ns === "color" ? groupLabels[t.path.split(".")[1]] ?? t.path.split(".")[1] : ns === "motion" ? motionLabel(t.namespace) : (nsLabel(ns) ?? ns);
     groups.set(key, [...(groups.get(key) ?? []), t]);
   }
+  // The design system's own curves, as saved: offered to every easing token.
+  const easings = state.tokens.semantic.filter((t) => t.namespace === "ease").map((t) => ({ label: t.path, value: t.light }));
   return (
     <>
       <div className="chips nav-chips" role="tablist" aria-label={m.tokenCategories}>
         {ADVANCED.map((a) => {
-          const edited = Object.keys(edits).filter((p) => p.startsWith(`${a}.`)).length;
+          const edited = Object.keys(edits).filter((p) => namespacesOf(a).includes(p.split(".")[0])).length;
           return (
             <button key={a} aria-pressed={a === ns} onClick={() => setNs(a)}>
               {m.namespaces[a]}
@@ -291,6 +403,15 @@ function AdvancedTab({ state, tokens, edits, setEdit }: { state: DashboardState;
           <span>{m.dark}</span>
         </div>
       )}
+      {ns === "motion" && (
+        <div className="motion-note">
+          <p className="ed-note">{m.motionNote}</p>
+          <button className="link" onClick={onReplay}>
+            <ReplayIcon size={14} />
+            {m.replay}
+          </button>
+        </div>
+      )}
       {[...groups].map(([title, items]) => (
         <Section key={title} title={title}>
           {items.map((t) => (
@@ -301,6 +422,7 @@ function AdvancedTab({ state, tokens, edits, setEdit }: { state: DashboardState;
               edit={edits[t.path]}
               onEdit={(v) => setEdit(t.path, v)}
               usedBy={componentsUsing(state.catalog, t.path).map((c) => c.title).join(", ")}
+              easings={easings}
             />
           ))}
         </Section>
@@ -320,6 +442,7 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
   const [error, setError] = useState<string | undefined>();
   const [run, busy] = useAction(setError);
   const [showChanges, setShowChanges] = useState(false);
+  const [replay, setReplay] = useState(0);
   const [story, setStory] = useState(() => state.stories.find((s) => s.title.startsWith("Pages/"))?.id ?? state.stories[0]?.id ?? "");
 
   const seeds = useMemo(() => {
@@ -420,7 +543,7 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
         <div className="editor-body">
           {tab === "base" && <BaseTab state={state} seeds={seeds} patch={patch} setPatch={setPatch} />}
           {tab === "components" && <ComponentsTab state={state} tokens={tokens} edits={edits} setEdit={setEdit} />}
-          {tab === "advanced" && <AdvancedTab state={state} tokens={tokens} edits={edits} setEdit={setEdit} />}
+          {tab === "advanced" && <AdvancedTab state={state} tokens={tokens} edits={edits} setEdit={setEdit} onReplay={() => setReplay((n) => n + 1)} />}
         </div>
 
         {changeCount > 0 && (
@@ -463,7 +586,7 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
       </aside>
 
       <section className="canvas">
-        <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} story={story} onStoryChange={setStory} showPicker css={previewCss} />
+        <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} story={story} onStoryChange={setStory} showPicker css={previewCss} replay={replay} />
       </section>
     </div>
   );
