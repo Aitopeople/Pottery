@@ -3,13 +3,13 @@ import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
 import { DEFAULT_DEVICE, DEVICES, deviceGroups, deviceName } from "./devices.ts";
 import { useLocale, useT } from "./i18n.tsx";
-import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, ReduceMotionIcon, RotateIcon, SunIcon } from "./icons.tsx";
+import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, ReduceMotionIcon, ReplayIcon, RotateIcon, SunIcon } from "./icons.tsx";
 
 /** Device frame thickness around the screen, in CSS px before scaling. */
 const BEZEL = 12;
 
 /** Must match PREVIEW_PROTOCOL in server/preview.ts; a running preview server older than this page says so. */
-export const PREVIEW_PROTOCOL = 6;
+export const PREVIEW_PROTOCOL = 7;
 
 interface ViewSettings {
   mode: "desktop" | "mobile";
@@ -103,6 +103,8 @@ export interface PreviewFrameProps {
   /** Live prop edits for one usage. `saved` drops them without restoring, because the source now matches. */
   override?: { src: string; props: Record<string, PropValue | undefined>; saved?: boolean } | null;
   onInspectError?: (message: string) => void;
+  /** Counts replay requests from the screen (the theme screen's motion section): each new value remounts the story. */
+  replay?: number;
 }
 
 /**
@@ -126,6 +128,7 @@ export const PreviewFrame = memo(function PreviewFrame({
   onSelectionProps,
   override,
   onInspectError,
+  replay = 0,
 }: PreviewFrameProps) {
   const t = useT().preview;
   const frame = useRef<HTMLIFrameElement>(null);
@@ -134,6 +137,7 @@ export const PreviewFrame = memo(function PreviewFrame({
   const [view, setView] = useState(loadView);
   const [speed, setSpeed] = useState(loadSpeed);
   const [reduceMotion, setReduceMotion] = useState(loadReduceMotion);
+  const [replays, setReplays] = useState(0);
   // 전체 화면: the browser's fullscreen for the preview; `expanded` is the window-filling fallback when
   // fullscreen is refused (for example inside a frame without allowfullscreen).
   const root = useRef<HTMLDivElement>(null);
@@ -251,6 +255,15 @@ export const PreviewFrame = memo(function PreviewFrame({
   useEffect(() => {
     if (ready) post({ type: "pottery:reduced-motion", on: reduceMotion });
   }, [ready, reduceMotion]);
+  // A replay is an action, not a setting: a reloaded page (which draws the story fresh anyway) does not
+  // get the last one again.
+  const replayCount = replays + replay;
+  const replayed = useRef(replayCount);
+  useEffect(() => {
+    if (!ready || replayCount === replayed.current) return;
+    replayed.current = replayCount;
+    frame.current?.contentWindow?.postMessage({ type: "pottery:replay" }, previewOrigin);
+  }, [ready, replayCount]);
   useEffect(() => {
     // Screens without inspect can still point at a usage (the changes screen highlights what changed).
     if (ready && (onInspectingChange || selectedSrc)) post({ type: "pottery:inspect", on: inspecting, select: selectedSrc });
@@ -483,6 +496,11 @@ export const PreviewFrame = memo(function PreviewFrame({
             options={SPEEDS.map((r) => ({ label: t.speedOption(r), value: String(r) }))}
             valueLabel={(v) => t.speedValue(Number(v))}
           />
+          <Hint content={t.replayHint} side="bottom">
+            <button className="tool-button" aria-label={t.replay} onClick={() => setReplays((n) => n + 1)}>
+              <ReplayIcon />
+            </button>
+          </Hint>
           <div className="mode-switch" role="group" aria-label={t.viewport}>
             <Hint content={t.desktop} side="bottom">
               <button aria-label={t.desktop} aria-pressed={!mobile} onClick={() => setView({ ...view, mode: "desktop" })}>

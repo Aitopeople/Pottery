@@ -12,6 +12,8 @@ export const en = {
   /** Closed trigger: the current speed. */
   speedValue: (rate: number) => `Speed ${rate}×`,
   speedOption: (rate: number) => (rate === 1 ? "1× · normal" : `${rate}× · slow motion`),
+  replay: "Replay",
+  replayHint: "Replay: draw the story again from the start, so enter animations play again",
   viewport: "Preview viewport",
   desktop: "Desktop",
   mobile: "Mobile device",
@@ -62,6 +64,8 @@ export const ko: typeof en = {
   playbackSpeed: "애니메이션 속도",
   speedValue: (rate) => `속도 ${rate}×`,
   speedOption: (rate) => (rate === 1 ? "1× · 보통" : `${rate}× · 느리게`),
+  replay: "다시 재생",
+  replayHint: "다시 재생: 예제를 처음부터 다시 그려 등장 애니메이션을 다시 본다",
   viewport: "미리보기 화면",
   desktop: "데스크톱",
   mobile: "모바일 기기",

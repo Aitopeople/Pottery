@@ -163,6 +163,23 @@ describe("PreviewFrame animation speed", () => {
   });
 });
 
+describe("PreviewFrame replay", () => {
+  const replays = (posted: { type: string }[]) => posted.filter((m) => m.type === "pottery:replay").length;
+
+  it("asks for a replay per click or screen request, never again on a reload", () => {
+    const view = mount();
+    expect(replays(view.posted)).toBe(0);
+    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Replay"]')!;
+    act(() => button.click());
+    act(() => button.click());
+    expect(replays(view.posted)).toBe(2);
+    view.setProps({ replay: 1 });
+    expect(replays(view.posted)).toBe(3);
+    act(() => window.dispatchEvent(new MessageEvent("message", { origin: new URL(PREVIEW).origin, data: { type: "pottery:ready", protocol: PREVIEW_PROTOCOL } })));
+    expect(replays(view.posted)).toBe(3);
+  });
+});
+
 describe("PreviewFrame reduced motion", () => {
   beforeEach(() => localStorage.clear());
   const reload = () => act(() => window.dispatchEvent(new MessageEvent("message", { origin: new URL(PREVIEW).origin, data: { type: "pottery:ready", protocol: PREVIEW_PROTOCOL } })));

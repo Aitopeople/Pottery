@@ -13,7 +13,7 @@ export const PREVIEW_PATH = "/__pottery/preview";
  * `pottery dev` starts, while the dashboard page reloads from disk, so after an update the two can
  * differ until the server restarts. Bump together with PREVIEW_PROTOCOL in app/PreviewFrame.tsx.
  */
-export const PREVIEW_PROTOCOL = 6;
+export const PREVIEW_PROTOCOL = 7;
 const VIRTUAL_ID = "virtual:pottery-preview";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const INSPECT_ID = "virtual:pottery-inspect";
@@ -257,6 +257,9 @@ window.addEventListener("message", (event) => {
   if (msg.type === "pottery:render") render(msg.id);
   if (msg.type === "pottery:args" && currentId) render(currentId, msg.args || {});
   if (msg.type === "pottery:css") applyCss(msg.css);
+  // Draw the story again from scratch (a new boundary key remounts it, edited args kept), so animations
+  // that run on mount play again after a duration or easing changed.
+  if (msg.type === "pottery:replay" && currentId) { attempt++; render(currentId); }
   inspect.handle(msg);
   motion.handle(msg);
   if (msg.type === "pottery:mode") {

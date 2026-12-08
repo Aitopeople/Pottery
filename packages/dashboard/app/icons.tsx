@@ -19,6 +19,7 @@ import {
   Monitor,
   Moon,
   Palette,
+  RefreshCw,
   RotateCcw,
   RotateCwSquare,
   Search,
@@ -55,6 +56,7 @@ export const CollapseIcon = icon(Minimize2, 18);
 export const RotateIcon = icon(RotateCwSquare, 18);
 /** The OS puts "reduce motion" under accessibility; the toggle emulates that setting. */
 export const ReduceMotionIcon = icon(Accessibility, 18);
+export const ReplayIcon = icon(RefreshCw, 18);
 
 // Small controls and the project tree (12–16px)
 export const InspectIcon = icon(Crosshair, 16);
