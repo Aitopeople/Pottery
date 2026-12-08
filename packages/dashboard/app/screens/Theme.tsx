@@ -6,6 +6,7 @@ import { DensityGlyph, ResetIcon, ShapeGlyph } from "../icons.tsx";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { ColorField, Hint, NumberInput, Select } from "../controls.tsx";
 import { useT, type Messages } from "../i18n.tsx";
+import { useAction } from "../useAction.ts";
 
 type Tab = "base" | "components" | "advanced";
 type Value = Edits[string] | undefined;
@@ -294,7 +295,7 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
   const [patch, setPatch] = useState<SeedsPatch>({});
   const [preview, setPreview] = useState<PreviewResult | undefined>();
   const [error, setError] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
+  const [run, busy] = useAction(setError);
   const [showChanges, setShowChanges] = useState(false);
   const [story, setStory] = useState(() => state.stories.find((s) => s.title.startsWith("Pages/"))?.id ?? state.stories[0]?.id ?? "");
 
@@ -350,22 +351,19 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
     setError(undefined);
   };
 
-  const apply = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      const result = await api.applyTokens(edits, patch, state.overridesHash);
-      reset();
-      onApplied(m.applied(result.files.join(", ")));
-    } catch (e) {
-      const data = e instanceof ApiError ? e.data : {};
-      setError((e as Error).message);
-      // Remounting here (onApplied) would throw away the edits and this very message.
-      if (data.conflict) onConflict();
-    } finally {
-      setBusy(false);
-    }
-  };
+  const apply = () =>
+    run(async () => {
+      setError(undefined);
+      try {
+        const result = await api.applyTokens(edits, patch, state.overridesHash);
+        reset();
+        onApplied(m.applied(result.files.join(", ")));
+      } catch (e) {
+        // Remounting here (onApplied) would throw away the edits and this very message.
+        if (e instanceof ApiError && e.data.conflict) onConflict();
+        throw e;
+      }
+    });
 
   return (
     <div className="workspace">

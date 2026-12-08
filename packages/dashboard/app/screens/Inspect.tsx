@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, ApiError, type InspectResult, type JsxAttribute, type LiveValue, type PropSchema, type PropValue, type Selection } from "../api.ts";
+import { api, type InspectResult, type JsxAttribute, type LiveValue, type PropSchema, type PropValue, type Selection } from "../api.ts";
 import { NumberInput, Select, Switch } from "../controls.tsx";
 import { useT, type Messages } from "../i18n.tsx";
 import { ResetIcon } from "../icons.tsx";
+import { useAction } from "../useAction.ts";
 
 /** Props that never make sense to edit by hand. */
 const HIDDEN = new Set(["key", "ref", "style"]);
@@ -70,7 +71,7 @@ export function SelectionPanel({
   const [info, setInfo] = useState<InspectResult>();
   const [error, setError] = useState<string>();
   const [edits, setEdits] = useState<Edits>({});
-  const [busy, setBusy] = useState(false);
+  const [run, busy] = useAction(setError);
   const [saved, setSaved] = useState<string>();
   const [version, setVersion] = useState(0);
 
@@ -110,46 +111,29 @@ export function SelectionPanel({
     onLive({ src: selection.src, props: {} });
   };
 
-  const apply = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
+  // Save, undo and replace share one queue: while one writes, the others wait disabled.
+  const apply = () =>
+    run(async () => {
+      setError(undefined);
       const result = await api.saveProps({ src: selection.src, name, props: edits });
       onLive({ src: selection.src, props: {}, saved: true });
       setEdits({});
       setSaved(result.file);
       setVersion((v) => v + 1);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
 
-  const undo = async () => {
-    setBusy(true);
-    try {
+  const undo = () =>
+    run(async () => {
       await api.undoSource();
       setSaved(undefined);
       setVersion((v) => v + 1);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
 
-  const replace = async (f: InspectResult["findings"][number], to: string) => {
-    setBusy(true);
-    try {
+  const replace = (f: InspectResult["findings"][number], to: string) =>
+    run(async () => {
       await api.replace({ file: f.file, line: f.line, column: f.column, from: f.text, to });
       setVersion((v) => v + 1);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
 
   const editCount = Object.keys(edits).length;
 
