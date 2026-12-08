@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { existsSync, globSync, readFileSync, statSync, watch, type FSWatcher } from "node:fs";
 import { basename, dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { replaceInLine } from "./edit.js";
 import type { ViteDevServer } from "vite";
 import {
   buildTokens,
@@ -579,10 +580,10 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const lines = parts.filter((_, i) => i % 2 === 0);
       const line = lines[body.line - 1];
       if (line === undefined) throw new HttpError(409, t().lineMissing);
-      const at = line.indexOf(body.from, Math.max(0, body.column - 1)) >= 0 ? line.indexOf(body.from, Math.max(0, body.column - 1)) : line.indexOf(body.from);
-      if (at < 0) throw new HttpError(409, t().textNotOnLine(body.from, body.line));
+      const next = replaceInLine(line, body.column, body.from, body.to);
+      if (next === undefined) throw new HttpError(409, t().textNotOnLine(body.from, body.line));
       const before = text;
-      parts[(body.line - 1) * 2] = line.slice(0, at) + body.to + line.slice(at + body.from.length);
+      parts[(body.line - 1) * 2] = next;
       const after = parts.join("");
       writeFileAtomic(abs, after);
       history.record({
