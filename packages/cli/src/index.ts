@@ -5,7 +5,9 @@ import { resolve } from "node:path";
 import {
   buildRegistry,
   buildTokens,
+  checkMaturity,
   findConfigFile,
+  formatMaturityReport,
   formatReport,
   HandEditedError,
   loadCheckEnvironment,
@@ -100,6 +102,19 @@ cli.command("registry <action>", m.registry.description).action(async (action: s
   const { index, written } = buildRegistry(dir);
   console.log(m.registry.built(index.version, index.items.length, written.length));
 });
+
+cli
+  .command("maturity [...names]", m.maturity.description)
+  .option("--format <format>", "text | json", { default: "text" })
+  .option("--all", m.maturity.all)
+  .action(async (names: string[], opts: { format: string; all?: boolean }) => {
+    if (!["text", "json"].includes(opts.format)) throw new Error(m.maturity.badFormat(opts.format));
+    const dir = await systemDirFor(process.cwd());
+    const report = await checkMaturity(dir, { only: names });
+    console.log(opts.format === "json" ? JSON.stringify(report, null, 2) : formatMaturityReport(report, { all: opts.all }));
+    // Experimental components may fail gates; a component marked beta or stable may not.
+    process.exitCode = report.summary.blocking > 0 ? 1 : 0;
+  });
 
 cli
   .command("dev", m.dev.description)

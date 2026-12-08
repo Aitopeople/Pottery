@@ -19,13 +19,24 @@ A product acknowledges an experimental import with a reason: `// pottery-ignore 
 
 Machine-checkable (M) unless marked as human (H):
 
-- **M** `registry-item.json` is complete: owner, exports, a non-empty `tokens` list, and a Korean description in `i18n.ko`.
+- **M** `registry-item.json` is complete and accurate: owner, exports, a Korean description in `i18n.ko`, and a `tokens` list that names every token the component's source uses. An empty list is right for a component that uses none (`[]`).
 - **M** `spec.md` and `spec.ko.md` both have these sections: **Usage** (when to use it and when not), **Variants**, **States**, **Accessibility** (keyboard, role, focus), and **Spacing** with a `pottery-rules` block.
 - **M** The stories file has a story for each variant and each state listed in States, including disabled, focus-visible and error where they apply.
 - **M** Drift is clean on the component's own source: no hardcoded values or arbitrary classes.
 - **M** An automated accessibility check (axe) passes on every story in light and dark.
 - **M** Interactive components have at least one keyboard interaction test.
 - **H** Design review: the implementation matches the spec.
+
+### Checking it
+
+`pottery maturity [names…]` (run in the design system) reports, per component, which machine gates fail. It exits 1 only when a component marked beta or stable fails, and CI runs it. Library items with no UI file (`utils`) are exempt.
+
+- **Spec sections** are `##` headings: `Usage`, `Variants`, `States`, `Accessibility`, `Spacing` in `spec.md`; `사용`, `변형`, `상태`, `접근성`, `간격` in `spec.ko.md`. The `pottery-rules` block sits in the spacing section.
+- **Listed variants and states** are bullets that start with a name in backticks: ``- `disabled` — …``. Each needs a story export named in PascalCase (`focus-visible` → `FocusVisible`), or the story the bullet points to with ``→ `Sizes` ``. Both languages must list the same names. Hover and pressed are pointer interactions a static story cannot show, so specs describe them in a prose line instead.
+- **Tokens**: every token Drift finds in the source must be in `meta.tokens`. An entry can be a token (`color.primary.default`), a group (`color.primary` covers `.default` and `.hover`) or a namespace (`spacing.*`, for layout primitives that take any spacing token as a prop). Every entry must exist in the token set. Classes built at runtime are invisible to Drift, so list their tokens by hand.
+- **Drift** runs on the component's source with class placeholders filled in, as `registry build` writes it. `raw-html` does not count inside a component.
+- **Interactive** means the source uses an interactive Base UI part, cmdk, embla, react-day-picker or react-resizable-panels, renders a native control or link, or imports an interactive design-system component. `meta.interactive` in `registry-item.json` overrides the guess. An interactive component needs `<name>.test.tsx` that drives it from the keyboard (`user.keyboard`, `user.tab`).
+- **axe** runs in the design system's tests (`pnpm test`), on every story in light and dark (`data-color-scheme`), with WCAG 2.x A and AA rules. The tests render in jsdom, which has no layout or CSS cascade, so axe's `color-contrast` rule is off there: `pottery tokens build` checks contrast for every token pair in both schemes instead, and contrast of each component's own pairs is a stable gate.
 
 ## beta → stable
 

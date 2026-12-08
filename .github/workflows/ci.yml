@@ -43,5 +43,11 @@ jobs:
           node ../packages/cli/dist/index.js registry build
           git diff --exit-code -- tokens registry
 
+      # Experimental components may fail the experimental → beta gates; beta and stable ones may not (MATURITY.md).
+      - name: Check component maturity gates
+        working-directory: design-system
+        run: node ../packages/cli/dist/index.js maturity
+
       - run: pnpm typecheck
+      # Includes the design system's component tests: axe on every story (light and dark) and keyboard tests.
       - run: pnpm test

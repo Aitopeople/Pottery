@@ -82,6 +82,14 @@ cd ../examples/order-table && pnpm pottery dev
 
 The dashboard runs at http://127.0.0.1:4100 and the component preview at http://127.0.0.1:4101.
 
+Check components against the experimental → beta gates in [`design-system/MATURITY.md`](design-system/MATURITY.md). It exits 1 only when a component marked beta or stable fails, so CI runs it:
+
+```bash
+cd design-system && node ../packages/cli/dist/index.js maturity        # or: maturity button select --all
+```
+
+`pnpm test` includes the design system's component tests: axe on every story in light and dark, and a keyboard test per interactive component (`design-system/components/<name>/<name>.test.tsx`).
+
 ### First validation case
 
 1. In **테마 편집**, change `spacing.md` from 16px to 20px. Only the preview changes.

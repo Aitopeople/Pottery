@@ -20,6 +20,8 @@ export interface ComponentSource {
     exports: string[];
     tokens?: string[];
     client?: boolean;
+    /** Whether it needs a keyboard test for the beta gate. Inferred from the source when absent. */
+    interactive?: boolean;
   };
 }
 

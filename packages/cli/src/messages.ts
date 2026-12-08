@@ -45,6 +45,11 @@ const en = {
     description: "registry build: build components into per-implementation registry files (run in the design system repository)",
     built: (version: string, components: number, files: number) => `v${version}: ${components} components, ${files} files`,
   },
+  maturity: {
+    description: "Check components against the experimental → beta gates (MATURITY.md). Exits with code 1 when a beta or stable component fails",
+    all: "Also list components that pass",
+    badFormat: (value: string) => `--format must be text or json: ${value}`,
+  },
   dev: {
     description: "Run the web dashboard on 127.0.0.1",
     port: "Dashboard port",
@@ -100,6 +105,11 @@ const ko: CliMessages = {
   registry: {
     description: "registry build: 컴포넌트를 구현별 레지스트리 파일로 빌드한다 (디자인 시스템 저장소에서 실행)",
     built: (version, components, files) => `v${version}: 컴포넌트 ${components}개, 파일 ${files}개`,
+  },
+  maturity: {
+    description: "컴포넌트를 experimental → beta 기준(MATURITY.md)으로 검사한다. beta·stable 컴포넌트가 기준에 못 미치면 종료 코드 1",
+    all: "통과한 컴포넌트도 보여 준다",
+    badFormat: (value) => `--format은 text 또는 json이다: ${value}`,
   },
   dev: {
     description: "웹 대시보드를 127.0.0.1에서 실행한다",
