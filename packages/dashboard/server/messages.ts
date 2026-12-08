@@ -19,6 +19,10 @@ const en = {
   lineMissing: "Line not found. The file has changed",
   textNotOnLine: (text: string, line: number) => `${text} is not on line ${line}. The file has changed`,
   portInUse: (port: number) => `Port ${port} is already in use. Check whether pottery dev is already running, or pass another port with --port`,
+  /** Logged by pottery dev when the project's config file changes. */
+  configReloaded: (file: string) => `${file} changed: restarted the preview server`,
+  configReloadFailed: (file: string, message: string) => `${file} could not be loaded, so the preview keeps the previous settings: ${message}`,
+  previewRestartFailed: (message: string) => `Could not restart the preview server: ${message}`,
   history: {
     notFound: "Change not found",
     alreadyReverted: "Already reverted",
@@ -61,6 +65,9 @@ const ko: ServerMessages = {
   lineMissing: "줄을 찾을 수 없다. 파일이 바뀌었다",
   textNotOnLine: (text, line) => `${text}이(가) ${line}번째 줄에 없다. 파일이 바뀌었다`,
   portInUse: (port) => `포트 ${port}를 이미 다른 프로세스가 쓰고 있다. pottery dev가 이미 떠 있는지 확인하거나 --port로 다른 포트를 준다`,
+  configReloaded: (file) => `${file}이(가) 바뀌어 미리보기 서버를 다시 시작했다`,
+  configReloadFailed: (file, message) => `${file}을(를) 불러오지 못해 미리보기는 이전 설정을 유지한다: ${message}`,
+  previewRestartFailed: (message) => `미리보기 서버를 다시 시작하지 못했다: ${message}`,
   history: {
     notFound: "변경 기록을 찾지 못했다",
     alreadyReverted: "이미 되돌렸다",

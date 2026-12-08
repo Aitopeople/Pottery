@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, ApiError, CHANGED_EVENT, type ChangeEntry, type DashboardState, type DiffLine, type WorkingChange } from "../api.ts";
+import { api, ApiError, type ChangeEntry, type DashboardState, type DiffLine, type WorkingChange } from "../api.ts";
+import { useChanges } from "../changes.ts";
 import { Diff } from "../Diff.tsx";
 import { messages, useT } from "../i18n.tsx";
 import { ComponentsIcon, DriftIcon, FileIcon16, PaletteIcon } from "../icons.tsx";
@@ -203,30 +204,15 @@ function WorkingDetail({ file, state }: { file: WorkingChange; state: DashboardS
 
 export function ChangesScreen({ state, onChanged }: { state: DashboardState; onChanged: () => void }) {
   const t = useT().changes;
-  const [entries, setEntries] = useState<ChangeEntry[]>();
-  const [working, setWorking] = useState<{ available: boolean; files: WorkingChange[] }>();
+  // Shared with the rail badge, refreshed after every write (a revert here included) and, because
+  // editor saves happen outside the dashboard, when the window regains focus.
+  const { data, error } = useChanges({ refetchOnFocus: true });
+  const entries = data?.entries;
+  const working = data?.working;
   const [selected, setSelected] = useState<string>();
-  const [error, setError] = useState<string>();
-
-  const load = () =>
-    api.changes().then(
-      (r) => {
-        setEntries(r.entries);
-        setWorking(r.working);
-        setSelected((cur) => cur ?? (r.entries[0] ? r.entries[0].id : r.working.files[0] ? `git:${r.working.files[0].rel}` : undefined));
-      },
-      (e: Error) => setError(e.message),
-    );
   useEffect(() => {
-    load();
-    // Editor saves happen outside the dashboard; coming back to the window picks them up.
-    window.addEventListener(CHANGED_EVENT, load);
-    window.addEventListener("focus", load);
-    return () => {
-      window.removeEventListener(CHANGED_EVENT, load);
-      window.removeEventListener("focus", load);
-    };
-  }, []);
+    if (data) setSelected((cur) => cur ?? (data.entries[0] ? data.entries[0].id : data.working.files[0] ? `git:${data.working.files[0].rel}` : undefined));
+  }, [data]);
 
   const entry = entries?.find((e) => e.id === selected);
   const workingFile = selected?.startsWith("git:") ? working?.files.find((f) => `git:${f.rel}` === selected) : undefined;
@@ -317,10 +303,8 @@ export function ChangesScreen({ state, onChanged }: { state: DashboardState; onC
             key={entry.id}
             entry={entry}
             state={state}
-            onReverted={() => {
-              load();
-              onChanged();
-            }}
+            // The revert request itself announces the write, which reloads the list.
+            onReverted={onChanged}
           />
         ) : workingFile ? (
           <WorkingDetail key={workingFile.rel} file={workingFile} state={state} />

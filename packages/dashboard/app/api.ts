@@ -143,12 +143,13 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+async function call<T>(method: "GET" | "POST", path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const res = await fetch(path, {
     method,
     // The server answers in this language: Drift findings, errors, generated labels.
     headers: { "x-pottery-token": token, "x-pottery-lang": currentLocale(), ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
+    signal,
   });
   const data = (await res.json()) as Record<string, unknown>;
   if (!res.ok) throw new ApiError(String(data.error ?? res.statusText), data);
@@ -158,7 +159,7 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
 
 export const api = {
   state: () => call<DashboardState>("GET", "/api/state"),
-  previewTokens: (edits: Edits, seeds: SeedsPatch) => call<PreviewResult>("POST", "/api/tokens/preview", { edits, seeds }),
+  previewTokens: (edits: Edits, seeds: SeedsPatch, signal?: AbortSignal) => call<PreviewResult>("POST", "/api/tokens/preview", { edits, seeds }, signal),
   applyTokens: (edits: Edits, seeds: SeedsPatch, hash?: string) => call<{ files: string[]; overridesHash?: string }>("POST", "/api/tokens/apply", { edits, seeds, hash }),
   drift: () => call<CheckReport>("GET", "/api/drift"),
   replace: (body: { file: string; line: number; column: number; from: string; to: string }) =>

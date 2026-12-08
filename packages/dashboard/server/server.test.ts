@@ -3,8 +3,9 @@
  * routing, error responses and per-request language. Read-only routes only, so the example is never
  * written. Starts the real preview server too (Vite), hence the longer timeout.
  */
-import { resolve } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { statSync, utimesSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startDashboard, type DashboardServer } from "./index.js";
 import { PREVIEW_PATH } from "./preview.js";
 
@@ -89,4 +90,37 @@ describe("dashboard server", () => {
     expect(en).toContain('window.__POTTERY_LOCALE__ = "en";');
     expect(other).toContain('window.__POTTERY_LOCALE__ = "en";');
   });
+
+  it("serves project modules but not linked files outside the allow-list, even by module URL", async () => {
+    const get = async (path: string) => (await fetch(`${server.previewUrl}${path}`, { headers: { "sec-fetch-dest": "script" } })).status;
+    expect(await get("/src/main.tsx")).toBe(200);
+    // node_modules/@ptry/core links to packages/core, outside the project and the design system.
+    // fs.strict "extended" refuses it; plain strict mode transformed and served it.
+    expect(await get("/node_modules/@ptry/core/package.json?import")).toBe(403);
+  });
+
+  it("restarts the preview on its own port when the config file changes", async () => {
+    const file = join(root, "pottery.config.ts");
+    const { atime, mtime } = statSync(file);
+    const logs: string[] = [];
+    const log = vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => void logs.push(args.join(" ")));
+    const restarted = () => logs.filter((l) => /pottery.config.ts/.test(l));
+    const before = server.previewUrl;
+    try {
+      // Touch, not edit: the stamp changes and the example stays as committed.
+      const now = new Date();
+      utimesSync(file, now, new Date(now.getTime() + 2000));
+      await vi.waitFor(() => expect(restarted()).toHaveLength(1), { timeout: 30_000, interval: 50 });
+      expect(restarted()[0]).toMatch(/restarted the preview server|미리보기 서버를 다시 시작했다/);
+      expect(server.previewUrl).toBe(before);
+      const page = await fetch(`${server.previewUrl}${PREVIEW_PATH}`);
+      expect(page.status).toBe(200);
+      expect((await api("/api/state")).status).toBe(200);
+    } finally {
+      utimesSync(file, atime, mtime);
+      // Putting the time back is a change too; let that restart finish before the server closes.
+      await vi.waitFor(() => expect(restarted()).toHaveLength(2), { timeout: 30_000, interval: 50 }).catch(() => undefined);
+      log.mockRestore();
+    }
+  }, 70_000);
 });
