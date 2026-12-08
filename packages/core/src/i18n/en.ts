@@ -16,6 +16,8 @@ export const en = {
     dynamicClass: "Class cannot be determined statically",
     dynamicStyle: (key: string) => `style.${key}: value cannot be determined statically`,
     rawHtml: (name: string) => `<${name}>: raw element with a design-system component available`,
+    experimentalComponent: (name: string) => `${name} is experimental: its API and look may change in any release`,
+    deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,
   },
   report: {
     status: { exception: "exception", baseline: "baseline" },

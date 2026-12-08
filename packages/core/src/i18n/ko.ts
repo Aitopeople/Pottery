@@ -15,6 +15,8 @@ export const ko: CoreMessages = {
     dynamicClass: "클래스를 정적으로 확정할 수 없다",
     dynamicStyle: (key) => `style.${key}: 값을 정적으로 확정할 수 없다`,
     rawHtml: (name) => `<${name}>: 디자인 시스템 컴포넌트가 있는 원시 요소다`,
+    experimentalComponent: (name) => `${name}은(는) experimental이다: API와 모양이 어느 릴리스에서든 바뀔 수 있다`,
+    deprecatedComponent: (name) => `${name}은(는) 폐기 예정이다: 제거되기 전에 대체 컴포넌트로 옮긴다`,
   },
   report: {
     status: { exception: "예외", baseline: "기존" },

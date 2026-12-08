@@ -1,7 +1,8 @@
 import { existsSync, globSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadConfig, type ResolvedConfig } from "../config.js";
-import { installedFiles, readLock } from "../registry/lock.js";
+import { installedFiles, readLock, type Lockfile } from "../registry/lock.js";
+import { coreMessages } from "../i18n/index.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource, TOKEN_FILES } from "../tokens/source.js";
 import type { DefinitionGroup, Overrides, Seeds, TokenSet } from "../tokens/types.js";
@@ -102,7 +103,7 @@ interface FileAnalysis {
   review: ReviewCandidate[];
   ignores: IgnoreComment[];
   tokens: string[];
-  imports: { source: string; names: string[] }[];
+  imports: { source: string; names: string[]; line: number; column: number }[];
 }
 
 /**
@@ -148,6 +149,28 @@ function environmentKey(systemDir: string): string {
   for (const rel of globSync("components/*/spec.md", { cwd: systemDir }).sort()) parts.push(`${rel}=${fileStamp(join(systemDir, rel))}`);
   parts.push(gitHeadId(systemDir) ?? "");
   return parts.join("|");
+}
+
+/** experimental-usage / deprecated-usage at each import of a component the lockfile records at that maturity. */
+function maturityFindings(file: string, imports: FileAnalysis["imports"], config: ResolvedConfig, lock: Lockfile | undefined, rules: DriftRules): Finding[] {
+  const out: Finding[] = [];
+  for (const imp of imports) {
+    const component = componentFromImport(imp.source, config);
+    const maturity = component ? lock?.components[component]?.maturity : undefined;
+    if (!component || (maturity !== "experimental" && maturity !== "deprecated")) continue;
+    const rule = maturity === "experimental" ? "experimental-usage" : "deprecated-usage";
+    const m = coreMessages().drift;
+    out.push({
+      rule,
+      severity: rules.severity[rule],
+      file,
+      line: imp.line,
+      column: imp.column,
+      message: maturity === "experimental" ? m.experimentalComponent(component) : m.deprecatedComponent(component),
+      text: imp.source,
+    });
+  }
+  return out;
 }
 
 function analyze(code: string, ctx: CheckContext): FileAnalysis | undefined {
@@ -205,6 +228,13 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
         report.review = installed.has(file) ? [] : out.review;
         report.tokens = [...out.tokens];
         report.components = [...new Set(out.imports.map((i) => componentFromImport(i.source, config)).filter((c): c is string => !!c))];
+        // Product code (not the installed components themselves) importing an immature or retired component.
+        if (!installed.has(file)) {
+          const maturity = maturityFindings(file, out.imports, config, lock, rules);
+          // A `pottery-ignore drift experimental-usage: reason` comment above the import acknowledges it.
+          applyIgnores(maturity, out.ignores);
+          report.findings.push(...maturity);
+        }
       }
     }
     for (const t of report.tokens) allTokens.add(t);

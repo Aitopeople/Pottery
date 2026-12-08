@@ -51,7 +51,7 @@ The dashboard and CLI speak English and Korean. The dashboard follows the browse
 | `packages/core` | Token generator, Drift engine, registry build and install. The dashboard, CLI and (later) lint plugins all call it, so every entry point gives the same verdict. |
 | `packages/cli` | `pottery init`, `add`, `check`, `tokens build`, `registry build`, `dev` |
 | `packages/dashboard` | Local dashboard on 127.0.0.1: token editing and Apply, component preview, Drift, project explorer |
-| `design-system` | The default set: token sources, 87 components (Base UI), Drift rules, device matrix. Teams start their own design system from it. |
+| `design-system` | The default set: token sources, 87 components (Base UI), Drift rules, device matrix. Teams start their own design system from it. Component maturity levels and promotion gates are in [`design-system/MATURITY.md`](design-system/MATURITY.md). |
 | `examples/order-table` | First validation case: an order operations table in Vite + React + Tailwind v4 |
 
 ### Icons

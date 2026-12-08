@@ -25,7 +25,7 @@ export interface TsxOutput {
   ignores: IgnoreComment[];
   tokens: Set<string>;
   /** Import source → imported names, for imports that point into the components dir. */
-  imports: { source: string; names: string[] }[];
+  imports: { source: string; names: string[]; line: number; column: number }[];
 }
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
@@ -257,6 +257,8 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       imports.push({
         source: n.source.value,
         names: n.specifiers.map((s: Node) => s.local?.name).filter(Boolean),
+        line: n.loc!.start.line,
+        column: n.loc!.start.column + 1,
       });
     }
     if (n.type === "JSXElement") {
