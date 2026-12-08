@@ -23,6 +23,11 @@ A row of toggles in one frame where one, or with `multiple` several, can be pres
 - Hover shows the pressed colors on an item; it is a pointer interaction, so it has no story.
 - `required` — one item always stays pressed in single mode → `Required`
 
+## Motion
+
+- While pressed, an item shrinks to `motion.scale-press` over `transition-duration.instant` with `ease.out` and returns on release; hover colours change over the same duration. A disabled one does not shrink.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) `motion.scale-press` is 1, so it does not shrink.
+
 ## Accessibility
 
 - Role: ToggleGroup renders `<div role="group">`; each ToggleGroupItem is a native `<button>` with `aria-pressed` (Base UI Toggle). Name the group with `aria-label` or `aria-labelledby`.

@@ -22,5 +22,5 @@ export interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton
 }
 
 export function Button({ variant = "primary", size = "md", className, ...props }: ButtonProps) {
-  return <BaseButton data-slot="button" className={cn("inline-flex shrink-0 items-center justify-center gap-xs rounded-(--button-radius) font-medium whitespace-nowrap select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50", variants[variant], sizes[size], className)} {...props} />;
+  return <BaseButton data-slot="button" className={cn("inline-flex shrink-0 items-center justify-center gap-xs rounded-(--button-radius) font-medium whitespace-nowrap select-none transition-[color,background-color,border-color,scale] duration-instant ease-out active:not-data-disabled:scale-(--motion-scale-press) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50", variants[variant], sizes[size], className)} {...props} />;
 }

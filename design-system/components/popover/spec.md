@@ -18,6 +18,11 @@ None. On PopoverContent, `align` (`start`, `center` or `end`; `center` by defaul
 - `default` — closed; only the trigger shows → `Default`
 - `open` — `defaultOpen` or `open`; the popup scales in next to the trigger → `Open`
 
+## Motion
+
+- PopoverContent fades in and grows from `motion.scale-enter` out of the trigger (`--transform-origin`) over `transition-duration.fast` with `ease.out`, sliding `motion.offset-enter` away from the trigger's side. It leaves faster, over `transition-duration.instant`: a fade and the same scale, no slide. Opened or closed from the keyboard (Base UI's `data-instant`), it appears and disappears at once.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) it only fades.
+
 ## Accessibility
 
 - Role: PopoverContent renders a non-modal `role="dialog"`, named by PopoverTitle (`aria-labelledby`) and described by PopoverDescription (`aria-describedby`). The trigger is a `<button>` with `aria-haspopup="dialog"` and `aria-expanded`.

@@ -1,9 +1,9 @@
 import { parse } from "@babel/parser";
 import { coreMessages } from "../i18n/index.js";
 import { classifyClass, swapVar, tokenClass, type ClassVerdict } from "./classes.js";
-import type { CheckContext } from "./css.js";
+import { motionLiterals, swapMotion, transitionsAll, type CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
-import { requiredCategory } from "./rules.js";
+import { requiredCategory, severityOf } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
 import type { Finding, ReviewCandidate } from "./types.js";
 
@@ -202,7 +202,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
             : varCandidates(cls, verdict, element, ctx);
         findings.push({
           rule: verdict.rule,
-          severity: ctx.rules.severity[verdict.rule],
+          severity: severityOf(ctx.rules, verdict.rule, verdict.category),
           file: ctx.file,
           // Classes on later lines of a template literal: count the line breaks before them.
           line: s.line + (s.value.slice(0, at).match(/\n/g)?.length ?? 0),
@@ -224,31 +224,62 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       const key = p.key.type === "Identifier" ? p.key.name : p.key.type === "StringLiteral" ? p.key.value : undefined;
       if (!key) continue;
       const prop = kebab(key);
+      const v = p.value as Node;
+      if (v.type === "StringLiteral" && transitionsAll(prop, v.value)) {
+        findings.push({
+          rule: "transition-all",
+          severity: ctx.rules.severity["transition-all"],
+          file: ctx.file,
+          line: v.loc!.start.line,
+          column: v.loc!.start.column + 1,
+          message: coreMessages().drift.transitionAll(`style.${key}`),
+          text: `${key}: ${slice(v)}`,
+          category: "motion",
+          property: prop,
+          element,
+        });
+      }
       const category = requiredCategory(ctx.rules, prop);
       if (!category) continue;
-      const v = p.value as Node;
+      /** The raw value: matched against tokens when it is set, and what the message shows. */
       let literal: string | undefined;
-      if (v.type === "NumericLiteral") literal = v.value === 0 ? undefined : `${v.value}px`;
-      else if (v.type === "StringLiteral") literal = v.value.includes("var(") || ctx.rules.allow.has(v.value) ? undefined : v.value;
-      else {
+      let flagged = false;
+      /** The style value with the raw value swapped for a token's variable. */
+      let swap = (cssVar: string) => `var(${cssVar})`;
+      if (v.type === "NumericLiteral") {
+        // React writes a number as px, which is no duration.
+        flagged = v.value !== 0 && category !== "motion";
+        literal = `${v.value}px`;
+      } else if (v.type === "StringLiteral" && category === "motion") {
+        const raw = [...new Set(motionLiterals(v.value).filter((part) => !ctx.rules.allow.has(part)))];
+        flagged = raw.length > 0;
+        literal = raw.length === 1 ? raw[0] : undefined;
+        swap = (cssVar) => swapMotion(v.value, raw[0], `var(${cssVar})`);
+      } else if (v.type === "StringLiteral") {
+        flagged = !v.value.includes("var(") && !ctx.rules.allow.has(v.value);
+        literal = v.value;
+      } else {
         addReview(v, coreMessages().drift.dynamicStyle(key));
         continue;
       }
-      if (!literal) continue;
+      if (!flagged) continue;
       const quote = v.type === "StringLiteral" && slice(v).startsWith("'") ? "'" : '"';
       findings.push({
         rule: "hardcoded",
-        severity: ctx.rules.severity.hardcoded,
+        severity: severityOf(ctx.rules, "hardcoded", category),
         file: ctx.file,
         line: v.loc!.start.line,
         column: v.loc!.start.column + 1,
-        message: coreMessages().drift.hardcoded(`style.${key}`, literal),
+        message: coreMessages().drift.hardcoded(`style.${key}`, v.type === "StringLiteral" ? v.value : literal!),
         text: `${key}: ${slice(v)}`,
         category,
         property: prop,
         element,
         // The replacement takes the place of `text`, so it keeps the key and the source's quote style.
-        candidates: suggestTokens({ theme: ctx.theme, category, value: literal, element, property: prop, spec: ctx.spec, format: (t) => `${key}: ${quote}var(${t.cssVar})${quote}` }),
+        candidates:
+          literal === undefined
+            ? undefined
+            : suggestTokens({ theme: ctx.theme, category, value: literal, element, property: prop, spec: ctx.spec, format: (t) => `${key}: ${quote}${swap(t.cssVar)}${quote}` }),
       });
     }
   };

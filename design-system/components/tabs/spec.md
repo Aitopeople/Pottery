@@ -21,6 +21,11 @@ Divides content about the same subject into views on the same screen.
 - `focus-visible` — focus ring on the tab after keyboard focus → `FocusVisible`
 - Hover turns an unselected label from `color.fg.subtle` to `color.fg.default`; it is a pointer interaction, so it has no story.
 
+## Motion
+
+- The indicator moves and resizes to the selected tab over `transition-duration.normal` with `ease.in-out`: it is already on screen, moving to a new place.
+- It still moves under reduced motion: it travels only along the tab list, which keeps the change of tab easy to follow.
+
 ## Accessibility
 
 - Role: TabsList is `role="tablist"`, each TabsTab a `<button role="tab">` with `aria-selected` and `aria-controls`, each TabsPanel `role="tabpanel"` labelled by its tab.

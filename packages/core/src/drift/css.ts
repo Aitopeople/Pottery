@@ -3,7 +3,7 @@ import { coreMessages } from "../i18n/index.js";
 import { isColor } from "../tokens/color.js";
 import { classifyClass, classifyVar, messageFor, referencedVars, swapVar } from "./classes.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
-import { requiredCategory, type DriftRules } from "./rules.js";
+import { requiredCategory, severityOf, type DriftRules } from "./rules.js";
 import { suggestForVar, suggestTokens, type SpecRules } from "./suggest.js";
 import type { ThemeIndex } from "./theme.js";
 import type { Finding, RuleId } from "./types.js";
@@ -22,24 +22,94 @@ export interface CheckOutput {
   tokens: Set<string>;
 }
 
-/** Split a CSS value on top-level spaces and commas. */
-function valueParts(value: string): string[] {
+/** Split a CSS value on top-level whitespace and commas, or on top-level commas only (a list's layers). */
+function valueParts(value: string, layers = false): string[] {
   const parts: string[] = [];
   let depth = 0;
   let current = "";
   for (const ch of value) {
     if (ch === "(") depth++;
     if (ch === ")") depth--;
-    if ((ch === " " || ch === ",") && depth === 0) {
-      if (current) parts.push(current);
+    if ((ch === "," || (!layers && /\s/.test(ch))) && depth === 0) {
+      if (current.trim()) parts.push(current.trim());
       current = "";
     } else current += ch;
   }
-  if (current) parts.push(current);
+  if (current.trim()) parts.push(current.trim());
   return parts;
 }
 
 const LENGTH = /^-?\d*\.?\d+(px|rem|em|%|vh|vw|ch)?$/;
+const TIME = /^-?\d*\.?\d+m?s$/i;
+const TIMING_FUNCTION = /^(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end|(cubic-bezier|steps|linear)\(.*\))$/i;
+const CSS_WIDE = new Set(["inherit", "initial", "unset", "revert", "revert-layer"]);
+
+interface Part {
+  text: string;
+  start: number;
+  /** Index of the comma-separated layer the part is in. */
+  layer: number;
+}
+
+/** Top-level parts of a CSS value with their offsets, so one part can be swapped without touching the rest. */
+function partsOf(value: string): Part[] {
+  const parts: Part[] = [];
+  let depth = 0;
+  let layer = 0;
+  let start = -1;
+  for (let i = 0; i <= value.length; i++) {
+    const ch = value[i];
+    if (i === value.length || (depth === 0 && (ch === "," || /\s/.test(ch)))) {
+      if (start >= 0) parts.push({ text: value.slice(start, i), start, layer });
+      start = -1;
+      if (ch === ",") layer++;
+      continue;
+    }
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    if (start < 0) start = i;
+  }
+  return parts;
+}
+
+/**
+ * Raw durations and cubic-bezier easings in a motion value. Only the first time in each layer is a
+ * duration; a second one is the delay, which has no token.
+ */
+function motionParts(value: string): Part[] {
+  const timed = new Set<number>();
+  return partsOf(value).filter((p) => {
+    if (/^cubic-bezier\(/i.test(p.text)) return true;
+    if (!TIME.test(p.text) || timed.has(p.layer)) return false;
+    timed.add(p.layer);
+    return Number.parseFloat(p.text) !== 0;
+  });
+}
+
+export function motionLiterals(value: string): string[] {
+  return motionParts(value).map((p) => p.text);
+}
+
+/** `value` with each raw motion value equal to `from` replaced by `to`, and nothing else changed. */
+export function swapMotion(value: string, from: string, to: string): string {
+  let out = value;
+  for (const p of motionParts(value).filter((p) => p.text === from).reverse()) out = out.slice(0, p.start) + to + out.slice(p.start + p.text.length);
+  return out;
+}
+
+/**
+ * Whether a transition animates every property: `all` named in `transition-property` or in a layer of
+ * the shorthand, or a shorthand layer that names no property (`transition: 200ms` means all).
+ */
+export function transitionsAll(prop: string, value: string): boolean {
+  const v = value.toLowerCase();
+  if (prop === "transition-property") return valueParts(v).includes("all");
+  if (prop !== "transition" || CSS_WIDE.has(v.trim())) return false;
+  return valueParts(v, true).some((layer) => {
+    const parts = valueParts(layer);
+    return parts.includes("all") || parts.every((p) => TIME.test(p) || TIMING_FUNCTION.test(p) || p === "normal" || p === "allow-discrete");
+  });
+}
 
 /** Custom properties declared in a stylesheet (outside @theme), so references to them are not "unknown". */
 export function collectDeclaredVars(css: string, into: Set<string>): void {
@@ -88,7 +158,7 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
   const push = (decl: Declaration, rule: RuleId, message: string, extra: Partial<Finding> = {}) =>
     findings.push({
       rule,
-      severity: ctx.rules.severity[rule],
+      severity: severityOf(ctx.rules, rule, extra.category),
       file: ctx.file,
       line: decl.source?.start?.line ?? 0,
       column: decl.source?.start?.column ?? 0,
@@ -129,9 +199,24 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
       push(decl, rule, messageFor(rule, name), candidates.length ? { candidates } : {});
     }
 
+    if (transitionsAll(prop, decl.value)) {
+      push(decl, "transition-all", coreMessages().drift.transitionAll(`${prop}: ${decl.value}`), { category: "motion" });
+    }
+
     const category = requiredCategory(ctx.rules, prop);
     if (!category) return;
     const allowed = new Set([...ctx.rules.allow, ...(ctx.rules.allowByProperty[prop] ?? [])]);
+    if (category === "motion") {
+      // `transition: opacity 150ms, transform 150ms` repeats one value; it is one swap.
+      const raw = [...new Set(motionLiterals(decl.value).filter((part) => !allowed.has(part)))];
+      if (raw.length === 0) return;
+      const candidates =
+        raw.length === 1
+          ? suggestTokens({ theme: ctx.theme, category, value: raw[0], property: prop, spec: ctx.spec, format: (t) => `${prop}: ${swapMotion(decl.value, raw[0], `var(${t.cssVar})`)}` })
+          : undefined;
+      push(decl, "hardcoded", coreMessages().drift.hardcoded(prop, decl.value), { category, candidates });
+      return;
+    }
     const literal = valueParts(decl.value).filter((part) => {
       if (allowed.has(part)) return false;
       if (category === "color") return isColor(part);
@@ -164,7 +249,7 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
       if (!verdict.rule) continue;
       findings.push({
         rule: verdict.rule,
-        severity: ctx.rules.severity[verdict.rule],
+        severity: severityOf(ctx.rules, verdict.rule, verdict.category),
         file: ctx.file,
         line: rule.source?.start?.line ?? 0,
         column: rule.source?.start?.column ?? 0,

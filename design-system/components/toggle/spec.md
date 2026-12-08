@@ -21,6 +21,11 @@ None. There is one size (`spacing.control-md` high) and one low-emphasis style; 
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
 - Hover shows the pressed colors (`color.surface.muted`, `color.fg.default`); it is a pointer interaction, so it has no story.
 
+## Motion
+
+- While pressed, the toggle shrinks to `motion.scale-press` over `transition-duration.instant` with `ease.out` and returns on release; hover colours change over the same duration. A disabled one does not shrink.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) `motion.scale-press` is 1, so it does not shrink.
+
 ## Accessibility
 
 - Role: native `<button>` with `aria-pressed` (Base UI Toggle).

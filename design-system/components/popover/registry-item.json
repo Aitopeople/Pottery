@@ -52,7 +52,12 @@
       "text.body-md",
       "text.body-sm",
       "font-weight.semibold",
-      "spacing.sm"
+      "spacing.sm",
+      "transition-duration.fast",
+      "transition-duration.instant",
+      "ease.out",
+      "motion.scale-enter",
+      "motion.offset-enter"
     ],
     "client": true
   }

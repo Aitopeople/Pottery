@@ -15,7 +15,7 @@
       "path": "hover-card.tsx",
       "type": "registry:ui",
       "target": "hover-card.tsx",
-      "content": "import * as React from \"react\";\nimport { PreviewCard as Base } from \"@base-ui/react/preview-card\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const HoverCard = Base.Root;\n\nexport function HoverCardTrigger({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Trigger>>) {\n  return <Base.Trigger className={cn(\"text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\", className)} {...props} />;\n}\n\nexport function HoverCardContent({ className, sideOffset = 6, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { sideOffset?: number }) {\n  return (\n    <Base.Portal>\n      <Base.Positioner className=\"z-10 outline-hidden\" sideOffset={sideOffset}>\n        <Base.Popup data-slot=\"hover-card\" className={cn(\"w-[18rem] p-md origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0\", className)} {...props} />\n      </Base.Positioner>\n    </Base.Portal>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { PreviewCard as Base } from \"@base-ui/react/preview-card\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const HoverCard = Base.Root;\n\nexport function HoverCardTrigger({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Trigger>>) {\n  return <Base.Trigger className={cn(\"text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\", className)} {...props} />;\n}\n\nexport function HoverCardContent({ className, sideOffset = 6, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { sideOffset?: number }) {\n  return (\n    <Base.Portal>\n      <Base.Positioner className=\"z-10 outline-hidden\" sideOffset={sideOffset}>\n        <Base.Popup data-slot=\"hover-card\" className={cn(\"w-[18rem] p-md origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[opacity,scale,translate] duration-fast ease-out data-starting-style:scale-(--motion-scale-enter) data-starting-style:opacity-0 data-[side=top]:data-starting-style:translate-y-(--motion-offset-enter) data-[side=bottom]:data-starting-style:-translate-y-(--motion-offset-enter) data-[side=left]:data-starting-style:translate-x-(--motion-offset-enter) data-[side=right]:data-starting-style:-translate-x-(--motion-offset-enter) data-ending-style:scale-(--motion-scale-enter) data-ending-style:opacity-0 data-ending-style:duration-instant\", className)} {...props} />\n      </Base.Positioner>\n    </Base.Portal>\n  );\n}\n"
     },
     {
       "path": "hover-card.stories.tsx",
@@ -43,7 +43,12 @@
         "color.focus",
         "shadow.md",
         "radius.md",
-        "spacing.md"
+        "spacing.md",
+        "transition-duration.fast",
+        "transition-duration.instant",
+        "ease.out",
+        "motion.scale-enter",
+        "motion.offset-enter"
       ],
       "client": true,
       "i18n": {

@@ -133,6 +133,120 @@ describe("layout and size candidates", () => {
   });
 });
 
+describe("motion classes", () => {
+  const out = (cls: string) => checkTsx(`<div className="${cls}" />`, ctxFor()).findings.find((f) => f.text === cls);
+  const candidates = (cls: string) => out(cls)?.candidates?.map((c) => c.replacement);
+
+  it("accepts duration and easing tokens and ease-linear, and records the tokens", () => {
+    for (const cls of ["duration-instant", "duration-fast", "md:duration-slow", "ease-out", "ease-in-out", "ease-linear", "delay-150", "ease-(--ease-out)"]) {
+      expect(verdict(cls), cls).toBeUndefined();
+    }
+    const tokens = checkTsx(`<div className="duration-fast ease-out" />`, ctxFor()).tokens;
+    expect([...tokens].sort()).toEqual(["ease.out", "transition-duration.fast"]);
+  });
+
+  it("flags arbitrary durations and offers tokens by milliseconds", () => {
+    expect(out("duration-[350ms]")).toMatchObject({ rule: "arbitrary-value", category: "motion", severity: "warn" });
+    expect(candidates("duration-[350ms]")).toEqual(["duration-slow"]); // nearest
+    expect(candidates("hover:duration-[0.15s]")).toEqual(["hover:duration-fast"]);
+    expect(out("hover:duration-[0.15s]")!.candidates![0].reason).toBe("current");
+  });
+
+  it("flags Tailwind's bare-number durations as raw values", () => {
+    expect(out("duration-300")).toMatchObject({ rule: "arbitrary-value", category: "motion", severity: "warn" });
+    expect(candidates("duration-300")).toEqual(["duration-slow"]);
+    expect(out("duration-300")!.candidates![0]).toMatchObject({ reason: "current", from: "300ms", to: "300ms" });
+    expect(candidates("duration-250")).toEqual(["duration-normal"]); // nearest of 200 and 300, the first listed
+    expect(verdict("duration-quick")).toBe("off-theme-class");
+  });
+
+  it("matches an easing only by equal cubic-bezier numbers", () => {
+    expect(candidates("ease-[cubic-bezier(0.23,1,0.32,1)]")).toEqual(["ease-out"]);
+    expect(candidates("ease-[cubic-bezier(0.23,_1,_0.32,_1)]")).toEqual(["ease-out"]);
+    expect(out("ease-[cubic-bezier(0.2,0,0,1)]")).toMatchObject({ rule: "arbitrary-value", category: "motion" });
+    expect(candidates("ease-[cubic-bezier(0.2,0,0,1)]")).toEqual([]);
+  });
+
+  it("leaves motion alone when the team does not require motion tokens", () => {
+    const loose = resolveRules({ css: { tokenRequired: { padding: "spacing.*" } } });
+    const v = (cls: string) => classifyClass(cls, buildThemeIndex(current), loose.tokenCategories, new Set())?.rule;
+    expect(v("duration-300")).toBeUndefined();
+    expect(v("duration-[350ms]")).toBeUndefined();
+  });
+
+  it("lets a team raise motion to an error", () => {
+    const strict = resolveRules({ severityByCategory: { motion: "error" } });
+    expect(checkTsx(`<div className="duration-300" />`, { ...ctxFor(), rules: strict }).findings[0].severity).toBe("error");
+    const off = resolveRules({ severity: { "arbitrary-value": "off" } });
+    expect(checkTsx(`<div className="duration-300" />`, { ...ctxFor(), rules: off }).findings[0].severity).toBe("off");
+  });
+});
+
+describe("transition-all", () => {
+  const cssRules = (css: string) => checkCss(css, { ...ctxFor(), file: "src/a.css" }).findings.filter((f) => f.rule === "transition-all").map((f) => f.text);
+
+  it("flags the class, as a warning without a candidate", () => {
+    const out = checkTsx(`<div className="transition-all hover:transition-all transition-colors transition-[opacity,scale] transition" />`, ctxFor()).findings;
+    expect(out.map((f) => f.text)).toEqual(["transition-all", "hover:transition-all"]);
+    expect(out[0]).toMatchObject({ rule: "transition-all", severity: "warn", candidates: undefined });
+    expect(out[0].message).toContain("transition-[opacity,scale]");
+  });
+
+  it("flags transition: all, an implicit all, and transition-property: all in CSS", () => {
+    expect(cssRules(".a { transition: all 150ms ease; }")).toEqual(["transition: all 150ms ease"]);
+    expect(cssRules(".a { transition: opacity 150ms, all 200ms; }")).toHaveLength(1);
+    expect(cssRules(".a { transition: 200ms ease-out; }")).toHaveLength(1);
+    expect(cssRules(".a { transition-property: all; }")).toEqual(["transition-property: all"]);
+    expect(cssRules(".a { transition: opacity 150ms; transition-property: opacity, scale; transition: none; transition: inherit; transition: var(--t); }")).toEqual([]);
+    expect(cssRules(".a { @apply transition-all; }")).toEqual(["transition-all"]);
+  });
+
+  it("flags a style object's transition: all", () => {
+    const out = checkTsx(`<div style={{ transition: "all 150ms", transitionProperty: "opacity" }} />`, ctxFor()).findings;
+    expect(out.filter((f) => f.rule === "transition-all").map((f) => f.text)).toEqual([`transition: "all 150ms"`]);
+  });
+});
+
+describe("hard-coded motion in CSS", () => {
+  const hardcoded = (css: string) => checkCss(css, { ...ctxFor(), file: "src/a.css" }).findings.filter((f) => f.rule === "hardcoded");
+  const replacements = (css: string) => hardcoded(css)[0]?.candidates?.map((c) => c.replacement);
+
+  it("flags raw durations as motion warnings and swaps only the value", () => {
+    expect(hardcoded(".a { transition-duration: 350ms; }")[0]).toMatchObject({ category: "motion", severity: "warn", text: "transition-duration: 350ms" });
+    expect(replacements(".a { transition-duration: 350ms; }")).toEqual(["transition-duration: var(--transition-duration-slow)"]);
+    expect(replacements(".a { transition: opacity 350ms ease; }")).toEqual(["transition: opacity var(--transition-duration-slow) ease"]);
+    expect(replacements(".a { animation-duration: 0.2s; }")).toEqual(["animation-duration: var(--transition-duration-normal)"]);
+    // One value repeated across layers is one swap; the delay (a layer's second time) is left alone.
+    expect(replacements(".a { transition: opacity 150ms ease 150ms, scale 150ms; }")).toEqual([
+      "transition: opacity var(--transition-duration-fast) ease 150ms, scale var(--transition-duration-fast)",
+    ]);
+  });
+
+  it("matches cubic-bezier easings exactly", () => {
+    expect(replacements(".a { transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }")).toEqual(["transition-timing-function: var(--ease-out)"]);
+    expect(hardcoded(".a { transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }")[0].candidates).toEqual([]);
+  });
+
+  it("passes tokens, keywords, zero and delays", () => {
+    const css = `.a {
+      transition: opacity var(--transition-duration-fast) var(--ease-out);
+      transition-timing-function: ease-in-out;
+      animation-timing-function: linear;
+      transition-duration: 0s;
+      transition-delay: 50ms;
+      animation: spin 1s linear infinite;
+    }`;
+    expect(hardcoded(css)).toEqual([]);
+    expect([...checkCss(css, { ...ctxFor(), file: "src/a.css" }).tokens].sort()).toEqual(["ease.out", "transition-duration.fast"]);
+  });
+
+  it("checks a style object's durations the same way", () => {
+    const out = checkTsx(`<div style={{ transition: 'opacity 200ms', transitionDuration: 150 }} />`, ctxFor()).findings;
+    expect(out).toHaveLength(1);
+    expect(out[0].candidates?.map((c) => c.replacement)).toEqual(["transition: 'opacity var(--transition-duration-normal)'"]);
+  });
+});
+
 describe("checkTsx", () => {
   it("finds the order-table drift and recommends the spec token by its previous value", () => {
     const code = `import { TableCell } from "@/components/ui/table";

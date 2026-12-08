@@ -16,7 +16,7 @@
       "path": "tooltip.tsx",
       "type": "registry:ui",
       "target": "tooltip.tsx",
-      "content": "import * as React from \"react\";\nimport { Tooltip as Base } from \"@base-ui/react/tooltip\";\n\nexport interface TooltipProps {\n  content: React.ReactNode;\n  children: React.ReactElement;\n  side?: \"top\" | \"bottom\" | \"left\" | \"right\";\n  delay?: number;\n}\n\nexport function Tooltip({ content, children, side = \"top\", delay = 300 }: TooltipProps) {\n  return (\n    <Base.Provider delay={delay}>\n      <Base.Root>\n        <Base.Trigger render={children} />\n        <Base.Portal>\n          <Base.Positioner className=\"z-20\" side={side} sideOffset={6}>\n            <Base.Popup data-slot=\"tooltip\" className=\"rounded-sm bg-surface-inverse px-xs py-2xs text-label-sm text-fg-inverse shadow-sm transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0\">\n              {content}\n            </Base.Popup>\n          </Base.Positioner>\n        </Base.Portal>\n      </Base.Root>\n    </Base.Provider>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { Tooltip as Base } from \"@base-ui/react/tooltip\";\n\nexport interface TooltipProps {\n  content: React.ReactNode;\n  children: React.ReactElement;\n  side?: \"top\" | \"bottom\" | \"left\" | \"right\";\n  delay?: number;\n}\n\nexport function Tooltip({ content, children, side = \"top\", delay = 300 }: TooltipProps) {\n  return (\n    <Base.Provider delay={delay}>\n      <Base.Root>\n        <Base.Trigger render={children} />\n        <Base.Portal>\n          <Base.Positioner className=\"z-20\" side={side} sideOffset={6}>\n            <Base.Popup data-slot=\"tooltip\" className=\"rounded-sm bg-surface-inverse px-xs py-2xs text-label-sm text-fg-inverse shadow-sm transition-opacity duration-fast ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-instant data-instant:transition-none\">\n              {content}\n            </Base.Popup>\n          </Base.Positioner>\n        </Base.Portal>\n      </Base.Root>\n    </Base.Provider>\n  );\n}\n"
     },
     {
       "path": "tooltip.stories.tsx",
@@ -41,7 +41,10 @@
         "radius.sm",
         "spacing.xs",
         "spacing.2xs",
-        "text.label-sm"
+        "text.label-sm",
+        "transition-duration.fast",
+        "transition-duration.instant",
+        "ease.out"
       ],
       "client": true,
       "i18n": {

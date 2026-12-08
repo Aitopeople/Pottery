@@ -18,6 +18,11 @@ None. Every toast uses the inverted surface. A `type` passed to `add()` shows up
 - `open` — a toast shows in the bottom-right viewport → `Open`
 - Hovering the toasts pauses their timers. It is a pointer interaction, so it has no story.
 
+## Motion
+
+- A toast fades in and slides up its own height over `transition-duration.normal` with `ease.out`, and fades out over `transition-duration.fast`. Swiped right or down, it follows the finger (Base UI's `--toast-swipe-movement-x`/`-y`); let go past the threshold, it leaves in that direction from where it was released.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) `motion.slide` is 0: it fades in place, and a swiped toast fades where it was let go.
+
 ## Accessibility
 
 - Role: the viewport is a `role="region"` landmark named "Notifications" by default with `aria-live="polite"`, so new toasts are announced. Each toast is a non-modal `role="dialog"`, named by its title and described by its description.

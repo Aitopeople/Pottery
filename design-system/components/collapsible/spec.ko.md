@@ -20,6 +20,11 @@
 - `focus-visible` — 키보드로 트리거에 포커스했을 때의 포커스 링 → `FocusVisible`
 - hover 전용 스타일은 없다.
 
+## 모션
+
+- CollapsibleContent는 높이 0에서 `--collapsible-panel-height`까지 `transition-duration.normal` 동안 `ease.out`으로 열리고, 더 짧게(`transition-duration.fast`) 닫힌다. 아이콘은 `transition-duration.normal` 동안 돈다.
+- 높이 변화는 동작 줄이기에서도 남는다. 화면을 가로질러 움직이는 것이 아니라 제자리에서 내용을 드러내기 때문이다.
+
 ## 접근성
 
 - 역할: CollapsibleTrigger는 `aria-expanded`를 가진 네이티브 `<button>`이다(열려 있을 때는 `aria-controls`도). 패널은 일반 `<div>`다.

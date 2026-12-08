@@ -16,7 +16,7 @@
       "path": "sheet.tsx",
       "type": "registry:ui",
       "target": "sheet.tsx",
-      "content": "import * as React from \"react\";\nimport { Dialog as Base } from \"@base-ui/react/dialog\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const Sheet = Base.Root;\nexport const SheetTrigger = Base.Trigger;\nexport const SheetClose = Base.Close;\n\nexport function SheetContent({ side = \"right\", className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { side?: \"left\" | \"right\" }) {\n  return (\n    <Base.Portal>\n      <Base.Backdrop className=\"fixed inset-0 bg-overlay transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0\" />\n      <Base.Popup data-slot=\"sheet\" className={cn(\"fixed inset-y-0 flex h-full w-full max-w-[26rem] flex-col bg-surface p-lg text-fg shadow-lg outline-hidden transition-transform\", side === \"left\" ? \"left-0 data-ending-style:-translate-x-full data-starting-style:-translate-x-full\" : \"right-0 data-ending-style:translate-x-full data-starting-style:translate-x-full\", className)} {...props}>\n        {children}\n      </Base.Popup>\n    </Base.Portal>\n  );\n}\n\nexport function SheetTitle({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Title>>) {\n  return <Base.Title className={cn(\"text-heading-sm font-semibold\", className)} {...props} />;\n}\n\nexport function SheetDescription({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Description>>) {\n  return <Base.Description className={cn(\"mt-xs text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n\nexport function SheetFooter({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div className={cn(\"mt-auto flex justify-end gap-sm pt-lg\", className)} {...props} />;\n}\n"
+      "content": "import * as React from \"react\";\nimport { Dialog as Base } from \"@base-ui/react/dialog\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const Sheet = Base.Root;\nexport const SheetTrigger = Base.Trigger;\nexport const SheetClose = Base.Close;\n\nexport function SheetContent({ side = \"right\", className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { side?: \"left\" | \"right\" }) {\n  return (\n    <Base.Portal>\n      <Base.Backdrop className=\"fixed inset-0 bg-overlay transition-opacity duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal\" />\n      <Base.Popup data-slot=\"sheet\" className={cn(\"fixed inset-y-0 flex h-full w-full max-w-[26rem] flex-col bg-surface p-lg text-fg shadow-lg outline-hidden transition-[translate,opacity] duration-slow ease-out data-starting-style:opacity-(--motion-slide) data-ending-style:opacity-(--motion-slide) data-ending-style:duration-normal\", side === \"left\" ? \"left-0 data-starting-style:-translate-x-[calc(100%*var(--motion-slide))] data-ending-style:-translate-x-[calc(100%*var(--motion-slide))]\" : \"right-0 data-starting-style:translate-x-[calc(100%*var(--motion-slide))] data-ending-style:translate-x-[calc(100%*var(--motion-slide))]\", className)} {...props}>\n        {children}\n      </Base.Popup>\n    </Base.Portal>\n  );\n}\n\nexport function SheetTitle({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Title>>) {\n  return <Base.Title className={cn(\"text-heading-sm font-semibold\", className)} {...props} />;\n}\n\nexport function SheetDescription({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Description>>) {\n  return <Base.Description className={cn(\"mt-xs text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n\nexport function SheetFooter({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div className={cn(\"mt-auto flex justify-end gap-sm pt-lg\", className)} {...props} />;\n}\n"
     },
     {
       "path": "sheet.stories.tsx",
@@ -51,7 +51,11 @@
         "spacing.xs",
         "text.heading-sm",
         "text.body-sm",
-        "font-weight.semibold"
+        "font-weight.semibold",
+        "transition-duration.slow",
+        "transition-duration.normal",
+        "ease.out",
+        "motion.slide"
       ],
       "client": true,
       "i18n": {

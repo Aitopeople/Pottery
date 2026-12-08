@@ -10,7 +10,7 @@ export function NavigationMenu({ className, children, ...props }: WithClass<Reac
       <Base.List className="flex items-center gap-3xs">{children}</Base.List>
       <Base.Portal>
         <Base.Positioner className="z-10" sideOffset={6}>
-          <Base.Popup className="h-(--popup-height) w-(--popup-width) overflow-hidden origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+          <Base.Popup className="h-(--popup-height) w-(--popup-width) overflow-hidden origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[opacity,scale,translate] duration-fast ease-out data-starting-style:scale-(--motion-scale-enter) data-starting-style:opacity-0 data-[side=top]:data-starting-style:translate-y-(--motion-offset-enter) data-[side=bottom]:data-starting-style:-translate-y-(--motion-offset-enter) data-[side=left]:data-starting-style:translate-x-(--motion-offset-enter) data-[side=right]:data-starting-style:-translate-x-(--motion-offset-enter) data-ending-style:scale-(--motion-scale-enter) data-ending-style:opacity-0 data-ending-style:duration-instant">
             <Base.Viewport className="relative size-full" />
           </Base.Popup>
         </Base.Positioner>

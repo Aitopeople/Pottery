@@ -16,6 +16,7 @@ const NAMESPACES_BY_CATEGORY: Partial<Record<TokenCategory, string[]>> = {
   radius: ["radius"],
   "font-size": ["text"],
   color: ["color"],
+  motion: ["transition-duration", "ease"],
 };
 
 /** Namespaces searched only for the token a component spec recommends. */
@@ -31,8 +32,27 @@ export function toPx(value: string | number): number | undefined {
   return m[2] === "rem" ? n * 16 : n;
 }
 
+/** A duration in milliseconds: `150ms`, `0.15s`. */
+export function toMs(value: string): number | undefined {
+  const m = /^(-?\d*\.?\d+)(ms|s)$/i.exec(value.trim());
+  if (!m) return undefined;
+  return m[2].toLowerCase() === "s" ? Number(m[1]) * 1000 : Number(m[1]);
+}
+
+/** The four numbers of a `cubic-bezier()`, comparable however the source spaces them. */
+function bezier(value: string): string | undefined {
+  const m = /^cubic-bezier\(([^)]*)\)$/i.exec(value.trim());
+  const n = m?.[1].split(",").map((x) => Number(x.trim()));
+  return n?.length === 4 && n.every(Number.isFinite) ? n.join(",") : undefined;
+}
+
 function sameValue(category: TokenCategory, a: string, b: string): boolean {
   if (category === "color") return normalizeHex(a) !== undefined && normalizeHex(a) === normalizeHex(b);
+  if (category === "motion") {
+    const ma = toMs(a);
+    if (ma !== undefined) return ma === toMs(b);
+    return bezier(a) !== undefined && bezier(a) === bezier(b);
+  }
   const pa = toPx(a);
   const pb = toPx(b);
   return pa !== undefined && pa === pb;
@@ -40,6 +60,12 @@ function sameValue(category: TokenCategory, a: string, b: string): boolean {
 
 function distance(category: TokenCategory, a: string, b: string): number {
   if (category === "color") return Number.POSITIVE_INFINITY; // nearest color is not a safe suggestion
+  if (category === "motion") {
+    // Durations are a scale, so the nearest one is a fair guess; an easing curve has no "near".
+    const ma = toMs(a);
+    const mb = toMs(b);
+    return ma === undefined || mb === undefined ? Number.POSITIVE_INFINITY : Math.abs(ma - mb);
+  }
   const pa = toPx(a);
   const pb = toPx(b);
   return pa === undefined || pb === undefined ? Number.POSITIVE_INFINITY : Math.abs(pa - pb);

@@ -42,7 +42,10 @@
       "radius.sm",
       "spacing.xs",
       "spacing.2xs",
-      "text.label-sm"
+      "text.label-sm",
+      "transition-duration.fast",
+      "transition-duration.instant",
+      "ease.out"
     ],
     "client": true
   }

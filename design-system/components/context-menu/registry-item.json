@@ -46,7 +46,9 @@
       "spacing.sm",
       "spacing.xs",
       "spacing.2xs",
-      "text.body-sm"
+      "text.body-sm",
+      "transition-duration.instant",
+      "ease.out"
     ],
     "client": true
   }

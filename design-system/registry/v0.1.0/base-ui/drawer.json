@@ -16,7 +16,7 @@
       "path": "drawer.tsx",
       "type": "registry:ui",
       "target": "drawer.tsx",
-      "content": "import * as React from \"react\";\nimport { Drawer as Base } from \"@base-ui/react/drawer\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const Drawer = Base.Root;\nexport const DrawerTrigger = Base.Trigger;\nexport const DrawerClose = Base.Close;\n\nexport function DrawerContent({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>>) {\n  return (\n    <Base.Portal>\n      <Base.Backdrop className=\"fixed inset-0 bg-overlay transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0\" />\n      <Base.Viewport className=\"fixed inset-0 flex items-end justify-center\">\n        <Base.Popup data-slot=\"drawer\" className={cn(\"w-full max-w-[40rem] rounded-t-xl bg-surface px-lg pt-sm pb-xl text-fg shadow-lg outline-hidden transition-transform data-ending-style:translate-y-full data-starting-style:translate-y-full\", className)} {...props}>\n          <div className=\"mx-auto mb-md h-[0.3rem] w-[2.5rem] rounded-max bg-line-strong\" aria-hidden />\n          {children}\n        </Base.Popup>\n      </Base.Viewport>\n    </Base.Portal>\n  );\n}\n\nexport function DrawerTitle({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Title>>) {\n  return <Base.Title className={cn(\"text-heading-sm font-semibold\", className)} {...props} />;\n}\n\nexport function DrawerDescription({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Description>>) {\n  return <Base.Description className={cn(\"mt-xs text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n"
+      "content": "import * as React from \"react\";\nimport { Drawer as Base } from \"@base-ui/react/drawer\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const Drawer = Base.Root;\nexport const DrawerTrigger = Base.Trigger;\nexport const DrawerClose = Base.Close;\n\nexport function DrawerContent({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>>) {\n  return (\n    <Base.Portal>\n      <Base.Backdrop className=\"fixed inset-0 bg-overlay transition-opacity duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal\" />\n      <Base.Viewport className=\"fixed inset-0 flex items-end justify-center\">\n        <Base.Popup data-slot=\"drawer\" className={cn(\"w-full max-w-[40rem] rounded-t-xl bg-surface px-lg pt-sm pb-xl text-fg shadow-lg outline-hidden [transform:translateY(var(--drawer-swipe-movement-y))] transition-[transform,opacity] duration-slow ease-out data-starting-style:[transform:translateY(calc(100%*var(--motion-slide)))] data-ending-style:[transform:translateY(calc(var(--drawer-swipe-movement-y)*(1_-_var(--motion-slide))_+_100%*var(--motion-slide)))] data-starting-style:opacity-(--motion-slide) data-ending-style:opacity-(--motion-slide) data-ending-style:duration-normal\", className)} {...props}>\n          <div className=\"mx-auto mb-md h-[0.3rem] w-[2.5rem] rounded-max bg-line-strong\" aria-hidden />\n          {children}\n        </Base.Popup>\n      </Base.Viewport>\n    </Base.Portal>\n  );\n}\n\nexport function DrawerTitle({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Title>>) {\n  return <Base.Title className={cn(\"text-heading-sm font-semibold\", className)} {...props} />;\n}\n\nexport function DrawerDescription({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Description>>) {\n  return <Base.Description className={cn(\"mt-xs text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n"
     },
     {
       "path": "drawer.stories.tsx",
@@ -55,7 +55,11 @@
         "spacing.xs",
         "text.heading-sm",
         "text.body-sm",
-        "font-weight.semibold"
+        "font-weight.semibold",
+        "transition-duration.slow",
+        "transition-duration.normal",
+        "ease.out",
+        "motion.slide"
       ],
       "client": true,
       "i18n": {

@@ -39,7 +39,10 @@
       "color.fg.subtle",
       "color.focus",
       "text.body-sm",
-      "font-weight.medium"
+      "font-weight.medium",
+      "transition-duration.normal",
+      "transition-duration.fast",
+      "ease.out"
     ],
     "client": true
   }

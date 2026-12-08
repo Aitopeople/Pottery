@@ -53,7 +53,12 @@
       "spacing.2xs",
       "spacing.3xs",
       "text.body-sm",
-      "font-weight.medium"
+      "font-weight.medium",
+      "transition-duration.fast",
+      "transition-duration.instant",
+      "ease.out",
+      "motion.scale-enter",
+      "motion.offset-enter"
     ],
     "client": true
   }

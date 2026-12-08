@@ -48,7 +48,9 @@
       "font-weight.medium",
       "spacing.2xs",
       "spacing.lg",
-      "spacing.xs"
+      "spacing.xs",
+      "transition-duration.normal",
+      "ease.in-out"
     ],
     "client": true
   }

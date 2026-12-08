@@ -22,6 +22,11 @@ A searchable palette for running commands or jumping to items, built on cmdk.
 - `focus-visible` — the input has focus: a `color.focus` ring, 2px, inset inside the input; the selected item shows where you are in the list → `FocusVisible`
 - Hovering an item selects it; it is a pointer interaction, so it has no story.
 
+## Motion
+
+- CommandDialog opens a `still` Dialog: the backdrop and the palette fade (`transition-duration.slow` in, `transition-duration.normal` out) without scaling, because a palette opened many times a day from the keyboard should not move. The inline Command does not animate.
+- Nothing moves, so reduced motion changes nothing.
+
 ## Accessibility
 
 - Role: the input is `role="combobox"` controlling a `listbox`; items are `option`s with `aria-selected`, inside `group`s labelled by their headings. CommandEmpty renders as a disabled `option`, so the "no results" text is part of the list. CommandSeparator is decorative (`aria-hidden`).

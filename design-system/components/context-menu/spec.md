@@ -19,6 +19,11 @@ A menu of actions that opens on right-click or long press.
 - `disabled` — `disabled` on ContextMenuItem: `color.fg.disabled`, can still be highlighted but does nothing → `Disabled`
 - The highlighted item (arrow keys or hover) gets a `color.surface.muted` background. It follows the pointer or the keyboard, so it has no story.
 
+## Motion
+
+- ContextMenuContent opens at once, with no transition: it appears under the pointer many times a day, and any delay reads as lag. It fades out over `transition-duration.instant` with `ease.out` (at once when closed with `Escape`).
+- Nothing moves, so reduced motion changes nothing.
+
 ## Accessibility
 
 - Role: ContextMenuContent is `role="menu"`, each ContextMenuItem `role="menuitem"` and ContextMenuSeparator `role="separator"`. ContextMenuTrigger is a plain `<div>` region.

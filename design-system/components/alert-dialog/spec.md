@@ -18,6 +18,11 @@ None. Put a Button in each AlertDialogClose; the destructive one takes `variant=
 - `default` — closed; only the trigger shows → `Default`
 - `open` — `defaultOpen` or `open`; the backdrop dims the page and the popup scales in → `Open`
 
+## Motion
+
+- The backdrop fades in over `transition-duration.slow`. AlertDialogContent fades in and grows from `motion.scale-enter` over the same duration with `ease.out`. Both leave faster, over `transition-duration.normal`.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) both only fade.
+
 ## Accessibility
 
 - Role: AlertDialogContent renders `role="alertdialog"`, named by AlertDialogTitle (`aria-labelledby`) and described by AlertDialogDescription (`aria-describedby`). The trigger is a `<button>` with `aria-haspopup="dialog"` and `aria-expanded`.

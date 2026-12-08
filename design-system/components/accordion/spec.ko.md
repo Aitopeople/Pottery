@@ -23,6 +23,11 @@
 - `focus-visible` — 키보드로 트리거에 포커스했을 때의 포커스 링 → `FocusVisible`
 - hover 전용 스타일은 없다. 포인터와 키보드 모두 같은 트리거로 펼치고 접는다.
 
+## 모션
+
+- AccordionContent는 높이 0에서 `--accordion-panel-height`까지 `transition-duration.normal` 동안 `ease.out`으로 열리고, 더 짧게(`transition-duration.fast`) 닫힌다. 아이콘은 `transition-duration.normal` 동안 돈다.
+- 높이 변화는 동작 줄이기에서도 남는다. 화면을 가로질러 움직이는 것이 아니라 제자리에서 내용을 드러내기 때문이다.
+
 ## 접근성
 
 - 역할: AccordionTrigger는 제목(기본 `<h3>`, Base UI Accordion.Header) 안의 네이티브 `<button>`이고 `aria-expanded`를 가진다(열려 있을 때는 `aria-controls`도). 패널은 `role="region"`이며 트리거가 이름을 준다.

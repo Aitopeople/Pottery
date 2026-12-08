@@ -18,6 +18,11 @@
 - `default` — 닫힘. 트리거만 보인다 → `Default`
 - `open` — `defaultOpen` 또는 `open`. 배경이 어두워지고 팝업이 커지며 나타난다 → `Open`
 
+## 모션
+
+- 배경은 `transition-duration.slow` 동안 흐려지며 나타난다. AlertDialogContent는 같은 시간 동안 `ease.out`으로 흐려지며 `motion.scale-enter`부터 커진다. 사라질 때는 둘 다 더 짧게(`transition-duration.normal`) 사라진다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 둘 다 흐려지기만 한다.
+
 ## 접근성
 
 - 역할: AlertDialogContent는 `role="alertdialog"`로 렌더링된다. AlertDialogTitle이 이름(`aria-labelledby`), AlertDialogDescription이 설명(`aria-describedby`)이 된다. 트리거는 `aria-haspopup="dialog"`와 `aria-expanded`가 붙은 `<button>`이다.

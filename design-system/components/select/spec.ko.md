@@ -23,6 +23,11 @@
 - `invalid` — invalid인 Field 안에서 트리거 테두리가 `color.danger.fg`가 된다(`data-invalid`) → `Invalid`
 - hover는 트리거를 `color.surface.subtle`로, 가리킨 선택지를 `color.surface.muted`로 칠한다. 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- 목록은 `transition-duration.fast` 동안 `ease.out`으로 흐려지며 나타난다. 트리거 위나 아래에 놓이면 트리거 쪽에서 `motion.scale-enter`부터 커지고 `motion.offset-enter`만큼 밀려 나온다. 선택된 항목을 트리거에 맞춰 그 위에 열리면(`data-side="none"`, 마우스로 열 때 Base UI 기본) 항목이 트리거 자리에 머물도록 흐려지기만 한다. 사라질 때는 더 짧게(`transition-duration.instant`) 사라진다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 흐려지기만 한다.
+
 ## 접근성
 
 - 역할: 트리거는 `role="combobox"`와 `aria-expanded`를 가진 `<button>`이고, 팝업은 `option`으로 이뤄진 `listbox`다(Base UI Select). 고른 선택지에는 `aria-selected`가 붙는다.

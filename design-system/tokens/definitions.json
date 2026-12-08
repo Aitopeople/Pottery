@@ -1120,7 +1120,7 @@
     },
     "transition-duration": {
       "$type": "duration",
-      "$value": "150ms",
+      "$value": "{transition-duration.fast}",
       "$description": "Default duration for transition-*",
       "$extensions": {
         "pottery": {
@@ -1134,7 +1134,17 @@
     },
     "transition-timing-function": {
       "$type": "cubicBezier",
-      "$value": "cubic-bezier(0.2, 0, 0, 1)"
+      "$value": "{ease.out}",
+      "$description": "Default easing for transition-*",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "transition-* 기본 easing"
+            }
+          }
+        }
+      }
     }
   },
   "component": {
@@ -1369,6 +1379,170 @@
           "i18n": {
             "ko": {
               "description": "미확정 진행 막대가 트랙을 가로질러 움직임"
+            }
+          }
+        }
+      }
+    }
+  },
+  "transition-duration": {
+    "instant": {
+      "$type": "duration",
+      "$value": "100ms",
+      "$description": "Direct feedback: press, hover, a checkmark appearing",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "누름·hover·체크 표시 같은 즉각 반응"
+            }
+          }
+        }
+      }
+    },
+    "fast": {
+      "$type": "duration",
+      "$value": "150ms",
+      "$description": "Small popups entering: tooltip, popover, menu, select",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "작은 팝업 등장: 툴팁, 팝오버, 메뉴, 셀렉트"
+            }
+          }
+        }
+      }
+    },
+    "normal": {
+      "$type": "duration",
+      "$value": "200ms",
+      "$description": "Panels that resize or move: collapsible, accordion, tab indicator",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "크기나 위치가 바뀌는 패널: 접기, 아코디언, 탭 표시줄"
+            }
+          }
+        }
+      }
+    },
+    "slow": {
+      "$type": "duration",
+      "$value": "300ms",
+      "$description": "Large surfaces entering: dialog, drawer, sheet. The ceiling for interface motion",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "큰 화면 요소 등장: 다이얼로그, 드로어, 시트. 인터페이스 모션의 상한"
+            }
+          }
+        }
+      }
+    }
+  },
+  "ease": {
+    "out": {
+      "$type": "cubicBezier",
+      "$value": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "$description": "Enter, exit and direct feedback: starts fast, settles gently",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "등장·퇴장·즉각 반응: 빠르게 시작해 부드럽게 멈춤"
+            }
+          }
+        }
+      }
+    },
+    "in-out": {
+      "$type": "cubicBezier",
+      "$value": "cubic-bezier(0.77, 0, 0.175, 1)",
+      "$description": "Something already on screen moving to a new place",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "이미 화면에 있는 요소가 다른 위치로 이동"
+            }
+          }
+        }
+      }
+    },
+    "in": {
+      "$type": "cubicBezier",
+      "$value": "cubic-bezier(0.55, 0.055, 0.675, 0.19)",
+      "$description": "Rare: an element accelerating away for good",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "드묾: 완전히 떠나며 가속하는 요소"
+            }
+          }
+        }
+      }
+    }
+  },
+  "motion": {
+    "scale-enter": {
+      "$type": "number",
+      "$value": "0.95",
+      "$description": "Scale a popup or dialog starts from when it enters; never 0",
+      "$extensions": {
+        "pottery": {
+          "reducedMotion": "1",
+          "i18n": {
+            "ko": {
+              "description": "팝업·다이얼로그가 등장할 때 시작 크기. 0에서 시작하지 않음"
+            }
+          }
+        }
+      }
+    },
+    "scale-press": {
+      "$type": "number",
+      "$value": "0.96",
+      "$description": "Scale of a control while pressed",
+      "$extensions": {
+        "pottery": {
+          "reducedMotion": "1",
+          "i18n": {
+            "ko": {
+              "description": "누르는 동안 컨트롤 크기"
+            }
+          }
+        }
+      }
+    },
+    "offset-enter": {
+      "$type": "dimension",
+      "$value": "4px",
+      "$description": "Distance a popup travels from its anchor side as it enters",
+      "$extensions": {
+        "pottery": {
+          "reducedMotion": "0px",
+          "i18n": {
+            "ko": {
+              "description": "팝업이 등장할 때 기준 요소 쪽에서 이동하는 거리"
+            }
+          }
+        }
+      }
+    },
+    "slide": {
+      "$type": "number",
+      "$value": "1",
+      "$description": "Multiplier for full-surface slides (drawer, sheet); 0 turns them into fades",
+      "$extensions": {
+        "pottery": {
+          "reducedMotion": "0",
+          "i18n": {
+            "ko": {
+              "description": "드로어·시트처럼 화면 전체가 미끄러지는 이동의 배율. 0이면 페이드만 남음"
             }
           }
         }

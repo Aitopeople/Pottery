@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildTokens, HandEditedError } from "./build.js";
 import { contrastRatio, generateScale } from "./color.js";
+import { previewCss, renderTokensCss } from "./css.js";
 import { generateTokens } from "./generate.js";
 import { readTokenSource, writeOverrides } from "./source.js";
 
@@ -98,5 +99,27 @@ describe("density", () => {
     expect(value("compact", "spacing.md")).toBe(value("regular", "spacing.md"));
     expect(value("compact", "layout.gutter")).toBe(value("regular", "layout.gutter"));
     expect(value("compact", "component.table-cell.padding", { ...source.overrides, "component.table-cell.padding": "20px" })).toBe("20px");
+  });
+});
+
+describe("reduced motion", () => {
+  const set = generateTokens(readTokenSource(templateDir));
+
+  it("emits movement tokens' reduced values under the media query and data-motion", () => {
+    const css = renderTokensCss(set);
+    expect(css).toContain("--motion-scale-enter: 0.95;");
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ :root \{[^}]*--motion-scale-enter: 1;[^}]*--motion-slide: 0;/);
+    expect(css).toMatch(/\[data-motion="reduce"\] \{[^}]*--motion-offset-enter: 0px;/);
+  });
+
+  it("keeps the reduced values ahead of the preview's important tokens", () => {
+    expect(previewCss(set)).toMatch(/\[data-motion="reduce"\] \{[^}]*--motion-scale-enter: 1 !important;/);
+  });
+
+  it("resolves durations and easings to Tailwind's transition namespaces", () => {
+    const byPath = new Map(set.semantic.map((t) => [t.path, t]));
+    expect(byPath.get("transition-duration.fast")?.cssVar).toBe("--transition-duration-fast");
+    expect(byPath.get("ease.out")?.cssVar).toBe("--ease-out");
+    expect(byPath.get("default.transition-duration")?.light).toBe(byPath.get("transition-duration.fast")?.light);
   });
 });

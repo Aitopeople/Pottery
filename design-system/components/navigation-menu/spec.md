@@ -18,6 +18,11 @@ None.
 - `focus-visible` — focus ring on a trigger or link after keyboard focus → `FocusVisible`
 - Hovering a trigger opens its submenu after 50ms, and hovered triggers and links get a `color.surface.muted` background. These are pointer interactions, so they have no story.
 
+## Motion
+
+- The popup fades in and grows from `motion.scale-enter` out of the trigger (`--transform-origin`) over `transition-duration.fast` with `ease.out`, sliding `motion.offset-enter` away from the trigger's side. It leaves faster, over `transition-duration.instant`: a fade and the same scale, no slide.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) it only fades.
+
 ## Accessibility
 
 - Role: NavigationMenu renders a `<nav>` around a list of items. NavigationMenuTrigger is a `<button>` with `aria-expanded`, and its chevron is an inline SVG with `aria-hidden`. NavigationMenuLink is an `<a>`; pass `active` to mark the current page with `aria-current="page"`.

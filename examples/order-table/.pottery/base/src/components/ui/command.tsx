@@ -102,7 +102,7 @@ export function CommandDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent flush aria-label={label}>
+      <DialogContent flush still aria-label={label}>
         <Command label={label} labels={labels}>
           {children}
         </Command>

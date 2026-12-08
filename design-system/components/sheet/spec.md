@@ -18,6 +18,11 @@ A panel that slides in from the side of the screen, for detail views and long ed
 - `default` — closed; only the trigger shows → `Right`
 - `open` — `defaultOpen` or `open`; the full-height panel slides in over the dimmed page → `Open`
 
+## Motion
+
+- The backdrop fades in over `transition-duration.slow` and out over `transition-duration.normal`. SheetContent slides in from its `side` by its full size over `transition-duration.slow` with `ease.out`, and back out over `transition-duration.normal`.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) `motion.slide` is 0: the panel fades in place instead of sliding.
+
 ## Accessibility
 
 - Role: Sheet is a Base UI Dialog. SheetContent renders a modal `role="dialog"`, named by SheetTitle (`aria-labelledby`) and described by SheetDescription (`aria-describedby`). The trigger is a `<button>` with `aria-haspopup="dialog"` and `aria-expanded`.

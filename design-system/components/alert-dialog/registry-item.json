@@ -50,7 +50,11 @@
       "spacing.xs",
       "text.heading-sm",
       "text.body-sm",
-      "font-weight.semibold"
+      "font-weight.semibold",
+      "transition-duration.slow",
+      "transition-duration.normal",
+      "ease.out",
+      "motion.scale-enter"
     ],
     "client": true
   }

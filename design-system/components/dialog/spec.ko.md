@@ -12,11 +12,17 @@
 
 없음. 너비와 배치는 DialogContent에 넣는 내용으로 정한다.
 - `flush` — DialogContent에 `flush`. 패딩이 없어 내용이 가장자리까지 닿는다(CommandDialog가 쓴다). `className`의 `p-0`은 대화상자 자체 패딩과 충돌하므로 대신 이것을 쓴다.
+- `still` — DialogContent에 `still`. 팝업이 커지지 않고 흐려지기만 한다. 키보드로 하루에도 여러 번 여는 대화상자에 쓴다(CommandDialog가 쓴다).
 
 ## 상태
 
 - `default` — 닫힘. 트리거만 보인다 → `Default`
 - `open` — `defaultOpen` 또는 `open`. 배경이 어두워지고 팝업이 커지며 나타난다 → `Open`
+
+## 모션
+
+- 배경은 `transition-duration.slow` 동안 흐려지며 나타난다. DialogContent는 같은 시간 동안 `ease.out`으로 흐려지며 `motion.scale-enter`부터 커진다. 사라질 때는 둘 다 더 짧게(`transition-duration.normal`) 사라진다. `still`을 주면 팝업은 커지지 않고 흐려지기만 한다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 둘 다 흐려지기만 한다.
 
 ## 접근성
 

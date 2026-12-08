@@ -18,6 +18,11 @@ None. It always slides up from the bottom; the styles assume the Base UI default
 - `open` — `defaultOpen` or `open`; the panel slides up over the dimmed page → `Open`
 - Dragging the panel down moves it with the pointer and closes it past the threshold. It is a pointer gesture, so it has no story.
 
+## Motion
+
+- The backdrop fades in over `transition-duration.slow` and out over `transition-duration.normal`. DrawerContent slides in from the bottom by its full size over `transition-duration.slow` with `ease.out`, and back out over `transition-duration.normal`. While swiped down it follows the finger (Base UI's `--drawer-swipe-movement-y`); let go past the threshold, it leaves from where it was released.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) `motion.slide` is 0: the panel fades in place instead of sliding.
+
 ## Accessibility
 
 - Role: DrawerContent renders a modal `role="dialog"`, named by DrawerTitle (`aria-labelledby`) and described by DrawerDescription (`aria-describedby`). The drag handle is decorative (`aria-hidden`). The trigger is a `<button>` with `aria-haspopup="dialog"` and `aria-expanded`.

@@ -12,16 +12,19 @@ export function DialogContent({
   className,
   children,
   flush = false,
+  still = false,
   ...props
 }: WithClass<React.ComponentProps<typeof Base.Popup>> & {
   /** No padding: the content runs to the dialog's edges (a command palette, an image). */
   flush?: boolean;
+  /** Fade without scaling: for a dialog opened many times a day from the keyboard (a command palette). */
+  still?: boolean;
 }) {
   return (
     <Base.Portal>
       <Base.Backdrop className="cn-backdrop" />
       <Base.Viewport className="cn-viewport">
-        <Base.Popup data-slot="dialog" className={cn("cn-popup", !flush && "cn-padding-default", className)} {...props}>
+        <Base.Popup data-slot="dialog" className={cn("cn-popup", !flush && "cn-padding-default", !still && "cn-scale", className)} {...props}>
           {children}
         </Base.Popup>
       </Base.Viewport>

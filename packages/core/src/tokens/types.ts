@@ -36,6 +36,11 @@ export interface TokenDefinition {
       lineHeight?: string;
       /** Value used when the density seed is compact (component padding that tightens with control heights). */
       compact?: ModeValue;
+      /**
+       * Value under reduced motion (the `prefers-reduced-motion: reduce` media query, or `data-motion="reduce"`
+       * on an ancestor). Movement tokens use it to fall back so components only fade.
+       */
+      reducedMotion?: string;
       contrast?: { against: string; min: number }[];
       /** Description in other languages; `$description` is the English text. */
       i18n?: ContentTranslations;
@@ -75,6 +80,8 @@ export interface ResolvedToken {
   overridden: boolean;
   /** Line height paired with a text size token. */
   lineHeight?: string;
+  /** Value under reduced motion, emitted in a media query and under `[data-motion="reduce"]`. */
+  reducedMotion?: string;
   /** Component tokens only: the `data-slot` of the element that declares the variable. */
   slot?: string;
 }

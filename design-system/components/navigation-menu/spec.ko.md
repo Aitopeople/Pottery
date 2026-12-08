@@ -18,6 +18,11 @@
 - `focus-visible` — 키보드로 포커스한 트리거나 링크의 포커스 링 → `FocusVisible`
 - 트리거에 마우스를 올리면 50ms 뒤 하위 메뉴가 열리고, 마우스가 올라간 트리거와 링크는 배경이 `color.surface.muted`가 된다. 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- 팝업는 `transition-duration.fast` 동안 `ease.out`으로 나타난다. 트리거 쪽(`--transform-origin`)에서 `motion.scale-enter`부터 커지고, 트리거 쪽에서 `motion.offset-enter`만큼 밀려 나온다. 사라질 때는 더 짧게(`transition-duration.instant`) 흐려지며 같은 비율로 작아지고, 밀리지 않는다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 흐려지기만 한다.
+
 ## 접근성
 
 - 역할: NavigationMenu는 항목 목록을 감싼 `<nav>`로 렌더링된다. NavigationMenuTrigger는 `aria-expanded`가 붙은 `<button>`이고, 꺾쇠 아이콘은 `aria-hidden`인 인라인 SVG다. NavigationMenuLink는 `<a>`다. 현재 페이지는 `active`를 줘서 `aria-current="page"`로 표시한다.

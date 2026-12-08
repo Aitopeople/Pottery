@@ -24,6 +24,11 @@ None. One input style at `spacing.control-md` height; change the width with `cla
 - `invalid` — inside an invalid Field the input gets `data-invalid` and a `color.danger.fg` border → `Invalid`
 - Hover highlights the pointed option with `color.surface.muted`; it is a pointer interaction, so it has no story.
 
+## Motion
+
+- The list fades in and out over `transition-duration.instant` with `ease.out` and does not move or scale: it opens while the user types, and movement would follow every keystroke.
+- Nothing moves, so reduced motion changes nothing.
+
 ## Accessibility
 
 - Role: the input has `role="combobox"` with `aria-expanded` and `aria-activedescendant`; the popup is a `listbox` of `option`s (Base UI Combobox). The chevron button opens the list with the pointer and is out of the Tab order (`tabindex="-1"`).

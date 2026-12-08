@@ -15,7 +15,7 @@
       "path": "button.tsx",
       "type": "registry:ui",
       "target": "button.tsx",
-      "content": "import * as React from \"react\";\nimport { Button as BaseButton } from \"@base-ui/react/button\";\nimport { cn } from \"@/lib/utils\";\n\nconst variants = {\n  primary: \"bg-primary text-on-primary hover:not-data-disabled:bg-primary-hover\",\n  secondary: \"border border-line-strong bg-surface text-fg hover:not-data-disabled:bg-surface-muted\",\n  ghost: \"bg-transparent text-fg hover:not-data-disabled:bg-surface-muted\",\n  danger: \"bg-danger text-on-primary hover:not-data-disabled:bg-danger-fg\",\n} as const;\n\nconst sizes = {\n  sm: \"h-control-sm px-(--button-padding-x-sm) text-body-sm\",\n  md: \"h-control-md px-(--button-padding-x-md) text-body-sm\",\n  lg: \"h-control-lg px-(--button-padding-x-lg) text-body-md\",\n} as const;\n\nexport interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton>, \"className\"> {\n  variant?: keyof typeof variants;\n  size?: keyof typeof sizes;\n  className?: string;\n}\n\nexport function Button({ variant = \"primary\", size = \"md\", className, ...props }: ButtonProps) {\n  return <BaseButton data-slot=\"button\" className={cn(\"inline-flex shrink-0 items-center justify-center gap-xs rounded-(--button-radius) font-medium whitespace-nowrap select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50\", variants[variant], sizes[size], className)} {...props} />;\n}\n"
+      "content": "import * as React from \"react\";\nimport { Button as BaseButton } from \"@base-ui/react/button\";\nimport { cn } from \"@/lib/utils\";\n\nconst variants = {\n  primary: \"bg-primary text-on-primary hover:not-data-disabled:bg-primary-hover\",\n  secondary: \"border border-line-strong bg-surface text-fg hover:not-data-disabled:bg-surface-muted\",\n  ghost: \"bg-transparent text-fg hover:not-data-disabled:bg-surface-muted\",\n  danger: \"bg-danger text-on-primary hover:not-data-disabled:bg-danger-fg\",\n} as const;\n\nconst sizes = {\n  sm: \"h-control-sm px-(--button-padding-x-sm) text-body-sm\",\n  md: \"h-control-md px-(--button-padding-x-md) text-body-sm\",\n  lg: \"h-control-lg px-(--button-padding-x-lg) text-body-md\",\n} as const;\n\nexport interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton>, \"className\"> {\n  variant?: keyof typeof variants;\n  size?: keyof typeof sizes;\n  className?: string;\n}\n\nexport function Button({ variant = \"primary\", size = \"md\", className, ...props }: ButtonProps) {\n  return <BaseButton data-slot=\"button\" className={cn(\"inline-flex shrink-0 items-center justify-center gap-xs rounded-(--button-radius) font-medium whitespace-nowrap select-none transition-[color,background-color,border-color,scale] duration-instant ease-out active:not-data-disabled:scale-(--motion-scale-press) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50\", variants[variant], sizes[size], className)} {...props} />;\n}\n"
     },
     {
       "path": "button.stories.tsx",
@@ -53,7 +53,10 @@
         "spacing.control-sm",
         "spacing.xs",
         "text.body-md",
-        "text.body-sm"
+        "text.body-sm",
+        "transition-duration.instant",
+        "ease.out",
+        "motion.scale-press"
       ],
       "client": true,
       "i18n": {

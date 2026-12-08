@@ -46,7 +46,9 @@
       "color.fg.disabled",
       "color.focus",
       "color.danger.fg",
-      "text.body-sm"
+      "text.body-sm",
+      "transition-duration.instant",
+      "ease.out"
     ],
     "client": true
   }

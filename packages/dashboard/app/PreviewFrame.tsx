@@ -3,13 +3,13 @@ import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
 import { DEFAULT_DEVICE, DEVICES, deviceGroups, deviceName } from "./devices.ts";
 import { useLocale, useT } from "./i18n.tsx";
-import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, RotateIcon, SunIcon } from "./icons.tsx";
+import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, ReduceMotionIcon, ReplayIcon, RotateIcon, SunIcon } from "./icons.tsx";
 
 /** Device frame thickness around the screen, in CSS px before scaling. */
 const BEZEL = 12;
 
 /** Must match PREVIEW_PROTOCOL in server/preview.ts; a running preview server older than this page says so. */
-const PREVIEW_PROTOCOL = 4;
+export const PREVIEW_PROTOCOL = 7;
 
 interface ViewSettings {
   mode: "desktop" | "mobile";
@@ -58,6 +58,29 @@ function loadScheme(): Scheme {
   }
 }
 
+// Slow motion lasts the same way. Normal speed is not stored, so going back to it leaves nothing behind.
+export const SPEEDS = [1, 0.5, 0.25, 0.1];
+const SPEED_KEY = "pottery.preview.speed";
+function loadSpeed(): number {
+  try {
+    const saved = Number(localStorage.getItem(SPEED_KEY));
+    return SPEEDS.includes(saved) ? saved : 1;
+  } catch {
+    return 1;
+  }
+}
+
+// Reduced motion as well. Off follows the system, like an empty scheme: the preview's own
+// prefers-reduced-motion still applies.
+const MOTION_KEY = "pottery.preview.motion";
+function loadReduceMotion(): boolean {
+  try {
+    return localStorage.getItem(MOTION_KEY) === "reduce";
+  } catch {
+    return false;
+  }
+}
+
 export interface PreviewFrameProps {
   previewUrl: string;
   stories: StoryEntry[];
@@ -80,6 +103,8 @@ export interface PreviewFrameProps {
   /** Live prop edits for one usage. `saved` drops them without restoring, because the source now matches. */
   override?: { src: string; props: Record<string, PropValue | undefined>; saved?: boolean } | null;
   onInspectError?: (message: string) => void;
+  /** Counts replay requests from the screen (the theme screen's motion section): each new value remounts the story. */
+  replay?: number;
 }
 
 /**
@@ -103,12 +128,16 @@ export const PreviewFrame = memo(function PreviewFrame({
   onSelectionProps,
   override,
   onInspectError,
+  replay = 0,
 }: PreviewFrameProps) {
   const t = useT().preview;
   const frame = useRef<HTMLIFrameElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [scheme, setScheme] = useState<Scheme>(loadScheme);
   const [view, setView] = useState(loadView);
+  const [speed, setSpeed] = useState(loadSpeed);
+  const [reduceMotion, setReduceMotion] = useState(loadReduceMotion);
+  const [replays, setReplays] = useState(0);
   // 전체 화면: the browser's fullscreen for the preview; `expanded` is the window-filling fallback when
   // fullscreen is refused (for example inside a frame without allowfullscreen).
   const root = useRef<HTMLDivElement>(null);
@@ -221,6 +250,21 @@ export const PreviewFrame = memo(function PreviewFrame({
     if (ready) post({ type: "pottery:mode", colorScheme: scheme || undefined });
   }, [ready, scheme]);
   useEffect(() => {
+    if (ready) post({ type: "pottery:playback-rate", rate: speed });
+  }, [ready, speed]);
+  useEffect(() => {
+    if (ready) post({ type: "pottery:reduced-motion", on: reduceMotion });
+  }, [ready, reduceMotion]);
+  // A replay is an action, not a setting: a reloaded page (which draws the story fresh anyway) does not
+  // get the last one again.
+  const replayCount = replays + replay;
+  const replayed = useRef(replayCount);
+  useEffect(() => {
+    if (!ready || replayCount === replayed.current) return;
+    replayed.current = replayCount;
+    frame.current?.contentWindow?.postMessage({ type: "pottery:replay" }, previewOrigin);
+  }, [ready, replayCount]);
+  useEffect(() => {
     // Screens without inspect can still point at a usage (the changes screen highlights what changed).
     if (ready && (onInspectingChange || selectedSrc)) post({ type: "pottery:inspect", on: inspecting, select: selectedSrc });
   }, [ready, inspecting, selectedSrc]);
@@ -245,6 +289,22 @@ export const PreviewFrame = memo(function PreviewFrame({
       // As above: without storage the choice lasts until the screen changes.
     }
   }, [scheme]);
+  useEffect(() => {
+    try {
+      if (speed !== 1) localStorage.setItem(SPEED_KEY, String(speed));
+      else localStorage.removeItem(SPEED_KEY);
+    } catch {
+      // As above.
+    }
+  }, [speed]);
+  useEffect(() => {
+    try {
+      if (reduceMotion) localStorage.setItem(MOTION_KEY, "reduce");
+      else localStorage.removeItem(MOTION_KEY);
+    } catch {
+      // As above.
+    }
+  }, [reduceMotion]);
   useEffect(() => {
     if (!expanded) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setExpanded(false);
@@ -420,6 +480,25 @@ export const PreviewFrame = memo(function PreviewFrame({
                 setScheme(next === (prefersDark ? "dark" : "light") ? "" : next);
               }}>
               {dark ? <SunIcon /> : <MoonIcon />}
+            </button>
+          </Hint>
+          <Hint content={reduceMotion ? t.reduceMotionOff : t.reduceMotionOn} side="bottom">
+            <button className="tool-button" aria-label={t.reduceMotion} aria-pressed={reduceMotion} onClick={() => setReduceMotion(!reduceMotion)}>
+              <ReduceMotionIcon />
+            </button>
+          </Hint>
+          {/* "Slow it down before you call it done": a 150 ms transition is too quick to judge at full speed. */}
+          <Select
+            className={`speed-select${speed !== 1 ? " slowed" : ""}`}
+            label={t.playbackSpeed}
+            value={String(speed)}
+            onChange={(v) => setSpeed(Number(v))}
+            options={SPEEDS.map((r) => ({ label: t.speedOption(r), value: String(r) }))}
+            valueLabel={(v) => t.speedValue(Number(v))}
+          />
+          <Hint content={t.replayHint} side="bottom">
+            <button className="tool-button" aria-label={t.replay} onClick={() => setReplays((n) => n + 1)}>
+              <ReplayIcon />
             </button>
           </Hint>
           <div className="mode-switch" role="group" aria-label={t.viewport}>

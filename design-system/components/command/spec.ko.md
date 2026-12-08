@@ -22,6 +22,11 @@
 - `focus-visible` — 입력에 포커스가 있다. 입력 안쪽으로 `color.focus` 링(두께 2px)이 그려지고, 선택된 항목이 목록에서의 위치를 보여 준다 → `FocusVisible`
 - 항목에 포인터를 올리면 그 항목이 선택된다. 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- CommandDialog는 `still` Dialog로 열린다. 배경과 팔레트가 커지지 않고 흐려지기만 한다(나타날 때 `transition-duration.slow`, 사라질 때 `transition-duration.normal`). 키보드로 하루에도 여러 번 여는 팔레트는 움직이지 않아야 하기 때문이다. 페이지 안에 놓인 Command는 움직이지 않는다.
+- 움직임이 없으므로 동작 줄이기에서도 같다.
+
 ## 접근성
 
 - 역할: 입력은 `listbox`를 제어하는 `role="combobox"`다. 항목은 `aria-selected`를 가진 `option`이고, 제목으로 이름 붙은 `group` 안에 있다. CommandEmpty는 비활성 `option`으로 렌더링돼 "결과 없음" 문구가 목록의 일부가 된다. CommandSeparator는 장식이다(`aria-hidden`).

@@ -11,7 +11,7 @@ export function ContextMenuContent({ className, ...props }: WithClass<React.Comp
   return (
     <Base.Portal>
       <Base.Positioner className="z-10 outline-hidden">
-        <Base.Popup data-slot="context-menu" className={cn("min-w-[10rem] py-2xs origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0", className)} {...props} />
+        <Base.Popup data-slot="context-menu" className={cn("min-w-[10rem] py-2xs rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-opacity duration-instant ease-out data-ending-style:opacity-0 data-instant:transition-none", className)} {...props} />
       </Base.Positioner>
     </Base.Portal>
   );

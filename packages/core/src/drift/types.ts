@@ -9,12 +9,13 @@ export type RuleId =
   | "deprecated-usage"
   | "experimental-usage"
   | "unknown-token"
+  | "transition-all"
   | "raw-html"
   | "modified-component"
   | "custom-component"
   | "parse-error";
 
-export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "other";
+export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "motion" | "other";
 
 export interface Candidate {
   token: string;

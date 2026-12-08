@@ -21,6 +21,11 @@
 - `focus-visible` — 키보드로 탭에 포커스했을 때의 포커스 링 → `FocusVisible`
 - hover는 선택되지 않은 레이블을 `color.fg.subtle`에서 `color.fg.default`로 바꾼다. 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- 표시줄은 선택된 탭으로 `transition-duration.normal` 동안 `ease.in-out`으로 옮겨 가며 크기를 맞춘다. 이미 화면에 있는 요소가 새 자리로 움직이는 것이기 때문이다.
+- 동작 줄이기에서도 움직인다. 탭 목록 안에서만 움직이고, 어느 탭으로 바뀌었는지 따라가기 쉽게 해 준다.
+
 ## 접근성
 
 - 역할: TabsList는 `role="tablist"`, TabsTab은 `aria-selected`와 `aria-controls`를 가진 `<button role="tab">`, TabsPanel은 탭이 이름을 주는 `role="tabpanel"`이다.

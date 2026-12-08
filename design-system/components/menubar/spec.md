@@ -19,6 +19,11 @@ None.
 - `focus-visible` — focus ring on a trigger after keyboard focus → `FocusVisible`
 - Hovering a trigger gives it a `color.surface.muted` background; it is a pointer interaction, so it has no story.
 
+## Motion
+
+- MenubarContent fades in over `transition-duration.fast` with `ease.out` and slides `motion.offset-enter` away from the trigger's side. It does not scale: menus open many times a day, so they move as little as possible. It fades out over `transition-duration.instant`. Opened from the keyboard, switched to a neighbouring menu while one is open, or closed with `Escape` (Base UI's `data-instant`), it appears and disappears at once.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) it only fades.
+
 ## Accessibility
 
 - Role: Menubar is `role="menubar"`. Each MenubarTrigger is `role="menuitem"` with `aria-haspopup="menu"` and `aria-expanded`. MenubarContent is `role="menu"`, each MenubarItem `role="menuitem"` and MenubarSeparator `role="separator"`.
