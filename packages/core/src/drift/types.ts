@@ -18,6 +18,9 @@ export type RuleId =
   | "no-reach-in-selectors"
   | "icon-button-label"
   | "complete-composition"
+  | "copy-terms"
+  | "hardcoded-josa"
+  | "locale-free-format"
   | "parse-error";
 
 export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "motion" | "other";

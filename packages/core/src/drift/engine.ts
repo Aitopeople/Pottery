@@ -1,4 +1,5 @@
 import { existsSync, globSync, mkdirSync, readFileSync } from "node:fs";
+import { loadCopyRules, type CopyRules } from "../copy/copy.js";
 import { dirname, join } from "node:path";
 import { loadConfig, type ResolvedConfig } from "../config.js";
 import { installedFiles, readLock, type Lockfile } from "../registry/lock.js";
@@ -69,6 +70,7 @@ export interface CheckEnvironment {
   rules: DriftRules;
   spec: SpecRules;
   usage: UsageIndex;
+  copy: CopyRules;
 }
 
 export async function loadCheckEnvironment(root: string, config?: ResolvedConfig): Promise<CheckEnvironment> {
@@ -81,6 +83,7 @@ export async function loadCheckEnvironment(root: string, config?: ResolvedConfig
     rules: await loadDriftRules(cfg.systemDir),
     spec: loadSpecRules(cfg.systemDir),
     usage: loadUsageIndex(cfg.systemDir),
+    copy: loadCopyRules(cfg.systemDir, cfg.raw.copy),
   };
 }
 
@@ -148,7 +151,7 @@ export class CheckSession {
 }
 
 function environmentKey(systemDir: string): string {
-  const parts = [...Object.values(TOKEN_FILES), "drift-rules.ts", "drift-rules.mjs", "drift-rules.js", "registry/index.json"].map((rel) => fileStamp(join(systemDir, rel)));
+  const parts = [...Object.values(TOKEN_FILES), "drift-rules.ts", "drift-rules.mjs", "drift-rules.js", "copy.json", "registry/index.json"].map((rel) => fileStamp(join(systemDir, rel)));
   for (const rel of globSync("components/*/spec.md", { cwd: systemDir }).sort()) parts.push(`${rel}=${fileStamp(join(systemDir, rel))}`);
   parts.push(gitHeadId(systemDir) ?? "");
   return parts.join("|");
@@ -189,7 +192,7 @@ function analyze(code: string, ctx: CheckContext): FileAnalysis | undefined {
 }
 
 export function runCheckWith(env: CheckEnvironment, only?: string[], session?: CheckSession): CheckReport {
-  const { config, theme, rules, spec, usage } = env;
+  const { config, theme, rules, spec, usage, copy } = env;
   const componentOf = (source: string) => componentFromImport(source, config);
   const root = config.root;
   const files = only ?? findFiles(root, config.drift.include, config.drift.exclude);
@@ -214,7 +217,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
   for (const file of files) {
     const abs = join(root, file);
     const inSystem = installed.has(file) || file.startsWith(`${config.components.dir}/`);
-    const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage, inSystem };
+    const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage, inSystem, copy };
     const compute = () => analyze(readFileSync(abs, "utf8"), ctx);
     const cached = session ? session.analysis(abs, varsKey, compute) : compute();
     const report: FileReport = { file, findings: [], review: [], components: [], tokens: [] };

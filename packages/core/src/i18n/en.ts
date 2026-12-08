@@ -29,6 +29,16 @@ export const en = {
       `<${element}> shows only an icon and has no accessible name${empty ? ` (${empty} is empty)` : ""}: add aria-label, or text (visible or sr-only) next to the icon`,
     missingPart: (element: string, parts: string[], props: string[]) =>
       `<${element}> is used without ${parts.map((p) => `<${p}>`).join(" and ")}, which it requires${props.length ? `. Add it, or set ${props.join(" or ")} when the part does not fit` : ""}`,
+    copyTerm: (found: string, use: string, why: string) => `"${found}": write ${use} instead. ${why}`,
+    copyRegister: (text: string, register: "haeyo" | "hapnida") =>
+      register === "haeyo"
+        ? `"${text}" ends in 합니다체; this design system writes 해요체 (copy.json ko.register)`
+        : `"${text}" ends in 해요체; this design system writes 합니다체 (copy.json ko.register)`,
+    hardcodedJosa: (particle: string, pair: string) =>
+      `"${particle}" is glued to an inserted value, but the right particle depends on the value's last sound. Use josa(value, "${pair}") from @/lib/format`,
+    localeFreeMoney: () => "Money written by hand after a value: use formatMoney() from @/lib/format",
+    localeFreeDate: () => "A date put together from its parts: use formatDate() or formatDateTime() from @/lib/format",
+    localeFreeCall: (name: string) => `${name}() without a locale follows the browser's language, not the screen's: pass the locale, or use @/lib/format`,
     experimentalComponent: (name: string) => `${name} is experimental: its API and look may change in any release`,
     deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,
   },

@@ -24,6 +24,7 @@ const tag = (locale: FormatLocale) => (locale === "ko" ? "ko-KR" : "en-US");
 export function formatMoney(amount: number, options: { currency?: string; locale?: FormatLocale } = {}): string {
   const locale = formatLocale(options.locale);
   const currency = options.currency ?? "KRW";
+  // pottery-ignore drift locale-free-format: this is the helper the rule points to
   if (locale === "ko" && currency === "KRW") return `${new Intl.NumberFormat("ko-KR").format(amount)}원`;
   return new Intl.NumberFormat(tag(locale), { style: "currency", currency }).format(amount);
 }

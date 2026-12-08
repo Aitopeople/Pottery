@@ -100,6 +100,16 @@ Besides values, Drift checks how product code uses the design system's component
 | `complete-composition` | warn | A composable component used without a part it requires, listed in `meta.composition` of its `registry-item.json`: DialogContent, AlertDialogContent, SheetContent and DrawerContent without their Title, which gives the dialog its accessible name. | The part anywhere in the subtree (wrappers and conditional branches included), `aria-label` or `aria-labelledby` on the element in its place, and anything Drift cannot see into: a spread on the element, an expression child (`{children}`, `{renderHeader()}`, `.map(…)`) or a project component in its structure. |
 | `no-theme-overrides` | warn | A colour set for dark mode only, on any element: `dark:bg-surface-muted`, `dark:text-[#fff]`, `[[data-color-scheme=dark]_&]:fill-primary`. Tokens already switch between light and dark with `light-dark()`, so a dark-only colour forks the theme at one call site. | Non-colour utilities under `dark:` (`dark:hidden`, `dark:border-2`, `dark:shadow-lg`), and files in the components folder, where the design system defines its own colours. |
 
+### Copy rules
+
+The design system's voice lives in `copy.json` next to its tokens: the Korean speech level (해요체 by default) and spelling choices, and `terms`, words its products do not use with what to write instead. A product adds `copy` to `pottery.config.ts` to change the settings or add terms. These rules read what a person reads: JSX text, text attributes (`aria-label`, `title`, `placeholder`, `alt`, `label`, …), `labels={{ … }}` and the strings in `sample({ … })`. Stories are outside Drift's default scope.
+
+| Rule | Level | Flags | Allows |
+| --- | --- | --- | --- |
+| `copy-terms` | warn | A term from `copy.json` (`하실 수`, `오류가 발생했습니다`, `click here`, `successfully`, …), with what to write instead and why. A Korean sentence that ends in the other speech level: `없습니다` in a 해요체 design system. | Code strings (class names, ids, `data-*`), and 합니다체 when `ko.formalForWarnings` is on. |
+| `hardcoded-josa` | warn | A particle whose form depends on the word before it, glued to an inserted value: `` `${name}을` ``, `{item}를`. Use `josa(value, "을/를")` from `@/lib/format`. | Words that only start like a particle (`${n}이번`, `${n}가지`), and particles that never change (의, 도, 만). |
+| `locale-free-format` | warn | `toLocaleString()`, `toLocaleDateString()` and `toLocaleTimeString()` without a locale; money written by hand after a value (`` `${n}원` ``, `{n}원`); a date put together from `getMonth()`, `getDate()` and the like. Use `@/lib/format`. | A locale passed explicitly, and words that start with 원 (`원짜리`). |
+
 ### How Drift picks a replacement
 
 Drift suggests a token only from something the design system declares or a value that clearly matches; otherwise it reports the finding without a suggestion. The dashboard applies a suggestion only when you press it.

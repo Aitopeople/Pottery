@@ -1,4 +1,5 @@
 import postcss, { type Declaration, type Root } from "postcss";
+import type { CopyRules } from "../copy/copy.js";
 import { coreMessages } from "../i18n/index.js";
 import { isColor } from "../tokens/color.js";
 import { classifyClass, classifyVar, messageFor, referencedVars, swapVar } from "./classes.js";
@@ -24,6 +25,8 @@ export interface CheckContext {
   usage?: UsageIndex;
   /** The file is one of the design system's own components (the configured components dir), where tokens are defined. */
   inSystem?: boolean;
+  /** The design system's voice (copy.json with the product's overrides), for the copy rules. */
+  copy?: CopyRules;
 }
 
 export interface CheckOutput {
