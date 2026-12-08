@@ -1,0 +1,83 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { splitVariants } from "./classes.js";
+import { hasName, type ThemeIndex } from "./theme.js";
+
+/**
+ * What a class changes about a component's look. `layout-only-classname` reports these on a
+ * design-system component; a component can accept some through `meta.classNameAccepts`.
+ */
+export type ClassGroup = "color" | "background" | "border" | "radius" | "shadow" | "typography" | "padding" | "opacity" | "outline" | "motion";
+
+export const CLASS_GROUPS: ClassGroup[] = ["color", "background", "border", "radius", "shadow", "typography", "padding", "opacity", "outline", "motion"];
+
+/** Export name → class groups its `className` takes beyond placement; `*` for an export with no look of its own. */
+export type ClassNameAccepts = Record<string, (ClassGroup | "*")[]>;
+
+/** How a design-system component is meant to be used, from `meta` in its registry item. */
+export interface ComponentUsage {
+  /** Box takes background and border; a bare primitive part such as PopoverTrigger takes everything. */
+  classNameAccepts?: ClassNameAccepts;
+}
+
+/** Registry item name → usage metadata. */
+export type UsageIndex = Map<string, ComponentUsage>;
+
+/** Usage metadata from the design system's built registry index, as `registry build` writes it. */
+export function loadUsageIndex(systemDir: string): UsageIndex {
+  const usage: UsageIndex = new Map();
+  const file = join(systemDir, "registry", "index.json");
+  if (!existsSync(file)) return usage;
+  try {
+    const index = JSON.parse(readFileSync(file, "utf8")) as { items?: ({ name: string } & ComponentUsage)[] };
+    for (const item of index.items ?? []) {
+      if (item.classNameAccepts) usage.set(item.name, { classNameAccepts: item.classNameAccepts });
+    }
+  } catch {
+    // A broken index fails `registry build` and `add`; here it only means no usage metadata.
+  }
+  return usage;
+}
+
+/** `@/components/ui/<name>`, the alias the design system's own sources import each other with. */
+export function defaultComponentOf(source: string): string | undefined {
+  return /^@\/components\/ui\/([^/]+)/.exec(source)?.[1];
+}
+
+const bareUtility = (cls: string) => splitVariants(cls).utility.replace(/^!/, "").replace(/!$/, "").replace(/^-/, "");
+
+const TEXT_ALIGN = /^(left|center|right|justify|start|end)$/;
+const TEXT_LAYOUT = /^(wrap|nowrap|balance|pretty|ellipsis|clip)$/;
+const COLOR_VALUE = /^(#|rgb|hsl|oklch|oklab|lab|lch|color\(|color-mix|var\(--color)/i;
+
+/**
+ * The look a class changes, or undefined for a class that only places the element (margin, size,
+ * position, display, flex and grid item properties) or that Drift does not know. Unknown classes are
+ * never reported: a false "restyles" verdict on a project's own class would be noise.
+ */
+export function restyleGroup(cls: string, theme: ThemeIndex): ClassGroup | undefined {
+  const u = bareUtility(cls);
+  if (/^p[xytrblse]?-/.test(u)) return "padding";
+  if (/^rounded(-|$)/.test(u)) return "radius";
+  if (/^(inset-)?shadow(-|$)/.test(u)) return "shadow";
+  if (/^opacity-/.test(u)) return "opacity";
+  if (/^(outline|ring|ring-offset|inset-ring)(-|$)/.test(u)) return "outline";
+  if (/^(transition|duration|ease|delay|animate)(-|$)/.test(u)) return "motion";
+  if (/^(font|leading|tracking)-/.test(u) && !/^font-(stretch|features)/.test(u)) return "typography";
+  if (/^(uppercase|lowercase|capitalize|normal-case|italic|not-italic|underline|overline|line-through|no-underline)$/.test(u)) return "typography";
+  if (/^bg-/.test(u)) return "background";
+  if (/^(border|divide)(-|$)/.test(u) && !/^border-(collapse|separate|spacing)/.test(u)) return "border";
+  if (/^(fill|stroke|caret|accent|placeholder|decoration|from|via|to)-/.test(u)) return "color";
+  if (u.startsWith("text-")) {
+    const rest = u.slice(5);
+    if (TEXT_ALIGN.test(rest)) return "typography";
+    if (TEXT_LAYOUT.test(rest)) return undefined;
+    const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((--[\w-]+)\)$/.exec(rest)?.[1];
+    if (arbitrary !== undefined) return COLOR_VALUE.test(arbitrary) || arbitrary.startsWith("--color") ? "color" : "typography";
+    const name = rest.split("/")[0];
+    if (hasName(theme, "text", name)) return "typography";
+    if (hasName(theme, "color", name) || /^(transparent|current|inherit|white|black)$/.test(name) || /-\d+$/.test(name)) return "color";
+    return "typography";
+  }
+  return undefined;
+}

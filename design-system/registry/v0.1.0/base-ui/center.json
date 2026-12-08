@@ -37,6 +37,11 @@
         "ko": {
           "description": "가로·세로 가운데 정렬"
         }
+      },
+      "classNameAccepts": {
+        "Center": [
+          "*"
+        ]
       }
     }
   }

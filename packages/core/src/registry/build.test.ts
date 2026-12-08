@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildRegistry, type RegistryItem } from "./build.js";
+import { buildRegistry, classNameAccepts, type ComponentSource, type RegistryItem } from "./build.js";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -45,5 +45,28 @@ describe("buildRegistry", () => {
     const { index } = buildRegistry(root);
     expect(index.items[0]).not.toHaveProperty("reviews");
     expect(builtItem(root).meta.pottery).not.toHaveProperty("reviews");
+  });
+});
+
+describe("classNameAccepts", () => {
+  const src = (accepts?: Record<string, string[]>) =>
+    ({
+      name: "popover",
+      title: "Popover",
+      description: "",
+      files: [],
+      meta: { owner: "@ds", maturity: {}, exports: ["Popover", "PopoverTrigger", "PopoverContent"], ...(accepts ? { classNameAccepts: accepts } : {}) },
+    }) as unknown as ComponentSource;
+  const code = `export const Popover = Base.Root;
+export const PopoverTrigger = Base.Trigger;
+export const Internal = Base.Arrow;
+export function PopoverContent() {}`;
+
+  it("lets bare primitive parts take any class and keeps what the item declares", () => {
+    expect(classNameAccepts(src({ PopoverContent: ["shadow"] }), [code])).toEqual({ PopoverContent: ["shadow"], Popover: ["*"], PopoverTrigger: ["*"] });
+  });
+
+  it("returns nothing for a component whose exports all have a look", () => {
+    expect(classNameAccepts(src(), ["export function PopoverContent() {}"])).toBeUndefined();
   });
 });

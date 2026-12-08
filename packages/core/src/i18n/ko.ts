@@ -18,6 +18,8 @@ export const ko: CoreMessages = {
     transitionAll: (subject) =>
       `${subject}: 레이아웃·페인트 속성까지 모든 속성을 애니메이션한다. 바뀌는 속성만 적는다. 예: transition-[opacity,scale] 또는 transition-property: opacity, scale`,
     rawHtml: (name) => `<${name}>: 디자인 시스템 컴포넌트가 있는 원시 요소다`,
+    layoutOnlyClassName: (cls, element, source) =>
+      `${cls}: ${element}의 모양을 바꾼다. className은 여백·크기·위치처럼 배치에만 쓴다. prop이나 variant를 쓰거나 ${source}에 추가한다`,
     experimentalComponent: (name) => `${name}은(는) experimental이다: API와 모양이 어느 릴리스에서든 바뀔 수 있다`,
     deprecatedComponent: (name) => `${name}은(는) 폐기 예정이다: 제거되기 전에 대체 컴포넌트로 옮긴다`,
   },

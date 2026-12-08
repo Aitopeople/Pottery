@@ -22,7 +22,12 @@
         "AccordionItem",
         "AccordionTrigger",
         "AccordionContent"
-      ]
+      ],
+      "classNameAccepts": {
+        "AccordionItem": [
+          "*"
+        ]
+      }
     },
     {
       "name": "alert",
@@ -62,7 +67,18 @@
         "AlertDialogDescription",
         "AlertDialogFooter",
         "AlertDialogClose"
-      ]
+      ],
+      "classNameAccepts": {
+        "AlertDialog": [
+          "*"
+        ],
+        "AlertDialogTrigger": [
+          "*"
+        ],
+        "AlertDialogClose": [
+          "*"
+        ]
+      }
     },
     {
       "name": "aspect-ratio",
@@ -78,7 +94,12 @@
       },
       "exports": [
         "AspectRatio"
-      ]
+      ],
+      "classNameAccepts": {
+        "AspectRatio": [
+          "*"
+        ]
+      }
     },
     {
       "name": "attachment",
@@ -158,7 +179,17 @@
       },
       "exports": [
         "Box"
-      ]
+      ],
+      "classNameAccepts": {
+        "Box": [
+          "background",
+          "border",
+          "radius",
+          "shadow",
+          "color",
+          "typography"
+        ]
+      }
     },
     {
       "name": "breadcrumb",
@@ -295,7 +326,12 @@
       },
       "exports": [
         "Center"
-      ]
+      ],
+      "classNameAccepts": {
+        "Center": [
+          "*"
+        ]
+      }
     },
     {
       "name": "chart",
@@ -379,7 +415,12 @@
         "Collapsible",
         "CollapsibleTrigger",
         "CollapsibleContent"
-      ]
+      ],
+      "classNameAccepts": {
+        "Collapsible": [
+          "*"
+        ]
+      }
     },
     {
       "name": "combobox",
@@ -454,7 +495,15 @@
         "ContextMenuContent",
         "ContextMenuItem",
         "ContextMenuSeparator"
-      ]
+      ],
+      "classNameAccepts": {
+        "ContextMenu": [
+          "*"
+        ],
+        "ContextMenuTrigger": [
+          "*"
+        ]
+      }
     },
     {
       "name": "data-table",
@@ -508,7 +557,18 @@
         "DialogDescription",
         "DialogFooter",
         "DialogClose"
-      ]
+      ],
+      "classNameAccepts": {
+        "Dialog": [
+          "*"
+        ],
+        "DialogTrigger": [
+          "*"
+        ],
+        "DialogClose": [
+          "*"
+        ]
+      }
     },
     {
       "name": "direction",
@@ -545,7 +605,18 @@
         "DrawerTitle",
         "DrawerDescription",
         "DrawerClose"
-      ]
+      ],
+      "classNameAccepts": {
+        "Drawer": [
+          "*"
+        ],
+        "DrawerTrigger": [
+          "*"
+        ],
+        "DrawerClose": [
+          "*"
+        ]
+      }
     },
     {
       "name": "dropdown-menu",
@@ -565,7 +636,15 @@
         "DropdownMenuContent",
         "DropdownMenuItem",
         "DropdownMenuSeparator"
-      ]
+      ],
+      "classNameAccepts": {
+        "DropdownMenu": [
+          "*"
+        ],
+        "DropdownMenuTrigger": [
+          "*"
+        ]
+      }
     },
     {
       "name": "empty",
@@ -701,7 +780,12 @@
         "HoverCard",
         "HoverCardTrigger",
         "HoverCardContent"
-      ]
+      ],
+      "classNameAccepts": {
+        "HoverCard": [
+          "*"
+        ]
+      }
     },
     {
       "name": "input",
@@ -841,7 +925,12 @@
         "MenubarContent",
         "MenubarItem",
         "MenubarSeparator"
-      ]
+      ],
+      "classNameAccepts": {
+        "MenubarMenu": [
+          "*"
+        ]
+      }
     },
     {
       "name": "message",
@@ -873,7 +962,13 @@
       },
       "exports": [
         "MessageScroller"
-      ]
+      ],
+      "classNameAccepts": {
+        "MessageScroller": [
+          "border",
+          "radius"
+        ]
+      }
     },
     {
       "name": "meter",
@@ -925,7 +1020,12 @@
         "NavigationMenuTrigger",
         "NavigationMenuContent",
         "NavigationMenuLink"
-      ]
+      ],
+      "classNameAccepts": {
+        "NavigationMenuItem": [
+          "*"
+        ]
+      }
     },
     {
       "name": "number-field",
@@ -978,7 +1078,18 @@
         "PopoverTitle",
         "PopoverDescription",
         "PopoverClose"
-      ]
+      ],
+      "classNameAccepts": {
+        "Popover": [
+          "*"
+        ],
+        "PopoverTrigger": [
+          "*"
+        ],
+        "PopoverClose": [
+          "*"
+        ]
+      }
     },
     {
       "name": "progress",
@@ -1061,7 +1172,14 @@
       },
       "exports": [
         "ScrollArea"
-      ]
+      ],
+      "classNameAccepts": {
+        "ScrollArea": [
+          "background",
+          "border",
+          "radius"
+        ]
+      }
     },
     {
       "name": "section",
@@ -1131,7 +1249,18 @@
         "SheetDescription",
         "SheetFooter",
         "SheetClose"
-      ]
+      ],
+      "classNameAccepts": {
+        "Sheet": [
+          "*"
+        ],
+        "SheetTrigger": [
+          "*"
+        ],
+        "SheetClose": [
+          "*"
+        ]
+      }
     },
     {
       "name": "sidebar",

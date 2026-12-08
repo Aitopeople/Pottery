@@ -6,6 +6,7 @@ import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { requiredCategory, severityOf } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
 import type { Finding, ReviewCandidate } from "./types.js";
+import { defaultComponentOf, restyleGroup } from "./usage.js";
 
 // Babel's AST is walked generically; a loose node type keeps the walker short.
 type Node = { type: string; loc?: { start: { line: number; column: number }; end: { line: number; column: number } }; start?: number; end?: number; [key: string]: any };
@@ -28,6 +29,28 @@ export interface TsxOutput {
   imports: { source: string; names: string[]; line: number; column: number }[];
 }
 
+/** Where each class in the strings starts: classes on later lines of a template literal count the line breaks before them. */
+function eachClass(strings: StaticString[], fn: (cls: string, line: number, column: number) => void): void {
+  for (const s of strings) {
+    let offset = 0;
+    for (const cls of s.value.split(/(\s+)/)) {
+      const at = offset;
+      offset += cls.length;
+      if (!cls.trim()) continue;
+      const line = s.line + (s.value.slice(0, at).match(/\n/g)?.length ?? 0);
+      const column = s.value.lastIndexOf("\n", at - 1) >= 0 ? at - s.value.lastIndexOf("\n", at - 1) : s.column + at;
+      fn(cls, line, column);
+    }
+  }
+}
+
+/** A JSX element that is a design-system component: the registry item, the name it is exported as, and the import source. */
+interface SystemElement {
+  item: string;
+  name: string;
+  source: string;
+}
+
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 function elementName(name: Node): string {
@@ -35,6 +58,17 @@ function elementName(name: Node): string {
   if (name.type === "JSXMemberExpression") return `${elementName(name.object)}.${name.property.name}`;
   if (name.type === "JSXNamespacedName") return `${name.namespace.name}:${name.name.name}`;
   return "?";
+}
+
+/**
+ * The element a Base UI `render` prop puts in place of this one: its name for `render={<Button />}`,
+ * "" for a render prop Drift cannot see into (a function, a variable), undefined without one.
+ */
+function renderedElement(open: Node): string | undefined {
+  const attr = (open.attributes as Node[]).find((a) => a.type === "JSXAttribute" && a.name.name === "render");
+  if (!attr) return undefined;
+  const value = attr.value?.type === "JSXExpressionContainer" ? attr.value.expression : undefined;
+  return value?.type === "JSXElement" ? elementName(value.openingElement.name) : "";
 }
 
 function isClassNamePassthrough(node: Node): boolean {
@@ -90,6 +124,29 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   }
 
   const slice = (n: Node) => code.slice(n.start ?? 0, n.end ?? 0);
+
+  // Local names bound to design-system components: `import { Button as B }` makes <B> a Button,
+  // `import * as UI` makes <UI.Button> one. Type-only imports render nothing.
+  const componentOf = ctx.componentOf ?? defaultComponentOf;
+  const systemLocals = new Map<string, { item: string; source: string; imported?: string }>();
+  for (const stmt of (ast.program?.body ?? []) as Node[]) {
+    if (stmt.type !== "ImportDeclaration" || stmt.importKind === "type") continue;
+    const item = componentOf(stmt.source.value);
+    if (!item) continue;
+    for (const spec of stmt.specifiers as Node[]) {
+      if (spec.importKind === "type") continue;
+      const imported =
+        spec.type === "ImportSpecifier" ? (spec.imported.type === "Identifier" ? spec.imported.name : spec.imported.value) : spec.type === "ImportDefaultSpecifier" ? "default" : undefined;
+      systemLocals.set(spec.local.name, { item, source: stmt.source.value, imported });
+    }
+  }
+  const systemElement = (name: string): SystemElement | undefined => {
+    const [root, ...rest] = name.split(".");
+    const local = systemLocals.get(root);
+    if (!local) return undefined;
+    const exported = local.imported ? [local.imported, ...rest].join(".") : rest.join(".");
+    return exported ? { item: local.item, name: exported, source: local.source } : undefined;
+  };
 
   // Top-level `const X = { ... }` maps. `className={X[key]}` is static: every value in X is a candidate class list.
   const constObjects = new Map<string, Node>();
@@ -177,45 +234,64 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   };
 
   const checkClasses = (strings: StaticString[], element?: string) => {
-    for (const s of strings) {
-      let offset = 0;
-      for (const cls of s.value.split(/(\s+)/)) {
-        const at = offset;
-        offset += cls.length;
-        if (!cls.trim()) continue;
-        if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) continue;
-        const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars);
-        if (!verdict) continue;
-        if (verdict.token) tokens.add(verdict.token.path);
-        if (!verdict.rule) continue;
-        const candidates =
-          verdict.rule === "arbitrary-value" && verdict.arbitrary
-            ? suggestTokens({
-                theme: ctx.theme,
-                category: verdict.category,
-                value: verdict.arbitrary,
-                element,
-                property: verdict.property,
-                spec: ctx.spec,
-                format: (t) => tokenClass(cls, verdict.prefix, t, ctx.theme),
-              })
-            : varCandidates(cls, verdict, element, ctx);
-        findings.push({
-          rule: verdict.rule,
-          severity: severityOf(ctx.rules, verdict.rule, verdict.category),
-          file: ctx.file,
-          // Classes on later lines of a template literal: count the line breaks before them.
-          line: s.line + (s.value.slice(0, at).match(/\n/g)?.length ?? 0),
-          column: s.value.lastIndexOf("\n", at - 1) >= 0 ? at - s.value.lastIndexOf("\n", at - 1) : s.column + at,
-          message: verdict.message ?? cls,
-          text: cls,
-          category: verdict.category,
-          property: verdict.property,
-          element,
-          candidates,
-        });
-      }
-    }
+    eachClass(strings, (cls, line, column) => {
+      if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) return;
+      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars);
+      if (!verdict) return;
+      if (verdict.token) tokens.add(verdict.token.path);
+      if (!verdict.rule) return;
+      const candidates =
+        verdict.rule === "arbitrary-value" && verdict.arbitrary
+          ? suggestTokens({
+              theme: ctx.theme,
+              category: verdict.category,
+              value: verdict.arbitrary,
+              element,
+              property: verdict.property,
+              spec: ctx.spec,
+              format: (t) => tokenClass(cls, verdict.prefix, t, ctx.theme),
+            })
+          : varCandidates(cls, verdict, element, ctx);
+      findings.push({
+        rule: verdict.rule,
+        severity: severityOf(ctx.rules, verdict.rule, verdict.category),
+        file: ctx.file,
+        line,
+        column,
+        message: verdict.message ?? cls,
+        text: cls,
+        category: verdict.category,
+        property: verdict.property,
+        element,
+        candidates,
+      });
+    });
+  };
+
+  /**
+   * layout-only-classname: on a design-system component, className places the element (margin, size,
+   * position, flex and grid item properties). A class that changes its look conflicts with the
+   * component's own classes, because cn joins rather than merges.
+   */
+  const checkPlacement = (strings: StaticString[], element: string, system: SystemElement) => {
+    if (ctx.rules.severity["layout-only-classname"] === "off") return;
+    const accepted = new Set<string>(ctx.usage?.get(system.item)?.classNameAccepts?.[system.name] ?? []);
+    if (accepted.has("*")) return;
+    eachClass(strings, (cls, line, column) => {
+      if (ctx.rules.ignoreClasses.some((r) => r.test(cls))) return;
+      const group = restyleGroup(cls, ctx.theme);
+      if (!group || accepted.has(group)) return;
+      findings.push({
+        rule: "layout-only-classname",
+        severity: ctx.rules.severity["layout-only-classname"],
+        file: ctx.file,
+        line,
+        column,
+        message: coreMessages().drift.layoutOnlyClassName(cls, element, system.source),
+        text: cls,
+        element,
+      });
+    });
   };
 
   const checkStyle = (obj: Node, element: string) => {
@@ -316,6 +392,10 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           const strings: StaticString[] = [];
           collectClasses(attr.value, strings);
           checkClasses(strings, name);
+          // With `render={<Button />}` the className lands on the rendered element, so that one decides.
+          const rendered = renderedElement(open);
+          const target = rendered === undefined ? systemElement(name) : rendered && systemElement(rendered);
+          if (target) checkPlacement(strings, rendered || name, target);
         } else if (attrName === "style" && attr.value?.expression?.type === "ObjectExpression") {
           checkStyle(attr.value.expression, name);
         } else if (attr.value) {

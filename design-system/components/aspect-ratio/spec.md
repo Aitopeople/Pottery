@@ -8,6 +8,7 @@ An area locked to a fixed width-to-height ratio.
 - It takes the full width of its parent; the height follows from `ratio`. Limit the width on the AspectRatio or its parent.
 - Fill it with one child sized to the box: an `<img>` or `<video>` with `size-full object-cover`, or an absolutely positioned element (`absolute inset-0`). Content that overflows is clipped.
 - Don't use it for text content whose height should grow with its content: use Box or Card.
+- AspectRatio has no look of its own: give it a radius, background or border with `className`.
 
 ## Variants
 

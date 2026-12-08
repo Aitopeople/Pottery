@@ -8,6 +8,7 @@
 - 부모 너비를 꽉 채우고, 높이는 `ratio`로 정해진다. 너비는 AspectRatio나 부모에서 제한한다.
 - 안에는 영역에 맞춘 자식 하나를 둔다. `size-full object-cover`를 준 `<img>`나 `<video>`, 또는 절대 위치 요소(`absolute inset-0`). 넘치는 내용은 잘린다.
 - 내용에 따라 높이가 늘어나야 하는 글에는 쓰지 않는다. Box나 Card를 쓴다.
+- AspectRatio는 자체 모양이 없다. 모서리, 배경, 테두리는 `className`으로 준다.
 
 ## 변형
 

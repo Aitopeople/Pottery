@@ -13,6 +13,7 @@ export type RuleId =
   | "raw-html"
   | "modified-component"
   | "custom-component"
+  | "layout-only-classname"
   | "parse-error";
 
 export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "motion" | "other";

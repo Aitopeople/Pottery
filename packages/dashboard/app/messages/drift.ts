@@ -14,6 +14,7 @@ export const en = {
     "transition-all": "Transition on all properties",
     "modified-component": "Modified installed component",
     "custom-component": "Custom component",
+    "layout-only-classname": "Restyling className",
     "parse-error": "Parse error (not checked)",
   },
   reasons: {
@@ -74,6 +75,7 @@ export const ko: typeof en = {
     "transition-all": "모든 속성 트랜지션",
     "modified-component": "수정된 설치 컴포넌트",
     "custom-component": "직접 만든 컴포넌트",
+    "layout-only-classname": "모양을 바꾸는 className",
     "parse-error": "구문 오류 (검사 못 함)",
   },
   reasons: {

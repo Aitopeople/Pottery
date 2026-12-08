@@ -58,6 +58,14 @@
         "ko": {
           "description": "오른쪽 클릭이나 길게 누르면 열리는 메뉴"
         }
+      },
+      "classNameAccepts": {
+        "ContextMenu": [
+          "*"
+        ],
+        "ContextMenuTrigger": [
+          "*"
+        ]
       }
     }
   }

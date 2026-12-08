@@ -15,6 +15,7 @@ import { parseSpecRules, type SpecRules } from "./suggest.js";
 import { buildThemeIndex, type ThemeIndex } from "./theme.js";
 import { checkTsx } from "./tsx.js";
 import type { CheckReport, FileReport, Finding, ReviewCandidate } from "./types.js";
+import { loadUsageIndex, type UsageIndex } from "./usage.js";
 
 const headSets = new Map<string, { head: string; set: TokenSet | undefined }>();
 
@@ -67,6 +68,7 @@ export interface CheckEnvironment {
   tokens: TokenSet;
   rules: DriftRules;
   spec: SpecRules;
+  usage: UsageIndex;
 }
 
 export async function loadCheckEnvironment(root: string, config?: ResolvedConfig): Promise<CheckEnvironment> {
@@ -78,6 +80,7 @@ export async function loadCheckEnvironment(root: string, config?: ResolvedConfig
     theme: buildThemeIndex(tokens, headTokenSet(cfg.systemDir)),
     rules: await loadDriftRules(cfg.systemDir),
     spec: loadSpecRules(cfg.systemDir),
+    usage: loadUsageIndex(cfg.systemDir),
   };
 }
 
@@ -145,7 +148,7 @@ export class CheckSession {
 }
 
 function environmentKey(systemDir: string): string {
-  const parts = [...Object.values(TOKEN_FILES), "drift-rules.ts", "drift-rules.mjs", "drift-rules.js"].map((rel) => fileStamp(join(systemDir, rel)));
+  const parts = [...Object.values(TOKEN_FILES), "drift-rules.ts", "drift-rules.mjs", "drift-rules.js", "registry/index.json"].map((rel) => fileStamp(join(systemDir, rel)));
   for (const rel of globSync("components/*/spec.md", { cwd: systemDir }).sort()) parts.push(`${rel}=${fileStamp(join(systemDir, rel))}`);
   parts.push(gitHeadId(systemDir) ?? "");
   return parts.join("|");
@@ -186,7 +189,8 @@ function analyze(code: string, ctx: CheckContext): FileAnalysis | undefined {
 }
 
 export function runCheckWith(env: CheckEnvironment, only?: string[], session?: CheckSession): CheckReport {
-  const { config, theme, rules, spec } = env;
+  const { config, theme, rules, spec, usage } = env;
+  const componentOf = (source: string) => componentFromImport(source, config);
   const root = config.root;
   const files = only ?? findFiles(root, config.drift.include, config.drift.exclude);
   const lock = readLock(root);
@@ -209,7 +213,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
   const allTokens = new Set<string>();
   for (const file of files) {
     const abs = join(root, file);
-    const ctx: CheckContext = { file, theme, rules, spec, localVars };
+    const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage };
     const compute = () => analyze(readFileSync(abs, "utf8"), ctx);
     const cached = session ? session.analysis(abs, varsKey, compute) : compute();
     const report: FileReport = { file, findings: [], review: [], components: [], tokens: [] };

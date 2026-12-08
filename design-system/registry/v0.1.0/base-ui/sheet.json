@@ -62,6 +62,17 @@
         "ko": {
           "description": "화면 옆에서 밀려 나오는 패널. 상세 보기와 긴 편집에 쓴다"
         }
+      },
+      "classNameAccepts": {
+        "Sheet": [
+          "*"
+        ],
+        "SheetTrigger": [
+          "*"
+        ],
+        "SheetClose": [
+          "*"
+        ]
       }
     }
   }

@@ -11,10 +11,12 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - The dashboard restarts its preview server when `pottery.config.ts` changes, and shows a config that fails to load.
 - Drift matches spec rules on `height`, `width` and other sizes to `h-*`, `w-*`, `size-*` and the min/max forms, and suggests `layout.*` and `container.*` tokens for arbitrary sizes.
 - Drift checks motion against the new duration and easing tokens: `duration-[350ms]`, a bare `duration-300`, `ease-[cubic-bezier(…)]` and raw durations or `cubic-bezier()` in CSS `transition`, `transition-duration`, `animation-duration` and the timing functions are reported with a token to swap in (durations by value or the nearest step, easings only when equal). Motion findings are warnings by default; `severityByCategory` in `drift-rules.ts` changes that. A new `transition-all` rule (warn) flags `transition-all` and `transition: all`, which animate layout and paint properties too.
+- New Drift rule `layout-only-classname` (warn): a `className` on a design-system component that restyles it (colour, border, radius, shadow, typography, padding, opacity, ring, transitions) instead of placing it (margin, size, position, flex and grid item properties). `cn` joins classes, so such a class fights the component's own. A component lists the look classes its `className` does take in `meta.classNameAccepts`; bare primitive parts such as `PopoverTrigger` take any.
 - Dashboard: faster first preview, a colour drag previews as it moves, fewer repeated requests, and the light/dark choice holds across screens.
 
 **Default design system**
 - New `color.primary.fg` for primary text on `primary-subtle`: the selected Pagination page, Sidebar and Tree items, primary Badge, Marker, Attachment and Trace now pass 4.5:1 contrast in light and dark. Calendar days outside the month are readable too.
+- Box, Center, AspectRatio, ScrollArea and MessageScroller declare in `meta.classNameAccepts` and their specs which look classes their `className` takes.
 - ButtonGroup keeps the focused button's ring above its neighbours; Chart shows a focus ring; DatePicker inside a Field takes its name from FieldLabel.
 
 ## 0.1.0 — first public release

@@ -87,6 +87,14 @@ A product in one language can instead change the defaults in its installed copy:
 
 `cn` joins class strings; it does not merge them. When `className` repeats a property a component already sets (`p-0` on a padded dialog, `text-right` on a left-aligned table head), Tailwind's stylesheet order decides which wins, not the order you wrote. So components expose those choices as props instead: `align` on TableHead and TableCell, `fit` on PopoverContent, `flush` on DialogContent, `shape` on Skeleton, `headingLevel` on headings. Use `className` for what the component leaves open (width, margin, layout around it). The design system's tests render every story and fail on an element that carries two classes for the same property.
 
+### Usage rules
+
+Besides values, Drift checks how product code uses the design system's components. A component counts as the design system's when it is imported from the configured components alias or folder (`@/components/ui/<name>`); raw elements and the project's own components are not checked by these rules. Change a rule's level in `drift-rules.ts`.
+
+| Rule | Level | Flags | Allows |
+| --- | --- | --- | --- |
+| `layout-only-classname` | warn | A `className` class that changes a component's look: text and background colour, border, radius, shadow, typography (size, weight, leading, tracking, font, alignment), padding, opacity, outline and ring, transitions and animation. `<Button className="rounded-full">` | Placement: margin, width and height (`w-*`, `h-*`, `size-*`, min and max), position and inset, `z-*`, flex and grid item properties (`flex-1`, `grow`, `shrink-0`, `basis-*`, `self-*`, `justify-self-*`, `order-*`, `col-*`, `row-*`), display, visibility, `sr-only`, and classes Drift does not know. Also the groups an export lists in `meta.classNameAccepts` of its `registry-item.json` (Box takes background, border, radius, shadow and text style; ScrollArea and MessageScroller a frame; Center and AspectRatio anything), and anything on a bare primitive part such as `PopoverTrigger`, which has no look of its own. With `render={<Button />}` the rendered component decides. |
+
 ### How Drift picks a replacement
 
 Drift suggests a token only from something the design system declares or a value that clearly matches; otherwise it reports the finding without a suggestion. The dashboard applies a suggestion only when you press it.

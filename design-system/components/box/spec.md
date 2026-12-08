@@ -11,7 +11,7 @@ A general-purpose block that takes padding only as spacing token names. Arbitrar
 
 ## Variants
 
-None. Padding comes from `p`, `px` and `py`; background and border come from `className`.
+None. Padding comes from `p`, `px` and `py`; background, border, radius, shadow and text colour and style come from `className`.
 
 ## States
 

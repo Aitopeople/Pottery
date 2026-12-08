@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { ContentTranslations } from "../i18n/index.js";
 import { readJson, writeFileAtomic } from "../util.js";
+import type { ClassNameAccepts } from "../drift/usage.js";
 
 /** A human review recorded in `registry-item.json` (MATURITY.md): who did it, when, and what they noted. */
 export interface ReviewRecord {
@@ -37,6 +38,11 @@ export interface ComponentSource {
     /** Whether it needs a keyboard test for the beta gate. Inferred from the source when absent. */
     interactive?: boolean;
     reviews?: ComponentReviews;
+    /**
+     * Export name → look classes its `className` is documented to take, beyond placement (Box takes
+     * `background` and `border`). Drift's layout-only-classname accepts these groups on that export.
+     */
+    classNameAccepts?: ClassNameAccepts;
   };
 }
 
@@ -61,6 +67,7 @@ export interface RegistryItem {
       client: boolean;
       reviews?: ComponentReviews;
       i18n?: ContentTranslations;
+      classNameAccepts?: ClassNameAccepts;
     };
   };
 }
@@ -77,6 +84,8 @@ export interface RegistryIndex {
     implementations: Record<string, string>;
     exports: string[];
     reviews?: ComponentReviews;
+    /** Read by Drift in a product, which has the built registry but not the sources. */
+    classNameAccepts?: ClassNameAccepts;
   }[];
 }
 
@@ -91,6 +100,18 @@ export function applyClassMap(source: string, classes: Record<string, string>, f
   const leftover = /\bcn-[a-z]/.exec(out);
   if (leftover) throw new Error(`${file}: unreplaced placeholder near "${out.slice(leftover.index, leftover.index + 30)}"`);
   return out;
+}
+
+/**
+ * `meta.classNameAccepts` plus the exports that are bare primitive parts (`export const PopoverTrigger =
+ * Base.Trigger`): they carry no classes of their own, so the caller's className is their only look.
+ */
+export function classNameAccepts(src: ComponentSource, uiCode: string[]): ClassNameAccepts | undefined {
+  const out: ClassNameAccepts = { ...src.meta.classNameAccepts };
+  for (const code of uiCode) {
+    for (const m of code.matchAll(/^export const ([A-Z]\w*) = \w+\.\w+;$/gm)) if (src.meta.exports.includes(m[1])) out[m[1]] ??= ["*"];
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 export interface BuildRegistryResult {
@@ -119,6 +140,8 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
     const classFile = join(dir, `${src.name}.classes.json`);
     const classes = existsSync(classFile) ? readJson<Record<string, string>>(classFile) : {};
     const implVersions: Record<string, string> = {};
+    // The index serves every implementation: an export bare in any of them is listed.
+    const indexAccepts: ClassNameAccepts = {};
     for (const impl of Object.keys(src.meta.maturity)) {
       const files = src.files
         .filter((f) => !f.implementation || f.implementation === impl)
@@ -128,6 +151,8 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
           target: f.target,
           content: applyClassMap(readFileSync(join(dir, f.path), "utf8").replace(/\r\n/g, "\n"), classes, `${src.name}/${f.path}`),
         }));
+      const accepts = classNameAccepts(src, files.filter((f) => f.type === "registry:ui").map((f) => f.content));
+      if (accepts) Object.assign(indexAccepts, accepts);
       const item: RegistryItem = {
         $schema: "https://ui.shadcn.com/schema/registry-item.json",
         name: src.name,
@@ -148,6 +173,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
             client: src.meta.client ?? false,
             ...(src.meta.reviews ? { reviews: src.meta.reviews } : {}),
             ...(src.i18n ? { i18n: src.i18n } : {}),
+            ...(accepts ? { classNameAccepts: accepts } : {}),
           },
         },
       };
@@ -165,6 +191,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
       implementations: implVersions,
       exports: src.meta.exports,
       ...(src.meta.reviews ? { reviews: src.meta.reviews } : {}),
+      ...(Object.keys(indexAccepts).length ? { classNameAccepts: indexAccepts } : {}),
     });
   }
   index.items.sort((a, b) => a.name.localeCompare(b.name));
