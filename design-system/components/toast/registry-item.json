@@ -49,7 +49,11 @@
       "spacing.3xs",
       "text.body-sm",
       "font-weight.semibold",
-      "color.focus"
+      "color.focus",
+      "transition-duration.normal",
+      "transition-duration.fast",
+      "ease.out",
+      "motion.slide"
     ],
     "client": true
   }

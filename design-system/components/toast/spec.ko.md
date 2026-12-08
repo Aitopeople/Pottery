@@ -18,6 +18,11 @@
 - `open` — 오른쪽 아래 뷰포트에 토스트가 떠 있다 → `Open`
 - 토스트에 마우스를 올리면 타이머가 멈춘다. 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- 토스트는 `transition-duration.normal` 동안 `ease.out`으로 흐려졌다 나타나며 자기 높이만큼 올라오고, `transition-duration.fast` 동안 흐려지며 사라진다. 오른쪽이나 아래로 쓸면 손가락을 따라오고(Base UI의 `--toast-swipe-movement-x`/`-y`), 기준을 넘겨 놓으면 놓은 자리에서 그 방향으로 나간다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 `motion.slide`가 0이 되어 제자리에서 흐려지고, 쓸어 낸 토스트는 놓은 자리에서 흐려진다.
+
 ## 접근성
 
 - 역할: 뷰포트는 기본 이름이 "Notifications"인 `role="region"` 랜드마크이고 `aria-live="polite"`라서 새 토스트를 읽어 준다. 각 토스트는 모달이 아닌 `role="dialog"`이고, 제목이 이름, 설명이 설명이 된다.
