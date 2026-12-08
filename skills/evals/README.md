@@ -36,5 +36,8 @@ Lower is better for every count. `bareJsxText` is a heuristic: read the matches 
 | [01 · Refund dialog](tasks/01-refund-dialog.md) | pottery, pottery-build, pottery-a11y |
 | [02 · Summary card from a spec](tasks/02-summary-card-from-spec.md) | pottery-build (values and questions), pottery-motion |
 | [03 · Customer sheet, then review](tasks/03-customer-sheet.md) | pottery-build, pottery-review in a fresh session |
+| [04 · Brief from a vague request](tasks/04-brief-from-a-vague-request.md) | pottery-shape |
+| [05 · Order table states](tasks/05-order-table-states.md) | pottery-states, pottery-copy, verify with lang:pseudo |
+| [06 · Error and empty-state copy](tasks/06-error-and-empty-copy.md) | pottery-copy, the Drift copy rules, @/lib/format |
 
 `skills/evals` is not shipped: the CLI build copies every other folder under `skills/`.
