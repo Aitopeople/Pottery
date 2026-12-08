@@ -4,13 +4,17 @@ Thanks for helping. Pottery is early: issues that describe a real design-system 
 
 ## Setup
 
-Node 22.18+ and pnpm 10.
+Node 22.18+ and pnpm 12 (`packageManager` in `package.json` pins the exact version; an older pnpm switches to it on its own).
 
 ```bash
 pnpm install
 pnpm build
 pnpm test
 ```
+
+`pnpm build` runs `tsc -b` in each package in dependency order (core → dashboard → cli), so a second build only recompiles what changed. Deleting a package's `dist` forces a full rebuild of it. After a failing run, `pnpm test:failed` reruns only the tests that failed.
+
+pnpm 12 does not install a package version until it has been public for a day (`minimumReleaseAge`). A version released today fails to resolve until tomorrow; leave the setting on.
 
 To work on the dashboard against the example project:
 
