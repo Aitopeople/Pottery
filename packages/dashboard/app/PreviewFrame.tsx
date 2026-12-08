@@ -45,6 +45,19 @@ function loadView(): ViewSettings {
   }
 }
 
+// The light/dark choice lasts the same way, so it holds across screens (each mounts its own preview) and
+// reloads. Empty means "follow the system".
+type Scheme = "" | "light" | "dark";
+const SCHEME_KEY = "pottery.preview.scheme";
+function loadScheme(): Scheme {
+  try {
+    const saved = localStorage.getItem(SCHEME_KEY);
+    return saved === "light" || saved === "dark" ? saved : "";
+  } catch {
+    return "";
+  }
+}
+
 export interface PreviewFrameProps {
   previewUrl: string;
   stories: StoryEntry[];
@@ -89,7 +102,7 @@ export function PreviewFrame({
   const t = useT().preview;
   const frame = useRef<HTMLIFrameElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  const [scheme, setScheme] = useState<"" | "light" | "dark">("");
+  const [scheme, setScheme] = useState<Scheme>(loadScheme);
   const [view, setView] = useState(loadView);
   // 전체 화면: the browser's fullscreen for the preview; `expanded` is the window-filling fallback when
   // fullscreen is refused (for example inside a frame without allowfullscreen).
@@ -203,6 +216,14 @@ export function PreviewFrame({
       // Storage may be blocked; the setting then lasts for this session only.
     }
   }, [view]);
+  useEffect(() => {
+    try {
+      if (scheme) localStorage.setItem(SCHEME_KEY, scheme);
+      else localStorage.removeItem(SCHEME_KEY);
+    } catch {
+      // As above: without storage the choice lasts until the screen changes.
+    }
+  }, [scheme]);
   useEffect(() => {
     if (!expanded) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setExpanded(false);
@@ -369,7 +390,11 @@ export function PreviewFrame({
         </div>
         <div className="toolbar-center">
           <Hint content={dark ? t.lightMode : t.darkMode} side="bottom">
-            <button className="tool-button" aria-label={dark ? t.lightMode : t.darkMode} onClick={() => setScheme(dark ? "light" : "dark")}>
+            <button className="tool-button" aria-label={dark ? t.lightMode : t.darkMode} onClick={() => {
+                // Picking what the system already shows goes back to following it, so a saved choice never pins the preview for good.
+                const next = dark ? "light" : "dark";
+                setScheme(next === (prefersDark ? "dark" : "light") ? "" : next);
+              }}>
               {dark ? <SunIcon /> : <MoonIcon />}
             </button>
           </Hint>
