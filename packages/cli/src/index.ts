@@ -30,6 +30,7 @@ import {
 import { runAdd, runInit } from "./init.js";
 import { formatFind, formatInfo, formatJson } from "./lookup.js";
 import { formatVerify, playwrightCommands } from "./verify.js";
+import { runSkills, skillSource } from "./skills.js";
 import { t } from "./messages.js";
 
 // The language has to be known before the commands are declared: their help text is localized.
@@ -62,8 +63,19 @@ cli
   .option("--package <name>", m.init.package)
   .option("--components <names>", m.init.components)
   .option("--existing", m.init.existing)
-  .action(async (opts: { system?: string; package?: string; components?: string; existing?: boolean }) => {
-    await runInit(process.cwd(), opts);
+  .option("--no-skills", m.init.noSkills)
+  .option("--hook", m.init.hook)
+  .action(async (opts: { system?: string; package?: string; components?: string; existing?: boolean; skills: boolean; hook?: boolean }) => {
+    await runInit(process.cwd(), opts, version);
+  });
+
+cli
+  .command("skills [action] [...names]", m.skills.description)
+  .option("--dir <path>", m.skills.dir)
+  .option("--overwrite", m.skills.overwrite)
+  .option("--hook", m.skills.hook)
+  .action(async (action: string | undefined, names: string[], opts: { dir?: string; overwrite?: boolean; hook?: boolean }) => {
+    runSkills(process.cwd(), action ?? "list", names, opts, version);
   });
 
 cli
@@ -172,7 +184,7 @@ cli
   .action(async (opts: { json?: boolean; values?: boolean; brief?: boolean }) => {
     const context = await lookupContext();
     const commands = cli.commands.map((c) => ({ name: c.rawName, description: c.description }));
-    const info = await collectInfo(context, { version, commands, values: opts.values, brief: opts.brief });
+    const info = await collectInfo(context, { version, commands, values: opts.values, brief: opts.brief, skills: skillSource(version) });
     console.log(opts.json ? formatJson(info) : formatInfo(info));
   });
 

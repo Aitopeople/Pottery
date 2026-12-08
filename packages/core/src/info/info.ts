@@ -9,6 +9,7 @@ import { componentStatus } from "../registry/lock.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
 import { readJson, toPosix } from "../util.js";
+import { skillStatus, type SkillSource } from "../skills/install.js";
 
 /** Bumped when a field is removed or changes meaning; new fields do not bump it. */
 export const INFO_SCHEMA = 1;
@@ -86,6 +87,11 @@ export interface PotteryInfo {
   };
   /** With `brief`, names only. */
   commands: { name: string; description?: string }[];
+  /**
+   * Agent skills recorded in pottery.lock, when the caller knows where the shipped ones are. `outdated`
+   * means `pottery skills update` would change them.
+   */
+  skills?: { name: string; version: string; outdated: boolean; modified?: string[] }[];
 }
 
 export interface InfoOptions {
@@ -98,6 +104,8 @@ export interface InfoOptions {
    * the output) and command descriptions. Meant for session start, where every byte stays in context.
    */
   brief?: boolean;
+  /** The skills that ship with the CLI, to report installed ones against. */
+  skills?: SkillSource;
 }
 
 /** `pnpm@12.26.0+sha512…` → { pnpm, 12.26.0 }; otherwise the lockfile names the manager. Searched up from `root`. */
@@ -244,5 +252,8 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
       verify: context.inSystem ? ["pottery tokens build", "pottery registry build", "pottery maturity"] : ["pottery check"],
     },
     commands: options.brief ? options.commands.map((c) => ({ name: c.name })) : options.commands,
+    ...(options.skills && lock?.skills
+      ? { skills: skillStatus(context.root, options.skills).map((s) => ({ name: s.name, version: s.version, outdated: s.outdated, ...(s.modified.length ? { modified: s.modified } : {}) })) }
+      : {}),
   };
 }

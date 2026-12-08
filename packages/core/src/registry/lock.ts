@@ -18,6 +18,8 @@ export interface LockEntry {
 export interface Lockfile {
   registry: { source: string; version: string };
   components: Record<string, LockEntry>;
+  /** Agent skills installed by `pottery skills add` or `pottery init` (see skills/install.ts). */
+  skills?: Record<string, { version: string; files: Record<string, string> }>;
 }
 
 export function readLock(root: string): Lockfile | undefined {
