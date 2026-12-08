@@ -1,6 +1,6 @@
 import { parse } from "@babel/parser";
 import { coreMessages } from "../i18n/index.js";
-import { classifyClass } from "./classes.js";
+import { classifyClass, tokenClass } from "./classes.js";
 import type { CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { requiredCategory } from "./rules.js";
@@ -197,7 +197,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
                 element,
                 property: verdict.property,
                 spec: ctx.spec,
-                format: (t) => cls.replace(/-\[[^\]]+\]$/, `-${t.name}`),
+                format: (t) => tokenClass(cls, verdict.prefix, t, ctx.theme),
               })
             : undefined;
         findings.push({

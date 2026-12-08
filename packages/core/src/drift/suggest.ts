@@ -6,11 +6,17 @@ import type { Candidate, TokenCategory } from "./types.js";
 /** Spec rules: JSX element → CSS property → token path. Read from each component's spec.md. */
 export type SpecRules = Map<string, Map<string, string>>;
 
-const NAMESPACE_BY_CATEGORY: Partial<Record<TokenCategory, string>> = {
-  spacing: "spacing",
-  radius: "radius",
-  "font-size": "text",
-  color: "color",
+/**
+ * Namespaces searched for candidates, in order of preference when several match. `layout.*` tokens
+ * (page gutters, section gaps) are spacing values with a page-level meaning, so they are offered next to
+ * spacing; sizes also search `container.*`, the max widths.
+ */
+const NAMESPACES_BY_CATEGORY: Partial<Record<TokenCategory, string[]>> = {
+  spacing: ["spacing", "layout"],
+  layout: ["spacing", "layout", "container"],
+  radius: ["radius"],
+  "font-size": ["text"],
+  color: ["color"],
 };
 
 export function toPx(value: string | number): number | undefined {
@@ -35,11 +41,19 @@ function distance(category: TokenCategory, a: string, b: string): number {
   return pa === undefined || pb === undefined ? Number.POSITIVE_INFINITY : Math.abs(pa - pb);
 }
 
+/** `size` is shorthand for width and height: a rule on either applies to `size-*`, and a `size` rule to `w-*` and `h-*`. */
+const SIZE_PARTS = new Set(["width", "height"]);
+const covers = (a: string, b: string) => a === "size" && SIZE_PARTS.has(b);
+
 export function specToken(spec: SpecRules, element: string | undefined, property: string | undefined): string | undefined {
   if (!element || !property) return undefined;
   const rules = spec.get(element);
   if (!rules) return undefined;
-  for (const [prop, token] of rules) if (property === prop || property.startsWith(`${prop}-`)) return token;
+  // The rule for the exact property wins over a broader one, whatever order the spec lists them in:
+  // `{ "padding-right": …, "padding": … }` gives pr-* the first and p-* the second.
+  const exact = rules.get(property);
+  if (exact) return exact;
+  for (const [prop, token] of rules) if (property.startsWith(`${prop}-`) || covers(prop, property) || covers(property, prop)) return token;
   return undefined;
 }
 
@@ -56,9 +70,9 @@ export function suggestTokens(opts: {
   spec: SpecRules;
   format: (token: ResolvedToken) => string;
 }): Candidate[] {
-  const ns = NAMESPACE_BY_CATEGORY[opts.category];
-  if (!ns) return [];
-  const tokens = [...(opts.theme.names.get(ns)?.values() ?? [])].filter((t) => !t.deprecated);
+  const namespaces = NAMESPACES_BY_CATEGORY[opts.category];
+  if (!namespaces) return [];
+  const tokens = namespaces.flatMap((ns) => [...(opts.theme.names.get(ns)?.values() ?? [])]).filter((t) => !t.deprecated);
   const recommendedPath = specToken(opts.spec, opts.element, opts.property);
   const out: Candidate[] = [];
   const push = (token: ResolvedToken, reason: Candidate["reason"]) => {
