@@ -9,7 +9,7 @@ describe("Attachment keyboard", () => {
     const onRemove = vi.fn();
     render(<Attachment name="주문내역_1207.xlsx" size="48 KB" onRemove={onRemove} />);
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "주문내역_1207.xlsx 제거" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove 주문내역_1207.xlsx" }));
     await user.keyboard("{Enter}");
     await user.keyboard(" ");
     expect(onRemove).toHaveBeenCalledTimes(2);

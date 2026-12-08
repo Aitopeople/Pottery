@@ -11,7 +11,7 @@
 
 ## 변형
 
-- `allow-other` — 기본값. 선택지 아래에 `직접 답하기` 칸과 `보내기` 버튼이 있다 → `Default`
+- `allow-other` — 기본값. 선택지 아래에 직접 답하기 칸(`Write your own answer`)과 보내기 버튼(`Send`)이 있다 → `Default`
 - `options-only` — `allowOther={false}`. 선택지만 있다
 
 ## 상태
@@ -24,9 +24,10 @@
 ## 접근성
 
 - 역할: 질문은 `<p>`. 선택지는 `aria-pressed`를 가진 Button이고, 질문 텍스트를 이름(`aria-label`)으로 하는 `role="group"` 안에 있다. 직접 답하기는 Input과 제출 Button으로 된 `<form>`이다.
-- 키보드: `Tab`은 선택지를 차례로 지나 입력란과 `보내기`로 간다. 선택지에서 `Enter`나 `Space`를 누르면 답한다. 입력란에서 `Enter`를 누르면 쓴 답을 보낸다. 비어 있거나 공백뿐이면 무시한다.
+- 키보드: `Tab`은 선택지를 차례로 지나 입력란과 보내기 버튼으로 간다. 선택지에서 `Enter`나 `Space`를 누르면 답한다. 입력란에서 `Enter`를 누르면 쓴 답을 보낸다. 비어 있거나 공백뿐이면 무시한다.
 - 포커스: `:focus-visible`에서 Button과 Input의 `color.focus` 링. 선택지를 고르면 포커스는 그 선택지에 남고, 나머지는 비활성화되어 탭 순서에서 빠진다. 직접 쓴 답을 보내면 폼이 사라지므로 포커스를 에이전트의 다음 메시지로 옮긴다.
-- 이름: 선택지 레이블이 버튼 이름이다. 입력란의 이름은 `직접 답하기`(`aria-label`과 placeholder).
+- 이름: 선택지 레이블이 버튼 이름이다. 입력란의 이름은 기본으로 `Write your own answer`(`aria-label`과 placeholder).
+- 내장 문구: 영어가 기본이다(`Write your own answer`, `Send`). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ other: "직접 답하기", send: "보내기" }}`
 - `onAnswer`는 선택지 레이블이나 앞뒤 공백을 뺀 텍스트를 받는다.
 
 ## 간격
@@ -34,7 +35,7 @@
 - 패딩 `spacing.md`, `radius.lg`, `color.surface.default` 배경에 `color.line.default` 테두리.
 - 질문, 선택지, 직접 답하기 폼 사이는 `spacing.sm`.
 - 선택지 사이, 입력란과 버튼 사이는 `spacing.xs`.
-- 선택지는 `sm` Button, `보내기`는 Input 높이에 맞춰 `md` Button.
+- 선택지는 `sm` Button, 보내기 버튼은 Input 높이에 맞춰 `md` Button.
 
 ```pottery-rules
 {

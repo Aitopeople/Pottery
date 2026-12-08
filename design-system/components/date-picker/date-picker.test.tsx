@@ -14,19 +14,19 @@ describe("DatePicker keyboard", () => {
     await user.keyboard("{Enter}");
     await screen.findByRole("dialog");
     // No value yet: focus lands on today.
-    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^오늘/));
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^Today/));
     await user.keyboard("{ArrowRight}{Enter}");
     expect(onChange).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(trigger));
-    expect(trigger.getAttribute("aria-label")).toMatch(/^Ship date, \d{4}\. \d+\. \d+\.$/);
+    expect(trigger.getAttribute("aria-label")).toMatch(/^Ship date, [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
   });
 
   it("opens with Space on the chosen date and closes with Escape", async () => {
     const user = userEvent.setup();
     render(<DatePicker aria-label="Ship date" value={new Date(2026, 11, 9)} />);
     await user.tab();
-    const trigger = screen.getByRole("button", { name: "Ship date, 2026. 12. 9." });
+    const trigger = screen.getByRole("button", { name: "Ship date, Dec 9, 2026" });
     await user.keyboard(" ");
     await screen.findByRole("dialog");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("9"));

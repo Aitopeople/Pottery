@@ -20,14 +20,14 @@
       "path": "button-group.stories.tsx",
       "type": "registry:example",
       "target": "button-group.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { ButtonGroup } from \"@/components/ui/button-group\";\n\nexport default { title: \"Actions/Button Group\", component: ButtonGroup };\n\nexport const Default = {\n  render: () => (\n    <ButtonGroup aria-label=\"기간\">\n      <Button variant=\"secondary\">오늘</Button>\n      <Button variant=\"secondary\">이번 주</Button>\n      <Button variant=\"secondary\">이번 달</Button>\n    </ButtonGroup>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <ButtonGroup aria-label=\"기간\">\n      <Button variant=\"secondary\">오늘</Button>\n      <Button variant=\"secondary\">이번 주</Button>\n      <Button variant=\"secondary\" disabled>\n        이번 달\n      </Button>\n    </ButtonGroup>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <ButtonGroup aria-label=\"기간\">\n      <Button variant=\"secondary\">오늘</Button>\n      <Button variant=\"secondary\" autoFocus>\n        이번 주\n      </Button>\n      <Button variant=\"secondary\">이번 달</Button>\n    </ButtonGroup>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { ButtonGroup } from \"@/components/ui/button-group\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Actions/Button Group\", component: ButtonGroup };\n\nexport const Default = {\n  render: () => (\n    <ButtonGroup aria-label={sample({ en: \"Period\", ko: \"기간\" })}>\n      <Button variant=\"secondary\">{sample({ en: \"Today\", ko: \"오늘\" })}</Button>\n      <Button variant=\"secondary\">{sample({ en: \"This week\", ko: \"이번 주\" })}</Button>\n      <Button variant=\"secondary\">{sample({ en: \"This month\", ko: \"이번 달\" })}</Button>\n    </ButtonGroup>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <ButtonGroup aria-label={sample({ en: \"Period\", ko: \"기간\" })}>\n      <Button variant=\"secondary\">{sample({ en: \"Today\", ko: \"오늘\" })}</Button>\n      <Button variant=\"secondary\">{sample({ en: \"This week\", ko: \"이번 주\" })}</Button>\n      <Button variant=\"secondary\" disabled>\n        {sample({ en: \"This month\", ko: \"이번 달\" })}\n      </Button>\n    </ButtonGroup>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <ButtonGroup aria-label={sample({ en: \"Period\", ko: \"기간\" })}>\n      <Button variant=\"secondary\">{sample({ en: \"Today\", ko: \"오늘\" })}</Button>\n      <Button variant=\"secondary\" autoFocus>\n        {sample({ en: \"This week\", ko: \"이번 주\" })}\n      </Button>\n      <Button variant=\"secondary\">{sample({ en: \"This month\", ko: \"이번 달\" })}</Button>\n    </ButtonGroup>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "ButtonGroup"

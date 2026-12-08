@@ -52,13 +52,13 @@ describe("Carousel keyboard", () => {
 
     // At the first slide the previous button is disabled but stays focusable.
     await user.tab();
-    expect(document.activeElement).toBe(button("이전"));
-    expect(button("이전").getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(button("Previous slide"));
+    expect(button("Previous slide").getAttribute("aria-disabled")).toBe("true");
     await user.keyboard("{Enter}");
     expect(embla.scrollPrev).not.toHaveBeenCalled();
 
     await user.tab();
-    expect(document.activeElement).toBe(button("다음"));
+    expect(document.activeElement).toBe(button("Next slide"));
     await user.keyboard("{Enter}");
     await user.keyboard(" ");
     expect(embla.scrollNext).toHaveBeenCalledTimes(2);
@@ -69,15 +69,15 @@ describe("Carousel keyboard", () => {
     render(<Notices />);
     await user.tab();
     await user.tab();
-    expect(document.activeElement).toBe(button("다음"));
+    expect(document.activeElement).toBe(button("Next slide"));
 
     embla.prev = true;
     embla.next = false;
     act(() => embla.emit("select"));
 
-    expect(document.activeElement).toBe(button("다음"));
-    expect(button("다음").getAttribute("aria-disabled")).toBe("true");
-    expect(button("이전").getAttribute("aria-disabled")).not.toBe("true");
+    expect(document.activeElement).toBe(button("Next slide"));
+    expect(button("Next slide").getAttribute("aria-disabled")).toBe("true");
+    expect(button("Previous slide").getAttribute("aria-disabled")).not.toBe("true");
     await user.tab({ shift: true });
     await user.keyboard("{Enter}");
     expect(embla.scrollPrev).toHaveBeenCalledTimes(1);

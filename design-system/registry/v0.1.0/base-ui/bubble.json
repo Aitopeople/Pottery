@@ -19,14 +19,14 @@
       "path": "bubble.stories.tsx",
       "type": "registry:example",
       "target": "bubble.stories.tsx",
-      "content": "import { Bubble } from \"@/components/ui/bubble\";\n\nexport default {\n  title: \"AI/Bubble\",\n  component: Bubble,\n  args: { children: \"지연된 주문만 모아줘\" },\n  argTypes: { from: { options: [\"user\", \"assistant\"] } },\n};\n\nexport const User = { args: { from: \"user\" } };\nexport const Assistant = { args: { from: \"assistant\", children: \"지연 주문 4건을 찾았다. 모두 같은 물류센터에서 출고 대기 중이다.\" } };\n"
+      "content": "import { Bubble } from \"@/components/ui/bubble\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"AI/Bubble\",\n  component: Bubble,\n  args: { children: sample({ en: \"Show me only the delayed orders\", ko: \"지연된 주문만 모아줘\" }) },\n  argTypes: { from: { options: [\"user\", \"assistant\"] } },\n};\n\nexport const User = { args: { from: \"user\" } };\nexport const Assistant = {\n  args: {\n    from: \"assistant\",\n    children: sample({ en: \"Found 4 delayed orders. All are waiting to ship from the same fulfillment center.\", ko: \"지연 주문 4건을 찾았다. 모두 같은 물류센터에서 출고 대기 중이다.\" }),\n  },\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Bubble"

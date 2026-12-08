@@ -15,12 +15,15 @@ export interface SelectProps {
   onValueChange?: (value: string | null) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** Open the popup on first render. */
+  defaultOpen?: boolean;
+  autoFocus?: boolean;
   name?: string;
   "aria-label"?: string;
   className?: string;
 }
 
-export function Select({ options, placeholder = "선택", className, onValueChange, ...props }: SelectProps) {
+export function Select({ options, placeholder = "Select", className, onValueChange, ...props }: SelectProps) {
   return (
     <BaseSelect.Root
       items={options}
@@ -28,9 +31,10 @@ export function Select({ options, placeholder = "선택", className, onValueChan
       defaultValue={props.defaultValue}
       onValueChange={(value) => onValueChange?.(value as string | null)}
       disabled={props.disabled}
+      defaultOpen={props.defaultOpen}
       name={props.name}
     >
-      <BaseSelect.Trigger data-slot="select" aria-label={props["aria-label"]} className={cn("flex h-control-md min-w-[10rem] items-center justify-between gap-sm rounded-(--select-radius) border border-line-strong bg-surface px-sm text-body-sm text-fg select-none transition-colors hover:not-data-disabled:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50", className)}>
+      <BaseSelect.Trigger data-slot="select" aria-label={props["aria-label"]} autoFocus={props.autoFocus} className={cn("flex h-control-md min-w-[10rem] items-center justify-between gap-sm rounded-(--select-radius) border border-line-strong bg-surface px-sm text-body-sm text-fg select-none transition-colors hover:not-data-disabled:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50", className)}>
         <BaseSelect.Value className="truncate data-placeholder:text-fg-subtle" placeholder={placeholder} />
         <BaseSelect.Icon className="flex text-fg-subtle">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">

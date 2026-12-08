@@ -15,7 +15,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Accordion",
@@ -34,7 +34,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Alert",
@@ -52,7 +52,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "AlertDialog",
@@ -74,7 +74,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "AspectRatio"
@@ -90,7 +90,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Attachment"
@@ -106,7 +106,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Autocomplete"
@@ -122,7 +122,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Avatar"
@@ -154,7 +154,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Box"
@@ -170,7 +170,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Breadcrumb",
@@ -189,7 +189,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Bubble"
@@ -221,7 +221,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ButtonGroup"
@@ -237,7 +237,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Calendar"
@@ -253,7 +253,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Card",
@@ -274,7 +274,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Carousel",
@@ -291,7 +291,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Center"
@@ -307,7 +307,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ChartContainer",
@@ -340,7 +340,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "CheckboxGroup",
@@ -357,7 +357,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "CodeBlock"
@@ -373,7 +373,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Collapsible",
@@ -391,7 +391,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Combobox"
@@ -407,7 +407,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Command",
@@ -446,7 +446,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ContextMenu",
@@ -482,7 +482,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "DatePicker"
@@ -498,7 +498,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Dialog",
@@ -520,7 +520,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Direction"
@@ -536,7 +536,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Drawer",
@@ -577,7 +577,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Empty"
@@ -593,7 +593,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Field",
@@ -613,7 +613,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Fieldset",
@@ -630,7 +630,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "FileUpload"
@@ -646,7 +646,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Flex"
@@ -662,7 +662,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Form"
@@ -678,7 +678,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Grid",
@@ -695,7 +695,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "HoverCard",
@@ -729,7 +729,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "InputGroup",
@@ -747,7 +747,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "InputOTP"
@@ -763,7 +763,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Item",
@@ -784,7 +784,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Kbd"
@@ -800,7 +800,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Label"
@@ -816,7 +816,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Marker"
@@ -832,7 +832,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Menubar",
@@ -853,7 +853,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Message"
@@ -869,7 +869,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "MessageScroller"
@@ -885,7 +885,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Meter"
@@ -901,7 +901,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "NativeSelect"
@@ -917,7 +917,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "NavigationMenu",
@@ -937,7 +937,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "NumberField"
@@ -969,7 +969,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Popover",
@@ -990,7 +990,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Progress"
@@ -1006,7 +1006,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Questionnaire"
@@ -1022,7 +1022,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "RadioGroup",
@@ -1039,7 +1039,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ResizablePanelGroup",
@@ -1057,7 +1057,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ScrollArea"
@@ -1073,7 +1073,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Section"
@@ -1105,7 +1105,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Separator"
@@ -1121,7 +1121,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Sheet",
@@ -1143,7 +1143,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Sidebar",
@@ -1164,7 +1164,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "SimpleGrid"
@@ -1180,7 +1180,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Skeleton"
@@ -1196,7 +1196,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Slider"
@@ -1212,7 +1212,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Spacer"
@@ -1228,7 +1228,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Spinner"
@@ -1262,7 +1262,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Stepper"
@@ -1278,7 +1278,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Switch"
@@ -1316,7 +1316,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Tabs",
@@ -1335,7 +1335,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Textarea"
@@ -1351,7 +1351,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ToastProvider",
@@ -1368,7 +1368,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Toggle"
@@ -1384,7 +1384,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ToggleGroup",
@@ -1401,7 +1401,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Toolbar",
@@ -1420,7 +1420,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Tooltip"
@@ -1436,7 +1436,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Trace"
@@ -1452,7 +1452,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Tree"
@@ -1468,7 +1468,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Heading",
@@ -1479,17 +1479,19 @@
     {
       "name": "utils",
       "title": "cn",
-      "description": "Utility that merges class strings",
+      "description": "Utility that merges class strings, and sample() for story text in the preview's language",
       "i18n": {
         "ko": {
-          "description": "클래스 문자열을 합치는 유틸리티"
+          "description": "클래스 문자열을 합치는 유틸리티와 미리보기 언어에 맞춰 스토리 문구를 고르는 sample()"
         }
       },
       "implementations": {
         "base-ui": "stable"
       },
       "exports": [
-        "cn"
+        "cn",
+        "sample",
+        "sampleLocale"
       ]
     },
     {
@@ -1502,7 +1504,7 @@
         }
       },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Wrap"

@@ -7,7 +7,7 @@ A text input that filters a fixed list of options as you type, then picks one.
 - Use when there are enough options that search is needed (roughly 10 or more, or names people know by heart).
 - Use Select for a short list people scan rather than search, and Autocomplete when values outside the list are allowed.
 - Pass `options` as `{ label, value }`; `onValueChange` receives the whole option, or `null` when cleared.
-- Write `emptyText` as a plain statement of what happened ("찾는 항목이 없다").
+- Write `emptyText` as a plain statement of what happened ("No matching carrier").
 
 ## Variants
 
@@ -30,6 +30,7 @@ None. One input style at `spacing.control-md` height; change the width with `cla
 - Keyboard: `Tab` focuses the input. Typing filters the list and opens it. `ArrowDown`/`ArrowUp` open the list and move the highlight. `Enter` picks the highlighted option, fills the input with its label and closes the list. `Escape` closes the list.
 - Focus: stays in the input the whole time; the highlighted option is announced through `aria-activedescendant`. `color.focus` outline, 2px, inset by 1px, on `:focus-visible` only.
 - Name: pass `aria-label`, or put the Combobox in a Field with a FieldLabel (Base UI links the label and FieldError to the input). The placeholder is not a label.
+- Built-in text: English by default (the chevron button's name "Show options", `emptyText` "No matches"). To show it in another language, pass `labels` with only the entries to change, for example `labels={{ open: "목록 열기" }}`, and pass `emptyText`.
 
 ## Spacing
 

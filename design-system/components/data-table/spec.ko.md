@@ -19,7 +19,7 @@
 - `default` — 선택된 행이 없는 기본 상태 → `Default`
 - `indeterminate` — 일부 행만 선택. 그 행은 배경이 칠해지고 체크되며, 헤더 체크박스는 가로줄을 보여 준다 → `Selectable`
 - `all-selected` — 모든 행 선택. 헤더 체크박스도 체크된다 → `AllSelected`
-- `empty` — 행이 없다. `empty` 메시지가 전체 너비 한 행을 채운다(기본값 "데이터가 없습니다") → `Empty`
+- `empty` — 행이 없다. `empty` 메시지가 전체 너비 한 행을 채운다(기본값 "No data") → `Empty`
 - 로딩은 아직 들어 있지 않다(이후 릴리스 예정). 그동안은 표 자리에 Skeleton 행이나 Spinner를 보여 준다.
 - 선택 상태는 기본적으로 컴포넌트가 직접 관리한다. 제어하려면 `selected`와 `onSelectedChange`를 함께 넘긴다.
 
@@ -28,7 +28,8 @@
 - 역할: 네이티브 `<table>`(Table). `selectable`이면 각 체크박스는 Base UI Checkbox다(`role="checkbox"`, `aria-checked`는 `true`, `false`, `mixed`).
 - 키보드: `Tab`은 전체 선택 체크박스, 그다음 각 행의 체크박스를 읽는 순서대로 지난다. `Space`로 포커스된 체크박스를 전환하고, `Enter`로는 전환하지 않는다. 전체 선택을 전환하면 모든 행이 체크되거나 해제된다.
 - 포커스: 체크박스에 `color.focus` 링이 보이고, 전환한 뒤에도 포커스가 그대로 남는다.
-- 이름: `aria-label`을 넘긴다. `<table>`의 이름이 된다. 체크박스 이름은 "전체 선택"과 `getRowId`로 만든 "`<행 id>` 선택"이므로, 행 id는 읽을 수 있는 값(DB 키가 아닌 주문번호 등)으로 정한다.
+- 이름: `aria-label`을 넘긴다. `<table>`의 이름이 된다. 체크박스 이름은 "Select all rows"와 `getRowId`로 만든 "Select `<행 id>`"이므로, 행 id는 읽을 수 있는 값(DB 키가 아닌 주문번호 등)으로 정한다.
+- 내장 문구: 영어가 기본이다(`Select all rows`, `Select <행 id>`). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `` labels={{ selectAll: "전체 선택", selectRow: (id) => `${id} 선택` }} `` 빈 표 문구는 `empty`다(기본 "No data").
 - 선택된 행은 배경이 칠해지고 체크박스도 체크되므로, 색만으로 상태를 나타내지 않는다.
 
 ## 간격

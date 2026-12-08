@@ -35,13 +35,13 @@ describe("MessageScroller keyboard", () => {
       </MessageScroller>,
     );
     const log = screen.getByRole("log", { name: "대화" });
-    expect(screen.queryByRole("button", { name: "새 메시지로 이동" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Jump to new messages" })).toBeNull();
     scrollUp(log);
     const scrollTo = vi.spyOn(log, "scrollTo");
     await user.tab();
     expect(document.activeElement).toBe(log);
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "새 메시지로 이동" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Jump to new messages" }));
     await user.keyboard("{Enter}");
     expect(scrollTo).toHaveBeenCalledWith({ top: 1000, behavior: "smooth" });
   });

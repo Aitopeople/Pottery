@@ -10,11 +10,11 @@ describe("CodeBlock keyboard", () => {
     const user = userEvent.setup(); // installs a clipboard stub on navigator
     render(<CodeBlock language="bash" code={code} />);
     await user.tab();
-    const button = screen.getByRole("button", { name: "복사" });
+    const button = screen.getByRole("button", { name: "Copy" });
     expect(document.activeElement).toBe(button);
     await user.keyboard("{Enter}");
     expect(await navigator.clipboard.readText()).toBe(code);
-    expect(button.textContent).toBe("복사됨");
+    expect(button.textContent).toBe("Copied");
     expect(document.activeElement).toBe(button);
   });
 
@@ -24,6 +24,6 @@ describe("CodeBlock keyboard", () => {
     await user.tab();
     await user.keyboard(" ");
     expect(await navigator.clipboard.readText()).toBe("echo ok");
-    expect(screen.getByRole("button", { name: "복사됨" })).toBe(document.activeElement);
+    expect(screen.getByRole("button", { name: "Copied" })).toBe(document.activeElement);
   });
 });

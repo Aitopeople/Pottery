@@ -15,14 +15,15 @@ None. Pass Message elements as children; the parent sets height, border and radi
 ## States
 
 - `default` — at the bottom: a new message scrolls into view → `Default`
-- Scrolled up: once the reader is more than 24px from the bottom, new messages no longer move the view and a `새 메시지로 이동` button appears at the bottom centre. It depends on scroll position, so it has no story.
+- Scrolled up: once the reader is more than 24px from the bottom, new messages no longer move the view and a `Jump to new messages` button appears at the bottom centre. It depends on scroll position, so it has no story.
 
 ## Accessibility
 
 - Role: the scroll region is `role="log"` with `aria-live="polite"`, so screen readers announce new messages without interrupting. Its name comes from `aria-label`.
 - Keyboard: the region is in the tab order (`tabIndex={0}`), so `Tab` focuses it and the arrow keys, `Page Up`/`Page Down`, `Home` and `End` scroll it. After it, `Tab` moves to the controls inside the messages, then to the jump button when it shows. `Enter` or `Space` on the jump button scrolls to the newest message.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. Focus stays where it is when a new message arrives.
-- Name: always pass `aria-label` (e.g. "대화"); without it the log has no name.
+- Name: always pass `aria-label` (e.g. "Conversation"); without it the log has no name.
+- Built-in text: the jump button reads `Jump to new messages` by default; pass `labels` with only the entries to change, for example `labels={{ jumpToLatest: "새 메시지로 이동" }}`.
 
 ## Spacing
 

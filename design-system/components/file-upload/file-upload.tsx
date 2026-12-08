@@ -1,6 +1,14 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+const defaultLabels = {
+  prompt: "Drop files here or click to choose",
+  anyType: "Any file type",
+  maxSize: (mb: number) => `Up to ${mb} MB`,
+  tooBig: (names: string, mb: number) => `${names}: larger than ${mb} MB`,
+  remove: (name: string) => `Remove ${name}`,
+};
+
 export interface FileUploadProps {
   accept?: string;
   multiple?: boolean;
@@ -9,12 +17,15 @@ export interface FileUploadProps {
   /** Files already attached when the form opens. They skip the size check. */
   defaultFiles?: File[];
   autoFocus?: boolean;
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
   className?: string;
 }
 
 const formatSize = (bytes: number) => (bytes < 1024 * 1024 ? Math.round(bytes / 1024) + " KB" : (bytes / 1024 / 1024).toFixed(1) + " MB");
 
-export function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, defaultFiles, autoFocus, className }: FileUploadProps) {
+export function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, defaultFiles, autoFocus, labels, className }: FileUploadProps) {
+  const l = { ...defaultLabels, ...labels };
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [files, setFiles] = React.useState<File[]>(defaultFiles ?? []);
   const [dragging, setDragging] = React.useState(false);
@@ -24,7 +35,7 @@ export function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, 
     if (!list) return;
     const incoming = Array.from(list);
     const tooBig = maxSizeMB ? incoming.filter((f) => f.size > maxSizeMB * 1024 * 1024) : [];
-    setError(tooBig.length ? tooBig.map((f) => f.name).join(", ") + ": " + maxSizeMB + "MB를 넘는다" : undefined);
+    setError(tooBig.length && maxSizeMB ? l.tooBig(tooBig.map((f) => f.name).join(", "), maxSizeMB) : undefined);
     const next = [...(multiple ? files : []), ...incoming.filter((f) => !tooBig.includes(f))];
     setFiles(next);
     onFilesChange?.(next);
@@ -60,8 +71,8 @@ export function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, 
         }}
         className="flex flex-col items-center justify-center gap-2xs rounded-lg border border-dashed border-line-strong bg-surface-subtle px-md py-xl text-center text-body-sm text-fg-subtle transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-dragging:border-primary data-dragging:bg-primary-subtle"
       >
-        <span className="font-medium text-fg">파일을 끌어다 놓거나 눌러서 고른다</span>
-        <span>{(accept ?? "모든 형식") + (maxSizeMB ? " · 최대 " + maxSizeMB + "MB" : "")}</span>
+        <span className="font-medium text-fg">{l.prompt}</span>
+        <span>{(accept ?? l.anyType) + (maxSizeMB ? " · " + l.maxSize(maxSizeMB) : "")}</span>
         <input ref={inputRef} type="file" accept={accept} multiple={multiple} hidden onChange={(e) => add(e.target.files)} />
       </div>
       {error && (
@@ -76,7 +87,7 @@ export function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, 
               <span className="truncate text-fg">{f.name}</span>
               <span className="flex shrink-0 items-center gap-xs text-fg-subtle">
                 {formatSize(f.size)}
-                <button type="button" className="rounded-sm px-2xs text-fg-subtle hover:text-fg" aria-label={f.name + " 삭제"} onClick={() => remove(f)}>
+                <button type="button" className="rounded-sm px-2xs text-fg-subtle hover:text-fg" aria-label={l.remove(f.name)} onClick={() => remove(f)}>
                   ✕
                 </button>
               </span>

@@ -1,6 +1,6 @@
 # Calendar
 
-날짜 하나나 기간을 고르는 월 단위 달력. react-day-picker에 한국어 로캘을 붙였다.
+날짜 하나나 기간을 고르는 월 단위 달력. react-day-picker로 만들었다.
 
 ## 사용
 
@@ -24,9 +24,10 @@
 ## 접근성
 
 - 역할: 달마다 그 달 이름("2026년 12월")을 가진 `grid`이고, 날짜는 전체 날짜와 상태를 읽어 주는 `<button>`이다("2026년 12월 7일 월요일, 선택됨"). 달 제목은 polite 라이브 영역이라 달을 바꾸면 읽힌다. 요일 머리글은 스크린 리더에서 숨기고, 날짜 이름에 요일이 들어간다.
-- 키보드: `Tab`은 이전 달·다음 달 버튼을 거쳐 그리드의 선택한 날짜(없으면 오늘)로 간다. Tab 순서에는 날짜 하나만 들어간다. `ArrowLeft`/`ArrowRight`로 하루, `ArrowUp`/`ArrowDown`으로 한 주, `Home`/`End`로 주의 처음이나 끝(일요일 시작), `PageUp`/`PageDown`으로 한 달, `Shift`+`PageUp`/`PageDown`으로 한 해를 옮긴다. `Enter`나 `Space`로 포커스한 날짜를 고른다. 비활성 날짜는 건너뛴다.
+- 키보드: `Tab`은 이전 달·다음 달 버튼을 거쳐 그리드의 선택한 날짜(없으면 오늘)로 간다. Tab 순서에는 날짜 하나만 들어간다. `ArrowLeft`/`ArrowRight`로 하루, `ArrowUp`/`ArrowDown`으로 한 주, `Home`/`End`로 주의 처음이나 끝(로캘의 첫 요일 기준. 영어와 한국어 모두 일요일), `PageUp`/`PageDown`으로 한 달, `Shift`+`PageUp`/`PageDown`으로 한 해를 옮긴다. `Enter`나 `Space`로 포커스한 날짜를 고른다. 비활성 날짜는 건너뛴다.
 - 포커스: `:focus-visible`에서 날짜 버튼에 `color.focus` 링, 두께 2px. `autoFocus`를 주면 마운트할 때 선택한 날짜(없으면 오늘)에 포커스한다. 달 이동 버튼에는 따로 포커스 링이 없다(리뷰 메모 참고).
-- 이름: 그리드와 날짜 이름은 react-day-picker의 한국어 로캘이 만든다. 달력의 용도가 분명하지 않으면 둘러싼 영역에 제목이나 레이블을 붙인다.
+- 이름: 그리드와 날짜 이름은 react-day-picker의 로캘이 만든다. 달력의 용도가 분명하지 않으면 둘러싼 영역에 제목이나 레이블을 붙인다.
+- 내장 문구: 영어가 기본이다(달·요일 이름, "Go to the Previous Month", "Today, …"). 다른 언어로 보이려면 `react-day-picker/locale`의 로캘을 `locale`로 넘긴다. 예: `locale={ko}`. 스크린 리더 문구만 바꾸려면 react-day-picker의 `labels`를 넘긴다.
 
 ## 간격
 

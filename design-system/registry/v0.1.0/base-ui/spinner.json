@@ -13,20 +13,20 @@
       "path": "spinner.tsx",
       "type": "registry:ui",
       "target": "spinner.tsx",
-      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nconst sizes = { sm: \"size-(--spacing-md)\", md: \"size-(--spacing-lg)\", lg: \"size-(--spacing-xl)\" } as const;\n\nexport interface SpinnerProps {\n  size?: keyof typeof sizes;\n  label?: string;\n  className?: string;\n}\n\nexport function Spinner({ size = \"md\", label = \"불러오는 중\", className }: SpinnerProps) {\n  return (\n    <span role=\"status\" data-slot=\"spinner\" className={cn(\"inline-flex\", className)}>\n      <svg className={cn(\"animate-spin text-primary motion-reduce:animate-none\", sizes[size])} viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden>\n        <circle cx=\"12\" cy=\"12\" r=\"9\" stroke=\"currentColor\" strokeOpacity=\"0.2\" strokeWidth=\"3\" />\n        <path d=\"M21 12a9 9 0 0 0-9-9\" stroke=\"currentColor\" strokeWidth=\"3\" strokeLinecap=\"round\" />\n      </svg>\n      <span className=\"sr-only\">{label}</span>\n    </span>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nconst sizes = { sm: \"size-(--spacing-md)\", md: \"size-(--spacing-lg)\", lg: \"size-(--spacing-xl)\" } as const;\n\nexport interface SpinnerProps {\n  size?: keyof typeof sizes;\n  label?: string;\n  className?: string;\n}\n\nexport function Spinner({ size = \"md\", label = \"Loading\", className }: SpinnerProps) {\n  return (\n    <span role=\"status\" data-slot=\"spinner\" className={cn(\"inline-flex\", className)}>\n      <svg className={cn(\"animate-spin text-primary motion-reduce:animate-none\", sizes[size])} viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden>\n        <circle cx=\"12\" cy=\"12\" r=\"9\" stroke=\"currentColor\" strokeOpacity=\"0.2\" strokeWidth=\"3\" />\n        <path d=\"M21 12a9 9 0 0 0-9-9\" stroke=\"currentColor\" strokeWidth=\"3\" strokeLinecap=\"round\" />\n      </svg>\n      <span className=\"sr-only\">{label}</span>\n    </span>\n  );\n}\n"
     },
     {
       "path": "spinner.stories.tsx",
       "type": "registry:example",
       "target": "spinner.stories.tsx",
-      "content": "import { Spinner } from \"@/components/ui/spinner\";\n\nexport default {\n  title: \"Feedback/Spinner\",\n  component: Spinner,\n  argTypes: { size: { options: [\"sm\", \"md\", \"lg\"] } },\n  args: { size: \"md\" },\n};\n\nexport const Default = {};\nexport const Sizes = {\n  render: () => (\n    <div className=\"flex items-center gap-sm\">\n      <Spinner size=\"sm\" label=\"작게 불러오는 중\" />\n      <Spinner size=\"md\" label=\"기본 크기로 불러오는 중\" />\n      <Spinner size=\"lg\" label=\"크게 불러오는 중\" />\n    </div>\n  ),\n};\n"
+      "content": "import { Spinner } from \"@/components/ui/spinner\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Feedback/Spinner\",\n  component: Spinner,\n  argTypes: { size: { options: [\"sm\", \"md\", \"lg\"] } },\n  args: { size: \"md\", label: sample({ en: \"Loading\", ko: \"불러오는 중\" }) },\n};\n\nexport const Default = {};\nexport const Sizes = {\n  render: () => (\n    <div className=\"flex items-center gap-sm\">\n      <Spinner size=\"sm\" label={sample({ en: \"Loading, small\", ko: \"작게 불러오는 중\" })} />\n      <Spinner size=\"md\" label={sample({ en: \"Loading, default size\", ko: \"기본 크기로 불러오는 중\" })} />\n      <Spinner size=\"lg\" label={sample({ en: \"Loading, large\", ko: \"크게 불러오는 중\" })} />\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Spinner"

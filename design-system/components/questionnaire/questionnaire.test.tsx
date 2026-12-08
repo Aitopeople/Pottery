@@ -22,7 +22,7 @@ describe("Questionnaire keyboard", () => {
     for (const other of [options[0], options[2]]) {
       expect(screen.getByRole("button", { name: other }).hasAttribute("disabled")).toBe(true);
     }
-    expect(screen.queryByRole("textbox", { name: "직접 답하기" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Write your own answer" })).toBeNull();
   });
 
   it("answers with Space on an option", async () => {
@@ -39,7 +39,7 @@ describe("Questionnaire keyboard", () => {
     const onAnswer = vi.fn();
     render(<Questionnaire question="지연 주문 4건을 어떻게 처리할까?" options={options} onAnswer={onAnswer} />);
     for (let i = 0; i < options.length + 1; i++) await user.tab();
-    const field = screen.getByRole("textbox", { name: "직접 답하기" });
+    const field = screen.getByRole("textbox", { name: "Write your own answer" });
     expect(document.activeElement).toBe(field);
 
     await user.keyboard("   {Enter}");
@@ -47,6 +47,6 @@ describe("Questionnaire keyboard", () => {
 
     await user.keyboard("  내일 다시 확인 {Enter}");
     expect(onAnswer).toHaveBeenCalledWith("내일 다시 확인");
-    expect(screen.queryByRole("textbox", { name: "직접 답하기" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Write your own answer" })).toBeNull();
   });
 });

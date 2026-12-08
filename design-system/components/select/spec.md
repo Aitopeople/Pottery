@@ -7,7 +7,7 @@ Picks one value from a list that opens in a popup.
 - Use when there are 5 or more options or screen space is tight. For 4 or fewer, consider RadioGroup.
 - When the list is long enough that people need to search it, use Combobox. When values outside the list are allowed, use Autocomplete.
 - On mobile-first screens or for very long plain lists, NativeSelect gives the platform picker.
-- Write the placeholder as the thing being chosen ("주문 상태"), not an instruction.
+- Write the placeholder as the thing being chosen ("Order status"), not an instruction.
 
 ## Variants
 
@@ -28,6 +28,7 @@ None. One trigger style at `spacing.control-md` height; change the width with `c
 - Keyboard: `Tab` focuses the trigger. `Enter`, `Space`, `ArrowDown` or `ArrowUp` open the list. In the list, `ArrowDown`/`ArrowUp` move the highlight, `Home`/`End` jump to the first or last option, and typing a letter jumps to the next option that starts with it. `Enter` or `Space` picks the highlighted option and closes the list. `Escape` closes without changing the value. Disabled options can be highlighted but not picked.
 - Focus: `color.focus` ring, 2px, on `:focus-visible` only. Opening moves focus into the list onto the selected option; closing returns it to the trigger.
 - Name: pass `aria-label`, or put the Select inside a Field with a FieldLabel. The placeholder is not a label.
+- Built-in text: the `placeholder` is "Select" by default; pass one in your product's language, e.g. `placeholder="주문 상태"`.
 
 ## Spacing
 

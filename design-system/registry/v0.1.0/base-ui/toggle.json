@@ -21,14 +21,14 @@
       "path": "toggle.stories.tsx",
       "type": "registry:example",
       "target": "toggle.stories.tsx",
-      "content": "import { Toggle } from \"@/components/ui/toggle\";\n\nexport default {\n  title: \"Actions/Toggle\",\n  component: Toggle,\n  args: { children: \"굵게\", \"aria-label\": \"굵게\" },\n};\n\nexport const Default = {};\nexport const Pressed = { args: { defaultPressed: true } };\nexport const Disabled = { args: { disabled: true } };\nexport const FocusVisible = { args: { autoFocus: true } };\n"
+      "content": "import { Toggle } from \"@/components/ui/toggle\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Actions/Toggle\",\n  component: Toggle,\n  args: { children: sample({ en: \"Bold\", ko: \"굵게\" }), \"aria-label\": sample({ en: \"Bold\", ko: \"굵게\" }) },\n};\n\nexport const Default = {};\nexport const Pressed = { args: { defaultPressed: true } };\nexport const Disabled = { args: { disabled: true } };\nexport const FocusVisible = { args: { autoFocus: true } };\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Toggle"

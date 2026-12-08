@@ -25,7 +25,8 @@ None. There is one size (`spacing.control-md` high); `className` goes on the fra
 - Role: a text `<input>` (`inputMode="numeric"`, `aria-roledescription="Number field"`) between two `<button>`s (Base UI NumberField). The `aria-label` you pass to NumberField goes on the input.
 - Keyboard: `Tab` focuses the input; the stepper buttons are not in the tab order. `ArrowUp` and `ArrowDown` change the value by `step`, by `largeStep` (10) with `Shift` and by `smallStep` (0.1) with `Alt`. `Home` and `End` jump to `min` and `max` when they are set. Digits can be typed directly.
 - Focus: `color.focus` ring, 2px wide and inset by 1px over the frame border, on `:focus-within` (it also shows after a click into the input).
-- Name: give NumberField an `aria-label` that matches the visible label. The stepper buttons are named "줄이기" and "늘리기".
+- Name: give NumberField an `aria-label` that matches the visible label. The stepper buttons are named "Decrease" and "Increase" by default.
+- Built-in text: English by default (`Decrease`, `Increase`); pass `labels` with only the entries to change, e.g. `labels={{ decrement: "줄이기", increment: "늘리기" }}`.
 
 ## Spacing
 

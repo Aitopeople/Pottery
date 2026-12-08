@@ -1,9 +1,10 @@
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { sample } from "@/lib/sample";
 
 const orders = [
-  { id: "ORD-0012", customer: "김하늘", total: "48,000원" },
-  { id: "ORD-0013", customer: "이도윤", total: "125,500원" },
-  { id: "ORD-0014", customer: "박서연", total: "9,900원" },
+  { id: "ORD-0012", customer: sample({ en: "Olivia Park", ko: "김하늘" }), total: sample({ en: "₩48,000", ko: "48,000원" }) },
+  { id: "ORD-0013", customer: sample({ en: "Noah Kim", ko: "이도윤" }), total: sample({ en: "₩125,500", ko: "125,500원" }) },
+  { id: "ORD-0014", customer: sample({ en: "Emma Lee", ko: "박서연" }), total: sample({ en: "₩9,900", ko: "9,900원" }) },
 ];
 
 export default {
@@ -14,12 +15,12 @@ export default {
 export const Default = {
   render: () => (
     <Table>
-      <TableCaption>최근 주문 3건</TableCaption>
+      <TableCaption>{sample({ en: "3 recent orders", ko: "최근 주문 3건" })}</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>주문번호</TableHead>
-          <TableHead>고객</TableHead>
-          <TableHead className="text-right">결제 금액</TableHead>
+          <TableHead>{sample({ en: "Order", ko: "주문번호" })}</TableHead>
+          <TableHead>{sample({ en: "Customer", ko: "고객" })}</TableHead>
+          <TableHead className="text-right">{sample({ en: "Total", ko: "결제 금액" })}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

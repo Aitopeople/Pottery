@@ -3,14 +3,19 @@ import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+const defaultLabels = { previous: "Previous slide", next: "Next slide" };
+
 export interface CarouselProps {
   children: React.ReactNode;
   loop?: boolean;
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
   className?: string;
   "aria-label"?: string;
 }
 
-export function Carousel({ children, loop = false, className, ...props }: CarouselProps) {
+export function Carousel({ children, loop = false, labels, className, ...props }: CarouselProps) {
+  const l = { ...defaultLabels, ...labels };
   const [viewportRef, api] = useEmblaCarousel({ loop, align: "start" });
   const [state, setState] = React.useState({ prev: false, next: false });
   React.useEffect(() => {
@@ -26,10 +31,10 @@ export function Carousel({ children, loop = false, className, ...props }: Carous
         <div className="-ml-md flex">{children}</div>
       </div>
       <div className="mt-sm flex justify-end gap-xs">
-        <Button variant="secondary" size="sm" aria-label="이전" disabled={!state.prev} focusableWhenDisabled onClick={() => api?.scrollPrev()}>
+        <Button variant="secondary" size="sm" aria-label={l.previous} disabled={!state.prev} focusableWhenDisabled onClick={() => api?.scrollPrev()}>
           ←
         </Button>
-        <Button variant="secondary" size="sm" aria-label="다음" disabled={!state.next} focusableWhenDisabled onClick={() => api?.scrollNext()}>
+        <Button variant="secondary" size="sm" aria-label={l.next} disabled={!state.next} focusableWhenDisabled onClick={() => api?.scrollNext()}>
           →
         </Button>
       </div>

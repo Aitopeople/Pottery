@@ -23,7 +23,7 @@ export interface SelectProps {
   className?: string;
 }
 
-export function Select({ options, placeholder = "선택", className, onValueChange, ...props }: SelectProps) {
+export function Select({ options, placeholder = "Select", className, onValueChange, ...props }: SelectProps) {
   return (
     <BaseSelect.Root
       items={options}

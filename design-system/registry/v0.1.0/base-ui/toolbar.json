@@ -21,14 +21,14 @@
       "path": "toolbar.stories.tsx",
       "type": "registry:example",
       "target": "toolbar.stories.tsx",
-      "content": "import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from \"@/components/ui/toolbar\";\n\nexport default { title: \"Actions/Toolbar\", component: Toolbar };\n\nexport const Default = {\n  render: () => (\n    <Toolbar aria-label=\"주문 일괄 작업\">\n      <ToolbarGroup>\n        <ToolbarButton>송장 출력</ToolbarButton>\n        <ToolbarButton>상태 변경</ToolbarButton>\n      </ToolbarGroup>\n      <ToolbarSeparator />\n      <ToolbarButton>내보내기</ToolbarButton>\n    </Toolbar>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <Toolbar aria-label=\"주문 일괄 작업\">\n      <ToolbarButton>송장 출력</ToolbarButton>\n      <ToolbarButton disabled>상태 변경</ToolbarButton>\n      <ToolbarSeparator />\n      <ToolbarButton>내보내기</ToolbarButton>\n    </Toolbar>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Toolbar aria-label=\"주문 일괄 작업\">\n      <ToolbarButton autoFocus>송장 출력</ToolbarButton>\n      <ToolbarButton>상태 변경</ToolbarButton>\n    </Toolbar>\n  ),\n};\n"
+      "content": "import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from \"@/components/ui/toolbar\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Actions/Toolbar\", component: Toolbar };\n\nexport const Default = {\n  render: () => (\n    <Toolbar aria-label={sample({ en: \"Bulk order actions\", ko: \"주문 일괄 작업\" })}>\n      <ToolbarGroup>\n        <ToolbarButton>{sample({ en: \"Print labels\", ko: \"송장 출력\" })}</ToolbarButton>\n        <ToolbarButton>{sample({ en: \"Change status\", ko: \"상태 변경\" })}</ToolbarButton>\n      </ToolbarGroup>\n      <ToolbarSeparator />\n      <ToolbarButton>{sample({ en: \"Export\", ko: \"내보내기\" })}</ToolbarButton>\n    </Toolbar>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <Toolbar aria-label={sample({ en: \"Bulk order actions\", ko: \"주문 일괄 작업\" })}>\n      <ToolbarButton>{sample({ en: \"Print labels\", ko: \"송장 출력\" })}</ToolbarButton>\n      <ToolbarButton disabled>{sample({ en: \"Change status\", ko: \"상태 변경\" })}</ToolbarButton>\n      <ToolbarSeparator />\n      <ToolbarButton>{sample({ en: \"Export\", ko: \"내보내기\" })}</ToolbarButton>\n    </Toolbar>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Toolbar aria-label={sample({ en: \"Bulk order actions\", ko: \"주문 일괄 작업\" })}>\n      <ToolbarButton autoFocus>{sample({ en: \"Print labels\", ko: \"송장 출력\" })}</ToolbarButton>\n      <ToolbarButton>{sample({ en: \"Change status\", ko: \"상태 변경\" })}</ToolbarButton>\n    </Toolbar>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Toolbar",

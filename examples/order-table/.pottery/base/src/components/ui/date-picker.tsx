@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Calendar } from "@/components/ui/calendar";
+import { Calendar, type CalendarProps } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
@@ -7,21 +7,31 @@ export interface DatePickerProps {
   value?: Date;
   onChange?: (date: Date | undefined) => void;
   placeholder?: string;
+  disabled?: boolean;
+  /** Open the calendar on first render. */
+  defaultOpen?: boolean;
+  autoFocus?: boolean;
   className?: string;
   "aria-label"?: string;
+  /** Language of the calendar and of the date shown in the trigger, from `react-day-picker/locale`. English when unset. */
+  locale?: CalendarProps["locale"];
 }
 
-const format = (d: Date) => d.getFullYear() + ". " + (d.getMonth() + 1) + ". " + d.getDate() + ".";
+const formatDate = (d: Date, locale: CalendarProps["locale"]) => new Intl.DateTimeFormat(locale?.code ?? "en-US", { dateStyle: "medium" }).format(d);
 
-export function DatePicker({ value, onChange, placeholder = "날짜 선택", className, ...props }: DatePickerProps) {
-  const [open, setOpen] = React.useState(false);
+export function DatePicker({ value, onChange, placeholder = "Pick a date", locale, disabled, defaultOpen = false, autoFocus, className, ...props }: DatePickerProps) {
+  const [open, setOpen] = React.useState(defaultOpen);
   const [inner, setInner] = React.useState<Date | undefined>(value);
   const date = value ?? inner;
+  const format = (d: Date) => formatDate(d, locale);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         data-slot="date-picker"
-        aria-label={props["aria-label"]}
+        disabled={disabled}
+        autoFocus={autoFocus}
+        // An aria-label replaces the visible text, so repeat the chosen date in it.
+        aria-label={props["aria-label"] && date ? props["aria-label"] + ", " + format(date) : props["aria-label"]}
         className={cn("h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg flex items-center justify-between text-left", !date && "text-fg-subtle", className)}
       >
         {date ? format(date) : placeholder}
@@ -33,6 +43,8 @@ export function DatePicker({ value, onChange, placeholder = "날짜 선택", cla
       <PopoverContent className="w-auto p-sm" align="start">
         <Calendar
           mode="single"
+          locale={locale}
+          autoFocus
           selected={date}
           defaultMonth={date}
           onSelect={(d) => {

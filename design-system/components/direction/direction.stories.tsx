@@ -1,5 +1,6 @@
 import { Direction } from "@/components/ui/direction";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
+import { sample } from "@/lib/sample";
 
 export default { title: "Foundation/Direction", component: Direction };
 
@@ -21,8 +22,8 @@ export const LeftToRight = {
     <Direction dir="ltr">
       <Tabs defaultValue="a">
         <TabsList>
-          <TabsTab value="a">주문</TabsTab>
-          <TabsTab value="b">배송</TabsTab>
+          <TabsTab value="a">{sample({ en: "Orders", ko: "주문" })}</TabsTab>
+          <TabsTab value="b">{sample({ en: "Shipping", ko: "배송" })}</TabsTab>
         </TabsList>
       </Tabs>
     </Direction>

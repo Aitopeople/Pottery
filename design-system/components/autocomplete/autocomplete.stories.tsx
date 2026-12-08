@@ -1,10 +1,20 @@
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { sample } from "@/lib/sample";
 
 export default {
   title: "Forms/Autocomplete",
   component: Autocomplete,
-  args: { items: ["서울특별시", "부산광역시", "대구광역시", "인천광역시", "광주광역시", "대전광역시", "울산광역시"], placeholder: "도시", "aria-label": "도시", className: "max-w-[20rem]" },
+  args: {
+    items: sample({
+      en: ["Seoul", "Busan", "Daegu", "Incheon", "Gwangju", "Daejeon", "Ulsan"],
+      ko: ["서울특별시", "부산광역시", "대구광역시", "인천광역시", "광주광역시", "대전광역시", "울산광역시"],
+    }),
+    placeholder: sample({ en: "City", ko: "도시" }),
+    "aria-label": sample({ en: "City", ko: "도시" }),
+    emptyText: sample({ en: "No suggestions", ko: "후보가 없다" }),
+    className: "max-w-[20rem]",
+  },
 };
 
 export const Default = {};
@@ -15,9 +25,12 @@ export const Disabled = { args: { disabled: true } };
 export const Invalid = {
   render: () => (
     <Field invalid className="max-w-[20rem]">
-      <FieldLabel>도시</FieldLabel>
-      <Autocomplete items={["서울특별시", "부산광역시", "대구광역시"]} placeholder="도시" />
-      <FieldError match>도시를 입력한다</FieldError>
+      <FieldLabel>{sample({ en: "City", ko: "도시" })}</FieldLabel>
+      <Autocomplete
+        items={sample({ en: ["Seoul", "Busan", "Daegu"], ko: ["서울특별시", "부산광역시", "대구광역시"] })}
+        placeholder={sample({ en: "City", ko: "도시" })}
+      />
+      <FieldError match>{sample({ en: "Enter a city", ko: "도시를 입력한다" })}</FieldError>
     </Field>
   ),
 };

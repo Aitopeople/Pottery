@@ -51,15 +51,15 @@ A stable component whose audit expired, or whose accessibility check fails, goes
 
 ## Where the default set stands (2026-12-08)
 
-87 components: 75 experimental, 11 beta, 1 stable (`utils`).
+87 components: 86 beta, 1 stable (`utils`). Every UI component passes the machine gates of experimental → beta (`pottery maturity`):
 
 | Gate | Met |
 | --- | --- |
-| Stories file | 86 / 87 |
-| Korean spec and description | 86 / 87 |
-| Token list in the registry | 82 / 87 |
-| Spec with sections | 4 / 87 |
-| Accessibility section in the spec | 3 / 87 |
-| Component tests | 0 / 87 |
+| Registry meta, with a token list that covers the source | 86 / 86 |
+| Spec with the five sections, in English and Korean | 86 / 86 |
+| A story for each listed variant and state | 86 / 86 (246 stories) |
+| Drift clean on the component's own source | 86 / 86 |
+| axe on every story, light and dark | 492 / 492 checks |
+| Keyboard test for interactive components | 50 / 50 |
 
-The specs and tests are what hold most components at experimental. Writing the spec sections and adding the axe and keyboard checks would let most of them reach beta without extra review capacity.
+The 75 components promoted in this pass still owe the human design review (implementation matches spec); the reviewer notes found while writing the specs are listed in the pull request that promoted them. Nothing has been through the stable gates yet.

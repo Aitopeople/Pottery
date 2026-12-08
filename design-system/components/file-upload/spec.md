@@ -24,10 +24,11 @@ A drop zone that also opens the file dialog, with a list of the chosen files.
 
 ## Accessibility
 
-- Role: the drop zone is a `role="button"` element whose name is its text (instruction, types and limit); it opens a hidden native file input. Each listed file has a `<button>` named "<file name> 삭제". The rejection message is `role="alert"`, so it is announced when it appears.
+- Role: the drop zone is a `role="button"` element whose name is its text (instruction, types and limit); it opens a hidden native file input. Each listed file has a `<button>` named "Remove <file name>". The rejection message is `role="alert"`, so it is announced when it appears.
 - Keyboard: `Tab` focuses the drop zone; `Enter` or `Space` opens the file dialog (Space does not scroll the page). `Tab` then reaches each remove button; `Enter` or `Space` removes that file. Dragging and dropping has no keyboard equivalent and needs none: the dialog does the same job.
 - Focus: `color.focus` ring, 2px with a 2px offset, on the drop zone on `:focus-visible`. After a file is removed its button is gone and focus is not moved (see review notes).
 - Name: the zone's visible text names it. Put the component in a Fieldset or under a heading that says what the files are for.
+- Built-in text: English by default (`Drop files here or click to choose`, `Any file type`, `Up to 10 MB`, `Remove <file name>`, and the over-limit message); pass `labels` with only the entries to change, for example `` labels={{ prompt: "파일을 끌어다 놓거나 눌러서 고른다", anyType: "모든 형식", maxSize: (mb) => `최대 ${mb}MB`, tooBig: (names, mb) => `${names}: ${mb}MB를 넘는다`, remove: (name) => `${name} 삭제` }} ``.
 
 ## Spacing
 

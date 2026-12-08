@@ -17,9 +17,9 @@ const columns = [{ key: "name", header: "이름", cell: (r: Row) => r.name }];
 function setup(onSelectedChange = vi.fn()) {
   render(<DataTable aria-label="회원" columns={columns} rows={rows} getRowId={(r) => r.id} selectable onSelectedChange={onSelectedChange} />);
   return {
-    all: screen.getByRole("checkbox", { name: "전체 선택" }),
-    first: screen.getByRole("checkbox", { name: "A-1 선택" }),
-    second: screen.getByRole("checkbox", { name: "A-2 선택" }),
+    all: screen.getByRole("checkbox", { name: "Select all rows" }),
+    first: screen.getByRole("checkbox", { name: "Select A-1" }),
+    second: screen.getByRole("checkbox", { name: "Select A-2" }),
   };
 }
 

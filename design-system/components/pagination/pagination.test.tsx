@@ -16,13 +16,13 @@ describe("Pagination keyboard", () => {
     const user = userEvent.setup();
     render(<Pagination page={3} pageCount={12} onPageChange={vi.fn()} />);
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "이전 페이지" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Previous page" }));
     for (const p of ["1", "2", "3", "4", "5"]) {
       await user.tab();
       expect(document.activeElement).toBe(screen.getByRole("button", { name: p }));
     }
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "다음 페이지" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Next page" }));
   });
 
   it("changes page with Enter and Space and marks the new page current", async () => {
@@ -32,7 +32,7 @@ describe("Pagination keyboard", () => {
     await user.tab();
     await user.keyboard("{Enter}");
     expect(current()?.textContent).toBe("2");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "이전 페이지" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Previous page" }));
     await user.tab();
     await user.tab();
     await user.tab();
@@ -56,6 +56,6 @@ describe("Pagination keyboard", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "3" }));
     await user.keyboard("{Enter}");
     expect(onPageChange).toHaveBeenCalledWith(3);
-    expect(screen.getByRole("button", { name: "다음 페이지" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Next page" }).hasAttribute("disabled")).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { InputOTP } from "@/components/ui/input-otp";
+import { sample } from "@/lib/sample";
 
 /**
  * Base UI names the first slot only from a `<label>` (or FieldLabel) and ignores `aria-label` on it,
@@ -9,7 +10,7 @@ function Labelled(Story: React.ComponentType) {
   return (
     <div className="flex flex-col gap-2xs">
       <label htmlFor="otp-code" className="text-body-sm font-medium text-fg">
-        인증번호
+        {sample({ en: "Verification code", ko: "인증번호" })}
       </label>
       <Story />
     </div>
@@ -19,7 +20,11 @@ function Labelled(Story: React.ComponentType) {
 export default {
   title: "Forms/Input OTP",
   component: InputOTP,
-  args: { length: 6, id: "otp-code" },
+  args: {
+    length: 6,
+    id: "otp-code",
+    labels: sample({ en: undefined, ko: { slot: (position: number) => `${position}번째 자리` } }),
+  },
   decorators: [Labelled],
 };
 

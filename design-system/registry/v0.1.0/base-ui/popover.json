@@ -22,14 +22,14 @@
       "path": "popover.stories.tsx",
       "type": "registry:example",
       "target": "popover.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from \"@/components/ui/popover\";\n\nexport default {\n  title: \"Overlay/Popover\",\n  component: Popover,\n};\n\nexport const Default = {\n  render: () => (\n    <Popover>\n      <PopoverTrigger render={<Button variant=\"secondary\" />}>배송 지연 사유</PopoverTrigger>\n      <PopoverContent>\n        <PopoverTitle>물류센터 출고 지연</PopoverTitle>\n        <PopoverDescription>12월 7일 오후 입고분이 다음 날 오전에 출고된다.</PopoverDescription>\n      </PopoverContent>\n    </Popover>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <Popover defaultOpen>\n      <PopoverTrigger render={<Button variant=\"secondary\" />}>정산 예정일</PopoverTrigger>\n      <PopoverContent>\n        <PopoverTitle>12월 15일 정산</PopoverTitle>\n        <PopoverDescription>구매 확정 후 7일이 지나면 정산 대상이 된다.</PopoverDescription>\n      </PopoverContent>\n    </Popover>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from \"@/components/ui/popover\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Overlay/Popover\",\n  component: Popover,\n};\n\nexport const Default = {\n  render: () => (\n    <Popover>\n      <PopoverTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Why is shipping delayed?\", ko: \"배송 지연 사유\" })}</PopoverTrigger>\n      <PopoverContent>\n        <PopoverTitle>{sample({ en: \"Fulfillment center outbound delay\", ko: \"물류센터 출고 지연\" })}</PopoverTitle>\n        <PopoverDescription>\n          {sample({ en: \"Stock received on the afternoon of Dec 7 ships the next morning.\", ko: \"12월 7일 오후 입고분이 다음 날 오전에 출고된다.\" })}\n        </PopoverDescription>\n      </PopoverContent>\n    </Popover>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <Popover defaultOpen>\n      <PopoverTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Settlement date\", ko: \"정산 예정일\" })}</PopoverTrigger>\n      <PopoverContent>\n        <PopoverTitle>{sample({ en: \"Settles on Dec 15\", ko: \"12월 15일 정산\" })}</PopoverTitle>\n        <PopoverDescription>{sample({ en: \"An order becomes eligible for settlement 7 days after the purchase is confirmed.\", ko: \"구매 확정 후 7일이 지나면 정산 대상이 된다.\" })}</PopoverDescription>\n      </PopoverContent>\n    </Popover>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Popover",

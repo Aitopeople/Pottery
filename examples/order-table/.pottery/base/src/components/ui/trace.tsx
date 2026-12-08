@@ -32,7 +32,7 @@ export function Trace({ steps, className }: { steps: TraceStep[]; className?: st
               disabled={!s.detail}
               aria-expanded={s.detail ? open === i : undefined}
               onClick={() => setOpen(open === i ? undefined : i)}
-              className="flex items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg disabled:cursor-default"
+              className={"flex items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg disabled:cursor-default " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
             >
               <span className={cn(s.status === "pending" && "text-fg-subtle")}>{s.title}</span>
               {s.duration && <span className="shrink-0 text-label-sm text-fg-subtle tabular-nums">{s.duration}</span>}

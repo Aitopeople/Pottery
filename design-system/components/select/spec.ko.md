@@ -28,6 +28,7 @@
 - 키보드: `Tab`으로 트리거에 포커스한다. `Enter`, `Space`, `ArrowDown`, `ArrowUp`으로 목록을 연다. 목록 안에서는 `ArrowDown`/`ArrowUp`으로 하이라이트를 옮기고, `Home`/`End`로 처음이나 끝 선택지로 가며, 글자를 치면 그 글자로 시작하는 다음 선택지로 간다. `Enter`나 `Space`로 하이라이트한 선택지를 고르고 목록을 닫는다. `Escape`는 값을 바꾸지 않고 닫는다. 비활성 선택지는 하이라이트되지만 고를 수 없다.
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px. 열면 포커스가 목록 안의 고른 선택지로 가고, 닫으면 트리거로 돌아온다.
 - 이름: `aria-label`을 주거나 FieldLabel이 있는 Field 안에 둔다. placeholder는 레이블이 아니다.
+- 내장 문구: `placeholder` 기본값은 "Select"다. 제품 언어로 넘긴다. 예: `placeholder="주문 상태"`
 
 ## 간격
 

@@ -10,9 +10,9 @@ describe("Calendar keyboard", () => {
     const user = userEvent.setup();
     render(<Calendar mode="single" selected={new Date(2026, 11, 7)} defaultMonth={new Date(2026, 11, 1)} />);
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "이전 달로 이동" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Go to the Previous Month" }));
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "다음 달로 이동" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Go to the Next Month" }));
     await user.tab();
     expect(focusedDay()).toBe("7");
     await user.keyboard("{ArrowRight}");
@@ -20,14 +20,14 @@ describe("Calendar keyboard", () => {
     await user.keyboard("{ArrowDown}");
     expect(focusedDay()).toBe("15");
     await user.keyboard("{Home}");
-    expect(focusedDay()).toBe("13"); // weeks start on Sunday in the ko locale
+    expect(focusedDay()).toBe("13"); // weeks start on Sunday in the default (en-US) locale
     await user.keyboard("{End}");
     expect(focusedDay()).toBe("19");
     await user.keyboard("{PageDown}");
-    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("2027년 1월");
+    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("January 2027");
     expect(focusedDay()).toBe("19");
     await user.keyboard("{PageUp}{ArrowLeft}");
-    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("2026년 12월");
+    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("December 2026");
     expect(focusedDay()).toBe("18");
   });
 
@@ -45,6 +45,6 @@ describe("Calendar keyboard", () => {
     // Saturday the 12th is disabled: arrow keys skip over it and land on Monday the 14th.
     await user.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
     expect(focusedDay()).toBe("14");
-    expect(screen.getByRole("button", { name: /12일/ }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: /December 12th/ }).hasAttribute("disabled")).toBe(true);
   });
 });

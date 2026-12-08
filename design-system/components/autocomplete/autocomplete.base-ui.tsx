@@ -14,7 +14,7 @@ export interface AutocompleteProps {
   "aria-label"?: string;
 }
 
-export function Autocomplete({ items, placeholder, emptyText = "후보가 없다", className, disabled, defaultOpen, autoFocus, ...props }: AutocompleteProps) {
+export function Autocomplete({ items, placeholder, emptyText = "No suggestions", className, disabled, defaultOpen, autoFocus, ...props }: AutocompleteProps) {
   return (
     <BaseAutocomplete.Root items={items} disabled={disabled} defaultOpen={defaultOpen}>
       <BaseAutocomplete.Input data-slot="autocomplete" placeholder={placeholder} aria-label={props["aria-label"]} autoFocus={autoFocus} className={cn("cn-input", className)} />

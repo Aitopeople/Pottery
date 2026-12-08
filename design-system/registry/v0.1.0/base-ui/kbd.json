@@ -19,14 +19,14 @@
       "path": "kbd.stories.tsx",
       "type": "registry:example",
       "target": "kbd.stories.tsx",
-      "content": "import { Kbd } from \"@/components/ui/kbd\";\n\nexport default { title: \"Foundation/Kbd\", component: Kbd };\n\nexport const Shortcut = {\n  render: () => (\n    <span className=\"inline-flex items-center gap-2xs text-body-sm text-fg-subtle\">\n      검색 <Kbd>Ctrl</Kbd> <Kbd>K</Kbd>\n    </span>\n  ),\n};\n"
+      "content": "import { Kbd } from \"@/components/ui/kbd\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Foundation/Kbd\", component: Kbd };\n\nexport const Shortcut = {\n  render: () => (\n    <span className=\"inline-flex items-center gap-2xs text-body-sm text-fg-subtle\">\n      {sample({ en: \"Search\", ko: \"검색\" })} <Kbd>Ctrl</Kbd> <Kbd>K</Kbd>\n    </span>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Kbd"

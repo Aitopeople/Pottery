@@ -26,7 +26,8 @@
 - 역할: InputOTP는 칸마다 `<input>`이 하나씩 있는 `<div role="group">`이다(Base UI OTPField). 기본으로 숫자만 받는다(`inputMode="numeric"`).
 - 키보드: 필드 전체가 `Tab` 정지점 하나이고, 첫 빈 칸에 포커스가 온다. 입력하면 칸을 채우고 다음 칸으로 간다. `Backspace`는 지우고 앞 칸으로 간다. `ArrowLeft`와 `ArrowRight`로 칸 사이를 옮기고, `Home`과 `End`는 첫 칸과 마지막 칸으로 간다. 붙여넣으면 포커스된 칸부터 채운다.
 - 포커스: `:focus-visible`에서 `color.focus` 링, 두께 2px, 칸 테두리를 덮도록 1px 안쪽.
-- 이름: InputOTP에 준 `id`(첫 칸이 이 `id`를 받는다)를 `<label htmlFor>`로 가리키거나, Field 안에서 FieldLabel을 쓴다. Base UI는 첫 칸의 `aria-label`을 무시하고, InputOTP에 준 `aria-label`은 그룹 이름만 된다. 나머지 칸은 위치로 이름이 붙는다("2번째 자리", …).
+- 이름: InputOTP에 준 `id`(첫 칸이 이 `id`를 받는다)를 `<label htmlFor>`로 가리키거나, Field 안에서 FieldLabel을 쓴다. Base UI는 첫 칸의 `aria-label`을 무시하고, InputOTP에 준 `aria-label`은 그룹 이름만 된다. 나머지 칸은 위치로 이름이 붙는다("Digit 2", …).
+- 내장 문구: 칸 이름은 영어가 기본이다(`Digit 2`, …). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `` labels={{ slot: (n) => `${n}번째 자리` }} ``
 
 ## 간격
 

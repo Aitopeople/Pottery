@@ -15,9 +15,9 @@ None. Pass `language` for the label in the header.
 
 ## States
 
-- `default` — header with language and `복사` button above the code → `Default`
+- `default` — header with language and `Copy` button above the code → `Default`
 - `focus-visible` — focus ring on the copy button after keyboard focus → `FocusVisible`
-- After a copy, the button reads `복사됨` for 1.5 seconds, then `복사` again. It depends on the clipboard, so it has no story.
+- After a copy, the button reads `Copied` for 1.5 seconds, then `Copy` again. It depends on the clipboard, so it has no story.
 - Hover on the copy button fills it with `color.surface.muted` and darkens its text to `color.fg.default`; it is a pointer interaction, so it has no story.
 
 ## Accessibility
@@ -25,7 +25,8 @@ None. Pass `language` for the label in the header.
 - Role: a `<figure>` whose `<figcaption>` holds the language and the copy button; the code is `<pre><code>`.
 - Keyboard: `Tab` moves to the copy button; `Enter` and `Space` copy the code to the clipboard.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. Focus stays on the button after copying.
-- Name: the button's visible label, `복사`, then `복사됨` after a copy. The label change is not announced through a live region. The figure's name comes from its caption (the language and the button text).
+- Name: the button's visible label, `Copy`, then `Copied` after a copy. The label change is not announced through a live region. The figure's name comes from its caption (the language and the button text).
+- Built-in text: English by default (`Copy`, `Copied`). To show it in another language, pass `labels` with only the entries to change, for example `labels={{ copy: "복사", copied: "복사됨" }}`.
 - The `<pre>` scrolls horizontally but is not in the tab order, so a keyboard user can't scroll a long line without a pointer, except in browsers that make scroll containers focusable on their own.
 
 ## Spacing

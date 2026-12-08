@@ -7,7 +7,7 @@ A free-text input that suggests matching values while you type.
 - Use when values outside the suggestions are also allowed: addresses, cities, tags, search terms.
 - To pick only from a fixed set, use Combobox. For a short list with no typing, use Select.
 - Pass `items` as strings. The wrapper does not expose the typed value yet; read it from the surrounding form (`name` on a Field) until it does.
-- Write `emptyText` as a plain statement ("후보가 없다"). It only shows while the popup is open with no match; free text is still accepted.
+- Write `emptyText` as a plain statement ("No matching city"). It only shows while the popup is open with no match; free text is still accepted.
 
 ## Variants
 
@@ -29,6 +29,7 @@ None. One input style at `spacing.control-md` height; change the width with `cla
 - Keyboard: `Tab` focuses the input. Typing filters the suggestions and opens the list. `ArrowDown` opens the list, then moves the highlight; `ArrowUp` moves it back. Nothing is highlighted until you arrow into the list. `Enter` on a highlighted suggestion fills the input with it and closes the list. `Escape` closes the list and keeps what was typed.
 - Focus: stays in the input; the highlighted suggestion is announced through `aria-activedescendant`. `color.focus` outline, 2px, inset by 1px, on `:focus-visible` only.
 - Name: pass `aria-label`, or put the Autocomplete in a Field with a FieldLabel (Base UI links the label and FieldError to the input). The placeholder is not a label.
+- Built-in text: `emptyText` is "No suggestions" by default; pass it in your product's language, e.g. `emptyText="후보가 없다"`.
 
 ## Spacing
 

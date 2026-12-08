@@ -7,7 +7,7 @@
 - 선택지가 많아 검색이 필요할 때 쓴다(대략 10개 이상이거나, 사용자가 이름을 이미 아는 값).
 - 훑어보고 고르는 짧은 목록은 Select, 목록에 없는 값도 받아야 하면 Autocomplete를 쓴다.
 - `options`는 `{ label, value }` 배열로 넘긴다. `onValueChange`는 선택지 객체 전체를 받고, 지우면 `null`을 받는다.
-- `emptyText`는 무슨 일이 일어났는지 그대로 적는다("찾는 항목이 없다").
+- `emptyText`는 무슨 일이 일어났는지 그대로 적는다("찾는 택배사가 없다").
 
 ## 변형
 
@@ -30,6 +30,7 @@
 - 키보드: `Tab`으로 입력에 포커스한다. 글자를 치면 목록이 열리고 걸러진다. `ArrowDown`/`ArrowUp`으로 목록을 열고 하이라이트를 옮긴다. `Enter`로 하이라이트한 선택지를 고르면 입력에 그 레이블이 채워지고 목록이 닫힌다. `Escape`로 목록을 닫는다.
 - 포커스: 포커스는 계속 입력에 있고, 하이라이트한 선택지는 `aria-activedescendant`로 읽힌다. `:focus-visible`에서만 `color.focus` 외곽선, 두께 2px, 안쪽으로 1px.
 - 이름: `aria-label`을 주거나 FieldLabel이 있는 Field 안에 둔다(Base UI가 레이블과 FieldError를 입력에 연결한다). placeholder는 레이블이 아니다.
+- 내장 문구: 영어가 기본이다(화살표 버튼 이름 "Show options", `emptyText` "No matches"). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘기고(예: `labels={{ open: "목록 열기" }}`) `emptyText`도 넘긴다.
 
 ## 간격
 

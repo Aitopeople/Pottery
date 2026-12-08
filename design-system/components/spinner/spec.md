@@ -5,7 +5,7 @@ A rotating indicator for short waits whose length and shape you don't know.
 ## Usage
 
 - Use for waits of a second or more after an action (saving, sending) or while a small region loads.
-- Change `label` to say what is loading ("주문 불러오는 중"); the default is "불러오는 중".
+- Change `label` to say what is loading ("Loading orders"); the default is "Loading".
 - If you know the shape of the content, Skeleton is better. If you know how far along the task is, use Progress.
 - Inside a Button, keep the button's label and use its `loading` state rather than replacing the label with a spinner.
 
@@ -24,6 +24,7 @@ A rotating indicator for short waits whose length and shape you don't know.
 - Keyboard: none; Spinner is not focusable.
 - Focus: none. Don't move focus to a spinner; keep it on the control that started the wait.
 - Name: `label`. Screen readers announce it politely when it appears; some don't announce a live region that is mounted with its text, so for long waits also update a status message elsewhere when the content arrives.
+- Built-in text: the screen-reader `label` is "Loading" by default; pass one in your product's language, e.g. `label="주문 불러오는 중"`.
 - Show one spinner per region: several at once produce several announcements.
 
 ## Spacing

@@ -22,14 +22,14 @@
       "path": "tooltip.stories.tsx",
       "type": "registry:example",
       "target": "tooltip.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { Tooltip } from \"@/components/ui/tooltip\";\n\nexport default {\n  title: \"Overlay/Tooltip\",\n  component: Tooltip,\n};\n\nexport const Default = {\n  render: () => (\n    <Tooltip content=\"송장 출력\">\n      <Button variant=\"ghost\" size=\"sm\" aria-label=\"송장 출력\">\n        🖨\n      </Button>\n    </Tooltip>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Tooltip content=\"주문 새로고침\">\n      <Button variant=\"ghost\" size=\"sm\" aria-label=\"주문 새로고침\" autoFocus>\n        ↻\n      </Button>\n    </Tooltip>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Tooltip } from \"@/components/ui/tooltip\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Overlay/Tooltip\",\n  component: Tooltip,\n};\n\nexport const Default = {\n  render: () => (\n    <Tooltip content={sample({ en: \"Print shipping label\", ko: \"송장 출력\" })}>\n      <Button variant=\"ghost\" size=\"sm\" aria-label={sample({ en: \"Print shipping label\", ko: \"송장 출력\" })}>\n        🖨\n      </Button>\n    </Tooltip>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Tooltip content={sample({ en: \"Refresh orders\", ko: \"주문 새로고침\" })}>\n      <Button variant=\"ghost\" size=\"sm\" aria-label={sample({ en: \"Refresh orders\", ko: \"주문 새로고침\" })} autoFocus>\n        ↻\n      </Button>\n    </Tooltip>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Tooltip"

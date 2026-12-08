@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Calendar } from "@/components/ui/calendar";
+import { Calendar, type CalendarProps } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
@@ -13,14 +13,17 @@ export interface DatePickerProps {
   autoFocus?: boolean;
   className?: string;
   "aria-label"?: string;
+  /** Language of the calendar and of the date shown in the trigger, from `react-day-picker/locale`. English when unset. */
+  locale?: CalendarProps["locale"];
 }
 
-const format = (d: Date) => d.getFullYear() + ". " + (d.getMonth() + 1) + ". " + d.getDate() + ".";
+const formatDate = (d: Date, locale: CalendarProps["locale"]) => new Intl.DateTimeFormat(locale?.code ?? "en-US", { dateStyle: "medium" }).format(d);
 
-export function DatePicker({ value, onChange, placeholder = "날짜 선택", disabled, defaultOpen = false, autoFocus, className, ...props }: DatePickerProps) {
+export function DatePicker({ value, onChange, placeholder = "Pick a date", locale, disabled, defaultOpen = false, autoFocus, className, ...props }: DatePickerProps) {
   const [open, setOpen] = React.useState(defaultOpen);
   const [inner, setInner] = React.useState<Date | undefined>(value);
   const date = value ?? inner;
+  const format = (d: Date) => formatDate(d, locale);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -40,6 +43,7 @@ export function DatePicker({ value, onChange, placeholder = "날짜 선택", dis
       <PopoverContent className="w-auto p-sm" align="start">
         <Calendar
           mode="single"
+          locale={locale}
           autoFocus
           selected={date}
           defaultMonth={date}

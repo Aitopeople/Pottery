@@ -21,7 +21,8 @@ Slides of equal weight that people browse horizontally, one at a time.
 ## Accessibility
 
 - Role: a region with `aria-roledescription="carousel"`; pass `aria-label` to name it. Each CarouselItem is `role="group"` with `aria-roledescription="slide"`; give it an `aria-label` such as "1 / 3".
-- Controls: two secondary `sm` Buttons labelled "이전" and "다음" (fixed Korean labels), with arrow glyphs as their content.
+- Controls: two secondary `sm` Buttons labelled "Previous slide" and "Next slide", with arrow glyphs as their content.
+- Built-in text: English by default ("Previous slide", "Next slide"). To show it in another language, pass `labels` with only the entries to change, for example `labels={{ previous: "이전", next: "다음" }}`.
 - Keyboard: `Tab` reaches the previous and next buttons; `Enter` and `Space` scroll by one slide. There is no arrow-key navigation on the slides.
 - Focus: the buttons keep focus when they become disabled at either end (`focusableWhenDisabled`, `aria-disabled`), so keyboard users aren't dropped to the page. Button's `color.focus` ring shows on `:focus-visible`.
 - Slides that are scrolled out of view stay in the tab order; avoid putting links or buttons inside slides, or keep them to the first slide.

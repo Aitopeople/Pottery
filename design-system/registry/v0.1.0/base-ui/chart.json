@@ -21,14 +21,14 @@
       "path": "chart.stories.tsx",
       "type": "registry:example",
       "target": "chart.stories.tsx",
-      "content": "import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from \"recharts\";\nimport { ChartContainer, chartColors } from \"@/components/ui/chart\";\n\nconst data = [\n  { day: \"월\", orders: 18 },\n  { day: \"화\", orders: 24 },\n  { day: \"수\", orders: 21 },\n  { day: \"목\", orders: 30 },\n  { day: \"금\", orders: 27 },\n];\n\nexport default { title: \"Data Display/Chart\", component: ChartContainer };\n\nexport const Bars = {\n  render: () => (\n    <ChartContainer aria-label=\"요일별 주문 수\" className=\"max-w-[28rem]\">\n      <BarChart data={data}>\n        <CartesianGrid vertical={false} />\n        <XAxis dataKey=\"day\" tickLine={false} axisLine={false} />\n        <YAxis tickLine={false} axisLine={false} width={32} />\n        <Tooltip cursor={{ fill: \"var(--color-surface-muted)\" }} />\n        <Bar dataKey=\"orders\" name=\"주문\" fill={chartColors[0]} radius={[4, 4, 0, 0]} />\n      </BarChart>\n    </ChartContainer>\n  ),\n};\n"
+      "content": "import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from \"recharts\";\nimport { ChartContainer, chartColors } from \"@/components/ui/chart\";\nimport { sample } from \"@/lib/sample\";\n\nconst data = [\n  { day: sample({ en: \"Mon\", ko: \"월\" }), orders: 18 },\n  { day: sample({ en: \"Tue\", ko: \"화\" }), orders: 24 },\n  { day: sample({ en: \"Wed\", ko: \"수\" }), orders: 21 },\n  { day: sample({ en: \"Thu\", ko: \"목\" }), orders: 30 },\n  { day: sample({ en: \"Fri\", ko: \"금\" }), orders: 27 },\n];\n\nexport default { title: \"Data Display/Chart\", component: ChartContainer };\n\nexport const Bars = {\n  render: () => (\n    <ChartContainer aria-label={sample({ en: \"Orders by weekday\", ko: \"요일별 주문 수\" })} className=\"max-w-[28rem]\">\n      <BarChart data={data}>\n        <CartesianGrid vertical={false} />\n        <XAxis dataKey=\"day\" tickLine={false} axisLine={false} />\n        <YAxis tickLine={false} axisLine={false} width={32} />\n        <Tooltip cursor={{ fill: \"var(--color-surface-muted)\" }} />\n        <Bar dataKey=\"orders\" name={sample({ en: \"Orders\", ko: \"주문\" })} fill={chartColors[0]} radius={[4, 4, 0, 0]} />\n      </BarChart>\n    </ChartContainer>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "ChartContainer",

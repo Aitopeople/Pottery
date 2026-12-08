@@ -11,7 +11,7 @@ describe("FileUpload keyboard", () => {
     const onPick = vi.fn();
     input.addEventListener("click", onPick);
     await user.tab();
-    const zone = screen.getByRole("button", { name: /파일을 끌어다 놓거나/ });
+    const zone = screen.getByRole("button", { name: /Drop files here or click to choose/ });
     expect(document.activeElement).toBe(zone);
     await user.keyboard("{Enter}");
     await user.keyboard(" ");
@@ -28,7 +28,7 @@ describe("FileUpload keyboard", () => {
     expect(onFilesChange).toHaveBeenLastCalledWith([expect.objectContaining({ name: "orders.csv" })]);
     await user.tab(); // drop zone
     await user.tab(); // remove button of the listed file
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "orders.csv 삭제" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove orders.csv" }));
     await user.keyboard("{Enter}");
     expect(screen.queryByRole("listitem")).toBeNull();
     expect(onFilesChange).toHaveBeenLastCalledWith([]);

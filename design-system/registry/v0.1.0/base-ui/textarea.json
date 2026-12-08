@@ -19,14 +19,14 @@
       "path": "textarea.stories.tsx",
       "type": "registry:example",
       "target": "textarea.stories.tsx",
-      "content": "import { Textarea } from \"@/components/ui/textarea\";\n\nexport default {\n  title: \"Forms/Textarea\",\n  component: Textarea,\n  args: { placeholder: \"배송 메모\", \"aria-label\": \"배송 메모\", rows: 3 },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\nexport const Invalid = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-2xs\">\n      <Textarea aria-label=\"배송 메모\" aria-invalid aria-describedby=\"delivery-note-error\" rows={3} />\n      <p id=\"delivery-note-error\" className=\"text-label-sm text-danger-fg\">\n        배송 메모를 입력한다\n      </p>\n    </div>\n  ),\n};\nexport const FocusVisible = { args: { autoFocus: true } };\n"
+      "content": "import { Textarea } from \"@/components/ui/textarea\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Textarea\",\n  component: Textarea,\n  args: { placeholder: sample({ en: \"Delivery note\", ko: \"배송 메모\" }), \"aria-label\": sample({ en: \"Delivery note\", ko: \"배송 메모\" }), rows: 3 },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\nexport const Invalid = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-2xs\">\n      <Textarea aria-label={sample({ en: \"Delivery note\", ko: \"배송 메모\" })} aria-invalid aria-describedby=\"delivery-note-error\" rows={3} />\n      <p id=\"delivery-note-error\" className=\"text-label-sm text-danger-fg\">\n        {sample({ en: \"Enter a delivery note\", ko: \"배송 메모를 입력한다\" })}\n      </p>\n    </div>\n  ),\n};\nexport const FocusVisible = { args: { autoFocus: true } };\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Textarea"

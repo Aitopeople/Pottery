@@ -23,7 +23,8 @@ None. Pass BreadcrumbItem children; Breadcrumb draws the separators between them
 ## Accessibility
 
 - Role: a `<nav>` landmark around an `<ol>`. The `/` separators are `aria-hidden` list items, so screen readers count only the pages.
-- Name: the `<nav>` is labelled "경로" by default. Pass `aria-label` (for example "Breadcrumb" in English products) to override it.
+- Name: the `<nav>` is labelled "Breadcrumb" by default.
+- Built-in text: the "Breadcrumb" name is English by default; pass `aria-label` in your product's language to change it, e.g. `aria-label="경로"`.
 - Keyboard: `Tab` moves through the links; `Enter` follows one. BreadcrumbPage is plain text and takes no focus.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only, with `radius.sm` corners.
 - Breadcrumb puts a separator between every child, so pass only BreadcrumbItem elements (conditionals that render `null` are dropped).

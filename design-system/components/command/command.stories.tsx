@@ -1,21 +1,22 @@
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
+import { sample } from "@/lib/sample";
 
 export default { title: "Navigation/Command", component: Command };
 
 export const Default = {
   render: () => (
     <Command className="max-w-[24rem]">
-      <CommandInput placeholder="명령이나 주문번호 검색" />
+      <CommandInput placeholder={sample({ en: "Search commands or order numbers", ko: "명령이나 주문번호 검색" })} />
       <CommandList>
-        <CommandEmpty>결과가 없다</CommandEmpty>
-        <CommandGroup heading="이동">
-          <CommandItem>전체 주문</CommandItem>
-          <CommandItem>배송 현황</CommandItem>
+        <CommandEmpty>{sample({ en: "No results", ko: "결과가 없다" })}</CommandEmpty>
+        <CommandGroup heading={sample({ en: "Go to", ko: "이동" })}>
+          <CommandItem>{sample({ en: "All orders", ko: "전체 주문" })}</CommandItem>
+          <CommandItem>{sample({ en: "Shipment status", ko: "배송 현황" })}</CommandItem>
         </CommandGroup>
         <CommandSeparator />
-        <CommandGroup heading="작업">
-          <CommandItem>송장 일괄 출력</CommandItem>
-          <CommandItem>엑셀로 내보내기</CommandItem>
+        <CommandGroup heading={sample({ en: "Actions", ko: "작업" })}>
+          <CommandItem>{sample({ en: "Print labels in bulk", ko: "송장 일괄 출력" })}</CommandItem>
+          <CommandItem>{sample({ en: "Export to Excel", ko: "엑셀로 내보내기" })}</CommandItem>
         </CommandGroup>
       </CommandList>
     </Command>
@@ -25,9 +26,9 @@ export const Default = {
 export const Empty = {
   render: () => (
     <Command className="max-w-[24rem]">
-      <CommandInput placeholder="명령이나 주문번호 검색" />
+      <CommandInput placeholder={sample({ en: "Search commands or order numbers", ko: "명령이나 주문번호 검색" })} />
       <CommandList>
-        <CommandEmpty>결과가 없다</CommandEmpty>
+        <CommandEmpty>{sample({ en: "No results", ko: "결과가 없다" })}</CommandEmpty>
       </CommandList>
     </Command>
   ),
@@ -36,11 +37,11 @@ export const Empty = {
 export const Disabled = {
   render: () => (
     <Command className="max-w-[24rem]">
-      <CommandInput placeholder="명령이나 주문번호 검색" />
+      <CommandInput placeholder={sample({ en: "Search commands or order numbers", ko: "명령이나 주문번호 검색" })} />
       <CommandList>
-        <CommandGroup heading="작업">
-          <CommandItem>송장 일괄 출력</CommandItem>
-          <CommandItem disabled>정산 마감(월말에만 가능)</CommandItem>
+        <CommandGroup heading={sample({ en: "Actions", ko: "작업" })}>
+          <CommandItem>{sample({ en: "Print labels in bulk", ko: "송장 일괄 출력" })}</CommandItem>
+          <CommandItem disabled>{sample({ en: "Close settlement (month-end only)", ko: "정산 마감(월말에만 가능)" })}</CommandItem>
         </CommandGroup>
       </CommandList>
     </Command>
@@ -49,11 +50,11 @@ export const Disabled = {
 
 export const FocusVisible = {
   render: () => (
-    <Command className="max-w-[24rem]" label="명령 검색">
-      <CommandInput autoFocus placeholder="명령이나 주문번호 검색" />
+    <Command className="max-w-[24rem]" label={sample({ en: "Search commands", ko: "명령 검색" })}>
+      <CommandInput autoFocus placeholder={sample({ en: "Search commands or order numbers", ko: "명령이나 주문번호 검색" })} />
       <CommandList>
-        <CommandItem>전체 주문</CommandItem>
-        <CommandItem>배송 현황</CommandItem>
+        <CommandItem>{sample({ en: "All orders", ko: "전체 주문" })}</CommandItem>
+        <CommandItem>{sample({ en: "Shipment status", ko: "배송 현황" })}</CommandItem>
       </CommandList>
     </Command>
   ),
@@ -61,12 +62,12 @@ export const FocusVisible = {
 
 export const Dialog = {
   render: () => (
-    <CommandDialog open onOpenChange={() => {}} label="명령 팔레트">
-      <CommandInput placeholder="명령이나 주문번호 검색" />
+    <CommandDialog open onOpenChange={() => {}} label={sample({ en: "Command palette", ko: "명령 팔레트" })}>
+      <CommandInput placeholder={sample({ en: "Search commands or order numbers", ko: "명령이나 주문번호 검색" })} />
       <CommandList>
-        <CommandEmpty>결과가 없다</CommandEmpty>
-        <CommandItem>전체 주문</CommandItem>
-        <CommandItem>배송 현황</CommandItem>
+        <CommandEmpty>{sample({ en: "No results", ko: "결과가 없다" })}</CommandEmpty>
+        <CommandItem>{sample({ en: "All orders", ko: "전체 주문" })}</CommandItem>
+        <CommandItem>{sample({ en: "Shipment status", ko: "배송 현황" })}</CommandItem>
       </CommandList>
     </CommandDialog>
   ),

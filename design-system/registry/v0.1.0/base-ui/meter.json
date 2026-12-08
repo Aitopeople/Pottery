@@ -21,14 +21,14 @@
       "path": "meter.stories.tsx",
       "type": "registry:example",
       "target": "meter.stories.tsx",
-      "content": "import { Meter } from \"@/components/ui/meter\";\n\nexport default {\n  title: \"Feedback/Meter\",\n  component: Meter,\n  args: { value: 72, label: \"이번 달 발송 한도\", className: \"max-w-[24rem]\" },\n};\n\nexport const Default = {};\n"
+      "content": "import { Meter } from \"@/components/ui/meter\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Feedback/Meter\",\n  component: Meter,\n  args: { value: 72, label: sample({ en: \"Shipping limit this month\", ko: \"이번 달 발송 한도\" }), className: \"max-w-[24rem]\" },\n};\n\nexport const Default = {};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Meter"

@@ -19,7 +19,7 @@ Renders a table from column definitions (`columns`) and rows (`rows`), with row 
 - `default` — rows, nothing selected → `Default`
 - `indeterminate` — some rows selected: those rows are tinted and checked, the header checkbox shows a dash → `Selectable`
 - `all-selected` — every row selected: the header checkbox is checked → `AllSelected`
-- `empty` — no rows: the `empty` message fills one full-width row (default "데이터가 없습니다") → `Empty`
+- `empty` — no rows: the `empty` message fills one full-width row (default "No data") → `Empty`
 - Loading is not built in yet (planned for a later release): show Skeleton rows or a Spinner in the table's place meanwhile.
 - Selection is uncontrolled by default. Pass `selected` with `onSelectedChange` to control it.
 
@@ -28,7 +28,8 @@ Renders a table from column definitions (`columns`) and rows (`rows`), with row 
 - Role: a native `<table>` (Table). With `selectable`, each checkbox is a Base UI Checkbox (`role="checkbox"`, `aria-checked` `true`, `false` or `mixed`).
 - Keyboard: `Tab` moves through the select-all checkbox, then each row's checkbox, in reading order. `Space` toggles the focused checkbox; `Enter` does not. Toggling select-all checks or clears every row.
 - Focus: the checkbox shows the `color.focus` ring and keeps focus after toggling.
-- Name: pass `aria-label`; it names the `<table>`. The checkboxes are named "전체 선택" and "`<row id>` 선택" from `getRowId`, so make row ids readable (an order number, not a database key).
+- Name: pass `aria-label`; it names the `<table>`. The checkboxes are named "Select all rows" and "Select `<row id>`" from `getRowId`, so make row ids readable (an order number, not a database key).
+- Built-in text: English by default (`Select all rows`, `Select <row id>`); pass `labels` with only the entries to change, for example `` labels={{ selectAll: "전체 선택", selectRow: (id) => `${id} 선택` }} ``. The empty-state text is `empty` ("No data" by default).
 - A selected row is tinted and its checkbox is checked, so the state is not shown by color alone.
 
 ## Spacing

@@ -21,14 +21,14 @@
       "path": "slider.stories.tsx",
       "type": "registry:example",
       "target": "slider.stories.tsx",
-      "content": "import * as React from \"react\";\nimport { Slider, type SliderProps } from \"@/components/ui/slider\";\n\nexport default {\n  title: \"Forms/Slider\",\n  component: Slider,\n  args: { defaultValue: 40, \"aria-label\": \"할인율\", className: \"max-w-[20rem]\" },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n\n/** Focuses the thumb on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector<HTMLElement>('input[type=\"range\"]')?.focus(), []);\n  return <div ref={ref}>{children}</div>;\n}\n\nexport const FocusVisible = {\n  render: (args: SliderProps) => (\n    <FocusFirst>\n      <Slider {...args} />\n    </FocusFirst>\n  ),\n};\n"
+      "content": "import * as React from \"react\";\nimport { Slider, type SliderProps } from \"@/components/ui/slider\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Slider\",\n  component: Slider,\n  args: { defaultValue: 40, \"aria-label\": sample({ en: \"Discount rate\", ko: \"할인율\" }), className: \"max-w-[20rem]\" },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n\n/** Focuses the thumb on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector<HTMLElement>('input[type=\"range\"]')?.focus(), []);\n  return <div ref={ref}>{children}</div>;\n}\n\nexport const FocusVisible = {\n  render: (args: SliderProps) => (\n    <FocusFirst>\n      <Slider {...args} />\n    </FocusFirst>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Slider"
