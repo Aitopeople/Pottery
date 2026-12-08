@@ -1,0 +1,51 @@
+---
+status: draft
+task: <kebab-case-name>
+created: <YYYY-MM-DD>
+---
+
+# <What this is, in one line>
+
+## Job
+
+When <situation>, I want to <motivation>, so I can <outcome>.
+
+## Who and where
+
+- Who: <role, how often they do this>
+- Device: <desktop / phone / both>, input: <pointer / touch / keyboard>
+- Languages it ships in: <ko, en>
+
+## Time budget
+
+<Half a day / two days / a week>. If it does not fit, cut scope; do not move the budget.
+
+## Breadboard
+
+Places, what can be done in each, and where it leads. Words only.
+
+- **<Place>**
+  - <Affordance> → <place it leads to> · component: <name from `pottery find`, or "none">
+
+## States to cover
+
+<Seed list for `pottery-states`: empty (first use, no results), loading, errors, long and missing data, success.>
+
+## Not doing
+
+- No dark patterns: no consent or promotion sheet on entry, no screen without a way out or a way to decline, no fake or duplicate buttons.
+- <What is out of scope this time, and why>
+
+## Done means
+
+- <An outcome someone can observe: "an operator can refund one order in under 30 seconds">
+
+## Parts that exist
+
+| Need | Found | Installed |
+| --- | --- | --- |
+| <search box> | <input-group> | <yes / pottery add> |
+
+## Open questions
+
+- <Question for the user, with the options if there are any>

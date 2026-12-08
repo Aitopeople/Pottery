@@ -22,6 +22,6 @@ describe.runIf(existsSync(bin))("the skills in this repository", () => {
     expect(commands.init).toContain("--no-skills");
     const { skills, problems } = lintSkills(join(repo, "skills"), { commands });
     expect(problems).toEqual([]);
-    expect(skills.map((s) => s.name)).toEqual(expect.arrayContaining(["pottery", "pottery-a11y", "pottery-build", "pottery-motion", "pottery-review"]));
+    expect(skills.map((s) => s.name)).toEqual(expect.arrayContaining(["pottery", "pottery-a11y", "pottery-build", "pottery-copy", "pottery-motion", "pottery-review", "pottery-shape", "pottery-states"]));
   });
 });
