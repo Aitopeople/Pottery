@@ -49,7 +49,7 @@ const out = resolve(opt("out", join(here, "results", stamp)));
 const scratch = join(tmpdir(), "pottery-evals", stamp);
 
 /** Tools every run may use, the same for every configuration: files, and the project's own commands. */
-const ALLOWED = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pnpm *)", "Bash(npx *)", "Bash(node *)", "Bash(pottery *)", "Bash(git status*)", "Bash(git diff*)", "Bash(ls *)"];
+const ALLOWED = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pnpm *)", "Bash(npm *)", "Bash(npx *)", "Bash(node *)", "Bash(mkdir *)", "Bash(pottery *)", "Bash(git status*)", "Bash(git diff*)", "Bash(ls *)"];
 const SCREEN_CONDITIONS = ["baseline", "viewport_360_input_touch", "colorScheme_dark", "lang_ko", "lang_pseudo"];
 
 const sh = (cmd, cmdArgs, cwd, extra = {}) => execFileSync(cmd, cmdArgs, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024, shell: process.platform === "win32" && cmd === "pnpm", ...extra });
@@ -214,8 +214,10 @@ async function judge(task, labels) {
     release();
   }
   const reply = JSON.parse(res.stdout);
-  writeFileSync(join(out, `judge-${task.id}.md`), `${reply.result}\n`);
-  return extractJson(reply.result);
+  const { result, ...judgeRun } = reply;
+  writeFileSync(join(out, `judge-${task.id}.md`), `${result}\n`);
+  writeFileSync(join(out, `judge-${task.id}.json`), `${JSON.stringify(judgeRun, null, 2)}\n`);
+  return extractJson(result);
 }
 
 async function pool(items, limit, fn) {
