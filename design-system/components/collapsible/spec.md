@@ -20,6 +20,11 @@ None. Compose the panel content and the trigger label for each use.
 - `focus-visible` — focus ring on the trigger after keyboard focus → `FocusVisible`
 - Hover has no style of its own.
 
+## Motion
+
+- CollapsibleContent opens from height 0 to `--collapsible-panel-height` over `transition-duration.normal` with `ease.out` and closes faster, over `transition-duration.fast`; the icon turns over `transition-duration.normal`.
+- The height change stays under reduced motion: it reveals content in place rather than moving anything across the screen.
+
 ## Accessibility
 
 - Role: CollapsibleTrigger is a native `<button>` with `aria-expanded` (and `aria-controls` while open). The panel is a plain `<div>`.

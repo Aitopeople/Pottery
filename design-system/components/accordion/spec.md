@@ -23,6 +23,11 @@ A list of sections whose headings expand and collapse their content.
 - `focus-visible` — focus ring on the trigger after keyboard focus → `FocusVisible`
 - Hover has no style of its own; pointer and keyboard both toggle the same trigger.
 
+## Motion
+
+- AccordionContent opens from height 0 to `--accordion-panel-height` over `transition-duration.normal` with `ease.out` and closes faster, over `transition-duration.fast`; the icon turns over `transition-duration.normal`.
+- The height change stays under reduced motion: it reveals content in place rather than moving anything across the screen.
+
 ## Accessibility
 
 - Role: each AccordionTrigger is a native `<button>` inside a heading, `<h3>` by default (Base UI Accordion.Header), with `aria-expanded` (and `aria-controls` while open). Each panel has `role="region"` labelled by its trigger.

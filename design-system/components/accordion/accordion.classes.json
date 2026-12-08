@@ -1,7 +1,7 @@
 {
   "root": "w-full divide-y divide-line border-y border-line",
   "trigger": "group flex w-full items-center justify-between gap-sm py-md text-left text-body-md font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:opacity-50",
-  "icon": "shrink-0 text-fg-subtle transition-transform group-data-panel-open:rotate-180",
-  "panel": "h-(--accordion-panel-height) overflow-hidden text-body-sm text-fg-subtle transition-[height] data-ending-style:h-0 data-starting-style:h-0",
+  "icon": "shrink-0 text-fg-subtle transition-[rotate] duration-normal ease-out group-data-panel-open:rotate-180",
+  "panel": "h-(--accordion-panel-height) overflow-hidden text-body-sm text-fg-subtle transition-[height] duration-normal ease-out data-ending-style:duration-fast data-ending-style:h-0 data-starting-style:h-0",
   "inner": "pb-md"
 }
