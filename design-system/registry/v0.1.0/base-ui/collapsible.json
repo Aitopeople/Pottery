@@ -3,7 +3,7 @@
   "name": "collapsible",
   "type": "registry:ui",
   "title": "Collapsible",
-  "description": "한 영역을 펼치고 접는 토글",
+  "description": "A toggle that expands and collapses a single region",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -15,20 +15,20 @@
       "path": "collapsible.tsx",
       "type": "registry:ui",
       "target": "collapsible.tsx",
-      "content": "import * as React from \"react\";\nimport { Collapsible as Base } from \"@base-ui/react/collapsible\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const Collapsible = Base.Root;\n\nexport function CollapsibleTrigger({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Trigger>>) {\n  return (\n    <Base.Trigger className={cn(\"group inline-flex items-center gap-xs rounded-sm text-body-sm font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\", className)} {...props}>\n      <svg className=\"text-fg-subtle transition-transform group-data-panel-open:rotate-90\" width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" aria-hidden fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\">\n        <path d=\"m6 4 4 4-4 4\" strokeLinecap=\"round\" strokeLinejoin=\"round\" />\n      </svg>\n      {children}\n    </Base.Trigger>\n  );\n}\n\nexport function CollapsibleContent({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Panel>>) {\n  return <Base.Panel className={cn(\"h-(--collapsible-panel-height) overflow-hidden transition-[height] data-ending-style:h-0 data-starting-style:h-0\", className)} {...props} />;\n}\n"
+      "content": "import * as React from \"react\";\nimport { Collapsible as Base } from \"@base-ui/react/collapsible\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const Collapsible = Base.Root;\n\nexport function CollapsibleTrigger({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Trigger>>) {\n  return (\n    <Base.Trigger className={cn(\"group inline-flex items-center gap-xs rounded-sm text-body-sm font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:opacity-50\", className)} {...props}>\n      <svg className=\"text-fg-subtle transition-transform group-data-panel-open:rotate-90\" width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" aria-hidden fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\">\n        <path d=\"m6 4 4 4-4 4\" strokeLinecap=\"round\" strokeLinejoin=\"round\" />\n      </svg>\n      {children}\n    </Base.Trigger>\n  );\n}\n\nexport function CollapsibleContent({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Panel>>) {\n  return <Base.Panel className={cn(\"h-(--collapsible-panel-height) overflow-hidden transition-[height] data-ending-style:h-0 data-starting-style:h-0\", className)} {...props} />;\n}\n"
     },
     {
       "path": "collapsible.stories.tsx",
       "type": "registry:example",
       "target": "collapsible.stories.tsx",
-      "content": "import { Collapsible, CollapsibleContent, CollapsibleTrigger } from \"@/components/ui/collapsible\";\n\nexport default { title: \"Data Display/Collapsible\", component: Collapsible };\n\nexport const Default = {\n  render: () => (\n    <Collapsible>\n      <CollapsibleTrigger>고급 필터</CollapsibleTrigger>\n      <CollapsibleContent>\n        <p className=\"pt-xs text-body-sm text-fg-subtle\">결제 수단, 배송 지역, 쿠폰 사용 여부로 좁힌다.</p>\n      </CollapsibleContent>\n    </Collapsible>\n  ),\n};\n"
+      "content": "import { Collapsible, CollapsibleContent, CollapsibleTrigger } from \"@/components/ui/collapsible\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Data Display/Collapsible\", component: Collapsible };\n\nexport const Default = {\n  render: () => (\n    <Collapsible>\n      <CollapsibleTrigger>{sample({ en: \"Advanced filters\", ko: \"고급 필터\" })}</CollapsibleTrigger>\n      <CollapsibleContent>\n        <p className=\"pt-xs text-body-sm text-fg-subtle\">{sample({ en: \"Narrow by payment method, shipping region, and coupon use.\", ko: \"결제 수단, 배송 지역, 쿠폰 사용 여부로 좁힌다.\" })}</p>\n      </CollapsibleContent>\n    </Collapsible>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <Collapsible defaultOpen>\n      <CollapsibleTrigger>{sample({ en: \"Advanced filters\", ko: \"고급 필터\" })}</CollapsibleTrigger>\n      <CollapsibleContent>\n        <p className=\"pt-xs text-body-sm text-fg-subtle\">{sample({ en: \"Narrow by payment method, shipping region, and coupon use.\", ko: \"결제 수단, 배송 지역, 쿠폰 사용 여부로 좁힌다.\" })}</p>\n      </CollapsibleContent>\n    </Collapsible>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <Collapsible disabled>\n      <CollapsibleTrigger>{sample({ en: \"Advanced filters\", ko: \"고급 필터\" })}</CollapsibleTrigger>\n      <CollapsibleContent>\n        <p className=\"pt-xs text-body-sm text-fg-subtle\">{sample({ en: \"Narrow by payment method, shipping region, and coupon use.\", ko: \"결제 수단, 배송 지역, 쿠폰 사용 여부로 좁힌다.\" })}</p>\n      </CollapsibleContent>\n    </Collapsible>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Collapsible>\n      <CollapsibleTrigger autoFocus>{sample({ en: \"Advanced filters\", ko: \"고급 필터\" })}</CollapsibleTrigger>\n      <CollapsibleContent>\n        <p className=\"pt-xs text-body-sm text-fg-subtle\">{sample({ en: \"Narrow by payment method, shipping region, and coupon use.\", ko: \"결제 수단, 배송 지역, 쿠폰 사용 여부로 좁힌다.\" })}</p>\n      </CollapsibleContent>\n    </Collapsible>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Collapsible",
@@ -36,9 +36,20 @@
         "CollapsibleContent"
       ],
       "tokens": [
-        "spacing.xs"
+        "spacing.xs",
+        "radius.sm",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.focus",
+        "text.body-sm",
+        "font-weight.medium"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "한 영역을 펼치고 접는 토글"
+        }
+      }
     }
   }
 }

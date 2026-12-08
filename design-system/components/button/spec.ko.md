@@ -1,0 +1,47 @@
+# Button
+
+현재 화면에서 동작을 시작한다: 저장, 제출, 대화상자 열기.
+
+## 사용
+
+- 사용자가 지금 실행하는 동작에 쓴다. `primary` 버튼은 한 화면이나 대화상자에 하나만 둔다.
+- `danger`는 되돌릴 수 없는 동작에만 쓰고, 실행 전에 확인을 받는다(AlertDialog).
+- 다른 페이지로 이동할 때는 버튼이 아니라 링크를 쓴다. 링크가 버튼처럼 보여야 할 때만 `render={<a href="…" />}`를 준다.
+- 폼이 덜 채워졌다는 신호로 제출 버튼을 비활성화하지 않는다. 활성 상태로 두고 제출할 때 오류를 보여 준다.
+
+## 변형
+
+- `primary` — 주요 동작. 한 화면에 하나까지
+- `secondary` — 대안이나 보조 동작(취소, 내보내기)
+- `ghost` — 툴바, 테이블 행, 카드 안의 낮은 강조 동작
+- `danger` — 삭제처럼 되돌릴 수 없는 동작
+- `sm` · `md` · `lg` — `size`로 정하는 크기. 기본은 `md` → `Sizes`
+
+## 상태
+
+- `default` — 기본 상태 → `Primary`
+- `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
+- `disabled` — `disabled` prop. `data-disabled`가 붙고 불투명도 50%, 포커스할 수 없다
+- `loading` — `disabled`와 `focusableWhenDisabled`를 함께 줘서, 동작이 끝날 때까지 포커스가 버튼에 남는다
+- hover는 배경을 어둡게 한다(`color.primary-hover` 또는 `color.surface-muted`). 포인터 상호작용이라 스토리가 없다.
+
+## 접근성
+
+- 역할: 네이티브 `<button>`(Base UI Button). 다른 요소가 필요하면 `render`를 쓴다. Base UI가 버튼 역할과 키보드 처리를 유지한다.
+- 키보드: `Enter`와 `Space`로 실행한다. 비활성화되지 않았다면 `Tab`으로 포커스가 온다.
+- 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px.
+- 이름: 보이는 레이블. 아이콘만 있는 버튼은 `aria-label`을 준다.
+- 로딩 중에는 `focusableWhenDisabled`로 포커스를 유지하고, 결과는 다른 곳(토스트나 인라인 상태)에서 알린다.
+
+## 간격
+
+- 높이는 크기별 `spacing.control-sm` · `-md` · `-lg`.
+- 좌우 패딩은 `component.button.padding-x-sm` · `-md` · `-lg` (`spacing.sm` · `spacing.md` · `spacing.lg`, compact 밀도에서는 한 단계 좁다).
+- 아이콘과 레이블 사이는 `spacing.xs`.
+- 나란한 버튼 사이는 `spacing.sm`(ButtonGroup 또는 flex 행).
+
+```pottery-rules
+{
+  "Button": { "padding": "spacing.md", "gap": "spacing.xs", "height": "spacing.control-md" }
+}
+```

@@ -1,3 +1,41 @@
 # Attachment
 
-올리는 중에는 진행률을, 끝나면 크기를 보여준다. 제거 버튼에는 파일 이름이 들어간 aria-label을 둔다.
+A file attached to a message: its type, name and size, upload progress, and an optional remove button.
+
+## Usage
+
+- Use for a file the user has attached to a message or prompt, before or after sending.
+- Show progress while uploading and the file size once done: pass `progress` (0–100) during the upload and drop it, or pass 100, when it finishes.
+- Pass `onRemove` while the user can still take the file back; removing it during an upload should cancel the upload.
+- Don't use it to pick files: use FileUpload. Don't use it for a download link in a list of documents: use a link or Item.
+
+## Variants
+
+- `removable` — `onRemove` adds a remove button (✕) at the end
+
+## States
+
+- `default` — uploaded: the size shows under the name → `Default`
+- `uploading` — `progress` below 100: the line reads `Uploading 42%` and a `color.primary` bar fills along the bottom edge
+- `focus-visible` — focus ring on the remove button after keyboard focus → `FocusVisible`
+- Hover on the remove button darkens its icon from `color.fg.subtle` to `color.fg.default`; it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: a plain `<div>`; the remove control is a native `<button type="button">`. The progress bar is decorative: the progress is read from the text line.
+- Keyboard: `Tab` moves to the remove button; `Enter` and `Space` call `onRemove`. Without `onRemove` the attachment has no tab stop.
+- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. After a removal, move focus to a sensible place (the next attachment or the message field), since the button is gone.
+- Name: the remove button's `aria-label` includes the file name (`Remove orders_1207.xlsx`), so several attachments stay distinguishable.
+- Built-in text: English by default (`Uploading 42%`, `Remove <name>`). To show it in another language, pass `labels` with only the entries to change, for example `` labels={{ uploading: (p) => `올리는 중 ${p}%`, remove: (name) => `${name} 제거` }} ``.
+
+## Spacing
+
+- `spacing.sm` padding and `spacing.sm` between the type badge, the text and the remove button.
+- The type badge is `spacing.control-md` square with `radius.sm`; the card has `radius.md` and a `color.line.default` border.
+- The remove button has `spacing.2xs` horizontal padding.
+
+```pottery-rules
+{
+  "Attachment": { "padding": "spacing.sm", "gap": "spacing.sm" }
+}
+```

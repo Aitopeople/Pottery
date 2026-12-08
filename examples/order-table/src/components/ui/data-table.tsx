@@ -3,6 +3,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
+const defaultLabels = {
+  selectAll: "Select all rows",
+  selectRow: (id: string) => `Select ${id}`,
+};
+
 export interface DataTableColumn<T> {
   key: string;
   header: React.ReactNode;
@@ -19,11 +24,14 @@ export interface DataTableProps<T> {
   selected?: string[];
   onSelectedChange?: (ids: string[]) => void;
   empty?: React.ReactNode;
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
   "aria-label"?: string;
   className?: string;
 }
 
-export function DataTable<T>({ columns, rows, getRowId, selectable, empty = "데이터가 없습니다", className, ...props }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, getRowId, selectable, empty = "No data", labels, className, ...props }: DataTableProps<T>) {
+  const l = { ...defaultLabels, ...labels };
   const [innerSelected, setInnerSelected] = React.useState<string[]>([]);
   const selected = props.selected ?? innerSelected;
   const setSelected = (ids: string[]) => {
@@ -41,7 +49,7 @@ export function DataTable<T>({ columns, rows, getRowId, selectable, empty = "데
           {selectable && (
             <TableHead className="w-[2.75rem] pr-0">
               <Checkbox
-                aria-label="전체 선택"
+                aria-label={l.selectAll}
                 checked={allChecked}
                 indeterminate={someChecked}
                 onCheckedChange={(checked) => setSelected(checked ? ids : [])}
@@ -71,7 +79,7 @@ export function DataTable<T>({ columns, rows, getRowId, selectable, empty = "데
                 {selectable && (
                   <TableCell className="w-[2.75rem] pr-0">
                     <Checkbox
-                      aria-label={`${id} 선택`}
+                      aria-label={l.selectRow(id)}
                       checked={isSelected}
                       onCheckedChange={(checked) => setSelected(checked ? [...selected, id] : selected.filter((s) => s !== id))}
                     />

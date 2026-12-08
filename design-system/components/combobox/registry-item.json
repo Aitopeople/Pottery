@@ -1,7 +1,8 @@
 {
   "name": "combobox",
   "title": "Combobox",
-  "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자",
+  "description": "A searchable select for picking one value from a fixed set",
+  "i18n": { "ko": { "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자" } },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,14 +25,30 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Combobox"
     ],
     "tokens": [
       "shadow.md",
-      "color.surface.muted"
+      "color.surface.muted",
+      "color.line.strong",
+      "color.line.default",
+      "spacing.control-md",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "spacing.xl",
+      "radius.md",
+      "color.surface.default",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.fg.disabled",
+      "color.focus",
+      "color.danger.fg",
+      "color.primary.default",
+      "text.body-sm"
     ],
     "client": true
   }

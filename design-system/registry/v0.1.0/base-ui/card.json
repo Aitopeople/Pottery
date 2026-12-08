@@ -3,7 +3,7 @@
   "name": "card",
   "type": "registry:ui",
   "title": "Card",
-  "description": "관련 내용을 묶는 표면",
+  "description": "A surface that groups related content",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -20,14 +20,14 @@
       "path": "card.stories.tsx",
       "type": "registry:example",
       "target": "card.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from \"@/components/ui/card\";\n\nexport default { title: \"Data Display/Card\", component: Card };\n\nexport const Default = {\n  render: () => (\n    <Card className=\"max-w-[22rem]\">\n      <CardHeader>\n        <CardTitle>오늘 주문</CardTitle>\n        <CardDescription>12월 7일 09시 기준</CardDescription>\n      </CardHeader>\n      <CardContent>\n        <p className=\"text-display-md font-semibold\">23건</p>\n      </CardContent>\n      <CardFooter>\n        <Button variant=\"secondary\" size=\"sm\">\n          주문 보기\n        </Button>\n      </CardFooter>\n    </Card>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from \"@/components/ui/card\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Data Display/Card\", component: Card };\n\nexport const Default = {\n  render: () => (\n    <Card className=\"max-w-[22rem]\">\n      <CardHeader>\n        <CardTitle>{sample({ en: \"Today's orders\", ko: \"오늘 주문\" })}</CardTitle>\n        <CardDescription>{sample({ en: \"As of Dec 7, 9:00 AM\", ko: \"12월 7일 09시 기준\" })}</CardDescription>\n      </CardHeader>\n      <CardContent>\n        <p className=\"text-display-md font-semibold\">{sample({ en: \"23\", ko: \"23건\" })}</p>\n      </CardContent>\n      <CardFooter>\n        <Button variant=\"secondary\" size=\"sm\">\n          {sample({ en: \"View orders\", ko: \"주문 보기\" })}\n        </Button>\n      </CardFooter>\n    </Card>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Card",
@@ -40,9 +40,24 @@
       "tokens": [
         "radius.lg",
         "spacing.lg",
-        "color.line.default"
+        "color.line.default",
+        "spacing.md",
+        "spacing.2xs",
+        "spacing.sm",
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "shadow.sm",
+        "text.heading-sm",
+        "text.body-sm",
+        "font-weight.semibold"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "관련 내용을 묶는 표면"
+        }
+      }
     }
   }
 }

@@ -3,7 +3,7 @@
   "name": "calendar",
   "type": "registry:ui",
   "title": "Calendar",
-  "description": "날짜 하나나 기간을 고르는 달력",
+  "description": "A calendar for picking a single date or a range",
   "dependencies": [
     "react-day-picker@^10.0.2"
   ],
@@ -15,20 +15,20 @@
       "path": "calendar.tsx",
       "type": "registry:ui",
       "target": "calendar.tsx",
-      "content": "import * as React from \"react\";\nimport { DayPicker } from \"react-day-picker\";\nimport { ko } from \"react-day-picker/locale\";\nimport { cn } from \"@/lib/utils\";\n\nexport type CalendarProps = React.ComponentProps<typeof DayPicker>;\n\nconst day = \"flex size-(--spacing-control-md) items-center justify-center rounded-md text-body-sm\";\n\nexport function Calendar({ className, classNames, ...props }: CalendarProps) {\n  return (\n    <DayPicker\n      locale={ko}\n      showOutsideDays\n      className={cn(\"w-fit text-fg\", className)}\n      classNames={{\n        months: \"relative flex flex-col gap-md\",\n        month: \"flex flex-col gap-sm\",\n        month_caption: \"flex h-control-sm items-center justify-center text-body-sm font-semibold\",\n        nav: \"absolute inset-x-0 top-0 flex items-center justify-between\",\n        button_previous: \"flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle hover:bg-surface-muted\",\n        button_next: \"flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle hover:bg-surface-muted\",\n        weekdays: \"flex\",\n        weekday: \"flex size-(--spacing-control-md) items-center justify-center text-label-sm text-fg-subtle\",\n        week: \"flex\",\n        day: day,\n        day_button: \"flex size-full items-center justify-center rounded-md outline-hidden hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus\",\n        selected: \"bg-primary text-on-primary hover:bg-primary-hover [&>button]:hover:bg-transparent\",\n        range_middle: \"rounded-none bg-primary-subtle text-primary\",\n        today: \"font-semibold text-primary\",\n        outside: \"text-fg-disabled\",\n        disabled: \"text-fg-disabled opacity-50\",\n        ...classNames,\n      }}\n      {...props}\n    />\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { DayPicker } from \"react-day-picker\";\nimport { cn } from \"@/lib/utils\";\n\n/** Pass `locale` (from `react-day-picker/locale`) for month and day names in another language, `labels` for the screen-reader text. */\nexport type CalendarProps = React.ComponentProps<typeof DayPicker>;\n\nconst day = \"flex size-(--spacing-control-md) items-center justify-center rounded-md text-body-sm\";\n\nexport function Calendar({ className, classNames, ...props }: CalendarProps) {\n  return (\n    <DayPicker\n      showOutsideDays\n      className={cn(\"w-fit text-fg\", className)}\n      classNames={{\n        months: \"relative flex flex-col gap-md\",\n        month: \"flex flex-col gap-sm\",\n        month_caption: \"flex h-control-sm items-center justify-center text-body-sm font-semibold\",\n        nav: \"absolute inset-x-0 top-0 flex items-center justify-between\",\n        button_previous: \"flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle hover:bg-surface-muted\",\n        button_next: \"flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle hover:bg-surface-muted\",\n        weekdays: \"flex\",\n        weekday: \"flex size-(--spacing-control-md) items-center justify-center text-label-sm text-fg-subtle\",\n        week: \"flex\",\n        day: day,\n        day_button: \"flex size-full items-center justify-center rounded-md outline-hidden hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus\",\n        selected: \"bg-primary text-on-primary hover:bg-primary-hover [&>button]:hover:bg-transparent\",\n        range_middle: \"rounded-none bg-primary-subtle text-primary\",\n        today: \"font-semibold text-primary\",\n        outside: \"text-fg-disabled\",\n        disabled: \"text-fg-disabled opacity-50\",\n        ...classNames,\n      }}\n      {...props}\n    />\n  );\n}\n"
     },
     {
       "path": "calendar.stories.tsx",
       "type": "registry:example",
       "target": "calendar.stories.tsx",
-      "content": "import * as React from \"react\";\nimport { Calendar } from \"@/components/ui/calendar\";\n\nfunction Single() {\n  const [date, setDate] = React.useState<Date | undefined>(new Date(2026, 11, 7));\n  return <Calendar mode=\"single\" selected={date} onSelect={setDate} defaultMonth={new Date(2026, 11, 1)} />;\n}\n\nexport default { title: \"Forms/Calendar\", component: Calendar };\n\nexport const Default = { render: () => <Single /> };\n"
+      "content": "import * as React from \"react\";\nimport type { DateRange } from \"react-day-picker\";\nimport { ko } from \"react-day-picker/locale\";\nimport { Calendar } from \"@/components/ui/calendar\";\nimport { sample } from \"@/lib/sample\";\n\n// English by default; the Korean preview shows the Korean locale.\nconst locale = sample({ en: undefined, ko });\n\nfunction Single() {\n  const [date, setDate] = React.useState<Date | undefined>(new Date(2026, 11, 7));\n  return <Calendar locale={locale} mode=\"single\" selected={date} onSelect={setDate} defaultMonth={new Date(2026, 11, 1)} />;\n}\n\nexport default { title: \"Forms/Calendar\", component: Calendar };\n\nexport const Default = { render: () => <Single /> };\n\nfunction RangeCalendar() {\n  const [range, setRange] = React.useState<DateRange | undefined>({ from: new Date(2026, 11, 7), to: new Date(2026, 11, 11) });\n  return <Calendar locale={locale} mode=\"range\" selected={range} onSelect={setRange} defaultMonth={new Date(2026, 11, 1)} />;\n}\n\nexport const Range = { render: () => <RangeCalendar /> };\nexport const Disabled = {\n  render: () => <Calendar locale={locale} mode=\"single\" defaultMonth={new Date(2026, 11, 1)} disabled={[{ dayOfWeek: [0, 6] }, { before: new Date(2026, 11, 3) }]} />,\n};\nexport const FocusVisible = {\n  render: () => <Calendar locale={locale} mode=\"single\" autoFocus selected={new Date(2026, 11, 7)} defaultMonth={new Date(2026, 11, 1)} />,\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Calendar"
@@ -36,9 +36,27 @@
       "tokens": [
         "color.primary",
         "color.primary.subtle",
-        "spacing.control-sm"
+        "spacing.control-sm",
+        "spacing.control-md",
+        "spacing.md",
+        "spacing.sm",
+        "radius.md",
+        "color.on-primary",
+        "color.primary.hover",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.fg.disabled",
+        "color.surface.muted",
+        "color.focus",
+        "text.body-sm",
+        "text.label-sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "날짜 하나나 기간을 고르는 달력"
+        }
+      }
     }
   }
 }

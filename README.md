@@ -35,12 +35,24 @@ Pottery brings your design system, product design skills, and UI code into one w
 
 | Screen | What it does |
 | --- | --- |
-| **테마 편집** | Edit color, spacing and radius tokens with a live preview, then apply them to `tokens/overrides.json` and rebuild `tokens.css`. |
-| **컴포넌트** | Preview every component and story on desktop widths or real devices (phones, foldables, tablets). Turn on **요소 선택** to pick a usage and edit its props. |
-| **페이지** | Render your app's own page files and edit them the same way. |
+| **Theme** | Edit color, spacing, layout and radius tokens with a live preview, then apply them to `tokens/overrides.json` and rebuild `tokens.css`. |
+| **Components** | Preview every component and story on desktop widths or real devices (phones, foldables, tablets). Turn on **Pick element** to pick a usage and edit its props. |
+| **Pages** | Render your app's own page files and edit them the same way. |
 | **Drift** | Find arbitrary values and off-system patterns, with the token to use instead. `pottery check` gives the same verdict in CI. |
-| **프로젝트 탐색** | Browse the project's files as a folder tree. |
-| **변경사항** | See what the dashboard wrote and your uncommitted git changes, with diffs and revert. |
+| **Project** | Browse the project's files as a folder tree. |
+| **Changes** | See what the dashboard wrote and your uncommitted git changes, with diffs and revert. |
+
+The dashboard and CLI speak English and Korean. The dashboard follows the browser language and has a switch on the rail; the CLI takes `--lang en|ko`, then `POTTERY_LANG`, then the system language.
+
+Previews follow the dashboard language too. Stories and example pages write their sample text with `sample()` from `@/lib/sample`, which comes with the `utils` item:
+
+```tsx
+import { sample } from "@/lib/sample";
+
+export default { component: Button, args: { children: sample({ en: "Save", ko: "저장" }) } };
+```
+
+Pottery's preview sets the language before any story loads and reloads when you switch it. Outside the preview (Storybook, your app) `sample()` returns English; set `globalThis.__POTTERY_LOCALE__ = "ko"` first, for example in `.storybook/preview.ts`, to see Korean.
 
 ## Repository
 
@@ -49,8 +61,27 @@ Pottery brings your design system, product design skills, and UI code into one w
 | `packages/core` | Token generator, Drift engine, registry build and install. The dashboard, CLI and (later) lint plugins all call it, so every entry point gives the same verdict. |
 | `packages/cli` | `pottery init`, `add`, `check`, `tokens build`, `registry build`, `dev` |
 | `packages/dashboard` | Local dashboard on 127.0.0.1: token editing and Apply, component preview, Drift, project explorer |
-| `design-system` | The default set: token sources, 11 components (Base UI), Drift rules, device matrix. Teams start their own design system from it. |
+| `design-system` | The default set: token sources, 87 components (Base UI), Drift rules, device matrix. Teams start their own design system from it. Component maturity levels and promotion gates are in [`design-system/MATURITY.md`](design-system/MATURITY.md). |
 | `examples/order-table` | First validation case: an order operations table in Vite + React + Tailwind v4 |
+
+### Icons
+
+Two kinds of icons, handled differently:
+
+- **A component's own affordances** (checkbox check, select and accordion chevrons, spinner) are inline SVG in the component source. Installing a component never pulls in an icon package, and Base UI parts take children, so a team can swap any of them.
+- **Content icons** (in stories, examples, buttons, empty states) come from one icon set chosen by the design system. The default design system uses [Lucide](https://lucide.dev) (`lucide-react`). A component whose files import it lists `lucide-react` in its `registry-item.json` dependencies, and `pottery add` prints the `pnpm add` line.
+
+The dashboard's own UI also uses Lucide; it is bundled into the dashboard, so product projects do not install it for that.
+
+### Built-in text
+
+Components ship their own text (Previous/Next, Copy, Close, empty states, screen-reader labels) in English. Content props keep their names (`placeholder`, `emptyText`, `empty`, `label`); other built-in text goes in a `labels` prop where you pass only the entries to change:
+
+```tsx
+<Pagination page={page} pageCount={12} onPageChange={setPage} labels={{ previous: "이전", next: "다음" }} />
+```
+
+A product in one language can instead change the defaults in its installed copy: `pottery add` never overwrites a file the team edited, and keeps the untouched copy in `.pottery/base/` to diff against. Stories pass Korean with `sample({ en: undefined, ko: { … } })`, so English keeps the defaults.
 
 ## Development
 
@@ -70,6 +101,14 @@ cd ../examples/order-table && pnpm pottery dev
 ```
 
 The dashboard runs at http://127.0.0.1:4100 and the component preview at http://127.0.0.1:4101.
+
+Check components against the experimental → beta gates in [`design-system/MATURITY.md`](design-system/MATURITY.md). It exits 1 only when a component marked beta or stable fails, so CI runs it:
+
+```bash
+cd design-system && node ../packages/cli/dist/index.js maturity        # or: maturity button select --all
+```
+
+`pnpm test` includes the design system's component tests: axe on every story in light and dark, and a keyboard test per interactive component (`design-system/components/<name>/<name>.test.tsx`).
 
 ### First validation case
 

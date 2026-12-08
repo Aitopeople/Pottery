@@ -1,7 +1,8 @@
 {
   "name": "bubble",
   "title": "Bubble",
-  "description": "대화 한 마디를 담는 말풍선",
+  "description": "A speech bubble that holds a single chat message",
+  "i18n": { "ko": { "description": "대화 한 마디를 담는 말풍선" } },
   "registryDependencies": [
     "utils"
   ],
@@ -20,7 +21,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Bubble"
@@ -28,7 +29,13 @@
     "tokens": [
       "color.primary",
       "color.surface.muted",
-      "radius.xl"
+      "radius.xl",
+      "color.on-primary",
+      "color.fg.default",
+      "radius.sm",
+      "spacing.md",
+      "spacing.sm",
+      "text.body-sm"
     ]
   }
 }

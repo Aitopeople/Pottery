@@ -3,9 +3,10 @@
   "name": "input-group",
   "type": "registry:ui",
   "title": "Input Group",
-  "description": "입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력",
+  "description": "An input with icons, units or buttons attached before or after it",
   "dependencies": [
-    "@base-ui/react"
+    "@base-ui/react",
+    "lucide-react"
   ],
   "registryDependencies": [
     "utils"
@@ -21,14 +22,14 @@
       "path": "input-group.stories.tsx",
       "type": "registry:example",
       "target": "input-group.stories.tsx",
-      "content": "import { InputGroup, InputGroupAddon, InputGroupInput } from \"@/components/ui/input-group\";\n\nexport default {\n  title: \"Forms/Input Group\",\n  component: InputGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-sm\">\n      <InputGroup>\n        <InputGroupAddon>\n          <svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\" aria-hidden>\n            <circle cx=\"7\" cy=\"7\" r=\"4.5\" />\n            <path d=\"m10.5 10.5 3 3\" strokeLinecap=\"round\" />\n          </svg>\n        </InputGroupAddon>\n        <InputGroupInput placeholder=\"주문 검색\" aria-label=\"주문 검색\" />\n      </InputGroup>\n      <InputGroup>\n        <InputGroupInput placeholder=\"0\" aria-label=\"무게\" inputMode=\"decimal\" />\n        <InputGroupAddon>kg</InputGroupAddon>\n      </InputGroup>\n    </div>\n  ),\n};\n"
+      "content": "import { SearchIcon } from \"lucide-react\";\nimport { Button } from \"@/components/ui/button\";\nimport { InputGroup, InputGroupAddon, InputGroupInput } from \"@/components/ui/input-group\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Input Group\",\n  component: InputGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-sm\">\n      <InputGroup>\n        <InputGroupAddon>\n          <SearchIcon size={16} aria-hidden />\n        </InputGroupAddon>\n        <InputGroupInput placeholder={sample({ en: \"Search orders\", ko: \"주문 검색\" })} aria-label={sample({ en: \"Search orders\", ko: \"주문 검색\" })} />\n      </InputGroup>\n      <InputGroup>\n        <InputGroupInput placeholder=\"0\" aria-label={sample({ en: \"Weight\", ko: \"무게\" })} inputMode=\"decimal\" />\n        <InputGroupAddon>kg</InputGroupAddon>\n      </InputGroup>\n    </div>\n  ),\n};\n\nexport const WithButton = {\n  render: () => (\n    <InputGroup className=\"max-w-[20rem]\">\n      <InputGroupInput readOnly defaultValue=\"https://pottery.shop/t/8F2KQ\" aria-label={sample({ en: \"Tracking link\", ko: \"배송 조회 링크\" })} />\n      <InputGroupAddon>\n        <Button variant=\"ghost\" size=\"sm\">\n          {sample({ en: \"Copy\", ko: \"복사\" })}\n        </Button>\n      </InputGroupAddon>\n    </InputGroup>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <InputGroup className=\"max-w-[20rem]\">\n      <InputGroupAddon>\n        <SearchIcon size={16} aria-hidden />\n      </InputGroupAddon>\n      <InputGroupInput placeholder={sample({ en: \"Search orders\", ko: \"주문 검색\" })} aria-label={sample({ en: \"Search orders\", ko: \"주문 검색\" })} autoFocus />\n    </InputGroup>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "InputGroup",
@@ -37,9 +38,21 @@
       ],
       "tokens": [
         "color.line.strong",
-        "spacing.control-md"
+        "spacing.control-md",
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.focus",
+        "spacing.sm",
+        "radius.md",
+        "text.body-sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력"
+        }
+      }
     }
   }
 }

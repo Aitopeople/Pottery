@@ -3,7 +3,7 @@
   "name": "label",
   "type": "registry:ui",
   "title": "Label",
-  "description": "입력 컨트롤의 이름표",
+  "description": "Names an input control",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -19,23 +19,29 @@
       "path": "label.stories.tsx",
       "type": "registry:example",
       "target": "label.stories.tsx",
-      "content": "import { Label } from \"@/components/ui/label\";\n\nexport default {\n  title: \"Forms/Label\",\n  component: Label,\n  args: { children: \"주문번호\" },\n};\n\nexport const Default = {};\n"
+      "content": "import { Label } from \"@/components/ui/label\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Label\",\n  component: Label,\n  args: { children: sample({ en: \"Order number\", ko: \"주문번호\" }) },\n};\n\nexport const Default = {};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Label"
       ],
       "tokens": [
         "text.body-sm",
-        "color.fg"
+        "color.fg.default",
+        "font-weight.medium"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "입력 컨트롤의 이름표"
+        }
+      }
     }
   }
 }

@@ -8,7 +8,9 @@
 .rail-button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: var(--fg-muted); }
 .rail-button:hover { background: var(--bg); color: var(--fg); }
 .rail-button[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
-.rail-foot { margin-top: auto; cursor: default; }
+.rail-foot { margin-top: auto; }
+.rail-info { cursor: default; }
+.rail-lang { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
 
 /* Workspace: editor panel + canvas */
 .workspace { display: grid; grid-template-columns: 380px minmax(0, 1fr); height: 100vh; }
@@ -59,8 +61,9 @@
 .card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: #9a9ca5; font-size: 12px; }
 .card span { color: var(--fg-muted); }
 .card:hover { border-color: var(--line-strong); }
-.card[aria-pressed="true"] { border-color: var(--fg); color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
-.card[aria-pressed="true"] span { color: var(--fg); font-weight: 600; }
+/* Same selection language as the rail, tree and page rows: a soft accent fill, not a heavy dark outline. */
+.card[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.card[aria-pressed="true"] span { color: var(--accent); font-weight: 600; }
 
 .mode-head { display: flex; justify-content: flex-end; font-size: 11px; color: var(--fg-muted); margin-top: 8px; }
 .mode-head span { width: 116px; padding-left: 2px; }
@@ -344,5 +347,9 @@
 .pan-shield { position: absolute; inset: 0; z-index: 2; cursor: grab; }
 .frame-scroll.panning .pan-shield { cursor: grabbing; }
 .frame-wrap.desktop .device { position: relative; }
-.frame-wrap.desktop .device.fixed { box-shadow: 0 0 0 1px var(--line); }
+/* A set width sits on the same stage as mobile, so the page edge shows against the background. A 1px ring
+   on the device would be a second frame inside .frame-wrap's border: doubled lines, and at the rounded
+   corners two arcs, since the wrap clips the ring to its radius. A soft drop shadow separates without a line. */
+.frame-wrap.desktop.fixed-width { background: radial-gradient(circle at 1px 1px, #d9dce2 1px, transparent 0) 0 0 / 16px 16px, #f3f4f6; }
+.frame-wrap.desktop .device.fixed { box-shadow: 0 1px 3px rgb(20 22 30 / 0.08), 0 8px 24px rgb(20 22 30 / 0.06); }
 .notice.stale-server { margin: 0; font-size: 12px; }

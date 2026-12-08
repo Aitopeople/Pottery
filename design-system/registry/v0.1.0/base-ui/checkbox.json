@@ -3,7 +3,7 @@
   "name": "checkbox",
   "type": "registry:ui",
   "title": "Checkbox",
-  "description": "체크박스. indeterminate 상태를 지원한다",
+  "description": "A checkbox with support for the indeterminate state",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -21,7 +21,7 @@
       "path": "checkbox.stories.tsx",
       "type": "registry:example",
       "target": "checkbox.stories.tsx",
-      "content": "import { Checkbox } from \"@/components/ui/checkbox\";\n\nexport default {\n  title: \"Forms/Checkbox\",\n  component: Checkbox,\n  args: { \"aria-label\": \"선택\" },\n};\n\nexport const Unchecked = {};\nexport const Checked = { args: { defaultChecked: true } };\nexport const Indeterminate = { args: { indeterminate: true } };\nexport const Disabled = { args: { disabled: true, defaultChecked: true } };\nexport const WithLabel = {\n  render: () => (\n    <label className=\"flex items-center gap-xs text-body-sm text-fg\">\n      <Checkbox /> 약관에 동의합니다\n    </label>\n  ),\n};\n"
+      "content": "import * as React from \"react\";\nimport { Checkbox, type CheckboxProps } from \"@/components/ui/checkbox\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Checkbox\",\n  component: Checkbox,\n  args: { \"aria-label\": sample({ en: \"Select\", ko: \"선택\" }) },\n};\n\nexport const Unchecked = {};\nexport const Checked = { args: { defaultChecked: true } };\nexport const Indeterminate = { args: { indeterminate: true } };\nexport const Disabled = { args: { disabled: true, defaultChecked: true } };\nexport const WithLabel = {\n  render: () => (\n    <label className=\"flex items-center gap-xs text-body-sm text-fg\">\n      <Checkbox /> {sample({ en: \"I agree to the terms\", ko: \"약관에 동의합니다\" })}\n    </label>\n  ),\n};\n\n/** Focuses the checkbox on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector<HTMLElement>('[role=\"checkbox\"]')?.focus(), []);\n  return <div ref={ref}>{children}</div>;\n}\n\nexport const FocusVisible = {\n  render: (args: CheckboxProps) => (\n    <FocusFirst>\n      <Checkbox {...args} />\n    </FocusFirst>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -35,9 +35,19 @@
       ],
       "tokens": [
         "color.primary",
-        "color.line.strong"
+        "color.line.strong",
+        "color.on-primary",
+        "color.surface.default",
+        "color.focus",
+        "component.checkbox.radius",
+        "radius.sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "체크박스. indeterminate 상태를 지원한다"
+        }
+      }
     }
   }
 }

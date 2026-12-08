@@ -1,4 +1,5 @@
 import { parse } from "@babel/parser";
+import { coreMessages } from "../i18n/index.js";
 import { classifyClass } from "./classes.js";
 import type { CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
@@ -24,7 +25,7 @@ export interface TsxOutput {
   ignores: IgnoreComment[];
   tokens: Set<string>;
   /** Import source → imported names, for imports that point into the components dir. */
-  imports: { source: string; names: string[] }[];
+  imports: { source: string; names: string[]; line: number; column: number }[];
 }
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
@@ -42,6 +43,32 @@ function isClassNamePassthrough(node: Node): boolean {
   return false;
 }
 
+/**
+ * `.ts` files must not get the `jsx` plugin: `<T>value` is a type assertion there, and with JSX enabled
+ * Babel reads it as an unterminated element and the whole file fails to parse.
+ */
+export function parserPlugins(file: string): ("jsx" | "typescript")[] {
+  if (/\.[cm]?ts$/i.test(file)) return ["typescript"];
+  if (/\.[cm]?js$/i.test(file)) return ["jsx"];
+  if (/\.jsx$/i.test(file)) return ["jsx"];
+  return ["jsx", "typescript"];
+}
+
+/** A file the parser gives up on was not checked at all, so it gets an error finding instead of a clean result. */
+export function parseErrorFinding(ctx: Pick<CheckContext, "file" | "rules">, error: unknown): Finding {
+  const loc = (error as { loc?: { line: number; column: number } }).loc;
+  const message = error instanceof Error ? error.message.replace(/\s*\(\d+:\d+\)$/, "") : String(error);
+  return {
+    rule: "parse-error",
+    severity: ctx.rules.severity["parse-error"],
+    file: ctx.file,
+    line: loc?.line ?? 1,
+    column: (loc?.column ?? 0) + 1,
+    message: coreMessages().drift.parseError(message),
+    text: "",
+  };
+}
+
 export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   const findings: Finding[] = [];
   const review: ReviewCandidate[] = [];
@@ -51,8 +78,10 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
 
   let ast: Node;
   try {
-    ast = parse(code, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true }) as unknown as Node;
-  } catch {
+    // Comments are read from ast.comments below; attaching them to nodes is wasted work here (~28% of parse time).
+    ast = parse(code, { sourceType: "module", plugins: parserPlugins(ctx.file), errorRecovery: true, attachComment: false }) as unknown as Node;
+  } catch (error) {
+    findings.push(parseErrorFinding(ctx, error));
     return { findings, review, ignores, tokens, imports };
   }
   for (const c of (ast.comments ?? []) as Node[]) {
@@ -96,7 +125,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         return collectClasses(n.expression, out);
       case "CallExpression":
         if (n.callee.type === "Identifier" && CLASS_FNS.has(n.callee.name)) for (const a of n.arguments) collectClasses(a, out);
-        else if (!(n.callee.type === "Identifier" && VARIANT_FNS.has(n.callee.name))) addReview(n, "클래스를 정적으로 확정할 수 없다");
+        else if (!(n.callee.type === "Identifier" && VARIANT_FNS.has(n.callee.name))) addReview(n, coreMessages().drift.dynamicClass);
         return;
       case "ConditionalExpression":
         collectClasses(n.consequent, out);
@@ -127,14 +156,14 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       case "MemberExpression": {
         const target = constLookup(n);
         if (target) return collectVariantStrings(target, out);
-        if (!isClassNamePassthrough(n)) addReview(n, "클래스를 정적으로 확정할 수 없다");
+        if (!isClassNamePassthrough(n)) addReview(n, coreMessages().drift.dynamicClass);
         return;
       }
       case "Identifier":
         if (n.name === "undefined") return;
       // fall through
       default:
-        if (!isClassNamePassthrough(n)) addReview(n, "클래스를 정적으로 확정할 수 없다");
+        if (!isClassNamePassthrough(n)) addReview(n, coreMessages().drift.dynamicClass);
     }
   };
 
@@ -202,7 +231,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       if (v.type === "NumericLiteral") literal = v.value === 0 ? undefined : `${v.value}px`;
       else if (v.type === "StringLiteral") literal = v.value.includes("var(") || ctx.rules.allow.has(v.value) ? undefined : v.value;
       else {
-        addReview(v, `style.${key}: 값을 정적으로 확정할 수 없다`);
+        addReview(v, coreMessages().drift.dynamicStyle(key));
         continue;
       }
       if (!literal) continue;
@@ -212,7 +241,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         file: ctx.file,
         line: v.loc!.start.line,
         column: v.loc!.start.column + 1,
-        message: `style.${key}: ${literal} — 토큰 필수 속성에 값을 직접 썼다`,
+        message: coreMessages().drift.hardcoded(`style.${key}`, literal),
         text: `${key}: ${slice(v)}`,
         category,
         property: prop,
@@ -228,6 +257,8 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       imports.push({
         source: n.source.value,
         names: n.specifiers.map((s: Node) => s.local?.name).filter(Boolean),
+        line: n.loc!.start.line,
+        column: n.loc!.start.column + 1,
       });
     }
     if (n.type === "JSXElement") {
@@ -240,7 +271,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           file: ctx.file,
           line: open.loc.start.line,
           column: open.loc.start.column + 1,
-          message: `<${name}>: 디자인 시스템 컴포넌트가 있는 원시 요소다`,
+          message: coreMessages().drift.rawHtml(name),
           text: `<${name}>`,
           element: name,
         });

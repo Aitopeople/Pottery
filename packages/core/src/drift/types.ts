@@ -11,7 +11,8 @@ export type RuleId =
   | "unknown-token"
   | "raw-html"
   | "modified-component"
-  | "custom-component";
+  | "custom-component"
+  | "parse-error";
 
 export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "other";
 
@@ -19,7 +20,8 @@ export interface Candidate {
   token: string;
   /** What to write instead: a utility class (`p-md`) or a CSS value (`var(--spacing-md)`). */
   replacement: string;
-  reason: "현재 값 일치" | "이전 값 일치" | "가장 가까운 값";
+  /** Why it is a candidate: its value matches today's, matched before the last token change, or is closest. */
+  reason: "current" | "previous" | "nearest";
   /** Value the code renders today, and the value it would render after the swap. */
   from: string;
   to: string;

@@ -1,21 +1,44 @@
 # Table
 
-행과 열로 비교하는 데이터를 보여준다. 정렬·선택·페이지네이션이 필요하면 Data Table을 쓴다.
+Shows data compared across rows and columns, built from plain table parts.
 
-## 간격 규칙
+## Usage
 
-- 셀 패딩은 `spacing.md`. 업무형 프리셋은 밀도 compact에서 같은 토큰이 줄어든다
-- 헤더 셀 높이는 `spacing.control-md`, 좌우 패딩은 `spacing.md`
-- 표 아래 캡션과의 간격은 `spacing.sm`
+- Use to compare records across the same columns: orders, members, invoices.
+- Write the markup yourself when cells need free-form content or the header has more than one row.
+- If you need row selection or an empty state from column definitions, use Data Table. Put Pagination under either one when the rows span pages.
+- Don't use a table for layout or for a single record's fields: use Grid, or a list of Items.
+
+## Variants
+
+None. Alignment and widths come from `className` on `TableHead` and `TableCell` (for example `text-right` on numeric columns).
+
+## States
+
+- `default` — rows at rest, with a caption → `Default`
+- `selected` — `TableRow selected` renders `data-selected` and a `color.primary.subtle` background → `Default`
+- Hover tints the row with `color.surface.subtle`; it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: native `<table>` inside a scroll container. `TableHeader` is `<thead>`, `TableRow` is `<tr>`, `TableHead` is `<th>`, `TableCell` is `<td>`, `TableCaption` is `<caption>`. Header cells in `<thead>` label their columns; give a row header `scope="row"`.
+- Keyboard: the table itself takes no focus. Controls inside cells (Checkbox, Button) follow the normal `Tab` order.
+- Focus: no focus style of its own; controls in cells show their own focus ring.
+- Name: a `TableCaption`, or `aria-label` on `Table` (it is passed to the `<table>`).
+- Right-align numeric columns.
+- `selected` is shown by color alone: pair it with a checkbox in the row so the state is visible without color (Data Table does this).
+
+## Spacing
+
+- Cell padding is `component.table-cell.padding` (`spacing.md`, `spacing.sm` at compact density).
+- Header cell height is `spacing.control-md`; horizontal padding is `component.table-head.padding-x` (`spacing.md`, `spacing.sm` at compact density).
+- `spacing.sm` between the table and the caption below it.
+- Text is `text.body-sm`; rows are divided by `color.line.default`.
 
 ```pottery-rules
 {
   "TableCell": { "padding": "spacing.md" },
-  "TableHead": { "padding": "spacing.md", "height": "spacing.control-md" }
+  "TableHead": { "padding": "spacing.md", "height": "spacing.control-md" },
+  "TableCaption": { "margin": "spacing.sm" }
 }
 ```
-
-## 접근성
-
-- 숫자 열은 오른쪽 정렬한다
-- 선택된 행은 `selected`로 표시하고, 색 외에 체크박스로도 상태를 드러낸다

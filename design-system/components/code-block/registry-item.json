@@ -1,7 +1,8 @@
 {
   "name": "code-block",
   "title": "Code Block",
-  "description": "복사 버튼이 있는 코드 블록",
+  "description": "A code block with a copy button",
+  "i18n": { "ko": { "description": "복사 버튼이 있는 코드 블록" } },
   "registryDependencies": [
     "utils"
   ],
@@ -20,14 +21,27 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "CodeBlock"
     ],
     "tokens": [
       "font.mono",
-      "color.surface.subtle"
+      "color.surface.subtle",
+      "color.line.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.subtle",
+      "radius.md",
+      "radius.sm",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "spacing.3xs",
+      "text.body-sm",
+      "text.label-sm",
+      "color.focus"
     ],
     "client": true
   }

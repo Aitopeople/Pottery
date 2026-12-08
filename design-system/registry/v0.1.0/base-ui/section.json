@@ -3,7 +3,7 @@
   "name": "section",
   "type": "registry:ui",
   "title": "Section",
-  "description": "페이지 구역. 구역 사이 세로 간격은 layout 토큰을 따른다",
+  "description": "Page section. Vertical spacing between sections follows layout tokens",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -19,23 +19,29 @@
       "path": "section.stories.tsx",
       "type": "registry:example",
       "target": "section.stories.tsx",
-      "content": "import { Section } from \"@/components/ui/section\";\n\nexport default { title: \"Layout/Section\", component: Section };\n\nexport const Default = {\n  render: () => (\n    <div className=\"divide-y divide-line\">\n      <Section>\n        <h2 className=\"text-heading-sm font-semibold\">요약</h2>\n      </Section>\n      <Section>\n        <h2 className=\"text-heading-sm font-semibold\">최근 주문</h2>\n      </Section>\n    </div>\n  ),\n};\n"
+      "content": "import { Section } from \"@/components/ui/section\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Layout/Section\", component: Section };\n\nexport const Default = {\n  render: () => (\n    <div className=\"divide-y divide-line\">\n      <Section>\n        <h2 className=\"text-heading-sm font-semibold\">{sample({ en: \"Summary\", ko: \"요약\" })}</h2>\n      </Section>\n      <Section>\n        <h2 className=\"text-heading-sm font-semibold\">{sample({ en: \"Recent orders\", ko: \"최근 주문\" })}</h2>\n      </Section>\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Section"
       ],
       "tokens": [
         "layout.section-gap",
-        "layout.page-top"
+        "layout.page-top",
+        "layout.content-bottom"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "페이지 구역. 구역 사이 세로 간격은 layout 토큰을 따른다"
+        }
+      }
     }
   }
 }

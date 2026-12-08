@@ -3,9 +3,11 @@
  * replacements) is recorded with the files' content before and after, so the 변경사항 screen can show
  * the change and revert it. Kept in .pottery/cache/history.json: local to this checkout, not committed.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { writeFileAtomic } from "@pottery/core";
 import { compactDiff, lineDiff, type DiffLine } from "./diff.js";
+import { t } from "./messages.js";
 import { diffable, samePath } from "./working.js";
 
 export type ChangeKind = "tokens" | "props" | "drift";
@@ -53,6 +55,8 @@ const LIMIT = 100;
 export class ChangeHistory {
   private entries: StoredEntry[] = [];
   private readonly file: string;
+  /** before/after never change once recorded, so each file diff is computed once per entry. */
+  private readonly diffs = new Map<string, DiffLine[]>();
 
   constructor(root: string) {
     this.file = join(root, ".pottery", "cache", "history.json");
@@ -65,9 +69,7 @@ export class ChangeHistory {
 
   private save() {
     mkdirSync(dirname(this.file), { recursive: true });
-    const tmp = `${this.file}.tmp`;
-    writeFileSync(tmp, JSON.stringify(this.entries.slice(0, LIMIT)));
-    renameSync(tmp, this.file);
+    writeFileAtomic(this.file, JSON.stringify(this.entries.slice(0, LIMIT)));
   }
 
   record(entry: Omit<StoredEntry, "id" | "at">): StoredEntry {
@@ -84,16 +86,30 @@ export class ChangeHistory {
     return existsSync(f.abs) ? readFileSync(f.abs, "utf8") : undefined;
   }
 
-  private revertable(e: StoredEntry) {
-    return !e.revertedAt && e.files.every((f) => this.current(f) === f.after);
-  }
-
   list(): ChangeEntry[] {
+    // Read each touched file once per call, not once per entry that touched it.
+    const now = new Map<string, string | undefined>();
+    const current = (f: StoredFile) => {
+      if (!now.has(f.abs)) now.set(f.abs, this.current(f));
+      return now.get(f.abs);
+    };
     return this.entries.map(({ files, ...e }) => ({
       ...e,
-      files: files.map((f) => ({ display: f.display, diff: diffable(f.before, f.after) ? compactDiff(lineDiff(f.before, f.after)) : [] })),
-      revertable: this.revertable({ ...e, files }),
+      files: files.map((f, i) => ({ display: f.display, diff: this.diffOf(e.id, i, f) })),
+      revertable: !e.revertedAt && files.every((f) => current(f) === f.after),
     }));
+  }
+
+  private diffOf(id: string, index: number, f: StoredFile): DiffLine[] {
+    const key = `${id}#${index}`;
+    let diff = this.diffs.get(key);
+    if (!diff) this.diffs.set(key, (diff = diffable(f.before, f.after) ? compactDiff(lineDiff(f.before, f.after)) : []));
+    return diff;
+  }
+
+  /** Whether any recorded write touched this file (a cheap check before reading it and asking git). */
+  touches(abs: string): boolean {
+    return this.entries.some((e) => !e.revertedAt && e.files.some((f) => samePath(f.abs, abs)));
   }
 
   get(id: string): StoredEntry | undefined {
@@ -128,14 +144,14 @@ export class ChangeHistory {
   /** Write the files back as they were. Refused when any of them changed after this write. */
   revert(id: string, allowed: (abs: string) => boolean): StoredEntry {
     const e = this.get(id);
-    if (!e) throw new Error("변경 기록을 찾지 못했다");
-    if (e.revertedAt) throw new Error("이미 되돌렸다");
+    if (!e) throw new Error(t().history.notFound);
+    if (e.revertedAt) throw new Error(t().history.alreadyReverted);
     // history.json is a plain file; never write outside the project or the design system on its say-so.
     const outside = e.files.find((f) => !allowed(f.abs));
-    if (outside) throw new Error(`${outside.display}은 프로젝트 밖이라 되돌리지 않는다`);
+    if (outside) throw new Error(t().history.outsideProject(outside.display));
     const moved = e.files.find((f) => this.current(f) !== f.after);
-    if (moved) throw new Error(`${moved.display}이 이 변경 뒤에 다시 바뀌어 되돌리지 않았다`);
-    for (const f of e.files) writeFileSync(f.abs, f.before);
+    if (moved) throw new Error(t().history.changedSince(moved.display));
+    for (const f of e.files) writeFileAtomic(f.abs, f.before);
     e.revertedAt = new Date().toISOString();
     this.save();
     return e;

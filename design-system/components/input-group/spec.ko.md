@@ -1,0 +1,42 @@
+# Input Group
+
+테두리 하나 안에서 입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력이다.
+
+## 사용
+
+- 검색 아이콘, 단위, 복사 버튼처럼 입력에 딸린 요소에만 쓴다.
+- 애드온은 짧게 둔다. 아이콘 하나, `kg`이나 `원` 같은 단위, 작은 버튼 하나.
+- 일반 텍스트 입력은 Input을 쓴다. 폼 전체에 작용하는 버튼은 입력 안이 아니라 옆에 Button으로 둔다.
+- 레이블을 애드온에 넣지 않는다. 입력 자체에 레이블을 단다.
+
+## 변형
+
+- `leading` — 입력 앞의 InputGroupAddon. 검색 아이콘 등 → `Default`
+- `trailing` — 입력 뒤의 InputGroupAddon. 단위 등 → `Default`
+- `with-button` — 뒤쪽 애드온 안의 작은 ghost Button. 복사 등 → `WithButton`
+
+## 상태
+
+- `default` — 기본 상태. 그룹 전체에 `color.line.strong` 테두리 → `Default`
+- `focus-visible` — 입력에 포커스가 있는 동안 그룹 전체에 링이 둘린다 → `FocusVisible`
+- hover, disabled, invalid 스타일은 아직 없다. InputGroupInput에 `disabled`를 주면 입력은 비활성화되지만 틀은 바뀌지 않는다.
+
+## 접근성
+
+- 역할: InputGroup은 일반 `<div>`, InputGroupAddon은 `<span>`이고 역할이 없다. InputGroupInput은 네이티브 `<input>`(Base UI Input)이라 Field 안에서 FieldLabel과 함께 쓸 수 있다.
+- 키보드: `Tab`은 텍스트·아이콘 애드온을 건너뛰고 입력에 온다. 애드온 안의 버튼은 입력 다음의 별도 `Tab` 정지점이다.
+- 포커스: `:focus-within`에서 `color.focus` 링, 두께 2px, 틀 테두리 위로 1px 안쪽. 입력을 클릭해도 보인다.
+- 이름: InputGroupInput에 FieldLabel, `<label htmlFor>`, 또는 `aria-label`로 이름을 준다. 애드온 텍스트는 이름에 들어가지 않으므로 중요한 단위는 레이블에 넣는다("무게(kg)"). 장식용 아이콘은 `aria-hidden`, 아이콘만 있는 버튼은 `aria-label`을 준다.
+
+## 간격
+
+- 그룹은 높이 `spacing.control-md`, 모서리 `radius.md`.
+- 애드온과 입력은 각각 좌우 패딩 `spacing.sm`. 애드온 내용은 `color.fg.subtle`.
+
+```pottery-rules
+{
+  "InputGroup": { "height": "spacing.control-md", "border-radius": "radius.md" },
+  "InputGroupAddon": { "padding": "spacing.sm" },
+  "InputGroupInput": { "padding": "spacing.sm" }
+}
+```

@@ -1,7 +1,12 @@
 {
   "name": "sheet",
   "title": "Sheet",
-  "description": "화면 옆에서 밀려 나오는 패널. 상세 보기와 긴 편집에 쓴다",
+  "description": "Panel that slides in from the side of the screen. Used for detail views and long edits",
+  "i18n": {
+    "ko": {
+      "description": "화면 옆에서 밀려 나오는 패널. 상세 보기와 긴 편집에 쓴다"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -25,7 +30,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Sheet",
@@ -38,8 +43,16 @@
     ],
     "tokens": [
       "color.overlay",
+      "color.surface.default",
+      "color.fg.default",
+      "color.fg.subtle",
       "shadow.lg",
-      "spacing.lg"
+      "spacing.lg",
+      "spacing.sm",
+      "spacing.xs",
+      "text.heading-sm",
+      "text.body-sm",
+      "font-weight.semibold"
     ],
     "client": true
   }

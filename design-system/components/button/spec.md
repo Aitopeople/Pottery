@@ -1,24 +1,47 @@
 # Button
 
-한 화면에서 주요 액션(`primary`)은 하나만 둔다. 되돌릴 수 없는 액션은 `danger`를 쓴다.
+Starts an action on the current screen: save, submit, open a dialog.
 
-## 상태
+## Usage
 
-기본 · hover · focus-visible · disabled(`data-disabled`) · 로딩(`focusableWhenDisabled`로 포커스 유지)
+- Use for an action the user takes now. Keep one `primary` button per screen or dialog.
+- Use `danger` only for irreversible actions, and confirm them (AlertDialog).
+- Don't use a button to navigate to another page: use a link. Pass `render={<a href="…" />}` only when a link must look like a button.
+- Don't disable a submit button to hint that a form is incomplete: leave it enabled and show the errors on submit.
 
-## 간격 규칙
+## Variants
 
-- 높이는 `spacing.control-*`, 좌우 패딩은 크기별 `spacing.sm`·`spacing.md`·`spacing.lg`
-- 아이콘과 레이블 사이는 `spacing.xs`
-- 나란한 버튼 사이는 `spacing.sm`
+- `primary` — the main action; at most one per screen
+- `secondary` — alternative or supporting actions (cancel, export)
+- `ghost` — low-emphasis actions in toolbars, table rows and cards
+- `danger` — irreversible actions such as delete
+- `sm` · `md` · `lg` — sizes from `size`; `md` is the default → `Sizes`
+
+## States
+
+- `default` — at rest → `Primary`
+- `focus-visible` — focus ring after keyboard focus → `FocusVisible`
+- `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, not focusable
+- `loading` — `disabled` with `focusableWhenDisabled`, so focus stays on the button while the action runs
+- Hover darkens the background (`color.primary-hover` or `color.surface-muted`); it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: native `<button>` (Base UI Button). Use `render` for another element; Base UI keeps the button role and keyboard handling.
+- Keyboard: `Enter` and `Space` activate it. `Tab` moves focus to it unless it is disabled.
+- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
+- Name: the visible label. Give icon-only buttons an `aria-label`.
+- While loading, keep focus with `focusableWhenDisabled` and announce the result elsewhere (toast or inline status).
+
+## Spacing
+
+- Height is `spacing.control-sm` · `-md` · `-lg` by size.
+- Horizontal padding is `component.button.padding-x-sm` · `-md` · `-lg` (`spacing.sm` · `spacing.md` · `spacing.lg`, one step tighter at compact density).
+- `spacing.xs` between icon and label.
+- `spacing.sm` between adjacent buttons (ButtonGroup or a flex row).
 
 ```pottery-rules
 {
   "Button": { "padding": "spacing.md", "gap": "spacing.xs", "height": "spacing.control-md" }
 }
 ```
-
-## 접근성
-
-- 아이콘만 있는 버튼은 `aria-label`을 둔다
-- 포커스 링은 `color.focus`, 2px, 오프셋 2px

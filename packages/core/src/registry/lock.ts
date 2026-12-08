@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { StampCache } from "../cache.js";
 import { sha256, writeJsonPreserving } from "../tokens/source.js";
+import { readJson } from "../util.js";
 
 export const LOCK_FILE = "pottery.lock";
 export const BASE_DIR = ".pottery/base";
@@ -20,7 +22,7 @@ export interface Lockfile {
 
 export function readLock(root: string): Lockfile | undefined {
   const file = join(root, LOCK_FILE);
-  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Lockfile) : undefined;
+  return existsSync(file) ? readJson<Lockfile>(file) : undefined;
 }
 
 export function writeLock(root: string, lock: Lockfile): void {
@@ -36,6 +38,10 @@ export interface ComponentStatus {
   missing: string[];
 }
 
+// Hashing every installed file on each dashboard state request cost ~70 ms; hash a file again only
+// when its stamp changes.
+const installedHashes = new StampCache<string>();
+
 export function componentStatus(root: string, lock: Lockfile): ComponentStatus[] {
   return Object.entries(lock.components).map(([name, entry]) => {
     const modified: string[] = [];
@@ -43,7 +49,7 @@ export function componentStatus(root: string, lock: Lockfile): ComponentStatus[]
     for (const [rel, hash] of Object.entries(entry.files)) {
       const file = join(root, rel);
       if (!existsSync(file)) missing.push(rel);
-      else if (sha256(readFileSync(file, "utf8").replace(/\r\n/g, "\n")) !== hash) modified.push(rel);
+      else if (installedHashes.get(file, () => sha256(readFileSync(file, "utf8").replace(/\r\n/g, "\n"))) !== hash) modified.push(rel);
     }
     return { name, entry, modified, missing };
   });

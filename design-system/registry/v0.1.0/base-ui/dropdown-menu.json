@@ -3,7 +3,7 @@
   "name": "dropdown-menu",
   "type": "registry:ui",
   "title": "Dropdown Menu",
-  "description": "트리거를 누르면 열리는 액션 메뉴",
+  "description": "A menu of actions that opens when the trigger is pressed",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -21,7 +21,7 @@
       "path": "dropdown-menu.stories.tsx",
       "type": "registry:example",
       "target": "dropdown-menu.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from \"@/components/ui/dropdown-menu\";\n\nexport default {\n  title: \"Overlay/Dropdown Menu\",\n  component: DropdownMenu,\n};\n\nexport const Default = {\n  render: () => (\n    <DropdownMenu>\n      <DropdownMenuTrigger render={<Button variant=\"secondary\" />}>주문 작업</DropdownMenuTrigger>\n      <DropdownMenuContent>\n        <DropdownMenuItem>송장 출력</DropdownMenuItem>\n        <DropdownMenuItem>배송 상태 변경</DropdownMenuItem>\n        <DropdownMenuSeparator />\n        <DropdownMenuItem variant=\"danger\">주문 취소</DropdownMenuItem>\n      </DropdownMenuContent>\n    </DropdownMenu>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from \"@/components/ui/dropdown-menu\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Overlay/Dropdown Menu\",\n  component: DropdownMenu,\n};\n\nexport const Default = {\n  render: () => (\n    <DropdownMenu>\n      <DropdownMenuTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Order actions\", ko: \"주문 작업\" })}</DropdownMenuTrigger>\n      <DropdownMenuContent>\n        <DropdownMenuItem>{sample({ en: \"Print shipping label\", ko: \"송장 출력\" })}</DropdownMenuItem>\n        <DropdownMenuItem>{sample({ en: \"Change shipping status\", ko: \"배송 상태 변경\" })}</DropdownMenuItem>\n        <DropdownMenuSeparator />\n        <DropdownMenuItem variant=\"danger\">{sample({ en: \"Cancel order\", ko: \"주문 취소\" })}</DropdownMenuItem>\n      </DropdownMenuContent>\n    </DropdownMenu>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <DropdownMenu defaultOpen>\n      <DropdownMenuTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Product actions\", ko: \"상품 작업\" })}</DropdownMenuTrigger>\n      <DropdownMenuContent>\n        <DropdownMenuItem>{sample({ en: \"Duplicate\", ko: \"복제\" })}</DropdownMenuItem>\n        <DropdownMenuItem>{sample({ en: \"Stop selling\", ko: \"판매 중지\" })}</DropdownMenuItem>\n        <DropdownMenuSeparator />\n        <DropdownMenuItem variant=\"danger\">{sample({ en: \"Delete product\", ko: \"상품 삭제\" })}</DropdownMenuItem>\n      </DropdownMenuContent>\n    </DropdownMenu>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <DropdownMenu defaultOpen>\n      <DropdownMenuTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Order actions\", ko: \"주문 작업\" })}</DropdownMenuTrigger>\n      <DropdownMenuContent>\n        <DropdownMenuItem>{sample({ en: \"Print shipping label\", ko: \"송장 출력\" })}</DropdownMenuItem>\n        <DropdownMenuItem disabled>{sample({ en: \"Refund (confirming payment)\", ko: \"환불 (결제 확인 중)\" })}</DropdownMenuItem>\n        <DropdownMenuSeparator />\n        <DropdownMenuItem variant=\"danger\">{sample({ en: \"Cancel order\", ko: \"주문 취소\" })}</DropdownMenuItem>\n      </DropdownMenuContent>\n    </DropdownMenu>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -38,10 +38,27 @@
         "DropdownMenuSeparator"
       ],
       "tokens": [
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.disabled",
+        "color.danger.fg",
+        "color.line.default",
         "shadow.md",
-        "color.surface.muted"
+        "radius.md",
+        "component.dropdown-menu-content.radius",
+        "component.dropdown-menu-item.padding-x",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "text.body-sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "트리거를 누르면 열리는 액션 메뉴"
+        }
+      }
     }
   }
 }

@@ -3,7 +3,7 @@
   "name": "dialog",
   "type": "registry:ui",
   "title": "Dialog",
-  "description": "작업을 잠시 멈추고 입력이나 확인을 받는 대화 상자",
+  "description": "A dialog that pauses the current task to collect input or confirmation",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -22,14 +22,14 @@
       "path": "dialog.stories.tsx",
       "type": "registry:example",
       "target": "dialog.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from \"@/components/ui/dialog\";\nimport { Input } from \"@/components/ui/input\";\n\nexport default {\n  title: \"Overlay/Dialog\",\n  component: Dialog,\n};\n\nexport const Default = {\n  render: () => (\n    <Dialog>\n      <DialogTrigger render={<Button variant=\"secondary\" />}>송장번호 입력</DialogTrigger>\n      <DialogContent>\n        <DialogTitle>송장번호 입력</DialogTitle>\n        <DialogDescription>ORD-1207-0004 주문에 송장번호를 연결한다.</DialogDescription>\n        <div className=\"mt-md\">\n          <Input placeholder=\"송장번호\" aria-label=\"송장번호\" />\n        </div>\n        <DialogFooter>\n          <DialogClose render={<Button variant=\"secondary\" />}>취소</DialogClose>\n          <DialogClose render={<Button />}>저장</DialogClose>\n        </DialogFooter>\n      </DialogContent>\n    </Dialog>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from \"@/components/ui/dialog\";\nimport { Input } from \"@/components/ui/input\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Overlay/Dialog\",\n  component: Dialog,\n};\n\nexport const Default = {\n  render: () => (\n    <Dialog>\n      <DialogTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Enter tracking number\", ko: \"송장번호 입력\" })}</DialogTrigger>\n      <DialogContent>\n        <DialogTitle>{sample({ en: \"Enter tracking number\", ko: \"송장번호 입력\" })}</DialogTitle>\n        <DialogDescription>{sample({ en: \"Link a tracking number to order ORD-1207-0004.\", ko: \"ORD-1207-0004 주문에 송장번호를 연결한다.\" })}</DialogDescription>\n        <div className=\"mt-md\">\n          <Input placeholder={sample({ en: \"Tracking number\", ko: \"송장번호\" })} aria-label={sample({ en: \"Tracking number\", ko: \"송장번호\" })} />\n        </div>\n        <DialogFooter>\n          <DialogClose render={<Button variant=\"secondary\" />}>{sample({ en: \"Cancel\", ko: \"취소\" })}</DialogClose>\n          <DialogClose render={<Button />}>{sample({ en: \"Save\", ko: \"저장\" })}</DialogClose>\n        </DialogFooter>\n      </DialogContent>\n    </Dialog>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <Dialog defaultOpen>\n      <DialogTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Add note\", ko: \"메모 추가\" })}</DialogTrigger>\n      <DialogContent>\n        <DialogTitle>{sample({ en: \"Order note\", ko: \"주문 메모\" })}</DialogTitle>\n        <DialogDescription>{sample({ en: \"Leave an internal note on order ORD-1207-0011. Customers can't see it.\", ko: \"ORD-1207-0011 주문에 내부 메모를 남긴다. 고객에게는 보이지 않는다.\" })}</DialogDescription>\n        <div className=\"mt-md\">\n          <Input placeholder={sample({ en: \"Note\", ko: \"메모\" })} aria-label={sample({ en: \"Note\", ko: \"메모\" })} />\n        </div>\n        <DialogFooter>\n          <DialogClose render={<Button variant=\"secondary\" />}>{sample({ en: \"Cancel\", ko: \"취소\" })}</DialogClose>\n          <DialogClose render={<Button />}>{sample({ en: \"Save\", ko: \"저장\" })}</DialogClose>\n        </DialogFooter>\n      </DialogContent>\n    </Dialog>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Dialog",
@@ -42,10 +42,25 @@
       ],
       "tokens": [
         "color.overlay",
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
         "shadow.lg",
-        "spacing.lg"
+        "radius.lg",
+        "spacing.lg",
+        "spacing.md",
+        "spacing.sm",
+        "spacing.xs",
+        "text.heading-sm",
+        "text.body-sm",
+        "font-weight.semibold"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "작업을 잠시 멈추고 입력이나 확인을 받는 대화 상자"
+        }
+      }
     }
   }
 }

@@ -16,9 +16,9 @@ export function TabsList({ className, children, ...props }: WithClass<React.Comp
 }
 
 export function TabsTab({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Tab>>) {
-  return <Base.Tab className={cn("relative py-sm text-body-sm font-medium text-fg-subtle outline-hidden hover:text-fg data-selected:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", className)} {...props} />;
+  return <Base.Tab className={cn("relative py-sm text-body-sm font-medium text-fg-subtle outline-hidden hover:text-fg data-selected:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:opacity-50", className)} {...props} />;
 }
 
 export function TabsPanel({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Panel>>) {
-  return <Base.Panel className={cn("pt-md text-body-sm outline-hidden", className)} {...props} />;
+  return <Base.Panel className={cn("pt-md text-body-sm outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", className)} {...props} />;
 }

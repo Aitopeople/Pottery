@@ -1,7 +1,12 @@
 {
   "name": "menubar",
   "title": "Menubar",
-  "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대",
+  "description": "Bar that lists menus across the top, like a desktop app",
+  "i18n": {
+    "ko": {
+      "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,7 +29,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Menubar",
@@ -35,8 +40,20 @@
       "MenubarSeparator"
     ],
     "tokens": [
+      "color.surface.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.disabled",
+      "color.line.default",
+      "color.focus",
       "shadow.md",
-      "color.surface.muted"
+      "radius.md",
+      "radius.sm",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "spacing.3xs",
+      "text.body-sm"
     ],
     "client": true
   }

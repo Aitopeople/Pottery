@@ -3,15 +3,17 @@ import type { DashboardState, StoryArg, StoryInfo } from "../api.ts";
 import { catalogFor, groupStories } from "../catalog.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { NumberInput, Select, Switch } from "../controls.tsx";
+import { useT } from "../i18n.tsx";
 import { idFromHash, useInspect } from "../useInspect.ts";
 import { SelectionPanel } from "./Inspect.tsx";
 
 function ArgControl({ arg, onChange }: { arg: StoryArg; onChange: (value: unknown) => void }) {
+  const t = useT();
   switch (arg.type) {
     case "boolean":
       return <Switch checked={arg.value === true} onChange={onChange} label={arg.key} />;
     case "select":
-      return <Select value={String(arg.value ?? "")} onChange={onChange} label={arg.key} placeholder="기본값" options={arg.options!.map((o) => ({ label: o, value: o }))} />;
+      return <Select value={String(arg.value ?? "")} onChange={onChange} label={arg.key} placeholder={t.components.defaultValue} options={arg.options!.map((o) => ({ label: o, value: o }))} />;
     case "number":
       return <NumberInput value={Number(arg.value ?? 0)} onChange={onChange} label={arg.key} />;
     case "text":
@@ -44,9 +46,11 @@ function Spec({ text }: { text: string }) {
 }
 
 export function ComponentsScreen({ state: all }: { state: DashboardState }) {
+  const t = useT();
   // Page files have their own screen; this one lists component examples only.
   const state = useMemo(() => ({ ...all, stories: all.stories.filter((s) => !s.id.startsWith("page:")) }), [all]);
-  const sections = useMemo(() => groupStories(state.stories), [state.stories]);
+  // `t` is a dependency: groupStories names the fallback section in the current language.
+  const sections = useMemo(() => groupStories(state.stories), [state.stories, t]);
   const groups = useMemo(() => [...sections.values()].flat(), [sections]);
   const [story, setStory] = useState(() => {
     const fromHash = idFromHash();
@@ -82,7 +86,7 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
     <div className="workspace">
       <aside className="editor">
         <header className="editor-head">
-          <h2>컴포넌트</h2>
+          <h2>{t.components.title}</h2>
         </header>
         {selection ? (
           <div className="editor-body">
@@ -90,15 +94,15 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
           </div>
         ) : (
           <div className="editor-body">
-            {inspecting && <p className="notice confirm">미리보기에서 컴포넌트를 클릭하면 여기서 props를 바꿀 수 있다. Esc로 선택을 푼다.</p>}
+            {inspecting && <p className="notice confirm">{t.components.inspectHint}</p>}
             {inspectError && <p className="notice error">{inspectError}</p>}
             <section className="ed-section">
               <div className="prop-row">
-                <span className="prop-label">컴포넌트</span>
+                <span className="prop-label">{t.components.component}</span>
                 <div className="prop-control">
                   <Select
                     className="wide"
-                    label="컴포넌트"
+                    label={t.components.component}
                     value={group?.stories[0].id ?? ""}
                     onChange={select}
                     groups={[...sections].map(([section, gs]) => ({ label: section, options: gs.map((g) => ({ label: g.title, value: g.stories[0].id })) }))}
@@ -110,12 +114,12 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
                   {item.description}
                   <span className="meta-line">
                     <span className={`pill maturity-${item.maturity}`}>{item.maturity}</span>
-                    {installed && <span className="pill">{installed.modified.length ? "원본 대비 수정됨" : `설치됨 v${installed.version}`}</span>}
+                    {installed && <span className="pill">{installed.modified.length ? t.components.modified : t.components.installed(installed.version)}</span>}
                   </span>
                 </p>
               )}
               {group && group.stories.length > 1 && (
-                <div className="chips wrap" role="group" aria-label="예제">
+                <div className="chips wrap" role="group" aria-label={t.components.stories}>
                   {group.stories.map((s) => (
                     <button key={s.id} aria-pressed={s.id === story} onClick={() => select(s.id)}>
                       {s.name}
@@ -128,9 +132,9 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
             <nav className="editor-tabs inner" role="tablist">
               {(
                 [
-                  ["props", "Props"],
-                  ["spec", "명세"],
-                  ["tokens", "토큰"],
+                  ["props", t.components.tabs.props],
+                  ["spec", t.components.tabs.spec],
+                  ["tokens", t.components.tabs.tokens],
                 ] as const
               ).map(([id, label]) => (
                 <button key={id} role="tab" aria-selected={tab === id} disabled={id !== "props" && !item} onClick={() => setTab(id)}>
@@ -144,10 +148,10 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
                 {editable.length === 0 ? (
                   <p className="ed-note">
                     {story.startsWith("page:")
-                      ? "페이지 파일을 그대로 띄운 화면이다. 위의 요소 선택을 켜고 고칠 컴포넌트를 누른다."
+                      ? t.components.noPropsPage
                       : info?.hasRender
-                        ? "직접 그린 조합 예제라 바꿀 props가 없다. 요소 선택으로 안의 컴포넌트를 고친다."
-                        : "바꿀 수 있는 props가 없다."}
+                        ? t.components.noPropsComposed
+                        : t.components.noProps}
                   </p>
                 ) : (
                   editable.map((arg) => (
@@ -161,7 +165,7 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
                 )}
                 {Object.keys(args).length > 0 && (
                   <button className="link" onClick={() => setArgs({})}>
-                    예제 값으로 되돌리기
+                    {t.components.resetArgs}
                   </button>
                 )}
               </section>

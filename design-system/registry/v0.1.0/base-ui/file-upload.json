@@ -3,7 +3,7 @@
   "name": "file-upload",
   "type": "registry:ui",
   "title": "File Upload",
-  "description": "끌어다 놓거나 골라서 파일을 올리는 영역과 파일 목록",
+  "description": "A drop zone or file picker for uploading files, with a file list",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -13,20 +13,20 @@
       "path": "file-upload.tsx",
       "type": "registry:ui",
       "target": "file-upload.tsx",
-      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface FileUploadProps {\n  accept?: string;\n  multiple?: boolean;\n  maxSizeMB?: number;\n  onFilesChange?: (files: File[]) => void;\n  className?: string;\n}\n\nconst formatSize = (bytes: number) => (bytes < 1024 * 1024 ? Math.round(bytes / 1024) + \" KB\" : (bytes / 1024 / 1024).toFixed(1) + \" MB\");\n\nexport function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, className }: FileUploadProps) {\n  const inputRef = React.useRef<HTMLInputElement>(null);\n  const [files, setFiles] = React.useState<File[]>([]);\n  const [dragging, setDragging] = React.useState(false);\n  const [error, setError] = React.useState<string | undefined>();\n\n  const add = (list: FileList | null) => {\n    if (!list) return;\n    const incoming = Array.from(list);\n    const tooBig = maxSizeMB ? incoming.filter((f) => f.size > maxSizeMB * 1024 * 1024) : [];\n    setError(tooBig.length ? tooBig.map((f) => f.name).join(\", \") + \": \" + maxSizeMB + \"MB를 넘는다\" : undefined);\n    const next = [...(multiple ? files : []), ...incoming.filter((f) => !tooBig.includes(f))];\n    setFiles(next);\n    onFilesChange?.(next);\n  };\n  const remove = (file: File) => {\n    const next = files.filter((f) => f !== file);\n    setFiles(next);\n    onFilesChange?.(next);\n  };\n\n  return (\n    <div data-slot=\"file-upload\" className={cn(\"flex w-full flex-col gap-sm\", className)}>\n      <div\n        role=\"button\"\n        tabIndex={0}\n        data-dragging={dragging ? \"\" : undefined}\n        onClick={() => inputRef.current?.click()}\n        onKeyDown={(e) => (e.key === \"Enter\" || e.key === \" \") && inputRef.current?.click()}\n        onDragOver={(e) => {\n          e.preventDefault();\n          setDragging(true);\n        }}\n        onDragLeave={() => setDragging(false)}\n        onDrop={(e) => {\n          e.preventDefault();\n          setDragging(false);\n          add(e.dataTransfer.files);\n        }}\n        className=\"flex flex-col items-center justify-center gap-2xs rounded-lg border border-dashed border-line-strong bg-surface-subtle px-md py-xl text-center text-body-sm text-fg-subtle transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-dragging:border-primary data-dragging:bg-primary-subtle\"\n      >\n        <span className=\"font-medium text-fg\">파일을 끌어다 놓거나 눌러서 고른다</span>\n        <span>{(accept ?? \"모든 형식\") + (maxSizeMB ? \" · 최대 \" + maxSizeMB + \"MB\" : \"\")}</span>\n        <input ref={inputRef} type=\"file\" accept={accept} multiple={multiple} hidden onChange={(e) => add(e.target.files)} />\n      </div>\n      {error && <p className=\"text-label-sm text-danger-fg\">{error}</p>}\n      {files.length > 0 && (\n        <ul className=\"flex flex-col gap-2xs\">\n          {files.map((f) => (\n            <li key={f.name + f.size} className=\"flex items-center justify-between gap-sm rounded-md border border-line px-sm py-xs text-body-sm\">\n              <span className=\"truncate text-fg\">{f.name}</span>\n              <span className=\"flex shrink-0 items-center gap-xs text-fg-subtle\">\n                {formatSize(f.size)}\n                <button type=\"button\" className=\"rounded-sm px-2xs text-fg-subtle hover:text-fg\" aria-label={f.name + \" 삭제\"} onClick={() => remove(f)}>\n                  ✕\n                </button>\n              </span>\n            </li>\n          ))}\n        </ul>\n      )}\n    </div>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nconst defaultLabels = {\n  prompt: \"Drop files here or click to choose\",\n  anyType: \"Any file type\",\n  maxSize: (mb: number) => `Up to ${mb} MB`,\n  tooBig: (names: string, mb: number) => `${names}: larger than ${mb} MB`,\n  remove: (name: string) => `Remove ${name}`,\n};\n\nexport interface FileUploadProps {\n  accept?: string;\n  multiple?: boolean;\n  maxSizeMB?: number;\n  onFilesChange?: (files: File[]) => void;\n  /** Files already attached when the form opens. They skip the size check. */\n  defaultFiles?: File[];\n  autoFocus?: boolean;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n  className?: string;\n}\n\nconst formatSize = (bytes: number) => (bytes < 1024 * 1024 ? Math.round(bytes / 1024) + \" KB\" : (bytes / 1024 / 1024).toFixed(1) + \" MB\");\n\nexport function FileUpload({ accept, multiple = true, maxSizeMB, onFilesChange, defaultFiles, autoFocus, labels, className }: FileUploadProps) {\n  const l = { ...defaultLabels, ...labels };\n  const inputRef = React.useRef<HTMLInputElement>(null);\n  const [files, setFiles] = React.useState<File[]>(defaultFiles ?? []);\n  const [dragging, setDragging] = React.useState(false);\n  const [error, setError] = React.useState<string | undefined>();\n\n  const add = (list: FileList | null) => {\n    if (!list) return;\n    const incoming = Array.from(list);\n    const tooBig = maxSizeMB ? incoming.filter((f) => f.size > maxSizeMB * 1024 * 1024) : [];\n    setError(tooBig.length && maxSizeMB ? l.tooBig(tooBig.map((f) => f.name).join(\", \"), maxSizeMB) : undefined);\n    const next = [...(multiple ? files : []), ...incoming.filter((f) => !tooBig.includes(f))];\n    setFiles(next);\n    onFilesChange?.(next);\n  };\n  const remove = (file: File) => {\n    const next = files.filter((f) => f !== file);\n    setFiles(next);\n    onFilesChange?.(next);\n  };\n\n  return (\n    <div data-slot=\"file-upload\" className={cn(\"flex w-full flex-col gap-sm\", className)}>\n      <div\n        role=\"button\"\n        tabIndex={0}\n        autoFocus={autoFocus}\n        data-dragging={dragging ? \"\" : undefined}\n        onClick={() => inputRef.current?.click()}\n        onKeyDown={(e) => {\n          if (e.key !== \"Enter\" && e.key !== \" \") return;\n          e.preventDefault(); // Space would scroll the page\n          inputRef.current?.click();\n        }}\n        onDragOver={(e) => {\n          e.preventDefault();\n          setDragging(true);\n        }}\n        onDragLeave={() => setDragging(false)}\n        onDrop={(e) => {\n          e.preventDefault();\n          setDragging(false);\n          add(e.dataTransfer.files);\n        }}\n        className=\"flex flex-col items-center justify-center gap-2xs rounded-lg border border-dashed border-line-strong bg-surface-subtle px-md py-xl text-center text-body-sm text-fg-subtle transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-dragging:border-primary data-dragging:bg-primary-subtle\"\n      >\n        <span className=\"font-medium text-fg\">{l.prompt}</span>\n        <span>{(accept ?? l.anyType) + (maxSizeMB ? \" · \" + l.maxSize(maxSizeMB) : \"\")}</span>\n        <input ref={inputRef} type=\"file\" accept={accept} multiple={multiple} hidden onChange={(e) => add(e.target.files)} />\n      </div>\n      {error && (\n        <p role=\"alert\" className=\"text-label-sm text-danger-fg\">\n          {error}\n        </p>\n      )}\n      {files.length > 0 && (\n        <ul className=\"flex flex-col gap-2xs\">\n          {files.map((f) => (\n            <li key={f.name + f.size} className=\"flex items-center justify-between gap-sm rounded-md border border-line px-sm py-xs text-body-sm\">\n              <span className=\"truncate text-fg\">{f.name}</span>\n              <span className=\"flex shrink-0 items-center gap-xs text-fg-subtle\">\n                {formatSize(f.size)}\n                <button type=\"button\" className=\"rounded-sm px-2xs text-fg-subtle hover:text-fg\" aria-label={l.remove(f.name)} onClick={() => remove(f)}>\n                  ✕\n                </button>\n              </span>\n            </li>\n          ))}\n        </ul>\n      )}\n    </div>\n  );\n}\n"
     },
     {
       "path": "file-upload.stories.tsx",
       "type": "registry:example",
       "target": "file-upload.stories.tsx",
-      "content": "import { FileUpload } from \"@/components/ui/file-upload\";\n\nexport default {\n  title: \"Forms/File Upload\",\n  component: FileUpload,\n  args: { accept: \".csv,.xlsx\", maxSizeMB: 10, className: \"max-w-[28rem]\" },\n};\n\nexport const Default = {};\nexport const Single = { args: { multiple: false } };\n"
+      "content": "import * as React from \"react\";\nimport { FileUpload } from \"@/components/ui/file-upload\";\nimport { sample } from \"@/lib/sample\";\n\nconst labels = sample({\n  en: undefined,\n  ko: {\n    prompt: \"파일을 끌어다 놓거나 눌러서 고른다\",\n    anyType: \"모든 형식\",\n    maxSize: (mb: number) => `최대 ${mb}MB`,\n    tooBig: (names: string, mb: number) => `${names}: ${mb}MB를 넘는다`,\n    remove: (name: string) => `${name} 삭제`,\n  },\n});\n\nexport default {\n  title: \"Forms/File Upload\",\n  component: FileUpload,\n  args: {\n    accept: \".csv,.xlsx\",\n    maxSizeMB: 10,\n    labels,\n    className: \"max-w-[28rem]\",\n  },\n};\n\nexport const Default = {};\nexport const Single = { args: { multiple: false } };\n\nconst attached = [\n  new File([sample({ en: \"order,status\", ko: \"주문번호,상태\" })], sample({ en: \"orders_2026-12.csv\", ko: \"주문내역_2026-12.csv\" }), { type: \"text/csv\" }),\n  new File([new Uint8Array(2 * 1024 * 1024)], sample({ en: \"settlement_november.xlsx\", ko: \"정산서_11월.xlsx\" })),\n];\n\nexport const WithFiles = { args: { defaultFiles: attached } };\nexport const FocusVisible = { args: { autoFocus: true } };\n\n/** Picks a file over the limit on mount, the way a person would through the file dialog. */\nfunction PickTooLarge() {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => {\n    const input = ref.current?.querySelector<HTMLInputElement>(\"input[type=file]\");\n    if (!input) return;\n    Object.defineProperty(input, \"files\", { configurable: true, value: [new File([new Uint8Array(2 * 1024 * 1024)], sample({ en: \"shipments_all.xlsx\", ko: \"출고내역_전체.xlsx\" }))] });\n    input.dispatchEvent(new Event(\"change\", { bubbles: true }));\n  }, []);\n  return (\n    <div ref={ref}>\n      <FileUpload accept=\".csv,.xlsx\" maxSizeMB={1} labels={labels} className=\"max-w-[28rem]\" />\n    </div>\n  );\n}\n\nexport const TooLarge = { render: () => <PickTooLarge /> };\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "FileUpload"
@@ -34,9 +34,32 @@
       "tokens": [
         "color.line.strong",
         "color.primary.subtle",
-        "radius.lg"
+        "radius.lg",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "spacing.md",
+        "spacing.xl",
+        "radius.md",
+        "color.line.default",
+        "color.surface.subtle",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.focus",
+        "color.danger.fg",
+        "color.primary.default",
+        "text.body-sm",
+        "text.label-sm",
+        "font-weight.medium",
+        "radius.sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "끌어다 놓거나 골라서 파일을 올리는 영역과 파일 목록"
+        }
+      }
     }
   }
 }

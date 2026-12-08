@@ -1,3 +1,43 @@
 # Toolbar
 
-같은 대상에 대한 도구를 한 줄에 모은다. Tab으로 막대에 들어오고 화살표로 도구 사이를 이동한다.
+Groups tools for the same target in one row that the keyboard treats as a single stop.
+
+## Usage
+
+- Use for a set of tools that act on the same target, such as bulk actions on selected rows or formatting in an editor.
+- Tab moves into the bar and the arrow keys move between tools, so the bar costs one tab stop.
+- For two or three standalone actions, use Button or ButtonGroup. For one choice among options, use ToggleGroup. For many actions, put the rarer ones in a DropdownMenu.
+- If the bar holds an input, use only one and place it last, because the arrow keys also move the text cursor.
+
+## Variants
+
+None. The styling is horizontal only; group related tools with ToolbarGroup and split groups with ToolbarSeparator.
+
+## States
+
+- `default` — tools at rest in `color.fg.subtle` → `Default`
+- `disabled` — `disabled` on ToolbarButton (or ToolbarGroup, or Toolbar); renders `data-disabled` and `aria-disabled` at 50% opacity, ignores presses and stays focusable so arrow-key navigation doesn't jump
+- `focus-visible` — focus ring on a tool after keyboard focus → `FocusVisible`
+- Hover gives a tool a `color.surface.muted` background and `color.fg.default` text; it is a pointer interaction, so it has no story. A ToolbarButton that renders a Toggle (`render={<Toggle />}`) gets the same look while pressed (`data-pressed`).
+
+## Accessibility
+
+- Role: Toolbar is `role="toolbar"` with `aria-orientation`; give it an `aria-label` naming the target ("주문 일괄 작업"). ToolbarGroup is `role="group"`, ToolbarSeparator `role="separator"`, ToolbarButton a native `<button>`.
+- Keyboard: `Tab` enters the bar on one tool and the next `Tab` leaves it. `←` and `→` move between tools and wrap at the ends. `Enter` and `Space` activate the focused tool. `Home` and `End` are not supported.
+- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. The bar remembers the last focused tool when focus comes back.
+- Name: each tool's visible label. Icon-only tools need an `aria-label`.
+
+## Spacing
+
+- The bar has `spacing.3xs` padding and `spacing.3xs` between tools and groups, inside a `color.line.default` border with `radius.md` corners.
+- Tools are `spacing.control-sm` high with `spacing.sm` horizontal padding, `spacing.xs` between icon and label, and `radius.md` corners.
+- ToolbarSeparator is a 1px `color.line.default` rule, `spacing.md` high, with `spacing.2xs` on each side.
+
+```pottery-rules
+{
+  "Toolbar": { "padding": "spacing.3xs", "gap": "spacing.3xs", "border-radius": "radius.md" },
+  "ToolbarButton": { "padding": "spacing.sm", "gap": "spacing.xs", "height": "spacing.control-sm", "border-radius": "radius.md" },
+  "ToolbarGroup": { "gap": "spacing.3xs" },
+  "ToolbarSeparator": { "margin": "spacing.2xs" }
+}
+```

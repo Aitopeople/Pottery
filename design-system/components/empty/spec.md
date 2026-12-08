@@ -1,11 +1,40 @@
 # Empty
 
-왜 비었는지와 무엇을 하면 되는지를 함께 적는다.
+Explains why there is nothing to show and what to do next.
+
+## Usage
+
+- Use where a list, table or search result has no data: a new account, a filter with no matches, a cleared inbox.
+- Write both why it is empty (`title`) and what to do next (`description`, and an `action` when there is one).
+- Inside Data Table, use its `empty` prop instead: it keeps the message in the table.
+- Don't use it for errors: when loading failed, use Alert with a retry. While data loads, use Skeleton or Spinner.
+
+## Variants
+
+- `with-action` — adds an `icon` in a circle above the title and an `action` (usually a Button) below the description
+
+## States
+
+- `default` — title and description → `Default`
+- Empty has no interactive states; the `action` brings its own.
+
+## Accessibility
+
+- Role: a plain `<div>`. The title and the description are `<p>`, not headings.
+- Keyboard: none of its own; the `action` takes focus in the normal `Tab` order.
+- Focus: none on Empty; the action shows its own focus ring. When Empty replaces results after a filter, leave focus on the filter control.
+- Name: the text is read in order: icon, title, description, action. The icon is not hidden from screen readers, so pass a decorative icon with `aria-hidden` (an emoji is read aloud).
+- Empty does not announce itself. If it appears after a search, announce the result count in a `role="status"` region.
+
+## Spacing
+
+- Vertical padding is `spacing.xl`, horizontal `spacing.md`; `spacing.sm` between icon, title, description and action.
+- The action gets `spacing.xs` more above it.
+- The icon circle is `spacing.2xl` wide on `color.surface.muted`, radius `radius.max`.
+- The description is at most 24rem wide.
+
 ```pottery-rules
 {
-  "Empty": {
-    "padding": "spacing.xl",
-    "gap": "spacing.sm"
-  }
+  "Empty": { "padding": "spacing.xl", "gap": "spacing.sm" }
 }
 ```

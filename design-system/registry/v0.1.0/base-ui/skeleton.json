@@ -3,7 +3,7 @@
   "name": "skeleton",
   "type": "registry:ui",
   "title": "Skeleton",
-  "description": "내용을 불러오는 동안 자리를 잡아두는 회색 블록",
+  "description": "Gray block that holds space while content loads",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -26,16 +26,22 @@
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Skeleton"
       ],
       "tokens": [
         "color.surface.muted",
-        "radius.md"
+        "radius.md",
+        "animate.pulse"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "내용을 불러오는 동안 자리를 잡아두는 회색 블록"
+        }
+      }
     }
   }
 }

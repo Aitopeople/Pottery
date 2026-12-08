@@ -1,5 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { t } from "./messages.js";
 import {
   buildRegistry,
   buildTokens,
@@ -65,7 +66,7 @@ function ensureSystemBuilt(systemDir: string): void {
 function report(root: string, result: InstallResult): void {
   for (const c of result.installed) console.log(`  + ${c.name}${c.files.length ? `  (${c.files.join(", ")})` : ""}`);
   for (const s of result.skipped) console.log(`  ! ${s.name}${s.file ? ` ${s.file}` : ""}: ${s.reason}`);
-  if (result.dependencies.length) console.log(`\n필요한 패키지를 설치한다:\n  pnpm add ${result.dependencies.join(" ")}`);
+  if (result.dependencies.length) console.log(t().add.dependencies(result.dependencies.join(" ")));
   console.log(`\npottery.lock: ${toPosix(relative(process.cwd(), join(root, "pottery.lock"))) || "pottery.lock"}`);
 }
 
@@ -74,14 +75,12 @@ export async function runInit(
   opts: { system?: string; package?: string; components?: string; existing?: boolean },
 ): Promise<void> {
   if (opts.existing) {
-    throw new Error(
-      "첫 릴리스의 init은 신규 제품만 지원한다. 기존 제품은 `pottery check`(진단)와 `pottery add`(시험 도입)를 쓴다. 기존 제품 편입은 extract가 들어오는 릴리스에서 지원한다.",
-    );
+    throw new Error(t().init.existingUnsupported);
   }
   const created: string[] = [];
   const existingConfig = findConfigFile(root);
   if (!existingConfig) {
-    if (!opts.system && !opts.package) throw new Error("--system <path> 또는 --package <name>으로 디자인 시스템을 지정한다");
+    if (!opts.system && !opts.package) throw new Error(t().init.needSystem);
     writeIfMissing(join(root, "pottery.config.ts"), configSource({ system: { source: opts.system, package: opts.package } }, false), created);
   }
   const config = await loadConfig(root);
@@ -100,7 +99,7 @@ export async function runInit(
       "@layer base {",
       "  body {",
       "    @apply bg-surface text-fg font-sans;",
-      "    word-break: keep-all; /* 한국어는 어절 단위로 줄바꿈한다 */",
+      `    word-break: keep-all; ${t().init.globalCssComment}`,
       "  }",
       "}",
       "",
@@ -111,8 +110,7 @@ export async function runInit(
     writeIfMissing(
       join(root, config.preview.setup),
       [
-        "// Pottery 미리보기 설정: 전역 스타일과 Provider를 여기서 감싼다.",
-        "// .storybook/preview가 있으면 그 decorators를 대신 쓴다.",
+        ...t().init.previewComment,
         "import type { ReactNode } from \"react\";",
         "",
         "export const decorators: ((story: () => ReactNode) => ReactNode)[] = [];",
@@ -128,21 +126,21 @@ export async function runInit(
   const requested = opts.components === "all" ? index.items.map((i) => i.name) : (opts.components ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const result = installComponents(config, ["utils", ...requested]);
 
-  for (const f of created) console.log(`  생성 ${toPosix(relative(root, f))}`);
+  for (const f of created) console.log(t().init.created(toPosix(relative(root, f))));
   report(root, result);
-  console.log("\ntsconfig의 paths에 \"@/*\": [\"./src/*\"], Vite에 같은 alias가 있어야 한다.");
+  console.log(t().init.pathsHint);
 }
 
 export async function runAdd(root: string, names: string[], opts: { system?: string; overwrite?: boolean }): Promise<void> {
-  if (names.length === 0) throw new Error("설치할 컴포넌트 이름을 지정한다. 예: pottery add button table");
+  if (names.length === 0) throw new Error(t().add.needNames);
   let config;
   if (findConfigFile(root)) config = await loadConfig(root);
   else {
     // Trial adoption: no init. Write the minimal config and take the team token package as is.
-    if (!opts.system) throw new Error("설정 파일이 없다. 시험 도입은 --system <디자인 시스템 경로>를 함께 준다");
+    if (!opts.system) throw new Error(t().add.noConfig);
     const raw: PotteryConfig = { system: { source: opts.system } };
     writeFileSync(join(root, "pottery.config.ts"), configSource(raw, true));
-    console.log("  생성 pottery.config.ts (시험 도입용 최소 설정)");
+    console.log(t().add.createdTrialConfig);
     config = resolveConfig(root, raw);
   }
   ensureSystemBuilt(config.systemDir);

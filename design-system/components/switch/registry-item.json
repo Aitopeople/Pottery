@@ -1,7 +1,12 @@
 {
   "name": "switch",
   "title": "Switch",
-  "description": "즉시 적용되는 켜기·끄기 설정",
+  "description": "On/off setting that applies immediately",
+  "i18n": {
+    "ko": {
+      "description": "즉시 적용되는 켜기·끄기 설정"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,14 +29,19 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Switch"
     ],
     "tokens": [
       "color.primary",
-      "color.line.strong"
+      "color.line.strong",
+      "color.surface.default",
+      "color.focus",
+      "spacing.3xs",
+      "radius.max",
+      "shadow.sm"
     ],
     "client": true
   }

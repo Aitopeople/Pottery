@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows matters: path separators, CRLF checkouts and rename retries are all handled in code.
+        os: [ubuntu-latest, windows-latest]
+        # 22.18 is the minimum in package.json engines; 26 is the current Active LTS.
+        node: ["22.18", "26"]
+    steps:
+      - uses: actions/checkout@v7
+      # Version comes from packageManager in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      # Generated tokens and the registry are committed; rebuilding them must not change anything.
+      - name: Build the design system and check generated files are up to date
+        working-directory: design-system
+        run: |
+          node ../packages/cli/dist/index.js tokens build
+          node ../packages/cli/dist/index.js registry build
+          git diff --exit-code -- tokens registry
+
+      # Experimental components may fail the experimental → beta gates; beta and stable ones may not (MATURITY.md).
+      - name: Check component maturity gates
+        working-directory: design-system
+        run: node ../packages/cli/dist/index.js maturity
+
+      - run: pnpm typecheck
+      # Includes the design system's component tests: axe on every story (light and dark) and keyboard tests.
+      - run: pnpm test

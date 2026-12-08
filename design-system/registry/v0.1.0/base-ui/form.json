@@ -3,7 +3,7 @@
   "name": "form",
   "type": "registry:ui",
   "title": "Form",
-  "description": "제출과 서버 오류를 Field에 연결하는 폼",
+  "description": "A form that connects submission and server errors to each Field",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -23,14 +23,14 @@
       "path": "form.stories.tsx",
       "type": "registry:example",
       "target": "form.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { Field, FieldControl, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { Form } from \"@/components/ui/form\";\n\nexport default {\n  title: \"Forms/Form\",\n  component: Form,\n};\n\nexport const Default = {\n  render: () => (\n    <Form className=\"max-w-[24rem]\" onSubmit={(e) => e.preventDefault()}>\n      <Field name=\"email\">\n        <FieldLabel>담당자 이메일</FieldLabel>\n        <FieldControl type=\"email\" required placeholder=\"name@company.com\" />\n        <FieldError />\n      </Field>\n      <Button type=\"submit\">저장</Button>\n    </Form>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Field, FieldControl, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { Form } from \"@/components/ui/form\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Form\",\n  component: Form,\n};\n\nexport const Default = {\n  render: () => (\n    <Form className=\"max-w-[24rem]\" onSubmit={(e) => e.preventDefault()}>\n      <Field name=\"email\">\n        <FieldLabel>{sample({ en: \"Contact email\", ko: \"담당자 이메일\" })}</FieldLabel>\n        <FieldControl type=\"email\" required placeholder=\"name@company.com\" />\n        <FieldError />\n      </Field>\n      <Button type=\"submit\">{sample({ en: \"Save\", ko: \"저장\" })}</Button>\n    </Form>\n  ),\n};\n\nexport const Invalid = {\n  render: () => (\n    <Form className=\"max-w-[24rem]\" errors={{ email: sample({ en: \"This email is already used by another contact. Enter a different email\", ko: \"이미 다른 담당자가 쓰는 이메일이다. 다른 이메일을 입력한다\" }) }} onSubmit={(e) => e.preventDefault()}>\n      <Field name=\"email\">\n        <FieldLabel>{sample({ en: \"Contact email\", ko: \"담당자 이메일\" })}</FieldLabel>\n        <FieldControl type=\"email\" required defaultValue=\"order@pottery.kr\" />\n        <FieldError />\n      </Field>\n      <Button type=\"submit\">{sample({ en: \"Save\", ko: \"저장\" })}</Button>\n    </Form>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Form"
@@ -38,7 +38,12 @@
       "tokens": [
         "spacing.lg"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "제출과 서버 오류를 Field에 연결하는 폼"
+        }
+      }
     }
   }
 }

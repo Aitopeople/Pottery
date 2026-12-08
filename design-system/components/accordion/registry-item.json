@@ -1,7 +1,8 @@
 {
   "name": "accordion",
   "title": "Accordion",
-  "description": "제목을 눌러 내용을 펼치고 접는 목록",
+  "description": "A list whose sections expand and collapse when you press their headings",
+  "i18n": { "ko": { "description": "제목을 눌러 내용을 펼치고 접는 목록" } },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,7 +25,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Accordion",
@@ -34,7 +35,14 @@
     ],
     "tokens": [
       "color.line.default",
-      "spacing.md"
+      "spacing.md",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.focus",
+      "spacing.sm",
+      "text.body-md",
+      "text.body-sm",
+      "font-weight.medium"
     ],
     "client": true
   }

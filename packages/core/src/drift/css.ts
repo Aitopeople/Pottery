@@ -1,4 +1,5 @@
 import postcss, { type Declaration, type Root } from "postcss";
+import { coreMessages } from "../i18n/index.js";
 import { isColor } from "../tokens/color.js";
 import { classifyClass, classifyVar, messageFor, referencedVars } from "./classes.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
@@ -66,6 +67,17 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
   try {
     root = postcss.parse(css, { from: ctx.file });
   } catch (error) {
+    // postcss's CssSyntaxError carries line/column (1-based column) and a `reason` without the location.
+    const e = error as { line?: number; column?: number; reason?: string; message?: string };
+    findings.push({
+      rule: "parse-error",
+      severity: ctx.rules.severity["parse-error"],
+      file: ctx.file,
+      line: e.line ?? 1,
+      column: e.column ?? 1,
+      message: coreMessages().drift.parseError(e.reason ?? e.message ?? String(error)),
+      text: "",
+    });
     return { findings, ignores, tokens };
   }
   root.walkComments((c) => {
@@ -93,7 +105,7 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
     if (prop.startsWith("--")) {
       const token = ctx.theme.vars.get(prop);
       if (token && !token.extendable) {
-        push(decl, "fixed-token-override", `${prop}: 고정 토큰(${token.path})은 제품에서 재정의할 수 없다. extendable 토큰이나 Component 토큰을 쓴다`);
+        push(decl, "fixed-token-override", coreMessages().drift.fixedTokenOverride(prop, token.path));
       }
     }
 
@@ -123,7 +135,7 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
             format: (t) => `var(${t.cssVar})`,
           })
         : undefined;
-    push(decl, "hardcoded", `${prop}: ${decl.value} — 토큰 필수 속성에 값을 직접 썼다`, { category, candidates });
+    push(decl, "hardcoded", coreMessages().drift.hardcoded(prop, decl.value), { category, candidates });
   });
 
   // @apply carries utility classes; they follow the same rules as classes in TSX.

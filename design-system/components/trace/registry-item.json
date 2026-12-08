@@ -1,7 +1,12 @@
 {
   "name": "trace",
   "title": "Trace",
-  "description": "에이전트가 거친 단계와 상태를 보여주는 기록",
+  "description": "Record of the steps an agent took and their status",
+  "i18n": {
+    "ko": {
+      "description": "에이전트가 거친 단계와 상태를 보여주는 기록"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],
@@ -20,7 +25,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Trace"
@@ -28,7 +33,29 @@
     "tokens": [
       "color.success.fg",
       "color.danger.fg",
-      "color.line.default"
+      "color.line.default",
+      "color.success.subtle",
+      "color.success.line",
+      "color.danger.subtle",
+      "color.danger.line",
+      "color.primary",
+      "color.primary.subtle",
+      "color.line.strong",
+      "color.surface.default",
+      "color.surface.subtle",
+      "color.fg.default",
+      "color.fg.subtle",
+      "radius.max",
+      "radius.sm",
+      "spacing.lg",
+      "spacing.sm",
+      "spacing.2xs",
+      "spacing.xs",
+      "font.mono",
+      "text.body-sm",
+      "text.label-sm",
+      "color.focus",
+      "font-weight.bold"
     ],
     "client": true
   }

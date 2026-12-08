@@ -1,10 +1,37 @@
 # Popover
 
-누르면 열리는 짧은 정보나 작은 입력에 쓴다. 마우스를 올려 여는 미리보기는 Hover Card.
+A panel that floats next to its trigger to show short content or a small input.
+
+## Usage
+
+- Use for short information or small inputs that open on click.
+- For previews that open on hover, use Hover Card. For the name of an icon button, use Tooltip. For a list of actions, use Dropdown Menu.
+- For a task that needs the user's full attention, use Dialog.
+
+## Variants
+
+None. On PopoverContent, `align` (`start`, `center` or `end`; `center` by default) and `sideOffset` (6px) only change placement.
+
+## States
+
+- `default` — closed; only the trigger shows → `Default`
+- `open` — `defaultOpen` or `open`; the popup scales in next to the trigger → `Open`
+
+## Accessibility
+
+- Role: PopoverContent renders a non-modal `role="dialog"`, named by PopoverTitle (`aria-labelledby`) and described by PopoverDescription (`aria-describedby`). The trigger is a `<button>` with `aria-haspopup="dialog"` and `aria-expanded`.
+- Keyboard: `Enter` or `Space` on the trigger opens and closes it. `Escape` closes it, and so does a click outside. The rest of the page stays usable while it is open.
+- Focus: on open, focus moves to the first focusable element inside, or to the popup itself when there is none. On close, focus returns to the trigger.
+- Name: render PopoverTitle, or give PopoverContent an `aria-label`.
+
+## Spacing
+
+- PopoverContent is 18rem wide, with `spacing.md` padding, `radius.md` corners, a `color.line.default` border and `shadow.md`, 6px from the trigger.
+- PopoverDescription sits `spacing.2xs` below the title.
+
 ```pottery-rules
 {
-  "PopoverContent": {
-    "padding": "spacing.md"
-  }
+  "PopoverContent": { "padding": "spacing.md", "border-radius": "radius.md" },
+  "PopoverDescription": { "margin": "spacing.2xs" }
 }
 ```

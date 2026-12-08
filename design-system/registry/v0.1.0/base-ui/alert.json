@@ -3,7 +3,7 @@
   "name": "alert",
   "type": "registry:ui",
   "title": "Alert",
-  "description": "화면 안에서 상태나 주의를 알리는 메시지",
+  "description": "An inline message that communicates status or a warning",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -19,14 +19,14 @@
       "path": "alert.stories.tsx",
       "type": "registry:example",
       "target": "alert.stories.tsx",
-      "content": "import { Alert, AlertDescription, AlertTitle } from \"@/components/ui/alert\";\n\nexport default {\n  title: \"Feedback/Alert\",\n  component: Alert,\n  argTypes: { tone: { options: [\"info\", \"success\", \"warning\", \"danger\"] } },\n};\n\nexport const Tones = {\n  render: () => (\n    <div className=\"flex max-w-[32rem] flex-col gap-sm\">\n      <Alert tone=\"info\">\n        <AlertTitle>배송사 점검</AlertTitle>\n        <AlertDescription>오늘 22시부터 1시간 동안 송장 조회가 늦어질 수 있다.</AlertDescription>\n      </Alert>\n      <Alert tone=\"danger\">\n        <AlertTitle>결제 승인 실패 3건</AlertTitle>\n        <AlertDescription>카드사 응답이 없어 재시도가 필요하다.</AlertDescription>\n      </Alert>\n    </div>\n  ),\n};\n"
+      "content": "import { Alert, AlertDescription, AlertTitle } from \"@/components/ui/alert\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Feedback/Alert\",\n  component: Alert,\n  argTypes: { tone: { options: [\"info\", \"success\", \"warning\", \"danger\"] } },\n};\n\nexport const Tones = {\n  render: () => (\n    <div className=\"flex max-w-[32rem] flex-col gap-sm\">\n      <Alert tone=\"info\">\n        <AlertTitle>{sample({ en: \"Carrier maintenance\", ko: \"배송사 점검\" })}</AlertTitle>\n        <AlertDescription>{sample({ en: \"Tracking lookups may be slow for 1 hour starting at 10 PM today.\", ko: \"오늘 22시부터 1시간 동안 송장 조회가 늦어질 수 있다.\" })}</AlertDescription>\n      </Alert>\n      <Alert tone=\"danger\">\n        <AlertTitle>{sample({ en: \"3 payment authorizations failed\", ko: \"결제 승인 실패 3건\" })}</AlertTitle>\n        <AlertDescription>{sample({ en: \"The card issuer didn't respond. Retry these payments.\", ko: \"카드사 응답이 없어 재시도가 필요하다.\" })}</AlertDescription>\n      </Alert>\n    </div>\n  ),\n};\n\nexport const Success = {\n  render: () => (\n    <Alert tone=\"success\" className=\"max-w-[32rem]\">\n      <AlertTitle>{sample({ en: \"Settlement paid\", ko: \"정산 완료\" })}</AlertTitle>\n      <AlertDescription>{sample({ en: \"Your settlement of $4,218.00 for the first week of December has been paid.\", ko: \"12월 1주 차 정산금 4,218,000원이 지급되었다.\" })}</AlertDescription>\n    </Alert>\n  ),\n};\n\nexport const Warning = {\n  render: () => (\n    <Alert tone=\"warning\" className=\"max-w-[32rem]\">\n      <AlertTitle>{sample({ en: \"5 items low on stock\", ko: \"재고 부족 5건\" })}</AlertTitle>\n      <AlertDescription>{sample({ en: \"Check stock again before shipping.\", ko: \"출고 전에 재고를 다시 확인해야 한다.\" })}</AlertDescription>\n    </Alert>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Alert",
@@ -36,9 +36,34 @@
       "tokens": [
         "color.info.subtle",
         "color.danger.subtle",
-        "spacing.md"
+        "spacing.md",
+        "color.info.line",
+        "color.info.fg",
+        "color.success.subtle",
+        "color.success.line",
+        "color.success.fg",
+        "color.warning.subtle",
+        "color.warning.line",
+        "color.warning.fg",
+        "color.danger.line",
+        "color.danger.fg",
+        "color.fg.default",
+        "spacing.sm",
+        "spacing.3xs",
+        "spacing.lg",
+        "radius.md",
+        "radius.max",
+        "text.body-sm",
+        "text.label-sm",
+        "font-weight.bold",
+        "font-weight.semibold"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "화면 안에서 상태나 주의를 알리는 메시지"
+        }
+      }
     }
   }
 }

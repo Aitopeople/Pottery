@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { readJson, writeFileAtomic } from "../util.js";
 import type { DefinitionGroup, Overrides, Seeds, SeedsPatch } from "./types.js";
 
 export const TOKEN_FILES = {
@@ -23,7 +24,7 @@ export function readTokenSource(systemDir: string): TokenSource {
       if (fallback !== undefined) return fallback;
       throw new Error(`Missing token source: ${file}`);
     }
-    return JSON.parse(readFileSync(file, "utf8")) as T;
+    return readJson<T>(file);
   };
   return {
     seeds: read<Seeds>(TOKEN_FILES.seeds),
@@ -57,9 +58,7 @@ export function writeJsonPreserving(file: string, data: unknown, expectedHash?: 
   let text = JSON.stringify(data, null, indent) + "\n";
   if (eol !== "\n") text = text.replace(/\n/g, eol);
   mkdirSync(dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.tmp`;
-  writeFileSync(tmp, text);
-  renameSync(tmp, file);
+  writeFileAtomic(file, text);
 }
 
 /** Apply a set of override edits (value `null` removes the override) to tokens/overrides.json. */
@@ -69,7 +68,7 @@ export function writeOverrides(
   expectedHash?: string,
 ): Overrides {
   const file = join(systemDir, TOKEN_FILES.overrides);
-  const current: Overrides = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+  const current: Overrides = existsSync(file) ? readJson<Overrides>(file) : {};
   for (const [path, value] of Object.entries(edits)) {
     if (value === null) delete current[path];
     else current[path] = value;
@@ -96,7 +95,7 @@ export function mergeSeeds(base: Seeds, patch: SeedsPatch | undefined): Seeds {
 /** Write seed edits to tokens/seeds.json, keeping key order and indentation. */
 export function writeSeeds(systemDir: string, patch: SeedsPatch, expectedHash?: string): Seeds {
   const file = join(systemDir, TOKEN_FILES.seeds);
-  const next = mergeSeeds(JSON.parse(readFileSync(file, "utf8")) as Seeds, patch);
+  const next = mergeSeeds(readJson<Seeds>(file), patch);
   writeJsonPreserving(file, next, expectedHash);
   return next;
 }

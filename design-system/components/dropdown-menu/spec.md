@@ -1,9 +1,41 @@
 # Dropdown Menu
 
-행이나 화면에 딸린 보조 액션을 모은다. 되돌릴 수 없는 액션은 구분선 아래 `danger` 항목으로 둔다.
+A menu of actions that opens when the trigger is pressed.
+
+## Usage
+
+- Collects secondary actions for a row or screen. Put irreversible actions below a separator as `danger` items.
+- Use it for actions. To pick a value, use Select. For site navigation, use Navigation Menu.
+- Give the trigger a visible label, or an `aria-label` when it is an icon-only button.
+
+## Variants
+
+- `default` · `danger` — `variant` on DropdownMenuItem; `danger` (`color.danger.fg`) marks an irreversible action and goes below a separator → `Default`
+
+## States
+
+- `default` — closed; only the trigger shows → `Default`
+- `open` — the trigger pressed, or `defaultOpen`; the menu opens below the trigger, aligned to its start → `Open`
+- `disabled` — `disabled` on DropdownMenuItem: `color.fg.disabled`, can still be highlighted but does nothing → `Disabled`
+- The highlighted item (arrow keys or hover) gets a `color.surface.muted` background. It follows the pointer or the keyboard, so it has no story.
+
+## Accessibility
+
+- Role: DropdownMenuTrigger is a `<button>` with `aria-haspopup="menu"` and `aria-expanded`. DropdownMenuContent is `role="menu"`, each DropdownMenuItem `role="menuitem"` and DropdownMenuSeparator `role="separator"`.
+- Keyboard: `Enter`, `Space` or `ArrowDown` on the trigger opens the menu with the first item highlighted. `ArrowDown` and `ArrowUp` move between items and skip separators, `Home` and `End` jump to the first and last, and typing a letter jumps to a matching item. `Enter` or `Space` runs the highlighted item and closes the menu. `Escape` closes it. Either way focus returns to the trigger.
+- Focus: the highlighted item holds focus and shows it with the `color.surface.muted` background, not a ring. The trigger keeps its own ring (Button).
+- Name: the item text, which typeahead also uses. Pass `label` when the visible text differs.
+
+## Spacing
+
+- DropdownMenuContent is at least 10rem wide, 4px below the trigger, with `spacing.2xs` above and below the items, `component.dropdown-menu-content.radius` corners (`radius.md`), a `color.line.default` border and `shadow.md`.
+- DropdownMenuItem has `component.dropdown-menu-item.padding-x` side padding (`spacing.sm`, `spacing.xs` at compact density), `spacing.xs` top and bottom, and `spacing.xs` between an icon and the label.
+- DropdownMenuSeparator is a 1px `color.line.default` line with `spacing.2xs` around it.
 
 ```pottery-rules
 {
-  "DropdownMenuItem": { "padding": "spacing.sm", "gap": "spacing.xs" }
+  "DropdownMenuContent": { "padding": "spacing.2xs", "border-radius": "radius.md" },
+  "DropdownMenuItem": { "padding": "spacing.sm", "gap": "spacing.xs" },
+  "DropdownMenuSeparator": { "margin": "spacing.2xs" }
 }
 ```

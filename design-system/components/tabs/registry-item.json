@@ -1,7 +1,12 @@
 {
   "name": "tabs",
   "title": "Tabs",
-  "description": "같은 화면 안에서 내용을 나눠 보여주는 탭",
+  "description": "Tabs that divide content within the same screen",
+  "i18n": {
+    "ko": {
+      "description": "같은 화면 안에서 내용을 나눠 보여주는 탭"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,7 +29,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Tabs",
@@ -35,7 +40,12 @@
     "tokens": [
       "color.line.default",
       "color.fg.default",
-      "spacing.sm"
+      "spacing.sm",
+      "color.fg.subtle",
+      "color.focus",
+      "spacing.md",
+      "text.body-sm",
+      "font-weight.medium"
     ],
     "client": true
   }

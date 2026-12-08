@@ -1,7 +1,12 @@
 {
   "name": "textarea",
   "title": "Textarea",
-  "description": "여러 줄 텍스트 입력",
+  "description": "Multi-line text input",
+  "i18n": {
+    "ko": {
+      "description": "여러 줄 텍스트 입력"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],
@@ -20,14 +25,24 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Textarea"
     ],
     "tokens": [
       "color.line.strong",
-      "spacing.sm"
+      "spacing.sm",
+      "color.surface.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.danger.fg",
+      "color.focus",
+      "spacing.xs",
+      "radius.md",
+      "color.fg.disabled",
+      "text.body-sm"
     ]
   }
 }

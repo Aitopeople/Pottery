@@ -1,11 +1,42 @@
 # Toggle Group
 
-보기 방식처럼 짧은 선택지 2~4개에 쓴다. 폼 안의 선택은 Radio Group.
+A row of toggles in one frame where one, or with `multiple` several, can be pressed.
+
+## Usage
+
+- Use for 2–4 short options, such as view modes. For choices inside a form, use Radio Group.
+- Use `multiple` for independent formatting toggles that sit together (bold, italic, underline).
+- Keep item labels to a word or an icon. For navigation between panels of content, use Tabs.
+- In single mode, pressing the pressed item unpresses it and leaves the value empty. If a value must always be set, control `value` and ignore empty changes.
+
+## Variants
+
+- `single` — the default: pressing an item unpresses the others → `Default`
+- `multiple` — `multiple` on ToggleGroup; any number of items can be pressed → `Multiple`
+
+## States
+
+- `default` — the items in `defaultValue` (or `value`) are pressed → `Default`
+- `pressed` — `color.surface.muted` background, `color.fg.default` text, `aria-pressed="true"` → `Default`
+- `disabled` — `disabled` on ToggleGroup disables every item, `disabled` on a ToggleGroupItem only that item; 50% opacity, and the group leaves the tab order → `Disabled`
+- `focus-visible` — focus ring on an item after keyboard focus → `FocusVisible`
+- Hover shows the pressed colors on an item; it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: ToggleGroup renders `<div role="group">`; each ToggleGroupItem is a native `<button>` with `aria-pressed` (Base UI Toggle). Name the group with `aria-label` or `aria-labelledby`.
+- Keyboard: the group is one `Tab` stop. `ArrowLeft` and `ArrowRight` move between items and wrap at the ends; `Home` and `End` go to the first and last item. `Enter` and `Space` press the focused item.
+- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
+- Name: each item's text, or an `aria-label` on icon-only items. Give every ToggleGroupItem a `value`.
+
+## Spacing
+
+- The frame has `spacing.3xs` padding and `spacing.3xs` between items, a `color.line.default` border and `radius.md` corners.
+- Items are `spacing.control-sm` high with `spacing.sm` horizontal padding, `spacing.xs` between icon and text, and `radius.md` corners.
+
 ```pottery-rules
 {
-  "ToggleGroup": {
-    "padding": "spacing.3xs",
-    "gap": "spacing.3xs"
-  }
+  "ToggleGroup": { "padding": "spacing.3xs", "gap": "spacing.3xs" },
+  "ToggleGroupItem": { "padding": "spacing.sm", "gap": "spacing.xs", "height": "spacing.control-sm" }
 }
 ```

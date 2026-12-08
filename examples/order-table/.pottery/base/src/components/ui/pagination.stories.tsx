@@ -1,9 +1,15 @@
 import * as React from "react";
 import { Pagination } from "@/components/ui/pagination";
+import { sample } from "@/lib/sample";
+
+const labels = sample({
+  en: undefined,
+  ko: { navigation: "페이지 이동", previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" },
+});
 
 function Controlled({ pageCount }: { pageCount: number }) {
   const [page, setPage] = React.useState(3);
-  return <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />;
+  return <Pagination page={page} pageCount={pageCount} onPageChange={setPage} labels={labels} />;
 }
 
 export default {
@@ -13,3 +19,5 @@ export default {
 
 export const Default = { render: () => <Controlled pageCount={12} /> };
 export const FewPages = { render: () => <Controlled pageCount={3} /> };
+export const FirstPage = { render: () => <Pagination page={1} pageCount={12} onPageChange={() => {}} labels={labels} /> };
+export const LastPage = { render: () => <Pagination page={12} pageCount={12} onPageChange={() => {}} labels={labels} /> };

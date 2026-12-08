@@ -8,9 +8,14 @@
     {
       "name": "accordion",
       "title": "Accordion",
-      "description": "제목을 눌러 내용을 펼치고 접는 목록",
+      "description": "A list whose sections expand and collapse when you press their headings",
+      "i18n": {
+        "ko": {
+          "description": "제목을 눌러 내용을 펼치고 접는 목록"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Accordion",
@@ -22,9 +27,14 @@
     {
       "name": "alert",
       "title": "Alert",
-      "description": "화면 안에서 상태나 주의를 알리는 메시지",
+      "description": "An inline message that communicates status or a warning",
+      "i18n": {
+        "ko": {
+          "description": "화면 안에서 상태나 주의를 알리는 메시지"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Alert",
@@ -35,9 +45,14 @@
     {
       "name": "alert-dialog",
       "title": "Alert Dialog",
-      "description": "되돌릴 수 없는 작업 전에 확인을 받는 대화 상자",
+      "description": "A dialog that asks for confirmation before an irreversible action",
+      "i18n": {
+        "ko": {
+          "description": "되돌릴 수 없는 작업 전에 확인을 받는 대화 상자"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "AlertDialog",
@@ -52,9 +67,14 @@
     {
       "name": "aspect-ratio",
       "title": "Aspect Ratio",
-      "description": "가로세로 비율을 고정한 영역",
+      "description": "An area locked to a fixed aspect ratio",
+      "i18n": {
+        "ko": {
+          "description": "가로세로 비율을 고정한 영역"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "AspectRatio"
@@ -63,9 +83,14 @@
     {
       "name": "attachment",
       "title": "Attachment",
-      "description": "메시지에 붙인 파일. 올리는 중이면 진행률을 보여준다",
+      "description": "A file attached to a message; shows progress while uploading",
+      "i18n": {
+        "ko": {
+          "description": "메시지에 붙인 파일. 올리는 중이면 진행률을 보여준다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Attachment"
@@ -74,9 +99,14 @@
     {
       "name": "autocomplete",
       "title": "Autocomplete",
-      "description": "입력하는 동안 후보를 제안하는 자유 입력",
+      "description": "A free-text input that suggests options as you type",
+      "i18n": {
+        "ko": {
+          "description": "입력하는 동안 후보를 제안하는 자유 입력"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Autocomplete"
@@ -85,9 +115,14 @@
     {
       "name": "avatar",
       "title": "Avatar",
-      "description": "사람이나 조직을 나타내는 이미지, 없으면 이니셜",
+      "description": "An image representing a person or organization, with initials as a fallback",
+      "i18n": {
+        "ko": {
+          "description": "사람이나 조직을 나타내는 이미지, 없으면 이니셜"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Avatar"
@@ -96,7 +131,12 @@
     {
       "name": "badge",
       "title": "Badge",
-      "description": "상태와 분류를 짧게 표시하는 배지",
+      "description": "A short label for status or category",
+      "i18n": {
+        "ko": {
+          "description": "상태와 분류를 짧게 표시하는 배지"
+        }
+      },
       "implementations": {
         "base-ui": "beta"
       },
@@ -107,9 +147,14 @@
     {
       "name": "box",
       "title": "Box",
-      "description": "패딩을 토큰 이름으로만 받는 범용 블록",
+      "description": "A general-purpose block that accepts padding only as token names",
+      "i18n": {
+        "ko": {
+          "description": "패딩을 토큰 이름으로만 받는 범용 블록"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Box"
@@ -118,9 +163,14 @@
     {
       "name": "breadcrumb",
       "title": "Breadcrumb",
-      "description": "현재 화면까지의 경로",
+      "description": "The path to the current page",
+      "i18n": {
+        "ko": {
+          "description": "현재 화면까지의 경로"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Breadcrumb",
@@ -132,9 +182,14 @@
     {
       "name": "bubble",
       "title": "Bubble",
-      "description": "대화 한 마디를 담는 말풍선",
+      "description": "A speech bubble that holds a single chat message",
+      "i18n": {
+        "ko": {
+          "description": "대화 한 마디를 담는 말풍선"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Bubble"
@@ -143,7 +198,12 @@
     {
       "name": "button",
       "title": "Button",
-      "description": "주요·보조·고스트·위험 액션 버튼",
+      "description": "An action button in primary, secondary, ghost and danger variants",
+      "i18n": {
+        "ko": {
+          "description": "주요·보조·고스트·위험 액션 버튼"
+        }
+      },
       "implementations": {
         "base-ui": "beta"
       },
@@ -154,9 +214,14 @@
     {
       "name": "button-group",
       "title": "Button Group",
-      "description": "관련 버튼을 하나로 붙인 묶음",
+      "description": "Related buttons joined into a single group",
+      "i18n": {
+        "ko": {
+          "description": "관련 버튼을 하나로 붙인 묶음"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ButtonGroup"
@@ -165,9 +230,14 @@
     {
       "name": "calendar",
       "title": "Calendar",
-      "description": "날짜 하나나 기간을 고르는 달력",
+      "description": "A calendar for picking a single date or a range",
+      "i18n": {
+        "ko": {
+          "description": "날짜 하나나 기간을 고르는 달력"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Calendar"
@@ -176,9 +246,14 @@
     {
       "name": "card",
       "title": "Card",
-      "description": "관련 내용을 묶는 표면",
+      "description": "A surface that groups related content",
+      "i18n": {
+        "ko": {
+          "description": "관련 내용을 묶는 표면"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Card",
@@ -192,9 +267,14 @@
     {
       "name": "carousel",
       "title": "Carousel",
-      "description": "가로로 넘겨 보는 슬라이드",
+      "description": "Slides you browse horizontally",
+      "i18n": {
+        "ko": {
+          "description": "가로로 넘겨 보는 슬라이드"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Carousel",
@@ -204,9 +284,14 @@
     {
       "name": "center",
       "title": "Center",
-      "description": "가로·세로 가운데 정렬",
+      "description": "Centers content horizontally and vertically",
+      "i18n": {
+        "ko": {
+          "description": "가로·세로 가운데 정렬"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Center"
@@ -215,9 +300,14 @@
     {
       "name": "chart",
       "title": "Chart",
-      "description": "recharts 차트에 팀 토큰(색, 글자)을 입히는 틀",
+      "description": "A wrapper that applies team tokens (color, type) to recharts charts",
+      "i18n": {
+        "ko": {
+          "description": "recharts 차트에 팀 토큰(색, 글자)을 입히는 틀"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ChartContainer",
@@ -227,7 +317,12 @@
     {
       "name": "checkbox",
       "title": "Checkbox",
-      "description": "체크박스. indeterminate 상태를 지원한다",
+      "description": "A checkbox with support for the indeterminate state",
+      "i18n": {
+        "ko": {
+          "description": "체크박스. indeterminate 상태를 지원한다"
+        }
+      },
       "implementations": {
         "base-ui": "beta"
       },
@@ -238,9 +333,14 @@
     {
       "name": "checkbox-group",
       "title": "Checkbox Group",
-      "description": "여러 항목을 함께 고르는 체크박스 묶음",
+      "description": "A group of checkboxes for selecting multiple items",
+      "i18n": {
+        "ko": {
+          "description": "여러 항목을 함께 고르는 체크박스 묶음"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "CheckboxGroup",
@@ -250,9 +350,14 @@
     {
       "name": "code-block",
       "title": "Code Block",
-      "description": "복사 버튼이 있는 코드 블록",
+      "description": "A code block with a copy button",
+      "i18n": {
+        "ko": {
+          "description": "복사 버튼이 있는 코드 블록"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "CodeBlock"
@@ -261,9 +366,14 @@
     {
       "name": "collapsible",
       "title": "Collapsible",
-      "description": "한 영역을 펼치고 접는 토글",
+      "description": "A toggle that expands and collapses a single region",
+      "i18n": {
+        "ko": {
+          "description": "한 영역을 펼치고 접는 토글"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Collapsible",
@@ -274,9 +384,14 @@
     {
       "name": "combobox",
       "title": "Combobox",
-      "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자",
+      "description": "A searchable select for picking one value from a fixed set",
+      "i18n": {
+        "ko": {
+          "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Combobox"
@@ -285,9 +400,14 @@
     {
       "name": "command",
       "title": "Command",
-      "description": "검색해서 명령이나 항목을 실행하는 팔레트",
+      "description": "A searchable palette for running commands or opening items",
+      "i18n": {
+        "ko": {
+          "description": "검색해서 명령이나 항목을 실행하는 팔레트"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Command",
@@ -303,7 +423,12 @@
     {
       "name": "container",
       "title": "Container",
-      "description": "콘텐츠 최대 너비와 좌우 여백",
+      "description": "Sets the maximum content width and horizontal padding",
+      "i18n": {
+        "ko": {
+          "description": "콘텐츠 최대 너비와 좌우 여백"
+        }
+      },
       "implementations": {
         "base-ui": "beta"
       },
@@ -314,9 +439,14 @@
     {
       "name": "context-menu",
       "title": "Context Menu",
-      "description": "오른쪽 클릭이나 길게 누르면 열리는 메뉴",
+      "description": "A menu that opens on right-click or long-press",
+      "i18n": {
+        "ko": {
+          "description": "오른쪽 클릭이나 길게 누르면 열리는 메뉴"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ContextMenu",
@@ -329,7 +459,12 @@
     {
       "name": "data-table",
       "title": "Data Table",
-      "description": "열 정의와 행 데이터로 그리는 표. 행 선택과 빈 상태를 지원한다",
+      "description": "A table rendered from column definitions and row data, with row selection and an empty state",
+      "i18n": {
+        "ko": {
+          "description": "열 정의와 행 데이터로 그리는 표. 행 선택과 빈 상태를 지원한다"
+        }
+      },
       "implementations": {
         "base-ui": "beta"
       },
@@ -340,9 +475,14 @@
     {
       "name": "date-picker",
       "title": "Date Picker",
-      "description": "입력 칸을 누르면 달력이 열리는 날짜 선택",
+      "description": "A date input that opens a calendar when pressed",
+      "i18n": {
+        "ko": {
+          "description": "입력 칸을 누르면 달력이 열리는 날짜 선택"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "DatePicker"
@@ -351,9 +491,14 @@
     {
       "name": "dialog",
       "title": "Dialog",
-      "description": "작업을 잠시 멈추고 입력이나 확인을 받는 대화 상자",
+      "description": "A dialog that pauses the current task to collect input or confirmation",
+      "i18n": {
+        "ko": {
+          "description": "작업을 잠시 멈추고 입력이나 확인을 받는 대화 상자"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Dialog",
@@ -368,9 +513,14 @@
     {
       "name": "direction",
       "title": "Direction",
-      "description": "하위 컴포넌트의 글쓰기 방향(LTR·RTL)을 정한다",
+      "description": "Sets the writing direction (LTR or RTL) for descendant components",
+      "i18n": {
+        "ko": {
+          "description": "하위 컴포넌트의 글쓰기 방향(LTR·RTL)을 정한다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Direction"
@@ -379,9 +529,14 @@
     {
       "name": "drawer",
       "title": "Drawer",
-      "description": "화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다",
+      "description": "A panel that slides up from the bottom of the screen, for secondary tasks on mobile",
+      "i18n": {
+        "ko": {
+          "description": "화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Drawer",
@@ -395,7 +550,12 @@
     {
       "name": "dropdown-menu",
       "title": "Dropdown Menu",
-      "description": "트리거를 누르면 열리는 액션 메뉴",
+      "description": "A menu of actions that opens when the trigger is pressed",
+      "i18n": {
+        "ko": {
+          "description": "트리거를 누르면 열리는 액션 메뉴"
+        }
+      },
       "implementations": {
         "base-ui": "beta"
       },
@@ -410,9 +570,14 @@
     {
       "name": "empty",
       "title": "Empty",
-      "description": "보여줄 데이터가 없을 때의 안내와 다음 행동",
+      "description": "Guidance and a next action for when there is no data to show",
+      "i18n": {
+        "ko": {
+          "description": "보여줄 데이터가 없을 때의 안내와 다음 행동"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Empty"
@@ -421,9 +586,14 @@
     {
       "name": "field",
       "title": "Field",
-      "description": "레이블, 컨트롤, 도움말, 오류를 하나로 묶는 입력 단위",
+      "description": "An input unit that ties together a label, control, help text and error",
+      "i18n": {
+        "ko": {
+          "description": "레이블, 컨트롤, 도움말, 오류를 하나로 묶는 입력 단위"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Field",
@@ -436,9 +606,14 @@
     {
       "name": "fieldset",
       "title": "Fieldset",
-      "description": "관련 입력을 묶고 제목을 붙이는 그룹",
+      "description": "A titled group of related inputs",
+      "i18n": {
+        "ko": {
+          "description": "관련 입력을 묶고 제목을 붙이는 그룹"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Fieldset",
@@ -448,9 +623,14 @@
     {
       "name": "file-upload",
       "title": "File Upload",
-      "description": "끌어다 놓거나 골라서 파일을 올리는 영역과 파일 목록",
+      "description": "A drop zone or file picker for uploading files, with a file list",
+      "i18n": {
+        "ko": {
+          "description": "끌어다 놓거나 골라서 파일을 올리는 영역과 파일 목록"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "FileUpload"
@@ -459,9 +639,14 @@
     {
       "name": "flex",
       "title": "Flex",
-      "description": "정렬·줄바꿈·늘이기까지 조정하는 flex 배치",
+      "description": "A flex layout with control over alignment, wrapping and growth",
+      "i18n": {
+        "ko": {
+          "description": "정렬·줄바꿈·늘이기까지 조정하는 flex 배치"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Flex"
@@ -470,9 +655,14 @@
     {
       "name": "form",
       "title": "Form",
-      "description": "제출과 서버 오류를 Field에 연결하는 폼",
+      "description": "A form that connects submission and server errors to each Field",
+      "i18n": {
+        "ko": {
+          "description": "제출과 서버 오류를 Field에 연결하는 폼"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Form"
@@ -481,9 +671,14 @@
     {
       "name": "grid",
       "title": "Grid",
-      "description": "열 수를 정하는 컬럼 그리드. 기본 4, md 8, lg 12",
+      "description": "A column grid with a set column count: 4 by default, 8 at md, 12 at lg",
+      "i18n": {
+        "ko": {
+          "description": "열 수를 정하는 컬럼 그리드. 기본 4, md 8, lg 12"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Grid",
@@ -493,9 +688,14 @@
     {
       "name": "hover-card",
       "title": "Hover Card",
-      "description": "링크에 마우스를 올리면 뜨는 미리보기 카드",
+      "description": "A preview card that appears when you hover over a link",
+      "i18n": {
+        "ko": {
+          "description": "링크에 마우스를 올리면 뜨는 미리보기 카드"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "HoverCard",
@@ -506,7 +706,12 @@
     {
       "name": "input",
       "title": "Input",
-      "description": "한 줄 텍스트 입력",
+      "description": "A single-line text input",
+      "i18n": {
+        "ko": {
+          "description": "한 줄 텍스트 입력"
+        }
+      },
       "implementations": {
         "base-ui": "beta"
       },
@@ -517,9 +722,14 @@
     {
       "name": "input-group",
       "title": "Input Group",
-      "description": "입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력",
+      "description": "An input with icons, units or buttons attached before or after it",
+      "i18n": {
+        "ko": {
+          "description": "입력 앞뒤에 아이콘, 단위, 버튼을 붙인 입력"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "InputGroup",
@@ -530,9 +740,14 @@
     {
       "name": "input-otp",
       "title": "Input OTP",
-      "description": "인증번호처럼 자리수가 정해진 코드 입력",
+      "description": "An input for fixed-length codes such as verification codes",
+      "i18n": {
+        "ko": {
+          "description": "인증번호처럼 자리수가 정해진 코드 입력"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "InputOTP"
@@ -541,9 +756,14 @@
     {
       "name": "item",
       "title": "Item",
-      "description": "아이콘·제목·설명·작업으로 이루어진 목록 한 줄",
+      "description": "A list row made of an icon, title, description and actions",
+      "i18n": {
+        "ko": {
+          "description": "아이콘·제목·설명·작업으로 이루어진 목록 한 줄"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Item",
@@ -557,9 +777,14 @@
     {
       "name": "kbd",
       "title": "Kbd",
-      "description": "키보드 단축키 표시",
+      "description": "Displays a keyboard shortcut",
+      "i18n": {
+        "ko": {
+          "description": "키보드 단축키 표시"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Kbd"
@@ -568,9 +793,14 @@
     {
       "name": "label",
       "title": "Label",
-      "description": "입력 컨트롤의 이름표",
+      "description": "Names an input control",
+      "i18n": {
+        "ko": {
+          "description": "입력 컨트롤의 이름표"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Label"
@@ -579,9 +809,14 @@
     {
       "name": "marker",
       "title": "Marker",
-      "description": "답변 속 출처 번호 표시. 누르면 출처로 간다",
+      "description": "Citation number inside an answer. Clicking it goes to the source",
+      "i18n": {
+        "ko": {
+          "description": "답변 속 출처 번호 표시. 누르면 출처로 간다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Marker"
@@ -590,9 +825,14 @@
     {
       "name": "menubar",
       "title": "Menubar",
-      "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대",
+      "description": "Bar that lists menus across the top, like a desktop app",
+      "i18n": {
+        "ko": {
+          "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Menubar",
@@ -606,9 +846,14 @@
     {
       "name": "message",
       "title": "Message",
-      "description": "보낸 사람, 시간, 말풍선, 작업을 묶은 대화 한 줄",
+      "description": "One conversation entry that groups sender, time, bubble and actions",
+      "i18n": {
+        "ko": {
+          "description": "보낸 사람, 시간, 말풍선, 작업을 묶은 대화 한 줄"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Message"
@@ -617,9 +862,14 @@
     {
       "name": "message-scroller",
       "title": "Message Scroller",
-      "description": "새 메시지가 오면 아래로 따라가는 대화 영역",
+      "description": "Conversation area that follows new messages to the bottom",
+      "i18n": {
+        "ko": {
+          "description": "새 메시지가 오면 아래로 따라가는 대화 영역"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "MessageScroller"
@@ -628,9 +878,14 @@
     {
       "name": "meter",
       "title": "Meter",
-      "description": "정해진 범위 안의 측정값(사용량, 점수)",
+      "description": "Measured value within a fixed range (usage, score)",
+      "i18n": {
+        "ko": {
+          "description": "정해진 범위 안의 측정값(사용량, 점수)"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Meter"
@@ -639,9 +894,14 @@
     {
       "name": "native-select",
       "title": "Native Select",
-      "description": "브라우저 기본 select. 모바일과 긴 목록에 맞다",
+      "description": "Native browser select. Suits mobile and long lists",
+      "i18n": {
+        "ko": {
+          "description": "브라우저 기본 select. 모바일과 긴 목록에 맞다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "NativeSelect"
@@ -650,9 +910,14 @@
     {
       "name": "navigation-menu",
       "title": "Navigation Menu",
-      "description": "사이트 상단 내비게이션과 펼쳐지는 하위 메뉴",
+      "description": "Top site navigation with expandable submenus",
+      "i18n": {
+        "ko": {
+          "description": "사이트 상단 내비게이션과 펼쳐지는 하위 메뉴"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "NavigationMenu",
@@ -665,9 +930,14 @@
     {
       "name": "number-field",
       "title": "Number Field",
-      "description": "증감 버튼이 있는 숫자 입력",
+      "description": "Number input with increment and decrement buttons",
+      "i18n": {
+        "ko": {
+          "description": "증감 버튼이 있는 숫자 입력"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "NumberField"
@@ -676,7 +946,12 @@
     {
       "name": "pagination",
       "title": "Pagination",
-      "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다",
+      "description": "Page navigation. Shows 5 page numbers around the current page plus previous and next",
+      "i18n": {
+        "ko": {
+          "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다"
+        }
+      },
       "implementations": {
         "base-ui": "beta"
       },
@@ -687,9 +962,14 @@
     {
       "name": "popover",
       "title": "Popover",
-      "description": "트리거 옆에 떠서 짧은 내용이나 입력을 보여주는 패널",
+      "description": "Panel that floats next to its trigger to show short content or input",
+      "i18n": {
+        "ko": {
+          "description": "트리거 옆에 떠서 짧은 내용이나 입력을 보여주는 패널"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Popover",
@@ -703,9 +983,14 @@
     {
       "name": "progress",
       "title": "Progress",
-      "description": "작업이 얼마나 진행됐는지 보여주는 막대",
+      "description": "Bar that shows how far a task has progressed",
+      "i18n": {
+        "ko": {
+          "description": "작업이 얼마나 진행됐는지 보여주는 막대"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Progress"
@@ -714,9 +999,14 @@
     {
       "name": "questionnaire",
       "title": "Questionnaire",
-      "description": "에이전트가 선택지와 함께 되묻는 질문",
+      "description": "Question the agent asks back, with options",
+      "i18n": {
+        "ko": {
+          "description": "에이전트가 선택지와 함께 되묻는 질문"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Questionnaire"
@@ -725,9 +1015,14 @@
     {
       "name": "radio-group",
       "title": "Radio Group",
-      "description": "여러 선택지 중 하나를 고르는 라디오 버튼 묶음",
+      "description": "Group of radio buttons for choosing one of several options",
+      "i18n": {
+        "ko": {
+          "description": "여러 선택지 중 하나를 고르는 라디오 버튼 묶음"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "RadioGroup",
@@ -737,9 +1032,14 @@
     {
       "name": "resizable",
       "title": "Resizable",
-      "description": "경계를 끌어 크기를 조절하는 패널 묶음",
+      "description": "Group of panels resized by dragging the boundary",
+      "i18n": {
+        "ko": {
+          "description": "경계를 끌어 크기를 조절하는 패널 묶음"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ResizablePanelGroup",
@@ -750,9 +1050,14 @@
     {
       "name": "scroll-area",
       "title": "Scroll Area",
-      "description": "운영체제와 상관없이 같은 모양의 스크롤 영역",
+      "description": "Scroll area that looks the same on every operating system",
+      "i18n": {
+        "ko": {
+          "description": "운영체제와 상관없이 같은 모양의 스크롤 영역"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ScrollArea"
@@ -761,9 +1066,14 @@
     {
       "name": "section",
       "title": "Section",
-      "description": "페이지 구역. 구역 사이 세로 간격은 layout 토큰을 따른다",
+      "description": "Page section. Vertical spacing between sections follows layout tokens",
+      "i18n": {
+        "ko": {
+          "description": "페이지 구역. 구역 사이 세로 간격은 layout 토큰을 따른다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Section"
@@ -772,7 +1082,12 @@
     {
       "name": "select",
       "title": "Select",
-      "description": "목록에서 값 하나를 고르는 선택 상자",
+      "description": "Select box for picking one value from a list",
+      "i18n": {
+        "ko": {
+          "description": "목록에서 값 하나를 고르는 선택 상자"
+        }
+      },
       "implementations": {
         "base-ui": "beta"
       },
@@ -783,9 +1098,14 @@
     {
       "name": "separator",
       "title": "Separator",
-      "description": "내용을 나누는 가로·세로 구분선",
+      "description": "Horizontal or vertical line that divides content",
+      "i18n": {
+        "ko": {
+          "description": "내용을 나누는 가로·세로 구분선"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Separator"
@@ -794,9 +1114,14 @@
     {
       "name": "sheet",
       "title": "Sheet",
-      "description": "화면 옆에서 밀려 나오는 패널. 상세 보기와 긴 편집에 쓴다",
+      "description": "Panel that slides in from the side of the screen. Used for detail views and long edits",
+      "i18n": {
+        "ko": {
+          "description": "화면 옆에서 밀려 나오는 패널. 상세 보기와 긴 편집에 쓴다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Sheet",
@@ -811,9 +1136,14 @@
     {
       "name": "sidebar",
       "title": "Sidebar",
-      "description": "왼쪽 메뉴. lg 미만에서는 Drawer로 접는다",
+      "description": "Left-hand menu. Collapses into a Drawer below lg",
+      "i18n": {
+        "ko": {
+          "description": "왼쪽 메뉴. lg 미만에서는 Drawer로 접는다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Sidebar",
@@ -827,9 +1157,14 @@
     {
       "name": "simple-grid",
       "title": "SimpleGrid",
-      "description": "같은 너비의 칸을 반응형으로 나열",
+      "description": "Lays out equal-width cells responsively",
+      "i18n": {
+        "ko": {
+          "description": "같은 너비의 칸을 반응형으로 나열"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "SimpleGrid"
@@ -838,9 +1173,14 @@
     {
       "name": "skeleton",
       "title": "Skeleton",
-      "description": "내용을 불러오는 동안 자리를 잡아두는 회색 블록",
+      "description": "Gray block that holds space while content loads",
+      "i18n": {
+        "ko": {
+          "description": "내용을 불러오는 동안 자리를 잡아두는 회색 블록"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Skeleton"
@@ -849,9 +1189,14 @@
     {
       "name": "slider",
       "title": "Slider",
-      "description": "범위 안에서 값을 끌어 고르는 슬라이더",
+      "description": "Slider for picking a value in a range by dragging",
+      "i18n": {
+        "ko": {
+          "description": "범위 안에서 값을 끌어 고르는 슬라이더"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Slider"
@@ -860,9 +1205,14 @@
     {
       "name": "spacer",
       "title": "Spacer",
-      "description": "flex 안에서 남는 공간을 채워 형제를 양끝으로 민다",
+      "description": "Fills leftover space in a flex container, pushing siblings to opposite ends",
+      "i18n": {
+        "ko": {
+          "description": "flex 안에서 남는 공간을 채워 형제를 양끝으로 민다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Spacer"
@@ -871,9 +1221,14 @@
     {
       "name": "spinner",
       "title": "Spinner",
-      "description": "짧게 기다리는 동안의 회전 표시",
+      "description": "Rotating indicator for short waits",
+      "i18n": {
+        "ko": {
+          "description": "짧게 기다리는 동안의 회전 표시"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Spinner"
@@ -882,7 +1237,12 @@
     {
       "name": "stack",
       "title": "Stack",
-      "description": "한 방향 배치와 간격. gap은 spacing 토큰 이름만 받는다",
+      "description": "One-direction layout with spacing. gap accepts only spacing token names",
+      "i18n": {
+        "ko": {
+          "description": "한 방향 배치와 간격. gap은 spacing 토큰 이름만 받는다"
+        }
+      },
       "implementations": {
         "base-ui": "beta"
       },
@@ -895,9 +1255,14 @@
     {
       "name": "stepper",
       "title": "Stepper",
-      "description": "여러 단계로 나뉜 작업의 진행 위치",
+      "description": "Shows the current position in a task split into steps",
+      "i18n": {
+        "ko": {
+          "description": "여러 단계로 나뉜 작업의 진행 위치"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Stepper"
@@ -906,9 +1271,14 @@
     {
       "name": "switch",
       "title": "Switch",
-      "description": "즉시 적용되는 켜기·끄기 설정",
+      "description": "On/off setting that applies immediately",
+      "i18n": {
+        "ko": {
+          "description": "즉시 적용되는 켜기·끄기 설정"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Switch"
@@ -917,7 +1287,12 @@
     {
       "name": "table",
       "title": "Table",
-      "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
+      "description": "Structural parts of a data table (Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
+      "i18n": {
+        "ko": {
+          "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)"
+        }
+      },
       "implementations": {
         "base-ui": "beta"
       },
@@ -934,9 +1309,14 @@
     {
       "name": "tabs",
       "title": "Tabs",
-      "description": "같은 화면 안에서 내용을 나눠 보여주는 탭",
+      "description": "Tabs that divide content within the same screen",
+      "i18n": {
+        "ko": {
+          "description": "같은 화면 안에서 내용을 나눠 보여주는 탭"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Tabs",
@@ -948,9 +1328,14 @@
     {
       "name": "textarea",
       "title": "Textarea",
-      "description": "여러 줄 텍스트 입력",
+      "description": "Multi-line text input",
+      "i18n": {
+        "ko": {
+          "description": "여러 줄 텍스트 입력"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Textarea"
@@ -959,9 +1344,14 @@
     {
       "name": "toast",
       "title": "Toast",
-      "description": "작업 결과를 잠깐 알리고 사라지는 알림",
+      "description": "Notification that briefly reports the result of an action, then disappears",
+      "i18n": {
+        "ko": {
+          "description": "작업 결과를 잠깐 알리고 사라지는 알림"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ToastProvider",
@@ -971,9 +1361,14 @@
     {
       "name": "toggle",
       "title": "Toggle",
-      "description": "눌러서 켜고 끄는 버튼",
+      "description": "Button that turns on and off when pressed",
+      "i18n": {
+        "ko": {
+          "description": "눌러서 켜고 끄는 버튼"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Toggle"
@@ -982,9 +1377,14 @@
     {
       "name": "toggle-group",
       "title": "Toggle Group",
-      "description": "여러 토글 중 하나 또는 여러 개를 고르는 묶음",
+      "description": "Group for choosing one or more of several toggles",
+      "i18n": {
+        "ko": {
+          "description": "여러 토글 중 하나 또는 여러 개를 고르는 묶음"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "ToggleGroup",
@@ -994,9 +1394,14 @@
     {
       "name": "toolbar",
       "title": "Toolbar",
-      "description": "편집 도구 버튼을 모은 막대. 화살표 키로 이동한다",
+      "description": "Bar of editing tool buttons. Navigated with arrow keys",
+      "i18n": {
+        "ko": {
+          "description": "편집 도구 버튼을 모은 막대. 화살표 키로 이동한다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Toolbar",
@@ -1008,9 +1413,14 @@
     {
       "name": "tooltip",
       "title": "Tooltip",
-      "description": "아이콘 버튼 같은 요소에 붙는 짧은 설명",
+      "description": "Short description attached to elements such as icon buttons",
+      "i18n": {
+        "ko": {
+          "description": "아이콘 버튼 같은 요소에 붙는 짧은 설명"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Tooltip"
@@ -1019,9 +1429,14 @@
     {
       "name": "trace",
       "title": "Trace",
-      "description": "에이전트가 거친 단계와 상태를 보여주는 기록",
+      "description": "Record of the steps an agent took and their status",
+      "i18n": {
+        "ko": {
+          "description": "에이전트가 거친 단계와 상태를 보여주는 기록"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Trace"
@@ -1030,9 +1445,14 @@
     {
       "name": "tree",
       "title": "Tree",
-      "description": "펼치고 접는 계층 목록. 키보드 화살표로 이동한다",
+      "description": "Hierarchical list that expands and collapses. Navigated with arrow keys",
+      "i18n": {
+        "ko": {
+          "description": "펼치고 접는 계층 목록. 키보드 화살표로 이동한다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Tree"
@@ -1041,9 +1461,14 @@
     {
       "name": "typography",
       "title": "Typography",
-      "description": "제목, 본문, 인라인 코드의 글자 스타일",
+      "description": "Text styles for headings, body and inline code",
+      "i18n": {
+        "ko": {
+          "description": "제목, 본문, 인라인 코드의 글자 스타일"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Heading",
@@ -1054,20 +1479,32 @@
     {
       "name": "utils",
       "title": "cn",
-      "description": "클래스 문자열을 합치는 유틸리티",
+      "description": "Utility that merges class strings, and sample() for story text in the preview's language",
+      "i18n": {
+        "ko": {
+          "description": "클래스 문자열을 합치는 유틸리티와 미리보기 언어에 맞춰 스토리 문구를 고르는 sample()"
+        }
+      },
       "implementations": {
         "base-ui": "stable"
       },
       "exports": [
-        "cn"
+        "cn",
+        "sample",
+        "sampleLocale"
       ]
     },
     {
       "name": "wrap",
       "title": "Wrap",
-      "description": "넘치면 줄바꿈하는 가로 배치. 태그, 버튼 묶음에 쓴다",
+      "description": "Horizontal layout that wraps on overflow. Used for tags and button groups",
+      "i18n": {
+        "ko": {
+          "description": "넘치면 줄바꿈하는 가로 배치. 태그, 버튼 묶음에 쓴다"
+        }
+      },
       "implementations": {
-        "base-ui": "experimental"
+        "base-ui": "beta"
       },
       "exports": [
         "Wrap"

@@ -1,7 +1,8 @@
 {
   "name": "input-otp",
   "title": "Input OTP",
-  "description": "인증번호처럼 자리수가 정해진 코드 입력",
+  "description": "An input for fixed-length codes such as verification codes",
+  "i18n": { "ko": { "description": "인증번호처럼 자리수가 정해진 코드 입력" } },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,14 +25,21 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "InputOTP"
     ],
     "tokens": [
       "color.line.strong",
-      "spacing.control-lg"
+      "spacing.control-lg",
+      "color.surface.default",
+      "color.fg.default",
+      "color.focus",
+      "spacing.xs",
+      "radius.md",
+      "font-weight.semibold",
+      "text.body-lg"
     ],
     "client": true
   }

@@ -1,7 +1,12 @@
 {
   "name": "meter",
   "title": "Meter",
-  "description": "정해진 범위 안의 측정값(사용량, 점수)",
+  "description": "Measured value within a fixed range (usage, score)",
+  "i18n": {
+    "ko": {
+      "description": "정해진 범위 안의 측정값(사용량, 점수)"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,14 +29,20 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Meter"
     ],
     "tokens": [
-      "color.primary",
-      "color.surface.muted"
+      "color.primary.default",
+      "color.surface.muted",
+      "spacing.2xs",
+      "radius.max",
+      "text.body-sm",
+      "color.fg.default",
+      "color.fg.subtle",
+      "font-weight.medium"
     ],
     "client": true
   }

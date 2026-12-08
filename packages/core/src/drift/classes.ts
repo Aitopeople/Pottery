@@ -1,3 +1,4 @@
+import { coreMessages } from "../i18n/index.js";
 import type { ResolvedToken } from "../tokens/types.js";
 import { hasName, isBuiltinVar, type ThemeIndex } from "./theme.js";
 import type { RuleId, TokenCategory } from "./types.js";
@@ -136,7 +137,7 @@ export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: S
     }
     const category = arbitraryCategory(family, prefix, value);
     if (!tokenCategories.has(category)) return undefined;
-    return { ...base, category, rule: "arbitrary-value", arbitrary: value, message: `임의값 ${cls}: ${category} 값은 토큰으로 써야 한다` };
+    return { ...base, category, rule: "arbitrary-value", arbitrary: value, message: coreMessages().drift.arbitraryValue(cls, category) };
   }
 
   if (!rest) return undefined; // bare `border`, `rounded`, `shadow`
@@ -152,29 +153,30 @@ export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: S
     return {
       ...base,
       rule: "off-theme-class",
-      message: `${cls}: Tailwind는 이 이름을 spacing.${name}으로 해석한다. 컨테이너 너비면 ${prefix}-(--container-${name})를 쓴다`,
+      message: coreMessages().drift.spacingShadowsContainer(cls, name, prefix),
     };
   }
 
   for (const ns of family.namespaces) {
     const token = hasName(theme, ns, name);
     if (token) {
-      if (token.deprecated) return { ...base, token, rule: "deprecated-usage", message: `폐기 예정 토큰 ${token.path}${token.replacement ? ` (대체: ${token.replacement})` : ""}` };
+      if (token.deprecated) return { ...base, token, rule: "deprecated-usage", message: coreMessages().drift.deprecatedToken(token.path, token.replacement) };
       return { ...base, category: ns === "text" ? "font-size" : family.category, token };
     }
   }
   if (family.lenient) return undefined;
-  return { ...base, rule: "off-theme-class", message: `${cls}: 팀 토큰에 없는 유틸리티라 스타일이 생성되지 않는다` };
+  return { ...base, rule: "off-theme-class", message: coreMessages().drift.offThemeUtility(cls) };
 }
 
 export function messageFor(rule: RuleId, subject: string): string {
+  const m = coreMessages().drift;
   switch (rule) {
     case "primitive-usage":
-      return `${subject}: Primitive 변수를 직접 참조한다. Semantic 토큰을 쓴다`;
+      return m.primitiveVar(subject);
     case "unknown-token":
-      return `${subject}: 토큰 원본에 없는 변수다`;
+      return m.unknownVar(subject);
     case "deprecated-usage":
-      return `${subject}: 폐기 예정 토큰이다`;
+      return m.deprecatedVar(subject);
     default:
       return subject;
   }

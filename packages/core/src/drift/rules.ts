@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { fileStamp } from "../cache.js";
 import type { RuleId, Severity, TokenCategory } from "./types.js";
 
 export interface DriftRulesFile {
@@ -34,6 +35,8 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   "raw-html": "warn",
   "modified-component": "off",
   "custom-component": "off",
+  // A file that does not parse was not checked; passing it silently would hide every finding in it.
+  "parse-error": "error",
 };
 
 export const DEFAULT_TOKEN_REQUIRED: Record<string, string> = {
@@ -105,12 +108,21 @@ export function resolveRules(file: DriftRulesFile = {}): DriftRules {
   };
 }
 
+// An ES module import is never freed, so importing drift-rules with a fresh `?t=` on every check grew
+// the dashboard's heap by a module per request. Import again only when the file changes.
+const loadedRules = new Map<string, { stamp: string; rules: DriftRules }>();
+
 export async function loadDriftRules(systemDir: string): Promise<DriftRules> {
   for (const name of ["drift-rules.ts", "drift-rules.mjs", "drift-rules.js"]) {
     const path = join(systemDir, name);
     if (existsSync(path)) {
-      const mod = (await import(`${pathToFileURL(path).href}?t=${Date.now()}`)) as { default: DriftRulesFile };
-      return resolveRules(mod.default);
+      const stamp = fileStamp(path);
+      const hit = loadedRules.get(path);
+      if (hit && hit.stamp === stamp) return hit.rules;
+      const mod = (await import(`${pathToFileURL(path).href}?v=${encodeURIComponent(stamp)}`)) as { default: DriftRulesFile };
+      const rules = resolveRules(mod.default);
+      loadedRules.set(path, { stamp, rules });
+      return rules;
     }
   }
   return resolveRules();

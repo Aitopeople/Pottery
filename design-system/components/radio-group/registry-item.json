@@ -1,7 +1,12 @@
 {
   "name": "radio-group",
   "title": "Radio Group",
-  "description": "여러 선택지 중 하나를 고르는 라디오 버튼 묶음",
+  "description": "Group of radio buttons for choosing one of several options",
+  "i18n": {
+    "ko": {
+      "description": "여러 선택지 중 하나를 고르는 라디오 버튼 묶음"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,7 +29,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "RadioGroup",
@@ -33,7 +38,12 @@
     "tokens": [
       "color.primary",
       "color.line.strong",
-      "spacing.xs"
+      "spacing.xs",
+      "color.surface.default",
+      "color.fg.default",
+      "color.focus",
+      "radius.max",
+      "text.body-sm"
     ],
     "client": true
   }

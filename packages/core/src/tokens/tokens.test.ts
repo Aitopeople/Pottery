@@ -77,3 +77,26 @@ describe("buildTokens", () => {
     expect(changed).toEqual(['  "spacing.lg": "28px"']);
   });
 });
+
+describe("density", () => {
+  const source = readTokenSource(templateDir);
+  const value = (density: "regular" | "compact", path: string, overrides = source.overrides) =>
+    generateTokens({ ...source, seeds: { ...source.seeds, density }, overrides }).semantic.find((t) => t.path === path)?.light;
+
+  it("tightens component padding one step at compact density", () => {
+    for (const [path, regular, compact] of [
+      ["component.table-cell.padding", "spacing.md", "spacing.sm"],
+      ["component.button.padding-x-md", "spacing.md", "spacing.sm"],
+      ["component.dropdown-menu-item.padding-x", "spacing.sm", "spacing.xs"],
+    ]) {
+      expect(value("regular", path), path).toBe(value("regular", regular));
+      expect(value("compact", path), path).toBe(value("compact", compact));
+    }
+  });
+
+  it("leaves layout spacing alone and lets an override win", () => {
+    expect(value("compact", "spacing.md")).toBe(value("regular", "spacing.md"));
+    expect(value("compact", "layout.gutter")).toBe(value("regular", "layout.gutter"));
+    expect(value("compact", "component.table-cell.padding", { ...source.overrides, "component.table-cell.padding": "20px" })).toBe("20px");
+  });
+});

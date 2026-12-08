@@ -1,15 +1,32 @@
 import { SimpleGrid } from "@/components/ui/simple-grid";
+import { sample } from "@/lib/sample";
 
 export default { title: "Layout/SimpleGrid", component: SimpleGrid };
 
 export const Cards = {
   render: () => (
     <SimpleGrid minChildWidth="sm" gap="sm">
-      {["오늘 주문", "배송 중", "지연", "취소"].map((t) => (
+      {sample({ en: ["Today's orders", "Shipping", "Delayed", "Canceled"], ko: ["오늘 주문", "배송 중", "지연", "취소"] }).map((t) => (
         <div key={t} className="rounded-md border border-line p-md text-body-sm">
           {t}
         </div>
       ))}
     </SimpleGrid>
+  ),
+};
+
+export const MinChildWidths = {
+  render: () => (
+    <div className="flex flex-col gap-lg">
+      {(["sm", "md", "lg"] as const).map((w) => (
+        <SimpleGrid key={w} minChildWidth={w} gap="sm">
+          {sample({ en: ["Min width", w, "Cell", "Cell"], ko: ["최소 너비", w, "칸", "칸"] }).map((t, i) => (
+            <div key={i} className="rounded-md border border-line p-md text-body-sm">
+              {t}
+            </div>
+          ))}
+        </SimpleGrid>
+      ))}
+    </div>
   ),
 };

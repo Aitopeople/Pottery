@@ -3,7 +3,7 @@
   "name": "pagination",
   "type": "registry:ui",
   "title": "Pagination",
-  "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다",
+  "description": "Page navigation. Shows 5 page numbers around the current page plus previous and next",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -14,13 +14,13 @@
       "path": "pagination.tsx",
       "type": "registry:ui",
       "target": "pagination.tsx",
-      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface PaginationProps {\n  page: number;\n  pageCount: number;\n  onPageChange: (page: number) => void;\n  className?: string;\n}\n\nfunction windowOf(page: number, pageCount: number, size = 5): number[] {\n  const start = Math.max(1, Math.min(page - Math.floor(size / 2), pageCount - size + 1));\n  return Array.from({ length: Math.min(size, pageCount) }, (_, i) => start + i);\n}\n\n/** Narrow containers drop the page numbers and keep 이전 · 3 / 12 · 다음; the numbers return from `sm` up. */\nexport function Pagination({ page, pageCount, onPageChange, className }: PaginationProps) {\n  return (\n    <div data-slot=\"pagination\" className={cn(\"@container\", className)}>\n      <nav aria-label=\"페이지 이동\" className=\"flex items-center gap-2xs\">\n        <Button variant=\"ghost\" size=\"sm\" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label=\"이전 페이지\">\n          이전\n        </Button>\n        <span className=\"hidden @sm:flex @sm:items-center @sm:gap-2xs\">\n          {windowOf(page, pageCount).map((p) => (\n            <Button\n              key={p}\n              variant=\"ghost\"\n              size=\"sm\"\n              aria-current={p === page ? \"page\" : undefined}\n              className={cn(\"min-w-[2.25rem] px-xs tabular-nums\", p === page && \"bg-primary-subtle text-primary\")}\n              onClick={() => onPageChange(p)}\n            >\n              {p}\n            </Button>\n          ))}\n        </span>\n        <Button variant=\"ghost\" size=\"sm\" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)} aria-label=\"다음 페이지\">\n          다음\n        </Button>\n        <span className=\"px-xs text-body-sm text-fg-subtle tabular-nums\">\n          {page} / {pageCount}\n        </span>\n      </nav>\n    </div>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { cn } from \"@/lib/utils\";\n\nconst defaultLabels = { navigation: \"Pagination\", previous: \"Previous\", next: \"Next\", previousPage: \"Previous page\", nextPage: \"Next page\" };\n\nexport interface PaginationProps {\n  page: number;\n  pageCount: number;\n  onPageChange: (page: number) => void;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n  className?: string;\n}\n\nfunction windowOf(page: number, pageCount: number, size = 5): number[] {\n  const start = Math.max(1, Math.min(page - Math.floor(size / 2), pageCount - size + 1));\n  return Array.from({ length: Math.min(size, pageCount) }, (_, i) => start + i);\n}\n\n/** Narrow containers drop the page numbers and keep Previous · 3 / 12 · Next; the numbers return from `sm` up. */\nexport function Pagination({ page, pageCount, onPageChange, labels, className }: PaginationProps) {\n  const l = { ...defaultLabels, ...labels };\n  return (\n    <div data-slot=\"pagination\" className={cn(\"@container\", className)}>\n      <nav aria-label={l.navigation} className=\"flex items-center gap-2xs\">\n        <Button variant=\"ghost\" size=\"sm\" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label={l.previousPage}>\n          {l.previous}\n        </Button>\n        <span className=\"hidden @sm:flex @sm:items-center @sm:gap-2xs\">\n          {windowOf(page, pageCount).map((p) => (\n            <Button\n              key={p}\n              variant=\"ghost\"\n              size=\"sm\"\n              aria-current={p === page ? \"page\" : undefined}\n              className={cn(\"min-w-[2.25rem] px-xs tabular-nums\", p === page && \"bg-primary-subtle text-primary\")}\n              onClick={() => onPageChange(p)}\n            >\n              {p}\n            </Button>\n          ))}\n        </span>\n        <Button variant=\"ghost\" size=\"sm\" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)} aria-label={l.nextPage}>\n          {l.next}\n        </Button>\n        <span className=\"px-xs text-body-sm text-fg-subtle tabular-nums\">\n          {page} / {pageCount}\n        </span>\n      </nav>\n    </div>\n  );\n}\n"
     },
     {
       "path": "pagination.stories.tsx",
       "type": "registry:example",
       "target": "pagination.stories.tsx",
-      "content": "import * as React from \"react\";\nimport { Pagination } from \"@/components/ui/pagination\";\n\nfunction Controlled({ pageCount }: { pageCount: number }) {\n  const [page, setPage] = React.useState(3);\n  return <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />;\n}\n\nexport default {\n  title: \"Navigation/Pagination\",\n  component: Pagination,\n};\n\nexport const Default = { render: () => <Controlled pageCount={12} /> };\nexport const FewPages = { render: () => <Controlled pageCount={3} /> };\n"
+      "content": "import * as React from \"react\";\nimport { Pagination } from \"@/components/ui/pagination\";\nimport { sample } from \"@/lib/sample\";\n\nconst labels = sample({\n  en: undefined,\n  ko: { navigation: \"페이지 이동\", previous: \"이전\", next: \"다음\", previousPage: \"이전 페이지\", nextPage: \"다음 페이지\" },\n});\n\nfunction Controlled({ pageCount }: { pageCount: number }) {\n  const [page, setPage] = React.useState(3);\n  return <Pagination page={page} pageCount={pageCount} onPageChange={setPage} labels={labels} />;\n}\n\nexport default {\n  title: \"Navigation/Pagination\",\n  component: Pagination,\n};\n\nexport const Default = { render: () => <Controlled pageCount={12} /> };\nexport const FewPages = { render: () => <Controlled pageCount={3} /> };\nexport const FirstPage = { render: () => <Pagination page={1} pageCount={12} onPageChange={() => {}} labels={labels} /> };\nexport const LastPage = { render: () => <Pagination page={12} pageCount={12} onPageChange={() => {}} labels={labels} /> };\n"
     }
   ],
   "meta": {
@@ -33,9 +33,20 @@
         "Pagination"
       ],
       "tokens": [
-        "spacing.2xs"
+        "spacing.2xs",
+        "spacing.xs",
+        "spacing.control-sm",
+        "color.primary.default",
+        "color.primary.subtle",
+        "color.fg.subtle",
+        "text.body-sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "페이지 이동. 현재 페이지 주변 5개 번호와 이전·다음을 보여준다"
+        }
+      }
     }
   }
 }

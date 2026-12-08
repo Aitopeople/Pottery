@@ -1,0 +1,81 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { Tree, type TreeNode } from "@/components/ui/tree";
+
+const items: TreeNode[] = [
+  {
+    id: "fashion",
+    label: "Fashion",
+    children: [
+      { id: "top", label: "Tops" },
+      { id: "shoes", label: "Shoes", children: [{ id: "sneakers", label: "Sneakers" }] },
+    ],
+  },
+  { id: "food", label: "Food" },
+];
+
+const item = (name: string) => screen.getByRole("treeitem", { name });
+
+describe("Tree keyboard", () => {
+  it("enters on the selected item and moves with the up and down arrows", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Tree items={items} defaultExpanded={["fashion"]} selected="top" aria-label="Categories" />
+        <button type="button">After</button>
+      </>,
+    );
+
+    await user.tab();
+    expect(document.activeElement).toBe(item("Tops"));
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(item("Shoes"));
+    await user.keyboard("{ArrowUp}{ArrowUp}");
+    expect(document.activeElement).toBe(item("Fashion"));
+
+    // The tree is one tab stop.
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "After" }));
+  });
+
+  it("expands with the right arrow, collapses or goes to the parent with the left arrow", async () => {
+    const user = userEvent.setup();
+    render(<Tree items={items} defaultExpanded={["fashion"]} selected="shoes" aria-label="Categories" />);
+
+    await user.tab();
+    const shoes = item("Shoes");
+    expect(document.activeElement).toBe(shoes);
+    expect(shoes.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("treeitem", { name: "Sneakers" })).toBeNull();
+
+    await user.keyboard("{ArrowRight}");
+    expect(shoes.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(shoes);
+
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(item("Sneakers"));
+    expect(item("Sneakers").getAttribute("aria-level")).toBe("3");
+
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(shoes);
+    await user.keyboard("{ArrowLeft}");
+    expect(shoes.getAttribute("aria-expanded")).toBe("false");
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(item("Fashion"));
+  });
+
+  it("calls onSelect with Enter and Space", async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(<Tree items={items} defaultExpanded={["fashion"]} onSelect={onSelect} aria-label="Categories" />);
+
+    await user.tab();
+    expect(document.activeElement).toBe(item("Fashion"));
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onSelect).toHaveBeenLastCalledWith(items[0].children![0]);
+    await user.keyboard("{ArrowDown} ");
+    expect(onSelect).toHaveBeenLastCalledWith(items[0].children![1]);
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+});

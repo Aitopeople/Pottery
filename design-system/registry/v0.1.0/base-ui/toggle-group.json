@@ -3,7 +3,7 @@
   "name": "toggle-group",
   "type": "registry:ui",
   "title": "Toggle Group",
-  "description": "여러 토글 중 하나 또는 여러 개를 고르는 묶음",
+  "description": "Group for choosing one or more of several toggles",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -21,14 +21,14 @@
       "path": "toggle-group.stories.tsx",
       "type": "registry:example",
       "target": "toggle-group.stories.tsx",
-      "content": "import { ToggleGroup, ToggleGroupItem } from \"@/components/ui/toggle-group\";\n\nexport default { title: \"Actions/Toggle Group\", component: ToggleGroup };\n\nexport const Default = {\n  render: () => (\n    <ToggleGroup defaultValue={[\"list\"]} aria-label=\"보기 방식\">\n      <ToggleGroupItem value=\"list\">목록</ToggleGroupItem>\n      <ToggleGroupItem value=\"board\">보드</ToggleGroupItem>\n      <ToggleGroupItem value=\"calendar\">달력</ToggleGroupItem>\n    </ToggleGroup>\n  ),\n};\n"
+      "content": "import { ToggleGroup, ToggleGroupItem } from \"@/components/ui/toggle-group\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Actions/Toggle Group\", component: ToggleGroup };\n\nexport const Default = {\n  render: () => (\n    <ToggleGroup defaultValue={[\"list\"]} aria-label={sample({ en: \"View\", ko: \"보기 방식\" })}>\n      <ToggleGroupItem value=\"list\">{sample({ en: \"List\", ko: \"목록\" })}</ToggleGroupItem>\n      <ToggleGroupItem value=\"board\">{sample({ en: \"Board\", ko: \"보드\" })}</ToggleGroupItem>\n      <ToggleGroupItem value=\"calendar\">{sample({ en: \"Calendar\", ko: \"달력\" })}</ToggleGroupItem>\n    </ToggleGroup>\n  ),\n};\n\nexport const Multiple = {\n  render: () => (\n    <ToggleGroup multiple defaultValue={[\"bold\", \"underline\"]} aria-label={sample({ en: \"Text formatting\", ko: \"글자 서식\" })}>\n      <ToggleGroupItem value=\"bold\">{sample({ en: \"Bold\", ko: \"굵게\" })}</ToggleGroupItem>\n      <ToggleGroupItem value=\"italic\">{sample({ en: \"Italic\", ko: \"기울임\" })}</ToggleGroupItem>\n      <ToggleGroupItem value=\"underline\">{sample({ en: \"Underline\", ko: \"밑줄\" })}</ToggleGroupItem>\n    </ToggleGroup>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <ToggleGroup defaultValue={[\"list\"]} disabled aria-label={sample({ en: \"View\", ko: \"보기 방식\" })}>\n      <ToggleGroupItem value=\"list\">{sample({ en: \"List\", ko: \"목록\" })}</ToggleGroupItem>\n      <ToggleGroupItem value=\"board\">{sample({ en: \"Board\", ko: \"보드\" })}</ToggleGroupItem>\n      <ToggleGroupItem value=\"calendar\">{sample({ en: \"Calendar\", ko: \"달력\" })}</ToggleGroupItem>\n    </ToggleGroup>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <ToggleGroup defaultValue={[\"list\"]} aria-label={sample({ en: \"View\", ko: \"보기 방식\" })}>\n      <ToggleGroupItem value=\"list\" autoFocus>\n        {sample({ en: \"List\", ko: \"목록\" })}\n      </ToggleGroupItem>\n      <ToggleGroupItem value=\"board\">{sample({ en: \"Board\", ko: \"보드\" })}</ToggleGroupItem>\n      <ToggleGroupItem value=\"calendar\">{sample({ en: \"Calendar\", ko: \"달력\" })}</ToggleGroupItem>\n    </ToggleGroup>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "ToggleGroup",
@@ -36,9 +36,25 @@
       ],
       "tokens": [
         "color.surface.muted",
-        "spacing.3xs"
+        "spacing.3xs",
+        "color.line.default",
+        "color.surface.default",
+        "color.fg.subtle",
+        "color.fg.default",
+        "color.focus",
+        "spacing.xs",
+        "spacing.sm",
+        "spacing.control-sm",
+        "radius.md",
+        "font-weight.medium",
+        "text.body-sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "여러 토글 중 하나 또는 여러 개를 고르는 묶음"
+        }
+      }
     }
   }
 }

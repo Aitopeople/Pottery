@@ -1,7 +1,12 @@
 {
   "name": "toolbar",
   "title": "Toolbar",
-  "description": "편집 도구 버튼을 모은 막대. 화살표 키로 이동한다",
+  "description": "Bar of editing tool buttons. Navigated with arrow keys",
+  "i18n": {
+    "ko": {
+      "description": "편집 도구 버튼을 모은 막대. 화살표 키로 이동한다"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,7 +29,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Toolbar",
@@ -34,7 +39,20 @@
     ],
     "tokens": [
       "color.line.default",
-      "spacing.3xs"
+      "spacing.3xs",
+      "color.surface.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.focus",
+      "spacing.2xs",
+      "spacing.xs",
+      "spacing.sm",
+      "spacing.md",
+      "spacing.control-sm",
+      "radius.md",
+      "text.body-sm",
+      "font-weight.medium"
     ],
     "client": true
   }

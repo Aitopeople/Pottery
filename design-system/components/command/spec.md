@@ -1,10 +1,47 @@
 # Command
 
-기능이 많은 도구에서 빠르게 이동하고 실행하는 데 쓴다. 단축키(Ctrl·⌘+K)로 CommandDialog를 연다.
+A searchable palette for running commands or jumping to items, built on cmdk.
+
+## Usage
+
+- Use in feature-rich tools for fast navigation and actions: "go to orders", "export to Excel", an order number.
+- Use CommandDialog for the global palette. The component does not register a shortcut: bind Ctrl·⌘+K in the product and set `open`.
+- Don't use it to pick a form value: use Combobox. Don't use it as the only way to reach a feature; the same action needs a visible control elsewhere.
+- Group items with CommandGroup `heading`s and keep item text short, verb first for actions.
+
+## Variants
+
+- `inline` — Command placed in the page or a popover → `Default`
+- `dialog` — CommandDialog: the same palette in a modal Dialog with no padding → `Dialog`
+
+## States
+
+- `default` — the first matching item is selected (`color.surface.muted`) → `Default`
+- `empty` — nothing matches; CommandEmpty shows in `color.fg.subtle` → `Empty`
+- `disabled` — CommandItem `disabled`; `color.fg.disabled` text, skipped by the arrow keys and Enter → `Disabled`
+- `focus-visible` — the input has focus; there is no ring, the caret and the selected item show where you are → `FocusVisible`
+- Hovering an item selects it; it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: the input is `role="combobox"` controlling a `listbox`; items are `option`s with `aria-selected`, inside `group`s labelled by their headings. CommandEmpty renders as a disabled `option`, so the "no results" text is part of the list. CommandSeparator is decorative (`aria-hidden`).
+- Keyboard: `Tab` focuses the input. Typing filters the items. `ArrowDown`/`ArrowUp` (or `Ctrl`+`N`/`Ctrl`+`P`, `Ctrl`+`J`/`Ctrl`+`K`) move the selection and skip disabled items; it does not wrap. `Home`/`End` go to the first or last item; `Alt`+`ArrowUp`/`ArrowDown` jump between groups. `Enter` runs the selected item's `onSelect`. In CommandDialog, `Escape` closes the dialog.
+- Focus: stays in the input; the selected item is announced through `aria-activedescendant`. CommandDialog moves focus to the input when it opens and returns it to the element that opened it when it closes.
+- Name: pass `label` to Command (cmdk renders it as a visually hidden label for the input), or `label` to CommandDialog, which names both the dialog and the input. The placeholder is not a label.
+
+## Spacing
+
+- Command: `radius.lg`, `color.line.default` border.
+- CommandInput: height `spacing.control-lg`, horizontal padding `spacing.md`, bottom border `color.line.default`.
+- CommandList: `spacing.2xs` padding, up to 18rem tall, then scrolls.
+- CommandGroup heading: `spacing.2xs` vertical and `spacing.sm` horizontal padding, `text.label-sm`.
+- CommandItem: `spacing.xs` vertical and `spacing.sm` horizontal padding, `spacing.xs` between an icon and the text, `radius.md`.
+- CommandEmpty: `spacing.md` vertical and `spacing.sm` horizontal padding. CommandSeparator: `spacing.2xs` above and below.
+
 ```pottery-rules
 {
-  "CommandItem": {
-    "padding": "spacing.sm"
-  }
+  "CommandInput": { "padding": "spacing.md", "height": "spacing.control-lg" },
+  "CommandList": { "padding": "spacing.2xs" },
+  "CommandItem": { "padding": "spacing.sm", "gap": "spacing.xs" }
 }
 ```

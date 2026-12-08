@@ -1,7 +1,12 @@
 {
   "name": "toggle",
   "title": "Toggle",
-  "description": "눌러서 켜고 끄는 버튼",
+  "description": "Button that turns on and off when pressed",
+  "i18n": {
+    "ko": {
+      "description": "눌러서 켜고 끄는 버튼"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,14 +29,22 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Toggle"
     ],
     "tokens": [
       "color.surface.muted",
-      "spacing.control-md"
+      "spacing.control-md",
+      "color.fg.subtle",
+      "color.fg.default",
+      "color.focus",
+      "spacing.sm",
+      "spacing.xs",
+      "radius.md",
+      "font-weight.medium",
+      "text.body-sm"
     ],
     "client": true
   }

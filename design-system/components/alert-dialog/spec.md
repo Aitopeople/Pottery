@@ -1,10 +1,41 @@
 # Alert Dialog
 
-삭제, 취소처럼 되돌릴 수 없는 작업에만 쓴다. 바깥을 눌러 닫히지 않는다. 위험한 버튼은 danger로, 취소 버튼을 먼저 둔다.
+Asks for confirmation before an irreversible action, such as deleting or canceling.
+
+## Usage
+
+- Use only for irreversible actions such as delete or cancel. Say what will happen in the title and the description.
+- Make the destructive button `danger` (Button), and place the cancel button first.
+- It does not close when you click outside, so the user has to pick one of the buttons.
+- For input, or a choice that can be undone, use Dialog. To report the result afterwards, use Toast.
+
+## Variants
+
+None. Put a Button in each AlertDialogClose; the destructive one takes `variant="danger"`.
+
+## States
+
+- `default` — closed; only the trigger shows → `Default`
+- `open` — `defaultOpen` or `open`; the backdrop dims the page and the popup scales in → `Open`
+
+## Accessibility
+
+- Role: AlertDialogContent renders `role="alertdialog"`, named by AlertDialogTitle (`aria-labelledby`) and described by AlertDialogDescription (`aria-describedby`). The trigger is a `<button>` with `aria-haspopup="dialog"` and `aria-expanded`.
+- Keyboard: `Enter` or `Space` on the trigger opens it. While open, `Tab` and `Shift+Tab` cycle through the buttons inside and never leave the dialog. `Escape` closes it; a click on the backdrop does not.
+- Focus: on open, focus moves to the first focusable element, which is the cancel button when it comes first. On close, focus returns to the trigger. The page behind is inert and its scroll is locked.
+- Name: always render AlertDialogTitle, and state the consequence in AlertDialogDescription.
+
+## Spacing
+
+- AlertDialogContent has `spacing.lg` padding, `radius.lg` corners and `shadow.lg`, and is at most 32rem wide. `spacing.md` keeps it off the screen edges.
+- AlertDialogDescription sits `spacing.xs` below the title.
+- AlertDialogFooter sits `spacing.lg` below the content and spaces its buttons `spacing.sm` apart, aligned right.
+- The backdrop is `color.overlay`.
+
 ```pottery-rules
 {
-  "AlertDialogContent": {
-    "padding": "spacing.lg"
-  }
+  "AlertDialogContent": { "padding": "spacing.lg", "border-radius": "radius.lg" },
+  "AlertDialogDescription": { "margin": "spacing.xs" },
+  "AlertDialogFooter": { "margin": "spacing.lg", "gap": "spacing.sm" }
 }
 ```

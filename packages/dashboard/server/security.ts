@@ -7,6 +7,18 @@ export function createSessionToken(): string {
   return randomBytes(24).toString("base64url");
 }
 
+/**
+ * Compare bytes, not string lengths: Node decodes header bytes as latin1, so a header with the token's
+ * string length but bytes above 0x7F encodes to a longer UTF-8 buffer, and timingSafeEqual throws on
+ * buffers of different lengths.
+ */
+export function tokenMatches(given: string | string[] | undefined, token: string): boolean {
+  if (typeof given !== "string") return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(token);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export function allowedHosts(port: number): Set<string> {
   return new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`]);
 }
@@ -36,8 +48,7 @@ export function checkRequest(req: IncomingMessage, port: number, token: string):
     return { ok: false, status: 400, reason: "Bad request URL" };
   }
   if (pathname === "/api" || pathname.startsWith("/api/")) {
-    const given = req.headers[TOKEN_HEADER];
-    if (typeof given !== "string" || given.length !== token.length || !timingSafeEqual(Buffer.from(given), Buffer.from(token))) {
+    if (!tokenMatches(req.headers[TOKEN_HEADER], token)) {
       return { ok: false, status: 401, reason: "Missing or wrong session token" };
     }
   }

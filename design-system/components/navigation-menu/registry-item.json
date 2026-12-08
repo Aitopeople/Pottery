@@ -1,7 +1,12 @@
 {
   "name": "navigation-menu",
   "title": "Navigation Menu",
-  "description": "사이트 상단 내비게이션과 펼쳐지는 하위 메뉴",
+  "description": "Top site navigation with expandable submenus",
+  "i18n": {
+    "ko": {
+      "description": "사이트 상단 내비게이션과 펼쳐지는 하위 메뉴"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,7 +29,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "NavigationMenu",
@@ -34,8 +39,21 @@
       "NavigationMenuLink"
     ],
     "tokens": [
+      "color.surface.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.line.default",
+      "color.focus",
       "shadow.md",
-      "spacing.md"
+      "radius.md",
+      "spacing.md",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "spacing.3xs",
+      "text.body-sm",
+      "font-weight.medium"
     ],
     "client": true
   }

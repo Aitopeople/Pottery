@@ -1,5 +1,7 @@
 export * from "./config.js";
 export * from "./util.js";
+export * from "./cache.js";
+export * from "./i18n/index.js";
 
 export * from "./tokens/types.js";
 export * from "./tokens/color.js";
@@ -23,3 +25,4 @@ export * from "./registry/build.js";
 export * from "./registry/lock.js";
 export * from "./registry/install.js";
 export * from "./source/jsx.js";
+export * from "./maturity/gates.js";

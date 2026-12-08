@@ -1,7 +1,8 @@
 {
   "name": "alert",
   "title": "Alert",
-  "description": "화면 안에서 상태나 주의를 알리는 메시지",
+  "description": "An inline message that communicates status or a warning",
+  "i18n": { "ko": { "description": "화면 안에서 상태나 주의를 알리는 메시지" } },
   "registryDependencies": [
     "utils"
   ],
@@ -20,7 +21,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Alert",
@@ -30,7 +31,27 @@
     "tokens": [
       "color.info.subtle",
       "color.danger.subtle",
-      "spacing.md"
+      "spacing.md",
+      "color.info.line",
+      "color.info.fg",
+      "color.success.subtle",
+      "color.success.line",
+      "color.success.fg",
+      "color.warning.subtle",
+      "color.warning.line",
+      "color.warning.fg",
+      "color.danger.line",
+      "color.danger.fg",
+      "color.fg.default",
+      "spacing.sm",
+      "spacing.3xs",
+      "spacing.lg",
+      "radius.md",
+      "radius.max",
+      "text.body-sm",
+      "text.label-sm",
+      "font-weight.bold",
+      "font-weight.semibold"
     ]
   }
 }

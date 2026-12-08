@@ -3,7 +3,7 @@
   "name": "autocomplete",
   "type": "registry:ui",
   "title": "Autocomplete",
-  "description": "입력하는 동안 후보를 제안하는 자유 입력",
+  "description": "A free-text input that suggests options as you type",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -15,29 +15,48 @@
       "path": "autocomplete.tsx",
       "type": "registry:ui",
       "target": "autocomplete.tsx",
-      "content": "import * as React from \"react\";\nimport { Autocomplete as BaseAutocomplete } from \"@base-ui/react/autocomplete\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface AutocompleteProps {\n  items: string[];\n  placeholder?: string;\n  emptyText?: string;\n  className?: string;\n  \"aria-label\"?: string;\n}\n\nexport function Autocomplete({ items, placeholder, emptyText = \"후보가 없다\", className, ...props }: AutocompleteProps) {\n  return (\n    <BaseAutocomplete.Root items={items}>\n      <BaseAutocomplete.Input data-slot=\"autocomplete\" placeholder={placeholder} aria-label={props[\"aria-label\"]} className={cn(\"h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg\", className)} />\n      <BaseAutocomplete.Portal>\n        <BaseAutocomplete.Positioner className=\"z-10 outline-hidden\" sideOffset={4}>\n          <BaseAutocomplete.Popup className=\"w-(--anchor-width) py-2xs origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0\">\n            <BaseAutocomplete.Empty className=\"px-sm py-xs text-body-sm text-fg-subtle empty:hidden\">{emptyText}</BaseAutocomplete.Empty>\n            <BaseAutocomplete.List className=\"max-h-[16rem] overflow-y-auto\">\n              {(item: string) => (\n                <BaseAutocomplete.Item key={item} value={item} className=\"flex cursor-default items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled\">\n                  {item}\n                </BaseAutocomplete.Item>\n              )}\n            </BaseAutocomplete.List>\n          </BaseAutocomplete.Popup>\n        </BaseAutocomplete.Positioner>\n      </BaseAutocomplete.Portal>\n    </BaseAutocomplete.Root>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { Autocomplete as BaseAutocomplete } from \"@base-ui/react/autocomplete\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface AutocompleteProps {\n  items: string[];\n  placeholder?: string;\n  emptyText?: string;\n  disabled?: boolean;\n  /** Open the popup on first render. */\n  defaultOpen?: boolean;\n  autoFocus?: boolean;\n  className?: string;\n  \"aria-label\"?: string;\n}\n\nexport function Autocomplete({ items, placeholder, emptyText = \"No suggestions\", className, disabled, defaultOpen, autoFocus, ...props }: AutocompleteProps) {\n  return (\n    <BaseAutocomplete.Root items={items} disabled={disabled} defaultOpen={defaultOpen}>\n      <BaseAutocomplete.Input data-slot=\"autocomplete\" placeholder={placeholder} aria-label={props[\"aria-label\"]} autoFocus={autoFocus} className={cn(\"h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg\", className)} />\n      <BaseAutocomplete.Portal>\n        <BaseAutocomplete.Positioner className=\"z-10 outline-hidden\" sideOffset={4}>\n          <BaseAutocomplete.Popup className=\"w-(--anchor-width) py-2xs origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0\">\n            <BaseAutocomplete.Empty className=\"px-sm py-xs text-body-sm text-fg-subtle empty:hidden\">{emptyText}</BaseAutocomplete.Empty>\n            <BaseAutocomplete.List className=\"max-h-[16rem] overflow-y-auto\">\n              {(item: string) => (\n                <BaseAutocomplete.Item key={item} value={item} className=\"flex cursor-default items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled\">\n                  {item}\n                </BaseAutocomplete.Item>\n              )}\n            </BaseAutocomplete.List>\n          </BaseAutocomplete.Popup>\n        </BaseAutocomplete.Positioner>\n      </BaseAutocomplete.Portal>\n    </BaseAutocomplete.Root>\n  );\n}\n"
     },
     {
       "path": "autocomplete.stories.tsx",
       "type": "registry:example",
       "target": "autocomplete.stories.tsx",
-      "content": "import { Autocomplete } from \"@/components/ui/autocomplete\";\n\nexport default {\n  title: \"Forms/Autocomplete\",\n  component: Autocomplete,\n  args: { items: [\"서울특별시\", \"부산광역시\", \"대구광역시\", \"인천광역시\", \"광주광역시\", \"대전광역시\", \"울산광역시\"], placeholder: \"도시\", \"aria-label\": \"도시\", className: \"max-w-[20rem]\" },\n};\n\nexport const Default = {};\n"
+      "content": "import { Autocomplete } from \"@/components/ui/autocomplete\";\nimport { Field, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Autocomplete\",\n  component: Autocomplete,\n  args: {\n    items: sample({\n      en: [\"Seoul\", \"Busan\", \"Daegu\", \"Incheon\", \"Gwangju\", \"Daejeon\", \"Ulsan\"],\n      ko: [\"서울특별시\", \"부산광역시\", \"대구광역시\", \"인천광역시\", \"광주광역시\", \"대전광역시\", \"울산광역시\"],\n    }),\n    placeholder: sample({ en: \"City\", ko: \"도시\" }),\n    \"aria-label\": sample({ en: \"City\", ko: \"도시\" }),\n    emptyText: sample({ en: \"No suggestions\", ko: \"후보가 없다\" }),\n    className: \"max-w-[20rem]\",\n  },\n};\n\nexport const Default = {};\nexport const Open = { args: { defaultOpen: true } };\nexport const Empty = { args: { defaultOpen: true, items: [] } };\nexport const FocusVisible = { args: { autoFocus: true } };\nexport const Disabled = { args: { disabled: true } };\nexport const Invalid = {\n  render: () => (\n    <Field invalid className=\"max-w-[20rem]\">\n      <FieldLabel>{sample({ en: \"City\", ko: \"도시\" })}</FieldLabel>\n      <Autocomplete\n        items={sample({ en: [\"Seoul\", \"Busan\", \"Daegu\"], ko: [\"서울특별시\", \"부산광역시\", \"대구광역시\"] })}\n        placeholder={sample({ en: \"City\", ko: \"도시\" })}\n      />\n      <FieldError match>{sample({ en: \"Enter a city\", ko: \"도시를 입력한다\" })}</FieldError>\n    </Field>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Autocomplete"
       ],
       "tokens": [
         "shadow.md",
-        "color.surface.muted"
+        "color.surface.muted",
+        "color.line.strong",
+        "color.line.default",
+        "spacing.control-md",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "radius.md",
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.fg.disabled",
+        "color.focus",
+        "color.danger.fg",
+        "text.body-sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "입력하는 동안 후보를 제안하는 자유 입력"
+        }
+      }
     }
   }
 }

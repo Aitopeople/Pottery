@@ -105,6 +105,12 @@ export function generateTokens({ seeds, definitions, overrides }: GenerateInput)
   }
 
   const defs = flattenDefinitions(definitions);
+  // A token can carry a compact-density value (`$extensions.pottery.compact`), used when the density
+  // seed is compact: component padding tightens with control heights. An override always wins.
+  const valueOf = (path: string, def: TokenDefinition): ModeValue => {
+    const compact = def.$extensions?.pottery?.compact;
+    return overrides[path] ?? (seeds.density === "compact" && compact !== undefined ? compact : def.$value);
+  };
 
   const resolveOne = (value: string, mode: "light" | "dark", seen: Set<string>): string => {
     const match = REF.exec(value.trim());
@@ -115,13 +121,13 @@ export function generateTokens({ seeds, definitions, overrides }: GenerateInput)
     if (primitiveValues.has(target)) return resolveOne(primitiveValues.get(target)!, mode, seen);
     const def = defs.get(target);
     if (!def) throw new Error(`Unknown token reference {${target}}`);
-    const own = overrides[target] ?? def.$value;
+    const own = valueOf(target, def);
     return resolveOne(pickMode(own, mode), mode, seen);
   };
 
   const semantic: ResolvedToken[] = [];
   for (const [path, def] of defs) {
-    const raw = overrides[path] ?? def.$value;
+    const raw = valueOf(path, def);
     const { cssVar, namespace, name, slot } = semanticCssName(path);
     const ext = def.$extensions?.pottery ?? {};
     semantic.push({
@@ -135,6 +141,7 @@ export function generateTokens({ seeds, definitions, overrides }: GenerateInput)
       dark: resolveOne(pickMode(raw, "dark"), "dark", new Set([path])),
       ref: raw,
       description: def.$description,
+      i18n: ext.i18n,
       // Component tokens are the official extension point: products may override them.
       extendable: ext.extendable === true || namespace === "component",
       deprecated: def.$deprecated,

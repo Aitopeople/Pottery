@@ -1,0 +1,39 @@
+# Toast
+
+작업 결과를 잠깐 알리고 사라지는 알림.
+
+## 사용
+
+- 앱 최상위에 ToastProvider를 한 번 두고, 작업이 끝나면 `useToast().add({ title, description })`를 부른다.
+- 사용자가 방금 한 작업의 결과에만 쓰고, 읽고 행동해야 하는 내용은 Alert나 Dialog로 보여준다.
+- 짧은 제목과, 필요하면 한 줄 설명만 둔다. 5초 뒤 스스로 닫히므로 되돌리기의 유일한 수단으로 쓰지 않는다.
+
+## 변형
+
+없음. 모든 토스트가 반전된 배경을 쓴다. `add()`에 넘긴 `type`은 `data-type`으로 붙지만 따로 스타일은 없다.
+
+## 상태
+
+- `default` — 토스트 없음. 프로바이더는 빈 뷰포트만 렌더링한다 → `Default`
+- `open` — 오른쪽 아래 뷰포트에 토스트가 떠 있다 → `Open`
+- 토스트에 마우스를 올리면 타이머가 멈춘다. 포인터 상호작용이라 스토리가 없다.
+
+## 접근성
+
+- 역할: 뷰포트는 "Notifications"라는 이름의 `role="region"` 랜드마크이고 `aria-live="polite"`라서 새 토스트를 읽어 준다. 각 토스트는 모달이 아닌 `role="dialog"`이고, 제목이 이름, 설명이 설명이 된다.
+- 키보드: `F6`으로 뷰포트에 포커스가 가고 타이머가 멈춘다. 이어서 `Tab`으로 토스트와 닫기 버튼으로 간다. `Escape`는 포커스된 토스트를 닫고, 닫기 버튼에서 `Enter`나 `Space`를 눌러도 닫힌다. 뷰포트에서 `Shift+Tab`을 누르면 원래 있던 곳으로 포커스가 돌아간다.
+- 포커스: 토스트는 스스로 포커스를 가져가지 않는다. 토스트와 닫기 버튼에는 아직 `color.focus` 링이 없어서 브라우저 기본 외곽선에 기댄다.
+- 이름: 닫기 버튼의 `aria-label`은 기본으로 "Close"다. 뷰포트 이름 "Notifications"는 Base UI가 붙이고 `labels`에 들어 있지 않아서 아직 제품 언어를 따르지 않는다.
+- 내장 문구: 영어가 기본이다(`Close`). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `<ToastProvider labels={{ close: "닫기" }}>`
+
+## 간격
+
+- 뷰포트는 아래쪽과 오른쪽 가장자리에서 `spacing.md` 떨어지고, 너비 22rem, 토스트 사이는 `spacing.xs`다.
+- 토스트마다 패딩 `spacing.md`, 모서리 `radius.md`, 그림자 `shadow.lg`이고, `color.surface.inverse` 배경에 `color.fg.inverse` 글자다.
+- 글과 닫기 버튼 사이는 `spacing.sm`, 설명은 제목 아래 `spacing.3xs`에 둔다.
+
+```pottery-rules
+{
+  "ToastProvider": { "gap": "spacing.xs", "inset": "spacing.md" }
+}
+```

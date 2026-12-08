@@ -3,7 +3,7 @@
   "name": "switch",
   "type": "registry:ui",
   "title": "Switch",
-  "description": "즉시 적용되는 켜기·끄기 설정",
+  "description": "On/off setting that applies immediately",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -21,23 +21,33 @@
       "path": "switch.stories.tsx",
       "type": "registry:example",
       "target": "switch.stories.tsx",
-      "content": "import { Switch } from \"@/components/ui/switch\";\n\nexport default {\n  title: \"Forms/Switch\",\n  component: Switch,\n  args: { \"aria-label\": \"자동 송장 출력\" },\n};\n\nexport const Off = {};\nexport const On = { args: { defaultChecked: true } };\nexport const Disabled = { args: { disabled: true } };\n"
+      "content": "import * as React from \"react\";\nimport { Switch } from \"@/components/ui/switch\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Switch\",\n  component: Switch,\n  args: { \"aria-label\": sample({ en: \"Auto-print shipping labels\", ko: \"자동 송장 출력\" }) },\n};\n\nexport const Off = {};\nexport const On = { args: { defaultChecked: true } };\nexport const Disabled = { args: { disabled: true } };\n\n/** Focuses the switch on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector<HTMLElement>('[role=\"switch\"]')?.focus(), []);\n  return <div ref={ref}>{children}</div>;\n}\n\nexport const FocusVisible = {\n  render: (args: React.ComponentProps<typeof Switch>) => (\n    <FocusFirst>\n      <Switch {...args} />\n    </FocusFirst>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Switch"
       ],
       "tokens": [
         "color.primary",
-        "color.line.strong"
+        "color.line.strong",
+        "color.surface.default",
+        "color.focus",
+        "spacing.3xs",
+        "radius.max",
+        "shadow.sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "즉시 적용되는 켜기·끄기 설정"
+        }
+      }
     }
   }
 }

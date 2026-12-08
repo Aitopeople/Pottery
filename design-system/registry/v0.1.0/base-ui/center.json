@@ -3,7 +3,7 @@
   "name": "center",
   "type": "registry:ui",
   "title": "Center",
-  "description": "가로·세로 가운데 정렬",
+  "description": "Centers content horizontally and vertically",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -19,20 +19,25 @@
       "path": "center.stories.tsx",
       "type": "registry:example",
       "target": "center.stories.tsx",
-      "content": "import { Center } from \"@/components/ui/center\";\n\nexport default { title: \"Layout/Center\", component: Center };\n\nexport const Default = {\n  render: () => <Center className=\"h-[8rem] rounded-md border border-dashed border-line-strong text-body-sm text-fg-subtle\">가운데</Center>,\n};\n"
+      "content": "import { Center } from \"@/components/ui/center\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Layout/Center\", component: Center };\n\nexport const Default = {\n  render: () => <Center className=\"h-[8rem] rounded-md border border-dashed border-line-strong text-body-sm text-fg-subtle\">{sample({ en: \"Centered\", ko: \"가운데\" })}</Center>,\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Center"
       ],
       "tokens": [],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "가로·세로 가운데 정렬"
+        }
+      }
     }
   }
 }

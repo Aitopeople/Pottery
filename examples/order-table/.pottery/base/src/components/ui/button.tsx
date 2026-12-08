@@ -10,9 +10,9 @@ const variants = {
 } as const;
 
 const sizes = {
-  sm: "h-control-sm px-sm text-body-sm",
-  md: "h-control-md px-md text-body-sm",
-  lg: "h-control-lg px-lg text-body-md",
+  sm: "h-control-sm px-(--button-padding-x-sm) text-body-sm",
+  md: "h-control-md px-(--button-padding-x-md) text-body-sm",
+  lg: "h-control-lg px-(--button-padding-x-lg) text-body-md",
 } as const;
 
 export interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton>, "className"> {

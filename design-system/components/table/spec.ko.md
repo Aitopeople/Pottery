@@ -1,0 +1,44 @@
+# Table
+
+행과 열로 비교하는 데이터를 표의 기본 요소로 보여 준다.
+
+## 사용
+
+- 같은 열을 기준으로 여러 레코드를 비교할 때 쓴다: 주문, 회원, 청구서.
+- 셀에 자유로운 내용이 들어가거나 헤더가 두 줄 이상이면 마크업을 직접 쓴다.
+- 열 정의로 행 선택이나 빈 상태를 그려야 하면 Data Table을 쓴다. 행이 여러 페이지에 걸치면 어느 쪽이든 아래에 Pagination을 둔다.
+- 레이아웃이나 레코드 하나의 필드를 보여 주는 데는 표를 쓰지 않는다. Grid나 Item 목록을 쓴다.
+
+## 변형
+
+없음. 정렬과 너비는 `TableHead`와 `TableCell`의 `className`으로 정한다(숫자 열에는 `text-right`).
+
+## 상태
+
+- `default` — 캡션이 있는 기본 상태 → `Default`
+- `selected` — `TableRow selected`. `data-selected`가 붙고 배경이 `color.primary.subtle`이 된다 → `Default`
+- hover는 행을 `color.surface.subtle`로 칠한다. 포인터 상호작용이라 스토리가 없다.
+
+## 접근성
+
+- 역할: 스크롤 컨테이너 안의 네이티브 `<table>`. `TableHeader`는 `<thead>`, `TableRow`는 `<tr>`, `TableHead`는 `<th>`, `TableCell`은 `<td>`, `TableCaption`은 `<caption>`이다. `<thead>` 안의 헤더 셀이 열의 이름이 된다. 행 헤더에는 `scope="row"`를 준다.
+- 키보드: 표 자체는 포커스를 받지 않는다. 셀 안의 컨트롤(Checkbox, Button)은 일반 `Tab` 순서를 따른다.
+- 포커스: 표에는 포커스 스타일이 없다. 셀 안의 컨트롤이 자기 포커스 링을 보여 준다.
+- 이름: `TableCaption`을 두거나 `Table`에 `aria-label`을 준다(`<table>`에 그대로 전달된다).
+- 숫자 열은 오른쪽 정렬한다.
+- `selected`는 색으로만 표시된다. 색 없이도 상태가 보이도록 행에 체크박스를 함께 둔다(Data Table이 그렇게 한다).
+
+## 간격
+
+- 셀 패딩은 `component.table-cell.padding` (`spacing.md`, compact 밀도에서는 `spacing.sm`).
+- 헤더 셀 높이는 `spacing.control-md`, 좌우 패딩은 `component.table-head.padding-x` (`spacing.md`, compact 밀도에서는 `spacing.sm`).
+- 표와 아래 캡션 사이는 `spacing.sm`.
+- 글자는 `text.body-sm`, 행 구분선은 `color.line.default`.
+
+```pottery-rules
+{
+  "TableCell": { "padding": "spacing.md" },
+  "TableHead": { "padding": "spacing.md", "height": "spacing.control-md" },
+  "TableCaption": { "margin": "spacing.sm" }
+}
+```

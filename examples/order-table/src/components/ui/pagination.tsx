@@ -2,10 +2,14 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+const defaultLabels = { navigation: "Pagination", previous: "Previous", next: "Next", previousPage: "Previous page", nextPage: "Next page" };
+
 export interface PaginationProps {
   page: number;
   pageCount: number;
   onPageChange: (page: number) => void;
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
   className?: string;
 }
 
@@ -14,13 +18,14 @@ function windowOf(page: number, pageCount: number, size = 5): number[] {
   return Array.from({ length: Math.min(size, pageCount) }, (_, i) => start + i);
 }
 
-/** Narrow containers drop the page numbers and keep 이전 · 3 / 12 · 다음; the numbers return from `sm` up. */
-export function Pagination({ page, pageCount, onPageChange, className }: PaginationProps) {
+/** Narrow containers drop the page numbers and keep Previous · 3 / 12 · Next; the numbers return from `sm` up. */
+export function Pagination({ page, pageCount, onPageChange, labels, className }: PaginationProps) {
+  const l = { ...defaultLabels, ...labels };
   return (
     <div data-slot="pagination" className={cn("@container", className)}>
-      <nav aria-label="페이지 이동" className="flex items-center gap-2xs">
-        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label="이전 페이지">
-          이전
+      <nav aria-label={l.navigation} className="flex items-center gap-2xs">
+        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label={l.previousPage}>
+          {l.previous}
         </Button>
         <span className="hidden @sm:flex @sm:items-center @sm:gap-2xs">
           {windowOf(page, pageCount).map((p) => (
@@ -36,8 +41,8 @@ export function Pagination({ page, pageCount, onPageChange, className }: Paginat
             </Button>
           ))}
         </span>
-        <Button variant="ghost" size="sm" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)} aria-label="다음 페이지">
-          다음
+        <Button variant="ghost" size="sm" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)} aria-label={l.nextPage}>
+          {l.next}
         </Button>
         <span className="px-xs text-body-sm text-fg-subtle tabular-nums">
           {page} / {pageCount}

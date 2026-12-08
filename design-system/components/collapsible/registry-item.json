@@ -1,7 +1,8 @@
 {
   "name": "collapsible",
   "title": "Collapsible",
-  "description": "한 영역을 펼치고 접는 토글",
+  "description": "A toggle that expands and collapses a single region",
+  "i18n": { "ko": { "description": "한 영역을 펼치고 접는 토글" } },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,7 +25,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Collapsible",
@@ -32,7 +33,13 @@
       "CollapsibleContent"
     ],
     "tokens": [
-      "spacing.xs"
+      "spacing.xs",
+      "radius.sm",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.focus",
+      "text.body-sm",
+      "font-weight.medium"
     ],
     "client": true
   }

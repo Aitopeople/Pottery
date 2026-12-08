@@ -3,7 +3,7 @@
   "name": "menubar",
   "type": "registry:ui",
   "title": "Menubar",
-  "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대",
+  "description": "Bar that lists menus across the top, like a desktop app",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -21,14 +21,14 @@
       "path": "menubar.stories.tsx",
       "type": "registry:example",
       "target": "menubar.stories.tsx",
-      "content": "import { Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarTrigger } from \"@/components/ui/menubar\";\n\nexport default { title: \"Navigation/Menubar\", component: Menubar };\n\nexport const Default = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu>\n        <MenubarTrigger>파일</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>새 주문</MenubarItem>\n          <MenubarItem>엑셀로 내보내기</MenubarItem>\n          <MenubarSeparator />\n          <MenubarItem>인쇄</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n      <MenubarMenu>\n        <MenubarTrigger>보기</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>밀도: 촘촘하게</MenubarItem>\n          <MenubarItem>밀도: 기본</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n"
+      "content": "import { Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarTrigger } from \"@/components/ui/menubar\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Navigation/Menubar\", component: Menubar };\n\nexport const Default = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu>\n        <MenubarTrigger>{sample({ en: \"File\", ko: \"파일\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"New order\", ko: \"새 주문\" })}</MenubarItem>\n          <MenubarItem>{sample({ en: \"Export to Excel\", ko: \"엑셀로 내보내기\" })}</MenubarItem>\n          <MenubarSeparator />\n          <MenubarItem>{sample({ en: \"Print\", ko: \"인쇄\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n      <MenubarMenu>\n        <MenubarTrigger>{sample({ en: \"View\", ko: \"보기\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"Density: Compact\", ko: \"밀도: 촘촘하게\" })}</MenubarItem>\n          <MenubarItem>{sample({ en: \"Density: Default\", ko: \"밀도: 기본\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu defaultOpen>\n        <MenubarTrigger>{sample({ en: \"Edit\", ko: \"편집\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"Undo\", ko: \"실행 취소\" })}</MenubarItem>\n          <MenubarItem>{sample({ en: \"Redo\", ko: \"다시 실행\" })}</MenubarItem>\n          <MenubarSeparator />\n          <MenubarItem>{sample({ en: \"Select all\", ko: \"모두 선택\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n      <MenubarMenu>\n        <MenubarTrigger>{sample({ en: \"View\", ko: \"보기\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"Freeze columns\", ko: \"열 고정\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu defaultOpen>\n        <MenubarTrigger>{sample({ en: \"Edit\", ko: \"편집\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem disabled>{sample({ en: \"Undo\", ko: \"실행 취소\" })}</MenubarItem>\n          <MenubarItem>{sample({ en: \"Select all\", ko: \"모두 선택\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu>\n        <MenubarTrigger autoFocus>{sample({ en: \"File\", ko: \"파일\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"New order\", ko: \"새 주문\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n      <MenubarMenu>\n        <MenubarTrigger>{sample({ en: \"View\", ko: \"보기\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"Freeze columns\", ko: \"열 고정\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Menubar",
@@ -39,10 +39,27 @@
         "MenubarSeparator"
       ],
       "tokens": [
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.disabled",
+        "color.line.default",
+        "color.focus",
         "shadow.md",
-        "color.surface.muted"
+        "radius.md",
+        "radius.sm",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "spacing.3xs",
+        "text.body-sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대"
+        }
+      }
     }
   }
 }

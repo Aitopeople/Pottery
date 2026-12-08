@@ -3,7 +3,7 @@
   "name": "drawer",
   "type": "registry:ui",
   "title": "Drawer",
-  "description": "화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다",
+  "description": "A panel that slides up from the bottom of the screen, for secondary tasks on mobile",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -22,14 +22,14 @@
       "path": "drawer.stories.tsx",
       "type": "registry:example",
       "target": "drawer.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from \"@/components/ui/drawer\";\n\nexport default {\n  title: \"Overlay/Drawer\",\n  component: Drawer,\n};\n\nexport const Default = {\n  render: () => (\n    <Drawer>\n      <DrawerTrigger render={<Button variant=\"secondary\" />}>필터</DrawerTrigger>\n      <DrawerContent>\n        <DrawerTitle>필터</DrawerTitle>\n        <DrawerDescription>주문 상태와 기간으로 좁힌다.</DrawerDescription>\n        <div className=\"mt-lg flex justify-end\">\n          <DrawerClose render={<Button />}>적용</DrawerClose>\n        </div>\n      </DrawerContent>\n    </Drawer>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from \"@/components/ui/drawer\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Overlay/Drawer\",\n  component: Drawer,\n};\n\nexport const Default = {\n  render: () => (\n    <Drawer>\n      <DrawerTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Filters\", ko: \"필터\" })}</DrawerTrigger>\n      <DrawerContent>\n        <DrawerTitle>{sample({ en: \"Filters\", ko: \"필터\" })}</DrawerTitle>\n        <DrawerDescription>{sample({ en: \"Narrow down by order status and date range.\", ko: \"주문 상태와 기간으로 좁힌다.\" })}</DrawerDescription>\n        <div className=\"mt-lg flex justify-end\">\n          <DrawerClose render={<Button />}>{sample({ en: \"Apply\", ko: \"적용\" })}</DrawerClose>\n        </div>\n      </DrawerContent>\n    </Drawer>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <Drawer defaultOpen>\n      <DrawerTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Sort\", ko: \"정렬\" })}</DrawerTrigger>\n      <DrawerContent>\n        <DrawerTitle>{sample({ en: \"Sort\", ko: \"정렬\" })}</DrawerTitle>\n        <DrawerDescription>{sample({ en: \"Shows orders with the most recent first.\", ko: \"주문 목록을 최근 주문 순으로 보여 준다.\" })}</DrawerDescription>\n        <div className=\"mt-lg flex justify-end\">\n          <DrawerClose render={<Button />}>{sample({ en: \"Close\", ko: \"닫기\" })}</DrawerClose>\n        </div>\n      </DrawerContent>\n    </Drawer>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Drawer",
@@ -41,9 +41,28 @@
       ],
       "tokens": [
         "color.overlay",
-        "radius.xl"
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.line.strong",
+        "shadow.lg",
+        "radius.xl",
+        "radius.max",
+        "spacing.lg",
+        "spacing.xl",
+        "spacing.md",
+        "spacing.sm",
+        "spacing.xs",
+        "text.heading-sm",
+        "text.body-sm",
+        "font-weight.semibold"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다"
+        }
+      }
     }
   }
 }

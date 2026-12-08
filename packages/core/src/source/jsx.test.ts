@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractPropsSchema, findComponentExports, findUiUsages, readMetaTitle, readJsxElement, readStoryArgs, setJsxProps, setStoryArgs, SourceEditError } from "./jsx.js";
+import { withLocale } from "../i18n/index.js";
 
 const moduleOf = (s: string) => (s.startsWith("@/components/ui/") ? s.slice("@/components/ui/".length) : undefined);
 
@@ -47,7 +48,8 @@ describe("inspect: source", () => {
     const out = setJsxProps(PAGE, 8, 7, "Button", { variant: "danger", size: null, type: "button", children: "삭제" });
     expect(out).toContain('<Button variant="danger" disabled={busy} type="button">\n        삭제\n      </Button>');
     expect(() => setJsxProps(PAGE, 8, 7, "Button", { disabled: true })).toThrow(SourceEditError);
-    expect(() => setJsxProps(PAGE, 8, 7, "Input", { size: "lg" })).toThrow(/Input이 아니라 Button/);
+    expect(() => withLocale("ko", () => setJsxProps(PAGE, 8, 7, "Input", { size: "lg" }))).toThrow(/Input이 아니라 Button/);
+    expect(() => withLocale("en", () => setJsxProps(PAGE, 8, 7, "Input", { size: "lg" }))).toThrow(/is Button, not Input/);
     // New props go after a spread so they win.
     expect(setJsxProps(PAGE, 12, 7, "Button", { size: "lg", loading: false })).toContain('<Button {...rest} size="lg" loading={false} />');
     expect(setJsxProps(PAGE, 11, 7, "T.Tabs", { defaultValue: 'say "hi"' })).toContain('<T.Tabs defaultValue={"say \\"hi\\""} />');

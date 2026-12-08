@@ -3,7 +3,7 @@
   "name": "select",
   "type": "registry:ui",
   "title": "Select",
-  "description": "목록에서 값 하나를 고르는 선택 상자",
+  "description": "Select box for picking one value from a list",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -15,13 +15,13 @@
       "path": "select.tsx",
       "type": "registry:ui",
       "target": "select.tsx",
-      "content": "import * as React from \"react\";\nimport { Select as BaseSelect } from \"@base-ui/react/select\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface SelectOption {\n  label: string;\n  value: string;\n  disabled?: boolean;\n}\n\nexport interface SelectProps {\n  options: SelectOption[];\n  value?: string | null;\n  defaultValue?: string | null;\n  onValueChange?: (value: string | null) => void;\n  placeholder?: string;\n  disabled?: boolean;\n  name?: string;\n  \"aria-label\"?: string;\n  className?: string;\n}\n\nexport function Select({ options, placeholder = \"선택\", className, onValueChange, ...props }: SelectProps) {\n  return (\n    <BaseSelect.Root\n      items={options}\n      value={props.value}\n      defaultValue={props.defaultValue}\n      onValueChange={(value) => onValueChange?.(value as string | null)}\n      disabled={props.disabled}\n      name={props.name}\n    >\n      <BaseSelect.Trigger data-slot=\"select\" aria-label={props[\"aria-label\"]} className={cn(\"flex h-control-md min-w-[10rem] items-center justify-between gap-sm rounded-(--select-radius) border border-line-strong bg-surface px-sm text-body-sm text-fg select-none transition-colors hover:not-data-disabled:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50\", className)}>\n        <BaseSelect.Value className=\"truncate data-placeholder:text-fg-subtle\" placeholder={placeholder} />\n        <BaseSelect.Icon className=\"flex text-fg-subtle\">\n          <svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" aria-hidden fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\">\n            <path d=\"m5 6.5 3-3 3 3M5 9.5l3 3 3-3\" strokeLinecap=\"round\" strokeLinejoin=\"round\" />\n          </svg>\n        </BaseSelect.Icon>\n      </BaseSelect.Trigger>\n      <BaseSelect.Portal>\n        <BaseSelect.Positioner className=\"z-10 outline-hidden select-none\" sideOffset={4}>\n          <BaseSelect.Popup className=\"min-w-[var(--anchor-width)] origin-[var(--transform-origin)] rounded-md border border-line bg-surface py-2xs text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0\">\n            <BaseSelect.List className=\"relative max-h-[var(--available-height)] overflow-y-auto\">\n              {options.map((option) => (\n                <BaseSelect.Item key={option.value} value={option.value} disabled={option.disabled} className=\"grid cursor-default grid-cols-[1rem_1fr] items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled\">\n                  <BaseSelect.ItemIndicator className=\"col-start-1 text-primary\">\n                    <svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" aria-hidden>\n                      <path d=\"M2.5 6.25 5 8.5l4.5-5\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.75\" strokeLinecap=\"round\" />\n                    </svg>\n                  </BaseSelect.ItemIndicator>\n                  <BaseSelect.ItemText className=\"col-start-2\">{option.label}</BaseSelect.ItemText>\n                </BaseSelect.Item>\n              ))}\n            </BaseSelect.List>\n          </BaseSelect.Popup>\n        </BaseSelect.Positioner>\n      </BaseSelect.Portal>\n    </BaseSelect.Root>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { Select as BaseSelect } from \"@base-ui/react/select\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface SelectOption {\n  label: string;\n  value: string;\n  disabled?: boolean;\n}\n\nexport interface SelectProps {\n  options: SelectOption[];\n  value?: string | null;\n  defaultValue?: string | null;\n  onValueChange?: (value: string | null) => void;\n  placeholder?: string;\n  disabled?: boolean;\n  /** Open the popup on first render. */\n  defaultOpen?: boolean;\n  autoFocus?: boolean;\n  name?: string;\n  \"aria-label\"?: string;\n  className?: string;\n}\n\nexport function Select({ options, placeholder = \"Select\", className, onValueChange, ...props }: SelectProps) {\n  return (\n    <BaseSelect.Root\n      items={options}\n      value={props.value}\n      defaultValue={props.defaultValue}\n      onValueChange={(value) => onValueChange?.(value as string | null)}\n      disabled={props.disabled}\n      defaultOpen={props.defaultOpen}\n      name={props.name}\n    >\n      <BaseSelect.Trigger data-slot=\"select\" aria-label={props[\"aria-label\"]} autoFocus={props.autoFocus} className={cn(\"flex h-control-md min-w-[10rem] items-center justify-between gap-sm rounded-(--select-radius) border border-line-strong bg-surface px-sm text-body-sm text-fg select-none transition-colors hover:not-data-disabled:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50\", className)}>\n        <BaseSelect.Value className=\"truncate data-placeholder:text-fg-subtle\" placeholder={placeholder} />\n        <BaseSelect.Icon className=\"flex text-fg-subtle\">\n          <svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" aria-hidden fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\">\n            <path d=\"m5 6.5 3-3 3 3M5 9.5l3 3 3-3\" strokeLinecap=\"round\" strokeLinejoin=\"round\" />\n          </svg>\n        </BaseSelect.Icon>\n      </BaseSelect.Trigger>\n      <BaseSelect.Portal>\n        <BaseSelect.Positioner className=\"z-10 outline-hidden select-none\" sideOffset={4}>\n          <BaseSelect.Popup className=\"min-w-[var(--anchor-width)] origin-[var(--transform-origin)] rounded-md border border-line bg-surface py-2xs text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0\">\n            <BaseSelect.List className=\"relative max-h-[var(--available-height)] overflow-y-auto\">\n              {options.map((option) => (\n                <BaseSelect.Item key={option.value} value={option.value} disabled={option.disabled} className=\"grid cursor-default grid-cols-[1rem_1fr] items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled\">\n                  <BaseSelect.ItemIndicator className=\"col-start-1 text-primary\">\n                    <svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" aria-hidden>\n                      <path d=\"M2.5 6.25 5 8.5l4.5-5\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.75\" strokeLinecap=\"round\" />\n                    </svg>\n                  </BaseSelect.ItemIndicator>\n                  <BaseSelect.ItemText className=\"col-start-2\">{option.label}</BaseSelect.ItemText>\n                </BaseSelect.Item>\n              ))}\n            </BaseSelect.List>\n          </BaseSelect.Popup>\n        </BaseSelect.Positioner>\n      </BaseSelect.Portal>\n    </BaseSelect.Root>\n  );\n}\n"
     },
     {
       "path": "select.stories.tsx",
       "type": "registry:example",
       "target": "select.stories.tsx",
-      "content": "import { Select } from \"@/components/ui/select\";\n\nconst statuses = [\n  { label: \"결제 완료\", value: \"paid\" },\n  { label: \"배송 중\", value: \"shipping\" },\n  { label: \"배송 완료\", value: \"delivered\" },\n  { label: \"취소\", value: \"canceled\" },\n];\n\nexport default {\n  title: \"Forms/Select\",\n  component: Select,\n  args: { options: statuses, placeholder: \"주문 상태\", \"aria-label\": \"주문 상태\" },\n};\n\nexport const Default = {};\nexport const WithValue = { args: { defaultValue: \"shipping\" } };\nexport const Disabled = { args: { disabled: true } };\n"
+      "content": "import { Select } from \"@/components/ui/select\";\nimport { sample } from \"@/lib/sample\";\n\nconst statuses = [\n  { label: sample({ en: \"Paid\", ko: \"결제 완료\" }), value: \"paid\" },\n  { label: sample({ en: \"Shipping\", ko: \"배송 중\" }), value: \"shipping\" },\n  { label: sample({ en: \"Delivered\", ko: \"배송 완료\" }), value: \"delivered\" },\n  { label: sample({ en: \"Canceled\", ko: \"취소\" }), value: \"canceled\" },\n];\n\nexport default {\n  title: \"Forms/Select\",\n  component: Select,\n  args: {\n    options: statuses,\n    placeholder: sample({ en: \"Order status\", ko: \"주문 상태\" }),\n    \"aria-label\": sample({ en: \"Order status\", ko: \"주문 상태\" }),\n  },\n};\n\nexport const Default = {};\nexport const WithValue = { args: { defaultValue: \"shipping\" } };\nexport const Disabled = { args: { disabled: true } };\nexport const Open = {\n  args: {\n    defaultOpen: true,\n    defaultValue: \"paid\",\n    options: [...statuses, { label: sample({ en: \"Returned\", ko: \"반품 완료\" }), value: \"returned\", disabled: true }],\n  },\n};\nexport const FocusVisible = { args: { autoFocus: true } };\n"
     }
   ],
   "meta": {
@@ -36,9 +36,29 @@
       "tokens": [
         "color.line.strong",
         "shadow.md",
-        "spacing.control-md"
+        "spacing.control-md",
+        "component.select.radius",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "radius.md",
+        "color.line.default",
+        "color.surface.default",
+        "color.surface.subtle",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.fg.disabled",
+        "color.focus",
+        "color.primary.default",
+        "text.body-sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "목록에서 값 하나를 고르는 선택 상자"
+        }
+      }
     }
   }
 }

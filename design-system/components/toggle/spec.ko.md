@@ -1,0 +1,39 @@
+# Toggle
+
+눌린 상태와 안 눌린 상태를 유지하는 버튼이다. 편집기 툴바의 굵게처럼 켜고 끄는 상태에 쓴다.
+
+## 사용
+
+- 보기 방식이나 글자 서식처럼 켜고 끄는 상태가 있고, 그 상태를 버튼 자체에 보여 줄 때 쓴다.
+- 한 번 실행하고 끝나는 동작(저장, 삭제)은 Button을 쓴다.
+- 폼이나 설정 화면에서 바로 적용되는 설정은 Switch를 쓴다.
+- 관련된 토글이 여러 개(하나 또는 여러 개가 눌림)면 낱개 Toggle 대신 ToggleGroup을 쓴다.
+
+## 변형
+
+없음. 크기는 하나(높이 `spacing.control-md`)이고 스타일도 낮은 강조 하나다. 안에는 아이콘, 텍스트, 또는 둘 다 넣는다.
+
+## 상태
+
+- `default` — 안 눌림. 투명한 배경에 `color.fg.subtle` 텍스트 → `Default`
+- `pressed` — `pressed` 또는 `defaultPressed`. 배경 `color.surface.muted`, 텍스트 `color.fg.default`, `aria-pressed="true"` → `Pressed`
+- `disabled` — `disabled` prop. `data-disabled`가 붙고 불투명도 50%, 포커스할 수 없다 → `Disabled`
+- `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
+- hover는 눌린 상태의 색(`color.surface.muted`, `color.fg.default`)을 보여 준다. 포인터 상호작용이라 스토리가 없다.
+
+## 접근성
+
+- 역할: `aria-pressed`를 가진 네이티브 `<button>`(Base UI Toggle).
+- 키보드: `Enter`와 `Space`로 눌림 상태를 바꾼다. 비활성화되지 않았다면 `Tab`으로 포커스가 온다.
+- 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px.
+- 이름: 보이는 텍스트. 아이콘만 있으면 `aria-label`을 준다. 두 상태에서 이름을 같게 둔다. 상태는 `aria-pressed`가 전하므로 "굵게"와 "굵게 해제"로 레이블을 바꾸지 않는다.
+
+## 간격
+
+- 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 아이콘과 텍스트 사이 `spacing.xs`, 모서리 `radius.md`.
+
+```pottery-rules
+{
+  "Toggle": { "padding": "spacing.sm", "gap": "spacing.xs", "height": "spacing.control-md" }
+}
+```

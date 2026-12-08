@@ -3,16 +3,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+const defaultLabels = { other: "Write your own answer", send: "Send" };
+
 export interface QuestionnaireProps {
   question: string;
   options: string[];
   /** Allow a free-text answer besides the options. */
   allowOther?: boolean;
   onAnswer?: (answer: string) => void;
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
   className?: string;
 }
 
-export function Questionnaire({ question, options, allowOther = true, onAnswer, className }: QuestionnaireProps) {
+export function Questionnaire({ question, options, allowOther = true, onAnswer, labels, className }: QuestionnaireProps) {
+  const l = { ...defaultLabels, ...labels };
   const [answer, setAnswer] = React.useState<string | undefined>();
   const [other, setOther] = React.useState("");
   const submit = (value: string) => {
@@ -37,9 +42,9 @@ export function Questionnaire({ question, options, allowOther = true, onAnswer, 
             if (other.trim()) submit(other.trim());
           }}
         >
-          <Input value={other} onChange={(e) => setOther(e.target.value)} placeholder="직접 답하기" aria-label="직접 답하기" />
+          <Input value={other} onChange={(e) => setOther(e.target.value)} placeholder={l.other} aria-label={l.other} />
           <Button type="submit" size="md" variant="ghost">
-            보내기
+            {l.send}
           </Button>
         </form>
       )}

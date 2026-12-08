@@ -3,7 +3,7 @@
   "name": "stepper",
   "type": "registry:ui",
   "title": "Stepper",
-  "description": "여러 단계로 나뉜 작업의 진행 위치",
+  "description": "Shows the current position in a task split into steps",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -19,14 +19,14 @@
       "path": "stepper.stories.tsx",
       "type": "registry:example",
       "target": "stepper.stories.tsx",
-      "content": "import { Stepper } from \"@/components/ui/stepper\";\n\nexport default {\n  title: \"Navigation/Stepper\",\n  component: Stepper,\n  args: { steps: [\"주문 접수\", \"결제 확인\", \"출고\", \"배송 완료\"], current: 2 },\n};\n\nexport const Default = {};\nexport const First = { args: { current: 0 } };\n"
+      "content": "import { Stepper } from \"@/components/ui/stepper\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Navigation/Stepper\",\n  component: Stepper,\n  args: {\n    steps: sample({ en: [\"Order received\", \"Payment confirmed\", \"Dispatched\", \"Delivered\"], ko: [\"주문 접수\", \"결제 확인\", \"출고\", \"배송 완료\"] }),\n    current: 2,\n  },\n};\n\nexport const Default = {};\nexport const First = { args: { current: 0 } };\nexport const AllComplete = { args: { current: 4 } };\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Stepper"
@@ -34,9 +34,26 @@
       "tokens": [
         "color.primary",
         "color.line.strong",
-        "spacing.xs"
+        "spacing.xs",
+        "color.on-primary",
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "spacing.2xs",
+        "spacing.lg",
+        "spacing.xl",
+        "radius.max",
+        "text.label-sm",
+        "text.body-sm",
+        "font-weight.medium",
+        "font-weight.semibold"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "여러 단계로 나뉜 작업의 진행 위치"
+        }
+      }
     }
   }
 }

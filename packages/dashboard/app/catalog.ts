@@ -1,4 +1,5 @@
 import type { CatalogItem, StoryEntry } from "./api.ts";
+import { messages } from "./i18n.tsx";
 
 /** Registry token entries may name a group ("color.primary") or a wildcard ("spacing.*"). */
 export function tokenMatches(entry: string, path: string): boolean {
@@ -27,7 +28,7 @@ export function groupStories(stories: StoryEntry[]): Map<string, StoryGroup[]> {
   const sections = new Map<string, StoryGroup[]>();
   for (const s of stories) {
     const parts = s.title.split("/");
-    const section = parts.length > 1 ? parts[0] : "기타";
+    const section = parts.length > 1 ? parts[0] : messages().preview.otherSection;
     const title = parts[parts.length - 1];
     const groups = sections.get(section) ?? [];
     let group = groups.find((g) => g.title === title);

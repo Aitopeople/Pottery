@@ -1,0 +1,75 @@
+/** English messages for @pottery/core. `ko.ts` must have the same shape (typed as `CoreMessages`). */
+export const en = {
+  drift: {
+    arbitraryValue: (cls: string, category: string) => `Arbitrary value ${cls}: ${category} values must use a token`,
+    spacingShadowsContainer: (cls: string, name: string, prefix: string) =>
+      `${cls}: Tailwind reads this name as spacing.${name}. For a container width, use ${prefix}-(--container-${name})`,
+    deprecatedToken: (path: string, replacement?: string) => `Deprecated token ${path}${replacement ? ` (use ${replacement})` : ""}`,
+    offThemeUtility: (cls: string) => `${cls}: not a utility in the team's tokens, so no style is generated`,
+    primitiveVar: (subject: string) => `${subject}: references a Primitive variable directly. Use a Semantic token`,
+    unknownVar: (subject: string) => `${subject}: variable is not in the token source`,
+    deprecatedVar: (subject: string) => `${subject}: deprecated token`,
+    parseError: (message: string) => `Could not check this file because of a syntax error: ${message}`,
+    fixedTokenOverride: (prop: string, token: string) =>
+      `${prop}: fixed token (${token}) cannot be redefined in a product. Use an extendable token or a Component token`,
+    hardcoded: (subject: string, value: string) => `${subject}: ${value} — hardcoded value on a property that requires a token`,
+    dynamicClass: "Class cannot be determined statically",
+    dynamicStyle: (key: string) => `style.${key}: value cannot be determined statically`,
+    rawHtml: (name: string) => `<${name}>: raw element with a design-system component available`,
+    experimentalComponent: (name: string) => `${name} is experimental: its API and look may change in any release`,
+    deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,
+  },
+  report: {
+    status: { exception: "exception", baseline: "baseline" },
+    recommended: "recommended",
+    candidate: "candidate",
+    reason: { current: "matches current value", previous: "matches previous value", nearest: "closest value" },
+    changesTo: (from: string, to: string) => `, applying changes ${from} → ${to}`,
+    invalidException: (until?: string) => `Invalid exception comment: ${until !== undefined ? `expired (${until})` : "no reason given"}`,
+    summary: (s: { files: number; errors: number; warnings: number; baseline: number; exceptions: number; review: number }) =>
+      `${s.files} ${s.files === 1 ? "file" : "files"} checked · error ${s.errors} · warn ${s.warnings} · baseline ${s.baseline} · exceptions ${s.exceptions} · needs review ${s.review}`,
+  },
+  source: {
+    unreadable: (message: string) => `The file has a syntax error and could not be read: ${message}. Fix it in your editor, then select again.`,
+    notWritten: (message: string) => `The file has a syntax error, so it was not changed: ${message}. Fix it in your editor, then try again.`,
+    elementNotFound: (line: number, column: number) => `No JSX element at ${line}:${column}. If the file changed, select again.`,
+    elementMismatch: (line: number, column: number, expected: string, actual: string) =>
+      `The element at ${line}:${column} is ${actual}, not ${expected}. Select again.`,
+    computedChildren: "children is computed in code. Edit it in the source.",
+    computedProp: (key: string, code: string) => `${key} is computed in code (${code}). Edit it in the source.`,
+    storyNotFound: (story: string) => `Story ${story} was not found as an object.`,
+    argsNotLiteral: "args is not an object literal. Edit it in the source.",
+    computedArg: (key: string) => `args.${key} is computed in code. Edit it in the source.`,
+  },
+  maturity: {
+    unknownComponent: (names: string) => `No such component: ${names}`,
+    missingOwner: "registry-item.json: meta.owner is empty",
+    missingExports: "registry-item.json: meta.exports is empty",
+    missingTokens: "registry-item.json: meta.tokens is missing (write [] when the component uses no tokens)",
+    unknownTokens: (list: string) => `registry-item.json: meta.tokens names tokens that do not exist: ${list}`,
+    unlistedTokens: (list: string) => `registry-item.json: meta.tokens does not list tokens the source uses: ${list}`,
+    missingKoDescription: "registry-item.json: i18n.ko.description is missing",
+    missingFile: (file: string) => `${file} is missing`,
+    missingSection: (file: string, heading: string) => `${file}: no "## ${heading}" section`,
+    missingRulesBlock: (file: string) => `${file}: the spacing section has no \`\`\`pottery-rules block`,
+    badRulesBlock: (file: string, error: string) => `${file}: the pottery-rules block is not a JSON object (${error})`,
+    noListedStates: (file: string) => `${file}: the states section lists no state (bullets that start with \`name\`)`,
+    languagesDisagree: (kind: string, en: string, ko: string) => `spec.md and spec.ko.md list different ${kind}: [${en}] vs [${ko}]`,
+    missingStories: "no stories file",
+    missingStory: (story: string, item: string) => `no story ${story} for \`${item}\``,
+    missingKeyboardTest: (file: string) => `interactive, but ${file} is missing (needs a keyboard interaction test)`,
+    noKeyboardInteraction: (file: string) => `${file} has no keyboard interaction (user.keyboard / user.tab)`,
+    notApplicable: "library item, component gates do not apply",
+    readyForBeta: (names: string) => `Experimental and passing every machine gate (promote after design review): ${names}`,
+    summary: (s: { total: number; ready: number; blocking: number; byMaturity: Record<string, number> }) =>
+      `${s.total} components · experimental ${s.byMaturity.experimental} · beta ${s.byMaturity.beta} · stable ${s.byMaturity.stable} · deprecated ${s.byMaturity.deprecated} · passing every gate ${s.ready} · beta/stable failing ${s.blocking}`,
+  },
+  install: {
+    noImplementation: (impl: string) => `no ${impl} implementation`,
+    ownFile: "a hand-made file with the same name exists, so it was not installed (--overwrite replaces it)",
+    teamEdited: (base: string) => `edited by the team, so it was not overwritten. Compare it with the installed original at ${base}, or pass --overwrite to replace it`,
+  },
+};
+
+type Widen<T> = T extends string ? string : T extends (...args: infer A) => infer R ? (...args: A) => R : { [K in keyof T]: Widen<T[K]> };
+export type CoreMessages = Widen<typeof en>;

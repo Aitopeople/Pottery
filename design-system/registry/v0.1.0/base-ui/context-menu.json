@@ -3,7 +3,7 @@
   "name": "context-menu",
   "type": "registry:ui",
   "title": "Context Menu",
-  "description": "오른쪽 클릭이나 길게 누르면 열리는 메뉴",
+  "description": "A menu that opens on right-click or long-press",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -21,14 +21,14 @@
       "path": "context-menu.stories.tsx",
       "type": "registry:example",
       "target": "context-menu.stories.tsx",
-      "content": "import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from \"@/components/ui/context-menu\";\n\nexport default {\n  title: \"Overlay/Context Menu\",\n  component: ContextMenu,\n};\n\nexport const Default = {\n  render: () => (\n    <ContextMenu>\n      <ContextMenuTrigger className=\"flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle\">\n        여기를 오른쪽 클릭\n      </ContextMenuTrigger>\n      <ContextMenuContent>\n        <ContextMenuItem>복사</ContextMenuItem>\n        <ContextMenuItem>새 탭에서 열기</ContextMenuItem>\n        <ContextMenuSeparator />\n        <ContextMenuItem variant=\"danger\">삭제</ContextMenuItem>\n      </ContextMenuContent>\n    </ContextMenu>\n  ),\n};\n"
+      "content": "import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from \"@/components/ui/context-menu\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Overlay/Context Menu\",\n  component: ContextMenu,\n};\n\nexport const Default = {\n  render: () => (\n    <ContextMenu>\n      <ContextMenuTrigger className=\"flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle\">\n        {sample({ en: \"Right-click here\", ko: \"여기를 오른쪽 클릭\" })}\n      </ContextMenuTrigger>\n      <ContextMenuContent>\n        <ContextMenuItem>{sample({ en: \"Copy\", ko: \"복사\" })}</ContextMenuItem>\n        <ContextMenuItem>{sample({ en: \"Open in new tab\", ko: \"새 탭에서 열기\" })}</ContextMenuItem>\n        <ContextMenuSeparator />\n        <ContextMenuItem variant=\"danger\">{sample({ en: \"Delete\", ko: \"삭제\" })}</ContextMenuItem>\n      </ContextMenuContent>\n    </ContextMenu>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <ContextMenu defaultOpen>\n      <ContextMenuTrigger className=\"flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle\">\n        {sample({ en: \"Right-click an order row\", ko: \"주문 행을 오른쪽 클릭\" })}\n      </ContextMenuTrigger>\n      <ContextMenuContent>\n        <ContextMenuItem>{sample({ en: \"Copy order number\", ko: \"주문 번호 복사\" })}</ContextMenuItem>\n        <ContextMenuItem>{sample({ en: \"Print shipping label\", ko: \"송장 출력\" })}</ContextMenuItem>\n        <ContextMenuSeparator />\n        <ContextMenuItem variant=\"danger\">{sample({ en: \"Cancel order\", ko: \"주문 취소\" })}</ContextMenuItem>\n      </ContextMenuContent>\n    </ContextMenu>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <ContextMenu defaultOpen>\n      <ContextMenuTrigger className=\"flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle\">\n        {sample({ en: \"Right-click an order row\", ko: \"주문 행을 오른쪽 클릭\" })}\n      </ContextMenuTrigger>\n      <ContextMenuContent>\n        <ContextMenuItem>{sample({ en: \"Copy order number\", ko: \"주문 번호 복사\" })}</ContextMenuItem>\n        <ContextMenuItem disabled>{sample({ en: \"Print shipping label (before dispatch)\", ko: \"송장 출력 (출고 전)\" })}</ContextMenuItem>\n        <ContextMenuSeparator />\n        <ContextMenuItem variant=\"danger\">{sample({ en: \"Cancel order\", ko: \"주문 취소\" })}</ContextMenuItem>\n      </ContextMenuContent>\n    </ContextMenu>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "ContextMenu",
@@ -38,10 +38,25 @@
         "ContextMenuSeparator"
       ],
       "tokens": [
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.disabled",
+        "color.danger.fg",
+        "color.line.default",
         "shadow.md",
-        "color.surface.muted"
+        "radius.md",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "text.body-sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "오른쪽 클릭이나 길게 누르면 열리는 메뉴"
+        }
+      }
     }
   }
 }

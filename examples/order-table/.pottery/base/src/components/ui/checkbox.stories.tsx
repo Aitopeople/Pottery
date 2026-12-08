@@ -1,9 +1,11 @@
-import { Checkbox } from "@/components/ui/checkbox";
+import * as React from "react";
+import { Checkbox, type CheckboxProps } from "@/components/ui/checkbox";
+import { sample } from "@/lib/sample";
 
 export default {
   title: "Forms/Checkbox",
   component: Checkbox,
-  args: { "aria-label": "선택" },
+  args: { "aria-label": sample({ en: "Select", ko: "선택" }) },
 };
 
 export const Unchecked = {};
@@ -13,7 +15,22 @@ export const Disabled = { args: { disabled: true, defaultChecked: true } };
 export const WithLabel = {
   render: () => (
     <label className="flex items-center gap-xs text-body-sm text-fg">
-      <Checkbox /> 약관에 동의합니다
+      <Checkbox /> {sample({ en: "I agree to the terms", ko: "약관에 동의합니다" })}
     </label>
+  ),
+};
+
+/** Focuses the checkbox on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */
+function FocusFirst({ children }: { children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => ref.current?.querySelector<HTMLElement>('[role="checkbox"]')?.focus(), []);
+  return <div ref={ref}>{children}</div>;
+}
+
+export const FocusVisible = {
+  render: (args: CheckboxProps) => (
+    <FocusFirst>
+      <Checkbox {...args} />
+    </FocusFirst>
   ),
 };

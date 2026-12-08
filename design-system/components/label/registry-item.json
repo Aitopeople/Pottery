@@ -1,7 +1,12 @@
 {
   "name": "label",
   "title": "Label",
-  "description": "입력 컨트롤의 이름표",
+  "description": "Names an input control",
+  "i18n": {
+    "ko": {
+      "description": "입력 컨트롤의 이름표"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],
@@ -20,14 +25,15 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Label"
     ],
     "tokens": [
       "text.body-sm",
-      "color.fg"
+      "color.fg.default",
+      "font-weight.medium"
     ]
   }
 }

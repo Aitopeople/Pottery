@@ -1,0 +1,99 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import * as React from "react";
+import { describe, expect, it, vi } from "vitest";
+import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+
+const selected = () => screen.queryAllByRole("option").find((o) => o.getAttribute("aria-selected") === "true")?.textContent;
+
+function Palette({ onSelect = () => {} }: { onSelect?: (value: string) => void }) {
+  return (
+    <Command label="Commands">
+      <CommandInput placeholder="Search" />
+      <CommandList>
+        <CommandEmpty>No results</CommandEmpty>
+        <CommandGroup heading="Go to">
+          <CommandItem onSelect={onSelect}>Orders</CommandItem>
+          <CommandItem onSelect={onSelect}>Shipping</CommandItem>
+        </CommandGroup>
+        <CommandGroup heading="Actions">
+          <CommandItem onSelect={onSelect} disabled>
+            Close month
+          </CommandItem>
+          <CommandItem onSelect={onSelect}>Export</CommandItem>
+        </CommandGroup>
+      </CommandList>
+    </Command>
+  );
+}
+
+describe("Command keyboard", () => {
+  it("keeps focus in the input and moves the selection with the arrow keys, skipping disabled items", async () => {
+    const user = userEvent.setup();
+    render(<Palette />);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
+    expect(selected()).toBe("Orders");
+    await user.keyboard("{ArrowDown}");
+    expect(selected()).toBe("Shipping");
+    await user.keyboard("{ArrowDown}");
+    expect(selected()).toBe("Export");
+    await user.keyboard("{ArrowDown}");
+    expect(selected()).toBe("Export");
+    await user.keyboard("{Home}");
+    expect(selected()).toBe("Orders");
+    await user.keyboard("{End}");
+    expect(selected()).toBe("Export");
+    await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    expect(selected()).toBe("Orders");
+    await user.keyboard("{Control>}n{/Control}");
+    expect(selected()).toBe("Shipping");
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
+  });
+
+  it("runs the selected item with Enter and filters as you type", async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(<Palette onSelect={onSelect} />);
+    await user.tab();
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onSelect).toHaveBeenLastCalledWith("Shipping");
+    await user.keyboard("exp");
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Export"]);
+    await user.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenLastCalledWith("Export");
+    await user.keyboard("zzz");
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["No results"]);
+    expect(screen.getByRole("option", { name: "No results" }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("CommandDialog focuses the input on open, closes with Escape and returns focus", async () => {
+    const user = userEvent.setup();
+    function Dialog() {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open palette
+          </button>
+          <CommandDialog open={open} onOpenChange={setOpen} label="Palette">
+            <CommandInput />
+            <CommandList>
+              <CommandItem>Orders</CommandItem>
+            </CommandList>
+          </CommandDialog>
+        </>
+      );
+    }
+    render(<Dialog />);
+    await user.tab();
+    const opener = screen.getByRole("button", { name: "Open palette" });
+    expect(document.activeElement).toBe(opener);
+    await user.keyboard("{Enter}");
+    await screen.findByRole("dialog", { name: "Palette" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox")));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+});

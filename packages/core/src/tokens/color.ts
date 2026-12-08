@@ -1,4 +1,9 @@
-import { clampChroma, converter, formatHex, parse, wcagContrast, wcagLuminance } from "culori";
+import { createRequire } from "node:module";
+import type * as Culori from "culori";
+
+// culori's ESM entry is 150+ source files (~150 ms to load, paid by every CLI command, even --help);
+// its CJS entry is one bundled file. Same API, loaded through require.
+const { clampChroma, converter, formatHex, parse, wcagContrast, wcagLuminance } = createRequire(import.meta.url)("culori") as typeof Culori;
 
 const toOklch = converter("oklch");
 

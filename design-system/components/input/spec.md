@@ -1,9 +1,41 @@
 # Input
 
-레이블과 함께 쓴다. 레이블·입력·도움말 사이는 `spacing.2xs`, 나란한 입력 사이는 `spacing.sm`.
+A single-line text input. Use it with a label.
+
+## Usage
+
+- Use for short free text: names, order numbers, search terms, email addresses. Set `type`, `inputMode` and `autoComplete` to match the content.
+- Put it in a Field with a FieldLabel (and FieldDescription or FieldError as needed). Label, input and help text are spaced `spacing.2xs` apart; adjacent inputs are spaced `spacing.sm`.
+- For text of three or more lines, use Textarea. For an icon, unit or button attached to the input, use InputGroup. For small-range integers, use NumberField; for fixed-length codes, use InputOTP.
+- Don't use the placeholder as the label: it disappears while typing and has low contrast.
+
+## Variants
+
+None. There is one size (`spacing.control-md` high) and it fills its container's width.
+
+## States
+
+- `default` — empty, showing the placeholder in `color.fg.subtle` → `Default`
+- `filled` — a typed or `defaultValue` value in `color.fg.default` → `Filled`
+- `disabled` — `disabled` prop; renders `data-disabled`, `color.surface.muted` background, `color.fg.disabled` text, a not-allowed cursor, and leaves the tab order → `Disabled`
+- `invalid` — inside a Field marked `invalid` (or failing its validation), Base UI sets `data-invalid` and `aria-invalid`; the border turns `color.danger.fg` → `Invalid`
+- `focus-visible` — focus ring inset over the border → `FocusVisible`
+- There is no hover style.
+
+## Accessibility
+
+- Role: native `<input>` (Base UI Input, which is Field.Control). Inside a Field, FieldLabel labels it and FieldDescription and FieldError are linked through `aria-describedby`.
+- Keyboard: `Tab` moves focus to it unless it is disabled; typing and text editing are native. `Enter` submits the enclosing form.
+- Focus: `color.focus` ring, 2px wide and inset by 1px so it covers the border, on `:focus-visible` (text inputs match it after a click too).
+- Name: a FieldLabel or a `<label htmlFor>`. Use `aria-label` only when the label is shown some other way (a search field next to a search button).
+- Write errors that say how to fix the value, and show them in FieldError so they are announced with the input.
+
+## Spacing
+
+- Height `spacing.control-md`, horizontal padding `spacing.sm`, `component.input.radius` corners (`radius.md`), `color.line.strong` border.
 
 ```pottery-rules
 {
-  "Input": { "padding": "spacing.sm", "height": "spacing.control-md" }
+  "Input": { "padding": "spacing.sm", "height": "spacing.control-md", "border-radius": "radius.md" }
 }
 ```

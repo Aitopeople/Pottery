@@ -1,7 +1,8 @@
 {
   "name": "center",
   "title": "Center",
-  "description": "가로·세로 가운데 정렬",
+  "description": "Centers content horizontally and vertically",
+  "i18n": { "ko": { "description": "가로·세로 가운데 정렬" } },
   "registryDependencies": [
     "utils"
   ],
@@ -20,7 +21,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Center"

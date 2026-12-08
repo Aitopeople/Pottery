@@ -1,9 +1,11 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   buildTokens,
+  CheckSession,
+  fileStamp,
   componentStatus,
   findConfigFile,
   GENERATED_FILES,
@@ -14,11 +16,16 @@ import {
   setJsxProps,
   setStoryArgs,
   SourceEditError,
+  getLocale,
+  localized,
+  type TokenSet,
+  localeFromAcceptLanguage,
+  parseLocale,
+  withLocale,
   type JsxAttribute,
   type PropValue,
   fileHash,
   generateTokens,
-  loadCheckEnvironment,
   loadConfig,
   mergeSeeds,
   previewCss,
@@ -31,6 +38,7 @@ import {
   readTokenSource,
   runCheckWith,
   TOKEN_FILES,
+  writeFileAtomic,
   type Overrides,
   type ResolvedConfig,
 } from "@pottery/core";
@@ -38,6 +46,7 @@ import { compactDiff, lineDiff } from "./diff.js";
 import { ChangeHistory, type ChangeDetail } from "./history.js";
 import { isUnder, pathKey, samePath, workingChanges, workingContents } from "./working.js";
 import { listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
+import { t } from "./messages.js";
 import { allowedHosts, checkRequest, createSessionToken } from "./security.js";
 
 export interface DashboardOptions {
@@ -105,7 +114,7 @@ function assertWritableSource(config: ResolvedConfig, rel: string, scope: Set<st
 type SourceRef = { kind: "jsx"; file: string; line: number; column: number } | { kind: "story"; file: string; story: string };
 
 function parseSourceRef(src: unknown): SourceRef {
-  if (typeof src !== "string" || !src) throw new HttpError(400, "선택한 요소에 소스 위치가 없다. 다시 선택한다");
+  if (typeof src !== "string" || !src) throw new HttpError(400, t().noSourceLocation);
   if (src.startsWith("story:")) {
     const [file, story] = src.slice("story:".length).split("::");
     if (!file || !story) throw new HttpError(400, "Bad story reference");
@@ -153,10 +162,10 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const history = new ChangeHistory(config.root);
   const display = (abs: string) => {
     const inSystem = relative(config.systemDir, abs);
-    return inSystem.startsWith("..") ? relative(config.root, abs).replace(/\\/g, "/") : `디자인 시스템/${inSystem.replace(/\\/g, "/")}`;
+    return inSystem.startsWith("..") ? relative(config.root, abs).replace(/\\/g, "/") : t().designSystemPath(inSystem.replace(/\\/g, "/"));
   };
   const inScope = (abs: string) => isUnder(abs, config.root) || isUnder(abs, config.systemDir);
-  const show = (v: unknown) => (v === null || v === undefined ? "(없음)" : typeof v === "string" ? v : JSON.stringify(v));
+  const show = (v: unknown) => (v === null || v === undefined ? t().none : typeof v === "string" ? v : JSON.stringify(v));
 
   /**
    * Uncommitted files the dashboard's own history does not account for: edits made in an editor or by
@@ -176,6 +185,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         .filter((f) => (isUnder(f.abs, config.root) || isUnder(f.abs, config.systemDir)) && !generated.has(pathKey(f.abs)) && !isUnder(f.abs, cache))
         .filter((f) => {
           if (f.status !== "modified") return true;
+          // Only files the dashboard wrote can be explained by its history; skip the read and the git spawn for the rest.
+          if (!history.touches(f.abs)) return true;
           const current = existsSync(f.abs) ? readFileSync(f.abs, "utf8") : "";
           return !history.explains(f.abs, current, gitShowHead(f.abs));
         })
@@ -208,18 +219,47 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const seedsFile = () => join(config.systemDir, TOKEN_FILES.seeds);
   const readOr = (file: string, fallback: string) => (existsSync(file) ? readFileSync(file, "utf8") : fallback);
 
-  /** Component catalog from the registry, with the spec text and the tokens each component reads. */
+  // One check session for the server's life: the state, Drift, inspect and replace routes all reuse
+  // the analysis of files that did not change, instead of re-reading and re-parsing the whole project.
+  const checks = new CheckSession();
+  const drift = async (only?: string[]) => runCheckWith(await checks.environment(config), only, checks);
+
+  // The catalog reads ~90 registry files and specs; rebuild it only when one of them changes.
+  let catalogCache: { key: string; value: ReturnType<typeof readCatalog> } | undefined;
   const catalog = () => {
+    const registry = config.components.registry;
+    const specs = globSync("components/*/spec*.md", { cwd: config.systemDir }).sort();
+    const registryFiles = globSync("**/*.json", { cwd: registry }).sort();
+    const key = [
+      getLocale(),
+      ...registryFiles.map((f) => `${f}=${fileStamp(join(registry, f))}`),
+      ...specs.map((f) => `${f}=${fileStamp(join(config.systemDir, f))}`),
+    ].join("|");
+    if (catalogCache?.key !== key) catalogCache = { key, value: readCatalog() };
+    return catalogCache.value;
+  };
+
+  /** Token descriptions in the request language (English is the base text). */
+  const localizeTokens = (set: TokenSet): TokenSet => ({
+    ...set,
+    semantic: set.semantic.map((t) => (t.i18n ? { ...t, description: localized(t.description, t.i18n, "description") } : t)),
+  });
+
+  /** Component catalog from the registry, with the spec text and the tokens each component reads. */
+  const readCatalog = () => {
     try {
       const index = readRegistryIndex(config.components.registry);
       return index.items.map((item) => {
         const impl = item.implementations[config.components.primitives] ? config.components.primitives : Object.keys(item.implementations)[0];
         const built = readRegistryItem(config.components.registry, index.version, impl, item.name);
-        const specFile = join(config.systemDir, "components", item.name, "spec.md");
+        // A translated spec sits next to the English one: spec.ko.md beside spec.md.
+        const specDir = join(config.systemDir, "components", item.name);
+        const localSpec = join(specDir, `spec.${getLocale()}.md`);
+        const specFile = getLocale() !== "en" && existsSync(localSpec) ? localSpec : join(specDir, "spec.md");
         return {
           name: item.name,
           title: item.title,
-          description: item.description,
+          description: localized(item.description, item.i18n, "description") ?? item.description,
           maturity: item.implementations[impl],
           exports: item.exports,
           tokens: built.meta.pottery.tokens,
@@ -233,7 +273,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
 
   /** How many project files reference each token, from the same analysis `check` runs. */
   const usage = async () => {
-    const report = runCheckWith(await loadCheckEnvironment(config.root, config));
+    const report = await drift();
     const counts: Record<string, number> = {};
     for (const f of report.files) for (const t of f.tokens) counts[t] = (counts[t] ?? 0) + 1;
     return counts;
@@ -249,7 +289,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       project: { root: config.root, name: config.root.split(/[\\/]/).pop() },
       system: { dir: config.systemDir },
       previewUrl: `${previewAddress}${PREVIEW_PATH}`,
-      tokens: set,
+      tokens: localizeTokens(set),
       seeds: source.seeds,
       overrides: source.overrides,
       overridesHash: fileHash(overridesFile()),
@@ -276,7 +316,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       }
       return {
         css: previewCss(set),
-        tokens: set.semantic,
+        tokens: localizeTokens(set).semantic,
         contrast: set.contrast.filter((c) => !c.pass),
         diffs,
         generated: ["tokens/generated/primitive.json", "tokens/generated/semantic.json", "tokens/pottery.resolver.json", "dist/tokens.css"],
@@ -288,9 +328,9 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const source = readTokenSource(config.systemDir);
       const set = generateTokens({ ...source, seeds: mergeSeeds(source.seeds, seeds), overrides: mergeOverrides(source.overrides, edits) });
       const failures = set.contrast.filter((c) => !c.pass);
-      if (failures.length) throw new HttpError(409, "대비 기준 미달 토큰이 있어 Apply하지 않았다", { contrast: failures });
+      if (failures.length) throw new HttpError(409, t().contrastBlocked, { contrast: failures });
       if (hash && fileHash(overridesFile()) !== hash) {
-        throw new HttpError(409, "overrides.json이 편집 중에 바뀌었다. 최신 내용으로 다시 검토한다", { conflict: true });
+        throw new HttpError(409, t().overridesChanged, { conflict: true });
       }
       const changed: string[] = [];
       const beforeSeeds = readOr(seedsFile(), "");
@@ -313,11 +353,11 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       }
       for (const [path, value] of Object.entries(edits)) {
         const old = previous.semantic.find((t) => t.path === path);
-        details.push({ label: path, from: old ? (old.light === old.dark ? old.light : `${old.light} / ${old.dark}`) : undefined, to: value === null ? "(기본값)" : typeof value === "string" ? value : `${value.light} / ${value.dark}` });
+        details.push({ label: path, from: old ? (old.light === old.dark ? old.light : `${old.light} / ${old.dark}`) : undefined, to: value === null ? t().defaultValue : typeof value === "string" ? value : `${value.light} / ${value.dark}` });
       }
       history.record({
         kind: "tokens",
-        title: details.length === 1 ? `${details[0].label} 변경` : `토큰 ${details.length}개 변경`,
+        title: details.length === 1 ? t().tokenChangeTitle(details[0].label) : t().tokensChangeTitle(details.length),
         details,
         files: [
           { display: display(seedsFile()), abs: seedsFile(), before: beforeSeeds, after: readOr(seedsFile(), "") },
@@ -328,7 +368,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       return { files: [...changed, ...result.files], overridesHash: fileHash(overridesFile()) };
     },
 
-    "GET /api/drift": async () => runCheckWith(await loadCheckEnvironment(config.root, config)),
+    "GET /api/drift": async () => drift(),
 
     /** What inspect mode needs for a selected usage: its attributes as written, the prop schema, Drift hits. */
     "POST /api/source/inspect": async (req) => {
@@ -339,11 +379,11 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       let element: { name: string; line?: number; endLine?: number; attributes: JsxAttribute[] };
       if (ref.kind === "jsx") {
         const info = readJsxElement(code, ref.line, ref.column);
-        if (!info) throw new HttpError(409, "선택한 요소를 소스에서 찾지 못했다. 파일이 바뀌었으면 다시 선택한다");
+        if (!info) throw new HttpError(409, t().elementNotInSource);
         element = info;
       } else {
         const attributes = readStoryArgs(code, ref.story);
-        if (!attributes) throw new HttpError(409, `예제 ${ref.story}를 찾지 못했다`);
+        if (!attributes) throw new HttpError(409, t().storyNotFound(ref.story));
         element = { name: body.component ?? "", attributes };
       }
       const module = body.module && /^[\w-]+$/.test(body.module) ? body.module : undefined;
@@ -352,7 +392,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const schema = componentFile && exportName ? extractPropsSchema(readFileSync(componentFile, "utf8"), exportName) : [];
       let findings: unknown[] = [];
       if (ref.kind === "jsx" && element.line) {
-        const report = runCheckWith(await loadCheckEnvironment(config.root, config), [ref.file]);
+        const report = await drift([ref.file]);
         findings = report.findings.filter((f) => f.file === ref.file && f.line >= element.line! && f.line <= element.endLine!);
       }
       return { ref, element, schema, findings };
@@ -371,7 +411,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         throw error;
       }
       if (after !== before) {
-        writeFileSync(abs, after);
+        writeFileAtomic(abs, after);
         const attrs = (ref.kind === "jsx" ? readJsxElement(before, ref.line, ref.column)?.attributes : readStoryArgs(before, ref.story)) ?? [];
         const old = (k: string) => attrs.find((a) => a.name === k);
         const beforeProps: Record<string, string | number | boolean | null> = {};
@@ -381,8 +421,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         }
         history.record({
           kind: "props",
-          title: `${body.name} ${Object.keys(body.props).join(", ")} 변경`,
-          details: Object.entries(body.props).map(([k, v]) => ({ label: k, from: old(k) ? old(k)!.source : "(없음)", to: v === null ? "(삭제 · 기본값)" : show(v) })),
+          title: t().propsChangeTitle(body.name, Object.keys(body.props).join(", ")),
+          details: Object.entries(body.props).map(([k, v]) => ({ label: k, from: old(k) ? old(k)!.source : t().none, to: v === null ? t().removedDefault : show(v) })),
           files: [{ display: ref.file, abs, before, after }],
           src: body.src,
           storyId: ref.kind === "story" ? `${ref.file}::${ref.story}` : storyFor(ref.file, ref.line),
@@ -395,7 +435,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     /** Undo the last inspect write, unless the file changed again since. */
     "POST /api/source/undo": async () => {
       const last = history.latest("props");
-      if (!last) throw new HttpError(409, "되돌릴 저장이 없다");
+      if (!last) throw new HttpError(409, t().nothingToUndo);
       try {
         history.revert(last.id, inScope);
       } catch (error) {
@@ -411,7 +451,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const rel = url.searchParams.get("rel") ?? "";
       const { files } = workingChanges([config.root, config.systemDir]);
       const file = files.find((f) => f.rel === rel);
-      if (!file) throw new HttpError(404, "커밋 안 된 변경 목록에 없는 파일이다");
+      if (!file) throw new HttpError(404, t().notInWorkingChanges);
       const contents = workingContents(file);
       if ("skipped" in contents) return { skipped: contents.skipped };
       return { diff: compactDiff(lineDiff(contents.before, contents.after)) };
@@ -432,7 +472,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     /** Token CSS as it was before a token change, to show the "before" state in the preview. */
     "GET /api/changes/before-css": async (_req, url) => {
       const entry = history.get(url.searchParams.get("id") ?? "");
-      if (!entry || entry.kind !== "tokens") throw new HttpError(404, "토큰 변경 기록이 아니다");
+      if (!entry || entry.kind !== "tokens") throw new HttpError(404, t().notTokenChange);
       const source = readTokenSource(config.systemDir);
       const content = (abs: string) => entry.files.find((f) => f.abs === abs)?.before;
       const seeds = content(seedsFile());
@@ -443,21 +483,20 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
 
     "POST /api/drift/replace": async (req) => {
       const body = await readBody<{ file: string; line: number; column: number; from: string; to: string }>(req);
-      const env = await loadCheckEnvironment(config.root, config);
-      const scope = new Set(runCheckWith(env).files.map((f) => f.file));
+      const scope = new Set((await drift()).files.map((f) => f.file));
       const abs = assertWritableSource(config, body.file, scope);
       const text = readFileSync(abs, "utf8");
       // Split keeping each line's own ending, so a mixed-EOL file changes on one line only.
       const parts = text.split(/(\r?\n)/);
       const lines = parts.filter((_, i) => i % 2 === 0);
       const line = lines[body.line - 1];
-      if (line === undefined) throw new HttpError(409, "줄을 찾을 수 없다. 파일이 바뀌었다");
+      if (line === undefined) throw new HttpError(409, t().lineMissing);
       const at = line.indexOf(body.from, Math.max(0, body.column - 1)) >= 0 ? line.indexOf(body.from, Math.max(0, body.column - 1)) : line.indexOf(body.from);
-      if (at < 0) throw new HttpError(409, `${body.from}이(가) ${body.line}번째 줄에 없다. 파일이 바뀌었다`);
+      if (at < 0) throw new HttpError(409, t().textNotOnLine(body.from, body.line));
       const before = text;
       parts[(body.line - 1) * 2] = line.slice(0, at) + body.to + line.slice(at + body.from.length);
       const after = parts.join("");
-      writeFileSync(abs, after);
+      writeFileAtomic(abs, after);
       history.record({
         kind: "drift",
         title: `${body.from} → ${body.to}`,
@@ -465,19 +504,19 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         files: [{ display: body.file, abs, before, after }],
         storyId: storyFor(body.file, body.line),
       });
-      return { diff: compactDiff(lineDiff(before, after)), report: runCheckWith(env) };
+      return { diff: compactDiff(lineDiff(before, after)), report: await drift() };
     },
   };
 
-  const server = createServer(async (req, res) => {
-    const check = checkRequest(req, port, token);
-    if (!check.ok) {
-      res.writeHead(check.status, { "Content-Type": "text/plain" });
-      res.end(check.reason);
-      return;
-    }
-    const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
+  const handle = async (req: IncomingMessage, res: ServerResponse) => {
     try {
+      const check = checkRequest(req, port, token);
+      if (!check.ok) {
+        res.writeHead(check.status, { "Content-Type": "text/plain" });
+        res.end(check.reason);
+        return;
+      }
+      const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
       if (url.pathname.startsWith("/api/")) {
         const handler = routes[`${req.method} ${url.pathname}`];
         if (!handler) throw new HttpError(404, "Not found");
@@ -499,22 +538,53 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       res.writeHead(200, { "Content-Type": MIME[extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store", "X-Frame-Options": "DENY" });
       res.end(body);
     } catch (error) {
+      // An async request listener that throws becomes an unhandled rejection, which ends the process
+      // (and the preview server with it). Every failure has to end here as a response.
+      if (res.headersSent) {
+        res.destroy();
+        return;
+      }
       if (error instanceof HttpError) send(res, error.status, { error: error.message, ...((error.data as object) ?? {}) });
+      else if (error instanceof SourceEditError) send(res, 409, { error: error.message });
       else send(res, 500, { error: error instanceof Error ? error.message : String(error) });
     }
+  };
+  // Each request runs in the dashboard's chosen language (x-pottery-lang), then the browser's, then the
+  // process default: Drift findings, errors and change titles all come back in it.
+  const server = createServer((req, res) => {
+    const header = req.headers["x-pottery-lang"];
+    const locale = parseLocale(typeof header === "string" ? header : undefined) ?? localeFromAcceptLanguage(req.headers["accept-language"]) ?? getLocale();
+    void withLocale(locale, () => handle(req, res));
   });
 
-  await new Promise<void>((done, fail) => {
-    server.once("error", fail);
-    server.listen(port, "127.0.0.1", done);
-  });
+  try {
+    await new Promise<void>((done, fail) => {
+      server.once("error", fail);
+      server.listen(port, "127.0.0.1", () => {
+        server.off("error", fail);
+        done();
+      });
+    });
+  } catch (error) {
+    // The preview server is already running; left open, its watcher keeps the process alive with no dashboard.
+    await preview.close().catch(() => {});
+    if ((error as NodeJS.ErrnoException).code === "EADDRINUSE") {
+      throw new Error(t().portInUse(port), { cause: error });
+    }
+    throw error;
+  }
+  server.on("error", (error) => console.error("[pottery] dashboard server error:", error));
+  // Fill the caches while the browser is still opening, so the first state request is not a cold scan.
+  setImmediate(() => void state().catch(() => undefined));
 
   return {
     url: `http://127.0.0.1:${port}`,
     previewUrl: previewAddress,
     async close() {
-      await preview.close();
-      await new Promise<void>((done) => server.close(() => done()));
+      const closed = new Promise<void>((done) => server.close(() => done()));
+      // Open keep-alive connections would otherwise hold server.close() open.
+      server.closeAllConnections();
+      await Promise.all([preview.close(), closed]);
     },
   };
 }

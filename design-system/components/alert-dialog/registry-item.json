@@ -1,7 +1,8 @@
 {
   "name": "alert-dialog",
   "title": "Alert Dialog",
-  "description": "되돌릴 수 없는 작업 전에 확인을 받는 대화 상자",
+  "description": "A dialog that asks for confirmation before an irreversible action",
+  "i18n": { "ko": { "description": "되돌릴 수 없는 작업 전에 확인을 받는 대화 상자" } },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -25,7 +26,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "AlertDialog",
@@ -38,8 +39,18 @@
     ],
     "tokens": [
       "color.overlay",
+      "color.surface.default",
+      "color.fg.default",
+      "color.fg.subtle",
       "shadow.lg",
-      "spacing.lg"
+      "radius.lg",
+      "spacing.lg",
+      "spacing.md",
+      "spacing.sm",
+      "spacing.xs",
+      "text.heading-sm",
+      "text.body-sm",
+      "font-weight.semibold"
     ],
     "client": true
   }

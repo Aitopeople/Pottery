@@ -1,12 +1,13 @@
 {
   "name": "input",
   "title": "Input",
-  "description": "한 줄 텍스트 입력",
+  "description": "A single-line text input",
+  "i18n": { "ko": { "description": "한 줄 텍스트 입력" } },
   "dependencies": ["@base-ui/react"],
   "registryDependencies": ["utils"],
   "files": [
     { "path": "input.base-ui.tsx", "target": "input.tsx", "type": "registry:ui", "implementation": "base-ui" },
     { "path": "input.stories.tsx", "target": "input.stories.tsx", "type": "registry:example" }
   ],
-  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Input"], "tokens": ["color.line.strong", "spacing.control-md"], "client": true }
+  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Input"], "tokens": ["color.line.strong", "spacing.control-md", "color.surface.default", "color.surface.muted", "color.fg.default", "color.fg.subtle", "color.fg.disabled", "color.danger.fg", "color.focus", "component.input.radius", "radius.md", "spacing.sm", "text.body-sm"], "client": true }
 }

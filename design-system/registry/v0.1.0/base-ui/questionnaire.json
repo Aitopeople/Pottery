@@ -3,7 +3,7 @@
   "name": "questionnaire",
   "type": "registry:ui",
   "title": "Questionnaire",
-  "description": "에이전트가 선택지와 함께 되묻는 질문",
+  "description": "Question the agent asks back, with options",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -15,29 +15,41 @@
       "path": "questionnaire.tsx",
       "type": "registry:ui",
       "target": "questionnaire.tsx",
-      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { Input } from \"@/components/ui/input\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface QuestionnaireProps {\n  question: string;\n  options: string[];\n  /** Allow a free-text answer besides the options. */\n  allowOther?: boolean;\n  onAnswer?: (answer: string) => void;\n  className?: string;\n}\n\nexport function Questionnaire({ question, options, allowOther = true, onAnswer, className }: QuestionnaireProps) {\n  const [answer, setAnswer] = React.useState<string | undefined>();\n  const [other, setOther] = React.useState(\"\");\n  const submit = (value: string) => {\n    setAnswer(value);\n    onAnswer?.(value);\n  };\n  return (\n    <div data-slot=\"questionnaire\" className={cn(\"flex flex-col gap-sm rounded-lg border border-line bg-surface p-md\", className)}>\n      <p className=\"text-body-sm font-medium text-fg\">{question}</p>\n      <div className=\"flex flex-wrap gap-xs\" role=\"group\" aria-label={question}>\n        {options.map((o) => (\n          <Button key={o} size=\"sm\" variant={answer === o ? \"primary\" : \"secondary\"} aria-pressed={answer === o} disabled={answer !== undefined && answer !== o} onClick={() => submit(o)}>\n            {o}\n          </Button>\n        ))}\n      </div>\n      {allowOther && answer === undefined && (\n        <form\n          className=\"flex gap-xs\"\n          onSubmit={(e) => {\n            e.preventDefault();\n            if (other.trim()) submit(other.trim());\n          }}\n        >\n          <Input value={other} onChange={(e) => setOther(e.target.value)} placeholder=\"직접 답하기\" aria-label=\"직접 답하기\" />\n          <Button type=\"submit\" size=\"md\" variant=\"ghost\">\n            보내기\n          </Button>\n        </form>\n      )}\n    </div>\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { Input } from \"@/components/ui/input\";\nimport { cn } from \"@/lib/utils\";\n\nconst defaultLabels = { other: \"Write your own answer\", send: \"Send\" };\n\nexport interface QuestionnaireProps {\n  question: string;\n  options: string[];\n  /** Allow a free-text answer besides the options. */\n  allowOther?: boolean;\n  onAnswer?: (answer: string) => void;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n  className?: string;\n}\n\nexport function Questionnaire({ question, options, allowOther = true, onAnswer, labels, className }: QuestionnaireProps) {\n  const l = { ...defaultLabels, ...labels };\n  const [answer, setAnswer] = React.useState<string | undefined>();\n  const [other, setOther] = React.useState(\"\");\n  const submit = (value: string) => {\n    setAnswer(value);\n    onAnswer?.(value);\n  };\n  return (\n    <div data-slot=\"questionnaire\" className={cn(\"flex flex-col gap-sm rounded-lg border border-line bg-surface p-md\", className)}>\n      <p className=\"text-body-sm font-medium text-fg\">{question}</p>\n      <div className=\"flex flex-wrap gap-xs\" role=\"group\" aria-label={question}>\n        {options.map((o) => (\n          <Button key={o} size=\"sm\" variant={answer === o ? \"primary\" : \"secondary\"} aria-pressed={answer === o} disabled={answer !== undefined && answer !== o} onClick={() => submit(o)}>\n            {o}\n          </Button>\n        ))}\n      </div>\n      {allowOther && answer === undefined && (\n        <form\n          className=\"flex gap-xs\"\n          onSubmit={(e) => {\n            e.preventDefault();\n            if (other.trim()) submit(other.trim());\n          }}\n        >\n          <Input value={other} onChange={(e) => setOther(e.target.value)} placeholder={l.other} aria-label={l.other} />\n          <Button type=\"submit\" size=\"md\" variant=\"ghost\">\n            {l.send}\n          </Button>\n        </form>\n      )}\n    </div>\n  );\n}\n"
     },
     {
       "path": "questionnaire.stories.tsx",
       "type": "registry:example",
       "target": "questionnaire.stories.tsx",
-      "content": "import { Questionnaire } from \"@/components/ui/questionnaire\";\n\nexport default {\n  title: \"AI/Questionnaire\",\n  component: Questionnaire,\n  args: { question: \"지연 주문 4건을 어떻게 처리할까?\", options: [\"고객에게 지연 안내\", \"다른 센터로 재배정\", \"그대로 두기\"], className: \"max-w-[30rem]\" },\n};\n\nexport const Default = {};\n"
+      "content": "import * as React from \"react\";\nimport { Questionnaire, type QuestionnaireProps } from \"@/components/ui/questionnaire\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"AI/Questionnaire\",\n  component: Questionnaire,\n  args: {\n    question: sample({ en: \"How should I handle the 4 delayed orders?\", ko: \"지연 주문 4건을 어떻게 처리할까?\" }),\n    options: sample({\n      en: [\"Notify customers of the delay\", \"Reassign to another center\", \"Leave as is\"],\n      ko: [\"고객에게 지연 안내\", \"다른 센터로 재배정\", \"그대로 두기\"],\n    }),\n    labels: sample({ en: undefined, ko: { other: \"직접 답하기\", send: \"보내기\" } }),\n    className: \"max-w-[30rem]\",\n  },\n};\n\nexport const Default = {};\n\nexport const OptionsOnly = { args: { allowOther: false } };\n\n/** Runs `act` on the first option once mounted. Questionnaire keeps its answer internally. */\nfunction OnFirstOption({ act, ...props }: QuestionnaireProps & { act: (button: HTMLButtonElement) => void }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  const done = React.useRef(false); // once, even when StrictMode runs effects twice\n  React.useEffect(() => {\n    if (done.current) return;\n    done.current = true;\n    const button = ref.current?.querySelector<HTMLButtonElement>(\"[role=group] button\");\n    if (button) act(button);\n  }, []);\n  return (\n    <div ref={ref}>\n      <Questionnaire {...props} />\n    </div>\n  );\n}\n\nexport const Answered = { render: (args: QuestionnaireProps) => <OnFirstOption {...args} act={(b) => b.click()} /> };\nexport const FocusVisible = { render: (args: QuestionnaireProps) => <OnFirstOption {...args} act={(b) => b.focus()} /> };\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Questionnaire"
       ],
       "tokens": [
         "color.line.default",
-        "spacing.md"
+        "spacing.md",
+        "spacing.sm",
+        "spacing.xs",
+        "radius.lg",
+        "color.surface.default",
+        "color.fg.default",
+        "text.body-sm",
+        "font-weight.medium"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "에이전트가 선택지와 함께 되묻는 질문"
+        }
+      }
     }
   }
 }

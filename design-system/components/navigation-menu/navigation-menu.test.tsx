@@ -1,0 +1,57 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuTrigger } from "@/components/ui/navigation-menu";
+
+function Example() {
+  return (
+    <NavigationMenu>
+      <NavigationMenuItem>
+        <NavigationMenuTrigger>Orders</NavigationMenuTrigger>
+        <NavigationMenuContent>
+          <NavigationMenuLink href="#all">All orders</NavigationMenuLink>
+          <NavigationMenuLink href="#returns">Returns</NavigationMenuLink>
+        </NavigationMenuContent>
+      </NavigationMenuItem>
+      <NavigationMenuItem>
+        <NavigationMenuLink href="#products">Products</NavigationMenuLink>
+      </NavigationMenuItem>
+    </NavigationMenu>
+  );
+}
+
+describe("NavigationMenu keyboard", () => {
+  it("opens a submenu with Enter, tabs into its links, and closes with Escape", async () => {
+    const user = userEvent.setup();
+    render(<Example />);
+    expect(screen.getByRole("navigation")).toBeTruthy();
+    await user.tab();
+    const trigger = screen.getByRole("button", { name: /Orders/ });
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+
+    await user.keyboard("{Enter}");
+    await screen.findByRole("link", { name: "All orders" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "All orders" }));
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("link", { name: "All orders" })).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("moves between top-level items with the arrow keys and opens with ArrowDown", async () => {
+    const user = userEvent.setup();
+    render(<Example />);
+    await user.tab();
+    const trigger = screen.getByRole("button", { name: /Orders/ });
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Products" }));
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(trigger);
+    await user.keyboard("{ArrowDown}");
+    await screen.findByRole("link", { name: "All orders" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  });
+});

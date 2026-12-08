@@ -1,7 +1,12 @@
 {
   "name": "message-scroller",
   "title": "Message Scroller",
-  "description": "새 메시지가 오면 아래로 따라가는 대화 영역",
+  "description": "Conversation area that follows new messages to the bottom",
+  "i18n": {
+    "ko": {
+      "description": "새 메시지가 오면 아래로 따라가는 대화 영역"
+    }
+  },
   "registryDependencies": [
     "utils",
     "button",
@@ -22,13 +27,15 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "MessageScroller"
     ],
     "tokens": [
-      "spacing.md"
+      "spacing.md",
+      "spacing.sm",
+      "color.focus"
     ],
     "client": true
   }

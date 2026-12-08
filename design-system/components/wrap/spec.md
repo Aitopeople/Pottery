@@ -1,10 +1,35 @@
 # Wrap
 
-개수가 바뀌는 태그나 칩 목록에 쓴다.
+A horizontal layout that wraps onto new lines when it runs out of width. Used for tags and button groups.
+
+## Usage
+
+- Use for tag or chip lists whose count changes, and for groups of small buttons that may not fit on one line.
+- Items are centred vertically on each line.
+- For a single row that should not wrap, use HStack. For equal-width cells, use SimpleGrid.
+
+## Variants
+
+None. Only the gap changes, through `gap`.
+
+## States
+
+- `default` — a set of tags wrapping in a narrow box → `Tags`
+- Wrap has no interactive states.
+
+## Accessibility
+
+- Role: a plain `<div>` with no role.
+- Keyboard: not focusable. Tab and reading order follow the DOM order, line by line.
+- Focus: no focus style of its own.
+- When the items are a list (filter tags, selected values), add `role="list"` to Wrap and `role="listitem"` to each item so screen readers announce the count.
+
+## Spacing
+
+- `gap` takes `spacing.*` token names or `{ base, md, lg }`; the default is `spacing.xs`, between items and between lines.
+
 ```pottery-rules
 {
-  "Wrap": {
-    "gap": "spacing.xs"
-  }
+  "Wrap": { "gap": "spacing.xs" }
 }
 ```

@@ -1,3 +1,45 @@
 # Menubar
 
-기능이 많은 편집 도구에 쓴다. 일반 화면의 내비게이션은 Navigation Menu나 Sidebar.
+A bar that lists menus across the top, like a desktop app.
+
+## Usage
+
+- Use for feature-rich editing tools, where each menu holds commands for the current document or view.
+- For navigation on regular screens, use Navigation Menu or Sidebar. For one set of actions, use Dropdown Menu.
+
+## Variants
+
+None.
+
+## States
+
+- `default` — every menu closed → `Default`
+- `open` — `defaultOpen` on a MenubarMenu, or its trigger pressed; the trigger keeps a `color.surface.muted` background while its menu is open → `Open`
+- `disabled` — `disabled` on MenubarItem: `color.fg.disabled`, can still be highlighted but does nothing → `Disabled`
+- `focus-visible` — focus ring on a trigger after keyboard focus → `FocusVisible`
+- Hovering a trigger gives it a `color.surface.muted` background; it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: Menubar is `role="menubar"`. Each MenubarTrigger is `role="menuitem"` with `aria-haspopup="menu"` and `aria-expanded`. MenubarContent is `role="menu"`, each MenubarItem `role="menuitem"` and MenubarSeparator `role="separator"`.
+- Keyboard: the menubar is one tab stop. `ArrowLeft` and `ArrowRight` move between triggers and wrap around. `Enter`, `Space` or `ArrowDown` opens a menu with its first item highlighted. Inside a menu, `ArrowDown` and `ArrowUp` move between items, `Home` and `End` jump, typing a letter jumps to a matching item, and `Enter` runs the item. With a menu open, `ArrowRight` and `ArrowLeft` open the next or previous menu. `Escape` closes the menu and returns focus to its trigger.
+- Focus: triggers show a `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible`. The highlighted item holds focus and shows it with `color.surface.muted`.
+- Name: the trigger and item text. Pass `label` to an item when the visible text differs.
+
+## Spacing
+
+- Menubar has `spacing.3xs` padding and `spacing.3xs` between triggers, `radius.md` corners and a `color.line.default` border on `color.surface.default`.
+- MenubarTrigger has `spacing.sm` side padding, `spacing.2xs` top and bottom, and `radius.sm` corners.
+- MenubarContent opens 4px below its trigger, aligned to its start: at least 10rem wide, `spacing.2xs` above and below the items, `radius.md`, `color.line.default` border, `shadow.md`.
+- MenubarItem has `spacing.sm` side padding, `spacing.xs` top and bottom, and `spacing.xs` between an icon and the label.
+- MenubarSeparator is a 1px `color.line.default` line with `spacing.2xs` around it.
+
+```pottery-rules
+{
+  "Menubar": { "padding": "spacing.3xs", "gap": "spacing.3xs", "border-radius": "radius.md" },
+  "MenubarTrigger": { "padding": "spacing.sm", "border-radius": "radius.sm" },
+  "MenubarContent": { "padding": "spacing.2xs", "border-radius": "radius.md" },
+  "MenubarItem": { "padding": "spacing.sm", "gap": "spacing.xs" },
+  "MenubarSeparator": { "margin": "spacing.2xs" }
+}
+```

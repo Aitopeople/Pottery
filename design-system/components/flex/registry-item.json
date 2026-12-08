@@ -1,7 +1,8 @@
 {
   "name": "flex",
   "title": "Flex",
-  "description": "정렬·줄바꿈·늘이기까지 조정하는 flex 배치",
+  "description": "A flex layout with control over alignment, wrapping and growth",
+  "i18n": { "ko": { "description": "정렬·줄바꿈·늘이기까지 조정하는 flex 배치" } },
   "registryDependencies": [
     "utils"
   ],
@@ -20,7 +21,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Flex"

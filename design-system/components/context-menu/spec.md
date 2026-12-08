@@ -1,10 +1,41 @@
 # Context Menu
 
-보이는 버튼으로도 같은 작업을 할 수 있을 때만 쓴다. 오른쪽 클릭은 발견하기 어렵다.
+A menu of actions that opens on right-click or long press.
+
+## Usage
+
+- Use only when the same actions are also available from a visible button. Right-click is hard to discover, and keyboard users cannot open it.
+- Attach it to a region (a table row, a card, a canvas), not to a single button.
+- For a menu that opens from a visible button, use Dropdown Menu.
+
+## Variants
+
+- `default` · `danger` — `variant` on ContextMenuItem; `danger` (`color.danger.fg`) marks an irreversible action and goes below a separator → `Default`
+
+## States
+
+- `default` — closed; only the trigger region shows → `Default`
+- `open` — a right-click or long press, or `defaultOpen`; the menu opens at the pointer → `Open`
+- `disabled` — `disabled` on ContextMenuItem: `color.fg.disabled`, can still be highlighted but does nothing → `Disabled`
+- The highlighted item (arrow keys or hover) gets a `color.surface.muted` background. It follows the pointer or the keyboard, so it has no story.
+
+## Accessibility
+
+- Role: ContextMenuContent is `role="menu"`, each ContextMenuItem `role="menuitem"` and ContextMenuSeparator `role="separator"`. ContextMenuTrigger is a plain `<div>` region.
+- Keyboard: there is no key that opens it. Base UI does not handle `Shift+F10` or the Menu key, which is why the actions must also exist elsewhere. Once open, `ArrowDown` and `ArrowUp` move between items, `Home` and `End` jump to the first and last, and typing a letter jumps to a matching item. `Enter` or `Space` runs the highlighted item and closes the menu; `Escape` closes it.
+- Focus: the highlighted item holds focus and shows it with the `color.surface.muted` background, not a ring.
+- Name: the item text, which typeahead also uses. Pass `label` when the visible text differs.
+
+## Spacing
+
+- ContextMenuContent is at least 10rem wide, with `spacing.2xs` above and below the items, `radius.md` corners, a `color.line.default` border and `shadow.md`.
+- ContextMenuItem has `spacing.sm` side padding, `spacing.xs` top and bottom, and `spacing.xs` between an icon and the label.
+- ContextMenuSeparator is a 1px `color.line.default` line with `spacing.2xs` around it.
+
 ```pottery-rules
 {
-  "ContextMenuItem": {
-    "padding": "spacing.sm"
-  }
+  "ContextMenuContent": { "padding": "spacing.2xs", "border-radius": "radius.md" },
+  "ContextMenuItem": { "padding": "spacing.sm", "gap": "spacing.xs" },
+  "ContextMenuSeparator": { "margin": "spacing.2xs" }
 }
 ```

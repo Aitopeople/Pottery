@@ -3,7 +3,7 @@
   "name": "button",
   "type": "registry:ui",
   "title": "Button",
-  "description": "주요·보조·고스트·위험 액션 버튼",
+  "description": "An action button in primary, secondary, ghost and danger variants",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -15,13 +15,13 @@
       "path": "button.tsx",
       "type": "registry:ui",
       "target": "button.tsx",
-      "content": "import * as React from \"react\";\nimport { Button as BaseButton } from \"@base-ui/react/button\";\nimport { cn } from \"@/lib/utils\";\n\nconst variants = {\n  primary: \"bg-primary text-on-primary hover:not-data-disabled:bg-primary-hover\",\n  secondary: \"border border-line-strong bg-surface text-fg hover:not-data-disabled:bg-surface-muted\",\n  ghost: \"bg-transparent text-fg hover:not-data-disabled:bg-surface-muted\",\n  danger: \"bg-danger text-on-primary hover:not-data-disabled:bg-danger-fg\",\n} as const;\n\nconst sizes = {\n  sm: \"h-control-sm px-sm text-body-sm\",\n  md: \"h-control-md px-md text-body-sm\",\n  lg: \"h-control-lg px-lg text-body-md\",\n} as const;\n\nexport interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton>, \"className\"> {\n  variant?: keyof typeof variants;\n  size?: keyof typeof sizes;\n  className?: string;\n}\n\nexport function Button({ variant = \"primary\", size = \"md\", className, ...props }: ButtonProps) {\n  return <BaseButton data-slot=\"button\" className={cn(\"inline-flex shrink-0 items-center justify-center gap-xs rounded-(--button-radius) font-medium whitespace-nowrap select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50\", variants[variant], sizes[size], className)} {...props} />;\n}\n"
+      "content": "import * as React from \"react\";\nimport { Button as BaseButton } from \"@base-ui/react/button\";\nimport { cn } from \"@/lib/utils\";\n\nconst variants = {\n  primary: \"bg-primary text-on-primary hover:not-data-disabled:bg-primary-hover\",\n  secondary: \"border border-line-strong bg-surface text-fg hover:not-data-disabled:bg-surface-muted\",\n  ghost: \"bg-transparent text-fg hover:not-data-disabled:bg-surface-muted\",\n  danger: \"bg-danger text-on-primary hover:not-data-disabled:bg-danger-fg\",\n} as const;\n\nconst sizes = {\n  sm: \"h-control-sm px-(--button-padding-x-sm) text-body-sm\",\n  md: \"h-control-md px-(--button-padding-x-md) text-body-sm\",\n  lg: \"h-control-lg px-(--button-padding-x-lg) text-body-md\",\n} as const;\n\nexport interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton>, \"className\"> {\n  variant?: keyof typeof variants;\n  size?: keyof typeof sizes;\n  className?: string;\n}\n\nexport function Button({ variant = \"primary\", size = \"md\", className, ...props }: ButtonProps) {\n  return <BaseButton data-slot=\"button\" className={cn(\"inline-flex shrink-0 items-center justify-center gap-xs rounded-(--button-radius) font-medium whitespace-nowrap select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50\", variants[variant], sizes[size], className)} {...props} />;\n}\n"
     },
     {
       "path": "button.stories.tsx",
       "type": "registry:example",
       "target": "button.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\n\nexport default {\n  title: \"Actions/Button\",\n  component: Button,\n  args: { children: \"저장\" },\n  argTypes: {\n    variant: { options: [\"primary\", \"secondary\", \"ghost\", \"danger\"] },\n    size: { options: [\"sm\", \"md\", \"lg\"] },\n  },\n};\n\nexport const Primary = { args: { variant: \"primary\" } };\nexport const Secondary = { args: { variant: \"secondary\" } };\nexport const Ghost = { args: { variant: \"ghost\" } };\nexport const Danger = { args: { variant: \"danger\", children: \"삭제\" } };\nexport const Disabled = { args: { disabled: true } };\nexport const Sizes = {\n  render: () => (\n    <div className=\"flex items-center gap-sm\">\n      <Button size=\"sm\">작게</Button>\n      <Button size=\"md\">기본</Button>\n      <Button size=\"lg\">크게</Button>\n    </div>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Actions/Button\",\n  component: Button,\n  args: { children: sample({ en: \"Save\", ko: \"저장\" }) },\n  argTypes: {\n    variant: { options: [\"primary\", \"secondary\", \"ghost\", \"danger\"] },\n    size: { options: [\"sm\", \"md\", \"lg\"] },\n  },\n};\n\nexport const Primary = { args: { variant: \"primary\" } };\nexport const Secondary = { args: { variant: \"secondary\" } };\nexport const Ghost = { args: { variant: \"ghost\" } };\nexport const Danger = { args: { variant: \"danger\", children: sample({ en: \"Delete\", ko: \"삭제\" }) } };\nexport const Disabled = { args: { disabled: true } };\nexport const Sizes = {\n  render: () => (\n    <div className=\"flex items-center gap-sm\">\n      <Button size=\"sm\">{sample({ en: \"Small\", ko: \"작게\" })}</Button>\n      <Button size=\"md\">{sample({ en: \"Default\", ko: \"기본\" })}</Button>\n      <Button size=\"lg\">{sample({ en: \"Large\", ko: \"크게\" })}</Button>\n    </div>\n  ),\n};\nexport const FocusVisible = { args: { autoFocus: true } };\nexport const Loading = { args: { disabled: true, focusableWhenDisabled: true, children: sample({ en: \"Saving…\", ko: \"저장 중…\" }) } };\n"
     }
   ],
   "meta": {
@@ -38,9 +38,29 @@
         "color.on-primary",
         "color.line.strong",
         "spacing.control-md",
-        "radius.md"
+        "radius.md",
+        "component.button.padding-x-sm",
+        "component.button.padding-x-md",
+        "component.button.padding-x-lg",
+        "color.danger.default",
+        "color.danger.fg",
+        "color.fg.default",
+        "color.focus",
+        "color.surface.default",
+        "color.surface.muted",
+        "font-weight.medium",
+        "spacing.control-lg",
+        "spacing.control-sm",
+        "spacing.xs",
+        "text.body-md",
+        "text.body-sm"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "주요·보조·고스트·위험 액션 버튼"
+        }
+      }
     }
   }
 }

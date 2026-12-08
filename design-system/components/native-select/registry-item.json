@@ -1,7 +1,12 @@
 {
   "name": "native-select",
   "title": "Native Select",
-  "description": "브라우저 기본 select. 모바일과 긴 목록에 맞다",
+  "description": "Native browser select. Suits mobile and long lists",
+  "i18n": {
+    "ko": {
+      "description": "브라우저 기본 select. 모바일과 긴 목록에 맞다"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],
@@ -20,14 +25,25 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "NativeSelect"
     ],
     "tokens": [
       "color.line.strong",
-      "spacing.control-md"
+      "spacing.control-md",
+      "spacing.sm",
+      "spacing.xl",
+      "radius.md",
+      "color.surface.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.focus",
+      "color.danger.fg",
+      "color.fg.disabled",
+      "text.body-sm"
     ]
   }
 }

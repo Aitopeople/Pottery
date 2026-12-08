@@ -15,12 +15,15 @@ export interface SelectProps {
   onValueChange?: (value: string | null) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** Open the popup on first render. */
+  defaultOpen?: boolean;
+  autoFocus?: boolean;
   name?: string;
   "aria-label"?: string;
   className?: string;
 }
 
-export function Select({ options, placeholder = "선택", className, onValueChange, ...props }: SelectProps) {
+export function Select({ options, placeholder = "Select", className, onValueChange, ...props }: SelectProps) {
   return (
     <BaseSelect.Root
       items={options}
@@ -28,9 +31,10 @@ export function Select({ options, placeholder = "선택", className, onValueChan
       defaultValue={props.defaultValue}
       onValueChange={(value) => onValueChange?.(value as string | null)}
       disabled={props.disabled}
+      defaultOpen={props.defaultOpen}
       name={props.name}
     >
-      <BaseSelect.Trigger data-slot="select" aria-label={props["aria-label"]} className={cn("cn-trigger", className)}>
+      <BaseSelect.Trigger data-slot="select" aria-label={props["aria-label"]} autoFocus={props.autoFocus} className={cn("cn-trigger", className)}>
         <BaseSelect.Value className="cn-value" placeholder={placeholder} />
         <BaseSelect.Icon className="cn-icon">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">

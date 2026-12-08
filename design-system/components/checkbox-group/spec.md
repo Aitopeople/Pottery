@@ -1,10 +1,41 @@
 # Checkbox Group
 
-필터처럼 여러 값을 함께 고를 때 쓴다. 항목 사이는 `spacing.xs`.
+A labelled list of checkboxes for selecting several values together, such as filters.
+
+## Usage
+
+- Use when people pick any number of options under one question: statuses to show, channels to notify.
+- Items stack vertically. Keep labels short and parallel, and keep the list to what fits without scrolling.
+- When exactly one option may be chosen, use RadioGroup. For a single on/off choice, use one Checkbox; for a setting that applies at once, use Switch.
+- For several toggles in a toolbar, use ToggleGroup with `multiple`.
+
+## Variants
+
+None. CheckboxGroupItem always renders a Checkbox followed by its text; for other layouts compose Checkbox inside CheckboxGroup yourself.
+
+## States
+
+- `default` — the values in `defaultValue` (or `value`) are checked → `Default`
+- `disabled` — `disabled` on CheckboxGroup disables every item; `disabled` on one CheckboxGroupItem disables only that item. Disabled checkboxes fade to 50% and leave the tab order → `Disabled`
+- `focus-visible` — focus ring on a checkbox after keyboard focus → `FocusVisible`
+- Each item also has the Checkbox states (checked, unchecked); hover has no style.
+
+## Accessibility
+
+- Role: CheckboxGroup renders `<div role="group">`; each CheckboxGroupItem is a `<label>` wrapping a Checkbox (`role="checkbox"`), so the item text names its checkbox.
+- Name the group: `aria-label`, or `aria-labelledby` pointing at the visible question. Inside a form, a Fieldset with a legend also works.
+- Keyboard: every checkbox is its own `Tab` stop, in order; disabled ones are skipped. `Space` toggles the focused checkbox. There is no arrow-key navigation.
+- Focus: the Checkbox focus ring, `color.focus`, 2px wide with a 2px offset, on `:focus-visible` only.
+- The group value is the array of checked item `value`s, reported by `onValueChange`.
+
+## Spacing
+
+- `spacing.xs` between items (CheckboxGroup).
+- `spacing.xs` between a checkbox and its text (CheckboxGroupItem); item text is `text.body-sm`.
+
 ```pottery-rules
 {
-  "CheckboxGroupItem": {
-    "gap": "spacing.xs"
-  }
+  "CheckboxGroup": { "gap": "spacing.xs" },
+  "CheckboxGroupItem": { "gap": "spacing.xs" }
 }
 ```

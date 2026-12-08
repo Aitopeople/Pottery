@@ -1,7 +1,12 @@
 {
   "name": "toast",
   "title": "Toast",
-  "description": "작업 결과를 잠깐 알리고 사라지는 알림",
+  "description": "Notification that briefly reports the result of an action, then disappears",
+  "i18n": {
+    "ko": {
+      "description": "작업 결과를 잠깐 알리고 사라지는 알림"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -25,7 +30,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "ToastProvider",
@@ -33,7 +38,17 @@
     ],
     "tokens": [
       "color.surface.inverse",
-      "shadow.lg"
+      "color.fg.inverse",
+      "shadow.lg",
+      "radius.md",
+      "radius.sm",
+      "spacing.md",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "spacing.3xs",
+      "text.body-sm",
+      "font-weight.semibold"
     ],
     "client": true
   }

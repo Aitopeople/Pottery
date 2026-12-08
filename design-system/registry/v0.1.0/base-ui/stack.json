@@ -3,7 +3,7 @@
   "name": "stack",
   "type": "registry:ui",
   "title": "Stack",
-  "description": "한 방향 배치와 간격. gap은 spacing 토큰 이름만 받는다",
+  "description": "One-direction layout with spacing. gap accepts only spacing token names",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -19,7 +19,7 @@
       "path": "stack.stories.tsx",
       "type": "registry:example",
       "target": "stack.stories.tsx",
-      "content": "import { HStack, Stack } from \"@/components/ui/stack\";\n\nconst Box = ({ label }: { label: string }) => <div className=\"rounded-md border border-line bg-surface-subtle px-md py-xs text-body-sm text-fg\">{label}</div>;\n\nexport default {\n  title: \"Layout/Stack\",\n  component: Stack,\n};\n\nexport const Column = {\n  render: () => (\n    <Stack gap=\"sm\">\n      <Box label=\"첫째\" />\n      <Box label=\"둘째\" />\n      <Box label=\"셋째\" />\n    </Stack>\n  ),\n};\n\nexport const Row = {\n  render: () => (\n    <HStack gap={{ base: \"xs\", lg: \"md\" }}>\n      <Box label=\"필터\" />\n      <Box label=\"정렬\" />\n      <Box label=\"내보내기\" />\n    </HStack>\n  ),\n};\n"
+      "content": "import { HStack, Stack } from \"@/components/ui/stack\";\nimport { sample } from \"@/lib/sample\";\n\nconst Box = ({ label }: { label: string }) => <div className=\"rounded-md border border-line bg-surface-subtle px-md py-xs text-body-sm text-fg\">{label}</div>;\n\nexport default {\n  title: \"Layout/Stack\",\n  component: Stack,\n};\n\nexport const Column = {\n  render: () => (\n    <Stack gap=\"sm\">\n      <Box label={sample({ en: \"First\", ko: \"첫째\" })} />\n      <Box label={sample({ en: \"Second\", ko: \"둘째\" })} />\n      <Box label={sample({ en: \"Third\", ko: \"셋째\" })} />\n    </Stack>\n  ),\n};\n\nexport const Row = {\n  render: () => (\n    <HStack gap={{ base: \"xs\", lg: \"md\" }}>\n      <Box label={sample({ en: \"Filter\", ko: \"필터\" })} />\n      <Box label={sample({ en: \"Sort\", ko: \"정렬\" })} />\n      <Box label={sample({ en: \"Export\", ko: \"내보내기\" })} />\n    </HStack>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -36,7 +36,12 @@
       "tokens": [
         "spacing.*"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "한 방향 배치와 간격. gap은 spacing 토큰 이름만 받는다"
+        }
+      }
     }
   }
 }

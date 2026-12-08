@@ -1,7 +1,8 @@
 {
   "name": "data-table",
   "title": "Data Table",
-  "description": "열 정의와 행 데이터로 그리는 표. 행 선택과 빈 상태를 지원한다",
+  "description": "A table rendered from column definitions and row data, with row selection and an empty state",
+  "i18n": { "ko": { "description": "열 정의와 행 데이터로 그리는 표. 행 선택과 빈 상태를 지원한다" } },
   "registryDependencies": ["utils", "table", "checkbox"],
   "files": [
     { "path": "data-table.tsx", "target": "data-table.tsx", "type": "registry:ui" },
@@ -11,7 +12,7 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "beta" },
     "exports": ["DataTable"],
-    "tokens": ["spacing.md", "color.primary.subtle"],
+    "tokens": ["spacing.md", "color.primary.subtle", "component.table-cell.padding", "spacing.control-md", "color.fg.subtle"],
     "client": true
   }
 }

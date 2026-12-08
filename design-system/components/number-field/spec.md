@@ -1,10 +1,40 @@
 # Number Field
 
-수량처럼 작은 범위의 정수에 쓴다. 금액처럼 큰 수는 Input에 inputMode="numeric".
+A number input with decrement and increment buttons on either side.
+
+## Usage
+
+- Use for small-range integers such as quantities. For large numbers such as amounts, use Input with inputMode="numeric".
+- Set `min` and `max` whenever the value has limits; the buttons and `Home`/`End` respect them.
+- For an approximate value picked by feel, use Slider (optionally paired with a Number Field for the exact value).
+- Don't use it for codes or identifiers that are only made of digits (postcodes, phone numbers): use Input.
+
+## Variants
+
+None. There is one size (`spacing.control-md` high); `className` goes on the frame around the buttons and the input.
+
+## States
+
+- `default` — the value from `defaultValue` (or `value`), centred in tabular figures → `Default`
+- `disabled` — `disabled` prop; the stepper buttons fade to 50% (`data-disabled`), and the input is not focusable and ignores typing → `Disabled`
+- `focus-visible` — a `color.focus` ring around the whole frame while the input has focus → `FocusVisible`
+- At `min` or `max` the matching stepper button is disabled. Hovering a stepper button shows `color.surface.muted`; it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: a text `<input>` (`inputMode="numeric"`, `aria-roledescription="Number field"`) between two `<button>`s (Base UI NumberField). The `aria-label` you pass to NumberField goes on the input.
+- Keyboard: `Tab` focuses the input; the stepper buttons are not in the tab order. `ArrowUp` and `ArrowDown` change the value by `step`, by `largeStep` (10) with `Shift` and by `smallStep` (0.1) with `Alt`. `Home` and `End` jump to `min` and `max` when they are set. Digits can be typed directly.
+- Focus: `color.focus` ring, 2px wide and inset by 1px over the frame border, on `:focus-within` (it also shows after a click into the input).
+- Name: give NumberField an `aria-label` that matches the visible label. The stepper buttons are named "Decrease" and "Increase" by default.
+- Built-in text: English by default (`Decrease`, `Increase`); pass `labels` with only the entries to change, e.g. `labels={{ decrement: "줄이기", increment: "늘리기" }}`.
+
+## Spacing
+
+- The frame is `spacing.control-md` high with a `color.line.strong` border and `radius.md` corners.
+- Each stepper button is `spacing.control-md` wide (square); the input is 72px wide with `color.line.default` dividers on both sides.
+
 ```pottery-rules
 {
-  "NumberField": {
-    "height": "spacing.control-md"
-  }
+  "NumberField": { "height": "spacing.control-md", "border-radius": "radius.md" }
 }
 ```

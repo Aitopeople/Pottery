@@ -1,29 +1,44 @@
-import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadConfig, type ResolvedConfig } from "../config.js";
-import { installedFiles, readLock } from "../registry/lock.js";
+import { installedFiles, readLock, type Lockfile } from "../registry/lock.js";
+import { coreMessages } from "../i18n/index.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource, TOKEN_FILES } from "../tokens/source.js";
 import type { DefinitionGroup, Overrides, Seeds, TokenSet } from "../tokens/types.js";
-import { findFiles, gitShowHead, toPosix } from "../util.js";
+import { fileStamp, gitHeadId, StampCache } from "../cache.js";
+import { findFiles, gitShowHead, parseJson, toPosix, writeFileAtomic } from "../util.js";
 import { checkCss, collectDeclaredVars, type CheckContext } from "./css.js";
-import { applyIgnores, isSuppressed } from "./exceptions.js";
+import { applyIgnores, isSuppressed, type IgnoreComment } from "./exceptions.js";
 import { loadDriftRules, type DriftRules } from "./rules.js";
 import { parseSpecRules, type SpecRules } from "./suggest.js";
 import { buildThemeIndex, type ThemeIndex } from "./theme.js";
 import { checkTsx } from "./tsx.js";
-import type { CheckReport, FileReport, Finding } from "./types.js";
+import type { CheckReport, FileReport, Finding, ReviewCandidate } from "./types.js";
+
+const headSets = new Map<string, { head: string; set: TokenSet | undefined }>();
 
 /** Token set as it is at git HEAD, so a token whose value was just changed can still be matched. */
 export function headTokenSet(systemDir: string): TokenSet | undefined {
-  const read = <T>(rel: string) => {
-    const text = gitShowHead(join(systemDir, rel));
-    return text === undefined ? undefined : (JSON.parse(text) as T);
-  };
-  const seeds = read<Seeds>(TOKEN_FILES.seeds);
-  const definitions = read<DefinitionGroup>(TOKEN_FILES.definitions);
-  if (!seeds || !definitions) return undefined;
+  // Fixed until HEAD moves: cache it, or every dashboard request pays three `git show`s and a generate.
+  const head = gitHeadId(systemDir);
+  const hit = head ? headSets.get(systemDir) : undefined;
+  if (hit && hit.head === head) return hit.set;
+  const set = readHeadTokenSet(systemDir);
+  if (head) headSets.set(systemDir, { head, set });
+  return set;
+}
+
+function readHeadTokenSet(systemDir: string): TokenSet | undefined {
+  // HEAD values are a hint for matching; a token file that is broken at HEAD must not fail the check.
   try {
+    const read = <T>(rel: string) => {
+      const text = gitShowHead(join(systemDir, rel));
+      return text === undefined ? undefined : parseJson<T>(text, `HEAD:${rel}`);
+    };
+    const seeds = read<Seeds>(TOKEN_FILES.seeds);
+    const definitions = read<DefinitionGroup>(TOKEN_FILES.definitions);
+    if (!seeds || !definitions) return undefined;
     return generateTokens({ seeds, definitions, overrides: read<Overrides>(TOKEN_FILES.overrides) ?? {} });
   } catch {
     return undefined;
@@ -81,7 +96,96 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
   return runCheckWith(env, options.files);
 }
 
-export function runCheckWith(env: CheckEnvironment, only?: string[]): CheckReport {
+/** One file's analysis before exceptions, installed-file filtering and the baseline are applied. */
+interface FileAnalysis {
+  kind: "css" | "tsx";
+  findings: Finding[];
+  review: ReviewCandidate[];
+  ignores: IgnoreComment[];
+  tokens: string[];
+  imports: { source: string; names: string[]; line: number; column: number }[];
+}
+
+/**
+ * Keeps check work between calls in a long-lived process (the dashboard). The environment is rebuilt
+ * only when token sources, drift rules, specs or git HEAD change; each file is re-analysed only when
+ * it, the environment or the project's declared CSS variables change. A warm check with nothing changed
+ * then costs a glob and a stat per file instead of reading and parsing every file again.
+ */
+export class CheckSession {
+  private env?: { config: ResolvedConfig; key: string; value: CheckEnvironment };
+  private envVersion = 0;
+  private readonly results = new Map<string, { stamp: string; env: number; vars: string; analysis: FileAnalysis | undefined }>();
+  /** @internal */ readonly cssVars = new StampCache<string[]>();
+
+  async environment(config: ResolvedConfig): Promise<CheckEnvironment> {
+    const key = environmentKey(config.systemDir);
+    if (this.env && this.env.config === config && this.env.key === key) return this.env.value;
+    const value = await loadCheckEnvironment(config.root, config);
+    this.env = { config, key, value };
+    this.envVersion++;
+    return value;
+  }
+
+  /** @internal */
+  analysis(abs: string, vars: string, compute: () => FileAnalysis | undefined): FileAnalysis | undefined {
+    const stamp = fileStamp(abs);
+    const hit = this.results.get(abs);
+    if (hit && hit.stamp === stamp && hit.env === this.envVersion && hit.vars === vars) return hit.analysis;
+    const analysis = compute();
+    this.results.set(abs, { stamp, env: this.envVersion, vars, analysis });
+    return analysis;
+  }
+
+  /** @internal */
+  prune(keep: Set<string>): void {
+    for (const abs of this.results.keys()) if (!keep.has(abs)) this.results.delete(abs);
+    this.cssVars.prune(keep);
+  }
+}
+
+function environmentKey(systemDir: string): string {
+  const parts = [...Object.values(TOKEN_FILES), "drift-rules.ts", "drift-rules.mjs", "drift-rules.js"].map((rel) => fileStamp(join(systemDir, rel)));
+  for (const rel of globSync("components/*/spec.md", { cwd: systemDir }).sort()) parts.push(`${rel}=${fileStamp(join(systemDir, rel))}`);
+  parts.push(gitHeadId(systemDir) ?? "");
+  return parts.join("|");
+}
+
+/** experimental-usage / deprecated-usage at each import of a component the lockfile records at that maturity. */
+function maturityFindings(file: string, imports: FileAnalysis["imports"], config: ResolvedConfig, lock: Lockfile | undefined, rules: DriftRules): Finding[] {
+  const out: Finding[] = [];
+  for (const imp of imports) {
+    const component = componentFromImport(imp.source, config);
+    const maturity = component ? lock?.components[component]?.maturity : undefined;
+    if (!component || (maturity !== "experimental" && maturity !== "deprecated")) continue;
+    const rule = maturity === "experimental" ? "experimental-usage" : "deprecated-usage";
+    const m = coreMessages().drift;
+    out.push({
+      rule,
+      severity: rules.severity[rule],
+      file,
+      line: imp.line,
+      column: imp.column,
+      message: maturity === "experimental" ? m.experimentalComponent(component) : m.deprecatedComponent(component),
+      text: imp.source,
+    });
+  }
+  return out;
+}
+
+function analyze(code: string, ctx: CheckContext): FileAnalysis | undefined {
+  if (ctx.file.endsWith(".css")) {
+    const out = checkCss(code, ctx);
+    return { kind: "css", findings: out.findings, review: [], ignores: out.ignores, tokens: [...out.tokens], imports: [] };
+  }
+  if (/\.(tsx|jsx|ts|js)$/.test(ctx.file)) {
+    const out = checkTsx(code, ctx);
+    return { kind: "tsx", findings: out.findings, review: out.review, ignores: out.ignores, tokens: [...out.tokens], imports: out.imports };
+  }
+  return undefined;
+}
+
+export function runCheckWith(env: CheckEnvironment, only?: string[], session?: CheckSession): CheckReport {
   const { config, theme, rules, spec } = env;
   const root = config.root;
   const files = only ?? findFiles(root, config.drift.include, config.drift.exclude);
@@ -89,34 +193,55 @@ export function runCheckWith(env: CheckEnvironment, only?: string[]): CheckRepor
   const installed = installedFiles(lock);
 
   const localVars = new Set<string>();
-  for (const file of findFiles(root, ["**/*.css"], config.drift.exclude)) {
-    collectDeclaredVars(readFileSync(join(root, file), "utf8"), localVars);
+  const cssFiles = findFiles(root, ["**/*.css"], config.drift.exclude).map((f) => join(root, f));
+  for (const abs of cssFiles) {
+    const declared = () => {
+      const vars = new Set<string>();
+      collectDeclaredVars(readFileSync(abs, "utf8"), vars);
+      return [...vars];
+    };
+    for (const v of session ? session.cssVars.get(abs, declared) : declared()) localVars.add(v);
   }
+  // A new or removed project variable can change verdicts in any file, so it is part of each file's key.
+  const varsKey = session ? [...localVars].sort().join(",") : "";
 
   const reports: FileReport[] = [];
   const allTokens = new Set<string>();
   for (const file of files) {
-    const code = readFileSync(join(root, file), "utf8");
+    const abs = join(root, file);
     const ctx: CheckContext = { file, theme, rules, spec, localVars };
+    const compute = () => analyze(readFileSync(abs, "utf8"), ctx);
+    const cached = session ? session.analysis(abs, varsKey, compute) : compute();
     const report: FileReport = { file, findings: [], review: [], components: [], tokens: [] };
-    if (file.endsWith(".css")) {
-      const out = checkCss(code, ctx);
+    if (cached) {
+      // Exceptions, the installed-file filter and the baseline mark findings in place, and exception
+      // expiry depends on today's date: work on a copy so the cached analysis stays as parsed.
+      const out = session ? { ...cached, findings: structuredClone(cached.findings), ignores: structuredClone(cached.ignores) } : cached;
       applyIgnores(out.findings, out.ignores);
-      report.findings = out.findings;
-      report.tokens = [...out.tokens];
-    } else if (/\.(tsx|jsx|ts|js)$/.test(file)) {
-      const out = checkTsx(code, ctx);
-      applyIgnores(out.findings, out.ignores);
-      // Installed components are copied on purpose and edited by the team; raw elements inside them are the implementation.
-      report.findings = installed.has(file) ? out.findings.filter((f) => f.rule !== "raw-html") : out.findings;
-      // Dynamic class lookups inside installed components are the design system's own code, reviewed upstream.
-      report.review = installed.has(file) ? [] : out.review;
-      report.tokens = [...out.tokens];
-      report.components = [...new Set(out.imports.map((i) => componentFromImport(i.source, config)).filter((c): c is string => !!c))];
+      if (out.kind === "css") {
+        report.findings = out.findings;
+        report.tokens = [...out.tokens];
+      } else {
+        // Installed components are copied on purpose and edited by the team; raw elements inside them are the implementation.
+        report.findings = installed.has(file) ? out.findings.filter((f) => f.rule !== "raw-html") : out.findings;
+        // Dynamic class lookups inside installed components are the design system's own code, reviewed upstream.
+        report.review = installed.has(file) ? [] : out.review;
+        report.tokens = [...out.tokens];
+        report.components = [...new Set(out.imports.map((i) => componentFromImport(i.source, config)).filter((c): c is string => !!c))];
+        // Product code (not the installed components themselves) importing an immature or retired component.
+        if (!installed.has(file)) {
+          const maturity = maturityFindings(file, out.imports, config, lock, rules);
+          // A `pottery-ignore drift experimental-usage: reason` comment above the import acknowledges it.
+          applyIgnores(maturity, out.ignores);
+          report.findings.push(...maturity);
+        }
+      }
     }
     for (const t of report.tokens) allTokens.add(t);
     reports.push(report);
   }
+  // A full run knows every file in scope: forget the rest (deleted or excluded files).
+  if (session && !only) session.prune(new Set([...files.map((f) => join(root, f)), ...cssFiles]));
 
   const findings = reports.flatMap((r) => r.findings).filter((f) => f.severity !== "off");
   applyBaseline(root, rules, findings);
@@ -191,6 +316,6 @@ export function writeBaseline(root: string, rules: DriftRules, findings: Finding
   if (onlyShrink) for (const [k, n] of counts) counts.set(k, Math.min(n, previous.get(k) ?? 0));
   const lines = ["# pottery drift baseline: file\trule\tcount", ...[...counts].filter(([, n]) => n > 0).sort().map(([k, n]) => `${k}\t${n}`)];
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, lines.join("\n") + "\n");
+  writeFileAtomic(file, lines.join("\n") + "\n");
   return file;
 }

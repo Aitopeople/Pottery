@@ -1,3 +1,40 @@
 # Drawer
 
-모바일에서 화면 아래에 띄우는 보조 작업에 쓴다. 끌어내려 닫을 수 있다. 데스크톱의 보조 작업은 Sheet.
+A panel that slides up from the bottom of the screen, for secondary tasks on mobile.
+
+## Usage
+
+- Use for secondary tasks shown from the bottom of the screen on mobile: filters, sorting, a short form.
+- It can be dragged down to close. Keep a visible DrawerClose as well, because not everyone can swipe.
+- For secondary tasks on desktop, use Sheet. For a short confirmation on any screen size, use Dialog.
+
+## Variants
+
+None. It always slides up from the bottom; the styles assume the Base UI default `swipeDirection` of `down`.
+
+## States
+
+- `default` — closed; only the trigger shows → `Default`
+- `open` — `defaultOpen` or `open`; the panel slides up over the dimmed page → `Open`
+- Dragging the panel down moves it with the pointer and closes it past the threshold. It is a pointer gesture, so it has no story.
+
+## Accessibility
+
+- Role: DrawerContent renders a modal `role="dialog"`, named by DrawerTitle (`aria-labelledby`) and described by DrawerDescription (`aria-describedby`). The drag handle is decorative (`aria-hidden`). The trigger is a `<button>` with `aria-haspopup="dialog"` and `aria-expanded`.
+- Keyboard: `Enter` or `Space` on the trigger opens it. While open, `Tab` and `Shift+Tab` stay inside the drawer. `Escape` closes it, and so does a click on the backdrop.
+- Focus: on open, focus moves into the drawer; on close, it returns to the trigger. The page behind is inert and its scroll is locked.
+- Name: always render DrawerTitle. Swiping must not be the only way out: keep a DrawerClose button.
+
+## Spacing
+
+- DrawerContent has `spacing.lg` side padding, `spacing.sm` at the top and `spacing.xl` at the bottom, `radius.xl` top corners and `shadow.lg`, and is at most 40rem wide.
+- The handle is a `radius.max` pill in `color.line.strong`, `spacing.md` above the title.
+- DrawerDescription sits `spacing.xs` below the title.
+- The backdrop is `color.overlay`.
+
+```pottery-rules
+{
+  "DrawerContent": { "padding": "spacing.lg", "border-radius": "radius.xl" },
+  "DrawerDescription": { "margin": "spacing.xs" }
+}
+```

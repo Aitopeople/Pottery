@@ -3,7 +3,7 @@
   "name": "wrap",
   "type": "registry:ui",
   "title": "Wrap",
-  "description": "넘치면 줄바꿈하는 가로 배치. 태그, 버튼 묶음에 쓴다",
+  "description": "Horizontal layout that wraps on overflow. Used for tags and button groups",
   "dependencies": [],
   "registryDependencies": [
     "utils",
@@ -20,14 +20,14 @@
       "path": "wrap.stories.tsx",
       "type": "registry:example",
       "target": "wrap.stories.tsx",
-      "content": "import { Badge } from \"@/components/ui/badge\";\nimport { Wrap } from \"@/components/ui/wrap\";\n\nexport default { title: \"Layout/Wrap\", component: Wrap };\n\nexport const Tags = {\n  render: () => (\n    <Wrap className=\"max-w-[16rem]\">\n      {[\"결제 완료\", \"배송 중\", \"지연\", \"취소\", \"반품 요청\", \"교환\", \"부분 환불\"].map((t) => (\n        <Badge key={t}>{t}</Badge>\n      ))}\n    </Wrap>\n  ),\n};\n"
+      "content": "import { Badge } from \"@/components/ui/badge\";\nimport { Wrap } from \"@/components/ui/wrap\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Layout/Wrap\", component: Wrap };\n\nexport const Tags = {\n  render: () => (\n    <Wrap className=\"max-w-[16rem]\">\n      {sample({\n        en: [\"Paid\", \"Shipping\", \"Delayed\", \"Canceled\", \"Return requested\", \"Exchange\", \"Partial refund\"],\n        ko: [\"결제 완료\", \"배송 중\", \"지연\", \"취소\", \"반품 요청\", \"교환\", \"부분 환불\"],\n      }).map((t) => (\n        <Badge key={t}>{t}</Badge>\n      ))}\n    </Wrap>\n  ),\n};\n"
     }
   ],
   "meta": {
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "Wrap"
@@ -35,7 +35,12 @@
       "tokens": [
         "spacing.*"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "넘치면 줄바꿈하는 가로 배치. 태그, 버튼 묶음에 쓴다"
+        }
+      }
     }
   }
 }

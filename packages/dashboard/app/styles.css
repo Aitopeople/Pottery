@@ -181,6 +181,7 @@ button.small { padding: 3px 10px; font-size: 12px; }
 .maturity-stable { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
 .maturity-beta { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 .maturity-experimental { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.maturity-deprecated { background: var(--error-soft); color: var(--error); border-color: transparent; }
 .side-panel { max-height: calc(100vh - 32px); overflow: auto; }
 .arg-list { display: flex; flex-direction: column; gap: 12px; }
 .arg-row { display: flex; flex-direction: column; gap: 4px; }

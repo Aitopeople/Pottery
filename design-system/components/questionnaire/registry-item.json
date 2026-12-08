@@ -1,7 +1,12 @@
 {
   "name": "questionnaire",
   "title": "Questionnaire",
-  "description": "에이전트가 선택지와 함께 되묻는 질문",
+  "description": "Question the agent asks back, with options",
+  "i18n": {
+    "ko": {
+      "description": "에이전트가 선택지와 함께 되묻는 질문"
+    }
+  },
   "registryDependencies": [
     "utils",
     "button",
@@ -22,14 +27,21 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Questionnaire"
     ],
     "tokens": [
       "color.line.default",
-      "spacing.md"
+      "spacing.md",
+      "spacing.sm",
+      "spacing.xs",
+      "radius.lg",
+      "color.surface.default",
+      "color.fg.default",
+      "text.body-sm",
+      "font-weight.medium"
     ],
     "client": true
   }

@@ -1,7 +1,8 @@
 {
   "name": "context-menu",
   "title": "Context Menu",
-  "description": "오른쪽 클릭이나 길게 누르면 열리는 메뉴",
+  "description": "A menu that opens on right-click or long-press",
+  "i18n": { "ko": { "description": "오른쪽 클릭이나 길게 누르면 열리는 메뉴" } },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -24,7 +25,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "ContextMenu",
@@ -34,8 +35,18 @@
       "ContextMenuSeparator"
     ],
     "tokens": [
+      "color.surface.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.disabled",
+      "color.danger.fg",
+      "color.line.default",
       "shadow.md",
-      "color.surface.muted"
+      "radius.md",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "text.body-sm"
     ],
     "client": true
   }

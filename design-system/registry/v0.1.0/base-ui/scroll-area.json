@@ -3,7 +3,7 @@
   "name": "scroll-area",
   "type": "registry:ui",
   "title": "Scroll Area",
-  "description": "운영체제와 상관없이 같은 모양의 스크롤 영역",
+  "description": "Scroll area that looks the same on every operating system",
   "dependencies": [
     "@base-ui/react"
   ],
@@ -28,15 +28,22 @@
     "pottery": {
       "version": "0.1.0",
       "implementation": "base-ui",
-      "maturity": "experimental",
+      "maturity": "beta",
       "owner": "@design-system",
       "exports": [
         "ScrollArea"
       ],
       "tokens": [
-        "color.line.strong"
+        "color.line.strong",
+        "color.focus",
+        "radius.max"
       ],
-      "client": true
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "운영체제와 상관없이 같은 모양의 스크롤 영역"
+        }
+      }
     }
   }
 }

@@ -1,7 +1,12 @@
 {
   "name": "stepper",
   "title": "Stepper",
-  "description": "여러 단계로 나뉜 작업의 진행 위치",
+  "description": "Shows the current position in a task split into steps",
+  "i18n": {
+    "ko": {
+      "description": "여러 단계로 나뉜 작업의 진행 위치"
+    }
+  },
   "registryDependencies": [
     "utils"
   ],
@@ -20,7 +25,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "Stepper"
@@ -28,7 +33,19 @@
     "tokens": [
       "color.primary",
       "color.line.strong",
-      "spacing.xs"
+      "spacing.xs",
+      "color.on-primary",
+      "color.surface.default",
+      "color.fg.default",
+      "color.fg.subtle",
+      "spacing.2xs",
+      "spacing.lg",
+      "spacing.xl",
+      "radius.max",
+      "text.label-sm",
+      "text.body-sm",
+      "font-weight.medium",
+      "font-weight.semibold"
     ]
   }
 }

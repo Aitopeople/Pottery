@@ -2,9 +2,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { findComponentExports, findFiles, findUiUsages, readMetaTitle, toPosix, type ResolvedConfig } from "@pottery/core";
+import { findComponentExports, findFiles, findUiUsages, readMetaTitle, StampCache, toPosix, type ResolvedConfig } from "@pottery/core";
 import MagicString from "magic-string";
 import type { Plugin, ViteDevServer } from "vite";
+import { catalogs, t } from "./messages.js";
 
 export const PREVIEW_PATH = "/__pottery/preview";
 /**
@@ -12,7 +13,7 @@ export const PREVIEW_PATH = "/__pottery/preview";
  * `pottery dev` starts, while the dashboard page reloads from disk, so after an update the two can
  * differ until the server restarts. Bump together with PREVIEW_PROTOCOL in app/PreviewFrame.tsx.
  */
-export const PREVIEW_PROTOCOL = 3;
+export const PREVIEW_PROTOCOL = 4;
 const VIRTUAL_ID = "virtual:pottery-preview";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const INSPECT_ID = "virtual:pottery-inspect";
@@ -64,14 +65,19 @@ function metaTitle(code: string): string | undefined {
 }
 
 /** List stories by reading CSF files: the default export's title and every named export. */
+// Every state request lists stories and pages; parse a file again only when it changes.
+const storyFiles = new StampCache<StoryEntry[]>();
+const pageExports = new StampCache<string[] | undefined>();
+
 export function listStories(root: string): StoryEntry[] {
   const entries: StoryEntry[] = [];
   for (const file of findFiles(root, STORY_GLOBS, ["**/node_modules/**"])) {
-    const code = readFileSync(join(root, file), "utf8");
-    const title = metaTitle(code) ?? file.replace(/^.*\//, "").replace(/\.stories\.\w+$/, "");
-    for (const m of code.matchAll(/export\s+const\s+([A-Z]\w*)/g)) {
-      entries.push({ id: `${file}::${m[1]}`, file, title, name: m[1] });
-    }
+    const read = () => {
+      const code = readFileSync(join(root, file), "utf8");
+      const title = metaTitle(code) ?? file.replace(/^.*\//, "").replace(/\.stories\.\w+$/, "");
+      return [...code.matchAll(/export\s+const\s+([A-Z]\w*)/g)].map((m) => ({ id: `${file}::${m[1]}`, file, title, name: m[1] }));
+    };
+    entries.push(...storyFiles.get(join(root, file), read));
   }
   return entries;
 }
@@ -87,14 +93,17 @@ export function listPages(config: ResolvedConfig): StoryEntry[] {
   const files = findFiles(config.root, config.preview.pages, ["**/node_modules/**", "**/*.stories.*", "**/*.test.*", "**/*.spec.*"]).filter((f) => !f.startsWith(componentsDir));
   const entries: StoryEntry[] = [];
   for (const file of files) {
-    let names: string[] = [];
-    try {
-      names = findComponentExports(readFileSync(join(config.root, file), "utf8"));
-    } catch {
-      continue;
-    }
-    const title = `화면/${file.replace(/^src\//, "").replace(/\.[jt]sx$/, "").split("/").join(" › ")}`;
-    for (const name of names) entries.push({ id: `${PAGE_PREFIX}${file}::${name}`, file, title, name: name === "default" ? "기본" : name });
+    const abs = join(config.root, file);
+    const names = pageExports.get(abs, () => {
+      try {
+        return findComponentExports(readFileSync(abs, "utf8"));
+      } catch {
+        return undefined;
+      }
+    });
+    if (!names) continue;
+    const title = `${t().pagesSection}/${file.replace(/^src\//, "").replace(/\.[jt]sx$/, "").split("/").join(" › ")}`;
+    for (const name of names) entries.push({ id: `${PAGE_PREFIX}${file}::${name}`, file, title, name: name === "default" ? t().defaultExport : name });
   }
   return entries;
 }
@@ -113,6 +122,8 @@ ${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"
 
 const stories = import.meta.glob(${JSON.stringify(STORY_GLOBS.map((g) => `/${g}`))});
 const pages = import.meta.glob(${JSON.stringify(config.preview.pages.map((g) => `/${g}`))});
+// The page sets the dashboard's language (?lang=) before this module runs; the preview's own few messages use it too.
+const L = ${JSON.stringify(catalogs)}[window.__POTTERY_LOCALE__ === "ko" ? "ko" : "en"].runtime;
 const rootEl = document.getElementById("root");
 const root = createRoot(rootEl);
 
@@ -132,6 +143,7 @@ let overrides = {};
 let renderSeq = 0;
 
 const post = (msg) => { for (const o of window.__POTTERY_PARENTS__) window.parent.postMessage(msg, o); };
+window.__POTTERY_TEXT__ = L;
 const inspect = setupInspect(post);
 
 /** Describe args the dashboard can edit. Options come from argTypes or from values other stories in the file use. */
@@ -147,15 +159,16 @@ function describeArgs(mod, meta, args) {
   for (const key of keys) {
     const value = args[key];
     const declared = meta.argTypes && meta.argTypes[key] && meta.argTypes[key].options;
-    // Values like "primary" or "sm" are choices; free text like "저장" is content and stays a text field.
+    // Lowercase keywords like "primary" or "sm" are choices; sample text like "Save" or "저장" is content
+    // and stays a text field, and so does children.
     const observed = [...(seen[key] || [])].filter((v) => typeof v === "string");
-    const options = declared || (observed.every((v) => /^[a-z0-9][a-z0-9-]*$/i.test(v) && !/[가-힣]/.test(v)) ? observed : []);
+    const options = declared || (key !== "children" && observed.every((v) => /^[a-z0-9][a-z0-9-]*$/.test(v)) ? observed : []);
     const type = typeof value === "boolean" || [...(seen[key] || [])].some((v) => typeof v === "boolean") ? "boolean"
       : options.length > 1 ? "select"
       : typeof value === "number" ? "number"
       : typeof value === "string" || value === undefined ? "text"
       : "readonly";
-    out.push({ key, type, value: type === "readonly" ? (Array.isArray(value) ? "[" + value.length + "개]" : typeof value) : value ?? null, options: type === "select" ? options : undefined });
+    out.push({ key, type, value: type === "readonly" ? (Array.isArray(value) ? "[" + value.length + " " + L.items + "]" : typeof value) : value ?? null, options: type === "select" ? options : undefined });
   }
   return out;
 }
@@ -168,7 +181,7 @@ async function render(id, nextOverrides) {
   if (id.startsWith("${PAGE_PREFIX}")) return renderPage(id, seq);
   const [file, name] = id.split("::");
   const load = stories["/" + file];
-  if (!load) { root.render(createElement("p", null, "예제를 찾을 수 없다: " + id)); return; }
+  if (!load) { root.render(createElement("p", null, L.storyNotFound + id)); return; }
   const mod = await load();
   if (seq !== renderSeq) return;
   const meta = mod.default || {};
@@ -188,12 +201,12 @@ async function render(id, nextOverrides) {
 async function renderPage(id, seq) {
   const [file, name] = id.slice("${PAGE_PREFIX}".length).split("::");
   const load = pages["/" + file];
-  if (!load) { root.render(createElement("p", null, "페이지를 찾을 수 없다: " + id)); return; }
+  if (!load) { root.render(createElement("p", null, L.pageNotFound + id)); return; }
   const mod = await load();
   if (seq !== renderSeq) return;
   const Page = name === "default" ? mod.default : mod[name];
   post({ type: "pottery:story", id, hasRender: true, args: [] });
-  if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", null, "컴포넌트가 아니다: " + id)); return; }
+  if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", null, L.notComponent + id)); return; }
   const decorators = setup.decorators || (setup.default && setup.default.decorators) || [];
   let View = () => createElement(Page);
   for (const d of decorators) { const Inner = View; View = () => d(Inner); }
@@ -277,6 +290,14 @@ function locatePlugin(config: ResolvedConfig): Plugin {
   };
 }
 
+/**
+ * The dashboard's language, passed as ?lang=. Stories show sample text in it (sample() in the design
+ * system's lib/sample.ts) and the runtime its own few messages. Anything but "ko" is English.
+ */
+export function previewLocale(url: string): "en" | "ko" {
+  return new URL(url, "http://localhost").searchParams.get("lang") === "ko" ? "ko" : "en";
+}
+
 function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin {
   return {
     name: "pottery:preview",
@@ -293,13 +314,15 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith(PREVIEW_PATH)) return next();
+        const lang = previewLocale(req.url);
+        // __POTTERY_LOCALE__ is set before any story module loads: sample() in story args reads it at import.
         const html = `<!doctype html>
-<html lang="ko">
+<html lang="${lang}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pottery preview</title>
-    <script>window.__POTTERY_PARENTS__ = ${JSON.stringify(parentOrigins)};${DEVTOOLS_HOOK}</script>
+    <script>window.__POTTERY_PARENTS__ = ${JSON.stringify(parentOrigins)};window.__POTTERY_LOCALE__ = "${lang}";${DEVTOOLS_HOOK}</script>
   </head>
   <body>
     <div id="root" style="padding: 24px"></div>

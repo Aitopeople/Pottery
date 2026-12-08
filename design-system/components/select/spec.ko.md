@@ -1,0 +1,43 @@
+# Select
+
+팝업으로 열리는 목록에서 값 하나를 고른다.
+
+## 사용
+
+- 선택지가 5개 이상이거나 화면 공간이 좁을 때 쓴다. 4개 이하는 RadioGroup을 검토한다.
+- 목록이 길어서 검색해야 찾을 수 있으면 Combobox를 쓴다. 목록에 없는 값도 받아야 하면 Autocomplete를 쓴다.
+- 모바일 중심 화면이나 아주 긴 단순 목록에는 플랫폼 기본 선택기를 띄우는 NativeSelect가 맞다.
+- placeholder는 지시문이 아니라 고르는 대상의 이름("주문 상태")으로 쓴다.
+
+## 변형
+
+없음. 트리거 모양은 `spacing.control-md` 높이 하나다. 너비는 `className`으로 바꾼다.
+
+## 상태
+
+- `default` — 아직 값이 없어 placeholder가 `color.fg.subtle`로 보인다 → `Default`
+- `selected` — 값을 골랐다. 트리거에 그 레이블이 보인다 → `WithValue`
+- `open` — 팝업에 선택지가 펼쳐지고 고른 항목에 체크가 붙는다. 비활성 선택지를 포함한다 → `Open`
+- `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
+- `disabled` — `disabled` prop. `data-disabled`가 붙고 불투명도 50%, 포커스할 수 없다
+- hover는 트리거를 `color.surface.subtle`로, 가리킨 선택지를 `color.surface.muted`로 칠한다. 포인터 상호작용이라 스토리가 없다.
+
+## 접근성
+
+- 역할: 트리거는 `role="combobox"`와 `aria-expanded`를 가진 `<button>`이고, 팝업은 `option`으로 이뤄진 `listbox`다(Base UI Select). 고른 선택지에는 `aria-selected`가 붙는다.
+- 키보드: `Tab`으로 트리거에 포커스한다. `Enter`, `Space`, `ArrowDown`, `ArrowUp`으로 목록을 연다. 목록 안에서는 `ArrowDown`/`ArrowUp`으로 하이라이트를 옮기고, `Home`/`End`로 처음이나 끝 선택지로 가며, 글자를 치면 그 글자로 시작하는 다음 선택지로 간다. `Enter`나 `Space`로 하이라이트한 선택지를 고르고 목록을 닫는다. `Escape`는 값을 바꾸지 않고 닫는다. 비활성 선택지는 하이라이트되지만 고를 수 없다.
+- 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px. 열면 포커스가 목록 안의 고른 선택지로 가고, 닫으면 트리거로 돌아온다.
+- 이름: `aria-label`을 주거나 FieldLabel이 있는 Field 안에 둔다. placeholder는 레이블이 아니다.
+- 내장 문구: `placeholder` 기본값은 "Select"다. 제품 언어로 넘긴다. 예: `placeholder="주문 상태"`
+
+## 간격
+
+- 트리거: 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 값과 화살표 사이 `spacing.sm`, 모서리 `component.select.radius`.
+- 팝업: 상하 패딩 `spacing.2xs`, `radius.md`, `shadow.md`, 트리거에서 4px 떨어진다.
+- 선택지: 상하 패딩 `spacing.xs`, 좌우 패딩 `spacing.sm`, 체크와 레이블 사이 `spacing.xs`.
+
+```pottery-rules
+{
+  "Select": { "padding": "spacing.sm", "gap": "spacing.sm", "height": "spacing.control-md", "border-radius": "component.select.radius" }
+}
+```

@@ -1,10 +1,44 @@
 # Tabs
 
-같은 대상의 다른 측면을 나눠 보여준다. 탭 사이를 오가도 입력한 값이 사라지지 않게 한다.
+Divides content about the same subject into views on the same screen.
+
+## Usage
+
+- Use to show different aspects of the same subject separately, such as an order's details, shipping and history.
+- Entered values must not be lost when switching between tabs.
+- Don't use tabs for steps the user goes through in order: use Stepper. To move between pages, use links or Sidebar. To expand sections in place, use Accordion.
+- Keep tab labels short, and don't wrap the tab list onto a second line.
+
+## Variants
+
+None. The styling is horizontal only (the indicator runs along the bottom of the list); `orientation="vertical"` would change the arrow keys but has no matching layout here.
+
+## States
+
+- `default` — the tab named in `defaultValue` (or `value`) is selected; the indicator sits under it and its label uses `color.fg.default` → `Default`
+- `disabled` — `disabled` on a TabsTab; it renders `data-disabled` and `aria-disabled` at 50% opacity, stays reachable with the arrow keys and can't be selected
+- `focus-visible` — focus ring on the tab after keyboard focus → `FocusVisible`
+- Hover turns an unselected label from `color.fg.subtle` to `color.fg.default`; it is a pointer interaction, so it has no story.
+
+## Accessibility
+
+- Role: TabsList is `role="tablist"`, each TabsTab a `<button role="tab">` with `aria-selected` and `aria-controls`, each TabsPanel `role="tabpanel"` labelled by its tab.
+- Keyboard: `Tab` enters the list on the selected tab (one tab stop for the whole list). `←` and `→` move focus and wrap at the ends; `Home` and `End` jump to the first and last tab. `Enter` or `Space` selects the focused tab; pass `activateOnFocus` to TabsList to select on focus instead. `Tab` from the list moves to the open panel.
+- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only, on the tab and on the panel.
+- Name: the tab label. Panels take their name from their tab, so don't give them another.
+- Only the selected panel is mounted unless `keepMounted` is set on TabsPanel; keep form state outside the panel (or use `keepMounted`) so values survive switching.
+
+## Spacing
+
+- `spacing.md` between tabs.
+- `spacing.sm` above and below each tab label.
+- `spacing.md` between the tab list and the panel content.
+- The list sits on a `color.line.default` bottom border; the 2px indicator uses `color.fg.default`.
+
 ```pottery-rules
 {
-  "TabsTab": {
-    "padding": "spacing.sm"
-  }
+  "TabsList": { "gap": "spacing.md" },
+  "TabsTab": { "padding": "spacing.sm" },
+  "TabsPanel": { "padding": "spacing.md" }
 }
 ```

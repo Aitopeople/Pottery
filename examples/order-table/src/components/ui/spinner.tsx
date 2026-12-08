@@ -9,7 +9,7 @@ export interface SpinnerProps {
   className?: string;
 }
 
-export function Spinner({ size = "md", label = "불러오는 중", className }: SpinnerProps) {
+export function Spinner({ size = "md", label = "Loading", className }: SpinnerProps) {
   return (
     <span role="status" data-slot="spinner" className={cn("inline-flex", className)}>
       <svg className={cn("animate-spin text-primary motion-reduce:animate-none", sizes[size])} viewBox="0 0 24 24" fill="none" aria-hidden>

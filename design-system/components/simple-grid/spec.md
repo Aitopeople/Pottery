@@ -1,10 +1,35 @@
 # SimpleGrid
 
-카드 목록처럼 같은 너비의 칸을 나열한다. 열 수는 화면 너비에 따라 저절로 바뀐다.
+Lays out equal-width cells, such as a list of cards. The number of columns changes with the available width.
+
+## Usage
+
+- Use for repeated items of the same kind: cards, stat tiles, thumbnails. Cells fill each row and wrap; there are no breakpoints to manage.
+- For page-level layout where regions span a set number of columns, use Grid.
+- For tags or chips of different widths, use Wrap.
+
+## Variants
+
+- `sm` · `md` · `lg` — minimum cell width from `minChildWidth` (12rem, 16rem, 22rem); `md` is the default → `MinChildWidths`
+
+## States
+
+- `default` — a row of cards at the `sm` minimum width → `Cards`
+- SimpleGrid has no interactive states. With no items it renders an empty box; show Empty instead.
+
+## Accessibility
+
+- Role: a plain `<div>` with no role. When the cells form a list whose length matters to screen reader users, add `role="list"` to SimpleGrid and `role="listitem"` to each cell.
+- Keyboard: not focusable. Tab and reading order follow the DOM order, left to right, then row by row.
+- Focus: no focus style of its own.
+
+## Spacing
+
+- `gap` takes `spacing.*` token names or `{ base, md, lg }`; the default is `spacing.md`, used for both column and row gaps.
+- Cell padding belongs to the cell (Card uses `spacing.lg`).
+
 ```pottery-rules
 {
-  "SimpleGrid": {
-    "gap": "spacing.md"
-  }
+  "SimpleGrid": { "gap": "spacing.md" }
 }
 ```

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { DashboardState, StoryEntry } from "../api.ts";
 import { FileIcon16, FolderIcon16, SearchIcon } from "../icons.tsx";
 import { PreviewFrame } from "../PreviewFrame.tsx";
+import { useT } from "../i18n.tsx";
 import { idFromHash, useInspect } from "../useInspect.ts";
 import { SelectionPanel } from "./Inspect.tsx";
 
@@ -32,6 +33,7 @@ function pageFiles(stories: StoryEntry[]): Map<string, PageFile[]> {
  * the components on the page and edits them in the page source.
  */
 export function PagesScreen({ state }: { state: DashboardState }) {
+  const t = useT();
   const pages = useMemo(() => state.stories.filter(isPage), [state.stories]);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(() => {
@@ -54,7 +56,7 @@ export function PagesScreen({ state }: { state: DashboardState }) {
       <aside className="editor">
         <header className="editor-head">
           <h2>
-            페이지 <span className="count">{pages.length}</span>
+            {t.pages.title} <span className="count">{pages.length}</span>
           </h2>
         </header>
         {selection ? (
@@ -66,22 +68,27 @@ export function PagesScreen({ state }: { state: DashboardState }) {
             <div className="tree-tools">
               <label className="tree-search">
                 <SearchIcon />
-                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="페이지 찾기" aria-label="페이지 찾기" spellCheck={false} />
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.pages.search} aria-label={t.pages.search} spellCheck={false} />
               </label>
-              {inspecting && <p className="notice confirm">페이지에서 컴포넌트를 클릭하면 여기서 props를 바꿀 수 있다. Esc로 선택을 푼다.</p>}
+              {inspecting && <p className="notice confirm">{t.pages.inspectHint}</p>}
               {inspectError && <p className="notice error">{inspectError}</p>}
             </div>
             <div className="editor-body page-list">
               {pages.length === 0 ? (
                 <div className="ed-note">
-                  <p>페이지 파일을 찾지 못했다.</p>
+                  <p>{t.pages.notFound}</p>
                   <p>
-                    기본으로 <code>src/pages</code>, <code>src/app/**/page.tsx</code>, <code>src/routes</code>, <code>src/views</code>, <code>src/screens</code>에서 export된 컴포넌트를 찾는다. 다른 곳에 있으면 <code>pottery.config.ts</code>의{" "}
-                    <code>preview.pages</code>에 경로를 적는다.
+                    {t.pages.searchHelp.before}
+                    <code>src/pages</code>, <code>src/app/**/page.tsx</code>, <code>src/routes</code>, <code>src/views</code>, <code>src/screens</code>
+                    {t.pages.searchHelp.afterDirs}
+                    <code>pottery.config.ts</code>
+                    {t.pages.searchHelp.afterConfig}
+                    <code>preview.pages</code>
+                    {t.pages.searchHelp.afterKey}
                   </p>
                 </div>
               ) : visible.length === 0 ? (
-                <p className="ed-note">“{query}”에 맞는 페이지가 없다.</p>
+                <p className="ed-note">{t.pages.noMatch(query)}</p>
               ) : (
                 [...groups].map(([dir, files]) => (
                   <section key={dir}>
@@ -97,7 +104,7 @@ export function PagesScreen({ state }: { state: DashboardState }) {
                               <FileIcon16 />
                               <span className="page-text">
                                 <span className="page-name">{f.name}</span>
-                                {f.entries.length > 1 || e.name !== "기본" ? <span className="page-export">{e.name}</span> : null}
+                                {f.entries.length > 1 || !e.id.endsWith("::default") ? <span className="page-export">{e.name}</span> : null}
                               </span>
                             </button>
                           </li>
@@ -127,7 +134,7 @@ export function PagesScreen({ state }: { state: DashboardState }) {
           />
         ) : (
           <div className="empty-detail">
-            <p>왼쪽에서 페이지를 고르면 여기에 띄운다.</p>
+            <p>{t.pages.empty}</p>
           </div>
         )}
       </section>

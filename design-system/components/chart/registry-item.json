@@ -1,7 +1,8 @@
 {
   "name": "chart",
   "title": "Chart",
-  "description": "recharts 차트에 팀 토큰(색, 글자)을 입히는 틀",
+  "description": "A wrapper that applies team tokens (color, type) to recharts charts",
+  "i18n": { "ko": { "description": "recharts 차트에 팀 토큰(색, 글자)을 입히는 틀" } },
   "dependencies": [
     "recharts@^3.11.3"
   ],
@@ -23,7 +24,7 @@
   "meta": {
     "owner": "@design-system",
     "maturity": {
-      "base-ui": "experimental"
+      "base-ui": "beta"
     },
     "exports": [
       "ChartContainer",
@@ -34,7 +35,8 @@
       "color.graphic.2",
       "color.graphic.3",
       "color.fg.subtle",
-      "color.line.default"
+      "color.line.default",
+      "text.label-sm"
     ],
     "client": true
   }

@@ -3,7 +3,7 @@
   "name": "badge",
   "type": "registry:ui",
   "title": "Badge",
-  "description": "상태와 분류를 짧게 표시하는 배지",
+  "description": "A short label for status or category",
   "dependencies": [],
   "registryDependencies": [
     "utils"
@@ -19,7 +19,7 @@
       "path": "badge.stories.tsx",
       "type": "registry:example",
       "target": "badge.stories.tsx",
-      "content": "import { Badge } from \"@/components/ui/badge\";\n\nexport default {\n  title: \"Data Display/Badge\",\n  component: Badge,\n  args: { children: \"배송 중\" },\n  argTypes: { tone: { options: [\"neutral\", \"primary\", \"success\", \"warning\", \"danger\", \"info\"] } },\n};\n\nexport const Neutral = { args: { tone: \"neutral\" } };\nexport const Tones = {\n  render: () => (\n    <div className=\"flex flex-wrap gap-xs\">\n      <Badge tone=\"neutral\">임시 저장</Badge>\n      <Badge tone=\"primary\">신규</Badge>\n      <Badge tone=\"info\">배송 중</Badge>\n      <Badge tone=\"success\">배송 완료</Badge>\n      <Badge tone=\"warning\">지연</Badge>\n      <Badge tone=\"danger\">취소</Badge>\n    </div>\n  ),\n};\n"
+      "content": "import { Badge } from \"@/components/ui/badge\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Data Display/Badge\",\n  component: Badge,\n  args: { children: sample({ en: \"Shipping\", ko: \"배송 중\" }) },\n  argTypes: { tone: { options: [\"neutral\", \"primary\", \"success\", \"warning\", \"danger\", \"info\"] } },\n};\n\nexport const Neutral = { args: { tone: \"neutral\" } };\nexport const Tones = {\n  render: () => (\n    <div className=\"flex flex-wrap gap-xs\">\n      <Badge tone=\"neutral\">{sample({ en: \"Draft\", ko: \"임시 저장\" })}</Badge>\n      <Badge tone=\"primary\">{sample({ en: \"New\", ko: \"신규\" })}</Badge>\n      <Badge tone=\"info\">{sample({ en: \"Shipping\", ko: \"배송 중\" })}</Badge>\n      <Badge tone=\"success\">{sample({ en: \"Delivered\", ko: \"배송 완료\" })}</Badge>\n      <Badge tone=\"warning\">{sample({ en: \"Delayed\", ko: \"지연\" })}</Badge>\n      <Badge tone=\"danger\">{sample({ en: \"Canceled\", ko: \"취소\" })}</Badge>\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {
@@ -34,9 +34,34 @@
       "tokens": [
         "color.success.subtle",
         "color.success.fg",
-        "radius.max"
+        "radius.max",
+        "component.badge.radius",
+        "spacing.xs",
+        "spacing.3xs",
+        "text.label-sm",
+        "color.line.default",
+        "color.surface.subtle",
+        "color.fg.subtle",
+        "color.primary.subtle",
+        "color.primary.default",
+        "color.success.line",
+        "color.warning.subtle",
+        "color.warning.fg",
+        "color.warning.line",
+        "color.danger.subtle",
+        "color.danger.fg",
+        "color.danger.line",
+        "color.info.subtle",
+        "color.info.fg",
+        "color.info.line",
+        "font-weight.medium"
       ],
-      "client": false
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "상태와 분류를 짧게 표시하는 배지"
+        }
+      }
     }
   }
 }

@@ -1,8 +1,8 @@
 import * as React from "react";
 import { DayPicker } from "react-day-picker";
-import { ko } from "react-day-picker/locale";
 import { cn } from "@/lib/utils";
 
+/** Pass `locale` (from `react-day-picker/locale`) for month and day names in another language, `labels` for the screen-reader text. */
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
 const day = "flex size-(--spacing-control-md) items-center justify-center rounded-md text-body-sm";
@@ -10,7 +10,6 @@ const day = "flex size-(--spacing-control-md) items-center justify-center rounde
 export function Calendar({ className, classNames, ...props }: CalendarProps) {
   return (
     <DayPicker
-      locale={ko}
       showOutsideDays
       className={cn("w-fit text-fg", className)}
       classNames={{
