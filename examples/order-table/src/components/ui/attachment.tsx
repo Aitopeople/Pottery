@@ -25,7 +25,7 @@ export function Attachment({ name, size, progress, onRemove, autoFocus, labels, 
   const uploading = progress !== undefined && progress < 100;
   return (
     <div data-slot="attachment" className={cn("relative flex w-[16rem] items-center gap-sm overflow-hidden rounded-md border border-line bg-surface p-sm", className)}>
-      <span className="flex size-(--spacing-control-md) shrink-0 items-center justify-center rounded-sm bg-primary-subtle text-label-sm font-semibold text-primary">{ext}</span>
+      <span className="flex size-(--spacing-control-md) shrink-0 items-center justify-center rounded-sm bg-primary-subtle text-label-sm font-semibold text-primary-fg">{ext}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-body-sm font-medium text-fg">{name}</span>
         <span className="text-label-sm text-fg-subtle">{uploading ? l.uploading(progress) : size}</span>
