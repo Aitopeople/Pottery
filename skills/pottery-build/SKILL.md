@@ -1,0 +1,56 @@
+---
+name: pottery-build
+description: Use when turning a brief, a Figma frame, a screenshot or a description into a screen or component in a Pottery project. Assembles it from the registry's components and the project's tokens, asks about every design value that does not map to a token, and ends with the project's checks and a look at what renders.
+metadata:
+  pottery-kind: procedure
+  pottery-info-schema: 1
+---
+
+# Build
+
+> Assemble, don't invent: a part the registry has is used as it is, and a value the tokens do not have is a question, not a guess.
+
+The rules for writing the code are in `pottery`; the floor every screen meets is in `pottery-a11y`; anything that moves follows `pottery-motion`. This skill is the order of work.
+
+## Inputs
+
+- What to build, one of: a brief at `.pottery/work/<task>/brief.md`; a Figma frame (with Figma's tools connected, read its design context, variables and a screenshot); an image; or a written description.
+- Where it goes: a page in one of the `preview.pages` folders (`src/pages` by default, so it shows on the dashboard's Pages screen), or a component. Ask when it is not clear.
+- A short task name in kebab case. Notes go to `.pottery/work/<task>/`, which is committed with the change.
+
+## Rules
+
+- **B1** A length in the source within 2px of a token takes that token; note the difference. A length further off, a color that only has a nearest token, or a value with no token at all is a question for the user. Ask them together, once, and wait.
+- **B2** Map design variables (Figma or any other source) to tokens by value with `pottery find --value`, not by their names, unless a name is the token's path.
+- **B3** Lay out with the layout components (Stack for one direction, Flex and Wrap, Grid and SimpleGrid, Container for page width, Box for a padded block) instead of `div`s carrying flex and gap classes.
+- **B4** Sample data looks like production: names and titles of real length, including a long one; Korean names and text when Korean ships; numbers, dates and money formatted with `Intl` for the locale. No lorem ipsum, "Item 1" or "test".
+
+## Steps
+
+1. **Parts.** Name the parts the screen is made of (a toolbar with search and a status filter, an orders table, a pagination row). For each, run `pottery find <what it does>` and pick the component. Write the list to `.pottery/work/<task>/values.md` under "Parts": part, component, installed or to add. A part no component covers: stop and ask whether it is a one-off, a recipe, or a new design-system component.
+2. **Values.** For every spacing, size, color, radius, type size, shadow and duration in the source, run `pottery find --value <value>`. Add a word for what it styles when the answer is ambiguous (`pottery find padding --value 16px`). Write each under "Values" in values.md: source value, token, difference. Apply B1 and ask.
+3. **Install.** `pottery add` the components the list needs, then install the packages it prints.
+4. **Assemble.** Write the screen from the components with the variants and props their specs name, laid out per B3, with data per B4 and text in every shipped language. Anything that enters, leaves or moves: `pottery-motion`.
+5. **Check.** Run `pottery check` and the project's typecheck, and fix what they report. Run `pottery verify` on the page or its stories and fix every error.
+6. **Look.** Open the screenshots under `.pottery/cache/verify/` for at least the baseline, `viewport:360 input:touch`, `colorScheme:dark` and `lang:ko`, and compare them with the source. Fix what differs, then check again.
+7. **Report.** Say what was built, which components were added, the value differences from values.md, and what was not verified (the conditions verify lists as not checked, keyboard use unless you tried it).
+
+## Done when
+
+- Every part is a registry component, or the user decided what it is.
+- Every value is a token, or the user answered the question about it.
+- `pottery check` has no errors and no new warnings in the files you touched, and the typecheck passes.
+- `pottery verify` on the new screen has no errors, and you looked at the screenshots step 6 names.
+- `.pottery/work/<task>/values.md` lists the parts and values.
+
+## Before you finish
+
+| Look for | Fix |
+| --- | --- |
+| A `div` tree doing what a registry component does (a table, tabs, a menu, a dialog) | The component (`pottery` P1) |
+| A source value written straight into a class: `p-[`, `gap-[`, `w-[`, `text-[`, `rounded-[` | Its token from values.md (B1) |
+| `div`s with `flex`, `grid` and `gap-*` classes for page layout | Stack, Flex, Grid or Container (B3) |
+| Lorem ipsum, "Item 1", "Test", `example@example.com`, `1000` without formatting | Realistic data and `Intl` formatting (B4) |
+| A value marked as a question in values.md with no answer | Ask, and wait (B1) |
+| No `.pottery/work/<task>/values.md` | Write it (step 1 and 2) |
+| `pottery verify` not run, or its screenshots not opened | Steps 5 and 6 |

@@ -50,6 +50,8 @@ export const MAX_LINES = 500;
 const NAME = /^pottery(-[a-z0-9]+)*$/;
 const RULE_ID = /^[A-Z]{1,2}\d{1,2}$/;
 const GLOBAL_FLAGS = ["--lang", "--help", "--version", "-h", "-v"];
+/** Pottery words shaped like a skill name that are not skills: Drift's ignore comment, the spec rules fence. */
+const NOT_SKILLS = new Set(["pottery-ignore", "pottery-rules"]);
 
 /** The small YAML subset skill frontmatter uses: `key: value`, and one level of nested keys. */
 export function parseFrontmatter(text: string): { data: Record<string, unknown>; body: string; bodyLine: number } | undefined {
@@ -241,7 +243,7 @@ export function lintSkills(dir: string, options: LintOptions): { skills: SkillDo
         else for (const flag of command[2].match(/(?<=\s|^)--?[a-z][\w-]*/g) ?? []) if (!flags.includes(flag) && !GLOBAL_FLAGS.includes(flag)) report(file, line, `\`pottery ${command[1]}\` has no ${flag} flag`);
         continue;
       }
-      if (/^pottery(-[a-z0-9]+)+$/.test(text) && !known.has(text)) report(file, line, `skill \`${text}\` does not exist`);
+      if (/^pottery(-[a-z0-9]+)+$/.test(text) && !known.has(text) && !NOT_SKILLS.has(text)) report(file, line, `skill \`${text}\` does not exist`);
     }
     body.forEach((l, i) => {
       for (const m of l.matchAll(/Drift `([a-z][a-z-]*)`/g)) if (!drift.has(m[1])) report(file, i + 1, `Drift has no rule \`${m[1]}\``);
