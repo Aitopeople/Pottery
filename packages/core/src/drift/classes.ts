@@ -102,6 +102,8 @@ export interface ClassVerdict {
   token?: ResolvedToken;
   /** For arbitrary values: the raw value inside the brackets. */
   arbitrary?: string;
+  /** The variable a primitive, deprecated or unknown verdict is about (`--gap` in `p-(--gap)`). */
+  varName?: string;
   message?: string;
 }
 
@@ -153,7 +155,7 @@ export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: S
     if (vars.length) {
       for (const v of vars) {
         const verdict = classifyVar(theme, v, localVars);
-        if (verdict.rule) return { ...base, rule: verdict.rule, arbitrary: value, message: messageFor(verdict.rule, v) };
+        if (verdict.rule) return { ...base, rule: verdict.rule, arbitrary: value, varName: v, token: verdict.token, message: messageFor(verdict.rule, v) };
       }
       return undefined;
     }
@@ -190,13 +192,17 @@ export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: S
   return { ...base, rule: "off-theme-class", message: coreMessages().drift.offThemeUtility(cls) };
 }
 
-const ARBITRARY_TAIL = /-\[[^\]]+\]$/;
+/** The value at the end of a class: `-[13px]`, the variable form `-(--gap)`, or a theme name `-md` (with an opacity modifier `/50`). */
+const ARBITRARY_TAIL = /-(?:\[[^\]]+\]|\(--[\w-]+\))$/;
 
 /**
- * The class that applies `token` where `cls` has an arbitrary value. By name only where the utility looks
+ * The class that applies `token` in place of the value `cls` has. By name only where the utility looks
  * the token's namespace up and Drift would accept the result; otherwise by variable, which works for any
  * namespace: `px-(--layout-gutter)` (Tailwind has no layout namespace), `max-w-(--container-2xl)` (spacing
  * shadows container names, and Tailwind reads container names for widths only).
+ *
+ * `cls` may carry an arbitrary value (`p-[13px]`, `p-(--gap)`) or a theme name (`bg-old-blue/50`, for a
+ * deprecated token); variants, `!` and the opacity modifier are kept.
  */
 export function tokenClass(cls: string, prefix: string, token: ResolvedToken, theme: ThemeIndex): string {
   const family = FAMILY_BY_PREFIX.get(prefix);
@@ -205,7 +211,21 @@ export function tokenClass(cls: string, prefix: string, token: ResolvedToken, th
     family.namespaces.includes(token.namespace) &&
     token.namespace !== "container" &&
     !(family.category === "layout" && hasName(theme, "container", token.name));
-  return cls.replace(ARBITRARY_TAIL, byName ? `-${token.name}` : `-(${token.cssVar})`);
+  const value = byName ? token.name : `(${token.cssVar})`;
+  if (ARBITRARY_TAIL.test(cls)) return cls.replace(ARBITRARY_TAIL, `-${value}`);
+  // Theme name: the last `prefix-name` segment, after any variants, before an opacity modifier.
+  const at = cls.lastIndexOf(":") + 1;
+  const utility = cls.slice(at);
+  const lead = /^[!-]*/.exec(utility)![0];
+  const rest = utility.slice(lead.length);
+  if (!rest.startsWith(`${prefix}-`)) return cls;
+  const modifier = /\/[^/]*$/.exec(rest)?.[0] ?? "";
+  return `${cls.slice(0, at)}${lead}${prefix}-${value}${modifier}`;
+}
+
+/** `text` with one CSS variable swapped for another, whatever surrounds it: `p-[calc(var(--gap)*2)]`. `--gap-lg` is left alone. */
+export function swapVar(text: string, from: string, to: string): string {
+  return text.replace(new RegExp(`${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`, "g"), to);
 }
 
 export function messageFor(rule: RuleId, subject: string): string {

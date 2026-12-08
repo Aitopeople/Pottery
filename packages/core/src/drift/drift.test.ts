@@ -6,7 +6,7 @@ import { classifyClass } from "./classes.js";
 import { checkCss } from "./css.js";
 import { applyIgnores, isSuppressed, parseIgnore } from "./exceptions.js";
 import { DEFAULT_TOKEN_REQUIRED, resolveRules } from "./rules.js";
-import { specToken, type SpecRules } from "./suggest.js";
+import { editDistance, specToken, type SpecRules } from "./suggest.js";
 import { buildThemeIndex } from "./theme.js";
 import { checkTsx } from "./tsx.js";
 
@@ -127,8 +127,9 @@ describe("layout and size candidates", () => {
   it("suggests layout tokens for hard-coded CSS sizes", () => {
     const out = checkCss(".page { height: 24px; max-width: 64rem; }", { ...ctx(sizeRules), file: "src/a.css" });
     const replacements = (prop: string) => out.findings.find((f) => f.property === prop)?.candidates?.map((c) => c.replacement);
-    expect(replacements("height")).toEqual(["var(--spacing-lg)", "var(--layout-gutter)"]);
-    expect(replacements("max-width")).toEqual(["var(--container-lg)"]);
+    // A replacement takes the place of the finding's text, the whole declaration.
+    expect(replacements("height")).toEqual(["height: var(--spacing-lg)", "height: var(--layout-gutter)"]);
+    expect(replacements("max-width")).toEqual(["max-width: var(--container-lg)"]);
   });
 });
 
@@ -180,7 +181,8 @@ describe("checkCss", () => {
     const out = checkCss(css, { ...ctxFor(), file: "src/a.css" });
     expect(out.findings.map((f) => f.rule).sort()).toEqual(["fixed-token-override", "hardcoded", "primitive-usage"]);
     const hardcoded = out.findings.find((f) => f.rule === "hardcoded")!;
-    expect(hardcoded.candidates![0].replacement).toBe("var(--spacing-md)");
+    expect(hardcoded.text).toBe("padding: 16px");
+    expect(hardcoded.candidates![0].replacement).toBe("padding: var(--spacing-md)");
   });
 });
 
@@ -201,5 +203,68 @@ describe("review fixes", () => {
   it("keeps an ignore reason that contains *", () => {
     expect(parseIgnore("// pottery-ignore drift: matches Figma *v2* spec", 3)?.reason).toBe("matches Figma *v2* spec");
     expect(parseIgnore("/* pottery-ignore drift: legacy */", 3)?.reason).toBe("legacy");
+  });
+});
+
+describe("candidates for variables", () => {
+  // A deprecated spacing token that names its replacement, and one that names none.
+  const md = current.semantic.find((t) => t.path === "spacing.md")!;
+  const withDeprecated = {
+    ...current,
+    semantic: [
+      ...current.semantic,
+      { ...md, path: "spacing.old", name: "old", cssVar: "--spacing-old", deprecated: true, replacement: "spacing.md" },
+      { ...md, path: "spacing.gone", name: "gone", cssVar: "--spacing-gone", deprecated: true, replacement: undefined },
+    ],
+  };
+  const ctxD = () => ctxFor(buildThemeIndex(withDeprecated));
+  const tsx = (code: string, text: string) =>
+    checkTsx(code, ctxD()).findings.find((f) => f.text === text)?.candidates?.map((c) => `${c.recommended ? "*" : ""}${c.replacement}`);
+
+  it("offers a deprecated token's declared replacement, and nothing without one", () => {
+    expect(tsx(`<div className="p-old" />`, "p-old")).toEqual(["*p-md"]);
+    expect(tsx(`<div className="md:!p-old" />`, "md:!p-old")).toEqual(["*md:!p-md"]);
+    expect(tsx(`<div className="p-(--spacing-old)" />`, "p-(--spacing-old)")).toEqual(["*p-md"]);
+    expect(tsx(`<div className="p-gone" />`, "p-gone")).toBeUndefined();
+    const css = checkCss(".a { padding: var(--spacing-old) 0; }", { ...ctxD(), file: "src/a.css" });
+    expect(css.findings[0].candidates?.map((c) => c.replacement)).toEqual(["padding: var(--spacing-md) 0"]);
+  });
+
+  it("offers near-miss names for an unknown variable, unrecommended, and the spec's token, recommended", () => {
+    const typo = tsx(`<div className="p-(--spacing-mdd)" />`, "p-(--spacing-mdd)");
+    expect(typo).toContain("p-md");
+    expect(typo!.every((c) => !c.startsWith("*"))).toBe(true);
+    expect(tsx(`<div className="p-(--gap)" />`, "p-(--gap)")).toBeUndefined();
+    expect(tsx(`<TableCell className="p-(--gap)" />`, "p-(--gap)")).toEqual(["*p-md"]);
+    // Inside a longer value the variable is swapped in place.
+    expect(tsx(`<div className="p-[calc(var(--spacing-mdd)*2)]" />`, "p-[calc(var(--spacing-mdd)*2)]")).toContain("p-[calc(var(--spacing-md)*2)]");
+  });
+
+  it("offers semantic tokens on the same primitive without picking one", () => {
+    const out = checkCss(".a { color: var(--palette-neutral-90); }", { ...ctxD(), file: "src/a.css" }).findings[0];
+    expect(out.rule).toBe("primitive-usage");
+    expect(out.candidates?.length).toBeGreaterThan(0);
+    // "From" is what the primitive renders today, and tokens using it in light mode come first.
+    const primitive = current.primitives.find((p) => p.cssVar === "--palette-neutral-90")!;
+    expect(out.candidates![0].from).toBe(primitive.value);
+    const firstRef = current.semantic.find((t) => t.path === out.candidates![0].token)!.ref;
+    expect(typeof firstRef === "string" ? firstRef : firstRef!.light).toBe("{palette.neutral.90}");
+    for (const c of out.candidates!) {
+      expect(c.reason).toBe("same-primitive");
+      expect(c.recommended).toBe(false);
+      const ref = current.semantic.find((t) => t.path === c.token)!.ref;
+      expect(JSON.stringify(ref)).toContain("{palette.neutral.90}");
+    }
+  });
+
+  it("keeps the key and quotes when replacing a style value", () => {
+    const out = checkTsx(`<div style={{ padding: '16px', margin: 16 }} />`, ctxD()).findings;
+    expect(out.find((f) => f.text === "padding: '16px'")?.candidates?.[0].replacement).toBe("padding: 'var(--spacing-md)'");
+    expect(out.find((f) => f.text === "margin: 16")?.candidates?.[0].replacement).toBe('margin: "var(--spacing-md)"');
+  });
+
+  it("measures edit distance with an early exit", () => {
+    expect(editDistance("--spacing-mdd", "--spacing-md", 2)).toBe(1);
+    expect(editDistance("--gap", "--spacing-md", 1)).toBe(2);
   });
 });

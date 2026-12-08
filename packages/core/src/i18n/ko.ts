@@ -22,7 +22,7 @@ export const ko: CoreMessages = {
     status: { exception: "예외", baseline: "기존" },
     recommended: "추천",
     candidate: "후보",
-    reason: { current: "현재 값 일치", previous: "이전 값 일치", nearest: "가장 가까운 값" },
+    reason: { current: "현재 값 일치", previous: "이전 값 일치", nearest: "가장 가까운 값", replacement: "지정된 대체 토큰", spec: "컴포넌트 스펙이 정한 토큰", similar: "비슷한 이름", "same-primitive": "같은 원색을 쓰는 토큰" },
     changesTo: (from, to) => `, 적용하면 ${from} → ${to}`,
     invalidException: (until) => `예외 주석이 무효다: ${until !== undefined ? `만료됨(${until})` : "사유가 없다"}`,
     summary: (s) => `${s.files}개 파일 검사 · error ${s.errors} · warn ${s.warnings} · 기존(기준선) ${s.baseline} · 예외 ${s.exceptions} · 검토 후보 ${s.review}`,
