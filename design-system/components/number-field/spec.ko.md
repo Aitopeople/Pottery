@@ -28,6 +28,7 @@
 - 포커스: `:focus-within`에서 `color.focus` 링, 두께 2px, 틀 테두리 위로 1px 안쪽. 입력을 클릭해도 보인다.
 - 이름: 보이는 레이블과 같은 `aria-label`을 NumberField에 준다. 증감 버튼의 이름은 기본으로 "Decrease"와 "Increase"다.
 - 내장 문구: 영어가 기본이다(`Decrease`, `Increase`). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ decrement: "줄이기", increment: "늘리기" }}`
+- −와 + 기호는 스크린 리더에서 숨긴 인라인 SVG이고, 버튼 이름은 `labels`에서만 온다.
 
 ## 간격
 

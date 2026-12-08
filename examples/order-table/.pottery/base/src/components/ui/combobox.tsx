@@ -43,8 +43,10 @@ export function Combobox({ options, placeholder, emptyText = "No matches", label
             <BaseCombobox.Empty className="px-sm py-xs text-body-sm text-fg-subtle empty:hidden">{emptyText}</BaseCombobox.Empty>
             <BaseCombobox.List className="max-h-[16rem] overflow-y-auto">
               {(option: ComboboxOption) => (
-                <BaseCombobox.Item key={option.value} value={option} className="grid grid-cols-[1rem_1fr] flex cursor-default items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled">
-                  <BaseCombobox.ItemIndicator className="col-start-1 text-primary">✓</BaseCombobox.ItemIndicator>
+                <BaseCombobox.Item key={option.value} value={option} className="grid grid-cols-[1rem_1fr] cursor-default items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled">
+                  <BaseCombobox.ItemIndicator className="col-start-1 text-primary">
+                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.75"><path d="M2.5 6.25 5 8.5l4.5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </BaseCombobox.ItemIndicator>
                   <span className="col-start-2">{option.label}</span>
                 </BaseCombobox.Item>
               )}

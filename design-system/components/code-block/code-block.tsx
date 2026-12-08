@@ -5,6 +5,8 @@ const defaultLabels = {
   copy: "Copy",
   copied: "Copied",
   copyFailed: "Couldn't copy",
+  /** Header text when no `language` is given. */
+  noLanguage: "code",
   /** Name of the code area when it scrolls sideways and takes focus. */
   region: (language?: string) => (language ? `${language} code` : "Code"),
 };
@@ -14,10 +16,12 @@ export interface CodeBlockProps {
   language?: string;
   /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
   labels?: Partial<typeof defaultLabels>;
+  /** Focus the copy button on mount. */
+  autoFocus?: boolean;
   className?: string;
 }
 
-export function CodeBlock({ code, language, labels, className }: CodeBlockProps) {
+export function CodeBlock({ code, language, labels, autoFocus, className }: CodeBlockProps) {
   const l = { ...defaultLabels, ...labels };
   const [result, setResult] = React.useState<"copied" | "failed" | undefined>();
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -51,8 +55,8 @@ export function CodeBlock({ code, language, labels, className }: CodeBlockProps)
   return (
     <figure data-slot="code-block" className={cn("overflow-hidden rounded-md border border-line bg-surface-subtle", className)}>
       <figcaption className="flex items-center justify-between border-b border-line px-sm py-2xs text-label-sm text-fg-subtle">
-        <span>{language ?? "code"}</span>
-        <button type="button" onClick={copy} className={cn("rounded-sm px-xs py-3xs hover:bg-surface-muted hover:text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", result === "failed" && "text-danger-fg")}>
+        <span>{language ?? l.noLanguage}</span>
+        <button type="button" onClick={copy} autoFocus={autoFocus} className={cn("rounded-sm px-xs py-3xs hover:bg-surface-muted hover:text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", result === "failed" && "text-danger-fg")}>
           {result === "copied" ? l.copied : result === "failed" ? l.copyFailed : l.copy}
         </button>
       </figcaption>

@@ -11,7 +11,7 @@
 
 ## 변형
 
-- `removable` — `onRemove`를 주면 끝에 제거 버튼(✕)이 붙는다
+- `removable` — `onRemove`를 주면 끝에 제거 버튼이 붙는다. 인라인 SVG ✕다
 
 ## 상태
 
@@ -27,6 +27,7 @@
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px. 제거하면 버튼이 사라지므로 포커스를 알맞은 곳(다음 첨부 파일이나 메시지 입력란)으로 옮긴다.
 - 이름: 제거 버튼의 `aria-label`에 파일 이름이 들어간다(기본값 `Remove 주문내역_1207.xlsx`). 첨부 파일이 여러 개여도 서로 구별된다.
 - 내장 문구: 영어가 기본이다(`Uploading 42%`, `Remove <이름>`). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `` labels={{ uploading: (p) => `올리는 중 ${p}%`, remove: (name) => `${name} 제거` }} ``
+- `autoFocus`를 주면 마운트할 때 제거 버튼에 포커스한다.
 
 ## 간격
 

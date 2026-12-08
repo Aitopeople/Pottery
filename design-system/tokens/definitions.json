@@ -1316,6 +1316,20 @@
           }
         }
       }
+    },
+    "progress": {
+      "$type": "string",
+      "$value": "progress-slide 1.5s ease-in-out infinite",
+      "$description": "Indeterminate progress bar sliding across its track",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "미확정 진행 막대가 트랙을 가로질러 움직임"
+            }
+          }
+        }
+      }
     }
   },
   "layout": {

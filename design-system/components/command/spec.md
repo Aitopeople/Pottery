@@ -5,7 +5,7 @@ A searchable palette for running commands or jumping to items, built on cmdk.
 ## Usage
 
 - Use in feature-rich tools for fast navigation and actions: "go to orders", "export to Excel", an order number.
-- Use CommandDialog for the global palette. The component does not register a shortcut: bind Ctrl·⌘+K in the product and set `open`.
+- Use CommandDialog for the global palette. To open it with ⌘K on macOS and Ctrl+K elsewhere, call `useCommandShortcut(() => setOpen(true))` → `Shortcut`. It only opens the palette: while it is open, Ctrl+K stays cmdk's "previous item" and `Escape` closes it.
 - Don't use it to pick a form value: use Combobox. Don't use it as the only way to reach a feature; the same action needs a visible control elsewhere.
 - Group items with CommandGroup `heading`s and keep item text short, verb first for actions.
 
@@ -29,6 +29,7 @@ A searchable palette for running commands or jumping to items, built on cmdk.
 - Focus: stays in the input, which shows a 2px `color.focus` ring inset by 2px; the selected item is announced through `aria-activedescendant`. CommandDialog moves focus to the input when it opens and returns it to the element that opened it when it closes.
 - Name: pass `label` to Command (cmdk renders it as a visually hidden label for the input), or `label` to CommandDialog, which names both the dialog and the input. The placeholder is not a label. The list is named "Suggestions" by default.
 - Built-in text: English by default (`Suggestions`, the list's screen-reader name). Pass `labels` to Command or CommandDialog with only the entries to change, e.g. `labels={{ list: "검색 결과" }}`; a `label` on CommandList wins over it.
+- CommandDialog renders its DialogContent `flush` (no padding), so the input and list run to the dialog's edges.
 
 ## Spacing
 

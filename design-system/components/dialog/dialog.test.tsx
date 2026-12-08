@@ -52,4 +52,17 @@ describe("Dialog keyboard", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(trigger);
   });
+
+
+  it("drops its padding with flush instead of fighting it with p-0", async () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogContent flush aria-label="Warehouses">
+          <DialogTitle>Warehouses</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Warehouses" });
+    expect(dialog.className).not.toContain("p-lg");
+  });
 });

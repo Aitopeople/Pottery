@@ -63,4 +63,16 @@ describe("CodeBlock keyboard", () => {
     expect(document.activeElement).toBe(document.body);
     expect(screen.queryByRole("region")).toBeNull();
   });
+
+
+  it("focuses the copy button on mount with autoFocus", () => {
+    render(<CodeBlock code="echo ok" autoFocus />);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy" }));
+  });
+
+
+  it("shows labels.noLanguage in the header when no language is given", () => {
+    render(<CodeBlock code="echo ok" labels={{ noLanguage: "코드" }} />);
+    expect(screen.getByText("코드")).toBeTruthy();
+  });
 });

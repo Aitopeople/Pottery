@@ -36,16 +36,10 @@ export const Failed = {
   },
 };
 
-/** Runs `act` on the first step that has details, once mounted. Trace keeps which step is open internally. */
-function OnFirstDetail({ act, ...props }: TraceProps & { act: (button: HTMLButtonElement) => void }) {
+/** Focuses the first step that has details on mount, as keyboard focus would. */
+function FocusFirstDetail(props: TraceProps) {
   const ref = React.useRef<HTMLDivElement>(null);
-  const done = React.useRef(false); // once, even when StrictMode runs effects twice
-  React.useEffect(() => {
-    if (done.current) return;
-    done.current = true;
-    const button = ref.current?.querySelector<HTMLButtonElement>("button[aria-expanded]");
-    if (button) act(button);
-  }, []);
+  React.useEffect(() => ref.current?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus(), []);
   return (
     <div ref={ref}>
       <Trace {...props} />
@@ -53,5 +47,5 @@ function OnFirstDetail({ act, ...props }: TraceProps & { act: (button: HTMLButto
   );
 }
 
-export const Expanded = { render: (args: TraceProps) => <OnFirstDetail {...args} act={(b) => b.click()} /> };
-export const FocusVisible = { render: (args: TraceProps) => <OnFirstDetail {...args} act={(b) => b.focus()} /> };
+export const Expanded = { args: { defaultOpen: 0 } };
+export const FocusVisible = { render: (args: TraceProps) => <FocusFirstDetail {...args} /> };

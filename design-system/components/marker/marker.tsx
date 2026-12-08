@@ -6,9 +6,19 @@ export interface MarkerProps extends React.ComponentProps<"a"> {
   title?: string;
 }
 
-export function Marker({ index, title, className, ...props }: MarkerProps) {
+/** `autoFocus` works too: React only auto-focuses form controls, so Marker focuses the link itself on mount. */
+export function Marker({ index, title, className, autoFocus, ref, ...props }: MarkerProps) {
+  const own = React.useRef<HTMLAnchorElement | null>(null);
+  React.useEffect(() => {
+    if (autoFocus) own.current?.focus();
+  }, [autoFocus]);
   return (
     <a
+      ref={(el) => {
+        own.current = el;
+        if (typeof ref === "function") ref(el);
+        else if (ref) ref.current = el;
+      }}
       data-slot="marker"
       title={title}
       aria-label={"Source " + index + (title ? ": " + title : "")}

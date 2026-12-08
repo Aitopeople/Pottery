@@ -1,10 +1,14 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+const defaultLabels = { complete: "Completed" };
+
 export interface StepperProps {
   steps: string[];
   /** Zero-based index of the current step. */
   current: number;
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
   className?: string;
 }
 
@@ -13,7 +17,8 @@ export interface StepperProps {
  * container width up, labels sit beside the circles on one line. The switch follows the space the
  * stepper gets, not the viewport, so it also fits cards and side panels.
  */
-export function Stepper({ steps, current, className }: StepperProps) {
+export function Stepper({ steps, current, labels, className }: StepperProps) {
+  const l = { ...defaultLabels, ...labels };
   const last = steps.length - 1;
   return (
     <div data-slot="stepper" className={cn("@container", className)}>
@@ -37,7 +42,14 @@ export function Stepper({ steps, current, className }: StepperProps) {
                     state === "upcoming" && "border-line-strong bg-surface text-fg-subtle",
                   )}
                 >
-                  {state === "complete" ? "✓" : i + 1}
+                  {state === "complete" ? (
+                    <>
+                      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.75"><path d="M2.5 6.25 5 8.5l4.5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      <span className="sr-only">{l.complete + ","}</span>
+                    </>
+                  ) : (
+                    i + 1
+                  )}
                 </span>
                 <span
                   aria-hidden

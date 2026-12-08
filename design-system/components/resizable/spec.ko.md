@@ -11,13 +11,14 @@
 
 ## 변형
 
-없음. `orientation="horizontal"`로 쓴다. 핸들을 세로선으로만 그리므로 위아래로 쌓는 묶음(`vertical`)은 아직 지원하지 않는다.
+- `horizontal` — 패널이 나란히 놓이고 핸들은 세로선이다 → `Default`
+- `vertical` — `orientation="vertical"`. 패널이 위아래로 쌓이고 핸들은 가로선이다 → `Vertical`
 
 ## 상태
 
 - `default` — 기본 상태의 두 패널과 핸들 → `Default`
 - `focus-visible` — 키보드로 포커스하면 핸들 선이 `color.focus`로 바뀌고 `color.focus` 링이 둘러싼다 → `FocusVisible`
-- `disabled` — ResizableHandle의 `disabled`. 탭 순서에서 빠지고, 키보드와 포인터로 크기를 바꿀 수 없으며 `aria-disabled`가 붙는다 → `Disabled`
+- `disabled` — ResizableHandle의 `disabled`. 선이 불투명도 50%에 기본 커서가 되고, 탭 순서에서 빠지고, 키보드와 포인터로 크기를 바꿀 수 없으며 `aria-disabled`가 붙는다 → `Disabled`
 - 핸들을 끄는 동안(`data-separator="active"`)에도 선이 `color.focus`로 바뀐다. 끌기는 포인터 상호작용이라 스토리가 없다.
 
 ## 접근성
@@ -30,10 +31,10 @@
 ## 간격
 
 - 패널에는 패딩이 없다. 패널 안 내용에서 패딩을 준다.
-- 핸들은 1px `color.line.default` 선이다. 포인터로 잡는 영역은 양쪽으로 `spacing.2xs`씩 넓다.
+- 핸들은 1px `color.line.default` 선이다. 포인터로 잡는 영역은 양쪽으로 `spacing.sm`씩 넓어 모두 약 24px이다(WCAG 2.5.8 목표 크기).
 
 ```pottery-rules
 {
-  "ResizableHandle": { "inset": "spacing.2xs" }
+  "ResizableHandle": { "inset": "spacing.sm" }
 }
 ```

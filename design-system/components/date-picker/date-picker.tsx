@@ -36,7 +36,7 @@ export function DatePicker({ value, onChange, placeholder = "Pick a date", local
         data-invalid={invalid ? "" : undefined}
         // An aria-label replaces the visible text, so repeat the chosen date in it.
         aria-label={props["aria-label"] && date ? props["aria-label"] + ", " + format(date) : props["aria-label"]}
-        className={cn("h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg flex items-center justify-between text-left", !date && "text-fg-subtle", className)}
+        className={cn("h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg flex items-center justify-between text-left", date ? "text-fg" : "text-fg-subtle", className)}
       >
         {date ? format(date) : placeholder}
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden className="text-fg-subtle">
@@ -44,7 +44,7 @@ export function DatePicker({ value, onChange, placeholder = "Pick a date", local
           <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" strokeLinecap="round" />
         </svg>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-sm" align="start">
+      <PopoverContent fit align="start">
         <Calendar
           mode="single"
           locale={locale}

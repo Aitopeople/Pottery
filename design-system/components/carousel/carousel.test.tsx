@@ -121,4 +121,13 @@ describe("Carousel keyboard", () => {
     act(() => embla.emit("reInit"));
     expect(slides.map((s) => s.hasAttribute("inert"))).toEqual([false, false]);
   });
+
+
+  it("draws the arrows as hidden inline SVG", () => {
+    render(<Notices />);
+    for (const name of ["Previous slide", "Next slide"]) {
+      expect(button(name).textContent).toBe("");
+      expect(button(name).querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    }
+  });
 });

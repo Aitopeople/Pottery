@@ -7,7 +7,7 @@ A row of toggles in one frame where one, or with `multiple` several, can be pres
 - Use for 2–4 short options, such as view modes. For choices inside a form, use Radio Group.
 - Use `multiple` for independent formatting toggles that sit together (bold, italic, underline).
 - Keep item labels to a word or an icon. For navigation between panels of content, use Tabs.
-- In single mode, pressing the pressed item unpresses it and leaves the value empty. If a value must always be set, control `value` and ignore empty changes.
+- In single mode, pressing the pressed item unpresses it and leaves the value empty. If a value must always be set (a view switcher), pass `required`: pressing the pressed item again does nothing.
 
 ## Variants
 
@@ -21,6 +21,7 @@ A row of toggles in one frame where one, or with `multiple` several, can be pres
 - `disabled` — `disabled` on ToggleGroup disables every item, `disabled` on a ToggleGroupItem only that item; 50% opacity, and the group leaves the tab order → `Disabled`
 - `focus-visible` — focus ring on an item after keyboard focus → `FocusVisible`
 - Hover shows the pressed colors on an item; it is a pointer interaction, so it has no story.
+- `required` — one item always stays pressed in single mode → `Required`
 
 ## Accessibility
 

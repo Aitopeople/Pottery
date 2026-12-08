@@ -27,8 +27,8 @@ None. Depth comes from the data; each level is indented by 1.25rem.
 ## Accessibility
 
 - Role: `role="tree"` with `role="treeitem"` rows. Each row has `aria-level`, `aria-selected`, and `aria-expanded` when it has children. Rows are a flat list; nesting is expressed by `aria-level`.
-- Name: pass `aria-label` to Tree. Each item is named by its `label`; the chevron is `aria-hidden`.
-- Keyboard: `Tab` enters the tree on the selected item (its closest visible ancestor when it is inside a closed branch; the first item when nothing is selected) and the next `Tab` leaves it. `↓` and `↑` move to the next and previous visible item. `→` expands a closed branch, or moves to the first child of an open one. `←` collapses an open branch, or moves to the parent. `Enter` and `Space` call `onSelect`. `Home`, `End` and type-ahead are not supported.
+- Name: pass `aria-label` to Tree. Each item is named by its `label`; the chevron is an inline SVG with `aria-hidden`.
+- Keyboard: `Tab` enters the tree on the selected item (its closest visible ancestor when it is inside a closed branch; the first item when nothing is selected) and the next `Tab` leaves it. `↓` and `↑` move to the next and previous visible item. `→` expands a closed branch, or moves to the first child of an open one. `←` collapses an open branch, or moves to the parent. `Enter` and `Space` call `onSelect`. `Home` and `End` go to the first and last visible item. Typing a letter moves to the next visible item whose label starts with it; letters typed within half a second search together, and the same letter again moves to the next match.
 - Focus: `color.focus` ring, 2px wide and inset by 2px, on `:focus-visible` only. Focus stays on the item when it expands or collapses.
 
 ## Spacing

@@ -8,6 +8,7 @@ A free-text input that suggests matching values while you type.
 - To pick only from a fixed set, use Combobox. For a short list with no typing, use Select.
 - Pass `items` as strings. The wrapper does not expose the typed value yet; read it from the surrounding form (`name` on a Field) until it does.
 - Write `emptyText` as a plain statement ("No matching city"). It only shows while the popup is open with no match; free text is still accepted.
+- The text is the value: `value`, `defaultValue` and `onValueChange` work on the input's text (free text included), and `name` submits it with a form.
 
 ## Variants
 

@@ -31,6 +31,7 @@
 - 포커스: 포커스는 계속 입력에 있고, 하이라이트한 선택지는 `aria-activedescendant`로 읽힌다. `:focus-visible`에서만 `color.focus` 외곽선, 두께 2px, 안쪽으로 1px.
 - 이름: `aria-label`을 주거나 FieldLabel이 있는 Field 안에 둔다(Base UI가 레이블과 FieldError를 입력에 연결한다). placeholder는 레이블이 아니다.
 - 내장 문구: 영어가 기본이다(화살표 버튼 이름 "Show options", `emptyText` "No matches"). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘기고(예: `labels={{ open: "목록 열기" }}`) `emptyText`도 넘긴다.
+- 고른 선택지의 체크는 스크린 리더에서 숨긴 인라인 SVG이고, 상태는 `aria-selected`가 전한다.
 
 ## 간격
 

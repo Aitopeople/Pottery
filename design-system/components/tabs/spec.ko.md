@@ -11,7 +11,8 @@
 
 ## 변형
 
-없음. 스타일은 가로 방향만 있다(표시선이 목록 아래를 따라 움직인다). `orientation="vertical"`을 주면 화살표 키는 바뀌지만 그에 맞는 레이아웃은 없다.
+- `horizontal` — 기본. 탭이 한 줄로 놓이고 표시선이 선택된 탭 아래에 있다 → `Default`
+- `vertical` — Tabs에 `orientation="vertical"`. 목록이 패널 왼쪽에 서고 표시선이 목록 오른쪽 가장자리를 따라가며, `↑`/`↓`로 탭 사이를 옮긴다 → `Vertical`
 
 ## 상태
 
@@ -23,7 +24,7 @@
 ## 접근성
 
 - 역할: TabsList는 `role="tablist"`, TabsTab은 `aria-selected`와 `aria-controls`를 가진 `<button role="tab">`, TabsPanel은 탭이 이름을 주는 `role="tabpanel"`이다.
-- 키보드: `Tab`으로 목록에 들어오면 선택된 탭에 포커스가 온다(목록 전체가 탭 정지점 하나). `←`와 `→`로 포커스를 옮기고 양 끝에서 반대편으로 돈다. `Home`과 `End`는 첫 탭과 마지막 탭으로 간다. `Enter`나 `Space`로 포커스된 탭을 선택한다. 포커스만으로 선택하려면 TabsList에 `activateOnFocus`를 준다. 목록에서 `Tab`을 누르면 열린 패널로 간다.
+- 키보드: `Tab`으로 목록에 들어오면 선택된 탭에 포커스가 온다(목록 전체가 탭 정지점 하나). `←`와 `→`(세로 목록에서는 `↑`와 `↓`)로 포커스를 옮기고 양 끝에서 반대편으로 돈다. `Home`과 `End`는 첫 탭과 마지막 탭으로 간다. `Enter`나 `Space`로 포커스된 탭을 선택한다. 포커스만으로 선택하려면 TabsList에 `activateOnFocus`를 준다. 목록에서 `Tab`을 누르면 열린 패널로 간다.
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px. 탭과 패널 모두 같다.
 - 이름: 탭 레이블. 패널은 탭에서 이름을 받으므로 따로 주지 않는다.
 - TabsPanel에 `keepMounted`가 없으면 선택된 패널만 DOM에 있다. 탭을 오가도 값이 남도록 폼 상태는 패널 밖에 두거나 `keepMounted`를 쓴다.
@@ -34,6 +35,7 @@
 - 탭 레이블 위아래는 `spacing.sm`.
 - 탭 목록과 패널 내용 사이는 `spacing.md`.
 - 목록 아래에는 `color.line.default` 테두리가 있고, 두께 2px 표시선은 `color.fg.default`를 쓴다.
+- 세로: 탭 사이 `spacing.2xs`, 레이블 위아래 `spacing.xs`, 목록과 패널 사이 `spacing.lg`. 표시선은 목록의 오른쪽 테두리 위에 있다.
 
 ```pottery-rules
 {

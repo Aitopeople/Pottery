@@ -22,4 +22,12 @@ describe("Attachment keyboard", () => {
     await user.tab();
     expect(document.activeElement).toBe(document.body);
   });
+
+
+  it("focuses the remove button on mount with autoFocus, drawn as an inline SVG", () => {
+    render(<Attachment name="orders.csv" onRemove={() => {}} autoFocus />);
+    const remove = screen.getByRole("button", { name: "Remove orders.csv" });
+    expect(document.activeElement).toBe(remove);
+    expect(remove.textContent).toBe("");
+  });
 });

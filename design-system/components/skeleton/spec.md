@@ -5,7 +5,7 @@ Previews the shape of the content being loaded. With reduced motion turned on, i
 ## Usage
 
 - Use while content whose layout you know is loading: list rows, cards, table cells. Match the size and shape of the real content so nothing jumps when it arrives.
-- Size and shape each block with `className` (`h-…`, `w-…`, `rounded-max` for an avatar).
+- Size each block with `className` (`h-…`, `w-…`); pass `shape="circle"` for an avatar instead of a `rounded-…` class.
 - Use Spinner when you don't know the shape, or for a short wait after an action (saving). Use Progress when you know how far along the task is.
 - Don't leave skeletons up when loading fails: replace them with Alert or Empty.
 

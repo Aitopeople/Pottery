@@ -7,6 +7,7 @@ A record of the steps an agent took, in order, with each step's status and optio
 - Use to show what the agent did, in order, while it works and afterwards, so the user can check its reasoning or see where it failed.
 - Give a step `detail` (a request, a query, an error message) when it helps someone check the step; details expand on click.
 - Don't use it for steps the user walks through in a form or wizard: use Stepper. Don't use it for an activity feed of events by people: use a list or Table.
+- `defaultOpen` opens one step's detail on first render (its index), e.g. the failed step.
 
 ## Variants
 

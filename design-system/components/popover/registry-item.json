@@ -51,7 +51,8 @@
       "spacing.2xs",
       "text.body-md",
       "text.body-sm",
-      "font-weight.semibold"
+      "font-weight.semibold",
+      "spacing.sm"
     ],
     "client": true
   }

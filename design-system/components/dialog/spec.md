@@ -11,6 +11,7 @@ Collects short input or a confirmation on top of the current screen.
 ## Variants
 
 None. Width and layout come from what you put in DialogContent.
+- `flush` — `flush` on DialogContent: no padding, so the content runs to the edges (CommandDialog uses it). Use it instead of `p-0` in `className`, which would conflict with the dialog's own padding.
 
 ## States
 

@@ -8,11 +8,22 @@ export const Popover = Base.Root;
 export const PopoverTrigger = Base.Trigger;
 export const PopoverClose = Base.Close;
 
-export function PopoverContent({ className, align = "center", sideOffset = 6, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { align?: "start" | "center" | "end"; sideOffset?: number }) {
+export function PopoverContent({
+  className,
+  align = "center",
+  sideOffset = 6,
+  fit = false,
+  ...props
+}: WithClass<React.ComponentProps<typeof Base.Popup>> & {
+  align?: "start" | "center" | "end";
+  sideOffset?: number;
+  /** Size to the content with compact padding (a calendar, a menu of swatches) instead of the 18rem panel. */
+  fit?: boolean;
+}) {
   return (
     <Base.Portal>
       <Base.Positioner className="cn-positioner" align={align} sideOffset={sideOffset}>
-        <Base.Popup data-slot="popover" className={cn("cn-popup", className)} {...props} />
+        <Base.Popup data-slot="popover" className={cn("cn-popup", fit ? "cn-size-fit" : "cn-size-default", className)} {...props} />
       </Base.Positioner>
     </Base.Portal>
   );

@@ -1,6 +1,8 @@
 {
   "positioner": "z-10 outline-hidden",
-  "popup": "w-[18rem] p-md origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+  "popup": "origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
   "title": "text-body-md font-semibold",
-  "description": "mt-2xs text-body-sm text-fg-subtle"
+  "description": "mt-2xs text-body-sm text-fg-subtle",
+  "size-default": "w-[18rem] p-md",
+  "size-fit": "w-auto p-sm"
 }

@@ -34,3 +34,6 @@ export const Invalid = {
     </Field>
   ),
 };
+
+/** Text already in the input; `value`/`onValueChange` control it the same way. */
+export const WithValue = { args: { defaultValue: sample({ en: "Busan", ko: "부산광역시" }) } };

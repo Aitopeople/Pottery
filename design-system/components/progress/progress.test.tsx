@@ -14,6 +14,18 @@ describe("Progress semantics", () => {
     const { container } = render(<Progress value={null} aria-label="Preparing" />);
     expect(screen.getByRole("progressbar", { name: "Preparing" }).hasAttribute("aria-valuenow")).toBe(false);
     const indicator = container.querySelector("[role=progressbar] [data-indeterminate] > [data-indeterminate]") as HTMLElement; // the track holds the indicator
-    expect(indicator.className).toContain("data-indeterminate:w-full");
+    // A third of the track slides across; with reduced motion the whole track shows at half opacity instead.
+    expect(indicator.className).toContain("motion-safe:data-indeterminate:animate-progress");
+    expect(indicator.className).toContain("motion-reduce:data-indeterminate:w-full");
+  });
+
+
+  it("reads an indeterminate bar with the text from labels", () => {
+    const { rerender } = render(<Progress value={null} aria-label="Preparing" />);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Indeterminate progress");
+    rerender(<Progress value={null} aria-label="준비 중" labels={{ indeterminate: "진행 중" }} />);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("진행 중");
+    rerender(<Progress value={40} aria-label="준비 중" labels={{ indeterminate: "진행 중" }} />);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("40%");
   });
 });

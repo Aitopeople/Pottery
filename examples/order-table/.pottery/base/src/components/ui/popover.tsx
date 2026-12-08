@@ -8,11 +8,22 @@ export const Popover = Base.Root;
 export const PopoverTrigger = Base.Trigger;
 export const PopoverClose = Base.Close;
 
-export function PopoverContent({ className, align = "center", sideOffset = 6, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { align?: "start" | "center" | "end"; sideOffset?: number }) {
+export function PopoverContent({
+  className,
+  align = "center",
+  sideOffset = 6,
+  fit = false,
+  ...props
+}: WithClass<React.ComponentProps<typeof Base.Popup>> & {
+  align?: "start" | "center" | "end";
+  sideOffset?: number;
+  /** Size to the content with compact padding (a calendar, a menu of swatches) instead of the 18rem panel. */
+  fit?: boolean;
+}) {
   return (
     <Base.Portal>
       <Base.Positioner className="z-10 outline-hidden" align={align} sideOffset={sideOffset}>
-        <Base.Popup data-slot="popover" className={cn("w-[18rem] p-md origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0", className)} {...props} />
+        <Base.Popup data-slot="popover" className={cn("origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0", fit ? "w-auto p-sm" : "w-[18rem] p-md", className)} {...props} />
       </Base.Positioner>
     </Base.Portal>
   );

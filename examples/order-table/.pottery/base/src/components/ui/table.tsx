@@ -25,12 +25,15 @@ export function TableRow({ selected, className, ...props }: TableRowProps) {
   return <tr data-slot="table-row" data-selected={selected ? "" : undefined} className={cn("border-b border-line transition-colors hover:bg-surface-subtle data-selected:bg-primary-subtle", className)} {...props} />;
 }
 
-export function TableHead({ className, ...props }: React.ComponentProps<"th">) {
-  return <th data-slot="table-head" className={cn("h-control-md px-(--table-head-padding-x) text-left align-middle font-medium whitespace-nowrap text-fg-subtle", className)} {...props} />;
+const aligns = { left: "text-left", center: "text-center", right: "text-right" } as const;
+
+/** `align` sets the text alignment; right-align amounts and counts. Headers are left-aligned by default. */
+export function TableHead({ className, align = "left", ...props }: React.ComponentProps<"th"> & { align?: keyof typeof aligns }) {
+  return <th data-slot="table-head" className={cn("h-control-md px-(--table-head-padding-x) align-middle font-medium whitespace-nowrap text-fg-subtle", aligns[align], className)} {...props} />;
 }
 
-export function TableCell({ className, ...props }: React.ComponentProps<"td">) {
-  return <td data-slot="table-cell" className={cn("p-(--table-cell-padding) align-middle", className)} {...props} />;
+export function TableCell({ className, align, ...props }: React.ComponentProps<"td"> & { align?: keyof typeof aligns }) {
+  return <td data-slot="table-cell" className={cn("p-(--table-cell-padding) align-middle", align && aligns[align], className)} {...props} />;
 }
 
 export function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {

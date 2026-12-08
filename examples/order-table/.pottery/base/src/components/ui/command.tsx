@@ -66,6 +66,26 @@ export function CommandSeparator({ className, alwaysRender, ...props }: React.Co
   return <div cmdk-separator="" aria-hidden className={cn("my-2xs h-px bg-line", className)} {...props} />;
 }
 
+/**
+ * Opens a command palette with ⌘K on macOS and Ctrl+K elsewhere: `useCommandShortcut(() => setOpen(true))`.
+ * It only opens: while the palette is open, Ctrl+K is cmdk's "previous item" and Escape closes it.
+ */
+export function useCommandShortcut(onOpen: () => void, key = "k") {
+  const latest = React.useRef(onOpen);
+  latest.current = onOpen;
+  React.useEffect(() => {
+    const mac = /mac|iphone|ipad/i.test(navigator.platform);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== key || e.altKey || e.shiftKey || (mac ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey)) return;
+      if (e.target instanceof Element && e.target.closest("[cmdk-root]")) return; // already in a palette
+      e.preventDefault(); // the browser's own Ctrl+K focuses its search bar
+      latest.current();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [key]);
+}
+
 export function CommandDialog({
   open,
   onOpenChange,
@@ -82,7 +102,7 @@ export function CommandDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-0" aria-label={label}>
+      <DialogContent flush aria-label={label}>
         <Command label={label} labels={labels}>
           {children}
         </Command>

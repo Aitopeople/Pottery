@@ -23,13 +23,15 @@ export interface TraceProps {
   steps: TraceStep[];
   /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
   labels?: Partial<typeof defaultLabels>;
+  /** Index of the step whose detail starts open. */
+  defaultOpen?: number;
   className?: string;
 }
 
-export function Trace({ steps, labels, className }: TraceProps) {
+export function Trace({ steps, labels, defaultOpen, className }: TraceProps) {
   const l = { ...defaultLabels, ...labels };
   const id = React.useId();
-  const [open, setOpen] = React.useState<number | undefined>();
+  const [open, setOpen] = React.useState<number | undefined>(defaultOpen);
   return (
     <ol data-slot="trace" className={cn("flex flex-col", className)}>
       {steps.map((s, i) => (

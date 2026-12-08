@@ -1,5 +1,4 @@
-import * as React from "react";
-import { Attachment, type AttachmentProps } from "@/components/ui/attachment";
+import { Attachment } from "@/components/ui/attachment";
 import { sample } from "@/lib/sample";
 
 export default {
@@ -17,15 +16,4 @@ export const Uploading = { args: { progress: 42 } };
 
 export const Removable = { args: { onRemove: () => {} } };
 
-/** Focuses the remove button on mount, as keyboard focus would. Attachment does not forward `autoFocus`. */
-function FocusRemove(props: AttachmentProps) {
-  const ref = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => ref.current?.querySelector("button")?.focus(), []);
-  return (
-    <div ref={ref}>
-      <Attachment {...props} />
-    </div>
-  );
-}
-
-export const FocusVisible = { render: (args: AttachmentProps) => <FocusRemove {...args} onRemove={() => {}} /> };
+export const FocusVisible = { args: { onRemove: () => {}, autoFocus: true } };

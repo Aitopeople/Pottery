@@ -11,6 +11,7 @@ A panel that floats next to its trigger to show short content or a small input.
 ## Variants
 
 None. On PopoverContent, `align` (`start`, `center` or `end`; `center` by default) and `sideOffset` (6px) only change placement.
+- `fit` — `fit` on PopoverContent: sized to its content with `spacing.sm` padding instead of the 18rem panel with `spacing.md` (DatePicker's calendar uses it). Change size this way rather than with `w-…`/`p-…` in `className`, which would conflict with the panel's own classes.
 
 ## States
 

@@ -1,16 +1,36 @@
 import * as React from "react";
 import { CheckboxGroup as BaseCheckboxGroup } from "@base-ui/react/checkbox-group";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox, type CheckboxProps } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
-export function CheckboxGroup({ className, ...props }: Omit<React.ComponentProps<typeof BaseCheckboxGroup>, "className"> & { className?: string }) {
-  return <BaseCheckboxGroup data-slot="checkbox-group" className={cn("cn-group", className)} {...props} />;
+const NameContext = React.createContext<string | undefined>(undefined);
+
+export interface CheckboxGroupProps extends Omit<React.ComponentProps<typeof BaseCheckboxGroup>, "className"> {
+  /** Form field name: each checked item submits its `value` under it, like `<input type="checkbox" name>`. */
+  name?: string;
+  className?: string;
 }
 
-export function CheckboxGroupItem({ value, children, disabled }: { value: string; children: React.ReactNode; disabled?: boolean }) {
+export function CheckboxGroup({ className, name, ...props }: CheckboxGroupProps) {
   return (
-    <label className="cn-label">
-      <Checkbox name={value} value={value} disabled={disabled} />
+    <NameContext.Provider value={name}>
+      <BaseCheckboxGroup data-slot="checkbox-group" className={cn("cn-group", className)} {...props} />
+    </NameContext.Provider>
+  );
+}
+
+export interface CheckboxGroupItemProps extends Omit<CheckboxProps, "name" | "value" | "children" | "className"> {
+  value: string;
+  children: React.ReactNode;
+  /** Classes for the item's label row. */
+  className?: string;
+}
+
+export function CheckboxGroupItem({ value, children, className, ...props }: CheckboxGroupItemProps) {
+  const name = React.useContext(NameContext);
+  return (
+    <label className={cn("cn-label", className)}>
+      <Checkbox name={name} value={value} {...props} />
       {children}
     </label>
   );

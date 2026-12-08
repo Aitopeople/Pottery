@@ -1,5 +1,4 @@
-import * as React from "react";
-import { CodeBlock, type CodeBlockProps } from "@/components/ui/code-block";
+import { CodeBlock } from "@/components/ui/code-block";
 import { sample } from "@/lib/sample";
 
 export default {
@@ -10,18 +9,7 @@ export default {
 
 export const Default = {};
 
-/** Focuses the copy button on mount, as keyboard focus would. CodeBlock does not forward `autoFocus`. */
-function FocusCopy(props: CodeBlockProps) {
-  const ref = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => ref.current?.querySelector("button")?.focus(), []);
-  return (
-    <div ref={ref}>
-      <CodeBlock {...props} />
-    </div>
-  );
-}
-
-export const FocusVisible = { render: (args: CodeBlockProps) => <FocusCopy {...args} /> };
+export const FocusVisible = { args: { autoFocus: true } };
 
 /** A line wider than the block: the code area scrolls sideways and takes focus in a browser. */
 export const LongLine = {

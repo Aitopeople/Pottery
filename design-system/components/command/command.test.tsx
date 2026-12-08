@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, useCommandShortcut } from "@/components/ui/command";
 
 const selected = () => screen.queryAllByRole("option").find((o) => o.getAttribute("aria-selected") === "true")?.textContent;
 
@@ -112,5 +112,31 @@ describe("Command keyboard", () => {
       </Command>,
     );
     expect(screen.getByRole("listbox", { name: "검색 결과" })).toBeTruthy();
+  });
+
+
+  it("useCommandShortcut opens the palette with Ctrl+K and leaves Ctrl+K to cmdk while it is open", async () => {
+    const user = userEvent.setup();
+    function App() {
+      const [open, setOpen] = React.useState(false);
+      useCommandShortcut(() => setOpen(true));
+      return (
+        <CommandDialog open={open} onOpenChange={setOpen} label="Palette">
+          <CommandInput />
+          <CommandList>
+            <CommandItem>Orders</CommandItem>
+            <CommandItem>Shipping</CommandItem>
+          </CommandList>
+        </CommandDialog>
+      );
+    }
+    render(<App />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.keyboard("{Control>}k{/Control}");
+    await screen.findByRole("dialog", { name: "Palette" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox")));
+    await user.keyboard("{ArrowDown}{Control>}k{/Control}");
+    expect(selected()).toBe("Orders"); // cmdk moved up; the palette stayed open
+    expect(screen.getByRole("dialog", { name: "Palette" })).toBeTruthy();
   });
 });

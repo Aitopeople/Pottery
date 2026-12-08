@@ -27,10 +27,8 @@
 
 ## 간격
 
-- Label 자체에는 패딩이나 마진이 없다. 컨트롤 위에 둘 때는 Field와 같은 `spacing.2xs`를 띄운다.
+- Label 자체에는 패딩이나 마진이 없다. 컨트롤 위에 둘 때는 Field와 같은 `spacing.2xs`를 띄운다. Label 자체 간격이 없으므로 규칙도 없다. 컨트롤 위의 간격은 Field의 `gap` 규칙이 맡는다.
 
 ```pottery-rules
-{
-  "Label": { "margin-bottom": "spacing.2xs" }
-}
+{}
 ```

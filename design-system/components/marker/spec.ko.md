@@ -25,6 +25,7 @@
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px.
 - 이름: `Source {index}: {title}`(`title`이 없으면 `Source {index}`)이 기본으로 붙어, 화면 낭독기가 숫자만 읽지 않는다. 보이는 번호도 이름에 들어 있다. `title`은 브라우저 기본 툴팁으로도 보인다.
 - 내장 문구: 이름은 영어가 기본이다("Source 1: <title>"). 제품 언어로 `aria-label`을 넘기고 번호는 그 안에 남긴다. 예: `aria-label="출처 1: 물류센터 출고 기록"`
+- `autoFocus`를 주면 마운트할 때 Marker에 포커스한다. React는 폼 컨트롤에만 자동 포커스하므로 Marker가 직접 한다.
 
 ## 간격
 

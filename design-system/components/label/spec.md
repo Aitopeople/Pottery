@@ -27,10 +27,8 @@ None. One style: `text.body-sm`, medium weight, `color.fg.default`.
 
 ## Spacing
 
-- Label adds no padding or margin. Above a control, leave `spacing.2xs` between them, the same gap Field uses.
+- Label adds no padding or margin. Above a control, leave `spacing.2xs` between them, the same gap Field uses. Label has no spacing of its own, so it has no rule; Field's `gap` rule covers the space above a control.
 
 ```pottery-rules
-{
-  "Label": { "margin-bottom": "spacing.2xs" }
-}
+{}
 ```

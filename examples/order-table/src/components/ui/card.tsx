@@ -9,8 +9,14 @@ export function CardHeader({ className, ...props }: React.ComponentProps<"div">)
   return <div data-slot="card-header" className={cn("flex flex-col gap-2xs", className)} {...props} />;
 }
 
-export function CardTitle({ className, ...props }: React.ComponentProps<"h3">) {
-  return <h3 className={cn("text-heading-sm font-semibold", className)} {...props} />;
+export interface CardTitleProps extends React.ComponentProps<"h3"> {
+  /** Level of the title heading: pick the one that fits the page outline. */
+  headingLevel?: 2 | 3 | 4 | 5 | 6;
+}
+
+export function CardTitle({ headingLevel = 3, className, ...props }: CardTitleProps) {
+  const Heading = `h${headingLevel}` as const;
+  return <Heading className={cn("text-heading-sm font-semibold", className)} {...props} />;
 }
 
 export function CardDescription({ className, ...props }: React.ComponentProps<"p">) {

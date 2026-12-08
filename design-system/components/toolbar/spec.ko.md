@@ -11,7 +11,10 @@
 
 ## 변형
 
-없음. 스타일은 가로 방향만 있다. 관련 도구는 ToolbarGroup으로 묶고 묶음 사이는 ToolbarSeparator로 나눈다.
+- `horizontal` — 기본. 도구가 한 줄로 놓인다 → `Default`
+- `vertical` — `orientation="vertical"`. 도구가 세로로 쌓이고 ToolbarSeparator가 가로로 놓이며, `↑`/`↓`로 도구 사이를 옮긴다 → `Vertical`
+
+관련 도구는 ToolbarGroup으로 묶고 묶음 사이는 ToolbarSeparator로 나눈다.
 
 ## 상태
 
@@ -23,7 +26,7 @@
 ## 접근성
 
 - 역할: Toolbar는 `aria-orientation`을 가진 `role="toolbar"`다. 대상을 밝히는 `aria-label`("주문 일괄 작업")을 준다. ToolbarGroup은 `role="group"`, ToolbarSeparator는 `role="separator"`, ToolbarButton은 네이티브 `<button>`이다.
-- 키보드: `Tab`으로 막대의 도구 하나에 들어오고, 다음 `Tab`으로 막대를 벗어난다. `←`와 `→`로 도구 사이를 이동하고 양 끝에서 반대편으로 돈다. `Enter`와 `Space`로 포커스된 도구를 실행한다. `Home`과 `End`는 지원하지 않는다.
+- 키보드: `Tab`으로 막대의 도구 하나에 들어오고, 다음 `Tab`으로 막대를 벗어난다. `←`와 `→`(세로 막대에서는 `↑`와 `↓`)로 도구 사이를 이동하고 양 끝에서 반대편으로 돈다. `Enter`와 `Space`로 포커스된 도구를 실행한다. `Home`과 `End`는 지원하지 않는다.
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px. 포커스가 돌아오면 마지막으로 포커스했던 도구로 간다.
 - 이름: 각 도구의 보이는 레이블. 아이콘만 있는 도구는 `aria-label`을 준다.
 

@@ -28,6 +28,7 @@ None. There is one size (`spacing.control-md` high); `className` goes on the fra
 - Focus: `color.focus` ring, 2px wide and inset by 1px over the frame border, on `:focus-within` (it also shows after a click into the input).
 - Name: give NumberField an `aria-label` that matches the visible label. The stepper buttons are named "Decrease" and "Increase" by default.
 - Built-in text: English by default (`Decrease`, `Increase`); pass `labels` with only the entries to change, e.g. `labels={{ decrement: "줄이기", increment: "늘리기" }}`.
+- The − and + signs are inline SVG hidden from screen readers; the buttons are named only by `labels`.
 
 ## Spacing
 

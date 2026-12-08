@@ -11,7 +11,7 @@ Shows data compared across rows and columns, built from plain table parts.
 
 ## Variants
 
-None. Alignment and widths come from `className` on `TableHead` and `TableCell` (for example `text-right` on numeric columns).
+None. Alignment comes from `align` on TableHead and TableCell (`align="right"` for numeric columns; headers are left-aligned by default), widths from `className`.
 
 ## States
 

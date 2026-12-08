@@ -37,7 +37,7 @@ export function Pagination({ page, pageCount, onPageChange, labels, className }:
               variant="ghost"
               size="sm"
               aria-current={p === page ? "page" : undefined}
-              className={cn("min-w-[2.25rem] px-xs tabular-nums", p === page && "bg-primary-subtle text-primary")}
+              className="min-w-[2.25rem] tabular-nums aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary"
               onClick={() => onPageChange(p)}
             >
               {p}

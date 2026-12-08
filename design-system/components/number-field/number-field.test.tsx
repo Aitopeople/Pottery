@@ -56,4 +56,14 @@ describe("NumberField states", () => {
     expect(group().hasAttribute("data-invalid")).toBe(true);
     expect(group().className).toContain("data-invalid:border-danger-fg");
   });
+
+
+  it("draws the stepper signs as hidden inline SVG, so the buttons are named only by labels", () => {
+    render(<NumberField aria-label="Quantity" defaultValue={1} />);
+    for (const name of ["Decrease", "Increase"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.textContent).toBe("");
+      expect(button.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    }
+  });
 });

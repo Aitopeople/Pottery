@@ -35,6 +35,7 @@
 - 버튼 사이는 `spacing.2xs`.
 - 버튼은 `sm` 크기의 ghost Button이라 높이가 `spacing.control-sm`이다.
 - 페이지 버튼은 최소 너비 2.25rem에 좌우 패딩 `spacing.xs`, 요약도 좌우 패딩 `spacing.xs`.
+- 페이지 번호 버튼은 Button의 `sm` 패딩을 그대로 쓰고 너비는 최소 2.25rem이다.
 
 ```pottery-rules
 {

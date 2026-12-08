@@ -51,3 +51,20 @@ export const Disabled = {
     </div>
   ),
 };
+
+/** A vertical group: panels stack and the handle is a horizontal line; `↑` and `↓` resize. */
+export const Vertical = {
+  render: () => (
+    <div className="h-[16rem] max-w-[32rem] overflow-hidden rounded-md border border-line">
+      <ResizablePanelGroup orientation="vertical">
+        <ResizablePanel defaultSize="50%" minSize="20%">
+          <div className="flex h-full items-center justify-center text-body-sm text-fg-subtle">{sample({ en: "Orders", ko: "주문 목록" })}</div>
+        </ResizablePanel>
+        <ResizableHandle aria-label={sample({ en: "Resize the orders panel", ko: "주문 목록 크기 조절" })} />
+        <ResizablePanel>
+          <div className="flex h-full items-center justify-center text-body-sm text-fg-subtle">{sample({ en: "Order details", ko: "주문 상세" })}</div>
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    </div>
+  ),
+};

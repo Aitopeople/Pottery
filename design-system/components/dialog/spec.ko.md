@@ -11,6 +11,7 @@
 ## 변형
 
 없음. 너비와 배치는 DialogContent에 넣는 내용으로 정한다.
+- `flush` — DialogContent에 `flush`. 패딩이 없어 내용이 가장자리까지 닿는다(CommandDialog가 쓴다). `className`의 `p-0`은 대화상자 자체 패딩과 충돌하므로 대신 이것을 쓴다.
 
 ## 상태
 

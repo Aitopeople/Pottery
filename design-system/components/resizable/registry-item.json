@@ -38,7 +38,8 @@
     "tokens": [
       "color.line.default",
       "color.focus",
-      "spacing.2xs"
+      "spacing.2xs",
+      "spacing.sm"
     ],
     "client": true
   }

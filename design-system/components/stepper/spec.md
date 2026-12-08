@@ -25,7 +25,7 @@ None. The layout follows the width of the container Stepper sits in, not the scr
 ## Accessibility
 
 - Role: an ordered list (`<ol>`) of steps. Stepper sets `aria-current="step"` on the current step itself, so don't add it again.
-- Each step reads as its circle content (the number, or "✓" when complete) followed by its name. The connecting lines are `aria-hidden`.
+- Each step reads as its circle content followed by its name: the number, or "Completed," for a finished step, whose check is an inline SVG hidden from screen readers. That word comes from `labels.complete`, e.g. `labels={{ complete: "완료" }}`. The connecting lines are `aria-hidden`.
 - Keyboard: none. Stepper holds no focusable elements.
 - State is not shown by color alone: complete steps swap the number for a check mark and upcoming names use a lighter text color.
 

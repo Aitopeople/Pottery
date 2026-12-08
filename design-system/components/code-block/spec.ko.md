@@ -28,6 +28,7 @@
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px. 스크롤되는 코드 영역에는 같은 링이 안쪽 2px에 그려진다. 복사한 뒤에도 포커스는 버튼에 남는다.
 - 이름: 버튼의 보이는 레이블 `Copy`, 복사한 뒤에는 `Copied`. 결과는 status 영역으로도 읽힌다. 스크롤되는 코드 영역은 "<언어> code"(언어가 없으면 "Code")라는 이름의 `role="region"`이다. figure의 이름은 캡션(언어와 버튼 텍스트)에서 온다.
 - 내장 문구: 영어가 기본이다(`Copy`, `Copied`, `Couldn't copy`, 코드 영역의 이름). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `` labels={{ copy: "복사", copied: "복사됨", copyFailed: "복사 실패", region: (language) => (language ? `${language} 코드` : "코드") }} ``
+- `autoFocus`를 주면 마운트할 때 복사 버튼에 포커스한다. `language`가 없으면 머리글에 `labels.noLanguage`("code")가 보인다.
 
 ## 간격
 

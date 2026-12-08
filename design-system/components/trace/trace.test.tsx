@@ -58,4 +58,11 @@ describe("Trace keyboard", () => {
     const detail = screen.getByText("GET /orders?status=delayed → 4건");
     expect(first.getAttribute("aria-controls")).toBe(detail.id);
   });
+
+
+  it("starts with one step open through defaultOpen", () => {
+    render(<Trace steps={steps} defaultOpen={2} />);
+    expect(screen.getByRole("button", { name: /안내 문자 발송 실패/ }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("SMS 게이트웨이 응답 없음")).toBeTruthy();
+  });
 });

@@ -25,3 +25,12 @@ export const FocusVisible = {
     </FocusFirst>
   ),
 };
+
+/** Two values make a range with two thumbs, named "minimum" and "maximum" after the slider's label. */
+export const Range = {
+  args: {
+    defaultValue: [20, 60],
+    "aria-label": sample({ en: "Price range", ko: "가격 범위" }),
+    labels: sample({ en: undefined, ko: { thumb: (name: string | undefined, index: number) => (name ? name + ", " : "") + (index === 0 ? "최솟값" : "최댓값") } }),
+  },
+};

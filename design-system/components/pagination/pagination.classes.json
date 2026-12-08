@@ -1,8 +1,7 @@
 {
   "container": "@container",
   "root": "flex items-center gap-2xs",
-  "page": "min-w-[2.25rem] px-xs tabular-nums",
-  "current": "bg-primary-subtle text-primary",
+  "page": "min-w-[2.25rem] tabular-nums aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary",
   "summary": "px-xs text-body-sm text-fg-subtle tabular-nums",
   "pages": "hidden @sm:flex @sm:items-center @sm:gap-2xs"
 }

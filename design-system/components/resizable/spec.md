@@ -11,13 +11,14 @@ A group of panels that people resize by dragging the boundary between them, or w
 
 ## Variants
 
-None. Use `orientation="horizontal"`: the handle is drawn as a vertical line only, so groups stacked top to bottom (`vertical`) are not supported yet.
+- `horizontal` — panels side by side; the handle is a vertical line → `Default`
+- `vertical` — `orientation="vertical"`: panels stacked; the handle is a horizontal line → `Vertical`
 
 ## States
 
 - `default` — two panels and a handle at rest → `Default`
 - `focus-visible` — after keyboard focus the handle line turns `color.focus` and a `color.focus` ring surrounds it → `FocusVisible`
-- `disabled` — `disabled` on ResizableHandle: out of the tab order, no keyboard or pointer resizing, `aria-disabled` → `Disabled`
+- `disabled` — `disabled` on ResizableHandle: the line fades to 50% with the default cursor, out of the tab order, no keyboard or pointer resizing, `aria-disabled` → `Disabled`
 - While the handle is dragged (`data-separator="active"`) the line also turns `color.focus`. Dragging is a pointer interaction, so it has no story.
 
 ## Accessibility
@@ -30,10 +31,10 @@ None. Use `orientation="horizontal"`: the handle is drawn as a vertical line onl
 ## Spacing
 
 - Panels have no padding; pad the content inside each panel.
-- The handle is a 1px `color.line.default` line. Its pointer hit area extends `spacing.2xs` on each side.
+- The handle is a 1px `color.line.default` line. Its pointer hit area extends `spacing.sm` on each side, about 24px in all (WCAG 2.5.8 target size).
 
 ```pottery-rules
 {
-  "ResizableHandle": { "inset": "spacing.2xs" }
+  "ResizableHandle": { "inset": "spacing.sm" }
 }
 ```

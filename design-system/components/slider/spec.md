@@ -7,11 +7,12 @@ Picks a value in a range by dragging a thumb along a track.
 - Use when an approximate range matters more than an exact value, such as a discount rate or volume. If an exact value is needed, pair it with a Number Field.
 - Show the current value next to the slider (or in the label) when people need to read it.
 - Set `min`, `max` and `step` to the values that make sense; the default range is 0–100 in steps of 1.
-- For entering an exact number, use Number Field or Input alone. Slider shows a single thumb; it does not pick a range between two values.
+- For entering an exact number, use Number Field or Input alone. For a range, pass two values (`defaultValue={[20, 60]}`): Slider draws one thumb per value.
 
 ## Variants
 
 None. The slider is horizontal and fills its container's width; constrain it with `className` (for example `max-w-…`).
+- `range` — two values, two thumbs; the fill runs between them → `Range`
 
 ## States
 
@@ -25,7 +26,7 @@ None. The slider is horizontal and fills its container's width; constrain it wit
 - Role: the thumb holds a visually hidden `<input type="range">` (role `slider`) with `aria-valuenow`, `min` and `max` (Base UI Slider). The `aria-label` you pass to Slider goes on that input.
 - Keyboard: `Tab` moves focus to the thumb. `ArrowRight`/`ArrowUp` raise and `ArrowLeft`/`ArrowDown` lower the value by `step`; with `Shift`, and with `PageUp`/`PageDown`, by `largeStep` (10 by default). `Home` and `End` jump to `min` and `max`.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, around the thumb while its input has `:focus-visible`.
-- Name: give Slider an `aria-label` that matches the visible label; the wrapper forwards only `aria-label` to the thumb's input. When the number alone is unclear (a percentage, a currency), pass `format` (`Intl.NumberFormat` options) to Slider; Base UI then announces the formatted value as `aria-valuetext`.
+- Name: give Slider an `aria-label` that matches the visible label; the wrapper forwards only `aria-label` to the thumb's input. In a range each thumb is named from it by `labels.thumb` ("Price, minimum", "Price, maximum"). When the number alone is unclear (a percentage, a currency), pass `format` (`Intl.NumberFormat` options) to Slider; Base UI then announces the formatted value as `aria-valuetext`.
 
 ## Spacing
 

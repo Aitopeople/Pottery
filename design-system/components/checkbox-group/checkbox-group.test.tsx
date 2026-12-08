@@ -25,4 +25,23 @@ describe("CheckboxGroup keyboard", () => {
     expect(shipping.getAttribute("aria-checked")).toBe("true");
     expect(onValueChange.mock.calls.at(-1)?.[0]).toEqual(["paid", "shipping"]);
   });
+
+
+  it("submits every checked value under the group's name", async () => {
+    const user = userEvent.setup();
+    render(
+      <form aria-label="Filters">
+        <CheckboxGroup name="status" defaultValue={["paid"]} aria-label="Statuses">
+          <CheckboxGroupItem value="paid">Paid</CheckboxGroupItem>
+          <CheckboxGroupItem value="shipping" className="custom-row">
+            Shipping
+          </CheckboxGroupItem>
+        </CheckboxGroup>
+      </form>,
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Shipping" }));
+    const data = new FormData(screen.getByRole("form", { name: "Filters" }) as HTMLFormElement);
+    expect(data.getAll("status")).toEqual(["paid", "shipping"]);
+    expect(screen.getByText("Shipping").closest("label")?.className).toContain("custom-row");
+  });
 });

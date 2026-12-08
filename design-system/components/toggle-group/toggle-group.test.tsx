@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-function Views(props: { multiple?: boolean }) {
+function Views(props: { multiple?: boolean; required?: boolean }) {
   return (
     <ToggleGroup defaultValue={["list"]} aria-label="View" {...props}>
       <ToggleGroupItem value="list">List</ToggleGroupItem>
@@ -82,5 +82,26 @@ describe("ToggleGroup keyboard", () => {
     await user.keyboard("{ArrowRight} ");
     expect(item("List").getAttribute("aria-pressed")).toBe("true");
     expect(item("Board").getAttribute("aria-pressed")).toBe("true");
+  });
+
+
+  it("with required, keeps the last pressed item pressed in single mode", async () => {
+    const user = userEvent.setup();
+    render(<Views required />);
+    const list = screen.getByRole("button", { name: "List" });
+    expect(list.getAttribute("aria-pressed")).toBe("true");
+    await user.click(list);
+    expect(list.getAttribute("aria-pressed")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "Board" }));
+    expect(screen.getByRole("button", { name: "Board" }).getAttribute("aria-pressed")).toBe("true");
+    expect(list.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("without required, can end with nothing pressed", async () => {
+    const user = userEvent.setup();
+    render(<Views />);
+    const list = screen.getByRole("button", { name: "List" });
+    await user.click(list);
+    expect(list.getAttribute("aria-pressed")).toBe("false");
   });
 });

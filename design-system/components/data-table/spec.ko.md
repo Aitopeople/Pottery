@@ -31,6 +31,7 @@
 - 이름: `aria-label`을 넘긴다. `<table>`의 이름이 된다. 체크박스 이름은 "Select all rows"와 `getRowId`로 만든 "Select `<행 id>`"이므로, 행 id는 읽을 수 있는 값(DB 키가 아닌 주문번호 등)으로 정한다.
 - 내장 문구: 영어가 기본이다(`Select all rows`, `Select <행 id>`). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `` labels={{ selectAll: "전체 선택", selectRow: (id) => `${id} 선택` }} `` 빈 표 문구는 `empty`다(기본 "No data").
 - 선택된 행은 배경이 칠해지고 체크박스도 체크되므로, 색만으로 상태를 나타내지 않는다.
+- `align: "right"`인 열은 TableHead와 TableCell에 `align="right"`를 넘기고 고정폭 숫자를 쓴다.
 
 ## 간격
 

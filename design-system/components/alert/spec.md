@@ -24,7 +24,7 @@ A message that stays on the page to communicate status or a warning.
 ## Accessibility
 
 - Role: `danger` and `warning` render `role="alert"` (assertive); `info` and `success` render `role="status"` (polite). Screen readers announce an Alert inserted after the page has loaded; one present on first render is read in place.
-- The tone icon (`i`, `✓`, `!`) is decorative (`aria-hidden`); AlertTitle carries the meaning, so always include one.
+- The tone mark (i, a check, !) is an inline SVG and decorative (`aria-hidden`); AlertTitle carries the meaning, so always include one.
 - Keyboard: Alert itself takes no focus. Actions inside it are reached with `Tab` as usual.
 - Color: each tone uses its `*.subtle` background, `*.line` border and `*.fg` text; the description uses `color.fg.default`.
 

@@ -56,6 +56,21 @@ export function Tree({ items, defaultExpanded = [], selected, onSelect, classNam
     refs.current.get(id)?.focus();
   };
 
+  // Type-ahead: letters typed within half a second build one search string.
+  const typed = React.useRef({ text: "", at: 0 });
+  const typeAhead = (key: string, index: number) => {
+    const now = Date.now();
+    const typedText = (now - typed.current.at < 500 ? typed.current.text : "") + key.toLocaleLowerCase();
+    typed.current = { text: typedText, at: now };
+    // The same letter pressed again ("sss") cycles through items starting with it; a longer string ("sn")
+    // narrows the search and keeps the current item while it still matches.
+    const repeated = [...typedText].every((c) => c === typedText[0]);
+    const text = repeated ? typedText[0] : typedText;
+    const start = repeated ? index + 1 : index;
+    const order = [...rows.slice(start), ...rows.slice(0, start)];
+    return order.find((r) => r.node.label.toLocaleLowerCase().startsWith(text))?.node.id;
+  };
+
   const onKeyDown = (e: React.KeyboardEvent, index: number) => {
     const row = rows[index];
     const hasChildren = !!row.node.children?.length;
@@ -63,7 +78,10 @@ export function Tree({ items, defaultExpanded = [], selected, onSelect, classNam
     else if (e.key === "ArrowUp") focus(rows[index - 1]?.node.id);
     else if (e.key === "ArrowRight" && hasChildren) expanded.has(row.node.id) ? focus(rows[index + 1]?.node.id) : toggle(row.node.id, true);
     else if (e.key === "ArrowLeft") hasChildren && expanded.has(row.node.id) ? toggle(row.node.id, false) : focus(row.parent);
+    else if (e.key === "Home") focus(rows[0]?.node.id);
+    else if (e.key === "End") focus(rows[rows.length - 1]?.node.id);
     else if (e.key === "Enter" || e.key === " ") onSelect?.(row.node);
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) focus(typeAhead(e.key, index));
     else return;
     e.preventDefault();
   };
@@ -93,7 +111,9 @@ export function Tree({ items, defaultExpanded = [], selected, onSelect, classNam
             className="flex cursor-default items-center gap-xs rounded-sm py-2xs pr-xs outline-hidden select-none hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus aria-selected:bg-primary-subtle aria-selected:text-primary"
           >
             <span className={cn("inline-flex w-[1rem] justify-center text-fg-subtle transition-transform", hasChildren && expanded.has(node.id) && "rotate-90", !hasChildren && "invisible")} aria-hidden>
-              ›
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="m4.5 3 3 3-3 3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </span>
             {node.label}
           </div>

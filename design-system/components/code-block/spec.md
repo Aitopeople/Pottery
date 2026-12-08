@@ -28,6 +28,7 @@ None. Pass `language` for the label in the header.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only; the scrolling code area gets the same ring inset by 2px. Focus stays on the button after copying.
 - Name: the button's visible label, `Copy`, then `Copied` after a copy. The result is also announced through the status region. A code area that scrolls is a `role="region"` named "<language> code" ("Code" without a language). The figure's name comes from its caption (the language and the button text).
 - Built-in text: English by default (`Copy`, `Copied`, `Couldn't copy`, and the code area's name). To show it in another language, pass `labels` with only the entries to change, for example `` labels={{ copy: "복사", copied: "복사됨", copyFailed: "복사 실패", region: (language) => (language ? `${language} 코드` : "코드") }} ``.
+- `autoFocus` focuses the copy button on mount. Without `language` the header reads `labels.noLanguage` ("code").
 
 ## Spacing
 

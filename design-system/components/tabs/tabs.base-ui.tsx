@@ -4,7 +4,10 @@ import { cn } from "@/lib/utils";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
-export const Tabs = Base.Root;
+/** `orientation="vertical"` puts the tab list on the left of the panels, with the indicator on its right edge. */
+export function Tabs({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Root>>) {
+  return <Base.Root className={cn("cn-root", className)} {...props} />;
+}
 
 export function TabsList({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.List>>) {
   return (

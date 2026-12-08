@@ -24,7 +24,7 @@
 ## 접근성
 
 - 역할: `danger`와 `warning`은 `role="alert"`(assertive), `info`와 `success`는 `role="status"`(polite)로 그린다. 페이지가 열린 뒤 삽입된 Alert는 스크린 리더가 알리고, 처음 그릴 때부터 있던 Alert는 제자리에서 읽힌다.
-- 톤 아이콘(`i`, `✓`, `!`)은 장식이다(`aria-hidden`). 의미는 AlertTitle이 전하므로 제목을 항상 넣는다.
+- 톤 표시(i, 체크, !)는 인라인 SVG이고 장식이다(`aria-hidden`). 의미는 AlertTitle이 전하므로 제목을 항상 넣는다.
 - 키보드: Alert 자체는 포커스를 받지 않는다. 안에 둔 동작은 평소처럼 `Tab`으로 간다.
 - 색: 톤마다 `*.subtle` 배경, `*.line` 테두리, `*.fg` 글자를 쓴다. 설명은 `color.fg.default`를 쓴다.
 
