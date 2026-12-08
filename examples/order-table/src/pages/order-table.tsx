@@ -114,7 +114,7 @@ export function OrderTablePage() {
           <TableBody>
             <TableRow>
               <TableCell className="p-[16px] text-fg-subtle">{sample({ en: `${selected.length} selected`, ko: `선택한 주문 ${selected.length}건` })}</TableCell>
-              <TableCell className="p-md text-right font-semibold">{won(selectedTotal)}</TableCell>
+              <TableCell align="right" className="font-semibold tabular-nums">{won(selectedTotal)}</TableCell>
             </TableRow>
           </TableBody>
         </Table>

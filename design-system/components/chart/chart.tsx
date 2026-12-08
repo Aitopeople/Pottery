@@ -17,8 +17,10 @@ export function ChartContainer({ children, height = 240, className, ...props }: 
     <figure
       data-slot="chart"
       aria-label={props["aria-label"]}
+      // recharts' accessibility layer makes the chart surface a tab stop (the arrows move the tooltip),
+      // so it gets the same focus ring as Button.
       className={cn(
-        "w-full text-label-sm [&_.recharts-cartesian-axis-tick_text]:fill-fg-subtle [&_.recharts-cartesian-grid_line]:stroke-line [&_.recharts-tooltip-wrapper]:outline-hidden",
+        "w-full text-label-sm [&_.recharts-cartesian-axis-tick_text]:fill-fg-subtle [&_.recharts-cartesian-grid_line]:stroke-line [&_.recharts-tooltip-wrapper]:outline-hidden [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-focus",
         className,
       )}
     >

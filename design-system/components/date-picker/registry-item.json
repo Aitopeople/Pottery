@@ -4,6 +4,7 @@
   "description": "A date input that opens a calendar when pressed",
   "i18n": { "ko": { "description": "입력 칸을 누르면 달력이 열리는 날짜 선택" } },
   "dependencies": [
+    "@base-ui/react",
     "react-day-picker@^10.0.2"
   ],
   "registryDependencies": [

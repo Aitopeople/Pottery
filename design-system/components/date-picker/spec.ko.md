@@ -28,7 +28,7 @@
 - 역할: 트리거는 `aria-haspopup="dialog"`와 `aria-expanded`를 가진 `<button>`이고(Base UI Popover), 팝업은 Calendar 그리드를 담은 비모달 `dialog`다.
 - 키보드: `Tab`으로 트리거에 포커스하고 `Enter`나 `Space`로 달력을 연다. 안에서는 Calendar 키가 그대로 동작한다. 화살표로 하루와 한 주, `PageUp`/`PageDown`으로 한 달, `Home`/`End`로 주의 처음과 끝으로 간다. `Enter`나 `Space`로 포커스한 날짜를 고르면 달력이 닫히고 포커스가 트리거로 돌아온다. `Escape`는 고르지 않고 닫는다.
 - 포커스: `:focus-visible`에서만 `color.focus` 외곽선, 두께 2px, 안쪽으로 1px. 열면 고른 날짜(없으면 오늘)에 포커스한다.
-- 이름: `aria-label`을 준다. aria-label은 보이는 글자를 대신하므로, 고른 날짜를 뒤에 붙여 읽힌다("출고일, 2026. 12. 9."). placeholder는 레이블이 아니다.
+- 이름: FieldLabel이 있는 Field 안에 두거나 `aria-label`을 준다. Field 안에서는 레이블이 `aria-labelledby`로 트리거의 이름이 되고 고른 날짜가 뒤에 이어진다("출고일 2026. 12. 9."). 레이블을 누르면 트리거를 누를 때처럼 달력이 열리고, FieldDescription이나 FieldError는 설명으로 연결된다. aria-label은 보이는 글자를 대신하므로, 고른 날짜를 뒤에 붙여 읽힌다("출고일, 2026. 12. 9."). 둘 다 주면 `aria-label`이 우선한다. placeholder는 레이블이 아니다.
 - 내장 문구: `placeholder` 기본값은 영어 "Pick a date"다. 제품 언어로 넘긴다. 예: `placeholder="출고일"`. 달력 문구와 날짜 형식은 `locale`(`react-day-picker/locale`, 예: `locale={ko}`)을 따르고, 없으면 영어다.
 
 ## 간격
