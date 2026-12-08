@@ -1,0 +1,25 @@
+# Pottery agent skills
+
+Skills for coding agents working in a project that uses [Pottery](https://github.com/Aitopeople/Pottery). They ground the agent in the project's own design system: components from its registry, values from its tokens, rules from Drift, and the rendered result from `pottery verify`.
+
+| Skill | Kind | Use when |
+| --- | --- | --- |
+| [`pottery`](pottery/SKILL.md) | knowledge | Writing or changing UI code in a Pottery project |
+| [`pottery-a11y`](pottery-a11y/SKILL.md) | knowledge | Deciding what a screen owes keyboard, screen reader, zoom, contrast and reduced-motion users |
+| [`pottery-motion`](pottery-motion/SKILL.md) | knowledge | Adding or reviewing a transition or animation, or deciding whether to |
+| [`pottery-build`](pottery-build/SKILL.md) | procedure | Turning a brief, Figma frame, image or description into a screen |
+| [`pottery-review`](pottery-review/SKILL.md) | procedure | Reviewing UI changes before they are shown or merged |
+
+Each skill has a Korean copy (`SKILL.ko.md`) for people; agents read `SKILL.md`.
+
+## Install
+
+In a Pottery project, `pottery init` installs them into `.claude/skills`, and `pottery skills update` keeps them in step with the CLI. For another agent, `pottery skills add --dir <its skills folder>`, or:
+
+```bash
+npx skills add Aitopeople/Pottery
+```
+
+The skills call the Pottery CLI (`pottery info`, `find`, `check`, `verify`), so the project needs `@ptry/cli`. `pottery verify` also needs Playwright and its Chromium.
+
+[`evals`](evals/README.md) holds the tasks used to measure whether the skills help.

@@ -59,9 +59,10 @@ Pottery's preview sets the language before any story loads and reloads when you 
 | Path | What it is |
 | --- | --- |
 | `packages/core` | Token generator, Drift engine, registry build and install. The dashboard, CLI and (later) lint plugins all call it, so every entry point gives the same verdict. |
-| `packages/cli` | `pottery init`, `add`, `check`, `info`, `find`, `tokens build`, `registry build`, `maturity`, `dev` |
+| `packages/cli` | `pottery init`, `add`, `check`, `info`, `find`, `verify`, `skills`, `tokens build`, `registry build`, `maturity`, `dev` |
 | `packages/dashboard` | Local dashboard on 127.0.0.1: token editing and Apply, component preview, Drift, project explorer |
 | `design-system` | The default set: token sources, 87 components (Base UI), Drift rules, device matrix. Teams start their own design system from it. Component maturity levels and promotion gates are in [`design-system/MATURITY.md`](design-system/MATURITY.md). |
+| `skills` | Agent skills that ship with the CLI, with Korean copies for people, and `evals` for measuring them |
 | `examples/order-table` | First validation case: an order operations table in Vite + React + Tailwind v4 |
 
 ### Icons
@@ -131,7 +132,7 @@ pnpm add -D @ptry/cli @ptry/design-system
 pnpm pottery init --package @ptry/design-system --components button,table
 ```
 
-`init` writes `pottery.config.ts`, imports the design system's tokens in `src/styles/global.css`, copies the components into `src/components/ui`, and prints the packages they need (for example `pnpm add @base-ui/react`). Then:
+`init` writes `pottery.config.ts`, imports the design system's tokens in `src/styles/global.css`, copies the components into `src/components/ui`, installs the agent skills into `.claude/skills`, and prints the packages the components need (for example `pnpm add @base-ui/react`). Then:
 
 ```bash
 pnpm pottery check   # Drift: hardcoded values and off-system classes, exit 1 on errors
@@ -139,11 +140,36 @@ pnpm pottery dev     # dashboard at http://127.0.0.1:4100
 pnpm pottery add dialog select   # more components later
 pnpm pottery info    # versions, components, token names and Drift rules (--json for agents)
 pnpm pottery find date picker   # look up a component or token; --value 16px maps a design value to a token
+pnpm pottery verify --changed   # render changed stories and pages under the device matrix (needs Playwright)
+pnpm pottery skills   # the agent skills: list, add, update
 ```
 
 With npm, use `npx pottery …` instead of `pnpm pottery …`. Add `--lang ko` (or set `POTTERY_LANG=ko`) for Korean output.
 
 To make your own design system, copy [`design-system`](design-system) into its own repository, change its tokens and components, and point `system.source` (a path) or `system.package` (a package name) in `pottery.config.ts` at it.
+
+## Agent skills
+
+Pottery gives your coding agent the habits of a product design engineer, grounded in your design system instead of general taste. The skills ship with the CLI, so they always match the commands they call.
+
+| Skill | Kind | What it does |
+| --- | --- | --- |
+| `pottery` | knowledge | Reads `pottery info` once per session, looks a component or token up before writing one, keeps `className` to placement, and ends with the project's checks |
+| `pottery-a11y` | knowledge | The accessibility floor, and which check proves each part: Drift, the token build, `pottery verify`, or a person |
+| `pottery-motion` | knowledge | Whether something should move at all, then the motion tokens and Base UI's starting and ending styles, checked slowed down and with reduced motion |
+| `pottery-build` | procedure | Brief, Figma frame, image or description → a screen from registry components; every design value maps to a token or becomes a question |
+| `pottery-review` | procedure | Drift, the floor, then the rendered screens; fixes the cheapest way first and reports Fixed, Needs a decision and Not verified |
+
+Knowledge skills load when the agent's task matches them; procedure skills are the steps you or an agent call. Each rule lives in one skill, and each skill ends with a "Before you finish" table of what to search the code for. `pottery init` installs them; `pottery skills update` updates them and leaves files you edited alone. With another agent, `pottery skills add --dir <its skills folder>` or `npx skills add Aitopeople/Pottery`.
+
+`pottery verify` is how the skills look at their own work: it renders stories and pages in Chromium at the widths, color schemes, contrast and text sizes in the design system's `devices.ts`, in Korean and with reduced motion, and reports axe violations (contrast included), runtime errors and sideways overflow, with a screenshot for each. Install Playwright in the project first:
+
+```bash
+pnpm add -D playwright
+pnpm exec playwright install chromium
+```
+
+Shaping a brief, states, variants, copy and extending the design system come next, then a Pottery agent that runs them in order with you deciding at the brief, the variant and the final review.
 
 ## Development
 
