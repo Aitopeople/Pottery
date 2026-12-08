@@ -42,3 +42,12 @@ pnpm test
 ## Releases
 
 Maintainers release by bumping the shared version in the four package manifests, adding a `CHANGELOG.md` entry, and pushing a `v<version>` tag; the Release workflow builds, tests and publishes to npm.
+
+The workflow publishes with [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers), so there is no npm token. Each of `@ptry/cli`, `@ptry/core`, `@ptry/dashboard` and `@ptry/design-system` needs a trusted publisher on npmjs.com (package → Settings → Trusted publishing):
+
+- Publisher: GitHub Actions; organization `Aitopeople`, repository `Pottery`, workflow `release.yml`, no environment.
+- Allowed actions: tick **npm publish** (new publishers allow only `npm stage publish` by default).
+
+A new trusted publisher expires unless it is used within 2 days, so add them shortly before the first release that uses them. Once that release succeeds, set each package's Publishing access to "Require two-factor authentication and disallow tokens".
+
+0.1.0 was published by hand, because a trusted publisher can only be added to a package that already exists on npm.
