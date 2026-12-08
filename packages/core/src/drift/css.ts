@@ -7,6 +7,7 @@ import { requiredCategory, severityOf, type DriftRules } from "./rules.js";
 import { suggestForVar, suggestTokens, type SpecRules } from "./suggest.js";
 import type { ThemeIndex } from "./theme.js";
 import type { Finding, RuleId } from "./types.js";
+import type { UsageIndex } from "./usage.js";
 
 export interface CheckContext {
   file: string;
@@ -14,6 +15,15 @@ export interface CheckContext {
   rules: DriftRules;
   spec: SpecRules;
   localVars: Set<string>;
+  /**
+   * The design-system component (registry item name) an import source points at, or undefined for any
+   * other module. Defaults to `@/components/ui/<name>`, the alias the design system's sources use.
+   */
+  componentOf?: (source: string) => string | undefined;
+  /** Usage metadata from the design system's registry, such as the class groups a component's className takes. */
+  usage?: UsageIndex;
+  /** The file is one of the design system's own components (the configured components dir), where tokens are defined. */
+  inSystem?: boolean;
 }
 
 export interface CheckOutput {

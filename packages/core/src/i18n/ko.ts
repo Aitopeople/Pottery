@@ -18,6 +18,14 @@ export const ko: CoreMessages = {
     transitionAll: (subject) =>
       `${subject}: 레이아웃·페인트 속성까지 모든 속성을 애니메이션한다. 바뀌는 속성만 적는다. 예: transition-[opacity,scale] 또는 transition-property: opacity, scale`,
     rawHtml: (name) => `<${name}>: 디자인 시스템 컴포넌트가 있는 원시 요소다`,
+    layoutOnlyClassName: (cls, element, source) =>
+      `${cls}: ${element}의 모양을 바꾼다. className은 여백·크기·위치처럼 배치에만 쓴다. prop이나 variant를 쓰거나 ${source}에 추가한다`,
+    themeOverride: (cls) => `${cls}: 다크 모드에서만 색을 바꾼다. 토큰은 light-dark()로 라이트·다크를 이미 전환한다. 두 값을 가진 Semantic 토큰을 쓴다`,
+    reachIn: (cls, element, source) => `${cls}: ${element}의 내부를 밖에서 꾸민다. 내부는 컴포넌트가 맡는다. prop이나 variant를 쓰거나 ${source}에 추가한다`,
+    iconButtonLabel: (element, empty) =>
+      `<${element}>: 아이콘만 있고 접근 가능한 이름이 없다${empty ? ` (${empty}가 비어 있다)` : ""}. aria-label을 주거나 아이콘 옆에 글자(보이는 글자나 sr-only)를 둔다`,
+    missingPart: (element, parts, props) =>
+      `<${element}>에 필수 부품 ${parts.map((p) => `<${p}>`).join(", ")}이(가) 없다${props.length ? `. 추가하거나, 부품이 맞지 않으면 ${props.join(" 또는 ")}를 준다` : ""}`,
     experimentalComponent: (name) => `${name}은(는) experimental이다: API와 모양이 어느 릴리스에서든 바뀔 수 있다`,
     deprecatedComponent: (name) => `${name}은(는) 폐기 예정이다: 제거되기 전에 대체 컴포넌트로 옮긴다`,
   },
@@ -25,7 +33,8 @@ export const ko: CoreMessages = {
     status: { exception: "예외", baseline: "기존" },
     recommended: "추천",
     candidate: "후보",
-    reason: { current: "현재 값 일치", previous: "이전 값 일치", nearest: "가장 가까운 값", replacement: "지정된 대체 토큰", spec: "컴포넌트 스펙이 정한 토큰", similar: "비슷한 이름", "same-primitive": "같은 원색을 쓰는 토큰" },
+    removeClass: "클래스 삭제",
+    reason: { current: "현재 값 일치", previous: "이전 값 일치", nearest: "가장 가까운 값", replacement: "지정된 대체 토큰", spec: "컴포넌트 스펙이 정한 토큰", similar: "비슷한 이름", "same-primitive": "같은 원색을 쓰는 토큰", "already-applied": "컴포넌트가 이미 이 토큰을 적용함" },
     changesTo: (from, to) => `, 적용하면 ${from} → ${to}`,
     invalidException: (until) => `예외 주석이 무효다: ${until !== undefined ? `만료됨(${until})` : "사유가 없다"}`,
     summary: (s) => `${s.files}개 파일 검사 · error ${s.errors} · warn ${s.warnings} · 기존(기준선) ${s.baseline} · 예외 ${s.exceptions} · 검토 후보 ${s.review}`,

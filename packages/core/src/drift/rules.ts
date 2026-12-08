@@ -39,6 +39,16 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   "experimental-usage": "warn",
   "raw-html": "warn",
   "transition-all": "warn",
+  // className on a design-system component restyles it instead of placing it; cn joins, so the result depends on stylesheet order.
+  "layout-only-classname": "warn",
+  // dark: colours at a call site fork the theme; tokens already switch with light-dark().
+  "no-theme-overrides": "warn",
+  // [&_svg]: or *: on a design-system component styles internals its props and variants own.
+  "no-reach-in-selectors": "warn",
+  // A control with no accessible name cannot be used with a screen reader: a release blocker.
+  "icon-button-label": "error",
+  // A composable component without a part it requires, such as DialogContent without DialogTitle.
+  "complete-composition": "warn",
   "modified-component": "off",
   "custom-component": "off",
   // A file that does not parse was not checked; passing it silently would hide every finding in it.

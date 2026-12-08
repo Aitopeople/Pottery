@@ -1,0 +1,98 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { loadContext } from "../find/catalog.js";
+import { collectInfo, detectPackageManager, installedVersion, pathAliasFor } from "./info.js";
+
+const systemDir = resolve(import.meta.dirname, "../../../../design-system");
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+function temp(): string {
+  const dir = mkdtempSync(join(tmpdir(), "pottery-info-"));
+  dirs.push(dir);
+  return dir;
+}
+
+function write(file: string, content: string) {
+  mkdirSync(join(file, ".."), { recursive: true });
+  writeFileSync(file, content);
+}
+
+describe("project facts", () => {
+  it("reads the package manager from packageManager, else from a lockfile, searching up the tree", () => {
+    const root = temp();
+    const app = join(root, "apps", "web");
+    write(join(app, "package.json"), "{}");
+    write(join(root, "pnpm-lock.yaml"), "");
+    expect(detectPackageManager(app)).toEqual({ name: "pnpm", version: null });
+    write(join(root, "package.json"), JSON.stringify({ packageManager: "pnpm@12.26.0+sha512.abc" }));
+    expect(detectPackageManager(app)).toEqual({ name: "pnpm", version: "12.26.0" });
+  });
+
+  it("reads installed versions from the nearest node_modules, null when absent", () => {
+    const root = temp();
+    const app = join(root, "app");
+    write(join(root, "node_modules", "react", "package.json"), JSON.stringify({ version: "19.3.1" }));
+    write(join(app, "node_modules", "@base-ui", "react", "package.json"), JSON.stringify({ version: "1.9.0" }));
+    expect(installedVersion(app, "react")).toBe("19.3.1");
+    expect(installedVersion(app, "@base-ui/react")).toBe("1.9.0");
+    expect(installedVersion(app, "motion-that-is-not-installed")).toBeNull();
+  });
+
+  it("finds the tsconfig paths entry the component alias goes through, comments and all", () => {
+    const root = temp();
+    write(
+      join(root, "tsconfig.json"),
+      `{
+        // Vite template
+        "compilerOptions": { "paths": { "~/*": ["./lib/*"], "@/*": ["./src/*"], }, /* "@x": [] */ },
+      }`,
+    );
+    expect(pathAliasFor(root, "@/components/ui")).toEqual({ "@/*": ["./src/*"] });
+    expect(pathAliasFor(root, "#ui")).toBeNull();
+  });
+});
+
+describe("collectInfo", () => {
+  it("describes a design-system repository: no config, token forms, rules and its own checks", async () => {
+    const context = (await loadContext(systemDir))!;
+    const info = await collectInfo(context, { version: "9.9.9", commands: [{ name: "find [...query]", description: "Look things up" }] });
+    expect(info.schema).toBe(1);
+    expect(info.pottery).toBe("9.9.9");
+    expect(info.config).toBeNull();
+    expect(info.system).toMatchObject({ name: "@ptry/design-system", implementation: "base-ui", source: null });
+    expect(info.components.installed).toEqual([]);
+    expect(info.components.available.find((c) => c.name === "button")).toMatchObject({ title: "Button", maturity: "beta", exports: ["Button"] });
+    expect(info.components.available.find((c) => c.name === "button")!.ko).toBeTruthy();
+
+    const color = info.tokens.namespaces.find((n) => n.namespace === "color")!;
+    expect(color.write[0]).toBe("bg-{name}");
+    expect(color.names).toContain("primary");
+    expect(color.writeFor?.["text-{name}"]).toContain("fg");
+    expect(color.values).toBeUndefined();
+    expect(info.tokens.namespaces.find((n) => n.namespace === "motion")!.write).toEqual(["({var})"]);
+    expect(info.tokens.namespaces.some((n) => n.namespace === "default")).toBe(false);
+
+    expect(info.rules.tokenRequired.find((r) => r.category === "motion")!.severity).toBe("warn");
+    expect(info.rules.tokenRequired.find((r) => r.category === "color")).toMatchObject({ severity: "error", properties: expect.arrayContaining(["background-color"]) });
+    expect(info.rules.verify).toContain("pottery maturity");
+    expect(info.commands).toEqual([{ name: "find [...query]", description: "Look things up" }]);
+  });
+
+  it("adds token values only when asked", async () => {
+    const context = (await loadContext(systemDir))!;
+    const info = await collectInfo(context, { version: "0", commands: [], values: true });
+    const color = info.tokens.namespaces.find((n) => n.namespace === "color")!;
+    expect(color.values?.primary).toMatchObject({ light: expect.stringMatching(/^#/), dark: expect.stringMatching(/^#/) });
+    expect(info.tokens.namespaces.find((n) => n.namespace === "spacing")!.values?.md).toBe("16px");
+  });
+
+  it("returns nothing for a directory that is neither a product nor a design system", async () => {
+    expect(await loadContext(temp())).toBeUndefined();
+  });
+});

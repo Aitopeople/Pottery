@@ -6,8 +6,9 @@ import { loadDriftRules } from "../drift/rules.js";
 import { loadSpecRules } from "../drift/engine.js";
 import { buildThemeIndex } from "../drift/theme.js";
 import type { CheckContext } from "../drift/css.js";
+import type { UsageIndex } from "../drift/usage.js";
 import { coreMessages } from "../i18n/index.js";
-import { applyClassMap, type ComponentSource, type ReviewRecord } from "../registry/build.js";
+import { applyClassMap, classNameAccepts, type ComponentSource, type ReviewRecord } from "../registry/build.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
 import { readJson } from "../util.js";
@@ -155,9 +156,14 @@ function uiSources(dir: string, src: ComponentSource, impl: string): { file: str
 async function shared(systemDir: string, all: LoadedComponent[], impl: string | undefined): Promise<Shared> {
   const tokens = generateTokens(readTokenSource(systemDir));
   const byTarget = new Map<string, { code: string; explicit?: boolean }>();
+  // Usage metadata from the sources, so the gate does not depend on a fresh `registry build`.
+  const usage: UsageIndex = new Map();
   for (const { dir, src } of all) {
     const chosen = impl && impl in src.meta.maturity ? impl : Object.keys(src.meta.maturity)[0];
-    for (const s of uiSources(dir, src, chosen)) byTarget.set(s.target.replace(/\.[jt]sx?$/, ""), { code: s.code, explicit: src.meta.interactive });
+    const sources = uiSources(dir, src, chosen);
+    for (const s of sources) byTarget.set(s.target.replace(/\.[jt]sx?$/, ""), { code: s.code, explicit: src.meta.interactive });
+    const accepts = classNameAccepts(src, sources.map((s) => s.code));
+    if (accepts || src.meta.composition) usage.set(src.name, { classNameAccepts: accepts, composition: src.meta.composition });
   }
   const memo = new Map<string, boolean>();
   const interactive = (name: string): boolean => {
@@ -169,7 +175,7 @@ async function shared(systemDir: string, all: LoadedComponent[], impl: string | 
     memo.set(name, value);
     return value;
   };
-  const drift = { theme: buildThemeIndex(tokens), rules: await loadDriftRules(systemDir), spec: loadSpecRules(systemDir), localVars: new Set<string>() };
+  const drift = { theme: buildThemeIndex(tokens), rules: await loadDriftRules(systemDir), spec: loadSpecRules(systemDir), localVars: new Set<string>(), usage, inSystem: true };
   return { drift, interactive, tokenPaths: new Set(tokens.semantic.map((t) => t.path)) };
 }
 

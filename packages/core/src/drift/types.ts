@@ -13,6 +13,11 @@ export type RuleId =
   | "raw-html"
   | "modified-component"
   | "custom-component"
+  | "layout-only-classname"
+  | "no-theme-overrides"
+  | "no-reach-in-selectors"
+  | "icon-button-label"
+  | "complete-composition"
   | "parse-error";
 
 export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "motion" | "other";
@@ -26,7 +31,7 @@ export interface Candidate {
    * closest. For a variable: the deprecated token's declared replacement, the token the component spec
    * names for the spot, a near-miss name of an unknown variable, or a semantic token on the same primitive.
    */
-  reason: "current" | "previous" | "nearest" | "replacement" | "spec" | "similar" | "same-primitive";
+  reason: "current" | "previous" | "nearest" | "replacement" | "spec" | "similar" | "same-primitive" | "already-applied";
   /** Value the code renders today, and the value it would render after the swap. */
   from: string;
   to: string;

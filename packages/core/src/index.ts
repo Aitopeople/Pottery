@@ -20,9 +20,16 @@ export * from "./drift/css.js";
 export * from "./drift/tsx.js";
 export * from "./drift/engine.js";
 export * from "./drift/format.js";
+export * from "./drift/usage.js";
 
 export * from "./registry/build.js";
 export * from "./registry/lock.js";
 export * from "./registry/install.js";
 export * from "./source/jsx.js";
 export * from "./maturity/gates.js";
+
+export * from "./find/catalog.js";
+export * from "./find/glossary.js";
+export * from "./find/usage.js";
+export * from "./find/search.js";
+export * from "./info/info.js";

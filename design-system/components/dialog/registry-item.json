@@ -37,6 +37,7 @@
       "DialogFooter",
       "DialogClose"
     ],
+    "composition": { "DialogContent": { "requires": ["DialogTitle"], "orProps": ["aria-label", "aria-labelledby"] } },
     "tokens": [
       "color.overlay",
       "color.surface.default",

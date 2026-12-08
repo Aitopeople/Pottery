@@ -36,6 +36,7 @@
       "DrawerDescription",
       "DrawerClose"
     ],
+    "composition": { "DrawerContent": { "requires": ["DrawerTitle"], "orProps": ["aria-label", "aria-labelledby"] } },
     "tokens": [
       "color.overlay",
       "color.surface.default",

@@ -5,16 +5,26 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 ## Unreleased
 
 **Tooling**
+- `pottery info` reports what an agent needs before it writes UI code: installed versions of React, Tailwind, Base UI, Vite and Motion, the package manager and import alias, the config, installed and available components (with maturity and edits), every token name with the utility to write, deprecated tokens, the Drift categories and their levels, and the checks to run before finishing. `--json` gives a stable shape (about 35 KB for the example), `--values` adds token values.
+- `pottery find` looks up tokens and components by words in English or Korean (`pottery find 날짜 선택`), or tokens by value (`--value 16px`, `#2f6fed`, `150ms`) with exact matches first and the nearest within a tolerance marked with their distance. Each hit says what to write (a utility or an import line) and whether a component is installed; when the top two are within 10% it says the result is ambiguous instead of picking one.
 - Drift suggests a replacement for deprecated tokens (their declared `replacement`), unknown variables (near-miss names and the component spec's token) and primitive variables (semantic tokens on the same primitive). Without a declared or clearly matching token it still reports the finding without a suggestion.
 - A suggested replacement for a CSS declaration or a JSX `style` value is the whole `property: value`, so applying it in the dashboard no longer drops the property name.
 - `pottery add` asks for a newer dependency when the installed version is below what an item needs (DatePicker needs `@base-ui/react@^1.9.0`).
 - The dashboard restarts its preview server when `pottery.config.ts` changes, and shows a config that fails to load.
 - Drift matches spec rules on `height`, `width` and other sizes to `h-*`, `w-*`, `size-*` and the min/max forms, and suggests `layout.*` and `container.*` tokens for arbitrary sizes.
 - Drift checks motion against the new duration and easing tokens: `duration-[350ms]`, a bare `duration-300`, `ease-[cubic-bezier(…)]` and raw durations or `cubic-bezier()` in CSS `transition`, `transition-duration`, `animation-duration` and the timing functions are reported with a token to swap in (durations by value or the nearest step, easings only when equal). Motion findings are warnings by default; `severityByCategory` in `drift-rules.ts` changes that. A new `transition-all` rule (warn) flags `transition-all` and `transition: all`, which animate layout and paint properties too.
+- New Drift rule `layout-only-classname` (warn): a `className` on a design-system component that restyles it (colour, border, radius, shadow, typography, padding, opacity, ring, transitions) instead of placing it (margin, size, position, flex and grid item properties). `cn` joins classes, so such a class fights the component's own. A component lists the look classes its `className` does take in `meta.classNameAccepts`; bare primitive parts such as `PopoverTrigger` take any.
+- New Drift rule `no-theme-overrides` (warn): a colour set for dark mode only (`dark:bg-…`, `[[data-color-scheme=dark]_&]:text-…`) outside the components folder. Tokens already switch with `light-dark()`.
+- New Drift rule `no-reach-in-selectors` (warn): `[&_svg]:`, `[&>*]:`, `*:` and `**:` variants on a design-system component's `className`, which style its internals from outside. `has-[…]:` and other named variants pass.
+- New Drift rule `icon-button-label` (error): a Button, Toggle, ToggleGroupItem or `<button>` that shows only an icon and has no `aria-label`, `aria-labelledby` or `title`, so a screen reader announces it as "button". Dynamic children and spreads are skipped.
+- New Drift rule `complete-composition` (warn): a composable component used without a part it requires, from `meta.composition` in the registry item. DialogContent, AlertDialogContent, SheetContent and DrawerContent require their Title (or `aria-label`/`aria-labelledby`); a subtree Drift cannot see into is skipped.
 - Dashboard: faster first preview, a colour drag previews as it moves, fewer repeated requests, and the light/dark choice holds across screens.
 
 **Default design system**
 - New `color.primary.fg` for primary text on `primary-subtle`: the selected Pagination page, Sidebar and Tree items, primary Badge, Marker, Attachment and Trace now pass 4.5:1 contrast in light and dark. Calendar days outside the month are readable too.
+- A ghost Button with `aria-current="page"` shows as the current item, and a TableHead or TableCell holding a checkbox drops its end padding, so Pagination and DataTable no longer restyle Button and Table cells through `className`.
+- Dialog, AlertDialog, Sheet and Drawer declare their Title as a required part of the Content in `meta.composition` and their specs.
+- Box, Center, AspectRatio, ScrollArea and MessageScroller declare in `meta.classNameAccepts` and their specs which look classes their `className` takes.
 - ButtonGroup keeps the focused button's ring above its neighbours; Chart shows a focus ring; DatePicker inside a Field takes its name from FieldLabel.
 
 ## 0.1.0 — first public release

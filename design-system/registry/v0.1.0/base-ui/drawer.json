@@ -66,6 +66,28 @@
         "ko": {
           "description": "화면 아래에서 올라오는 패널. 모바일의 보조 작업에 쓴다"
         }
+      },
+      "classNameAccepts": {
+        "Drawer": [
+          "*"
+        ],
+        "DrawerTrigger": [
+          "*"
+        ],
+        "DrawerClose": [
+          "*"
+        ]
+      },
+      "composition": {
+        "DrawerContent": {
+          "requires": [
+            "DrawerTitle"
+          ],
+          "orProps": [
+            "aria-label",
+            "aria-labelledby"
+          ]
+        }
       }
     }
   }

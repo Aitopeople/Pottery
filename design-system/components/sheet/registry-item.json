@@ -41,6 +41,7 @@
       "SheetFooter",
       "SheetClose"
     ],
+    "composition": { "SheetContent": { "requires": ["SheetTitle"], "orProps": ["aria-label", "aria-labelledby"] } },
     "tokens": [
       "color.overlay",
       "color.surface.default",

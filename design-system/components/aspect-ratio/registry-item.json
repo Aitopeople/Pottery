@@ -26,6 +26,7 @@
     "exports": [
       "AspectRatio"
     ],
+    "classNameAccepts": { "AspectRatio": ["*"] },
     "tokens": []
   }
 }

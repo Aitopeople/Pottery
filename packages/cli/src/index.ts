@@ -6,19 +6,28 @@ import {
   buildRegistry,
   buildTokens,
   checkMaturity,
+  collectInfo,
+  find,
   findConfigFile,
   formatMaturityReport,
   formatReport,
+  getLocale,
   HandEditedError,
+  loadCatalog,
   loadCheckEnvironment,
   loadConfig,
+  loadContext,
   parseLocale,
+  parseValue,
   runCheckWith,
   setLocale,
   writeBaseline,
+  type FindKind,
+  type PotteryContext,
   type ReportFormat,
 } from "@ptry/core";
 import { runAdd, runInit } from "./init.js";
+import { formatFind, formatInfo, formatJson } from "./lookup.js";
 import { t } from "./messages.js";
 
 // The language has to be known before the commands are declared: their help text is localized.
@@ -144,6 +153,44 @@ cli
     };
     process.on("SIGINT", shutdown);
     process.on("SIGTERM", shutdown);
+  });
+
+/** Context for info and find, or a clear stop when this is neither a product nor a design system. */
+async function lookupContext(): Promise<PotteryContext> {
+  const context = await loadContext(process.cwd());
+  if (!context) throw new Error(m.info.noProject);
+  return context;
+}
+
+cli
+  .command("info", m.info.description)
+  .option("--json", m.info.json)
+  .option("--values", m.info.values)
+  .action(async (opts: { json?: boolean; values?: boolean }) => {
+    const context = await lookupContext();
+    const commands = cli.commands.map((c) => ({ name: c.rawName, description: c.description }));
+    const info = await collectInfo(context, { version, commands, values: opts.values });
+    console.log(opts.json ? formatJson(info) : formatInfo(info));
+  });
+
+cli
+  .command("find [...query]", m.find.description)
+  .option("--kind <kind>", m.find.kind)
+  .option("--limit <n>", m.find.limit, { default: 8 })
+  .option("--value <value>", m.find.value)
+  .option("--json", m.find.json)
+  .action(async (query: string[], opts: { kind?: string; limit: number; value?: string | number; json?: boolean }) => {
+    if (opts.kind !== undefined && opts.kind !== "token" && opts.kind !== "component") throw new Error(m.find.badKind(String(opts.kind)));
+    const limit = Number(opts.limit);
+    if (!Number.isInteger(limit) || limit < 1) throw new Error(m.find.badLimit(opts.limit));
+    // cac reads `--value 0.95` as a number; the lookup wants the text as written.
+    const value = opts.value === undefined ? undefined : String(opts.value);
+    const words = query.join(" ").trim();
+    if (!words && value === undefined) throw new Error(m.find.needQuery);
+    if (value !== undefined && !parseValue(value)) throw new Error(m.find.badValue(value));
+    const catalog = loadCatalog(await lookupContext());
+    const result = find(catalog, words, { kind: opts.kind as FindKind | undefined, limit, value, locale: getLocale() });
+    console.log(opts.json ? formatJson(result) : formatFind(result));
   });
 
 cli.help();

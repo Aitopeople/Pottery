@@ -108,7 +108,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/button.tsx": "d6cc3b46fea7d31e3b1890801a26111d0c0cbbadbf302e4d3778952b6917d3f5",
+        "src/components/ui/button.tsx": "10e74caab2b873cd577a7a1c987613ced9c8936dee0f6e92de60d91664058f2c",
         "src/components/ui/button.stories.tsx": "1b01197be4022a66468854efa4baf09aef3421de048429c0a88f3f149366f4ad"
       }
     },
@@ -243,7 +243,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/data-table.tsx": "16261b123362d54a9935450ed56e07bf679238be7bf6dc7925a8cac0066b17b9",
+        "src/components/ui/data-table.tsx": "57bb75a3c16ea53db44f796693362c5a052963cf44758f26ece10f03399114f3",
         "src/components/ui/data-table.stories.tsx": "d476bbb5c62e83916999a35fcf271e155bf4804b8bb2fb391f92130c186697d6"
       }
     },
@@ -262,7 +262,7 @@
       "maturity": "beta",
       "files": {
         "src/components/ui/dialog.tsx": "28e17a8f15692b2a6da5ac5e70b9f8bf16ab717ac3f0d1f13a6d36de04476523",
-        "src/components/ui/dialog.stories.tsx": "beff0589cae8954ad68fd4593f43cd892152ef12b6261d7bbd82efddfb1953f6"
+        "src/components/ui/dialog.stories.tsx": "035c425d0cfe7e073bac769f47fc34d4dad96dbbbbf475e6d035660f94e054c4"
       }
     },
     "direction": {
@@ -495,7 +495,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/pagination.tsx": "8f6bef44b4816fc6346be764c8a9cd8ca91559041c391840665fa30c9412f5d9",
+        "src/components/ui/pagination.tsx": "ba7e0b239081af8f76d95a33b4473527f5ca560d2e0838dce4e33f298fc6ce93",
         "src/components/ui/pagination.stories.tsx": "afa851acd39decf91e350eb0c4bbeaa8b98efddb7269e9b280a1f0da1e8a6e6c"
       }
     },
@@ -675,7 +675,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/table.tsx": "6249fa0995eebbecb6baf4344c413a7ead3676dd3faf8492ee2a047a979f4069",
+        "src/components/ui/table.tsx": "e0bb55cd700c01906de505810246608af87c8a54ba91dff69acbc9cbb6908c1c",
         "src/components/ui/table.stories.tsx": "77e326cbf8b3ff58907aa6c1d2f61e06fa9997644ab5563435c7a31375deced5"
       }
     },

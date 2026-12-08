@@ -19,6 +19,16 @@ export const en = {
     transitionAll: (subject: string) =>
       `${subject}: animates every property, layout and paint ones included. Name the properties that change, e.g. transition-[opacity,scale] or transition-property: opacity, scale`,
     rawHtml: (name: string) => `<${name}>: raw element with a design-system component available`,
+    layoutOnlyClassName: (cls: string, element: string, source: string) =>
+      `${cls} restyles ${element} instead of placing it: className is for margin, size and position. Use a prop or variant, or add one in ${source}`,
+    themeOverride: (cls: string) =>
+      `${cls}: sets a colour for dark mode only. Tokens already switch between light and dark with light-dark(); use a semantic token that has both values`,
+    reachIn: (cls: string, element: string, source: string) =>
+      `${cls} styles the inside of ${element} from outside; the component owns its internals. Use a prop or variant, or add one in ${source}`,
+    iconButtonLabel: (element: string, empty?: string) =>
+      `<${element}> shows only an icon and has no accessible name${empty ? ` (${empty} is empty)` : ""}: add aria-label, or text (visible or sr-only) next to the icon`,
+    missingPart: (element: string, parts: string[], props: string[]) =>
+      `<${element}> is used without ${parts.map((p) => `<${p}>`).join(" and ")}, which it requires${props.length ? `. Add it, or set ${props.join(" or ")} when the part does not fit` : ""}`,
     experimentalComponent: (name: string) => `${name} is experimental: its API and look may change in any release`,
     deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,
   },
@@ -26,7 +36,8 @@ export const en = {
     status: { exception: "exception", baseline: "baseline" },
     recommended: "recommended",
     candidate: "candidate",
-    reason: { current: "matches current value", previous: "matches previous value", nearest: "closest value", replacement: "declared replacement", spec: "named in the component spec", similar: "similar name", "same-primitive": "uses the same primitive" },
+    removeClass: "delete the class",
+    reason: { current: "matches current value", previous: "matches previous value", nearest: "closest value", replacement: "declared replacement", spec: "named in the component spec", similar: "similar name", "same-primitive": "uses the same primitive", "already-applied": "the component already applies this token" },
     changesTo: (from: string, to: string) => `, applying changes ${from} → ${to}`,
     invalidException: (until?: string) => `Invalid exception comment: ${until !== undefined ? `expired (${until})` : "no reason given"}`,
     summary: (s: { files: number; errors: number; warnings: number; baseline: number; exceptions: number; review: number }) =>

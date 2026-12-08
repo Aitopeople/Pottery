@@ -13,7 +13,7 @@
 
 - `primary` — 주요 동작. 한 화면에 하나까지
 - `secondary` — 대안이나 보조 동작(취소, 내보내기)
-- `ghost` — 툴바, 테이블 행, 카드 안의 낮은 강조 동작
+- `ghost` — 툴바, 테이블 행, 카드 안의 낮은 강조 동작. `aria-current="page"`를 주면 묶음의 현재 항목으로 보인다(`color.primary.subtle`). Pagination의 현재 페이지가 이렇게 보인다
 - `danger` — 삭제처럼 되돌릴 수 없는 동작
 - `sm` · `md` · `lg` — `size`로 정하는 크기. 기본은 `md` → `Sizes`
 

@@ -17,7 +17,7 @@ function CandidateRow({ finding, candidate, onApply }: { finding: Finding; candi
   return (
     <li className={`candidate${candidate.recommended ? " recommended" : ""}`}>
       <span className="pill">{candidate.recommended ? t.recommended : t.candidate}</span>
-      <code>{finding.text}</code> → <code>{candidate.replacement}</code>
+      <code>{finding.text}</code> → {candidate.replacement ? <code>{candidate.replacement}</code> : <span>{t.removeClass}</span>}
       <span className="muted">
         {t.reasons[candidate.reason]}
         {changes ? t.changesOnApply(candidate.from, candidate.to) : t.noVisualChange}
@@ -109,13 +109,20 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
       {pending && (
         <div className="notice confirm">
           <p>
-            {t.confirmReplace(
-              <code key="location">
-                {pending.finding.file}:{pending.finding.line}
-              </code>,
-              <code key="text">{pending.finding.text}</code>,
-              <code key="replacement">{pending.candidate.replacement}</code>,
-            )}
+            {pending.candidate.replacement
+              ? t.confirmReplace(
+                  <code key="location">
+                    {pending.finding.file}:{pending.finding.line}
+                  </code>,
+                  <code key="text">{pending.finding.text}</code>,
+                  <code key="replacement">{pending.candidate.replacement}</code>,
+                )
+              : t.confirmRemove(
+                  <code key="location">
+                    {pending.finding.file}:{pending.finding.line}
+                  </code>,
+                  <code key="text">{pending.finding.text}</code>,
+                )}
             {pending.candidate.from !== pending.candidate.to && (
               <>
                 {" "}

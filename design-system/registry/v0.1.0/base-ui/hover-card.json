@@ -55,6 +55,11 @@
         "ko": {
           "description": "링크에 마우스를 올리면 뜨는 미리보기 카드"
         }
+      },
+      "classNameAccepts": {
+        "HoverCard": [
+          "*"
+        ]
       }
     }
   }

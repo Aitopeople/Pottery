@@ -29,11 +29,11 @@ const aligns = { left: "text-left", center: "text-center", right: "text-right" }
 
 /** `align` sets the text alignment; right-align amounts and counts. Headers are left-aligned by default. */
 export function TableHead({ className, align = "left", ...props }: React.ComponentProps<"th"> & { align?: keyof typeof aligns }) {
-  return <th data-slot="table-head" className={cn("h-control-md px-(--table-head-padding-x) align-middle font-medium whitespace-nowrap text-fg-subtle", aligns[align], className)} {...props} />;
+  return <th data-slot="table-head" className={cn("h-control-md px-(--table-head-padding-x) align-middle font-medium whitespace-nowrap text-fg-subtle has-[[role=checkbox]]:pr-0", aligns[align], className)} {...props} />;
 }
 
 export function TableCell({ className, align, ...props }: React.ComponentProps<"td"> & { align?: keyof typeof aligns }) {
-  return <td data-slot="table-cell" className={cn("p-(--table-cell-padding) align-middle", align && aligns[align], className)} {...props} />;
+  return <td data-slot="table-cell" className={cn("p-(--table-cell-padding) align-middle has-[[role=checkbox]]:pr-0", align && aligns[align], className)} {...props} />;
 }
 
 export function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {

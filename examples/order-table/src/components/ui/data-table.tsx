@@ -47,7 +47,7 @@ export function DataTable<T>({ columns, rows, getRowId, selectable, empty = "No 
       <TableHeader>
         <TableRow>
           {selectable && (
-            <TableHead className="w-[2.75rem] pr-0">
+            <TableHead className="w-[2.75rem]">
               <Checkbox
                 aria-label={l.selectAll}
                 checked={allChecked}
@@ -66,8 +66,8 @@ export function DataTable<T>({ columns, rows, getRowId, selectable, empty = "No 
       <TableBody>
         {rows.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={columns.length + (selectable ? 1 : 0)} className="h-[8rem] text-center text-fg-subtle">
-              {empty}
+            <TableCell colSpan={columns.length + (selectable ? 1 : 0)} align="center" className="h-[8rem]">
+              <span className="text-fg-subtle">{empty}</span>
             </TableCell>
           </TableRow>
         ) : (
@@ -77,7 +77,7 @@ export function DataTable<T>({ columns, rows, getRowId, selectable, empty = "No 
             return (
               <TableRow key={id} selected={isSelected}>
                 {selectable && (
-                  <TableCell className="w-[2.75rem] pr-0">
+                  <TableCell className="w-[2.75rem]">
                     <Checkbox
                       aria-label={l.selectRow(id)}
                       checked={isSelected}

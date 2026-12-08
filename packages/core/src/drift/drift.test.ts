@@ -248,7 +248,7 @@ describe("hard-coded motion in CSS", () => {
 });
 
 describe("checkTsx", () => {
-  it("finds the order-table drift and recommends the spec token by its previous value", () => {
+  it("finds the order-table drift: delete the class TableCell already pads with, or swap in the spec token", () => {
     const code = `import { TableCell } from "@/components/ui/table";
 export function Row({ dense }: { dense: boolean }) {
   return <TableCell className={cn("p-[16px]", dense && "gap-xs", className)}>x</TableCell>;
@@ -258,10 +258,12 @@ export function Row({ dense }: { dense: boolean }) {
     const finding = out.findings.find((f) => f.text === "p-[16px]")!;
     expect(finding.rule).toBe("arbitrary-value");
     expect(finding.element).toBe("TableCell");
+    // TableCell applies spacing.md itself, so the class only fights it: deleting it is the recommendation.
     const rec = finding.candidates!.find((c) => c.recommended)!;
-    expect(rec.replacement).toBe("p-md");
-    expect(rec.reason).toBe("previous");
-    expect(rec.to).toBe("20px");
+    expect(rec).toMatchObject({ replacement: "", reason: "already-applied", to: "20px" });
+    // The token swap is still offered, matched by its previous value (16px at HEAD, now 20px).
+    const swap = finding.candidates!.find((c) => c.replacement === "p-md")!;
+    expect(swap).toMatchObject({ reason: "previous", to: "20px", recommended: false });
     expect(out.review).toEqual([]);
     expect(out.imports[0].source).toBe("@/components/ui/table");
   });

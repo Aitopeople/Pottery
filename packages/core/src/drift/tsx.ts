@@ -5,7 +5,8 @@ import { motionLiterals, swapMotion, transitionsAll, type CheckContext } from ".
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { requiredCategory, severityOf } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
-import type { Finding, ReviewCandidate } from "./types.js";
+import type { Candidate, Finding, ReviewCandidate } from "./types.js";
+import { defaultComponentOf, isReachIn, isThemeOverride, restyleGroup } from "./usage.js";
 
 // Babel's AST is walked generically; a loose node type keeps the walker short.
 type Node = { type: string; loc?: { start: { line: number; column: number }; end: { line: number; column: number } }; start?: number; end?: number; [key: string]: any };
@@ -28,6 +29,28 @@ export interface TsxOutput {
   imports: { source: string; names: string[]; line: number; column: number }[];
 }
 
+/** Where each class in the strings starts: classes on later lines of a template literal count the line breaks before them. */
+function eachClass(strings: StaticString[], fn: (cls: string, line: number, column: number) => void): void {
+  for (const s of strings) {
+    let offset = 0;
+    for (const cls of s.value.split(/(\s+)/)) {
+      const at = offset;
+      offset += cls.length;
+      if (!cls.trim()) continue;
+      const line = s.line + (s.value.slice(0, at).match(/\n/g)?.length ?? 0);
+      const column = s.value.lastIndexOf("\n", at - 1) >= 0 ? at - s.value.lastIndexOf("\n", at - 1) : s.column + at;
+      fn(cls, line, column);
+    }
+  }
+}
+
+/** A JSX element that is a design-system component: the registry item, the name it is exported as, and the import source. */
+interface SystemElement {
+  item: string;
+  name: string;
+  source: string;
+}
+
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 function elementName(name: Node): string {
@@ -35,6 +58,52 @@ function elementName(name: Node): string {
   if (name.type === "JSXMemberExpression") return `${elementName(name.object)}.${name.property.name}`;
   if (name.type === "JSXNamespacedName") return `${name.namespace.name}:${name.name.name}`;
   return "?";
+}
+
+/**
+ * The element a Base UI `render` prop puts in place of this one: its name for `render={<Button />}`,
+ * "" for a render prop Drift cannot see into (a function, a variable), undefined without one.
+ */
+function renderedElement(open: Node): string | undefined {
+  const attr = (open.attributes as Node[]).find((a) => a.type === "JSXAttribute" && a.name.name === "render");
+  if (!attr) return undefined;
+  const value = attr.value?.type === "JSXExpressionContainer" ? attr.value.expression : undefined;
+  return value?.type === "JSXElement" ? elementName(value.openingElement.name) : "";
+}
+
+/** Icon packages whose components are content icons: a button holding only one of them shows no text. */
+const ICON_PACKAGES = /^(lucide-react|@heroicons\/react|@phosphor-icons\/react|@radix-ui\/react-icons|@tabler\/icons-react|@remixicon\/react|react-icons)(\/|$)/;
+/** Design-system exports that render a button whose content is its name. */
+const BUTTON_EXPORTS = new Set(["Button", "Toggle", "ToggleGroupItem"]);
+const NAME_ATTRIBUTES = ["aria-label", "aria-labelledby", "title"];
+/** Raw elements that hold text, not structure: an expression inside one is not a hidden composition part. */
+const PHRASING = new Set(["p", "span", "h1", "h2", "h3", "h4", "h5", "h6", "li", "dt", "dd", "label", "strong", "em", "b", "i", "small", "code", "a", "button", "td", "th"]);
+
+const jsxAttribute = (open: Node, name: string): Node | undefined =>
+  (open.attributes as Node[]).find((a) => a.type === "JSXAttribute" && a.name.name === name);
+
+/**
+ * "empty" for an attribute with no usable text (`aria-label=""`, `aria-label`, `{undefined}`), "set" for text
+ * or any expression Drift cannot evaluate (assumed to give a name), "absent" when it is not there.
+ */
+function attributeText(open: Node, name: string): "absent" | "empty" | "set" {
+  const attr = jsxAttribute(open, name);
+  if (!attr) return "absent";
+  if (!attr.value) return "empty";
+  const value: Node = attr.value.type === "JSXExpressionContainer" ? attr.value.expression : attr.value;
+  if (value.type === "StringLiteral") return value.value.trim() ? "set" : "empty";
+  if (value.type === "TemplateLiteral" && value.expressions.length === 0) return (value.quasis[0]?.value.cooked ?? "").trim() ? "set" : "empty";
+  if (value.type === "NullLiteral" || value.type === "JSXEmptyExpression" || (value.type === "Identifier" && value.name === "undefined")) return "empty";
+  return "set";
+}
+
+/** `aria-hidden` other than a literal false: the control is hidden from assistive technology on purpose. */
+function isAriaHidden(open: Node): boolean {
+  const attr = jsxAttribute(open, "aria-hidden");
+  if (!attr) return false;
+  const value = attr.value?.type === "JSXExpressionContainer" ? attr.value.expression : attr.value;
+  if (!value) return true;
+  return !((value.type === "BooleanLiteral" && value.value === false) || (value.type === "StringLiteral" && value.value === "false"));
 }
 
 function isClassNamePassthrough(node: Node): boolean {
@@ -90,6 +159,171 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   }
 
   const slice = (n: Node) => code.slice(n.start ?? 0, n.end ?? 0);
+
+  // Local names bound to design-system components: `import { Button as B }` makes <B> a Button,
+  // `import * as UI` makes <UI.Button> one. Type-only imports render nothing.
+  const componentOf = ctx.componentOf ?? defaultComponentOf;
+  const systemLocals = new Map<string, { item: string; source: string; imported?: string }>();
+  const iconLocals = new Set<string>();
+  for (const stmt of (ast.program?.body ?? []) as Node[]) {
+    if (stmt.type !== "ImportDeclaration" || stmt.importKind === "type") continue;
+    if (ICON_PACKAGES.test(stmt.source.value)) for (const spec of stmt.specifiers as Node[]) iconLocals.add(spec.local.name);
+    const item = componentOf(stmt.source.value);
+    if (!item) continue;
+    for (const spec of stmt.specifiers as Node[]) {
+      if (spec.importKind === "type") continue;
+      const imported =
+        spec.type === "ImportSpecifier" ? (spec.imported.type === "Identifier" ? spec.imported.name : spec.imported.value) : spec.type === "ImportDefaultSpecifier" ? "default" : undefined;
+      systemLocals.set(spec.local.name, { item, source: stmt.source.value, imported });
+    }
+  }
+  const systemElement = (name: string): SystemElement | undefined => {
+    const [root, ...rest] = name.split(".");
+    const local = systemLocals.get(root);
+    if (!local) return undefined;
+    const exported = local.imported ? [local.imported, ...rest].join(".") : rest.join(".");
+    return exported ? { item: local.item, name: exported, source: local.source } : undefined;
+  };
+
+  /** A button: raw `<button>`, or a design-system Button, Toggle or ToggleGroupItem. */
+  const isButton = (name: string) => name === "button" || BUTTON_EXPORTS.has(systemElement(name)?.name ?? "");
+
+  /** An icon with no name of its own: an `*Icon` component, one from an icon package, or an `<svg>` without a `<title>`. */
+  const isSilentIcon = (child: Node): boolean => {
+    if (child.type !== "JSXElement") return false;
+    const open = child.openingElement;
+    const name = elementName(open.name);
+    if (NAME_ATTRIBUTES.some((a) => attributeText(open, a) === "set")) return false;
+    if (name === "svg") return !(child.children as Node[]).some((c) => c.type === "JSXElement" && elementName(c.openingElement.name) === "title");
+    return /Icon$/.test(name) || iconLocals.has(name.split(".")[0]);
+  };
+
+  /**
+   * icon-button-label: a button whose only content is an icon has no accessible name unless it gets one from
+   * aria-label, aria-labelledby or title. With `render={<Button />}` (a Base UI trigger) the two elements are
+   * one button, so either may carry the name. Anything Drift cannot see (a spread, an expression child, text,
+   * another element) counts as a possible name.
+   */
+  const checkIconButton = (n: Node, name: string) => {
+    if (ctx.rules.severity["icon-button-label"] === "off") return;
+    const open = n.openingElement;
+    const renderAttr = jsxAttribute(open, "render");
+    const rendered = renderAttr?.value?.type === "JSXExpressionContainer" && renderAttr.value.expression.type === "JSXElement" ? (renderAttr.value.expression.openingElement as Node) : undefined;
+    if (!isButton(name) && !(rendered && isButton(elementName(rendered.name)))) return;
+    const opens = rendered ? [open, rendered] : [open];
+    if (opens.some((o) => (o.attributes as Node[]).some((a) => a.type === "JSXSpreadAttribute") || isAriaHidden(o))) return;
+    const children = (n.children as Node[]).filter((c) => !(c.type === "JSXText" && !c.value.trim()));
+    if (children.length === 0 || !children.every(isSilentIcon)) return;
+    let empty: string | undefined;
+    for (const o of opens) {
+      for (const attr of NAME_ATTRIBUTES) {
+        const text = attributeText(o, attr);
+        if (text === "set") return;
+        if (text === "empty") empty ??= attr;
+      }
+    }
+    findings.push({
+      rule: "icon-button-label",
+      severity: ctx.rules.severity["icon-button-label"],
+      file: ctx.file,
+      line: open.loc.start.line,
+      column: open.loc.start.column + 1,
+      message: coreMessages().drift.iconButtonLabel(name, empty),
+      text: `<${name}>`,
+      element: name,
+    });
+  };
+
+  /**
+   * complete-composition: a composable component used without a part it requires (DialogContent without
+   * DialogTitle has no accessible name). The parts come from the registry item's `meta.composition`. A part
+   * counts anywhere in the subtree, conditional branches included. When it is missing, the element is
+   * reported only if Drift saw everything that could render it: a spread on the element, an expression
+   * child or a project component in its structure (outside text elements and the component's own parts)
+   * may hold the part, so those are skipped.
+   */
+  const checkComposition = (n: Node, name: string) => {
+    if (ctx.rules.severity["complete-composition"] === "off") return;
+    const system = systemElement(name);
+    const rule = system && ctx.usage?.get(system.item)?.composition?.[system.name];
+    if (!system || !rule) return;
+    const open = n.openingElement;
+    if ((open.attributes as Node[]).some((a) => a.type === "JSXSpreadAttribute")) return;
+    if ((rule.orProps ?? []).some((p) => attributeText(open, p) === "set")) return;
+
+    const found = new Set<string>();
+    let opaque = false;
+    const family = (el: SystemElement | undefined) => el?.item === system.item;
+    /** `structural`: an expression or unknown component here could render a required part. */
+    const visit = (node: Node, structural: boolean): void => {
+      if (!node || typeof node.type !== "string") return;
+      if (node.type === "JSXElement") {
+        const childName = elementName(node.openingElement.name);
+        const childSystem = systemElement(childName);
+        if (childSystem) found.add(childSystem.name);
+        // A project component may render the part; an icon cannot.
+        else if (structural && /^[A-Z]/.test(childName) && !/Icon$/.test(childName) && !iconLocals.has(childName.split(".")[0])) opaque = true;
+        for (const attr of node.openingElement.attributes as Node[]) if (attr.type === "JSXAttribute" && attr.value) visit(attr.value, false);
+        const inner = structural && !family(childSystem) && !PHRASING.has(childName);
+        for (const c of node.children as Node[]) visit(c, inner);
+        return;
+      }
+      if (node.type === "JSXFragment") {
+        for (const c of node.children as Node[]) visit(c, structural);
+        return;
+      }
+      if (node.type === "JSXSpreadChild") {
+        if (structural) opaque = true;
+        return;
+      }
+      if (node.type === "JSXExpressionContainer") return visitExpression(node.expression, structural);
+      for (const key of Object.keys(node)) {
+        if (key === "loc") continue;
+        const value = node[key];
+        if (Array.isArray(value)) for (const v of value) visit(v, false);
+        else if (value && typeof value === "object" && typeof value.type === "string") visit(value, false);
+      }
+    };
+    /** An expression in a child position: JSX in it is searched; anything that computes elements is opaque. */
+    const visitExpression = (e: Node, structural: boolean): void => {
+      switch (e.type) {
+        case "JSXElement":
+        case "JSXFragment":
+          return visit(e, structural);
+        case "ConditionalExpression":
+          visitExpression(e.consequent, structural);
+          return visitExpression(e.alternate, structural);
+        case "LogicalExpression":
+          return visitExpression(e.right, structural);
+        case "ParenthesizedExpression":
+          return visitExpression(e.expression, structural);
+        case "StringLiteral":
+        case "NumericLiteral":
+        case "TemplateLiteral":
+        case "NullLiteral":
+        case "BooleanLiteral":
+        case "JSXEmptyExpression":
+          return;
+        default:
+          // A call (`.map`, a render helper), a variable such as `children`: parts may be inside.
+          visit(e, false);
+          if (structural) opaque = true;
+      }
+    };
+    for (const c of n.children as Node[]) visit(c, true);
+    const missing = rule.requires.filter((part) => !found.has(part));
+    if (!missing.length || opaque) return;
+    findings.push({
+      rule: "complete-composition",
+      severity: ctx.rules.severity["complete-composition"],
+      file: ctx.file,
+      line: open.loc.start.line,
+      column: open.loc.start.column + 1,
+      message: coreMessages().drift.missingPart(name, missing, rule.orProps ?? []),
+      text: `<${name}>`,
+      element: name,
+    });
+  };
 
   // Top-level `const X = { ... }` maps. `className={X[key]}` is static: every value in X is a candidate class list.
   const constObjects = new Map<string, Node>();
@@ -177,45 +411,104 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   };
 
   const checkClasses = (strings: StaticString[], element?: string) => {
-    for (const s of strings) {
-      let offset = 0;
-      for (const cls of s.value.split(/(\s+)/)) {
-        const at = offset;
-        offset += cls.length;
-        if (!cls.trim()) continue;
-        if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) continue;
-        const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars);
-        if (!verdict) continue;
-        if (verdict.token) tokens.add(verdict.token.path);
-        if (!verdict.rule) continue;
-        const candidates =
-          verdict.rule === "arbitrary-value" && verdict.arbitrary
-            ? suggestTokens({
-                theme: ctx.theme,
-                category: verdict.category,
-                value: verdict.arbitrary,
-                element,
-                property: verdict.property,
-                spec: ctx.spec,
-                format: (t) => tokenClass(cls, verdict.prefix, t, ctx.theme),
-              })
-            : varCandidates(cls, verdict, element, ctx);
+    eachClass(strings, (cls, line, column) => {
+      if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) return;
+      // The design system's own components may set scheme-specific colours; a product's call site may not.
+      if (!ctx.inSystem && ctx.rules.severity["no-theme-overrides"] !== "off" && isThemeOverride(cls, ctx.theme)) {
         findings.push({
-          rule: verdict.rule,
-          severity: severityOf(ctx.rules, verdict.rule, verdict.category),
+          rule: "no-theme-overrides",
+          severity: ctx.rules.severity["no-theme-overrides"],
           file: ctx.file,
-          // Classes on later lines of a template literal: count the line breaks before them.
-          line: s.line + (s.value.slice(0, at).match(/\n/g)?.length ?? 0),
-          column: s.value.lastIndexOf("\n", at - 1) >= 0 ? at - s.value.lastIndexOf("\n", at - 1) : s.column + at,
-          message: verdict.message ?? cls,
+          line,
+          column,
+          message: coreMessages().drift.themeOverride(cls),
           text: cls,
-          category: verdict.category,
-          property: verdict.property,
+          category: "color",
           element,
-          candidates,
         });
       }
-    }
+      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars);
+      if (!verdict) return;
+      if (verdict.token) tokens.add(verdict.token.path);
+      if (!verdict.rule) return;
+      const suggested =
+        verdict.rule === "arbitrary-value" && verdict.arbitrary
+          ? suggestTokens({
+              theme: ctx.theme,
+              category: verdict.category,
+              value: verdict.arbitrary,
+              element,
+              property: verdict.property,
+              spec: ctx.spec,
+              format: (t) => tokenClass(cls, verdict.prefix, t, ctx.theme),
+            })
+          : varCandidates(cls, verdict, element, ctx);
+      const candidates = element && suggested ? preferRemoval(suggested, cls, element) : suggested;
+      findings.push({
+        rule: verdict.rule,
+        severity: severityOf(ctx.rules, verdict.rule, verdict.category),
+        file: ctx.file,
+        line,
+        column,
+        message: verdict.message ?? cls,
+        text: cls,
+        category: verdict.category,
+        property: verdict.property,
+        element,
+        candidates,
+      });
+    });
+  };
+
+  /** A class that layout-only-classname would report on this element: it restyles a design-system component. */
+  const restylesComponent = (cls: string, element: string): boolean => {
+    const system = systemElement(element);
+    if (!system || ctx.rules.severity["layout-only-classname"] === "off") return false;
+    const accepted = new Set<string>(ctx.usage?.get(system.item)?.classNameAccepts?.[system.name] ?? []);
+    if (accepted.has("*")) return false;
+    const group = restyleGroup(cls, ctx.theme);
+    return !!group && !accepted.has(group);
+  };
+
+  /**
+   * When the spec names the token for this spot on a design-system component, the component already applies
+   * it, so the class only fights the component's own (cn joins, it does not merge). Swapping in the token
+   * class would trade one finding for layout-only-classname; deleting the class is the fix, so it comes
+   * first and is the recommendation.
+   */
+  const preferRemoval = (candidates: Candidate[], cls: string, element: string): Candidate[] => {
+    const spec = candidates.find((c) => c.recommended);
+    if (!spec || !restylesComponent(cls, element)) return candidates;
+    return [
+      { token: spec.token, replacement: "", reason: "already-applied", from: spec.from, to: spec.to, recommended: true },
+      ...candidates.map((c) => ({ ...c, recommended: false })),
+    ];
+  };
+
+  /**
+   * Classes on a design-system component. layout-only-classname: className places the element (margin,
+   * size, position, flex and grid item properties); a class that changes its look conflicts with the
+   * component's own classes, because cn joins rather than merges. no-reach-in-selectors: a variant such as
+   * `[&_svg]:` or `*:` styles the component's internals, which its props and variants own.
+   */
+  const checkComponentClasses = (strings: StaticString[], element: string, system: SystemElement) => {
+    const placement = ctx.rules.severity["layout-only-classname"];
+    const reachIn = ctx.rules.severity["no-reach-in-selectors"];
+    // A part with no look of its own (PopoverTrigger) has no internals to reach into either.
+    const accepted = new Set<string>(ctx.usage?.get(system.item)?.classNameAccepts?.[system.name] ?? []);
+    if (accepted.has("*")) return;
+    const push = (rule: "layout-only-classname" | "no-reach-in-selectors", cls: string, line: number, column: number, message: string) =>
+      findings.push({ rule, severity: ctx.rules.severity[rule], file: ctx.file, line, column, message, text: cls, element });
+    eachClass(strings, (cls, line, column) => {
+      if (ctx.rules.ignoreClasses.some((r) => r.test(cls))) return;
+      if (isReachIn(cls)) {
+        if (reachIn !== "off") push("no-reach-in-selectors", cls, line, column, coreMessages().drift.reachIn(cls, element, system.source));
+        return;
+      }
+      if (placement === "off") return;
+      const group = restyleGroup(cls, ctx.theme);
+      if (group && !accepted.has(group)) push("layout-only-classname", cls, line, column, coreMessages().drift.layoutOnlyClassName(cls, element, system.source));
+    });
   };
 
   const checkStyle = (obj: Node, element: string) => {
@@ -309,6 +602,8 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           element: name,
         });
       }
+      checkIconButton(n, name);
+      checkComposition(n, name);
       for (const attr of open.attributes) {
         if (attr.type !== "JSXAttribute") continue;
         const attrName = attr.name.name;
@@ -316,6 +611,10 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           const strings: StaticString[] = [];
           collectClasses(attr.value, strings);
           checkClasses(strings, name);
+          // With `render={<Button />}` the className lands on the rendered element, so that one decides.
+          const rendered = renderedElement(open);
+          const target = rendered === undefined ? systemElement(name) : rendered && systemElement(rendered);
+          if (target) checkComponentClasses(strings, rendered || name, target);
         } else if (attrName === "style" && attr.value?.expression?.type === "ObjectExpression") {
           checkStyle(attr.value.expression, name);
         } else if (attr.value) {

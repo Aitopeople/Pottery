@@ -64,6 +64,28 @@
         "ko": {
           "description": "되돌릴 수 없는 작업 전에 확인을 받는 대화 상자"
         }
+      },
+      "classNameAccepts": {
+        "AlertDialog": [
+          "*"
+        ],
+        "AlertDialogTrigger": [
+          "*"
+        ],
+        "AlertDialogClose": [
+          "*"
+        ]
+      },
+      "composition": {
+        "AlertDialogContent": {
+          "requires": [
+            "AlertDialogTitle"
+          ],
+          "orProps": [
+            "aria-label",
+            "aria-labelledby"
+          ]
+        }
       }
     }
   }

@@ -39,6 +39,16 @@
         "ko": {
           "description": "패딩을 토큰 이름으로만 받는 범용 블록"
         }
+      },
+      "classNameAccepts": {
+        "Box": [
+          "background",
+          "border",
+          "radius",
+          "shadow",
+          "color",
+          "typography"
+        ]
       }
     }
   }

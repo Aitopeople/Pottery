@@ -1,0 +1,233 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { loadDriftRules, severityOf } from "../drift/rules.js";
+import type { RuleId, Severity, TokenCategory } from "../drift/types.js";
+import { loadCatalog, readRegistryIndexIfBuilt, type PotteryContext } from "../find/catalog.js";
+import { HIDDEN_NAMESPACES, NAMESPACE_USAGE, tokenTemplate } from "../find/usage.js";
+import type { Locale } from "../i18n/index.js";
+import { componentStatus } from "../registry/lock.js";
+import { generateTokens } from "../tokens/generate.js";
+import { readTokenSource } from "../tokens/source.js";
+import { readJson, toPosix } from "../util.js";
+
+/** Bumped when a field is removed or changes meaning; new fields do not bump it. */
+export const INFO_SCHEMA = 1;
+
+/** Packages whose installed version decides what code an agent may write. */
+export const INFO_PACKAGES = ["react", "tailwindcss", "@base-ui/react", "vite", "motion"] as const;
+
+export interface PotteryInfo {
+  schema: number;
+  /** CLI version. */
+  pottery: string;
+  project: {
+    root: string;
+    packageManager: { name: string; version: string | null } | null;
+    /** Installed versions, null when the package is not installed. */
+    packages: Record<string, string | null>;
+    /** The tsconfig `paths` entry the component alias goes through, e.g. `{ "@/*": ["./src/*"] }`. */
+    pathAlias: Record<string, string[]> | null;
+  };
+  /** Null inside a design-system repository, which has no pottery config. */
+  config: {
+    file: string;
+    components: { dir: string; alias: string };
+    globalCss: string;
+    previewSetup: string | null;
+    drift: { include: string[] };
+    /** Languages story sample text is written in (`sample({ en, ko })`), when the utils item is installed. */
+    locales?: Locale[];
+  } | null;
+  system: {
+    /** `system.source` or `system.package` from the config; null inside the design system itself. */
+    source: string | null;
+    package: string | null;
+    dir: string;
+    name: string;
+    /** Registry version (the design system's package version). */
+    version: string;
+    implementation: string;
+  };
+  components: {
+    installed: { name: string; version: string; maturity: string | null; modified: string[]; missing: string[] }[];
+    available: { name: string; title: string; description: string; ko: string | null; maturity: string | null; exports: string[] }[];
+  };
+  tokens: {
+    namespaces: {
+      namespace: string;
+      /** Forms to write; `{name}` is a name from `names`, `{var}` its CSS variable `--<namespace>-<name>`. */
+      write: string[];
+      names: string[];
+      /**
+       * Names whose usual form is not `write[0]`, by that form: `{ "text-{name}": ["fg", "on-primary"] }`.
+       * Their role is in the name (text on a surface, a border), so the other forms are rarely right.
+       */
+      writeFor?: Record<string, string[]>;
+      /** Only with `values`: light value, or `{ light, dark }` when the modes differ. */
+      values?: Record<string, string | { light: string; dark: string }>;
+    }[];
+    deprecated: { path: string; replacement: string | null }[];
+  };
+  rules: {
+    /** Token categories Drift requires tokens for, with their level and the CSS properties in each. */
+    tokenRequired: { category: TokenCategory; severity: Severity; properties: string[] }[];
+    severity: Record<RuleId, Severity>;
+    /** Raw elements that have a design-system component to use instead. */
+    rawHtml: string[];
+    /** Commands to run before finishing work. */
+    verify: string[];
+  };
+  commands: { name: string; description: string }[];
+}
+
+export interface InfoOptions {
+  version: string;
+  commands: { name: string; description: string }[];
+  /** Include token values. */
+  values?: boolean;
+}
+
+/** `pnpm@12.26.0+sha512…` → { pnpm, 12.26.0 }; otherwise the lockfile names the manager. Searched up from `root`. */
+export function detectPackageManager(root: string): PotteryInfo["project"]["packageManager"] {
+  const locks: [string, string][] = [
+    ["pnpm-lock.yaml", "pnpm"],
+    ["yarn.lock", "yarn"],
+    ["bun.lock", "bun"],
+    ["bun.lockb", "bun"],
+    ["package-lock.json", "npm"],
+  ];
+  for (let dir = root; ; dir = dirname(dir)) {
+    const pkg = join(dir, "package.json");
+    if (existsSync(pkg)) {
+      const field = readJson<{ packageManager?: string }>(pkg).packageManager;
+      const m = field ? /^([\w-]+)@([^+\s]+)/.exec(field) : null;
+      if (m) return { name: m[1], version: m[2] };
+    }
+    const lock = locks.find(([file]) => existsSync(join(dir, file)));
+    if (lock) return { name: lock[1], version: null };
+    if (dirname(dir) === dir) return null;
+  }
+}
+
+/** The version of `name` as Node would resolve it from `root`: the nearest node_modules up the tree. */
+export function installedVersion(root: string, name: string): string | null {
+  for (let dir = root; ; dir = dirname(dir)) {
+    const file = join(dir, "node_modules", name, "package.json");
+    if (existsSync(file)) return readJson<{ version?: string }>(file).version ?? null;
+    if (dirname(dir) === dir) return null;
+  }
+}
+
+/** JSON with comments and trailing commas, as tsconfig allows. */
+function parseJsonc(text: string): unknown {
+  const stripped = text.replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, str: string | undefined) => str ?? "");
+  return JSON.parse(stripped.replace(/,(\s*[}\]])/g, "$1"));
+}
+
+/** The `paths` entry whose pattern covers `alias` (`@/*` for `@/components/ui`), from tsconfig.json or tsconfig.app.json. */
+export function pathAliasFor(root: string, alias: string): Record<string, string[]> | null {
+  for (const name of ["tsconfig.json", "tsconfig.app.json"]) {
+    const file = join(root, name);
+    if (!existsSync(file)) continue;
+    let paths: Record<string, string[]> | undefined;
+    try {
+      paths = (parseJsonc(readFileSync(file, "utf8")) as { compilerOptions?: { paths?: Record<string, string[]> } }).compilerOptions?.paths;
+    } catch {
+      continue;
+    }
+    for (const [pattern, targets] of Object.entries(paths ?? {})) {
+      const prefix = pattern.replace(/\*$/, "");
+      if (pattern.endsWith("*") ? alias.startsWith(prefix) : alias === pattern) return { [pattern]: targets };
+    }
+  }
+  return null;
+}
+
+/** Everything an agent needs to know before writing UI code in this project. Read-only; no network. */
+export async function collectInfo(context: PotteryContext, options: InfoOptions): Promise<PotteryInfo> {
+  const { config, systemDir } = context;
+  const tokenSet = generateTokens(readTokenSource(systemDir));
+  const catalog = loadCatalog(context, tokenSet, { specs: false });
+  const rules = await loadDriftRules(systemDir);
+  const systemPkg = existsSync(join(systemDir, "package.json")) ? readJson<{ name?: string; version?: string }>(join(systemDir, "package.json")) : {};
+  const index = readRegistryIndexIfBuilt(context.registryDir);
+  const posix = (p: string) => toPosix(relative(context.root, p)) || ".";
+
+  const namespaces = new Map<string, PotteryInfo["tokens"]["namespaces"][number]>();
+  for (const token of tokenSet.semantic) {
+    if (HIDDEN_NAMESPACES.has(token.namespace) || token.deprecated) continue;
+    let entry = namespaces.get(token.namespace);
+    if (!entry) {
+      entry = { namespace: token.namespace, write: NAMESPACE_USAGE[token.namespace]?.write ?? ["var({var})"], names: [] };
+      namespaces.set(token.namespace, entry);
+    }
+    entry.names.push(token.name);
+    const own = tokenTemplate(token);
+    if (own !== entry.write[0]) ((entry.writeFor ??= {})[own] ??= []).push(token.name);
+    if (options.values) (entry.values ??= {})[token.name] = token.dark === token.light ? token.light : { light: token.light, dark: token.dark };
+  }
+
+  const byCategory = new Map<TokenCategory, string[]>();
+  for (const t of rules.tokenRequired) byCategory.set(t.category, [...(byCategory.get(t.category) ?? []), t.prop]);
+
+  const lock = context.lock;
+  const utilsFiles = Object.keys(lock?.components.utils?.files ?? {});
+  return {
+    schema: INFO_SCHEMA,
+    pottery: options.version,
+    project: {
+      root: context.root,
+      packageManager: detectPackageManager(context.root),
+      packages: Object.fromEntries(INFO_PACKAGES.map((name) => [name, installedVersion(context.root, name)])),
+      pathAlias: config ? pathAliasFor(context.root, config.components.alias) : null,
+    },
+    config: config
+      ? {
+          file: posix(config.configFile ?? ""),
+          components: { dir: config.components.dir, alias: config.components.alias },
+          globalCss: config.styles.global,
+          previewSetup: config.preview.setup ?? null,
+          drift: { include: config.drift.include },
+          ...(utilsFiles.some((f) => f.endsWith("/sample.ts")) ? { locales: ["en", "ko"] as Locale[] } : {}),
+        }
+      : null,
+    system: {
+      source: config?.raw.system.source ?? null,
+      package: config?.raw.system.package ?? null,
+      dir: posix(systemDir),
+      name: index?.name ?? systemPkg.name ?? "",
+      version: index?.version ?? systemPkg.version ?? "",
+      implementation: context.implementation,
+    },
+    components: {
+      installed: lock
+        ? componentStatus(context.root, lock).map((s) => ({
+            name: s.name,
+            version: s.entry.version,
+            maturity: s.entry.maturity ?? null,
+            modified: s.modified,
+            missing: s.missing,
+          }))
+        : [],
+      available: catalog.components.map((c) => ({
+        name: c.name,
+        title: c.title,
+        description: c.description,
+        ko: c.i18n?.ko?.description ?? null,
+        maturity: c.maturity ?? null,
+        exports: c.exports,
+      })),
+    },
+    tokens: {
+      namespaces: [...namespaces.values()],
+      deprecated: tokenSet.semantic.filter((t) => t.deprecated).map((t) => ({ path: t.path, replacement: t.replacement ?? null })),
+    },
+    rules: {
+      tokenRequired: [...byCategory].map(([category, properties]) => ({ category, severity: severityOf(rules, "hardcoded", category), properties })),
+      severity: rules.severity,
+      rawHtml: [...rules.rawHtml],
+      verify: context.inSystem ? ["pottery tokens build", "pottery registry build", "pottery maturity"] : ["pottery check"],
+    },
+    commands: options.commands,
+  };
+}

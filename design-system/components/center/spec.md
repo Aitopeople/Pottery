@@ -26,7 +26,7 @@ None.
 
 ## Spacing
 
-- Center adds no spacing or size of its own. Padding and height come from the parent or `className`.
+- Center adds no spacing, size or look of its own. Padding, height, border, background and text style come from the parent or `className`.
 
 ```pottery-rules
 {}

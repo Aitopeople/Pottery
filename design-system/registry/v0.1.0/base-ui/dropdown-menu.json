@@ -62,6 +62,14 @@
         "ko": {
           "description": "트리거를 누르면 열리는 액션 메뉴"
         }
+      },
+      "classNameAccepts": {
+        "DropdownMenu": [
+          "*"
+        ],
+        "DropdownMenuTrigger": [
+          "*"
+        ]
       }
     }
   }

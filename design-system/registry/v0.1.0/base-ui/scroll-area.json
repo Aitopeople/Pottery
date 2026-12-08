@@ -43,6 +43,13 @@
         "ko": {
           "description": "운영체제와 상관없이 같은 모양의 스크롤 영역"
         }
+      },
+      "classNameAccepts": {
+        "ScrollArea": [
+          "background",
+          "border",
+          "radius"
+        ]
       }
     }
   }
