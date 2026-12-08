@@ -21,6 +21,11 @@
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
 - hover는 눌린 상태의 색(`color.surface.muted`, `color.fg.default`)을 보여 준다. 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- 누르는 동안 토글는 `transition-duration.instant` 동안 `ease.out`으로 `motion.scale-press`까지 줄었다가 떼면 돌아온다. hover 색도 같은 시간에 바뀐다. 비활성이면 줄지 않는다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 `motion.scale-press`가 1이라 줄지 않는다.
+
 ## 접근성
 
 - 역할: `aria-pressed`를 가진 네이티브 `<button>`(Base UI Toggle).

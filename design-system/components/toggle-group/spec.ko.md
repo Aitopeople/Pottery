@@ -23,6 +23,11 @@
 - hover는 항목에 눌린 상태의 색을 보여 준다. 포인터 상호작용이라 스토리가 없다.
 - `required` — 단일 모드에서 항목 하나가 늘 눌려 있다 → `Required`
 
+## 모션
+
+- 누르는 동안 항목는 `transition-duration.instant` 동안 `ease.out`으로 `motion.scale-press`까지 줄었다가 떼면 돌아온다. hover 색도 같은 시간에 바뀐다. 비활성이면 줄지 않는다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 `motion.scale-press`가 1이라 줄지 않는다.
+
 ## 접근성
 
 - 역할: ToggleGroup은 `<div role="group">`이고, ToggleGroupItem은 `aria-pressed`를 가진 네이티브 `<button>`(Base UI Toggle)이다. 그룹 이름은 `aria-label`이나 `aria-labelledby`로 준다.

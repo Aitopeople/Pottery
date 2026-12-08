@@ -25,6 +25,11 @@ Starts an action on the current screen: save, submit, open a dialog.
 - `loading` — `disabled` with `focusableWhenDisabled`, so focus stays on the button while the action runs
 - Hover darkens the background (`color.primary-hover` or `color.surface-muted`); it is a pointer interaction, so it has no story.
 
+## Motion
+
+- While pressed, the button shrinks to `motion.scale-press` over `transition-duration.instant` with `ease.out` and returns on release; hover colours change over the same duration. A disabled one does not shrink.
+- Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) `motion.scale-press` is 1, so it does not shrink.
+
 ## Accessibility
 
 - Role: native `<button>` (Base UI Button). Use `render` for another element; Base UI keeps the button role and keyboard handling.

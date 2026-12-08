@@ -48,7 +48,10 @@
       "spacing.control-sm",
       "radius.md",
       "font-weight.medium",
-      "text.body-sm"
+      "text.body-sm",
+      "transition-duration.instant",
+      "ease.out",
+      "motion.scale-press"
     ],
     "client": true
   }

@@ -25,6 +25,11 @@
 - `loading` — `disabled`와 `focusableWhenDisabled`를 함께 줘서, 동작이 끝날 때까지 포커스가 버튼에 남는다
 - hover는 배경을 어둡게 한다(`color.primary-hover` 또는 `color.surface-muted`). 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- 누르는 동안 버튼는 `transition-duration.instant` 동안 `ease.out`으로 `motion.scale-press`까지 줄었다가 떼면 돌아온다. hover 색도 같은 시간에 바뀐다. 비활성이면 줄지 않는다.
+- 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 `motion.scale-press`가 1이라 줄지 않는다.
+
 ## 접근성
 
 - 역할: 네이티브 `<button>`(Base UI Button). 다른 요소가 필요하면 `render`를 쓴다. Base UI가 버튼 역할과 키보드 처리를 유지한다.
