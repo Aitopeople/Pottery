@@ -12,12 +12,12 @@ import {
   toPosix,
   type InstallResult,
   type PotteryConfig,
-} from "@pottery/core";
+} from "@ptry/core";
 
 function configSource(config: PotteryConfig, minimal: boolean): string {
   const system = config.system.source ? `{ source: ${JSON.stringify(config.system.source)} }` : `{ package: ${JSON.stringify(config.system.package)} }`;
   const lines = [
-    'import type { PotteryConfig } from "@pottery/core";',
+    'import type { PotteryConfig } from "@ptry/core";',
     "",
     "export default {",
     `  system: ${system},`,

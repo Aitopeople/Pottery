@@ -1,5 +1,5 @@
 {
-  "name": "@pottery/core",
+  "name": "@ptry/core",
   "version": "0.1.0",
   "description": "Pottery core: config, token generator, Drift engine, registry",
   "type": "module",

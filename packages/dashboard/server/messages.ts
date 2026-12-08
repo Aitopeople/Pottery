@@ -1,4 +1,4 @@
-import { getLocale, type Locale } from "@pottery/core";
+import { getLocale, type Locale } from "@ptry/core";
 
 const en = {
   noSourceLocation: "The selected element has no source location. Select it again",

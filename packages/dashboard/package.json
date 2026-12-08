@@ -1,5 +1,5 @@
 {
-  "name": "@pottery/dashboard",
+  "name": "@ptry/dashboard",
   "version": "0.1.0",
   "description": "Pottery local dashboard: token editing, preview, Drift, project explorer",
   "type": "module",
@@ -44,7 +44,7 @@
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {
-    "@pottery/core": "workspace:*",
+    "@ptry/core": "workspace:*",
     "magic-string": "^1.4.5",
     "vite": "^8.4.1"
   },

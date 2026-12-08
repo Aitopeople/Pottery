@@ -1,5 +1,5 @@
 {
-  "name": "@pottery/cli",
+  "name": "@ptry/cli",
   "version": "0.1.0",
   "description": "Pottery CLI: init, add, check, tokens build, dev",
   "type": "module",
@@ -39,8 +39,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@pottery/core": "workspace:*",
-    "@pottery/dashboard": "workspace:*",
+    "@ptry/core": "workspace:*",
+    "@ptry/dashboard": "workspace:*",
     "cac": "^7.1.1"
   }
 }

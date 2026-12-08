@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag like v0.1.0 to publish @pottery/cli, core, dashboard and design-system to npm.
-# Needs an npm automation token with publish rights on the @pottery scope, saved as the NPM_TOKEN secret.
+# Push a tag like v0.1.0 to publish @ptry/cli, core, dashboard and design-system to npm.
+# Needs an npm automation token with publish rights on the @ptry scope, saved as the NPM_TOKEN secret.
 on:
   push:
     tags: ["v*"]

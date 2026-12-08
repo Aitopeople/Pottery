@@ -1,12 +1,12 @@
-# @pottery/design-system
+# @ptry/design-system
 
 Pottery's default design system: token sources and generated `tokens.css`, 86 Base UI + Tailwind CSS v4 components in a registry, specs in English and Korean, and Drift rules.
 
 Use it from a product with the Pottery CLI:
 
 ```bash
-pnpm add -D @pottery/cli @pottery/design-system
-pnpm pottery init --package @pottery/design-system --components button,table
+pnpm add -D @ptry/cli @ptry/design-system
+pnpm pottery init --package @ptry/design-system --components button,table
 ```
 
 Components are copied into your project (`src/components/ui`), so you own and can edit them; `pottery add` never overwrites a file you changed.

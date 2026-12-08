@@ -1,4 +1,4 @@
-import { getLocale, type Locale } from "@pottery/core";
+import { getLocale, type Locale } from "@ptry/core";
 
 const en = {
   langOption: "Output language: en | ko (default: POTTERY_LANG, then the system language)",

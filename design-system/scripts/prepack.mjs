@@ -1,4 +1,4 @@
-// Runs before `pnpm pack` / `pnpm publish` of @pottery/design-system.
+// Runs before `pnpm pack` / `pnpm publish` of @ptry/design-system.
 // - Rebuilds tokens (dist/tokens.css is gitignored) and the registry.
 // - Writes drift-rules.js from drift-rules.ts: Node refuses to strip TypeScript types from files under
 //   node_modules, so an installed design system must ship plain JavaScript for its Drift rules.

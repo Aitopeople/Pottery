@@ -17,7 +17,7 @@ import {
   setLocale,
   writeBaseline,
   type ReportFormat,
-} from "@pottery/core";
+} from "@ptry/core";
 import { runAdd, runInit } from "./init.js";
 import { t } from "./messages.js";
 
@@ -122,7 +122,7 @@ cli
   .action(async (opts: { port: number }) => {
     const port = Number(opts.port);
     if (!Number.isInteger(port) || port < 1 || port > 65534) throw new Error(m.dev.badPort(opts.port));
-    const { startDashboard } = await import("@pottery/dashboard");
+    const { startDashboard } = await import("@ptry/dashboard");
     const server = await startDashboard({ root: process.cwd(), port });
     console.log(m.dev.dashboard(server.url));
     console.log(m.dev.preview(server.previewUrl));

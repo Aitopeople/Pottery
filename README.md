@@ -92,8 +92,8 @@ A product in one language can instead change the defaults in its installed copy:
 In a Vite + React 19 + Tailwind CSS v4 project with an `@/` alias for `src` (in both `tsconfig` paths and Vite), on Node 22.18+:
 
 ```bash
-pnpm add -D @pottery/cli @pottery/design-system
-pnpm pottery init --package @pottery/design-system --components button,table
+pnpm add -D @ptry/cli @ptry/design-system
+pnpm pottery init --package @ptry/design-system --components button,table
 ```
 
 `init` writes `pottery.config.ts`, imports the design system's tokens in `src/styles/global.css`, copies the components into `src/components/ui`, and prints the packages they need (for example `pnpm add @base-ui/react`). Then:

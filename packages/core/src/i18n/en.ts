@@ -1,4 +1,4 @@
-/** English messages for @pottery/core. `ko.ts` must have the same shape (typed as `CoreMessages`). */
+/** English messages for @ptry/core. `ko.ts` must have the same shape (typed as `CoreMessages`). */
 export const en = {
   drift: {
     arbitraryValue: (cls: string, category: string) => `Arbitrary value ${cls}: ${category} values must use a token`,

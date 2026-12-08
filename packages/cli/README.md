@@ -1,10 +1,10 @@
-# @pottery/cli
+# @ptry/cli
 
 The `pottery` command: adopt a design system in a product, check it for Drift, and open the local dashboard.
 
 ```bash
-pnpm add -D @pottery/cli @pottery/design-system
-pnpm pottery init --package @pottery/design-system --components button,table
+pnpm add -D @ptry/cli @ptry/design-system
+pnpm pottery init --package @ptry/design-system --components button,table
 pnpm pottery check
 pnpm pottery dev
 ```

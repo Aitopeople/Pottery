@@ -41,7 +41,7 @@ import {
   writeFileAtomic,
   type Overrides,
   type ResolvedConfig,
-} from "@pottery/core";
+} from "@ptry/core";
 import { compactDiff, lineDiff } from "./diff.js";
 import { ChangeHistory, type ChangeDetail } from "./history.js";
 import { isUnder, pathKey, samePath, workingChanges, workingContents } from "./working.js";

@@ -1,6 +1,6 @@
 # Changelog
 
-All packages (`@pottery/cli`, `@pottery/core`, `@pottery/dashboard`, `@pottery/design-system`) share one version.
+All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
 ## 0.1.0 — first public release
 

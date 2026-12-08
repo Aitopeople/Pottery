@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { applyClassMap, type ComponentSource } from "@pottery/core";
+import { applyClassMap, type ComponentSource } from "@ptry/core";
 import type { Plugin } from "vite";
 import type { VitestPluginContext } from "vitest/node";
 

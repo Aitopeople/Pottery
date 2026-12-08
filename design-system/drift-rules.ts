@@ -1,4 +1,4 @@
-import type { DriftRulesFile } from "@pottery/core";
+import type { DriftRulesFile } from "@ptry/core";
 
 // Drift rules for this design system. Product projects inherit them and only choose what to scan.
 export default {

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { findComponentExports, findFiles, findUiUsages, readMetaTitle, StampCache, toPosix, type ResolvedConfig } from "@pottery/core";
+import { findComponentExports, findFiles, findUiUsages, readMetaTitle, StampCache, toPosix, type ResolvedConfig } from "@ptry/core";
 import MagicString from "magic-string";
 import type { Plugin, ViteDevServer } from "vite";
 import { catalogs, t } from "./messages.js";

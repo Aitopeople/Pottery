@@ -1,5 +1,5 @@
 {
-  "name": "@pottery/design-system",
+  "name": "@ptry/design-system",
   "version": "0.1.0",
   "implementations": [
     "base-ui"

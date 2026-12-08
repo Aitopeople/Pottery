@@ -1,8 +1,8 @@
-import type { CheckReport, ContrastResult, PrimitiveToken, ResolvedToken, ReviewRecord, Seeds } from "@pottery/core";
+import type { CheckReport, ContrastResult, PrimitiveToken, ResolvedToken, ReviewRecord, Seeds } from "@ptry/core";
 import { currentLocale } from "./i18n.tsx";
 
-export type { CheckReport, ContrastResult, Finding, Candidate, ResolvedToken, JsxAttribute, PropSchema, PropValue } from "@pottery/core";
-import type { Finding, JsxAttribute, PropSchema, PropValue } from "@pottery/core";
+export type { CheckReport, ContrastResult, Finding, Candidate, ResolvedToken, JsxAttribute, PropSchema, PropValue } from "@ptry/core";
+import type { Finding, JsxAttribute, PropSchema, PropValue } from "@ptry/core";
 
 export interface DiffLine {
   type: " " | "+" | "-";
