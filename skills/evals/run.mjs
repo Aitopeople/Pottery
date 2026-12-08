@@ -6,12 +6,14 @@
 //
 //   node skills/evals/run.mjs [--tasks 01,05,06] [--configs none,thin,full] [--runs 3] [--model opus]
 //                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
+//                             [--use-login]
 //
-// Needs ANTHROPIC_API_KEY in the environment (an empty config folder has no login), Chromium for
-// Playwright, and a clean working tree: runs start from HEAD.
+// Authentication: an empty config folder has no login, so either ANTHROPIC_API_KEY is set, or
+// --use-login copies your Claude Code login file (and only that) into each run's config folder for the
+// run's length. Also needs Chromium for Playwright, and a clean working tree: runs start from HEAD.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, runNumbers, summarize } from "./lib.mjs";
@@ -35,6 +37,13 @@ const model = opt("model", "opus");
 const budget = opt("budget", "3");
 const concurrency = Number(opt("concurrency", "2"));
 const dryRun = flag("dry-run");
+const useLogin = flag("use-login");
+// Each run refreshes the login token and rotates it. Two runs refreshing the same token at once would
+// leave one of them, and possibly your login, with a revoked token, so with --use-login runs go one at a time.
+const parallel = useLogin ? 1 : concurrency;
+if (useLogin && concurrency > 1) console.warn("--use-login runs one at a time: parallel runs would refresh the same login token.");
+/** Claude Code's login on Windows and Linux; on macOS it lives in the Keychain, so use ANTHROPIC_API_KEY there. */
+const LOGIN_FILE = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), ".credentials.json");
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 const out = resolve(opt("out", join(here, "results", stamp)));
 const scratch = join(tmpdir(), "pottery-evals", stamp);
@@ -66,9 +75,34 @@ const log = (...m) => console.log(`[${new Date().toLocaleTimeString()}]`, ...m);
 function preflight() {
   if (sh("git", ["status", "--porcelain"], repo).trim()) console.warn("Working tree has changes; runs start from HEAD and will not include them.");
   if (dryRun) return;
-  if (!process.env.ANTHROPIC_API_KEY) throw new Error("Set ANTHROPIC_API_KEY first: runs use an empty Claude config folder, which has no login.");
+  if (useLogin) {
+    if (!existsSync(LOGIN_FILE)) throw new Error(`--use-login: no login file at ${LOGIN_FILE}. Log in to Claude Code first, or set ANTHROPIC_API_KEY (macOS keeps the login in the Keychain).`);
+  } else if (!process.env.ANTHROPIC_API_KEY) {
+    throw new Error("Set ANTHROPIC_API_KEY, or pass --use-login: runs use an empty Claude config folder, which has no login.");
+  }
   const version = spawnSync("claude", ["--version"], { encoding: "utf8" });
   if (version.status !== 0) throw new Error("claude (Claude Code) is not on PATH.");
+}
+
+/**
+ * An empty config folder for one run (no memory, CLAUDE.md, plugins or skills of yours), with your login
+ * file in it when --use-login is on. Returns a function that removes the login again; if the run
+ * refreshed the token, it is written back to your login first (only when your login has not changed
+ * meanwhile), so a rotated refresh token does not log you out.
+ */
+function isolatedConfig(dir) {
+  mkdirSync(dir, { recursive: true });
+  if (!useLogin) return () => {};
+  const copy = join(dir, ".credentials.json");
+  copyFileSync(LOGIN_FILE, copy);
+  const original = readFileSync(LOGIN_FILE);
+  const copied = readFileSync(copy);
+  return () => {
+    if (!existsSync(copy)) return;
+    const after = readFileSync(copy);
+    if (!after.equals(copied) && readFileSync(LOGIN_FILE).equals(original)) writeFileSync(LOGIN_FILE, after);
+    rmSync(copy, { force: true });
+  };
 }
 
 /** A worktree at HEAD with dependencies, a build, and the configuration's skills committed as the starting point. */
@@ -97,10 +131,15 @@ function prepare(job) {
 
 async function runAgent(job, project) {
   const configDir = join(scratch, `${job.label}-config`);
-  mkdirSync(configDir, { recursive: true });
   const cliArgs = ["-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--model", model, "--max-budget-usd", budget, "--strict-mcp-config", "--allowedTools", ALLOWED.join(","), "--disallowedTools", "WebFetch,WebSearch"];
   if (dryRun) return { dry: true, command: `claude ${cliArgs.join(" ")}`, cwd: project };
-  const res = await run("claude", cliArgs, { cwd: project, input: job.task.prompt, env: { ...process.env, CLAUDE_CONFIG_DIR: configDir } });
+  const release = isolatedConfig(configDir);
+  let res;
+  try {
+    res = await run("claude", cliArgs, { cwd: project, input: job.task.prompt, env: { ...process.env, CLAUDE_CONFIG_DIR: configDir } });
+  } finally {
+    release();
+  }
   try {
     return JSON.parse(res.stdout);
   } catch {
@@ -167,8 +206,13 @@ async function judge(task, labels) {
     `## The runs\n\n${labels.map((l) => `- ${l}`).join("\n")}`,
   ].join("\n\n");
   const configDir = join(scratch, `judge-${task.id}-config`);
-  mkdirSync(configDir, { recursive: true });
-  const res = await run("claude", ["-p", "--output-format", "json", "--model", model, "--max-budget-usd", budget, "--strict-mcp-config", "--allowedTools", "Read,Glob,Grep"], { cwd: out, input: prompt, env: { ...process.env, CLAUDE_CONFIG_DIR: configDir } });
+  const release = isolatedConfig(configDir);
+  let res;
+  try {
+    res = await run("claude", ["-p", "--output-format", "json", "--model", model, "--max-budget-usd", budget, "--strict-mcp-config", "--allowedTools", "Read,Glob,Grep"], { cwd: out, input: prompt, env: { ...process.env, CLAUDE_CONFIG_DIR: configDir } });
+  } finally {
+    release();
+  }
   const reply = JSON.parse(res.stdout);
   writeFileSync(join(out, `judge-${task.id}.md`), `${reply.result}\n`);
   return extractJson(reply.result);
@@ -195,7 +239,7 @@ log(`${plan.length} runs (${tasks.length} tasks × ${configs.length} configurati
 // Run jobs in a shuffled order so time of day or API load does not line up with a configuration.
 const shuffled = [...plan].sort(() => Math.random() - 0.5);
 // Preparing a worktree (install, build) is synchronous; agents, scoring and judges run in parallel up to --concurrency.
-await pool(shuffled, dryRun ? 1 : concurrency, runJob);
+await pool(shuffled, dryRun ? 1 : parallel, runJob);
 
 const judged = {};
 if (!dryRun && !flag("no-judge")) {

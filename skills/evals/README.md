@@ -21,13 +21,13 @@ The method follows Astryx's vibe tests ([the post](https://github.com/meta/astry
 
 You need:
 
-- `ANTHROPIC_API_KEY` in the environment, since an empty config folder has no login
+- A way to sign in, since an empty config folder has no login: `ANTHROPIC_API_KEY` in the environment, or `--use-login`, which copies your Claude Code login file (`~/.claude/.credentials.json`, and nothing else) into each run's config folder for the run's length and deletes it after. With `--use-login`, usage counts against your plan, runs go one at a time (each run refreshes the login token, and two at once could revoke it), and a refreshed token is written back to your login. macOS keeps the login in the Keychain, so use the key there
 - Chromium for Playwright (`pnpm exec playwright install chromium`)
 - `claude` on the PATH
 - a committed tree, since runs start from HEAD
 
 ```bash
-node skills/evals/run.mjs --tasks 01 --configs thin --runs 1 --budget 3        # a smoke run first
+node skills/evals/run.mjs --tasks 01 --configs thin --runs 1 --budget 3 --use-login   # a smoke run first
 node skills/evals/run.mjs --tasks 01,05,06 --configs none,thin,full --runs 3 --budget 3 --concurrency 2
 ```
 
