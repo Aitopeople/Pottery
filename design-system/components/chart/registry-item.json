@@ -36,6 +36,7 @@
       "color.graphic.3",
       "color.fg.subtle",
       "color.line.default",
+      "color.focus",
       "text.label-sm"
     ],
     "client": true
