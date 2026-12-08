@@ -1,8 +1,8 @@
-import type { CheckReport, ContrastResult, PrimitiveToken, ResolvedToken, Seeds } from "@pottery/core";
+import type { CheckReport, ContrastResult, PrimitiveToken, ResolvedToken, ReviewRecord, Seeds } from "@ptry/core";
 import { currentLocale } from "./i18n.tsx";
 
-export type { CheckReport, ContrastResult, Finding, Candidate, ResolvedToken, JsxAttribute, PropSchema, PropValue } from "@pottery/core";
-import type { Finding, JsxAttribute, PropSchema, PropValue } from "@pottery/core";
+export type { CheckReport, ContrastResult, Finding, Candidate, ResolvedToken, JsxAttribute, PropSchema, PropValue } from "@ptry/core";
+import type { Finding, JsxAttribute, PropSchema, PropValue } from "@ptry/core";
 
 export interface DiffLine {
   type: " " | "+" | "-";
@@ -34,6 +34,8 @@ export interface CatalogItem {
   exports: string[];
   tokens: string[];
   spec?: string;
+  /** The recorded design review (MATURITY.md). Absent on a beta or stable component: review pending. */
+  designReview?: ReviewRecord;
 }
 
 export interface StoryArg {

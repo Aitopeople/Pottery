@@ -4,3 +4,5 @@ coverage/
 *.log
 .DS_Store
 **/.pottery/cache/
+# Generated at pack time from drift-rules.ts
+design-system/drift-rules.js

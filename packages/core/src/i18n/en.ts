@@ -1,4 +1,4 @@
-/** English messages for @pottery/core. `ko.ts` must have the same shape (typed as `CoreMessages`). */
+/** English messages for @ptry/core. `ko.ts` must have the same shape (typed as `CoreMessages`). */
 export const en = {
   drift: {
     arbitraryValue: (cls: string, category: string) => `Arbitrary value ${cls}: ${category} values must use a token`,
@@ -59,10 +59,12 @@ export const en = {
     missingStory: (story: string, item: string) => `no story ${story} for \`${item}\``,
     missingKeyboardTest: (file: string) => `interactive, but ${file} is missing (needs a keyboard interaction test)`,
     noKeyboardInteraction: (file: string) => `${file} has no keyboard interaction (user.keyboard / user.tab)`,
+    reviewPending: "design review pending",
+    badDesignReview: 'registry-item.json: meta.reviews.design needs "by" and a "date" written YYYY-MM-DD (see MATURITY.md)',
     notApplicable: "library item, component gates do not apply",
     readyForBeta: (names: string) => `Experimental and passing every machine gate (promote after design review): ${names}`,
-    summary: (s: { total: number; ready: number; blocking: number; byMaturity: Record<string, number> }) =>
-      `${s.total} components · experimental ${s.byMaturity.experimental} · beta ${s.byMaturity.beta} · stable ${s.byMaturity.stable} · deprecated ${s.byMaturity.deprecated} · passing every gate ${s.ready} · beta/stable failing ${s.blocking}`,
+    summary: (s: { total: number; ready: number; blocking: number; reviewPending: number; byMaturity: Record<string, number> }) =>
+      `${s.total} components · experimental ${s.byMaturity.experimental} · beta ${s.byMaturity.beta} · stable ${s.byMaturity.stable} · deprecated ${s.byMaturity.deprecated} · passing every gate ${s.ready} · beta/stable failing ${s.blocking} · design review pending ${s.reviewPending}`,
   },
   install: {
     noImplementation: (impl: string) => `no ${impl} implementation`,

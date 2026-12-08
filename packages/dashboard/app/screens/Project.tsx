@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type CheckReport, type DashboardState } from "../api.ts";
 import { ChevronIcon, FileIcon16, FolderIcon16, FolderOpenIcon16, SearchIcon } from "../icons.tsx";
+import { reviewPending } from "../catalog.ts";
 import { useT } from "../i18n.tsx";
 import { editorLink, ruleLabel } from "./Drift.tsx";
 
@@ -116,6 +117,7 @@ function TreeRows({
 function FileDetail({ file, state }: { file: FileReport; state: DashboardState }) {
   const t = useT().project;
   const components = new Map(state.components.map((c) => [c.name, c]));
+  const catalog = new Map(state.catalog.map((c) => [c.name, c]));
   // The file's own story, or the file itself when it is a page the preview renders directly.
   const story = state.stories.find((s) => s.file === file.file.replace(/\.(tsx|jsx)$/, ".stories.$1")) ?? state.stories.find((s) => s.id.startsWith("page:") && s.file === file.file);
   const active = file.findings.filter((f) => f.severity !== "off");
@@ -154,6 +156,11 @@ function FileDetail({ file, state }: { file: FileReport; state: DashboardState }
                   {c ? (
                     <span className="meta-line">
                       <span className={`pill maturity-${c.maturity}`}>{c.maturity}</span>
+                      {reviewPending(c.maturity, catalog.get(name)) && (
+                        <span className="pill" title={t.reviewPendingHint}>
+                          {t.reviewPending}
+                        </span>
+                      )}
                       <span className="pill">v{c.version}</span>
                       {c.modified.length > 0 && <span className="pill pill-warn">{t.modified}</span>}
                     </span>

@@ -5,7 +5,7 @@
  */
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { writeFileAtomic } from "@pottery/core";
+import { writeFileAtomic } from "@ptry/core";
 import { compactDiff, lineDiff, type DiffLine } from "./diff.js";
 import { t } from "./messages.js";
 import { diffable, samePath } from "./working.js";

@@ -41,7 +41,7 @@ import {
   writeFileAtomic,
   type Overrides,
   type ResolvedConfig,
-} from "@pottery/core";
+} from "@ptry/core";
 import { compactDiff, lineDiff } from "./diff.js";
 import { ChangeHistory, type ChangeDetail } from "./history.js";
 import { isUnder, pathKey, samePath, workingChanges, workingContents } from "./working.js";
@@ -263,6 +263,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
           maturity: item.implementations[impl],
           exports: item.exports,
           tokens: built.meta.pottery.tokens,
+          designReview: built.meta.pottery.reviews?.design,
           spec: existsSync(specFile) ? readFileSync(specFile, "utf8") : undefined,
         };
       });

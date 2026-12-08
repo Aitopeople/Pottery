@@ -19,6 +19,9 @@ function windowOf(page: number, pageCount: number, size = 5): number[] {
 }
 
 /**
+ * Fills its row and aligns to the end. The wrapper is a size container (so the page numbers can follow the
+ * space Pagination gets, not the viewport), and a size container has no width of its own: without `w-full`
+ * it collapsed to zero inside a flex row and the buttons overflowed to the right.
  * Narrow containers drop the page numbers and keep Previous · 3 / 12 · Next; the numbers return from `sm` up.
  * Previous and Next stay focusable when disabled, so pressing Next onto the last page keeps focus on it.
  */

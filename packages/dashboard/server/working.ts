@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, normalize, relative, sep } from "node:path";
-import { gitRoot, gitShowHead } from "@pottery/core";
+import { gitRoot, gitShowHead } from "@ptry/core";
 
 export type WorkingStatus = "modified" | "added" | "deleted" | "untracked" | "renamed";
 

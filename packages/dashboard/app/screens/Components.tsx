@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { DashboardState, StoryArg, StoryInfo } from "../api.ts";
-import { catalogFor, groupStories } from "../catalog.ts";
+import { catalogFor, groupStories, reviewPending } from "../catalog.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { NumberInput, Select, Switch } from "../controls.tsx";
 import { useT } from "../i18n.tsx";
@@ -114,6 +114,11 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
                   {item.description}
                   <span className="meta-line">
                     <span className={`pill maturity-${item.maturity}`}>{item.maturity}</span>
+                    {reviewPending(item.maturity, item) && (
+                      <span className="pill" title={t.components.reviewPendingHint}>
+                        {t.components.reviewPending}
+                      </span>
+                    )}
                     {installed && <span className="pill">{installed.modified.length ? t.components.modified : t.components.installed(installed.version)}</span>}
                   </span>
                 </p>

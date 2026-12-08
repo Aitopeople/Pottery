@@ -23,7 +23,7 @@ importers:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@pottery/core':
+      '@ptry/core':
         specifier: workspace:*
         version: link:../packages/core
       '@testing-library/dom':
@@ -102,10 +102,10 @@ importers:
         specifier: ^3.11.3
         version: 3.11.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
     devDependencies:
-      '@pottery/cli':
+      '@ptry/cli':
         specifier: workspace:*
         version: link:../../packages/cli
-      '@pottery/core':
+      '@ptry/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@tailwindcss/vite':
@@ -132,10 +132,10 @@ importers:
 
   packages/cli:
     dependencies:
-      '@pottery/core':
+      '@ptry/core':
         specifier: workspace:*
         version: link:../core
-      '@pottery/dashboard':
+      '@ptry/dashboard':
         specifier: workspace:*
         version: link:../dashboard
       cac:
@@ -160,7 +160,7 @@ importers:
 
   packages/dashboard:
     dependencies:
-      '@pottery/core':
+      '@ptry/core':
         specifier: workspace:*
         version: link:../core
       magic-string:

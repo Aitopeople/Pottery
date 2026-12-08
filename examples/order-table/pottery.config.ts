@@ -1,4 +1,4 @@
-import type { PotteryConfig } from "@pottery/core";
+import type { PotteryConfig } from "@ptry/core";
 
 export default {
   system: { source: "../../design-system" },

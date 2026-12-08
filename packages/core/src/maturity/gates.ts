@@ -7,15 +7,16 @@ import { loadSpecRules } from "../drift/engine.js";
 import { buildThemeIndex } from "../drift/theme.js";
 import type { CheckContext } from "../drift/css.js";
 import { coreMessages } from "../i18n/index.js";
-import { applyClassMap, type ComponentSource } from "../registry/build.js";
+import { applyClassMap, type ComponentSource, type ReviewRecord } from "../registry/build.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
 import { readJson } from "../util.js";
 
 /**
  * The machine-checkable experimental → beta gates from MATURITY.md. The axe check runs in the
- * design system's test suite over every story (it needs a DOM); the human design review is listed,
- * not checked.
+ * design system's test suite over every story (it needs a DOM). The human design review cannot be
+ * checked, only whether one is recorded (`meta.reviews.design`); a beta or stable component without
+ * one is reported as "design review pending", which does not fail the gate.
  */
 export type GateId = "meta" | "spec" | "stories" | "drift" | "keyboard";
 export const GATES: GateId[] = ["meta", "spec", "stories", "drift", "keyboard"];
@@ -40,11 +41,15 @@ export interface ComponentGates {
   ready: boolean;
   /** Marked beta or stable but a gate fails: what CI fails on. */
   blocking: boolean;
+  /** The recorded design review (`meta.reviews.design`), when there is a well-formed one. */
+  designReview?: ReviewRecord;
+  /** Beta or stable with no design review recorded. Reported, but not a failure. */
+  reviewPending: boolean;
 }
 
 export interface MaturityReport {
   components: ComponentGates[];
-  summary: { total: number; ready: number; blocking: number; byMaturity: Record<Maturity, number> };
+  summary: { total: number; ready: number; blocking: number; reviewPending: number; byMaturity: Record<Maturity, number> };
 }
 
 /** Section headings a spec needs, per language. Order is the order specs are written in. */
@@ -215,6 +220,7 @@ export async function checkMaturity(systemDir: string, options: MaturityOptions 
       total: components.length,
       ready: components.filter((c) => c.applicable && c.ready).length,
       blocking: components.filter((c) => c.blocking).length,
+      reviewPending: components.filter((c) => c.reviewPending).length,
       byMaturity,
     },
   };
@@ -225,7 +231,7 @@ function checkComponent(dir: string, src: ComponentSource, impl: string, env: Sh
   const maturity = src.meta.maturity[impl] as Maturity;
   const uiFiles = src.files.filter((f) => f.type === "registry:ui" && (!f.implementation || f.implementation === impl));
   const base = { name: src.name, implementation: impl, maturity };
-  if (uiFiles.length === 0) return { ...base, applicable: false, interactive: false, gates: [], ready: true, blocking: false };
+  if (uiFiles.length === 0) return { ...base, applicable: false, interactive: false, gates: [], ready: true, blocking: false, reviewPending: false };
 
   const sources = uiSources(dir, src, impl);
   const interactive = src.meta.interactive ?? sources.some((s) => isInteractiveSource(s.code, env.interactive));
@@ -316,6 +322,9 @@ function checkComponent(dir: string, src: ComponentSource, impl: string, env: Sh
     const unlisted = [...used].filter((u) => !declared.some((d) => covers(d, u))).sort();
     if (unlisted.length) metaProblems.push(m.unlistedTokens(unlisted.join(", ")));
   }
+  const recorded = src.meta.reviews?.design;
+  const designReview = recorded === undefined || isReviewRecord(recorded) ? recorded : undefined;
+  if (recorded !== undefined && !designReview) metaProblems.push(m.badDesignReview);
 
   // keyboard
   const keyboardProblems: string[] = [];
@@ -333,7 +342,28 @@ function checkComponent(dir: string, src: ComponentSource, impl: string, env: Sh
     { gate: "keyboard", ok: !keyboardProblems.length, problems: keyboardProblems },
   ];
   const ready = gates.every((g) => g.ok);
-  return { ...base, applicable: true, interactive, gates, ready, blocking: !ready && (maturity === "beta" || maturity === "stable") };
+  const promoted = maturity === "beta" || maturity === "stable";
+  return {
+    ...base,
+    applicable: true,
+    interactive,
+    gates,
+    ready,
+    blocking: !ready && promoted,
+    ...(designReview ? { designReview } : {}),
+    reviewPending: promoted && !designReview,
+  };
+}
+
+/** `{ by, date: "YYYY-MM-DD", notes? }` with a real calendar date. */
+function isReviewRecord(value: unknown): value is ReviewRecord {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const r = value as Record<string, unknown>;
+  if (typeof r.by !== "string" || !r.by.trim()) return false;
+  if (r.notes !== undefined && typeof r.notes !== "string") return false;
+  if (typeof r.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return false;
+  const d = new Date(`${r.date}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(r.date);
 }
 
 /** Plain-text report: one block per component that fails, then a summary. */
@@ -345,12 +375,14 @@ export function formatMaturityReport(report: MaturityReport, opts: { all?: boole
       if (opts.all) lines.push(`  ${c.name} (${c.maturity}) — ${m.notApplicable}`);
       continue;
     }
+    // The pending review is listed only with --all: it is not a failure, and the summary counts it.
+    const pending = opts.all && c.reviewPending ? [m.reviewPending] : [];
     if (c.ready) {
-      if (opts.all) lines.push(`✓ ${c.name} (${c.maturity})`);
+      if (opts.all) lines.push(`✓ ${c.name} (${c.maturity})${pending.length ? ` — ${pending[0]}` : ""}`);
       continue;
     }
     const failed = c.gates.filter((g) => !g.ok);
-    lines.push(`${c.blocking ? "✗" : "·"} ${c.name} (${c.maturity}) — ${failed.map((g) => g.gate).join(", ")}`);
+    lines.push(`${c.blocking ? "✗" : "·"} ${c.name} (${c.maturity}) — ${[failed.map((g) => g.gate).join(", "), ...pending].join(" · ")}`);
     for (const g of failed) for (const p of g.problems) lines.push(`    ${g.gate}: ${p}`);
   }
   const ready = report.components.filter((c) => c.applicable && c.ready && c.maturity === "experimental").map((c) => c.name);
