@@ -9,7 +9,7 @@ import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon
 const BEZEL = 12;
 
 /** Must match PREVIEW_PROTOCOL in server/preview.ts; a running preview server older than this page says so. */
-const PREVIEW_PROTOCOL = 4;
+export const PREVIEW_PROTOCOL = 5;
 
 interface ViewSettings {
   mode: "desktop" | "mobile";
@@ -55,6 +55,18 @@ function loadScheme(): Scheme {
     return saved === "light" || saved === "dark" ? saved : "";
   } catch {
     return "";
+  }
+}
+
+// Slow motion lasts the same way. Normal speed is not stored, so going back to it leaves nothing behind.
+export const SPEEDS = [1, 0.5, 0.25, 0.1];
+const SPEED_KEY = "pottery.preview.speed";
+function loadSpeed(): number {
+  try {
+    const saved = Number(localStorage.getItem(SPEED_KEY));
+    return SPEEDS.includes(saved) ? saved : 1;
+  } catch {
+    return 1;
   }
 }
 
@@ -109,6 +121,7 @@ export const PreviewFrame = memo(function PreviewFrame({
   const wrap = useRef<HTMLDivElement>(null);
   const [scheme, setScheme] = useState<Scheme>(loadScheme);
   const [view, setView] = useState(loadView);
+  const [speed, setSpeed] = useState(loadSpeed);
   // 전체 화면: the browser's fullscreen for the preview; `expanded` is the window-filling fallback when
   // fullscreen is refused (for example inside a frame without allowfullscreen).
   const root = useRef<HTMLDivElement>(null);
@@ -221,6 +234,9 @@ export const PreviewFrame = memo(function PreviewFrame({
     if (ready) post({ type: "pottery:mode", colorScheme: scheme || undefined });
   }, [ready, scheme]);
   useEffect(() => {
+    if (ready) post({ type: "pottery:playback-rate", rate: speed });
+  }, [ready, speed]);
+  useEffect(() => {
     // Screens without inspect can still point at a usage (the changes screen highlights what changed).
     if (ready && (onInspectingChange || selectedSrc)) post({ type: "pottery:inspect", on: inspecting, select: selectedSrc });
   }, [ready, inspecting, selectedSrc]);
@@ -245,6 +261,14 @@ export const PreviewFrame = memo(function PreviewFrame({
       // As above: without storage the choice lasts until the screen changes.
     }
   }, [scheme]);
+  useEffect(() => {
+    try {
+      if (speed !== 1) localStorage.setItem(SPEED_KEY, String(speed));
+      else localStorage.removeItem(SPEED_KEY);
+    } catch {
+      // As above.
+    }
+  }, [speed]);
   useEffect(() => {
     if (!expanded) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setExpanded(false);
@@ -422,6 +446,15 @@ export const PreviewFrame = memo(function PreviewFrame({
               {dark ? <SunIcon /> : <MoonIcon />}
             </button>
           </Hint>
+          {/* "Slow it down before you call it done": a 150 ms transition is too quick to judge at full speed. */}
+          <Select
+            className={`speed-select${speed !== 1 ? " slowed" : ""}`}
+            label={t.playbackSpeed}
+            value={String(speed)}
+            onChange={(v) => setSpeed(Number(v))}
+            options={SPEEDS.map((r) => ({ label: t.speedOption(r), value: String(r) }))}
+            valueLabel={(v) => t.speedValue(Number(v))}
+          />
           <div className="mode-switch" role="group" aria-label={t.viewport}>
             <Hint content={t.desktop} side="bottom">
               <button aria-label={t.desktop} aria-pressed={!mobile} onClick={() => setView({ ...view, mode: "desktop" })}>

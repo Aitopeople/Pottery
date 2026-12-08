@@ -22,7 +22,7 @@ vi.mock("./i18n.tsx", async (importOriginal) => {
   };
 });
 
-const { PreviewFrame } = await import("./PreviewFrame.tsx");
+const { PreviewFrame, PREVIEW_PROTOCOL } = await import("./PreviewFrame.tsx");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -78,7 +78,7 @@ function mount(props: Partial<PreviewFrameProps> & { inline?: boolean } = {}) {
   const frame = container.querySelector("iframe")!;
   const posted: { type: string }[] = [];
   vi.spyOn(frame.contentWindow!, "postMessage").mockImplementation((msg: unknown) => void posted.push(msg as { type: string }));
-  act(() => window.dispatchEvent(new MessageEvent("message", { origin: new URL(PREVIEW).origin, data: { type: "pottery:ready", protocol: 4 } })));
+  act(() => window.dispatchEvent(new MessageEvent("message", { origin: new URL(PREVIEW).origin, data: { type: "pottery:ready", protocol: PREVIEW_PROTOCOL } })));
   return { frame, posted, setOther: (n: number) => act(() => setOther(n)), setProps: (p: Partial<PreviewFrameProps>) => act(() => setProps(p)) };
 }
 
@@ -121,9 +121,44 @@ describe("PreviewFrame renders", () => {
   it("sends every setting again when the preview reloads", () => {
     const view = mount({ css: ":root{--a:1}", override: { src: "a.tsx:1:1", props: { size: "sm" } } });
     const count = (type: string) => view.posted.filter((m) => m.type === type).length;
-    act(() => window.dispatchEvent(new MessageEvent("message", { origin: new URL(PREVIEW).origin, data: { type: "pottery:ready", protocol: 4 } })));
+    act(() => window.dispatchEvent(new MessageEvent("message", { origin: new URL(PREVIEW).origin, data: { type: "pottery:ready", protocol: PREVIEW_PROTOCOL } })));
     expect(count("pottery:render")).toBe(2);
     expect(count("pottery:css")).toBe(2);
     expect(count("pottery:override")).toBe(2);
+  });
+});
+
+describe("PreviewFrame animation speed", () => {
+  beforeEach(() => localStorage.clear());
+  const reload = () => act(() => window.dispatchEvent(new MessageEvent("message", { origin: new URL(PREVIEW).origin, data: { type: "pottery:ready", protocol: PREVIEW_PROTOCOL } })));
+  const rates = (posted: { type: string }[]) => posted.filter((m) => m.type === "pottery:playback-rate").map((m) => (m as { type: string; rate?: number }).rate);
+
+  it("sends the saved speed, and again after the preview reloads", () => {
+    localStorage.setItem("pottery.preview.speed", "0.25");
+    const view = mount();
+    expect(rates(view.posted)).toEqual([0.25]);
+    reload();
+    expect(rates(view.posted)).toEqual([0.25, 0.25]);
+  });
+
+  it("plays at normal speed when an unknown speed is saved", () => {
+    localStorage.setItem("pottery.preview.speed", "3");
+    expect(rates(mount().posted)).toEqual([1]);
+  });
+
+  it("stores a picked speed and forgets it back at normal speed", async () => {
+    const view = mount();
+    const pick = async (label: string) => {
+      const trigger = container.querySelector<HTMLElement>('[aria-label="Animation speed"]')!;
+      await act(async () => trigger.click());
+      const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => o.textContent?.startsWith(label))!;
+      await act(async () => option.click());
+    };
+    await pick("0.1×");
+    expect(rates(view.posted).at(-1)).toBe(0.1);
+    expect(localStorage.getItem("pottery.preview.speed")).toBe("0.1");
+    await pick("1×");
+    expect(rates(view.posted).at(-1)).toBe(1);
+    expect(localStorage.getItem("pottery.preview.speed")).toBeNull();
   });
 });

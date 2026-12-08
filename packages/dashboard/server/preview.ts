@@ -13,12 +13,15 @@ export const PREVIEW_PATH = "/__pottery/preview";
  * `pottery dev` starts, while the dashboard page reloads from disk, so after an update the two can
  * differ until the server restarts. Bump together with PREVIEW_PROTOCOL in app/PreviewFrame.tsx.
  */
-export const PREVIEW_PROTOCOL = 4;
+export const PREVIEW_PROTOCOL = 5;
 const VIRTUAL_ID = "virtual:pottery-preview";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const INSPECT_ID = "virtual:pottery-inspect";
 const RESOLVED_INSPECT_ID = "\0" + INSPECT_ID;
 const INSPECT_RUNTIME = fileURLToPath(new URL("../../runtime/inspect.js", import.meta.url));
+const MOTION_ID = "virtual:pottery-motion";
+const RESOLVED_MOTION_ID = "\0" + MOTION_ID;
+const MOTION_RUNTIME = fileURLToPath(new URL("../../runtime/motion.js", import.meta.url));
 
 /**
  * Runs before React loads: a minimal DevTools hook (or the real one, when installed) wrapped to keep
@@ -117,6 +120,7 @@ function runtimeSource(config: ResolvedConfig): string {
 import { createElement, Fragment, Component } from "react";
 import { createRoot } from "react-dom/client";
 import { setupInspect } from "${INSPECT_ID}";
+import { setupMotion } from "${MOTION_ID}";
 import "/${toPosix(config.styles.global)}";
 ${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"}
 
@@ -151,6 +155,7 @@ let renderSeq = 0;
 const post = (msg) => { for (const o of window.__POTTERY_PARENTS__) window.parent.postMessage(msg, o); };
 window.__POTTERY_TEXT__ = L;
 const inspect = setupInspect(post);
+const motion = setupMotion(window);
 
 /** Describe args the dashboard can edit. Options come from argTypes or from values other stories in the file use. */
 function describeArgs(mod, meta, args) {
@@ -253,6 +258,7 @@ window.addEventListener("message", (event) => {
   if (msg.type === "pottery:args" && currentId) render(currentId, msg.args || {});
   if (msg.type === "pottery:css") applyCss(msg.css);
   inspect.handle(msg);
+  motion.handle(msg);
   if (msg.type === "pottery:mode") {
     const html = document.documentElement;
     if (msg.colorScheme) html.dataset.colorScheme = msg.colorScheme; else delete html.dataset.colorScheme;
@@ -329,11 +335,13 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
     resolveId(id) {
       if (id === VIRTUAL_ID) return RESOLVED_ID;
       if (id === INSPECT_ID) return RESOLVED_INSPECT_ID;
+      if (id === MOTION_ID) return RESOLVED_MOTION_ID;
       return undefined;
     },
     load(id) {
       if (id === RESOLVED_ID) return runtimeSource(config);
       if (id === RESOLVED_INSPECT_ID) return readFileSync(INSPECT_RUNTIME, "utf8");
+      if (id === RESOLVED_MOTION_ID) return readFileSync(MOTION_RUNTIME, "utf8");
       return undefined;
     },
     configureServer(server) {
