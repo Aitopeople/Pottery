@@ -105,7 +105,48 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
   if (existsSync(pkgFile)) {
     const pkg = readJson<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(pkgFile);
     const have = new Set([...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})]);
-    result.dependencies = [...new Set(result.dependencies)].filter((d) => !have.has(d.replace(/@[^@/]+$/, "")));
+    // A dependency the project already has is left out, unless the item needs a newer version than
+    // the one installed (DatePicker needs a Base UI that exports internals/labelable-provider).
+    result.dependencies = [...new Set(result.dependencies)].filter((d) => {
+      const { name, range } = splitDependency(d);
+      if (!have.has(name)) return true;
+      const installed = installedVersion(config.root, name);
+      return !!range && !!installed && !satisfiesRange(installed, range);
+    });
   }
   return result;
+}
+
+/** `@scope/name@^1.2.0` → name and range; a bare name has no range. */
+export function splitDependency(spec: string): { name: string; range?: string } {
+  const at = spec.lastIndexOf("@");
+  return at > 0 ? { name: spec.slice(0, at), range: spec.slice(at + 1) } : { name: spec };
+}
+
+function installedVersion(root: string, name: string): string | undefined {
+  const file = join(root, "node_modules", name, "package.json");
+  if (!existsSync(file)) return undefined;
+  try {
+    return readJson<{ version?: string }>(file).version;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether `version` meets a registry range. Registry items use `^x.y.z`, `~x.y.z`, `>=x.y.z` or an exact
+ * version; any other range counts as met, so an unusual range never asks for a needless reinstall.
+ */
+export function satisfiesRange(version: string, range: string): boolean {
+  const parse = (v: string) => /^(\d+)\.(\d+)\.(\d+)/.exec(v)?.slice(1).map(Number);
+  const m = /^(\^|~|>=)?\s*(\d+\.\d+\.\d+)$/.exec(range.trim());
+  const have = parse(version);
+  if (!m || !have) return true;
+  const want = parse(m[2])!;
+  const cmp = have[0] - want[0] || have[1] - want[1] || have[2] - want[2];
+  if (cmp < 0) return false;
+  if (m[1] === ">=") return true;
+  if (m[1] === "~") return have[0] === want[0] && have[1] === want[1];
+  if (m[1] === "^") return want[0] > 0 ? have[0] === want[0] : have[1] === want[1];
+  return cmp === 0;
 }

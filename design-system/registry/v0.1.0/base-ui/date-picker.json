@@ -5,7 +5,7 @@
   "title": "Date Picker",
   "description": "A date input that opens a calendar when pressed",
   "dependencies": [
-    "@base-ui/react",
+    "@base-ui/react@^1.9.0",
     "react-day-picker@^10.0.2"
   ],
   "registryDependencies": [
