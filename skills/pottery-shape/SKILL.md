@@ -1,6 +1,6 @@
 ---
 name: pottery-shape
-description: Use when a request in a Pottery project is a problem or a feature rather than a finished design ("make returns easier", "add a refund flow"), before anything is built. Turns it into a written brief (the job, a time budget, a breadboard, the states, what is not being done) and stops for the user's approval.
+description: Use when a request in a Pottery project names a goal or a problem but leaves open what to build ("make returns easier", "operators spend too long on refunds"), or when the user asks for a brief or plan first. Turns it into a written brief (the job, a time budget, a breadboard, the states, what is not being done) and stops for the user's approval. Not for a request that already says what the person does and what results; build that directly.
 metadata:
   pottery-kind: procedure
   pottery-info-schema: 1
@@ -10,7 +10,7 @@ metadata:
 
 > Decide what to build before how it looks: a brief in words, a fixed time budget, and the things we will not do.
 
-The brief is the first decision point: nothing is built until a person approves it. `pottery-build` takes only an approved brief; `pottery-states` starts from its list of states.
+The brief is the first decision point: for an open request, nothing is built until a person approves it. `pottery-build` takes an approved brief; `pottery-states` starts from its list of states. A request concrete enough to build needs no brief (S6).
 
 ## Inputs
 
@@ -25,17 +25,19 @@ The brief is the first decision point: nothing is built until a person approves 
 - **S3** "Not doing" lists at least one thing, and always the dark patterns: no consent or promotion sheet on entry, no screen without a way out or a way to decline, no fake or duplicate buttons.
 - **S4** Every affordance in the breadboard names the component that will carry it (`pottery find`), or says "none" so the gap is visible before building.
 - **S5** Stop after writing the brief. It stays `status: draft` until the user approves it; only then does it become `approved` and work moves on.
+- **S6** Shape only what is open. A request that says what the person does, on what, and what results ("let the operator refund any order: choose amount and reason, confirm first") is built directly with `pottery-build`; the assumptions it makes go in its report, not in a brief that waits. Shape when the request states a goal but not the action, when several different solutions fit, when it spans several screens or flows, or when the user asks for a brief.
 
 ## Steps
 
-1. **Job.** Restate the request as a job: when (situation), I want to (motivation), so I can (outcome). Ask when the situation or the outcome is not clear; do not invent them.
-2. **Context.** Who does this, how often, on which device and input, in which languages.
-3. **Existing.** Look at the screens it touches and run `pottery find <need>` for each part it needs. Note what exists, what is installed and what is missing.
-4. **Breadboard.** List the places, the affordances in each, and where each leads, in words (S4).
-5. **Budget and cuts.** Set the time budget and cut what does not fit (S2). Write the cuts and the dark patterns under Not doing (S3).
-6. **States.** Seed the list of states the screen must handle: empty (first use and no results), loading, errors, long or missing data, success.
-7. **Done means.** Write outcomes someone can observe, not features.
-8. **Write and stop.** Copy [the template](references/brief-template.md) to `.pottery/work/<task>/brief.md`, fill it in, show it to the user with the open questions, and wait (S5).
+1. **Open or not.** Check S6 first. If the request is concrete, stop using this skill and build.
+2. **Job.** Restate the request as a job: when (situation), I want to (motivation), so I can (outcome). Ask when the situation or the outcome is not clear; do not invent them.
+3. **Context.** Who does this, how often, on which device and input, in which languages.
+4. **Existing.** Look at the screens it touches and run `pottery find <need>` for each part it needs. Note what exists, what is installed and what is missing.
+5. **Breadboard.** List the places, the affordances in each, and where each leads, in words (S4).
+6. **Budget and cuts.** Set the time budget and cut what does not fit (S2). Write the cuts and the dark patterns under Not doing (S3).
+7. **States.** Seed the list of states the screen must handle: empty (first use and no results), loading, errors, long or missing data, success.
+8. **Done means.** Write outcomes someone can observe, not features.
+9. **Write and stop.** Copy [the template](references/brief-template.md) to `.pottery/work/<task>/brief.md`, fill it in, show it to the user with the open questions, and wait (S5).
 
 ## Done when
 
@@ -53,3 +55,4 @@ The brief is the first decision point: nothing is built until a person approves 
 | An empty Not doing, or one without the dark-pattern line | Add them (S3) |
 | An affordance with no component and no "none" | Run `pottery find` and write the result (S4) |
 | Work started on a screen while the brief says `draft` | Stop, and ask for approval (S5) |
+| A brief written for a request that already said what to build, and nothing built | Build it, and list the assumptions in the report (S6) |
