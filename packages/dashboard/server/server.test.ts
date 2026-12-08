@@ -1,0 +1,68 @@
+/**
+ * The dashboard server end to end, against the order-table example: session token, Host checks,
+ * routing, error responses and per-request language. Read-only routes only, so the example is never
+ * written. Starts the real preview server too (Vite), hence the longer timeout.
+ */
+import { resolve } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startDashboard, type DashboardServer } from "./index.js";
+
+const root = resolve(import.meta.dirname, "../../../examples/order-table");
+// Away from the default 4100/4101 so a running `pottery dev` does not collide with the test.
+const port = 4310 + Math.floor(Math.random() * 200) * 2;
+let server: DashboardServer;
+let token = "";
+
+const api = (path: string, init: RequestInit & { lang?: string } = {}) =>
+  fetch(`${server.url}${path}`, {
+    ...init,
+    headers: { "x-pottery-token": token, ...(init.lang ? { "x-pottery-lang": init.lang } : {}), ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers },
+  });
+
+beforeAll(async () => {
+  server = await startDashboard({ root, port });
+  const html = await (await fetch(server.url)).text();
+  token = /name="pottery-token" content="([^"]+)"/.exec(html)?.[1] ?? "";
+}, 60_000);
+
+afterAll(async () => {
+  await server?.close();
+});
+
+describe("dashboard server", () => {
+  it("serves the app with a session token, and refuses API calls without it", async () => {
+    expect(token).toMatch(/^[\w-]{20,}$/);
+    expect((await fetch(`${server.url}/api/state`)).status).toBe(401);
+    expect((await api("/api/state")).status).toBe(200);
+  });
+
+  it("answers state and Drift from the same analysis", async () => {
+    const state = (await (await api("/api/state")).json()) as { stories: unknown[]; catalog: unknown[]; usage: Record<string, number> };
+    expect(state.stories.length).toBeGreaterThan(50);
+    expect(state.catalog.length).toBeGreaterThan(50);
+    const drift = (await (await api("/api/drift")).json()) as { files: { file: string; tokens: string[] }[] };
+    const counts: Record<string, number> = {};
+    for (const f of drift.files) for (const t of f.tokens) counts[t] = (counts[t] ?? 0) + 1;
+    expect(state.usage).toEqual(counts);
+  });
+
+  it("returns errors as JSON instead of failing the process", async () => {
+    expect((await api("/api/nope")).status).toBe(404);
+    const bad = await api("/api/source/inspect", { method: "POST", body: "{not json" });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toHaveProperty("error");
+    // A header the length of the token but not ASCII used to throw and take the server down.
+    const sneaky = await fetch(`${server.url}/api/state`, { headers: { "x-pottery-token": "é".repeat(token.length) } });
+    expect(sneaky.status).toBe(401);
+    expect((await api("/api/state")).status).toBe(200);
+  });
+
+  it("answers in the language each request asks for", async () => {
+    const ask = async (lang: string) => {
+      const r = await api("/api/source/inspect", { method: "POST", body: "{}", lang });
+      return ((await r.json()) as { error: string }).error;
+    };
+    expect(await ask("en")).toMatch(/no source location/i);
+    expect(await ask("ko")).toMatch(/소스 위치가 없다/);
+  });
+});
