@@ -7,6 +7,10 @@ export function tokenMatches(entry: string, path: string): boolean {
   return path === entry || path.startsWith(`${entry}.`);
 }
 
+/** Beta or stable, but nobody has recorded the design review that the beta gate asks for. */
+export const reviewPending = (maturity: string | undefined, item: CatalogItem | undefined): boolean =>
+  (maturity === "beta" || maturity === "stable") && item !== undefined && !item.designReview;
+
 export function componentsUsing(catalog: CatalogItem[], path: string): CatalogItem[] {
   return catalog.filter((c) => c.tokens.some((t) => tokenMatches(t, path)));
 }

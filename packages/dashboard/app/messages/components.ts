@@ -5,6 +5,8 @@ export const en = {
   component: "Component",
   modified: "Modified from original",
   installed: (version: string) => `Installed v${version}`,
+  reviewPending: "Review pending",
+  reviewPendingHint: "Passed the automated beta checks; the design review against the spec is not recorded yet.",
   stories: "Stories",
   tabs: {
     props: "Props",
@@ -24,6 +26,8 @@ export const ko: typeof en = {
   component: "컴포넌트",
   modified: "원본 대비 수정됨",
   installed: (version) => `설치됨 v${version}`,
+  reviewPending: "리뷰 대기",
+  reviewPendingHint: "beta 자동 검사는 통과했지만, spec과 맞는지 보는 디자인 리뷰가 아직 기록되지 않았다.",
   stories: "예제",
   tabs: {
     props: "Props",

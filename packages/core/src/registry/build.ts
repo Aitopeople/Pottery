@@ -3,6 +3,20 @@ import { join } from "node:path";
 import type { ContentTranslations } from "../i18n/index.js";
 import { readJson, writeFileAtomic } from "../util.js";
 
+/** A human review recorded in `registry-item.json` (MATURITY.md): who did it, when, and what they noted. */
+export interface ReviewRecord {
+  by: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  notes?: string;
+}
+
+/** Human reviews a component has been through. A beta or stable component without `design` is "design review pending". */
+export interface ComponentReviews {
+  /** Experimental → beta: the implementation matches the spec. */
+  design?: ReviewRecord;
+}
+
 /** Authoring metadata: design-system/components/<name>/registry-item.json. */
 export interface ComponentSource {
   name: string;
@@ -22,6 +36,7 @@ export interface ComponentSource {
     client?: boolean;
     /** Whether it needs a keyboard test for the beta gate. Inferred from the source when absent. */
     interactive?: boolean;
+    reviews?: ComponentReviews;
   };
 }
 
@@ -44,6 +59,7 @@ export interface RegistryItem {
       exports: string[];
       tokens: string[];
       client: boolean;
+      reviews?: ComponentReviews;
       i18n?: ContentTranslations;
     };
   };
@@ -53,7 +69,15 @@ export interface RegistryIndex {
   name: string;
   version: string;
   implementations: string[];
-  items: { name: string; title: string; description: string; i18n?: ContentTranslations; implementations: Record<string, string>; exports: string[] }[];
+  items: {
+    name: string;
+    title: string;
+    description: string;
+    i18n?: ContentTranslations;
+    implementations: Record<string, string>;
+    exports: string[];
+    reviews?: ComponentReviews;
+  }[];
 }
 
 const PLACEHOLDER = /\bcn-([a-z0-9]+(?:-[a-z0-9]+)*)\b/g;
@@ -122,6 +146,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
             exports: src.meta.exports,
             tokens: src.meta.tokens ?? [],
             client: src.meta.client ?? false,
+            ...(src.meta.reviews ? { reviews: src.meta.reviews } : {}),
             ...(src.i18n ? { i18n: src.i18n } : {}),
           },
         },
@@ -132,7 +157,15 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
       written.push(out);
       implVersions[impl] = src.meta.maturity[impl];
     }
-    index.items.push({ name: src.name, title: src.title, description: src.description, ...(src.i18n ? { i18n: src.i18n } : {}), implementations: implVersions, exports: src.meta.exports });
+    index.items.push({
+      name: src.name,
+      title: src.title,
+      description: src.description,
+      ...(src.i18n ? { i18n: src.i18n } : {}),
+      implementations: implVersions,
+      exports: src.meta.exports,
+      ...(src.meta.reviews ? { reviews: src.meta.reviews } : {}),
+    });
   }
   index.items.sort((a, b) => a.name.localeCompare(b.name));
   const indexFile = join(systemDir, "registry", "index.json");

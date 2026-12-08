@@ -263,6 +263,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
           maturity: item.implementations[impl],
           exports: item.exports,
           tokens: built.meta.pottery.tokens,
+          designReview: built.meta.pottery.reviews?.design,
           spec: existsSync(specFile) ? readFileSync(specFile, "utf8") : undefined,
         };
       });

@@ -56,10 +56,12 @@ export const ko: CoreMessages = {
     missingStory: (story, item) => `\`${item}\`의 스토리 ${story}가 없다`,
     missingKeyboardTest: (file) => `상호작용 컴포넌트인데 ${file}이 없다 (키보드 상호작용 테스트 필요)`,
     noKeyboardInteraction: (file) => `${file}에 키보드 상호작용(user.keyboard / user.tab)이 없다`,
+    reviewPending: "디자인 리뷰 대기",
+    badDesignReview: 'registry-item.json: meta.reviews.design에는 "by"와 YYYY-MM-DD 형식의 "date"가 있어야 한다 (MATURITY.md 참고)',
     notApplicable: "라이브러리 항목이라 컴포넌트 기준을 적용하지 않는다",
     readyForBeta: (names) => `experimental이면서 기계 기준을 모두 통과(디자인 리뷰 후 승격): ${names}`,
     summary: (s) =>
-      `컴포넌트 ${s.total}개 · experimental ${s.byMaturity.experimental} · beta ${s.byMaturity.beta} · stable ${s.byMaturity.stable} · deprecated ${s.byMaturity.deprecated} · 기준 모두 통과 ${s.ready} · 기준 미달 beta/stable ${s.blocking}`,
+      `컴포넌트 ${s.total}개 · experimental ${s.byMaturity.experimental} · beta ${s.byMaturity.beta} · stable ${s.byMaturity.stable} · deprecated ${s.byMaturity.deprecated} · 기준 모두 통과 ${s.ready} · 기준 미달 beta/stable ${s.blocking} · 디자인 리뷰 대기 ${s.reviewPending}`,
   },
   install: {
     noImplementation: (impl) => `${impl} 구현 미제공`,
