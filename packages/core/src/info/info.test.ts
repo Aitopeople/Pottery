@@ -92,6 +92,20 @@ describe("collectInfo", () => {
     expect(info.tokens.namespaces.find((n) => n.namespace === "spacing")!.values?.md).toBe("16px");
   });
 
+  it("leaves out descriptions with brief, and says so", async () => {
+    const context = (await loadContext(systemDir))!;
+    const commands = [{ name: "find [...query]", description: "Look things up" }];
+    const full = await collectInfo(context, { version: "0", commands });
+    const brief = await collectInfo(context, { version: "0", commands, brief: true });
+    expect(full.brief).toBeUndefined();
+    expect(brief.brief).toBe(true);
+    expect(brief.components.available.find((c) => c.name === "button")).toEqual({ name: "button", maturity: "beta", exports: ["Button"] });
+    expect(brief.commands).toEqual([{ name: "find [...query]" }]);
+    expect(brief.tokens).toEqual(full.tokens);
+    expect(brief.rules).toEqual(full.rules);
+    expect(JSON.stringify(brief.components).length).toBeLessThan(JSON.stringify(full.components).length / 2);
+  });
+
   it("returns nothing for a directory that is neither a product nor a design system", async () => {
     expect(await loadContext(temp())).toBeUndefined();
   });

@@ -18,6 +18,8 @@ export const INFO_PACKAGES = ["react", "tailwindcss", "@base-ui/react", "vite", 
 
 export interface PotteryInfo {
   schema: number;
+  /** Set by `--brief`: component entries are compact (see `components`) and commands carry only their names. */
+  brief?: true;
   /** CLI version. */
   pottery: string;
   project: {
@@ -49,8 +51,13 @@ export interface PotteryInfo {
     implementation: string;
   };
   components: {
-    installed: { name: string; version: string; maturity: string | null; modified: string[]; missing: string[] }[];
-    available: { name: string; title: string; description: string; ko: string | null; maturity: string | null; exports: string[] }[];
+    /**
+     * With `brief`, an entry has only its name, plus `version` when it differs from the design system's,
+     * and `modified` and `missing` when they are not empty. Maturity is on the `available` entry.
+     */
+    installed: { name: string; version?: string; maturity?: string | null; modified?: string[]; missing?: string[] }[];
+    /** With `brief`, only name, maturity and exports; `pottery find` gives the rest. */
+    available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; exports: string[] }[];
   };
   tokens: {
     namespaces: {
@@ -77,7 +84,8 @@ export interface PotteryInfo {
     /** Commands to run before finishing work. */
     verify: string[];
   };
-  commands: { name: string; description: string }[];
+  /** With `brief`, names only. */
+  commands: { name: string; description?: string }[];
 }
 
 export interface InfoOptions {
@@ -85,6 +93,11 @@ export interface InfoOptions {
   commands: { name: string; description: string }[];
   /** Include token values. */
   values?: boolean;
+  /**
+   * Leave out what an agent can look up when it needs it: component titles and descriptions (about half
+   * the output) and command descriptions. Meant for session start, where every byte stays in context.
+   */
+  brief?: boolean;
 }
 
 /** `pnpm@12.26.0+sha512…` → { pnpm, 12.26.0 }; otherwise the lockfile names the manager. Searched up from `root`. */
@@ -171,9 +184,11 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
   for (const t of rules.tokenRequired) byCategory.set(t.category, [...(byCategory.get(t.category) ?? []), t.prop]);
 
   const lock = context.lock;
+  const systemVersion = index?.version ?? systemPkg.version ?? "";
   const utilsFiles = Object.keys(lock?.components.utils?.files ?? {});
   return {
     schema: INFO_SCHEMA,
+    ...(options.brief ? { brief: true as const } : {}),
     pottery: options.version,
     project: {
       root: context.root,
@@ -196,27 +211,27 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
       package: config?.raw.system.package ?? null,
       dir: posix(systemDir),
       name: index?.name ?? systemPkg.name ?? "",
-      version: index?.version ?? systemPkg.version ?? "",
+      version: systemVersion,
       implementation: context.implementation,
     },
     components: {
       installed: lock
-        ? componentStatus(context.root, lock).map((s) => ({
-            name: s.name,
-            version: s.entry.version,
-            maturity: s.entry.maturity ?? null,
-            modified: s.modified,
-            missing: s.missing,
-          }))
+        ? componentStatus(context.root, lock).map((s) =>
+            options.brief
+              ? {
+                  name: s.name,
+                  ...(s.entry.version !== systemVersion ? { version: s.entry.version } : {}),
+                  ...(s.modified.length ? { modified: s.modified } : {}),
+                  ...(s.missing.length ? { missing: s.missing } : {}),
+                }
+              : { name: s.name, version: s.entry.version, maturity: s.entry.maturity ?? null, modified: s.modified, missing: s.missing },
+          )
         : [],
-      available: catalog.components.map((c) => ({
-        name: c.name,
-        title: c.title,
-        description: c.description,
-        ko: c.i18n?.ko?.description ?? null,
-        maturity: c.maturity ?? null,
-        exports: c.exports,
-      })),
+      available: catalog.components.map((c) =>
+        options.brief
+          ? { name: c.name, maturity: c.maturity ?? null, exports: c.exports }
+          : { name: c.name, title: c.title, description: c.description, ko: c.i18n?.ko?.description ?? null, maturity: c.maturity ?? null, exports: c.exports },
+      ),
     },
     tokens: {
       namespaces: [...namespaces.values()],
@@ -228,6 +243,6 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
       rawHtml: [...rules.rawHtml],
       verify: context.inSystem ? ["pottery tokens build", "pottery registry build", "pottery maturity"] : ["pottery check"],
     },
-    commands: options.commands,
+    commands: options.brief ? options.commands.map((c) => ({ name: c.name })) : options.commands,
   };
 }

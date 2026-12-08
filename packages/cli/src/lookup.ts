@@ -44,8 +44,8 @@ export function formatInfo(info: PotteryInfo): string {
 
   if (config) {
     lines.push(row(m.installed, m.installedSummary(components.installed.length, components.available.length)));
-    const modified = components.installed.filter((c) => c.modified.length).map((c) => c.name);
-    const missing = components.installed.filter((c) => c.missing.length).map((c) => c.name);
+    const modified = components.installed.filter((c) => c.modified?.length).map((c) => c.name);
+    const missing = components.installed.filter((c) => c.missing?.length).map((c) => c.name);
     if (modified.length) lines.push(row("", m.modified(modified.join(", "))));
     if (missing.length) lines.push(row("", m.missing(missing.join(", "))));
   } else lines.push(row(m.components, String(components.available.length)));

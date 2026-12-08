@@ -166,10 +166,11 @@ cli
   .command("info", m.info.description)
   .option("--json", m.info.json)
   .option("--values", m.info.values)
-  .action(async (opts: { json?: boolean; values?: boolean }) => {
+  .option("--brief", m.info.brief)
+  .action(async (opts: { json?: boolean; values?: boolean; brief?: boolean }) => {
     const context = await lookupContext();
     const commands = cli.commands.map((c) => ({ name: c.rawName, description: c.description }));
-    const info = await collectInfo(context, { version, commands, values: opts.values });
+    const info = await collectInfo(context, { version, commands, values: opts.values, brief: opts.brief });
     console.log(opts.json ? formatJson(info) : formatInfo(info));
   });
 

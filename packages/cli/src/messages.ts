@@ -61,6 +61,7 @@ const en = {
     description: "Show the project's design-system facts: versions, config, components, token names and Drift rules (--json for agents)",
     json: "Print JSON (a stable shape for agents and skills)",
     values: "Include token values, light and dark",
+    brief: "Leave out component and command descriptions (for session start; pottery find has them)",
     noProject:
       "No pottery.config.ts here, and this is not a design system (no tokens/seeds.json). Run `pottery init` in a product, or run this inside a design-system repository.",
     project: "Project",
@@ -176,6 +177,7 @@ const ko: CliMessages = {
     description: "프로젝트의 디자인 시스템 정보를 보여준다: 버전, 설정, 컴포넌트, 토큰 이름, Drift 규칙 (에이전트는 --json)",
     json: "JSON으로 출력한다 (에이전트와 스킬용 고정 형식)",
     values: "토큰 값(라이트·다크)도 넣는다",
+    brief: "컴포넌트와 명령 설명을 뺀다 (세션 시작용, 설명은 pottery find로 본다)",
     noProject:
       "여기에는 pottery.config.ts가 없고 디자인 시스템(tokens/seeds.json)도 아니다. 제품에서는 `pottery init`을 먼저 실행하거나, 디자인 시스템 저장소 안에서 실행한다.",
     project: "프로젝트",
