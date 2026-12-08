@@ -1,16 +1,24 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+const defaultLabels = {
+  uploading: (progress: number) => `Uploading ${progress}%`,
+  remove: (name: string) => `Remove ${name}`,
+};
+
 export interface AttachmentProps {
   name: string;
   size?: string;
   /** 0–100 while uploading. */
   progress?: number;
   onRemove?: () => void;
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
   className?: string;
 }
 
-export function Attachment({ name, size, progress, onRemove, className }: AttachmentProps) {
+export function Attachment({ name, size, progress, onRemove, labels, className }: AttachmentProps) {
+  const l = { ...defaultLabels, ...labels };
   const ext = name.split(".").pop()?.toUpperCase().slice(0, 4) ?? "";
   const uploading = progress !== undefined && progress < 100;
   return (
@@ -18,10 +26,10 @@ export function Attachment({ name, size, progress, onRemove, className }: Attach
       <span className="flex size-(--spacing-control-md) shrink-0 items-center justify-center rounded-sm bg-primary-subtle text-label-sm font-semibold text-primary">{ext}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-body-sm font-medium text-fg">{name}</span>
-        <span className="text-label-sm text-fg-subtle">{uploading ? "올리는 중 " + progress + "%" : size}</span>
+        <span className="text-label-sm text-fg-subtle">{uploading ? l.uploading(progress) : size}</span>
       </span>
       {onRemove && (
-        <button type="button" onClick={onRemove} aria-label={name + " 제거"} className={"rounded-sm px-2xs text-fg-subtle hover:text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}>
+        <button type="button" onClick={onRemove} aria-label={l.remove(name)} className={"rounded-sm px-2xs text-fg-subtle hover:text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}>
           ✕
         </button>
       )}

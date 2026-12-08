@@ -38,7 +38,13 @@ const columns = [
 export default {
   title: "Data Display/Data Table",
   component: DataTable,
-  args: { columns, rows, getRowId: (o: Order) => o.id, "aria-label": sample({ en: "Orders", ko: "주문 목록" }) },
+  args: {
+    columns,
+    rows,
+    getRowId: (o: Order) => o.id,
+    "aria-label": sample({ en: "Orders", ko: "주문 목록" }),
+    labels: sample({ en: undefined, ko: { selectAll: "전체 선택", selectRow: (id: string) => `${id} 선택` } }),
+  },
 };
 
 export const Default = {};

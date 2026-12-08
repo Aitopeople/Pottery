@@ -98,7 +98,17 @@ export function OrderTablePage() {
           />
         </HStack>
 
-        <DataTable aria-label={sample({ en: "Orders", ko: "주문 목록" })} columns={columns} rows={rows} getRowId={(o) => o.id} selectable selected={selected} onSelectedChange={setSelected} empty={sample({ en: "No orders match these filters", ko: "조건에 맞는 주문이 없습니다" })} />
+        <DataTable
+          aria-label={sample({ en: "Orders", ko: "주문 목록" })}
+          labels={sample({ en: undefined, ko: { selectAll: "전체 선택", selectRow: (id: string) => `${id} 선택` } })}
+          columns={columns}
+          rows={rows}
+          getRowId={(o) => o.id}
+          selectable
+          selected={selected}
+          onSelectedChange={setSelected}
+          empty={sample({ en: "No orders match these filters", ko: "조건에 맞는 주문이 없습니다" })}
+        />
 
         <Table aria-label={sample({ en: "Selection total", ko: "선택 합계" })}>
           <TableBody>
@@ -110,7 +120,12 @@ export function OrderTablePage() {
         </Table>
 
         <HStack justify="end">
-          <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            labels={sample({ en: undefined, ko: { navigation: "페이지 이동", previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" } })}
+          />
         </HStack>
       </VStack>
     </Container>

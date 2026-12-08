@@ -22,7 +22,7 @@ export default { title: "Feedback/Toast", component: ToastProvider };
 
 export const Default = {
   render: () => (
-    <ToastProvider>
+    <ToastProvider labels={sample({ en: undefined, ko: { close: "닫기" } })}>
       <Trigger />
     </ToastProvider>
   ),

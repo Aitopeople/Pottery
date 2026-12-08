@@ -73,6 +73,16 @@ Two kinds of icons, handled differently:
 
 The dashboard's own UI also uses Lucide; it is bundled into the dashboard, so product projects do not install it for that.
 
+### Built-in text
+
+Components ship their own text (Previous/Next, Copy, Close, empty states, screen-reader labels) in English. Content props keep their names (`placeholder`, `emptyText`, `empty`, `label`); other built-in text goes in a `labels` prop where you pass only the entries to change:
+
+```tsx
+<Pagination page={page} pageCount={12} onPageChange={setPage} labels={{ previous: "이전", next: "다음" }} />
+```
+
+A product in one language can instead change the defaults in its installed copy: `pottery add` never overwrites a file the team edited, and keeps the untouched copy in `.pottery/base/` to diff against. Stories pass Korean with `sample({ en: undefined, ko: { … } })`, so English keeps the defaults.
+
 ## Development
 
 Requires Node 22.18+ (for native TypeScript config loading) and pnpm 10.

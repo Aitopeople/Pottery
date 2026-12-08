@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export function Breadcrumb({ className, children, ...props }: React.ComponentProps<"nav">) {
   const items = React.Children.toArray(children);
   return (
-    <nav aria-label="경로" data-slot="breadcrumb" className={className} {...props}>
+    <nav aria-label="Breadcrumb" data-slot="breadcrumb" className={className} {...props}>
       <ol className="flex flex-wrap items-center gap-xs text-body-sm text-fg-subtle">
         {items.map((child, i) => (
           <React.Fragment key={i}>

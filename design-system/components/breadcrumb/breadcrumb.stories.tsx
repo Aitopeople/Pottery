@@ -5,7 +5,7 @@ export default { title: "Navigation/Breadcrumb", component: Breadcrumb };
 
 export const Default = {
   render: () => (
-    <Breadcrumb>
+    <Breadcrumb aria-label={sample({ en: "Breadcrumb", ko: "경로" })}>
       <BreadcrumbItem>
         <BreadcrumbLink href="#">{sample({ en: "Operations", ko: "운영" })}</BreadcrumbLink>
       </BreadcrumbItem>

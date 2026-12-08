@@ -13,7 +13,7 @@ export interface DatePickerProps {
 
 const format = (d: Date) => d.getFullYear() + ". " + (d.getMonth() + 1) + ". " + d.getDate() + ".";
 
-export function DatePicker({ value, onChange, placeholder = "날짜 선택", className, ...props }: DatePickerProps) {
+export function DatePicker({ value, onChange, placeholder = "Pick a date", className, ...props }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
   const [inner, setInner] = React.useState<Date | undefined>(value);
   const date = value ?? inner;

@@ -10,7 +10,7 @@ export interface AutocompleteProps {
   "aria-label"?: string;
 }
 
-export function Autocomplete({ items, placeholder, emptyText = "후보가 없다", className, ...props }: AutocompleteProps) {
+export function Autocomplete({ items, placeholder, emptyText = "No suggestions", className, ...props }: AutocompleteProps) {
   return (
     <BaseAutocomplete.Root items={items}>
       <BaseAutocomplete.Input data-slot="autocomplete" placeholder={placeholder} aria-label={props["aria-label"]} className={cn("cn-input", className)} />

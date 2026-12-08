@@ -10,7 +10,10 @@ function Demo() {
   const [items, setItems] = React.useState(() => Array.from({ length: 6 }, (_, i) => messageText(i + 1)));
   return (
     <div className="flex max-w-[28rem] flex-col gap-sm">
-      <MessageScroller aria-label={sample({ en: "Conversation", ko: "대화" })} className="h-[16rem] rounded-md border border-line">
+      <MessageScroller
+        aria-label={sample({ en: "Conversation", ko: "대화" })}
+        labels={sample({ en: undefined, ko: { jumpToLatest: "새 메시지로 이동" } })}
+        className="h-[16rem] rounded-md border border-line">
         {items.map((t, i) => (
           <Message key={t} from={i % 2 ? "assistant" : "user"} name={i % 2 ? "Pottery" : sample({ en: "You", ko: "나" })}>
             {t}

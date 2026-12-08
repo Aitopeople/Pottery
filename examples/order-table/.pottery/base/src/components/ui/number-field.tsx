@@ -2,20 +2,25 @@ import * as React from "react";
 import { NumberField as BaseNumberField } from "@base-ui/react/number-field";
 import { cn } from "@/lib/utils";
 
+const defaultLabels = { decrement: "Decrease", increment: "Increase" };
+
 export interface NumberFieldProps extends Omit<React.ComponentProps<typeof BaseNumberField.Root>, "className" | "children"> {
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
   className?: string;
   "aria-label"?: string;
 }
 
-export function NumberField({ className, "aria-label": ariaLabel, ...props }: NumberFieldProps) {
+export function NumberField({ labels, className, "aria-label": ariaLabel, ...props }: NumberFieldProps) {
+  const l = { ...defaultLabels, ...labels };
   return (
     <BaseNumberField.Root data-slot="number-field" {...props}>
       <BaseNumberField.Group className={cn("flex h-control-md items-stretch overflow-hidden rounded-md border border-line-strong bg-surface focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus", className)}>
-        <BaseNumberField.Decrement className="flex w-(--spacing-control-md) items-center justify-center text-fg-subtle hover:bg-surface-muted data-disabled:opacity-50" aria-label="줄이기">
+        <BaseNumberField.Decrement className="flex w-(--spacing-control-md) items-center justify-center text-fg-subtle hover:bg-surface-muted data-disabled:opacity-50" aria-label={l.decrement}>
           −
         </BaseNumberField.Decrement>
         <BaseNumberField.Input className="w-[4.5rem] border-x border-line bg-transparent text-center text-body-sm text-fg tabular-nums outline-hidden" aria-label={ariaLabel} />
-        <BaseNumberField.Increment className="flex w-(--spacing-control-md) items-center justify-center text-fg-subtle hover:bg-surface-muted data-disabled:opacity-50" aria-label="늘리기">
+        <BaseNumberField.Increment className="flex w-(--spacing-control-md) items-center justify-center text-fg-subtle hover:bg-surface-muted data-disabled:opacity-50" aria-label={l.increment}>
           +
         </BaseNumberField.Increment>
       </BaseNumberField.Group>

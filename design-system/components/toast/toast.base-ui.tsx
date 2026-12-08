@@ -1,21 +1,26 @@
 import * as React from "react";
 import { Toast } from "@base-ui/react/toast";
 
-/** Wrap the app once. Toasts render in a fixed viewport at the bottom right. */
-export function ToastProvider({ children }: { children: React.ReactNode }) {
+const defaultLabels = { close: "Close" };
+
+/**
+ * Wrap the app once. Toasts render in a fixed viewport at the bottom right.
+ * `labels` is built-in text, English by default; pass only the entries to change.
+ */
+export function ToastProvider({ children, labels }: { children: React.ReactNode; labels?: Partial<typeof defaultLabels> }) {
   return (
     <Toast.Provider>
       {children}
       <Toast.Portal>
         <Toast.Viewport className="cn-viewport">
-          <ToastList />
+          <ToastList labels={{ ...defaultLabels, ...labels }} />
         </Toast.Viewport>
       </Toast.Portal>
     </Toast.Provider>
   );
 }
 
-function ToastList() {
+function ToastList({ labels }: { labels: typeof defaultLabels }) {
   const { toasts } = Toast.useToastManager();
   return toasts.map((toast) => (
     <Toast.Root key={toast.id} toast={toast} data-slot="toast" className="cn-root">
@@ -24,7 +29,7 @@ function ToastList() {
           <Toast.Title className="cn-title" />
           <Toast.Description className="cn-description" />
         </div>
-        <Toast.Close className="cn-close" aria-label="닫기">
+        <Toast.Close className="cn-close" aria-label={labels.close}>
           ✕
         </Toast.Close>
       </Toast.Content>
