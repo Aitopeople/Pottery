@@ -1,0 +1,19 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { Progress } from "@/components/ui/progress";
+
+describe("Progress semantics", () => {
+  it("is named by its visible label, or by aria-label without one", () => {
+    const { rerender } = render(<Progress value={40} label="Printing labels" aria-label="ignored" />);
+    expect(screen.getByRole("progressbar", { name: "Printing labels" })).toBeTruthy();
+    rerender(<Progress value={40} aria-label="송장 출력" />);
+    expect(screen.getByRole("progressbar", { name: "송장 출력" }).getAttribute("aria-valuenow")).toBe("40");
+  });
+
+  it("marks an indeterminate bar so it does not look like 0%", () => {
+    const { container } = render(<Progress value={null} aria-label="Preparing" />);
+    expect(screen.getByRole("progressbar", { name: "Preparing" }).hasAttribute("aria-valuenow")).toBe(false);
+    const indicator = container.querySelector("[role=progressbar] [data-indeterminate] > [data-indeterminate]") as HTMLElement; // the track holds the indicator
+    expect(indicator.className).toContain("data-indeterminate:w-full");
+  });
+});

@@ -17,17 +17,17 @@ None. Pass `language` for the label in the header.
 
 - `default` — header with language and `Copy` button above the code → `Default`
 - `focus-visible` — focus ring on the copy button after keyboard focus → `FocusVisible`
-- After a copy, the button reads `Copied` for 1.5 seconds, then `Copy` again. It depends on the clipboard, so it has no story.
+- `long-line` — a line wider than the block: the code area scrolls sideways and joins the tab order → `LongLine`
+- After a copy, the button reads `Copied` for 1.5 seconds, then `Copy` again. If the clipboard refuses (an insecure origin, a denied permission), it reads `Couldn't copy` in `color.danger.fg` instead. Both depend on the clipboard, so they have no story.
 - Hover on the copy button fills it with `color.surface.muted` and darkens its text to `color.fg.default`; it is a pointer interaction, so it has no story.
 
 ## Accessibility
 
-- Role: a `<figure>` whose `<figcaption>` holds the language and the copy button; the code is `<pre><code>`.
-- Keyboard: `Tab` moves to the copy button; `Enter` and `Space` copy the code to the clipboard.
-- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. Focus stays on the button after copying.
-- Name: the button's visible label, `Copy`, then `Copied` after a copy. The label change is not announced through a live region. The figure's name comes from its caption (the language and the button text).
-- Built-in text: English by default (`Copy`, `Copied`). To show it in another language, pass `labels` with only the entries to change, for example `labels={{ copy: "복사", copied: "복사됨" }}`.
-- The `<pre>` scrolls horizontally but is not in the tab order, so a keyboard user can't scroll a long line without a pointer, except in browsers that make scroll containers focusable on their own.
+- Role: a `<figure>` whose `<figcaption>` holds the language and the copy button; the code is `<pre><code>`. A visually hidden `role="status"` region announces `Copied` or `Couldn't copy`.
+- Keyboard: `Tab` moves to the copy button; `Enter` and `Space` copy the code to the clipboard. When a line is wider than the block, the next `Tab` reaches the code area, which scrolls with the arrow keys.
+- Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only; the scrolling code area gets the same ring inset by 2px. Focus stays on the button after copying.
+- Name: the button's visible label, `Copy`, then `Copied` after a copy. The result is also announced through the status region. A code area that scrolls is a `role="region"` named "<language> code" ("Code" without a language). The figure's name comes from its caption (the language and the button text).
+- Built-in text: English by default (`Copy`, `Copied`, `Couldn't copy`, and the code area's name). To show it in another language, pass `labels` with only the entries to change, for example `` labels={{ copy: "복사", copied: "복사됨", copyFailed: "복사 실패", region: (language) => (language ? `${language} 코드` : "코드") }} ``.
 
 ## Spacing
 

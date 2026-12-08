@@ -20,7 +20,8 @@ None. There is one size (18px box); put the label beside it, not inside.
 - `indeterminate` — `indeterminate`; the same fill with a dash instead of the check, `aria-checked="mixed"` → `Indeterminate`
 - `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, a not-allowed cursor, and leaves the tab order → `Disabled`
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
-- There is no hover style and no invalid style.
+- `invalid` — inside an invalid Field the box's border turns `color.danger.fg` (`data-invalid`) → `Invalid`
+- There is no hover style.
 
 ## Accessibility
 

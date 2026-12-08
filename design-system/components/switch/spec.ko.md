@@ -19,6 +19,7 @@
 - `checked` — 켜짐. 트랙이 `color.primary`가 되고 썸이 끝 쪽으로 움직인다 → `On`
 - `disabled` — `disabled` prop. `data-disabled`가 붙고 불투명도 50%, 탭 순서에서 빠진다 → `Disabled`
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
+- `invalid` — invalid인 Field 안에서 트랙 둘레에 1px `color.danger.fg` 링이 생긴다(`data-invalid`). 스위치에는 색을 바꿀 테두리가 없다 → `Invalid`
 - hover 스타일은 없다.
 
 ## 접근성

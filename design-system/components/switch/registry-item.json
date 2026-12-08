@@ -41,7 +41,8 @@
       "color.focus",
       "spacing.3xs",
       "radius.max",
-      "shadow.sm"
+      "shadow.sm",
+      "color.danger.fg"
     ],
     "client": true
   }

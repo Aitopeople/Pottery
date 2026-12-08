@@ -3,16 +3,38 @@ import { Command as Cmdk, useCommandState } from "cmdk";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-export function Command({ className, ...props }: React.ComponentProps<typeof Cmdk>) {
-  return <Cmdk data-slot="command" className={cn("flex w-full flex-col overflow-hidden rounded-lg border border-line bg-surface text-fg", className)} {...props} />;
+const defaultLabels = { list: "Suggestions" };
+const LabelsContext = React.createContext(defaultLabels);
+
+export interface CommandProps extends React.ComponentProps<typeof Cmdk> {
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
+}
+
+export function Command({ className, labels, ...props }: CommandProps) {
+  return (
+    <LabelsContext.Provider value={{ ...defaultLabels, ...labels }}>
+      <Cmdk data-slot="command" className={cn("flex w-full flex-col overflow-hidden rounded-lg border border-line bg-surface text-fg", className)} {...props} />
+    </LabelsContext.Provider>
+  );
 }
 
 export function CommandInput({ className, ...props }: React.ComponentProps<typeof Cmdk.Input>) {
-  return <Cmdk.Input className={cn("h-control-lg w-full border-b border-line bg-transparent px-md text-body-sm outline-hidden placeholder:text-fg-subtle", className)} {...props} />;
+  return (
+    <Cmdk.Input
+      className={cn(
+        "h-control-lg w-full border-b border-line bg-transparent px-md text-body-sm outline-hidden placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
-export function CommandList({ className, ...props }: React.ComponentProps<typeof Cmdk.List>) {
-  return <Cmdk.List className={cn("max-h-[18rem] overflow-y-auto p-2xs", className)} {...props} />;
+/** Named by `labels.list` of the enclosing Command ("Suggestions" by default); a `label` here wins. */
+export function CommandList({ className, label, ...props }: React.ComponentProps<typeof Cmdk.List>) {
+  const l = React.useContext(LabelsContext);
+  return <Cmdk.List label={label ?? l.list} className={cn("max-h-[18rem] overflow-y-auto p-2xs", className)} {...props} />;
 }
 
 /**
@@ -44,11 +66,26 @@ export function CommandSeparator({ className, alwaysRender, ...props }: React.Co
   return <div cmdk-separator="" aria-hidden className={cn("my-2xs h-px bg-line", className)} {...props} />;
 }
 
-export function CommandDialog({ open, onOpenChange, label, children }: { open: boolean; onOpenChange: (open: boolean) => void; /** Accessible name of the dialog and its search input. */ label?: string; children: React.ReactNode }) {
+export function CommandDialog({
+  open,
+  onOpenChange,
+  label,
+  labels,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Accessible name of the dialog and its search input. */
+  label?: string;
+  labels?: CommandProps["labels"];
+  children: React.ReactNode;
+}) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="p-0" aria-label={label}>
-        <Command label={label}>{children}</Command>
+        <Command label={label} labels={labels}>
+          {children}
+        </Command>
       </DialogContent>
     </Dialog>
   );

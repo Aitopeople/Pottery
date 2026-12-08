@@ -25,7 +25,11 @@ export function NavigationMenuTrigger({ className, children, ...props }: WithCla
   return (
     <Base.Trigger className={cn("inline-flex items-center gap-2xs rounded-md px-sm py-xs text-body-sm font-medium text-fg outline-hidden hover:bg-surface-muted data-popup-open:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", className)} {...props}>
       {children}
-      <Base.Icon className="text-fg-subtle">▾</Base.Icon>
+      <Base.Icon className="flex text-fg-subtle">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="m3 4.5 3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Base.Icon>
     </Base.Trigger>
   );
 }

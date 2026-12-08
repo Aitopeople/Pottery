@@ -10,12 +10,20 @@ const embla = vi.hoisted(() => {
   const api = {
     prev: false,
     next: true,
+    inView: [0] as number[],
+    nodes: [] as HTMLElement[],
+    slidesInView: () => api.inView,
+    slideNodes: () => api.nodes,
     canScrollPrev: () => api.prev,
     canScrollNext: () => api.next,
     scrollPrev: (() => {}) as () => void,
     scrollNext: (() => {}) as () => void,
     on(event: string, fn: () => void) {
       (handlers[event] ??= []).push(fn);
+      return api;
+    },
+    off(event: string, fn: () => void) {
+      handlers[event] = (handlers[event] ?? []).filter((f) => f !== fn);
       return api;
     },
     emit(event: string) {
@@ -41,6 +49,8 @@ describe("Carousel keyboard", () => {
   beforeEach(() => {
     embla.prev = false;
     embla.next = true;
+    embla.inView = [0];
+    embla.nodes = [];
     embla.scrollPrev = vi.fn();
     embla.scrollNext = vi.fn();
   });
@@ -81,5 +91,34 @@ describe("Carousel keyboard", () => {
     await user.tab({ shift: true });
     await user.keyboard("{Enter}");
     expect(embla.scrollPrev).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes slides out of view inert, so Tab skips their links", async () => {
+    const user = userEvent.setup();
+    render(
+      <Carousel aria-label="Notices">
+        <CarouselItem aria-label="1 of 2">
+          <a href="#holiday">Holiday shipping</a>
+        </CarouselItem>
+        <CarouselItem aria-label="2 of 2">
+          <a href="#courier">New courier</a>
+        </CarouselItem>
+      </Carousel>,
+    );
+    const slides = screen.getAllByRole("group");
+    embla.nodes = slides;
+    act(() => embla.emit("slidesInView"));
+    expect(slides.map((s) => s.hasAttribute("inert"))).toEqual([false, true]);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Holiday shipping" }));
+
+    embla.inView = [1];
+    act(() => embla.emit("select"));
+    expect(slides.map((s) => s.hasAttribute("inert"))).toEqual([true, false]);
+
+    // Before Embla has measured anything, no slide is made inert.
+    embla.inView = [];
+    act(() => embla.emit("reInit"));
+    expect(slides.map((s) => s.hasAttribute("inert"))).toEqual([false, false]);
   });
 });

@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
 const day = "flex size-(--spacing-control-md) items-center justify-center rounded-md text-body-sm";
+const monthButton =
+  "flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle outline-hidden hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function Calendar({ className, classNames, ...props }: CalendarProps) {
   return (
@@ -17,8 +19,8 @@ export function Calendar({ className, classNames, ...props }: CalendarProps) {
         month: "flex flex-col gap-sm",
         month_caption: "flex h-control-sm items-center justify-center text-body-sm font-semibold",
         nav: "absolute inset-x-0 top-0 flex items-center justify-between",
-        button_previous: "flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle hover:bg-surface-muted",
-        button_next: "flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle hover:bg-surface-muted",
+        button_previous: monthButton,
+        button_next: monthButton,
         weekdays: "flex",
         weekday: "flex size-(--spacing-control-md) items-center justify-center text-label-sm text-fg-subtle",
         week: "flex",

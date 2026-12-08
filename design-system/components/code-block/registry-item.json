@@ -41,7 +41,8 @@
       "spacing.3xs",
       "text.body-sm",
       "text.label-sm",
-      "color.focus"
+      "color.focus",
+      "color.danger.fg"
     ],
     "client": true
   }

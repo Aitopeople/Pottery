@@ -42,7 +42,10 @@
       "color.focus",
       "spacing.sm",
       "radius.md",
-      "text.body-sm"
+      "text.body-sm",
+      "color.danger.fg",
+      "color.fg.disabled",
+      "color.surface.muted"
     ],
     "client": true
   }

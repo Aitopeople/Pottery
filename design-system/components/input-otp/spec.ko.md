@@ -19,7 +19,9 @@
 - `default` — `color.line.strong` 테두리의 빈 칸 → `Default`
 - `filled` — 칸마다 글자 하나를 `text.body-lg` semibold로 보여 준다 → `Filled`
 - `focus-visible` — 활성 칸의 테두리 위로 안쪽에 그리는 포커스 링 → `FocusVisible`
-- hover, disabled, invalid 스타일은 아직 없다.
+- `disabled` — `disabled` prop. 모든 칸이 배경 `color.surface.muted`, 글자 `color.fg.disabled`, 금지 커서가 되고 탭 순서에서 빠진다 → `Disabled`
+- `invalid` — invalid인 Field 안에서 모든 칸의 테두리가 `color.danger.fg`가 된다(`data-invalid`) → `Invalid`
+- hover 스타일은 없다.
 
 ## 접근성
 

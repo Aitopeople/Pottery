@@ -43,7 +43,8 @@
       "color.fg.default",
       "color.focus",
       "radius.max",
-      "text.body-sm"
+      "text.body-sm",
+      "color.danger.fg"
     ],
     "client": true
   }

@@ -16,7 +16,7 @@ None. There is one style; height follows `rows` (minimum 80px) and it fills its 
 ## States
 
 - `default` — empty, showing the placeholder in `color.fg.subtle` → `Default`
-- `disabled` — `disabled` prop; `color.surface.muted` background, a not-allowed cursor, and it leaves the tab order → `Disabled`
+- `disabled` — `disabled` prop; `color.surface.muted` background, `color.fg.disabled` text, a not-allowed cursor, and it leaves the tab order → `Disabled`
 - `invalid` — `aria-invalid` (or `data-invalid`); the border turns `color.danger.fg`. Link the error text with `aria-describedby` → `Invalid`
 - `focus-visible` — focus ring inset over the border → `FocusVisible`
 - There is no hover style.

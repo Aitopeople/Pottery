@@ -16,9 +16,10 @@ None. There is one size (`spacing.control-md` high); `className` goes on the fra
 ## States
 
 - `default` — the value from `defaultValue` (or `value`), centred in tabular figures → `Default`
-- `disabled` — `disabled` prop; the stepper buttons fade to 50% (`data-disabled`), and the input is not focusable and ignores typing → `Disabled`
+- `disabled` — `disabled` prop: the frame turns `color.surface.muted` with a not-allowed cursor, the value `color.fg.disabled`, the stepper buttons fade to 50% (`data-disabled`), and the input is not focusable and ignores typing → `Disabled`
+- `invalid` — inside an invalid Field the frame's border turns `color.danger.fg` (`data-invalid`) → `Invalid`
 - `focus-visible` — a `color.focus` ring around the whole frame while the input has focus → `FocusVisible`
-- At `min` or `max` the matching stepper button is disabled. Hovering a stepper button shows `color.surface.muted`; it is a pointer interaction, so it has no story.
+- At `min` or `max` the matching stepper button is disabled. Hovering an enabled stepper button shows `color.surface.muted`; it is a pointer interaction, so it has no story.
 
 ## Accessibility
 

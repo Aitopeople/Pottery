@@ -46,3 +46,13 @@ export const FocusVisible = {
     </div>
   ),
 };
+
+/** `selected` sits inside a closed branch: Tab lands on its closest visible ancestor (Shoes). */
+export const SelectedInClosedBranch = {
+  args: { selected: "sneakers" },
+  render: (args: Parameters<typeof Tree>[0]) => (
+    <div ref={(el) => el?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus()}>
+      <Tree {...args} />
+    </div>
+  ),
+};

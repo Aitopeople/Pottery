@@ -8,3 +8,5 @@ export default {
 };
 
 export const Default = {};
+/** No visible label: `aria-label` names the bar. */
+export const BarOnly = { args: { label: undefined, "aria-label": sample({ en: "Shipping limit this month", ko: "이번 달 발송 한도" }) } };

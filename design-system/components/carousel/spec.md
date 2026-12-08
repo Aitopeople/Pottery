@@ -25,7 +25,7 @@ Slides of equal weight that people browse horizontally, one at a time.
 - Built-in text: English by default ("Previous slide", "Next slide"). To show it in another language, pass `labels` with only the entries to change, for example `labels={{ previous: "이전", next: "다음" }}`.
 - Keyboard: `Tab` reaches the previous and next buttons; `Enter` and `Space` scroll by one slide. There is no arrow-key navigation on the slides.
 - Focus: the buttons keep focus when they become disabled at either end (`focusableWhenDisabled`, `aria-disabled`), so keyboard users aren't dropped to the page. Button's `color.focus` ring shows on `:focus-visible`.
-- Slides that are scrolled out of view stay in the tab order; avoid putting links or buttons inside slides, or keep them to the first slide.
+- Slides scrolled out of view are `inert`: their links and buttons leave the tab order and screen readers skip them. Until Embla has measured which slides are in view, every slide stays reachable.
 
 ## Spacing
 

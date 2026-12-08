@@ -3,13 +3,13 @@ import { Input as BaseInput } from "@base-ui/react/input";
 import { cn } from "@/lib/utils";
 
 export function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="input-group" className={cn("flex h-control-md w-full items-center rounded-md border border-line-strong bg-surface text-body-sm text-fg focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus", className)} {...props} />;
+  return <div data-slot="input-group" className={cn("group/input-group flex h-control-md w-full items-center rounded-md border border-line-strong bg-surface text-body-sm text-fg focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus has-data-disabled:cursor-not-allowed has-data-disabled:bg-surface-muted has-data-invalid:border-danger-fg has-aria-invalid:border-danger-fg", className)} {...props} />;
 }
 
 export function InputGroupAddon({ className, ...props }: React.ComponentProps<"span">) {
-  return <span data-slot="input-group-addon" className={cn("flex shrink-0 items-center px-sm text-fg-subtle", className)} {...props} />;
+  return <span data-slot="input-group-addon" className={cn("flex shrink-0 items-center px-sm text-fg-subtle group-has-data-disabled/input-group:text-fg-disabled", className)} {...props} />;
 }
 
 export function InputGroupInput({ className, ...props }: Omit<React.ComponentProps<typeof BaseInput>, "className"> & { className?: string }) {
-  return <BaseInput className={cn("h-full min-w-0 flex-1 bg-transparent px-sm outline-hidden placeholder:text-fg-subtle", className)} {...props} />;
+  return <BaseInput className={cn("h-full min-w-0 flex-1 bg-transparent px-sm outline-hidden placeholder:text-fg-subtle data-disabled:cursor-not-allowed data-disabled:text-fg-disabled", className)} {...props} />;
 }

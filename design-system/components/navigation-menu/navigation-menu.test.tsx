@@ -54,4 +54,11 @@ describe("NavigationMenu keyboard", () => {
     await screen.findByRole("link", { name: "All orders" });
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
   });
+
+  it("draws the trigger's chevron as a hidden inline SVG, so its name is only the label", () => {
+    render(<Example />);
+    const trigger = screen.getByRole("button", { name: "Orders" });
+    expect(trigger.textContent).toBe("Orders");
+    expect(trigger.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
 });

@@ -52,7 +52,8 @@
       "radius.lg",
       "radius.md",
       "text.label-sm",
-      "text.body-sm"
+      "text.body-sm",
+      "color.focus"
     ],
     "client": true
   }

@@ -78,4 +78,19 @@ describe("Tree keyboard", () => {
     expect(onSelect).toHaveBeenLastCalledWith(items[0].children![1]);
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
+
+  it("gives the Tab stop to the closest visible ancestor when the selected item is in a closed branch", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Tree items={items} defaultExpanded={["fashion"]} selected="sneakers" aria-label="Categories" />);
+    await user.tab();
+    expect(document.activeElement).toBe(item("Shoes"));
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(document.activeElement).toBe(item("Sneakers"));
+    expect(item("Sneakers").getAttribute("aria-selected")).toBe("true");
+    unmount();
+
+    render(<Tree items={items} selected="sneakers" aria-label="Categories" />);
+    await user.tab();
+    expect(document.activeElement).toBe(item("Fashion"));
+  });
 });

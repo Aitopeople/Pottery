@@ -23,7 +23,7 @@ None. The label and the percentage above the bar appear when `label` is set.
 - Role: Base UI Meter renders `role="meter"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext` (the formatted percentage).
 - Keyboard: none; Meter is not focusable.
 - Focus: none.
-- Name: `label` renders Base UI `Meter.Label`, which names the meter through `aria-labelledby`. Without `label` the meter has no accessible name, and the component takes no `aria-label`, so don't leave it out.
+- Name: `label` renders Base UI `Meter.Label`, which names the meter through `aria-labelledby`. Without a visible `label`, pass `aria-label` → `BarOnly`; one of the two is needed.
 - `aria-valuetext` is a percentage. When the raw amount matters ("7,200 / 10,000건"), write it in the label or next to the meter.
 
 ## Spacing

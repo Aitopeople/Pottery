@@ -1,3 +1,5 @@
+import * as React from "react";
+import { Field, FieldError } from "@/components/ui/field";
 import { DatePicker } from "@/components/ui/date-picker";
 import { ko } from "react-day-picker/locale";
 import { sample } from "@/lib/sample";
@@ -13,3 +15,13 @@ export const WithValue = { args: { value: new Date(2026, 11, 9) } };
 export const Open = { args: { defaultOpen: true, value: new Date(2026, 11, 9) } };
 export const FocusVisible = { args: { autoFocus: true } };
 export const Disabled = { args: { disabled: true } };
+
+/** `invalid` inside an invalid Field: the danger border, and `aria-invalid` for screen readers. */
+export const Invalid = {
+  render: (args: React.ComponentProps<typeof DatePicker>) => (
+    <Field invalid className="max-w-[14rem]">
+      <DatePicker {...args} invalid />
+      <FieldError match>{sample({ en: "Choose a ship date", ko: "출고일을 고른다" })}</FieldError>
+    </Field>
+  ),
+};

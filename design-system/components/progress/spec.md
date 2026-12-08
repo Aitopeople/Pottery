@@ -16,7 +16,7 @@ None. The label and the percentage above the bar appear when `label` is set.
 ## States
 
 - `default` — determinate: the bar fills to `value` percent and the percentage shows → `Default`
-- `indeterminate` — `value={null}`: no fill and no percentage → `Indeterminate`
+- `indeterminate` — `value={null}`: a full-width fill at 50% opacity that pulses unless reduced motion is requested, and no percentage, so it can't be mistaken for 0% → `Indeterminate`
 - `complete` — `value` at the maximum (100): Base UI sets `data-complete` → `Complete`
 
 ## Accessibility
@@ -24,7 +24,7 @@ None. The label and the percentage above the bar appear when `label` is set.
 - Role: Base UI Progress renders `role="progressbar"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext` (the formatted percentage). Indeterminate omits `aria-valuenow` and reads "indeterminate progress".
 - Keyboard: none; Progress is not focusable.
 - Focus: none.
-- Name: `label` renders Base UI `Progress.Label`, which names the bar through `aria-labelledby`. Without `label` the bar has no accessible name, and the component takes no `aria-label`, so don't leave it out.
+- Name: `label` renders Base UI `Progress.Label`, which names the bar through `aria-labelledby`. Without a visible `label`, pass `aria-label` → `BarOnly`; one of the two is needed.
 - Progress changes are not announced as they happen. When the task finishes, say so in a `role="status"` region or a Toast.
 
 ## Spacing

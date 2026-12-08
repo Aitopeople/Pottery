@@ -20,9 +20,18 @@ export function Carousel({ children, loop = false, labels, className, ...props }
   const [state, setState] = React.useState({ prev: false, next: false });
   React.useEffect(() => {
     if (!api) return;
-    const update = () => setState({ prev: api.canScrollPrev(), next: api.canScrollNext() });
+    const update = () => {
+      setState({ prev: api.canScrollPrev(), next: api.canScrollNext() });
+      // Slides out of view are inert: out of the tab order and hidden from screen readers. Until Embla has
+      // measured which slides are in view (an empty list), every slide stays reachable.
+      const inView = new Set(api.slidesInView());
+      api.slideNodes().forEach((node, i) => node.toggleAttribute("inert", inView.size > 0 && !inView.has(i)));
+    };
     update();
-    api.on("select", update).on("reInit", update);
+    api.on("select", update).on("reInit", update).on("slidesInView", update);
+    return () => {
+      api.off("select", update).off("reInit", update).off("slidesInView", update);
+    };
   }, [api]);
 
   return (

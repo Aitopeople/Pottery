@@ -16,7 +16,7 @@ export function Message({ from, name, time, children, actions, className }: Mess
   const mine = from === "user";
   return (
     <div data-slot="message" className={cn("flex gap-sm", mine && "flex-row-reverse", className)}>
-      {!mine && <Avatar name={name} size="sm" />}
+      {!mine && <Avatar name={name} size="sm" decorative />}
       <div className={cn("flex min-w-0 flex-1 flex-col gap-2xs", mine && "items-end")}>
         <span className="text-label-sm text-fg-subtle">
           {name}

@@ -7,12 +7,14 @@ export interface MeterProps {
   min?: number;
   max?: number;
   label?: string;
+  /** Names the bar when there is no visible `label`. */
+  "aria-label"?: string;
   className?: string;
 }
 
-export function Meter({ value, min = 0, max = 100, label, className }: MeterProps) {
+export function Meter({ value, min = 0, max = 100, label, className, ...props }: MeterProps) {
   return (
-    <Base.Root data-slot="meter" value={value} min={min} max={max} className={cn("flex w-full flex-col gap-2xs", className)}>
+    <Base.Root data-slot="meter" value={value} min={min} max={max} className={cn("flex w-full flex-col gap-2xs", className)} aria-label={label ? undefined : props["aria-label"]}>
       {label && (
         <div className="flex items-center justify-between text-body-sm">
           <Base.Label className="font-medium text-fg">{label}</Base.Label>

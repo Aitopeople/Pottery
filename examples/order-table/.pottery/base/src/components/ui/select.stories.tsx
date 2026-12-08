@@ -1,3 +1,4 @@
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { sample } from "@/lib/sample";
 
@@ -29,3 +30,14 @@ export const Open = {
   },
 };
 export const FocusVisible = { args: { autoFocus: true } };
+
+/** Inside an invalid Field the trigger gets the danger border. */
+export const Invalid = {
+  render: () => (
+    <Field invalid className="max-w-[20rem]">
+      <FieldLabel>{sample({ en: "Order status", ko: "주문 상태" })}</FieldLabel>
+      <Select options={statuses} placeholder={sample({ en: "Order status", ko: "주문 상태" })} aria-label={sample({ en: "Order status", ko: "주문 상태" })} />
+      <FieldError match>{sample({ en: "Choose an order status", ko: "주문 상태를 고른다" })}</FieldError>
+    </Field>
+  ),
+};

@@ -9,6 +9,7 @@ export default {
   component: Trace,
   args: {
     className: "max-w-[28rem]",
+    labels: sample({ en: undefined, ko: { done: "완료", running: "진행 중", error: "실패", pending: "대기" } }),
     steps: [
       {
         title: sample({ en: "Look up orders", ko: "주문 목록 조회" }),

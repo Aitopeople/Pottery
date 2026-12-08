@@ -39,7 +39,10 @@
       "spacing.xs",
       "radius.md",
       "font-weight.semibold",
-      "text.body-lg"
+      "text.body-lg",
+      "color.danger.fg",
+      "color.fg.disabled",
+      "color.surface.muted"
     ],
     "client": true
   }

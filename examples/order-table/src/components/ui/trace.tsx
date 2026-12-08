@@ -8,6 +8,9 @@ export interface TraceStep {
   duration?: string;
 }
 
+// Screen-reader text for each status; the icon itself is decorative.
+const defaultLabels = { done: "Done", running: "In progress", error: "Failed", pending: "Not started" };
+
 const ICON = { done: "✓", running: "…", error: "!", pending: "" } as const;
 const TONE = {
   done: "border-success-line bg-success-subtle text-success-fg",
@@ -16,31 +19,64 @@ const TONE = {
   pending: "border-line-strong bg-surface text-fg-subtle",
 } as const;
 
-export function Trace({ steps, className }: { steps: TraceStep[]; className?: string }) {
+export interface TraceProps {
+  steps: TraceStep[];
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
+  className?: string;
+}
+
+export function Trace({ steps, labels, className }: TraceProps) {
+  const l = { ...defaultLabels, ...labels };
+  const id = React.useId();
   const [open, setOpen] = React.useState<number | undefined>();
   return (
     <ol data-slot="trace" className={cn("flex flex-col", className)}>
       {steps.map((s, i) => (
         <li key={i} className="relative flex gap-sm pb-sm last:pb-0">
           {i < steps.length - 1 && <span aria-hidden className="absolute top-(--spacing-lg) bottom-0 left-sm w-px bg-line" />}
-          <span aria-hidden className={cn("relative flex size-(--spacing-lg) shrink-0 items-center justify-center rounded-max border text-label-sm font-bold", TONE[s.status], s.status === "running" && "animate-pulse")}>
+          <span aria-hidden className={cn("relative flex size-(--spacing-lg) shrink-0 items-center justify-center rounded-max border text-label-sm font-bold", TONE[s.status], s.status === "running" && "motion-safe:animate-pulse")}>
             {ICON[s.status]}
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
-            <button
-              type="button"
-              disabled={!s.detail}
-              aria-expanded={s.detail ? open === i : undefined}
-              onClick={() => setOpen(open === i ? undefined : i)}
-              className={"flex items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg disabled:cursor-default " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
-            >
-              <span className={cn(s.status === "pending" && "text-fg-subtle")}>{s.title}</span>
-              {s.duration && <span className="shrink-0 text-label-sm text-fg-subtle tabular-nums">{s.duration}</span>}
-            </button>
-            {s.detail && open === i && <p className="mt-2xs rounded-sm bg-surface-subtle p-xs font-mono text-label-sm text-fg-subtle">{s.detail}</p>}
+            {s.detail ? (
+              <button
+                type="button"
+                aria-expanded={open === i}
+                aria-controls={open === i ? id + i : undefined}
+                onClick={() => setOpen(open === i ? undefined : i)}
+                className={"flex items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
+              >
+                <StepText step={s} status={l[s.status]} />
+              </button>
+            ) : (
+              <div className="flex items-center justify-between gap-sm text-body-sm text-fg">
+                <StepText step={s} status={l[s.status]} />
+              </div>
+            )}
+            {s.detail && open === i && (
+              <p id={id + i} className="mt-2xs rounded-sm bg-surface-subtle p-xs font-mono text-label-sm text-fg-subtle">
+                {s.detail}
+              </p>
+            )}
           </div>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Title, the status for screen readers, and the duration. */
+function StepText({ step, status }: { step: TraceStep; status: string }) {
+  return (
+    <>
+      <span className={cn(step.status === "pending" && "text-fg-subtle")}>
+        {step.title}
+        <span className="sr-only">{", " + status}</span>
+      </span>
+      {/* A space between title and duration in the accessible name; the flex container drops it visually. */}
+      {step.duration && " "}
+      {step.duration && <span className="shrink-0 text-label-sm text-fg-subtle tabular-nums">{step.duration}</span>}
+    </>
   );
 }

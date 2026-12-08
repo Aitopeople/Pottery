@@ -11,8 +11,10 @@ describe("Calendar keyboard", () => {
     render(<Calendar mode="single" selected={new Date(2026, 11, 7)} defaultMonth={new Date(2026, 11, 1)} />);
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Go to the Previous Month" }));
+    expect((document.activeElement as HTMLElement).className).toContain("focus-visible:outline-focus");
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Go to the Next Month" }));
+    expect((document.activeElement as HTMLElement).className).toContain("focus-visible:outline-focus");
     await user.tab();
     expect(focusedDay()).toBe("7");
     await user.keyboard("{ArrowRight}");

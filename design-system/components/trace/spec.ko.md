@@ -15,19 +15,20 @@
 ## 상태
 
 - `done` — 성공 톤과 ✓ 아이콘 → `Default`
-- `running` — primary 톤, 깜박이는 … 아이콘 → `Default`
+- `running` — primary 톤, … 아이콘. 동작 줄이기를 켜지 않았으면 깜박인다 → `Default`
 - `pending` — 중립 톤, 빈 아이콘, 제목은 `color.fg.subtle` → `Default`
 - `error` — 실패한 단계는 danger로 표시한다. `color.danger.*` 톤과 ! 아이콘 → `Failed`
 - `expanded` — `detail`이 있는 단계를 펼친 상태. 한 번에 한 단계만 펼친다 → `Expanded`
 - `focus-visible` — 키보드로 단계 제목에 포커스했을 때의 포커스 링 → `FocusVisible`
-- 상세 내용(`detail`)이 없는 단계의 제목은 비활성 버튼으로 그린다. 포커스하거나 펼칠 수 없다.
+- 상세 내용(`detail`)이 없는 단계의 제목은 버튼이 아닌 글자로 그린다. 포커스하거나 펼칠 것이 없다.
 
 ## 접근성
 
-- 역할: 순서 있는 목록(`<ol>`), 단계마다 `<li>` 하나. 제목은 네이티브 `<button>`이고, `detail`이 있는 단계에서는 `aria-expanded`를 가진다.
+- 역할: 순서 있는 목록(`<ol>`), 단계마다 `<li>` 하나. `detail`이 있는 단계의 제목은 `aria-expanded`를 가진 네이티브 `<button>`이고, 펼쳐져 있는 동안 `aria-controls`가 상세 내용을 가리킨다. 나머지 제목은 글자다.
 - 키보드: `Tab`은 상세 내용이 있는 단계 사이를 오간다(나머지는 건너뛴다). `Enter`나 `Space`로 상세 내용을 펼치고 다시 접는다. 다른 단계를 펼치면 앞의 단계는 접힌다.
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px. 상세 내용이 펼쳐져도 포커스는 제목에 남는다.
-- 이름: 단계 제목, 그리고 `duration`이 있으면 그 뒤에 소요 시간. 상태 아이콘은 `aria-hidden`이라 화면 낭독기가 상태를 읽지 않는다. 결과가 중요하면 제목에 쓴다(`안내 문자 발송`이 아니라 `안내 문자 발송 실패`).
+- 이름: 단계 제목, 이어서 화면에 보이지 않는 상태 글자("주문 목록 조회, 완료"), `duration`이 있으면 그 뒤에 소요 시간. 상태 아이콘 자체는 `aria-hidden`이다.
+- 내장 문구: 영어가 기본이다(`Done`, `In progress`, `Failed`, `Not started`). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ done: "완료", running: "진행 중", error: "실패", pending: "대기" }}`
 
 ## 간격
 

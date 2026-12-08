@@ -19,7 +19,9 @@ An input for fixed-length codes such as verification codes, with one box per cha
 - `default` — empty slots with a `color.line.strong` border → `Default`
 - `filled` — each slot shows one character in `text.body-lg` semibold → `Filled`
 - `focus-visible` — focus ring inset over the border of the active slot → `FocusVisible`
-- There is no hover, disabled or invalid style yet.
+- `disabled` — `disabled` prop: every slot gets `color.surface.muted`, `color.fg.disabled` text and a not-allowed cursor, and leaves the tab order → `Disabled`
+- `invalid` — inside an invalid Field every slot's border turns `color.danger.fg` (`data-invalid`) → `Invalid`
+- There is no hover style.
 
 ## Accessibility
 

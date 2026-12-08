@@ -26,3 +26,10 @@ describe("Textarea keyboard", () => {
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "On" }));
   });
 });
+
+describe("Textarea states", () => {
+  it("greys the text of a disabled textarea like other inputs", () => {
+    render(<Textarea aria-label="Note" disabled defaultValue="Leave at the door" />);
+    expect(screen.getByRole("textbox", { name: "Note" }).className).toContain("disabled:text-fg-disabled");
+  });
+});

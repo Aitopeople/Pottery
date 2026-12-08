@@ -1,3 +1,4 @@
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import * as React from "react";
 import { NumberField, type NumberFieldProps } from "@/components/ui/number-field";
 import { sample } from "@/lib/sample";
@@ -29,5 +30,16 @@ export const FocusVisible = {
     <FocusFirst>
       <NumberField {...args} />
     </FocusFirst>
+  ),
+};
+
+/** Inside an invalid Field the group gets the danger border. */
+export const Invalid = {
+  render: (args: NumberFieldProps) => (
+    <Field invalid>
+      <FieldLabel>{sample({ en: "Quantity", ko: "수량" })}</FieldLabel>
+      <NumberField {...args} aria-label={undefined} defaultValue={0} />
+      <FieldError match>{sample({ en: "Order at least 1", ko: "1개 이상 주문한다" })}</FieldError>
+    </Field>
   ),
 };

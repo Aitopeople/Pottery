@@ -45,6 +45,7 @@ describe("Resizable keyboard", () => {
     await user.tab(); // "Before"
     await user.tab();
     expect(document.activeElement).toBe(handle());
+    expect(handle().className).toContain("focus-visible:outline-focus"); // a ring, not only the 1px line
     expect(size()).toBe("40");
     await user.keyboard("{ArrowRight}");
     expect(size()).toBe("45");

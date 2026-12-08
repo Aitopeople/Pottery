@@ -16,9 +16,10 @@
 ## 상태
 
 - `default` — `defaultValue`(또는 `value`)의 값을 고정폭 숫자로 가운데 정렬해 보여 준다 → `Default`
-- `disabled` — `disabled` prop. 증감 버튼이 불투명도 50%가 되고(`data-disabled`), 입력은 포커스할 수 없고 타이핑을 무시한다 → `Disabled`
+- `disabled` — `disabled` prop. 틀이 `color.surface.muted`에 금지 커서가 되고, 값은 `color.fg.disabled`, 증감 버튼은 불투명도 50%가 되며(`data-disabled`), 입력은 포커스할 수 없고 타이핑을 무시한다 → `Disabled`
+- `invalid` — invalid인 Field 안에서 틀 테두리가 `color.danger.fg`가 된다(`data-invalid`) → `Invalid`
 - `focus-visible` — 입력에 포커스가 있는 동안 틀 전체에 `color.focus` 링 → `FocusVisible`
-- 값이 `min`이나 `max`에 닿으면 해당 증감 버튼이 비활성화된다. 증감 버튼에 hover하면 `color.surface.muted`가 된다. 포인터 상호작용이라 스토리가 없다.
+- 값이 `min`이나 `max`에 닿으면 해당 증감 버튼이 비활성화된다. 활성 증감 버튼에 hover하면 `color.surface.muted`가 된다. 포인터 상호작용이라 스토리가 없다.
 
 ## 접근성
 

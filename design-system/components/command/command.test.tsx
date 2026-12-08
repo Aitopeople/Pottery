@@ -96,4 +96,21 @@ describe("Command keyboard", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(opener));
   });
+
+  it("shows a focus ring on the input and names the list from labels", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Palette />);
+    await user.tab();
+    expect(screen.getByRole("combobox").className).toContain("focus-visible:outline-focus");
+    expect(screen.getByRole("listbox", { name: "Suggestions" })).toBeTruthy();
+    rerender(
+      <Command label="명령" labels={{ list: "검색 결과" }}>
+        <CommandInput />
+        <CommandList>
+          <CommandItem>주문</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+    expect(screen.getByRole("listbox", { name: "검색 결과" })).toBeTruthy();
+  });
 });

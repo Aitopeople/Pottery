@@ -20,6 +20,7 @@ None. One trigger style at `spacing.control-md` height; change the width with `c
 - `open` — the popup lists the options, the selected one checked, with a disabled option → `Open`
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
 - `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, not focusable
+- `invalid` — inside an invalid Field the trigger's border turns `color.danger.fg` (`data-invalid`) → `Invalid`
 - Hover tints the trigger with `color.surface.subtle` and the pointed option with `color.surface.muted`; it is a pointer interaction, so it has no story.
 
 ## Accessibility

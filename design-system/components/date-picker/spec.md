@@ -20,6 +20,7 @@ None. One trigger style at `spacing.control-md` height; change the width with `c
 - `open` — the calendar is open below the trigger with the chosen date selected → `Open`
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
 - `disabled` — `disabled` prop; `color.surface.muted` background, `color.fg.disabled` text, not focusable → `Disabled`
+- `invalid` — the border turns `color.danger.fg` inside an invalid Field, or with `invalid`. The trigger is a button, so Field can't mark it invalid for screen readers: pass `invalid` too, which adds `aria-invalid` → `Invalid`
 - Hover is not styled on the trigger.
 
 ## Accessibility

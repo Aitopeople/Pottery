@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { NumberField } from "@/components/ui/number-field";
+import { Field } from "@/components/ui/field";
 
 describe("NumberField keyboard", () => {
   it("tabs straight to the input and steps with the arrow keys, Home and End", async () => {
@@ -37,5 +38,22 @@ describe("NumberField keyboard", () => {
     const input = screen.getByRole("textbox", { name: "Quantity" }) as HTMLInputElement;
     await user.keyboard("{Backspace}12");
     expect(input.value).toBe("12");
+  });
+});
+
+describe("NumberField states", () => {
+  it("styles the whole group when disabled or invalid, not only the steppers", () => {
+    const { rerender, container } = render(<NumberField aria-label="Quantity" defaultValue={1} disabled />);
+    const group = () => container.querySelector('[role="group"]') as HTMLElement;
+    expect(group().hasAttribute("data-disabled")).toBe(true);
+    expect(group().className).toContain("data-disabled:bg-surface-muted");
+    expect(screen.getByRole("textbox").className).toContain("data-disabled:text-fg-disabled");
+    rerender(
+      <Field invalid>
+        <NumberField aria-label="Quantity" defaultValue={1} />
+      </Field>,
+    );
+    expect(group().hasAttribute("data-invalid")).toBe(true);
+    expect(group().className).toContain("data-invalid:border-danger-fg");
   });
 });

@@ -11,7 +11,7 @@ export const Default = {
   render: () => (
     <Item className="max-w-[28rem]">
       <ItemMedia>
-        <Avatar name={name} />
+        <Avatar name={name} decorative />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{name}</ItemTitle>

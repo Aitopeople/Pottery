@@ -1,3 +1,4 @@
+import { Field, FieldError } from "@/components/ui/field";
 import * as React from "react";
 import { Switch } from "@/components/ui/switch";
 import { sample } from "@/lib/sample";
@@ -24,5 +25,15 @@ export const FocusVisible = {
     <FocusFirst>
       <Switch {...args} />
     </FocusFirst>
+  ),
+};
+
+/** Inside an invalid Field the track gets a danger ring. */
+export const Invalid = {
+  render: (args: React.ComponentProps<typeof Switch>) => (
+    <Field invalid>
+      <Switch {...args} />
+      <FieldError match>{sample({ en: "Turn this on to print labels automatically", ko: "자동 출력을 쓰려면 켠다" })}</FieldError>
+    </Field>
   ),
 };

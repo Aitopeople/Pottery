@@ -23,11 +23,25 @@ function flatten(nodes: TreeNode[], expanded: Set<string>, depth = 0, parent?: s
   ]);
 }
 
+/** Ids from the root down to `id`, `id` excluded; undefined when `id` is not in the tree. */
+function ancestorsOf(nodes: TreeNode[], id: string, trail: string[] = []): string[] | undefined {
+  for (const node of nodes) {
+    if (node.id === id) return trail;
+    const found = node.children && ancestorsOf(node.children, id, [...trail, node.id]);
+    if (found) return found;
+  }
+}
+
 export function Tree({ items, defaultExpanded = [], selected, onSelect, className, ...props }: TreeProps) {
   const [expanded, setExpanded] = React.useState(() => new Set(defaultExpanded));
   const [active, setActive] = React.useState<string | undefined>(selected ?? items[0]?.id);
   const rows = flatten(items, expanded);
   const refs = React.useRef(new Map<string, HTMLDivElement>());
+  // The active item may sit inside a closed branch (a `selected` deep in the tree, or a branch closed by click):
+  // then the closest visible ancestor takes the Tab stop, so the tree is never skipped by Tab.
+  const visible = new Set(rows.map((r) => r.node.id));
+  const tabStop =
+    active && visible.has(active) ? active : (ancestorsOf(items, active ?? "") ?? []).reverse().find((id) => visible.has(id)) ?? rows[0]?.node.id;
 
   const toggle = (id: string, open?: boolean) =>
     setExpanded((prev) => {
@@ -68,7 +82,7 @@ export function Tree({ items, defaultExpanded = [], selected, onSelect, classNam
             aria-level={depth + 1}
             aria-expanded={hasChildren ? expanded.has(node.id) : undefined}
             aria-selected={selected === node.id}
-            tabIndex={active === node.id ? 0 : -1}
+            tabIndex={tabStop === node.id ? 0 : -1}
             onClick={() => {
               setActive(node.id);
               if (hasChildren) toggle(node.id);

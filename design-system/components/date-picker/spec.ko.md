@@ -20,6 +20,7 @@
 - `open` — 트리거 아래에 달력이 열리고 고른 날짜가 선택돼 있다 → `Open`
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
 - `disabled` — `disabled` prop. 배경 `color.surface.muted`, 글자 `color.fg.disabled`, 포커스할 수 없다 → `Disabled`
+- `invalid` — invalid인 Field 안에 있거나 `invalid`를 주면 테두리가 `color.danger.fg`가 된다. 트리거가 버튼이라 Field가 스크린 리더용 invalid를 붙이지 못하므로 `invalid`도 함께 준다. 그러면 `aria-invalid`가 붙는다 → `Invalid`
 - 트리거에는 hover 스타일이 없다.
 
 ## 접근성
