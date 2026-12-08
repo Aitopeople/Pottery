@@ -1,0 +1,7 @@
+{
+  "run-aazd": {
+    "task": "01",
+    "config": "full",
+    "run": 1
+  }
+}
