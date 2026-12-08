@@ -20,7 +20,7 @@ export function formatText(report: CheckReport): string {
   for (const [file, findings] of byFile) {
     lines.push(file);
     for (const f of findings) {
-      lines.push(`  ${f.line}:${f.column}  ${f.severity.padEnd(5)}  ${f.rule.padEnd(20)} ${f.message}`);
+      lines.push(`  ${f.line}:${f.column}  ${f.severity.padEnd(5)}  ${f.rule.padEnd(21)} ${f.message}`);
       for (const c of f.candidates ?? []) {
         lines.push(`        ${c.recommended ? m.recommended : m.candidate} ${c.replacement}  (${m.reason[c.reason]}${c.from !== c.to ? m.changesTo(c.from, c.to) : ""})`);
       }
