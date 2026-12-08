@@ -1,0 +1,53 @@
+---
+name: pottery-a11y
+description: Use when building or reviewing UI in a Pottery project and deciding what it owes people who use a keyboard, a screen reader, zoom, high contrast or reduced motion. Owns the accessibility floor and says which check proves each part.
+user-invocable: false
+metadata:
+  pottery-kind: knowledge
+  pottery-info-schema: 1
+---
+
+# Accessibility floor
+
+> A floor, not a feature: if one of these fails, the screen is not done, however it looks.
+
+This skill says what is required. How a component meets it is in its spec's Accessibility section; how motion meets it is in `pottery-motion`.
+
+## Who checks what
+
+| Requirement | Checked by |
+| --- | --- |
+| Names on controls, dialog titles | Drift (`pottery check`), as you write |
+| Contrast of token pairs, light and dark | `pottery tokens build` in the design system |
+| Contrast on the real screen, labels, roles, ARIA | axe in `pottery verify` |
+| Reflow at 360px and at 200% text | `pottery verify` screenshots and overflow findings |
+| Reduced motion | `pottery verify` under `motion:reduce` |
+| Keyboard order, focus return, announcements, error text | You, by trying it; `pottery verify` does not cover keyboard input yet |
+
+## Rules
+
+- **A1** Every control has a name a screen reader can say: its visible label, or `aria-label` when it shows only an icon (Drift `icon-button-label`). Dialogs, alert dialogs, sheets and drawers keep their Title (Drift `complete-composition`). Names are written in every language the screen ships in.
+- **A2** Interactive things are the design-system component for the job. A `div` or `span` with `onClick` is not a button. Do not add `role` to a component; its spec says what role it has.
+- **A3** Everything a pointer can do, a keyboard can do. Focus follows reading order (no positive `tabIndex`), stays visible (never remove a focus ring), and goes back to the trigger when an overlay closes.
+- **A4** Text contrast comes from token pairs made for each other (a `text-*` token on the surface its description names). Text on anything else, such as an image, a gradient or a surface the pair was not made for, has not been checked: run `pottery verify` and look at dark mode too.
+- **A5** At 360px wide and at 200% text size, nothing scrolls sideways and no text is cut off. Wide content (a table) scrolls inside its own container.
+- **A6** Touch targets are at least 24×24 CSS pixels with space around them; controls get this from their `size`.
+- **A7** People who ask for reduced motion see no movement they did not start.
+- **A8** Color is never the only signal. A status, an error or a link inside text also has words, an icon with a name, or an underline.
+- **A9** A change that appears without moving focus (a toast, a saved state, search results) is announced, through Toast or a status region. A form error names the field and the fix, sits next to the field and is tied to it (Field's error part does this).
+- **A10** The page has a `lang` that matches its text. A passage in another language carries its own `lang`.
+
+## Before you finish
+
+| Look for | Fix |
+| --- | --- |
+| A Button, Toggle or `<button>` with only an icon inside and no `aria-label` | Add `aria-label` in each shipped language (A1) |
+| `onClick` on a `div`, `span`, `li` or `tr` | The right component, or a Button inside it (A2) |
+| `role=` on a design-system component | Delete it (A2) |
+| `tabIndex={1}` or any positive value | Delete it and fix the DOM order (A3) |
+| `outline-none`, `focus:outline-none` or `ring-0` on something focusable | Delete it (A3) |
+| Text over an image, gradient or custom background | `pottery verify`, then a surface or scrim token if contrast fails (A4) |
+| A fixed `w-[…]` or `min-w-[…]` on a page section | Let it shrink; scroll wide content in its own container (A5) |
+| Status shown by color alone (a dot, a red value) | Add words or a named icon (A8) |
+| A toast, inline status or async result with no announcement | Toast, or a status region (A9) |
+| `pottery verify` has not run on the changed screens | Run `pottery verify --changed` and fix the axe and overflow errors |
