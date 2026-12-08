@@ -82,11 +82,28 @@ export function renderTokensCss(set: TokenSet): string {
     '[data-color-scheme="light"] { color-scheme: light; }',
     '[data-color-scheme="dark"] { color-scheme: dark; }',
     "",
+    ...reducedMotionRules(set),
     "/* Component tokens: declared on the component root so references resolve where the component sits. */",
     ...componentRules(set),
     "",
   );
   return lines.join("\n");
+}
+
+/**
+ * Movement tokens under reduced motion: the system preference, and `data-motion="reduce"` on an ancestor
+ * (a product setting or the dashboard preview's switch). Unlayered, so they beat the @theme values.
+ */
+function reducedMotionRules(set: TokenSet, important = false): string[] {
+  const reduced = set.semantic.filter((t) => t.reducedMotion !== undefined && t.namespace !== "component");
+  if (!reduced.length) return [];
+  const decls = reduced.map((t) => `${t.cssVar}: ${t.reducedMotion}${important ? " !important" : ""};`).join(" ");
+  return [
+    "/* Reduced motion: movement tokens fall back so components only fade. */",
+    `@media (prefers-reduced-motion: reduce) { :root { ${decls} } }`,
+    `[data-motion="reduce"] { ${decls} }`,
+    "",
+  ];
 }
 
 /** Stylesheet for the live preview: every token, marked important so it wins over the built CSS. */
@@ -99,5 +116,5 @@ export function previewCss(set: TokenSet): string {
     if (token.lineHeight) root.push(`${token.cssVar}--line-height: ${token.lineHeight} !important;`);
   }
   for (const p of set.primitives) root.push(`${p.cssVar}: ${p.value} !important;`);
-  return [`:root { ${root.join(" ")} }`, ...componentRules(set, true)].join("\n");
+  return [`:root { ${root.join(" ")} }`, ...reducedMotionRules(set, true), ...componentRules(set, true)].join("\n");
 }

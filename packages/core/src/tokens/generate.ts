@@ -148,6 +148,7 @@ export function generateTokens({ seeds, definitions, overrides }: GenerateInput)
       replacement: ext.replacement,
       overridden: overrides[path] !== undefined,
       lineHeight: ext.lineHeight,
+      reducedMotion: ext.reducedMotion === undefined ? undefined : resolveOne(ext.reducedMotion, "light", new Set([path])),
     });
   }
 
