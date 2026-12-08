@@ -11,8 +11,8 @@ export const SheetClose = Base.Close;
 export function SheetContent({ side = "right", className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>> & { side?: "left" | "right" }) {
   return (
     <Base.Portal>
-      <Base.Backdrop className="fixed inset-0 bg-overlay transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
-      <Base.Popup data-slot="sheet" className={cn("fixed inset-y-0 flex h-full w-full max-w-[26rem] flex-col bg-surface p-lg text-fg shadow-lg outline-hidden transition-transform", side === "left" ? "left-0 data-ending-style:-translate-x-full data-starting-style:-translate-x-full" : "right-0 data-ending-style:translate-x-full data-starting-style:translate-x-full", className)} {...props}>
+      <Base.Backdrop className="fixed inset-0 bg-overlay transition-opacity duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal" />
+      <Base.Popup data-slot="sheet" className={cn("fixed inset-y-0 flex h-full w-full max-w-[26rem] flex-col bg-surface p-lg text-fg shadow-lg outline-hidden transition-[translate,opacity] duration-slow ease-out data-starting-style:opacity-(--motion-slide) data-ending-style:opacity-(--motion-slide) data-ending-style:duration-normal", side === "left" ? "left-0 data-starting-style:-translate-x-[calc(100%*var(--motion-slide))] data-ending-style:-translate-x-[calc(100%*var(--motion-slide))]" : "right-0 data-starting-style:translate-x-[calc(100%*var(--motion-slide))] data-ending-style:translate-x-[calc(100%*var(--motion-slide))]", className)} {...props}>
         {children}
       </Base.Popup>
     </Base.Portal>

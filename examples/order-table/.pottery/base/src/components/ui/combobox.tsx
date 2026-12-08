@@ -39,7 +39,7 @@ export function Combobox({ options, placeholder, emptyText = "No matches", label
       </BaseCombobox.InputGroup>
       <BaseCombobox.Portal>
         <BaseCombobox.Positioner className="z-10 outline-hidden" sideOffset={4}>
-          <BaseCombobox.Popup className="w-(--anchor-width) py-2xs origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+          <BaseCombobox.Popup className="w-(--anchor-width) py-2xs rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-opacity duration-instant ease-out data-starting-style:opacity-0 data-ending-style:opacity-0">
             <BaseCombobox.Empty className="px-sm py-xs text-body-sm text-fg-subtle empty:hidden">{emptyText}</BaseCombobox.Empty>
             <BaseCombobox.List className="max-h-[16rem] overflow-y-auto">
               {(option: ComboboxOption) => (

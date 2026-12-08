@@ -11,9 +11,9 @@ export const AlertDialogClose = Base.Close;
 export function AlertDialogContent({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>>) {
   return (
     <Base.Portal>
-      <Base.Backdrop className="fixed inset-0 bg-overlay transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
+      <Base.Backdrop className="fixed inset-0 bg-overlay transition-opacity duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal" />
       <Base.Viewport className="fixed inset-0 flex items-center justify-center p-md">
-        <Base.Popup data-slot="alert-dialog" className={cn("w-full max-w-[32rem] rounded-lg bg-surface p-lg text-fg shadow-lg outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0", className)} {...props}>
+        <Base.Popup data-slot="alert-dialog" className={cn("w-full max-w-[32rem] rounded-lg bg-surface p-lg text-fg shadow-lg outline-hidden transition-[opacity,scale] duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal data-starting-style:scale-(--motion-scale-enter) data-ending-style:scale-(--motion-scale-enter)", className)} {...props}>
           {children}
         </Base.Popup>
       </Base.Viewport>

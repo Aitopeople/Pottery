@@ -24,7 +24,7 @@ export function ToastProvider({ children, labels }: { children: React.ReactNode;
 function ToastList({ labels }: { labels: typeof defaultLabels }) {
   const { toasts } = Toast.useToastManager();
   return toasts.map((toast) => (
-    <Toast.Root key={toast.id} toast={toast} data-slot="toast" className="rounded-md bg-surface-inverse p-md text-fg-inverse shadow-lg transition-[opacity,translate] data-ending-style:translate-y-[0.5rem] data-ending-style:opacity-0 data-starting-style:translate-y-[0.5rem] data-starting-style:opacity-0 outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+    <Toast.Root key={toast.id} toast={toast} data-slot="toast" className="rounded-md bg-surface-inverse p-md text-fg-inverse shadow-lg [transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--toast-swipe-movement-y))] transition-[opacity,transform] duration-normal ease-out data-starting-style:opacity-0 data-starting-style:[transform:translateY(calc(100%*var(--motion-slide)))] data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)_+_100%*var(--motion-slide)))_translateY(var(--toast-swipe-movement-y))] data-ending-style:data-[swipe-direction=down]:[transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)_+_100%*var(--motion-slide)))] outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
       <Toast.Content className="flex items-start justify-between gap-sm">
         <div>
           <Toast.Title className="text-body-sm font-semibold" />

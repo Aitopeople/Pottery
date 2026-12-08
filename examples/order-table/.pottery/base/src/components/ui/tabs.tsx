@@ -13,7 +13,7 @@ export function TabsList({ className, children, ...props }: WithClass<React.Comp
   return (
     <Base.List data-slot="tabs-list" className={cn("relative flex gap-md border-b border-line data-[orientation=vertical]:flex-col data-[orientation=vertical]:gap-2xs data-[orientation=vertical]:border-b-0 data-[orientation=vertical]:border-r", className)} {...props}>
       {children}
-      <Base.Indicator className="absolute -bottom-px left-(--active-tab-left) h-[2px] w-(--active-tab-width) bg-fg transition-all data-[orientation=vertical]:bottom-auto data-[orientation=vertical]:left-auto data-[orientation=vertical]:-right-px data-[orientation=vertical]:top-(--active-tab-top) data-[orientation=vertical]:h-(--active-tab-height) data-[orientation=vertical]:w-[2px]" />
+      <Base.Indicator className="absolute -bottom-px left-(--active-tab-left) h-[2px] w-(--active-tab-width) bg-fg transition-[left,top,width,height] duration-normal ease-in-out data-[orientation=vertical]:bottom-auto data-[orientation=vertical]:left-auto data-[orientation=vertical]:-right-px data-[orientation=vertical]:top-(--active-tab-top) data-[orientation=vertical]:h-(--active-tab-height) data-[orientation=vertical]:w-[2px]" />
     </Base.List>
   );
 }

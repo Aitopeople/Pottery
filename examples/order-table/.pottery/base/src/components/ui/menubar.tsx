@@ -19,7 +19,7 @@ export function MenubarContent({ className, ...props }: WithClass<React.Componen
   return (
     <Menu.Portal>
       <Menu.Positioner className="z-10 outline-hidden" sideOffset={4} align="start">
-        <Menu.Popup className={cn("min-w-[10rem] py-2xs origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0", className)} {...props} />
+        <Menu.Popup className={cn("min-w-[10rem] py-2xs rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[opacity,translate] duration-fast ease-out data-starting-style:opacity-0 data-[side=top]:data-starting-style:translate-y-(--motion-offset-enter) data-[side=bottom]:data-starting-style:-translate-y-(--motion-offset-enter) data-[side=left]:data-starting-style:translate-x-(--motion-offset-enter) data-[side=right]:data-starting-style:-translate-x-(--motion-offset-enter) data-ending-style:opacity-0 data-ending-style:duration-instant data-instant:transition-none", className)} {...props} />
       </Menu.Positioner>
     </Menu.Portal>
   );

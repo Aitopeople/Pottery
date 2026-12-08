@@ -15,7 +15,7 @@ export function DropdownMenuContent({ align = "start", sideOffset = 4, className
   return (
     <Menu.Portal>
       <Menu.Positioner className="z-10 outline-hidden" align={align} sideOffset={sideOffset}>
-        <Menu.Popup data-slot="dropdown-menu-content" className={cn("min-w-[10rem] origin-[var(--transform-origin)] rounded-(--dropdown-menu-content-radius) border border-line bg-surface py-2xs text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0", className)} {...props} />
+        <Menu.Popup data-slot="dropdown-menu-content" className={cn("min-w-[10rem] rounded-(--dropdown-menu-content-radius) border border-line bg-surface py-2xs text-fg shadow-md outline-hidden transition-[opacity,translate] duration-fast ease-out data-starting-style:opacity-0 data-[side=top]:data-starting-style:translate-y-(--motion-offset-enter) data-[side=bottom]:data-starting-style:-translate-y-(--motion-offset-enter) data-[side=left]:data-starting-style:translate-x-(--motion-offset-enter) data-[side=right]:data-starting-style:-translate-x-(--motion-offset-enter) data-ending-style:opacity-0 data-ending-style:duration-instant data-instant:transition-none", className)} {...props} />
       </Menu.Positioner>
     </Menu.Portal>
   );

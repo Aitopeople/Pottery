@@ -44,7 +44,7 @@ export function Select({ options, placeholder = "Select", className, onValueChan
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
         <BaseSelect.Positioner className="z-10 outline-hidden select-none" sideOffset={4}>
-          <BaseSelect.Popup className="min-w-[var(--anchor-width)] origin-[var(--transform-origin)] rounded-md border border-line bg-surface py-2xs text-fg shadow-md outline-hidden transition-[scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+          <BaseSelect.Popup className="min-w-[var(--anchor-width)] origin-[var(--transform-origin)] rounded-md border border-line bg-surface py-2xs text-fg shadow-md outline-hidden transition-[opacity,scale,translate] duration-fast ease-out not-data-[side=none]:data-starting-style:scale-(--motion-scale-enter) data-starting-style:opacity-0 data-[side=top]:data-starting-style:translate-y-(--motion-offset-enter) data-[side=bottom]:data-starting-style:-translate-y-(--motion-offset-enter) data-[side=left]:data-starting-style:translate-x-(--motion-offset-enter) data-[side=right]:data-starting-style:-translate-x-(--motion-offset-enter) not-data-[side=none]:data-ending-style:scale-(--motion-scale-enter) data-ending-style:opacity-0 data-ending-style:duration-instant">
             <BaseSelect.List className="relative max-h-[var(--available-height)] overflow-y-auto">
               {options.map((option) => (
                 <BaseSelect.Item key={option.value} value={option.value} disabled={option.disabled} className="grid cursor-default grid-cols-[1rem_1fr] items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled">

@@ -66,3 +66,21 @@ export const Flush = {
     </Dialog>
   ),
 };
+
+/** `still`: fades without scaling, for a dialog opened many times a day from the keyboard. Open it next to `Default` to compare. */
+export const Still = {
+  render: () => (
+    <Dialog>
+      <DialogTrigger render={<Button variant="secondary" />}>{sample({ en: "Jump to order", ko: "주문으로 이동" })}</DialogTrigger>
+      <DialogContent still>
+        <DialogTitle>{sample({ en: "Jump to order", ko: "주문으로 이동" })}</DialogTitle>
+        <div className="mt-md">
+          <Input placeholder={sample({ en: "Order number", ko: "주문번호" })} aria-label={sample({ en: "Order number", ko: "주문번호" })} />
+        </div>
+        <DialogFooter>
+          <DialogClose render={<Button variant="secondary" />}>{sample({ en: "Close", ko: "닫기" })}</DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+};

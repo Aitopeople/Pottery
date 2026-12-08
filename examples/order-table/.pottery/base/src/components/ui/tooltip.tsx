@@ -15,7 +15,7 @@ export function Tooltip({ content, children, side = "top", delay = 300 }: Toolti
         <Base.Trigger render={children} />
         <Base.Portal>
           <Base.Positioner className="z-20" side={side} sideOffset={6}>
-            <Base.Popup data-slot="tooltip" className="rounded-sm bg-surface-inverse px-xs py-2xs text-label-sm text-fg-inverse shadow-sm transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0">
+            <Base.Popup data-slot="tooltip" className="rounded-sm bg-surface-inverse px-xs py-2xs text-label-sm text-fg-inverse shadow-sm transition-opacity duration-fast ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-instant data-instant:transition-none">
               {content}
             </Base.Popup>
           </Base.Positioner>
