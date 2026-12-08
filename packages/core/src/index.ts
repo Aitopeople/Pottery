@@ -33,3 +33,4 @@ export * from "./find/glossary.js";
 export * from "./find/usage.js";
 export * from "./find/search.js";
 export * from "./info/info.js";
+export * from "./skills/lint.js";
