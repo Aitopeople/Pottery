@@ -117,7 +117,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/button-group.tsx": "0384929d762fabd203394b4087efdec326f9b28772309192e732e8ab54313f7e",
+        "src/components/ui/button-group.tsx": "e0c9963f580af05ae6d6b64af2c222f1a28e0af4cc4708359996ed72ed8ccb27",
         "src/components/ui/button-group.stories.tsx": "385d536a38f159b974727c3ed6a5a80242c136222f3ad37dd028908decae33fd"
       }
     },
@@ -162,7 +162,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/chart.tsx": "8933f7fc9e2e4e2c05cff59f3dc6e45042b58ef7d8de3250b3d7eecdc987cbfe",
+        "src/components/ui/chart.tsx": "6b172d18a6fc749b463d6085e7f317b781d2b36a7e70f1554ae5dd351b9c22ed",
         "src/components/ui/chart.stories.tsx": "f7753cb60c382e507857f8031e3e00721d52e4cdc9c151128b3eb3b6e4e60ff0"
       }
     },
@@ -252,7 +252,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/date-picker.tsx": "5cbdfdb31ba8c6484d4dd3ae90961caa47afbbcdc619baea426ce7eb4ca93a83",
+        "src/components/ui/date-picker.tsx": "6e499aabfc6e55a66cb555e3664a8d307fedfb308b22a8a19295f2c722091d6b",
         "src/components/ui/date-picker.stories.tsx": "e2a0213e86b0343c6ea5ff819931a4177fbc39fcd2e1110c4876f326b9c975da"
       }
     },
