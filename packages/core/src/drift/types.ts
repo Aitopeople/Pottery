@@ -16,6 +16,7 @@ export type RuleId =
   | "layout-only-classname"
   | "no-theme-overrides"
   | "no-reach-in-selectors"
+  | "icon-button-label"
   | "parse-error";
 
 export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "motion" | "other";

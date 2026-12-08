@@ -24,6 +24,10 @@ import { Box } from "@/components/ui/box";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import * as UI from "@/components/ui/badge";
 import { Card as Panel } from "@/components/ui/card";
+import { Toggle } from "@/components/ui/toggle";
+import { ToggleGroupItem } from "@/components/ui/toggle-group";
+import { DialogTrigger } from "@/components/ui/dialog";
+import { Search, X as Close } from "lucide-react";
 `;
 const run = (jsx: string, rule: RuleId, extra?: Partial<CheckContext>) =>
   checkTsx(`${IMPORTS}const a = ${jsx};`, ctx(extra)).findings.filter((f) => f.rule === rule);
@@ -60,7 +64,7 @@ describe("layout-only-classname", () => {
   it("flags look classes on a design-system component and names the file to change", () => {
     const [finding, ...rest] = run(`<Button className="mt-md rounded-full w-full" />`, "layout-only-classname");
     expect(rest).toEqual([]);
-    expect(finding).toMatchObject({ text: "rounded-full", element: "Button", severity: "warn", line: 6 });
+    expect(finding).toMatchObject({ text: "rounded-full", element: "Button", severity: "warn", line: IMPORTS.split("\n").length });
     expect(finding.message).toContain("@/components/ui/button");
   });
 
@@ -115,6 +119,52 @@ describe("no-reach-in-selectors", () => {
 
   it("leaves a part with no look of its own alone", () => {
     expect(texts(`<PopoverTrigger className="[&_svg]:size-sm" />`, "no-reach-in-selectors")).toEqual([]);
+  });
+});
+
+describe("icon-button-label", () => {
+  it("flags a button whose only content is an icon and that has no name, as an error", () => {
+    const out = run(`<><Button size="sm"><Search /></Button><button><svg viewBox="0 0 16 16" /></button><Toggle>  <Close />  </Toggle><ToggleGroupItem value="a"><GridIcon /></ToggleGroupItem></>`, "icon-button-label");
+    expect(out.map((f) => f.text)).toEqual(["<Button>", "<button>", "<Toggle>", "<ToggleGroupItem>"]);
+    expect(out[0]).toMatchObject({ severity: "error", element: "Button" });
+  });
+
+  it("says which name attribute is empty", () => {
+    const [finding] = run(`<Button aria-label=" "><Search /></Button>`, "icon-button-label");
+    expect(finding.message).toContain("aria-label");
+    expect(texts(`<Button title={undefined}><Search /></Button>`, "icon-button-label")).toEqual(["<Button>"]);
+  });
+
+  it("accepts aria-label, aria-labelledby, title, text, sr-only text and named icons", () => {
+    const named = [
+      `<Button aria-label="Search"><Search /></Button>`,
+      `<Button aria-labelledby="search-label"><Search /></Button>`,
+      `<Button title="Search"><Search /></Button>`,
+      `<Button aria-label={t("search")}><Search /></Button>`,
+      `<Button><Search /> Search</Button>`,
+      `<Button><Search /><span className="sr-only">Search</span></Button>`,
+      `<Button><Search aria-label="Search" /></Button>`,
+      `<button><svg><title>Search</title></svg></button>`,
+    ];
+    for (const jsx of named) expect(texts(jsx, "icon-button-label"), jsx).toEqual([]);
+  });
+
+  it("skips what it cannot see: spreads, expression children, empty buttons, aria-hidden, other components", () => {
+    const skipped = [
+      `<Button {...props}><Search /></Button>`,
+      `<Button>{icon}</Button>`,
+      `<Button size="sm" />`,
+      `<Button aria-hidden><Search /></Button>`,
+      `<IconButton><Search /></IconButton>`,
+      `<Badge><Search /></Badge>`,
+    ];
+    for (const jsx of skipped) expect(texts(jsx, "icon-button-label"), jsx).toEqual([]);
+  });
+
+  it("treats a trigger rendered as a Button as one button", () => {
+    expect(texts(`<DialogTrigger render={<Button variant="ghost" />}><Close /></DialogTrigger>`, "icon-button-label")).toEqual(["<DialogTrigger>"]);
+    expect(texts(`<DialogTrigger render={<Button aria-label="Close" />}><Close /></DialogTrigger>`, "icon-button-label")).toEqual([]);
+    expect(texts(`<DialogTrigger aria-label="Close" render={<Button />}><Close /></DialogTrigger>`, "icon-button-label")).toEqual([]);
   });
 });
 

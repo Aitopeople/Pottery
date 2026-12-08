@@ -14,6 +14,7 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - New Drift rule `layout-only-classname` (warn): a `className` on a design-system component that restyles it (colour, border, radius, shadow, typography, padding, opacity, ring, transitions) instead of placing it (margin, size, position, flex and grid item properties). `cn` joins classes, so such a class fights the component's own. A component lists the look classes its `className` does take in `meta.classNameAccepts`; bare primitive parts such as `PopoverTrigger` take any.
 - New Drift rule `no-theme-overrides` (warn): a colour set for dark mode only (`dark:bg-…`, `[[data-color-scheme=dark]_&]:text-…`) outside the components folder. Tokens already switch with `light-dark()`.
 - New Drift rule `no-reach-in-selectors` (warn): `[&_svg]:`, `[&>*]:`, `*:` and `**:` variants on a design-system component's `className`, which style its internals from outside. `has-[…]:` and other named variants pass.
+- New Drift rule `icon-button-label` (error): a Button, Toggle, ToggleGroupItem or `<button>` that shows only an icon and has no `aria-label`, `aria-labelledby` or `title`, so a screen reader announces it as "button". Dynamic children and spreads are skipped.
 - Dashboard: faster first preview, a colour drag previews as it moves, fewer repeated requests, and the light/dark choice holds across screens.
 
 **Default design system**

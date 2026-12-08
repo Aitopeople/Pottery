@@ -71,6 +71,39 @@ function renderedElement(open: Node): string | undefined {
   return value?.type === "JSXElement" ? elementName(value.openingElement.name) : "";
 }
 
+/** Icon packages whose components are content icons: a button holding only one of them shows no text. */
+const ICON_PACKAGES = /^(lucide-react|@heroicons\/react|@phosphor-icons\/react|@radix-ui\/react-icons|@tabler\/icons-react|@remixicon\/react|react-icons)(\/|$)/;
+/** Design-system exports that render a button whose content is its name. */
+const BUTTON_EXPORTS = new Set(["Button", "Toggle", "ToggleGroupItem"]);
+const NAME_ATTRIBUTES = ["aria-label", "aria-labelledby", "title"];
+
+const jsxAttribute = (open: Node, name: string): Node | undefined =>
+  (open.attributes as Node[]).find((a) => a.type === "JSXAttribute" && a.name.name === name);
+
+/**
+ * "empty" for an attribute with no usable text (`aria-label=""`, `aria-label`, `{undefined}`), "set" for text
+ * or any expression Drift cannot evaluate (assumed to give a name), "absent" when it is not there.
+ */
+function attributeText(open: Node, name: string): "absent" | "empty" | "set" {
+  const attr = jsxAttribute(open, name);
+  if (!attr) return "absent";
+  if (!attr.value) return "empty";
+  const value: Node = attr.value.type === "JSXExpressionContainer" ? attr.value.expression : attr.value;
+  if (value.type === "StringLiteral") return value.value.trim() ? "set" : "empty";
+  if (value.type === "TemplateLiteral" && value.expressions.length === 0) return (value.quasis[0]?.value.cooked ?? "").trim() ? "set" : "empty";
+  if (value.type === "NullLiteral" || value.type === "JSXEmptyExpression" || (value.type === "Identifier" && value.name === "undefined")) return "empty";
+  return "set";
+}
+
+/** `aria-hidden` other than a literal false: the control is hidden from assistive technology on purpose. */
+function isAriaHidden(open: Node): boolean {
+  const attr = jsxAttribute(open, "aria-hidden");
+  if (!attr) return false;
+  const value = attr.value?.type === "JSXExpressionContainer" ? attr.value.expression : attr.value;
+  if (!value) return true;
+  return !((value.type === "BooleanLiteral" && value.value === false) || (value.type === "StringLiteral" && value.value === "false"));
+}
+
 function isClassNamePassthrough(node: Node): boolean {
   if (node.type === "Identifier") return /classname/i.test(node.name);
   if (node.type === "MemberExpression") return isClassNamePassthrough(node.property);
@@ -129,8 +162,10 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   // `import * as UI` makes <UI.Button> one. Type-only imports render nothing.
   const componentOf = ctx.componentOf ?? defaultComponentOf;
   const systemLocals = new Map<string, { item: string; source: string; imported?: string }>();
+  const iconLocals = new Set<string>();
   for (const stmt of (ast.program?.body ?? []) as Node[]) {
     if (stmt.type !== "ImportDeclaration" || stmt.importKind === "type") continue;
+    if (ICON_PACKAGES.test(stmt.source.value)) for (const spec of stmt.specifiers as Node[]) iconLocals.add(spec.local.name);
     const item = componentOf(stmt.source.value);
     if (!item) continue;
     for (const spec of stmt.specifiers as Node[]) {
@@ -146,6 +181,55 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
     if (!local) return undefined;
     const exported = local.imported ? [local.imported, ...rest].join(".") : rest.join(".");
     return exported ? { item: local.item, name: exported, source: local.source } : undefined;
+  };
+
+  /** A button: raw `<button>`, or a design-system Button, Toggle or ToggleGroupItem. */
+  const isButton = (name: string) => name === "button" || BUTTON_EXPORTS.has(systemElement(name)?.name ?? "");
+
+  /** An icon with no name of its own: an `*Icon` component, one from an icon package, or an `<svg>` without a `<title>`. */
+  const isSilentIcon = (child: Node): boolean => {
+    if (child.type !== "JSXElement") return false;
+    const open = child.openingElement;
+    const name = elementName(open.name);
+    if (NAME_ATTRIBUTES.some((a) => attributeText(open, a) === "set")) return false;
+    if (name === "svg") return !(child.children as Node[]).some((c) => c.type === "JSXElement" && elementName(c.openingElement.name) === "title");
+    return /Icon$/.test(name) || iconLocals.has(name.split(".")[0]);
+  };
+
+  /**
+   * icon-button-label: a button whose only content is an icon has no accessible name unless it gets one from
+   * aria-label, aria-labelledby or title. With `render={<Button />}` (a Base UI trigger) the two elements are
+   * one button, so either may carry the name. Anything Drift cannot see (a spread, an expression child, text,
+   * another element) counts as a possible name.
+   */
+  const checkIconButton = (n: Node, name: string) => {
+    if (ctx.rules.severity["icon-button-label"] === "off") return;
+    const open = n.openingElement;
+    const renderAttr = jsxAttribute(open, "render");
+    const rendered = renderAttr?.value?.type === "JSXExpressionContainer" && renderAttr.value.expression.type === "JSXElement" ? (renderAttr.value.expression.openingElement as Node) : undefined;
+    if (!isButton(name) && !(rendered && isButton(elementName(rendered.name)))) return;
+    const opens = rendered ? [open, rendered] : [open];
+    if (opens.some((o) => (o.attributes as Node[]).some((a) => a.type === "JSXSpreadAttribute") || isAriaHidden(o))) return;
+    const children = (n.children as Node[]).filter((c) => !(c.type === "JSXText" && !c.value.trim()));
+    if (children.length === 0 || !children.every(isSilentIcon)) return;
+    let empty: string | undefined;
+    for (const o of opens) {
+      for (const attr of NAME_ATTRIBUTES) {
+        const text = attributeText(o, attr);
+        if (text === "set") return;
+        if (text === "empty") empty ??= attr;
+      }
+    }
+    findings.push({
+      rule: "icon-button-label",
+      severity: ctx.rules.severity["icon-button-label"],
+      file: ctx.file,
+      line: open.loc.start.line,
+      column: open.loc.start.column + 1,
+      message: coreMessages().drift.iconButtonLabel(name, empty),
+      text: `<${name}>`,
+      element: name,
+    });
   };
 
   // Top-level `const X = { ... }` maps. `className={X[key]}` is static: every value in X is a candidate class list.
@@ -399,6 +483,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           element: name,
         });
       }
+      checkIconButton(n, name);
       for (const attr of open.attributes) {
         if (attr.type !== "JSXAttribute") continue;
         const attrName = attr.name.name;

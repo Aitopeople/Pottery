@@ -25,6 +25,8 @@ export const en = {
       `${cls}: sets a colour for dark mode only. Tokens already switch between light and dark with light-dark(); use a semantic token that has both values`,
     reachIn: (cls: string, element: string, source: string) =>
       `${cls} styles the inside of ${element} from outside; the component owns its internals. Use a prop or variant, or add one in ${source}`,
+    iconButtonLabel: (element: string, empty?: string) =>
+      `<${element}> shows only an icon and has no accessible name${empty ? ` (${empty} is empty)` : ""}: add aria-label, or text (visible or sr-only) next to the icon`,
     experimentalComponent: (name: string) => `${name} is experimental: its API and look may change in any release`,
     deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,
   },

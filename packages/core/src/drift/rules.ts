@@ -45,6 +45,8 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   "no-theme-overrides": "warn",
   // [&_svg]: or *: on a design-system component styles internals its props and variants own.
   "no-reach-in-selectors": "warn",
+  // A control with no accessible name cannot be used with a screen reader: a release blocker.
+  "icon-button-label": "error",
   "modified-component": "off",
   "custom-component": "off",
   // A file that does not parse was not checked; passing it silently would hide every finding in it.

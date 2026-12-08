@@ -17,6 +17,7 @@ export const en = {
     "layout-only-classname": "Restyling className",
     "no-theme-overrides": "Dark-mode colour override",
     "no-reach-in-selectors": "Reach-in selector",
+    "icon-button-label": "Icon button without a name",
     "parse-error": "Parse error (not checked)",
   },
   reasons: {
@@ -80,6 +81,7 @@ export const ko: typeof en = {
     "layout-only-classname": "모양을 바꾸는 className",
     "no-theme-overrides": "다크 모드 색 재정의",
     "no-reach-in-selectors": "내부를 건드리는 선택자",
+    "icon-button-label": "이름 없는 아이콘 버튼",
     "parse-error": "구문 오류 (검사 못 함)",
   },
   reasons: {
