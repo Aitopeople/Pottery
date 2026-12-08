@@ -10,6 +10,7 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - `pottery add` asks for a newer dependency when the installed version is below what an item needs (DatePicker needs `@base-ui/react@^1.9.0`).
 - The dashboard restarts its preview server when `pottery.config.ts` changes, and shows a config that fails to load.
 - Drift matches spec rules on `height`, `width` and other sizes to `h-*`, `w-*`, `size-*` and the min/max forms, and suggests `layout.*` and `container.*` tokens for arbitrary sizes.
+- Drift checks motion against the new duration and easing tokens: `duration-[350ms]`, a bare `duration-300`, `ease-[cubic-bezier(…)]` and raw durations or `cubic-bezier()` in CSS `transition`, `transition-duration`, `animation-duration` and the timing functions are reported with a token to swap in (durations by value or the nearest step, easings only when equal). Motion findings are warnings by default; `severityByCategory` in `drift-rules.ts` changes that. A new `transition-all` rule (warn) flags `transition-all` and `transition: all`, which animate layout and paint properties too.
 - Dashboard: faster first preview, a colour drag previews as it moves, fewer repeated requests, and the light/dark choice holds across screens.
 
 **Default design system**

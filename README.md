@@ -94,6 +94,7 @@ Drift suggests a token only from something the design system declares or a value
 | Finding | Candidates | Recommended |
 | --- | --- | --- |
 | Arbitrary or hard-coded value (`p-[13px]`, `padding: 13px`) | Tokens with today's value, the value before the last token change, or the closest one | The token the component's `spec.md` names for that spot |
+| Duration or easing (`duration-300`, `transition: opacity 350ms`, `ease-[cubic-bezier(…)]`) | Durations as above, compared in ms; an easing only when its `cubic-bezier()` numbers are equal | The spec's token |
 | Deprecated token | Its declared `replacement` only | That replacement |
 | Unknown variable (`p-(--gap)`) | Tokens whose variable is a near miss (`--spacing-mdd`), and the spec's token | The spec's token |
 | Primitive (`var(--palette-neutral-90)`) | Up to three semantic tokens that point at that primitive, and the spec's token | The spec's token; Drift never picks one of several on its own |
