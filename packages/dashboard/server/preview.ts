@@ -128,11 +128,17 @@ const rootEl = document.getElementById("root");
 const root = createRoot(rootEl);
 
 
+// The story that threw, and a counter that gives its next boundary a fresh key.
+let failedId = null;
+let attempt = 0;
+
 class Boundary extends Component {
   constructor(props) { super(props); this.state = { error: null }; }
   static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch() { failedId = this.props.storyId; }
   render() {
-    if (this.state.error) return createElement("pre", { style: { color: "crimson", whiteSpace: "pre-wrap", font: "12px monospace" } }, String(this.state.error.stack || this.state.error));
+    // light-dark() keeps the stack readable on a dark preview as well as a light one.
+    if (this.state.error) return createElement("pre", { style: { color: "light-dark(#b42318, #ff9b8f)", whiteSpace: "pre-wrap", font: "12px monospace" } }, String(this.state.error.stack || this.state.error));
     return this.props.children;
   }
 }
@@ -194,7 +200,16 @@ async function render(id, nextOverrides) {
   const tagged = { ...args, "data-pottery-src": "story:" + id, "data-pottery-module": file.split("/").pop().split(".stories.")[0] };
   let Story = () => story.render ? story.render(args) : createElement(meta.component, tagged);
   for (const d of decorators) { const Inner = Story; Story = () => d(Inner); }
-  root.render(createElement(Boundary, { key: id }, createElement(Story)));
+  root.render(boundaryFor(id, createElement(Story)));
+}
+
+/**
+ * A boundary keeps its error until it remounts. A story that threw gets a fresh one on its next draw
+ * (new args, or new code after a hot update); any other redraw keeps the key, and the story's state with it.
+ */
+function boundaryFor(id, child) {
+  if (failedId === id) { failedId = null; attempt++; }
+  return createElement(Boundary, { key: id + "#" + attempt, storyId: id }, child);
 }
 
 /** A page component rendered as is: no props, wrapped in the preview setup's decorators. */
@@ -210,7 +225,7 @@ async function renderPage(id, seq) {
   const decorators = setup.decorators || (setup.default && setup.default.decorators) || [];
   let View = () => createElement(Page);
   for (const d of decorators) { const Inner = View; View = () => d(Inner); }
-  root.render(createElement(Boundary, { key: id }, createElement(View)));
+  root.render(boundaryFor(id, createElement(View)));
 }
 
 /** Edited tokens arrive as a stylesheet: root variables plus component-root rules. Empty text removes it. */
@@ -243,6 +258,16 @@ window.addEventListener("message", (event) => {
     if (msg.colorScheme) html.dataset.colorScheme = msg.colorScheme; else delete html.dataset.colorScheme;
   }
 });
+
+// Fast Refresh retries a failed boundary only after its first update has run, so a story that threw on
+// its first draw would keep showing the error after the fix. Draw it again after each hot update, a
+// moment later so the refresh (debounced by the React plugin) has swapped in the new code first.
+if (import.meta.hot) {
+  import.meta.hot.on("vite:afterUpdate", () => {
+    if (failedId === null || failedId !== currentId) return;
+    setTimeout(() => { if (failedId === currentId) render(currentId); }, 100);
+  });
+}
 
 const initial = new URLSearchParams(location.search).get("story");
 if (initial) render(initial);
