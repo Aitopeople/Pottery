@@ -33,14 +33,15 @@
   },
   "files": [
     "dist",
-    "runtime"
+    "runtime",
+    "!dist/**/*.tsbuildinfo"
   ],
   "publishConfig": {
     "access": "public",
     "provenance": true
   },
   "scripts": {
-    "build": "tsc -p tsconfig.server.json && vite build --config app/vite.config.ts",
+    "build": "tsc -b tsconfig.server.json && vite build --config app/vite.config.ts",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {

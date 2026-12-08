@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "outDir": "dist/server", "rootDir": "server" },
+  "compilerOptions": { "outDir": "dist/server", "rootDir": "server", "composite": true, "tsBuildInfoFile": "dist/server/tsconfig.tsbuildinfo" },
   "include": ["server"],
-  "exclude": ["server/**/*.test.ts"]
+  "exclude": ["server/**/*.test.ts"],
+  "references": [{ "path": "../core" }]
 }
