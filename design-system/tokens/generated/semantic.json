@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "9f56276a20d3577dd417fa05b5e6af3be09a5cef57f2b1a6b2acdd63ab43c33d"
+    "sha256": "1526aefc976470a9711a2b4e2472cf4562b90ec4e00cf03f4836b1e204046427"
   },
   "color": {
     "surface": {
@@ -210,6 +210,23 @@
             "i18n": {
               "ko": {
                 "description": "주요 액션 hover 배경"
+              }
+            }
+          }
+        }
+      },
+      "fg": {
+        "$type": "color",
+        "$value": "#1555d1",
+        "$description": "Primary text on a primary-subtle background (selected items, primary badges)",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#7ba9ff"
+            },
+            "i18n": {
+              "ko": {
+                "description": "primary-subtle 배경 위 주요 색 텍스트(선택 항목, primary 배지)"
               }
             }
           }

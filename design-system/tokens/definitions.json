@@ -243,6 +243,33 @@
           }
         }
       },
+      "fg": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.primary.60}",
+          "dark": "{palette.primary.30}"
+        },
+        "$description": "Primary text on a primary-subtle background (selected items, primary badges)",
+        "$extensions": {
+          "pottery": {
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 4.5
+              },
+              {
+                "against": "color.primary.subtle",
+                "min": 4.5
+              }
+            ],
+            "i18n": {
+              "ko": {
+                "description": "primary-subtle 배경 위 주요 색 텍스트(선택 항목, primary 배지)"
+              }
+            }
+          }
+        }
+      },
       "subtle": {
         "$type": "color",
         "$value": {
@@ -336,6 +363,10 @@
               {
                 "against": "color.surface.subtle",
                 "min": 4.5
+              },
+              {
+                "against": "color.danger.subtle",
+                "min": 4.5
               }
             ],
             "i18n": {
@@ -415,6 +446,10 @@
               },
               {
                 "against": "color.surface.subtle",
+                "min": 4.5
+              },
+              {
+                "against": "color.warning.subtle",
                 "min": 4.5
               }
             ],
@@ -496,6 +531,10 @@
               {
                 "against": "color.surface.subtle",
                 "min": 4.5
+              },
+              {
+                "against": "color.success.subtle",
+                "min": 4.5
               }
             ],
             "i18n": {
@@ -575,6 +614,10 @@
               },
               {
                 "against": "color.surface.subtle",
+                "min": 4.5
+              },
+              {
+                "against": "color.info.subtle",
                 "min": 4.5
               }
             ],

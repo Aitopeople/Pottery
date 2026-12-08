@@ -108,7 +108,7 @@ export function Tree({ items, defaultExpanded = [], selected, onSelect, classNam
             }}
             onKeyDown={(e) => onKeyDown(e, index)}
             style={{ paddingLeft: "calc(" + depth + " * 1.25rem + 0.5rem)" }}
-            className="flex cursor-default items-center gap-xs rounded-sm py-2xs pr-xs outline-hidden select-none hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus aria-selected:bg-primary-subtle aria-selected:text-primary"
+            className="flex cursor-default items-center gap-xs rounded-sm py-2xs pr-xs outline-hidden select-none hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus aria-selected:bg-primary-subtle aria-selected:text-primary-fg"
           >
             <span className={cn("inline-flex w-[1rem] justify-center text-fg-subtle transition-transform", hasChildren && expanded.has(node.id) && "rotate-90", !hasChildren && "invisible")} aria-hidden>
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5">

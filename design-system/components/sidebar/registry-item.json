@@ -38,6 +38,7 @@
     "tokens": [
       "color.surface.subtle",
       "color.primary.subtle",
+      "color.primary.fg",
       "spacing.sm",
       "color.line.default",
       "color.surface.muted",

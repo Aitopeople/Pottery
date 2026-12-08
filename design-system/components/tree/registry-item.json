@@ -33,6 +33,7 @@
     "tokens": [
       "color.surface.muted",
       "color.primary.subtle",
+      "color.primary.fg",
       "spacing.xs",
       "color.primary.default",
       "color.fg.default",

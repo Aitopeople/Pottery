@@ -27,7 +27,7 @@ export function SidebarItem({ active, className, ...props }: React.ComponentProp
     <a
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-xs rounded-md px-sm py-xs text-body-sm text-fg-subtle outline-hidden hover:bg-surface-muted hover:text-fg aria-[current=page]:bg-primary-subtle aria-[current=page]:font-medium aria-[current=page]:text-primary " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        "flex items-center gap-xs rounded-md px-sm py-xs text-body-sm text-fg-subtle outline-hidden hover:bg-surface-muted hover:text-fg aria-[current=page]:bg-primary-subtle aria-[current=page]:font-medium aria-[current=page]:text-primary-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         className,
       )}
       {...props}
