@@ -44,6 +44,59 @@ const TIME = /^-?\d*\.?\d+m?s$/i;
 const TIMING_FUNCTION = /^(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end|(cubic-bezier|steps|linear)\(.*\))$/i;
 const CSS_WIDE = new Set(["inherit", "initial", "unset", "revert", "revert-layer"]);
 
+interface Part {
+  text: string;
+  start: number;
+  /** Index of the comma-separated layer the part is in. */
+  layer: number;
+}
+
+/** Top-level parts of a CSS value with their offsets, so one part can be swapped without touching the rest. */
+function partsOf(value: string): Part[] {
+  const parts: Part[] = [];
+  let depth = 0;
+  let layer = 0;
+  let start = -1;
+  for (let i = 0; i <= value.length; i++) {
+    const ch = value[i];
+    if (i === value.length || (depth === 0 && (ch === "," || /\s/.test(ch)))) {
+      if (start >= 0) parts.push({ text: value.slice(start, i), start, layer });
+      start = -1;
+      if (ch === ",") layer++;
+      continue;
+    }
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    if (start < 0) start = i;
+  }
+  return parts;
+}
+
+/**
+ * Raw durations and cubic-bezier easings in a motion value. Only the first time in each layer is a
+ * duration; a second one is the delay, which has no token.
+ */
+function motionParts(value: string): Part[] {
+  const timed = new Set<number>();
+  return partsOf(value).filter((p) => {
+    if (/^cubic-bezier\(/i.test(p.text)) return true;
+    if (!TIME.test(p.text) || timed.has(p.layer)) return false;
+    timed.add(p.layer);
+    return Number.parseFloat(p.text) !== 0;
+  });
+}
+
+export function motionLiterals(value: string): string[] {
+  return motionParts(value).map((p) => p.text);
+}
+
+/** `value` with each raw motion value equal to `from` replaced by `to`, and nothing else changed. */
+export function swapMotion(value: string, from: string, to: string): string {
+  let out = value;
+  for (const p of motionParts(value).filter((p) => p.text === from).reverse()) out = out.slice(0, p.start) + to + out.slice(p.start + p.text.length);
+  return out;
+}
+
 /**
  * Whether a transition animates every property: `all` named in `transition-property` or in a layer of
  * the shorthand, or a shorthand layer that names no property (`transition: 200ms` means all).
@@ -153,6 +206,17 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
     const category = requiredCategory(ctx.rules, prop);
     if (!category) return;
     const allowed = new Set([...ctx.rules.allow, ...(ctx.rules.allowByProperty[prop] ?? [])]);
+    if (category === "motion") {
+      // `transition: opacity 150ms, transform 150ms` repeats one value; it is one swap.
+      const raw = [...new Set(motionLiterals(decl.value).filter((part) => !allowed.has(part)))];
+      if (raw.length === 0) return;
+      const candidates =
+        raw.length === 1
+          ? suggestTokens({ theme: ctx.theme, category, value: raw[0], property: prop, spec: ctx.spec, format: (t) => `${prop}: ${swapMotion(decl.value, raw[0], `var(${t.cssVar})`)}` })
+          : undefined;
+      push(decl, "hardcoded", coreMessages().drift.hardcoded(prop, decl.value), { category, candidates });
+      return;
+    }
     const literal = valueParts(decl.value).filter((part) => {
       if (allowed.has(part)) return false;
       if (category === "color") return isColor(part);

@@ -1,7 +1,7 @@
 import { parse } from "@babel/parser";
 import { coreMessages } from "../i18n/index.js";
 import { classifyClass, swapVar, tokenClass, type ClassVerdict } from "./classes.js";
-import { transitionsAll, type CheckContext } from "./css.js";
+import { motionLiterals, swapMotion, transitionsAll, type CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { requiredCategory, severityOf } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
@@ -241,14 +241,28 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       }
       const category = requiredCategory(ctx.rules, prop);
       if (!category) continue;
+      /** The raw value: matched against tokens when it is set, and what the message shows. */
       let literal: string | undefined;
-      if (v.type === "NumericLiteral") literal = v.value === 0 ? undefined : `${v.value}px`;
-      else if (v.type === "StringLiteral") literal = v.value.includes("var(") || ctx.rules.allow.has(v.value) ? undefined : v.value;
-      else {
+      let flagged = false;
+      /** The style value with the raw value swapped for a token's variable. */
+      let swap = (cssVar: string) => `var(${cssVar})`;
+      if (v.type === "NumericLiteral") {
+        // React writes a number as px, which is no duration.
+        flagged = v.value !== 0 && category !== "motion";
+        literal = `${v.value}px`;
+      } else if (v.type === "StringLiteral" && category === "motion") {
+        const raw = [...new Set(motionLiterals(v.value).filter((part) => !ctx.rules.allow.has(part)))];
+        flagged = raw.length > 0;
+        literal = raw.length === 1 ? raw[0] : undefined;
+        swap = (cssVar) => swapMotion(v.value, raw[0], `var(${cssVar})`);
+      } else if (v.type === "StringLiteral") {
+        flagged = !v.value.includes("var(") && !ctx.rules.allow.has(v.value);
+        literal = v.value;
+      } else {
         addReview(v, coreMessages().drift.dynamicStyle(key));
         continue;
       }
-      if (!literal) continue;
+      if (!flagged) continue;
       const quote = v.type === "StringLiteral" && slice(v).startsWith("'") ? "'" : '"';
       findings.push({
         rule: "hardcoded",
@@ -256,13 +270,16 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         file: ctx.file,
         line: v.loc!.start.line,
         column: v.loc!.start.column + 1,
-        message: coreMessages().drift.hardcoded(`style.${key}`, literal),
+        message: coreMessages().drift.hardcoded(`style.${key}`, v.type === "StringLiteral" ? v.value : literal!),
         text: `${key}: ${slice(v)}`,
         category,
         property: prop,
         element,
         // The replacement takes the place of `text`, so it keeps the key and the source's quote style.
-        candidates: suggestTokens({ theme: ctx.theme, category, value: literal, element, property: prop, spec: ctx.spec, format: (t) => `${key}: ${quote}var(${t.cssVar})${quote}` }),
+        candidates:
+          literal === undefined
+            ? undefined
+            : suggestTokens({ theme: ctx.theme, category, value: literal, element, property: prop, spec: ctx.spec, format: (t) => `${key}: ${quote}${swap(t.cssVar)}${quote}` }),
       });
     }
   };

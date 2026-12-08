@@ -207,6 +207,46 @@ describe("transition-all", () => {
   });
 });
 
+describe("hard-coded motion in CSS", () => {
+  const hardcoded = (css: string) => checkCss(css, { ...ctxFor(), file: "src/a.css" }).findings.filter((f) => f.rule === "hardcoded");
+  const replacements = (css: string) => hardcoded(css)[0]?.candidates?.map((c) => c.replacement);
+
+  it("flags raw durations as motion warnings and swaps only the value", () => {
+    expect(hardcoded(".a { transition-duration: 350ms; }")[0]).toMatchObject({ category: "motion", severity: "warn", text: "transition-duration: 350ms" });
+    expect(replacements(".a { transition-duration: 350ms; }")).toEqual(["transition-duration: var(--transition-duration-slow)"]);
+    expect(replacements(".a { transition: opacity 350ms ease; }")).toEqual(["transition: opacity var(--transition-duration-slow) ease"]);
+    expect(replacements(".a { animation-duration: 0.2s; }")).toEqual(["animation-duration: var(--transition-duration-normal)"]);
+    // One value repeated across layers is one swap; the delay (a layer's second time) is left alone.
+    expect(replacements(".a { transition: opacity 150ms ease 150ms, scale 150ms; }")).toEqual([
+      "transition: opacity var(--transition-duration-fast) ease 150ms, scale var(--transition-duration-fast)",
+    ]);
+  });
+
+  it("matches cubic-bezier easings exactly", () => {
+    expect(replacements(".a { transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }")).toEqual(["transition-timing-function: var(--ease-out)"]);
+    expect(hardcoded(".a { transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }")[0].candidates).toEqual([]);
+  });
+
+  it("passes tokens, keywords, zero and delays", () => {
+    const css = `.a {
+      transition: opacity var(--transition-duration-fast) var(--ease-out);
+      transition-timing-function: ease-in-out;
+      animation-timing-function: linear;
+      transition-duration: 0s;
+      transition-delay: 50ms;
+      animation: spin 1s linear infinite;
+    }`;
+    expect(hardcoded(css)).toEqual([]);
+    expect([...checkCss(css, { ...ctxFor(), file: "src/a.css" }).tokens].sort()).toEqual(["ease.out", "transition-duration.fast"]);
+  });
+
+  it("checks a style object's durations the same way", () => {
+    const out = checkTsx(`<div style={{ transition: 'opacity 200ms', transitionDuration: 150 }} />`, ctxFor()).findings;
+    expect(out).toHaveLength(1);
+    expect(out[0].candidates?.map((c) => c.replacement)).toEqual(["transition: 'opacity var(--transition-duration-normal)'"]);
+  });
+});
+
 describe("checkTsx", () => {
   it("finds the order-table drift and recommends the spec token by its previous value", () => {
     const code = `import { TableCell } from "@/components/ui/table";
