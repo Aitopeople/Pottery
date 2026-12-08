@@ -29,6 +29,7 @@ A panel that slides in from the side of the screen, for detail views and long ed
 - Keyboard: `Enter` or `Space` on the trigger opens it. While open, `Tab` and `Shift+Tab` cycle inside the sheet. `Escape` closes it, and so does a click on the backdrop.
 - Focus: on open, focus moves to the first focusable element; on close, it returns to the trigger. The page behind is inert and its scroll is locked.
 - Name: always render SheetTitle.
+- Required part: SheetTitle inside SheetContent. Drift's `complete-composition` reports a SheetContent without one; only where no visible title fits, name it with `aria-label` or `aria-labelledby` instead.
 
 ## Spacing
 

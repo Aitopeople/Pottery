@@ -29,6 +29,7 @@
 - 키보드: 트리거에서 `Enter`나 `Space`로 연다. 열려 있는 동안 `Tab`과 `Shift+Tab`은 드로어 안에 머문다. `Escape`로 닫고, 배경을 눌러도 닫힌다.
 - 포커스: 열리면 포커스가 드로어 안으로 들어가고, 닫히면 트리거로 돌아온다. 뒤쪽 페이지는 비활성이 되고 스크롤이 잠긴다.
 - 이름: DrawerTitle은 항상 넣는다. 스와이프만으로 닫게 하지 말고 DrawerClose 버튼을 둔다.
+- 필수 부품: DrawerContent 안의 DrawerTitle. 없으면 Drift의 `complete-composition`이 보고한다. 보이는 제목이 맞지 않을 때만 대신 `aria-label`이나 `aria-labelledby`로 이름을 준다.
 
 ## 간격
 

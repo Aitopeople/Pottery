@@ -29,6 +29,7 @@ None. Put a Button in each AlertDialogClose; the destructive one takes `variant=
 - Keyboard: `Enter` or `Space` on the trigger opens it. While open, `Tab` and `Shift+Tab` cycle through the buttons inside and never leave the dialog. `Escape` closes it; a click on the backdrop does not.
 - Focus: on open, focus moves to the first focusable element, which is the cancel button when it comes first. On close, focus returns to the trigger. The page behind is inert and its scroll is locked.
 - Name: always render AlertDialogTitle, and state the consequence in AlertDialogDescription.
+- Required part: AlertDialogTitle inside AlertDialogContent. Drift's `complete-composition` reports a AlertDialogContent without one; only where no visible title fits, name it with `aria-label` or `aria-labelledby` instead.
 
 ## Spacing
 

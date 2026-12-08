@@ -14,10 +14,20 @@ export const CLASS_GROUPS: ClassGroup[] = ["color", "background", "border", "rad
 /** Export name → class groups its `className` takes beyond placement; `*` for an export with no look of its own. */
 export type ClassNameAccepts = Record<string, (ClassGroup | "*")[]>;
 
+/** Parts a composable export needs in its subtree, or props that stand in for them. */
+export interface CompositionRule {
+  /** Export names that must all appear: `["DialogTitle"]`. */
+  requires: string[];
+  /** Props on the element that make the parts unnecessary: `["aria-label", "aria-labelledby"]` for a title. */
+  orProps?: string[];
+}
+
 /** How a design-system component is meant to be used, from `meta` in its registry item. */
 export interface ComponentUsage {
   /** Box takes background and border; a bare primitive part such as PopoverTrigger takes everything. */
   classNameAccepts?: ClassNameAccepts;
+  /** Export name → the parts it requires: DialogContent requires DialogTitle. */
+  composition?: Record<string, CompositionRule>;
 }
 
 /** Registry item name → usage metadata. */
@@ -31,7 +41,7 @@ export function loadUsageIndex(systemDir: string): UsageIndex {
   try {
     const index = JSON.parse(readFileSync(file, "utf8")) as { items?: ({ name: string } & ComponentUsage)[] };
     for (const item of index.items ?? []) {
-      if (item.classNameAccepts) usage.set(item.name, { classNameAccepts: item.classNameAccepts });
+      if (item.classNameAccepts || item.composition) usage.set(item.name, { classNameAccepts: item.classNameAccepts, composition: item.composition });
     }
   } catch {
     // A broken index fails `registry build` and `add`; here it only means no usage metadata.

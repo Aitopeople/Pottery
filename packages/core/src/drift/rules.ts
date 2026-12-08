@@ -47,6 +47,8 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   "no-reach-in-selectors": "warn",
   // A control with no accessible name cannot be used with a screen reader: a release blocker.
   "icon-button-label": "error",
+  // A composable component without a part it requires, such as DialogContent without DialogTitle.
+  "complete-composition": "warn",
   "modified-component": "off",
   "custom-component": "off",
   // A file that does not parse was not checked; passing it silently would hide every finding in it.

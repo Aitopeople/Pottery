@@ -76,6 +76,8 @@ const ICON_PACKAGES = /^(lucide-react|@heroicons\/react|@phosphor-icons\/react|@
 /** Design-system exports that render a button whose content is its name. */
 const BUTTON_EXPORTS = new Set(["Button", "Toggle", "ToggleGroupItem"]);
 const NAME_ATTRIBUTES = ["aria-label", "aria-labelledby", "title"];
+/** Raw elements that hold text, not structure: an expression inside one is not a hidden composition part. */
+const PHRASING = new Set(["p", "span", "h1", "h2", "h3", "h4", "h5", "h6", "li", "dt", "dd", "label", "strong", "em", "b", "i", "small", "code", "a", "button", "td", "th"]);
 
 const jsxAttribute = (open: Node, name: string): Node | undefined =>
   (open.attributes as Node[]).find((a) => a.type === "JSXAttribute" && a.name.name === name);
@@ -227,6 +229,96 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       line: open.loc.start.line,
       column: open.loc.start.column + 1,
       message: coreMessages().drift.iconButtonLabel(name, empty),
+      text: `<${name}>`,
+      element: name,
+    });
+  };
+
+  /**
+   * complete-composition: a composable component used without a part it requires (DialogContent without
+   * DialogTitle has no accessible name). The parts come from the registry item's `meta.composition`. A part
+   * counts anywhere in the subtree, conditional branches included. When it is missing, the element is
+   * reported only if Drift saw everything that could render it: a spread on the element, an expression
+   * child or a project component in its structure (outside text elements and the component's own parts)
+   * may hold the part, so those are skipped.
+   */
+  const checkComposition = (n: Node, name: string) => {
+    if (ctx.rules.severity["complete-composition"] === "off") return;
+    const system = systemElement(name);
+    const rule = system && ctx.usage?.get(system.item)?.composition?.[system.name];
+    if (!system || !rule) return;
+    const open = n.openingElement;
+    if ((open.attributes as Node[]).some((a) => a.type === "JSXSpreadAttribute")) return;
+    if ((rule.orProps ?? []).some((p) => attributeText(open, p) === "set")) return;
+
+    const found = new Set<string>();
+    let opaque = false;
+    const family = (el: SystemElement | undefined) => el?.item === system.item;
+    /** `structural`: an expression or unknown component here could render a required part. */
+    const visit = (node: Node, structural: boolean): void => {
+      if (!node || typeof node.type !== "string") return;
+      if (node.type === "JSXElement") {
+        const childName = elementName(node.openingElement.name);
+        const childSystem = systemElement(childName);
+        if (childSystem) found.add(childSystem.name);
+        else if (structural && /^[A-Z]/.test(childName)) opaque = true;
+        for (const attr of node.openingElement.attributes as Node[]) if (attr.type === "JSXAttribute" && attr.value) visit(attr.value, false);
+        const inner = structural && !family(childSystem) && !PHRASING.has(childName);
+        for (const c of node.children as Node[]) visit(c, inner);
+        return;
+      }
+      if (node.type === "JSXFragment") {
+        for (const c of node.children as Node[]) visit(c, structural);
+        return;
+      }
+      if (node.type === "JSXSpreadChild") {
+        if (structural) opaque = true;
+        return;
+      }
+      if (node.type === "JSXExpressionContainer") return visitExpression(node.expression, structural);
+      for (const key of Object.keys(node)) {
+        if (key === "loc") continue;
+        const value = node[key];
+        if (Array.isArray(value)) for (const v of value) visit(v, false);
+        else if (value && typeof value === "object" && typeof value.type === "string") visit(value, false);
+      }
+    };
+    /** An expression in a child position: JSX in it is searched; anything that computes elements is opaque. */
+    const visitExpression = (e: Node, structural: boolean): void => {
+      switch (e.type) {
+        case "JSXElement":
+        case "JSXFragment":
+          return visit(e, structural);
+        case "ConditionalExpression":
+          visitExpression(e.consequent, structural);
+          return visitExpression(e.alternate, structural);
+        case "LogicalExpression":
+          return visitExpression(e.right, structural);
+        case "ParenthesizedExpression":
+          return visitExpression(e.expression, structural);
+        case "StringLiteral":
+        case "NumericLiteral":
+        case "TemplateLiteral":
+        case "NullLiteral":
+        case "BooleanLiteral":
+        case "JSXEmptyExpression":
+          return;
+        default:
+          // A call (`.map`, a render helper), a variable such as `children`: parts may be inside.
+          visit(e, false);
+          if (structural) opaque = true;
+      }
+    };
+    for (const c of n.children as Node[]) visit(c, true);
+    const missing = rule.requires.filter((part) => !found.has(part));
+    if (!missing.length || opaque) return;
+    findings.push({
+      rule: "complete-composition",
+      severity: ctx.rules.severity["complete-composition"],
+      file: ctx.file,
+      line: open.loc.start.line,
+      column: open.loc.start.column + 1,
+      message: coreMessages().drift.missingPart(name, missing, rule.orProps ?? []),
       text: `<${name}>`,
       element: name,
     });
@@ -484,6 +576,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         });
       }
       checkIconButton(n, name);
+      checkComposition(n, name);
       for (const attr of open.attributes) {
         if (attr.type !== "JSXAttribute") continue;
         const attrName = attr.name.name;

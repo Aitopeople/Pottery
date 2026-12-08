@@ -27,6 +27,8 @@ export const en = {
       `${cls} styles the inside of ${element} from outside; the component owns its internals. Use a prop or variant, or add one in ${source}`,
     iconButtonLabel: (element: string, empty?: string) =>
       `<${element}> shows only an icon and has no accessible name${empty ? ` (${empty} is empty)` : ""}: add aria-label, or text (visible or sr-only) next to the icon`,
+    missingPart: (element: string, parts: string[], props: string[]) =>
+      `<${element}> is used without ${parts.map((p) => `<${p}>`).join(" and ")}, which it requires${props.length ? `. Add it, or set ${props.join(" or ")} when the part does not fit` : ""}`,
     experimentalComponent: (name: string) => `${name} is experimental: its API and look may change in any release`,
     deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,
   },

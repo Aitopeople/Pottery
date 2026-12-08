@@ -15,11 +15,13 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - New Drift rule `no-theme-overrides` (warn): a colour set for dark mode only (`dark:bg-…`, `[[data-color-scheme=dark]_&]:text-…`) outside the components folder. Tokens already switch with `light-dark()`.
 - New Drift rule `no-reach-in-selectors` (warn): `[&_svg]:`, `[&>*]:`, `*:` and `**:` variants on a design-system component's `className`, which style its internals from outside. `has-[…]:` and other named variants pass.
 - New Drift rule `icon-button-label` (error): a Button, Toggle, ToggleGroupItem or `<button>` that shows only an icon and has no `aria-label`, `aria-labelledby` or `title`, so a screen reader announces it as "button". Dynamic children and spreads are skipped.
+- New Drift rule `complete-composition` (warn): a composable component used without a part it requires, from `meta.composition` in the registry item. DialogContent, AlertDialogContent, SheetContent and DrawerContent require their Title (or `aria-label`/`aria-labelledby`); a subtree Drift cannot see into is skipped.
 - Dashboard: faster first preview, a colour drag previews as it moves, fewer repeated requests, and the light/dark choice holds across screens.
 
 **Default design system**
 - New `color.primary.fg` for primary text on `primary-subtle`: the selected Pagination page, Sidebar and Tree items, primary Badge, Marker, Attachment and Trace now pass 4.5:1 contrast in light and dark. Calendar days outside the month are readable too.
 - A ghost Button with `aria-current="page"` shows as the current item, and a TableHead or TableCell holding a checkbox drops its end padding, so Pagination and DataTable no longer restyle Button and Table cells through `className`.
+- Dialog, AlertDialog, Sheet and Drawer declare their Title as a required part of the Content in `meta.composition` and their specs.
 - Box, Center, AspectRatio, ScrollArea and MessageScroller declare in `meta.classNameAccepts` and their specs which look classes their `className` takes.
 - ButtonGroup keeps the focused button's ring above its neighbours; Chart shows a focus ring; DatePicker inside a Field takes its name from FieldLabel.
 

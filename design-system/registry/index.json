@@ -78,6 +78,17 @@
         "AlertDialogClose": [
           "*"
         ]
+      },
+      "composition": {
+        "AlertDialogContent": {
+          "requires": [
+            "AlertDialogTitle"
+          ],
+          "orProps": [
+            "aria-label",
+            "aria-labelledby"
+          ]
+        }
       }
     },
     {
@@ -568,6 +579,17 @@
         "DialogClose": [
           "*"
         ]
+      },
+      "composition": {
+        "DialogContent": {
+          "requires": [
+            "DialogTitle"
+          ],
+          "orProps": [
+            "aria-label",
+            "aria-labelledby"
+          ]
+        }
       }
     },
     {
@@ -616,6 +638,17 @@
         "DrawerClose": [
           "*"
         ]
+      },
+      "composition": {
+        "DrawerContent": {
+          "requires": [
+            "DrawerTitle"
+          ],
+          "orProps": [
+            "aria-label",
+            "aria-labelledby"
+          ]
+        }
       }
     },
     {
@@ -1260,6 +1293,17 @@
         "SheetClose": [
           "*"
         ]
+      },
+      "composition": {
+        "SheetContent": {
+          "requires": [
+            "SheetTitle"
+          ],
+          "orProps": [
+            "aria-label",
+            "aria-labelledby"
+          ]
+        }
       }
     },
     {

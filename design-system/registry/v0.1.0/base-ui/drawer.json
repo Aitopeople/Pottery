@@ -77,6 +77,17 @@
         "DrawerClose": [
           "*"
         ]
+      },
+      "composition": {
+        "DrawerContent": {
+          "requires": [
+            "DrawerTitle"
+          ],
+          "orProps": [
+            "aria-label",
+            "aria-labelledby"
+          ]
+        }
       }
     }
   }

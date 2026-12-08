@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { ContentTranslations } from "../i18n/index.js";
 import { readJson, writeFileAtomic } from "../util.js";
-import type { ClassNameAccepts } from "../drift/usage.js";
+import type { ClassNameAccepts, CompositionRule } from "../drift/usage.js";
 
 /** A human review recorded in `registry-item.json` (MATURITY.md): who did it, when, and what they noted. */
 export interface ReviewRecord {
@@ -43,6 +43,8 @@ export interface ComponentSource {
      * `background` and `border`). Drift's layout-only-classname accepts these groups on that export.
      */
     classNameAccepts?: ClassNameAccepts;
+    /** Export name → parts it requires (DialogContent requires DialogTitle). Drift's complete-composition checks it. */
+    composition?: Record<string, CompositionRule>;
   };
 }
 
@@ -68,6 +70,7 @@ export interface RegistryItem {
       reviews?: ComponentReviews;
       i18n?: ContentTranslations;
       classNameAccepts?: ClassNameAccepts;
+      composition?: Record<string, CompositionRule>;
     };
   };
 }
@@ -86,6 +89,7 @@ export interface RegistryIndex {
     reviews?: ComponentReviews;
     /** Read by Drift in a product, which has the built registry but not the sources. */
     classNameAccepts?: ClassNameAccepts;
+    composition?: Record<string, CompositionRule>;
   }[];
 }
 
@@ -174,6 +178,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
             ...(src.meta.reviews ? { reviews: src.meta.reviews } : {}),
             ...(src.i18n ? { i18n: src.i18n } : {}),
             ...(accepts ? { classNameAccepts: accepts } : {}),
+            ...(src.meta.composition ? { composition: src.meta.composition } : {}),
           },
         },
       };
@@ -192,6 +197,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
       exports: src.meta.exports,
       ...(src.meta.reviews ? { reviews: src.meta.reviews } : {}),
       ...(Object.keys(indexAccepts).length ? { classNameAccepts: indexAccepts } : {}),
+      ...(src.meta.composition ? { composition: src.meta.composition } : {}),
     });
   }
   index.items.sort((a, b) => a.name.localeCompare(b.name));

@@ -73,6 +73,17 @@
         "SheetClose": [
           "*"
         ]
+      },
+      "composition": {
+        "SheetContent": {
+          "requires": [
+            "SheetTitle"
+          ],
+          "orProps": [
+            "aria-label",
+            "aria-labelledby"
+          ]
+        }
       }
     }
   }

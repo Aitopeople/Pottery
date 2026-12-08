@@ -18,6 +18,7 @@ export const en = {
     "no-theme-overrides": "Dark-mode colour override",
     "no-reach-in-selectors": "Reach-in selector",
     "icon-button-label": "Icon button without a name",
+    "complete-composition": "Missing required part",
     "parse-error": "Parse error (not checked)",
   },
   reasons: {
@@ -82,6 +83,7 @@ export const ko: typeof en = {
     "no-theme-overrides": "다크 모드 색 재정의",
     "no-reach-in-selectors": "내부를 건드리는 선택자",
     "icon-button-label": "이름 없는 아이콘 버튼",
+    "complete-composition": "필수 부품 누락",
     "parse-error": "구문 오류 (검사 못 함)",
   },
   reasons: {

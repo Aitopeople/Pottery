@@ -16,6 +16,7 @@ const rules = resolveRules();
 const usage: UsageIndex = new Map([
   ["box", { classNameAccepts: { Box: ["background", "border"] } }],
   ["popover", { classNameAccepts: { PopoverTrigger: ["*"] } }],
+  ["dialog", { composition: { DialogContent: { requires: ["DialogTitle"], orProps: ["aria-label", "aria-labelledby"] } } }],
 ]);
 const ctx = (extra: Partial<CheckContext> = {}): CheckContext => ({ file: "src/pages/x.tsx", theme, rules, spec: new Map(), localVars: new Set(), usage, ...extra });
 
@@ -26,7 +27,8 @@ import * as UI from "@/components/ui/badge";
 import { Card as Panel } from "@/components/ui/card";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroupItem } from "@/components/ui/toggle-group";
-import { DialogTrigger } from "@/components/ui/dialog";
+import { DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Stack } from "@/components/ui/stack";
 import { Search, X as Close } from "lucide-react";
 `;
 const run = (jsx: string, rule: RuleId, extra?: Partial<CheckContext>) =>
@@ -165,6 +167,58 @@ describe("icon-button-label", () => {
     expect(texts(`<DialogTrigger render={<Button variant="ghost" />}><Close /></DialogTrigger>`, "icon-button-label")).toEqual(["<DialogTrigger>"]);
     expect(texts(`<DialogTrigger render={<Button aria-label="Close" />}><Close /></DialogTrigger>`, "icon-button-label")).toEqual([]);
     expect(texts(`<DialogTrigger aria-label="Close" render={<Button />}><Close /></DialogTrigger>`, "icon-button-label")).toEqual([]);
+  });
+});
+
+describe("complete-composition", () => {
+  const missing = (jsx: string) => texts(jsx, "complete-composition");
+
+  it("flags a composable component without a required part, naming the part and the props that stand in", () => {
+    const [finding] = run(`<DialogContent><h2>{t("title")}</h2><DialogDescription>{t("body")}</DialogDescription><DialogFooter><Button>OK</Button></DialogFooter></DialogContent>`, "complete-composition");
+    expect(finding).toMatchObject({ text: "<DialogContent>", element: "DialogContent", severity: "warn" });
+    expect(finding.message).toContain("<DialogTitle>");
+    expect(finding.message).toContain("aria-label");
+  });
+
+  it("finds the part anywhere in the subtree: wrappers, design-system layout, conditional branches, render props", () => {
+    expect(missing(`<DialogContent><div><Stack><DialogTitle>Edit</DialogTitle></Stack></div></DialogContent>`)).toEqual([]);
+    expect(missing(`<DialogContent>{editing ? <DialogTitle>Edit</DialogTitle> : <DialogTitle>New</DialogTitle>}</DialogContent>`)).toEqual([]);
+    expect(missing(`<DialogContent>{open && <><DialogTitle>Edit</DialogTitle></>}</DialogContent>`)).toEqual([]);
+    expect(missing(`<DialogContent><DialogTitle render={<h2 />}>Edit</DialogTitle></DialogContent>`)).toEqual([]);
+  });
+
+  it("accepts the props that name it instead", () => {
+    expect(missing(`<DialogContent aria-label="Command palette"><input /></DialogContent>`)).toEqual([]);
+    expect(missing(`<DialogContent aria-labelledby={headingId}><h2 id={headingId}>Edit</h2></DialogContent>`)).toEqual([]);
+    expect(missing(`<DialogContent aria-label=""><p>Body</p></DialogContent>`)).toEqual(["<DialogContent>"]);
+  });
+
+  it("skips what could hold the part out of sight", () => {
+    const skipped = [
+      `<DialogContent {...props}><p>Body</p></DialogContent>`,
+      `<DialogContent>{children}</DialogContent>`,
+      `<DialogContent>{renderHeader()}<p>Body</p></DialogContent>`,
+      `<DialogContent><div>{header}</div></DialogContent>`,
+      `<DialogContent><EditHeader /><p>Body</p></DialogContent>`,
+      `<DialogContent>{items.map((i) => <p key={i}>{i}</p>)}</DialogContent>`,
+    ];
+    for (const jsx of skipped) expect(missing(jsx), jsx).toEqual([]);
+  });
+
+  it("does not treat text inside the component's own parts or text elements as hidden parts", () => {
+    expect(missing(`<DialogContent><p>{t("body")}</p><DialogDescription>{t("more")}<Trans /></DialogDescription></DialogContent>`)).toEqual(["<DialogContent>"]);
+  });
+
+  it("is off without composition metadata", () => {
+    expect(missing(`<Box><p>x</p></Box>`)).toEqual([]);
+    expect(texts(`<DialogContent><p>Body</p></DialogContent>`, "complete-composition", { usage: new Map() })).toEqual([]);
+  });
+
+  it("reads the requirements from the built registry index", () => {
+    const index = loadUsageIndex(systemDir);
+    for (const [item, content, title] of [["dialog", "DialogContent", "DialogTitle"], ["alert-dialog", "AlertDialogContent", "AlertDialogTitle"], ["sheet", "SheetContent", "SheetTitle"], ["drawer", "DrawerContent", "DrawerTitle"]]) {
+      expect(index.get(item)?.composition?.[content]?.requires).toEqual([title]);
+    }
   });
 });
 

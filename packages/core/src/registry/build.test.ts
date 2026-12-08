@@ -40,6 +40,17 @@ describe("buildRegistry", () => {
     expect(builtItem(root).meta.pottery.reviews).toEqual(reviews);
   });
 
+  it("carries required parts into the built item and the index, where a product's Drift reads them", () => {
+    const root = system();
+    const file = join(root, "components", "pill", "registry-item.json");
+    const src = JSON.parse(readFileSync(file, "utf8")) as ComponentSource;
+    const composition = { Pill: { requires: ["PillLabel"] } };
+    writeFileSync(file, JSON.stringify({ ...src, meta: { ...src.meta, composition } }));
+    const { index } = buildRegistry(root);
+    expect(index.items[0].composition).toEqual(composition);
+    expect(builtItem(root).meta.pottery.composition).toEqual(composition);
+  });
+
   it("leaves reviews out when none is recorded", () => {
     const root = system();
     const { index } = buildRegistry(root);

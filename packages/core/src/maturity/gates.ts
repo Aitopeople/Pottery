@@ -163,7 +163,7 @@ async function shared(systemDir: string, all: LoadedComponent[], impl: string | 
     const sources = uiSources(dir, src, chosen);
     for (const s of sources) byTarget.set(s.target.replace(/\.[jt]sx?$/, ""), { code: s.code, explicit: src.meta.interactive });
     const accepts = classNameAccepts(src, sources.map((s) => s.code));
-    if (accepts) usage.set(src.name, { classNameAccepts: accepts });
+    if (accepts || src.meta.composition) usage.set(src.name, { classNameAccepts: accepts, composition: src.meta.composition });
   }
   const memo = new Map<string, boolean>();
   const interactive = (name: string): boolean => {

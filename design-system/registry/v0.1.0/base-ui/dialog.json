@@ -75,6 +75,17 @@
         "DialogClose": [
           "*"
         ]
+      },
+      "composition": {
+        "DialogContent": {
+          "requires": [
+            "DialogTitle"
+          ],
+          "orProps": [
+            "aria-label",
+            "aria-labelledby"
+          ]
+        }
       }
     }
   }

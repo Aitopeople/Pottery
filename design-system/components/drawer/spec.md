@@ -29,6 +29,7 @@ None. It always slides up from the bottom; the styles assume the Base UI default
 - Keyboard: `Enter` or `Space` on the trigger opens it. While open, `Tab` and `Shift+Tab` stay inside the drawer. `Escape` closes it, and so does a click on the backdrop.
 - Focus: on open, focus moves into the drawer; on close, it returns to the trigger. The page behind is inert and its scroll is locked.
 - Name: always render DrawerTitle. Swiping must not be the only way out: keep a DrawerClose button.
+- Required part: DrawerTitle inside DrawerContent. Drift's `complete-composition` reports a DrawerContent without one; only where no visible title fits, name it with `aria-label` or `aria-labelledby` instead.
 
 ## Spacing
 
