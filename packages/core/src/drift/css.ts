@@ -3,7 +3,7 @@ import { coreMessages } from "../i18n/index.js";
 import { isColor } from "../tokens/color.js";
 import { classifyClass, classifyVar, messageFor, referencedVars, swapVar } from "./classes.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
-import { requiredCategory, type DriftRules } from "./rules.js";
+import { requiredCategory, severityOf, type DriftRules } from "./rules.js";
 import { suggestForVar, suggestTokens, type SpecRules } from "./suggest.js";
 import type { ThemeIndex } from "./theme.js";
 import type { Finding, RuleId } from "./types.js";
@@ -88,7 +88,7 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
   const push = (decl: Declaration, rule: RuleId, message: string, extra: Partial<Finding> = {}) =>
     findings.push({
       rule,
-      severity: ctx.rules.severity[rule],
+      severity: severityOf(ctx.rules, rule, extra.category),
       file: ctx.file,
       line: decl.source?.start?.line ?? 0,
       column: decl.source?.start?.column ?? 0,
@@ -164,7 +164,7 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
       if (!verdict.rule) continue;
       findings.push({
         rule: verdict.rule,
-        severity: ctx.rules.severity[verdict.rule],
+        severity: severityOf(ctx.rules, verdict.rule, verdict.category),
         file: ctx.file,
         line: rule.source?.start?.line ?? 0,
         column: rule.source?.start?.column ?? 0,

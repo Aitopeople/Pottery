@@ -133,6 +133,55 @@ describe("layout and size candidates", () => {
   });
 });
 
+describe("motion classes", () => {
+  const out = (cls: string) => checkTsx(`<div className="${cls}" />`, ctxFor()).findings.find((f) => f.text === cls);
+  const candidates = (cls: string) => out(cls)?.candidates?.map((c) => c.replacement);
+
+  it("accepts duration and easing tokens and ease-linear, and records the tokens", () => {
+    for (const cls of ["duration-instant", "duration-fast", "md:duration-slow", "ease-out", "ease-in-out", "ease-linear", "delay-150", "ease-(--ease-out)"]) {
+      expect(verdict(cls), cls).toBeUndefined();
+    }
+    const tokens = checkTsx(`<div className="duration-fast ease-out" />`, ctxFor()).tokens;
+    expect([...tokens].sort()).toEqual(["ease.out", "transition-duration.fast"]);
+  });
+
+  it("flags arbitrary durations and offers tokens by milliseconds", () => {
+    expect(out("duration-[350ms]")).toMatchObject({ rule: "arbitrary-value", category: "motion", severity: "warn" });
+    expect(candidates("duration-[350ms]")).toEqual(["duration-slow"]); // nearest
+    expect(candidates("hover:duration-[0.15s]")).toEqual(["hover:duration-fast"]);
+    expect(out("hover:duration-[0.15s]")!.candidates![0].reason).toBe("current");
+  });
+
+  it("flags Tailwind's bare-number durations as raw values", () => {
+    expect(out("duration-300")).toMatchObject({ rule: "arbitrary-value", category: "motion", severity: "warn" });
+    expect(candidates("duration-300")).toEqual(["duration-slow"]);
+    expect(out("duration-300")!.candidates![0]).toMatchObject({ reason: "current", from: "300ms", to: "300ms" });
+    expect(candidates("duration-250")).toEqual(["duration-normal"]); // nearest of 200 and 300, the first listed
+    expect(verdict("duration-quick")).toBe("off-theme-class");
+  });
+
+  it("matches an easing only by equal cubic-bezier numbers", () => {
+    expect(candidates("ease-[cubic-bezier(0.23,1,0.32,1)]")).toEqual(["ease-out"]);
+    expect(candidates("ease-[cubic-bezier(0.23,_1,_0.32,_1)]")).toEqual(["ease-out"]);
+    expect(out("ease-[cubic-bezier(0.2,0,0,1)]")).toMatchObject({ rule: "arbitrary-value", category: "motion" });
+    expect(candidates("ease-[cubic-bezier(0.2,0,0,1)]")).toEqual([]);
+  });
+
+  it("leaves motion alone when the team does not require motion tokens", () => {
+    const loose = resolveRules({ css: { tokenRequired: { padding: "spacing.*" } } });
+    const v = (cls: string) => classifyClass(cls, buildThemeIndex(current), loose.tokenCategories, new Set())?.rule;
+    expect(v("duration-300")).toBeUndefined();
+    expect(v("duration-[350ms]")).toBeUndefined();
+  });
+
+  it("lets a team raise motion to an error", () => {
+    const strict = resolveRules({ severityByCategory: { motion: "error" } });
+    expect(checkTsx(`<div className="duration-300" />`, { ...ctxFor(), rules: strict }).findings[0].severity).toBe("error");
+    const off = resolveRules({ severity: { "arbitrary-value": "off" } });
+    expect(checkTsx(`<div className="duration-300" />`, { ...ctxFor(), rules: off }).findings[0].severity).toBe("off");
+  });
+});
+
 describe("checkTsx", () => {
   it("finds the order-table drift and recommends the spec token by its previous value", () => {
     const code = `import { TableCell } from "@/components/ui/table";

@@ -3,7 +3,7 @@ import { coreMessages } from "../i18n/index.js";
 import { classifyClass, swapVar, tokenClass, type ClassVerdict } from "./classes.js";
 import type { CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
-import { requiredCategory } from "./rules.js";
+import { requiredCategory, severityOf } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
 import type { Finding, ReviewCandidate } from "./types.js";
 
@@ -202,7 +202,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
             : varCandidates(cls, verdict, element, ctx);
         findings.push({
           rule: verdict.rule,
-          severity: ctx.rules.severity[verdict.rule],
+          severity: severityOf(ctx.rules, verdict.rule, verdict.category),
           file: ctx.file,
           // Classes on later lines of a template literal: count the line breaks before them.
           line: s.line + (s.value.slice(0, at).match(/\n/g)?.length ?? 0),
@@ -238,7 +238,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       const quote = v.type === "StringLiteral" && slice(v).startsWith("'") ? "'" : '"';
       findings.push({
         rule: "hardcoded",
-        severity: ctx.rules.severity.hardcoded,
+        severity: severityOf(ctx.rules, "hardcoded", category),
         file: ctx.file,
         line: v.loc!.start.line,
         column: v.loc!.start.column + 1,

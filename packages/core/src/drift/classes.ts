@@ -28,6 +28,11 @@ interface Family {
   keywords?: string[];
   /** Values like `2` in border-2, which are widths, not theme names. */
   numeric?: boolean;
+  /**
+   * A bare number Tailwind turns into a raw value (`duration-300` is 300ms) when no theme name matches.
+   * It bypasses the theme's scale the way an arbitrary value does, so it is reported as one.
+   */
+  bare?: (n: string) => string;
   fractions?: boolean;
   /** Prefixes of sub-utilities that are not theme lookups (bg-clip-text, border-collapse…). */
   passthrough?: RegExp;
@@ -81,6 +86,8 @@ const FAMILIES: [string[], Family][] = [
   [sides("rounded", ["-t", "-r", "-b", "-l", "-s", "-e", "-tl", "-tr", "-br", "-bl", "-ss", "-se", "-es", "-ee"]), { namespaces: ["radius"], category: "radius", keywords: ["none", "full"], property: "border-radius" }],
   [["shadow", "inset-shadow"], { namespaces: ["shadow", "color"], category: "shadow", keywords: ["none", "transparent", "inherit", "current"], property: "box-shadow" }],
   [["font"], { namespaces: ["font", "font-weight"], category: "other", passthrough: /^(stretch|features)/, property: "font" }],
+  [["duration"], { namespaces: ["transition-duration"], category: "motion", keywords: ["initial"], bare: (n) => `${n}ms`, property: "transition-duration" }],
+  [["ease"], { namespaces: ["ease"], category: "motion", keywords: ["linear", "initial"], property: "transition-timing-function" }],
 ];
 
 const FAMILY_BY_PREFIX = new Map<string, Family>();
@@ -187,6 +194,11 @@ export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: S
       if (token.deprecated) return { ...base, token, rule: "deprecated-usage", message: coreMessages().drift.deprecatedToken(token.path, token.replacement) };
       return { ...base, category: ns === "text" ? "font-size" : family.category, token };
     }
+  }
+  if (family.bare && /^\d+$/.test(name)) {
+    if (!tokenCategories.has(family.category)) return undefined;
+    const value = family.bare(name);
+    return { ...base, rule: "arbitrary-value", arbitrary: value, message: coreMessages().drift.bareValue(cls, value, family.category) };
   }
   if (family.lenient) return undefined;
   return { ...base, rule: "off-theme-class", message: coreMessages().drift.offThemeUtility(cls) };

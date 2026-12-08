@@ -14,7 +14,7 @@ export type RuleId =
   | "custom-component"
   | "parse-error";
 
-export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "other";
+export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "motion" | "other";
 
 export interface Candidate {
   token: string;

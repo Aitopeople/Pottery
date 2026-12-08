@@ -3,6 +3,7 @@ import type { CoreMessages } from "./en.js";
 export const ko: CoreMessages = {
   drift: {
     arbitraryValue: (cls, category) => `임의값 ${cls}: ${category} 값은 토큰으로 써야 한다`,
+    bareValue: (cls, value, category) => `${cls}: Tailwind는 이 숫자를 ${value} 그대로 쓴다. ${category} 값은 토큰으로 써야 한다`,
     spacingShadowsContainer: (cls, name, prefix) => `${cls}: Tailwind는 이 이름을 spacing.${name}으로 해석한다. 컨테이너 너비면 ${prefix}-(--container-${name})를 쓴다`,
     deprecatedToken: (path, replacement) => `폐기 예정 토큰 ${path}${replacement ? ` (대체: ${replacement})` : ""}`,
     offThemeUtility: (cls) => `${cls}: 팀 토큰에 없는 유틸리티라 스타일이 생성되지 않는다`,

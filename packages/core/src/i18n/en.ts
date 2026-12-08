@@ -2,6 +2,7 @@
 export const en = {
   drift: {
     arbitraryValue: (cls: string, category: string) => `Arbitrary value ${cls}: ${category} values must use a token`,
+    bareValue: (cls: string, value: string, category: string) => `${cls}: Tailwind reads the number as a raw ${value}; ${category} values must use a token`,
     spacingShadowsContainer: (cls: string, name: string, prefix: string) =>
       `${cls}: Tailwind reads this name as spacing.${name}. For a container width, use ${prefix}-(--container-${name})`,
     deprecatedToken: (path: string, replacement?: string) => `Deprecated token ${path}${replacement ? ` (use ${replacement})` : ""}`,

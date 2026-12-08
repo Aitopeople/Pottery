@@ -22,6 +22,12 @@ export default {
       gap: "spacing.*",
       "border-radius": "radius.*",
       "font-size": "text.*",
+      // Motion: durations and cubic-bezier easings (the shorthand too). Reported as warnings by default.
+      transition: "transition-duration.*",
+      "transition-duration": "transition-duration.*",
+      "animation-duration": "transition-duration.*",
+      "transition-timing-function": "ease.*",
+      "animation-timing-function": "ease.*",
     },
     allow: ["0", "auto", "inherit", "currentColor", "transparent", "100%", "none"],
     allowByProperty: { "border-width": ["1px"] },

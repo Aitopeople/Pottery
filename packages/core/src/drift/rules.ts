@@ -7,6 +7,11 @@ import type { RuleId, Severity, TokenCategory } from "./types.js";
 export interface DriftRulesFile {
   extends?: "recommended";
   severity?: Partial<Record<RuleId, Severity>>;
+  /**
+   * Level for hard-coded and arbitrary values in a token category, in place of the rule's own level
+   * (a rule set to "off" stays off). Motion defaults to "warn".
+   */
+  severityByCategory?: Partial<Record<TokenCategory, Severity>>;
   tailwind?: {
     themeReset?: boolean;
     arbitraryValues?: "token-categories" | "all" | "off";
@@ -50,13 +55,26 @@ export const DEFAULT_TOKEN_REQUIRED: Record<string, string> = {
   "column-gap": "spacing.*",
   "border-radius": "radius.*",
   "font-size": "text.*",
+  // The `transition` shorthand is checked for both durations and cubic-bezier easings.
+  transition: "transition-duration.*",
+  "transition-duration": "transition-duration.*",
+  "animation-duration": "transition-duration.*",
+  "transition-timing-function": "ease.*",
+  "animation-timing-function": "ease.*",
 };
+
+/**
+ * A raw duration or easing is worth a nudge, not a failed build: motion tokens are new to most
+ * design systems, and a value off the scale still renders.
+ */
+export const DEFAULT_SEVERITY_BY_CATEGORY: Partial<Record<TokenCategory, Severity>> = { motion: "warn" };
 
 export const DEFAULT_ALLOW = ["0", "auto", "inherit", "initial", "unset", "currentColor", "currentcolor", "transparent", "100%", "none"];
 export const DEFAULT_RAW_HTML = ["button", "input", "select", "textarea", "dialog"];
 
 export interface DriftRules {
   severity: Record<RuleId, Severity>;
+  severityByCategory: Partial<Record<TokenCategory, Severity>>;
   arbitraryValues: "token-categories" | "all" | "off";
   allowArbitrary: Set<string>;
   ignoreClasses: RegExp[];
@@ -75,6 +93,7 @@ function categoryOf(tokenPattern: string): TokenCategory {
   if (head === "color" || head === "spacing" || head === "radius" || head === "shadow") return head;
   // Sizes and page spacing: `"max-width": "container.*"` or `"height": "layout.*"` require tokens for w-*/h-*/max-w-*.
   if (head === "layout" || head === "container") return "layout";
+  if (head === "transition-duration" || head === "ease" || head === "motion") return "motion";
   return "other";
 }
 
@@ -89,6 +108,7 @@ export function resolveRules(file: DriftRulesFile = {}): DriftRules {
   }));
   return {
     severity: { ...RECOMMENDED, ...file.severity },
+    severityByCategory: { ...DEFAULT_SEVERITY_BY_CATEGORY, ...file.severityByCategory },
     arbitraryValues: file.tailwind?.arbitraryValues ?? "token-categories",
     allowArbitrary: new Set(file.tailwind?.allowArbitrary ?? []),
     ignoreClasses: (file.tailwind?.ignoreClasses ?? []).map(globToRegExp),
@@ -97,7 +117,7 @@ export function resolveRules(file: DriftRulesFile = {}): DriftRules {
       file.tailwind?.arbitraryValues === "off"
         ? new Set()
         : file.tailwind?.arbitraryValues === "all"
-          ? new Set<TokenCategory>(["color", "spacing", "radius", "font-size", "shadow", "layout", "other"])
+          ? new Set<TokenCategory>(["color", "spacing", "radius", "font-size", "shadow", "layout", "motion", "other"])
           : new Set(tokenRequired.map((t) => t.category)),
     allow: new Set(file.css?.allow ?? DEFAULT_ALLOW),
     allowByProperty: file.css?.allowByProperty ?? {},
@@ -128,6 +148,13 @@ export async function loadDriftRules(systemDir: string): Promise<DriftRules> {
     }
   }
   return resolveRules();
+}
+
+/** A finding's level: the category's, for a value that bypasses tokens, unless the rule itself is off. */
+export function severityOf(rules: DriftRules, rule: RuleId, category?: TokenCategory): Severity {
+  const level = rules.severity[rule];
+  if (level === "off" || !category || (rule !== "hardcoded" && rule !== "arbitrary-value")) return level;
+  return rules.severityByCategory[category] ?? level;
 }
 
 export function requiredCategory(rules: DriftRules, property: string): TokenCategory | undefined {
