@@ -42,7 +42,7 @@ export const en = {
   install: {
     noImplementation: (impl: string) => `no ${impl} implementation`,
     ownFile: "a hand-made file with the same name exists, so it was not installed (--overwrite replaces it)",
-    teamEdited: "edited by the team, so it was not overwritten (pottery update shows a 3-way diff)",
+    teamEdited: (base: string) => `edited by the team, so it was not overwritten. Compare it with the installed original at ${base}, or pass --overwrite to replace it`,
   },
 };
 

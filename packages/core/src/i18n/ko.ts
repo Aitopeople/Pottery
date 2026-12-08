@@ -39,6 +39,6 @@ export const ko: CoreMessages = {
   install: {
     noImplementation: (impl) => `${impl} 구현 미제공`,
     ownFile: "같은 이름의 직접 만든 파일이 있어 설치하지 않았다 (--overwrite로 덮어쓴다)",
-    teamEdited: "팀이 고친 파일이라 덮어쓰지 않았다 (pottery update로 3-way diff를 본다)",
+    teamEdited: (base) => `팀이 고친 파일이라 덮어쓰지 않았다. 설치 당시 원본(${base})과 비교하거나, --overwrite로 덮어쓴다`,
   },
 };

@@ -81,7 +81,7 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
             result.skipped.push({ name, file: rel, reason: coreMessages().install.ownFile });
             continue;
           }
-          result.skipped.push({ name, file: rel, reason: coreMessages().install.teamEdited });
+          result.skipped.push({ name, file: rel, reason: coreMessages().install.teamEdited(toPosix(join(BASE_DIR, rel))) });
           files[rel] = lockedHash;
           continue;
         }

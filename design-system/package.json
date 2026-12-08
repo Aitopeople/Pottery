@@ -1,7 +1,7 @@
 {
   "name": "pottery-design-system",
   "version": "0.1.0",
-  "description": "Pottery default set: tokens, components, patterns and Drift rules. `pottery create design-system` copies this as a template.",
+  "description": "Pottery default set: tokens, components, patterns and Drift rules. Copy this folder to start your own design system.",
   "private": true,
   "type": "module",
   "license": "MIT",
