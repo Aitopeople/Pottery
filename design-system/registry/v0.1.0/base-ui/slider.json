@@ -21,7 +21,7 @@
       "path": "slider.stories.tsx",
       "type": "registry:example",
       "target": "slider.stories.tsx",
-      "content": "import { Slider } from \"@/components/ui/slider\";\n\nexport default {\n  title: \"Forms/Slider\",\n  component: Slider,\n  args: { defaultValue: 40, \"aria-label\": \"할인율\", className: \"max-w-[20rem]\" },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n"
+      "content": "import { Slider } from \"@/components/ui/slider\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Slider\",\n  component: Slider,\n  args: { defaultValue: 40, \"aria-label\": sample({ en: \"Discount rate\", ko: \"할인율\" }), className: \"max-w-[20rem]\" },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n"
     }
   ],
   "meta": {

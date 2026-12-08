@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Field, FieldControl, FieldError, FieldLabel } from "@/components/ui/field";
 import { Form } from "@/components/ui/form";
+import { sample } from "@/lib/sample";
 
 export default {
   title: "Forms/Form",
@@ -11,11 +12,11 @@ export const Default = {
   render: () => (
     <Form className="max-w-[24rem]" onSubmit={(e) => e.preventDefault()}>
       <Field name="email">
-        <FieldLabel>담당자 이메일</FieldLabel>
+        <FieldLabel>{sample({ en: "Contact email", ko: "담당자 이메일" })}</FieldLabel>
         <FieldControl type="email" required placeholder="name@company.com" />
         <FieldError />
       </Field>
-      <Button type="submit">저장</Button>
+      <Button type="submit">{sample({ en: "Save", ko: "저장" })}</Button>
     </Form>
   ),
 };

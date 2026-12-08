@@ -21,7 +21,7 @@
       "path": "message.stories.tsx",
       "type": "registry:example",
       "target": "message.stories.tsx",
-      "content": "import { Message } from \"@/components/ui/message\";\n\nexport default { title: \"AI/Message\", component: Message };\n\nexport const Conversation = {\n  render: () => (\n    <div className=\"flex max-w-[32rem] flex-col gap-md\">\n      <Message from=\"user\" name=\"나\" time=\"10:51\">\n        지연된 주문만 모아줘\n      </Message>\n      <Message from=\"assistant\" name=\"Pottery\" time=\"10:51\">\n        지연 주문 4건을 찾았다. 모두 같은 물류센터에서 출고 대기 중이다.\n      </Message>\n    </div>\n  ),\n};\n"
+      "content": "import { Message } from \"@/components/ui/message\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"AI/Message\", component: Message };\n\nexport const Conversation = {\n  render: () => (\n    <div className=\"flex max-w-[32rem] flex-col gap-md\">\n      <Message from=\"user\" name={sample({ en: \"You\", ko: \"나\" })} time=\"10:51\">\n        {sample({ en: \"Show me only the delayed orders\", ko: \"지연된 주문만 모아줘\" })}\n      </Message>\n      <Message from=\"assistant\" name=\"Pottery\" time=\"10:51\">\n        {sample({\n          en: \"I found 4 delayed orders. They're all waiting to ship from the same fulfillment center.\",\n          ko: \"지연 주문 4건을 찾았다. 모두 같은 물류센터에서 출고 대기 중이다.\",\n        })}\n      </Message>\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {

@@ -44,6 +44,16 @@ Pottery brings your design system, product design skills, and UI code into one w
 
 The dashboard and CLI speak English and Korean. The dashboard follows the browser language and has a switch on the rail; the CLI takes `--lang en|ko`, then `POTTERY_LANG`, then the system language.
 
+Previews follow the dashboard language too. Stories and example pages write their sample text with `sample()` from `@/lib/sample`, which comes with the `utils` item:
+
+```tsx
+import { sample } from "@/lib/sample";
+
+export default { component: Button, args: { children: sample({ en: "Save", ko: "저장" }) } };
+```
+
+Pottery's preview sets the language before any story loads and reloads when you switch it. Outside the preview (Storybook, your app) `sample()` returns English; set `globalThis.__POTTERY_LOCALE__ = "ko"` first, for example in `.storybook/preview.ts`, to see Korean.
+
 ## Repository
 
 | Path | What it is |

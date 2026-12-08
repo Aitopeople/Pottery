@@ -22,7 +22,7 @@
       "path": "carousel.stories.tsx",
       "type": "registry:example",
       "target": "carousel.stories.tsx",
-      "content": "import { Carousel, CarouselItem } from \"@/components/ui/carousel\";\n\nexport default { title: \"Data Display/Carousel\", component: Carousel };\n\nexport const Default = {\n  render: () => (\n    <Carousel aria-label=\"공지\" className=\"max-w-[24rem]\">\n      {[\"설 연휴 배송 안내\", \"신규 택배사 연동\", \"정산 주기 변경\"].map((t, i) => (\n        <CarouselItem key={t}>\n          <div className=\"flex h-[8rem] items-center justify-center rounded-lg bg-surface-muted text-body-md font-semibold\">\n            {i + 1}. {t}\n          </div>\n        </CarouselItem>\n      ))}\n    </Carousel>\n  ),\n};\n"
+      "content": "import { Carousel, CarouselItem } from \"@/components/ui/carousel\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Data Display/Carousel\", component: Carousel };\n\nexport const Default = {\n  render: () => (\n    <Carousel aria-label={sample({ en: \"Announcements\", ko: \"공지\" })} className=\"max-w-[24rem]\">\n      {sample({\n        en: [\"Lunar New Year shipping schedule\", \"New carrier integration\", \"Settlement cycle change\"],\n        ko: [\"설 연휴 배송 안내\", \"신규 택배사 연동\", \"정산 주기 변경\"],\n      }).map((t, i) => (\n        <CarouselItem key={t}>\n          <div className=\"flex h-[8rem] items-center justify-center rounded-lg bg-surface-muted text-body-md font-semibold\">\n            {i + 1}. {t}\n          </div>\n        </CarouselItem>\n      ))}\n    </Carousel>\n  ),\n};\n"
     }
   ],
   "meta": {

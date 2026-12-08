@@ -23,7 +23,7 @@
       "path": "form.stories.tsx",
       "type": "registry:example",
       "target": "form.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { Field, FieldControl, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { Form } from \"@/components/ui/form\";\n\nexport default {\n  title: \"Forms/Form\",\n  component: Form,\n};\n\nexport const Default = {\n  render: () => (\n    <Form className=\"max-w-[24rem]\" onSubmit={(e) => e.preventDefault()}>\n      <Field name=\"email\">\n        <FieldLabel>담당자 이메일</FieldLabel>\n        <FieldControl type=\"email\" required placeholder=\"name@company.com\" />\n        <FieldError />\n      </Field>\n      <Button type=\"submit\">저장</Button>\n    </Form>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Field, FieldControl, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { Form } from \"@/components/ui/form\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Form\",\n  component: Form,\n};\n\nexport const Default = {\n  render: () => (\n    <Form className=\"max-w-[24rem]\" onSubmit={(e) => e.preventDefault()}>\n      <Field name=\"email\">\n        <FieldLabel>{sample({ en: \"Contact email\", ko: \"담당자 이메일\" })}</FieldLabel>\n        <FieldControl type=\"email\" required placeholder=\"name@company.com\" />\n        <FieldError />\n      </Field>\n      <Button type=\"submit\">{sample({ en: \"Save\", ko: \"저장\" })}</Button>\n    </Form>\n  ),\n};\n"
     }
   ],
   "meta": {

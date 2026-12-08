@@ -1,5 +1,6 @@
 import { SearchIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { sample } from "@/lib/sample";
 
 export default {
   title: "Forms/Input Group",
@@ -13,10 +14,10 @@ export const Default = {
         <InputGroupAddon>
           <SearchIcon size={16} aria-hidden />
         </InputGroupAddon>
-        <InputGroupInput placeholder="주문 검색" aria-label="주문 검색" />
+        <InputGroupInput placeholder={sample({ en: "Search orders", ko: "주문 검색" })} aria-label={sample({ en: "Search orders", ko: "주문 검색" })} />
       </InputGroup>
       <InputGroup>
-        <InputGroupInput placeholder="0" aria-label="무게" inputMode="decimal" />
+        <InputGroupInput placeholder="0" aria-label={sample({ en: "Weight", ko: "무게" })} inputMode="decimal" />
         <InputGroupAddon>kg</InputGroupAddon>
       </InputGroup>
     </div>

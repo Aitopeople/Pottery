@@ -21,7 +21,7 @@
       "path": "avatar.stories.tsx",
       "type": "registry:example",
       "target": "avatar.stories.tsx",
-      "content": "import { Avatar } from \"@/components/ui/avatar\";\n\nexport default {\n  title: \"Data Display/Avatar\",\n  component: Avatar,\n  args: { name: \"김하늘\" },\n  argTypes: { size: { options: [\"sm\", \"md\", \"lg\"] } },\n};\n\nexport const Initials = {};\nexport const Sizes = {\n  render: () => (\n    <div className=\"flex items-center gap-sm\">\n      <Avatar name=\"김하늘\" size=\"sm\" />\n      <Avatar name=\"이도윤\" size=\"md\" />\n      <Avatar name=\"Park\" size=\"lg\" />\n    </div>\n  ),\n};\n"
+      "content": "import { Avatar } from \"@/components/ui/avatar\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Data Display/Avatar\",\n  component: Avatar,\n  args: { name: sample({ en: \"Olivia Park\", ko: \"김하늘\" }) },\n  argTypes: { size: { options: [\"sm\", \"md\", \"lg\"] } },\n};\n\nexport const Initials = {};\n// Korean demonstration, kept in every language: Hangul names show two initials, Latin names one.\nexport const Sizes = {\n  render: () => (\n    <div className=\"flex items-center gap-sm\">\n      <Avatar name=\"김하늘\" size=\"sm\" />\n      <Avatar name=\"이도윤\" size=\"md\" />\n      <Avatar name=\"Park\" size=\"lg\" />\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {

@@ -21,7 +21,7 @@
       "path": "autocomplete.stories.tsx",
       "type": "registry:example",
       "target": "autocomplete.stories.tsx",
-      "content": "import { Autocomplete } from \"@/components/ui/autocomplete\";\n\nexport default {\n  title: \"Forms/Autocomplete\",\n  component: Autocomplete,\n  args: { items: [\"서울특별시\", \"부산광역시\", \"대구광역시\", \"인천광역시\", \"광주광역시\", \"대전광역시\", \"울산광역시\"], placeholder: \"도시\", \"aria-label\": \"도시\", className: \"max-w-[20rem]\" },\n};\n\nexport const Default = {};\n"
+      "content": "import { Autocomplete } from \"@/components/ui/autocomplete\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Autocomplete\",\n  component: Autocomplete,\n  args: {\n    items: sample({\n      en: [\"Seoul\", \"Busan\", \"Daegu\", \"Incheon\", \"Gwangju\", \"Daejeon\", \"Ulsan\"],\n      ko: [\"서울특별시\", \"부산광역시\", \"대구광역시\", \"인천광역시\", \"광주광역시\", \"대전광역시\", \"울산광역시\"],\n    }),\n    placeholder: sample({ en: \"City\", ko: \"도시\" }),\n    \"aria-label\": sample({ en: \"City\", ko: \"도시\" }),\n    emptyText: sample({ en: \"No suggestions\", ko: \"후보가 없다\" }),\n    className: \"max-w-[20rem]\",\n  },\n};\n\nexport const Default = {};\n"
     }
   ],
   "meta": {

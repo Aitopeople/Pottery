@@ -21,7 +21,7 @@
       "path": "progress.stories.tsx",
       "type": "registry:example",
       "target": "progress.stories.tsx",
-      "content": "import { Progress } from \"@/components/ui/progress\";\n\nexport default {\n  title: \"Feedback/Progress\",\n  component: Progress,\n  args: { value: 64, label: \"송장 일괄 출력\", className: \"max-w-[24rem]\" },\n};\n\nexport const Default = {};\nexport const Indeterminate = { args: { value: null, label: \"준비 중\" } };\n"
+      "content": "import { Progress } from \"@/components/ui/progress\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Feedback/Progress\",\n  component: Progress,\n  args: { value: 64, label: sample({ en: \"Printing shipping labels\", ko: \"송장 일괄 출력\" }), className: \"max-w-[24rem]\" },\n};\n\nexport const Default = {};\nexport const Indeterminate = { args: { value: null, label: sample({ en: \"Preparing\", ko: \"준비 중\" }) } };\n"
     }
   ],
   "meta": {

@@ -3,7 +3,7 @@
   "name": "utils",
   "type": "registry:lib",
   "title": "cn",
-  "description": "Utility that merges class strings",
+  "description": "Utility that merges class strings, and sample() for story text in the preview's language",
   "dependencies": [],
   "registryDependencies": [],
   "files": [
@@ -12,6 +12,12 @@
       "type": "registry:lib",
       "target": "utils.ts",
       "content": "export type ClassValue = string | number | null | undefined | false | ClassValue[] | Record<string, unknown>;\n\n/** Join class values. Later classes are appended; the design system avoids conflicting utilities instead of merging them. */\nexport function cn(...inputs: ClassValue[]): string {\n  const out: string[] = [];\n  const walk = (value: ClassValue) => {\n    if (!value) return;\n    if (typeof value === \"string\" || typeof value === \"number\") out.push(String(value));\n    else if (Array.isArray(value)) value.forEach(walk);\n    else for (const [key, on] of Object.entries(value)) if (on) out.push(key);\n  };\n  inputs.forEach(walk);\n  return out.join(\" \");\n}\n"
+    },
+    {
+      "path": "sample.ts",
+      "type": "registry:lib",
+      "target": "sample.ts",
+      "content": "export type SampleLocale = \"en\" | \"ko\";\n\n/**\n * The language sample content is shown in. Pottery's preview sets `globalThis.__POTTERY_LOCALE__` to the\n * dashboard's language before any story loads. Anywhere else (Storybook, the product app) it is unset and\n * English is used; set it yourself, for example in .storybook/preview.ts, to see Korean.\n */\nexport function sampleLocale(): SampleLocale {\n  return (globalThis as { __POTTERY_LOCALE__?: unknown }).__POTTERY_LOCALE__ === \"ko\" ? \"ko\" : \"en\";\n}\n\n/** Sample content in the preview's language: `sample({ en: \"Save\", ko: \"저장\" })`. Any value works: text, lists, rows. */\nexport function sample<T>(content: { en: T; ko: T }): T {\n  return content[sampleLocale()];\n}\n"
     }
   ],
   "meta": {
@@ -21,13 +27,15 @@
       "maturity": "stable",
       "owner": "@design-system",
       "exports": [
-        "cn"
+        "cn",
+        "sample",
+        "sampleLocale"
       ],
       "tokens": [],
       "client": false,
       "i18n": {
         "ko": {
-          "description": "클래스 문자열을 합치는 유틸리티"
+          "description": "클래스 문자열을 합치는 유틸리티와 미리보기 언어에 맞춰 스토리 문구를 고르는 sample()"
         }
       }
     }

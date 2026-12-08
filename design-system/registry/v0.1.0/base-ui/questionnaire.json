@@ -21,7 +21,7 @@
       "path": "questionnaire.stories.tsx",
       "type": "registry:example",
       "target": "questionnaire.stories.tsx",
-      "content": "import { Questionnaire } from \"@/components/ui/questionnaire\";\n\nexport default {\n  title: \"AI/Questionnaire\",\n  component: Questionnaire,\n  args: { question: \"지연 주문 4건을 어떻게 처리할까?\", options: [\"고객에게 지연 안내\", \"다른 센터로 재배정\", \"그대로 두기\"], className: \"max-w-[30rem]\" },\n};\n\nexport const Default = {};\n"
+      "content": "import { Questionnaire } from \"@/components/ui/questionnaire\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"AI/Questionnaire\",\n  component: Questionnaire,\n  args: {\n    question: sample({ en: \"How should I handle the 4 delayed orders?\", ko: \"지연 주문 4건을 어떻게 처리할까?\" }),\n    options: sample({\n      en: [\"Notify customers of the delay\", \"Reassign to another center\", \"Leave as is\"],\n      ko: [\"고객에게 지연 안내\", \"다른 센터로 재배정\", \"그대로 두기\"],\n    }),\n    className: \"max-w-[30rem]\",\n  },\n};\n\nexport const Default = {};\n"
     }
   ],
   "meta": {

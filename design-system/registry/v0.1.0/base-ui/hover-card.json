@@ -21,7 +21,7 @@
       "path": "hover-card.stories.tsx",
       "type": "registry:example",
       "target": "hover-card.stories.tsx",
-      "content": "import { HoverCard, HoverCardContent, HoverCardTrigger } from \"@/components/ui/hover-card\";\n\nexport default {\n  title: \"Overlay/Hover Card\",\n  component: HoverCard,\n};\n\nexport const Default = {\n  render: () => (\n    <p className=\"text-body-sm text-fg\">\n      담당자{\" \"}\n      <HoverCard>\n        <HoverCardTrigger href=\"#\">김하늘</HoverCardTrigger>\n        <HoverCardContent>\n          <p className=\"text-body-md font-semibold\">김하늘</p>\n          <p className=\"mt-2xs text-body-sm text-fg-subtle\">운영팀 · 주문 12건 처리 중</p>\n        </HoverCardContent>\n      </HoverCard>\n      이 확인 중이다.\n    </p>\n  ),\n};\n"
+      "content": "import { HoverCard, HoverCardContent, HoverCardTrigger } from \"@/components/ui/hover-card\";\nimport { sample } from \"@/lib/sample\";\n\nconst assignee = sample({ en: \"Olivia Park\", ko: \"김하늘\" });\n\nexport default {\n  title: \"Overlay/Hover Card\",\n  component: HoverCard,\n};\n\nexport const Default = {\n  render: () => (\n    <p className=\"text-body-sm text-fg\">\n      {sample({ en: \"Assignee\", ko: \"담당자\" })}{\" \"}\n      <HoverCard>\n        <HoverCardTrigger href=\"#\">{assignee}</HoverCardTrigger>\n        <HoverCardContent>\n          <p className=\"text-body-md font-semibold\">{assignee}</p>\n          <p className=\"mt-2xs text-body-sm text-fg-subtle\">{sample({ en: \"Operations · Handling 12 orders\", ko: \"운영팀 · 주문 12건 처리 중\" })}</p>\n        </HoverCardContent>\n      </HoverCard>\n      {sample({ en: \" is reviewing this.\", ko: \"이 확인 중이다.\" })}\n    </p>\n  ),\n};\n"
     }
   ],
   "meta": {

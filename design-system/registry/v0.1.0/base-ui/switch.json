@@ -21,7 +21,7 @@
       "path": "switch.stories.tsx",
       "type": "registry:example",
       "target": "switch.stories.tsx",
-      "content": "import { Switch } from \"@/components/ui/switch\";\n\nexport default {\n  title: \"Forms/Switch\",\n  component: Switch,\n  args: { \"aria-label\": \"자동 송장 출력\" },\n};\n\nexport const Off = {};\nexport const On = { args: { defaultChecked: true } };\nexport const Disabled = { args: { disabled: true } };\n"
+      "content": "import { Switch } from \"@/components/ui/switch\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Switch\",\n  component: Switch,\n  args: { \"aria-label\": sample({ en: \"Auto-print shipping labels\", ko: \"자동 송장 출력\" }) },\n};\n\nexport const Off = {};\nexport const On = { args: { defaultChecked: true } };\nexport const Disabled = { args: { disabled: true } };\n"
     }
   ],
   "meta": {

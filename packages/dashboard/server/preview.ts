@@ -13,7 +13,7 @@ export const PREVIEW_PATH = "/__pottery/preview";
  * `pottery dev` starts, while the dashboard page reloads from disk, so after an update the two can
  * differ until the server restarts. Bump together with PREVIEW_PROTOCOL in app/PreviewFrame.tsx.
  */
-export const PREVIEW_PROTOCOL = 3;
+export const PREVIEW_PROTOCOL = 4;
 const VIRTUAL_ID = "virtual:pottery-preview";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const INSPECT_ID = "virtual:pottery-inspect";
@@ -122,8 +122,8 @@ ${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"
 
 const stories = import.meta.glob(${JSON.stringify(STORY_GLOBS.map((g) => `/${g}`))});
 const pages = import.meta.glob(${JSON.stringify(config.preview.pages.map((g) => `/${g}`))});
-// The dashboard passes its language as ?lang=; the preview shows its own few messages in it.
-const L = ${JSON.stringify(catalogs)}[new URLSearchParams(location.search).get("lang") === "ko" ? "ko" : "en"].runtime;
+// The page sets the dashboard's language (?lang=) before this module runs; the preview's own few messages use it too.
+const L = ${JSON.stringify(catalogs)}[window.__POTTERY_LOCALE__ === "ko" ? "ko" : "en"].runtime;
 const rootEl = document.getElementById("root");
 const root = createRoot(rootEl);
 
@@ -159,9 +159,10 @@ function describeArgs(mod, meta, args) {
   for (const key of keys) {
     const value = args[key];
     const declared = meta.argTypes && meta.argTypes[key] && meta.argTypes[key].options;
-    // Values like "primary" or "sm" are choices; free text like "저장" is content and stays a text field.
+    // Lowercase keywords like "primary" or "sm" are choices; sample text like "Save" or "저장" is content
+    // and stays a text field, and so does children.
     const observed = [...(seen[key] || [])].filter((v) => typeof v === "string");
-    const options = declared || (observed.every((v) => /^[a-z0-9][a-z0-9-]*$/i.test(v) && !/[가-힣]/.test(v)) ? observed : []);
+    const options = declared || (key !== "children" && observed.every((v) => /^[a-z0-9][a-z0-9-]*$/.test(v)) ? observed : []);
     const type = typeof value === "boolean" || [...(seen[key] || [])].some((v) => typeof v === "boolean") ? "boolean"
       : options.length > 1 ? "select"
       : typeof value === "number" ? "number"
@@ -289,6 +290,14 @@ function locatePlugin(config: ResolvedConfig): Plugin {
   };
 }
 
+/**
+ * The dashboard's language, passed as ?lang=. Stories show sample text in it (sample() in the design
+ * system's lib/sample.ts) and the runtime its own few messages. Anything but "ko" is English.
+ */
+export function previewLocale(url: string): "en" | "ko" {
+  return new URL(url, "http://localhost").searchParams.get("lang") === "ko" ? "ko" : "en";
+}
+
 function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin {
   return {
     name: "pottery:preview",
@@ -305,13 +314,15 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith(PREVIEW_PATH)) return next();
+        const lang = previewLocale(req.url);
+        // __POTTERY_LOCALE__ is set before any story module loads: sample() in story args reads it at import.
         const html = `<!doctype html>
-<html lang="ko">
+<html lang="${lang}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pottery preview</title>
-    <script>window.__POTTERY_PARENTS__ = ${JSON.stringify(parentOrigins)};${DEVTOOLS_HOOK}</script>
+    <script>window.__POTTERY_PARENTS__ = ${JSON.stringify(parentOrigins)};window.__POTTERY_LOCALE__ = "${lang}";${DEVTOOLS_HOOK}</script>
   </head>
   <body>
     <div id="root" style="padding: 24px"></div>

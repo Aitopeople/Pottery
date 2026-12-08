@@ -21,7 +21,7 @@
       "path": "field.stories.tsx",
       "type": "registry:example",
       "target": "field.stories.tsx",
-      "content": "import { Field, FieldControl, FieldDescription, FieldError, FieldLabel } from \"@/components/ui/field\";\n\nexport default {\n  title: \"Forms/Field\",\n  component: Field,\n};\n\nexport const Default = {\n  render: () => (\n    <Field className=\"max-w-[20rem]\">\n      <FieldLabel>받는 분 연락처</FieldLabel>\n      <FieldControl required placeholder=\"010-0000-0000\" />\n      <FieldDescription>배송 기사에게만 공개된다</FieldDescription>\n      <FieldError>연락처를 입력한다</FieldError>\n    </Field>\n  ),\n};\n"
+      "content": "import { Field, FieldControl, FieldDescription, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Field\",\n  component: Field,\n};\n\nexport const Default = {\n  render: () => (\n    <Field className=\"max-w-[20rem]\">\n      <FieldLabel>{sample({ en: \"Recipient phone\", ko: \"받는 분 연락처\" })}</FieldLabel>\n      <FieldControl required placeholder={sample({ en: \"(555) 000-0000\", ko: \"010-0000-0000\" })} />\n      <FieldDescription>{sample({ en: \"Only shared with the delivery driver\", ko: \"배송 기사에게만 공개된다\" })}</FieldDescription>\n      <FieldError>{sample({ en: \"Enter a phone number\", ko: \"연락처를 입력한다\" })}</FieldError>\n    </Field>\n  ),\n};\n"
     }
   ],
   "meta": {

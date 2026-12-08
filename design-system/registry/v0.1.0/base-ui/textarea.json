@@ -19,7 +19,7 @@
       "path": "textarea.stories.tsx",
       "type": "registry:example",
       "target": "textarea.stories.tsx",
-      "content": "import { Textarea } from \"@/components/ui/textarea\";\n\nexport default {\n  title: \"Forms/Textarea\",\n  component: Textarea,\n  args: { placeholder: \"배송 메모\", \"aria-label\": \"배송 메모\", rows: 3 },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n"
+      "content": "import { Textarea } from \"@/components/ui/textarea\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Textarea\",\n  component: Textarea,\n  args: { placeholder: sample({ en: \"Delivery note\", ko: \"배송 메모\" }), \"aria-label\": sample({ en: \"Delivery note\", ko: \"배송 메모\" }), rows: 3 },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n"
     }
   ],
   "meta": {

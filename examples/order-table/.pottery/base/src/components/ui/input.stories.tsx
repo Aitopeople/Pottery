@@ -1,9 +1,10 @@
 import { Input } from "@/components/ui/input";
+import { sample } from "@/lib/sample";
 
 export default {
   title: "Forms/Input",
   component: Input,
-  args: { placeholder: "주문번호 검색", "aria-label": "검색" },
+  args: { placeholder: sample({ en: "Search by order number", ko: "주문번호 검색" }), "aria-label": sample({ en: "Search", ko: "검색" }) },
 };
 
 export const Default = {};

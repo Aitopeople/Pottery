@@ -6,6 +6,7 @@
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startDashboard, type DashboardServer } from "./index.js";
+import { PREVIEW_PATH } from "./preview.js";
 
 const root = resolve(import.meta.dirname, "../../../examples/order-table");
 // Away from the default 4100/4101 so a running `pottery dev` does not collide with the test.
@@ -77,5 +78,15 @@ describe("dashboard server", () => {
     expect(button(en).spec).not.toEqual(button(ko).spec);
     expect(body(en).description).toBe("Body text");
     expect(body(ko).description).toBe("본문 텍스트");
+  });
+
+  it("gives the preview page the dashboard language before stories load, English by default", async () => {
+    const page = async (query: string) => (await fetch(`${server.previewUrl}${PREVIEW_PATH}${query}`)).text();
+    const [ko, en, other] = [await page("?lang=ko"), await page(""), await page('?lang="><script>')];
+    expect(ko).toContain('<html lang="ko">');
+    expect(ko).toContain('window.__POTTERY_LOCALE__ = "ko";');
+    expect(en).toContain('<html lang="en">');
+    expect(en).toContain('window.__POTTERY_LOCALE__ = "en";');
+    expect(other).toContain('window.__POTTERY_LOCALE__ = "en";');
   });
 });

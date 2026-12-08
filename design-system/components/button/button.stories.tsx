@@ -1,9 +1,10 @@
 import { Button } from "@/components/ui/button";
+import { sample } from "@/lib/sample";
 
 export default {
   title: "Actions/Button",
   component: Button,
-  args: { children: "저장" },
+  args: { children: sample({ en: "Save", ko: "저장" }) },
   argTypes: {
     variant: { options: ["primary", "secondary", "ghost", "danger"] },
     size: { options: ["sm", "md", "lg"] },
@@ -13,14 +14,14 @@ export default {
 export const Primary = { args: { variant: "primary" } };
 export const Secondary = { args: { variant: "secondary" } };
 export const Ghost = { args: { variant: "ghost" } };
-export const Danger = { args: { variant: "danger", children: "삭제" } };
+export const Danger = { args: { variant: "danger", children: sample({ en: "Delete", ko: "삭제" }) } };
 export const Disabled = { args: { disabled: true } };
 export const Sizes = {
   render: () => (
     <div className="flex items-center gap-sm">
-      <Button size="sm">작게</Button>
-      <Button size="md">기본</Button>
-      <Button size="lg">크게</Button>
+      <Button size="sm">{sample({ en: "Small", ko: "작게" })}</Button>
+      <Button size="md">{sample({ en: "Default", ko: "기본" })}</Button>
+      <Button size="lg">{sample({ en: "Large", ko: "크게" })}</Button>
     </div>
   ),
 };

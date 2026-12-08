@@ -1,9 +1,10 @@
 import { InputOTP } from "@/components/ui/input-otp";
+import { sample } from "@/lib/sample";
 
 export default {
   title: "Forms/Input OTP",
   component: InputOTP,
-  args: { length: 6, "aria-label": "인증번호" },
+  args: { length: 6, "aria-label": sample({ en: "Verification code", ko: "인증번호" }) },
 };
 
 export const Default = {};

@@ -19,7 +19,7 @@
       "path": "attachment.stories.tsx",
       "type": "registry:example",
       "target": "attachment.stories.tsx",
-      "content": "import { Attachment } from \"@/components/ui/attachment\";\n\nexport default {\n  title: \"AI/Attachment\",\n  component: Attachment,\n  args: { name: \"주문내역_1207.xlsx\", size: \"48 KB\" },\n};\n\nexport const Default = {};\nexport const Uploading = { args: { progress: 42 } };\n"
+      "content": "import { Attachment } from \"@/components/ui/attachment\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"AI/Attachment\",\n  component: Attachment,\n  args: { name: sample({ en: \"orders_1207.xlsx\", ko: \"주문내역_1207.xlsx\" }), size: \"48 KB\" },\n};\n\nexport const Default = {};\nexport const Uploading = { args: { progress: 42 } };\n"
     }
   ],
   "meta": {

@@ -1,4 +1,5 @@
 import { Container } from "@/components/ui/container";
+import { sample } from "@/lib/sample";
 
 export default {
   title: "Layout/Container",
@@ -8,7 +9,9 @@ export default {
 export const Page = {
   render: () => (
     <Container>
-      <div className="rounded-md border border-dashed border-line-strong p-md text-body-sm text-fg-subtle">container.2xl (1376px), 좌우 spacing.md → lg 이상 spacing.lg</div>
+      <div className="rounded-md border border-dashed border-line-strong p-md text-body-sm text-fg-subtle">
+        {sample({ en: "container.2xl (1376px), side padding spacing.md → spacing.lg from lg up", ko: "container.2xl (1376px), 좌우 spacing.md → lg 이상 spacing.lg" })}
+      </div>
     </Container>
   ),
 };
@@ -16,7 +19,9 @@ export const Page = {
 export const Form = {
   render: () => (
     <Container size="md">
-      <div className="rounded-md border border-dashed border-line-strong p-md text-body-sm text-fg-subtle">container.md (768px): 폼과 설명 글</div>
+      <div className="rounded-md border border-dashed border-line-strong p-md text-body-sm text-fg-subtle">
+        {sample({ en: "container.md (768px): forms and prose", ko: "container.md (768px): 폼과 설명 글" })}
+      </div>
     </Container>
   ),
 };

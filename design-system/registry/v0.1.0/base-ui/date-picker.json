@@ -23,7 +23,7 @@
       "path": "date-picker.stories.tsx",
       "type": "registry:example",
       "target": "date-picker.stories.tsx",
-      "content": "import { DatePicker } from \"@/components/ui/date-picker\";\n\nexport default {\n  title: \"Forms/Date Picker\",\n  component: DatePicker,\n  args: { placeholder: \"출고일\", \"aria-label\": \"출고일\", className: \"max-w-[14rem]\" },\n};\n\nexport const Default = {};\nexport const WithValue = { args: { value: new Date(2026, 11, 9) } };\n"
+      "content": "import { DatePicker } from \"@/components/ui/date-picker\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Date Picker\",\n  component: DatePicker,\n  args: { placeholder: sample({ en: \"Ship date\", ko: \"출고일\" }), \"aria-label\": sample({ en: \"Ship date\", ko: \"출고일\" }), className: \"max-w-[14rem]\" },\n};\n\nexport const Default = {};\nexport const WithValue = { args: { value: new Date(2026, 11, 9) } };\n"
     }
   ],
   "meta": {

@@ -21,7 +21,7 @@
       "path": "collapsible.stories.tsx",
       "type": "registry:example",
       "target": "collapsible.stories.tsx",
-      "content": "import { Collapsible, CollapsibleContent, CollapsibleTrigger } from \"@/components/ui/collapsible\";\n\nexport default { title: \"Data Display/Collapsible\", component: Collapsible };\n\nexport const Default = {\n  render: () => (\n    <Collapsible>\n      <CollapsibleTrigger>고급 필터</CollapsibleTrigger>\n      <CollapsibleContent>\n        <p className=\"pt-xs text-body-sm text-fg-subtle\">결제 수단, 배송 지역, 쿠폰 사용 여부로 좁힌다.</p>\n      </CollapsibleContent>\n    </Collapsible>\n  ),\n};\n"
+      "content": "import { Collapsible, CollapsibleContent, CollapsibleTrigger } from \"@/components/ui/collapsible\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Data Display/Collapsible\", component: Collapsible };\n\nexport const Default = {\n  render: () => (\n    <Collapsible>\n      <CollapsibleTrigger>{sample({ en: \"Advanced filters\", ko: \"고급 필터\" })}</CollapsibleTrigger>\n      <CollapsibleContent>\n        <p className=\"pt-xs text-body-sm text-fg-subtle\">{sample({ en: \"Narrow by payment method, shipping region, and coupon use.\", ko: \"결제 수단, 배송 지역, 쿠폰 사용 여부로 좁힌다.\" })}</p>\n      </CollapsibleContent>\n    </Collapsible>\n  ),\n};\n"
     }
   ],
   "meta": {

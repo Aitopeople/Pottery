@@ -2,14 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Reac
 import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
 import { DEFAULT_DEVICE, DEVICES, deviceGroups, deviceName } from "./devices.ts";
-import { currentLocale, useT } from "./i18n.tsx";
+import { useLocale, useT } from "./i18n.tsx";
 import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, RotateIcon, SunIcon } from "./icons.tsx";
 
 /** Device frame thickness around the screen, in CSS px before scaling. */
 const BEZEL = 12;
 
 /** Must match PREVIEW_PROTOCOL in server/preview.ts; a running preview server older than this page says so. */
-const PREVIEW_PROTOCOL = 3;
+const PREVIEW_PROTOCOL = 4;
 
 interface ViewSettings {
   mode: "desktop" | "mobile";
@@ -129,8 +129,11 @@ export function PreviewFrame({
   const [showOriginal, setShowOriginal] = useState(false);
   const previewOrigin = new URL(previewUrl).origin;
   // The iframe loads once; later story, token and mode changes travel by postMessage.
-  // lang: the preview shows a few messages of its own (missing story, inspect errors) in the dashboard's language.
-  const [src] = useState(() => `${previewUrl}?story=${encodeURIComponent(story)}&lang=${currentLocale()}`);
+  // lang: stories show sample text in the dashboard's language, read when they load, so a language switch
+  // reloads the page; the ready signal then sends the current story and every setting again.
+  const { locale } = useLocale();
+  const [firstStory] = useState(story);
+  const src = `${previewUrl}?story=${encodeURIComponent(firstStory)}&lang=${locale}`;
   const hasEdits = !!css;
 
   const post = (msg: unknown) => frame.current?.contentWindow?.postMessage(msg, previewOrigin);

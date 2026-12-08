@@ -19,7 +19,7 @@
       "path": "flex.stories.tsx",
       "type": "registry:example",
       "target": "flex.stories.tsx",
-      "content": "import { Flex } from \"@/components/ui/flex\";\n\nconst Box = ({ label }: { label: string }) => <div className=\"rounded-md bg-surface-muted px-md py-xs text-body-sm\">{label}</div>;\n\nexport default { title: \"Layout/Flex\", component: Flex };\n\nexport const Between = {\n  render: () => (\n    <Flex justify=\"between\" align=\"center\" gap=\"sm\">\n      <Box label=\"왼쪽\" />\n      <Box label=\"오른쪽\" />\n    </Flex>\n  ),\n};\n"
+      "content": "import { Flex } from \"@/components/ui/flex\";\nimport { sample } from \"@/lib/sample\";\n\nconst Box = ({ label }: { label: string }) => <div className=\"rounded-md bg-surface-muted px-md py-xs text-body-sm\">{label}</div>;\n\nexport default { title: \"Layout/Flex\", component: Flex };\n\nexport const Between = {\n  render: () => (\n    <Flex justify=\"between\" align=\"center\" gap=\"sm\">\n      <Box label={sample({ en: \"Left\", ko: \"왼쪽\" })} />\n      <Box label={sample({ en: \"Right\", ko: \"오른쪽\" })} />\n    </Flex>\n  ),\n};\n"
     }
   ],
   "meta": {

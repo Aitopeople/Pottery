@@ -21,7 +21,7 @@
       "path": "toggle-group.stories.tsx",
       "type": "registry:example",
       "target": "toggle-group.stories.tsx",
-      "content": "import { ToggleGroup, ToggleGroupItem } from \"@/components/ui/toggle-group\";\n\nexport default { title: \"Actions/Toggle Group\", component: ToggleGroup };\n\nexport const Default = {\n  render: () => (\n    <ToggleGroup defaultValue={[\"list\"]} aria-label=\"보기 방식\">\n      <ToggleGroupItem value=\"list\">목록</ToggleGroupItem>\n      <ToggleGroupItem value=\"board\">보드</ToggleGroupItem>\n      <ToggleGroupItem value=\"calendar\">달력</ToggleGroupItem>\n    </ToggleGroup>\n  ),\n};\n"
+      "content": "import { ToggleGroup, ToggleGroupItem } from \"@/components/ui/toggle-group\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Actions/Toggle Group\", component: ToggleGroup };\n\nexport const Default = {\n  render: () => (\n    <ToggleGroup defaultValue={[\"list\"]} aria-label={sample({ en: \"View\", ko: \"보기 방식\" })}>\n      <ToggleGroupItem value=\"list\">{sample({ en: \"List\", ko: \"목록\" })}</ToggleGroupItem>\n      <ToggleGroupItem value=\"board\">{sample({ en: \"Board\", ko: \"보드\" })}</ToggleGroupItem>\n      <ToggleGroupItem value=\"calendar\">{sample({ en: \"Calendar\", ko: \"달력\" })}</ToggleGroupItem>\n    </ToggleGroup>\n  ),\n};\n"
     }
   ],
   "meta": {

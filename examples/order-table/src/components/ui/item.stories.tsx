@@ -1,6 +1,9 @@
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { sample } from "@/lib/sample";
+
+const name = sample({ en: "Olivia Park", ko: "김하늘" });
 
 export default { title: "Data Display/Item", component: Item };
 
@@ -8,15 +11,15 @@ export const Default = {
   render: () => (
     <Item className="max-w-[28rem]">
       <ItemMedia>
-        <Avatar name="김하늘" />
+        <Avatar name={name} />
       </ItemMedia>
       <ItemContent>
-        <ItemTitle>김하늘</ItemTitle>
-        <ItemDescription>운영팀 · 주문 12건 처리 중</ItemDescription>
+        <ItemTitle>{name}</ItemTitle>
+        <ItemDescription>{sample({ en: "Operations · Handling 12 orders", ko: "운영팀 · 주문 12건 처리 중" })}</ItemDescription>
       </ItemContent>
       <ItemActions>
         <Button variant="ghost" size="sm">
-          배정
+          {sample({ en: "Assign", ko: "배정" })}
         </Button>
       </ItemActions>
     </Item>

@@ -21,7 +21,7 @@
       "path": "separator.stories.tsx",
       "type": "registry:example",
       "target": "separator.stories.tsx",
-      "content": "import { Separator } from \"@/components/ui/separator\";\n\nexport default { title: \"Foundation/Separator\", component: Separator };\n\nexport const Both = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-sm text-body-sm\">\n      <span>주문 정보</span>\n      <Separator />\n      <div className=\"flex h-[1.25rem] items-center gap-sm\">\n        <span>배송</span>\n        <Separator orientation=\"vertical\" />\n        <span>결제</span>\n      </div>\n    </div>\n  ),\n};\n"
+      "content": "import { Separator } from \"@/components/ui/separator\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Foundation/Separator\", component: Separator };\n\nexport const Both = {\n  render: () => (\n    <div className=\"flex max-w-[20rem] flex-col gap-sm text-body-sm\">\n      <span>{sample({ en: \"Order info\", ko: \"주문 정보\" })}</span>\n      <Separator />\n      <div className=\"flex h-[1.25rem] items-center gap-sm\">\n        <span>{sample({ en: \"Shipping\", ko: \"배송\" })}</span>\n        <Separator orientation=\"vertical\" />\n        <span>{sample({ en: \"Payment\", ko: \"결제\" })}</span>\n      </div>\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {

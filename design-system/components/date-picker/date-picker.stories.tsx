@@ -1,9 +1,10 @@
 import { DatePicker } from "@/components/ui/date-picker";
+import { sample } from "@/lib/sample";
 
 export default {
   title: "Forms/Date Picker",
   component: DatePicker,
-  args: { placeholder: "출고일", "aria-label": "출고일", className: "max-w-[14rem]" },
+  args: { placeholder: sample({ en: "Ship date", ko: "출고일" }), "aria-label": sample({ en: "Ship date", ko: "출고일" }), className: "max-w-[14rem]" },
 };
 
 export const Default = {};

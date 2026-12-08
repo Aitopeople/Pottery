@@ -20,7 +20,7 @@
       "path": "spacer.stories.tsx",
       "type": "registry:example",
       "target": "spacer.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { Spacer } from \"@/components/ui/spacer\";\n\nexport default { title: \"Layout/Spacer\", component: Spacer };\n\nexport const Default = {\n  render: () => (\n    <div className=\"flex items-center gap-sm rounded-md border border-line p-sm\">\n      <span className=\"text-body-sm font-medium\">주문 23건</span>\n      <Spacer />\n      <Button size=\"sm\">주문 등록</Button>\n    </div>\n  ),\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Spacer } from \"@/components/ui/spacer\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Layout/Spacer\", component: Spacer };\n\nexport const Default = {\n  render: () => (\n    <div className=\"flex items-center gap-sm rounded-md border border-line p-sm\">\n      <span className=\"text-body-sm font-medium\">{sample({ en: \"23 orders\", ko: \"주문 23건\" })}</span>\n      <Spacer />\n      <Button size=\"sm\">{sample({ en: \"New order\", ko: \"주문 등록\" })}</Button>\n    </div>\n  ),\n};\n"
     }
   ],
   "meta": {

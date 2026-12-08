@@ -9,35 +9,36 @@ import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { HStack, VStack } from "@/components/ui/stack";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { sample } from "@/lib/sample";
 import { orders, type Order, type OrderStatus } from "./orders";
 
 const STATUS: Record<OrderStatus, { label: string; tone: "success" | "info" | "warning" | "danger" }> = {
-  paid: { label: "결제 완료", tone: "success" },
-  shipping: { label: "배송 중", tone: "info" },
-  delayed: { label: "지연", tone: "warning" },
-  canceled: { label: "취소", tone: "danger" },
+  paid: { label: sample({ en: "Paid", ko: "결제 완료" }), tone: "success" },
+  shipping: { label: sample({ en: "Shipping", ko: "배송 중" }), tone: "info" },
+  delayed: { label: sample({ en: "Delayed", ko: "지연" }), tone: "warning" },
+  canceled: { label: sample({ en: "Canceled", ko: "취소" }), tone: "danger" },
 };
 
 const PAGE_SIZE = 8;
-const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+const won = (n: number) => sample({ en: `₩${n.toLocaleString("en-US")}`, ko: `${n.toLocaleString("ko-KR")}원` });
 
 const columns: DataTableColumn<Order>[] = [
-  { key: "id", header: "주문번호", cell: (o) => <span className="font-mono">{o.id}</span> },
-  { key: "orderedAt", header: "주문일시", cell: (o) => o.orderedAt },
-  { key: "customer", header: "고객", cell: (o) => o.customer },
-  { key: "status", header: "상태", cell: (o) => <Badge tone={STATUS[o.status].tone}>{STATUS[o.status].label}</Badge> },
-  { key: "total", header: "결제 금액", align: "right", cell: (o) => won(o.total) },
+  { key: "id", header: sample({ en: "Order", ko: "주문번호" }), cell: (o) => <span className="font-mono">{o.id}</span> },
+  { key: "orderedAt", header: sample({ en: "Ordered", ko: "주문일시" }), cell: (o) => o.orderedAt },
+  { key: "customer", header: sample({ en: "Customer", ko: "고객" }), cell: (o) => o.customer },
+  { key: "status", header: sample({ en: "Status", ko: "상태" }), cell: (o) => <Badge tone={STATUS[o.status].tone}>{STATUS[o.status].label}</Badge> },
+  { key: "total", header: sample({ en: "Total", ko: "결제 금액" }), align: "right", cell: (o) => won(o.total) },
   {
     key: "actions",
-    header: <span className="sr-only">작업</span>,
+    header: <span className="sr-only">{sample({ en: "Actions", ko: "작업" })}</span>,
     cell: (o) => (
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="sm" aria-label={`${o.id} 작업`} />}>⋯</DropdownMenuTrigger>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="sm" aria-label={sample({ en: `Actions for ${o.id}`, ko: `${o.id} 작업` })} />}>⋯</DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem>송장 출력</DropdownMenuItem>
-          <DropdownMenuItem>배송 상태 변경</DropdownMenuItem>
+          <DropdownMenuItem>{sample({ en: "Print invoice", ko: "송장 출력" })}</DropdownMenuItem>
+          <DropdownMenuItem>{sample({ en: "Change shipping status", ko: "배송 상태 변경" })}</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="danger">주문 취소</DropdownMenuItem>
+          <DropdownMenuItem variant="danger">{sample({ en: "Cancel order", ko: "주문 취소" })}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     ),
@@ -63,22 +64,22 @@ export function OrderTablePage() {
       <VStack gap="lg">
         <HStack justify="between" wrap gap="sm">
           <VStack gap="3xs">
-            <h1 className="text-heading-md font-semibold">주문 운영</h1>
-            <p className="text-body-sm text-fg-subtle">오늘 들어온 주문 {orders.length}건</p>
+            <h1 className="text-heading-md font-semibold">{sample({ en: "Orders", ko: "주문 운영" })}</h1>
+            <p className="text-body-sm text-fg-subtle">{sample({ en: `${orders.length} orders today`, ko: `오늘 들어온 주문 ${orders.length}건` })}</p>
           </VStack>
           <HStack gap="xs">
             <Button variant="secondary" disabled={selected.length === 0}>
-              송장 일괄 출력
+              {sample({ en: "Print invoices", ko: "송장 일괄 출력" })}
             </Button>
-            <Button>주문 등록</Button>
+            <Button>{sample({ en: "New order", ko: "주문 등록" })}</Button>
           </HStack>
         </HStack>
 
         <HStack gap="sm" wrap>
           <Input
             className="max-w-[20rem]"
-            placeholder="주문번호·고객 검색"
-            aria-label="주문 검색"
+            placeholder={sample({ en: "Search order or customer", ko: "주문번호·고객 검색" })}
+            aria-label={sample({ en: "Search orders", ko: "주문 검색" })}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -86,8 +87,8 @@ export function OrderTablePage() {
             }}
           />
           <Select
-            aria-label="주문 상태"
-            placeholder="전체 상태"
+            aria-label={sample({ en: "Order status", ko: "주문 상태" })}
+            placeholder={sample({ en: "All statuses", ko: "전체 상태" })}
             options={Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label }))}
             value={status}
             onValueChange={(v) => {
@@ -97,12 +98,12 @@ export function OrderTablePage() {
           />
         </HStack>
 
-        <DataTable aria-label="주문 목록" columns={columns} rows={rows} getRowId={(o) => o.id} selectable selected={selected} onSelectedChange={setSelected} empty="조건에 맞는 주문이 없습니다" />
+        <DataTable aria-label={sample({ en: "Orders", ko: "주문 목록" })} columns={columns} rows={rows} getRowId={(o) => o.id} selectable selected={selected} onSelectedChange={setSelected} empty={sample({ en: "No orders match these filters", ko: "조건에 맞는 주문이 없습니다" })} />
 
-        <Table aria-label="선택 합계">
+        <Table aria-label={sample({ en: "Selection total", ko: "선택 합계" })}>
           <TableBody>
             <TableRow>
-              <TableCell className="p-[16px] text-fg-subtle">선택한 주문 {selected.length}건</TableCell>
+              <TableCell className="p-[16px] text-fg-subtle">{sample({ en: `${selected.length} selected`, ko: `선택한 주문 ${selected.length}건` })}</TableCell>
               <TableCell className="p-md text-right font-semibold">{won(selectedTotal)}</TableCell>
             </TableRow>
           </TableBody>

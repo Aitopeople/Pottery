@@ -19,7 +19,7 @@
       "path": "center.stories.tsx",
       "type": "registry:example",
       "target": "center.stories.tsx",
-      "content": "import { Center } from \"@/components/ui/center\";\n\nexport default { title: \"Layout/Center\", component: Center };\n\nexport const Default = {\n  render: () => <Center className=\"h-[8rem] rounded-md border border-dashed border-line-strong text-body-sm text-fg-subtle\">가운데</Center>,\n};\n"
+      "content": "import { Center } from \"@/components/ui/center\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Layout/Center\", component: Center };\n\nexport const Default = {\n  render: () => <Center className=\"h-[8rem] rounded-md border border-dashed border-line-strong text-body-sm text-fg-subtle\">{sample({ en: \"Centered\", ko: \"가운데\" })}</Center>,\n};\n"
     }
   ],
   "meta": {

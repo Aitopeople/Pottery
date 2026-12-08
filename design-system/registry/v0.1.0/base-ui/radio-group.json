@@ -21,7 +21,7 @@
       "path": "radio-group.stories.tsx",
       "type": "registry:example",
       "target": "radio-group.stories.tsx",
-      "content": "import { RadioGroup, RadioGroupItem } from \"@/components/ui/radio-group\";\n\nexport default {\n  title: \"Forms/Radio Group\",\n  component: RadioGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <RadioGroup defaultValue=\"standard\" aria-label=\"배송 방식\">\n      <RadioGroupItem value=\"standard\">일반 배송</RadioGroupItem>\n      <RadioGroupItem value=\"dawn\">새벽 배송</RadioGroupItem>\n      <RadioGroupItem value=\"pickup\">매장 픽업</RadioGroupItem>\n      <RadioGroupItem value=\"quick\" disabled>\n        퀵 배송 (준비 중)\n      </RadioGroupItem>\n    </RadioGroup>\n  ),\n};\n"
+      "content": "import { RadioGroup, RadioGroupItem } from \"@/components/ui/radio-group\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Radio Group\",\n  component: RadioGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <RadioGroup defaultValue=\"standard\" aria-label={sample({ en: \"Delivery method\", ko: \"배송 방식\" })}>\n      <RadioGroupItem value=\"standard\">{sample({ en: \"Standard delivery\", ko: \"일반 배송\" })}</RadioGroupItem>\n      <RadioGroupItem value=\"dawn\">{sample({ en: \"Early-morning delivery\", ko: \"새벽 배송\" })}</RadioGroupItem>\n      <RadioGroupItem value=\"pickup\">{sample({ en: \"Store pickup\", ko: \"매장 픽업\" })}</RadioGroupItem>\n      <RadioGroupItem value=\"quick\" disabled>\n        {sample({ en: \"Same-day courier (coming soon)\", ko: \"퀵 배송 (준비 중)\" })}\n      </RadioGroupItem>\n    </RadioGroup>\n  ),\n};\n"
     }
   ],
   "meta": {

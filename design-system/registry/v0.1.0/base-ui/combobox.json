@@ -21,7 +21,7 @@
       "path": "combobox.stories.tsx",
       "type": "registry:example",
       "target": "combobox.stories.tsx",
-      "content": "import { Combobox } from \"@/components/ui/combobox\";\n\nconst carriers = [\n  { label: \"CJ대한통운\", value: \"cj\" },\n  { label: \"한진택배\", value: \"hanjin\" },\n  { label: \"롯데택배\", value: \"lotte\" },\n  { label: \"우체국택배\", value: \"epost\" },\n  { label: \"로젠택배\", value: \"logen\" },\n];\n\nexport default {\n  title: \"Forms/Combobox\",\n  component: Combobox,\n  args: { options: carriers, placeholder: \"택배사 검색\", \"aria-label\": \"택배사\", className: \"max-w-[20rem]\" },\n};\n\nexport const Default = {};\n"
+      "content": "import { Combobox } from \"@/components/ui/combobox\";\nimport { sample } from \"@/lib/sample\";\n\nconst carriers = [\n  { label: sample({ en: \"CJ Logistics\", ko: \"CJ대한통운\" }), value: \"cj\" },\n  { label: sample({ en: \"Hanjin Express\", ko: \"한진택배\" }), value: \"hanjin\" },\n  { label: sample({ en: \"Lotte Global Logistics\", ko: \"롯데택배\" }), value: \"lotte\" },\n  { label: sample({ en: \"Korea Post\", ko: \"우체국택배\" }), value: \"epost\" },\n  { label: sample({ en: \"Logen\", ko: \"로젠택배\" }), value: \"logen\" },\n];\n\nexport default {\n  title: \"Forms/Combobox\",\n  component: Combobox,\n  args: {\n    options: carriers,\n    placeholder: sample({ en: \"Search carriers\", ko: \"택배사 검색\" }),\n    \"aria-label\": sample({ en: \"Carrier\", ko: \"택배사\" }),\n    emptyText: sample({ en: \"No matching carrier\", ko: \"찾는 항목이 없다\" }),\n    className: \"max-w-[20rem]\",\n  },\n};\n\nexport const Default = {};\n"
     }
   ],
   "meta": {

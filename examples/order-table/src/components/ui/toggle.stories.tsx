@@ -1,9 +1,10 @@
 import { Toggle } from "@/components/ui/toggle";
+import { sample } from "@/lib/sample";
 
 export default {
   title: "Actions/Toggle",
   component: Toggle,
-  args: { children: "굵게", "aria-label": "굵게" },
+  args: { children: sample({ en: "Bold", ko: "굵게" }), "aria-label": sample({ en: "Bold", ko: "굵게" }) },
 };
 
 export const Default = {};

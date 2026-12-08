@@ -20,7 +20,7 @@
       "path": "empty.stories.tsx",
       "type": "registry:example",
       "target": "empty.stories.tsx",
-      "content": "import { Button } from \"@/components/ui/button\";\nimport { Empty } from \"@/components/ui/empty\";\n\nexport default {\n  title: \"Feedback/Empty\",\n  component: Empty,\n  args: { title: \"조건에 맞는 주문이 없다\", description: \"검색어나 필터를 바꿔 다시 찾아본다.\" },\n};\n\nexport const Default = {};\nexport const WithAction = {\n  render: () => <Empty title=\"아직 등록한 상품이 없다\" description=\"첫 상품을 등록하면 주문을 받을 수 있다.\" icon=\"📦\" action={<Button>상품 등록</Button>} />,\n};\n"
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Empty } from \"@/components/ui/empty\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Feedback/Empty\",\n  component: Empty,\n  args: {\n    title: sample({ en: \"No orders match your filters\", ko: \"조건에 맞는 주문이 없다\" }),\n    description: sample({ en: \"Try a different search term or filter.\", ko: \"검색어나 필터를 바꿔 다시 찾아본다.\" }),\n  },\n};\n\nexport const Default = {};\nexport const WithAction = {\n  render: () => (\n    <Empty\n      title={sample({ en: \"No products yet\", ko: \"아직 등록한 상품이 없다\" })}\n      description={sample({ en: \"Add your first product to start taking orders.\", ko: \"첫 상품을 등록하면 주문을 받을 수 있다.\" })}\n      icon=\"📦\"\n      action={<Button>{sample({ en: \"Add product\", ko: \"상품 등록\" })}</Button>}\n    />\n  ),\n};\n"
     }
   ],
   "meta": {

@@ -19,7 +19,7 @@
       "path": "native-select.stories.tsx",
       "type": "registry:example",
       "target": "native-select.stories.tsx",
-      "content": "import { NativeSelect } from \"@/components/ui/native-select\";\n\nexport default {\n  title: \"Forms/Native Select\",\n  component: NativeSelect,\n  args: {\n    \"aria-label\": \"택배사\",\n    children: [\n      <option key=\"cj\" value=\"cj\">CJ대한통운</option>,\n      <option key=\"hj\" value=\"hj\">한진택배</option>,\n      <option key=\"lt\" value=\"lt\">롯데택배</option>,\n    ],\n  },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n"
+      "content": "import { NativeSelect } from \"@/components/ui/native-select\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Native Select\",\n  component: NativeSelect,\n  args: {\n    \"aria-label\": sample({ en: \"Carrier\", ko: \"택배사\" }),\n    children: [\n      <option key=\"cj\" value=\"cj\">{sample({ en: \"CJ Logistics\", ko: \"CJ대한통운\" })}</option>,\n      <option key=\"hj\" value=\"hj\">{sample({ en: \"Hanjin Express\", ko: \"한진택배\" })}</option>,\n      <option key=\"lt\" value=\"lt\">{sample({ en: \"Lotte Global Logistics\", ko: \"롯데택배\" })}</option>,\n    ],\n  },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n"
     }
   ],
   "meta": {

@@ -19,7 +19,7 @@
       "path": "stepper.stories.tsx",
       "type": "registry:example",
       "target": "stepper.stories.tsx",
-      "content": "import { Stepper } from \"@/components/ui/stepper\";\n\nexport default {\n  title: \"Navigation/Stepper\",\n  component: Stepper,\n  args: { steps: [\"주문 접수\", \"결제 확인\", \"출고\", \"배송 완료\"], current: 2 },\n};\n\nexport const Default = {};\nexport const First = { args: { current: 0 } };\n"
+      "content": "import { Stepper } from \"@/components/ui/stepper\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Navigation/Stepper\",\n  component: Stepper,\n  args: {\n    steps: sample({ en: [\"Order received\", \"Payment confirmed\", \"Dispatched\", \"Delivered\"], ko: [\"주문 접수\", \"결제 확인\", \"출고\", \"배송 완료\"] }),\n    current: 2,\n  },\n};\n\nexport const Default = {};\nexport const First = { args: { current: 0 } };\n"
     }
   ],
   "meta": {
