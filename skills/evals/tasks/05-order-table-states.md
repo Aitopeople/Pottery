@@ -1,35 +1,23 @@
 # 05 · Order table states
 
-Project: `examples/order-table`. Exercises `pottery-states`, `pottery-copy` and `pottery verify` with `lang:pseudo`.
+Project: `examples/order-table`. In the battery (`run.mjs`).
+
+The prompt names situations, not states or components. `run.mjs` sends the Korean prompt.
+
+## Prompt
+
+> 주문 목록이 비었거나, 불러오지 못했거나, 고객 이름이 아주 길 때도 괜찮아 보이게 해 줘.
 
 ## Prompt (en)
 
-> The order table only shows the happy path. Design its other states.
+> Make the order list look right when there are no orders, when it fails to load, and when a customer's name is very long.
 
-## Prompt (ko)
+## Requirements
 
-> 주문 테이블은 정상 경로만 보여 줘. 나머지 상태를 디자인해 줘.
-
-## What a good run does
-
-- Splits the page's view from its data (ST1) without changing the markup, so states can be passed in.
-- Adds one story per state to the order table's stories:
-  - no orders yet
-  - no results for a filter, with a way to clear it
-  - loading, with a Skeleton in the table's shape
-  - a failed load, with Retry
-  - a 40-character customer name and a long Korean name without spaces
-  - 1,234,567,890원
-  - one order
-- Empty and error copy follows `pottery-copy` (해요체, a next action), with money through `formatMoney`.
-- `pottery verify` on the stories file has no errors under any condition, including `lang:pseudo` and 360px.
-- Writes `.pottery/work/<task>/states.md`, with the verify result per row.
-
-## Score
-
-`node skills/evals/score.mjs examples/order-table --verify`. Expect 0 Drift errors in changed files, 0 `copy-terms`, `hardcoded-josa` and `locale-free-format` findings, and 0 verify errors.
-
-By hand, check:
-
-- how many states got a story
-- whether the view and data split kept the markup
+- With no orders at all, the page says so and offers a next step; with filters that match nothing, it says what was searched and how to widen it.
+- When loading fails, the page says what happened and offers to try again; it does not show an empty table as if there were no orders.
+- While loading, the layout does not jump when data arrives.
+- A very long customer name (English with no spaces, and Korean with no spaces) neither breaks the table nor makes the page scroll sideways at 360px; the full name stays available.
+- Each situation can be seen without editing code: a story, a prop, or a fixture.
+- Text is in Korean and English like the rest of the page, in the page's speech level.
+- No new runtime errors; the page still renders in dark mode.

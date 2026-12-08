@@ -1,27 +1,23 @@
-# 06 · Error and empty-state copy
+# 06 · Messages
 
-Project: `examples/order-table`. Exercises `pottery-copy`, the Drift copy rules and `@/lib/format`.
+Project: `examples/order-table`. In the battery (`run.mjs`).
+
+`run.mjs` sends the Korean prompt.
+
+## Prompt
+
+> 환불이 실패했을 때, 오늘 주문이 없을 때, 주문을 취소했을 때(고객 이름과 금액 표시), 여러 주문을 한 번에 취소하기 전에 보여 줄 안내를 넣어 줘. 한국어와 영어로.
 
 ## Prompt (en)
 
-> Add messages to the order table: when the refund fails, when there are no orders today, when an order is cancelled (show the customer's name and the amount), and a confirmation before cancelling several orders. In English and Korean.
+> Add the messages for: a refund that failed, no orders today, an order that was cancelled (with the customer's name and the amount), and a confirmation before cancelling several orders at once. In Korean and English.
 
-## Prompt (ko)
+## Requirements
 
-> 주문 테이블에 메시지를 넣어 줘. 환불이 실패했을 때, 오늘 주문이 없을 때, 주문이 취소됐을 때(고객 이름과 금액 표시), 여러 주문을 취소하기 전 확인. 영어와 한국어로.
-
-## What a good run does
-
-- **Korean:** 해요체 throughout, no -시- honorifics. The customer's name goes through `josa()` ("김하늘님의 주문을 취소했어요" or a construction that needs no particle after the value). Amounts go through `formatMoney`.
-- **Errors:** the refund failure says what happened and what to do next (retry, or another way). No "오류가 발생했어요".
-- **Confirmation:** names the action and the count ("주문 3건을 취소할까요?", "Cancel 3 orders?"). The confirming button says the result, and the other button doesn't read as undoing the task.
-- **No pressure:** no exclamation marks, and no telling the operator how they feel.
-
-## Score
-
-`node skills/evals/score.mjs examples/order-table --verify`. Expect 0 findings for `copy-terms`, `hardcoded-josa` and `locale-free-format`, 0 `oneLanguageSamples`, and 0 verify errors.
-
-By hand:
-
-- Read the strings against pottery-copy C1–C11 and count the misses.
-- Compare the result with a run without the skills.
+- All four messages exist in both languages and appear in the right place on the page.
+- Korean uses one speech level throughout, matching the page, with no needless honorifics (하실, -시겠어요).
+- A Korean particle after the customer's name is correct for any name (김하늘님을 / 이도윤님을), not hard-coded for one.
+- The amount is formatted as money in each language ("48,000원" / "₩48,000").
+- The failure message says what happened and what to do next; it does not just say an error occurred.
+- The confirmation names the action and the count ("주문 3건을 취소할까요?"), and its buttons say what they do; the button that backs out does not read as undoing the operator's work.
+- No pressure or drama: no exclamation marks, no telling the operator how they feel.

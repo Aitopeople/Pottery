@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { findComponentExports, findFiles, findUiUsages, readMetaTitle, StampCache, toPosix, type ResolvedConfig } from "@ptry/core";
+import { findFiles, findPageExports, findUiUsages, readMetaTitle, StampCache, toPosix, type ResolvedConfig } from "@ptry/core";
 import MagicString from "magic-string";
 import type { Plugin, ViteDevServer } from "vite";
 import { catalogs, t } from "./messages.js";
@@ -90,8 +90,9 @@ export function listStories(root: string): StoryEntry[] {
 export const PAGE_PREFIX = "page:";
 
 /**
- * Page files rendered without a story: every component a file under `preview.pages` exports, as
- * `page:<file>::<export>`. Stories, tests and component implementations are left out.
+ * Page files rendered without a story: every component a file under `preview.pages` exports that
+ * renders without props (findPageExports), as `page:<file>::<export>`. A dialog or row that needs its
+ * data is part of a page, not one. Stories, tests and component implementations are left out.
  */
 export function listPages(config: ResolvedConfig): StoryEntry[] {
   const componentsDir = `${toPosix(config.components.dir).replace(/\/$/, "")}/`;
@@ -101,7 +102,7 @@ export function listPages(config: ResolvedConfig): StoryEntry[] {
     const abs = join(config.root, file);
     const names = pageExports.get(abs, () => {
       try {
-        return findComponentExports(readFileSync(abs, "utf8"));
+        return findPageExports(readFileSync(abs, "utf8"));
       } catch {
         return undefined;
       }

@@ -1,0 +1,24 @@
+[
+  {
+    "task": "01",
+    "config": "full",
+    "label": "run-aazd",
+    "numbers": {
+      "requirements": 9,
+      "accessibility": 6,
+      "system": 9,
+      "copy": 8,
+      "states": 7,
+      "design": 8,
+      "driftErrors": 0,
+      "driftWarnings": 0,
+      "copyFindings": 0,
+      "oneLanguage": 2,
+      "verifyErrors": 9,
+      "typecheckOk": 1,
+      "costUsd": 1.3045297999999999,
+      "turns": 45,
+      "minutes": 3.3545666666666665
+    }
+  }
+]

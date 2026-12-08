@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractPropsSchema, findComponentExports, findUiUsages, readMetaTitle, readJsxElement, readStoryArgs, setJsxProps, setStoryArgs, SourceEditError } from "./jsx.js";
+import { extractPropsSchema, findComponentExports, findPageExports, findUiUsages, readMetaTitle, readJsxElement, readStoryArgs, setJsxProps, setStoryArgs, SourceEditError } from "./jsx.js";
 import { withLocale } from "../i18n/index.js";
 
 const moduleOf = (s: string) => (s.startsWith("@/components/ui/") ? s.slice("@/components/ui/".length) : undefined);
@@ -125,6 +125,28 @@ export { Inner as Panel };
     expect(findComponentExports(`const App = () => null;
 export default App;`)).toEqual(["default"]);
     expect(findComponentExports(`export const config = { a: 1 };`)).toEqual([]);
+  });
+
+  it("keeps as pages only the components that render without props", () => {
+    const page = `import { memo, forwardRef } from "react";
+import type { Order } from "./orders";
+interface DialogProps { order: Order; open: boolean }
+type CardProps = { title?: string };
+export default function OrdersPage() { return null; }
+export function RefundDialog({ order, open }: DialogProps) { return null; }
+export function Card({ title }: CardProps) { return null; }
+export const Row = ({ order }: { order: Order }) => null;
+export const Note = ({ text = "Hi" }) => null;
+export const Panel = memo(({ id }: { id?: string }) => null);
+export const Field = forwardRef((props: { label: string }, ref) => null);
+export function Shell(props: React.ComponentProps<"div">) { return null; }
+export function Legacy(props) { return null; }
+const Inner = ({ order }: { order: Order }) => null;
+export { Inner as Summary };
+`;
+    expect(findPageExports(page)).toEqual(["default", "Card", "Note", "Panel", "Legacy"]);
+    expect(findPageExports(`const App = ({ order }: { order: string }) => null;
+export default App;`)).toEqual([]);
   });
 
   it("reads the CSF meta title, not a title arg further down", () => {

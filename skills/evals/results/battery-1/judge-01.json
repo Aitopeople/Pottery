@@ -1,0 +1,195 @@
+{
+  "duration_api_ms": 62315,
+  "stop_reason": "end_turn",
+  "session_id": "7ef5d6b0-a717-49cb-965c-8fb6cd97b37d",
+  "total_cost_usd": 0.7950588000000001,
+  "usage": {
+    "input_tokens": 24,
+    "cache_creation_input_tokens": 66955,
+    "cache_read_input_tokens": 735314,
+    "output_tokens": 5613,
+    "output_tokens_details": {
+      "thinking_tokens": 885
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 66955,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2398,
+        "cache_read_input_tokens": 97039,
+        "cache_creation_input_tokens": 906,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 906
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 24,
+      "outputTokens": 5613,
+      "cacheReadInputTokens": 735314,
+      "cacheCreationInputTokens": 66955,
+      "webSearchRequests": 0,
+      "costUSD": 0.7950588000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 885,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 66955,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_018TNxHALxFKguLBgYrdhhh2",
+      "tool_input": {
+        "command": "cd \"C:/Users/lap21/Documents/pottery/skills/evals/results/battery-1\"; ls; for r in run-*; do echo \"== $r\"; ls $r $r/screens | head -50; cat $r/metrics.json; wc -l $r/diff.patch; done",
+        "description": "List run folders and metrics"
+      }
+    },
+    {
+      "tool_name": "PowerShell",
+      "tool_use_id": "toolu_014sJ8RRqKMiQ525eW2HmMRi",
+      "tool_input": {
+        "command": "foreach ($r in 'run-gdtc','run-npkc','run-nvdw','run-qpkn') { \"== $r\"; Get-ChildItem $r -Recurse -File | ForEach-Object { $_.FullName.Replace((Get-Location).Path+'\\','') + \"  \" + $_.Length }; Get-Content \"$r/metrics.json\" -Raw }",
+        "description": "List files and metrics for the four runs"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 25,
+  "subtype": "success",
+  "api_error_status": null,
+  "ttft_ms": 1944,
+  "type": "result",
+  "duration_ms": 63333,
+  "uuid": "0c491165-7106-4015-91f1-be8a4d8249ad",
+  "ttft_stream_ms": 1564,
+  "time_to_request_ms": 276,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 9,
+    "resume_other": 1,
+    "process_user_input": 1,
+    "input_attachments": 10,
+    "input_hooks": 1,
+    "conversation_append": 1,
+    "transcript_persist": 14,
+    "tool_pool_refresh": 2,
+    "init_message": 10,
+    "init_frame_send": 1,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 3,
+    "model_config_wait": 195,
+    "autocompact": 1,
+    "request_announcements": 4,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 7,
+    "message_normalization": 1,
+    "client_creation": 2,
+    "request_build": 4
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 17,
+  "time_to_request_cpu_ms": 219,
+  "time_to_request_major_faults": 13769,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 0,
+    "major_faults": 1219,
+    "setup_ms": 1,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 2,
+    "ambient_wait_ms": 4,
+    "render_ms": 0,
+    "producers": 45,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 0,
+    "placement_ms": 1,
+    "render_ms": 6,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 16,
+    "new_schemas": 16
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 1,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 1,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1564,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2027-01-02T08:40:08.591Z"
+}

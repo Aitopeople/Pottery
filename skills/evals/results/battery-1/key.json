@@ -1,0 +1,137 @@
+{
+  "run-buvd": {
+    "task": "01",
+    "config": "none",
+    "run": 1
+  },
+  "run-msye": {
+    "task": "01",
+    "config": "none",
+    "run": 2
+  },
+  "run-tfgx": {
+    "task": "01",
+    "config": "none",
+    "run": 3
+  },
+  "run-nvdw": {
+    "task": "01",
+    "config": "thin",
+    "run": 1
+  },
+  "run-gdtc": {
+    "task": "01",
+    "config": "thin",
+    "run": 2
+  },
+  "run-npkc": {
+    "task": "01",
+    "config": "thin",
+    "run": 3
+  },
+  "run-uhus": {
+    "task": "01",
+    "config": "full",
+    "run": 1
+  },
+  "run-gxvv": {
+    "task": "01",
+    "config": "full",
+    "run": 2
+  },
+  "run-qpkn": {
+    "task": "01",
+    "config": "full",
+    "run": 3
+  },
+  "run-qepy": {
+    "task": "05",
+    "config": "none",
+    "run": 1
+  },
+  "run-styc": {
+    "task": "05",
+    "config": "none",
+    "run": 2
+  },
+  "run-ndxp": {
+    "task": "05",
+    "config": "none",
+    "run": 3
+  },
+  "run-rcua": {
+    "task": "05",
+    "config": "thin",
+    "run": 1
+  },
+  "run-ufzp": {
+    "task": "05",
+    "config": "thin",
+    "run": 2
+  },
+  "run-bhyg": {
+    "task": "05",
+    "config": "thin",
+    "run": 3
+  },
+  "run-dkdg": {
+    "task": "05",
+    "config": "full",
+    "run": 1
+  },
+  "run-qstd": {
+    "task": "05",
+    "config": "full",
+    "run": 2
+  },
+  "run-maev": {
+    "task": "05",
+    "config": "full",
+    "run": 3
+  },
+  "run-addj": {
+    "task": "06",
+    "config": "none",
+    "run": 1
+  },
+  "run-ckez": {
+    "task": "06",
+    "config": "none",
+    "run": 2
+  },
+  "run-vdtx": {
+    "task": "06",
+    "config": "none",
+    "run": 3
+  },
+  "run-uspf": {
+    "task": "06",
+    "config": "thin",
+    "run": 1
+  },
+  "run-hcjm": {
+    "task": "06",
+    "config": "thin",
+    "run": 2
+  },
+  "run-xdrc": {
+    "task": "06",
+    "config": "thin",
+    "run": 3
+  },
+  "run-apwg": {
+    "task": "06",
+    "config": "full",
+    "run": 1
+  },
+  "run-eznz": {
+    "task": "06",
+    "config": "full",
+    "run": 2
+  },
+  "run-kbyz": {
+    "task": "06",
+    "config": "full",
+    "run": 3
+  }
+}
