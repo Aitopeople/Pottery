@@ -23,6 +23,7 @@ This skill says what is required. How a component meets it is in its spec's Acce
 | Reflow at 360px and at 200% text | `pottery verify` screenshots and overflow findings |
 | Reduced motion | `pottery verify` under `motion:reduce` |
 | Keyboard order, focus return, announcements, error text | You, by trying it; `pottery verify` does not cover keyboard input yet |
+| Flashing, autoplaying media | You, by reading the code and watching it |
 
 ## Rules
 
@@ -31,11 +32,13 @@ This skill says what is required. How a component meets it is in its spec's Acce
 - **A3** Everything a pointer can do, a keyboard can do. Focus follows reading order (no positive `tabIndex`), stays visible (never remove a focus ring), and goes back to the trigger when an overlay closes.
 - **A4** Text contrast comes from token pairs made for each other (a `text-*` token on the surface its description names). Text on anything else, such as an image, a gradient or a surface the pair was not made for, has not been checked: run `pottery verify` and look at dark mode too.
 - **A5** At 360px wide and at 200% text size, nothing scrolls sideways and no text is cut off. Wide content (a table) scrolls inside its own container.
-- **A6** Touch targets are at least 24×24 CSS pixels with space around them; controls get this from their `size`.
+- **A6** Touch targets are at least 24×24 CSS pixels with space around them; controls get this from their `size`. On a screen used mostly by touch, aim for 44×44: the larger control size, or padding around a small one.
 - **A7** People who ask for reduced motion see no movement they did not start.
 - **A8** Color is never the only signal. A status, an error or a link inside text also has words, an icon with a name, or an underline.
 - **A9** A change that appears without moving focus (a toast, a saved state, search results) is announced, through Toast or a status region. A form error names the field and the fix, sits next to the field and is tied to it (Field's error part does this).
 - **A10** The page has a `lang` that matches its text. A passage in another language carries its own `lang`.
+- **A11** Nothing flashes more than three times a second.
+- **A12** Media does not start making sound on its own: autoplay is off, or starts muted, and sound that lasts longer than three seconds has pause and volume controls.
 
 ## Before you finish
 
@@ -50,4 +53,5 @@ This skill says what is required. How a component meets it is in its spec's Acce
 | A fixed `w-[…]` or `min-w-[…]` on a page section | Let it shrink; scroll wide content in its own container (A5) |
 | Status shown by color alone (a dot, a red value) | Add words or a named icon (A8) |
 | A toast, inline status or async result with no announcement | Toast, or a status region (A9) |
+| `autoPlay` on `<video>` or `<audio>` without `muted` | Remove it, or add `muted` and controls (A12) |
 | `pottery verify` has not run on the changed screens | Run `pottery verify --changed` and fix the axe and overflow errors |
