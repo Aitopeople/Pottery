@@ -2,16 +2,56 @@
   "name": "table",
   "title": "Table",
   "description": "Structural parts of a data table (Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
-  "i18n": { "ko": { "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)" } },
-  "registryDependencies": ["utils"],
+  "i18n": {
+    "ko": {
+      "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)"
+    }
+  },
+  "registryDependencies": [
+    "utils"
+  ],
   "files": [
-    { "path": "table.tsx", "target": "table.tsx", "type": "registry:ui" },
-    { "path": "table.stories.tsx", "target": "table.stories.tsx", "type": "registry:example" }
+    {
+      "path": "table.tsx",
+      "target": "table.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "table.stories.tsx",
+      "target": "table.stories.tsx",
+      "type": "registry:example"
+    }
   ],
   "meta": {
     "owner": "@design-system",
-    "maturity": { "base-ui": "beta" },
-    "exports": ["Table", "TableHeader", "TableBody", "TableRow", "TableHead", "TableCell", "TableCaption"],
-    "tokens": ["spacing.md", "color.line.default", "text.body-sm", "component.table-cell.padding", "component.table-head.padding-x", "spacing.control-md", "spacing.sm", "color.surface.subtle", "color.primary.subtle", "color.fg.subtle", "color.fg.default", "font-weight.medium"]
+    "maturity": {
+      "base-ui": "beta"
+    },
+    "exports": [
+      "Table",
+      "TableHeader",
+      "TableBody",
+      "TableRow",
+      "TableHead",
+      "TableCell",
+      "TableCaption"
+    ],
+    "tokens": [
+      "spacing.md",
+      "color.line.default",
+      "text.body-sm",
+      "component.table-cell.padding",
+      "component.table-head.padding-x",
+      "spacing.control-md",
+      "spacing.sm",
+      "color.surface.subtle",
+      "color.primary.subtle",
+      "color.fg.subtle",
+      "color.fg.default",
+      "font-weight.medium",
+      "color.focus",
+      "radius.sm"
+    ],
+    "client": true
   }
 }

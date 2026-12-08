@@ -35,3 +35,42 @@ export const Default = {
     </Table>
   ),
 };
+
+const wideColumns = [
+  sample({ en: "Order", ko: "주문번호" }),
+  sample({ en: "Customer", ko: "고객" }),
+  sample({ en: "Ordered", ko: "주문일시" }),
+  sample({ en: "Shipping address", ko: "배송지" }),
+  sample({ en: "Status", ko: "상태" }),
+  sample({ en: "Total", ko: "결제 금액" }),
+];
+
+/** Wider than its container: the container scrolls sideways and takes focus, named by the caption. */
+export const Scrollable = {
+  render: () => (
+    <div className="max-w-[20rem]">
+      <Table className="min-w-[40rem]">
+        <TableCaption>{sample({ en: "Orders with shipping details", ko: "배송 정보가 있는 주문" })}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            {wideColumns.map((c) => (
+              <TableHead key={c}>{c}</TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {orders.map((o) => (
+            <TableRow key={o.id}>
+              <TableCell>{o.id}</TableCell>
+              <TableCell>{o.customer}</TableCell>
+              <TableCell>{sample({ en: "Dec 7, 09:00", ko: "12월 7일 09:00" })}</TableCell>
+              <TableCell>{sample({ en: "12 Teheran-ro, Gangnam-gu, Seoul", ko: "서울 강남구 테헤란로 12" })}</TableCell>
+              <TableCell>{sample({ en: "Paid", ko: "결제 완료" })}</TableCell>
+              <TableCell align="right">{o.total}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  ),
+};
