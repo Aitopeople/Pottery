@@ -16,6 +16,8 @@ export interface ContainerProps extends React.ComponentProps<"div"> {
   size?: keyof typeof SIZE;
 }
 
+// Side padding is the page gutter, its own layout tokens, so a theme can widen or tighten page edges
+// without moving every other spacing.md / spacing.lg in the product.
 export function Container({ size = "2xl", className, ...props }: ContainerProps) {
-  return <div data-slot="container" className={cn("mx-auto w-full px-md lg:px-lg", SIZE[size], className)} {...props} />;
+  return <div data-slot="container" className={cn("mx-auto w-full px-(--layout-gutter-narrow) lg:px-(--layout-gutter)", SIZE[size], className)} {...props} />;
 }

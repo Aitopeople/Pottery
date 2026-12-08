@@ -225,7 +225,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/container.tsx": "00c25f20daeef474dad353b22f3bddfa8131c2693c2cf8d2c00075611dcf55f2",
+        "src/components/ui/container.tsx": "93d06080b960ad620289e21c97bcc016effafa59547d6f4020588d3becd79c52",
         "src/components/ui/container.stories.tsx": "048f9cf5053e1f90cefc27dfb9883fda3b9a2ae52d8d442daae836d63f425cae"
       }
     },

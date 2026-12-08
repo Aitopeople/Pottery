@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "0cc90b3c4cfc0899d1dcf5feca4a1df88a0c5dfbfb7c9912f78bd73a7b63a626"
+    "sha256": "e03e8e728b8ceefd3c63572b5fcacee86c9c4b4a5a738aa6d09e9ca53e970747"
   },
   "color": {
     "surface": {
@@ -745,6 +745,16 @@
       "$type": "dimension",
       "$value": "64px",
       "$description": "본문과 푸터 사이"
+    },
+    "gutter": {
+      "$type": "dimension",
+      "$value": "24px",
+      "$description": "페이지 좌우 여백 (1024px 이상)"
+    },
+    "gutter-narrow": {
+      "$type": "dimension",
+      "$value": "16px",
+      "$description": "페이지 좌우 여백 (1024px 미만)"
     }
   }
 }

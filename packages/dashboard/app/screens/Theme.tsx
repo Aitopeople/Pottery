@@ -205,6 +205,8 @@ function ComponentsTab({ state, tokens, edits, setEdit }: { state: DashboardStat
 const ADVANCED = [
   { ns: "color", label: "색상" },
   { ns: "spacing", label: "간격" },
+  { ns: "layout", label: "레이아웃" },
+  { ns: "container", label: "최대 너비" },
   { ns: "radius", label: "래디어스" },
   { ns: "text", label: "글자 크기" },
   { ns: "font-weight", label: "굵기" },

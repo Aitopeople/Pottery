@@ -13,7 +13,7 @@
       "path": "container.tsx",
       "type": "registry:ui",
       "target": "container.tsx",
-      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\n// Complete class strings only, so Tailwind can find them in the source. The container variables are named\n// explicitly: Tailwind v4 resolves `max-w-2xl` against --spacing-2xl before --container-2xl.\nconst SIZE = {\n  md: \"max-w-(--container-md)\",\n  lg: \"max-w-(--container-lg)\",\n  xl: \"max-w-(--container-xl)\",\n  \"2xl\": \"max-w-(--container-2xl)\",\n  none: \"max-w-none\",\n} as const;\n\nexport interface ContainerProps extends React.ComponentProps<\"div\"> {\n  /** Max width from the container tokens. Forms and long text stay at `md` even in the business preset. */\n  size?: keyof typeof SIZE;\n}\n\nexport function Container({ size = \"2xl\", className, ...props }: ContainerProps) {\n  return <div data-slot=\"container\" className={cn(\"mx-auto w-full px-md lg:px-lg\", SIZE[size], className)} {...props} />;\n}\n"
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\n// Complete class strings only, so Tailwind can find them in the source. The container variables are named\n// explicitly: Tailwind v4 resolves `max-w-2xl` against --spacing-2xl before --container-2xl.\nconst SIZE = {\n  md: \"max-w-(--container-md)\",\n  lg: \"max-w-(--container-lg)\",\n  xl: \"max-w-(--container-xl)\",\n  \"2xl\": \"max-w-(--container-2xl)\",\n  none: \"max-w-none\",\n} as const;\n\nexport interface ContainerProps extends React.ComponentProps<\"div\"> {\n  /** Max width from the container tokens. Forms and long text stay at `md` even in the business preset. */\n  size?: keyof typeof SIZE;\n}\n\n// Side padding is the page gutter, its own layout tokens, so a theme can widen or tighten page edges\n// without moving every other spacing.md / spacing.lg in the product.\nexport function Container({ size = \"2xl\", className, ...props }: ContainerProps) {\n  return <div data-slot=\"container\" className={cn(\"mx-auto w-full px-(--layout-gutter-narrow) lg:px-(--layout-gutter)\", SIZE[size], className)} {...props} />;\n}\n"
     },
     {
       "path": "container.stories.tsx",
@@ -33,8 +33,8 @@
       ],
       "tokens": [
         "container.2xl",
-        "spacing.md",
-        "spacing.lg"
+        "layout.gutter",
+        "layout.gutter-narrow"
       ],
       "client": false
     }
