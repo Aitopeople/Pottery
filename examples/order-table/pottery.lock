@@ -108,7 +108,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/button.tsx": "770024569e096839536c2b08ffeec007eb7b184ee6200723015ea8886acf8189",
+        "src/components/ui/button.tsx": "a1b04564c14b26a1ca81ad5f9877da9d2fc377379578f027a1a9629b24fe496d",
         "src/components/ui/button.stories.tsx": "a36f1cca6079ccced611d00230a33540fe21273db6bd2280be80b8708ea7c1c9"
       }
     },

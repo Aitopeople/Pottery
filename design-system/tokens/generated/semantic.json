@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "0458ec0e0003fad2d6a5b392274b2c6157a49d918492502020aa08745d9d066e"
+    "sha256": "fcb185c3deabc73a41c06e3f48fea2a8d48cb07af32605b9c2a65a41ebaf2c91"
   },
   "color": {
     "surface": {
@@ -1004,6 +1004,48 @@
             "i18n": {
               "ko": {
                 "description": "모서리"
+              }
+            }
+          }
+        }
+      },
+      "padding-x-sm": {
+        "$type": "dimension",
+        "$value": "12px",
+        "$description": "Horizontal padding, small size",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "좌우 패딩, 작은 크기"
+              }
+            }
+          }
+        }
+      },
+      "padding-x-md": {
+        "$type": "dimension",
+        "$value": "16px",
+        "$description": "Horizontal padding, medium size",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "좌우 패딩, 중간 크기"
+              }
+            }
+          }
+        }
+      },
+      "padding-x-lg": {
+        "$type": "dimension",
+        "$value": "24px",
+        "$description": "Horizontal padding, large size",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "좌우 패딩, 큰 크기"
               }
             }
           }

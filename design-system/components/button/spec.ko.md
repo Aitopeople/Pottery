@@ -8,7 +8,7 @@
 
 ## 간격 규칙
 
-- 높이는 `spacing.control-*`, 좌우 패딩은 크기별 `spacing.sm`·`spacing.md`·`spacing.lg`
+- 높이는 `spacing.control-*`, 좌우 패딩은 크기별 `component.button.padding-x-sm`·`-md`·`-lg` (`spacing.sm`·`spacing.md`·`spacing.lg`, 밀도가 compact면 한 단계 좁다)
 - 아이콘과 레이블 사이는 `spacing.xs`
 - 나란한 버튼 사이는 `spacing.sm`
 

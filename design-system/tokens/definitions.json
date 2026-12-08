@@ -1109,6 +1109,51 @@
             }
           }
         }
+      },
+      "padding-x-sm": {
+        "$type": "dimension",
+        "$value": "{spacing.sm}",
+        "$description": "Horizontal padding, small size",
+        "$extensions": {
+          "pottery": {
+            "compact": "{spacing.xs}",
+            "i18n": {
+              "ko": {
+                "description": "좌우 패딩, 작은 크기"
+              }
+            }
+          }
+        }
+      },
+      "padding-x-md": {
+        "$type": "dimension",
+        "$value": "{spacing.md}",
+        "$description": "Horizontal padding, medium size",
+        "$extensions": {
+          "pottery": {
+            "compact": "{spacing.sm}",
+            "i18n": {
+              "ko": {
+                "description": "좌우 패딩, 중간 크기"
+              }
+            }
+          }
+        }
+      },
+      "padding-x-lg": {
+        "$type": "dimension",
+        "$value": "{spacing.lg}",
+        "$description": "Horizontal padding, large size",
+        "$extensions": {
+          "pottery": {
+            "compact": "{spacing.md}",
+            "i18n": {
+              "ko": {
+                "description": "좌우 패딩, 큰 크기"
+              }
+            }
+          }
+        }
       }
     },
     "input": {
@@ -1202,7 +1247,8 @@
               "ko": {
                 "description": "항목 좌우 패딩"
               }
-            }
+            },
+            "compact": "{spacing.xs}"
           }
         }
       }
@@ -1218,7 +1264,8 @@
               "ko": {
                 "description": "셀 패딩"
               }
-            }
+            },
+            "compact": "{spacing.sm}"
           }
         }
       }
@@ -1234,7 +1281,8 @@
               "ko": {
                 "description": "헤더 좌우 패딩"
               }
-            }
+            },
+            "compact": "{spacing.sm}"
           }
         }
       }

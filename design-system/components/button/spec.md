@@ -8,7 +8,7 @@ Default · hover · focus-visible · disabled (`data-disabled`) · loading (keep
 
 ## Spacing
 
-- Height uses `spacing.control-*`; horizontal padding is `spacing.sm`·`spacing.md`·`spacing.lg` by size
+- Height uses `spacing.control-*`; horizontal padding is `component.button.padding-x-sm`·`-md`·`-lg` (`spacing.sm`·`spacing.md`·`spacing.lg`, one step tighter at compact density)
 - `spacing.xs` between icon and label
 - `spacing.sm` between adjacent buttons
 

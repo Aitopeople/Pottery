@@ -34,6 +34,8 @@ export interface TokenDefinition {
       replacement?: string;
       removeIn?: string;
       lineHeight?: string;
+      /** Value used when the density seed is compact (component padding that tightens with control heights). */
+      compact?: ModeValue;
       contrast?: { against: string; min: number }[];
       /** Description in other languages; `$description` is the English text. */
       i18n?: ContentTranslations;
