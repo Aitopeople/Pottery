@@ -1,10 +1,26 @@
 /** Runs `callback` later and returns a function that cancels it. */
 export type Schedule = (callback: () => void) => () => void;
 
-/** The next animation frame: a pointer drag sends at most one value per frame. */
+/**
+ * The next animation frame: a pointer drag sends at most one value per frame. A hidden page gets no
+ * frames, so a timer stands in after 100 ms and a value typed there is still sent.
+ */
 export const nextFrame: Schedule = (callback) => {
-  const id = requestAnimationFrame(callback);
-  return () => cancelAnimationFrame(id);
+  let done = false;
+  const run = () => {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    callback();
+  };
+  const frame = requestAnimationFrame(run);
+  const timer = setTimeout(run, 100);
+  return () => {
+    done = true;
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+  };
 };
 
 export interface LatestRequest<T> {

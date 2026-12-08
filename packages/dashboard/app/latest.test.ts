@@ -80,6 +80,22 @@ describe("latestRequest", () => {
     expect(results).toEqual([4]);
   });
 
+  it("still sends from a page that gets no animation frames", async () => {
+    // A hidden tab: frames never come.
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => undefined);
+    try {
+      const api = server(5);
+      const latest = latestRequest({ run: api.run, onResult: () => undefined, onError: () => undefined });
+      latest.push(1);
+      latest.push(2);
+      await vi.advanceTimersByTimeAsync(150);
+      expect(api.sent).toEqual([2]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("reports errors, except from an aborted request", async () => {
     const errors: string[] = [];
     const latest = latestRequest<number, number>({
