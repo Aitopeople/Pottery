@@ -11,7 +11,7 @@ Moves between pages of a long table or list: Previous, five page numbers around 
 
 ## Variants
 
-None. The layout follows its container: below container `sm` the page numbers are hidden and only Previous · 3 / 12 · Next is shown; from `sm` up the numbers return.
+None. Pagination fills the width of its row and aligns its buttons to the end. The layout follows that width: below container `sm` the page numbers are hidden and only Previous · 3 / 12 · Next is shown; from `sm` up the numbers return.
 
 ## States
 
@@ -34,7 +34,7 @@ None. The layout follows its container: below container `sm` the page numbers ar
 
 - `spacing.2xs` between the buttons.
 - Buttons are ghost Buttons at `sm` size: height `spacing.control-sm`.
-- Page buttons are at least 2.25rem wide with `spacing.xs` horizontal padding; the summary has `spacing.xs` horizontal padding.
+- The summary has `spacing.xs` horizontal padding.
 - Page number buttons keep Button's `sm` padding and are at least 2.25rem wide.
 
 ```pottery-rules

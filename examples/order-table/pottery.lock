@@ -495,7 +495,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/pagination.tsx": "5e8569e45ba591334595539d36e8dee38b9cfe5f2d7ce2ec0813460c5f002e4d",
+        "src/components/ui/pagination.tsx": "eb3db63caf0a0ee1fdf2b08552c7d840a7ecb8bb10dad5cb5819e9d67e32864d",
         "src/components/ui/pagination.stories.tsx": "afa851acd39decf91e350eb0c4bbeaa8b98efddb7269e9b280a1f0da1e8a6e6c"
       }
     },
