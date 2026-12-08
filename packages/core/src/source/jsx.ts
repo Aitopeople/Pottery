@@ -584,6 +584,74 @@ export function findComponentExports(code: string): string[] {
   return [...new Set(out)];
 }
 
+/**
+ * The exported components a page file can render on its own: `findComponentExports`, less those whose
+ * props are required. A preview renders a page with no props, so a dialog that needs an order, or a row
+ * that needs its data, is a part of a page, not a page; rendering it alone only fails.
+ *
+ * Props are required when the first parameter's type has a required member: an inline type, or an
+ * interface or type alias declared in the same file. A type from elsewhere (an import, a generic) counts
+ * as required, since it cannot be checked here. No parameter, a parameter with a default, all-optional
+ * props, and untyped JavaScript parameters count as renderable.
+ */
+export function findPageExports(code: string): string[] {
+  const ast = parseTsx(code);
+  const body = ast.program.body as Node[];
+  const locals = new Map<string, Node>();
+  const types = new Map<string, Node>();
+  for (const stmt of body) {
+    const decl = stmt.type === "ExportNamedDeclaration" || stmt.type === "ExportDefaultDeclaration" ? stmt.declaration : stmt;
+    if (!decl) continue;
+    if (decl.type === "FunctionDeclaration" && decl.id) locals.set(decl.id.name, decl);
+    if (decl.type === "VariableDeclaration") for (const d of decl.declarations as Node[]) if (d.id.type === "Identifier") locals.set(d.id.name, d.init);
+    if (decl.type === "TSInterfaceDeclaration") types.set(decl.id.name, { type: "TSTypeLiteral", members: decl.body.body });
+    if (decl.type === "TSTypeAliasDeclaration") types.set(decl.id.name, decl.typeAnnotation);
+  }
+  const exportedAs = new Map<string, Node | undefined>();
+  for (const stmt of body) {
+    if (stmt.type === "ExportDefaultDeclaration") {
+      const d = stmt.declaration as Node;
+      exportedAs.set("default", d.type === "Identifier" ? locals.get(d.name) : d);
+    } else if (stmt.type === "ExportNamedDeclaration" && !stmt.declaration && !stmt.source) {
+      for (const sp of stmt.specifiers as Node[]) {
+        const exported = sp.exported.type === "Identifier" ? sp.exported.name : sp.exported.value;
+        exportedAs.set(exported, locals.get(sp.local?.name));
+      }
+    }
+  }
+
+  /** The function a component export is: through memo(...) and forwardRef(...); lazy(...) loads one. */
+  const fnOf = (n: Node | undefined): Node | undefined => {
+    const e = n && unwrap(n);
+    if (!e) return undefined;
+    if (e.type === "CallExpression") return /^lazy$/.test(e.callee.type === "MemberExpression" ? e.callee.property.name : (e.callee.name ?? "")) ? undefined : fnOf(e.arguments[0]);
+    return e;
+  };
+  const required = (t: Node | undefined, seen = new Set<string>()): boolean => {
+    if (!t) return true;
+    if (t.type === "TSTypeAnnotation") return required(t.typeAnnotation, seen);
+    if (t.type === "TSTypeLiteral") return (t.members as Node[]).some((m) => m.type !== "TSPropertySignature" || !m.optional);
+    if (t.type === "TSIntersectionType") return (t.types as Node[]).some((x) => required(x, seen));
+    if (t.type === "TSParenthesizedType") return required(t.typeAnnotation, seen);
+    if (t.type === "TSTypeReference" && t.typeName.type === "Identifier" && !t.typeParameters) {
+      const name = t.typeName.name;
+      if (seen.has(name) || !types.has(name)) return true;
+      return required(types.get(name), new Set([...seen, name]));
+    }
+    return true;
+  };
+  const needsProps = (fn: Node | undefined): boolean => {
+    if (!fn || !Array.isArray(fn.params) || fn.params.length === 0) return false;
+    const p = fn.params[0];
+    if (p.type === "AssignmentPattern") return false;
+    if (p.typeAnnotation) return required(p.typeAnnotation);
+    if (p.type === "ObjectPattern") return (p.properties as Node[]).some((prop) => prop.type === "ObjectProperty" && prop.value.type !== "AssignmentPattern");
+    return false;
+  };
+
+  return findComponentExports(code).filter((name) => !needsProps(fnOf(exportedAs.has(name) ? exportedAs.get(name) : locals.get(name))));
+}
+
 /** The CSF meta title: `export default { title }` or `const meta = { title }; export default meta`. */
 export function readMetaTitle(code: string): string | undefined {
   const ast = parseTsx(code);
