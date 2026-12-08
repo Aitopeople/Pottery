@@ -64,6 +64,8 @@ export interface DashboardState {
   overridesHash?: string;
   stories: StoryEntry[];
   components: ComponentState[];
+  /** pottery.config.ts failed to load (the previous settings stay in use) or the preview could not restart. */
+  configError?: string;
 }
 
 export type Edits = Record<string, string | { light: string; dark: string } | null>;

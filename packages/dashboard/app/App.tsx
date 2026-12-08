@@ -81,6 +81,13 @@ export function App() {
   useEffect(() => {
     if (locale !== firstLocale.current) reload(false);
   }, [locale, reload]);
+  // pottery.config.ts is edited outside the dashboard: coming back to the window reloads the state (no
+  // remount, so unsaved edits survive) and shows a config that failed to load.
+  useEffect(() => {
+    const onFocus = () => reload(false);
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [reload]);
   const next = LOCALES.find((l) => l.id !== locale)!;
   useEffect(() => {
     if (location.hash.slice(1).split("/")[0] !== screen) location.hash = screen;
@@ -131,6 +138,11 @@ export function App() {
         </nav>
         <main className="main">
           {error && <div className="notice error">{error}</div>}
+          {state?.configError && (
+            <div className="notice error" role="alert">
+              {state.configError}
+            </div>
+          )}
           {notice && (
             <div className="toast" role="status">
               {notice}

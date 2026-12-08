@@ -371,7 +371,11 @@ async function importVite(root: string): Promise<typeof import("vite")> {
   }
 }
 
-export async function startPreviewServer(config: ResolvedConfig, port: number, parentOrigins: string[]): Promise<ViteDevServer> {
+/**
+ * `strictPort`: a restart must come back on the same port, because the open dashboard page's iframe
+ * points at it; the first start may move to a free one.
+ */
+export async function startPreviewServer(config: ResolvedConfig, port: number, parentOrigins: string[], { strictPort = false }: { strictPort?: boolean } = {}): Promise<ViteDevServer> {
   const vite = await importVite(config.root);
   const configFile = config.preview.viteConfig
     ? join(config.root, config.preview.viteConfig)
@@ -386,7 +390,7 @@ export async function startPreviewServer(config: ResolvedConfig, port: number, p
     server: {
       host: "127.0.0.1",
       port,
-      strictPort: false,
+      strictPort,
       // "extended" (Vite 8.4+) also checks modules requested by URL before plugin load hooks, so a file
       // outside the allow-list cannot be read through a module request. Modules reached by imports
       // stay allowed. An older Vite reads it as `true`.

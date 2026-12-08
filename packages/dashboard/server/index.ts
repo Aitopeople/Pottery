@@ -171,6 +171,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
    * file, the Vite config, the fs allow-list), so a config change starts a new one. Restarts run one
    * at a time and several saves during one restart cause one more, with the newest config.
    */
+  /** A config or preview-restart failure the dashboard shows until a later load or restart succeeds. */
+  let configProblem: { kind: "load" | "restart"; file: string; message: string } | undefined;
   let restarting: Promise<void> = Promise.resolve();
   let restartQueued = false;
   const restartPreview = (file: string) => {
@@ -182,12 +184,16 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       try {
         if (previewRunning) await preview.close();
         previewRunning = false;
-        preview = await startPreviewServer(config, previewPort, origins);
+        // Same port or fail: the dashboard page's iframe keeps the address it has.
+        preview = await startPreviewServer(config, previewPort, origins, { strictPort: true });
         previewRunning = true;
         previewAddress = addressOf(preview, previewPort);
+        if (configProblem?.kind === "restart") configProblem = undefined;
         console.log(`[pottery] ${t().configReloaded(file)}`);
       } catch (error) {
-        console.error(`[pottery] ${t().previewRestartFailed(error instanceof Error ? error.message : String(error))}`);
+        const message = error instanceof Error ? error.message : String(error);
+        configProblem = { kind: "restart", file, message };
+        console.error(`[pottery] ${t().previewRestartFailed(message)}`);
       }
     });
     return restarting;
@@ -208,9 +214,12 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       try {
         // Re-import only on a change: each import adds a module instance that is never freed.
         config = await loadConfig(options.root);
+        if (configProblem?.kind === "load") configProblem = undefined;
         void restartPreview(file);
       } catch (error) {
-        console.error(`[pottery] ${t().configReloadFailed(file, error instanceof Error ? error.message : String(error))}`);
+        const message = error instanceof Error ? error.message : String(error);
+        configProblem = { kind: "load", file, message };
+        console.error(`[pottery] ${t().configReloadFailed(file, message)}`);
       } finally {
         loadedStamp = stamp;
         syncing = undefined;
@@ -371,6 +380,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       overrides: source.overrides,
       overridesHash: fileHash(overridesFile()),
       stories: [...listStories(config.root), ...listPages(config)],
+      // In the request's language; the dashboard shows it until the config loads again.
+      configError: configProblem ? (configProblem.kind === "load" ? t().configReloadFailed(configProblem.file, configProblem.message) : t().previewRestartFailed(configProblem.message)) : undefined,
       components: lock ? componentStatus(config.root, lock).map((c) => ({ name: c.name, version: c.entry.version, maturity: c.entry.maturity, implementation: c.entry.implementation, modified: c.modified, missing: c.missing })) : [],
     };
   };
