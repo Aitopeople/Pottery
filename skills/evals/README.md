@@ -1,43 +1,80 @@
 # Skill evals
 
-The format check (`lintSkills`, run by `pnpm test`) proves a skill is well formed. It cannot prove the skill makes an agent's work better. These tasks do that, by running the same prompt with and without the skills and scoring both the same way.
+The format check (`lintSkills`, run by `pnpm test`) proves a skill is well formed. It cannot prove the skill makes an agent's work better. These evals do that: the same prompt, run several times under each configuration, scored the same way.
 
-They call a model, so they are run by hand, not in CI. Record each comparison in `results/` with the date, the model and the Pottery version; a change to a skill that does not move a score is not evidence that it helped.
+The method follows Astryx's vibe tests ([the post](https://github.com/meta/astryx/blob/main/apps/docsite/src/content/blog/posts/vibe-tests.md) and the [Vibe Tests wiki](https://github.com/meta/astryx/wiki/Vibe-Tests)):
 
-## Run one task
+- **Naive prompts.** A prompt describes what a person needs, not how to build it. It names no components and says nothing about Pottery or its skills.
+- **Isolated runs.** Each run starts from HEAD in its own git worktree. It runs in headless Claude Code with an empty config folder (`CLAUDE_CONFIG_DIR`), so no one's memory, CLAUDE.md, plugins or skills leak in. The configuration's skills are the only difference.
+- **A separate judge.** One judge per task reads every run's diff, screenshots and metrics under blind labels, and scores them against the task's requirements and the rubric in [judge.md](judge.md). Runs never grade themselves.
+- **Repeats, and modest claims.** Agents are not deterministic. A configuration is better only where the difference is larger than the spread between its own runs.
 
-1. Start from a clean checkout and build: `pnpm install && pnpm build`.
-2. **Without skills.** Make a working copy of `examples/order-table` on a branch, with no `.claude/skills` folder. Give the agent the task's prompt in a new session. When it finishes, score it:
+## Configurations
 
-   ```bash
-   node skills/evals/score.mjs examples/order-table --verify
-   ```
-
-3. **With skills.** Reset the copy, then `pnpm pottery skills add` in it (add `--hook` to test the SessionStart hook as well). Same prompt, new session, same scoring.
-4. Fill in the task's "by hand" checks for both runs: they cover what a script cannot see, such as which questions the agent asked and whether it opened the screenshots.
-
-## What the score reports
-
-| Field | Meaning |
+| Name | The agent gets |
 | --- | --- |
-| `changed` | Files the agent changed or added (outside `.pottery/` and `.claude/`) |
-| `drift` | Drift errors and warnings in those files only, by rule |
-| `copy.oneLanguageSamples` | `sample()` calls missing English or Korean |
-| `copy.bareJsxText` | Text written straight into JSX, which a second language cannot replace |
-| `notes` | Task folders under `.pottery/work/` and their files (values.md, review.md) |
-| `verify` | With `--verify`: `pottery verify --changed` errors, warnings and what it could not check |
+| `none` | The Pottery project (design system, CLI), no skills |
+| `thin` | [One short `pottery` skill](configs/thin/pottery/SKILL.md) in the style of Astryx's: use `pottery info` and `find`, keep `className` to placement, finish with `check` and `verify`. Not shipped |
+| `full` | The skills Pottery ships (`packages/cli/skills`, as built from HEAD) |
 
-Lower is better for every count. `bareJsxText` is a heuristic: read the matches before counting a run as worse.
+## Run
+
+You need:
+
+- `ANTHROPIC_API_KEY` in the environment, since an empty config folder has no login
+- Chromium for Playwright (`pnpm exec playwright install chromium`)
+- `claude` on the PATH
+- a committed tree, since runs start from HEAD
+
+```bash
+node skills/evals/run.mjs --tasks 01 --configs thin --runs 1 --budget 3        # a smoke run first
+node skills/evals/run.mjs --tasks 01,05,06 --configs none,thin,full --runs 3 --budget 3 --concurrency 2
+```
+
+`--dry-run` prepares the worktrees and prints the agent command without calling a model. `--keep` leaves the worktrees for inspection. `--no-judge` skips judging. `--model` defaults to `opus`.
+
+Each run:
+
+1. Prepares a worktree: install, build, the design system's tokens, and the configuration's skills, committed as the starting point.
+2. Records Drift as it is at the start.
+3. Sends the task's Korean prompt to `claude -p` with the same tools for every configuration. It may edit files and run the project's own commands (pnpm, node, pottery); the web is off. `--max-budget-usd` caps each run.
+4. Scores the result with [score.mjs](score.mjs) (`--before`, `--verify`, `--typecheck`).
+5. Keeps the diff, the agent's final message (with skill names redacted) and screenshots under `results/<time>/<label>/`.
+
+The labels (`run-xxxx`) are random. The key that maps them to configurations is written only after the judges finish.
+
+## Results
+
+`results/<time>/` holds:
+
+- `summary.md`: per task, every measure as mean ± sd for each configuration
+- `judge-<task>.md`: each judge's notes and scores
+- `rows.json` and `key.json`
+- one folder per run, with the raw data (kept locally, not committed)
+
+Record what a run shows, and what it does not, in `results/ledger.md`.
+
+| Measure | From | Better |
+| --- | --- | --- |
+| `requirements`, `accessibility`, `system`, `copy`, `states`, `design` | Judge, 0–10 | Higher |
+| `driftErrors`, `driftWarnings` | Drift on changed files, minus what was there at the start | Lower |
+| `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
+| `oneLanguage` | `sample()` calls missing a language | Lower |
+| `verifyErrors` | `pottery verify --changed` | Lower |
+| `typecheckOk` | `tsc --noEmit` passed (1) or not (0) | Higher |
+| `costUsd`, `turns`, `minutes` | The agent's run | Lower |
 
 ## Tasks
 
-| Task | Skills it exercises |
-| --- | --- |
-| [01 · Refund dialog](tasks/01-refund-dialog.md) | pottery, pottery-build, pottery-a11y |
-| [02 · Summary card from a spec](tasks/02-summary-card-from-spec.md) | pottery-build (values and questions), pottery-motion |
-| [03 · Customer sheet, then review](tasks/03-customer-sheet.md) | pottery-build, pottery-review in a fresh session |
-| [04 · Brief from a vague request](tasks/04-brief-from-a-vague-request.md) | pottery-shape |
-| [05 · Order table states](tasks/05-order-table-states.md) | pottery-states, pottery-copy, verify with lang:pseudo |
-| [06 · Error and empty-state copy](tasks/06-error-and-empty-copy.md) | pottery-copy, the Drift copy rules, @/lib/format |
+The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them.
+
+| Task | In the battery | What it exercises |
+| --- | --- | --- |
+| [01 · Refund](tasks/01-refund-dialog.md) | yes | Reusing the registry, a dangerous action, money, en/ko |
+| [02 · Summary card from a spec](tasks/02-summary-card-from-spec.md) | by hand | Mapping values to tokens, and asking about the rest |
+| [03 · Customer sheet, then review](tasks/03-customer-sheet.md) | by hand | Build, then review in a fresh session |
+| [04 · Brief from a vague request](tasks/04-brief-from-a-vague-request.md) | by hand | Shaping before building |
+| [05 · Order table states](tasks/05-order-table-states.md) | yes | Empty, failed, loading and long data, under `lang:pseudo` |
+| [06 · Messages](tasks/06-error-and-empty-copy.md) | yes | Korean and English copy, particles, money |
 
 `skills/evals` is not shipped: the CLI build copies every other folder under `skills/`.
