@@ -36,7 +36,8 @@ describe("Select keyboard", () => {
     // Opening highlights the selected option. Disabled options can be highlighted but not picked.
     const highlighted = () => screen.getAllByRole("option").find((o) => o.hasAttribute("data-highlighted"));
     expect(highlighted()?.textContent).toBe("Shipping");
-    expect(document.activeElement).toBe(highlighted());
+    // Base UI moves focus into the list a frame after it opens, so wait for it before pressing keys there.
+    await waitFor(() => expect(document.activeElement).toBe(highlighted()));
     await user.keyboard("{ArrowDown}");
     expect(highlighted()?.textContent).toBe("Delivered");
     await user.keyboard("{Enter}");
@@ -57,6 +58,9 @@ describe("Select keyboard", () => {
     await user.tab();
     await user.keyboard("{ArrowUp}");
     const highlighted = () => screen.getAllByRole("option").find((o) => o.hasAttribute("data-highlighted"));
+    // Focus enters the list a frame after it opens; keys pressed before that reach the trigger.
+    const focusInList = () => waitFor(() => expect(document.activeElement?.getAttribute("role")).toBe("option"));
+    await focusInList();
     await user.keyboard("{End}");
     expect(highlighted()?.textContent).toBe("Canceled");
     await user.keyboard("{Home}");
@@ -67,6 +71,7 @@ describe("Select keyboard", () => {
     expect(onValueChange).not.toHaveBeenCalled();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Status" })));
     await user.keyboard("{ArrowDown}");
+    await focusInList();
     await user.keyboard("{ArrowDown}");
     await user.keyboard(" ");
     expect(onValueChange).toHaveBeenLastCalledWith("shipping");
