@@ -5,7 +5,7 @@ import { readTokenSource } from "../tokens/source.js";
 import { classifyClass } from "./classes.js";
 import { checkCss } from "./css.js";
 import { applyIgnores, isSuppressed, parseIgnore } from "./exceptions.js";
-import { resolveRules } from "./rules.js";
+import { DEFAULT_TOKEN_REQUIRED, resolveRules } from "./rules.js";
 import { specToken, type SpecRules } from "./suggest.js";
 import { buildThemeIndex } from "./theme.js";
 import { checkTsx } from "./tsx.js";
@@ -91,6 +91,43 @@ describe("spec rules by property", () => {
     const rec = (text: string) => out.findings.find((f) => f.text === text)!.candidates!.find((c) => c.recommended)?.replacement;
     expect(rec("pr-[32px]")).toBe("pr-xl");
     expect(rec("md:p-[12px]")).toBe("md:p-sm");
+  });
+});
+
+describe("layout and size candidates", () => {
+  const sizeRules = resolveRules({ css: { tokenRequired: { ...DEFAULT_TOKEN_REQUIRED, height: "layout.*", "max-width": "container.*" } } });
+  const layoutSpec: SpecRules = new Map([
+    ["Container", new Map([["padding", "layout.gutter-narrow"]])],
+    ["Button", new Map([["height", "spacing.control-md"]])],
+  ]);
+  const ctx = (r = rules) => ({ ...ctxFor(), rules: r, spec: layoutSpec });
+  const candidates = (code: string, text: string, r = rules) =>
+    checkTsx(code, ctx(r)).findings.find((f) => f.text === text)?.candidates?.map((c) => `${c.recommended ? "*" : ""}${c.replacement}`);
+
+  it("offers layout tokens next to spacing, as a variable, and recommends one the spec names", () => {
+    expect(candidates(`<div className="p-[48px]" />`, "p-[48px]")).toEqual(["p-2xl", "p-(--layout-section-gap)"]);
+    expect(candidates(`<Container className="lg:px-[16px]" />`, "lg:px-[16px]")).toEqual(["*lg:px-(--layout-gutter-narrow)", "lg:px-md"]);
+  });
+
+  it("treats layout.* and container.* in tokenRequired as the size category", () => {
+    expect(sizeRules.tokenCategories.has("layout")).toBe(true);
+    expect(rules.tokenCategories.has("layout")).toBe(false);
+    expect(candidates(`<div className="h-[40px]" />`, "h-[40px]")).toBeUndefined(); // sizes are not required by default
+  });
+
+  it("suggests spacing, layout and container tokens for arbitrary sizes", () => {
+    expect(candidates(`<Button className="md:h-[36px]" />`, "md:h-[36px]", sizeRules)).toEqual(["*md:h-control-md"]);
+    expect(candidates(`<div className="max-w-[1376px]" />`, "max-w-[1376px]", sizeRules)).toEqual(["max-w-(--container-2xl)"]);
+    // spacing.2xl by name would be max-w-2xl, which Drift flags because container has a 2xl too.
+    expect(candidates(`<div className="max-w-[48px]" />`, "max-w-[48px]", sizeRules)).toEqual(["max-w-(--spacing-2xl)", "max-w-(--layout-section-gap)"]);
+    expect(candidates(`<div className="max-w-[1000px]" />`, "max-w-[1000px]", sizeRules)).toEqual(["max-w-(--container-lg)"]); // nearest
+  });
+
+  it("suggests layout tokens for hard-coded CSS sizes", () => {
+    const out = checkCss(".page { height: 24px; max-width: 64rem; }", { ...ctx(sizeRules), file: "src/a.css" });
+    const replacements = (prop: string) => out.findings.find((f) => f.property === prop)?.candidates?.map((c) => c.replacement);
+    expect(replacements("height")).toEqual(["var(--spacing-lg)", "var(--layout-gutter)"]);
+    expect(replacements("max-width")).toEqual(["var(--container-lg)"]);
   });
 });
 

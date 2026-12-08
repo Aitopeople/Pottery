@@ -190,6 +190,24 @@ export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: S
   return { ...base, rule: "off-theme-class", message: coreMessages().drift.offThemeUtility(cls) };
 }
 
+const ARBITRARY_TAIL = /-\[[^\]]+\]$/;
+
+/**
+ * The class that applies `token` where `cls` has an arbitrary value. By name only where the utility looks
+ * the token's namespace up and Drift would accept the result; otherwise by variable, which works for any
+ * namespace: `px-(--layout-gutter)` (Tailwind has no layout namespace), `max-w-(--container-2xl)` (spacing
+ * shadows container names, and Tailwind reads container names for widths only).
+ */
+export function tokenClass(cls: string, prefix: string, token: ResolvedToken, theme: ThemeIndex): string {
+  const family = FAMILY_BY_PREFIX.get(prefix);
+  const byName =
+    !!family &&
+    family.namespaces.includes(token.namespace) &&
+    token.namespace !== "container" &&
+    !(family.category === "layout" && hasName(theme, "container", token.name));
+  return cls.replace(ARBITRARY_TAIL, byName ? `-${token.name}` : `-(${token.cssVar})`);
+}
+
 export function messageFor(rule: RuleId, subject: string): string {
   const m = coreMessages().drift;
   switch (rule) {
