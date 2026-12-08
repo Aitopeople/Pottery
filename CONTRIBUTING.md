@@ -4,7 +4,7 @@ Thanks for helping. Pottery is early: issues that describe a real design-system 
 
 ## Setup
 
-Node 22.18+ and pnpm 10.
+Node 22.18+ and pnpm 12 (`packageManager` pins the exact version; `pnpm self-update` picks it up).
 
 ```bash
 pnpm install

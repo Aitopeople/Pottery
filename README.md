@@ -16,7 +16,7 @@
   <img alt="status: alpha" src="https://img.shields.io/badge/status-alpha-b9532c" />
   <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-2e6eec" />
   <img alt="node 22.18+" src="https://img.shields.io/badge/node-22.18%2B-198749" />
-  <img alt="pnpm 10" src="https://img.shields.io/badge/pnpm-10-f69220" />
+  <img alt="pnpm 12" src="https://img.shields.io/badge/pnpm-12-f69220" />
 </p>
 
 <p align="center">
@@ -110,7 +110,7 @@ To make your own design system, copy [`design-system`](design-system) into its o
 
 ## Development
 
-Requires Node 22.18+ (for native TypeScript config loading) and pnpm 10.
+Requires Node 22.18+ (for native TypeScript config loading) and pnpm 12.
 
 ```bash
 pnpm install
