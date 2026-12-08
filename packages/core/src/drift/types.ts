@@ -15,6 +15,7 @@ export type RuleId =
   | "custom-component"
   | "layout-only-classname"
   | "no-theme-overrides"
+  | "no-reach-in-selectors"
   | "parse-error";
 
 export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "motion" | "other";

@@ -43,6 +43,8 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   "layout-only-classname": "warn",
   // dark: colours at a call site fork the theme; tokens already switch with light-dark().
   "no-theme-overrides": "warn",
+  // [&_svg]: or *: on a design-system component styles internals its props and variants own.
+  "no-reach-in-selectors": "warn",
   "modified-component": "off",
   "custom-component": "off",
   // A file that does not parse was not checked; passing it silently would hide every finding in it.

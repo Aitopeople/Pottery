@@ -21,6 +21,7 @@ export const ko: CoreMessages = {
     layoutOnlyClassName: (cls, element, source) =>
       `${cls}: ${element}의 모양을 바꾼다. className은 여백·크기·위치처럼 배치에만 쓴다. prop이나 variant를 쓰거나 ${source}에 추가한다`,
     themeOverride: (cls) => `${cls}: 다크 모드에서만 색을 바꾼다. 토큰은 light-dark()로 라이트·다크를 이미 전환한다. 두 값을 가진 Semantic 토큰을 쓴다`,
+    reachIn: (cls, element, source) => `${cls}: ${element}의 내부를 밖에서 꾸민다. 내부는 컴포넌트가 맡는다. prop이나 variant를 쓰거나 ${source}에 추가한다`,
     experimentalComponent: (name) => `${name}은(는) experimental이다: API와 모양이 어느 릴리스에서든 바뀔 수 있다`,
     deprecatedComponent: (name) => `${name}은(는) 폐기 예정이다: 제거되기 전에 대체 컴포넌트로 옮긴다`,
   },

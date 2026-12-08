@@ -6,7 +6,7 @@ import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { requiredCategory, severityOf } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
 import type { Finding, ReviewCandidate } from "./types.js";
-import { defaultComponentOf, isThemeOverride, restyleGroup } from "./usage.js";
+import { defaultComponentOf, isReachIn, isThemeOverride, restyleGroup } from "./usage.js";
 
 // Babel's AST is walked generically; a loose node type keeps the walker short.
 type Node = { type: string; loc?: { start: { line: number; column: number }; end: { line: number; column: number } }; start?: number; end?: number; [key: string]: any };
@@ -283,28 +283,28 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   };
 
   /**
-   * layout-only-classname: on a design-system component, className places the element (margin, size,
-   * position, flex and grid item properties). A class that changes its look conflicts with the
-   * component's own classes, because cn joins rather than merges.
+   * Classes on a design-system component. layout-only-classname: className places the element (margin,
+   * size, position, flex and grid item properties); a class that changes its look conflicts with the
+   * component's own classes, because cn joins rather than merges. no-reach-in-selectors: a variant such as
+   * `[&_svg]:` or `*:` styles the component's internals, which its props and variants own.
    */
-  const checkPlacement = (strings: StaticString[], element: string, system: SystemElement) => {
-    if (ctx.rules.severity["layout-only-classname"] === "off") return;
+  const checkComponentClasses = (strings: StaticString[], element: string, system: SystemElement) => {
+    const placement = ctx.rules.severity["layout-only-classname"];
+    const reachIn = ctx.rules.severity["no-reach-in-selectors"];
+    // A part with no look of its own (PopoverTrigger) has no internals to reach into either.
     const accepted = new Set<string>(ctx.usage?.get(system.item)?.classNameAccepts?.[system.name] ?? []);
     if (accepted.has("*")) return;
+    const push = (rule: "layout-only-classname" | "no-reach-in-selectors", cls: string, line: number, column: number, message: string) =>
+      findings.push({ rule, severity: ctx.rules.severity[rule], file: ctx.file, line, column, message, text: cls, element });
     eachClass(strings, (cls, line, column) => {
       if (ctx.rules.ignoreClasses.some((r) => r.test(cls))) return;
+      if (isReachIn(cls)) {
+        if (reachIn !== "off") push("no-reach-in-selectors", cls, line, column, coreMessages().drift.reachIn(cls, element, system.source));
+        return;
+      }
+      if (placement === "off") return;
       const group = restyleGroup(cls, ctx.theme);
-      if (!group || accepted.has(group)) return;
-      findings.push({
-        rule: "layout-only-classname",
-        severity: ctx.rules.severity["layout-only-classname"],
-        file: ctx.file,
-        line,
-        column,
-        message: coreMessages().drift.layoutOnlyClassName(cls, element, system.source),
-        text: cls,
-        element,
-      });
+      if (group && !accepted.has(group)) push("layout-only-classname", cls, line, column, coreMessages().drift.layoutOnlyClassName(cls, element, system.source));
     });
   };
 
@@ -409,7 +409,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           // With `render={<Button />}` the className lands on the rendered element, so that one decides.
           const rendered = renderedElement(open);
           const target = rendered === undefined ? systemElement(name) : rendered && systemElement(rendered);
-          if (target) checkPlacement(strings, rendered || name, target);
+          if (target) checkComponentClasses(strings, rendered || name, target);
         } else if (attrName === "style" && attr.value?.expression?.type === "ObjectExpression") {
           checkStyle(attr.value.expression, name);
         } else if (attr.value) {

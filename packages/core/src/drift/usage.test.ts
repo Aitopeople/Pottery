@@ -7,7 +7,7 @@ import { resolveRules } from "./rules.js";
 import { buildThemeIndex } from "./theme.js";
 import { checkTsx } from "./tsx.js";
 import type { RuleId } from "./types.js";
-import { loadUsageIndex, restyleGroup, type UsageIndex } from "./usage.js";
+import { isReachIn, loadUsageIndex, restyleGroup, type UsageIndex } from "./usage.js";
 
 const systemDir = resolve(import.meta.dirname, "../../../../design-system");
 const theme = buildThemeIndex(generateTokens(readTokenSource(systemDir)));
@@ -98,6 +98,23 @@ describe("layout-only-classname", () => {
     const index = loadUsageIndex(systemDir);
     expect(index.get("box")?.classNameAccepts?.Box).toContain("background");
     expect(index.get("popover")?.classNameAccepts?.PopoverTrigger).toEqual(["*"]);
+  });
+});
+
+describe("no-reach-in-selectors", () => {
+  it("knows reach-in variants from ancestors, states and named variants", () => {
+    for (const cls of ["[&_svg]:size-sm", "[&>*]:p-0", "[&_*]:text-fg", "*:rounded-none", "**:text-fg", "hover:[&>span]:underline", "[&[data-x]_svg]:hidden", "[&+p]:mt-0"]) expect(isReachIn(cls), cls).toBe(true);
+    for (const cls of ["[&:hover]:bg-surface", "[.dark_&]:bg-surface", "has-[>svg]:px-sm", "has-[[role=checkbox]]:pr-0", "group-hover:opacity-100", "data-[state=open]:rotate-180", "[&:is(>svg)]:hidden", "[&\\_svg]:hidden", "mt-md"]) expect(isReachIn(cls), cls).toBe(false);
+  });
+
+  it("flags them on a design-system component only, once, and not as a restyle", () => {
+    const out = checkTsx(`${IMPORTS}const a = <><Button className="[&_svg]:text-primary w-full" /><div className="[&_svg]:hidden" /></>;`, ctx()).findings;
+    expect(out.map((f) => [f.rule, f.text, f.element])).toEqual([["no-reach-in-selectors", "[&_svg]:text-primary", "Button"]]);
+    expect(out[0].message).toContain("@/components/ui/button");
+  });
+
+  it("leaves a part with no look of its own alone", () => {
+    expect(texts(`<PopoverTrigger className="[&_svg]:size-sm" />`, "no-reach-in-selectors")).toEqual([]);
   });
 });
 

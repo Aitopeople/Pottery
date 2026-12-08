@@ -76,6 +76,31 @@ export function isThemeOverride(cls: string, theme: ThemeIndex): boolean {
   return !!hasName(theme, "color", name) || /^(transparent|current|white|black)$/.test(name) || /^[a-z]+-\d{2,3}$/.test(name);
 }
 
+/** Drop nested `[…]` and `(…)` groups, innermost first, so only the outer selector is left. */
+function stripGroups(selector: string): string {
+  let out = selector;
+  for (let prev = ""; prev !== out; ) {
+    prev = out;
+    out = out.replace(/\[[^[\]]*\]|\([^()]*\)/g, "");
+  }
+  return out;
+}
+
+/**
+ * A variant that styles what is inside or next to the element: `*:`, `**:`, or an arbitrary variant with a
+ * combinator after `&` (`[&_svg]:`, `[&>*]:`, `[&+p]:`). `[&:hover]:`, an ancestor such as `[.dark_&]:`,
+ * and named variants (`has-[…]:`, `group-hover:`, `data-[…]:`) are not reach-ins. Escaped characters and
+ * combinators inside nested brackets or parentheses (`[&:is(>svg)]`, `[&[data-x="a_b"]]`) do not count.
+ */
+export function isReachIn(cls: string): boolean {
+  return splitVariants(cls).variants.some((v) => {
+    if (v === "*" || v === "**") return true;
+    if (!v.startsWith("[") || !v.endsWith("]")) return false;
+    const selector = stripGroups(v.slice(1, -1).replace(/\\./g, ""));
+    return /&.*[_>+~]/.test(selector);
+  });
+}
+
 /**
  * The look a class changes, or undefined for a class that only places the element (margin, size,
  * position, display, flex and grid item properties) or that Drift does not know. Unknown classes are
