@@ -46,8 +46,17 @@
   },
   "dependencies": {
     "@ptry/core": "workspace:*",
+    "axe-core": "^4.14.1",
     "magic-string": "^1.4.5",
     "vite": "^8.4.1"
+  },
+  "peerDependencies": {
+    "playwright": ">=1.50"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@babel/core": "^8.1.5",

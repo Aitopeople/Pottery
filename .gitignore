@@ -4,5 +4,7 @@ coverage/
 *.log
 .DS_Store
 **/.pottery/cache/
+# Copied from skills/ by the CLI build
+packages/cli/skills/
 # Generated at pack time from drift-rules.ts
 design-system/drift-rules.js

@@ -18,10 +18,12 @@ const VIRTUAL_ID = "virtual:pottery-preview";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const INSPECT_ID = "virtual:pottery-inspect";
 const RESOLVED_INSPECT_ID = "\0" + INSPECT_ID;
-const INSPECT_RUNTIME = fileURLToPath(new URL("../../runtime/inspect.js", import.meta.url));
+// Built, this file is dist/server/preview.js; run from source (tests), server/preview.ts.
+const RUNTIME_DIR = [new URL("../../runtime/", import.meta.url), new URL("../runtime/", import.meta.url)].map((u) => fileURLToPath(u)).find((dir) => existsSync(join(dir, "inspect.js")))!;
+const INSPECT_RUNTIME = join(RUNTIME_DIR, "inspect.js");
 const MOTION_ID = "virtual:pottery-motion";
 const RESOLVED_MOTION_ID = "\0" + MOTION_ID;
-const MOTION_RUNTIME = fileURLToPath(new URL("../../runtime/motion.js", import.meta.url));
+const MOTION_RUNTIME = join(RUNTIME_DIR, "motion.js");
 
 /**
  * Runs before React loads: a minimal DevTools hook (or the real one, when installed) wrapped to keep
@@ -136,13 +138,14 @@ const root = createRoot(rootEl);
 let failedId = null;
 let attempt = 0;
 
+// data-pottery-error marks what the preview draws instead of a story, so \`pottery verify\` can report it.
 class Boundary extends Component {
   constructor(props) { super(props); this.state = { error: null }; }
   static getDerivedStateFromError(error) { return { error }; }
   componentDidCatch() { failedId = this.props.storyId; }
   render() {
     // light-dark() keeps the stack readable on a dark preview as well as a light one.
-    if (this.state.error) return createElement("pre", { style: { color: "light-dark(#b42318, #ff9b8f)", whiteSpace: "pre-wrap", font: "12px monospace" } }, String(this.state.error.stack || this.state.error));
+    if (this.state.error) return createElement("pre", { "data-pottery-error": "", style: { color: "light-dark(#b42318, #ff9b8f)", whiteSpace: "pre-wrap", font: "12px monospace" } }, String(this.state.error.stack || this.state.error));
     return this.props.children;
   }
 }
@@ -192,7 +195,7 @@ async function render(id, nextOverrides) {
   if (id.startsWith("${PAGE_PREFIX}")) return renderPage(id, seq);
   const [file, name] = id.split("::");
   const load = stories["/" + file];
-  if (!load) { root.render(createElement("p", null, L.storyNotFound + id)); return; }
+  if (!load) { root.render(createElement("p", { "data-pottery-error": "" }, L.storyNotFound + id)); return; }
   const mod = await load();
   if (seq !== renderSeq) return;
   const meta = mod.default || {};
@@ -221,12 +224,12 @@ function boundaryFor(id, child) {
 async function renderPage(id, seq) {
   const [file, name] = id.slice("${PAGE_PREFIX}".length).split("::");
   const load = pages["/" + file];
-  if (!load) { root.render(createElement("p", null, L.pageNotFound + id)); return; }
+  if (!load) { root.render(createElement("p", { "data-pottery-error": "" }, L.pageNotFound + id)); return; }
   const mod = await load();
   if (seq !== renderSeq) return;
   const Page = name === "default" ? mod.default : mod[name];
   post({ type: "pottery:story", id, hasRender: true, args: [] });
-  if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", null, L.notComponent + id)); return; }
+  if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", { "data-pottery-error": "" }, L.notComponent + id)); return; }
   const decorators = setup.decorators || (setup.default && setup.default.decorators) || [];
   let View = () => createElement(Page);
   for (const d of decorators) { const Inner = View; View = () => d(Inner); }

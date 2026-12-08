@@ -126,7 +126,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/calendar.tsx": "dd8992eea655c2081e1b3b8a1beadf829c54948553f6ada213470e2b8ed878c1",
+        "src/components/ui/calendar.tsx": "6e54f9b893f574022d07d66e33e36fded8d4c619e5c82e340aea19fc6776a9ad",
         "src/components/ui/calendar.stories.tsx": "ae4b9b155de066ad9aea6851443503591270e6a2f4182ef2b2c67d557072bd44"
       }
     },
@@ -360,7 +360,7 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/hover-card.tsx": "4eb001bf269ab99048a32765fe58e1319a9d9bc8a7bb446067905b0ca61e2cb2",
+        "src/components/ui/hover-card.tsx": "0ad249e8f7cdeb1ef9c9e2f05454ee7f9f1e2bca3405f744c61201905d600562",
         "src/components/ui/hover-card.stories.tsx": "39a85d82abaad62d010145fd76c84dc20d026831dec0deb0a71d74ceead08fc3"
       }
     },

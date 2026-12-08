@@ -1,11 +1,14 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { t } from "./messages.js";
+import { installSessionHook, printSkillsResult, skillSource, SETTINGS_FILE } from "./skills.js";
 import {
   buildRegistry,
   buildTokens,
   findConfigFile,
+  DEFAULT_SKILLS_DIR,
   installComponents,
+  installSkills,
   loadConfig,
   readRegistryIndex,
   resolveConfig,
@@ -72,7 +75,8 @@ function report(root: string, result: InstallResult): void {
 
 export async function runInit(
   root: string,
-  opts: { system?: string; package?: string; components?: string; existing?: boolean },
+  opts: { system?: string; package?: string; components?: string; existing?: boolean; skills?: boolean; hook?: boolean },
+  version = "0.0.0",
 ): Promise<void> {
   if (opts.existing) {
     throw new Error(t().init.existingUnsupported);
@@ -128,6 +132,14 @@ export async function runInit(
 
   for (const f of created) console.log(t().init.created(toPosix(relative(root, f))));
   report(root, result);
+  if (opts.skills !== false) {
+    const source = skillSource(version);
+    if (existsSync(source.dir)) {
+      console.log(`\n${t().skills.installedTo(DEFAULT_SKILLS_DIR)}`);
+      printSkillsResult(installSkills(root, source));
+    }
+  }
+  if (opts.hook) console.log(installSessionHook(root) === "added" ? t().skills.hookAdded(SETTINGS_FILE) : t().skills.hookPresent(SETTINGS_FILE));
   console.log(t().init.pathsHint);
 }
 

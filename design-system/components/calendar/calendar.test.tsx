@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { ko } from "react-day-picker/locale";
 import { Calendar } from "@/components/ui/calendar";
 
 const focusedDay = () => document.activeElement?.textContent;
@@ -48,5 +49,12 @@ describe("Calendar keyboard", () => {
     await user.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
     expect(focusedDay()).toBe("14");
     expect(screen.getByRole("button", { name: /December 12th/ }).hasAttribute("disabled")).toBe(true);
+    // The name starts with the number on the button, so speech input can say what it sees (WCAG 2.5.3).
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("14, Monday, December 14th, 2026");
+  });
+
+  it("starts each day's name with its number in Korean too", () => {
+    render(<Calendar locale={ko} mode="single" defaultMonth={new Date(2026, 11, 1)} />);
+    expect(screen.getByRole("button", { name: "7, 2026년 12월 7일 월요일" }).textContent).toBe("7");
   });
 });

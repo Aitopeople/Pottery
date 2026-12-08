@@ -15,7 +15,7 @@ describe("DatePicker keyboard", () => {
     await user.keyboard("{Enter}");
     await screen.findByRole("dialog");
     // No value yet: focus lands on today.
-    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^Today/));
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^\d+, Today/));
     await user.keyboard("{ArrowRight}{Enter}");
     expect(onChange).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
