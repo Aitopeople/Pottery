@@ -675,8 +675,8 @@
       "implementation": "base-ui",
       "maturity": "beta",
       "files": {
-        "src/components/ui/table.tsx": "e0bb55cd700c01906de505810246608af87c8a54ba91dff69acbc9cbb6908c1c",
-        "src/components/ui/table.stories.tsx": "77e326cbf8b3ff58907aa6c1d2f61e06fa9997644ab5563435c7a31375deced5"
+        "src/components/ui/table.tsx": "47e6b1fdf5f8dcf4ed45ab4de031e3b188dc22788bf5feceeb53d00e4534a614",
+        "src/components/ui/table.stories.tsx": "17c91f2f7880cac1e45be379914b6ac2e8c48032df80551e5893891ef4fa3066"
       }
     },
     "tabs": {

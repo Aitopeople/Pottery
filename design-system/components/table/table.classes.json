@@ -1,5 +1,5 @@
 {
-  "container": "relative w-full overflow-x-auto",
+  "container": "relative w-full overflow-x-auto rounded-sm outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
   "table": "w-full caption-bottom border-collapse text-body-sm text-fg",
   "header": "border-b border-line",
   "body": "[&_tr:last-child]:border-b-0",

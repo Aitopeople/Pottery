@@ -17,14 +17,15 @@ None. Alignment comes from `align` on TableHead and TableCell (`align="right"` f
 
 - `default` — rows at rest, with a caption → `Default`
 - `selected` — `TableRow selected` renders `data-selected` and a `color.primary.subtle` background → `Default`
+- `scrollable` — the table is wider than its container: the container scrolls sideways, takes focus and renders `data-scrollable` → `Scrollable`
 - Hover tints the row with `color.surface.subtle`; it is a pointer interaction, so it has no story.
 
 ## Accessibility
 
 - Role: native `<table>` inside a scroll container. `TableHeader` is `<thead>`, `TableRow` is `<tr>`, `TableHead` is `<th>`, `TableCell` is `<td>`, `TableCaption` is `<caption>`. Header cells in `<thead>` label their columns; give a row header `scope="row"`.
-- Keyboard: the table itself takes no focus. Controls inside cells (Checkbox, Button) follow the normal `Tab` order.
-- Focus: no focus style of its own; controls in cells show their own focus ring.
-- Name: a `TableCaption`, or `aria-label` on `Table` (it is passed to the `<table>`).
+- Keyboard: controls inside cells (Checkbox, Button) follow the normal `Tab` order. When the table is wider than its container, the container takes focus too (`tabIndex=0`), so keyboard users can scroll it with the arrow keys; a table that fits adds no Tab stop.
+- Focus: the scrolling container shows the `color.focus` ring, 2px with a 2px offset, on `:focus-visible`; controls in cells show their own focus ring.
+- Name: a `TableCaption`, or `aria-label` on `Table` (it is passed to the `<table>`). A scrolling container is a `region` named the same way (the caption through `aria-labelledby`).
 - Right-align numeric columns.
 - `selected` is shown by color alone: pair it with a checkbox in the row so the state is visible without color (Data Table does this).
 

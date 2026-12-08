@@ -17,14 +17,15 @@
 
 - `default` — 캡션이 있는 기본 상태 → `Default`
 - `selected` — `TableRow selected`. `data-selected`가 붙고 배경이 `color.primary.subtle`이 된다 → `Default`
+- `scrollable` — 표가 컨테이너보다 넓다. 컨테이너가 가로로 스크롤되고 포커스를 받으며 `data-scrollable`이 붙는다 → `Scrollable`
 - hover는 행을 `color.surface.subtle`로 칠한다. 포인터 상호작용이라 스토리가 없다.
 
 ## 접근성
 
 - 역할: 스크롤 컨테이너 안의 네이티브 `<table>`. `TableHeader`는 `<thead>`, `TableRow`는 `<tr>`, `TableHead`는 `<th>`, `TableCell`은 `<td>`, `TableCaption`은 `<caption>`이다. `<thead>` 안의 헤더 셀이 열의 이름이 된다. 행 헤더에는 `scope="row"`를 준다.
-- 키보드: 표 자체는 포커스를 받지 않는다. 셀 안의 컨트롤(Checkbox, Button)은 일반 `Tab` 순서를 따른다.
-- 포커스: 표에는 포커스 스타일이 없다. 셀 안의 컨트롤이 자기 포커스 링을 보여 준다.
-- 이름: `TableCaption`을 두거나 `Table`에 `aria-label`을 준다(`<table>`에 그대로 전달된다).
+- 키보드: 셀 안의 컨트롤(Checkbox, Button)은 일반 `Tab` 순서를 따른다. 표가 컨테이너보다 넓으면 컨테이너도 포커스를 받아(`tabIndex=0`) 키보드 사용자가 방향키로 스크롤할 수 있다. 컨테이너에 맞는 표는 Tab 멈춤을 더하지 않는다.
+- 포커스: 스크롤되는 컨테이너는 `:focus-visible`에서 `color.focus` 링(두께 2px, 오프셋 2px)을 보여 준다. 셀 안의 컨트롤은 자기 포커스 링을 보여 준다.
+- 이름: `TableCaption`을 두거나 `Table`에 `aria-label`을 준다(`<table>`에 그대로 전달된다). 스크롤되는 컨테이너는 같은 이름의 `region`이다(캡션은 `aria-labelledby`로 연결).
 - 숫자 열은 오른쪽 정렬한다.
 - `selected`는 색으로만 표시된다. 색 없이도 상태가 보이도록 행에 체크박스를 함께 둔다(Data Table이 그렇게 한다).
 

@@ -35,6 +35,7 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - Dashboard: faster first preview, a colour drag previews as it moves, fewer repeated requests, and the light/dark choice holds across screens.
 
 **Default design system**
+- A Table wider than its container (and so every Data Table on a narrow screen) can be scrolled from the keyboard: the scroll container takes focus only while it scrolls, shows the focus ring, and is a region named by the table's caption or `aria-label`. `pottery verify` found it at 360px (axe `scrollable-region-focusable`). A `Scrollable` story shows the state.
 - New `color.primary.fg` for primary text on `primary-subtle`: the selected Pagination page, Sidebar and Tree items, primary Badge, Marker, Attachment and Trace now pass 4.5:1 contrast in light and dark. Calendar days outside the month are readable too.
 - A ghost Button with `aria-current="page"` shows as the current item, and a TableHead or TableCell holding a checkbox drops its end padding, so Pagination and DataTable no longer restyle Button and Table cells through `className`.
 - Dialog, AlertDialog, Sheet and Drawer declare their Title as a required part of the Content in `meta.composition` and their specs.
