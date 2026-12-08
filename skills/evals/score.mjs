@@ -19,8 +19,9 @@ const pottery = (...rest) => {
   try {
     return execFileSync(process.execPath, [cli, ...rest, "--lang", "en"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
   } catch (error) {
-    // check and verify exit 1 when they find errors; their JSON is still on stdout.
-    if (error.stdout) return error.stdout;
+    // check and verify exit 1 when they find errors; their JSON is still on stdout. verify with nothing
+    // to render exits 1 with empty stdout, which the caller treats as "no targets".
+    if (typeof error.status === "number") return error.stdout ?? "";
     throw error;
   }
 };

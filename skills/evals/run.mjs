@@ -6,7 +6,7 @@
 //
 //   node skills/evals/run.mjs [--tasks 01,05,06] [--configs none,thin,full] [--runs 3] [--model opus]
 //                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
-//                             [--use-login]
+//                             [--use-login] [--finish <key.json>]
 //
 // Authentication: an empty config folder has no login, so either ANTHROPIC_API_KEY is set, or
 // --use-login copies your Claude Code login file (and only that) into each run's config folder for the
@@ -227,25 +227,40 @@ async function pool(items, limit, fn) {
   }));
 }
 
+// --finish <key.json>: a battery stopped early. Judge and summarize the runs in --out that finished
+// (agent report and metrics present), using the key the stopped run kept in its scratch folder.
+const finishKey = opt("finish", undefined);
+let plan;
+let keyFile;
 preflight();
-const plan = tasks.flatMap((task) => configs.flatMap((config) => Array.from({ length: runs }, (_, i) => ({ task, config, run: i + 1 }))));
-const labels = blindLabels(plan.length);
-plan.forEach((job, i) => (job.label = labels[i]));
-mkdirSync(out, { recursive: true });
 mkdirSync(scratch, { recursive: true });
-// The key stays outside the results until the judges are done, so no judge can read it.
-const keyFile = join(scratch, "key.json");
-writeFileSync(keyFile, JSON.stringify(Object.fromEntries(plan.map((j) => [j.label, { task: j.task.id, config: j.config, run: j.run }])), null, 2));
-log(`${plan.length} runs (${tasks.length} tasks × ${configs.length} configurations × ${runs}), model ${model}, up to $${budget} each → ${out}`);
+if (finishKey) {
+  keyFile = resolve(finishKey);
+  const entries = Object.entries(JSON.parse(readFileSync(keyFile, "utf8")));
+  plan = entries
+    .filter(([label]) => existsSync(join(out, label, "agent.json")) && existsSync(join(out, label, "metrics.json")))
+    .map(([label, k]) => ({ label, task: tasks.find((t) => t.id === k.task), config: k.config, run: k.run }))
+    .filter((j) => j.task);
+  log(`finishing ${plan.length} of ${entries.length} runs in ${out}`);
+} else {
+  plan = tasks.flatMap((task) => configs.flatMap((config) => Array.from({ length: runs }, (_, i) => ({ task, config, run: i + 1 }))));
+  const labels = blindLabels(plan.length);
+  plan.forEach((job, i) => (job.label = labels[i]));
+  mkdirSync(out, { recursive: true });
+  // The key stays outside the results until the judges are done, so no judge can read it.
+  keyFile = join(scratch, "key.json");
+  writeFileSync(keyFile, JSON.stringify(Object.fromEntries(plan.map((j) => [j.label, { task: j.task.id, config: j.config, run: j.run }])), null, 2));
+  log(`${plan.length} runs (${tasks.length} tasks × ${configs.length} configurations × ${runs}), model ${model}, up to $${budget} each → ${out}`);
 
-// Run jobs in a shuffled order so time of day or API load does not line up with a configuration.
-const shuffled = [...plan].sort(() => Math.random() - 0.5);
-// Preparing a worktree (install, build) is synchronous; agents, scoring and judges run in parallel up to --concurrency.
-await pool(shuffled, dryRun ? 1 : parallel, runJob);
+  // Run jobs in a shuffled order so time of day or API load does not line up with a configuration.
+  const shuffled = [...plan].sort(() => Math.random() - 0.5);
+  // Preparing a worktree (install, build) is synchronous; agents, scoring and judges run in parallel up to --concurrency.
+  await pool(shuffled, dryRun ? 1 : parallel, runJob);
+}
 
 const judged = {};
 if (!dryRun && !flag("no-judge")) {
-  for (const task of tasks) {
+  for (const task of tasks.filter((t) => plan.some((j) => j.task.id === t.id))) {
     log(`judging ${task.id}`);
     try {
       const verdict = await judge(task, plan.filter((j) => j.task.id === task.id).map((j) => j.label).sort());
@@ -264,6 +279,7 @@ const read = (label, file) => {
 };
 const rows = plan.map((j) => ({ task: j.task.id, config: j.config, label: j.label, numbers: runNumbers(read(j.label, "metrics.json"), read(j.label, "agent.json"), judged[j.label]) }));
 writeFileSync(join(out, "rows.json"), `${JSON.stringify(rows, null, 2)}\n`);
-const summary = `# Eval ${basename(out)}\n\nModel ${model}, ${runs} runs per task and configuration, budget $${budget} a run. Judge dimensions: ${JUDGE_DIMENSIONS.join(", ")} (0-10, higher is better); the rest are counts, cost and time (lower is better). Mean ± sd over runs.\n\n${summarize(rows)}`;
+const partial = finishKey ? ` Stopped early: ${plan.length} finished runs, so configurations have unequal run counts (see rows.json).` : "";
+const summary = `# Eval ${basename(out)}\n\nModel ${model}, ${finishKey ? "up to " : ""}${runs} runs per task and configuration, budget $${budget} a run. Judge dimensions: ${JUDGE_DIMENSIONS.join(", ")} (0-10, higher is better); the rest are counts, cost and time (lower is better). Mean ± sd over runs.${partial}\n\n${summarize(rows)}`;
 writeFileSync(join(out, "summary.md"), summary);
 log(`done: ${join(out, "summary.md")}`);

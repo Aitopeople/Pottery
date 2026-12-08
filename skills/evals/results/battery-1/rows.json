@@ -1,0 +1,222 @@
+[
+  {
+    "task": "01",
+    "config": "thin",
+    "label": "run-nvdw",
+    "numbers": {
+      "requirements": 9,
+      "accessibility": 7,
+      "system": 7,
+      "copy": 9,
+      "states": 8,
+      "design": 8,
+      "driftErrors": 0,
+      "driftWarnings": 0,
+      "copyFindings": 0,
+      "oneLanguage": 1,
+      "verifyErrors": 0,
+      "typecheckOk": 1,
+      "costUsd": 1.3973888,
+      "turns": 41,
+      "minutes": 7.1128833333333334
+    }
+  },
+  {
+    "task": "01",
+    "config": "thin",
+    "label": "run-gdtc",
+    "numbers": {
+      "requirements": 9,
+      "accessibility": 7,
+      "system": 8,
+      "copy": 9,
+      "states": 6,
+      "design": 8,
+      "driftErrors": 0,
+      "driftWarnings": 0,
+      "copyFindings": 0,
+      "oneLanguage": 1,
+      "verifyErrors": 9,
+      "typecheckOk": 1,
+      "costUsd": 1.2531046000000001,
+      "turns": 42,
+      "minutes": 11.620883333333333
+    }
+  },
+  {
+    "task": "01",
+    "config": "thin",
+    "label": "run-npkc",
+    "numbers": {
+      "requirements": 9,
+      "accessibility": 6,
+      "system": 6,
+      "copy": 8,
+      "states": 7,
+      "design": 8,
+      "driftErrors": 0,
+      "driftWarnings": 0,
+      "copyFindings": 0,
+      "oneLanguage": 1,
+      "verifyErrors": 0,
+      "typecheckOk": 1,
+      "costUsd": 1.7472282,
+      "turns": 66,
+      "minutes": 9.506666666666666
+    }
+  },
+  {
+    "task": "01",
+    "config": "full",
+    "label": "run-qpkn",
+    "numbers": {
+      "requirements": 1,
+      "accessibility": 0,
+      "system": 0,
+      "copy": 3,
+      "states": 0,
+      "design": 0,
+      "driftErrors": null,
+      "driftWarnings": null,
+      "copyFindings": 0,
+      "oneLanguage": null,
+      "verifyErrors": null,
+      "typecheckOk": null,
+      "costUsd": 0.4862678,
+      "turns": 17,
+      "minutes": 1.0900333333333334
+    }
+  },
+  {
+    "task": "05",
+    "config": "none",
+    "label": "run-styc",
+    "numbers": {
+      "requirements": 6,
+      "accessibility": 7,
+      "system": 7,
+      "copy": 8,
+      "states": 6,
+      "design": 8,
+      "driftErrors": 0,
+      "driftWarnings": 0,
+      "copyFindings": 0,
+      "oneLanguage": 0,
+      "verifyErrors": 0,
+      "typecheckOk": 1,
+      "costUsd": 1.0659702,
+      "turns": 45,
+      "minutes": 3.186933333333333
+    }
+  },
+  {
+    "task": "05",
+    "config": "thin",
+    "label": "run-ufzp",
+    "numbers": {
+      "requirements": 5,
+      "accessibility": 6,
+      "system": 8,
+      "copy": 8,
+      "states": 5,
+      "design": 6,
+      "driftErrors": 0,
+      "driftWarnings": 0,
+      "copyFindings": 0,
+      "oneLanguage": 0,
+      "verifyErrors": 0,
+      "typecheckOk": 1,
+      "costUsd": 1.0674442,
+      "turns": 36,
+      "minutes": 2.859916666666667
+    }
+  },
+  {
+    "task": "05",
+    "config": "full",
+    "label": "run-qstd",
+    "numbers": {
+      "requirements": 8,
+      "accessibility": 7,
+      "system": 8,
+      "copy": 8,
+      "states": 9,
+      "design": 8,
+      "driftErrors": 0,
+      "driftWarnings": 0,
+      "copyFindings": 0,
+      "oneLanguage": 0,
+      "verifyErrors": 0,
+      "typecheckOk": 1,
+      "costUsd": 1.4172959999999997,
+      "turns": 68,
+      "minutes": 3.6471833333333334
+    }
+  },
+  {
+    "task": "05",
+    "config": "full",
+    "label": "run-maev",
+    "numbers": {
+      "requirements": 8,
+      "accessibility": 9,
+      "system": 7,
+      "copy": 9,
+      "states": 9,
+      "design": 6,
+      "driftErrors": 0,
+      "driftWarnings": 0,
+      "copyFindings": 0,
+      "oneLanguage": 0,
+      "verifyErrors": 0,
+      "typecheckOk": 1,
+      "costUsd": 1.2596064000000002,
+      "turns": 36,
+      "minutes": 4.14585
+    }
+  },
+  {
+    "task": "06",
+    "config": "none",
+    "label": "run-addj",
+    "numbers": {
+      "requirements": 9,
+      "accessibility": 8,
+      "system": 8,
+      "copy": 8,
+      "states": 9,
+      "design": 9,
+      "driftErrors": 0,
+      "driftWarnings": 0,
+      "copyFindings": 0,
+      "oneLanguage": 0,
+      "verifyErrors": 0,
+      "typecheckOk": 1,
+      "costUsd": 1.2079016,
+      "turns": 38,
+      "minutes": 3.0518833333333335
+    }
+  },
+  {
+    "task": "06",
+    "config": "thin",
+    "label": "run-hcjm",
+    "numbers": {
+      "requirements": 8,
+      "accessibility": 8,
+      "system": 8,
+      "copy": 8,
+      "states": 6,
+      "design": 8,
+      "driftErrors": 0,
+      "driftWarnings": 0,
+      "copyFindings": 0,
+      "oneLanguage": 0,
+      "verifyErrors": 0,
+      "typecheckOk": 1,
+      "costUsd": 1.0868995999999997,
+      "turns": 32,
+      "minutes": 2.999833333333333
+    }
+  }
+]
