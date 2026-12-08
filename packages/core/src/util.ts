@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { globSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
+import { gitHeadId } from "./cache.js";
 
 export const toPosix = (p: string) => p.split(sep).join("/");
 
@@ -111,8 +112,15 @@ function splitTopLevel(body: string): string[] {
   return parts;
 }
 
+// Called for every file found by every include pattern; compiling each glob once matters on large repos.
+const compiledGlobs = new Map<string, RegExp>();
+
 export function matchesAny(path: string, globs: string[]): boolean {
-  return globs.some((g) => globToRegExp(g).test(path));
+  return globs.some((g) => {
+    let re = compiledGlobs.get(g);
+    if (!re) compiledGlobs.set(g, (re = globToRegExp(g)));
+    return re.test(path);
+  });
 }
 
 /** Files under `root` matching `include` and none of `exclude`, as posix paths relative to root. */
@@ -127,25 +135,45 @@ export function findFiles(root: string, include: string[], exclude: string[]): s
   return [...out].sort();
 }
 
+// Each git call is a process spawn (~30 ms on Windows). A directory's repository root does not change
+// while a process runs, and a file's HEAD content does not change until HEAD moves, so both are cached.
+const roots = new Map<string, string | undefined>();
+const headBlobs = new Map<string, string | undefined>();
+
 export function gitRoot(dir: string): string | undefined {
+  if (roots.has(dir)) return roots.get(dir);
+  let root: string | undefined;
   try {
-    return execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
   } catch {
-    return undefined;
+    root = undefined;
   }
+  roots.set(dir, root);
+  return root;
 }
 
 /** File contents at git HEAD, or undefined when the file is untracked or git is unavailable. */
 export function gitShowHead(file: string): string | undefined {
+  const dir = file.replace(/[\\/][^\\/]+$/, "");
+  const head = gitHeadId(dir);
+  const key = head && `${head}|${file}`;
+  if (key && headBlobs.has(key)) return headBlobs.get(key);
+  let text: string | undefined;
   try {
-    const root = gitRoot(file.replace(/[\\/][^\\/]+$/, ""));
-    if (!root) return undefined;
-    const rel = toPosix(relative(root, file));
-    // The default 1 MB buffer would make large files look new (ENOBUFS → undefined).
-    return execFileSync("git", ["show", `HEAD:${rel}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 });
+    const root = gitRoot(dir);
+    if (root) {
+      const rel = toPosix(relative(root, file));
+      // The default 1 MB buffer would make large files look new (ENOBUFS → undefined).
+      text = execFileSync("git", ["show", `HEAD:${rel}`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 });
+    }
   } catch {
-    return undefined;
+    text = undefined;
   }
+  if (key) {
+    if (headBlobs.size > 500) headBlobs.clear();
+    headBlobs.set(key, text);
+  }
+  return text;
 }
 
 export function readText(file: string): string {

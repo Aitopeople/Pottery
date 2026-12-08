@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { findComponentExports, findFiles, findUiUsages, readMetaTitle, toPosix, type ResolvedConfig } from "@pottery/core";
+import { findComponentExports, findFiles, findUiUsages, readMetaTitle, StampCache, toPosix, type ResolvedConfig } from "@pottery/core";
 import MagicString from "magic-string";
 import type { Plugin, ViteDevServer } from "vite";
 import { catalogs, t } from "./messages.js";
@@ -65,14 +65,19 @@ function metaTitle(code: string): string | undefined {
 }
 
 /** List stories by reading CSF files: the default export's title and every named export. */
+// Every state request lists stories and pages; parse a file again only when it changes.
+const storyFiles = new StampCache<StoryEntry[]>();
+const pageExports = new StampCache<string[] | undefined>();
+
 export function listStories(root: string): StoryEntry[] {
   const entries: StoryEntry[] = [];
   for (const file of findFiles(root, STORY_GLOBS, ["**/node_modules/**"])) {
-    const code = readFileSync(join(root, file), "utf8");
-    const title = metaTitle(code) ?? file.replace(/^.*\//, "").replace(/\.stories\.\w+$/, "");
-    for (const m of code.matchAll(/export\s+const\s+([A-Z]\w*)/g)) {
-      entries.push({ id: `${file}::${m[1]}`, file, title, name: m[1] });
-    }
+    const read = () => {
+      const code = readFileSync(join(root, file), "utf8");
+      const title = metaTitle(code) ?? file.replace(/^.*\//, "").replace(/\.stories\.\w+$/, "");
+      return [...code.matchAll(/export\s+const\s+([A-Z]\w*)/g)].map((m) => ({ id: `${file}::${m[1]}`, file, title, name: m[1] }));
+    };
+    entries.push(...storyFiles.get(join(root, file), read));
   }
   return entries;
 }
@@ -88,12 +93,15 @@ export function listPages(config: ResolvedConfig): StoryEntry[] {
   const files = findFiles(config.root, config.preview.pages, ["**/node_modules/**", "**/*.stories.*", "**/*.test.*", "**/*.spec.*"]).filter((f) => !f.startsWith(componentsDir));
   const entries: StoryEntry[] = [];
   for (const file of files) {
-    let names: string[] = [];
-    try {
-      names = findComponentExports(readFileSync(join(config.root, file), "utf8"));
-    } catch {
-      continue;
-    }
+    const abs = join(config.root, file);
+    const names = pageExports.get(abs, () => {
+      try {
+        return findComponentExports(readFileSync(abs, "utf8"));
+      } catch {
+        return undefined;
+      }
+    });
+    if (!names) continue;
     const title = `${t().pagesSection}/${file.replace(/^src\//, "").replace(/\.[jt]sx$/, "").split("/").join(" › ")}`;
     for (const name of names) entries.push({ id: `${PAGE_PREFIX}${file}::${name}`, file, title, name: name === "default" ? t().defaultExport : name });
   }

@@ -78,7 +78,8 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
 
   let ast: Node;
   try {
-    ast = parse(code, { sourceType: "module", plugins: parserPlugins(ctx.file), errorRecovery: true }) as unknown as Node;
+    // Comments are read from ast.comments below; attaching them to nodes is wasted work here (~28% of parse time).
+    ast = parse(code, { sourceType: "module", plugins: parserPlugins(ctx.file), errorRecovery: true, attachComment: false }) as unknown as Node;
   } catch (error) {
     findings.push(parseErrorFinding(ctx, error));
     return { findings, review, ignores, tokens, imports };

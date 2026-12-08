@@ -1,9 +1,11 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   buildTokens,
+  CheckSession,
+  fileStamp,
   componentStatus,
   findConfigFile,
   GENERATED_FILES,
@@ -22,7 +24,6 @@ import {
   type PropValue,
   fileHash,
   generateTokens,
-  loadCheckEnvironment,
   loadConfig,
   mergeSeeds,
   previewCss,
@@ -182,6 +183,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         .filter((f) => (isUnder(f.abs, config.root) || isUnder(f.abs, config.systemDir)) && !generated.has(pathKey(f.abs)) && !isUnder(f.abs, cache))
         .filter((f) => {
           if (f.status !== "modified") return true;
+          // Only files the dashboard wrote can be explained by its history; skip the read and the git spawn for the rest.
+          if (!history.touches(f.abs)) return true;
           const current = existsSync(f.abs) ? readFileSync(f.abs, "utf8") : "";
           return !history.explains(f.abs, current, gitShowHead(f.abs));
         })
@@ -214,8 +217,28 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const seedsFile = () => join(config.systemDir, TOKEN_FILES.seeds);
   const readOr = (file: string, fallback: string) => (existsSync(file) ? readFileSync(file, "utf8") : fallback);
 
-  /** Component catalog from the registry, with the spec text and the tokens each component reads. */
+  // One check session for the server's life: the state, Drift, inspect and replace routes all reuse
+  // the analysis of files that did not change, instead of re-reading and re-parsing the whole project.
+  const checks = new CheckSession();
+  const drift = async (only?: string[]) => runCheckWith(await checks.environment(config), only, checks);
+
+  // The catalog reads ~90 registry files and specs; rebuild it only when one of them changes.
+  let catalogCache: { key: string; value: ReturnType<typeof readCatalog> } | undefined;
   const catalog = () => {
+    const registry = config.components.registry;
+    const specs = globSync("components/*/spec*.md", { cwd: config.systemDir }).sort();
+    const registryFiles = globSync("**/*.json", { cwd: registry }).sort();
+    const key = [
+      getLocale(),
+      ...registryFiles.map((f) => `${f}=${fileStamp(join(registry, f))}`),
+      ...specs.map((f) => `${f}=${fileStamp(join(config.systemDir, f))}`),
+    ].join("|");
+    if (catalogCache?.key !== key) catalogCache = { key, value: readCatalog() };
+    return catalogCache.value;
+  };
+
+  /** Component catalog from the registry, with the spec text and the tokens each component reads. */
+  const readCatalog = () => {
     try {
       const index = readRegistryIndex(config.components.registry);
       return index.items.map((item) => {
@@ -239,7 +262,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
 
   /** How many project files reference each token, from the same analysis `check` runs. */
   const usage = async () => {
-    const report = runCheckWith(await loadCheckEnvironment(config.root, config));
+    const report = await drift();
     const counts: Record<string, number> = {};
     for (const f of report.files) for (const t of f.tokens) counts[t] = (counts[t] ?? 0) + 1;
     return counts;
@@ -334,7 +357,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       return { files: [...changed, ...result.files], overridesHash: fileHash(overridesFile()) };
     },
 
-    "GET /api/drift": async () => runCheckWith(await loadCheckEnvironment(config.root, config)),
+    "GET /api/drift": async () => drift(),
 
     /** What inspect mode needs for a selected usage: its attributes as written, the prop schema, Drift hits. */
     "POST /api/source/inspect": async (req) => {
@@ -358,7 +381,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const schema = componentFile && exportName ? extractPropsSchema(readFileSync(componentFile, "utf8"), exportName) : [];
       let findings: unknown[] = [];
       if (ref.kind === "jsx" && element.line) {
-        const report = runCheckWith(await loadCheckEnvironment(config.root, config), [ref.file]);
+        const report = await drift([ref.file]);
         findings = report.findings.filter((f) => f.file === ref.file && f.line >= element.line! && f.line <= element.endLine!);
       }
       return { ref, element, schema, findings };
@@ -449,8 +472,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
 
     "POST /api/drift/replace": async (req) => {
       const body = await readBody<{ file: string; line: number; column: number; from: string; to: string }>(req);
-      const env = await loadCheckEnvironment(config.root, config);
-      const scope = new Set(runCheckWith(env).files.map((f) => f.file));
+      const scope = new Set((await drift()).files.map((f) => f.file));
       const abs = assertWritableSource(config, body.file, scope);
       const text = readFileSync(abs, "utf8");
       // Split keeping each line's own ending, so a mixed-EOL file changes on one line only.
@@ -471,7 +493,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         files: [{ display: body.file, abs, before, after }],
         storyId: storyFor(body.file, body.line),
       });
-      return { diff: compactDiff(lineDiff(before, after)), report: runCheckWith(env) };
+      return { diff: compactDiff(lineDiff(before, after)), report: await drift() };
     },
   };
 
@@ -541,6 +563,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     throw error;
   }
   server.on("error", (error) => console.error("[pottery] dashboard server error:", error));
+  // Fill the caches while the browser is still opening, so the first state request is not a cold scan.
+  setImmediate(() => void state().catch(() => undefined));
 
   return {
     url: `http://127.0.0.1:${port}`,

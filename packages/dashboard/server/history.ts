@@ -55,6 +55,8 @@ const LIMIT = 100;
 export class ChangeHistory {
   private entries: StoredEntry[] = [];
   private readonly file: string;
+  /** before/after never change once recorded, so each file diff is computed once per entry. */
+  private readonly diffs = new Map<string, DiffLine[]>();
 
   constructor(root: string) {
     this.file = join(root, ".pottery", "cache", "history.json");
@@ -84,16 +86,30 @@ export class ChangeHistory {
     return existsSync(f.abs) ? readFileSync(f.abs, "utf8") : undefined;
   }
 
-  private revertable(e: StoredEntry) {
-    return !e.revertedAt && e.files.every((f) => this.current(f) === f.after);
-  }
-
   list(): ChangeEntry[] {
+    // Read each touched file once per call, not once per entry that touched it.
+    const now = new Map<string, string | undefined>();
+    const current = (f: StoredFile) => {
+      if (!now.has(f.abs)) now.set(f.abs, this.current(f));
+      return now.get(f.abs);
+    };
     return this.entries.map(({ files, ...e }) => ({
       ...e,
-      files: files.map((f) => ({ display: f.display, diff: diffable(f.before, f.after) ? compactDiff(lineDiff(f.before, f.after)) : [] })),
-      revertable: this.revertable({ ...e, files }),
+      files: files.map((f, i) => ({ display: f.display, diff: this.diffOf(e.id, i, f) })),
+      revertable: !e.revertedAt && files.every((f) => current(f) === f.after),
     }));
+  }
+
+  private diffOf(id: string, index: number, f: StoredFile): DiffLine[] {
+    const key = `${id}#${index}`;
+    let diff = this.diffs.get(key);
+    if (!diff) this.diffs.set(key, (diff = diffable(f.before, f.after) ? compactDiff(lineDiff(f.before, f.after)) : []));
+    return diff;
+  }
+
+  /** Whether any recorded write touched this file (a cheap check before reading it and asking git). */
+  touches(abs: string): boolean {
+    return this.entries.some((e) => !e.revertedAt && e.files.some((f) => samePath(f.abs, abs)));
   }
 
   get(id: string): StoredEntry | undefined {
