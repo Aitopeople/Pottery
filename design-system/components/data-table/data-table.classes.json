@@ -2,5 +2,13 @@
   "select-cell": "w-[2.75rem]",
   "empty": "h-[8rem]",
   "empty-text": "text-fg-subtle",
-  "numeric": "tabular-nums"
+  "numeric": "tabular-nums",
+  "sort-button": "-mx-2xs inline-flex max-w-full items-center gap-2xs rounded-sm px-2xs font-medium text-fg-subtle transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+  "sort-button-right": "flex-row-reverse",
+  "sort-icon": "shrink-0 text-fg-subtle",
+  "sort-icon-active": "shrink-0 text-fg",
+  "skeleton": "h-[0.75rem] w-full max-w-[8rem]",
+  "skeleton-right": "ml-auto",
+  "skeleton-check": "size-[1.125rem]",
+  "skeleton-line": "flex h-lh items-center"
 }
