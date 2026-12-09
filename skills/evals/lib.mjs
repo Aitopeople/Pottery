@@ -54,7 +54,8 @@ export function redact(text) {
 }
 
 /**
- * The registry index without page templates, for the `full-no-templates` configuration. A template is
+ * The registry index without page templates, for the `full-no-templates` configuration. The registry
+ * lists templates apart from the components, in `index.templates`, which is emptied. A template is also
  * an item named after a folder in design-system/templates/, or one the index marks as a template (type
  * `registry:block`, or `template` metadata on the item or under `meta.pottery`), so the filter holds
  * whichever way the index lists them. Returns the index and the names it dropped.
@@ -63,7 +64,9 @@ export function withoutTemplates(index, templateNames = []) {
   const names = new Set(templateNames);
   const isTemplate = (item) => names.has(item.name) || item.type === "registry:block" || item.template != null || item.meta?.pottery?.template != null;
   const items = index.items ?? [];
-  return { index: { ...index, items: items.filter((i) => !isTemplate(i)) }, removed: items.filter(isTemplate).map((i) => i.name) };
+  const removed = [...new Set([...items.filter(isTemplate).map((i) => i.name), ...(index.templates ?? []).map((t) => t.name)])];
+  // An empty list, not a missing one: without the key the CLI would read design-system/templates/ instead.
+  return { index: { ...index, items: items.filter((i) => !isTemplate(i)), ...(index.templates ? { templates: [] } : {}) }, removed };
 }
 
 /** The last fenced JSON block in a reply, parsed. */

@@ -75,6 +75,15 @@ describe("numbers", () => {
     expect(removed.sort()).toEqual(["dashboard-comparison", "dashboard-overview", "list-page", "settings-page"]);
     expect(kept.version).toBe("0.3.0");
     expect(index.items).toHaveLength(6);
+    expect(kept.templates).toBeUndefined();
+  });
+
+  it("empties the index's own list of templates, where the registry keeps them", () => {
+    const index = { name: "ds", version: "0.3.0", items: [{ name: "page-shell" }], templates: [{ name: "list-page", kind: "template" }, { name: "queue-page", kind: "template" }] };
+    const { index: kept, removed } = withoutTemplates(index);
+    expect(kept.templates).toEqual([]);
+    expect(kept.items.map((i) => i.name)).toEqual(["page-shell"]);
+    expect(removed).toEqual(["list-page", "queue-page"]);
   });
 
   it("counts a template's example words left in a run, longest first, as words or camelCase parts", () => {
