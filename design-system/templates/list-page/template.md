@@ -22,20 +22,20 @@ Which records are there, and what can I do with them?
 
 `PageShell` with the default width. Not to be changed on a page.
 
-- Header: the title (what the records are), a description with the total count, and the one primary action (create a record) at the header's end.
+- Header: the title (what the records are), a description with how many records match, and the one primary action (create a record) at the header's end.
 - Filters row: `ListToolbar`, search and one filter. It is not shown on first use, when there is nothing to search.
-- Content, in this order: `BulkActions` (only while rows are selected), then exactly one of `ListLoading`, `ListError`, `ListEmpty` or `RecordTable`, then pagination (only when there is more than one page).
+- Content, in this order: `BulkActions` (only while rows are selected), then exactly one of `ListError`, `ListEmpty` or `RecordTable`, then pagination (only when there is more than one page). `RecordTable` shows its own skeleton rows while rows load, the first time and after each new page, sort or search.
 - Every state shows in the table's place, so the header and toolbar never move.
+- The page, sort, search and filter live in the URL (`useTableQuery` from `@/lib/table-query`, `sync: "url"`): a reload, a shared link and Back bring the same list back.
 
 ## Parts
 
 | Part | Required, optional or example | What it shows | Why |
 | --- | --- | --- | --- |
 | `ListToolbar` | Required | A search box and one filter, in the filters row | A list people cannot narrow is a scroll; search and filter change the whole list, so they belong to the page, not the table |
-| `RecordTable` | Required | The records, one per row, in a table that scrolls sideways on its own | Rows line fields up in columns, so people compare them down the page |
+| `RecordTable` | Required | The records, one per row, in DataTable's server mode: sortable headers, skeleton rows while loading, sideways scroll on its own | Rows line fields up in columns, so people compare them down the page; the rows arrive sorted and paged, so the table works the same on a thousand records as on twenty |
 | `FieldColumns` | Required | The content's fields as columns, each written by its kind (id, text, date, money, status) | The column rules (wrapping, alignment, formatting, a status in words) hold for any record without being rewritten |
 | `ListEmpty` | Required | First use: what the list will hold and the first action. No results: the search repeated and a way to clear it | An empty table under headers says nothing; outside the table the message has room and the next step |
-| `ListLoading` | Required | The real headers over a page of Skeleton rows | The layout holds while the rows load, so nothing jumps |
 | `ListError` | Required | What failed and Try again, in place of the table | A blank or half-drawn table looks like "no records"; the person needs to know it failed and what to do |
 | `RowActions` | Optional | A menu of what can be done to one row, at the row's end | Keeps rows calm when a record has several actions. Drop it when there is one action (a Button in the cell) or none (the row is read only) |
 | `BulkActions` | Optional | How many rows are selected, and what can be done to all of them | Only when work is done to many records at once; without it the table has no checkboxes |
@@ -46,6 +46,7 @@ Which records are there, and what can I do with them?
 | --- | --- | --- | --- |
 | What one row is, as a noun people count in both languages | `entity` | An order: "23 orders", "주문 23건" | Yes |
 | The columns people scan and search by, and how each is written | `fields` | Order number, when it was ordered, customer with company, status, total | Yes |
+| The order the list opens in, and which columns people sort by | `defaultSort` | Newest order first; sortable by when it was ordered, customer and total | No |
 | The states a row can be in, when people filter by them | `statuses` | Paid, shipping, delayed, canceled | No |
 | What can be done to one row | `rowActions` | View, print invoice, change shipping status, cancel | No |
 | What is done to many rows at once | `bulkActions` | Print invoices | No |
@@ -55,6 +56,9 @@ Which records are there, and what can I do with them?
 
 - **Adapt `content.ts`, not the parts.** The record, its fields, statuses and actions are all in `content.ts`; the page writes its own sentences ("Loading orders", "Search orders") from `entity`. A field the brief does not name is asked about or marked as an assumption, never kept from the example.
 
+- **The page never fetches.** It keeps the list's state in `useTableQuery` and passes `q.state` to the loader (React Query, SWR, a route loader); the loader's pending, error and fetching flags are the page's `status` and `fetching`. `sampleQuery` stands in for the server in the template and goes when your loader comes in. Sorting, searching and paging on the server is what lets the page hold real data; a page that sorts its rows in the browser breaks the first time the list has more than one page.
+- **The list's state is in the URL.** People share a filtered list, reload it and come back to it with Back; a list that forgets its page and search on reload sends them to the top. Only what differs from the defaults is written, so a plain link stays plain.
+- **Make a column sortable when people look for its top or bottom:** the newest, the largest, a name in order. Dates and amounts sort newest or largest first (`sortFirst: "desc"`). The order the list opens in is `defaultSort`.
 - **Columns follow how people scan a row: what it is, when, who, state, how much, then actions.** The identifying column comes first because every row action and checkbox names the row by it.
 - **Five to seven columns.** More than that and the table scrolls sideways on a laptop; move the rest to the record's detail page, which the row opens.
 - **Text wraps; it is not cut off.** A truncated name with the full text in `title` cannot be read by keyboard, touch or screen reader (`pottery-a11y` A13). Korean keeps words whole; a word longer than its column widens the table, which scrolls in its own container.
@@ -72,8 +76,10 @@ Which records are there, and what can I do with them?
 | Default: a first page of 23 orders, pagination below | `Default` |
 | Empty, first use: no records yet, no toolbar, the first action | `EmptyFirstUse` |
 | Empty, no results: the search repeated outside the table, Clear search | `NoResults` |
-| Loading: real headers over Skeleton rows, announced once | `Loading` |
+| Loading: real headers over a page of skeleton rows, announced once | `Loading` |
+| Refetching: a new page, sort or search on its way; skeleton rows of the same size, toolbar and headers stay | `Refetching` |
 | Error: what failed and Try again, in the table's place | `ErrorRetry` |
 | Long text and big numbers: names and companies of extreme length wrap; a nine-figure total | `LongText` |
+| Sorted by a column: the header says how, the rows come back in that order (flow) | `Sorted` |
 | Row actions menu opened (flow) | `RowActions` |
 | Rows selected: BulkActions with the count (flow) | `BulkSelection` |

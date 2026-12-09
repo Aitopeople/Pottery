@@ -34,6 +34,10 @@ export interface ListField<T> {
   searchable?: boolean;
   /** Overrides the kind's alignment. */
   align?: "left" | "right";
+  /** The header sorts by this field: the server (or `sampleQuery`) orders the rows, the table only asks. */
+  sortable?: boolean;
+  /** The direction the first press sorts in: `desc` for dates and amounts, so the newest or largest come first. */
+  sortFirst?: "asc" | "desc";
   /** Your own cell, when no kind fits. Written in a .tsx file of your own, as content.ts has no JSX. */
   cell?: (row: T) => React.ReactNode;
 }
@@ -61,6 +65,21 @@ export interface ListBulkAction {
   onSelect?: (ids: string[]) => void;
 }
 
+/** The column a list is sorted by: a field's key and a direction. */
+export interface ListSort<T> {
+  key: keyof T & string;
+  direction: "asc" | "desc";
+}
+
+/** One page of rows, as a loader answers a query: the rows on this page, and how many match in all. */
+export interface ListResult<T> {
+  rows: T[];
+  total: number;
+}
+
+/** What FieldColumns needs to write the columns: the parts of a list's or a queue's content about one row. */
+export type ColumnSource<T> = Pick<ListContent<T>, "fields" | "statuses" | "rowActions" | "rowId">;
+
 export interface ListContent<T> {
   entity: ListEntity;
   text: {
@@ -77,6 +96,8 @@ export interface ListContent<T> {
   fields: ListField<T>[];
   /** The row's identifier as people read it: it names the row's checkbox and its actions menu. */
   rowId: (row: T) => string;
+  /** The order the list opens in, on a `sortable` field. Without it, the order the loader gives. */
+  defaultSort?: ListSort<T>;
   /** The values of the `status` field. With them, the toolbar filters by status. */
   statuses?: ListStatus[];
   rowActions?: ListRowAction<T>[];

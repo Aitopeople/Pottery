@@ -1,6 +1,7 @@
 import { sample } from "@/lib/sample";
 import { content, longRows, noMatch } from "./content";
 import { ListPage } from "./page";
+import { sampleQuery } from "./parts/sampleQuery";
 
 export default {
   title: "Templates/List page",
@@ -8,13 +9,19 @@ export default {
   args: { content },
 };
 
-// The flows name rows and actions from content, so they still work when content.ts is rewritten.
-const first = content.rowId(content.rows[0]);
-const second = content.rowId(content.rows[1]);
+// The flows name rows, columns and actions from content, so they still work when content.ts is rewritten.
+const pageSize = 8;
+const firstPage = sampleQuery(content.rows, { page: 1, pageSize, sort: content.defaultSort ?? null }).rows;
+const first = content.rowId(firstPage[0]);
+const second = content.rowId(firstPage[1]);
 const lastAction = content.rowActions?.at(-1)?.label ?? "";
 const select = (id: string) => sample({ en: `Select ${id}`, ko: `${id} 선택` });
+const actionsFor = (id: string) => sample({ en: `Actions for ${id}`, ko: `${id} 작업` });
+// A sortable column other than the one the list opens sorted by, and the row its first press brings to the top.
+const sortField = content.fields.find((f) => f.sortable && f.key !== content.defaultSort?.key);
+const sortedTop = sortField && sampleQuery(content.rows, { page: 1, pageSize, sort: { key: sortField.key, direction: sortField.sortFirst ?? "asc" } }).rows[0];
 
-/** A first page of the records, pagination below. */
+/** A first page of the records, newest first, pagination below. */
 export const Default = {};
 
 /** Nothing has been made yet: what this list will hold, and the first thing to do. No toolbar: there is nothing to search. */
@@ -23,8 +30,11 @@ export const EmptyFirstUse = { args: { content: { ...content, rows: [] } } };
 /** The search matches nothing: the message stands outside the table, repeats the search and offers to clear it. */
 export const NoResults = { args: { defaultQuery: noMatch } };
 
-/** The first load: the real headers over Skeleton rows, one page tall. */
+/** The first load: the real headers over a page of skeleton rows, announced once. */
 export const Loading = { args: { status: "loading" } };
+
+/** A new page, sort or search on its way: the rows give way to skeleton rows of the same size; toolbar and headers stay. */
+export const Refetching = { args: { fetching: true } };
 
 /** The records could not be loaded: what happened, and Try again. The search stays usable. */
 export const ErrorRetry = { args: { status: "error" } };
@@ -32,10 +42,18 @@ export const ErrorRetry = { args: { status: "error" } };
 /** The worst real rows first: text of extreme length wraps in its cell; a nine-figure amount stays on one line. */
 export const LongText = { args: { content: { ...content, rows: [...longRows, ...content.rows] } } };
 
+/** A column's header pressed: the header says how the list is sorted, and the rows come back in that order. */
+export const Sorted = {
+  flow: () => [
+    { click: { role: "button", name: sortField?.header ?? "" } },
+    { waitFor: { role: "button", name: actionsFor(sortedTop ? content.rowId(sortedTop) : first) } },
+  ],
+};
+
 /** The first row's actions menu, opened the way a person opens it: `pottery verify` plays the flow. */
 export const RowActions = {
   flow: () => [
-    { click: { role: "button", name: sample({ en: `Actions for ${first}`, ko: `${first} 작업` }) } },
+    { click: { role: "button", name: actionsFor(first) } },
     { waitFor: { role: "menuitem", name: lastAction } },
   ],
 };

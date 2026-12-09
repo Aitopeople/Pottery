@@ -6,9 +6,9 @@ import { formatStatValue } from "@/components/ui/stat";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { sample } from "@/lib/sample";
 import { RowActions } from "./RowActions";
-import type { ListContent, ListField } from "./types";
+import type { ColumnSource, ListField } from "./types";
 
-/** The actions column's key; ListLoading draws its placeholder at a control's size. */
+/** The actions column's key. */
 export const ACTIONS = "actions";
 
 /** The field's value as plain text: what the search box looks through. */
@@ -17,7 +17,7 @@ export function fieldText<T>(row: T, key: keyof T): string {
   return value == null ? "" : String(value);
 }
 
-function writeCell<T>(field: ListField<T>, row: T, statuses: ListContent<T>["statuses"]): React.ReactNode {
+function writeCell<T>(field: ListField<T>, row: T, statuses: ColumnSource<T>["statuses"]): React.ReactNode {
   const value = row[field.key] as unknown;
   switch (field.kind) {
     case "id":
@@ -56,12 +56,17 @@ function writeCell<T>(field: ListField<T>, row: T, statuses: ListContent<T>["sta
  * - Money and counts are right-aligned and formatted with `@/lib/format`.
  * - A status is a Badge with words, never colour alone.
  * - The actions column is the last one, with a header only screen readers hear.
+ * - A `sortable` field's header is a button; the rows arrive sorted, so the sort is the loader's job.
+ *
+ * It takes the fields, statuses, row actions and row id of any content that has them, a queue's too.
  */
-export function fieldColumns<T>(content: ListContent<T>): DataTableColumn<T>[] {
+export function fieldColumns<T>(content: ColumnSource<T>): DataTableColumn<T>[] {
   const columns: DataTableColumn<T>[] = content.fields.map((field) => ({
     key: field.key,
     header: field.header,
     align: field.align ?? (field.kind === "money" || field.kind === "number" ? "right" : undefined),
+    sortable: field.sortable,
+    sortFirst: field.sortFirst,
     cell: field.cell ?? ((row: T) => writeCell(field, row, content.statuses)),
   }));
   const actions = content.rowActions;
