@@ -34,5 +34,6 @@ export * from "./find/usage.js";
 export * from "./find/search.js";
 export * from "./info/info.js";
 export * from "./skills/lint.js";
+export * from "./templates/source.js";
 export * from "./skills/install.js";
 export * from "./copy/copy.js";

@@ -23,10 +23,11 @@ const en = {
     ],
   },
   add: {
-    description: "Install components with their state stories and record them in pottery.lock",
+    description: "Install components, or a page template into the pages folder, with their state stories and record them in pottery.lock",
     system: "Design system path to use when there is no config file (trial adoption)",
     overwrite: "Overwrite files the team has edited too",
-    needNames: "Name the components to install. Example: pottery add button table",
+    needNames: "Name the components or page templates to install. Example: pottery add button table, pottery add list-page",
+    templateHint: (names: string) => `\n${names}: the frame comes from PageShell; add, drop and reorder sections by the template's template.md (Composition), and replace its example parts.`,
     noConfig: "No config file. For trial adoption, also pass --system <design system path>",
     createdTrialConfig: "  created pottery.config.ts (minimal config for trial adoption)",
     dependencies: (list: string) => `\nInstall the packages they need:\n  pnpm add ${list}`,
@@ -44,8 +45,8 @@ const en = {
     contrastFailures: "\nBelow the contrast requirement:",
   },
   registry: {
-    description: "registry build: build components into per-implementation registry files (run in the design system repository)",
-    built: (version: string, components: number, files: number) => `v${version}: ${components} components, ${files} files`,
+    description: "registry build: build components and page templates into per-implementation registry files (run in the design system repository)",
+    built: (version: string, components: number, templates: number, files: number) => `v${version}: ${components} components, ${templates} page templates, ${files} files`,
   },
   maturity: {
     description: "Check components against the experimental → beta gates (MATURITY.md). Exits with code 1 when a beta or stable component fails",
@@ -186,10 +187,11 @@ const ko: CliMessages = {
     previewComment: ["// Pottery 미리보기 설정: 전역 스타일과 Provider를 여기서 감싼다.", "// .storybook/preview가 있으면 그 decorators를 대신 쓴다."],
   },
   add: {
-    description: "컴포넌트와 상태별 예제를 설치하고 pottery.lock에 기록한다",
+    description: "컴포넌트, 또는 페이지 템플릿을 pages 폴더에 상태별 예제와 함께 설치하고 pottery.lock에 기록한다",
     system: "설정 파일이 없을 때(시험 도입) 쓸 디자인 시스템 경로",
     overwrite: "팀이 고친 파일도 덮어쓴다",
-    needNames: "설치할 컴포넌트 이름을 지정한다. 예: pottery add button table",
+    needNames: "설치할 컴포넌트나 페이지 템플릿 이름을 지정한다. 예: pottery add button table, pottery add list-page",
+    templateHint: (names) => `\n${names}: 틀은 PageShell이 정한다. 구획은 템플릿의 template.md(구성)에 따라 더하고 빼고 순서를 바꾸며, 예시 부품은 바꿔 쓴다.`,
     noConfig: "설정 파일이 없다. 시험 도입은 --system <디자인 시스템 경로>를 함께 준다",
     createdTrialConfig: "  생성 pottery.config.ts (시험 도입용 최소 설정)",
     dependencies: (list) => `\n필요한 패키지를 설치한다:\n  pnpm add ${list}`,
@@ -207,8 +209,8 @@ const ko: CliMessages = {
     contrastFailures: "\n대비 기준 미달:",
   },
   registry: {
-    description: "registry build: 컴포넌트를 구현별 레지스트리 파일로 빌드한다 (디자인 시스템 저장소에서 실행)",
-    built: (version, components, files) => `v${version}: 컴포넌트 ${components}개, 파일 ${files}개`,
+    description: "registry build: 컴포넌트와 페이지 템플릿을 구현별 레지스트리 파일로 빌드한다 (디자인 시스템 저장소에서 실행)",
+    built: (version, components, templates, files) => `v${version}: 컴포넌트 ${components}개, 페이지 템플릿 ${templates}개, 파일 ${files}개`,
   },
   maturity: {
     description: "컴포넌트를 experimental → beta 기준(MATURITY.md)으로 검사한다. beta·stable 컴포넌트가 기준에 못 미치면 종료 코드 1",

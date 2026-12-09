@@ -123,7 +123,7 @@ cli.command("registry <action>", m.registry.description).action(async (action: s
   if (action !== "build") throw new Error(m.unknownAction("registry", action));
   const dir = await systemDirFor(process.cwd());
   const { index, written } = buildRegistry(dir);
-  console.log(m.registry.built(index.version, index.items.length, written.length));
+  console.log(m.registry.built(index.version, index.items.length, index.templates?.length ?? 0, written.length));
 });
 
 cli

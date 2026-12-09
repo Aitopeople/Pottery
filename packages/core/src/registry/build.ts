@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { ContentTranslations } from "../i18n/index.js";
 import { readJson, writeFileAtomic } from "../util.js";
 import type { ClassNameAccepts, CompositionRule } from "../drift/usage.js";
+import { readTemplateSources, rewriteTemplateImports, templateTargets, templateTranslations, type TemplateMeta, type TemplateTranslations } from "../templates/source.js";
 
 /** A human review recorded in `registry-item.json` (MATURITY.md): who did it, when, and what they noted. */
 export interface ReviewRecord {
@@ -52,7 +53,8 @@ export interface ComponentSource {
 export interface RegistryItem {
   $schema: string;
   name: string;
-  type: "registry:ui" | "registry:lib";
+  /** `registry:block` is a page template (design-system/templates). */
+  type: "registry:ui" | "registry:lib" | "registry:block";
   title: string;
   description: string;
   dependencies: string[];
@@ -68,11 +70,27 @@ export interface RegistryItem {
       tokens: string[];
       client: boolean;
       reviews?: ComponentReviews;
-      i18n?: ContentTranslations;
+      i18n?: ContentTranslations | TemplateTranslations;
       classNameAccepts?: ClassNameAccepts;
       composition?: Record<string, CompositionRule>;
+      /** Page templates only. */
+      template?: TemplateMeta;
     };
   };
+}
+
+/** A page template in the registry index: what find, info and build read without the sources. */
+export interface RegistryTemplateEntry {
+  name: string;
+  kind: "template";
+  title: string;
+  description: string;
+  i18n?: TemplateTranslations;
+  /** Implementation → maturity. */
+  implementations: Record<string, string>;
+  /** Components the template installs with it. */
+  registryDependencies: string[];
+  template: TemplateMeta;
 }
 
 export interface RegistryIndex {
@@ -91,6 +109,11 @@ export interface RegistryIndex {
     classNameAccepts?: ClassNameAccepts;
     composition?: Record<string, CompositionRule>;
   }[];
+  /**
+   * Page templates, apart from `items` so that everything reading `items` as components (init's
+   * `--components all`, the dashboard, Drift) keeps doing so. Absent in a registry built before templates.
+   */
+  templates?: RegistryTemplateEntry[];
 }
 
 const PLACEHOLDER = /\bcn-([a-z0-9]+(?:-[a-z0-9]+)*)\b/g;
@@ -124,7 +147,71 @@ export interface BuildRegistryResult {
 }
 
 /**
- * Build every component into one file per implementation: registry/v<version>/<impl>/<name>.json.
+ * Build each page template into a `registry:block` per implementation, next to the components: a
+ * template installs through the same path and the same lock as a component. Template files carry no
+ * class-map placeholders; their relative imports are rewritten for the install targets.
+ */
+function buildTemplates(systemDir: string, version: string, componentNames: Set<string>, written: string[]): RegistryTemplateEntry[] {
+  const sources = readTemplateSources(systemDir);
+  const targets = templateTargets(sources);
+  const entries: RegistryTemplateEntry[] = [];
+  for (const { dir, src } of sources) {
+    if (componentNames.has(src.name)) throw new Error(`templates/${src.name}: a component has the same name; \`pottery add ${src.name}\` could only install one of them`);
+    const i18n = templateTranslations(dir, src);
+    // A part shared from another template (README: imported by path) installs that template with this one.
+    const imported = new Set<string>();
+    const files = src.files.map((f) => {
+      const source = readFileSync(join(dir, f.path), "utf8").replace(/\r\n/g, "\n");
+      const { content, templates } = rewriteTemplateImports(source, { template: src.name, path: f.path, target: f.target, files: src.files.map((x) => x.path) }, targets);
+      for (const t of templates) imported.add(t);
+      return { path: f.target, type: f.type, target: f.target, content };
+    });
+    const registryDependencies = [...new Set([...(src.registryDependencies ?? []), ...imported])];
+    for (const impl of Object.keys(src.meta.maturity)) {
+      const item: RegistryItem = {
+        $schema: "https://ui.shadcn.com/schema/registry-item.json",
+        name: src.name,
+        type: "registry:block",
+        title: src.title,
+        description: src.description,
+        dependencies: src.dependencies ?? [],
+        registryDependencies,
+        files,
+        meta: {
+          pottery: {
+            version,
+            implementation: impl,
+            maturity: src.meta.maturity[impl],
+            owner: src.meta.owner,
+            exports: [],
+            tokens: [],
+            client: false,
+            ...(i18n ? { i18n } : {}),
+            template: src.meta.template,
+          },
+        },
+      };
+      const out = join(systemDir, "registry", `v${version}`, impl, `${src.name}.json`);
+      mkdirSync(join(out, ".."), { recursive: true });
+      writeFileAtomic(out, JSON.stringify(item, null, 2) + "\n");
+      written.push(out);
+    }
+    entries.push({
+      name: src.name,
+      kind: "template",
+      title: src.title,
+      description: src.description,
+      ...(i18n ? { i18n } : {}),
+      implementations: { ...src.meta.maturity },
+      registryDependencies,
+      template: src.meta.template,
+    });
+  }
+  return entries;
+}
+
+/**
+ * Build every component and page template into one file per implementation: registry/v<version>/<impl>/<name>.json.
  * Versioned paths stay fixed, so `update` can always fetch the exact version a project installed.
  */
 export function buildRegistry(systemDir: string): BuildRegistryResult {
@@ -201,6 +288,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
     });
   }
   index.items.sort((a, b) => a.name.localeCompare(b.name));
+  index.templates = buildTemplates(systemDir, pkg.version, new Set(index.items.map((i) => i.name)), written);
   const indexFile = join(systemDir, "registry", "index.json");
   writeFileAtomic(indexFile, JSON.stringify(index, null, 2) + "\n");
   written.push(indexFile);

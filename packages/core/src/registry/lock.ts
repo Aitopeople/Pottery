@@ -11,12 +11,15 @@ export interface LockEntry {
   version: string;
   implementation: string;
   maturity?: string;
+  /** A page template (`pottery add list-page`); absent for a component. Recorded the same way otherwise. */
+  kind?: "template";
   /** Project-relative path → sha256 of the file as installed. */
   files: Record<string, string>;
 }
 
 export interface Lockfile {
   registry: { source: string; version: string };
+  /** Components and page templates (templates carry `kind: "template"`). */
   components: Record<string, LockEntry>;
   /** Agent skills installed by `pottery skills add` or `pottery init` (see skills/install.ts). */
   skills?: Record<string, { version: string; files: Record<string, string> }>;
@@ -57,6 +60,10 @@ export function componentStatus(root: string, lock: Lockfile): ComponentStatus[]
   });
 }
 
+/**
+ * Files of installed components: design-system code, which Drift checks as such. A page template's files
+ * are left out: once installed the page is the product's own code, checked like any other page.
+ */
 export function installedFiles(lock: Lockfile | undefined): Set<string> {
-  return new Set(Object.values(lock?.components ?? {}).flatMap((c) => Object.keys(c.files)));
+  return new Set(Object.values(lock?.components ?? {}).flatMap((c) => (c.kind === "template" ? [] : Object.keys(c.files))));
 }
