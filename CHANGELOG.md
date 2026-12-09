@@ -39,6 +39,7 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - `lang:pseudo` pads English to the length a translation of the Korean may reach (SEED's expansion ranges), so cut-off text shows before anyone translates.
 - A story may carry a `flow`: the clicks, typing, selections and key presses that lead to its state, each finding its target by role and accessible name or by label. Verify plays it with real input (a tap under touch) in every condition and checks where it leads; a step it cannot do is reported as a `flow` error naming the step. The dashboard notes the flow and shows the story where it starts.
 - Conditions it cannot run yet (keyboard input, slow network) are listed as not checked. The CLI prints the install lines when Playwright is missing.
+- It waits for entrances that start a frame after their element appears (as Base UI dialogs do) before checking, so axe no longer measures a dialog mid-fade and reports a half-transparent button.
 
 **Lookup for agents**
 - `pottery info` reports what an agent needs before it writes UI code: installed versions of React, Tailwind, Base UI, Vite and Motion, the package manager and import alias, the config, installed and available components (with maturity and edits), every token name with the utility to write, deprecated tokens, the Drift categories and their levels, installed skills and whether they are out of date, and the checks to run before finishing. `--json` gives a stable shape, `--values` adds token values, and `--brief` leaves out descriptions for session start (15 KB instead of 35 KB for the example).
@@ -76,6 +77,7 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - A ghost Button with `aria-current="page"` shows as the current item, and a TableHead or TableCell holding a checkbox drops its end padding, so Pagination and DataTable no longer restyle Button and Table cells through `className`.
 - Dialog, AlertDialog, Sheet and Drawer declare their Title as a required part of the Content; Box, Center, AspectRatio, ScrollArea and MessageScroller declare which look classes their `className` takes.
 - ButtonGroup keeps the focused button's ring above its neighbours; Chart shows a focus ring; DatePicker inside a Field takes its name from FieldLabel.
+- An empty DatePicker keeps its placeholder in its accessible name after the label, so the name contains the text it shows (axe `label-content-name-mismatch`).
 
 ## 0.1.0 — first public release
 
