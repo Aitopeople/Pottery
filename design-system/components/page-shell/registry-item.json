@@ -1,0 +1,55 @@
+{
+  "name": "page-shell",
+  "title": "Page shell",
+  "description": "The frame a page starts from: header with title and actions, one filters row, content width, gutters and section spacing",
+  "i18n": {
+    "ko": {
+      "description": "페이지가 시작하는 틀. 제목과 작업이 있는 머리말, 필터 한 줄, 내용 폭, 좌우 여백, 구역 간격"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "button",
+    "sheet"
+  ],
+  "files": [
+    {
+      "path": "page-shell.tsx",
+      "target": "page-shell.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "page-shell.stories.tsx",
+      "target": "page-shell.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "PageShell"
+    ],
+    "tokens": [
+      "layout.page-top",
+      "layout.content-bottom",
+      "layout.section-gap",
+      "layout.gutter",
+      "layout.gutter-narrow",
+      "container.2xl",
+      "color.fg.default",
+      "color.fg.subtle",
+      "font-weight.semibold",
+      "spacing.2xs",
+      "spacing.lg",
+      "spacing.md",
+      "spacing.sm",
+      "spacing.xs",
+      "text.body-sm",
+      "text.heading-md"
+    ],
+    "client": true
+  }
+}
