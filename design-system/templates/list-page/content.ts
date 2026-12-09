@@ -54,12 +54,12 @@ const customers = sample({
 
 const statusCycle: Order["status"][] = ["paid", "shipping", "paid", "delayed", "shipping", "canceled", "paid"];
 
-/** 23 orders from one morning, newest first: enough for three pages. */
+/** 23 orders from one morning, newest first, 13 minutes apart: enough for three pages. */
 const orders: Order[] = Array.from({ length: 23 }, (_, i) => {
   const [customer, company] = customers[i % customers.length];
   return {
     id: `ORD-1207-${String(23 - i).padStart(4, "0")}`,
-    orderedAt: new Date(2026, 11, 7, 12 - Math.floor(i / 3), (i * 17) % 60),
+    orderedAt: new Date(2026, 11, 7, 12, 50 - i * 13),
     customer,
     company,
     status: statusCycle[i % statusCycle.length],
@@ -84,12 +84,13 @@ export const content: ListContent<Order> = {
   },
   fields: [
     { key: "id", header: sample({ en: "Order", ko: "주문번호" }), kind: "id", searchable: true },
-    { key: "orderedAt", header: sample({ en: "Ordered", ko: "주문 일시" }), kind: "datetime" },
-    { key: "customer", header: sample({ en: "Customer", ko: "고객" }), kind: "text", secondary: "company", searchable: true },
+    { key: "orderedAt", header: sample({ en: "Ordered", ko: "주문 일시" }), kind: "datetime", sortable: true, sortFirst: "desc" },
+    { key: "customer", header: sample({ en: "Customer", ko: "고객" }), kind: "text", secondary: "company", searchable: true, sortable: true },
     { key: "status", header: sample({ en: "Status", ko: "상태" }), kind: "status" },
-    { key: "total", header: sample({ en: "Total", ko: "결제 금액" }), kind: "money" },
+    { key: "total", header: sample({ en: "Total", ko: "결제 금액" }), kind: "money", sortable: true, sortFirst: "desc" },
   ],
   rowId: (order) => order.id,
+  defaultSort: { key: "orderedAt", direction: "desc" },
   statuses: [
     { value: "paid", label: sample({ en: "Paid", ko: "결제 완료" }), tone: "success" },
     { value: "shipping", label: sample({ en: "Shipping", ko: "배송 중" }), tone: "info" },
@@ -111,11 +112,11 @@ export const content: ListContent<Order> = {
   rows: orders,
 };
 
-/** The worst real rows: names and companies of real, extreme length, a record with no company, a nine-figure total. */
+/** The worst real rows, the newest two: names and companies of real, extreme length, a record with no company, a nine-figure total. */
 export const longRows: Order[] = [
   {
     id: "ORD-1207-0031",
-    orderedAt: new Date(2026, 11, 7, 11, 52),
+    orderedAt: new Date(2026, 11, 7, 12, 58),
     customer: sample({ en: "Maximilian Alexander Wolfeschlegelsteinhausen", ko: "남궁하늘별빛가람누리" }),
     company: sample({
       en: "Northwind Trading Company International Wholesale Division (Busan Branch)",
@@ -126,7 +127,7 @@ export const longRows: Order[] = [
   },
   {
     id: "ORD-1207-0030",
-    orderedAt: new Date(2026, 11, 7, 11, 40),
+    orderedAt: new Date(2026, 11, 7, 12, 56),
     customer: sample({ en: "Seo-yeon Park-Montgomery", ko: "황보서연" }),
     company: undefined,
     status: "paid",

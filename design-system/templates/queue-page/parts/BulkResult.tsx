@@ -1,0 +1,55 @@
+import { useId } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { HStack } from "@/components/ui/stack";
+import { sample } from "@/lib/sample";
+
+export interface BulkResultProps {
+  /** `success`: every row moved. `warning`: some did. `danger`: none did, or the request itself failed. */
+  tone: "success" | "warning" | "danger";
+  /** What happened, in numbers and words: "Moved 3 of 5 requests to Collecting. 2 couldn't be moved". */
+  title: string;
+  /** What to do next, when something failed. */
+  description?: string;
+  /** The rows that did not move, each with the server's reason, named by the row's number. */
+  failures?: { id: string; reason: string }[];
+  /** Try the failed rows again. Left out when every row moved. */
+  onRetry?: () => void;
+  /** The retry is running. */
+  retrying?: boolean;
+  onDismiss: () => void;
+}
+
+/**
+ * What a bulk move did, above the list: how many moved, and which did not and why, by the row's own number.
+ * The rows that failed stay selected, so Try again moves exactly those; the ones that moved have left this
+ * stage. A partial failure is never reported as success, and never as a bare error with no rows named.
+ */
+export function BulkResult({ tone, title, description, failures = [], onRetry, retrying, onDismiss }: BulkResultProps) {
+  const titleId = useId();
+  return (
+    <Alert tone={tone} aria-labelledby={titleId}>
+      <AlertTitle id={titleId}>{title}</AlertTitle>
+      {description && <AlertDescription>{description}</AlertDescription>}
+      {failures.length > 0 && (
+        <ul className="mt-xs flex list-disc flex-col gap-3xs ps-md text-body-sm">
+          {failures.map((f) => (
+            <li key={f.id}>
+              <span className="font-mono whitespace-nowrap">{f.id}</span>: <span className="break-keep wrap-break-word">{f.reason}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <HStack gap="xs" wrap className="mt-xs">
+        {onRetry && (
+          <Button variant="secondary" size="sm" onClick={onRetry} disabled={retrying}>
+            {sample({ en: "Try again", ko: "다시 시도" })}
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" onClick={onDismiss}>
+          {sample({ en: "Dismiss", ko: "닫기" })}
+        </Button>
+      </HStack>
+    </Alert>
+  );
+}

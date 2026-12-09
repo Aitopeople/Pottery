@@ -1,85 +1,103 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/ui/page-shell";
 import { Pagination } from "@/components/ui/pagination";
 import { VStack } from "@/components/ui/stack";
 import { formatCount, josa } from "@/lib/format";
 import { sample } from "@/lib/sample";
+import { useTableQuery } from "@/lib/table-query";
 import { content as exampleContent, type Row } from "./content";
 import { BulkActions } from "./parts/BulkActions";
-import { ACTIONS, fieldColumns, fieldText } from "./parts/FieldColumns";
+import { fieldColumns, fieldText } from "./parts/FieldColumns";
 import { ListEmpty } from "./parts/ListEmpty";
 import { ListError } from "./parts/ListError";
-import { ListLoading } from "./parts/ListLoading";
 import { ALL, ListToolbar } from "./parts/ListToolbar";
 import { RecordTable } from "./parts/RecordTable";
+import { sampleQuery } from "./parts/sampleQuery";
 import type { ListContent } from "./parts/types";
 
 export interface ListPageProps {
   /** What the list holds: its records, fields, statuses and actions (content.ts). */
   content?: ListContent<Row>;
-  /** `loading` before the first answer, `error` when it failed. Passed in, so each state can be shown alone. */
+  /** `loading` before the first answer, `error` when it failed. Your loader's state; passed in, so each state can be shown alone. */
   status?: "ready" | "loading" | "error";
+  /** A new page, sort or search is on its way: the rows give way to skeleton rows, the toolbar and headers stay. */
+  fetching?: boolean;
   /** Load again after an error. */
   onRetry?: () => void;
-  /** The search to start with, such as one restored from the address bar. */
+  /** The search when the address bar has none. */
   defaultQuery?: string;
   /** Rows per page. */
   pageSize?: number;
 }
 
+/** The list's own filters in the URL: `?q=…&status=…`. */
+type ListFilters = { q: string; status: string };
+
 const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 /**
  * List page: which records there are, and what can be done with them. The frame is PageShell's; the
- * sections below follow template.md: toolbar in the filters row, then one of loading, error, empty or the
- * table, then pagination. Everything about the records comes from `content`.
+ * sections below follow template.md: toolbar in the filters row, then one of error, empty or the table (which
+ * shows its own loading rows), then pagination. Everything about the records comes from `content`.
+ *
+ * The page, sort, search and filter live in the URL (`useTableQuery`), so a reload, a shared link and Back
+ * bring the same list back. The page never fetches: it passes `q.state` to the loader, and shows what comes back.
  */
-export function ListPage({ content = exampleContent, status = "ready", onRetry = () => {}, defaultQuery = "", pageSize = 8 }: ListPageProps) {
-  const { entity, text, fields, rows: records, rowId, statuses = [], bulkActions = [] } = content;
-  const [query, setQuery] = useState(defaultQuery);
-  const [filter, setFilter] = useState(ALL);
-  const [page, setPage] = useState(1);
+export function ListPage({ content = exampleContent, status = "ready", fetching = false, onRetry = () => {}, defaultQuery = "", pageSize = 8 }: ListPageProps) {
+  const { entity, text, fields, rows: records, rowId, statuses = [], bulkActions = [], defaultSort } = content;
+  const q = useTableQuery<ListFilters>(
+    { page: 1, pageSize, sort: defaultSort ?? null, tab: null, filters: { q: defaultQuery, status: ALL } },
+    { sync: "url", allowed: { sortKeys: fields.filter((f) => f.sortable).map((f) => f.key) } },
+  );
+  const query = q.state.filters.q ?? "";
+  const filter = q.state.filters.status || ALL;
   const [selected, setSelected] = useState<string[]>([]);
 
+  // ↓ Your loader goes here, given q.state: useQuery({ queryKey: ["…", q.state], queryFn: () => api.list(q.state) }),
+  //   SWR, or a route loader. Its pending, error and fetching flags are `status` and `fetching` above.
+  //   sampleQuery stands in for the server, so the template runs on content.rows alone.
   const statusField = fields.find((f) => f.kind === "status")?.key;
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  const { rows, total } = useMemo(() => {
+    const needle = query.trim().toLowerCase();
     const searched = fields.filter((f) => f.searchable).flatMap((f) => (f.secondary ? [f.key, f.secondary] : [f.key]));
-    return records.filter(
+    return sampleQuery(
+      records,
+      q.state,
       (r) =>
         (filter === ALL || !statusField || String(r[statusField]) === filter) &&
-        (!q || searched.some((key) => fieldText(r, key).toLowerCase().includes(q))),
+        (!needle || searched.some((key) => fieldText(r, key).toLowerCase().includes(needle))),
     );
-  }, [records, fields, statusField, query, filter]);
-  const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
-  const rows = matches.slice((page - 1) * pageSize, page * pageSize);
+  }, [records, fields, statusField, query, filter, q.state]);
+
+  const pageCount = Math.max(1, Math.ceil(total / q.state.pageSize));
+  // A page past the last one (an old link, or the last row of a page gone): go to the last page there is.
+  const { page } = q.state;
+  const { setPage } = q;
+  useEffect(() => {
+    if (status === "ready" && !fetching && page > pageCount) setPage(pageCount);
+  }, [status, fetching, page, pageCount, setPage]);
+
   const columns = fieldColumns(content);
   const selectable = bulkActions.length > 0;
-
-  const firstUse = status === "ready" && records.length === 0;
   const narrowed = query.trim() !== "" || filter !== ALL;
+  const firstUse = status === "ready" && !fetching && total === 0 && !narrowed;
   // The page's own sentences, written from what one row is.
   const { one, other } = entity.en;
   const { noun, counter } = entity.ko;
   const tableLabel = sample({ en: capitalize(other), ko: `${noun} 목록` });
+  const loadingLabel = sample({ en: `Loading ${other}`, ko: `${josa(noun, "을/를")} 불러오고 있어요` });
   const selectedWords = { en: { one: `${one} selected`, other: `${other} selected` }, ko: { noun: `선택한 ${noun}`, counter } };
 
-  const search = (next: string) => {
-    setQuery(next);
-    setPage(1);
-  };
-  const narrow = (next: string) => {
-    setFilter(next);
-    setPage(1);
-  };
+  const search = (next: string) => q.setFilters((f) => ({ ...f, q: next }));
+  const narrow = (next: string) => q.setFilters((f) => ({ ...f, status: next }));
 
   return (
     <PageShell
       title={text.title}
       // While loading, a blank line (a no-break space, which does not collapse) holds the count's place so the
       // toolbar does not move when it arrives.
-      description={status === "loading" ? " " : status === "ready" && !firstUse ? formatCount(records.length, entity) : undefined}
+      description={status === "loading" ? " " : status === "ready" && !firstUse ? formatCount(total, entity) : undefined}
       actions={text.create && <Button>{text.create}</Button>}
       filters={
         firstUse ? undefined : (
@@ -103,15 +121,7 @@ export function ListPage({ content = exampleContent, status = "ready", onRetry =
         )
       }
     >
-      {status === "loading" ? (
-        <ListLoading
-          label={tableLabel}
-          status={sample({ en: `Loading ${other}`, ko: `${josa(noun, "을/를")} 불러오고 있어요` })}
-          columns={columns.map((c) => ({ key: c.key, header: c.header, align: c.align, control: c.key === ACTIONS }))}
-          rows={pageSize}
-          selectable={selectable}
-        />
-      ) : status === "error" ? (
+      {status === "error" ? (
         <ListError
           title={sample({ en: `Couldn't load ${other}`, ko: `${josa(noun, "을/를")} 불러오지 못했어요` })}
           description={sample({
@@ -127,16 +137,8 @@ export function ListPage({ content = exampleContent, status = "ready", onRetry =
           description={text.firstUse.description}
           action={text.firstUse.action && <Button variant="secondary">{text.firstUse.action}</Button>}
         />
-      ) : matches.length === 0 ? (
-        <ListEmpty
-          kind="no-results"
-          query={query}
-          filtered={filter !== ALL}
-          onClear={() => {
-            search("");
-            narrow(ALL);
-          }}
-        />
+      ) : status === "ready" && !fetching && total === 0 ? (
+        <ListEmpty kind="no-results" query={query} filtered={filter !== ALL} onClear={() => q.setFilters({ q: "", status: ALL })} />
       ) : (
         <VStack gap="md">
           {selected.length > 0 && (
@@ -154,14 +156,19 @@ export function ListPage({ content = exampleContent, status = "ready", onRetry =
           <RecordTable
             label={tableLabel}
             columns={columns}
-            rows={rows}
+            rows={status === "loading" ? [] : rows}
             getRowId={rowId}
             selected={selectable ? selected : undefined}
             onSelectedChange={selectable ? setSelected : undefined}
+            sort={q.state.sort}
+            onSortChange={q.setSort}
+            loading={status === "loading" || fetching}
+            loadingRows={status === "loading" ? q.state.pageSize : undefined}
+            loadingLabel={loadingLabel}
           />
-          {pageCount > 1 && (
+          {status === "ready" && pageCount > 1 && (
             <Pagination
-              page={page}
+              page={Math.min(page, pageCount)}
               pageCount={pageCount}
               onPageChange={setPage}
               labels={sample({ en: undefined, ko: { navigation: `${noun} 목록 페이지`, previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" } })}
@@ -169,9 +176,9 @@ export function ListPage({ content = exampleContent, status = "ready", onRetry =
           )}
         </VStack>
       )}
-      {status === "ready" && !firstUse && (
+      {status !== "error" && !firstUse && (
         <span role="status" className="sr-only">
-          {narrowed ? formatCount(matches.length, entity) : ""}
+          {status === "loading" || fetching ? loadingLabel : narrowed ? formatCount(total, entity) : ""}
         </span>
       )}
     </PageShell>

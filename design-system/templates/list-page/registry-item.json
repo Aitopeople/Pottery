@@ -1,17 +1,16 @@
 {
   "name": "list-page",
   "title": "List page",
-  "description": "A list of records with search, a filter, row actions, pagination and every state off the normal path",
+  "description": "A list of records with search, a filter, sorting, row actions and pagination kept in the URL, and every state off the normal path",
   "i18n": {
     "ko": {
-      "description": "검색, 필터, 행 작업, 페이지 이동과 정상 경로 밖의 모든 상태를 갖춘 레코드 목록"
+      "description": "검색, 필터, 정렬, 행 작업, 페이지 이동을 URL에 담고 정상 경로 밖의 모든 상태를 갖춘 레코드 목록"
     }
   },
   "dependencies": ["lucide-react"],
   "registryDependencies": [
     "page-shell",
     "data-table",
-    "table",
     "input",
     "select",
     "dropdown-menu",
@@ -21,7 +20,6 @@
     "stack",
     "pagination",
     "empty",
-    "skeleton",
     "alert",
     "utils"
   ],
@@ -33,10 +31,10 @@
     { "path": "parts/RecordTable.tsx", "target": "list-page/parts/RecordTable.tsx", "type": "registry:component" },
     { "path": "parts/FieldColumns.tsx", "target": "list-page/parts/FieldColumns.tsx", "type": "registry:component" },
     { "path": "parts/ListEmpty.tsx", "target": "list-page/parts/ListEmpty.tsx", "type": "registry:component" },
-    { "path": "parts/ListLoading.tsx", "target": "list-page/parts/ListLoading.tsx", "type": "registry:component" },
     { "path": "parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
     { "path": "parts/RowActions.tsx", "target": "list-page/parts/RowActions.tsx", "type": "registry:component" },
     { "path": "parts/BulkActions.tsx", "target": "list-page/parts/BulkActions.tsx", "type": "registry:component" },
+    { "path": "parts/sampleQuery.ts", "target": "list-page/parts/sampleQuery.ts", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "list-page.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
@@ -59,7 +57,6 @@
         "RecordTable": "required",
         "FieldColumns": "required",
         "ListEmpty": "required",
-        "ListLoading": "required",
         "ListError": "required",
         "RowActions": "optional",
         "BulkActions": "optional"
@@ -67,6 +64,7 @@
       "context": [
         { "key": "entity", "required": true, "en": "What one row is, as a noun people count in both languages", "ko": "한 행이 무엇인지, 두 언어로 세는 이름" },
         { "key": "fields", "required": true, "en": "The columns people scan and search by, and how each is written", "ko": "훑어보고 검색하는 열과 각 열을 쓰는 방식" },
+        { "key": "defaultSort", "required": false, "en": "The order the list opens in, and which columns people sort by", "ko": "목록이 처음 열리는 순서와 사람들이 정렬하는 열" },
         { "key": "statuses", "required": false, "en": "The states a row can be in, when people filter by them", "ko": "행이 가질 수 있는 상태(상태로 거른다면)" },
         { "key": "rowActions", "required": false, "en": "What can be done to one row", "ko": "한 행에 할 수 있는 작업" },
         { "key": "bulkActions", "required": false, "en": "What is done to many rows at once", "ko": "여러 행에 한꺼번에 하는 작업" },
