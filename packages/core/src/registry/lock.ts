@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { StampCache } from "../cache.js";
-import { sha256, writeJsonPreserving } from "../tokens/source.js";
+import { writeJsonPreserving } from "../tokens/source.js";
 import { readJson } from "../util.js";
+import { lockHash } from "./provenance.js";
 
 export const LOCK_FILE = "pottery.lock";
 export const BASE_DIR = ".pottery/base";
@@ -13,7 +14,10 @@ export interface LockEntry {
   maturity?: string;
   /** A page template (`pottery add list-page`); absent for a component. Recorded the same way otherwise. */
   kind?: "template";
-  /** Project-relative path → sha256 of the file as installed. */
+  /**
+   * Project-relative path → sha256 of the file as installed. A template file's provenance line
+   * (registry/provenance.ts) is left out of the hash, so the line's own short hash is this one's start.
+   */
   files: Record<string, string>;
 }
 
@@ -38,7 +42,7 @@ export function writeLock(root: string, lock: Lockfile): void {
 export interface ComponentStatus {
   name: string;
   entry: LockEntry;
-  /** Files whose content no longer matches the installed hash. */
+  /** Files whose content (without a provenance line) no longer matches the installed hash. */
   modified: string[];
   missing: string[];
 }
@@ -54,7 +58,7 @@ export function componentStatus(root: string, lock: Lockfile): ComponentStatus[]
     for (const [rel, hash] of Object.entries(entry.files)) {
       const file = join(root, rel);
       if (!existsSync(file)) missing.push(rel);
-      else if (installedHashes.get(file, () => sha256(readFileSync(file, "utf8").replace(/\r\n/g, "\n"))) !== hash) modified.push(rel);
+      else if (installedHashes.get(file, () => lockHash(readFileSync(file, "utf8"))) !== hash) modified.push(rel);
     }
     return { name, entry, modified, missing };
   });

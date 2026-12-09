@@ -6,6 +6,8 @@ import { resolveConfig } from "../config.js";
 import { buildRegistry, type RegistryItem } from "../registry/build.js";
 import { installComponents } from "../registry/install.js";
 import { componentStatus, installedFiles, readLock } from "../registry/lock.js";
+import { readProvenance, stripProvenance } from "../registry/provenance.js";
+import { sha256 } from "../tokens/source.js";
 import { pagesDir, rewriteTemplateImports, templateQuestion, templateTargets, type TemplateSource } from "./source.js";
 
 afterEach(removeTemp);
@@ -169,6 +171,47 @@ describe("pottery add <template>", () => {
     // Drift checks the installed page as the product's own code, the components as design-system code.
     expect(installedFiles(lock).has("src/components/ui/table.tsx")).toBe(true);
     expect(installedFiles(lock).has("src/pages/record-list.tsx")).toBe(false);
+  });
+
+  it("heads each template file with where it came from, and locks the hash the line names", () => {
+    const config = project();
+    installComponents(config, ["record-list"]);
+    const lock = readLock(config.root)!;
+    const built = builtItem(config.systemDir, "record-list");
+    for (const rel of Object.keys(lock.components["record-list"].files)) {
+      const text = readFileSync(join(config.root, rel), "utf8");
+      const first = text.split("\n")[0];
+      expect(first).toMatch(/^\/\/ pottery: record-list@1\.0\.0 base-ui sha256:[0-9a-f]{12} \(edit freely; pottery\.lock compares against this\)$/);
+      const body = stripProvenance(text);
+      const hash = lock.components["record-list"].files[rel];
+      // The lock keeps the sha256 of the file as shipped, without the line; the line names its first 12 characters.
+      expect(hash).toBe(sha256(body));
+      expect(readProvenance(text)).toEqual({ name: "record-list", version: "1.0.0", implementation: "base-ui", hash: hash.slice(0, 12) });
+      expect(built.files.some((f) => f.content === body)).toBe(true);
+      expect(readFileSync(join(config.root, ".pottery/base", rel), "utf8")).toBe(text);
+    }
+    // Components carry no line: they are design-system code, not a starting point.
+    expect(readFileSync(join(config.root, "src/components/ui/table.tsx"), "utf8")).not.toContain("// pottery:");
+    expect(componentStatus(config.root, lock).find((s) => s.name === "record-list")).toMatchObject({ modified: [], missing: [] });
+  });
+
+  it("compares the body, not the line: a reinstall is clean, editing or dropping the line alone is not a change", () => {
+    const config = project();
+    installComponents(config, ["record-list"]);
+    const page = join(config.root, "src/pages/record-list.tsx");
+    const installed = readFileSync(page, "utf8");
+    const again = installComponents(config, ["record-list"]);
+    expect(again.skipped).toEqual([]);
+    expect(readFileSync(page, "utf8")).toBe(installed);
+
+    writeFileSync(page, stripProvenance(installed).replace(/\n/g, "\r\n"));
+    const status = () => componentStatus(config.root, readLock(config.root)!).find((s) => s.name === "record-list")!;
+    expect(status().modified).toEqual([]);
+    writeFileSync(page, installed.replace("(edit freely; pottery.lock compares against this)", "(ours now)"));
+    expect(status().modified).toEqual([]);
+    writeFileSync(page, installed.replace("<Table />", "<Table dense />"));
+    expect(status().modified).toEqual(["src/pages/record-list.tsx"]);
+    expect(installComponents(config, ["record-list"]).skipped.map((s) => s.file)).toEqual(["src/pages/record-list.tsx"]);
   });
 
   it("reports an edited template file as modified and leaves it on the next add", () => {
