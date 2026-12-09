@@ -30,7 +30,7 @@
 ## 접근성
 
 - 역할: 입력은 `listbox`를 제어하는 `role="combobox"`다. 항목은 `aria-selected`를 가진 `option`이고, 제목으로 이름 붙은 `group` 안에 있다. CommandEmpty는 비활성 `option`으로 렌더링돼 "결과 없음" 문구가 목록의 일부가 된다. CommandSeparator는 장식이다(`aria-hidden`).
-- 키보드: `Tab`으로 입력에 포커스한다. 글자를 치면 항목이 걸러진다. `ArrowDown`/`ArrowUp`(또는 `Ctrl`+`N`/`Ctrl`+`P`, `Ctrl`+`J`/`Ctrl`+`K`)으로 선택을 옮기고, 비활성 항목은 건너뛴다. 끝에서 처음으로 돌아가지 않는다. `Home`/`End`로 처음이나 마지막 항목으로 가고, `Alt`+`ArrowUp`/`ArrowDown`으로 그룹 사이를 건너뛴다. `Enter`로 선택한 항목의 `onSelect`를 실행한다. CommandDialog에서는 `Escape`로 대화상자를 닫는다.
+- 키보드: `Tab`으로 입력에 포커스한다. 글자를 치면 항목이 걸러진다. `ArrowDown`/`ArrowUp`(또는 `Ctrl`+`N`/`Ctrl`+`P`, `Ctrl`+`J`/`Ctrl`+`K`)으로 선택을 옮기고, 비활성 항목은 건너뛴다. 끝에서 처음으로 돌아가지 않는다. `Home`/`End`로 처음이나 마지막 항목으로 가고, `Alt`+`ArrowUp`/`ArrowDown`으로 그룹 사이를 건너뛴다. `Enter`로 선택한 항목의 `onSelect`를 실행한다. 한국어처럼 IME로 글자를 조합하는 중에 누른 `Enter`는 조합만 끝내고, Command나 CommandInput에 넘긴 `onKeyDown`에도 닿지 않는다. CommandDialog에서는 `Escape`로 대화상자를 닫는다.
 - 포커스: 포커스는 입력에 있고 입력 안쪽 2px에 `color.focus` 링(두께 2px)이 보인다. 선택한 항목은 `aria-activedescendant`로 읽힌다. CommandDialog는 열릴 때 포커스를 입력으로 옮기고, 닫힐 때 연 요소로 돌려준다.
 - 이름: Command에 `label`을 준다(cmdk가 입력의 숨은 레이블로 렌더링한다). CommandDialog에 `label`을 주면 대화상자와 입력 모두의 이름이 된다. placeholder는 레이블이 아니다. 목록의 이름은 기본으로 "Suggestions"다.
 - 내장 문구: 영어가 기본이다(목록의 스크린 리더 이름 `Suggestions`). 다른 언어로 보이려면 Command나 CommandDialog에 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ list: "검색 결과" }}`. CommandList에 준 `label`이 이보다 앞선다.

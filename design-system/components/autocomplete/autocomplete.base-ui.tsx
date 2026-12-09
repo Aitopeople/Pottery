@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Autocomplete as BaseAutocomplete } from "@base-ui/react/autocomplete";
-import { cn } from "@/lib/utils";
+import { cn, isComposing } from "@/lib/utils";
 
 export interface AutocompleteProps {
   items: string[];
@@ -35,7 +35,18 @@ export function Autocomplete({ items, placeholder, emptyText = "No suggestions",
       name={name}
       required={required}
     >
-      <BaseAutocomplete.Input data-slot="autocomplete" placeholder={placeholder} aria-label={props["aria-label"]} autoFocus={autoFocus} className={cn("cn-input", className)} />
+      <BaseAutocomplete.Input
+        data-slot="autocomplete"
+        placeholder={placeholder}
+        aria-label={props["aria-label"]}
+        autoFocus={autoFocus}
+        className={cn("cn-input", className)}
+        // The Enter that commits a Korean (or any IME) composition only commits it. Base UI skips
+        // keyCode 229 only, and a composing Enter can come with `isComposing` alone, so stop its handler here too.
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && isComposing(event)) event.preventBaseUIHandler();
+        }}
+      />
       <BaseAutocomplete.Portal>
         <BaseAutocomplete.Positioner className="cn-positioner" sideOffset={4}>
           <BaseAutocomplete.Popup className="cn-popup">

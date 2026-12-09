@@ -25,7 +25,7 @@ None. There is one size (`spacing.control-md` high) and it fills its container's
 ## Accessibility
 
 - Role: native `<input>` (Base UI Input, which is Field.Control). Inside a Field, FieldLabel labels it and FieldDescription and FieldError are linked through `aria-describedby`.
-- Keyboard: `Tab` moves focus to it unless it is disabled; typing and text editing are native. `Enter` submits the enclosing form.
+- Keyboard: `Tab` moves focus to it unless it is disabled; typing and text editing are native. `Enter` submits the enclosing form. An `Enter` pressed while a Korean (or any IME) composition is open only commits the text: an `onKeyDown` passed to Input is not called for it, so an Enter-to-search handler never runs on half-typed text (`isComposing` from `@/lib/utils`, which reads `isComposing` and Safari's `keyCode` 229).
 - Focus: `color.focus` ring, 2px wide and inset by 1px so it covers the border, on `:focus-visible` (text inputs match it after a click too).
 - Name: a FieldLabel or a `<label htmlFor>`. Use `aria-label` only when the label is shown some other way (a search field next to a search button).
 - Write errors that say how to fix the value, and show them in FieldError so they are announced with the input.
