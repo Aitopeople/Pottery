@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Scores one eval run: what an agent changed in a project, measured the same way with and without the
 // skills. Usage: node skills/evals/score.mjs <project> [--base <ref>] [--before <check.json>] [--verify] [--typecheck]
+//                [--request <file>]   the task's prompt (Korean and English): its words are not counted as sampleLeak
 // Prints JSON. Run it after the agent finishes, before anything is committed (or pass --base).
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
+import { countTerms, leakTerms } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const root = resolve(args.find((a) => !a.startsWith("--")) ?? ".");
@@ -13,6 +15,7 @@ const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : "HEAD"
 const withVerify = args.includes("--verify");
 const withTypecheck = args.includes("--typecheck");
 const beforeFile = args.includes("--before") ? args[args.indexOf("--before") + 1] : undefined;
+const requestFile = args.includes("--request") ? args[args.indexOf("--request") + 1] : undefined;
 
 const cli = join(dirname(createRequire(join(root, "package.json")).resolve("@ptry/cli/package.json")), "dist/index.js");
 /** stderr of the last pottery command that failed, so a caller can tell "nothing to do" from "could not run". */
@@ -65,6 +68,41 @@ for (const file of source.filter((f) => /\.[jt]sx$/.test(f))) {
   for (const m of code.matchAll(/>\s*([^<>{}\n]*[A-Za-z가-힣][^<>{}\n]*)\s*</g)) if (m[1].trim().length > 1 && !/^[=&|?:]/.test(m[1].trim())) bareJsxText++;
 }
 
+// sampleLeak: words of an installed template's example domain (its sampleTerms) in what the run added,
+// less the words the request itself uses. A page built for another domain should keep none of them.
+// Only lines the run added count: a file the project had keeps its own words. Null with no template installed.
+function addedText(files) {
+  const tracked = new Set(git("ls-files").split(/\r?\n/));
+  let text = "";
+  for (const file of files) {
+    if (!tracked.has(file)) text += `${readFileSync(join(root, file), "utf8")}\n`;
+    else
+      text += `${git("diff", "-U0", "--no-color", base, "--", file)
+        .split(/\r?\n/)
+        .filter((l) => l.startsWith("+") && !l.startsWith("+++"))
+        .map((l) => l.slice(1))
+        .join("\n")}\n`;
+  }
+  return text;
+}
+let sampleLeak = { templates: [], count: null };
+const lockFile = join(root, "pottery.lock");
+if (existsSync(lockFile)) {
+  const lock = JSON.parse(readFileSync(lockFile, "utf8"));
+  const templates = Object.entries(lock.components ?? {})
+    .filter(([, entry]) => entry.kind === "template")
+    .map(([name]) => name);
+  if (templates.length) {
+    const indexFile = join(root, lock.registry?.source ?? "", "index.json");
+    const index = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, "utf8")) : {};
+    const sampleTerms = templates.flatMap((name) => index.templates?.find((t) => t.name === name)?.template?.sampleTerms ?? []);
+    const request = requestFile ? readFileSync(requestFile, "utf8") : "";
+    const { terms, excluded } = leakTerms(sampleTerms, [request]);
+    const { count, byTerm } = countTerms(addedText(source), terms);
+    sampleLeak = { templates, terms, excluded, count, byTerm };
+  }
+}
+
 const notes = existsSync(join(root, ".pottery/work"))
   ? readdirSync(join(root, ".pottery/work"), { withFileTypes: true })
       .filter((e) => e.isDirectory())
@@ -111,6 +149,7 @@ console.log(
       drift: { errors: findings.filter((f) => f.severity === "error").length, warnings: findings.filter((f) => f.severity === "warn").length, byRule },
       lines: source.reduce((n, f) => n + readFileSync(join(root, f), "utf8").split(String.fromCharCode(10)).length, 0),
       copy: { oneLanguageSamples, bareJsxText },
+      sampleLeak,
       notes,
       typecheck,
       verify,

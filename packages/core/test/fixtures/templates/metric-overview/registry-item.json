@@ -6,6 +6,7 @@
   "registryDependencies": ["page-shell", "stat"],
   "files": [
     { "path": "page.tsx", "target": "metric-overview.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "metric-overview/content.ts", "type": "registry:component" },
     { "path": "parts/KpiStrip.tsx", "target": "metric-overview/parts/KpiStrip.tsx", "type": "registry:component" },
     { "path": "parts/TrendChart.tsx", "target": "metric-overview/parts/TrendChart.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "metric-overview.stories.tsx", "type": "registry:example" }
@@ -16,8 +17,16 @@
     "template": {
       "question": "How are we doing this period?",
       "keywords": ["dashboard", "overview", "metrics", "kpi", "numbers", "revenue", "대시보드", "현황", "지표", "매출"],
-      "notFor": ["comparing two periods side by side", "editing records"],
-      "parts": { "KpiStrip": "required", "TrendChart": "example" }
+      "notFor": [
+        { "when": "comparing two periods side by side", "instead": "page-shell" },
+        { "when": "editing records", "instead": "record-list" }
+      ],
+      "parts": { "KpiStrip": "required", "TrendChart": "example" },
+      "context": [
+        { "key": "metrics", "required": true, "en": "The headline numbers and which direction is good", "ko": "핵심 수치와 좋은 방향" },
+        { "key": "period", "required": false, "en": "The period the numbers cover", "ko": "수치가 다루는 기간" }
+      ],
+      "sampleTerms": ["revenue", "refund rate", "매출", "환불률"]
     }
   }
 }

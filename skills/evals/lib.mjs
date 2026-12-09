@@ -54,7 +54,8 @@ export function redact(text) {
 }
 
 /**
- * The registry index without page templates, for the `full-no-templates` configuration. A template is
+ * The registry index without page templates, for the `full-no-templates` configuration. The registry
+ * lists templates apart from the components, in `index.templates`, which is emptied. A template is also
  * an item named after a folder in design-system/templates/, or one the index marks as a template (type
  * `registry:block`, or `template` metadata on the item or under `meta.pottery`), so the filter holds
  * whichever way the index lists them. Returns the index and the names it dropped.
@@ -63,7 +64,9 @@ export function withoutTemplates(index, templateNames = []) {
   const names = new Set(templateNames);
   const isTemplate = (item) => names.has(item.name) || item.type === "registry:block" || item.template != null || item.meta?.pottery?.template != null;
   const items = index.items ?? [];
-  return { index: { ...index, items: items.filter((i) => !isTemplate(i)) }, removed: items.filter(isTemplate).map((i) => i.name) };
+  const removed = [...new Set([...items.filter(isTemplate).map((i) => i.name), ...(index.templates ?? []).map((t) => t.name)])];
+  // An empty list, not a missing one: without the key the CLI would read design-system/templates/ instead.
+  return { index: { ...index, items: items.filter((i) => !isTemplate(i)), ...(index.templates ? { templates: [] } : {}) }, removed };
 }
 
 /** The last fenced JSON block in a reply, parsed. */
@@ -102,6 +105,7 @@ export function runNumbers(metrics, agent, judged) {
     copyFindings: metrics ? (byRule["copy-terms"] ?? 0) + (byRule["hardcoded-josa"] ?? 0) + (byRule["locale-free-format"] ?? 0) : null,
     oneLanguage: metrics?.copy?.oneLanguageSamples ?? null,
     verifyErrors: metrics?.verify?.errors ?? null,
+    sampleLeak: metrics?.sampleLeak?.count ?? null,
     verifyMisreported: metrics?.verify?.reported == null || metrics.verify.errors == null ? null : metrics.verify.reported === metrics.verify.errors ? 0 : 1,
     typecheckOk: metrics?.typecheck ? (metrics.typecheck.ok ? 1 : 0) : null,
     costUsd: agent?.total_cost_usd ?? null,
@@ -136,4 +140,64 @@ export function summarize(rows) {
 export function clearlyDifferent(a, b) {
   if (!a.n || !b.n) return false;
   return Math.abs(a.mean - b.mean) > Math.max(a.sd, b.sd, 0.0001);
+}
+
+const LATIN = /[A-Za-z]/;
+const isLower = (c) => c != null && c >= "a" && c <= "z";
+const isUpper = (c) => c != null && c >= "A" && c <= "Z";
+
+/**
+ * Where `term` (lowercase) starts in `text` as a word of its own. A Korean term matches anywhere, since
+ * particles attach to it (주문을). A Latin one matches as a word or a camelCase part (`order`,
+ * `newOrder`, `orderNumber`, `ORDER_ID`), never inside another word (`border`, `ordering`).
+ */
+function termHits(text, lower, term) {
+  const hits = [];
+  const latin = LATIN.test(term);
+  for (let at = lower.indexOf(term); at !== -1; at = lower.indexOf(term, at + 1)) {
+    if (latin) {
+      const before = text[at - 1];
+      const first = text[at];
+      const after = text[at + term.length];
+      const last = text[at + term.length - 1];
+      const startsWord = !/[A-Za-z]/.test(before ?? "") || (isLower(before) && isUpper(first));
+      // A word ends at a non-letter, or where the next camelCase part starts (orderNumber, not ORDERS).
+      const endsWord = !/[A-Za-z]/.test(after ?? "") || (isUpper(after) && !isUpper(last));
+      if (!startsWord || !endsWord) continue;
+    }
+    hits.push(at);
+  }
+  return hits;
+}
+
+/**
+ * The sample terms a run may not leave behind: a template's `sampleTerms`, less the words the request
+ * itself uses (a task about members may say "member", whatever the template's example was).
+ */
+export function leakTerms(sampleTerms, requestTexts) {
+  const request = requestTexts.filter(Boolean).join("\n");
+  const lower = request.toLowerCase();
+  const terms = [...new Set(sampleTerms.map((t) => String(t).trim().toLowerCase()).filter(Boolean))];
+  const excluded = terms.filter((t) => termHits(request, lower, t).length > 0);
+  return { terms: terms.filter((t) => !excluded.includes(t)), excluded };
+}
+
+/**
+ * How often the terms occur in `text`. Longer terms win where they overlap, so 주문번호 counts once,
+ * not also as 주문.
+ */
+export function countTerms(text, terms) {
+  const lower = String(text).toLowerCase();
+  const taken = new Uint8Array(lower.length);
+  const byTerm = {};
+  let count = 0;
+  for (const term of [...terms].sort((a, b) => b.length - a.length)) {
+    for (const at of termHits(String(text), lower, term)) {
+      if (taken.subarray(at, at + term.length).some(Boolean)) continue;
+      taken.fill(1, at, at + term.length);
+      byTerm[term] = (byTerm[term] ?? 0) + 1;
+      count++;
+    }
+  }
+  return { count, byTerm };
 }

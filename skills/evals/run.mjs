@@ -25,7 +25,7 @@ const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
 const flag = (name) => args.includes(`--${name}`);
 
-const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy", "07": "07-ops-dashboard", "08": "08-payment-failure-causes" };
+const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy", "07": "07-ops-dashboard", "08": "08-payment-failure-causes", "09": "09-member-comparison", "10": "10-notice-list", "11": "11-clinic-appointment-queue" };
 /**
  * What the agent gets (README). `full-no-templates` is `full` with the page templates taken out, to
  * measure what the templates add; it runs only when named, so the default battery stays 3 × 3.
@@ -231,8 +231,11 @@ async function runAgent(job, project) {
   }
 }
 
-async function score(project, before) {
-  const res = await run(process.execPath, [join(here, "score.mjs"), project, "--base", "HEAD", "--before", before, "--verify", "--typecheck"], { cwd: project });
+async function score(job, project, before) {
+  // The request's own words are not a leak of a template's example domain (sampleLeak).
+  const request = join(scratch, `${job.label}-request.txt`);
+  writeFileSync(request, [job.task.prompt, job.task.promptEn].filter(Boolean).join("\n"));
+  const res = await run(process.execPath, [join(here, "score.mjs"), project, "--base", "HEAD", "--before", before, "--request", request, "--verify", "--typecheck"], { cwd: project });
   try {
     return JSON.parse(res.stdout);
   } catch {
@@ -300,7 +303,7 @@ async function runJob(job) {
     }
     await stage(scoring, async () => {
       log(`${job.label}: scoring`);
-      const metrics = await score(prepared.project, prepared.before);
+      const metrics = await score(job, prepared.project, prepared.before);
       // What the agent told the person about verify, next to what verify found.
       if (metrics.verify) metrics.verify.reported = reportedVerifyErrors(result);
       writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);

@@ -6,6 +6,8 @@ import { resolveConfig } from "../config.js";
 import { buildRegistry, type RegistryItem } from "../registry/build.js";
 import { installComponents } from "../registry/install.js";
 import { componentStatus, installedFiles, readLock } from "../registry/lock.js";
+import { readProvenance, stripProvenance } from "../registry/provenance.js";
+import { sha256 } from "../tokens/source.js";
 import { pagesDir, rewriteTemplateImports, templateQuestion, templateTargets, type TemplateSource } from "./source.js";
 
 afterEach(removeTemp);
@@ -67,7 +69,13 @@ describe("registry build with templates", () => {
       kind: "template",
       implementations: { "base-ui": "experimental" },
       registryDependencies: ["page-shell", "table", "empty"],
-      template: { question: "Which records are there, and what can I do with them?", parts: { ListToolbar: "required", BulkActions: "optional" } },
+      template: {
+        question: "Which records are there, and what can I do with them?",
+        parts: { ListToolbar: "required", BulkActions: "optional" },
+        notFor: [{ when: "one record's detail", instead: "record-detail" }, { when: "a dashboard of headline numbers", instead: "metric-overview" }],
+        context: [expect.objectContaining({ key: "entity", required: true, ko: "한 행이 무엇인지" }), expect.objectContaining({ key: "fields" }), expect.objectContaining({ key: "rowActions", required: false })],
+        sampleTerms: ["order", "orders", "주문", "주문번호"],
+      },
     });
     expect(entry.i18n?.ko).toEqual({ description: expect.stringContaining("레코드 목록"), question: "어떤 레코드가 있고, 그것으로 무엇을 할 수 있나?" });
 
@@ -75,13 +83,26 @@ describe("registry build with templates", () => {
     expect(item.type).toBe("registry:block");
     expect(item.files.map((f) => [f.type, f.target])).toEqual([
       ["registry:page", "record-list.tsx"],
+      ["registry:component", "record-list/content.ts"],
       ["registry:component", "record-list/parts/ListToolbar.tsx"],
       ["registry:component", "record-list/parts/BulkActions.tsx"],
       ["registry:example", "record-list.stories.tsx"],
     ]);
     expect(item.meta.pottery.template?.keywords).toContain("목록");
     expect(item.files[0].content).toContain('from "./record-list/parts/ListToolbar"');
-    expect(item.files[3].content).toContain('from "./record-list"');
+    expect(item.files[0].content).toContain('from "./record-list/content"');
+    expect(item.files[4].content).toContain('from "./record-list"');
+    expect(item.meta.pottery.template?.sampleTerms).toContain("주문");
+  });
+
+  it("builds an older item's plain-string notFor as a when with no instead, and no context", () => {
+    const root = system();
+    const file = join(root, "templates", "preference-settings", "registry-item.json");
+    const src = JSON.parse(readFileSync(file, "utf8")) as TemplateSource;
+    src.meta.template = { ...src.meta.template, notFor: ["a multi-step onboarding form"], context: undefined, sampleTerms: undefined };
+    writeFileSync(file, JSON.stringify(src));
+    const { index } = buildRegistry(root);
+    expect(index.templates!.find((t) => t.name === "preference-settings")!.template).toMatchObject({ notFor: [{ when: "a multi-step onboarding form" }], context: [], sampleTerms: [] });
   });
 
   it("builds without a templates folder", () => {
@@ -136,7 +157,7 @@ describe("pottery add <template>", () => {
     expect(result.installed.find((i) => i.name === "record-list")).toEqual({
       name: "record-list",
       kind: "template",
-      files: ["src/pages/record-list.tsx", "src/pages/record-list/parts/ListToolbar.tsx", "src/pages/record-list/parts/BulkActions.tsx", "src/pages/record-list.stories.tsx"],
+      files: ["src/pages/record-list.tsx", "src/pages/record-list/content.ts", "src/pages/record-list/parts/ListToolbar.tsx", "src/pages/record-list/parts/BulkActions.tsx", "src/pages/record-list.stories.tsx"],
     });
     expect(result.installed.map((i) => i.name).sort()).toEqual(["empty", "page-shell", "record-list", "table", "utils"]);
     expect(existsSync(join(config.root, "src/components/ui/table.tsx"))).toBe(true);
@@ -150,6 +171,47 @@ describe("pottery add <template>", () => {
     // Drift checks the installed page as the product's own code, the components as design-system code.
     expect(installedFiles(lock).has("src/components/ui/table.tsx")).toBe(true);
     expect(installedFiles(lock).has("src/pages/record-list.tsx")).toBe(false);
+  });
+
+  it("heads each template file with where it came from, and locks the hash the line names", () => {
+    const config = project();
+    installComponents(config, ["record-list"]);
+    const lock = readLock(config.root)!;
+    const built = builtItem(config.systemDir, "record-list");
+    for (const rel of Object.keys(lock.components["record-list"].files)) {
+      const text = readFileSync(join(config.root, rel), "utf8");
+      const first = text.split("\n")[0];
+      expect(first).toMatch(/^\/\/ pottery: record-list@1\.0\.0 base-ui sha256:[0-9a-f]{12} \(edit freely; pottery\.lock compares against this\)$/);
+      const body = stripProvenance(text);
+      const hash = lock.components["record-list"].files[rel];
+      // The lock keeps the sha256 of the file as shipped, without the line; the line names its first 12 characters.
+      expect(hash).toBe(sha256(body));
+      expect(readProvenance(text)).toEqual({ name: "record-list", version: "1.0.0", implementation: "base-ui", hash: hash.slice(0, 12) });
+      expect(built.files.some((f) => f.content === body)).toBe(true);
+      expect(readFileSync(join(config.root, ".pottery/base", rel), "utf8")).toBe(text);
+    }
+    // Components carry no line: they are design-system code, not a starting point.
+    expect(readFileSync(join(config.root, "src/components/ui/table.tsx"), "utf8")).not.toContain("// pottery:");
+    expect(componentStatus(config.root, lock).find((s) => s.name === "record-list")).toMatchObject({ modified: [], missing: [] });
+  });
+
+  it("compares the body, not the line: a reinstall is clean, editing or dropping the line alone is not a change", () => {
+    const config = project();
+    installComponents(config, ["record-list"]);
+    const page = join(config.root, "src/pages/record-list.tsx");
+    const installed = readFileSync(page, "utf8");
+    const again = installComponents(config, ["record-list"]);
+    expect(again.skipped).toEqual([]);
+    expect(readFileSync(page, "utf8")).toBe(installed);
+
+    writeFileSync(page, stripProvenance(installed).replace(/\n/g, "\r\n"));
+    const status = () => componentStatus(config.root, readLock(config.root)!).find((s) => s.name === "record-list")!;
+    expect(status().modified).toEqual([]);
+    writeFileSync(page, installed.replace("(edit freely; pottery.lock compares against this)", "(ours now)"));
+    expect(status().modified).toEqual([]);
+    writeFileSync(page, installed.replace("<Table />", "<Table dense />"));
+    expect(status().modified).toEqual(["src/pages/record-list.tsx"]);
+    expect(installComponents(config, ["record-list"]).skipped.map((s) => s.file)).toEqual(["src/pages/record-list.tsx"]);
   });
 
   it("reports an edited template file as modified and leaves it on the next add", () => {

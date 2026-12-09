@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { ContentTranslations } from "../i18n/index.js";
 import { readJson, writeFileAtomic } from "../util.js";
 import type { ClassNameAccepts, CompositionRule } from "../drift/usage.js";
-import { readTemplateSources, rewriteTemplateImports, templateTargets, templateTranslations, type TemplateMeta, type TemplateTranslations } from "../templates/source.js";
+import { normalizeTemplateMeta, readTemplateSources, rewriteTemplateImports, templateTargets, templateTranslations, type TemplateMeta, type TemplateTranslations } from "../templates/source.js";
 
 /** A human review recorded in `registry-item.json` (MATURITY.md): who did it, when, and what they noted. */
 export interface ReviewRecord {
@@ -167,6 +167,8 @@ function buildTemplates(systemDir: string, version: string, componentNames: Set<
       return { path: f.target, type: f.type, target: f.target, content };
     });
     const registryDependencies = [...new Set([...(src.registryDependencies ?? []), ...imported])];
+    // Built structured: a plain-string notFor becomes { when }, a missing context or sampleTerms an empty list.
+    const template = normalizeTemplateMeta(src.meta.template);
     for (const impl of Object.keys(src.meta.maturity)) {
       const item: RegistryItem = {
         $schema: "https://ui.shadcn.com/schema/registry-item.json",
@@ -187,7 +189,7 @@ function buildTemplates(systemDir: string, version: string, componentNames: Set<
             tokens: [],
             client: false,
             ...(i18n ? { i18n } : {}),
-            template: src.meta.template,
+            template,
           },
         },
       };
@@ -204,7 +206,7 @@ function buildTemplates(systemDir: string, version: string, componentNames: Set<
       ...(i18n ? { i18n } : {}),
       implementations: { ...src.meta.maturity },
       registryDependencies,
-      template: src.meta.template,
+      template,
     });
   }
   return entries;

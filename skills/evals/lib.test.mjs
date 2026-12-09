@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blindLabels, clearlyDifferent, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, stats, summarize, withoutTemplates } from "./lib.mjs";
+import { blindLabels, clearlyDifferent, countTerms, extractJson, JUDGE_DIMENSIONS, leakTerms, parseTask, redact, reportedVerifyErrors, runNumbers, stats, summarize, withoutTemplates } from "./lib.mjs";
 
 describe("parseTask", () => {
   it("reads the Korean prompt and the requirements from the task files the runner sends", () => {
-    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes"]) {
+    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes", "09-member-comparison", "10-notice-list", "11-clinic-appointment-queue"]) {
       const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
       expect(task.prompt).toMatch(/[가-힣]/);
       expect(task.promptEn).toMatch(/^[A-Z]/);
@@ -75,6 +75,43 @@ describe("numbers", () => {
     expect(removed.sort()).toEqual(["dashboard-comparison", "dashboard-overview", "list-page", "settings-page"]);
     expect(kept.version).toBe("0.3.0");
     expect(index.items).toHaveLength(6);
+    expect(kept.templates).toBeUndefined();
+  });
+
+  it("empties the index's own list of templates, where the registry keeps them", () => {
+    const index = { name: "ds", version: "0.3.0", items: [{ name: "page-shell" }], templates: [{ name: "list-page", kind: "template" }, { name: "queue-page", kind: "template" }] };
+    const { index: kept, removed } = withoutTemplates(index);
+    expect(kept.templates).toEqual([]);
+    expect(kept.items.map((i) => i.name)).toEqual(["page-shell"]);
+    expect(removed).toEqual(["list-page", "queue-page"]);
+  });
+
+  it("counts a template's example words left in a run, longest first, as words or camelCase parts", () => {
+    const terms = ["order", "orders", "주문", "주문번호", "refund rate"];
+    const code = [
+      'const orders = rows.filter((order) => order.status === "paid");',
+      "export function OrderRow({ orderNumber }: Props) {}",
+      "// border, ordering and recorder are not the word",
+      'label: sample({ en: "Order number", ko: "주문번호" }), hint: "주문을 고른다", rate: "Refund rate"',
+    ].join("\n");
+    const { count, byTerm } = countTerms(code, terms);
+    expect(byTerm).toEqual({ orders: 1, order: 5, 주문번호: 1, 주문: 1, "refund rate": 1 });
+    expect(count).toBe(9);
+    expect(countTerms("ORDER_ID and ORDERS", ["order"]).byTerm).toEqual({ order: 1 });
+    expect(countTerms("", terms)).toEqual({ count: 0, byTerm: {} });
+  });
+
+  it("leaves out the sample words the request itself uses", () => {
+    const { terms, excluded } = leakTerms(["Member", "members", "회원", "가입일", "탈퇴"], ["회원 두 명을 비교하는 화면을 만들어 줘.", "Compare two members side by side."]);
+    expect(excluded).toEqual(["members", "회원"]);
+    expect(terms).toEqual(["member", "가입일", "탈퇴"]);
+    expect(leakTerms(["return", "반품"], []).terms).toEqual(["return", "반품"]);
+  });
+
+  it("puts sampleLeak among a run's numbers, empty when no template was installed", () => {
+    expect(runNumbers({ sampleLeak: { templates: ["queue-page"], count: 3 } }).sampleLeak).toBe(3);
+    expect(runNumbers({ sampleLeak: { templates: [], count: null } }).sampleLeak).toBeNull();
+    expect(runNumbers(undefined).sampleLeak).toBeNull();
   });
 
   it("reads the last JSON block of a reply", () => {

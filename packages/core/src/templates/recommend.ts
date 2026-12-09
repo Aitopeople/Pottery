@@ -1,4 +1,5 @@
 import type { CatalogTemplate, FindCatalog } from "../find/catalog.js";
+import type { TemplateContextField } from "./source.js";
 import { find, parseQuery, scoreDoc, singular, templateDoc, tokenize, wordScores, type Doc, type FindHit, type QueryWord } from "../find/search.js";
 
 /**
@@ -29,8 +30,12 @@ export const MIN_PART_SCORE = 8;
 const GENERIC = new Set(["page", "screen", "view", "template", "build", "make", "create", "new", "app", "ui", "페이지", "화면", "템플릿", "만들기", "만들어", "만든다", "새"]);
 
 export interface TemplateMismatch {
-  /** The `notFor` entry the idea touches, as the template wrote it. */
-  notFor: string;
+  /** The request in `notFor` the idea touches, as the template wrote it. */
+  when: string;
+  /** What the template says to start from instead: another template's name, or `page-shell`. */
+  instead?: string;
+  /** Whether `instead` is in this design system; a template of a later batch may not be yet. */
+  insteadAvailable?: boolean;
   /** The idea's words that touch it. */
   words: string[];
 }
@@ -57,13 +62,26 @@ export interface TemplatePick {
   required: string[];
   optional: string[];
   examples: string[];
+  /**
+   * What the page needs to know from the request (`meta.template.context`), keyed by the field of
+   * content.ts it fills. A `required` one is asked about or marked as an assumption, never filled with the
+   * example's value. Empty for PageShell, and for a template written before the batch-2 contract.
+   */
+  context: TemplateContextField[];
+  /** Words of the template's example domain: none of them should survive in the page built from it. */
+  sampleTerms: string[];
+  /** Set when this pick is here because the template the idea looks most like is not for it and names this one instead. */
+  insteadOf?: { template: string; when: string };
 }
 
 export interface BuildPlan {
   idea: string;
   /** The first pick: the best template, or PageShell when none fits. */
   recommendation: TemplatePick;
-  /** Up to two more, best first. PageShell is one of them when fewer than two templates match. */
+  /**
+   * Up to two more, best first. What the template the idea looks most like names `instead` for the request
+   * comes first (it may make the list longer); PageShell is one of them when fewer than two templates match.
+   */
   alternatives: TemplatePick[];
   /** Why PageShell is the first pick: there are no templates, or none scored `MIN_TEMPLATE_SCORE`. */
   fallback?: "no-templates" | "low-score";
@@ -113,10 +131,10 @@ function scoreTemplate(template: CatalogTemplate, query: QueryWord[], whole: str
   // "records" is in list-page's keywords and in its "one record's detail", and it is a list word.
   const free = query.filter((q, i) => scores[i] === 0 && telling(q));
   const mismatches: TemplateMismatch[] = [];
-  for (const notFor of template.notFor) {
-    const { scores: hit } = wordScores(textDoc(notFor, notFor), free);
+  for (const { when, instead } of template.notFor) {
+    const { scores: hit } = wordScores(textDoc(when, when), free);
     const words = [...new Set(free.filter((_, i) => hit[i] > 0).map((q) => q.word))];
-    if (words.length) mismatches.push({ notFor, words });
+    if (words.length) mismatches.push({ when, ...(instead ? { instead } : {}), words });
   }
   const score = Math.round((fit - NOT_FOR_PENALTY * mismatches.length) * 10) / 10;
   return { template, doc, fit, score, mismatches };
@@ -138,6 +156,8 @@ function templatePick(s: Scored, locale: "en" | "ko" | undefined): TemplatePick 
     ...(t.maturity ? { maturity: t.maturity } : {}),
     mismatches: s.mismatches,
     ...partsByRole(t),
+    context: t.context,
+    sampleTerms: t.sampleTerms,
   };
 }
 
@@ -158,6 +178,8 @@ function pageShellPick(catalog: FindCatalog, locale: "en" | "ko" | undefined): T
     required: [],
     optional: [],
     examples: [],
+    context: [],
+    sampleTerms: [],
   };
 }
 
@@ -172,18 +194,35 @@ export function planBuild(catalog: FindCatalog, idea: string, options: BuildOpti
   const best = ranked[0];
   const fallback = !best ? ("no-templates" as const) : best.score < MIN_TEMPLATE_SCORE ? ("low-score" as const) : undefined;
 
+  // `instead` names a template of this design system or PageShell; a later batch's template may not be here yet.
+  const byName = new Map(ranked.map((s) => [s.template.name, s]));
+  for (const s of ranked) for (const m of s.mismatches) if (m.instead) m.insteadAvailable = m.instead === PAGE_SHELL || byName.has(m.instead);
+  // The template the idea looks most like (by fit, before the penalty) says what to start from instead.
+  const nearest = [...matched].sort((a, b) => b.fit - a.fit)[0];
+  const redirects = (nearest?.mismatches ?? []).filter((m) => m.instead && m.insteadAvailable);
+  const insteadPick = (m: TemplateMismatch): TemplatePick => {
+    const pick = m.instead === PAGE_SHELL ? pageShellPick(catalog, options.locale) : templatePick(byName.get(m.instead!)!, options.locale);
+    return { ...pick, insteadOf: { template: nearest!.template.name, when: m.when } };
+  };
+
   let recommendation: TemplatePick;
-  let alternatives: TemplatePick[];
+  let rest: TemplatePick[];
   let covering: Scored | undefined;
   if (fallback) {
     recommendation = pageShellPick(catalog, options.locale);
-    alternatives = matched.slice(0, 2).map((s) => templatePick(s, options.locale));
+    rest = matched.slice(0, 2).map((s) => templatePick(s, options.locale));
   } else {
     covering = best;
     recommendation = templatePick(best, options.locale);
-    alternatives = matched.slice(1, 3).map((s) => templatePick(s, options.locale));
-    if (alternatives.length < 2) alternatives.push(pageShellPick(catalog, options.locale));
+    rest = matched.slice(1, 3).map((s) => templatePick(s, options.locale));
   }
+  const firsts: TemplatePick[] = [];
+  for (const m of redirects) {
+    if (m.instead === recommendation.name) recommendation = { ...recommendation, insteadOf: insteadPick(m).insteadOf };
+    else if (!firsts.some((p) => p.name === m.instead)) firsts.push(insteadPick(m));
+  }
+  let alternatives = [...firsts, ...rest.filter((p) => !firsts.some((f) => f.name === p.name))].slice(0, Math.max(2, firsts.length));
+  if (!fallback && alternatives.length < 2 && !alternatives.some((p) => p.name === PAGE_SHELL)) alternatives = [...alternatives, pageShellPick(catalog, options.locale)];
 
   const scores = covering ? wordScores(covering.doc, query).scores : query.map(() => 0);
   const uncovered = [...new Set(query.filter((q, i) => scores[i] === 0 && telling(q)).map((q) => q.word))];

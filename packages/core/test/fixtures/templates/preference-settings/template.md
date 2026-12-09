@@ -20,6 +20,12 @@ How do I want this to behave?
 | --- | --- | --- | --- |
 | SettingsSection | required | One group of related settings | People look for a setting by its group |
 
+## Context
+
+| Context | content.ts | Example here | Required |
+| --- | --- | --- | --- |
+| Sections | `sections` | notifications: email digest | yes |
+
 ## Composition
 
 - One section per thing people think of as one: saving a section never touches another.

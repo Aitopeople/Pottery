@@ -6,6 +6,7 @@
   "registryDependencies": ["page-shell", "field", "switch"],
   "files": [
     { "path": "page.tsx", "target": "preference-settings.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "preference-settings/content.ts", "type": "registry:component" },
     { "path": "parts/SettingsSection.tsx", "target": "preference-settings/parts/SettingsSection.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "preference-settings.stories.tsx", "type": "registry:example" }
   ],
@@ -15,8 +16,14 @@
     "template": {
       "question": "How do I want this to behave?",
       "keywords": ["settings", "preferences", "account", "profile", "notifications", "설정", "환경설정", "계정", "알림"],
-      "notFor": ["a multi-step onboarding form"],
-      "parts": { "SettingsSection": "required" }
+      "notFor": [
+        { "when": "a multi-step onboarding form", "instead": "page-shell" }
+      ],
+      "parts": { "SettingsSection": "required" },
+      "context": [
+        { "key": "sections", "required": true, "en": "The groups of settings and what each one changes", "ko": "설정 묶음과 각각이 바꾸는 것" }
+      ],
+      "sampleTerms": ["email digest", "digest", "이메일 요약"]
     }
   }
 }

@@ -15,16 +15,63 @@ export const TEMPLATE_PART_ROLES: readonly TemplatePartRole[] = ["required", "op
 export type TemplateFileType = "registry:page" | "registry:component" | "registry:example";
 export const TEMPLATE_FILE_TYPES: readonly TemplateFileType[] = ["registry:page", "registry:component", "registry:example"];
 
-/** `meta.template` in a template's registry-item.json. */
+/** A request the template does not fit, and what to start from instead: another template, or `page-shell`. */
+export interface TemplateNotFor {
+  when: string;
+  /** A template name or `page-shell`; absent in an older item that wrote the request as a plain string. */
+  instead?: string;
+}
+
+/**
+ * What the template needs to know from the request, keyed by the field of `content.ts` it fills.
+ * `required` means the page cannot be built right without it: ask, or mark the assumption.
+ */
+export interface TemplateContextField {
+  key: string;
+  required: boolean;
+  en: string;
+  ko: string;
+}
+
+/** `meta.template` as find, info, build and the registry index read it: `notFor` structured, lists present. */
 export interface TemplateMeta {
   /** The question the page answers: what picks one variant of a page over another. */
   question: string;
   /** Words a request for this page uses, English and Korean. */
   keywords: string[];
-  /** Requests it does not fit. */
-  notFor: string[];
+  /** Requests it does not fit, each with what to start from instead. */
+  notFor: TemplateNotFor[];
   /** Part name → whether a page keeps it (`required`), may drop it (`optional`) or replaces it (`example`). */
   parts: Record<string, TemplatePartRole>;
+  /** What the request has to say; empty for an item written before the batch-2 contract. */
+  context: TemplateContextField[];
+  /** Words of the example domain (en and ko) that must not survive in a page built for another domain. */
+  sampleTerms: string[];
+}
+
+/** `meta.template` as written in registry-item.json: a `notFor` entry may still be a plain string. */
+export interface TemplateMetaSource extends Omit<TemplateMeta, "notFor" | "context" | "sampleTerms"> {
+  notFor: (string | TemplateNotFor)[];
+  context?: TemplateContextField[];
+  sampleTerms?: string[];
+}
+
+/** One `notFor` entry, structured: a plain string is a `when` with no `instead`. */
+export function normalizeNotFor(entry: string | TemplateNotFor): TemplateNotFor {
+  if (typeof entry === "string") return { when: entry };
+  return { when: entry.when ?? "", ...(entry.instead ? { instead: entry.instead } : {}) };
+}
+
+/** The metadata as readers use it, from what an author wrote or an older registry index holds. */
+export function normalizeTemplateMeta(meta: TemplateMetaSource | TemplateMeta): TemplateMeta {
+  return {
+    ...meta,
+    keywords: meta.keywords ?? [],
+    notFor: (meta.notFor ?? []).map(normalizeNotFor),
+    parts: meta.parts ?? {},
+    context: meta.context ?? [],
+    sampleTerms: meta.sampleTerms ?? [],
+  };
 }
 
 /** Translations of a template's text. `question` comes from template.<locale>.md when it is there. */
@@ -43,7 +90,7 @@ export interface TemplateSource {
   meta: {
     owner: string;
     maturity: Record<string, "experimental" | "beta" | "stable" | "deprecated">;
-    template: TemplateMeta;
+    template: TemplateMetaSource;
   };
 }
 

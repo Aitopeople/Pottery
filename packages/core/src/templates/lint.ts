@@ -1,17 +1,21 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readJson } from "../util.js";
-import { readTemplateDirs, TEMPLATE_FILE_TYPES, TEMPLATE_PART_ROLES, type TemplateSource } from "./source.js";
+import { normalizeNotFor, readTemplateDirs, TEMPLATE_FILE_TYPES, TEMPLATE_PART_ROLES, type TemplateSource } from "./source.js";
 
 /**
  * Format checks for page templates (`design-system/templates/<name>/`), in the manner of the skill
  * checks (skills/lint.ts). The contract is design-system/templates/README.md:
  *
  * - template.md has the sections of the contract, in its order: the title and the question line, then
- *   Use when, Not for, Frame, Parts, Composition, States. Every "Not for" says what to start from
- *   instead, so a request the template does not fit always has a way out.
+ *   Use when, Not for, Frame, Parts, Context, Composition, States. Every "Not for" says what to start from
+ *   instead, so a request the template does not fit always has a way out; `meta.template.notFor` says it
+ *   too, as `{ when, instead }`.
  * - The Parts table and `meta.template.parts` agree, and each part has its file; every state in the
  *   States table is a story the page ships.
+ * - The example domain lives in content.ts (installed with the page), the Context table and
+ *   `meta.template.context` name the same fields of it, and `meta.template.sampleTerms` lists the example's
+ *   words in English and Korean so the evals can count the ones left behind.
  * - template.ko.md has the same sections and the same number of rows in every table, and names the same
  *   parts and stories (they are code, not prose).
  */
@@ -24,10 +28,15 @@ export interface TemplateProblem {
 }
 
 /** The `##` sections of template.md, in order. */
-export const TEMPLATE_SECTIONS = ["Use when", "Not for", "Frame", "Parts", "Composition", "States"] as const;
+export const TEMPLATE_SECTIONS = ["Use when", "Not for", "Frame", "Parts", "Context", "Composition", "States"] as const;
 /** Header of the Parts table; the Korean copy translates it. */
 export const PARTS_HEADER = ["Part", "Required, optional or example", "What it shows", "Why"];
 export const STATES_HEADER = ["State", "Story"];
+export const CONTEXT_HEADER = ["Context", "content.ts", "Example here", "Required"];
+/** The Required cell of the Context table, in either copy. */
+const REQUIRED_CELL: Record<string, boolean> = { yes: true, no: false, required: true, optional: false, "예": true, "아니요": false, "아니오": false, "필수": true, "선택": false };
+/** The field of content.ts a Context row names: its first code span, without a `content.` prefix. */
+const contentKey = (cell: string) => codeName(cell).replace(/^content\./, "");
 
 const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const PART = /^[A-Z][A-Za-z0-9]*$/;
@@ -154,13 +163,50 @@ export function lintTemplates(templatesDir: string): { templates: string[]; prob
     if (pages.length !== 1) report(itemFile, 1, `needs exactly one registry:page file (page.tsx); it has ${pages.length}`);
     const meta = src.meta?.template;
     if (!meta) {
-      report(itemFile, 1, "meta.template is missing (question, keywords, notFor, parts)");
+      report(itemFile, 1, "meta.template is missing (question, keywords, notFor, parts, context, sampleTerms)");
       continue;
     }
     if (!meta.question?.trim()) report(itemFile, 1, "meta.template.question is empty: the question the page answers is what picks it");
     const keywords = meta.keywords ?? [];
     if (!keywords.some((k) => !HANGUL.test(k)) || !keywords.some((k) => HANGUL.test(k))) report(itemFile, 1, "meta.template.keywords needs English and Korean words");
     if (!meta.notFor?.length) report(itemFile, 1, "meta.template.notFor is empty: every template says when not to use it");
+    const insteads = new Set<string>();
+    for (const entry of meta.notFor ?? []) {
+      const { when, instead } = normalizeNotFor(entry);
+      if (typeof entry === "string") {
+        report(itemFile, 1, `meta.template.notFor "${entry}": write it as { "when", "instead" } with the template (or page-shell) to start from instead`);
+        continue;
+      }
+      if (!when.trim()) report(itemFile, 1, "meta.template.notFor: an entry has no when");
+      if (!instead) report(itemFile, 1, `meta.template.notFor "${when}": instead is missing (another template's name, or page-shell)`);
+      else if (!NAME.test(instead) || instead === name) report(itemFile, 1, `meta.template.notFor "${when}": instead must be another template's name or page-shell, not ${instead}`);
+      else insteads.add(instead);
+    }
+    // What the request has to say (the Context table repeats it) and the example's words.
+    const context = meta.context ?? [];
+    if (!context.length) report(itemFile, 1, "meta.template.context is empty: say what the page needs to know from the request, keyed by the field of content.ts it fills");
+    const contextKeys = new Set<string>();
+    for (const c of context) {
+      if (!c.key?.trim()) {
+        report(itemFile, 1, "meta.template.context: an entry has no key");
+        continue;
+      }
+      if (contextKeys.has(c.key)) report(itemFile, 1, `meta.template.context: ${c.key} is listed twice`);
+      contextKeys.add(c.key);
+      if (typeof c.required !== "boolean") report(itemFile, 1, `meta.template.context ${c.key}: required must be true or false`);
+      if (!c.en?.trim() || !c.ko?.trim()) report(itemFile, 1, `meta.template.context ${c.key}: needs en and ko`);
+    }
+    const sampleTerms = meta.sampleTerms ?? [];
+    if (!sampleTerms.length) report(itemFile, 1, "meta.template.sampleTerms is empty: list the example domain's words, so the evals can count the ones left in another domain's page");
+    else if (!sampleTerms.some((k) => !HANGUL.test(k)) || !sampleTerms.some((k) => HANGUL.test(k))) report(itemFile, 1, "meta.template.sampleTerms needs English and Korean words");
+    // content.ts: the only file that knows the example domain, installed with the page.
+    const contentFile = join(dir, "content.ts");
+    if (!existsSync(contentFile)) report(`${name}/content.ts`, 1, "missing; the example domain (entity, fields, states, actions, sample rows) lives here");
+    else {
+      if (!(src.files ?? []).some((f) => f.path === "content.ts")) report(itemFile, 1, "content.ts is not in files: the page imports it, so it installs with the page");
+      const code = readFileSync(contentFile, "utf8");
+      for (const key of contextKeys) if (!new RegExp(`(^|[\\s{,])${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\??\\s*:`, "m").test(code)) report(`${name}/content.ts`, 1, `context ${key} is not a field of content.ts`);
+    }
     const parts = meta.parts ?? {};
     if (!Object.keys(parts).length) report(itemFile, 1, "meta.template.parts is empty");
     for (const [part, role] of Object.entries(parts)) {
@@ -192,7 +238,8 @@ export function lintTemplates(templatesDir: string): { templates: string[]; prob
       const entries = [...notFor.bullets, ...notFor.tables.flatMap((t) => t.rows.map((r) => ({ text: r.cells.join(" | "), line: r.line })))];
       if (!entries.length) report(mdFile, notFor.line, '"## Not for" lists the requests it does not fit, as bullets or a table');
       for (const b of entries) {
-        const instead = /\bPageShell\b/.test(b.text) || [...b.text.matchAll(/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/g)].some((m) => known.has(m[0]) && m[0] !== name);
+        // A template of this design system, or one registry-item.json names as `instead` (a later batch's).
+        const instead = /\bPageShell\b/.test(b.text) || [...b.text.matchAll(/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/g)].some((m) => (known.has(m[0]) || insteads.has(m[0])) && m[0] !== name);
         if (!instead) report(mdFile, b.line, "say what to start from instead: another template by name, or PageShell alone");
       }
     }
@@ -212,6 +259,29 @@ export function lintTemplates(templatesDir: string): { templates: string[]; prob
         else if (role !== parts[part]) report(mdFile, row.line, `part ${part} is ${role || "unmarked"} here and ${parts[part]} in registry-item.json`);
       }
       for (const part of Object.keys(parts)) if (!rows.has(part)) report(mdFile, partsTable.line, `part ${part} is missing from the Parts table`);
+    }
+    const contextSection = section("Context");
+    const contextTable = contextSection?.tables[0];
+    if (contextSection && !contextTable) report(mdFile, contextSection.line, `"## Context" needs a table | ${CONTEXT_HEADER.join(" | ")} |`);
+    if (contextTable) {
+      if (contextTable.header.join("|") !== CONTEXT_HEADER.join("|")) report(mdFile, contextTable.line, `the Context table's header is | ${CONTEXT_HEADER.join(" | ")} |`);
+      const byKey = new Map(context.filter((c) => c.key).map((c) => [c.key, c]));
+      const seen = new Set<string>();
+      for (const row of contextTable.rows) {
+        const key = contentKey(row.cells[1] ?? "");
+        seen.add(key);
+        const field = byKey.get(key);
+        if (!field) {
+          report(mdFile, row.line, `context ${key || "(empty)"} is not in registry-item.json's meta.template.context`);
+          continue;
+        }
+        const cell = (row.cells[3] ?? "").replace(/`/g, "").trim().toLowerCase();
+        const required = REQUIRED_CELL[cell];
+        if (required === undefined) report(mdFile, row.line, `context ${key}: Required is yes or no, not ${cell || "empty"}`);
+        else if (required !== field.required) report(mdFile, row.line, `context ${key} is ${required ? "required" : "not required"} here and ${field.required ? "required" : "not required"} in registry-item.json`);
+        if (!(row.cells[2] ?? "").trim()) report(mdFile, row.line, `context ${key}: give the example domain's value`);
+      }
+      for (const key of byKey.keys()) if (!seen.has(key)) report(mdFile, contextTable.line, `context ${key} is missing from the Context table`);
     }
     const statesSection = section("States");
     const statesTable = statesSection?.tables[0];
@@ -248,12 +318,13 @@ export function lintTemplates(templatesDir: string): { templates: string[]; prob
     });
     // Part and story names are code: the same in both copies.
     const column = (doc: ParsedDoc, index: number, cell: number) => doc.sections[index]?.tables[0]?.rows.map((r) => codeName(r.cells[cell] ?? "")).join(", ") ?? "";
-    for (const [title, cell] of [["Parts", 0], ["States", 1]] as const) {
+    for (const [title, cell] of [["Parts", 0], ["Context", 1], ["States", 1]] as const) {
       const index = TEMPLATE_SECTIONS.indexOf(title);
       if (en.sections[index]?.title !== title || !ko.sections[index]) continue;
       const a = column(en, index, cell);
       const b = column(ko, index, cell);
-      if (a !== b) report(koFile, ko.sections[index].line, `${title === "Parts" ? "parts" : "stories"} ${b || "none"}; template.md has ${a || "none"}`);
+      const what = title === "Parts" ? "parts" : title === "Context" ? "context fields" : "stories";
+      if (a !== b) report(koFile, ko.sections[index].line, `${what} ${b || "none"}; template.md has ${a || "none"}`);
     }
   }
   problems.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);

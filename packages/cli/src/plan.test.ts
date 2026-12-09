@@ -15,9 +15,15 @@ const pick = (name: string, extra: Partial<TemplatePick> = {}): TemplatePick => 
   required: ["ListToolbar"],
   optional: ["BulkActions"],
   examples: ["RowPreview"],
+  context: [],
+  sampleTerms: [],
   ...extra,
 });
 const pageShell = pick("page-shell", { kind: "page-shell", score: 0, fit: 0, question: undefined, required: [], optional: [], examples: [], installed: true });
+const context = [
+  { key: "entity", required: true, en: "What one row is", ko: "한 행이 무엇인지" },
+  { key: "rowActions", required: false, en: "What can be done to one row", ko: "한 행에 할 수 있는 작업" },
+];
 
 beforeEach(() => setLocale("en"));
 afterEach(() => setLocale("en"));
@@ -26,7 +32,7 @@ describe("formatBuild", () => {
   const plan: BuildPlan = {
     idea: "invoices with a due date picker",
     recommendation: pick("list-page"),
-    alternatives: [pick("dashboard-overview", { score: 4, fit: 12, question: "How are we doing?", mismatches: [{ notFor: "one record's detail", words: ["detail"] }] }), pageShell],
+    alternatives: [pick("dashboard-overview", { score: 4, fit: 12, question: "How are we doing?", mismatches: [{ when: "one record's detail", words: ["detail"] }] }), pageShell],
     uncovered: ["due", "date", "picker"],
     missing: [{ kind: "component", id: "date-picker", write: 'import { DatePicker } from "@/components/ui/date-picker"', description: "A date input", score: 20, installed: false }],
   };
@@ -64,6 +70,51 @@ describe("formatBuild", () => {
     );
     setLocale("ko");
     expect(formatBuild(fallback).split("\n")[0]).toBe("여기서 시작: PageShell만  (충분히 맞는 템플릿이 없다: list-page가 4점으로 기준 8점에 못 미친다)");
+  });
+});
+
+describe("formatBuild with context and what to start from instead", () => {
+  const plan: BuildPlan = {
+    idea: "compare two members",
+    recommendation: pick("list-page", {
+      context,
+      sampleTerms: ["order", "주문"],
+      mismatches: [
+        { when: "one record's detail", instead: "detail-page", insteadAvailable: false, words: ["member"] },
+        { when: "a few items without search", instead: "page-shell", insteadAvailable: true, words: ["few"] },
+      ],
+    }),
+    alternatives: [{ ...pageShell, installed: false, insteadOf: { template: "list-page", when: "a few items without search" } }],
+    uncovered: [],
+    missing: [],
+  };
+
+  it("lists the context under the pick, required marked, and the example words to replace", () => {
+    const lines = formatBuild(plan).split("\n");
+    expect(lines).toContain("  Context to fill from the brief (required: ask, or write it down as an assumption; never keep the example's value):");
+    expect(lines).toContain("    * entity      What one row is  (required)");
+    expect(lines).toContain("    - rowActions  What can be done to one row");
+    expect(lines).toContain("  Example words to replace in content.ts: order, 주문");
+    // Only the first pick: the alternatives are not what the agent builds from.
+    expect(formatBuild(plan).match(/Context to fill/g)).toHaveLength(1);
+  });
+
+  it("names what to start from instead, and says when that template is not here yet", () => {
+    const text = formatBuild(plan);
+    expect(text).toContain(`  Does not fit: "one record's detail" (member) → start from detail-page instead (not in this design system yet; compose from PageShell)`);
+    expect(text).toContain('  Does not fit: "a few items without search" (few) → start from page-shell instead');
+    expect(text).toContain('  2. PageShell alone\n     list-page is not for "a few items without search"; it names this instead\n     The frame only');
+  });
+
+  it("speaks Korean", () => {
+    setLocale("ko");
+    const text = formatBuild(plan);
+    expect(text).toContain("  브리프에서 채울 맥락 (필수: 묻거나 가정으로 적는다. 예시 값을 그대로 두지 않는다):");
+    expect(text).toContain("    * entity      한 행이 무엇인지  (필수)");
+    expect(text).toContain("    - rowActions  한 행에 할 수 있는 작업");
+    expect(text).toContain("  content.ts에서 바꿀 예시 단어: order, 주문");
+    expect(text).toContain('→ 대신 detail-page에서 시작한다 (이 디자인 시스템에는 아직 없다. PageShell로 짠다)');
+    expect(text).toContain('list-page는 "a few items without search"에 맞지 않아 이것을 대신 권한다');
   });
 });
 

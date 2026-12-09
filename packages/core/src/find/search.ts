@@ -174,7 +174,7 @@ export function templateDoc(template: CatalogTemplate, options: { notFor?: boole
     { words: words(template.question, ko?.question), weight: WEIGHT.question, ...koText(ko?.question) },
     { words: words(template.description, ko?.description), weight: WEIGHT.description, ...koText(ko?.description) },
   ];
-  if (options.notFor !== false) fields.push({ words: words(...template.notFor), weight: WEIGHT.notFor });
+  if (options.notFor !== false) fields.push({ words: words(...template.notFor.map((n) => n.when)), weight: WEIGHT.notFor });
   return {
     kind: "template",
     id: template.name,

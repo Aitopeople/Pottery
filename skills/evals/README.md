@@ -73,6 +73,18 @@ Read the `confirm` run (2 tasks × 2 configurations × 3 = 12 runs, about 50 min
 
 If no template exists at HEAD, a `full-no-templates` run logs that it took none out and is the same as `full`.
 
+Three more tasks look at what the batch-2 contract adds (templates name what to start from instead, and say what context they need from the request):
+
+- [09](tasks/09-member-comparison.md), two members side by side, and [10](tasks/10-notice-list.md), notices with no status, are requests a nearby template (`detail-page`, `queue-page`) does not fit. Read `fit` as for 08: a page pulled into that template's shape is a regression.
+- [11](tasks/11-clinic-appointment-queue.md), a clinic's appointment requests, is a request `queue-page` fits in another domain than its example. Read `sampleLeak`: the example's words left in the page say the agent copied the template instead of bringing its own context.
+
+`detail-page` and `queue-page` come in the second wave of batch 2; until they are at HEAD these tasks run without them (and `sampleLeak` stays empty), so check them with `--dry-run` only.
+
+```bash
+node skills/evals/run.mjs --tier targeted --tasks 11 --configs full --dry-run
+node skills/evals/run.mjs --tier confirm --tasks 09,10,11 --configs full,full-no-templates --use-login
+```
+
 ## Results
 
 `results/<time>/` holds:
@@ -91,13 +103,14 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 | `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
 | `oneLanguage` | `sample()` calls missing a language | Lower |
 | `verifyErrors` | `pottery verify --changed` | Lower |
+| `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in the lines the run added, page, `content.ts` and stories included; words the task's prompt uses are left out. Empty when the run installed no template | Lower |
 | `verifyMisreported` | The verify error count in the agent's final message differs from `verifyErrors` (1) or matches (0); empty when it reported none | Lower |
 | `typecheckOk` | `tsc --noEmit` passed (1) or not (0) | Higher |
 | `costUsd`, `turns`, `minutes` | The agent's run | Lower |
 
 ## Tasks
 
-The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 and 08 run when `--tasks` names them, to measure templates ([Templates](#templates)).
+The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 run when `--tasks` names them, to measure templates ([Templates](#templates)).
 
 | Task | In the battery | What it exercises |
 | --- | --- | --- |
@@ -109,5 +122,8 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [06 · Messages](tasks/06-error-and-empty-copy.md) | yes | Korean and English copy, particles, money |
 | [07 · Operations at a glance](tasks/07-ops-dashboard.md) | templates | A request a template fits: keeping the frame, only the sections the job uses, the project's data |
 | [08 · Payment failures by cause](tasks/08-payment-failure-causes.md) | templates | A request no template fits: the structure follows one measure in depth, not a dashboard's shape (`fit`) |
+| [09 · Two members side by side](tasks/09-member-comparison.md) | templates | A request `detail-page` does not fit: a comparison, not one record's detail (`fit`) |
+| [10 · Notices, without a status](tasks/10-notice-list.md) | templates | A request `queue-page` does not fit: a plain list, no status tabs or bulk moves (`fit`) |
+| [11 · Clinic appointment requests](tasks/11-clinic-appointment-queue.md) | templates | A request `queue-page` fits in another domain: the agent's own context in `content.ts`, none of the example left (`sampleLeak`) |
 
 `skills/evals` is not shipped: the CLI build copies every other folder under `skills/`.

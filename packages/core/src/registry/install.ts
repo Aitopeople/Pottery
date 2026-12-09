@@ -7,6 +7,7 @@ import { pagesDir } from "../templates/source.js";
 import { readJson, toPosix, writeFileAtomic } from "../util.js";
 import type { RegistryIndex, RegistryItem } from "./build.js";
 import { BASE_DIR, readLock, writeLock, type Lockfile } from "./lock.js";
+import { canCarryProvenance, lockHash, withProvenance } from "./provenance.js";
 
 export function readRegistryIndex(registryDir: string): RegistryIndex {
   const file = join(registryDir, "index.json");
@@ -85,11 +86,14 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
       if (config.rsc && item.meta.pottery.client && f.type === "registry:ui" && !content.startsWith('"use client"')) {
         content = `"use client";\n\n${content}`;
       }
+      // A template's file says where it came from; pottery.lock keeps the hash of the body under that line.
+      let hash = sha256(content);
+      if (isTemplate && canCarryProvenance(rel)) ({ content, hash } = withProvenance(content, { name, version: index.version, implementation: impl }));
       const abs = join(config.root, rel);
       if (existsSync(abs) && !options.overwrite) {
-        const current = sha256(normalize(readFileSync(abs, "utf8")));
+        const current = lockHash(readFileSync(abs, "utf8"));
         const lockedHash = previous?.files[rel];
-        if (current !== sha256(content) && current !== lockedHash) {
+        if (current !== hash && current !== lockedHash) {
           if (lockedHash === undefined) {
             // The project's own file with the same name: never record it as ours, or the next add would
             // see "unchanged since install" and overwrite it.
@@ -106,7 +110,7 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
       const base = join(config.root, BASE_DIR, rel);
       mkdirSync(dirname(base), { recursive: true });
       writeFileAtomic(base, content);
-      files[rel] = sha256(content);
+      files[rel] = hash;
       written.push(rel);
     }
     // Nothing written and nothing installed before: the component is not installed.

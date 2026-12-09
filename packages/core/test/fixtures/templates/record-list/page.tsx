@@ -1,4 +1,5 @@
 import { PageShell } from "@/components/ui/page-shell";
+import { content } from "./content";
 import { Table } from "@/components/ui/table";
 import { ListToolbar } from "./parts/ListToolbar";
 
