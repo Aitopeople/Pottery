@@ -13,9 +13,10 @@
 // run's length. Also needs Chromium for Playwright, and a clean working tree: runs start from HEAD.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, runNumbers, summarize } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -72,9 +73,30 @@ function run(cmd, cmdArgs, { cwd, input, env, timeout = 60 * 60 * 1000 } = {}) {
 
 const log = (...m) => console.log(`[${new Date().toLocaleTimeString()}]`, ...m);
 
-function preflight() {
+/**
+ * Chromium for the Playwright that `pottery verify` will load (the example's own, then the dashboard's).
+ * Without it every run's verify fails, and a battery of runs measures nothing about the rendered screens.
+ */
+async function checkBrowser() {
+  for (const from of [join(repo, "examples", "order-table", "package.json"), join(repo, "packages", "dashboard", "package.json")]) {
+    let entry;
+    try {
+      entry = createRequire(from).resolve("playwright");
+    } catch {
+      continue;
+    }
+    const playwright = await import(pathToFileURL(entry).href);
+    const chromium = playwright.chromium ?? playwright.default?.chromium;
+    if (!existsSync(chromium.executablePath())) throw new Error("Playwright is installed but its Chromium is not: run `pnpm exec playwright install chromium`. Without it every run's verify fails.");
+    return;
+  }
+  throw new Error("Playwright is not installed: run `pnpm install`, then `pnpm exec playwright install chromium`.");
+}
+
+async function preflight() {
   if (sh("git", ["status", "--porcelain"], repo).trim()) console.warn("Working tree has changes; runs start from HEAD and will not include them.");
   if (dryRun) return;
+  await checkBrowser();
   if (useLogin) {
     if (!existsSync(LOGIN_FILE)) throw new Error(`--use-login: no login file at ${LOGIN_FILE}. Log in to Claude Code first, or set ANTHROPIC_API_KEY (macOS keeps the login in the Keychain).`);
   } else if (!process.env.ANTHROPIC_API_KEY) {
@@ -190,12 +212,41 @@ async function runJob(job) {
     writeFileSync(join(dest, "diff.patch"), diff(wt));
     copyScreens(project, dest);
   } finally {
-    if (!flag("keep")) {
+    if (!flag("keep")) cleanUp(job.label, wt);
+  }
+}
+
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/**
+ * Removes a finished run's worktree and scratch files. On Windows a file can stay locked for a moment
+ * after the processes that used it exit, so removal is retried, then done by hand; a run that cannot be
+ * cleaned up is logged and left behind, never allowed to stop the runs after it.
+ */
+function cleanUp(label, wt) {
+  let removed = false;
+  for (let attempt = 1; attempt <= 3 && !removed; attempt++) {
+    try {
       // node_modules paths pass Windows' 260-character limit; git needs core.longpaths to delete them.
       sh("git", ["-c", "core.longpaths=true", "worktree", "remove", "--force", wt], repo);
-      rmSync(join(scratch, `${job.label}-config`), { recursive: true, force: true });
-      rmSync(join(scratch, `${job.label}-before.json`), { force: true });
+      removed = true;
+    } catch {
+      if (attempt < 3) pause(2000 * attempt);
     }
+  }
+  if (!removed) {
+    try {
+      rmSync(wt, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 });
+      sh("git", ["worktree", "prune"], repo);
+    } catch (error) {
+      log(`${label}: could not remove ${wt} (${error.message.split("\n")[0]}); delete it by hand`);
+    }
+  }
+  try {
+    rmSync(join(scratch, `${label}-config`), { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 });
+    rmSync(join(scratch, `${label}-before.json`), { force: true });
+  } catch (error) {
+    log(`${label}: could not remove its scratch files (${error.message.split("\n")[0]})`);
   }
 }
 
@@ -232,7 +283,7 @@ async function pool(items, limit, fn) {
 const finishKey = opt("finish", undefined);
 let plan;
 let keyFile;
-preflight();
+await preflight();
 mkdirSync(scratch, { recursive: true });
 if (finishKey) {
   keyFile = resolve(finishKey);

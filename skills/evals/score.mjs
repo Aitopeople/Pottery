@@ -15,13 +15,19 @@ const withTypecheck = args.includes("--typecheck");
 const beforeFile = args.includes("--before") ? args[args.indexOf("--before") + 1] : undefined;
 
 const cli = join(dirname(createRequire(join(root, "package.json")).resolve("@ptry/cli/package.json")), "dist/index.js");
+/** stderr of the last pottery command that failed, so a caller can tell "nothing to do" from "could not run". */
+let potteryStderr = "";
 const pottery = (...rest) => {
+  potteryStderr = "";
   try {
     return execFileSync(process.execPath, [cli, ...rest, "--lang", "en"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
   } catch (error) {
     // check and verify exit 1 when they find errors; their JSON is still on stdout. verify with nothing
-    // to render exits 1 with empty stdout, which the caller treats as "no targets".
-    if (typeof error.status === "number") return error.stdout ?? "";
+    // to render, or unable to render (no browser), exits 1 with empty stdout and says why on stderr.
+    if (typeof error.status === "number") {
+      potteryStderr = error.stderr ?? "";
+      return error.stdout ?? "";
+    }
     throw error;
   }
 };
@@ -78,18 +84,21 @@ if (withTypecheck) {
     ok = false;
     out = `${error.stdout ?? ""}${error.stderr ?? ""}`;
   }
-  typecheck = { ok, errors: (out.match(/error TSd+/g) ?? []).length, script: pkg.scripts?.typecheck ?? null };
+  typecheck = { ok, errors: (out.match(/error TS\d+/g) ?? []).length, script: pkg.scripts?.typecheck ?? null };
 }
 
 let verify = null;
 if (withVerify) {
   // A run that touched no story or page has nothing to render: verify says so on stderr and prints no JSON.
+  // Any other failure (no browser, a crash) is recorded as an error with no counts, never as a clean 0.
   const text = pottery("verify", "--changed", "--base", base, "--format", "json");
   try {
     const result = JSON.parse(text);
     verify = { targets: result.summary.targets, errors: result.summary.errors, warnings: result.summary.warnings, notChecked: result.notChecked };
   } catch {
-    verify = { targets: 0, errors: 0, warnings: 0, notChecked: [], note: "no changed story or page to render" };
+    verify = /No story or page to check/.test(potteryStderr)
+      ? { targets: 0, errors: 0, warnings: 0, notChecked: [], note: "no changed story or page to render" }
+      : { targets: null, errors: null, warnings: null, notChecked: [], error: potteryStderr.trim().split(/\r?\n/).slice(0, 3).join(" ") || "verify printed no report" };
   }
 }
 
