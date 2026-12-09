@@ -125,6 +125,7 @@ const en = {
     pageShellAlone: "PageShell alone",
     noTemplates: "the design system has no page templates yet",
     lowScore: (min: number, best: string, score: number) => `no template fits well enough: ${best} scored ${score}, below ${min}`,
+    noMatch: "no template matches the idea's words",
     pageShellNote: "The frame only (header, filters row, width, section spacing): compose the sections from the brief.",
     score: "score",
     installed: "installed",
@@ -316,7 +317,9 @@ const ko: CliMessages = {
     startFrom: "여기서 시작",
     pageShellAlone: "PageShell만",
     noTemplates: "디자인 시스템에 아직 페이지 템플릿이 없다",
-    lowScore: (min, best, score) => `충분히 맞는 템플릿이 없다: ${best}가 ${score}점으로 기준 ${min}점에 못 미친다`,
+    // "도" reads right after any template name; "가"/"이" would depend on how the name ends.
+    lowScore: (min, best, score) => `충분히 맞는 템플릿이 없다: 가장 가까운 ${best}도 ${score}점이라 기준 ${min}점에 못 미친다`,
+    noMatch: "아이디어의 낱말에 맞는 템플릿이 없다",
     pageShellNote: "틀(머리말, 필터 줄, 폭, 구획 간격)만 있다. 구획은 브리프에 따라 짠다.",
     score: "점수",
     installed: "설치됨",

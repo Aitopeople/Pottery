@@ -69,7 +69,20 @@ describe("formatBuild", () => {
       ].join("\n"),
     );
     setLocale("ko");
-    expect(formatBuild(fallback).split("\n")[0]).toBe("여기서 시작: PageShell만  (충분히 맞는 템플릿이 없다: list-page가 4점으로 기준 8점에 못 미친다)");
+    expect(formatBuild(fallback).split("\n")[0]).toBe("여기서 시작: PageShell만  (충분히 맞는 템플릿이 없다: 가장 가까운 list-page도 4점이라 기준 8점에 못 미친다)");
+  });
+
+  it("says no template matched instead of giving a score nobody has", () => {
+    const none: BuildPlan = { ...plan, recommendation: pageShell, alternatives: [], fallback: "low-score", missing: [] };
+    expect(formatBuild(none).split("\n")[0]).toBe("Start from: PageShell alone  (no template matches the idea's words)");
+    // PageShell named by a template's notFor is an alternative, not a template that scored.
+    const shellOnly: BuildPlan = { ...none, alternatives: [{ ...pageShell, insteadOf: { template: "list-page", when: "a few items" } }] };
+    expect(formatBuild(shellOnly).split("\n")[0]).toBe("Start from: PageShell alone  (no template matches the idea's words)");
+    const withShell: BuildPlan = { ...none, alternatives: [pageShell, pick("form-page", { score: 2.4 })] };
+    expect(formatBuild(withShell).split("\n")[0]).toBe("Start from: PageShell alone  (no template fits well enough: form-page scored 2.4, below 8)");
+    setLocale("ko");
+    expect(formatBuild(none).split("\n")[0]).toBe("여기서 시작: PageShell만  (아이디어의 낱말에 맞는 템플릿이 없다)");
+    expect(formatBuild(none)).not.toContain("—");
   });
 });
 

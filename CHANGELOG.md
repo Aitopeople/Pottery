@@ -2,6 +2,11 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
+## Unreleased
+
+**CLI**
+- `pottery build` says no template matches the idea's words when none does, instead of "— scored 0, below 8", and leaves PageShell out when it names the closest template. The Korean line no longer glues a particle to the template's name.
+
 ## 0.2.0 — agent skills, verify, motion and page templates
 
 **Upgrading from 0.1.0**

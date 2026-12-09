@@ -48,8 +48,10 @@ export function formatBuild(plan: BuildPlan): string {
   let why = "";
   if (plan.fallback === "no-templates") why = `  (${m.noTemplates})`;
   else if (plan.fallback === "low-score") {
-    const best = [...plan.alternatives].sort((a, b) => b.score - a.score)[0];
-    why = best ? `  (${m.lowScore(MIN_TEMPLATE_SCORE, best.name, best.score)})` : `  (${m.lowScore(MIN_TEMPLATE_SCORE, "—", 0)})`;
+    // Only templates scored: an alternative can be PageShell, named by a template's notFor. With no template
+    // left, none matched a word of the idea (alternatives hold only matched ones), so there is no score to give.
+    const best = plan.alternatives.filter((p) => p.kind === "template").sort((a, b) => b.score - a.score)[0];
+    why = best ? `  (${m.lowScore(MIN_TEMPLATE_SCORE, best.name, best.score)})` : `  (${m.noMatch})`;
   }
   lines.push(`${m.startFrom}: ${heading(first)}${why}`, ...pickLines(first, "  ", true));
 
