@@ -1,0 +1,53 @@
+{
+  "name": "error-summary",
+  "title": "Error summary",
+  "description": "The errors of a submitted form, shown above it: takes focus when it appears and links each message to its field",
+  "i18n": {
+    "ko": {
+      "description": "제출한 폼의 오류를 폼 위에 모아 보여 준다. 나타날 때 포커스를 받고, 각 메시지는 해당 필드로 가는 링크다"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "button",
+    "field",
+    "input"
+  ],
+  "files": [
+    {
+      "path": "error-summary.tsx",
+      "target": "error-summary.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "error-summary.stories.tsx",
+      "target": "error-summary.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "ErrorSummary"
+    ],
+    "tokens": [
+      "color.danger.fg",
+      "color.danger.line",
+      "color.danger.subtle",
+      "color.focus",
+      "font-weight.medium",
+      "font-weight.semibold",
+      "radius.md",
+      "radius.sm",
+      "spacing.2xs",
+      "spacing.md",
+      "spacing.xs",
+      "text.body-md",
+      "text.body-sm"
+    ],
+    "client": true
+  }
+}

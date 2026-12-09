@@ -1,0 +1,46 @@
+{
+  "name": "masked-value",
+  "title": "Masked value",
+  "description": "A personal value hidden until a person asks to see it and the product allows it; a refused reveal says so",
+  "i18n": {
+    "ko": {
+      "description": "개인정보 값을 가려 두었다가, 사용자가 요청하고 제품이 허락하면 보여 준다. 거부되면 그 사실을 알린다"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "button",
+    "description-list"
+  ],
+  "files": [
+    {
+      "path": "masked-value.tsx",
+      "target": "masked-value.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "masked-value.stories.tsx",
+      "target": "masked-value.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "MaskedValue"
+    ],
+    "tokens": [
+      "color.danger.fg",
+      "color.fg.default",
+      "spacing.2xs",
+      "spacing.3xs",
+      "spacing.xs",
+      "text.body-sm",
+      "text.label-sm"
+    ],
+    "client": true
+  }
+}

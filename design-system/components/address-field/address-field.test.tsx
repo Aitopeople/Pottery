@@ -1,0 +1,144 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import * as React from "react";
+import { describe, expect, it, vi } from "vitest";
+import { AddressField, type AddressResult, type AddressValue } from "@/components/ui/address-field";
+
+const results: AddressResult[] = [
+  { postcode: "06236", address: "서울특별시 강남구 테헤란로 152", extra: "역삼동 737" },
+  { postcode: "06164", address: "서울특별시 강남구 테헤란로 521" },
+];
+
+function Demo({ onSearch = () => Promise.resolve(results), initial = { postcode: "", address: "", detail: "" }, onChange }: { onSearch?: (q: string) => Promise<AddressResult[]>; initial?: AddressValue; onChange?: (v: AddressValue, r?: AddressResult) => void }) {
+  const [value, setValue] = React.useState(initial);
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); throw new Error("the form must not submit"); }}>
+      <AddressField
+        id="address"
+        value={value}
+        onChange={(v, r) => {
+          setValue(v);
+          onChange?.(v, r);
+        }}
+        onSearch={onSearch}
+      />
+    </form>
+  );
+}
+
+const status = () => document.querySelector('[data-slot="address-field-status"]')!;
+
+describe("AddressField keyboard", () => {
+  it("searches on Enter without submitting the form, picks with the arrows and Enter, then focuses the detail", async () => {
+    const user = userEvent.setup();
+    const onSearch = vi.fn(() => Promise.resolve(results));
+    const onChange = vi.fn();
+    render(<Demo onSearch={onSearch} onChange={onChange} />);
+    await user.tab();
+    const box = screen.getByRole("searchbox", { name: "Search for an address" });
+    expect(document.activeElement).toBe(box);
+    expect(box.id).toBe("address");
+    await user.keyboard("테헤란로{Enter}");
+    expect(onSearch).toHaveBeenCalledWith("테헤란로");
+    const list = await screen.findByRole("list", { name: "Addresses found" });
+    expect(status().textContent).toBe("2 addresses found");
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toContain("테헤란로 152");
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toContain("테헤란로 521");
+    await user.keyboard("{ArrowUp}{ArrowUp}");
+    expect(document.activeElement).toBe(box);
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(list.isConnected).toBe(false);
+    expect(onChange).toHaveBeenLastCalledWith({ postcode: "06236", address: "서울특별시 강남구 테헤란로 152", detail: "" }, results[0]);
+    const detail = screen.getByRole("textbox", { name: "Detail address" });
+    expect(document.activeElement).toBe(detail);
+    expect(detail.id).toBe("address");
+    expect(status().textContent).toBe("Selected 06236 서울특별시 강남구 테헤란로 152");
+    await user.keyboard("12층");
+    expect(onChange).toHaveBeenLastCalledWith({ postcode: "06236", address: "서울특별시 강남구 테헤란로 152", detail: "12층" }, undefined);
+  });
+
+  it("does not search on the Enter that ends an IME composition", async () => {
+    const onSearch = vi.fn(() => Promise.resolve(results));
+    render(<Demo onSearch={onSearch} />);
+    const box = screen.getByRole("searchbox");
+    fireEvent.change(box, { target: { value: "테헤란" } });
+    fireEvent.keyDown(box, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(box, { key: "Enter", keyCode: 229 });
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it("changes a picked address and can keep the old one", async () => {
+    const user = userEvent.setup();
+    render(<Demo initial={{ postcode: "06236", address: "서울특별시 강남구 테헤란로 152", detail: "12층" }} />);
+    await user.click(screen.getByRole("button", { name: "Change address" }));
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep current address" }));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change address" }));
+    expect((screen.getByRole("textbox", { name: "Detail address" }) as HTMLInputElement).value).toBe("12층");
+  });
+});
+
+describe("AddressField states", () => {
+  it("asks for a query instead of searching an empty box", async () => {
+    const user = userEvent.setup();
+    const onSearch = vi.fn(() => Promise.resolve(results));
+    render(<Demo onSearch={onSearch} />);
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    expect(onSearch).not.toHaveBeenCalled();
+    expect(status().textContent).toBe("Enter a street, building or postcode to search.");
+  });
+
+  it("says searching, then no results with what to try", async () => {
+    const user = userEvent.setup();
+    let answer: (r: AddressResult[]) => void = () => undefined;
+    render(<Demo onSearch={() => new Promise((resolve) => (answer = resolve))} />);
+    await user.type(screen.getByRole("searchbox"), "없는길{Enter}");
+    expect(status().textContent).toBe("Searching…");
+    answer([]);
+    await waitFor(() => expect(status().textContent).toMatch(/^No addresses found/));
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("shows a failed search and searches again from Try again", async () => {
+    const user = userEvent.setup();
+    const onSearch = vi.fn().mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce(results);
+    render(<Demo onSearch={onSearch} />);
+    await user.type(screen.getByRole("searchbox"), "테헤란로{Enter}");
+    await screen.findByText("Couldn't search for addresses. Try again.");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onSearch).toHaveBeenLastCalledWith("테헤란로");
+    expect(await screen.findByRole("list", { name: "Addresses found" })).toBeTruthy();
+  });
+
+  it("ignores an answer that arrives after a newer search", async () => {
+    const user = userEvent.setup();
+    const answers: ((r: AddressResult[]) => void)[] = [];
+    render(<Demo onSearch={() => new Promise((resolve) => answers.push(resolve))} />);
+    const box = screen.getByRole("searchbox");
+    await user.type(box, "a{Enter}");
+    await user.type(box, "b{Enter}");
+    answers[1]([results[1]]);
+    await screen.findByText("테헤란로 521", { exact: false });
+    answers[0](results);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText("테헤란로 152", { exact: false })).toBeNull();
+  });
+
+  it("shows a form error under the control that needs input next, and the labels' words", () => {
+    render(<AddressField value={{ postcode: "", address: "", detail: "" }} onChange={() => undefined} onSearch={() => Promise.resolve([])} invalid error="주소를 검색해서 골라 주세요" labels={{ legend: "주소", search: "주소 검색" }} />);
+    expect(screen.getByRole("group", { name: "주소" })).toBeTruthy();
+    const box = screen.getByRole("searchbox", { name: "주소 검색" });
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("주소를 검색해서 골라 주세요")).toBeTruthy();
+  });
+
+  it("disables every control", () => {
+    render(<AddressField disabled value={{ postcode: "06236", address: "서울특별시 강남구 테헤란로 152", detail: "" }} onChange={() => undefined} onSearch={() => Promise.resolve([])} />);
+    expect((screen.getByRole("group") as HTMLFieldSetElement).disabled).toBe(true);
+  });
+});
