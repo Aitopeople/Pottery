@@ -182,6 +182,19 @@ pnpm add -D playwright
 pnpm exec playwright install chromium
 ```
 
+A state that appears only after a click (a confirm step, a menu, a failed action) is checked through a `flow` on its story: the steps that lead there, each finding its target by role and accessible name or by label. Verify plays them with real input (a tap under touch) in every condition, then checks where they lead; a step it cannot do, such as a button with no name in Korean or one pushed off screen at 360px, is reported.
+
+```tsx
+export const RowActions = {
+  flow: () => [
+    { click: { role: "button", name: sample({ en: "Actions for ORD-1207-0001", ko: "ORD-1207-0001 작업" }) } },
+    { waitFor: { role: "menuitem", name: sample({ en: "Cancel order", ko: "주문 취소" }) } },
+  ],
+};
+```
+
+Steps are `click`, `fill` (`label`, `value`), `select` (`label`, `option`), `press` (a key) and `waitFor`. The dashboard shows the story where it starts.
+
 Variants and extending the design system come next, then a Pottery agent that runs shape → build → states → review with you deciding at the brief, the variant and the final review.
 
 ## Development

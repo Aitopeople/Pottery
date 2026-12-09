@@ -25,7 +25,7 @@ Run it after `pottery-build`, on the screen it made, or on any existing screen. 
 - **ST3** Worst-case data looks real: a 40-character company name, a long Korean name with no spaces, 1,234,567,890원, 1,000 rows, an order with no phone number. Not "aaaa" or 999999.
 - **ST4** An empty or error state says what happened and offers the next action: the first thing to create, how to widen a search, Retry, who can grant access.
 - **ST5** A loading state keeps the layout: Skeleton in the size and shape of the content it stands for, so nothing jumps when the data arrives.
-- **ST6** Every state is reachable by `pottery verify`, including those an action leads to: a validation error, a confirm step, pending, a failed action, a success toast. Verify renders a story's `args` and `render`; it does not click, type or run `play`. So reach these through the props the component takes anyway (a dialog's `open` or `defaultOpen`, its step, `pending`, `error`), and show a toast by adding it on mount with `timeout: 0`. Never add a prop that fakes behavior (`failRefunds`, `simulateError`): a failure arrives as an error, and any stand-in service lives in the story file.
+- **ST6** Every state is reachable by `pottery verify`, including those an action leads to: a validation error, a confirm step, pending, a failed action, a success toast. Reach such a state the way a person does, with a `flow` on its story: the clicks, typing and key presses that lead there, each target found by role and name or by label, names written with `sample()` (`flow: () => [{ click: { role: "button", name: sample({ en: "Refund", ko: "환불" }) } }]`). Verify plays the flow with real input in every condition and checks where it leads; it does not run `play`. Pending and failure come from a stand-in service the story passes in (through `args` or a decorator) that never answers or fails. Never add a prop that fakes behavior (`failRefunds`, `simulateError`) to the screen.
 
 ## Steps
 
@@ -53,7 +53,7 @@ Run it after `pottery-build`, on the screen it made, or on any existing screen. 
 | "Test", "aaaa", 999999, five rows of short names | Realistic worst cases (ST3) |
 | `return null` or nothing rendered for an empty list or an error | An Empty or Alert with the next action (ST4) |
 | A Spinner where content will appear, or no loading state | Skeleton in the content's shape (ST5) |
-| A Dialog, AlertDialog, Sheet or step whose open state lives only in its own `useState`, with no story showing it open | Take `open` or `defaultOpen` and the step as props, and add the story (ST6) |
-| A `play` function, or a state that appears only after a click | Reach it through `args` or `render` (ST6) |
-| A prop that fakes a result: `fail*`, `simulate*`, `mock*` | An `error` or status prop; the stand-in goes in the story file (ST6) |
+| A dialog, confirm step, pending or failed state that appears only after a click, with no story that shows it | A story whose `flow` leads there (ST6) |
+| A `play` function | The same steps as a `flow`; verify does not run `play` (ST6) |
+| A prop that fakes a result: `fail*`, `simulate*`, `mock*` | A stand-in service passed in by the story (ST6) |
 | A state in the brief with no story and no reason | Add the story or write why it cannot happen (step 1) |
