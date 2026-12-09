@@ -210,6 +210,65 @@ function buildTemplates(systemDir: string, version: string, componentNames: Set<
   return entries;
 }
 
+/** An item and its sources, as read for the dependency check: name, declared dependencies, file paths. */
+interface DeclaredItem {
+  name: string;
+  registryDependencies: string[];
+  files: { path: string; target: string; type: string }[];
+  dir: string;
+}
+
+/** Which item ships each importable module: `@/components/ui/button` → button, `@/lib/format` → utils. */
+function moduleOwners(items: DeclaredItem[]): Map<string, string> {
+  const owners = new Map<string, string>();
+  for (const item of items) {
+    for (const f of item.files) {
+      const base = f.target.replace(/\.[cm]?[jt]sx?$/, "");
+      if (f.type === "registry:ui") owners.set(`@/components/ui/${base}`, item.name);
+      if (f.type === "registry:lib") owners.set(`@/lib/${base}`, item.name);
+    }
+  }
+  return owners;
+}
+
+/**
+ * Items a file imports that its item does not install, directly or through its dependencies. Every
+ * file installs, stories included, so a story that imports `@/components/ui/input` needs `input`:
+ * without it the project that adds the item fails its typecheck.
+ */
+export function undeclaredDependencies(item: DeclaredItem, contents: string[], owners: Map<string, string>, depsOf: Map<string, string[]>): string[] {
+  const installed = new Set<string>([item.name]);
+  const queue = [...item.registryDependencies];
+  while (queue.length) {
+    const name = queue.shift()!;
+    if (installed.has(name)) continue;
+    installed.add(name);
+    queue.push(...(depsOf.get(name) ?? []));
+  }
+  const missing = new Set<string>();
+  for (const code of contents) {
+    for (const m of code.matchAll(/\bfrom\s+["'](@\/(?:components\/ui|lib)\/[\w-]+)["']/g)) {
+      const owner = owners.get(m[1]);
+      if (owner && !installed.has(owner)) missing.add(owner);
+    }
+  }
+  return [...missing].sort();
+}
+
+/** Fails the build when any component's or template's files import an item it does not install. */
+function checkDependencies(components: { dir: string; src: ComponentSource }[], templates: { dir: string; src: { name: string; registryDependencies?: string[]; files: { path: string; target: string; type: string }[] } }[]) {
+  const items: DeclaredItem[] = [...components, ...templates].map(({ dir, src }) => ({ name: src.name, registryDependencies: src.registryDependencies ?? [], files: src.files, dir }));
+  const owners = moduleOwners(items);
+  const depsOf = new Map(items.map((i) => [i.name, i.registryDependencies]));
+  const problems: string[] = [];
+  for (const item of items) {
+    const contents = item.files.map((f) => readFileSync(join(item.dir, f.path), "utf8"));
+    const missing = undeclaredDependencies(item, contents, owners, depsOf);
+    if (missing.length) problems.push(`${item.name}: imports ${missing.join(", ")} without listing ${missing.length === 1 ? "it" : "them"} in registryDependencies`);
+  }
+  if (problems.length) throw new Error(`Every file an item installs, stories included, must only import what the item installs:\n  ${problems.join("\n  ")}`);
+}
+
 /**
  * Build every component and page template into one file per implementation: registry/v<version>/<impl>/<name>.json.
  * Versioned paths stay fixed, so `update` can always fetch the exact version a project installed.
@@ -220,6 +279,9 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
   const sources: { dir: string; src: ComponentSource }[] = readdirSync(componentsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && existsSync(join(componentsDir, d.name, "registry-item.json")))
     .map((d) => ({ dir: join(componentsDir, d.name), src: readJson<ComponentSource>(join(componentsDir, d.name, "registry-item.json")) }));
+
+  // Before anything is written, so a failing check leaves the previous registry as it was.
+  checkDependencies(sources, readTemplateSources(systemDir));
 
   const implementations = new Set<string>();
   for (const { src } of sources) for (const impl of Object.keys(src.meta.maturity)) implementations.add(impl);

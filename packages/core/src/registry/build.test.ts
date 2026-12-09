@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildRegistry, classNameAccepts, type ComponentSource, type RegistryItem } from "./build.js";
+import { buildRegistry, classNameAccepts, type ComponentSource, type RegistryItem, undeclaredDependencies } from "./build.js";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -79,5 +79,55 @@ export function PopoverContent() {}`;
 
   it("returns nothing for a component whose exports all have a look", () => {
     expect(classNameAccepts(src(), ["export function PopoverContent() {}"])).toBeUndefined();
+  });
+});
+
+describe("undeclaredDependencies", () => {
+  const owners = new Map([
+    ["@/components/ui/dialog", "dialog"],
+    ["@/components/ui/button", "button"],
+    ["@/components/ui/input", "input"],
+    ["@/components/ui/field", "field"],
+    ["@/lib/utils", "utils"],
+    ["@/lib/format", "utils"],
+  ]);
+  const depsOf = new Map([
+    ["dialog", ["utils", "button"]],
+    ["button", ["utils"]],
+    ["input", ["utils", "field"]],
+    ["field", ["utils"]],
+    ["utils", []],
+  ]);
+  const item = (registryDependencies: string[]) => ({ name: "dialog", registryDependencies, files: [], dir: "" });
+
+  it("names an item a story imports that the item does not install", () => {
+    const story = 'import { Dialog } from "@/components/ui/dialog";\nimport { Input } from "@/components/ui/input";\n';
+    expect(undeclaredDependencies(item(["utils", "button"]), [story], owners, depsOf)).toEqual(["input"]);
+  });
+
+  it("accepts what the item installs through its dependencies, and its own modules", () => {
+    const code = 'import { cn } from "@/lib/utils";\nimport { formatMoney } from "@/lib/format";\nimport { Field } from "@/components/ui/field";\nimport { Dialog } from "@/components/ui/dialog";\n';
+    expect(undeclaredDependencies(item(["utils", "input"]), [code], owners, depsOf)).toEqual([]);
+  });
+
+  it("ignores packages and modules no item ships", () => {
+    expect(undeclaredDependencies(item([]), ['import * as React from "react";\nimport { x } from "@/hooks/use-x";\n'], owners, depsOf)).toEqual([]);
+  });
+});
+
+describe("buildRegistry dependency check", () => {
+  it("fails, before writing anything, when a story imports an item the component does not list", () => {
+    const root = system();
+    const other = join(root, "components", "chip");
+    mkdirSync(other, { recursive: true });
+    writeFileSync(join(other, "registry-item.json"), JSON.stringify({ name: "chip", title: "Chip", description: "A chip", files: [{ path: "chip.tsx", target: "chip.tsx", type: "registry:ui" }], meta: { owner: "@ds", maturity: { "base-ui": "beta" }, exports: ["Chip"] } }));
+    writeFileSync(join(other, "chip.tsx"), "export const Chip = () => <span />;\n");
+    const pill = join(root, "components", "pill");
+    const item = JSON.parse(readFileSync(join(pill, "registry-item.json"), "utf8"));
+    item.files.push({ path: "pill.stories.tsx", target: "pill.stories.tsx", type: "registry:example" });
+    writeFileSync(join(pill, "registry-item.json"), JSON.stringify(item));
+    writeFileSync(join(pill, "pill.stories.tsx"), 'import { Chip } from "@/components/ui/chip";\nimport { Pill } from "@/components/ui/pill";\n');
+    expect(() => buildRegistry(root)).toThrow(/pill: imports chip without listing it/);
+    expect(existsSync(join(root, "registry"))).toBe(false);
   });
 });

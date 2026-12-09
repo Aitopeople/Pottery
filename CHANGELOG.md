@@ -16,6 +16,9 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 **Drift**
 - Unfinished pages (warn): `filler-copy` (lorem ipsum, `Item 1`, a lone `Test`, `placeholder text` and their Korean counterparts), `emoji-icon` (an emoji standing in for an icon in a heading, button or menu item; use a `lucide-react` icon), `invented-metric` (a boast with a number written into copy, such as `10× faster`, `99.9% uptime` or `3배 빠른`; numbers from data are left alone) and `formatted-number-prop` (a formatted string passed as `Stat`'s `value` or `previous`, with the raw number and `format` to pass instead).
 
+**Registry**
+- `pottery registry build` fails when a file an item installs, its stories included, imports a component or library module the item does not install, directly or through its dependencies. Sixteen items now list what their stories import (Dialog's stories use Input, Checkbox's use Field, PageShell's use Stat, Sidebar and others), so adding one of them to a project that lacks those no longer breaks its typecheck.
+
 ## 0.2.0 — agent skills, verify and motion
 
 **Upgrading from 0.1.0**
