@@ -2,7 +2,8 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { TimeField } from "@/components/ui/time-field";
 import { sample } from "@/lib/sample";
 
-const labels = sample({ en: undefined, ko: { hour: "시", minute: "분", period: "오전/오후", am: "오전", pm: "오후", empty: "비어 있음" } });
+// English is the component's default text; passing it here lets the pseudo-language preview stretch it.
+const labels = sample({ en: { hour: "Hour", minute: "Minute", period: "AM/PM", am: "AM", pm: "PM", empty: "Empty" }, ko: { hour: "시", minute: "분", period: "오전/오후", am: "오전", pm: "오후", empty: "비어 있음" } });
 
 export default {
   title: "Forms/Time Field",

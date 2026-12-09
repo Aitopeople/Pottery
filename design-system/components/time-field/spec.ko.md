@@ -37,7 +37,7 @@
 ## 간격
 
 - 상자: 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `radius.md`, 칸 사이 `spacing.3xs`.
-- 칸: 좌우 패딩 `spacing.3xs`, 모서리 `radius.sm`. 포커스한 칸의 바탕이 숫자를 덮지 않는다. 숫자는 고정폭이라 값이 바뀌어도 칸 너비가 그대로다.
+- 칸: 터치로 누를 수 있게 최소 24px 정사각형(WCAG 2.5.8 대상 크기), 좌우 패딩 `spacing.3xs`, 모서리 `radius.sm`. 포커스한 칸의 바탕이 숫자를 덮지 않는다. 숫자는 고정폭이라 값이 바뀌어도 칸 너비가 그대로다.
 
 ```pottery-rules
 {

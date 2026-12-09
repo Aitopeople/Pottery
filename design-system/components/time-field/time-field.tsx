@@ -239,7 +239,7 @@ export function TimeField({
         data-placeholder={v === null ? "" : undefined}
         onKeyDown={onKeyDown(part)}
         onBlur={() => (typed.current = null)}
-        className="rounded-sm px-3xs tabular-nums outline-hidden select-none focus:bg-primary-subtle focus:text-primary-fg data-placeholder:text-fg-subtle"
+        className="inline-flex h-[1.5rem] min-w-[1.5rem] items-center justify-center rounded-sm px-3xs tabular-nums outline-hidden select-none focus:bg-primary-subtle focus:text-primary-fg data-placeholder:text-fg-subtle"
       >
         {text}
       </span>

@@ -37,7 +37,7 @@ A time input with a part for the hour, the minute and, on a 12-hour clock, AM/PM
 ## Spacing
 
 - Box: height `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`, `spacing.3xs` between parts.
-- Part: `spacing.3xs` horizontal padding and `radius.sm`, so the focused part's tint clears its digits; digits are tabular, so a part keeps its width as it changes.
+- Part: at least 24px square (WCAG 2.5.8 target size, for touch), `spacing.3xs` horizontal padding and `radius.sm`, so the focused part's tint clears its digits; digits are tabular, so a part keeps its width as it changes.
 
 ```pottery-rules
 {
