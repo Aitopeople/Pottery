@@ -1,0 +1,83 @@
+import * as React from "react";
+import { cn } from "@/lib/utils";
+
+const defaultLabels = { title: "There is a problem" };
+
+export interface ErrorSummaryError {
+  /** The `id` of the field the message is about; the message links to `#id`. */
+  id: string;
+  /** What is wrong and how to fix it, the same words as the error next to the field. */
+  message: React.ReactNode;
+}
+
+export interface ErrorSummaryProps extends Omit<React.ComponentProps<"div">, "title" | "children"> {
+  /** One entry per invalid field, in the order the fields appear. Empty renders nothing. */
+  errors: ErrorSummaryError[];
+  /** The heading. Defaults to `labels.title`, "There is a problem". */
+  title?: React.ReactNode;
+  /** The heading's level, to fit the page's outline. */
+  headingLevel?: 2 | 3;
+  /**
+   * Change it (a submit count, say) to take focus again while the summary stays shown, as after a second
+   * submit that still fails. The summary always takes focus when it appears.
+   */
+  focusKey?: unknown;
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
+}
+
+/** The first thing a person can type into or choose inside `target`, or `target` itself. */
+function focusTarget(target: HTMLElement): HTMLElement {
+  if (target.matches("input, select, textarea, button, [tabindex]")) return target;
+  return target.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea, button, [tabindex]:not([tabindex='-1'])") ?? target;
+}
+
+/**
+ * The errors of a submitted form, above the form: it takes focus when it appears, and each message links to
+ * its field. Follows the GOV.UK error summary pattern.
+ */
+export function ErrorSummary({ errors, title, headingLevel = 2, focusKey, labels, className, ...props }: ErrorSummaryProps) {
+  const l = { ...defaultLabels, ...labels };
+  const ref = React.useRef<HTMLDivElement>(null);
+  const shown = errors.length > 0;
+
+  React.useEffect(() => {
+    if (shown) ref.current?.focus();
+  }, [shown, focusKey]);
+
+  if (!shown) return null;
+  const Heading = headingLevel === 3 ? "h3" : "h2";
+
+  const goTo = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return; // Let the browser follow the hash.
+    event.preventDefault();
+    // Bring the field's label into view with it: the label says what the field is.
+    const label = Array.from(document.querySelectorAll("label")).find((l) => l.htmlFor === id) ?? target.closest("fieldset")?.querySelector("legend") ?? target;
+    label.scrollIntoView?.({ block: "start" });
+    focusTarget(target).focus({ preventScroll: true });
+  };
+
+  return (
+    <div ref={ref} tabIndex={-1} data-slot="error-summary" className={cn("rounded-md border border-danger-line bg-danger-subtle p-md text-danger-fg focus:outline-2 focus:outline-offset-2 focus:outline-focus", className)} {...props}>
+      <div role="alert" className="flex flex-col gap-xs">
+        <Heading data-slot="error-summary-title" className="text-body-md font-semibold">
+          {title ?? l.title}
+        </Heading>
+        <ul data-slot="error-summary-list" className="flex flex-col gap-2xs">
+          {errors.map((error) => (
+            <li key={error.id}>
+              <a
+                href={`#${error.id}`}
+                onClick={(event) => goTo(event, error.id)}
+                className="rounded-sm text-body-sm font-medium underline underline-offset-4 wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              >
+                {error.message}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

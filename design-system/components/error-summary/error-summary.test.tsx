@@ -1,0 +1,79 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { ErrorSummary } from "@/components/ui/error-summary";
+
+const errors = [
+  { id: "name", message: "Enter a product name" },
+  { id: "price", message: "Enter a price of 100 or more" },
+];
+
+function Form({ list, focusKey }: { list: typeof errors; focusKey?: number }) {
+  return (
+    <form>
+      <ErrorSummary errors={list} focusKey={focusKey} />
+      <label htmlFor="name">Product name</label>
+      <input id="name" />
+      <fieldset id="price">
+        <legend>Price</legend>
+        <input aria-label="Amount" />
+      </fieldset>
+    </form>
+  );
+}
+
+describe("ErrorSummary", () => {
+  it("renders nothing without errors", () => {
+    render(<Form list={[]} />);
+    expect(document.querySelector('[data-slot="error-summary"]')).toBeNull();
+  });
+
+  it("takes focus when it appears, and again when focusKey changes", () => {
+    const { rerender } = render(<Form list={[]} />);
+    rerender(<Form list={errors} focusKey={1} />);
+    const summary = document.querySelector<HTMLElement>('[data-slot="error-summary"]')!;
+    expect(document.activeElement).toBe(summary);
+    (screen.getByLabelText("Product name") as HTMLInputElement).focus();
+    rerender(<Form list={errors} focusKey={1} />);
+    expect(document.activeElement).toBe(screen.getByLabelText("Product name"));
+    rerender(<Form list={errors} focusKey={2} />);
+    expect(document.activeElement).toBe(summary);
+  });
+
+  it("is an alert with the default heading, a custom title and heading level", () => {
+    const { rerender } = render(<ErrorSummary errors={errors} />);
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "There is a problem" })).toBeTruthy();
+    rerender(<ErrorSummary errors={errors} title="입력한 내용을 확인해 주세요" headingLevel={3} />);
+    expect(screen.getByRole("heading", { level: 3, name: "입력한 내용을 확인해 주세요" })).toBeTruthy();
+    rerender(<ErrorSummary errors={errors} labels={{ title: "문제가 있어요" }} />);
+    expect(screen.getByRole("heading", { name: "문제가 있어요" })).toBeTruthy();
+  });
+
+  it("links each message to its field by id", () => {
+    render(<Form list={errors} />);
+    expect(screen.getByRole("link", { name: "Enter a product name" }).getAttribute("href")).toBe("#name");
+    expect(screen.getByRole("link", { name: "Enter a price of 100 or more" }).getAttribute("href")).toBe("#price");
+  });
+});
+
+describe("ErrorSummary keyboard", () => {
+  it("tabs from the summary to its links, and Enter moves focus to the field", async () => {
+    const user = userEvent.setup();
+    render(<Form list={errors} />);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Enter a product name" }));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByLabelText("Product name"));
+  });
+
+  it("lands on the first control inside a group the id names", async () => {
+    const user = userEvent.setup();
+    render(<Form list={errors} />);
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Enter a price of 100 or more" }));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByLabelText("Amount"));
+  });
+});
