@@ -55,6 +55,12 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   "hardcoded-josa": "warn",
   // toLocaleString() without a locale, money or a date put together by hand.
   "locale-free-format": "warn",
+  // Signs of a page nobody finished: filler text, emoji as icons, boasts with numbers nobody measured.
+  "filler-copy": "warn",
+  "emoji-icon": "warn",
+  "invented-metric": "warn",
+  // A formatted string where a component takes the raw number and formats it itself (Stat value, previous).
+  "formatted-number-prop": "warn",
   "modified-component": "off",
   "custom-component": "off",
   // A file that does not parse was not checked; passing it silently would hide every finding in it.

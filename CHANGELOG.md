@@ -2,6 +2,11 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
+## Unreleased
+
+**Drift**
+- Unfinished pages (warn): `filler-copy` (lorem ipsum, `Item 1`, a lone `Test`, `placeholder text` and their Korean counterparts), `emoji-icon` (an emoji standing in for an icon in a heading, button or menu item; use a `lucide-react` icon), `invented-metric` (a boast with a number written into copy, such as `10× faster`, `99.9% uptime` or `3배 빠른`; numbers from data are left alone) and `formatted-number-prop` (a formatted string passed as `Stat`'s `value` or `previous`, with the raw number and `format` to pass instead).
+
 ## 0.2.0 — agent skills, verify and motion
 
 **Upgrading from 0.1.0**

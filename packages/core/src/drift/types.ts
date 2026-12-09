@@ -21,6 +21,10 @@ export type RuleId =
   | "copy-terms"
   | "hardcoded-josa"
   | "locale-free-format"
+  | "filler-copy"
+  | "emoji-icon"
+  | "invented-metric"
+  | "formatted-number-prop"
   | "parse-error";
 
 export type TokenCategory = "color" | "spacing" | "radius" | "font-size" | "shadow" | "layout" | "motion" | "other";

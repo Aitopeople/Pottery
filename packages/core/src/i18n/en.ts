@@ -41,6 +41,14 @@ export const en = {
     localeFreeCall: (name: string) => `${name}() without a locale follows the browser's language, not the screen's: pass the locale, or use @/lib/format`,
     experimentalComponent: (name: string) => `${name} is experimental: its API and look may change in any release`,
     deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,
+    fillerCopy: (text: string) => `"${text}" is filler: write the words this page needs, or realistic text in sample({ en, ko })`,
+    emojiIcon: (emoji: string, element: string) =>
+      `"${emoji}" in <${element}> stands in for an icon: screen readers read its name aloud and it looks different on every platform. Use an icon from lucide-react with aria-hidden, or drop it`,
+    inventedMetric: (text: string) => `"${text}" claims a number nobody measured: say what the product does, or cite the source and pass the figure from data`,
+    formattedNumberProp: (component: string, prop: string, shown: string, hint?: { value?: number; format: string }) =>
+      `${component} ${prop} is a formatted string (${shown}): pass the raw number${hint?.value !== undefined ? ` (${prop}={${hint.value}})` : ""}${
+        hint ? ` with format="${hint.format}"` : ` and set format ("number", "compact", "currency" or "percent")`
+      }. ${component} writes it with @/lib/format in the screen's language`,
   },
   report: {
     status: { exception: "exception", baseline: "baseline" },
