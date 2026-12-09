@@ -8,7 +8,7 @@ Which records are there, and what can I do with them?
 
 ## Not for
 
-- One record's detail: start from `PageShell` alone
+- One record's detail: start from `record-detail`
 - A dashboard of headline numbers: start from `metric-overview`
 
 ## Frame
@@ -21,6 +21,14 @@ Which records are there, and what can I do with them?
 | --- | --- | --- | --- |
 | ListToolbar | required | Search and filters | Finding a record is the page's first job |
 | BulkActions | optional | Actions on selected rows | Only when several rows change at once |
+
+## Context
+
+| Context | content.ts | Example here | Required |
+| --- | --- | --- | --- |
+| Entity | `entity` | order | yes |
+| Fields | `fields` | order number, customer, total | yes |
+| Row actions | `rowActions` | refund | no |
 
 ## Composition
 
