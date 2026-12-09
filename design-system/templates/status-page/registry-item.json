@@ -1,0 +1,49 @@
+{
+  "name": "status-page",
+  "title": "Status page",
+  "description": "Why a page cannot be shown (not found, no access, a server error, maintenance) and where to go next, with the details support needs",
+  "i18n": {
+    "ko": {
+      "description": "페이지를 보여 줄 수 없는 이유(없음, 권한 없음, 서버 오류, 점검)와 다음에 갈 곳, 문의에 필요한 정보"
+    }
+  },
+  "registryDependencies": ["page-shell", "button", "stack", "description-list", "utils"],
+  "files": [
+    { "path": "page.tsx", "target": "status-page.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "status-page/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "status-page/parts/types.ts", "type": "registry:component" },
+    { "path": "parts/StatusActions.tsx", "target": "status-page/parts/StatusActions.tsx", "type": "registry:component" },
+    { "path": "parts/StatusReference.tsx", "target": "status-page/parts/StatusReference.tsx", "type": "registry:component" },
+    { "path": "parts/MaintenanceWindow.tsx", "target": "status-page/parts/MaintenanceWindow.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "status-page.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "Why can't I see this page, and where do I go?",
+      "keywords": ["404", "403", "500", "error page", "not found", "forbidden", "access denied", "no permission", "server error", "maintenance", "downtime", "오류 페이지", "에러 페이지", "페이지 없음", "권한 없음", "접근 권한", "서버 오류", "점검", "서비스 점검"],
+      "notFor": [
+        { "when": "one record that is missing or off limits on a page that otherwise works", "instead": "detail-page" },
+        { "when": "one section that failed to load while the rest of the page loaded", "instead": "page-shell" },
+        { "when": "an empty list, with nothing made yet or nothing matching", "instead": "list-page" },
+        { "when": "a save or a submit that failed", "instead": "form-page" },
+        { "when": "signing in, or a session that expired", "instead": "page-shell" },
+        { "when": "a public page of service uptime and incident history", "instead": "page-shell" }
+      ],
+      "parts": {
+        "StatusActions": "required",
+        "StatusReference": "optional",
+        "MaintenanceWindow": "optional"
+      },
+      "context": [
+        { "key": "home", "required": true, "en": "Where anyone can start again: the product's home, and what it is called", "ko": "누구나 다시 시작할 곳: 서비스의 홈과 그 이름" },
+        { "key": "access", "required": false, "en": "Who grants access, and how to ask (a request page or an address)", "ko": "권한을 주는 사람과 요청하는 방법(요청 페이지나 주소)" },
+        { "key": "support", "required": false, "en": "Where people get help and report a failure", "ko": "도움을 받고 오류를 알리는 곳" },
+        { "key": "statusUpdates", "required": false, "en": "Where outage and maintenance news is posted", "ko": "장애와 점검 소식을 알리는 곳" },
+        { "key": "kinds", "required": false, "en": "What each case says, when the product's voice or the cause it knows differs", "ko": "서비스의 말투나 알고 있는 원인이 다를 때 각 경우의 문구" }
+      ],
+      "sampleTerms": ["workspace", "workspace admin", "database", "status.example.com", "워크스페이스", "워크스페이스 관리자", "데이터베이스"]
+    }
+  }
+}
