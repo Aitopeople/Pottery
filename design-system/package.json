@@ -1,6 +1,6 @@
 {
   "name": "@ptry/design-system",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pottery default design system: tokens, 87 Base UI + Tailwind components, specs in English and Korean, and Drift rules. Install it to start, or copy it to make your own.",
   "type": "module",
   "license": "MIT",

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "empty",
+  "type": "registry:ui",
+  "title": "Empty",
+  "description": "Guidance and a next action for when there is no data to show",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "empty.tsx",
+      "type": "registry:ui",
+      "target": "empty.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface EmptyProps {\n  title: string;\n  description?: string;\n  /** Decorative: hidden from screen readers, so an emoji is not read aloud. */\n  icon?: React.ReactNode;\n  action?: React.ReactNode;\n  /** Level of the title heading: pick the one that fits the page outline. */\n  headingLevel?: 2 | 3 | 4 | 5 | 6;\n  className?: string;\n}\n\nexport function Empty({ title, description, icon, action, headingLevel = 3, className }: EmptyProps) {\n  const Heading = `h${headingLevel}` as const;\n  return (\n    <div data-slot=\"empty\" className={cn(\"flex flex-col items-center gap-sm px-md py-xl text-center\", className)}>\n      {icon && (\n        <div aria-hidden className=\"flex size-(--spacing-2xl) items-center justify-center rounded-max bg-surface-muted text-fg-subtle\">\n          {icon}\n        </div>\n      )}\n      <Heading className=\"text-body-md font-semibold text-fg\">{title}</Heading>\n      {description && <p className=\"max-w-[24rem] text-body-sm text-fg-subtle\">{description}</p>}\n      {action && <div className=\"mt-xs\">{action}</div>}\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "empty.stories.tsx",
+      "type": "registry:example",
+      "target": "empty.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Empty } from \"@/components/ui/empty\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Feedback/Empty\",\n  component: Empty,\n  args: {\n    title: sample({ en: \"No orders match your filters\", ko: \"조건에 맞는 주문이 없다\" }),\n    description: sample({ en: \"Try a different search term or filter.\", ko: \"검색어나 필터를 바꿔 다시 찾아본다.\" }),\n  },\n};\n\nexport const Default = {};\nexport const WithAction = {\n  render: () => (\n    <Empty\n      title={sample({ en: \"No products yet\", ko: \"아직 등록한 상품이 없다\" })}\n      description={sample({ en: \"Add your first product to start taking orders.\", ko: \"첫 상품을 등록하면 주문을 받을 수 있다.\" })}\n      icon=\"📦\"\n      action={<Button>{sample({ en: \"Add product\", ko: \"상품 등록\" })}</Button>}\n    />\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Empty"
+      ],
+      "tokens": [
+        "spacing.xl",
+        "color.fg.subtle",
+        "spacing.md",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xl",
+        "radius.max",
+        "color.surface.muted",
+        "color.fg.default",
+        "text.body-md",
+        "text.body-sm",
+        "font-weight.semibold"
+      ],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "보여줄 데이터가 없을 때의 안내와 다음 행동"
+        }
+      }
+    }
+  }
+}

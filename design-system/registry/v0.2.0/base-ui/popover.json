@@ -1,0 +1,80 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "popover",
+  "type": "registry:ui",
+  "title": "Popover",
+  "description": "Panel that floats next to its trigger to show short content or input",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "popover.tsx",
+      "type": "registry:ui",
+      "target": "popover.tsx",
+      "content": "import * as React from \"react\";\nimport { Popover as Base } from \"@base-ui/react/popover\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const Popover = Base.Root;\nexport const PopoverTrigger = Base.Trigger;\nexport const PopoverClose = Base.Close;\n\nexport function PopoverContent({\n  className,\n  align = \"center\",\n  sideOffset = 6,\n  fit = false,\n  ...props\n}: WithClass<React.ComponentProps<typeof Base.Popup>> & {\n  align?: \"start\" | \"center\" | \"end\";\n  sideOffset?: number;\n  /** Size to the content with compact padding (a calendar, a menu of swatches) instead of the 18rem panel. */\n  fit?: boolean;\n}) {\n  return (\n    <Base.Portal>\n      <Base.Positioner className=\"z-10 outline-hidden\" align={align} sideOffset={sideOffset}>\n        <Base.Popup data-slot=\"popover\" className={cn(\"origin-[var(--transform-origin)] rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[opacity,scale,translate] duration-fast ease-out data-starting-style:scale-(--motion-scale-enter) data-starting-style:opacity-0 data-[side=top]:data-starting-style:translate-y-(--motion-offset-enter) data-[side=bottom]:data-starting-style:-translate-y-(--motion-offset-enter) data-[side=left]:data-starting-style:translate-x-(--motion-offset-enter) data-[side=right]:data-starting-style:-translate-x-(--motion-offset-enter) data-ending-style:scale-(--motion-scale-enter) data-ending-style:opacity-0 data-ending-style:duration-instant data-instant:transition-none\", fit ? \"w-auto p-sm\" : \"w-[18rem] p-md\", className)} {...props} />\n      </Base.Positioner>\n    </Base.Portal>\n  );\n}\n\nexport function PopoverTitle({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Title>>) {\n  return <Base.Title className={cn(\"text-body-md font-semibold\", className)} {...props} />;\n}\n\nexport function PopoverDescription({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Description>>) {\n  return <Base.Description className={cn(\"mt-2xs text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "popover.stories.tsx",
+      "type": "registry:example",
+      "target": "popover.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from \"@/components/ui/popover\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Overlay/Popover\",\n  component: Popover,\n};\n\nexport const Default = {\n  render: () => (\n    <Popover>\n      <PopoverTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Why is shipping delayed?\", ko: \"배송 지연 사유\" })}</PopoverTrigger>\n      <PopoverContent>\n        <PopoverTitle>{sample({ en: \"Fulfillment center outbound delay\", ko: \"물류센터 출고 지연\" })}</PopoverTitle>\n        <PopoverDescription>\n          {sample({ en: \"Stock received on the afternoon of Dec 7 ships the next morning.\", ko: \"12월 7일 오후 입고분이 다음 날 오전에 출고된다.\" })}\n        </PopoverDescription>\n      </PopoverContent>\n    </Popover>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <Popover defaultOpen>\n      <PopoverTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Settlement date\", ko: \"정산 예정일\" })}</PopoverTrigger>\n      <PopoverContent>\n        <PopoverTitle>{sample({ en: \"Settles on Dec 15\", ko: \"12월 15일 정산\" })}</PopoverTitle>\n        <PopoverDescription>{sample({ en: \"An order becomes eligible for settlement 7 days after the purchase is confirmed.\", ko: \"구매 확정 후 7일이 지나면 정산 대상이 된다.\" })}</PopoverDescription>\n      </PopoverContent>\n    </Popover>\n  ),\n};\n\n/** `fit`: sized to its content with compact padding, for a calendar or a small set of choices. */\nexport const Fit = {\n  render: () => (\n    <Popover defaultOpen>\n      <PopoverTrigger render={<Button variant=\"secondary\" />}>{sample({ en: \"Label color\", ko: \"라벨 색\" })}</PopoverTrigger>\n      <PopoverContent fit>\n        <PopoverTitle>{sample({ en: \"Label color\", ko: \"라벨 색\" })}</PopoverTitle>\n        <PopoverDescription>{sample({ en: \"Blue · Green · Gray\", ko: \"파랑 · 초록 · 회색\" })}</PopoverDescription>\n      </PopoverContent>\n    </Popover>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Popover",
+        "PopoverTrigger",
+        "PopoverContent",
+        "PopoverTitle",
+        "PopoverDescription",
+        "PopoverClose"
+      ],
+      "tokens": [
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.line.default",
+        "shadow.md",
+        "radius.md",
+        "spacing.md",
+        "spacing.2xs",
+        "text.body-md",
+        "text.body-sm",
+        "font-weight.semibold",
+        "spacing.sm",
+        "transition-duration.fast",
+        "transition-duration.instant",
+        "ease.out",
+        "motion.scale-enter",
+        "motion.offset-enter"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "트리거 옆에 떠서 짧은 내용이나 입력을 보여주는 패널"
+        }
+      },
+      "classNameAccepts": {
+        "Popover": [
+          "*"
+        ],
+        "PopoverTrigger": [
+          "*"
+        ],
+        "PopoverClose": [
+          "*"
+        ]
+      }
+    }
+  }
+}

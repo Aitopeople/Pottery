@@ -1,0 +1,55 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "chart",
+  "type": "registry:ui",
+  "title": "Chart",
+  "description": "A wrapper that applies team tokens (color, type) to recharts charts",
+  "dependencies": [
+    "recharts@^3.11.3",
+    "react-is@^19.3.1"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "chart.tsx",
+      "type": "registry:ui",
+      "target": "chart.tsx",
+      "content": "import * as React from \"react\";\nimport { ResponsiveContainer } from \"recharts\";\nimport { cn } from \"@/lib/utils\";\n\n/** Series colors come from the extendable graphic tokens, so products can recolor charts without forking. */\nexport const chartColors = [\"var(--color-graphic-1)\", \"var(--color-graphic-2)\", \"var(--color-graphic-3)\"];\n\nexport interface ChartContainerProps {\n  children: React.ReactElement;\n  height?: number;\n  className?: string;\n  \"aria-label\"?: string;\n}\n\nexport function ChartContainer({ children, height = 240, className, ...props }: ChartContainerProps) {\n  return (\n    <figure\n      data-slot=\"chart\"\n      aria-label={props[\"aria-label\"]}\n      // recharts' accessibility layer makes the chart surface a tab stop (the arrows move the tooltip),\n      // so it gets the same focus ring as Button.\n      className={cn(\n        \"w-full text-label-sm [&_.recharts-cartesian-axis-tick_text]:fill-fg-subtle [&_.recharts-cartesian-grid_line]:stroke-line [&_.recharts-tooltip-wrapper]:outline-hidden [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-focus\",\n        className,\n      )}\n    >\n      <ResponsiveContainer width=\"100%\" height={height}>\n        {children}\n      </ResponsiveContainer>\n    </figure>\n  );\n}\n"
+    },
+    {
+      "path": "chart.stories.tsx",
+      "type": "registry:example",
+      "target": "chart.stories.tsx",
+      "content": "import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from \"recharts\";\nimport { ChartContainer, chartColors } from \"@/components/ui/chart\";\nimport { sample } from \"@/lib/sample\";\n\nconst data = [\n  { day: sample({ en: \"Mon\", ko: \"월\" }), orders: 18 },\n  { day: sample({ en: \"Tue\", ko: \"화\" }), orders: 24 },\n  { day: sample({ en: \"Wed\", ko: \"수\" }), orders: 21 },\n  { day: sample({ en: \"Thu\", ko: \"목\" }), orders: 30 },\n  { day: sample({ en: \"Fri\", ko: \"금\" }), orders: 27 },\n];\n\nexport default { title: \"Data Display/Chart\", component: ChartContainer };\n\nexport const Bars = {\n  render: () => (\n    <ChartContainer aria-label={sample({ en: \"Orders by weekday\", ko: \"요일별 주문 수\" })} className=\"max-w-[28rem]\">\n      <BarChart data={data}>\n        <CartesianGrid vertical={false} />\n        <XAxis dataKey=\"day\" tickLine={false} axisLine={false} />\n        <YAxis tickLine={false} axisLine={false} width={32} />\n        <Tooltip cursor={{ fill: \"var(--color-surface-muted)\" }} />\n        <Bar dataKey=\"orders\" name={sample({ en: \"Orders\", ko: \"주문\" })} fill={chartColors[0]} radius={[4, 4, 0, 0]} />\n      </BarChart>\n    </ChartContainer>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "ChartContainer",
+        "chartColors"
+      ],
+      "tokens": [
+        "color.graphic.1",
+        "color.graphic.2",
+        "color.graphic.3",
+        "color.fg.subtle",
+        "color.line.default",
+        "color.focus",
+        "text.label-sm"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "recharts 차트에 팀 토큰(색, 글자)을 입히는 틀"
+        }
+      }
+    }
+  }
+}

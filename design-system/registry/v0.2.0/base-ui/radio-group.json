@@ -1,0 +1,56 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "radio-group",
+  "type": "registry:ui",
+  "title": "Radio Group",
+  "description": "Group of radio buttons for choosing one of several options",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "radio-group.tsx",
+      "type": "registry:ui",
+      "target": "radio-group.tsx",
+      "content": "import * as React from \"react\";\nimport { Radio } from \"@base-ui/react/radio\";\nimport { RadioGroup as BaseRadioGroup } from \"@base-ui/react/radio-group\";\nimport { cn } from \"@/lib/utils\";\n\nexport function RadioGroup({ className, ...props }: Omit<React.ComponentProps<typeof BaseRadioGroup>, \"className\"> & { className?: string }) {\n  return <BaseRadioGroup data-slot=\"radio-group\" className={cn(\"flex flex-col gap-xs\", className)} {...props} />;\n}\n\nexport interface RadioGroupItemProps extends Omit<React.ComponentProps<typeof Radio.Root>, \"className\" | \"children\"> {\n  children?: React.ReactNode;\n  className?: string;\n}\n\nexport function RadioGroupItem({ children, className, ...props }: RadioGroupItemProps) {\n  return (\n    <label className={cn(\"flex items-center gap-xs text-body-sm text-fg\", className)}>\n      <Radio.Root className=\"flex size-[1.125rem] items-center justify-center rounded-max border border-line-strong bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:border-primary data-disabled:opacity-50 data-invalid:border-danger-fg\" {...props}>\n        <Radio.Indicator className=\"size-[0.5rem] rounded-max bg-primary data-unchecked:hidden\" />\n      </Radio.Root>\n      {children}\n    </label>\n  );\n}\n"
+    },
+    {
+      "path": "radio-group.stories.tsx",
+      "type": "registry:example",
+      "target": "radio-group.stories.tsx",
+      "content": "import { Field, FieldError } from \"@/components/ui/field\";\nimport * as React from \"react\";\nimport { RadioGroup, RadioGroupItem } from \"@/components/ui/radio-group\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Radio Group\",\n  component: RadioGroup,\n};\n\nexport const Default = {\n  render: () => (\n    <RadioGroup defaultValue=\"standard\" aria-label={sample({ en: \"Delivery method\", ko: \"배송 방식\" })}>\n      <RadioGroupItem value=\"standard\">{sample({ en: \"Standard delivery\", ko: \"일반 배송\" })}</RadioGroupItem>\n      <RadioGroupItem value=\"dawn\">{sample({ en: \"Early-morning delivery\", ko: \"새벽 배송\" })}</RadioGroupItem>\n      <RadioGroupItem value=\"pickup\">{sample({ en: \"Store pickup\", ko: \"매장 픽업\" })}</RadioGroupItem>\n      <RadioGroupItem value=\"quick\" disabled>\n        {sample({ en: \"Same-day courier (coming soon)\", ko: \"퀵 배송 (준비 중)\" })}\n      </RadioGroupItem>\n    </RadioGroup>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <RadioGroup defaultValue=\"standard\" disabled aria-label={sample({ en: \"Delivery method\", ko: \"배송 방식\" })}>\n      <RadioGroupItem value=\"standard\">{sample({ en: \"Standard delivery\", ko: \"일반 배송\" })}</RadioGroupItem>\n      <RadioGroupItem value=\"dawn\">{sample({ en: \"Early-morning delivery\", ko: \"새벽 배송\" })}</RadioGroupItem>\n      <RadioGroupItem value=\"pickup\">{sample({ en: \"Store pickup\", ko: \"매장 픽업\" })}</RadioGroupItem>\n    </RadioGroup>\n  ),\n};\n\n/** Focuses the checked radio on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector<HTMLElement>('[role=\"radio\"][aria-checked=\"true\"]')?.focus(), []);\n  return <div ref={ref}>{children}</div>;\n}\n\nexport const FocusVisible = {\n  render: () => (\n    <FocusFirst>\n      <RadioGroup defaultValue=\"standard\" aria-label={sample({ en: \"Delivery method\", ko: \"배송 방식\" })}>\n        <RadioGroupItem value=\"standard\">{sample({ en: \"Standard delivery\", ko: \"일반 배송\" })}</RadioGroupItem>\n        <RadioGroupItem value=\"dawn\">{sample({ en: \"Early-morning delivery\", ko: \"새벽 배송\" })}</RadioGroupItem>\n        <RadioGroupItem value=\"pickup\">{sample({ en: \"Store pickup\", ko: \"매장 픽업\" })}</RadioGroupItem>\n      </RadioGroup>\n    </FocusFirst>\n  ),\n};\n\n/** Inside an invalid Field each radio gets the danger border. */\nexport const Invalid = {\n  render: () => (\n    <Field invalid>\n      <RadioGroup aria-label={sample({ en: \"Delivery method\", ko: \"배송 방식\" })}>\n        <RadioGroupItem value=\"standard\">{sample({ en: \"Standard delivery\", ko: \"일반 배송\" })}</RadioGroupItem>\n        <RadioGroupItem value=\"dawn\">{sample({ en: \"Early-morning delivery\", ko: \"새벽 배송\" })}</RadioGroupItem>\n      </RadioGroup>\n      <FieldError match>{sample({ en: \"Choose a delivery method\", ko: \"배송 방식을 고른다\" })}</FieldError>\n    </Field>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "RadioGroup",
+        "RadioGroupItem"
+      ],
+      "tokens": [
+        "color.primary",
+        "color.line.strong",
+        "spacing.xs",
+        "color.surface.default",
+        "color.fg.default",
+        "color.focus",
+        "radius.max",
+        "text.body-sm",
+        "color.danger.fg"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "여러 선택지 중 하나를 고르는 라디오 버튼 묶음"
+        }
+      }
+    }
+  }
+}

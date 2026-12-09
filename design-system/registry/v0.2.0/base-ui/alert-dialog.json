@@ -1,0 +1,92 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "alert-dialog",
+  "type": "registry:ui",
+  "title": "Alert Dialog",
+  "description": "A dialog that asks for confirmation before an irreversible action",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "alert-dialog.tsx",
+      "type": "registry:ui",
+      "target": "alert-dialog.tsx",
+      "content": "import * as React from \"react\";\nimport { AlertDialog as Base } from \"@base-ui/react/alert-dialog\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport const AlertDialog = Base.Root;\nexport const AlertDialogTrigger = Base.Trigger;\nexport const AlertDialogClose = Base.Close;\n\nexport function AlertDialogContent({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>>) {\n  return (\n    <Base.Portal>\n      <Base.Backdrop className=\"fixed inset-0 bg-overlay transition-opacity duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal\" />\n      <Base.Viewport className=\"fixed inset-0 flex items-center justify-center p-md\">\n        <Base.Popup data-slot=\"alert-dialog\" className={cn(\"w-full max-w-[32rem] rounded-lg bg-surface p-lg text-fg shadow-lg outline-hidden transition-[opacity,scale] duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal data-starting-style:scale-(--motion-scale-enter) data-ending-style:scale-(--motion-scale-enter)\", className)} {...props}>\n          {children}\n        </Base.Popup>\n      </Base.Viewport>\n    </Base.Portal>\n  );\n}\n\nexport function AlertDialogTitle({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Title>>) {\n  return <Base.Title className={cn(\"text-heading-sm font-semibold\", className)} {...props} />;\n}\n\nexport function AlertDialogDescription({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Description>>) {\n  return <Base.Description className={cn(\"mt-xs text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n\nexport function AlertDialogFooter({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div className={cn(\"mt-lg flex justify-end gap-sm\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "alert-dialog.stories.tsx",
+      "type": "registry:example",
+      "target": "alert-dialog.stories.tsx",
+      "content": "import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle, AlertDialogTrigger } from \"@/components/ui/alert-dialog\";\nimport { Button } from \"@/components/ui/button\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Overlay/Alert Dialog\",\n  component: AlertDialog,\n};\n\nexport const Default = {\n  render: () => (\n    <AlertDialog>\n      <AlertDialogTrigger render={<Button variant=\"danger\" />}>{sample({ en: \"Cancel order\", ko: \"주문 취소\" })}</AlertDialogTrigger>\n      <AlertDialogContent>\n        <AlertDialogTitle>{sample({ en: \"Cancel this order?\", ko: \"주문을 취소할까?\" })}</AlertDialogTitle>\n        <AlertDialogDescription>\n          {sample({ en: \"The payment will be refunded and the customer notified. This can't be undone.\", ko: \"결제가 환불되고 고객에게 취소 알림이 간다. 되돌릴 수 없다.\" })}\n        </AlertDialogDescription>\n        <AlertDialogFooter>\n          <AlertDialogClose render={<Button variant=\"secondary\" />}>{sample({ en: \"Go back\", ko: \"돌아가기\" })}</AlertDialogClose>\n          <AlertDialogClose render={<Button variant=\"danger\" />}>{sample({ en: \"Cancel order\", ko: \"주문 취소\" })}</AlertDialogClose>\n        </AlertDialogFooter>\n      </AlertDialogContent>\n    </AlertDialog>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <AlertDialog defaultOpen>\n      <AlertDialogTrigger render={<Button variant=\"danger\" />}>{sample({ en: \"Delete product\", ko: \"상품 삭제\" })}</AlertDialogTrigger>\n      <AlertDialogContent>\n        <AlertDialogTitle>{sample({ en: \"Delete this product?\", ko: \"상품을 삭제할까?\" })}</AlertDialogTitle>\n        <AlertDialogDescription>{sample({ en: \"Its stock and sales history will be deleted too. This can't be undone.\", ko: \"재고와 판매 기록이 함께 지워진다. 되돌릴 수 없다.\" })}</AlertDialogDescription>\n        <AlertDialogFooter>\n          <AlertDialogClose render={<Button variant=\"secondary\" />}>{sample({ en: \"Go back\", ko: \"돌아가기\" })}</AlertDialogClose>\n          <AlertDialogClose render={<Button variant=\"danger\" />}>{sample({ en: \"Delete\", ko: \"삭제\" })}</AlertDialogClose>\n        </AlertDialogFooter>\n      </AlertDialogContent>\n    </AlertDialog>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "AlertDialog",
+        "AlertDialogTrigger",
+        "AlertDialogContent",
+        "AlertDialogTitle",
+        "AlertDialogDescription",
+        "AlertDialogFooter",
+        "AlertDialogClose"
+      ],
+      "tokens": [
+        "color.overlay",
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "shadow.lg",
+        "radius.lg",
+        "spacing.lg",
+        "spacing.md",
+        "spacing.sm",
+        "spacing.xs",
+        "text.heading-sm",
+        "text.body-sm",
+        "font-weight.semibold",
+        "transition-duration.slow",
+        "transition-duration.normal",
+        "ease.out",
+        "motion.scale-enter"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "되돌릴 수 없는 작업 전에 확인을 받는 대화 상자"
+        }
+      },
+      "classNameAccepts": {
+        "AlertDialog": [
+          "*"
+        ],
+        "AlertDialogTrigger": [
+          "*"
+        ],
+        "AlertDialogClose": [
+          "*"
+        ]
+      },
+      "composition": {
+        "AlertDialogContent": {
+          "requires": [
+            "AlertDialogTitle"
+          ],
+          "orProps": [
+            "aria-label",
+            "aria-labelledby"
+          ]
+        }
+      }
+    }
+  }
+}

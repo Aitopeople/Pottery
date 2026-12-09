@@ -1,0 +1,54 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "switch",
+  "type": "registry:ui",
+  "title": "Switch",
+  "description": "On/off setting that applies immediately",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "switch.tsx",
+      "type": "registry:ui",
+      "target": "switch.tsx",
+      "content": "import * as React from \"react\";\nimport { Switch as BaseSwitch } from \"@base-ui/react/switch\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Switch({ className, ...props }: Omit<React.ComponentProps<typeof BaseSwitch.Root>, \"className\" | \"children\"> & { className?: string }) {\n  return (\n    <BaseSwitch.Root data-slot=\"switch\" className={cn(\"relative inline-flex h-[1.25rem] w-[2.25rem] shrink-0 items-center rounded-max bg-line-strong p-3xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:bg-primary data-disabled:opacity-50 data-invalid:ring-1 data-invalid:ring-danger-fg\", className)} {...props}>\n      <BaseSwitch.Thumb className=\"size-[1rem] rounded-max bg-surface shadow-sm transition-transform data-checked:translate-x-[1rem]\" />\n    </BaseSwitch.Root>\n  );\n}\n"
+    },
+    {
+      "path": "switch.stories.tsx",
+      "type": "registry:example",
+      "target": "switch.stories.tsx",
+      "content": "import { Field, FieldError } from \"@/components/ui/field\";\nimport * as React from \"react\";\nimport { Switch } from \"@/components/ui/switch\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Switch\",\n  component: Switch,\n  args: { \"aria-label\": sample({ en: \"Auto-print shipping labels\", ko: \"자동 송장 출력\" }) },\n};\n\nexport const Off = {};\nexport const On = { args: { defaultChecked: true } };\nexport const Disabled = { args: { disabled: true } };\n\n/** Focuses the switch on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector<HTMLElement>('[role=\"switch\"]')?.focus(), []);\n  return <div ref={ref}>{children}</div>;\n}\n\nexport const FocusVisible = {\n  render: (args: React.ComponentProps<typeof Switch>) => (\n    <FocusFirst>\n      <Switch {...args} />\n    </FocusFirst>\n  ),\n};\n\n/** Inside an invalid Field the track gets a danger ring. */\nexport const Invalid = {\n  render: (args: React.ComponentProps<typeof Switch>) => (\n    <Field invalid>\n      <Switch {...args} />\n      <FieldError match>{sample({ en: \"Turn this on to print labels automatically\", ko: \"자동 출력을 쓰려면 켠다\" })}</FieldError>\n    </Field>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Switch"
+      ],
+      "tokens": [
+        "color.primary",
+        "color.line.strong",
+        "color.surface.default",
+        "color.focus",
+        "spacing.3xs",
+        "radius.max",
+        "shadow.sm",
+        "color.danger.fg"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "즉시 적용되는 켜기·끄기 설정"
+        }
+      }
+    }
+  }
+}

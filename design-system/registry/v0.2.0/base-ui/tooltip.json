@@ -1,0 +1,57 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tooltip",
+  "type": "registry:ui",
+  "title": "Tooltip",
+  "description": "Short description attached to elements such as icon buttons",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "tooltip.tsx",
+      "type": "registry:ui",
+      "target": "tooltip.tsx",
+      "content": "import * as React from \"react\";\nimport { Tooltip as Base } from \"@base-ui/react/tooltip\";\n\nexport interface TooltipProps {\n  content: React.ReactNode;\n  children: React.ReactElement;\n  side?: \"top\" | \"bottom\" | \"left\" | \"right\";\n  delay?: number;\n}\n\nexport function Tooltip({ content, children, side = \"top\", delay = 300 }: TooltipProps) {\n  return (\n    <Base.Provider delay={delay}>\n      <Base.Root>\n        <Base.Trigger render={children} />\n        <Base.Portal>\n          <Base.Positioner className=\"z-20\" side={side} sideOffset={6}>\n            <Base.Popup data-slot=\"tooltip\" className=\"rounded-sm bg-surface-inverse px-xs py-2xs text-label-sm text-fg-inverse shadow-sm transition-opacity duration-fast ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-instant data-instant:transition-none\">\n              {content}\n            </Base.Popup>\n          </Base.Positioner>\n        </Base.Portal>\n      </Base.Root>\n    </Base.Provider>\n  );\n}\n"
+    },
+    {
+      "path": "tooltip.stories.tsx",
+      "type": "registry:example",
+      "target": "tooltip.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Tooltip } from \"@/components/ui/tooltip\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Overlay/Tooltip\",\n  component: Tooltip,\n};\n\nexport const Default = {\n  render: () => (\n    <Tooltip content={sample({ en: \"Print shipping label\", ko: \"송장 출력\" })}>\n      <Button variant=\"ghost\" size=\"sm\" aria-label={sample({ en: \"Print shipping label\", ko: \"송장 출력\" })}>\n        🖨\n      </Button>\n    </Tooltip>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Tooltip content={sample({ en: \"Refresh orders\", ko: \"주문 새로고침\" })}>\n      <Button variant=\"ghost\" size=\"sm\" aria-label={sample({ en: \"Refresh orders\", ko: \"주문 새로고침\" })} autoFocus>\n        ↻\n      </Button>\n    </Tooltip>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Tooltip"
+      ],
+      "tokens": [
+        "color.surface.inverse",
+        "color.fg.inverse",
+        "shadow.sm",
+        "radius.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "text.label-sm",
+        "transition-duration.fast",
+        "transition-duration.instant",
+        "ease.out"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "아이콘 버튼 같은 요소에 붙는 짧은 설명"
+        }
+      }
+    }
+  }
+}

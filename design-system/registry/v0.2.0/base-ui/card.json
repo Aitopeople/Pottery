@@ -1,0 +1,63 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "card",
+  "type": "registry:ui",
+  "title": "Card",
+  "description": "A surface that groups related content",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "card.tsx",
+      "type": "registry:ui",
+      "target": "card.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Card({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div data-slot=\"card\" className={cn(\"flex flex-col gap-md rounded-lg border border-line bg-surface p-lg text-fg shadow-sm\", className)} {...props} />;\n}\n\nexport function CardHeader({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div data-slot=\"card-header\" className={cn(\"flex flex-col gap-2xs\", className)} {...props} />;\n}\n\nexport interface CardTitleProps extends React.ComponentProps<\"h3\"> {\n  /** Level of the title heading: pick the one that fits the page outline. */\n  headingLevel?: 2 | 3 | 4 | 5 | 6;\n}\n\nexport function CardTitle({ headingLevel = 3, className, ...props }: CardTitleProps) {\n  const Heading = `h${headingLevel}` as const;\n  return <Heading className={cn(\"text-heading-sm font-semibold\", className)} {...props} />;\n}\n\nexport function CardDescription({ className, ...props }: React.ComponentProps<\"p\">) {\n  return <p className={cn(\"text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n\nexport function CardContent({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div data-slot=\"card-content\" className={cn(\"text-body-sm\", className)} {...props} />;\n}\n\nexport function CardFooter({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div data-slot=\"card-footer\" className={cn(\"flex items-center justify-end gap-sm\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "card.stories.tsx",
+      "type": "registry:example",
+      "target": "card.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from \"@/components/ui/card\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Data Display/Card\", component: Card };\n\nexport const Default = {\n  render: () => (\n    <Card className=\"max-w-[22rem]\">\n      <CardHeader>\n        <CardTitle>{sample({ en: \"Today's orders\", ko: \"오늘 주문\" })}</CardTitle>\n        <CardDescription>{sample({ en: \"As of Dec 7, 9:00 AM\", ko: \"12월 7일 09시 기준\" })}</CardDescription>\n      </CardHeader>\n      <CardContent>\n        <p className=\"text-display-md font-semibold\">{sample({ en: \"23\", ko: \"23건\" })}</p>\n      </CardContent>\n      <CardFooter>\n        <Button variant=\"secondary\" size=\"sm\">\n          {sample({ en: \"View orders\", ko: \"주문 보기\" })}\n        </Button>\n      </CardFooter>\n    </Card>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Card",
+        "CardHeader",
+        "CardTitle",
+        "CardDescription",
+        "CardContent",
+        "CardFooter"
+      ],
+      "tokens": [
+        "radius.lg",
+        "spacing.lg",
+        "color.line.default",
+        "spacing.md",
+        "spacing.2xs",
+        "spacing.sm",
+        "color.surface.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "shadow.sm",
+        "text.heading-sm",
+        "text.body-sm",
+        "font-weight.semibold"
+      ],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "관련 내용을 묶는 표면"
+        }
+      }
+    }
+  }
+}

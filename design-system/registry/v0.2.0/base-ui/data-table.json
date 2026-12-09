@@ -1,0 +1,51 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table",
+  "type": "registry:ui",
+  "title": "Data Table",
+  "description": "A table rendered from column definitions and row data, with row selection and an empty state",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "table",
+    "checkbox"
+  ],
+  "files": [
+    {
+      "path": "data-table.tsx",
+      "type": "registry:ui",
+      "target": "data-table.tsx",
+      "content": "import * as React from \"react\";\nimport { Checkbox } from \"@/components/ui/checkbox\";\nimport { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from \"@/components/ui/table\";\nimport { cn } from \"@/lib/utils\";\n\nconst defaultLabels = {\n  selectAll: \"Select all rows\",\n  selectRow: (id: string) => `Select ${id}`,\n};\n\nexport interface DataTableColumn<T> {\n  key: string;\n  header: React.ReactNode;\n  cell: (row: T) => React.ReactNode;\n  align?: \"left\" | \"right\";\n  className?: string;\n}\n\nexport interface DataTableProps<T> {\n  columns: DataTableColumn<T>[];\n  rows: T[];\n  getRowId: (row: T) => string;\n  selectable?: boolean;\n  selected?: string[];\n  onSelectedChange?: (ids: string[]) => void;\n  empty?: React.ReactNode;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n  \"aria-label\"?: string;\n  className?: string;\n}\n\nexport function DataTable<T>({ columns, rows, getRowId, selectable, empty = \"No data\", labels, className, ...props }: DataTableProps<T>) {\n  const l = { ...defaultLabels, ...labels };\n  const [innerSelected, setInnerSelected] = React.useState<string[]>([]);\n  const selected = props.selected ?? innerSelected;\n  const setSelected = (ids: string[]) => {\n    setInnerSelected(ids);\n    props.onSelectedChange?.(ids);\n  };\n  const ids = rows.map(getRowId);\n  const allChecked = ids.length > 0 && ids.every((id) => selected.includes(id));\n  const someChecked = !allChecked && ids.some((id) => selected.includes(id));\n\n  return (\n    <Table aria-label={props[\"aria-label\"]} className={className}>\n      <TableHeader>\n        <TableRow>\n          {selectable && (\n            <TableHead className=\"w-[2.75rem]\">\n              <Checkbox\n                aria-label={l.selectAll}\n                checked={allChecked}\n                indeterminate={someChecked}\n                onCheckedChange={(checked) => setSelected(checked ? ids : [])}\n              />\n            </TableHead>\n          )}\n          {columns.map((col) => (\n            <TableHead key={col.key} align={col.align === \"right\" ? \"right\" : undefined} className={cn(col.align === \"right\" && \"tabular-nums\", col.className)}>\n              {col.header}\n            </TableHead>\n          ))}\n        </TableRow>\n      </TableHeader>\n      <TableBody>\n        {rows.length === 0 ? (\n          <TableRow>\n            <TableCell colSpan={columns.length + (selectable ? 1 : 0)} align=\"center\" className=\"h-[8rem]\">\n              <span className=\"text-fg-subtle\">{empty}</span>\n            </TableCell>\n          </TableRow>\n        ) : (\n          rows.map((row) => {\n            const id = getRowId(row);\n            const isSelected = selected.includes(id);\n            return (\n              <TableRow key={id} selected={isSelected}>\n                {selectable && (\n                  <TableCell className=\"w-[2.75rem]\">\n                    <Checkbox\n                      aria-label={l.selectRow(id)}\n                      checked={isSelected}\n                      onCheckedChange={(checked) => setSelected(checked ? [...selected, id] : selected.filter((s) => s !== id))}\n                    />\n                  </TableCell>\n                )}\n                {columns.map((col) => (\n                  <TableCell key={col.key} align={col.align === \"right\" ? \"right\" : undefined} className={cn(col.align === \"right\" && \"tabular-nums\", col.className)}>\n                    {col.cell(row)}\n                  </TableCell>\n                ))}\n              </TableRow>\n            );\n          })\n        )}\n      </TableBody>\n    </Table>\n  );\n}\n"
+    },
+    {
+      "path": "data-table.stories.tsx",
+      "type": "registry:example",
+      "target": "data-table.stories.tsx",
+      "content": "import { Badge } from \"@/components/ui/badge\";\nimport { DataTable } from \"@/components/ui/data-table\";\nimport { sample } from \"@/lib/sample\";\n\ninterface Order {\n  id: string;\n  customer: string;\n  status: \"paid\" | \"shipping\" | \"canceled\";\n  total: number;\n}\n\nconst rows: Order[] = [\n  { id: \"ORD-0012\", customer: sample({ en: \"Olivia Park\", ko: \"김하늘\" }), status: \"paid\", total: 48000 },\n  { id: \"ORD-0013\", customer: sample({ en: \"Noah Kim\", ko: \"이도윤\" }), status: \"shipping\", total: 125500 },\n  { id: \"ORD-0014\", customer: sample({ en: \"Emma Lee\", ko: \"박서연\" }), status: \"canceled\", total: 9900 },\n];\n\nconst won = (n: number) => sample({ en: `₩${n.toLocaleString(\"en-US\")}`, ko: `${n.toLocaleString(\"ko-KR\")}원` });\n\nconst columns = [\n  { key: \"id\", header: sample({ en: \"Order\", ko: \"주문번호\" }), cell: (o: Order) => o.id },\n  { key: \"customer\", header: sample({ en: \"Customer\", ko: \"고객\" }), cell: (o: Order) => o.customer },\n  {\n    key: \"status\",\n    header: sample({ en: \"Status\", ko: \"상태\" }),\n    cell: (o: Order) =>\n      o.status === \"canceled\" ? (\n        <Badge tone=\"danger\">{sample({ en: \"Canceled\", ko: \"취소\" })}</Badge>\n      ) : o.status === \"shipping\" ? (\n        <Badge tone=\"info\">{sample({ en: \"Shipping\", ko: \"배송 중\" })}</Badge>\n      ) : (\n        <Badge tone=\"success\">{sample({ en: \"Paid\", ko: \"결제 완료\" })}</Badge>\n      ),\n  },\n  { key: \"total\", header: sample({ en: \"Total\", ko: \"결제 금액\" }), align: \"right\" as const, cell: (o: Order) => won(o.total) },\n];\n\nexport default {\n  title: \"Data Display/Data Table\",\n  component: DataTable,\n  args: {\n    columns,\n    rows,\n    getRowId: (o: Order) => o.id,\n    \"aria-label\": sample({ en: \"Orders\", ko: \"주문 목록\" }),\n    labels: sample({ en: undefined, ko: { selectAll: \"전체 선택\", selectRow: (id: string) => `${id} 선택` } }),\n  },\n};\n\nexport const Default = {};\nexport const Selectable = { args: { selectable: true, selected: [\"ORD-0013\"] } };\nexport const Empty = { args: { rows: [], empty: sample({ en: \"No orders match these filters\", ko: \"조건에 맞는 주문이 없습니다\" }) } };\nexport const AllSelected = { args: { selectable: true, selected: [\"ORD-0012\", \"ORD-0013\", \"ORD-0014\"] } };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "DataTable"
+      ],
+      "tokens": [
+        "spacing.md",
+        "color.primary.subtle",
+        "component.table-cell.padding",
+        "spacing.control-md",
+        "color.fg.subtle"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "열 정의와 행 데이터로 그리는 표. 행 선택과 빈 상태를 지원한다"
+        }
+      }
+    }
+  }
+}

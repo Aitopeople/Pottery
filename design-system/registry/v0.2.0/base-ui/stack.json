@@ -1,0 +1,47 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "stack",
+  "type": "registry:ui",
+  "title": "Stack",
+  "description": "One-direction layout with spacing. gap accepts only spacing token names",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "stack.tsx",
+      "type": "registry:ui",
+      "target": "stack.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport type Space = \"none\" | \"3xs\" | \"2xs\" | \"xs\" | \"sm\" | \"md\" | \"lg\" | \"xl\" | \"2xl\" | \"3xl\";\ntype Responsive<T> = T | { base?: T; md?: T; lg?: T };\n\n// Complete class strings only: Tailwind finds classes by scanning source text, so they cannot be built from parts.\nconst GAP: Record<\"base\" | \"md\" | \"lg\", Record<Space, string>> = {\n  base: { none: \"gap-0\", \"3xs\": \"gap-3xs\", \"2xs\": \"gap-2xs\", xs: \"gap-xs\", sm: \"gap-sm\", md: \"gap-md\", lg: \"gap-lg\", xl: \"gap-xl\", \"2xl\": \"gap-2xl\", \"3xl\": \"gap-3xl\" },\n  md: { none: \"md:gap-0\", \"3xs\": \"md:gap-3xs\", \"2xs\": \"md:gap-2xs\", xs: \"md:gap-xs\", sm: \"md:gap-sm\", md: \"md:gap-md\", lg: \"md:gap-lg\", xl: \"md:gap-xl\", \"2xl\": \"md:gap-2xl\", \"3xl\": \"md:gap-3xl\" },\n  lg: { none: \"lg:gap-0\", \"3xs\": \"lg:gap-3xs\", \"2xs\": \"lg:gap-2xs\", xs: \"lg:gap-xs\", sm: \"lg:gap-sm\", md: \"lg:gap-md\", lg: \"lg:gap-lg\", xl: \"lg:gap-xl\", \"2xl\": \"lg:gap-2xl\", \"3xl\": \"lg:gap-3xl\" },\n};\nconst DIRECTION = { row: \"flex-row\", column: \"flex-col\" } as const;\nconst ALIGN = { start: \"items-start\", center: \"items-center\", end: \"items-end\", stretch: \"items-stretch\", baseline: \"items-baseline\" } as const;\nconst JUSTIFY = { start: \"justify-start\", center: \"justify-center\", end: \"justify-end\", between: \"justify-between\" } as const;\n\nfunction gapClasses(gap: Responsive<Space>): string {\n  if (typeof gap === \"string\") return GAP.base[gap];\n  return cn(gap.base && GAP.base[gap.base], gap.md && GAP.md[gap.md], gap.lg && GAP.lg[gap.lg]);\n}\n\nexport interface StackProps extends React.ComponentProps<\"div\"> {\n  direction?: keyof typeof DIRECTION;\n  gap?: Responsive<Space>;\n  align?: keyof typeof ALIGN;\n  justify?: keyof typeof JUSTIFY;\n  wrap?: boolean;\n}\n\nexport function Stack({ direction = \"column\", gap = \"md\", align, justify, wrap, className, ...props }: StackProps) {\n  return (\n    <div\n      data-slot=\"stack\"\n      className={cn(\"flex\", DIRECTION[direction], gapClasses(gap), align && ALIGN[align], justify && JUSTIFY[justify], wrap && \"flex-wrap\", className)}\n      {...props}\n    />\n  );\n}\n\nexport function HStack(props: Omit<StackProps, \"direction\">) {\n  return <Stack direction=\"row\" align=\"center\" {...props} />;\n}\n\nexport function VStack(props: Omit<StackProps, \"direction\">) {\n  return <Stack direction=\"column\" {...props} />;\n}\n"
+    },
+    {
+      "path": "stack.stories.tsx",
+      "type": "registry:example",
+      "target": "stack.stories.tsx",
+      "content": "import { HStack, Stack } from \"@/components/ui/stack\";\nimport { sample } from \"@/lib/sample\";\n\nconst Box = ({ label }: { label: string }) => <div className=\"rounded-md border border-line bg-surface-subtle px-md py-xs text-body-sm text-fg\">{label}</div>;\n\nexport default {\n  title: \"Layout/Stack\",\n  component: Stack,\n};\n\nexport const Column = {\n  render: () => (\n    <Stack gap=\"sm\">\n      <Box label={sample({ en: \"First\", ko: \"첫째\" })} />\n      <Box label={sample({ en: \"Second\", ko: \"둘째\" })} />\n      <Box label={sample({ en: \"Third\", ko: \"셋째\" })} />\n    </Stack>\n  ),\n};\n\nexport const Row = {\n  render: () => (\n    <HStack gap={{ base: \"xs\", lg: \"md\" }}>\n      <Box label={sample({ en: \"Filter\", ko: \"필터\" })} />\n      <Box label={sample({ en: \"Sort\", ko: \"정렬\" })} />\n      <Box label={sample({ en: \"Export\", ko: \"내보내기\" })} />\n    </HStack>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Stack",
+        "HStack",
+        "VStack"
+      ],
+      "tokens": [
+        "spacing.*"
+      ],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "한 방향 배치와 간격. gap은 spacing 토큰 이름만 받는다"
+        }
+      }
+    }
+  }
+}

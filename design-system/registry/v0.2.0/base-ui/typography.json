@@ -1,0 +1,56 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "typography",
+  "type": "registry:ui",
+  "title": "Typography",
+  "description": "Text styles for headings, body and inline code",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "typography.tsx",
+      "type": "registry:ui",
+      "target": "typography.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nconst HEADING = { display: \"text-display-md\", lg: \"text-heading-lg\", md: \"text-heading-md\", sm: \"text-heading-sm\" } as const;\nconst TEXT = { lg: \"text-body-lg\", md: \"text-body-md\", sm: \"text-body-sm\", label: \"text-label-sm\" } as const;\nconst TONE = { default: \"text-fg\", subtle: \"text-fg-subtle\", danger: \"text-danger-fg\", success: \"text-success-fg\" } as const;\n\nexport interface HeadingProps extends React.ComponentProps<\"h2\"> {\n  level?: 1 | 2 | 3 | 4;\n  size?: keyof typeof HEADING;\n}\n\nexport function Heading({ level = 2, size = \"md\", className, ...props }: HeadingProps) {\n  const Tag = (\"h\" + level) as \"h2\";\n  return <Tag className={cn(HEADING[size], \"font-semibold text-fg\", className)} {...props} />;\n}\n\nexport interface TextProps extends React.ComponentProps<\"p\"> {\n  size?: keyof typeof TEXT;\n  tone?: keyof typeof TONE;\n}\n\nexport function Text({ size = \"md\", tone = \"default\", className, ...props }: TextProps) {\n  return <p className={cn(TEXT[size], TONE[tone], className)} {...props} />;\n}\n\nexport function Code({ className, ...props }: React.ComponentProps<\"code\">) {\n  return <code className={cn(\"rounded-sm bg-surface-muted px-2xs font-mono\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "typography.stories.tsx",
+      "type": "registry:example",
+      "target": "typography.stories.tsx",
+      "content": "import { Code, Heading, Text } from \"@/components/ui/typography\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Foundation/Typography\",\n  component: Text,\n  args: { children: sample({ en: \"4 of today's 23 orders are delayed.\", ko: \"오늘 들어온 주문 23건 중 4건이 지연됐다.\" }) },\n  argTypes: { size: { options: [\"lg\", \"md\", \"sm\", \"label\"] }, tone: { options: [\"default\", \"subtle\", \"danger\", \"success\"] } },\n};\n\nexport const Body = {};\nexport const Scale = {\n  render: () => (\n    <div className=\"flex flex-col gap-xs\">\n      <Heading size=\"display\">{sample({ en: \"23 orders\", ko: \"23건\" })}</Heading>\n      <Heading size=\"lg\">{sample({ en: \"Order operations\", ko: \"주문 운영\" })}</Heading>\n      <Heading size=\"md\">{sample({ en: \"Today's orders\", ko: \"오늘 주문\" })}</Heading>\n      <Heading size=\"sm\">{sample({ en: \"Delayed shipments\", ko: \"배송 지연\" })}</Heading>\n      <Text>{sample({ en: \"Body text uses a 1.6 line height tuned for Korean.\", ko: \"본문은 한국어에 맞춘 줄 간격 1.6을 쓴다.\" })}</Text>\n      <Text size=\"sm\" tone=\"subtle\">\n        {sample({ en: \"Supporting text\", ko: \"보조 설명\" })} <Code>ORD-1207-0004</Code>\n      </Text>\n    </div>\n  ),\n};\nexport const TextSizes = {\n  render: () => (\n    <div className=\"flex flex-col gap-xs\">\n      <Text size=\"lg\">{sample({ en: \"Large body: the first paragraph of an order summary\", ko: \"큰 본문: 주문 요약 첫 문단\" })}</Text>\n      <Text size=\"md\">{sample({ en: \"Default body: 23 orders came in today\", ko: \"기본 본문: 오늘 들어온 주문 23건\" })}</Text>\n      <Text size=\"sm\">{sample({ en: \"Small body: tables and supporting text\", ko: \"작은 본문: 표와 보조 설명\" })}</Text>\n      <Text size=\"label\">{sample({ en: \"Label: field names and badges\", ko: \"레이블: 필드 이름과 배지\" })}</Text>\n    </div>\n  ),\n};\nexport const Tones = {\n  render: () => (\n    <div className=\"flex flex-col gap-xs\">\n      <Text tone=\"default\">{sample({ en: \"Default: 23 orders\", ko: \"기본: 주문 23건\" })}</Text>\n      <Text tone=\"subtle\">{sample({ en: \"Subtle: as of Dec 7, 09:00\", ko: \"보조: 12월 7일 09시 기준\" })}</Text>\n      <Text tone=\"danger\">{sample({ en: \"Danger: 2 payments failed\", ko: \"위험: 결제 실패 2건\" })}</Text>\n      <Text tone=\"success\">{sample({ en: \"Success: 19 shipped\", ko: \"성공: 발송 완료 19건\" })}</Text>\n    </div>\n  ),\n};\n\n// Korean demonstration: shown in Korean in every language.\n// Korean wraps between words (eojeol), not mid-word: the global CSS that `pottery init` writes sets\n// `word-break: keep-all` on body, so Text needs no extra class.\nexport const KoreanLineBreaking = {\n  render: () => (\n    <div className=\"max-w-[16rem]\">\n      <Text>배송이 지연된 주문은 물류센터 출고 기록을 확인한 뒤 고객에게 예상 도착일과 함께 안내 문자를 보낸다. 한국어는 어절 단위로 줄을 바꿔야 단어가 중간에서 끊기지 않는다.</Text>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Heading",
+        "Text",
+        "Code"
+      ],
+      "tokens": [
+        "text.*",
+        "font.mono",
+        "font-weight.semibold",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.danger.fg",
+        "color.success.fg",
+        "color.surface.muted",
+        "spacing.2xs",
+        "radius.sm"
+      ],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "제목, 본문, 인라인 코드의 글자 스타일"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "attachment",
+  "type": "registry:ui",
+  "title": "Attachment",
+  "description": "A file attached to a message; shows progress while uploading",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "attachment.tsx",
+      "type": "registry:ui",
+      "target": "attachment.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nconst defaultLabels = {\n  uploading: (progress: number) => `Uploading ${progress}%`,\n  remove: (name: string) => `Remove ${name}`,\n};\n\nexport interface AttachmentProps {\n  name: string;\n  size?: string;\n  /** 0–100 while uploading. */\n  progress?: number;\n  onRemove?: () => void;\n  /** Focus the remove button on mount. */\n  autoFocus?: boolean;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n  className?: string;\n}\n\nexport function Attachment({ name, size, progress, onRemove, autoFocus, labels, className }: AttachmentProps) {\n  const l = { ...defaultLabels, ...labels };\n  const ext = name.split(\".\").pop()?.toUpperCase().slice(0, 4) ?? \"\";\n  const uploading = progress !== undefined && progress < 100;\n  return (\n    <div data-slot=\"attachment\" className={cn(\"relative flex w-[16rem] items-center gap-sm overflow-hidden rounded-md border border-line bg-surface p-sm\", className)}>\n      <span className=\"flex size-(--spacing-control-md) shrink-0 items-center justify-center rounded-sm bg-primary-subtle text-label-sm font-semibold text-primary-fg\">{ext}</span>\n      <span className=\"flex min-w-0 flex-1 flex-col\">\n        <span className=\"truncate text-body-sm font-medium text-fg\">{name}</span>\n        <span className=\"text-label-sm text-fg-subtle\">{uploading ? l.uploading(progress) : size}</span>\n      </span>\n      {onRemove && (\n        <button type=\"button\" onClick={onRemove} autoFocus={autoFocus} aria-label={l.remove(name)} className={\"flex rounded-sm p-2xs text-fg-subtle hover:text-fg \" + \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\"}>\n          <svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" aria-hidden fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\">\n            <path d=\"m3 3 6 6M9 3l-6 6\" strokeLinecap=\"round\" />\n          </svg>\n        </button>\n      )}\n      {uploading && <span className=\"absolute bottom-0 left-0 h-[2px] bg-primary transition-[width]\" style={{ width: progress + \"%\" }} />}\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "attachment.stories.tsx",
+      "type": "registry:example",
+      "target": "attachment.stories.tsx",
+      "content": "import { Attachment } from \"@/components/ui/attachment\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"AI/Attachment\",\n  component: Attachment,\n  args: {\n    name: sample({ en: \"orders_1207.xlsx\", ko: \"주문내역_1207.xlsx\" }),\n    size: \"48 KB\",\n    labels: sample({ en: undefined, ko: { uploading: (progress: number) => `올리는 중 ${progress}%`, remove: (name: string) => `${name} 제거` } }),\n  },\n};\n\nexport const Default = {};\nexport const Uploading = { args: { progress: 42 } };\n\nexport const Removable = { args: { onRemove: () => {} } };\n\nexport const FocusVisible = { args: { onRemove: () => {}, autoFocus: true } };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Attachment"
+      ],
+      "tokens": [
+        "color.line.default",
+        "color.primary",
+        "radius.md",
+        "color.surface.default",
+        "color.primary.subtle",
+        "color.primary.fg",
+        "color.fg.default",
+        "color.fg.subtle",
+        "radius.sm",
+        "spacing.sm",
+        "spacing.2xs",
+        "spacing.control-md",
+        "text.body-sm",
+        "text.label-sm",
+        "color.focus",
+        "font-weight.medium",
+        "font-weight.semibold"
+      ],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "메시지에 붙인 파일. 올리는 중이면 진행률을 보여준다"
+        }
+      }
+    }
+  }
+}

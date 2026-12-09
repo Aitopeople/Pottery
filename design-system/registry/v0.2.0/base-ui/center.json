@@ -1,0 +1,48 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "center",
+  "type": "registry:ui",
+  "title": "Center",
+  "description": "Centers content horizontally and vertically",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "center.tsx",
+      "type": "registry:ui",
+      "target": "center.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Center({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div data-slot=\"center\" className={cn(\"flex items-center justify-center\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "center.stories.tsx",
+      "type": "registry:example",
+      "target": "center.stories.tsx",
+      "content": "import { Center } from \"@/components/ui/center\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Layout/Center\", component: Center };\n\nexport const Default = {\n  render: () => <Center className=\"h-[8rem] rounded-md border border-dashed border-line-strong text-body-sm text-fg-subtle\">{sample({ en: \"Centered\", ko: \"가운데\" })}</Center>,\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Center"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "가로·세로 가운데 정렬"
+        }
+      },
+      "classNameAccepts": {
+        "Center": [
+          "*"
+        ]
+      }
+    }
+  }
+}

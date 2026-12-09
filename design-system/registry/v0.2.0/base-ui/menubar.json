@@ -1,0 +1,74 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "menubar",
+  "type": "registry:ui",
+  "title": "Menubar",
+  "description": "Bar that lists menus across the top, like a desktop app",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "menubar.tsx",
+      "type": "registry:ui",
+      "target": "menubar.tsx",
+      "content": "import * as React from \"react\";\nimport { Menu } from \"@base-ui/react/menu\";\nimport { Menubar as Base } from \"@base-ui/react/menubar\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport function Menubar({ className, ...props }: WithClass<React.ComponentProps<typeof Base>>) {\n  return <Base data-slot=\"menubar\" className={cn(\"flex items-center gap-3xs rounded-md border border-line bg-surface p-3xs\", className)} {...props} />;\n}\n\nexport const MenubarMenu = Menu.Root;\n\nexport function MenubarTrigger({ className, ...props }: WithClass<React.ComponentProps<typeof Menu.Trigger>>) {\n  return <Menu.Trigger className={cn(\"rounded-sm px-sm py-2xs text-body-sm text-fg outline-hidden hover:bg-surface-muted data-popup-open:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\", className)} {...props} />;\n}\n\nexport function MenubarContent({ className, ...props }: WithClass<React.ComponentProps<typeof Menu.Popup>>) {\n  return (\n    <Menu.Portal>\n      <Menu.Positioner className=\"z-10 outline-hidden\" sideOffset={4} align=\"start\">\n        <Menu.Popup className={cn(\"min-w-[10rem] py-2xs rounded-md border border-line bg-surface text-fg shadow-md outline-hidden transition-[opacity,translate] duration-fast ease-out data-starting-style:opacity-0 data-[side=top]:data-starting-style:translate-y-(--motion-offset-enter) data-[side=bottom]:data-starting-style:-translate-y-(--motion-offset-enter) data-[side=left]:data-starting-style:translate-x-(--motion-offset-enter) data-[side=right]:data-starting-style:-translate-x-(--motion-offset-enter) data-ending-style:opacity-0 data-ending-style:duration-instant data-instant:transition-none\", className)} {...props} />\n      </Menu.Positioner>\n    </Menu.Portal>\n  );\n}\n\nexport function MenubarItem({ className, ...props }: WithClass<React.ComponentProps<typeof Menu.Item>>) {\n  return <Menu.Item className={cn(\"flex cursor-default items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled\", className)} {...props} />;\n}\n\nexport function MenubarSeparator({ className }: { className?: string }) {\n  return <Menu.Separator className={cn(\"mx-2xs my-2xs h-px bg-line\", className)} />;\n}\n"
+    },
+    {
+      "path": "menubar.stories.tsx",
+      "type": "registry:example",
+      "target": "menubar.stories.tsx",
+      "content": "import { Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarTrigger } from \"@/components/ui/menubar\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Navigation/Menubar\", component: Menubar };\n\nexport const Default = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu>\n        <MenubarTrigger>{sample({ en: \"File\", ko: \"파일\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"New order\", ko: \"새 주문\" })}</MenubarItem>\n          <MenubarItem>{sample({ en: \"Export to Excel\", ko: \"엑셀로 내보내기\" })}</MenubarItem>\n          <MenubarSeparator />\n          <MenubarItem>{sample({ en: \"Print\", ko: \"인쇄\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n      <MenubarMenu>\n        <MenubarTrigger>{sample({ en: \"View\", ko: \"보기\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"Density: Compact\", ko: \"밀도: 촘촘하게\" })}</MenubarItem>\n          <MenubarItem>{sample({ en: \"Density: Default\", ko: \"밀도: 기본\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n\nexport const Open = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu defaultOpen>\n        <MenubarTrigger>{sample({ en: \"Edit\", ko: \"편집\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"Undo\", ko: \"실행 취소\" })}</MenubarItem>\n          <MenubarItem>{sample({ en: \"Redo\", ko: \"다시 실행\" })}</MenubarItem>\n          <MenubarSeparator />\n          <MenubarItem>{sample({ en: \"Select all\", ko: \"모두 선택\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n      <MenubarMenu>\n        <MenubarTrigger>{sample({ en: \"View\", ko: \"보기\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"Freeze columns\", ko: \"열 고정\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu defaultOpen>\n        <MenubarTrigger>{sample({ en: \"Edit\", ko: \"편집\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem disabled>{sample({ en: \"Undo\", ko: \"실행 취소\" })}</MenubarItem>\n          <MenubarItem>{sample({ en: \"Select all\", ko: \"모두 선택\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Menubar>\n      <MenubarMenu>\n        <MenubarTrigger autoFocus>{sample({ en: \"File\", ko: \"파일\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"New order\", ko: \"새 주문\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n      <MenubarMenu>\n        <MenubarTrigger>{sample({ en: \"View\", ko: \"보기\" })}</MenubarTrigger>\n        <MenubarContent>\n          <MenubarItem>{sample({ en: \"Freeze columns\", ko: \"열 고정\" })}</MenubarItem>\n        </MenubarContent>\n      </MenubarMenu>\n    </Menubar>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Menubar",
+        "MenubarMenu",
+        "MenubarTrigger",
+        "MenubarContent",
+        "MenubarItem",
+        "MenubarSeparator"
+      ],
+      "tokens": [
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.disabled",
+        "color.line.default",
+        "color.focus",
+        "shadow.md",
+        "radius.md",
+        "radius.sm",
+        "spacing.sm",
+        "spacing.xs",
+        "spacing.2xs",
+        "spacing.3xs",
+        "text.body-sm",
+        "transition-duration.fast",
+        "transition-duration.instant",
+        "ease.out",
+        "motion.offset-enter"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "데스크톱 앱처럼 상단에 메뉴를 나열하는 막대"
+        }
+      },
+      "classNameAccepts": {
+        "MenubarMenu": [
+          "*"
+        ]
+      }
+    }
+  }
+}

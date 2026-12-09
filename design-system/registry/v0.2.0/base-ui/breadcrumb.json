@@ -1,0 +1,55 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "breadcrumb",
+  "type": "registry:ui",
+  "title": "Breadcrumb",
+  "description": "The path to the current page",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "breadcrumb.tsx",
+      "type": "registry:ui",
+      "target": "breadcrumb.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Breadcrumb({ className, children, ...props }: React.ComponentProps<\"nav\">) {\n  const items = React.Children.toArray(children);\n  return (\n    <nav aria-label=\"Breadcrumb\" data-slot=\"breadcrumb\" className={className} {...props}>\n      <ol className=\"flex flex-wrap items-center gap-xs text-body-sm text-fg-subtle\">\n        {items.map((child, i) => (\n          <React.Fragment key={i}>\n            {child}\n            {i < items.length - 1 && (\n              <li aria-hidden className=\"text-fg-disabled\">\n                /\n              </li>\n            )}\n          </React.Fragment>\n        ))}\n      </ol>\n    </nav>\n  );\n}\n\nexport function BreadcrumbItem({ className, ...props }: React.ComponentProps<\"li\">) {\n  return <li className={cn(\"inline-flex items-center\", className)} {...props} />;\n}\n\nexport function BreadcrumbLink({ className, ...props }: React.ComponentProps<\"a\">) {\n  return <a className={cn(\"rounded-sm hover:text-fg hover:underline \" + \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\", className)} {...props} />;\n}\n\nexport function BreadcrumbPage({ className, ...props }: React.ComponentProps<\"span\">) {\n  return <span aria-current=\"page\" className={cn(\"font-medium text-fg\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "breadcrumb.stories.tsx",
+      "type": "registry:example",
+      "target": "breadcrumb.stories.tsx",
+      "content": "import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage } from \"@/components/ui/breadcrumb\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Navigation/Breadcrumb\", component: Breadcrumb };\n\nexport const Default = {\n  render: () => (\n    <Breadcrumb aria-label={sample({ en: \"Breadcrumb\", ko: \"경로\" })}>\n      <BreadcrumbItem>\n        <BreadcrumbLink href=\"#\">{sample({ en: \"Operations\", ko: \"운영\" })}</BreadcrumbLink>\n      </BreadcrumbItem>\n      <BreadcrumbItem>\n        <BreadcrumbLink href=\"#\">{sample({ en: \"Orders\", ko: \"주문\" })}</BreadcrumbLink>\n      </BreadcrumbItem>\n      <BreadcrumbItem>\n        <BreadcrumbPage>ORD-1207-0004</BreadcrumbPage>\n      </BreadcrumbItem>\n    </Breadcrumb>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Breadcrumb aria-label={sample({ en: \"Breadcrumb\", ko: \"경로\" })}>\n      <BreadcrumbItem>\n        <BreadcrumbLink href=\"#\" ref={(el: HTMLAnchorElement | null) => el?.focus()}>\n          {sample({ en: \"Operations\", ko: \"운영\" })}\n        </BreadcrumbLink>\n      </BreadcrumbItem>\n      <BreadcrumbItem>\n        <BreadcrumbPage>{sample({ en: \"Orders\", ko: \"주문\" })}</BreadcrumbPage>\n      </BreadcrumbItem>\n    </Breadcrumb>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Breadcrumb",
+        "BreadcrumbItem",
+        "BreadcrumbLink",
+        "BreadcrumbPage"
+      ],
+      "tokens": [
+        "color.fg.subtle",
+        "spacing.xs",
+        "color.fg.default",
+        "color.fg.disabled",
+        "color.focus",
+        "radius.sm",
+        "text.body-sm",
+        "font-weight.medium"
+      ],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "현재 화면까지의 경로"
+        }
+      }
+    }
+  }
+}

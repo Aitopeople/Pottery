@@ -1,0 +1,46 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "direction",
+  "type": "registry:ui",
+  "title": "Direction",
+  "description": "Sets the writing direction (LTR or RTL) for descendant components",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "tabs"
+  ],
+  "files": [
+    {
+      "path": "direction.tsx",
+      "type": "registry:ui",
+      "target": "direction.tsx",
+      "content": "import * as React from \"react\";\nimport { DirectionProvider } from \"@base-ui/react/direction-provider\";\n\nexport function Direction({ dir = \"ltr\", children }: { dir?: \"ltr\" | \"rtl\"; children: React.ReactNode }) {\n  return (\n    <DirectionProvider direction={dir}>\n      <div dir={dir} data-slot=\"direction\">\n        {children}\n      </div>\n    </DirectionProvider>\n  );\n}\n"
+    },
+    {
+      "path": "direction.stories.tsx",
+      "type": "registry:example",
+      "target": "direction.stories.tsx",
+      "content": "import { Direction } from \"@/components/ui/direction\";\nimport { Tabs, TabsList, TabsTab } from \"@/components/ui/tabs\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Foundation/Direction\", component: Direction };\n\nexport const RightToLeft = {\n  render: () => (\n    <Direction dir=\"rtl\">\n      <Tabs defaultValue=\"a\">\n        <TabsList>\n          <TabsTab value=\"a\">الطلبات</TabsTab>\n          <TabsTab value=\"b\">الشحن</TabsTab>\n        </TabsList>\n      </Tabs>\n    </Direction>\n  ),\n};\n\nexport const LeftToRight = {\n  render: () => (\n    <Direction dir=\"ltr\">\n      <Tabs defaultValue=\"a\">\n        <TabsList>\n          <TabsTab value=\"a\">{sample({ en: \"Orders\", ko: \"주문\" })}</TabsTab>\n          <TabsTab value=\"b\">{sample({ en: \"Shipping\", ko: \"배송\" })}</TabsTab>\n        </TabsList>\n      </Tabs>\n    </Direction>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Direction"
+      ],
+      "tokens": [],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "하위 컴포넌트의 글쓰기 방향(LTR·RTL)을 정한다"
+        }
+      }
+    }
+  }
+}

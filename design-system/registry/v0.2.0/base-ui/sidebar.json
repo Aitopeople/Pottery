@@ -1,0 +1,68 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "sidebar",
+  "type": "registry:ui",
+  "title": "Sidebar",
+  "description": "Left-hand menu. Collapses into a Drawer below lg",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "sidebar.tsx",
+      "type": "registry:ui",
+      "target": "sidebar.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function Sidebar({ className, ...props }: React.ComponentProps<\"aside\">) {\n  return <aside data-slot=\"sidebar\" className={cn(\"flex h-full w-[15rem] shrink-0 flex-col border-r border-line bg-surface-subtle\", className)} {...props} />;\n}\n\nexport function SidebarHeader({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div className={cn(\"flex items-center gap-xs px-md py-md text-body-md font-semibold text-fg\", className)} {...props} />;\n}\n\nexport function SidebarContent({ className, ...props }: React.ComponentProps<\"nav\">) {\n  return <nav className={cn(\"flex flex-1 flex-col gap-md overflow-y-auto px-sm py-xs\", className)} {...props} />;\n}\n\nexport function SidebarGroup({ label, className, children, ...props }: React.ComponentProps<\"div\"> & { label?: string }) {\n  return (\n    <div className={cn(\"flex flex-col gap-3xs\", className)} {...props}>\n      {label && <p className=\"px-sm pb-2xs text-label-sm font-semibold text-fg-subtle\">{label}</p>}\n      {children}\n    </div>\n  );\n}\n\nexport function SidebarItem({ active, className, ...props }: React.ComponentProps<\"a\"> & { active?: boolean }) {\n  return (\n    <a\n      aria-current={active ? \"page\" : undefined}\n      className={cn(\n        \"flex items-center gap-xs rounded-md px-sm py-xs text-body-sm text-fg-subtle outline-hidden hover:bg-surface-muted hover:text-fg aria-[current=page]:bg-primary-subtle aria-[current=page]:font-medium aria-[current=page]:text-primary-fg \" + \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n\nexport function SidebarFooter({ className, ...props }: React.ComponentProps<\"div\">) {\n  return <div className={cn(\"border-t border-line px-md py-sm\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "sidebar.stories.tsx",
+      "type": "registry:example",
+      "target": "sidebar.stories.tsx",
+      "content": "import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarItem } from \"@/components/ui/sidebar\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Foundation/Sidebar\", component: Sidebar };\n\nexport const Default = {\n  render: () => (\n    <div className=\"h-[22rem] overflow-hidden rounded-md border border-line\">\n      <Sidebar>\n        <SidebarHeader>{sample({ en: \"Order operations\", ko: \"주문 운영\" })}</SidebarHeader>\n        <SidebarContent>\n          <SidebarGroup label={sample({ en: \"Orders\", ko: \"주문\" })}>\n            <SidebarItem href=\"#\" active>\n              {sample({ en: \"All orders\", ko: \"전체 주문\" })}\n            </SidebarItem>\n            <SidebarItem href=\"#\">{sample({ en: \"Cancellations & returns\", ko: \"취소·반품\" })}</SidebarItem>\n            <SidebarItem href=\"#\">{sample({ en: \"Shipping status\", ko: \"배송 현황\" })}</SidebarItem>\n          </SidebarGroup>\n          <SidebarGroup label={sample({ en: \"Products\", ko: \"상품\" })}>\n            <SidebarItem href=\"#\">{sample({ en: \"Product list\", ko: \"상품 목록\" })}</SidebarItem>\n          </SidebarGroup>\n        </SidebarContent>\n        <SidebarFooter>\n          <span className=\"text-label-sm text-fg-subtle\">{sample({ en: \"Olivia Park · Operations\", ko: \"김하늘 · 운영팀\" })}</span>\n        </SidebarFooter>\n      </Sidebar>\n    </div>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <div className=\"h-[16rem] overflow-hidden rounded-md border border-line\">\n      <Sidebar>\n        <SidebarHeader>{sample({ en: \"Order operations\", ko: \"주문 운영\" })}</SidebarHeader>\n        <SidebarContent>\n          <SidebarGroup label={sample({ en: \"Orders\", ko: \"주문\" })}>\n            <SidebarItem href=\"#\" active>\n              {sample({ en: \"All orders\", ko: \"전체 주문\" })}\n            </SidebarItem>\n            <SidebarItem href=\"#\" ref={(el: HTMLAnchorElement | null) => el?.focus()}>\n              {sample({ en: \"Cancellations & returns\", ko: \"취소·반품\" })}\n            </SidebarItem>\n          </SidebarGroup>\n        </SidebarContent>\n      </Sidebar>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Sidebar",
+        "SidebarHeader",
+        "SidebarContent",
+        "SidebarGroup",
+        "SidebarItem",
+        "SidebarFooter"
+      ],
+      "tokens": [
+        "color.surface.subtle",
+        "color.primary.subtle",
+        "color.primary.fg",
+        "spacing.sm",
+        "color.line.default",
+        "color.surface.muted",
+        "color.primary.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.focus",
+        "spacing.md",
+        "spacing.xs",
+        "spacing.2xs",
+        "spacing.3xs",
+        "radius.md",
+        "text.body-md",
+        "text.body-sm",
+        "text.label-sm",
+        "font-weight.semibold"
+      ],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "왼쪽 메뉴. lg 미만에서는 Drawer로 접는다"
+        }
+      }
+    }
+  }
+}

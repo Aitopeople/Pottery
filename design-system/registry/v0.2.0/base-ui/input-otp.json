@@ -1,0 +1,58 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "input-otp",
+  "type": "registry:ui",
+  "title": "Input OTP",
+  "description": "An input for fixed-length codes such as verification codes",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "input-otp.tsx",
+      "type": "registry:ui",
+      "target": "input-otp.tsx",
+      "content": "import * as React from \"react\";\nimport { OTPField } from \"@base-ui/react/otp-field\";\nimport { cn } from \"@/lib/utils\";\n\n// Slots after the first say which digit they are.\nconst defaultLabels = { slot: (position: number) => `Digit ${position}` };\n\nexport interface InputOTPProps extends Omit<React.ComponentProps<typeof OTPField.Root>, \"className\" | \"children\" | \"length\"> {\n  length?: number;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n  className?: string;\n}\n\nexport function InputOTP({ length = 6, labels, className, ...props }: InputOTPProps) {\n  const l = { ...defaultLabels, ...labels };\n  return (\n    <OTPField.Root data-slot=\"input-otp\" length={length} className={cn(\"flex items-center gap-xs\", className)} {...props}>\n      {Array.from({ length }, (_, i) => (\n        <OTPField.Input key={i} className=\"size-(--spacing-control-lg) rounded-md border border-line-strong bg-surface text-center text-body-lg font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg\" aria-label={i === 0 ? undefined : l.slot(i + 1)} />\n      ))}\n    </OTPField.Root>\n  );\n}\n"
+    },
+    {
+      "path": "input-otp.stories.tsx",
+      "type": "registry:example",
+      "target": "input-otp.stories.tsx",
+      "content": "import { Field, FieldError } from \"@/components/ui/field\";\nimport * as React from \"react\";\nimport { InputOTP } from \"@/components/ui/input-otp\";\nimport { sample } from \"@/lib/sample\";\n\n/**\n * Base UI names the first slot only from a `<label>` (or FieldLabel) and ignores `aria-label` on it,\n * so every story labels the field the way a product should.\n */\nfunction Labelled(Story: React.ComponentType) {\n  return (\n    <div className=\"flex flex-col gap-2xs\">\n      <label htmlFor=\"otp-code\" className=\"text-body-sm font-medium text-fg\">\n        {sample({ en: \"Verification code\", ko: \"인증번호\" })}\n      </label>\n      <Story />\n    </div>\n  );\n}\n\nexport default {\n  title: \"Forms/Input OTP\",\n  component: InputOTP,\n  args: {\n    length: 6,\n    id: \"otp-code\",\n    labels: sample({ en: undefined, ko: { slot: (position: number) => `${position}번째 자리` } }),\n  },\n  decorators: [Labelled],\n};\n\nexport const Default = {};\nexport const FourDigits = { args: { length: 4 } };\nexport const Filled = { args: { defaultValue: \"482915\" } };\nexport const Masked = { args: { mask: true, defaultValue: \"4829\" } };\n\n/** Focuses the first slot on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector<HTMLElement>(\"input\")?.focus(), []);\n  return <div ref={ref}>{children}</div>;\n}\n\nexport const FocusVisible = {\n  render: (args: React.ComponentProps<typeof InputOTP>) => (\n    <FocusFirst>\n      <InputOTP {...args} />\n    </FocusFirst>\n  ),\n};\n\nexport const Disabled = { args: { disabled: true, defaultValue: \"4829\" } };\n\n/** Inside an invalid Field every slot gets the danger border. */\nexport const Invalid = {\n  render: (args: React.ComponentProps<typeof InputOTP>) => (\n    <Field invalid className=\"gap-2xs\">\n      <InputOTP {...args} defaultValue=\"482\" />\n      <FieldError match>{sample({ en: \"Enter all 6 digits\", ko: \"6자리를 모두 입력한다\" })}</FieldError>\n    </Field>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "InputOTP"
+      ],
+      "tokens": [
+        "color.line.strong",
+        "spacing.control-lg",
+        "color.surface.default",
+        "color.fg.default",
+        "color.focus",
+        "spacing.xs",
+        "radius.md",
+        "font-weight.semibold",
+        "text.body-lg",
+        "color.danger.fg",
+        "color.fg.disabled",
+        "color.surface.muted"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "인증번호처럼 자리수가 정해진 코드 입력"
+        }
+      }
+    }
+  }
+}

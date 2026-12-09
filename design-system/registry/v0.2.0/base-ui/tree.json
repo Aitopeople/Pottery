@@ -1,0 +1,55 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tree",
+  "type": "registry:ui",
+  "title": "Tree",
+  "description": "Hierarchical list that expands and collapses. Navigated with arrow keys",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "tree.tsx",
+      "type": "registry:ui",
+      "target": "tree.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface TreeNode {\n  id: string;\n  label: string;\n  children?: TreeNode[];\n}\n\nexport interface TreeProps {\n  items: TreeNode[];\n  defaultExpanded?: string[];\n  selected?: string;\n  onSelect?: (node: TreeNode) => void;\n  className?: string;\n  \"aria-label\"?: string;\n}\n\nfunction flatten(nodes: TreeNode[], expanded: Set<string>, depth = 0, parent?: string): { node: TreeNode; depth: number; parent?: string }[] {\n  return nodes.flatMap((node) => [\n    { node, depth, parent },\n    ...(node.children && expanded.has(node.id) ? flatten(node.children, expanded, depth + 1, node.id) : []),\n  ]);\n}\n\n/** Ids from the root down to `id`, `id` excluded; undefined when `id` is not in the tree. */\nfunction ancestorsOf(nodes: TreeNode[], id: string, trail: string[] = []): string[] | undefined {\n  for (const node of nodes) {\n    if (node.id === id) return trail;\n    const found = node.children && ancestorsOf(node.children, id, [...trail, node.id]);\n    if (found) return found;\n  }\n}\n\nexport function Tree({ items, defaultExpanded = [], selected, onSelect, className, ...props }: TreeProps) {\n  const [expanded, setExpanded] = React.useState(() => new Set(defaultExpanded));\n  const [active, setActive] = React.useState<string | undefined>(selected ?? items[0]?.id);\n  const rows = flatten(items, expanded);\n  const refs = React.useRef(new Map<string, HTMLDivElement>());\n  // The active item may sit inside a closed branch (a `selected` deep in the tree, or a branch closed by click):\n  // then the closest visible ancestor takes the Tab stop, so the tree is never skipped by Tab.\n  const visible = new Set(rows.map((r) => r.node.id));\n  const tabStop =\n    active && visible.has(active) ? active : (ancestorsOf(items, active ?? \"\") ?? []).reverse().find((id) => visible.has(id)) ?? rows[0]?.node.id;\n\n  const toggle = (id: string, open?: boolean) =>\n    setExpanded((prev) => {\n      const next = new Set(prev);\n      if (open ?? !next.has(id)) next.add(id);\n      else next.delete(id);\n      return next;\n    });\n  const focus = (id?: string) => {\n    if (!id) return;\n    setActive(id);\n    refs.current.get(id)?.focus();\n  };\n\n  // Type-ahead: letters typed within half a second build one search string.\n  const typed = React.useRef({ text: \"\", at: 0 });\n  const typeAhead = (key: string, index: number) => {\n    const now = Date.now();\n    const typedText = (now - typed.current.at < 500 ? typed.current.text : \"\") + key.toLocaleLowerCase();\n    typed.current = { text: typedText, at: now };\n    // The same letter pressed again (\"sss\") cycles through items starting with it; a longer string (\"sn\")\n    // narrows the search and keeps the current item while it still matches.\n    const repeated = [...typedText].every((c) => c === typedText[0]);\n    const text = repeated ? typedText[0] : typedText;\n    const start = repeated ? index + 1 : index;\n    const order = [...rows.slice(start), ...rows.slice(0, start)];\n    return order.find((r) => r.node.label.toLocaleLowerCase().startsWith(text))?.node.id;\n  };\n\n  const onKeyDown = (e: React.KeyboardEvent, index: number) => {\n    const row = rows[index];\n    const hasChildren = !!row.node.children?.length;\n    if (e.key === \"ArrowDown\") focus(rows[index + 1]?.node.id);\n    else if (e.key === \"ArrowUp\") focus(rows[index - 1]?.node.id);\n    else if (e.key === \"ArrowRight\" && hasChildren) expanded.has(row.node.id) ? focus(rows[index + 1]?.node.id) : toggle(row.node.id, true);\n    else if (e.key === \"ArrowLeft\") hasChildren && expanded.has(row.node.id) ? toggle(row.node.id, false) : focus(row.parent);\n    else if (e.key === \"Home\") focus(rows[0]?.node.id);\n    else if (e.key === \"End\") focus(rows[rows.length - 1]?.node.id);\n    else if (e.key === \"Enter\" || e.key === \" \") onSelect?.(row.node);\n    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) focus(typeAhead(e.key, index));\n    else return;\n    e.preventDefault();\n  };\n\n  return (\n    <div role=\"tree\" aria-label={props[\"aria-label\"]} data-slot=\"tree\" className={cn(\"flex flex-col text-body-sm text-fg\", className)}>\n      {rows.map(({ node, depth }, index) => {\n        const hasChildren = !!node.children?.length;\n        return (\n          <div\n            key={node.id}\n            ref={(el) => {\n              if (el) refs.current.set(node.id, el);\n            }}\n            role=\"treeitem\"\n            aria-level={depth + 1}\n            aria-expanded={hasChildren ? expanded.has(node.id) : undefined}\n            aria-selected={selected === node.id}\n            tabIndex={tabStop === node.id ? 0 : -1}\n            onClick={() => {\n              setActive(node.id);\n              if (hasChildren) toggle(node.id);\n              onSelect?.(node);\n            }}\n            onKeyDown={(e) => onKeyDown(e, index)}\n            style={{ paddingLeft: \"calc(\" + depth + \" * 1.25rem + 0.5rem)\" }}\n            className=\"flex cursor-default items-center gap-xs rounded-sm py-2xs pr-xs outline-hidden select-none hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus aria-selected:bg-primary-subtle aria-selected:text-primary-fg\"\n          >\n            <span className={cn(\"inline-flex w-[1rem] justify-center text-fg-subtle transition-transform\", hasChildren && expanded.has(node.id) && \"rotate-90\", !hasChildren && \"invisible\")} aria-hidden>\n              <svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\">\n                <path d=\"m4.5 3 3 3-3 3\" strokeLinecap=\"round\" strokeLinejoin=\"round\" />\n              </svg>\n            </span>\n            {node.label}\n          </div>\n        );\n      })}\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "tree.stories.tsx",
+      "type": "registry:example",
+      "target": "tree.stories.tsx",
+      "content": "import { Tree } from \"@/components/ui/tree\";\nimport { sample } from \"@/lib/sample\";\n\nconst categories = [\n  {\n    id: \"fashion\",\n    label: sample({ en: \"Fashion\", ko: \"패션\" }),\n    children: [\n      { id: \"top\", label: sample({ en: \"Tops\", ko: \"상의\" }) },\n      { id: \"bottom\", label: sample({ en: \"Bottoms\", ko: \"하의\" }) },\n      {\n        id: \"shoes\",\n        label: sample({ en: \"Shoes\", ko: \"신발\" }),\n        children: [\n          { id: \"sneakers\", label: sample({ en: \"Sneakers\", ko: \"스니커즈\" }) },\n          { id: \"boots\", label: sample({ en: \"Boots\", ko: \"부츠\" }) },\n        ],\n      },\n    ],\n  },\n  {\n    id: \"living\",\n    label: sample({ en: \"Home\", ko: \"리빙\" }),\n    children: [\n      { id: \"kitchen\", label: sample({ en: \"Kitchen\", ko: \"주방\" }) },\n      { id: \"bath\", label: sample({ en: \"Bath\", ko: \"욕실\" }) },\n    ],\n  },\n  { id: \"food\", label: sample({ en: \"Food\", ko: \"식품\" }) },\n];\n\nexport default {\n  title: \"Data Display/Tree\",\n  component: Tree,\n  args: { items: categories, defaultExpanded: [\"fashion\"], selected: \"top\", \"aria-label\": sample({ en: \"Categories\", ko: \"카테고리\" }), className: \"max-w-[16rem]\" },\n};\n\nexport const Default = {};\n\nexport const Collapsed = { args: { defaultExpanded: [], selected: undefined } };\n\nexport const FocusVisible = {\n  render: (args: Parameters<typeof Tree>[0]) => (\n    <div ref={(el) => el?.querySelector<HTMLElement>('[role=\"treeitem\"][tabindex=\"0\"]')?.focus()}>\n      <Tree {...args} />\n    </div>\n  ),\n};\n\n/** `selected` sits inside a closed branch: Tab lands on its closest visible ancestor (Shoes). */\nexport const SelectedInClosedBranch = {\n  args: { selected: \"sneakers\" },\n  render: (args: Parameters<typeof Tree>[0]) => (\n    <div ref={(el) => el?.querySelector<HTMLElement>('[role=\"treeitem\"][tabindex=\"0\"]')?.focus()}>\n      <Tree {...args} />\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Tree"
+      ],
+      "tokens": [
+        "color.surface.muted",
+        "color.primary.subtle",
+        "color.primary.fg",
+        "spacing.xs",
+        "color.primary.default",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.focus",
+        "spacing.2xs",
+        "radius.sm",
+        "text.body-sm"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "펼치고 접는 계층 목록. 키보드 화살표로 이동한다"
+        }
+      }
+    }
+  }
+}

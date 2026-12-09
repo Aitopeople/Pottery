@@ -1,0 +1,55 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "fieldset",
+  "type": "registry:ui",
+  "title": "Fieldset",
+  "description": "A titled group of related inputs",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils",
+    "field"
+  ],
+  "files": [
+    {
+      "path": "fieldset.tsx",
+      "type": "registry:ui",
+      "target": "fieldset.tsx",
+      "content": "import * as React from \"react\";\nimport { Fieldset as BaseFieldset } from \"@base-ui/react/fieldset\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport function Fieldset({ className, ...props }: WithClass<React.ComponentProps<typeof BaseFieldset.Root>>) {\n  return <BaseFieldset.Root data-slot=\"fieldset\" className={cn(\"flex flex-col gap-md rounded-lg border border-line p-md\", className)} {...props} />;\n}\n\nexport function FieldsetLegend({ className, ...props }: WithClass<React.ComponentProps<typeof BaseFieldset.Legend>>) {\n  return <BaseFieldset.Legend className={cn(\"px-2xs text-body-md font-semibold text-fg\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "fieldset.stories.tsx",
+      "type": "registry:example",
+      "target": "fieldset.stories.tsx",
+      "content": "import { Field, FieldControl, FieldLabel } from \"@/components/ui/field\";\nimport { Fieldset, FieldsetLegend } from \"@/components/ui/fieldset\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Fieldset\",\n  component: Fieldset,\n};\n\nexport const Default = {\n  render: () => (\n    <Fieldset className=\"max-w-[28rem]\">\n      <FieldsetLegend>{sample({ en: \"Shipping address\", ko: \"배송지\" })}</FieldsetLegend>\n      <Field>\n        <FieldLabel>{sample({ en: \"Recipient\", ko: \"받는 분\" })}</FieldLabel>\n        <FieldControl placeholder={sample({ en: \"Name\", ko: \"이름\" })} />\n      </Field>\n      <Field>\n        <FieldLabel>{sample({ en: \"Address\", ko: \"주소\" })}</FieldLabel>\n        <FieldControl placeholder={sample({ en: \"Street address\", ko: \"도로명 주소\" })} />\n      </Field>\n    </Fieldset>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <Fieldset disabled className=\"max-w-[28rem]\">\n      <FieldsetLegend>{sample({ en: \"Return pickup address\", ko: \"반품 회수지\" })}</FieldsetLegend>\n      <Field>\n        <FieldLabel>{sample({ en: \"Recipient\", ko: \"받는 분\" })}</FieldLabel>\n        <FieldControl defaultValue={sample({ en: \"Jordan Kim\", ko: \"김도예\" })} />\n      </Field>\n      <Field>\n        <FieldLabel>{sample({ en: \"Address\", ko: \"주소\" })}</FieldLabel>\n        <FieldControl defaultValue={sample({ en: \"250 Market St, San Francisco, CA\", ko: \"서울특별시 성동구 성수이로 20\" })} />\n      </Field>\n    </Fieldset>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Fieldset",
+        "FieldsetLegend"
+      ],
+      "tokens": [
+        "spacing.md",
+        "color.line.default",
+        "color.fg.default",
+        "font-weight.semibold",
+        "radius.lg",
+        "spacing.2xs",
+        "text.body-md"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "관련 입력을 묶고 제목을 붙이는 그룹"
+        }
+      }
+    }
+  }
+}

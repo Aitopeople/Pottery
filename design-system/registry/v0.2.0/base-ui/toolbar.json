@@ -1,0 +1,64 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "toolbar",
+  "type": "registry:ui",
+  "title": "Toolbar",
+  "description": "Bar of editing tool buttons. Navigated with arrow keys",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "toolbar.tsx",
+      "type": "registry:ui",
+      "target": "toolbar.tsx",
+      "content": "import * as React from \"react\";\nimport { Toolbar as Base } from \"@base-ui/react/toolbar\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport function Toolbar({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Root>>) {\n  return <Base.Root data-slot=\"toolbar\" className={cn(\"flex items-center gap-3xs rounded-md border border-line bg-surface p-3xs data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch\", className)} {...props} />;\n}\n\nexport function ToolbarButton({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Button>>) {\n  return <Base.Button className={cn(\"inline-flex h-control-sm items-center justify-center gap-xs rounded-md px-sm text-body-sm font-medium text-fg-subtle transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-pressed:bg-surface-muted data-pressed:text-fg data-disabled:opacity-50\", className)} {...props} />;\n}\n\nexport function ToolbarGroup({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Group>>) {\n  return <Base.Group className={cn(\"flex items-center gap-3xs data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch\", className)} {...props} />;\n}\n\nexport function ToolbarSeparator({ className }: { className?: string }) {\n  return <Base.Separator className={cn(\"mx-2xs h-(--spacing-md) w-px bg-line data-[orientation=horizontal]:mx-0 data-[orientation=horizontal]:my-2xs data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-auto\", className)} />;\n}\n"
+    },
+    {
+      "path": "toolbar.stories.tsx",
+      "type": "registry:example",
+      "target": "toolbar.stories.tsx",
+      "content": "import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from \"@/components/ui/toolbar\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Actions/Toolbar\", component: Toolbar };\n\nexport const Default = {\n  render: () => (\n    <Toolbar aria-label={sample({ en: \"Bulk order actions\", ko: \"주문 일괄 작업\" })}>\n      <ToolbarGroup>\n        <ToolbarButton>{sample({ en: \"Print labels\", ko: \"송장 출력\" })}</ToolbarButton>\n        <ToolbarButton>{sample({ en: \"Change status\", ko: \"상태 변경\" })}</ToolbarButton>\n      </ToolbarGroup>\n      <ToolbarSeparator />\n      <ToolbarButton>{sample({ en: \"Export\", ko: \"내보내기\" })}</ToolbarButton>\n    </Toolbar>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <Toolbar aria-label={sample({ en: \"Bulk order actions\", ko: \"주문 일괄 작업\" })}>\n      <ToolbarButton>{sample({ en: \"Print labels\", ko: \"송장 출력\" })}</ToolbarButton>\n      <ToolbarButton disabled>{sample({ en: \"Change status\", ko: \"상태 변경\" })}</ToolbarButton>\n      <ToolbarSeparator />\n      <ToolbarButton>{sample({ en: \"Export\", ko: \"내보내기\" })}</ToolbarButton>\n    </Toolbar>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Toolbar aria-label={sample({ en: \"Bulk order actions\", ko: \"주문 일괄 작업\" })}>\n      <ToolbarButton autoFocus>{sample({ en: \"Print labels\", ko: \"송장 출력\" })}</ToolbarButton>\n      <ToolbarButton>{sample({ en: \"Change status\", ko: \"상태 변경\" })}</ToolbarButton>\n    </Toolbar>\n  ),\n};\n\n/** Tools stacked in a column; `↑` and `↓` move between them and the separator runs across. */\nexport const Vertical = {\n  render: () => (\n    <Toolbar orientation=\"vertical\" aria-label={sample({ en: \"Bulk order actions\", ko: \"주문 일괄 작업\" })} className=\"w-fit\">\n      <ToolbarGroup>\n        <ToolbarButton>{sample({ en: \"Print labels\", ko: \"송장 출력\" })}</ToolbarButton>\n        <ToolbarButton>{sample({ en: \"Change status\", ko: \"상태 변경\" })}</ToolbarButton>\n      </ToolbarGroup>\n      <ToolbarSeparator />\n      <ToolbarButton>{sample({ en: \"Export\", ko: \"내보내기\" })}</ToolbarButton>\n    </Toolbar>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Toolbar",
+        "ToolbarButton",
+        "ToolbarGroup",
+        "ToolbarSeparator"
+      ],
+      "tokens": [
+        "color.line.default",
+        "spacing.3xs",
+        "color.surface.default",
+        "color.surface.muted",
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.focus",
+        "spacing.2xs",
+        "spacing.xs",
+        "spacing.sm",
+        "spacing.md",
+        "spacing.control-sm",
+        "radius.md",
+        "text.body-sm",
+        "font-weight.medium"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "편집 도구 버튼을 모은 막대. 화살표 키로 이동한다"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "field",
+  "type": "registry:ui",
+  "title": "Field",
+  "description": "An input unit that ties together a label, control, help text and error",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "field.tsx",
+      "type": "registry:ui",
+      "target": "field.tsx",
+      "content": "import * as React from \"react\";\nimport { Field as BaseField } from \"@base-ui/react/field\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport function Field({ className, ...props }: WithClass<React.ComponentProps<typeof BaseField.Root>>) {\n  return <BaseField.Root data-slot=\"field\" className={cn(\"flex flex-col gap-2xs\", className)} {...props} />;\n}\n\nexport function FieldLabel({ className, ...props }: WithClass<React.ComponentProps<typeof BaseField.Label>>) {\n  return <BaseField.Label className={cn(\"text-body-sm font-medium text-fg\", className)} {...props} />;\n}\n\nexport function FieldControl({ className, ...props }: WithClass<React.ComponentProps<typeof BaseField.Control>>) {\n  return <BaseField.Control className={cn(\"h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg\", className)} {...props} />;\n}\n\nexport function FieldDescription({ className, ...props }: WithClass<React.ComponentProps<typeof BaseField.Description>>) {\n  return <BaseField.Description className={cn(\"text-label-sm text-fg-subtle\", className)} {...props} />;\n}\n\nexport function FieldError({ className, ...props }: WithClass<React.ComponentProps<typeof BaseField.Error>>) {\n  return <BaseField.Error className={cn(\"text-label-sm text-danger-fg\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "field.stories.tsx",
+      "type": "registry:example",
+      "target": "field.stories.tsx",
+      "content": "import { Field, FieldControl, FieldDescription, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Field\",\n  component: Field,\n};\n\nexport const Default = {\n  render: () => (\n    <Field className=\"max-w-[20rem]\">\n      <FieldLabel>{sample({ en: \"Recipient phone\", ko: \"받는 분 연락처\" })}</FieldLabel>\n      <FieldControl required placeholder={sample({ en: \"(555) 000-0000\", ko: \"010-0000-0000\" })} />\n      <FieldDescription>{sample({ en: \"Only shared with the delivery driver\", ko: \"배송 기사에게만 공개된다\" })}</FieldDescription>\n      <FieldError>{sample({ en: \"Enter a phone number\", ko: \"연락처를 입력한다\" })}</FieldError>\n    </Field>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <Field className=\"max-w-[20rem]\">\n      <FieldLabel>{sample({ en: \"Recipient phone\", ko: \"받는 분 연락처\" })}</FieldLabel>\n      <FieldControl autoFocus placeholder={sample({ en: \"(555) 000-0000\", ko: \"010-0000-0000\" })} />\n    </Field>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <Field disabled className=\"max-w-[20rem]\">\n      <FieldLabel>{sample({ en: \"Order number\", ko: \"주문번호\" })}</FieldLabel>\n      <FieldControl defaultValue=\"ORD-1207-0004\" />\n      <FieldDescription>{sample({ en: \"The order number can't be changed\", ko: \"주문번호는 바꿀 수 없다\" })}</FieldDescription>\n    </Field>\n  ),\n};\n\nexport const Invalid = {\n  render: () => (\n    <Field invalid className=\"max-w-[20rem]\">\n      <FieldLabel>{sample({ en: \"Recipient phone\", ko: \"받는 분 연락처\" })}</FieldLabel>\n      <FieldControl defaultValue={sample({ en: \"(555) 01\", ko: \"010-12\" })} />\n      <FieldError match>{sample({ en: \"Enter the phone number as (555) 000-0000\", ko: \"연락처를 010-0000-0000 형식으로 입력한다\" })}</FieldError>\n    </Field>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Field",
+        "FieldLabel",
+        "FieldControl",
+        "FieldDescription",
+        "FieldError"
+      ],
+      "tokens": [
+        "spacing.2xs",
+        "color.danger.fg",
+        "color.fg.default",
+        "color.fg.disabled",
+        "color.fg.subtle",
+        "color.focus",
+        "color.line.strong",
+        "color.surface.default",
+        "color.surface.muted",
+        "font-weight.medium",
+        "radius.md",
+        "spacing.control-md",
+        "spacing.sm",
+        "text.body-sm",
+        "text.label-sm"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "레이블, 컨트롤, 도움말, 오류를 하나로 묶는 입력 단위"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "table",
+  "type": "registry:ui",
+  "title": "Table",
+  "description": "Structural parts of a data table (Table, TableHeader, TableBody, TableRow, TableHead, TableCell)",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "table.tsx",
+      "type": "registry:ui",
+      "target": "table.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\n/** The caption's id, so a scrolling table's region can be named by it. */\nconst CaptionId = React.createContext<string | undefined>(undefined);\n\n/** Whether the container's content is wider than it, and the table caption's id if it has one; kept up to date on resize. */\nfunction useScrollState(ref: React.RefObject<HTMLElement | null>) {\n  const [state, setState] = React.useState<{ scrolls: boolean; caption?: string }>({ scrolls: false });\n  React.useLayoutEffect(() => {\n    const el = ref.current;\n    if (!el) return;\n    const measure = () => {\n      const next = { scrolls: el.scrollWidth > el.clientWidth + 1, caption: el.querySelector(\":scope > table > caption\")?.id || undefined };\n      setState((prev) => (prev.scrolls === next.scrolls && prev.caption === next.caption ? prev : next));\n    };\n    measure();\n    const observer = new ResizeObserver(measure);\n    observer.observe(el);\n    if (el.firstElementChild) observer.observe(el.firstElementChild);\n    return () => observer.disconnect();\n  }, [ref]);\n  return state;\n}\n\n/**\n * A table in a container that scrolls sideways when the table is wider. Only then does the container\n * take focus, so keyboard users can scroll it with the arrow keys (WCAG 2.1.1); it is a region named by\n * the table's aria-label, aria-labelledby or caption. A table that fits adds no stop to the Tab order.\n */\nexport function Table({ className, ...props }: React.ComponentProps<\"table\">) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  const captionId = React.useId();\n  const { scrolls, caption } = useScrollState(ref);\n  const name = props[\"aria-label\"];\n  const labelledBy = props[\"aria-labelledby\"] ?? caption;\n  const region = scrolls ? { tabIndex: 0, ...(name || labelledBy ? { role: \"region\", \"aria-label\": name, \"aria-labelledby\": name ? undefined : labelledBy } : {}) } : {};\n  return (\n    <CaptionId.Provider value={captionId}>\n      <div ref={ref} data-slot=\"table-container\" data-scrollable={scrolls ? \"\" : undefined} className=\"relative w-full overflow-x-auto rounded-sm outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\" {...region}>\n        <table data-slot=\"table\" className={cn(\"w-full caption-bottom border-collapse text-body-sm text-fg\", className)} {...props} />\n      </div>\n    </CaptionId.Provider>\n  );\n}\n\nexport function TableHeader({ className, ...props }: React.ComponentProps<\"thead\">) {\n  return <thead data-slot=\"table-header\" className={cn(\"border-b border-line\", className)} {...props} />;\n}\n\nexport function TableBody({ className, ...props }: React.ComponentProps<\"tbody\">) {\n  return <tbody data-slot=\"table-body\" className={cn(\"[&_tr:last-child]:border-b-0\", className)} {...props} />;\n}\n\nexport interface TableRowProps extends React.ComponentProps<\"tr\"> {\n  selected?: boolean;\n}\n\nexport function TableRow({ selected, className, ...props }: TableRowProps) {\n  return <tr data-slot=\"table-row\" data-selected={selected ? \"\" : undefined} className={cn(\"border-b border-line transition-colors hover:bg-surface-subtle data-selected:bg-primary-subtle\", className)} {...props} />;\n}\n\nconst aligns = { left: \"text-left\", center: \"text-center\", right: \"text-right\" } as const;\n\n/** `align` sets the text alignment; right-align amounts and counts. Headers are left-aligned by default. */\nexport function TableHead({ className, align = \"left\", ...props }: React.ComponentProps<\"th\"> & { align?: keyof typeof aligns }) {\n  return <th data-slot=\"table-head\" className={cn(\"h-control-md px-(--table-head-padding-x) align-middle font-medium whitespace-nowrap text-fg-subtle has-[[role=checkbox]]:pr-0\", aligns[align], className)} {...props} />;\n}\n\nexport function TableCell({ className, align, ...props }: React.ComponentProps<\"td\"> & { align?: keyof typeof aligns }) {\n  return <td data-slot=\"table-cell\" className={cn(\"p-(--table-cell-padding) align-middle has-[[role=checkbox]]:pr-0\", align && aligns[align], className)} {...props} />;\n}\n\nexport function TableCaption({ className, id, ...props }: React.ComponentProps<\"caption\">) {\n  const captionId = React.useContext(CaptionId);\n  return <caption id={id ?? captionId} data-slot=\"table-caption\" className={cn(\"mt-sm text-body-sm text-fg-subtle\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "table.stories.tsx",
+      "type": "registry:example",
+      "target": "table.stories.tsx",
+      "content": "import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from \"@/components/ui/table\";\nimport { sample } from \"@/lib/sample\";\n\nconst orders = [\n  { id: \"ORD-0012\", customer: sample({ en: \"Olivia Park\", ko: \"김하늘\" }), total: sample({ en: \"₩48,000\", ko: \"48,000원\" }) },\n  { id: \"ORD-0013\", customer: sample({ en: \"Noah Kim\", ko: \"이도윤\" }), total: sample({ en: \"₩125,500\", ko: \"125,500원\" }) },\n  { id: \"ORD-0014\", customer: sample({ en: \"Emma Lee\", ko: \"박서연\" }), total: sample({ en: \"₩9,900\", ko: \"9,900원\" }) },\n];\n\nexport default {\n  title: \"Data Display/Table\",\n  component: Table,\n};\n\nexport const Default = {\n  render: () => (\n    <Table>\n      <TableCaption>{sample({ en: \"3 recent orders\", ko: \"최근 주문 3건\" })}</TableCaption>\n      <TableHeader>\n        <TableRow>\n          <TableHead>{sample({ en: \"Order\", ko: \"주문번호\" })}</TableHead>\n          <TableHead>{sample({ en: \"Customer\", ko: \"고객\" })}</TableHead>\n          <TableHead align=\"right\">{sample({ en: \"Total\", ko: \"결제 금액\" })}</TableHead>\n        </TableRow>\n      </TableHeader>\n      <TableBody>\n        {orders.map((o, i) => (\n          <TableRow key={o.id} selected={i === 1}>\n            <TableCell>{o.id}</TableCell>\n            <TableCell>{o.customer}</TableCell>\n            <TableCell align=\"right\">{o.total}</TableCell>\n          </TableRow>\n        ))}\n      </TableBody>\n    </Table>\n  ),\n};\n\nconst wideColumns = [\n  sample({ en: \"Order\", ko: \"주문번호\" }),\n  sample({ en: \"Customer\", ko: \"고객\" }),\n  sample({ en: \"Ordered\", ko: \"주문일시\" }),\n  sample({ en: \"Shipping address\", ko: \"배송지\" }),\n  sample({ en: \"Status\", ko: \"상태\" }),\n  sample({ en: \"Total\", ko: \"결제 금액\" }),\n];\n\n/** Wider than its container: the container scrolls sideways and takes focus, named by the caption. */\nexport const Scrollable = {\n  render: () => (\n    <div className=\"max-w-[20rem]\">\n      <Table className=\"min-w-[40rem]\">\n        <TableCaption>{sample({ en: \"Orders with shipping details\", ko: \"배송 정보가 있는 주문\" })}</TableCaption>\n        <TableHeader>\n          <TableRow>\n            {wideColumns.map((c) => (\n              <TableHead key={c}>{c}</TableHead>\n            ))}\n          </TableRow>\n        </TableHeader>\n        <TableBody>\n          {orders.map((o) => (\n            <TableRow key={o.id}>\n              <TableCell>{o.id}</TableCell>\n              <TableCell>{o.customer}</TableCell>\n              <TableCell>{sample({ en: \"Dec 7, 09:00\", ko: \"12월 7일 09:00\" })}</TableCell>\n              <TableCell>{sample({ en: \"12 Teheran-ro, Gangnam-gu, Seoul\", ko: \"서울 강남구 테헤란로 12\" })}</TableCell>\n              <TableCell>{sample({ en: \"Paid\", ko: \"결제 완료\" })}</TableCell>\n              <TableCell align=\"right\">{o.total}</TableCell>\n            </TableRow>\n          ))}\n        </TableBody>\n      </Table>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Table",
+        "TableHeader",
+        "TableBody",
+        "TableRow",
+        "TableHead",
+        "TableCell",
+        "TableCaption"
+      ],
+      "tokens": [
+        "spacing.md",
+        "color.line.default",
+        "text.body-sm",
+        "component.table-cell.padding",
+        "component.table-head.padding-x",
+        "spacing.control-md",
+        "spacing.sm",
+        "color.surface.subtle",
+        "color.primary.subtle",
+        "color.fg.subtle",
+        "color.fg.default",
+        "font-weight.medium",
+        "color.focus",
+        "radius.sm"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "데이터 표의 구조 요소(Table, TableHeader, TableBody, TableRow, TableHead, TableCell)"
+        }
+      }
+    }
+  }
+}

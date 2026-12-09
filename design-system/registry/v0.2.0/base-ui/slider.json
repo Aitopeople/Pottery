@@ -1,0 +1,53 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "slider",
+  "type": "registry:ui",
+  "title": "Slider",
+  "description": "Slider for picking a value in a range by dragging",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "slider.tsx",
+      "type": "registry:ui",
+      "target": "slider.tsx",
+      "content": "import * as React from \"react\";\nimport { Slider as BaseSlider } from \"@base-ui/react/slider\";\nimport { cn } from \"@/lib/utils\";\n\nconst defaultLabels = {\n  /** Name of each thumb when the slider has more than one: `name` is the slider's `aria-label`. */\n  thumb: (name: string | undefined, index: number, count: number) =>\n    (name ? name + \", \" : \"\") + (count === 2 ? (index === 0 ? \"minimum\" : \"maximum\") : String(index + 1)),\n};\n\nexport interface SliderProps extends Omit<React.ComponentProps<typeof BaseSlider.Root>, \"className\" | \"children\"> {\n  className?: string;\n  \"aria-label\"?: string;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n}\n\n/** Pass an array as `value` or `defaultValue` (`[20, 60]`) for a range: one thumb per value. */\nexport function Slider({ className, \"aria-label\": ariaLabel, labels, ...props }: SliderProps) {\n  const l = { ...defaultLabels, ...labels };\n  const initial = props.value ?? props.defaultValue;\n  const count = Array.isArray(initial) ? initial.length : 1;\n  return (\n    <BaseSlider.Root data-slot=\"slider\" className={cn(\"w-full data-disabled:opacity-50\", className)} {...props}>\n      <BaseSlider.Control className=\"flex h-control-sm w-full touch-none items-center select-none\">\n        <BaseSlider.Track className=\"relative h-[0.375rem] w-full rounded-max bg-surface-muted\">\n          <BaseSlider.Indicator className=\"rounded-max bg-primary\" />\n          {Array.from({ length: count }, (_, i) => (\n            <BaseSlider.Thumb key={i} index={count > 1 ? i : undefined} className=\"size-[1.125rem] rounded-max border-2 border-primary bg-surface shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus\" aria-label={count > 1 ? l.thumb(ariaLabel, i, count) : ariaLabel} />\n          ))}\n        </BaseSlider.Track>\n      </BaseSlider.Control>\n    </BaseSlider.Root>\n  );\n}\n"
+    },
+    {
+      "path": "slider.stories.tsx",
+      "type": "registry:example",
+      "target": "slider.stories.tsx",
+      "content": "import * as React from \"react\";\nimport { Slider, type SliderProps } from \"@/components/ui/slider\";\nimport { sample } from \"@/lib/sample\";\n\nexport default {\n  title: \"Forms/Slider\",\n  component: Slider,\n  args: { defaultValue: 40, \"aria-label\": sample({ en: \"Discount rate\", ko: \"할인율\" }), className: \"max-w-[20rem]\" },\n};\n\nexport const Default = {};\nexport const Disabled = { args: { disabled: true } };\n\n/** Focuses the thumb on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */\nfunction FocusFirst({ children }: { children: React.ReactNode }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => ref.current?.querySelector<HTMLElement>('input[type=\"range\"]')?.focus(), []);\n  return <div ref={ref}>{children}</div>;\n}\n\nexport const FocusVisible = {\n  render: (args: SliderProps) => (\n    <FocusFirst>\n      <Slider {...args} />\n    </FocusFirst>\n  ),\n};\n\n/** Two values make a range with two thumbs, named \"minimum\" and \"maximum\" after the slider's label. */\nexport const Range = {\n  args: {\n    defaultValue: [20, 60],\n    \"aria-label\": sample({ en: \"Price range\", ko: \"가격 범위\" }),\n    labels: sample({ en: undefined, ko: { thumb: (name: string | undefined, index: number) => (name ? name + \", \" : \"\") + (index === 0 ? \"최솟값\" : \"최댓값\") } }),\n  },\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "Slider"
+      ],
+      "tokens": [
+        "color.primary",
+        "color.surface.muted",
+        "color.surface.default",
+        "color.focus",
+        "spacing.control-sm",
+        "radius.max",
+        "shadow.sm"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "범위 안에서 값을 끌어 고르는 슬라이더"
+        }
+      }
+    }
+  }
+}

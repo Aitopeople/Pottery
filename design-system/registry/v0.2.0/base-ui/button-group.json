@@ -1,0 +1,46 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "button-group",
+  "type": "registry:ui",
+  "title": "Button Group",
+  "description": "Related buttons joined into a single group",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "button-group.tsx",
+      "type": "registry:ui",
+      "target": "button-group.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function ButtonGroup({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      role=\"group\"\n      data-slot=\"button-group\"\n      // Each button overlaps the previous one by 1px, so a later sibling would paint over the focus\n      // ring of the one before it. Lift the focused button above its neighbours to keep the ring whole.\n      className={cn(\n        \"inline-flex items-stretch [&>*]:rounded-none! [&>*:first-child]:rounded-l-(--button-radius)! [&>*:last-child]:rounded-r-(--button-radius)! [&>*+*]:-ml-px [&>*:focus-visible]:relative [&>*:focus-visible]:z-10\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n"
+    },
+    {
+      "path": "button-group.stories.tsx",
+      "type": "registry:example",
+      "target": "button-group.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { ButtonGroup } from \"@/components/ui/button-group\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Actions/Button Group\", component: ButtonGroup };\n\nexport const Default = {\n  render: () => (\n    <ButtonGroup aria-label={sample({ en: \"Period\", ko: \"기간\" })}>\n      <Button variant=\"secondary\">{sample({ en: \"Today\", ko: \"오늘\" })}</Button>\n      <Button variant=\"secondary\">{sample({ en: \"This week\", ko: \"이번 주\" })}</Button>\n      <Button variant=\"secondary\">{sample({ en: \"This month\", ko: \"이번 달\" })}</Button>\n    </ButtonGroup>\n  ),\n};\n\nexport const Disabled = {\n  render: () => (\n    <ButtonGroup aria-label={sample({ en: \"Period\", ko: \"기간\" })}>\n      <Button variant=\"secondary\">{sample({ en: \"Today\", ko: \"오늘\" })}</Button>\n      <Button variant=\"secondary\">{sample({ en: \"This week\", ko: \"이번 주\" })}</Button>\n      <Button variant=\"secondary\" disabled>\n        {sample({ en: \"This month\", ko: \"이번 달\" })}\n      </Button>\n    </ButtonGroup>\n  ),\n};\n\nexport const FocusVisible = {\n  render: () => (\n    <ButtonGroup aria-label={sample({ en: \"Period\", ko: \"기간\" })}>\n      <Button variant=\"secondary\">{sample({ en: \"Today\", ko: \"오늘\" })}</Button>\n      <Button variant=\"secondary\" autoFocus>\n        {sample({ en: \"This week\", ko: \"이번 주\" })}\n      </Button>\n      <Button variant=\"secondary\">{sample({ en: \"This month\", ko: \"이번 달\" })}</Button>\n    </ButtonGroup>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "beta",
+      "owner": "@design-system",
+      "exports": [
+        "ButtonGroup"
+      ],
+      "tokens": [
+        "component.button.radius"
+      ],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "관련 버튼을 하나로 붙인 묶음"
+        }
+      }
+    }
+  }
+}
