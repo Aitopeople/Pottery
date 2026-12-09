@@ -5,7 +5,7 @@
 <h1 align="center">Pottery</h1>
 
 <p align="center">
-  디자인 시스템은 점토예요. 빚어서 동작하는 UI로 만들어요.
+  디자인 시스템이라는 점토로 빚는, 동작하는 UI
 </p>
 
 <p align="center">
