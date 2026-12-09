@@ -1,0 +1,45 @@
+{
+  "name": "description-list",
+  "title": "Description list",
+  "description": "Terms and their values for one record, read rather than edited, in one or two columns by width",
+  "i18n": {
+    "ko": {
+      "description": "한 레코드의 항목과 값을 읽기용으로 보여 준다. 폭에 따라 1열 또는 2열이다"
+    }
+  },
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "description-list.tsx",
+      "target": "description-list.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "description-list.stories.tsx",
+      "target": "description-list.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "DescriptionList",
+      "DescriptionItem"
+    ],
+    "tokens": [
+      "color.fg.default",
+      "color.fg.subtle",
+      "spacing.3xs",
+      "spacing.md",
+      "spacing.xl",
+      "text.body-sm",
+      "text.label-sm"
+    ],
+    "client": true
+  }
+}

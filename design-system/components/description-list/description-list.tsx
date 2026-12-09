@@ -1,0 +1,65 @@
+import * as React from "react";
+import { cn } from "@/lib/utils";
+
+const defaultLabels = { empty: "Not provided" };
+
+const LabelsContext = React.createContext(defaultLabels);
+
+export interface DescriptionListProps extends React.ComponentProps<"dl"> {
+  /**
+   * `auto` (default): one column, two once the list's own width reaches `container.md`. `1`: always one
+   * column, for a narrow panel or values that read best stacked.
+   */
+  columns?: "auto" | 1;
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
+}
+
+/**
+ * Terms and their values, the fields of one record read rather than edited: a member's email, plan, joined
+ * date. One or two columns by the space it gets.
+ */
+export function DescriptionList({ columns = "auto", labels, className, children, ...props }: DescriptionListProps) {
+  const l = React.useMemo(() => ({ ...defaultLabels, ...labels }), [labels]);
+  return (
+    // The wrapper is the container the columns follow, so a list in a side panel stays one column.
+    <div data-slot="description-list" data-columns={columns} className={cn("@container", className)}>
+      <dl className={cn("grid grid-cols-1 gap-x-xl gap-y-md", columns === "auto" && "@md:grid-cols-2")} {...props}>
+        <LabelsContext.Provider value={l}>{children}</LabelsContext.Provider>
+      </dl>
+    </div>
+  );
+}
+
+export interface DescriptionItemProps extends Omit<React.ComponentProps<"div">, "children"> {
+  /** What the value is: "Email", "Plan". */
+  term: React.ReactNode;
+  /** The value. Nothing (null, undefined or "") shows a dash, read as `labels.empty`. */
+  children?: React.ReactNode;
+  /** `full` takes the whole row in two columns, for a long value such as an address or a note. */
+  span?: "auto" | "full";
+}
+
+const isEmpty = (node: React.ReactNode) => node == null || node === "" || node === false;
+
+/** One term and its value. */
+export function DescriptionItem({ term, span = "auto", className, children, ...props }: DescriptionItemProps) {
+  const l = React.useContext(LabelsContext);
+  return (
+    <div data-slot="description-item" data-span={span} className={cn("flex min-w-0 flex-col gap-3xs", span === "full" && "@md:col-span-2", className)} {...props}>
+      <dt className="text-label-sm text-fg-subtle">{term}</dt>
+      <dd className="text-body-sm wrap-anywhere text-fg">
+        {isEmpty(children) ? (
+          <>
+            <span aria-hidden className="text-fg-subtle">
+              —
+            </span>
+            <span className="sr-only">{l.empty}</span>
+          </>
+        ) : (
+          children
+        )}
+      </dd>
+    </div>
+  );
+}
