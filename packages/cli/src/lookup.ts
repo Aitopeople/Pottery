@@ -49,6 +49,11 @@ export function formatInfo(info: PotteryInfo): string {
     if (modified.length) lines.push(row("", m.modified(modified.join(", "))));
     if (missing.length) lines.push(row("", m.missing(missing.join(", "))));
   } else lines.push(row(m.components, String(components.available.length)));
+  if (info.templates.available.length) {
+    lines.push(row(m.templates, m.templatesSummary(info.templates.available.map((tpl) => tpl.name).join(", "), info.templates.installed.length)));
+    const modified = info.templates.installed.filter((c) => c.modified?.length).map((c) => c.name);
+    if (modified.length) lines.push(row("", m.modified(modified.join(", "))));
+  }
 
   lines.push(row(m.tokens, tokens.namespaces.map((n) => `${n.namespace} ${n.names.length}`).join(" · ")));
   lines.push(row(m.deprecated, tokens.deprecated.length ? tokens.deprecated.map((d) => (d.replacement ? `${d.path} → ${d.replacement}` : d.path)).join(", ") : m.none));
@@ -78,6 +83,11 @@ export function formatFind(result: FindResult): string {
     const notes: string[] = [];
     if (hit.kind === "component") {
       if (hit.installed !== undefined) notes.push(hit.installed ? m.installed : m.notInstalled(hit.id));
+      if (hit.maturity) notes.push(hit.maturity);
+    } else if (hit.kind === "template") {
+      // `write` already is the add command, so only say when it is installed.
+      if (hit.question) notes.push(hit.question);
+      if (hit.installed) notes.push(m.installed);
       if (hit.maturity) notes.push(hit.maturity);
     } else {
       if (hit.match === "exact") notes.push(m.exact);

@@ -1,0 +1,195 @@
+import type { CatalogTemplate, FindCatalog } from "../find/catalog.js";
+import { find, parseQuery, scoreDoc, singular, templateDoc, tokenize, wordScores, type Doc, type FindHit, type QueryWord } from "../find/search.js";
+
+/**
+ * `pottery build "<idea>"`: which page template to start from, ranked by the same engine as `pottery
+ * find`. No model is asked; the idea's words are matched against each template's name, title,
+ * keywords, question and description, and the words it shares with what a template is not for count
+ * against that template. When nothing fits well enough, the first pick is PageShell alone
+ * (templates/README.md: a way out).
+ */
+
+/** The PageShell component: where a page starts when no template fits. */
+export const PAGE_SHELL = "page-shell";
+
+/** Below this, the best template is a guess: one keyword-level match (a keyword, a title word). */
+export const MIN_TEMPLATE_SCORE = 8;
+/**
+ * Each `notFor` entry the idea touches costs as much as a keyword match earns: enough to put a template
+ * that fits on one word below the bar, not so much that one long entry outweighs a good fit.
+ */
+export const NOT_FOR_PENALTY = 8;
+/**
+ * A missing part matches the idea by its name, title or exports; a component that only shares a word
+ * with its description (utils mentions dates) is not a part the idea asks for.
+ */
+export const MIN_PART_SCORE = 8;
+
+/** Words every page request uses; they say nothing about which page. */
+const GENERIC = new Set(["page", "screen", "view", "template", "build", "make", "create", "new", "app", "ui", "페이지", "화면", "템플릿", "만들기", "만들어", "만든다", "새"]);
+
+export interface TemplateMismatch {
+  /** The `notFor` entry the idea touches, as the template wrote it. */
+  notFor: string;
+  /** The idea's words that touch it. */
+  words: string[];
+}
+
+export interface TemplatePick {
+  kind: "template" | "page-shell";
+  /** Template name, or `page-shell`. */
+  name: string;
+  /** After the `notFor` penalty; what the picks are ordered by. */
+  score: number;
+  /** The find engine's score before the penalty. */
+  fit: number;
+  title?: string;
+  description?: string;
+  /** In the current language. */
+  question?: string;
+  /** The command that installs it. */
+  install: string;
+  installed?: boolean;
+  maturity?: string;
+  /** What in the idea the template is not for. */
+  mismatches: TemplateMismatch[];
+  /** Parts by role (`meta.template.parts`): kept, may be dropped, meant to be replaced. */
+  required: string[];
+  optional: string[];
+  examples: string[];
+}
+
+export interface BuildPlan {
+  idea: string;
+  /** The first pick: the best template, or PageShell when none fits. */
+  recommendation: TemplatePick;
+  /** Up to two more, best first. PageShell is one of them when fewer than two templates match. */
+  alternatives: TemplatePick[];
+  /** Why PageShell is the first pick: there are no templates, or none scored `MIN_TEMPLATE_SCORE`. */
+  fallback?: "no-templates" | "low-score";
+  /** The idea's words the first pick does not cover. */
+  uncovered: string[];
+  /** Components `pottery find` gives for the uncovered words, leaving out what the pick already installs. */
+  missing: FindHit[];
+}
+
+export interface BuildOptions {
+  locale?: "en" | "ko";
+}
+
+/** A doc of one plain text, to ask which of the idea's words it mentions. */
+function textDoc(id: string, text: string): Doc {
+  return { kind: "template", id, fields: [{ words: new Set(tokenize(text).map(singular)), weight: 1 }], nameWords: [], exact: new Set(), deprecated: false };
+}
+
+const HANGUL = /[가-힣]/;
+
+/** Short English words ("by", "of") say nothing about the page. */
+const telling = (q: QueryWord) => q.word.length >= 3 || HANGUL.test(q.word);
+
+function isGeneric(q: QueryWord): boolean {
+  return GENERIC.has(q.word) || q.variants.some((v) => v.factor === 1 && GENERIC.has(v.word));
+}
+
+function partsByRole(template: CatalogTemplate | undefined) {
+  const entries = Object.entries(template?.parts ?? {});
+  const of = (role: string) => entries.filter(([, r]) => r === role).map(([name]) => name);
+  return { required: of("required"), optional: of("optional"), examples: of("example") };
+}
+
+interface Scored {
+  template: CatalogTemplate;
+  doc: Doc;
+  fit: number;
+  score: number;
+  mismatches: TemplateMismatch[];
+}
+
+function scoreTemplate(template: CatalogTemplate, query: QueryWord[], whole: string): Scored {
+  const doc = templateDoc(template, { notFor: false });
+  const fit = scoreDoc(doc, query, whole);
+  const { scores } = wordScores(doc, query);
+  // A word counts against the template only when nothing the template is for uses it too:
+  // "records" is in list-page's keywords and in its "one record's detail", and it is a list word.
+  const free = query.filter((q, i) => scores[i] === 0 && telling(q));
+  const mismatches: TemplateMismatch[] = [];
+  for (const notFor of template.notFor) {
+    const { scores: hit } = wordScores(textDoc(notFor, notFor), free);
+    const words = [...new Set(free.filter((_, i) => hit[i] > 0).map((q) => q.word))];
+    if (words.length) mismatches.push({ notFor, words });
+  }
+  const score = Math.round((fit - NOT_FOR_PENALTY * mismatches.length) * 10) / 10;
+  return { template, doc, fit, score, mismatches };
+}
+
+function templatePick(s: Scored, locale: "en" | "ko" | undefined): TemplatePick {
+  const t = s.template;
+  const ko = locale === "ko" ? t.i18n?.ko : undefined;
+  return {
+    kind: "template",
+    name: t.name,
+    score: s.score,
+    fit: s.fit,
+    title: ko?.title ?? t.title,
+    description: ko?.description ?? t.description,
+    question: ko?.question ?? t.question,
+    install: `pottery add ${t.name}`,
+    ...(t.installed !== undefined ? { installed: t.installed } : {}),
+    ...(t.maturity ? { maturity: t.maturity } : {}),
+    mismatches: s.mismatches,
+    ...partsByRole(t),
+  };
+}
+
+function pageShellPick(catalog: FindCatalog, locale: "en" | "ko" | undefined): TemplatePick {
+  const component = catalog.components.find((c) => c.name === PAGE_SHELL);
+  const description = component ? (locale === "ko" ? (component.i18n?.ko?.description ?? component.description) : component.description) : undefined;
+  return {
+    kind: "page-shell",
+    name: PAGE_SHELL,
+    score: 0,
+    fit: 0,
+    title: component?.title ?? "Page shell",
+    ...(description ? { description } : {}),
+    install: `pottery add ${PAGE_SHELL}`,
+    ...(component?.installed !== undefined ? { installed: component.installed } : {}),
+    ...(component?.maturity ? { maturity: component.maturity } : {}),
+    mismatches: [],
+    required: [],
+    optional: [],
+    examples: [],
+  };
+}
+
+/** Rank the templates for an idea and say what is missing from the first pick. */
+export function planBuild(catalog: FindCatalog, idea: string, options: BuildOptions = {}): BuildPlan {
+  const query = parseQuery(idea).filter((q) => !isGeneric(q));
+  const whole = idea.trim().toLowerCase();
+  const templates = catalog.templates ?? [];
+  // Stable sort: equal scores keep the catalog's (alphabetical) order.
+  const ranked = templates.map((t) => scoreTemplate(t, query, whole)).sort((a, b) => b.score - a.score || b.fit - a.fit);
+  const matched = ranked.filter((s) => s.fit > 0);
+  const best = ranked[0];
+  const fallback = !best ? ("no-templates" as const) : best.score < MIN_TEMPLATE_SCORE ? ("low-score" as const) : undefined;
+
+  let recommendation: TemplatePick;
+  let alternatives: TemplatePick[];
+  let covering: Scored | undefined;
+  if (fallback) {
+    recommendation = pageShellPick(catalog, options.locale);
+    alternatives = matched.slice(0, 2).map((s) => templatePick(s, options.locale));
+  } else {
+    covering = best;
+    recommendation = templatePick(best, options.locale);
+    alternatives = matched.slice(1, 3).map((s) => templatePick(s, options.locale));
+    if (alternatives.length < 2) alternatives.push(pageShellPick(catalog, options.locale));
+  }
+
+  const scores = covering ? wordScores(covering.doc, query).scores : query.map(() => 0);
+  const uncovered = [...new Set(query.filter((q, i) => scores[i] === 0 && telling(q)).map((q) => q.word))];
+  const have = new Set([PAGE_SHELL, ...(covering?.template.registryDependencies ?? [])]);
+  const missing = uncovered.length
+    ? find(catalog, uncovered.join(" "), { kind: "component", limit: 8, locale: options.locale }).hits.filter((h) => !have.has(h.id) && h.score >= MIN_PART_SCORE).slice(0, 5)
+    : [];
+  return { idea, recommendation, alternatives, ...(fallback ? { fallback } : {}), uncovered, missing };
+}

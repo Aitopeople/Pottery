@@ -2,17 +2,17 @@ import { toMs, toPx } from "../drift/suggest.js";
 import { localized } from "../i18n/index.js";
 import { colorDistance, colorKey } from "../tokens/color.js";
 import type { ResolvedToken } from "../tokens/types.js";
-import type { CatalogComponent, FindCatalog } from "./catalog.js";
+import type { CatalogComponent, CatalogTemplate, FindCatalog } from "./catalog.js";
 import { EN_SYNONYMS, KO_GLOSSARY, stripParticle } from "./glossary.js";
 import { HIDDEN_NAMESPACES, NAMESPACE_USAGE, tokenForms, tokenWrite } from "./usage.js";
 
-export type FindKind = "token" | "component";
+export type FindKind = "token" | "component" | "template";
 
 export interface FindHit {
   kind: FindKind;
-  /** Token path or component name. */
+  /** Token path, component name or template name. */
   id: string;
-  /** What to write: a utility, a variable form, or an import line. */
+  /** What to write: a utility, a variable form, an import line, or for a template the command that installs it. */
   write: string;
   /** Other forms of the same token (`text-primary` next to `bg-primary`). */
   also?: string[];
@@ -31,9 +31,11 @@ export interface FindHit {
   mode?: "light" | "dark";
   deprecated?: boolean;
   replacement?: string;
-  /** Components. */
+  /** Components and templates. */
   installed?: boolean;
   maturity?: string;
+  /** Templates: the question the page answers, in the current language. */
+  question?: string;
 }
 
 export interface FindResult {
@@ -62,8 +64,12 @@ export interface FindOptions {
  */
 export const AMBIGUITY_RATIO = 0.9;
 
-/** Match weights. A name says what a thing is; a description only mentions words. */
-const WEIGHT = { name: 10, path: 8, title: 8, exports: 8, usage: 5, description: 4, spec: 1.5 } as const;
+/**
+ * Match weights. A name says what a thing is; a description only mentions words. A template's keywords
+ * weigh like a component's exports, its question like a description, and what it is not for like a spec
+ * line: found, but never ahead of what it is for.
+ */
+const WEIGHT = { name: 10, path: 8, title: 8, exports: 8, keywords: 8, usage: 5, description: 4, question: 4, spec: 1.5, notFor: 1.5 } as const;
 /** A query word that is a prefix of a field word (or the reverse) counts for this share. */
 const PREFIX_FACTOR = 0.6;
 /** A word translated through the glossary (Korean) or a synonym (English) counts for this share of a direct match. */
@@ -87,7 +93,7 @@ export function tokenize(text: string): string[] {
 }
 
 /** `buttons` → `button`, `boxes` stays (rare in UI names), `radius` and `class` stay. */
-function singular(word: string): string {
+export function singular(word: string): string {
   return word.length > 3 && word.endsWith("s") && !/(ss|us|is)$/.test(word) ? word.slice(0, -1) : word;
 }
 
@@ -98,7 +104,7 @@ interface Field {
   text?: string;
 }
 
-interface Doc {
+export interface Doc {
   kind: FindKind;
   id: string;
   fields: Field[];
@@ -108,6 +114,7 @@ interface Doc {
   deprecated: boolean;
   token?: ResolvedToken;
   component?: CatalogComponent;
+  template?: CatalogTemplate;
 }
 
 const words = (...texts: (string | undefined)[]) => new Set(texts.flatMap((t) => (t ? tokenize(t).map(singular) : [])));
@@ -150,8 +157,37 @@ function componentDoc(component: CatalogComponent): Doc {
   };
 }
 
+const koText = (...texts: (string | undefined)[]) => korean(texts.filter(Boolean).join("\n") || undefined);
+
+/**
+ * A template's searchable fields. `notFor: false` leaves out what the template is not for: `pottery
+ * build` weighs those words against the template instead of for it.
+ */
+export function templateDoc(template: CatalogTemplate, options: { notFor?: boolean } = {}): Doc {
+  const ko = template.i18n?.ko;
+  const fields: Field[] = [
+    { words: words(template.name), weight: WEIGHT.name },
+    { words: words(template.title, ko?.title), weight: WEIGHT.title, ...koText(ko?.title) },
+    { words: words(...template.keywords), weight: WEIGHT.keywords, ...koText(...template.keywords.filter((k) => HANGUL.test(k))) },
+    // Part names say what the page has (BulkActions, KpiStrip), as a component's exports do.
+    { words: words(...Object.keys(template.parts)), weight: WEIGHT.exports },
+    { words: words(template.question, ko?.question), weight: WEIGHT.question, ...koText(ko?.question) },
+    { words: words(template.description, ko?.description), weight: WEIGHT.description, ...koText(ko?.description) },
+  ];
+  if (options.notFor !== false) fields.push({ words: words(...template.notFor), weight: WEIGHT.notFor });
+  return {
+    kind: "template",
+    id: template.name,
+    nameWords: tokenize(template.name).map(singular),
+    fields,
+    exact: new Set([template.name, template.title].map((f) => f.toLowerCase())),
+    deprecated: template.maturity === "deprecated",
+    template,
+  };
+}
+
 /** A query word and the forms it also matches as: singular, without a Korean particle, English through the glossary. */
-interface QueryWord {
+export interface QueryWord {
   word: string;
   variants: { word: string; factor: number }[];
 }
@@ -182,17 +218,23 @@ function fieldScore(field: Field, word: string): number {
   return 0;
 }
 
-function scoreDoc(doc: Doc, query: QueryWord[], whole: string): number {
-  let total = 0;
+/** Each query word's best match in the doc, and the doc's name words the query covers. */
+export function wordScores(doc: Doc, query: QueryWord[]): { scores: number[]; namesHit: Set<string> } {
   const namesHit = new Set<string>();
-  for (const q of query) {
+  const scores = query.map((q) => {
     let best = 0;
     for (const v of q.variants) {
       for (const field of doc.fields) best = Math.max(best, fieldScore(field, v.word) * v.factor);
       for (const n of doc.nameWords) if (n === v.word || (v.word.length >= 3 && n.length >= 3 && (n.startsWith(v.word) || v.word.startsWith(n)))) namesHit.add(n);
     }
-    total += best;
-  }
+    return best;
+  });
+  return { scores, namesHit };
+}
+
+export function scoreDoc(doc: Doc, query: QueryWord[], whole: string): number {
+  const { scores, namesHit } = wordScores(doc, query);
+  let total = scores.reduce((a, b) => a + b, 0);
   if (total === 0 && !doc.exact.has(whole)) return 0;
   if (doc.nameWords.length) total += (NAME_COVERAGE_BONUS * namesHit.size) / doc.nameWords.length;
   if (doc.exact.has(whole)) total += EXACT_BONUS;
@@ -231,6 +273,21 @@ function componentHit(component: CatalogComponent, alias: string, score: number,
   };
 }
 
+function templateHit(template: CatalogTemplate, score: number, locale?: "en" | "ko"): FindHit {
+  const question = locale === "ko" ? (template.i18n?.ko?.question ?? template.question) : template.question;
+  return {
+    kind: "template",
+    id: template.name,
+    write: `pottery add ${template.name}`,
+    description: localized(template.description, template.i18n, "description", locale),
+    question,
+    score,
+    installed: template.installed,
+    ...(template.maturity ? { maturity: template.maturity } : {}),
+    ...(template.maturity === "deprecated" ? { deprecated: true } : {}),
+  };
+}
+
 function ambiguity(hits: { id: string; score: number }[]): Pick<FindResult, "ambiguous" | "alternatives"> {
   if (hits.length < 2 || hits[0].score <= 0) return { ambiguous: false, alternatives: [] };
   const floor = hits[0].score * AMBIGUITY_RATIO;
@@ -238,25 +295,34 @@ function ambiguity(hits: { id: string; score: number }[]): Pick<FindResult, "amb
   return { ambiguous: true, alternatives: hits.filter((h) => h.score >= floor).map((h) => h.id) };
 }
 
-/** Search tokens and components by words, in English or Korean. */
+/** Search tokens, components and page templates by words, in English or Korean. */
 export function find(catalog: FindCatalog, query: string, options: FindOptions = {}): FindResult {
   if (options.value !== undefined) return findByValue(catalog, options.value, { ...options, query });
   const limit = options.limit ?? 8;
   const parsed = parseQuery(query);
   const whole = query.trim().toLowerCase();
   const hints = parsed.flatMap((q) => q.variants.map((v) => v.word));
+  const wants = (kind: FindKind) => !options.kind || options.kind === kind;
   const docs = [
-    ...(options.kind === "component" ? [] : catalog.tokens.filter((t) => !HIDDEN_NAMESPACES.has(t.namespace)).map(tokenDoc)),
-    ...(options.kind === "token" ? [] : catalog.components.map(componentDoc)),
+    ...(wants("token") ? catalog.tokens.filter((t) => !HIDDEN_NAMESPACES.has(t.namespace)).map(tokenDoc) : []),
+    ...(wants("component") ? catalog.components.map(componentDoc) : []),
+    ...(wants("template") ? (catalog.templates ?? []).map((t) => templateDoc(t)) : []),
   ];
-  // Ties keep catalog order (the sort is stable): tokens as the design system defines them, then components.
+  // Ties keep catalog order (the sort is stable): tokens as the design system defines them, then
+  // components, then templates.
   const ranked = docs
     .map((doc) => ({ id: doc.id, doc, score: scoreDoc(doc, parsed, whole) }))
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score);
   const hits = ranked
     .slice(0, limit)
-    .map(({ doc, score }) => (doc.token ? tokenHit(doc.token, score, hints, options.locale) : componentHit(doc.component!, catalog.alias, score, options.locale)));
+    .map(({ doc, score }) =>
+      doc.token
+        ? tokenHit(doc.token, score, hints, options.locale)
+        : doc.template
+          ? templateHit(doc.template, score, options.locale)
+          : componentHit(doc.component!, catalog.alias, score, options.locale),
+    );
   // Judged on the full ranking, so --limit 1 still says when the pick was a coin toss.
   return { query, ...(options.kind ? { kind: options.kind } : {}), ...ambiguity(ranked), hits };
 }
@@ -367,7 +433,7 @@ export function findByValue(catalog: FindCatalog, value: string, options: FindOp
   const query = options.query ?? "";
   const base: FindResult = { query, value, kind: "token", ambiguous: false, alternatives: [], hits: [] };
   const parsed = parseValue(value);
-  if (!parsed || options.kind === "component") return base;
+  if (!parsed || (options.kind && options.kind !== "token")) return base;
   const types = TOKEN_TYPES[parsed.kind];
   const words = parseQuery(query);
   const hints = words.flatMap((q) => q.variants.map((v) => v.word));

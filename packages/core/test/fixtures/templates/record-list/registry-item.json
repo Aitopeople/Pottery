@@ -1,0 +1,23 @@
+{
+  "name": "record-list",
+  "title": "Record list",
+  "description": "A list of records with search, filters, row actions and the empty, loading and error states",
+  "i18n": { "ko": { "description": "검색, 필터, 행 작업과 빈 상태·불러오는 중·오류 상태가 있는 레코드 목록" } },
+  "registryDependencies": ["page-shell", "table", "empty"],
+  "files": [
+    { "path": "page.tsx", "target": "record-list.tsx", "type": "registry:page" },
+    { "path": "parts/ListToolbar.tsx", "target": "record-list/parts/ListToolbar.tsx", "type": "registry:component" },
+    { "path": "parts/BulkActions.tsx", "target": "record-list/parts/BulkActions.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "record-list.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "Which records are there, and what can I do with them?",
+      "keywords": ["list", "table", "records", "index", "search", "filter", "목록", "테이블", "검색"],
+      "notFor": ["one record's detail", "a dashboard of headline numbers"],
+      "parts": { "ListToolbar": "required", "BulkActions": "optional" }
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { dirname, join, relative } from "node:path";
 import type { ResolvedConfig } from "../config.js";
 import { coreMessages } from "../i18n/index.js";
 import { sha256 } from "../tokens/source.js";
+import { pagesDir } from "../templates/source.js";
 import { readJson, toPosix, writeFileAtomic } from "../util.js";
 import type { RegistryIndex, RegistryItem } from "./build.js";
 import { BASE_DIR, readLock, writeLock, type Lockfile } from "./lock.js";
@@ -27,13 +28,24 @@ function rewriteImports(content: string, config: ResolvedConfig): string {
 }
 
 export interface InstallResult {
-  installed: { name: string; files: string[] }[];
+  /** `kind` is set for a page template. */
+  installed: { name: string; files: string[]; kind?: "template" }[];
   skipped: { name: string; file: string; reason: string }[];
   dependencies: string[];
 }
 
 /**
- * Copy components (and their registry dependencies) into the project. Each file is recorded in
+ * Where an item's file goes in the project. Components go to the components folder and lib files to
+ * src/lib; a page template's files go to the first `preview.pages` folder (templates/README.md), where
+ * the dashboard renders the page as it is.
+ */
+export function installTarget(config: ResolvedConfig, itemType: string, fileType: string, target: string): string {
+  if (itemType === "registry:block") return toPosix(join(pagesDir(config.preview.pages), target));
+  return toPosix(join(fileType === "registry:lib" ? "src/lib" : config.components.dir, target));
+}
+
+/**
+ * Copy components and page templates (and their registry dependencies) into the project. Each file is recorded in
  * pottery.lock with its hash, and the untouched copy goes to .pottery/base/ as the 3-way diff base.
  * A file the team has edited is never overwritten unless `overwrite` is set.
  */
@@ -50,8 +62,12 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
     const name = queue.shift()!;
     if (seen.has(name)) continue;
     seen.add(name);
-    const entry = index.items.find((i) => i.name === name);
-    if (!entry) throw new Error(`Unknown component "${name}". Available: ${index.items.map((i) => i.name).join(", ")}`);
+    const entry = index.items.find((i) => i.name === name) ?? index.templates?.find((i) => i.name === name);
+    if (!entry) {
+      const templates = index.templates?.length ? `; templates: ${index.templates.map((i) => i.name).join(", ")}` : "";
+      throw new Error(`Unknown component "${name}". Available: ${index.items.map((i) => i.name).join(", ")}${templates}`);
+    }
+    const isTemplate = "kind" in entry && entry.kind === "template";
     if (!entry.implementations[impl]) {
       result.skipped.push({ name, file: "", reason: coreMessages().install.noImplementation(impl) });
       continue;
@@ -64,8 +80,7 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
     const files: Record<string, string> = {};
     const written: string[] = [];
     for (const f of item.files) {
-      const targetDir = f.type === "registry:lib" ? "src/lib" : config.components.dir;
-      const rel = toPosix(join(targetDir, f.target));
+      const rel = installTarget(config, item.type, f.type, f.target);
       let content = rewriteImports(normalize(f.content), config);
       if (config.rsc && item.meta.pottery.client && f.type === "registry:ui" && !content.startsWith('"use client"')) {
         content = `"use client";\n\n${content}`;
@@ -96,8 +111,8 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
     }
     // Nothing written and nothing installed before: the component is not installed.
     if (!previous && Object.keys(files).length === 0) continue;
-    lock.components[name] = { version: index.version, implementation: impl, maturity: item.meta.pottery.maturity, files };
-    if (written.length) result.installed.push({ name, files: written });
+    lock.components[name] = { version: index.version, implementation: impl, maturity: item.meta.pottery.maturity, ...(isTemplate ? { kind: "template" as const } : {}), files };
+    if (written.length) result.installed.push({ name, files: written, ...(isTemplate ? { kind: "template" as const } : {}) });
   }
   writeLock(config.root, lock);
 

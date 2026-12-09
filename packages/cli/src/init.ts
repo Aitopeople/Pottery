@@ -70,6 +70,8 @@ function report(root: string, result: InstallResult): void {
   for (const c of result.installed) console.log(`  + ${c.name}${c.files.length ? `  (${c.files.join(", ")})` : ""}`);
   for (const s of result.skipped) console.log(`  ! ${s.name}${s.file ? ` ${s.file}` : ""}: ${s.reason}`);
   if (result.dependencies.length) console.log(t().add.dependencies(result.dependencies.join(" ")));
+  const templates = result.installed.filter((i) => i.kind === "template").map((i) => i.name);
+  if (templates.length) console.log(t().add.templateHint(templates.join(", ")));
   console.log(`\npottery.lock: ${toPosix(relative(process.cwd(), join(root, "pottery.lock"))) || "pottery.lock"}`);
 }
 

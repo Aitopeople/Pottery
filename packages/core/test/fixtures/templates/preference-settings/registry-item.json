@@ -1,0 +1,22 @@
+{
+  "name": "preference-settings",
+  "title": "Preference settings",
+  "description": "Grouped settings with switches and fields, saved per section",
+  "i18n": { "ko": { "description": "스위치와 입력 칸을 묶어 구역마다 저장하는 설정" } },
+  "registryDependencies": ["page-shell", "field", "switch"],
+  "files": [
+    { "path": "page.tsx", "target": "preference-settings.tsx", "type": "registry:page" },
+    { "path": "parts/SettingsSection.tsx", "target": "preference-settings/parts/SettingsSection.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "preference-settings.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "How do I want this to behave?",
+      "keywords": ["settings", "preferences", "account", "profile", "notifications", "설정", "환경설정", "계정", "알림"],
+      "notFor": ["a multi-step onboarding form"],
+      "parts": { "SettingsSection": "required" }
+    }
+  }
+}

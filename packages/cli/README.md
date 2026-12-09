@@ -12,11 +12,12 @@ pnpm pottery dev
 | Command | What it does |
 | --- | --- |
 | `init` | Config file, tokens import in your global CSS, preview setup, and the components you name |
-| `add <names…>` | Install more components and record them in `pottery.lock` |
+| `add <names…>` | Install more components, or a page template, and record them in `pottery.lock` |
+| `build "<idea>"` | Pick the page template to start a page from: the best fit, two alternatives, what does not fit, the parts it lacks (`--json`) |
 | `check` | Drift check (`--format text\|json\|sarif\|github`, `--baseline`); exit 1 on errors |
 | `dev` | Dashboard on 127.0.0.1:4100 with live preview, theme editing and inspect mode |
-| `info` | Project facts: versions, config, installed and available components, token names and how to write them, Drift rules (`--json`, `--values`) |
-| `find <words…>` | Look up tokens and components in English or Korean, or tokens by value (`--value 16px`, `--kind`, `--limit`, `--json`) |
+| `info` | Project facts: versions, config, installed and available components and page templates, token names and how to write them, Drift rules (`--json`, `--values`) |
+| `find <words…>` | Look up tokens, components and page templates in English or Korean, or tokens by value (`--value 16px`, `--kind token\|component\|template`, `--limit`, `--json`) |
 | `tokens build`, `registry build`, `maturity` | For design-system repositories |
 
 Output is in English or Korean: `--lang en|ko`, else `POTTERY_LANG`, else the system language.
@@ -52,6 +53,12 @@ Both are read-only, offline and deterministic. Run them in a product project (wi
     ],
     "available": [
       {"name":"date-picker","title":"Date Picker","description":"A date input that opens a calendar when pressed","ko":"입력 칸을 누르면 달력이 열리는 날짜 선택","maturity":"beta","exports":["DatePicker"]}
+    ]
+  },
+  "templates": {                                // page templates; --brief keeps name, maturity and question
+    "installed": [{"name":"list-page","version":"0.2.0","maturity":"experimental","modified":[],"missing":[]}],
+    "available": [
+      {"name":"list-page","title":"List page","description":"A list of records with search, filters, row actions …","ko":"…","maturity":"experimental","question":"Which records are there, and what can I do with them?","questionKo":"…","parts":{"ListToolbar":"required","BulkActions":"optional","RowPreview":"example"}}
     ]
   },
   "tokens": {
@@ -93,11 +100,35 @@ Both are read-only, offline and deterministic. Run them in a product project (wi
   "hits": [
     {"kind":"token","id":"color.primary.default","write":"bg-primary","also":["text-primary","border-primary"],"description":"Primary action background and link text","score":20,"value":"#2e6eec","dark":"#4f8bff"},
     {"kind":"component","id":"button","write":"import { Button } from \"@/components/ui/button\"","description":"An action button in primary, secondary, ghost and danger variants","score":19,"installed":true,"maturity":"beta"},
-    {"kind":"token","id":"spacing.sm","write":"p-sm","also":["gap-sm","m-sm"],"score":0.5,"value":"12px","match":"nearest","distance":"-4px"}
+    {"kind":"token","id":"spacing.sm","write":"p-sm","also":["gap-sm","m-sm"],"score":0.5,"value":"12px","match":"nearest","distance":"-4px"},
+    {"kind":"template","id":"list-page","write":"pottery add list-page","description":"A list of records …","question":"Which records are there, and what can I do with them?","score":18,"installed":false,"maturity":"experimental"}
   ]
 }
 ```
 
 Text search scores add up each word's best match (name 10, title or export 8, what the namespace styles 5, description 4, spec 1.5); Korean words match descriptions by substring and reach names through a built-in glossary. Value lookups compare lengths in px (rem × 16), colors in OKLab (`ΔE`), durations in ms and easings by their four numbers; `match` is `exact` or `nearest` (within about 25% for lengths, 30% for durations, ΔE 0.06 for colors), and their `score` runs from 1 (equal) down to 0.5 (at the tolerance). Words given with `--value` rank tokens that share the value (`pottery find padding --value 16px`). Component tokens are left out of value lookups: product code applies semantic tokens.
+
+## Page templates: `add` and `build`
+
+A page template is a whole page to start from (the design system's `templates/README.md`). `pottery add list-page` installs it like a component: the page, its parts and its stories go under the first `preview.pages` folder (`src/pages/list-page.tsx`, `src/pages/list-page/parts/ListToolbar.tsx`, `src/pages/list-page.stories.tsx`), the components it uses go to the components folder, and `pottery.lock` records it with `"kind": "template"`, so `info` reports edited files the same way.
+
+`pottery build "<idea>"` picks the template to start from. It ranks the templates with the `find` engine over each one's name, title, keywords (English and Korean), part names, question and description; words the idea shares only with what a template is not for (`notFor`) count against it. When no template scores 8 (one keyword-level match) after that, the first pick is `PageShell` alone. No model is asked; the same idea gives the same answer.
+
+```jsonc
+// pottery build "invoice list with bulk actions and a due date picker" --json
+{
+  "idea": "invoice list with bulk actions and a due date picker",
+  "recommendation": {"kind":"template","name":"list-page","score":36.5,"fit":36.5,"question":"Which records are there, and what can I do with them?","install":"pottery add list-page","installed":false,"maturity":"experimental","mismatches":[],"required":["ListToolbar"],"optional":["BulkActions"],"examples":["RowPreview"]},
+  "alternatives": [                             // up to two; PageShell fills in when fewer templates match
+    {"kind":"template","name":"dashboard-overview","score":4,"fit":12,"mismatches":[{"notFor":"one record's detail","words":["detail"]}], …},
+    {"kind":"page-shell","name":"page-shell","install":"pottery add page-shell", …}
+  ],
+  // "fallback": "low-score" or "no-templates", only when the first pick is PageShell
+  "uncovered": ["invoice","due","date","picker"],   // the idea's words the first pick does not cover
+  "missing": [                                  // find hits for those words: components matched by name, title or export
+    {"kind":"component","id":"date-picker","write":"import { DatePicker } from \"@/components/ui/date-picker\"","score":20,"installed":false,"maturity":"beta"}
+  ]
+}
+```
 
 Docs: https://github.com/Aitopeople/Pottery#readme

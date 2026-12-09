@@ -1,0 +1,23 @@
+{
+  "name": "metric-overview",
+  "title": "Metric overview",
+  "description": "Headline numbers for a period with their change, and a chart under them",
+  "i18n": { "ko": { "description": "기간의 핵심 수치와 변화, 그 아래 차트" } },
+  "registryDependencies": ["page-shell", "stat"],
+  "files": [
+    { "path": "page.tsx", "target": "metric-overview.tsx", "type": "registry:page" },
+    { "path": "parts/KpiStrip.tsx", "target": "metric-overview/parts/KpiStrip.tsx", "type": "registry:component" },
+    { "path": "parts/TrendChart.tsx", "target": "metric-overview/parts/TrendChart.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "metric-overview.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "How are we doing this period?",
+      "keywords": ["dashboard", "overview", "metrics", "kpi", "numbers", "revenue", "대시보드", "현황", "지표", "매출"],
+      "notFor": ["comparing two periods side by side", "editing records"],
+      "parts": { "KpiStrip": "required", "TrendChart": "example" }
+    }
+  }
+}

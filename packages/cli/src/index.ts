@@ -20,6 +20,7 @@ import {
   loadContext,
   parseLocale,
   parseValue,
+  planBuild,
   runCheckWith,
   setLocale,
   writeBaseline,
@@ -29,6 +30,7 @@ import {
 } from "@ptry/core";
 import { runAdd, runInit } from "./init.js";
 import { formatFind, formatInfo, formatJson } from "./lookup.js";
+import { formatBuild } from "./plan.js";
 import { formatVerify, playwrightCommands } from "./verify.js";
 import { runSkills, skillSource } from "./skills.js";
 import { t } from "./messages.js";
@@ -123,7 +125,7 @@ cli.command("registry <action>", m.registry.description).action(async (action: s
   if (action !== "build") throw new Error(m.unknownAction("registry", action));
   const dir = await systemDirFor(process.cwd());
   const { index, written } = buildRegistry(dir);
-  console.log(m.registry.built(index.version, index.items.length, written.length));
+  console.log(m.registry.built(index.version, index.items.length, index.templates?.length ?? 0, written.length));
 });
 
 cli
@@ -195,7 +197,7 @@ cli
   .option("--value <value>", m.find.value)
   .option("--json", m.find.json)
   .action(async (query: string[], opts: { kind?: string; limit: number; value?: string | number; json?: boolean }) => {
-    if (opts.kind !== undefined && opts.kind !== "token" && opts.kind !== "component") throw new Error(m.find.badKind(String(opts.kind)));
+    if (opts.kind !== undefined && opts.kind !== "token" && opts.kind !== "component" && opts.kind !== "template") throw new Error(m.find.badKind(String(opts.kind)));
     const limit = Number(opts.limit);
     if (!Number.isInteger(limit) || limit < 1) throw new Error(m.find.badLimit(opts.limit));
     // cac reads `--value 0.95` as a number; the lookup wants the text as written.
@@ -206,6 +208,17 @@ cli
     const catalog = loadCatalog(await lookupContext());
     const result = find(catalog, words, { kind: opts.kind as FindKind | undefined, limit, value, locale: getLocale() });
     console.log(opts.json ? formatJson(result) : formatFind(result));
+  });
+
+cli
+  .command("build [...idea]", m.build.description)
+  .option("--json", m.build.json)
+  .action(async (idea: string[], opts: { json?: boolean }) => {
+    const words = idea.join(" ").trim();
+    if (!words) throw new Error(m.build.needIdea);
+    const catalog = loadCatalog(await lookupContext());
+    const plan = planBuild(catalog, words, { locale: getLocale() });
+    console.log(opts.json ? formatJson(plan) : formatBuild(plan));
   });
 
 cli
