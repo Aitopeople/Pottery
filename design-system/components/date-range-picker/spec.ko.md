@@ -44,7 +44,7 @@
 
 - 트리거: 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `radius.md`, 글자와 달력 아이콘 사이 `spacing.xs`. 기간 기준 목록은 그 앞 `spacing.2xs`에 놓인다.
 - 팝오버: 패딩 `spacing.sm`(Popover `fit`). 빠른 기간 버튼과 나머지 사이, 입력과 메시지와 달력 사이 `spacing.sm`.
-- 빠른 기간 버튼: `spacing.control-sm` 높이의 ghost 버튼, 사이 `spacing.2xs`. `sm` 너비부터는 달력 옆 세로 줄, 그보다 좁으면 달력 위에서 가로로 줄바꿈한다.
+- 빠른 기간 버튼: `spacing.control-sm` 높이의 ghost 버튼, 사이 `spacing.2xs`. `md` 너비(48rem)부터는 달력 옆 세로 줄, 그보다 좁으면 달력 위에서 가로로 줄바꿈한다.
 - 입력: 높이 `spacing.control-md`, 대시 양옆 `spacing.2xs`.
 
 ```pottery-rules

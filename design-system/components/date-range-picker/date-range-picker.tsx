@@ -246,9 +246,9 @@ export function DateRangePicker({
     <Popover open={open} onOpenChange={onOpenChange}>
       {trigger}
       <PopoverContent fit align="start">
-        <div className="flex flex-col gap-sm sm:flex-row">
+        <div className="flex flex-col gap-sm md:flex-row">
           {presetList.length > 0 && (
-            <div role="group" aria-label={l.presets} className="flex flex-wrap gap-2xs sm:w-[8.5rem] sm:flex-col sm:flex-nowrap">
+            <div role="group" aria-label={l.presets} className="flex flex-wrap gap-2xs md:w-[8.5rem] md:flex-col md:flex-nowrap">
               {presetList.map((preset) => {
                 const r = preset.range(today);
                 return (
