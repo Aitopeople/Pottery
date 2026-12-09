@@ -1,0 +1,137 @@
+{
+  "run-wmvp": {
+    "task": "01",
+    "config": "none",
+    "run": 1
+  },
+  "run-acmc": {
+    "task": "01",
+    "config": "none",
+    "run": 2
+  },
+  "run-spxq": {
+    "task": "01",
+    "config": "none",
+    "run": 3
+  },
+  "run-jqsx": {
+    "task": "01",
+    "config": "thin",
+    "run": 1
+  },
+  "run-qtjw": {
+    "task": "01",
+    "config": "thin",
+    "run": 2
+  },
+  "run-xmdm": {
+    "task": "01",
+    "config": "thin",
+    "run": 3
+  },
+  "run-eqye": {
+    "task": "01",
+    "config": "full",
+    "run": 1
+  },
+  "run-kgjb": {
+    "task": "01",
+    "config": "full",
+    "run": 2
+  },
+  "run-tnzd": {
+    "task": "01",
+    "config": "full",
+    "run": 3
+  },
+  "run-xwhn": {
+    "task": "05",
+    "config": "none",
+    "run": 1
+  },
+  "run-rtkp": {
+    "task": "05",
+    "config": "none",
+    "run": 2
+  },
+  "run-tsyf": {
+    "task": "05",
+    "config": "none",
+    "run": 3
+  },
+  "run-wqmr": {
+    "task": "05",
+    "config": "thin",
+    "run": 1
+  },
+  "run-gdyx": {
+    "task": "05",
+    "config": "thin",
+    "run": 2
+  },
+  "run-jfvm": {
+    "task": "05",
+    "config": "thin",
+    "run": 3
+  },
+  "run-gcmb": {
+    "task": "05",
+    "config": "full",
+    "run": 1
+  },
+  "run-ucbb": {
+    "task": "05",
+    "config": "full",
+    "run": 2
+  },
+  "run-utvd": {
+    "task": "05",
+    "config": "full",
+    "run": 3
+  },
+  "run-ersz": {
+    "task": "06",
+    "config": "none",
+    "run": 1
+  },
+  "run-evde": {
+    "task": "06",
+    "config": "none",
+    "run": 2
+  },
+  "run-stnz": {
+    "task": "06",
+    "config": "none",
+    "run": 3
+  },
+  "run-wnph": {
+    "task": "06",
+    "config": "thin",
+    "run": 1
+  },
+  "run-xbpw": {
+    "task": "06",
+    "config": "thin",
+    "run": 2
+  },
+  "run-uzfq": {
+    "task": "06",
+    "config": "thin",
+    "run": 3
+  },
+  "run-fkvg": {
+    "task": "06",
+    "config": "full",
+    "run": 1
+  },
+  "run-bwtv": {
+    "task": "06",
+    "config": "full",
+    "run": 2
+  },
+  "run-rhgn": {
+    "task": "06",
+    "config": "full",
+    "run": 3
+  }
+}

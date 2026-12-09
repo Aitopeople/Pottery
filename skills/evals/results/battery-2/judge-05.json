@@ -1,0 +1,203 @@
+{
+  "duration_api_ms": 93769,
+  "stop_reason": "end_turn",
+  "session_id": "2e692d18-9704-4712-91df-c6ad4e90904d",
+  "total_cost_usd": 1.132215,
+  "usage": {
+    "input_tokens": 32,
+    "cache_creation_input_tokens": 90982,
+    "cache_read_input_tokens": 1233755,
+    "output_tokens": 7874,
+    "output_tokens_details": {
+      "thinking_tokens": 1680
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 90982,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3433,
+        "cache_read_input_tokens": 120617,
+        "cache_creation_input_tokens": 1183,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1183
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 32,
+      "outputTokens": 7874,
+      "cacheReadInputTokens": 1233755,
+      "cacheCreationInputTokens": 90982,
+      "webSearchRequests": 0,
+      "costUSD": 1.132215,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1680,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 90982,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01DTKYuX41rsa5fbo64Re4h8",
+      "tool_input": {
+        "command": "cd \"C:/Users/user/Documents/pottery/skills/evals/results/2026-12-09-03-07\"; ls; for d in run-*; do echo \"== $d\"; cat $d/metrics.json | head -c 800; echo; wc -l $d/diff.patch; ls $d/screens | head -30; done",
+        "description": "List runs and show metrics"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01EBWBG7tGfQhh2xzoxx6u3i",
+      "tool_input": {
+        "command": "cd \"C:/Users/user/Documents/pottery/skills/evals/results/2026-12-09-03-07\" && for d in run-gcmb run-gdyx run-jfvm run-rtkp run-tsyf run-ucbb run-utvd run-wqmr run-xwhn; do echo \"=================== $d\"; cat $d/metrics.json; echo; wc -l < $d/diff.patch; grep '^+++' $d/diff.patch; ls $d/screens; done",
+        "description": "Show metrics and diff file lists"
+      }
+    },
+    {
+      "tool_name": "PowerShell",
+      "tool_use_id": "toolu_017GKB6Tt5hwxbm4thepVmjM",
+      "tool_input": {
+        "command": "cd \"C:/Users/user/Documents/pottery/skills/evals/results/2026-12-09-03-07\"; foreach ($d in 'run-gcmb','run-gdyx','run-jfvm','run-rtkp','run-tsyf','run-ucbb','run-utvd','run-wqmr','run-xwhn') { \"=========== $d\"; Get-Content \"$d/metrics.json\" -Raw; (Get-Content \"$d/diff.patch\").Count; Select-String -Path \"$d/diff.patch\" -Pattern '^\\+\\+\\+ ' | % { $_.Line }; (Get-ChildItem \"$d/screens\").Name -join ', ' }",
+        "description": "Show metrics and diff file lists"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 26,
+  "subtype": "success",
+  "api_error_status": null,
+  "ttft_ms": 7043,
+  "type": "result",
+  "duration_ms": 114621,
+  "uuid": "28c82f35-5dfd-4670-82d1-41c2b70b5fd0",
+  "ttft_stream_ms": 6679,
+  "time_to_request_ms": 4796,
+  "time_to_request_phases_ms": {
+    "other": 33,
+    "system_prompt": 591,
+    "resume_other": 0,
+    "process_user_input": 10,
+    "input_attachments": 706,
+    "input_hooks": 12,
+    "conversation_append": 2,
+    "transcript_persist": 200,
+    "tool_pool_refresh": 71,
+    "init_message": 206,
+    "init_frame_send": 14,
+    "engine_pickup": 6,
+    "loop_entry": 15,
+    "message_prep": 3,
+    "model_config_wait": 2715,
+    "autocompact": 9,
+    "request_announcements": 33,
+    "query_setup": 4,
+    "model_gates": 2,
+    "tool_schema_build": 79,
+    "message_normalization": 13,
+    "client_creation": 21,
+    "request_build": 51
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 414,
+  "time_to_request_cpu_ms": 3374,
+  "time_to_request_major_faults": 22289,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 675,
+    "cpu_ms": 672,
+    "major_faults": 2108,
+    "setup_ms": 10,
+    "prompt_producers_ms": 1,
+    "ambient_start_ms": 12,
+    "ambient_wait_ms": 675,
+    "render_ms": 6,
+    "producers": 44,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 2,
+    "waits_ms": 4,
+    "placement_ms": 7,
+    "render_ms": 64,
+    "after_ms": 2,
+    "other_ms": 0,
+    "tools": 16,
+    "new_schemas": 16
+  },
+  "message_normalization_detail": {
+    "before_ms": 3,
+    "normalize_ms": 8,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 15,
+    "system_ms": 7,
+    "headers_ms": 2,
+    "cache_break_record_ms": 5,
+    "plans_ms": 6,
+    "retry_setup_ms": 5,
+    "sent_build_ms": 8,
+    "record_attempt_ms": 3,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 1,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 6681,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-12-28T12:15:24.199Z"
+}
