@@ -25,6 +25,7 @@
 - `open` — 팝오버에 빠른 기간 버튼, 입력, 달력이 열린다. 고른 버튼은 `color.primary.subtle`이다 → `Open`
 - `typed-error` — 날짜가 아닌 값이나 시작일보다 앞선 종료일을 입력했다. 그 입력에 `aria-invalid`가 붙고 입력 아래에 `color.danger.fg` 메시지가 보인다. 기간은 바뀌지 않는다 → `TypedError`
 - `narrow` — 좁은 필드의 긴 기간은 줄바꿈하지 않고 말줄임표로 자른다 → `Narrow`
+- `basis-narrow` — `basis`가 있을 때 목록 옆에 트리거가 13rem보다 좁게 남으면, 트리거가 목록 아래로 내려가 너비를 다 쓴다. placeholder나 기간이 몇 글자로 잘리지 않는다 → `BasisNarrow`
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
 - `disabled` — `disabled` prop. 배경 `color.surface.muted`, 글자 `color.fg.disabled`, 포커스할 수 없다. 기간 기준 목록도 함께 비활성이 된다 → `Disabled`
 - `invalid` — invalid인 Field 안에 있거나 `invalid`를 주면 테두리가 `color.danger.fg`가 된다. `aria-invalid`가 붙도록 `invalid`도 함께 준다 → `Invalid`
@@ -42,7 +43,7 @@
 
 ## 간격
 
-- 트리거: 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `radius.md`, 글자와 달력 아이콘 사이 `spacing.xs`. 기간 기준 목록은 그 앞 `spacing.2xs`에 놓인다.
+- 트리거: 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `radius.md`, 글자와 달력 아이콘 사이 `spacing.xs`. 기간 기준 목록은 그 앞 `spacing.2xs`에 놓인다. 트리거는 목록 옆에서 13rem 이상을 지키고, 모자라면 `spacing.2xs` 아래로 내려간다.
 - 팝오버: 패딩 `spacing.sm`(Popover `fit`). 빠른 기간 버튼과 나머지 사이, 입력과 메시지와 달력 사이 `spacing.sm`.
 - 빠른 기간 버튼: `spacing.control-sm` 높이의 ghost 버튼, 사이 `spacing.2xs`. `md` 너비(48rem)부터는 달력 옆 세로 줄, 그보다 좁으면 달력 위에서 가로로 줄바꿈한다.
 - 입력: 높이 `spacing.control-md`, 달력 너비를 나눠 쓰고 대시 양옆 `spacing.2xs`.

@@ -228,8 +228,10 @@ export function DateRangePicker({
       aria-label={ariaLabel ? ariaLabel + ", " + (text ?? l.placeholder) : undefined}
       aria-labelledby={labelledBy}
       className={cn(
-        "flex h-control-md w-full min-w-0 items-center justify-between gap-xs rounded-md border border-line-strong bg-surface px-sm text-left text-body-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg",
+        "flex h-control-md min-w-0 items-center justify-between gap-xs rounded-md border border-line-strong bg-surface px-sm text-left text-body-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg",
         text ? "text-fg" : "text-fg-subtle",
+        // Beside the basis list it keeps room for a period: below 13rem it wraps under the list, full width.
+        basis ? "grow basis-[13rem]" : "w-full",
         !basis && className,
       )}
     >
@@ -331,7 +333,7 @@ export function DateRangePicker({
 
   if (!basis) return popover;
   return (
-    <div data-slot="date-range-picker" className={cn("flex min-w-0 gap-2xs", className)}>
+    <div data-slot="date-range-picker" className={cn("flex min-w-0 flex-wrap gap-2xs", className)}>
       <Select aria-label={l.basis} options={basis.options} value={basis.value} onValueChange={(v) => v !== null && basis.onChange(v)} disabled={disabled} className="w-auto shrink-0" />
       {popover}
     </div>

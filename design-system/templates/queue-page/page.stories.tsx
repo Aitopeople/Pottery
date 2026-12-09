@@ -24,6 +24,9 @@ const withReason = content.moves.find((m) => m.from.includes(content.defaultStat
 const select = (id: string) => ({ click: { role: "checkbox", name: sample({ en: `Select ${id}`, ko: `${id} 선택` }) } });
 const actionsFor = (id: string) => sample({ en: `Actions for ${id}`, ko: `${id} 작업` });
 const tryAgain = { waitFor: { role: "button", name: sample({ en: "Try again", ko: "다시 시도" }) } };
+// A name that must match the whole text. The text is escaped: under lang:pseudo it comes back bracketed
+// ("[Šéárçh]"), which would otherwise read as a character class.
+const exactly = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
 
 /** The stage where work waits, oldest first: the search panel, a tab per stage with its count, one page of rows. */
 export const Default = {};
@@ -62,7 +65,7 @@ export const SearchByNumbers = {
   flow: () => [
     { fill: { label: content.text.ids.label, value: `${passing[0]}, ${passing[1]}` } },
     // Exactly "Search": the panel's "Search filters" toggle holds the same word.
-    { click: { role: "button", name: new RegExp(`^${sample({ en: "Search", ko: "검색" })}$`) } },
+    { click: { role: "button", name: exactly(sample({ en: "Search", ko: "검색" })) } },
     { waitFor: { role: "button", name: actionsFor(passing[0]) } },
   ],
 };
