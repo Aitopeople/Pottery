@@ -25,7 +25,7 @@
 ## 접근성
 
 - 역할: 네이티브 `<input>`(Base UI Input, 즉 Field.Control). Field 안에서는 FieldLabel이 이름을 주고, FieldDescription과 FieldError는 `aria-describedby`로 이어진다.
-- 키보드: 비활성화되지 않았다면 `Tab`으로 포커스가 온다. 입력과 편집은 네이티브 동작이다. `Enter`는 감싼 폼을 제출한다.
+- 키보드: 비활성화되지 않았다면 `Tab`으로 포커스가 온다. 입력과 편집은 네이티브 동작이다. `Enter`는 감싼 폼을 제출한다. 한국어처럼 IME로 글자를 조합하는 중에 누른 `Enter`는 조합만 끝낸다. Input에 넘긴 `onKeyDown`은 그 키에 불리지 않으므로, Enter로 검색하는 핸들러가 덜 친 글자로 돌지 않는다(`@/lib/utils`의 `isComposing`. `isComposing`과 Safari의 `keyCode` 229를 함께 본다).
 - 포커스: `:focus-visible`에서 `color.focus` 링, 두께 2px, 테두리를 덮도록 1px 안쪽. 텍스트 입력은 클릭해도 보인다.
 - 이름: FieldLabel이나 `<label htmlFor>`. 레이블이 다른 방식으로 보일 때만(검색 버튼 옆의 검색창 등) `aria-label`을 쓴다.
 - 오류 문구는 값을 어떻게 고치면 되는지 말하고, 입력과 함께 읽히도록 FieldError에 둔다.

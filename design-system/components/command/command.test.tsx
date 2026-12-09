@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -138,5 +138,29 @@ describe("Command keyboard", () => {
     await user.keyboard("{ArrowDown}{Control>}k{/Control}");
     expect(selected()).toBe("Orders"); // cmdk moved up; the palette stayed open
     expect(screen.getByRole("dialog", { name: "Palette" })).toBeTruthy();
+  });
+});
+
+describe("Command IME", () => {
+  it("does not run the selected item or the passed onKeyDown on the Enter that commits a composition", async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const onKeyDown = vi.fn();
+    render(
+      <Command label="Commands" onKeyDown={onKeyDown}>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandItem onSelect={onSelect}>Orders</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+    await user.tab();
+    const input = screen.getByRole("combobox");
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onKeyDown).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenCalledWith("Orders");
   });
 });

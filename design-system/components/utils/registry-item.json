@@ -52,7 +52,8 @@
       "serializeTableQuery",
       "mergeTableQuery",
       "expansion",
-      "pseudoText"
+      "pseudoText",
+      "isComposing"
     ]
   }
 }

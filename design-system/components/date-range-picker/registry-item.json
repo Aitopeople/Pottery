@@ -1,0 +1,63 @@
+{
+  "name": "date-range-picker",
+  "title": "Date Range Picker",
+  "description": "A period input with quick presets, typed dates, a calendar with year navigation and an optional date basis",
+  "i18n": {
+    "ko": {
+      "description": "빠른 기간 버튼, 직접 입력, 연도를 옮길 수 있는 달력, 선택적인 기간 기준을 갖춘 기간 입력"
+    }
+  },
+  "dependencies": [
+    "@base-ui/react@^1.9.0",
+    "react-day-picker@^10.0.2"
+  ],
+  "registryDependencies": [
+    "utils",
+    "button",
+    "calendar",
+    "input",
+    "popover",
+    "select",
+    "field"
+  ],
+  "files": [
+    {
+      "path": "date-range-picker.tsx",
+      "target": "date-range-picker.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "date-range-picker.stories.tsx",
+      "target": "date-range-picker.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "DateRangePicker",
+      "parseDateInput"
+    ],
+    "tokens": [
+      "color.line.strong",
+      "color.surface.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.fg.disabled",
+      "color.focus",
+      "color.danger.fg",
+      "spacing.control-md",
+      "spacing.sm",
+      "spacing.xs",
+      "spacing.2xs",
+      "radius.md",
+      "text.body-sm",
+      "text.label-sm"
+    ],
+    "client": true
+  }
+}

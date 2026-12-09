@@ -32,7 +32,7 @@ None. One input style at `spacing.control-md` height; change the width with `cla
 ## Accessibility
 
 - Role: `<input role="combobox">` with `aria-autocomplete="list"`, `aria-expanded` and `aria-activedescendant`; the popup is a `listbox` of `option`s (Base UI Autocomplete).
-- Keyboard: `Tab` focuses the input. Typing filters the suggestions and opens the list. `ArrowDown` opens the list, then moves the highlight; `ArrowUp` moves it back. Nothing is highlighted until you arrow into the list. `Enter` on a highlighted suggestion fills the input with it and closes the list. `Escape` closes the list and keeps what was typed.
+- Keyboard: `Tab` focuses the input. Typing filters the suggestions and opens the list. `ArrowDown` opens the list, then moves the highlight; `ArrowUp` moves it back. Nothing is highlighted until you arrow into the list. `Enter` on a highlighted suggestion fills the input with it and closes the list. `Escape` closes the list and keeps what was typed. An `Enter` pressed while a Korean (or any IME) composition is open only commits the text: it does not pick the highlighted suggestion.
 - Focus: stays in the input; the highlighted suggestion is announced through `aria-activedescendant`. `color.focus` outline, 2px, inset by 1px, on `:focus-visible` only.
 - Name: pass `aria-label`, or put the Autocomplete in a Field with a FieldLabel (Base UI links the label and FieldError to the input). The placeholder is not a label.
 - Built-in text: `emptyText` is "No suggestions" by default; pass it in your product's language, e.g. `emptyText="후보가 없다"`.

@@ -1,8 +1,12 @@
 {
   "name": "combobox",
   "title": "Combobox",
-  "description": "A searchable select for picking one value from a fixed set",
-  "i18n": { "ko": { "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자" } },
+  "description": "A searchable select for picking one value, or several as chips, from a fixed set",
+  "i18n": {
+    "ko": {
+      "description": "검색해서 정해진 값 중 하나를, 또는 여럿을 칩으로 고르는 선택 상자"
+    }
+  },
   "dependencies": [
     "@base-ui/react"
   ],
@@ -51,7 +55,9 @@
       "color.primary.default",
       "text.body-sm",
       "transition-duration.instant",
-      "ease.out"
+      "ease.out",
+      "radius.sm",
+      "spacing.3xs"
     ],
     "client": true
   }

@@ -12,3 +12,14 @@ export function cn(...inputs: ClassValue[]): string {
   inputs.forEach(walk);
   return out.join(" ");
 }
+
+/**
+ * True while an input method (Korean, Japanese, Chinese …) is composing text. The Enter that commits a
+ * composition must not also submit, pick or send: `if (event.key === "Enter" && isComposing(event)) return;`.
+ * Reads the event's `isComposing`, and `keyCode` 229, which Safari sends on the keydown that follows
+ * `compositionend`. Takes a React or a native keyboard event.
+ */
+export function isComposing(event: { nativeEvent?: unknown; isComposing?: boolean; keyCode?: number }): boolean {
+  const native = (event.nativeEvent ?? event) as { isComposing?: boolean; keyCode?: number };
+  return native.isComposing === true || native.keyCode === 229;
+}

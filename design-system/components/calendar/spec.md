@@ -7,6 +7,7 @@ A month grid for picking a single date or a range, built on react-day-picker.
 - Use when dates are laid out on the page: a booking screen, a shipping schedule, a range filter that stays open.
 - For the version that opens from an input in a form, use Date Picker. For dates that are faster to type, such as a date of birth, use Input.
 - Pass react-day-picker props as they are: `mode`, `selected`, `onSelect`, `disabled`, `defaultMonth`, `numberOfMonths`. Outside days are shown by default.
+- `captionLayout="dropdown"` with `startMonth` and `endMonth` puts a month and a year list in the caption, styled to match (Date Picker and Date Range Picker use it).
 
 ## Variants
 

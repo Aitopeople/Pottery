@@ -5,7 +5,8 @@
 ## 사용
 
 - 폼 안에서 날짜 하나를 고를 때 쓴다: 출고일, 마감일, 예약일.
-- 생년월일처럼 직접 입력이 더 빠른 값은 Input을 쓴다. 달력을 화면에 펼쳐 두거나 기간을 고를 때는 Calendar를 쓴다.
+- 직접 입력이 더 빠른 값은 Input을 쓴다. 기간은 Date Range Picker, 달력을 화면에 펼쳐 둘 때는 Calendar를 쓴다.
+- 캡션에 월 목록과 연도 목록이 있다(`captionLayout="dropdown"`, 기본값). 생년월일이나 계약 시작일처럼 몇 년 떨어진 날짜도 달을 수십 번 넘기지 않고 두 번 골라서 간다. 연도 목록은 `startMonth`부터 `endMonth`까지다. 기본은 100년 전부터 10년 뒤까지이고, 말이 되는 날짜로 좁힌다(출고일이면 올해와 내년). 늘 가까운 날짜면 `captionLayout="label"`로 달을 글자로만 보인다.
 - `value`는 보여 줄 날짜, `onChange`는 고른 날짜를 받는다. `value`가 없으면 자체 상태를 쓴다. 날짜를 고르면 달력이 닫힌다.
 - 날짜는 로캘의 중간 길이 형식으로 보인다. 기본은 `Dec 9, 2026`, `locale={ko}`면 `2026. 12. 9.`. placeholder는 고르는 대상의 이름("출고일")으로 쓴다.
 
@@ -26,15 +27,17 @@
 ## 접근성
 
 - 역할: 트리거는 `aria-haspopup="dialog"`와 `aria-expanded`를 가진 `<button>`이고(Base UI Popover), 팝업은 Calendar 그리드를 담은 비모달 `dialog`다.
-- 키보드: `Tab`으로 트리거에 포커스하고 `Enter`나 `Space`로 달력을 연다. 안에서는 Calendar 키가 그대로 동작한다. 화살표로 하루와 한 주, `PageUp`/`PageDown`으로 한 달, `Home`/`End`로 주의 처음과 끝으로 간다. `Enter`나 `Space`로 포커스한 날짜를 고르면 달력이 닫히고 포커스가 트리거로 돌아온다. `Escape`는 고르지 않고 닫는다.
+- 키보드: `Tab`으로 트리거에 포커스하고 `Enter`나 `Space`로 달력을 연다. 안에서는 Calendar 키가 그대로 동작한다. 화살표로 하루와 한 주, `PageUp`/`PageDown`으로 한 달, `Shift`+`PageUp`/`PageDown`으로 한 해, `Home`/`End`로 주의 처음과 끝으로 간다. 날짜 칸에서 `Shift`+`Tab`을 누르면 연도 목록, 그다음 월 목록으로 간다. "Choose the Year", "Choose the Month"라는 이름의 네이티브 select이고 화살표 키로 바꾼다. `Enter`나 `Space`로 포커스한 날짜를 고르면 달력이 닫히고 포커스가 트리거로 돌아온다. `Escape`는 고르지 않고 닫는다.
 - 포커스: `:focus-visible`에서만 `color.focus` 외곽선, 두께 2px, 안쪽으로 1px. 열면 고른 날짜(없으면 오늘)에 포커스한다.
 - 이름: FieldLabel이 있는 Field 안에 두거나 `aria-label`을 준다. Field 안에서는 레이블이 `aria-labelledby`로 트리거의 이름이 되고 고른 날짜가 뒤에 이어진다("출고일 2026. 12. 9."). 레이블을 누르면 트리거를 누를 때처럼 달력이 열리고, FieldDescription이나 FieldError는 설명으로 연결된다. aria-label은 보이는 글자를 대신하므로, 고른 날짜를 뒤에 붙여 읽힌다("출고일, 2026. 12. 9."). 둘 다 주면 `aria-label`이 우선한다. placeholder는 레이블이 아니다.
+- 월·연도 목록은 레이블 위에 보이지 않게 얹은 네이티브 `<select>`다. 스크린 리더와 키보드는 진짜 select를 쓰고, 캡션은 달력의 글자 모양을 그대로 둔다. 포커스 링은 레이블에 그린다(`:has(:focus-visible)`).
 - 내장 문구: `placeholder` 기본값은 영어 "Pick a date"다. 제품 언어로 넘긴다. 예: `placeholder="출고일"`. 달력 문구와 날짜 형식은 `locale`(`react-day-picker/locale`, 예: `locale={ko}`)을 따르고, 없으면 영어다.
 
 ## 간격
 
 - 트리거: 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `radius.md`, 달력 아이콘은 오른쪽 끝.
 - 팝오버: Calendar 둘레 패딩 `spacing.sm`, 트리거에서 6px 떨어지고 시작 쪽 가장자리에 맞춘다.
+- 월·연도 목록: 높이 `spacing.control-sm`, 좌우 패딩 `spacing.xs`, 모서리 `radius.md`. 두 목록 사이와 레이블과 화살표 사이는 `spacing.3xs`.
 
 ```pottery-rules
 {

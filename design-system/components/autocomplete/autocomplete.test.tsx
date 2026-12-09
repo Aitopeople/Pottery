@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -83,5 +83,22 @@ describe("Autocomplete keyboard", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("Busan");
     expect(input.value).toBe("Busan");
     expect(new FormData(screen.getByRole("form", { name: "Address" }) as HTMLFormElement).get("city")).toBe("Busan");
+  });
+});
+
+describe("Autocomplete IME", () => {
+  it("does not pick the highlighted suggestion with the Enter that commits a composition", async () => {
+    const user = userEvent.setup();
+    render(<Autocomplete items={cities} aria-label="City" />);
+    await user.tab();
+    const input = screen.getByRole("combobox", { name: "City" }) as HTMLInputElement;
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    expect(highlighted()?.textContent).toBe("Seoul");
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(input.value).toBe("");
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    await user.keyboard("{Enter}");
+    expect(input.value).toBe("Seoul");
   });
 });

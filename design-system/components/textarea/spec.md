@@ -24,7 +24,7 @@ None. There is one style; height follows `rows` (minimum 80px) and it fills its 
 ## Accessibility
 
 - Role: native `<textarea>` (no Base UI part). It is a plain element, so FieldLabel and FieldError do not wire up to it on their own: give it an `id` and connect the label and messages yourself.
-- Keyboard: `Tab` moves focus to it unless it is disabled. `Enter` inserts a line break and does not submit the form.
+- Keyboard: `Tab` moves focus to it unless it is disabled. `Enter` inserts a line break and does not submit the form. A message box that sends on `Enter` passes its own `onKeyDown`; an `Enter` pressed while a Korean (or any IME) composition is open only commits the text and does not reach that handler, so a message is never sent with its last syllable cut off.
 - Focus: `color.focus` ring, 2px wide and inset by 1px so it covers the border, on `:focus-visible`.
 - Name: a visible `<label htmlFor>`, or `aria-label` when the label is shown some other way.
 

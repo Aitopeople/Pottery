@@ -1,0 +1,58 @@
+{
+  "name": "time-field",
+  "title": "Time Field",
+  "description": "A time input typed or stepped part by part, on a 12- or 24-hour clock, with a minute step",
+  "i18n": {
+    "ko": {
+      "description": "시·분을 칸마다 입력하거나 화살표로 바꾸는 시간 입력. 12시간제와 24시간제, 분 단위를 고를 수 있다"
+    }
+  },
+  "dependencies": [
+    "@base-ui/react@^1.9.0"
+  ],
+  "registryDependencies": [
+    "utils",
+    "field"
+  ],
+  "files": [
+    {
+      "path": "time-field.tsx",
+      "target": "time-field.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "time-field.stories.tsx",
+      "target": "time-field.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "interactive": true,
+    "exports": [
+      "TimeField"
+    ],
+    "tokens": [
+      "color.line.strong",
+      "color.surface.default",
+      "color.surface.muted",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.fg.disabled",
+      "color.focus",
+      "color.danger.fg",
+      "color.primary.subtle",
+      "color.primary.fg",
+      "spacing.control-md",
+      "spacing.sm",
+      "spacing.3xs",
+      "radius.md",
+      "radius.sm",
+      "text.body-sm"
+    ],
+    "client": true
+  }
+}

@@ -1,0 +1,254 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import * as React from "react";
+import { ko } from "react-day-picker/locale";
+import { describe, expect, it, vi } from "vitest";
+import { DateRangePicker, parseDateInput, type DateRangeValue } from "@/components/ui/date-range-picker";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { formatRange } from "@/lib/format";
+
+const today = new Date(2026, 11, 9);
+const ymd = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+const lastChange = (fn: ReturnType<typeof vi.fn>) => {
+  const r = fn.mock.lastCall?.[0] as DateRangeValue | null;
+  return r && { from: ymd(r.from), to: ymd(r.to) };
+};
+
+async function openPicker(user: ReturnType<typeof userEvent.setup>, name: string | RegExp = /^Order date/) {
+  await user.tab();
+  const trigger = screen.getByRole("button", { name });
+  expect(document.activeElement).toBe(trigger);
+  await user.keyboard("{Enter}");
+  await screen.findByRole("dialog");
+  return trigger;
+}
+
+describe("DateRangePicker presets", () => {
+  it("opens on the first preset, picks one with Tab and Enter, closes and returns focus", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DateRangePicker aria-label="Order date" today={today} presets="default" onChange={onChange} />);
+    const trigger = await openPicker(user);
+    const presets = screen.getByRole("group", { name: "Quick periods" });
+    expect([...presets.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Today", "Yesterday", "Last 7 days", "Last 30 days", "This month", "Last month"]);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Today"));
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement?.textContent).toBe("Last 7 days");
+    await user.keyboard("{Enter}");
+    expect(lastChange(onChange)).toEqual({ from: [2026, 12, 3], to: [2026, 12, 9] });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    // Intl puts thin spaces around the dash.
+    expect(trigger.getAttribute("aria-label")?.replace(/\s/g, " ")).toBe("Order date, Dec 3 – 9, 2026");
+  });
+
+  it("computes each default preset from today, and marks the chosen one pressed", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DateRangePicker aria-label="Order date" today={today} presets="default" onChange={onChange} defaultOpen />);
+    const pick = async (name: string) => {
+      if (!screen.queryByRole("dialog")) await user.click(screen.getByRole("button", { name: /^Order date/ }));
+      await user.click(await screen.findByRole("button", { name }));
+      // Wait for the popover to finish closing, or the next pick finds the closing one.
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      return lastChange(onChange);
+    };
+    expect(await pick("Today")).toEqual({ from: [2026, 12, 9], to: [2026, 12, 9] });
+    expect(await pick("Yesterday")).toEqual({ from: [2026, 12, 8], to: [2026, 12, 8] });
+    expect(await pick("Last 30 days")).toEqual({ from: [2026, 11, 10], to: [2026, 12, 9] });
+    expect(await pick("This month")).toEqual({ from: [2026, 12, 1], to: [2026, 12, 9] });
+    expect(await pick("Last month")).toEqual({ from: [2026, 11, 1], to: [2026, 11, 30] });
+    await user.click(screen.getByRole("button", { name: /^Order date/ }));
+    expect((await screen.findByRole("button", { name: "Last month" })).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Today" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("takes a list of its own", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const presets = [{ label: "First half", range: (t: Date) => ({ from: new Date(t.getFullYear(), t.getMonth(), 1), to: new Date(t.getFullYear(), t.getMonth(), 15) }) }];
+    render(<DateRangePicker aria-label="Order date" today={today} presets={presets} onChange={onChange} defaultOpen />);
+    await user.click(await screen.findByRole("button", { name: "First half" }));
+    expect(lastChange(onChange)).toEqual({ from: [2026, 12, 1], to: [2026, 12, 15] });
+  });
+});
+
+describe("DateRangePicker typed dates", () => {
+  it("reads the dates typed in the inputs and applies them with Enter", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DateRangePicker aria-label="Order date" today={today} onChange={onChange} />);
+    await openPicker(user);
+    // Without presets the start date input comes first.
+    const from = screen.getByRole("textbox", { name: "Start date" });
+    await waitFor(() => expect(document.activeElement).toBe(from));
+    await user.keyboard("2026.11.1");
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "End date" }));
+    // The start shows in the calendar as soon as it is read.
+    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("November 2026");
+    await user.keyboard("20261130{Enter}");
+    expect(lastChange(onChange)).toEqual({ from: [2026, 11, 1], to: [2026, 11, 30] });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("says what is wrong with a date that is not one, or an end before the start, and keeps the period", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DateRangePicker aria-label="Order date" today={today} onChange={onChange} defaultValue={{ from: new Date(2026, 11, 3), to: today }} />);
+    await openPicker(user);
+    const from = screen.getByRole("textbox", { name: "Start date" }) as HTMLInputElement;
+    const to = screen.getByRole("textbox", { name: "End date" }) as HTMLInputElement;
+    expect([from.value, to.value]).toEqual(["2026-12-03", "2026-12-09"]);
+    await user.clear(from);
+    await user.keyboard("2026-02-30{Enter}");
+    expect(from.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("Enter a date like 2026-12-09").id).toBe(from.getAttribute("aria-describedby"));
+    await user.clear(from);
+    await user.keyboard("2026-12-05");
+    await user.click(to);
+    await user.clear(to);
+    await user.keyboard("2026-12-01{Enter}");
+    expect(to.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("The end date is before the start date")).toBeTruthy();
+    expect(from.hasAttribute("aria-invalid")).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("does not apply on the Enter that commits an IME composition", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DateRangePicker aria-label="Order date" today={today} onChange={onChange} />);
+    await openPicker(user);
+    const from = screen.getByRole("textbox", { name: "Start date" });
+    await user.keyboard("2026-11-01");
+    await user.tab();
+    await user.keyboard("2026-11-30");
+    const to = screen.getByRole("textbox", { name: "End date" });
+    fireEvent.keyDown(to, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(to, { key: "Enter", keyCode: 229 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(from).toBeTruthy();
+  });
+
+  it("leaves the period as it was when closed with Escape", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DateRangePicker aria-label="Order date" today={today} onChange={onChange} />);
+    await openPicker(user);
+    await user.keyboard("2026-11-01");
+    await user.tab();
+    await user.keyboard("2026-11-30{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("DateRangePicker calendar", () => {
+  it("starts a period on the first day pressed and ends it on the second, in either order", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DateRangePicker aria-label="Order date" today={today} onChange={onChange} />);
+    await openPicker(user);
+    // From the start input: the end input, the previous and next month buttons, the month and year lists, then the grid on today.
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement?.textContent).toBe("9");
+    await user.keyboard("{Enter}");
+    expect((screen.getByRole("textbox", { name: "Start date" }) as HTMLInputElement).value).toBe("2026-12-09");
+    expect(onChange).not.toHaveBeenCalled();
+    await user.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}{Enter}");
+    expect(lastChange(onChange)).toEqual({ from: [2026, 12, 6], to: [2026, 12, 9] });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("clears the period", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DateRangePicker aria-label="Order date" today={today} defaultValue={{ from: today, to: today }} onChange={onChange} defaultOpen />);
+    await user.click(await screen.findByRole("button", { name: "Clear" }));
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(screen.getByRole("button", { name: "Order date, Pick a period" }).textContent).toBe("Pick a period");
+  });
+});
+
+describe("DateRangePicker basis", () => {
+  it("puts the basis list before the period and changes it from the keyboard", async () => {
+    function WithBasis({ onBasis }: { onBasis: (v: string) => void }) {
+      const [basis, setBasis] = React.useState("ordered");
+      return (
+        <DateRangePicker
+          aria-label="Period"
+          today={today}
+          basis={{
+            options: [
+              { value: "ordered", label: "Order date" },
+              { value: "paid", label: "Payment date" },
+            ],
+            value: basis,
+            onChange: (v) => {
+              setBasis(v);
+              onBasis(v);
+            },
+          }}
+        />
+      );
+    }
+    const user = userEvent.setup();
+    const onBasis = vi.fn();
+    render(<WithBasis onBasis={onBasis} />);
+    await user.tab();
+    const basis = screen.getByRole("combobox", { name: "Date basis" });
+    expect(document.activeElement).toBe(basis);
+    await user.keyboard("{ArrowDown}");
+    await screen.findByRole("listbox");
+    // Base UI moves focus into the list a frame after it opens (as in select.test.tsx).
+    const highlighted = () => screen.getAllByRole("option").find((o) => o.hasAttribute("data-highlighted"));
+    await waitFor(() => expect(document.activeElement).toBe(highlighted()));
+    expect(highlighted()?.textContent).toBe("Order date");
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onBasis).toHaveBeenLastCalledWith("paid");
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Period, Pick a period" }));
+  });
+});
+
+describe("DateRangePicker trigger", () => {
+  it("writes the period through @/lib/format in the calendar's language", () => {
+    render(<DateRangePicker aria-label="주문일" locale={ko} defaultValue={{ from: new Date(2026, 11, 3), to: today }} />);
+    const text = screen.getByRole("button", { name: /^주문일/ }).textContent;
+    expect(text).toBe(formatRange(new Date(2026, 11, 3), today, { locale: "ko" }));
+    expect(text).toMatch(/^2026\. 12\. 3\. ~ /);
+  });
+
+  it("takes its name from FieldLabel and is skipped by Tab when disabled", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <DateRangePicker aria-label="Off" disabled />
+        <Field>
+          <FieldLabel>Order date</FieldLabel>
+          <DateRangePicker defaultValue={{ from: today, to: today }} />
+        </Field>
+      </>,
+    );
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Order date Dec 9, 2026" }));
+  });
+});
+
+describe("parseDateInput", () => {
+  it("reads hyphens, dots, slashes and eight digits, and refuses a day that does not exist", () => {
+    for (const text of ["2026-12-09", "2026.12.9", "2026. 12. 9.", "2026/12/09", "20261209"]) expect(ymd(parseDateInput(text)!)).toEqual([2026, 12, 9]);
+    expect(parseDateInput("2026-02-29")).toBeNull();
+    expect(parseDateInput("12/09/2026")).toBeNull();
+    expect(parseDateInput(" ")).toBeUndefined();
+  });
+});

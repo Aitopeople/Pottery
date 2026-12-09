@@ -49,6 +49,45 @@ describe("DatePicker keyboard", () => {
   });
 });
 
+describe("DatePicker year navigation", () => {
+  it("jumps to any year from the year list in the caption, and moves a year with Shift+PageDown", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DatePicker aria-label="Date of birth" value={new Date(2026, 11, 9)} onChange={onChange} startMonth={new Date(1930, 0, 1)} endMonth={new Date(2030, 11, 1)} />);
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("dialog");
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("9"));
+    // The year list sits just before the grid in the Tab order, after the month list.
+    await user.keyboard("{Shift>}{Tab}{/Shift}");
+    const year = screen.getByRole("combobox", { name: "Choose the Year" }) as HTMLSelectElement;
+    expect(document.activeElement).toBe(year);
+    expect(year.value).toBe("2026");
+    expect([...year.options].map((o) => o.value).slice(0, 2)).toEqual(["1930", "1931"]);
+    await user.selectOptions(year, "1987");
+    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("December 1987");
+    await user.keyboard("{Shift>}{Tab}{/Shift}");
+    const month = screen.getByRole("combobox", { name: "Choose the Month" }) as HTMLSelectElement;
+    expect(document.activeElement).toBe(month);
+    await user.selectOptions(month, "4");
+    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("May 1987");
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement?.closest("[role=grid]")).toBeTruthy();
+    await user.keyboard("{Shift>}{PageDown}{/Shift}");
+    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe("May 1988");
+    await user.keyboard("{Enter}");
+    const picked = onChange.mock.lastCall?.[0] as Date;
+    expect([picked.getFullYear(), picked.getMonth()]).toEqual([1988, 4]);
+  });
+
+  it("keeps the month as text with captionLayout=\"label\"", async () => {
+    render(<DatePicker aria-label="Ship date" defaultOpen captionLayout="label" value={new Date(2026, 11, 9)} />);
+    await screen.findByRole("dialog");
+    expect(screen.queryByRole("combobox", { name: "Choose the Year" })).toBeNull();
+  });
+});
+
 describe("DatePicker in a Field", () => {
   it("takes its name from FieldLabel, adds the chosen date, and opens when the label is clicked", async () => {
     const user = userEvent.setup();

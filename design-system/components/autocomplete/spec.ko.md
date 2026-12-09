@@ -32,7 +32,7 @@
 ## 접근성
 
 - 역할: `aria-autocomplete="list"`, `aria-expanded`, `aria-activedescendant`를 가진 `<input role="combobox">`이고, 팝업은 `option`으로 이뤄진 `listbox`다(Base UI Autocomplete).
-- 키보드: `Tab`으로 입력에 포커스한다. 글자를 치면 후보가 걸러지고 목록이 열린다. `ArrowDown`은 목록을 열고, 그다음부터 하이라이트를 옮긴다. `ArrowUp`은 하이라이트를 되돌린다. 화살표로 목록에 들어가기 전에는 아무것도 하이라이트되지 않는다. 하이라이트한 후보에서 `Enter`를 누르면 입력이 그 값으로 채워지고 목록이 닫힌다. `Escape`는 목록을 닫고 입력한 글자를 남긴다.
+- 키보드: `Tab`으로 입력에 포커스한다. 글자를 치면 후보가 걸러지고 목록이 열린다. `ArrowDown`은 목록을 열고, 그다음부터 하이라이트를 옮긴다. `ArrowUp`은 하이라이트를 되돌린다. 화살표로 목록에 들어가기 전에는 아무것도 하이라이트되지 않는다. 하이라이트한 후보에서 `Enter`를 누르면 입력이 그 값으로 채워지고 목록이 닫힌다. `Escape`는 목록을 닫고 입력한 글자를 남긴다. 한국어처럼 IME로 글자를 조합하는 중에 누른 `Enter`는 조합만 끝내고, 하이라이트한 후보를 고르지 않는다.
 - 포커스: 포커스는 입력에 있고, 하이라이트한 후보는 `aria-activedescendant`로 읽힌다. `:focus-visible`에서만 `color.focus` 외곽선, 두께 2px, 안쪽으로 1px.
 - 이름: `aria-label`을 주거나 FieldLabel이 있는 Field 안에 둔다(Base UI가 레이블과 FieldError를 입력에 연결한다). placeholder는 레이블이 아니다.
 - 내장 문구: 빈 결과 문구 `emptyText`의 기본값은 "No suggestions"다. 제품 언어로 넘긴다. 예: `emptyText="후보가 없다"`

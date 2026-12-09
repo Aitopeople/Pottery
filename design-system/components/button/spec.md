@@ -13,7 +13,7 @@ Starts an action on the current screen: save, submit, open a dialog.
 
 - `primary` — the main action; at most one per screen
 - `secondary` — alternative or supporting actions (cancel, export)
-- `ghost` — low-emphasis actions in toolbars, table rows and cards. With `aria-current="page"` it shows the current item of a set (`color.primary.subtle`), as Pagination's current page does
+- `ghost` — low-emphasis actions in toolbars, table rows and cards. With `aria-current="page"` it shows the current item of a set (`color.primary.subtle`), as Pagination's current page does; with `aria-pressed="true"` it shows the chosen one of a set of shortcuts the same way, as Date Range Picker's presets do
 - `danger` — irreversible actions such as delete
 - `sm` · `md` · `lg` — sizes from `size`; `md` is the default → `Sizes`
 

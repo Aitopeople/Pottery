@@ -18,11 +18,20 @@ export interface DatePickerProps {
   "aria-label"?: string;
   /** Language of the calendar and of the date shown in the trigger, from `react-day-picker/locale`. English when unset. */
   locale?: CalendarProps["locale"];
+  /** The earliest month the calendar reaches; the year list starts there. 100 years before this year by default. */
+  startMonth?: Date;
+  /** The latest month the calendar reaches; the year list ends there. 10 years after this year by default. */
+  endMonth?: Date;
+  /** `"dropdown"` (the default) puts a month and a year list in the caption, to jump years; `"label"` shows the month as text, for dates that are always near. */
+  captionLayout?: "dropdown" | "label";
 }
 
 const formatDate = (d: Date, locale: CalendarProps["locale"]) => new Intl.DateTimeFormat(locale?.code ?? "en-US", { dateStyle: "medium" }).format(d);
 
-export function DatePicker({ value, onChange, placeholder = "Pick a date", locale, disabled, invalid, defaultOpen = false, autoFocus, className, ...props }: DatePickerProps) {
+/** January of the year `years` away from this one. */
+const yearsFromNow = (years: number, edge: "start" | "end" = "start") => new Date(new Date().getFullYear() + years, edge === "start" ? 0 : 11, 1);
+
+export function DatePicker({ value, onChange, placeholder = "Pick a date", locale, disabled, invalid, defaultOpen = false, autoFocus, className, startMonth, endMonth, captionLayout = "dropdown", ...props }: DatePickerProps) {
   const [open, setOpen] = React.useState(defaultOpen);
   const [inner, setInner] = React.useState<Date | undefined>(value);
   const date = value ?? inner;
@@ -62,6 +71,9 @@ export function DatePicker({ value, onChange, placeholder = "Pick a date", local
           autoFocus
           selected={date}
           defaultMonth={date}
+          captionLayout={captionLayout}
+          startMonth={startMonth ?? (captionLayout === "dropdown" ? yearsFromNow(-100) : undefined)}
+          endMonth={endMonth ?? (captionLayout === "dropdown" ? yearsFromNow(10, "end") : undefined)}
           onSelect={(d) => {
             setInner(d);
             onChange?.(d);

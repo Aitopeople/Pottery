@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Command as Cmdk, useCommandState } from "cmdk";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { cn, isComposing } from "@/lib/utils";
 
 const defaultLabels = { list: "Suggestions" };
 const LabelsContext = React.createContext(defaultLabels);
@@ -11,17 +11,31 @@ export interface CommandProps extends React.ComponentProps<typeof Cmdk> {
   labels?: Partial<typeof defaultLabels>;
 }
 
-export function Command({ className, labels, ...props }: CommandProps) {
+export function Command({ className, labels, onKeyDown, ...props }: CommandProps) {
   return (
     <LabelsContext.Provider value={{ ...defaultLabels, ...labels }}>
-      <Cmdk data-slot="command" className={cn("flex w-full flex-col overflow-hidden rounded-lg border border-line bg-surface text-fg", className)} {...props} />
+      <Cmdk
+        data-slot="command"
+        className={cn("flex w-full flex-col overflow-hidden rounded-lg border border-line bg-surface text-fg", className)}
+        // cmdk ignores the Enter that commits an IME composition, but calls this handler first: keep
+        // that Enter from it too, so a product's own Enter shortcut does not run on half-typed text.
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && isComposing(event)) return;
+          onKeyDown?.(event);
+        }}
+        {...props}
+      />
     </LabelsContext.Provider>
   );
 }
 
-export function CommandInput({ className, ...props }: React.ComponentProps<typeof Cmdk.Input>) {
+export function CommandInput({ className, onKeyDown, ...props }: React.ComponentProps<typeof Cmdk.Input>) {
   return (
     <Cmdk.Input
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && isComposing(event)) return;
+        onKeyDown?.(event);
+      }}
       className={cn(
         "h-control-lg w-full border-b border-line bg-transparent px-md text-body-sm outline-hidden placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus",
         className,

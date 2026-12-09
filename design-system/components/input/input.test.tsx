@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Input } from "@/components/ui/input";
@@ -26,5 +26,21 @@ describe("Input keyboard", () => {
     );
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "On" }));
+  });
+});
+
+describe("Input IME", () => {
+  it("does not pass on the Enter that commits a composition, by isComposing or Safari's keyCode 229", async () => {
+    const user = userEvent.setup();
+    const onKeyDown = vi.fn();
+    render(<Input aria-label="Search orders" onKeyDown={onKeyDown} />);
+    const input = screen.getByRole("textbox", { name: "Search orders" });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(onKeyDown).not.toHaveBeenCalled();
+    await user.click(input);
+    await user.keyboard("{Enter}");
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(onKeyDown.mock.calls[0][0].key).toBe("Enter");
   });
 });
