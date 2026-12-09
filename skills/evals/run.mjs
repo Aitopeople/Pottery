@@ -231,8 +231,11 @@ async function runAgent(job, project) {
   }
 }
 
-async function score(project, before) {
-  const res = await run(process.execPath, [join(here, "score.mjs"), project, "--base", "HEAD", "--before", before, "--verify", "--typecheck"], { cwd: project });
+async function score(job, project, before) {
+  // The request's own words are not a leak of a template's example domain (sampleLeak).
+  const request = join(scratch, `${job.label}-request.txt`);
+  writeFileSync(request, [job.task.prompt, job.task.promptEn].filter(Boolean).join("\n"));
+  const res = await run(process.execPath, [join(here, "score.mjs"), project, "--base", "HEAD", "--before", before, "--request", request, "--verify", "--typecheck"], { cwd: project });
   try {
     return JSON.parse(res.stdout);
   } catch {
@@ -300,7 +303,7 @@ async function runJob(job) {
     }
     await stage(scoring, async () => {
       log(`${job.label}: scoring`);
-      const metrics = await score(prepared.project, prepared.before);
+      const metrics = await score(job, prepared.project, prepared.before);
       // What the agent told the person about verify, next to what verify found.
       if (metrics.verify) metrics.verify.reported = reportedVerifyErrors(result);
       writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);

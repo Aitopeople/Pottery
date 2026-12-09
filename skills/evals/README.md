@@ -91,6 +91,7 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 | `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
 | `oneLanguage` | `sample()` calls missing a language | Lower |
 | `verifyErrors` | `pottery verify --changed` | Lower |
+| `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in the lines the run added, page, `content.ts` and stories included; words the task's prompt uses are left out. Empty when the run installed no template | Lower |
 | `verifyMisreported` | The verify error count in the agent's final message differs from `verifyErrors` (1) or matches (0); empty when it reported none | Lower |
 | `typecheckOk` | `tsc --noEmit` passed (1) or not (0) | Higher |
 | `costUsd`, `turns`, `minutes` | The agent's run | Lower |
