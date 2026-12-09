@@ -50,4 +50,4 @@ jobs:
 
       - run: pnpm typecheck
       # Includes the design system's component tests: axe on every story (light and dark) and keyboard tests.
-      - run: pnpm test
+      - run: pnpm test:all

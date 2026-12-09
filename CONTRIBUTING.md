@@ -12,7 +12,15 @@ pnpm build
 pnpm test
 ```
 
-`pnpm build` runs `tsc -b` in each package in dependency order (core → dashboard → cli), so a second build only recompiles what changed. Deleting a package's `dist` forces a full rebuild of it. After a failing run, `pnpm test:failed` reruns only the tests that failed.
+`pnpm build` runs `tsc -b` in each package in dependency order (core → dashboard → cli), so a second build only recompiles what changed. Deleting a package's `dist` forces a full rebuild of it.
+
+| Command | Runs |
+| --- | --- |
+| `pnpm test` | The unit and component tests, without the slow ones |
+| `pnpm test:changed` | Only the tests that import a file changed since the last commit: use it while you work |
+| `pnpm test:slow` | The tests that start a browser or a dev server (`*.slow.test.ts`) |
+| `pnpm test:all` | Everything; CI runs this |
+| `pnpm test:failed` | The tests that failed last time |
 
 pnpm 12 does not install a package version until it has been public for a day (`minimumReleaseAge`). A version released today fails to resolve until tomorrow; leave the setting on.
 
@@ -33,7 +41,7 @@ cd design-system && node ../packages/cli/dist/index.js tokens build && node ../p
 git diff --exit-code -- design-system/tokens design-system/registry   # generated files are committed
 cd design-system && node ../packages/cli/dist/index.js maturity && cd ..
 pnpm typecheck
-pnpm test
+pnpm test:all
 ```
 
 ## Conventions
@@ -42,7 +50,7 @@ pnpm test
 - **Components.** Built-in text defaults to English and is overridable with a `labels` prop; story sample text uses `sample({ en, ko })`. A component's own affordance icons are inline SVG; content icons come from `lucide-react`. Expose class conflicts as props rather than asking for override classes.
 - **Maturity.** New components start at `experimental`. Promotion follows the gates in [`design-system/MATURITY.md`](design-system/MATURITY.md).
 - **Skills.** A skill in `skills/<name>/` is knowledge (`## Rules`) or a procedure (`## Inputs`, `## Steps`, `## Done when`), opens with one judgment line as a quote, and ends with `## Before you finish`: a table of what to look for in the code and how to fix it. Rules have ids (`P1`, `B2`) and live in one skill; another skill names it instead of restating the rule. `SKILL.ko.md` mirrors the sections, rule ids and table rows. `pnpm test` checks all of this, and that every command, flag, Drift rule and skill a skill names exists. A change meant to make agents do better is measured with `skills/evals`.
-- **Rendering checks.** `pottery verify` needs Playwright's Chromium (`pnpm exec playwright install chromium`). Its browser test runs where Chromium is installed and is skipped in CI.
+- **Rendering checks.** `pottery verify` needs Playwright's Chromium (`pnpm exec playwright install chromium`). Its browser test (`pnpm test:slow`) runs where Chromium is installed and is skipped in CI.
 - **Commits.** One topic per commit, an imperative subject line, and a body that says why.
 
 ## Releases

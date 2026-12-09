@@ -16,7 +16,8 @@ function cliCommands(): Record<string, string[]> {
 }
 
 describe.runIf(existsSync(bin))("the skills in this repository", () => {
-  it("pass the skill format check against the built CLI", () => {
+  // Starts the CLI once per command to read its help: about 3 seconds alone, more on a busy machine.
+  it("pass the skill format check against the built CLI", { timeout: 30_000 }, () => {
     const commands = cliCommands();
     expect(commands.verify).toContain("--changed");
     expect(commands.init).toContain("--no-skills");

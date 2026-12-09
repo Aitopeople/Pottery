@@ -8,7 +8,10 @@
   },
   "scripts": {
     "build": "pnpm --filter \"./packages/*\" run build",
-    "test": "vitest run",
+    "test": "vitest run --project packages --project design-system",
+    "test:changed": "vitest run --changed --project packages --project design-system",
+    "test:slow": "vitest run --project slow",
+    "test:all": "vitest run",
     "test:failed": "vitest run --lastFailed",
     "typecheck": "pnpm -r run typecheck",
     "pottery": "node packages/cli/dist/index.js"
