@@ -1,0 +1,56 @@
+{
+  "name": "dashboard-overview",
+  "title": "Dashboard overview",
+  "description": "Answers \"how are we doing right now?\": up to six headline numbers first, then the main trend, then a detail table to explore, under one row of page-wide filters",
+  "i18n": {
+    "ko": {
+      "description": "\"지금 상태가 어떤가\"에 답하는 화면. 주요 지표(최대 6개)를 먼저, 그다음 주 추세 차트와 탐색용 세부 표를 두고, 페이지 전체 필터는 한 줄에 둔다"
+    }
+  },
+  "dependencies": [
+    "recharts@^3.11.3"
+  ],
+  "registryDependencies": [
+    "page-shell",
+    "stat",
+    "chart",
+    "card",
+    "table",
+    "select",
+    "toggle-group",
+    "empty",
+    "skeleton",
+    "alert",
+    "button",
+    "stack",
+    "flex",
+    "utils"
+  ],
+  "files": [
+    { "path": "page.tsx", "target": "dashboard-overview.tsx", "type": "registry:page" },
+    { "path": "parts/OverviewFilters.tsx", "target": "dashboard-overview/parts/OverviewFilters.tsx", "type": "registry:component" },
+    { "path": "parts/KpiStrip.tsx", "target": "dashboard-overview/parts/KpiStrip.tsx", "type": "registry:component" },
+    { "path": "parts/TrendCard.tsx", "target": "dashboard-overview/parts/TrendCard.tsx", "type": "registry:component" },
+    { "path": "parts/BreakdownTable.tsx", "target": "dashboard-overview/parts/BreakdownTable.tsx", "type": "registry:component" },
+    { "path": "parts/DashboardSkeleton.tsx", "target": "dashboard-overview/parts/DashboardSkeleton.tsx", "type": "registry:component" },
+    { "path": "parts/LoadError.tsx", "target": "dashboard-overview/parts/LoadError.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "dashboard-overview.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "How are we doing right now?",
+      "keywords": ["dashboard", "overview", "kpi", "metrics", "summary", "status", "trend", "대시보드", "현황", "지표", "요약", "추세"],
+      "notFor": ["one metric explored in depth", "one record's detail", "a list people work through", "comparing two segments or periods"],
+      "parts": {
+        "KpiStrip": "required",
+        "TrendCard": "required",
+        "OverviewFilters": "optional",
+        "BreakdownTable": "optional",
+        "DashboardSkeleton": "required",
+        "LoadError": "required"
+      }
+    }
+  }
+}

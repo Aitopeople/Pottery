@@ -1,0 +1,56 @@
+{
+  "name": "dashboard-comparison",
+  "title": "Dashboard comparison",
+  "description": "Answers \"how do A and B differ?\" for two segments or periods: both sides side by side in one chart, the exact gaps in a table, and optional totals above",
+  "i18n": {
+    "ko": {
+      "description": "\"A와 B(세그먼트나 기간)는 어떻게 다른가\"에 답하는 화면. 두 대상을 한 차트에 나란히 두고, 정확한 차이는 표로, 합계는 선택으로 위에 둔다"
+    }
+  },
+  "dependencies": [
+    "recharts@^3.11.3"
+  ],
+  "registryDependencies": [
+    "page-shell",
+    "stat",
+    "chart",
+    "card",
+    "table",
+    "select",
+    "toggle-group",
+    "empty",
+    "skeleton",
+    "alert",
+    "button",
+    "stack",
+    "flex",
+    "utils"
+  ],
+  "files": [
+    { "path": "page.tsx", "target": "dashboard-comparison.tsx", "type": "registry:page" },
+    { "path": "parts/ComparisonFilters.tsx", "target": "dashboard-comparison/parts/ComparisonFilters.tsx", "type": "registry:component" },
+    { "path": "parts/ComparisonKpis.tsx", "target": "dashboard-comparison/parts/ComparisonKpis.tsx", "type": "registry:component" },
+    { "path": "parts/ComparisonChart.tsx", "target": "dashboard-comparison/parts/ComparisonChart.tsx", "type": "registry:component" },
+    { "path": "parts/DifferenceTable.tsx", "target": "dashboard-comparison/parts/DifferenceTable.tsx", "type": "registry:component" },
+    { "path": "../dashboard-overview/parts/DashboardSkeleton.tsx", "target": "dashboard-overview/parts/DashboardSkeleton.tsx", "type": "registry:component" },
+    { "path": "../dashboard-overview/parts/LoadError.tsx", "target": "dashboard-overview/parts/LoadError.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "dashboard-comparison.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "How do A and B differ?",
+      "keywords": ["dashboard", "compare", "comparison", "versus", "segments", "a/b", "period over period", "비교", "대비", "차이", "세그먼트", "기간 비교"],
+      "notFor": ["how things stand overall", "one metric explored in depth", "one record's detail", "a list people work through"],
+      "parts": {
+        "ComparisonFilters": "required",
+        "ComparisonChart": "required",
+        "ComparisonKpis": "optional",
+        "DifferenceTable": "optional",
+        "DashboardSkeleton": "required",
+        "LoadError": "required"
+      }
+    }
+  }
+}
