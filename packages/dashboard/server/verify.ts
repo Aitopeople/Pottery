@@ -39,7 +39,7 @@ export interface Condition {
 }
 
 export interface VerifyFinding {
-  kind: "render" | "exception" | "console" | "axe" | "overflow" | "clipped";
+  kind: "render" | "exception" | "console" | "axe" | "overflow" | "clipped" | "flow";
   severity: "error" | "warn";
   message: string;
   /** axe rule id. */
@@ -212,6 +212,17 @@ interface PwPage {
   evaluate<T>(fn: string): Promise<T>;
   addScriptTag(options: { path: string }): Promise<unknown>;
   screenshot(options: { path: string; fullPage: boolean }): Promise<unknown>;
+  getByRole(role: string, options: { name: string | RegExp }): PwLocator;
+  getByLabel(text: string | RegExp): PwLocator;
+  keyboard: { press(key: string): Promise<void> };
+}
+export interface PwLocator {
+  click(options: { timeout: number }): Promise<void>;
+  tap(options: { timeout: number }): Promise<void>;
+  fill(value: string, options: { timeout: number }): Promise<void>;
+  selectOption(value: string, options: { timeout: number }): Promise<unknown>;
+  waitFor(options: { state: "visible"; timeout: number }): Promise<void>;
+  evaluate<T>(fn: (el: Element) => T, arg?: unknown, options?: { timeout: number }): Promise<T>;
 }
 interface PwContext {
   newPage(): Promise<PwPage>;
@@ -287,8 +298,72 @@ const CLIPPED = `(() => {
   return out;
 })()`;
 
+/** A name in a flow step: text (a case-insensitive substring, as Playwright matches it) or a RegExp the preview flattened. */
+export type FlowName = string | { regex: string; flags: string };
+/** One step of a story's flow, as the preview exposes it (`window.__POTTERY_FLOW__`). */
+export type FlowStep =
+  | { click: { role: string; name: FlowName } }
+  | { fill: { label: FlowName; value: string } }
+  | { select: { label: FlowName; option: FlowName } }
+  | { press: string }
+  | { waitFor: { role: string; name: FlowName } };
+
+/** How long one step waits for what it acts on. A real screen answers a click well within this. */
+export const FLOW_STEP_TIMEOUT = 5_000;
+
+const toName = (name: FlowName): string | RegExp => (typeof name === "string" ? name : new RegExp(name.regex, name.flags));
+const showName = (name: FlowName) => (typeof name === "string" ? `“${name}”` : `/${name.regex}/${name.flags}`);
+
+export function describeStep(step: FlowStep): string {
+  if ("click" in step) return `click ${step.click.role} ${showName(step.click.name)}`;
+  if ("fill" in step) return `fill ${showName(step.fill.label)}`;
+  if ("select" in step) return `select ${showName(step.select.option)} in ${showName(step.select.label)}`;
+  if ("press" in step) return `press ${step.press}`;
+  return `wait for ${step.waitFor.role} ${showName(step.waitFor.name)}`;
+}
+
+/**
+ * Plays a story's flow with real input: a click is a tap under `input:touch`, and every target is found
+ * by its role and accessible name or by its label, the way a person or a screen reader finds it. Stops
+ * at the first step that cannot be done and returns it as a finding; the checks then run on the screen
+ * as it was left, so the screenshot shows where the flow got stuck.
+ */
+export async function runFlow(page: Pick<PwPage, "getByRole" | "getByLabel" | "keyboard">, steps: FlowStep[], touch: boolean): Promise<VerifyFinding | null> {
+  const options = { timeout: FLOW_STEP_TIMEOUT };
+  for (const [i, step] of steps.entries()) {
+    try {
+      if ("click" in step) {
+        const target = page.getByRole(step.click.role, { name: toName(step.click.name) });
+        await (touch ? target.tap(options) : target.click(options));
+      } else if ("fill" in step) {
+        await page.getByLabel(toName(step.fill.label)).fill(step.fill.value, options);
+      } else if ("select" in step) {
+        const field = page.getByLabel(toName(step.select.label));
+        // A native <select> takes the option directly; the design system's Select is a button and a list.
+        if (await field.evaluate((el) => el.tagName === "SELECT", undefined, options)) {
+          await field.selectOption(typeof step.select.option === "string" ? step.select.option : step.select.option.regex, options);
+        } else {
+          await (touch ? field.tap(options) : field.click(options));
+          const option = page.getByRole("option", { name: toName(step.select.option) });
+          await (touch ? option.tap(options) : option.click(options));
+        }
+      } else if ("press" in step) {
+        await page.keyboard.press(step.press);
+      } else if ("waitFor" in step) {
+        await page.getByRole(step.waitFor.role, { name: toName(step.waitFor.name) }).waitFor({ state: "visible", ...options });
+      } else {
+        return { kind: "flow", severity: "error", message: `step ${i + 1}: unknown step ${JSON.stringify(step).slice(0, 80)}` };
+      }
+    } catch (error) {
+      const reason = (error instanceof Error ? error.message : String(error)).split("\n")[0].replace(/^\w+\.\w+: /, "").slice(0, 200);
+      return { kind: "flow", severity: "error", message: `step ${i + 1} (${describeStep(step)}): ${reason}` };
+    }
+  }
+  return null;
+}
+
 const viewportHeight = (width: number) => (width <= 480 ? 800 : width <= 1024 ? 1024 : 900);
-const safe = (text: string) => text.replace(/[^a-zA-Z0-9.-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 120) || "_";
+const safe =(text: string) => text.replace(/[^a-zA-Z0-9.-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 120) || "_";
 
 async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, out: string, root: string): Promise<VerifyRun> {
   const context = await browser.newContext({
@@ -312,6 +387,14 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     // Browser text size: rem-based tokens scale with the root font size.
     if (condition.textScale !== 1) await page.evaluate(`document.documentElement.style.fontSize = "${condition.textScale * 100}%"`);
     await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
+    // A story with a flow is checked where its steps lead, not where it starts.
+    const flow = await page.evaluate<FlowStep[] | null>("window.__POTTERY_FLOW__ || null");
+    if (flow) {
+      await page.evaluate(SETTLE);
+      const stuck = await runFlow(page, flow, condition.input === "touch");
+      if (stuck) findings.push(stuck);
+      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
+    }
     await page.evaluate(SETTLE);
     const failed = await page.evaluate<string | null>(`(() => { const el = document.querySelector("[data-pottery-error]"); return el ? el.textContent.split("\\n")[0].slice(0, 300) : null; })()`);
     if (failed) findings.push({ kind: "render", severity: "error", message: failed });

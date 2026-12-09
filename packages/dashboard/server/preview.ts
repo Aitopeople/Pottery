@@ -203,13 +203,27 @@ async function render(id, nextOverrides) {
   const story = mod[name] || {};
   const baseArgs = { ...(meta.args || {}), ...(story.args || {}) };
   const args = { ...baseArgs, ...overrides };
-  post({ type: "pottery:story", id, hasRender: !!story.render, args: describeArgs(mod, meta, args) });
+  const flow = flowOf(story);
+  window.__POTTERY_FLOW__ = flow;
+  post({ type: "pottery:story", id, hasRender: !!story.render, args: describeArgs(mod, meta, args), flowSteps: flow ? flow.length : 0 });
   const decorators = [...(story.decorators || []), ...(meta.decorators || []), ...(setup.decorators || (setup.default && setup.default.decorators) || [])];
   // A story without render draws meta.component itself; tag it so inspect mode can edit its args.
   const tagged = { ...args, "data-pottery-src": "story:" + id, "data-pottery-module": file.split("/").pop().split(".stories.")[0] };
   let Story = () => story.render ? story.render(args) : createElement(meta.component, tagged);
   for (const d of decorators) { const Inner = Story; Story = () => d(Inner); }
   root.render(boundaryFor(id, createElement(Story)));
+}
+
+/**
+ * A story's flow (the clicks and typing that lead to the state it shows), as plain data \`pottery verify\`
+ * reads from the page: a RegExp name becomes { regex, flags }. A flow may be a function, so the names it
+ * builds with sample() follow the language the page was opened in.
+ */
+function flowOf(story) {
+  const raw = typeof story.flow === "function" ? story.flow() : story.flow;
+  if (!Array.isArray(raw) || !raw.length) return null;
+  const plain = (v) => (v instanceof RegExp ? { regex: v.source, flags: v.flags } : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v);
+  return raw.map(plain);
 }
 
 /**
@@ -229,7 +243,8 @@ async function renderPage(id, seq) {
   const mod = await load();
   if (seq !== renderSeq) return;
   const Page = name === "default" ? mod.default : mod[name];
-  post({ type: "pottery:story", id, hasRender: true, args: [] });
+  window.__POTTERY_FLOW__ = null;
+  post({ type: "pottery:story", id, hasRender: true, args: [], flowSteps: 0 });
   if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", { "data-pottery-error": "" }, L.notComponent + id)); return; }
   const decorators = setup.decorators || (setup.default && setup.default.decorators) || [];
   let View = () => createElement(Page);

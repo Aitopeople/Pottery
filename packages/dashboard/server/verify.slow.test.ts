@@ -30,4 +30,13 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
     }
     expect(existsSync(join(example, report.output, "report.json"))).toBe(true);
   });
+
+  it("plays a story's flow in every condition and checks where it leads", { timeout: 180_000 }, async () => {
+    // RowActions clicks (taps, under touch) a row's actions button by its name in the page's language,
+    // then waits for a menu item: a flow that did not open the menu is reported as a flow error.
+    const id = "src/pages/order-table.stories.tsx::RowActions";
+    const report = await runVerify({ root: example, targets: [id] });
+    expect(report.runs).toHaveLength(report.conditions.length);
+    for (const run of report.runs) expect(run.findings.filter((f) => f.severity === "error"), run.condition).toEqual([]);
+  });
 });

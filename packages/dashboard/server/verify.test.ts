@@ -1,10 +1,66 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { StoryEntry } from "./preview.js";
-import { DEFAULT_MATRIX, loadMatrix, planConditions, selectTargets } from "./verify.js";
+import { DEFAULT_MATRIX, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets } from "./verify.js";
 
 // The browser test that renders a story is in verify.slow.test.ts.
 const repo = resolve(import.meta.dirname, "../../..");
+
+/** A page with a few named elements; acting on any other name fails the way Playwright's timeout does. */
+function fakePage(present: Record<string, { tag?: string }>) {
+  const calls: string[] = [];
+  const locator = (key: string): PwLocator => {
+    const act = (what: string) => async () => {
+      if (!(key in present)) throw new Error(`locator.${what}: Timeout 5000ms exceeded.\nCall log: …`);
+      calls.push(`${what} ${key}`);
+    };
+    return {
+      click: act("click"),
+      tap: act("tap"),
+      fill: async (value: string) => (await act("fill")(), calls.push(`  = ${value}`) && undefined),
+      selectOption: async (value: string) => (await act("selectOption")(), calls.push(`  = ${value}`)),
+      waitFor: act("waitFor"),
+      evaluate: async <T>(fn: (el: Element) => T) => fn({ tagName: present[key]?.tag ?? "BUTTON" } as Element),
+    };
+  };
+  const name = (n: string | RegExp) => (typeof n === "string" ? n : `/${n.source}/`);
+  return {
+    calls,
+    page: {
+      getByRole: (role: string, { name: n }: { name: string | RegExp }) => locator(`${role}:${name(n)}`),
+      getByLabel: (label: string | RegExp) => locator(`label:${name(label)}`),
+      keyboard: { press: async (key: string) => void calls.push(`press ${key}`) },
+    },
+  };
+}
+
+describe("runFlow", () => {
+  it("plays each step in order, tapping under touch input", async () => {
+    const { page, calls } = fakePage({ "button:Refund": {}, "label:Amount": {}, "label:Reason": {}, "option:/Damaged/": {}, "alertdialog:Refund 15,000원?": {} });
+    const steps: FlowStep[] = [
+      { click: { role: "button", name: "Refund" } },
+      { fill: { label: "Amount", value: "15000" } },
+      { select: { label: "Reason", option: { regex: "Damaged", flags: "" } } },
+      { press: "Enter" },
+      { waitFor: { role: "alertdialog", name: "Refund 15,000원?" } },
+    ];
+    expect(await runFlow(page, steps, true)).toBeNull();
+    expect(calls).toEqual(["tap button:Refund", "fill label:Amount", "  = 15000", "tap label:Reason", "tap option:/Damaged/", "press Enter", "waitFor alertdialog:Refund 15,000원?"]);
+  });
+
+  it("chooses a native select's option directly", async () => {
+    const { page, calls } = fakePage({ "label:Status": { tag: "SELECT" } });
+    expect(await runFlow(page, [{ select: { label: "Status", option: "Paid" } }], false)).toBeNull();
+    expect(calls).toEqual(["selectOption label:Status", "  = Paid"]);
+  });
+
+  it("stops at the first step it cannot do and says which, by role and name", async () => {
+    const { page, calls } = fakePage({ "button:More": {} });
+    const finding = await runFlow(page, [{ click: { role: "button", name: "More" } }, { click: { role: "menuitem", name: "환불" } }, { press: "Enter" }], false);
+    expect(finding).toEqual({ kind: "flow", severity: "error", message: "step 2 (click menuitem “환불”): Timeout 5000ms exceeded." });
+    expect(calls).toEqual(["click button:More"]);
+  });
+});
 
 describe("planConditions", () => {
   it("runs the baseline, one axis at a time, Korean and reduced motion, and names what it cannot run", async () => {
