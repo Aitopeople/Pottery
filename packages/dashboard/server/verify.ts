@@ -263,12 +263,29 @@ const AXE_RUN = `(async () => {
   return result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 5).map((n) => n.target.join(" ")) }));
 })()`;
 
-/** Fonts loaded and entrance animations done (bounded), so screenshots show the settled state. */
+/**
+ * Fonts loaded and entrance animations done (bounded), so screenshots and axe see the settled state. An
+ * entrance often starts a frame after its element appears (Base UI removes `data-starting-style` on the next
+ * frame), so one look is not enough: it looks again each frame until three frames pass with nothing running.
+ * Otherwise axe measures a dialog mid-fade and reports the colours of a half-transparent button.
+ */
 const SETTLE = `(async () => {
   await document.fonts.ready;
-  const running = document.getAnimations().filter((a) => a.effect && a.effect.getTiming().iterations !== Infinity);
-  await Promise.race([Promise.allSettled(running.map((a) => a.finished)), new Promise((r) => setTimeout(r, 1500))]);
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+  const deadline = performance.now() + 1500;
+  let quiet = 0;
+  while (quiet < 3 && performance.now() < deadline) {
+    const running = document.getAnimations().filter((a) => (a.pending || a.playState === "running") && a.effect && a.effect.getTiming().iterations !== Infinity);
+    if (running.length === 0) {
+      quiet++;
+      await frame();
+      continue;
+    }
+    quiet = 0;
+    await Promise.race([Promise.allSettled(running.map((a) => a.finished)), new Promise((r) => setTimeout(r, Math.max(0, deadline - performance.now())))]);
+  }
+  await frame();
+  await frame();
 })()`;
 
 /** Elements reaching past the right edge, when the document scrolls sideways. */
