@@ -1,0 +1,58 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "timeline",
+  "type": "registry:ui",
+  "title": "Timeline",
+  "description": "What happened to one record, newest first: who did what, and when",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "timeline.tsx",
+      "type": "registry:ui",
+      "target": "timeline.tsx",
+      "content": "import * as React from \"react\";\nimport { formatDateTime } from \"@/lib/format\";\nimport { cn } from \"@/lib/utils\";\n\nconst defaultLabels = { empty: \"No activity yet\" };\n\nexport interface TimelineProps extends Omit<React.ComponentProps<\"ol\">, \"children\"> {\n  /** Names the list for screen readers: \"Account history\". */\n  label: string;\n  /** TimelineItems. They are shown newest first, whatever order they come in. */\n  children?: React.ReactNode;\n  /** Shown in place of the list when there are no items. Defaults to `labels.empty`. */\n  empty?: React.ReactNode;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n}\n\nconst timeOf = (node: React.ReactNode): number => {\n  if (!React.isValidElement<TimelineItemProps>(node)) return Number.NaN;\n  const t = node.props.time;\n  return t instanceof Date ? t.getTime() : typeof t === \"number\" ? t : Number.NaN;\n};\n\n/**\n * What happened to one record, newest first: who did what, and when. Items are sorted by `time`, newest\n * first; items the same time keep their order.\n */\nexport function Timeline({ label, empty, labels, className, children, ...props }: TimelineProps) {\n  const l = { ...defaultLabels, ...labels };\n  const nodes = React.Children.toArray(children);\n  const times = nodes.map(timeOf);\n  // Sorted only when every item has a time; anything else keeps the order it came in.\n  const items = times.some(Number.isNaN)\n    ? nodes\n    : nodes.map((node, index) => ({ node, index, time: times[index] })).sort((a, b) => b.time - a.time || a.index - b.index).map(({ node }) => node);\n  if (items.length === 0) {\n    return (\n      <p data-slot=\"timeline-empty\" className={cn(\"text-body-sm text-fg-subtle\", className)}>\n        {empty ?? l.empty}\n      </p>\n    );\n  }\n  return (\n    <ol data-slot=\"timeline\" aria-label={label} className={cn(\"flex flex-col\", className)} {...props}>\n      {items}\n    </ol>\n  );\n}\n\nexport interface TimelineItemProps extends Omit<React.ComponentProps<\"li\">, \"children\"> {\n  /** When it happened. Written with `formatDateTime` in the reader's language, in a `<time>` element. */\n  time: Date | number;\n  /** Who did it: a person, or the system. */\n  actor?: React.ReactNode;\n  /** What happened, as a sentence: \"Changed the plan from Free to Pro\". */\n  children: React.ReactNode;\n}\n\n/** One event: a marker on the line, who and when, then what happened. */\nexport function TimelineItem({ time, actor, className, children, ...props }: TimelineItemProps) {\n  const date = new Date(time);\n  return (\n    <li data-slot=\"timeline-item\" className={cn(\"group/item grid grid-cols-[auto_minmax(0,1fr)] gap-x-sm\", className)} {...props}>\n      {/* The marker and the line down to the next item; decorative, the list order carries the sequence. */}\n      <span aria-hidden className=\"flex flex-col items-center\">\n        <span className=\"mt-2xs size-(--spacing-xs) shrink-0 rounded-max bg-primary\" />\n        <span className=\"w-px flex-1 bg-line group-last/item:hidden\" />\n      </span>\n      <div className=\"flex min-w-0 flex-col gap-3xs pb-lg group-last/item:pb-0\">\n        <p className=\"flex flex-wrap items-baseline gap-x-xs text-label-sm text-fg-subtle\">\n          {actor != null && <span data-slot=\"timeline-actor\" className=\"font-medium wrap-anywhere text-fg\">{actor}</span>}\n          <time data-slot=\"timeline-time\" dateTime={date.toISOString()} className=\"tabular-nums\">\n            {formatDateTime(date)}\n          </time>\n        </p>\n        <div data-slot=\"timeline-content\" className=\"text-body-sm wrap-anywhere text-fg\">\n          {children}\n        </div>\n      </div>\n    </li>\n  );\n}\n"
+    },
+    {
+      "path": "timeline.stories.tsx",
+      "type": "registry:example",
+      "target": "timeline.stories.tsx",
+      "content": "import { Timeline, TimelineItem } from \"@/components/ui/timeline\";\nimport { formatMoney } from \"@/lib/format\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Data display/Timeline\", component: Timeline };\n\nconst label = () => sample({ en: \"Account history\", ko: \"계정 기록\" });\nconst labels = () => sample({ en: undefined, ko: { empty: \"아직 기록이 없어요\" } });\nconst at = (day: number, hour: number, minute: number) => new Date(2026, 11, day, hour, minute);\n\nconst events = () => [\n  <TimelineItem key=\"grade\" time={at(8, 14, 20)} actor={sample({ en: \"Alex Kim (support)\", ko: \"박지훈 (고객지원)\" })}>\n    {sample({ en: \"Changed the plan from Free to Pro\", ko: \"등급을 일반에서 VIP로 바꿨어요\" })}\n  </TimelineItem>,\n  <TimelineItem key=\"phone\" time={at(8, 9, 5)} actor={sample({ en: \"Jordan Lee\", ko: \"김서연\" })}>\n    {sample({ en: \"Updated the phone number\", ko: \"휴대폰 번호를 바꿨어요\" })}\n  </TimelineItem>,\n  <TimelineItem key=\"order\" time={at(6, 21, 41)} actor={sample({ en: \"Jordan Lee\", ko: \"김서연\" })}>\n    {sample({ en: \"Placed order #20261206-0142\", ko: \"주문 20261206-0142를 결제했어요\" })}\n  </TimelineItem>,\n  <TimelineItem key=\"dormant\" time={at(1, 3, 0)} actor={sample({ en: \"System\", ko: \"시스템\" })}>\n    {sample({ en: \"Woke the account from dormant after a sign-in\", ko: \"로그인해서 휴면 상태를 풀었어요\" })}\n  </TimelineItem>,\n];\n\n/** Four events, newest first: who did what, and when. */\nexport const Default = {\n  render: () => (\n    <Timeline label={label()} labels={labels()}>\n      {events()}\n    </Timeline>\n  ),\n};\n\n/** Items given oldest first are still shown newest first, sorted by `time`. */\nexport const SortedByTime = {\n  render: () => (\n    <Timeline label={label()} labels={labels()}>\n      {events().reverse()}\n    </Timeline>\n  ),\n};\n\n/** Events with no actor, such as automatic ones, show the time alone. */\nexport const NoActor = {\n  render: () => (\n    <Timeline label={label()} labels={labels()}>\n      <TimelineItem time={at(9, 0, 0)}>{sample({ en: \"Sent the yearly renewal reminder\", ko: \"연간 갱신 안내를 보냈어요\" })}</TimelineItem>\n      <TimelineItem time={at(2, 0, 0)}>{sample({ en: `Charged the yearly plan: ${formatMoney(99000, { locale: \"en\" })}`, ko: `연간 요금 ${formatMoney(99000, { locale: \"ko\" })}을 결제했어요` })}</TimelineItem>\n    </Timeline>\n  ),\n};\n\n/** Long text, and a long Korean name with no spaces, wrap under the marker's column. */\nexport const LongContent = {\n  render: () => (\n    <div className=\"max-w-[24rem]\">\n      <Timeline label={label()} labels={labels()}>\n        <TimelineItem time={at(8, 14, 20)} actor={sample({ en: \"Maximilian Featherstonehaugh-Montgomery (operations)\", ko: \"남궁프란체스카마리아알렉산드라 (운영팀)\" })}>\n          {sample({\n            en: `Refunded ${formatMoney(1234567890, { locale: \"en\" })} to the original card after the customer reported that the parcel arrived damaged and sent photos`,\n            ko: `고객이파손된택배사진을보내서원래결제한카드로${formatMoney(1234567890, { locale: \"ko\" })}을환불했어요`,\n          })}\n        </TimelineItem>\n        <TimelineItem time={at(7, 10, 0)} actor={sample({ en: \"System\", ko: \"시스템\" })}>\n          {sample({ en: \"Opened a return request\", ko: \"반품 요청을 열었어요\" })}\n        </TimelineItem>\n      </Timeline>\n    </div>\n  ),\n};\n\n/** No events yet: a line that says so instead of an empty list. */\nexport const Empty = {\n  render: () => <Timeline label={label()} labels={labels()} />,\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Timeline",
+        "TimelineItem"
+      ],
+      "tokens": [
+        "color.fg.default",
+        "color.fg.subtle",
+        "color.line.default",
+        "color.primary.default",
+        "font-weight.medium",
+        "radius.max",
+        "spacing.2xs",
+        "spacing.3xs",
+        "spacing.lg",
+        "spacing.sm",
+        "spacing.xs",
+        "text.body-sm",
+        "text.label-sm"
+      ],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "한 레코드에 일어난 일을 최신순으로 보여 준다. 누가, 언제, 무엇을 했는지"
+        }
+      }
+    }
+  }
+}

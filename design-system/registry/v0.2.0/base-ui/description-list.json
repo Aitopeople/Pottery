@@ -1,0 +1,52 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "description-list",
+  "type": "registry:ui",
+  "title": "Description list",
+  "description": "Terms and their values for one record, read rather than edited, in one or two columns by width",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "description-list.tsx",
+      "type": "registry:ui",
+      "target": "description-list.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nconst defaultLabels = { empty: \"Not provided\" };\n\nconst LabelsContext = React.createContext(defaultLabels);\n\nexport interface DescriptionListProps extends React.ComponentProps<\"dl\"> {\n  /**\n   * `auto` (default): one column, two once the list's own width reaches `container.md`. `1`: always one\n   * column, for a narrow panel or values that read best stacked.\n   */\n  columns?: \"auto\" | 1;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n}\n\n/**\n * Terms and their values, the fields of one record read rather than edited: a member's email, plan, joined\n * date. One or two columns by the space it gets.\n */\nexport function DescriptionList({ columns = \"auto\", labels, className, children, ...props }: DescriptionListProps) {\n  const l = React.useMemo(() => ({ ...defaultLabels, ...labels }), [labels]);\n  return (\n    // The wrapper is the container the columns follow, so a list in a side panel stays one column.\n    <div data-slot=\"description-list\" data-columns={columns} className={cn(\"@container\", className)}>\n      <dl className={cn(\"grid grid-cols-1 gap-x-xl gap-y-md\", columns === \"auto\" && \"@md:grid-cols-2\")} {...props}>\n        <LabelsContext.Provider value={l}>{children}</LabelsContext.Provider>\n      </dl>\n    </div>\n  );\n}\n\nexport interface DescriptionItemProps extends Omit<React.ComponentProps<\"div\">, \"children\"> {\n  /** What the value is: \"Email\", \"Plan\". */\n  term: React.ReactNode;\n  /** The value. Nothing (null, undefined or \"\") shows a dash, read as `labels.empty`. */\n  children?: React.ReactNode;\n  /** `full` takes the whole row in two columns, for a long value such as an address or a note. */\n  span?: \"auto\" | \"full\";\n}\n\nconst isEmpty = (node: React.ReactNode) => node == null || node === \"\" || node === false;\n\n/** One term and its value. */\nexport function DescriptionItem({ term, span = \"auto\", className, children, ...props }: DescriptionItemProps) {\n  const l = React.useContext(LabelsContext);\n  return (\n    <div data-slot=\"description-item\" data-span={span} className={cn(\"flex min-w-0 flex-col gap-3xs\", span === \"full\" && \"@md:col-span-2\", className)} {...props}>\n      <dt className=\"text-label-sm text-fg-subtle\">{term}</dt>\n      <dd className=\"text-body-sm wrap-anywhere text-fg\">\n        {isEmpty(children) ? (\n          <>\n            <span aria-hidden className=\"text-fg-subtle\">\n              —\n            </span>\n            <span className=\"sr-only\">{l.empty}</span>\n          </>\n        ) : (\n          children\n        )}\n      </dd>\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "description-list.stories.tsx",
+      "type": "registry:example",
+      "target": "description-list.stories.tsx",
+      "content": "import { DescriptionItem, DescriptionList } from \"@/components/ui/description-list\";\nimport { formatDate, formatMoney } from \"@/lib/format\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Data display/Description list\", component: DescriptionList };\n\nconst labels = () => sample({ en: undefined, ko: { empty: \"입력되지 않음\" } });\nconst joined = new Date(2024, 2, 14);\n\nconst member = () => (\n  <>\n    <DescriptionItem term={sample({ en: \"Name\", ko: \"이름\" })}>{sample({ en: \"Jordan Lee\", ko: \"김서연\" })}</DescriptionItem>\n    <DescriptionItem term={sample({ en: \"Member ID\", ko: \"회원 번호\" })}>M-2024-031487</DescriptionItem>\n    <DescriptionItem term={sample({ en: \"Email\", ko: \"이메일\" })}>jordan.lee@example.com</DescriptionItem>\n    <DescriptionItem term={sample({ en: \"Plan\", ko: \"등급\" })}>{sample({ en: \"Pro, billed yearly\", ko: \"VIP (연간 결제)\" })}</DescriptionItem>\n    <DescriptionItem term={sample({ en: \"Joined\", ko: \"가입일\" })}>{formatDate(joined)}</DescriptionItem>\n    <DescriptionItem term={sample({ en: \"Sign-in\", ko: \"로그인 방식\" })}>{sample({ en: \"Email and password\", ko: \"이메일, 카카오\" })}</DescriptionItem>\n  </>\n);\n\n/** A member's details: one column when narrow, two once the list is wide enough. */\nexport const Default = {\n  render: () => <DescriptionList labels={labels()}>{member()}</DescriptionList>,\n};\n\n/** `columns={1}`: always stacked, for a side panel or a narrow card. */\nexport const OneColumn = {\n  render: () => (\n    <DescriptionList columns={1} labels={labels()}>\n      {member()}\n    </DescriptionList>\n  ),\n};\n\n/** `span=\"full\"`: an address and a note take the whole row in two columns. */\nexport const FullSpan = {\n  render: () => (\n    <DescriptionList labels={labels()}>\n      <DescriptionItem term={sample({ en: \"Name\", ko: \"이름\" })}>{sample({ en: \"Jordan Lee\", ko: \"김서연\" })}</DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Phone\", ko: \"휴대폰 번호\" })}>{sample({ en: \"+1 415 555 0142\", ko: \"010-2481-5079\" })}</DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Shipping address\", ko: \"배송지\" })} span=\"full\">\n        {sample({ en: \"Apt 4B, 1450 Market Street, San Francisco, CA 94103, United States\", ko: \"06236 서울특별시 강남구 테헤란로 152, 12층 1203호\" })}\n      </DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Note\", ko: \"메모\" })} span=\"full\">\n        {sample({ en: \"Asked to be called before delivery; leave parcels with the building manager.\", ko: \"배송 전에 전화를 원함. 부재 시 관리실에 맡겨 달라고 요청함.\" })}\n      </DescriptionItem>\n    </DescriptionList>\n  ),\n};\n\n/** A value that was never entered: a dash on screen, \"Not provided\" for screen readers. */\nexport const EmptyValue = {\n  render: () => (\n    <DescriptionList labels={labels()}>\n      <DescriptionItem term={sample({ en: \"Name\", ko: \"이름\" })}>{sample({ en: \"Jordan Lee\", ko: \"김서연\" })}</DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Phone\", ko: \"휴대폰 번호\" })}>{null}</DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Company\", ko: \"회사명\" })}>{\"\"}</DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Marketing email\", ko: \"마케팅 수신\" })}>{sample({ en: \"Opted out\", ko: \"수신 거부\" })}</DescriptionItem>\n    </DescriptionList>\n  ),\n};\n\n/** A long email and a long Korean name with no spaces wrap inside their column. */\nexport const LongValues = {\n  render: () => (\n    <DescriptionList labels={labels()}>\n      <DescriptionItem term={sample({ en: \"Name\", ko: \"이름\" })}>{sample({ en: \"Maximilian Alexander Featherstonehaugh-Montgomery\", ko: \"남궁프란체스카마리아알렉산드라\" })}</DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Email\", ko: \"이메일\" })}>maximilian.featherstonehaugh.montgomery@long-company-name-example.co.kr</DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Company\", ko: \"회사명\" })}>{sample({ en: \"International Business Logistics and Fulfilment Services Ltd\", ko: \"주식회사글로벌물류풀필먼트서비스코리아\" })}</DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Lifetime spend\", ko: \"누적 구매액\" })}>{formatMoney(1234567890)}</DescriptionItem>\n    </DescriptionList>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "DescriptionList",
+        "DescriptionItem"
+      ],
+      "tokens": [
+        "color.fg.default",
+        "color.fg.subtle",
+        "spacing.3xs",
+        "spacing.md",
+        "spacing.xl",
+        "text.body-sm",
+        "text.label-sm"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "한 레코드의 항목과 값을 읽기용으로 보여 준다. 폭에 따라 1열 또는 2열이다"
+        }
+      }
+    }
+  }
+}

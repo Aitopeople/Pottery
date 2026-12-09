@@ -1,0 +1,53 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "masked-value",
+  "type": "registry:ui",
+  "title": "Masked value",
+  "description": "A personal value hidden until a person asks to see it and the product allows it; a refused reveal says so",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "button",
+    "description-list"
+  ],
+  "files": [
+    {
+      "path": "masked-value.tsx",
+      "type": "registry:ui",
+      "target": "masked-value.tsx",
+      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { cn } from \"@/lib/utils\";\n\nconst defaultLabels = {\n  reveal: \"Show\",\n  hide: \"Hide\",\n  checking: \"Checking…\",\n  hidden: \"Hidden\",\n  refused: \"You don't have permission to see this.\",\n  failed: \"Couldn't check your permission. Try again.\",\n};\n\nexport type MaskedValueState = \"hidden\" | \"checking\" | \"revealed\" | \"refused\" | \"failed\";\n\nexport interface MaskedValueProps extends Omit<React.ComponentProps<\"span\">, \"children\"> {\n  /** The full value, shown once a reveal is allowed. */\n  value: React.ReactNode;\n  /** What shows while hidden: \"010-****-5678\", \"kim***@example.com\". Screen readers hear `maskedLabel` instead. */\n  masked: React.ReactNode;\n  /**\n   * Called on every reveal. The product checks permission (and may log the view) and resolves `true` to show\n   * the value or `false` to refuse. A rejection is shown as a failed check the person can try again.\n   */\n  onReveal: () => boolean | Promise<boolean>;\n  /** What screen readers hear while hidden. Defaults to `labels.hidden`; say what part shows, e.g. \"Hidden, ends in 5678\". */\n  maskedLabel?: string;\n  /** What the value is (\"Phone number\"): names the group, so the Show button says what it shows. */\n  name?: string;\n  /** Called when the person hides the value again. */\n  onHide?: () => void;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n}\n\n/**\n * A personal value (a phone number, an email) hidden until a person asks to see it and the product allows it.\n * A refused reveal says so; the value stays hidden.\n */\nexport function MaskedValue({ value, masked, onReveal, maskedLabel, name, onHide, labels, className, ...props }: MaskedValueProps) {\n  const l = { ...defaultLabels, ...labels };\n  const [state, setState] = React.useState<MaskedValueState>(\"hidden\");\n  const request = React.useRef(0);\n  React.useEffect(() => () => void request.current++, []);\n\n  const reveal = async () => {\n    const id = ++request.current;\n    setState(\"checking\");\n    let allowed: boolean;\n    try {\n      allowed = await onReveal();\n    } catch {\n      if (id === request.current) setState(\"failed\");\n      return;\n    }\n    if (id === request.current) setState(allowed ? \"revealed\" : \"refused\");\n  };\n  const hide = () => {\n    request.current++;\n    setState(\"hidden\");\n    onHide?.();\n  };\n\n  const revealed = state === \"revealed\";\n  const message = state === \"refused\" ? l.refused : state === \"failed\" ? l.failed : null;\n  return (\n    <span data-slot=\"masked-value\" data-state={state} role=\"group\" aria-label={name} className={cn(\"inline-flex flex-col\", className)} {...props}>\n      <span className=\"inline-flex flex-wrap items-center gap-xs\">\n        {/* Polite, so the value is read out when it appears, and \"Hidden\" when it goes. */}\n        <span data-slot=\"masked-value-text\" aria-live=\"polite\" className=\"text-body-sm wrap-anywhere text-fg tabular-nums\">\n          {revealed ? (\n            value\n          ) : (\n            <>\n              <span aria-hidden>{masked}</span>\n              <span className=\"sr-only\">{maskedLabel ?? l.hidden}</span>\n            </>\n          )}\n        </span>\n        <Button\n          variant=\"ghost\"\n          size=\"sm\"\n          disabled={state === \"checking\"}\n          focusableWhenDisabled\n          onClick={revealed ? hide : reveal}\n          className=\"-my-2xs\"\n        >\n          {state === \"checking\" ? l.checking : revealed ? l.hide : l.reveal}\n        </Button>\n      </span>\n      {/* Always in the document, so the message is announced when it fills in. */}\n      <span data-slot=\"masked-value-message\" role=\"status\" className={cn(\"text-label-sm text-danger-fg\", message != null && \"mt-3xs\")}>\n        {message}\n      </span>\n    </span>\n  );\n}\n"
+    },
+    {
+      "path": "masked-value.stories.tsx",
+      "type": "registry:example",
+      "target": "masked-value.stories.tsx",
+      "content": "import { DescriptionItem, DescriptionList } from \"@/components/ui/description-list\";\nimport { MaskedValue } from \"@/components/ui/masked-value\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Data display/Masked value\", component: MaskedValue };\n\n// English is written out (the built-in text) so the pseudo-translation check covers the built-in labels too.\nconst labels = () =>\n  sample({\n    en: { reveal: \"Show\", hide: \"Hide\", checking: \"Checking…\", hidden: \"Hidden\", refused: \"You don't have permission to see this.\", failed: \"Couldn't check your permission. Try again.\" },\n    ko: { reveal: \"보기\", hide: \"숨기기\", checking: \"확인하는 중…\", hidden: \"가려짐\", refused: \"볼 수 있는 권한이 없어요.\", failed: \"권한을 확인하지 못했어요. 다시 시도해 주세요.\" },\n  });\n\n// Stand-in permission checks; a product asks its server, which may also log the view.\nconst allows = () => Promise.resolve(true);\nconst refuses = () => Promise.resolve(false);\nconst neverAnswers = () => new Promise<boolean>(() => undefined);\nconst fails = () => Promise.reject(new Error(\"Permission service unavailable\"));\n\nconst show = () => sample({ en: \"Show\", ko: \"보기\" });\n\nconst phone = (onReveal: () => Promise<boolean>) => (\n  <MaskedValue\n    name={sample({ en: \"Phone number\", ko: \"휴대폰 번호\" })}\n    value={sample({ en: \"+1 415 555 0142\", ko: \"010-2481-5079\" })}\n    masked={sample({ en: \"+1 415 ••• ••42\", ko: \"010-****-5079\" })}\n    maskedLabel={sample({ en: \"Hidden, ends in 42\", ko: \"가려짐, 끝자리 5079\" })}\n    onReveal={onReveal}\n    labels={labels()}\n  />\n);\n\n/** Hidden until asked: the masked form on screen, \"Hidden, ends in 42\" for screen readers. */\nexport const Default = { render: () => phone(allows) };\n\n/** Show was allowed: the full value, and a Hide button in its place. */\nexport const Revealed = {\n  render: () => phone(allows),\n  flow: () => [{ click: { role: \"button\", name: show() } }, { waitFor: { role: \"button\", name: sample({ en: \"Hide\", ko: \"숨기기\" }) } }],\n};\n\n/** The product is checking permission: the button says so and cannot be pressed twice. */\nexport const Checking = {\n  render: () => phone(neverAnswers),\n  flow: () => [{ click: { role: \"button\", name: show() } }, { waitFor: { role: \"button\", name: sample({ en: \"Checking…\", ko: \"확인하는 중…\" }) } }],\n};\n\n/** The product refused: the value stays hidden and a line says why. */\nexport const Refused = {\n  render: () => phone(refuses),\n  flow: () => [{ click: { role: \"button\", name: show() } }],\n};\n\n/** The check itself failed: the value stays hidden and the person can try again. */\nexport const Failed = {\n  render: () => phone(fails),\n  flow: () => [{ click: { role: \"button\", name: show() } }],\n};\n\n/** On a member's detail page: personal values hidden inside a DescriptionList, each revealed on its own. */\nexport const InDescriptionList = {\n  render: () => (\n    <DescriptionList labels={sample({ en: undefined, ko: { empty: \"입력되지 않음\" } })}>\n      <DescriptionItem term={sample({ en: \"Name\", ko: \"이름\" })}>{sample({ en: \"Jordan Lee\", ko: \"김서연\" })}</DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Phone number\", ko: \"휴대폰 번호\" })}>{phone(allows)}</DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Email\", ko: \"이메일\" })}>\n        <MaskedValue name={sample({ en: \"Email\", ko: \"이메일\" })} value=\"jordan.lee@example.com\" masked=\"jo•••••@example.com\" onReveal={allows} labels={labels()} />\n      </DescriptionItem>\n      <DescriptionItem term={sample({ en: \"Date of birth\", ko: \"생년월일\" })}>\n        <MaskedValue name={sample({ en: \"Date of birth\", ko: \"생년월일\" })} value=\"1991-04-23\" masked=\"••••-••-••\" onReveal={refuses} labels={labels()} />\n      </DescriptionItem>\n    </DescriptionList>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "MaskedValue"
+      ],
+      "tokens": [
+        "color.danger.fg",
+        "color.fg.default",
+        "spacing.2xs",
+        "spacing.3xs",
+        "spacing.xs",
+        "text.body-sm",
+        "text.label-sm"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "개인정보 값을 가려 두었다가, 사용자가 요청하고 제품이 허락하면 보여 준다. 거부되면 그 사실을 알린다"
+        }
+      }
+    }
+  }
+}

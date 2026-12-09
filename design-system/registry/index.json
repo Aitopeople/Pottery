@@ -30,6 +30,22 @@
       }
     },
     {
+      "name": "address-field",
+      "title": "Address field",
+      "description": "An address in three steps with no provider built in: search, pick a result, type the detail",
+      "i18n": {
+        "ko": {
+          "description": "공급자를 내장하지 않은 3단계 주소 입력. 검색하고, 결과를 고르고, 상세 주소를 입력한다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "AddressField"
+      ]
+    },
+    {
       "name": "alert",
       "title": "Alert",
       "description": "An inline message that communicates status or a warning",
@@ -238,6 +254,25 @@
       ]
     },
     {
+      "name": "business-number-field",
+      "title": "Business number field",
+      "description": "A Korean business registration number: ten digits shown as 000-00-00000, the check digit tested on blur, an optional status lookup",
+      "i18n": {
+        "ko": {
+          "description": "한국 사업자등록번호 입력. 숫자 10자리를 000-00-00000으로 보여 주고, 포커스를 잃을 때 검증번호를 확인하며, 상태 조회는 선택이다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "BusinessNumberField",
+        "businessNumberDigits",
+        "formatBusinessNumber",
+        "isValidBusinessNumber"
+      ]
+    },
+    {
       "name": "button",
       "title": "Button",
       "description": "An action button in primary, secondary, ghost and danger variants",
@@ -436,10 +471,10 @@
     {
       "name": "combobox",
       "title": "Combobox",
-      "description": "A searchable select for picking one value from a fixed set",
+      "description": "A searchable select for picking one value, or several as chips, from a fixed set",
       "i18n": {
         "ko": {
-          "description": "검색해서 정해진 값 중 하나를 고르는 선택 상자"
+          "description": "검색해서 정해진 값 중 하나를, 또는 여럿을 칩으로 고르는 선택 상자"
         }
       },
       "implementations": {
@@ -519,17 +554,18 @@
     {
       "name": "data-table",
       "title": "Data Table",
-      "description": "A table rendered from column definitions and row data, with row selection and an empty state",
+      "description": "A table rendered from column definitions and row data, with row selection, sorting in client or server mode, skeleton loading and an empty state",
       "i18n": {
         "ko": {
-          "description": "열 정의와 행 데이터로 그리는 표. 행 선택과 빈 상태를 지원한다"
+          "description": "열 정의와 행 데이터로 그리는 표. 행 선택, 클라이언트·서버 모드 정렬, Skeleton 로딩, 빈 상태를 지원한다"
         }
       },
       "implementations": {
         "base-ui": "beta"
       },
       "exports": [
-        "DataTable"
+        "DataTable",
+        "nextSort"
       ]
     },
     {
@@ -546,6 +582,40 @@
       },
       "exports": [
         "DatePicker"
+      ]
+    },
+    {
+      "name": "date-range-picker",
+      "title": "Date Range Picker",
+      "description": "A period input with quick presets, typed dates, a calendar with year navigation and an optional date basis",
+      "i18n": {
+        "ko": {
+          "description": "빠른 기간 버튼, 직접 입력, 연도를 옮길 수 있는 달력, 선택적인 기간 기준을 갖춘 기간 입력"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "DateRangePicker",
+        "parseDateInput"
+      ]
+    },
+    {
+      "name": "description-list",
+      "title": "Description list",
+      "description": "Terms and their values for one record, read rather than edited, in one or two columns by width",
+      "i18n": {
+        "ko": {
+          "description": "한 레코드의 항목과 값을 읽기용으로 보여 준다. 폭에 따라 1열 또는 2열이다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "DescriptionList",
+        "DescriptionItem"
       ]
     },
     {
@@ -696,6 +766,39 @@
       ]
     },
     {
+      "name": "error-summary",
+      "title": "Error summary",
+      "description": "The errors of a submitted form, shown above it: takes focus when it appears and links each message to its field",
+      "i18n": {
+        "ko": {
+          "description": "제출한 폼의 오류를 폼 위에 모아 보여 준다. 나타날 때 포커스를 받고, 각 메시지는 해당 필드로 가는 링크다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "ErrorSummary"
+      ]
+    },
+    {
+      "name": "export-dialog",
+      "title": "Export Dialog",
+      "description": "A dialog that exports rows to a file: which rows and columns, and for personal data a reason and a file password. Making the file is the product's job",
+      "i18n": {
+        "ko": {
+          "description": "행을 파일로 내보내는 대화상자. 어떤 행과 열을 넣을지 고르고, 개인정보라면 사유와 파일 비밀번호를 받는다. 파일을 만드는 일은 제품이 한다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "ExportDialog",
+        "exportDialogLabels"
+      ]
+    },
+    {
       "name": "field",
       "title": "Field",
       "description": "An input unit that ties together a label, control, help text and error",
@@ -821,6 +924,23 @@
       }
     },
     {
+      "name": "import-dialog",
+      "title": "Import Dialog",
+      "description": "A dialog that imports rows from a file: the template, the file, the upload, and a result that reports partial success with the failed rows to download. Parsing the file is the product's job",
+      "i18n": {
+        "ko": {
+          "description": "파일에서 행을 가져오는 대화상자. 양식 내려받기, 파일 고르기, 업로드, 그리고 부분 성공과 실패한 행 내려받기를 보이는 결과까지. 파일을 읽는 일은 제품이 한다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "ImportDialog",
+        "importDialogLabels"
+      ]
+    },
+    {
       "name": "input",
       "title": "Input",
       "description": "A single-line text input",
@@ -937,6 +1057,22 @@
       },
       "exports": [
         "Marker"
+      ]
+    },
+    {
+      "name": "masked-value",
+      "title": "Masked value",
+      "description": "A personal value hidden until a person asks to see it and the product allows it; a refused reveal says so",
+      "i18n": {
+        "ko": {
+          "description": "개인정보 값을 가려 두었다가, 사용자가 요청하고 제품이 허락하면 보여 준다. 거부되면 그 사실을 알린다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "MaskedValue"
       ]
     },
     {
@@ -1229,6 +1365,25 @@
           "radius"
         ]
       }
+    },
+    {
+      "name": "search-panel",
+      "title": "Search panel",
+      "description": "The condition panel on top of a back-office list: a label column beside the conditions, Search and Reset, and an input that reads many values at once",
+      "i18n": {
+        "ko": {
+          "description": "백오피스 목록 위의 검색 조건 패널. 라벨 열과 조건 칸, 검색과 초기화 버튼, 여러 값을 한 번에 받는 입력"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "SearchPanel",
+        "SearchField",
+        "MultiValueInput",
+        "splitValues"
+      ]
     },
     {
       "name": "section",
@@ -1550,6 +1705,39 @@
       ]
     },
     {
+      "name": "time-field",
+      "title": "Time Field",
+      "description": "A time input typed or stepped part by part, on a 12- or 24-hour clock, with a minute step",
+      "i18n": {
+        "ko": {
+          "description": "시·분을 칸마다 입력하거나 화살표로 바꾸는 시간 입력. 12시간제와 24시간제, 분 단위를 고를 수 있다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "TimeField"
+      ]
+    },
+    {
+      "name": "timeline",
+      "title": "Timeline",
+      "description": "What happened to one record, newest first: who did what, and when",
+      "i18n": {
+        "ko": {
+          "description": "한 레코드에 일어난 일을 최신순으로 보여 준다. 누가, 언제, 무엇을 했는지"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Timeline",
+        "TimelineItem"
+      ]
+    },
+    {
       "name": "toast",
       "title": "Toast",
       "description": "Notification that briefly reports the result of an action, then disappears",
@@ -1687,10 +1875,10 @@
     {
       "name": "utils",
       "title": "cn",
-      "description": "Utility that merges class strings, sample() for story text in the preview's language, and Korean and English formatting for money, numbers, dates and particles",
+      "description": "Utility that merges class strings, sample() for story text in the preview's language, Korean and English formatting for money, numbers, dates and particles, and useTableQuery for a list page's state in the URL",
       "i18n": {
         "ko": {
-          "description": "클래스 문자열을 합치는 유틸리티, 미리보기 언어에 맞춰 스토리 문구를 고르는 sample(), 금액·숫자·날짜·조사를 한국어와 영어로 쓰는 서식 도우미"
+          "description": "클래스 문자열을 합치는 유틸리티, 미리보기 언어에 맞춰 스토리 문구를 고르는 sample(), 금액·숫자·날짜·조사를 한국어와 영어로 쓰는 서식 도우미, 목록 페이지 상태를 URL과 맞추는 useTableQuery"
         }
       },
       "implementations": {
@@ -1709,8 +1897,13 @@
         "formatRange",
         "formatCount",
         "josa",
+        "useTableQuery",
+        "parseTableQuery",
+        "serializeTableQuery",
+        "mergeTableQuery",
         "expansion",
-        "pseudoText"
+        "pseudoText",
+        "isComposing"
       ]
     },
     {
@@ -1778,10 +1971,26 @@
           "기간 비교"
         ],
         "notFor": [
-          "how things stand overall",
-          "one metric explored in depth",
-          "one record's detail",
-          "a list people work through"
+          {
+            "when": "how things stand overall",
+            "instead": "dashboard-overview"
+          },
+          {
+            "when": "one metric explored in depth",
+            "instead": "page-shell"
+          },
+          {
+            "when": "one record's detail",
+            "instead": "detail-page"
+          },
+          {
+            "when": "a list people work through",
+            "instead": "list-page"
+          },
+          {
+            "when": "more than three sides at once",
+            "instead": "dashboard-overview"
+          }
         ],
         "parts": {
           "ComparisonFilters": "required",
@@ -1790,7 +1999,73 @@
           "DifferenceTable": "optional",
           "DashboardSkeleton": "required",
           "LoadError": "required"
-        }
+        },
+        "context": [
+          {
+            "key": "title",
+            "required": true,
+            "en": "What is compared, in the product's words",
+            "ko": "무엇을 비교하는지, 제품에서 쓰는 말로"
+          },
+          {
+            "key": "sides",
+            "required": true,
+            "en": "The segments or periods people set against each other",
+            "ko": "서로 견주는 세그먼트나 기간"
+          },
+          {
+            "key": "measures",
+            "required": true,
+            "en": "The measures both sides have, each with its unit",
+            "ko": "두 대상이 함께 가진 지표와 각 단위"
+          },
+          {
+            "key": "periods",
+            "required": true,
+            "en": "The periods people pick",
+            "ko": "고르는 기간"
+          },
+          {
+            "key": "totals",
+            "required": false,
+            "en": "The totals whose gap is itself the answer",
+            "ko": "차이가 곧 답인 합계"
+          },
+          {
+            "key": "gaps",
+            "required": false,
+            "en": "The groups both sides split into, for the gap table",
+            "ko": "차이 표에 쓰는, 두 대상을 나누는 묶음"
+          },
+          {
+            "key": "empty",
+            "required": false,
+            "en": "Which measure at zero leaves nothing to compare, and what to say then",
+            "ko": "어느 지표가 0이면 비교할 것이 없는지, 그때 할 말"
+          }
+        ],
+        "sampleTerms": [
+          "sales by channel",
+          "revenue",
+          "orders",
+          "average order",
+          "channel",
+          "online store",
+          "mobile app",
+          "marketplaces",
+          "outerwear",
+          "pet supplies",
+          "채널별 매출",
+          "매출",
+          "주문 수",
+          "평균 주문 금액",
+          "채널",
+          "온라인 스토어",
+          "모바일 앱",
+          "오픈마켓",
+          "아우터",
+          "반려동물 용품"
+        ]
       }
     },
     {
@@ -1840,10 +2115,26 @@
           "추세"
         ],
         "notFor": [
-          "one metric explored in depth",
-          "one record's detail",
-          "a list people work through",
-          "comparing two segments or periods"
+          {
+            "when": "comparing two segments or periods",
+            "instead": "dashboard-comparison"
+          },
+          {
+            "when": "one metric explored in depth",
+            "instead": "page-shell"
+          },
+          {
+            "when": "one record's detail",
+            "instead": "detail-page"
+          },
+          {
+            "when": "a list people work through",
+            "instead": "list-page"
+          },
+          {
+            "when": "requests people move on, stage by stage",
+            "instead": "queue-page"
+          }
         ],
         "parts": {
           "KpiStrip": "required",
@@ -1852,7 +2143,75 @@
           "BreakdownTable": "optional",
           "DashboardSkeleton": "required",
           "LoadError": "required"
-        }
+        },
+        "context": [
+          {
+            "key": "title",
+            "required": true,
+            "en": "What the page measures, in the product's words",
+            "ko": "페이지가 무엇을 재는지, 제품에서 쓰는 말로"
+          },
+          {
+            "key": "kpis",
+            "required": true,
+            "en": "The few headline numbers someone checks first, and which way is good news",
+            "ko": "가장 먼저 확인하는 주요 숫자 몇 개와 어느 쪽이 좋은 소식인지"
+          },
+          {
+            "key": "series",
+            "required": true,
+            "en": "The measures that move over time, each with its unit",
+            "ko": "시간에 따라 움직이는 지표와 각 단위"
+          },
+          {
+            "key": "periods",
+            "required": true,
+            "en": "The periods people pick, and what each is compared with",
+            "ko": "고르는 기간과 각 기간을 무엇과 비교하는지"
+          },
+          {
+            "key": "segment",
+            "required": false,
+            "en": "The one segment people filter by: a channel, a region, a plan",
+            "ko": "거르는 세그먼트 하나: 채널, 지역, 요금제"
+          },
+          {
+            "key": "breakdown",
+            "required": false,
+            "en": "The groups the headline number splits into",
+            "ko": "주요 숫자를 나누는 묶음"
+          },
+          {
+            "key": "empty",
+            "required": false,
+            "en": "Which number at zero means nothing happened, and what to say then",
+            "ko": "어느 숫자가 0이면 아무 일도 없던 것인지, 그때 할 말"
+          }
+        ],
+        "sampleTerms": [
+          "store sales",
+          "revenue",
+          "orders",
+          "average order",
+          "refund rate",
+          "sales channel",
+          "online store",
+          "mobile app",
+          "marketplaces",
+          "outerwear",
+          "pet supplies",
+          "스토어 매출",
+          "매출",
+          "주문 수",
+          "평균 주문 금액",
+          "환불률",
+          "판매 채널",
+          "온라인 스토어",
+          "모바일 앱",
+          "오픈마켓",
+          "아우터",
+          "반려동물 용품"
+        ]
       }
     },
     {
@@ -1878,6 +2237,7 @@
         "dropdown-menu",
         "button",
         "badge",
+        "stat",
         "stack",
         "pagination",
         "empty",
@@ -1894,30 +2254,108 @@
           "index",
           "search",
           "filter",
-          "orders",
           "목록",
           "테이블",
           "리스트",
           "검색",
-          "필터",
-          "주문 목록"
+          "필터"
         ],
         "notFor": [
-          "one record's detail or edit form",
-          "a dashboard of headline numbers",
-          "settings saved with one button",
-          "a handful of items that fit on one screen without search"
+          {
+            "when": "one record's detail and what happens to it next",
+            "instead": "detail-page"
+          },
+          {
+            "when": "creating or editing one record",
+            "instead": "form-page"
+          },
+          {
+            "when": "requests waiting to be moved on, stage by stage",
+            "instead": "queue-page"
+          },
+          {
+            "when": "a dashboard of headline numbers",
+            "instead": "dashboard-overview"
+          },
+          {
+            "when": "settings saved with one button",
+            "instead": "settings-page"
+          },
+          {
+            "when": "a handful of items that fit on one screen without search",
+            "instead": "page-shell"
+          },
+          {
+            "when": "records people browse by picture",
+            "instead": "page-shell"
+          }
         ],
         "parts": {
           "ListToolbar": "required",
           "RecordTable": "required",
+          "FieldColumns": "required",
           "ListEmpty": "required",
           "ListLoading": "required",
           "ListError": "required",
           "RowActions": "optional",
-          "BulkActions": "optional",
-          "OrderColumns": "example"
-        }
+          "BulkActions": "optional"
+        },
+        "context": [
+          {
+            "key": "entity",
+            "required": true,
+            "en": "What one row is, as a noun people count in both languages",
+            "ko": "한 행이 무엇인지, 두 언어로 세는 이름"
+          },
+          {
+            "key": "fields",
+            "required": true,
+            "en": "The columns people scan and search by, and how each is written",
+            "ko": "훑어보고 검색하는 열과 각 열을 쓰는 방식"
+          },
+          {
+            "key": "statuses",
+            "required": false,
+            "en": "The states a row can be in, when people filter by them",
+            "ko": "행이 가질 수 있는 상태(상태로 거른다면)"
+          },
+          {
+            "key": "rowActions",
+            "required": false,
+            "en": "What can be done to one row",
+            "ko": "한 행에 할 수 있는 작업"
+          },
+          {
+            "key": "bulkActions",
+            "required": false,
+            "en": "What is done to many rows at once",
+            "ko": "여러 행에 한꺼번에 하는 작업"
+          },
+          {
+            "key": "text",
+            "required": false,
+            "en": "The page's title, what the search looks through, and the first action on an empty list",
+            "ko": "페이지 제목, 검색 대상, 빈 목록에서 할 첫 작업"
+          }
+        ],
+        "sampleTerms": [
+          "order",
+          "orders",
+          "order number",
+          "invoice",
+          "invoices",
+          "shipping",
+          "phone order",
+          "customer",
+          "주문",
+          "주문번호",
+          "주문 일시",
+          "결제 금액",
+          "송장",
+          "배송",
+          "전화 주문",
+          "고객"
+        ]
       }
     },
     {
@@ -1963,19 +2401,72 @@
           "계정"
         ],
         "notFor": [
-          "a toggle that applies at once with no save button",
-          "a flow of several steps, such as onboarding",
-          "creating a new record",
-          "a list of records"
+          {
+            "when": "a toggle that applies at once with no save button",
+            "instead": "page-shell"
+          },
+          {
+            "when": "a flow of several steps, such as onboarding",
+            "instead": "page-shell"
+          },
+          {
+            "when": "creating a new record or editing one record's fields",
+            "instead": "form-page"
+          },
+          {
+            "when": "a list of records",
+            "instead": "list-page"
+          },
+          {
+            "when": "settings so many that people navigate them by group",
+            "instead": "page-shell"
+          }
         ],
         "parts": {
           "SettingsSection": "required",
+          "SettingsFields": "required",
           "SaveBar": "required",
           "SaveError": "required",
           "SettingsLoading": "required",
-          "ListError": "required",
-          "StoreSettingsFields": "example"
-        }
+          "ListError": "required"
+        },
+        "context": [
+          {
+            "key": "title",
+            "required": true,
+            "en": "Whose settings these are, and what can be changed",
+            "ko": "누구의 설정인지, 무엇을 바꿀 수 있는지"
+          },
+          {
+            "key": "sections",
+            "required": true,
+            "en": "The groups of settings, and in each the fields with their rules, error messages and help",
+            "ko": "설정 묶음과 각 묶음의 필드, 그 규칙, 오류 문구, 도움말"
+          },
+          {
+            "key": "values",
+            "required": false,
+            "en": "The saved values, and the longest real ones",
+            "ko": "저장된 값과 실제로 가장 긴 값"
+          }
+        ],
+        "sampleTerms": [
+          "store",
+          "store name",
+          "store details",
+          "contact email",
+          "customer service phone",
+          "order notifications",
+          "low stock",
+          "running out",
+          "스토어",
+          "스토어 이름",
+          "스토어 정보",
+          "대표 이메일",
+          "고객센터",
+          "주문 알림",
+          "재고"
+        ]
       }
     }
   ]

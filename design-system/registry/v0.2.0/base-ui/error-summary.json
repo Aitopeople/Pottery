@@ -1,0 +1,60 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "error-summary",
+  "type": "registry:ui",
+  "title": "Error summary",
+  "description": "The errors of a submitted form, shown above it: takes focus when it appears and links each message to its field",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "button",
+    "field",
+    "input"
+  ],
+  "files": [
+    {
+      "path": "error-summary.tsx",
+      "type": "registry:ui",
+      "target": "error-summary.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nconst defaultLabels = { title: \"There is a problem\" };\n\nexport interface ErrorSummaryError {\n  /** The `id` of the field the message is about; the message links to `#id`. */\n  id: string;\n  /** What is wrong and how to fix it, the same words as the error next to the field. */\n  message: React.ReactNode;\n}\n\nexport interface ErrorSummaryProps extends Omit<React.ComponentProps<\"div\">, \"title\" | \"children\"> {\n  /** One entry per invalid field, in the order the fields appear. Empty renders nothing. */\n  errors: ErrorSummaryError[];\n  /** The heading. Defaults to `labels.title`, \"There is a problem\". */\n  title?: React.ReactNode;\n  /** The heading's level, to fit the page's outline. */\n  headingLevel?: 2 | 3;\n  /**\n   * Change it (a submit count, say) to take focus again while the summary stays shown, as after a second\n   * submit that still fails. The summary always takes focus when it appears.\n   */\n  focusKey?: unknown;\n  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */\n  labels?: Partial<typeof defaultLabels>;\n}\n\n/** The first thing a person can type into or choose inside `target`, or `target` itself. */\nfunction focusTarget(target: HTMLElement): HTMLElement {\n  if (target.matches(\"input, select, textarea, button, [tabindex]\")) return target;\n  return target.querySelector<HTMLElement>(\"input:not([type=hidden]), select, textarea, button, [tabindex]:not([tabindex='-1'])\") ?? target;\n}\n\n/**\n * The errors of a submitted form, above the form: it takes focus when it appears, and each message links to\n * its field. Follows the GOV.UK error summary pattern.\n */\nexport function ErrorSummary({ errors, title, headingLevel = 2, focusKey, labels, className, ...props }: ErrorSummaryProps) {\n  const l = { ...defaultLabels, ...labels };\n  const ref = React.useRef<HTMLDivElement>(null);\n  const shown = errors.length > 0;\n\n  React.useEffect(() => {\n    if (shown) ref.current?.focus();\n  }, [shown, focusKey]);\n\n  if (!shown) return null;\n  const Heading = headingLevel === 3 ? \"h3\" : \"h2\";\n\n  const goTo = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {\n    const target = document.getElementById(id);\n    if (!target) return; // Let the browser follow the hash.\n    event.preventDefault();\n    // Bring the field's label into view with it: the label says what the field is.\n    const label = Array.from(document.querySelectorAll(\"label\")).find((l) => l.htmlFor === id) ?? target.closest(\"fieldset\")?.querySelector(\"legend\") ?? target;\n    label.scrollIntoView?.({ block: \"start\" });\n    focusTarget(target).focus({ preventScroll: true });\n  };\n\n  return (\n    <div ref={ref} tabIndex={-1} data-slot=\"error-summary\" className={cn(\"rounded-md border border-danger-line bg-danger-subtle p-md text-danger-fg focus:outline-2 focus:outline-offset-2 focus:outline-focus\", className)} {...props}>\n      <div role=\"alert\" className=\"flex flex-col gap-xs\">\n        <Heading data-slot=\"error-summary-title\" className=\"text-body-md font-semibold\">\n          {title ?? l.title}\n        </Heading>\n        <ul data-slot=\"error-summary-list\" className=\"flex flex-col gap-2xs\">\n          {errors.map((error) => (\n            <li key={error.id}>\n              <a\n                href={`#${error.id}`}\n                onClick={(event) => goTo(event, error.id)}\n                className=\"rounded-sm text-body-sm font-medium underline underline-offset-4 wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\"\n              >\n                {error.message}\n              </a>\n            </li>\n          ))}\n        </ul>\n      </div>\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "error-summary.stories.tsx",
+      "type": "registry:example",
+      "target": "error-summary.stories.tsx",
+      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { ErrorSummary, type ErrorSummaryError } from \"@/components/ui/error-summary\";\nimport { Field, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { Input } from \"@/components/ui/input\";\nimport { sample } from \"@/lib/sample\";\n\nexport default { title: \"Forms/Error summary\", component: ErrorSummary };\n\nconst title = () => sample({ en: \"There is a problem\", ko: \"입력한 내용을 확인해 주세요\" });\n\nconst fields = () => [\n  { id: \"product-name\", label: sample({ en: \"Product name\", ko: \"상품명\" }), message: sample({ en: \"Enter a product name\", ko: \"상품명을 입력해 주세요\" }) },\n  { id: \"product-price\", label: sample({ en: \"Price\", ko: \"판매가\" }), message: sample({ en: \"Enter a price of 100 or more\", ko: \"판매가를 100원 이상으로 입력해 주세요\" }) },\n  { id: \"product-stock\", label: sample({ en: \"Stock\", ko: \"재고 수량\" }), message: sample({ en: \"Enter how many are in stock, 0 or more\", ko: \"재고 수량을 0개 이상으로 입력해 주세요\" }) },\n];\n\n/** A product form whose Save checks every field: the summary above, the same message next to each field. */\nfunction ProductForm({ submitted = false }: { submitted?: boolean }) {\n  const [values, setValues] = React.useState<Record<string, string>>({});\n  const [submits, setSubmits] = React.useState(submitted ? 1 : 0);\n  const list = fields();\n  const errors: ErrorSummaryError[] = submits > 0 ? list.filter((f) => !values[f.id]?.trim()).map((f) => ({ id: f.id, message: f.message })) : [];\n  return (\n    <form\n      noValidate\n      onSubmit={(event) => {\n        event.preventDefault();\n        setSubmits((n) => n + 1);\n      }}\n      className=\"flex max-w-[32rem] flex-col gap-lg\"\n    >\n      <ErrorSummary errors={errors} title={title()} focusKey={submits} />\n      {list.map((f) => {\n        const error = errors.find((e) => e.id === f.id);\n        return (\n          <Field key={f.id} invalid={error != null}>\n            <FieldLabel>{f.label}</FieldLabel>\n            <Input id={f.id} value={values[f.id] ?? \"\"} onValueChange={(v) => setValues((all) => ({ ...all, [f.id]: v }))} />\n            {error && <FieldError match>{error.message}</FieldError>}\n          </Field>\n        );\n      })}\n      <Button type=\"submit\" className=\"self-start\">\n        {sample({ en: \"Save product\", ko: \"상품 저장\" })}\n      </Button>\n    </form>\n  );\n}\n\n/** Three fields failed on submit: the summary is above the form and has focus; each message links to its field. */\nexport const Default = {\n  render: () => <ProductForm submitted />,\n};\n\n/** One error: the same heading and a list of one, so the summary always reads the same way. */\nexport const SingleError = {\n  render: () => (\n    <div className=\"max-w-[32rem]\">\n      <ErrorSummary title={title()} errors={[{ id: \"product-name\", message: sample({ en: \"Enter a product name\", ko: \"상품명을 입력해 주세요\" }) }]} />\n    </div>\n  ),\n};\n\n/** Long messages, including a Korean one with no spaces, wrap inside the summary. */\nexport const LongMessages = {\n  render: () => (\n    <div className=\"max-w-[24rem]\">\n      <ErrorSummary\n        title={title()}\n        errors={[\n          {\n            id: \"product-description\",\n            message: sample({\n              en: \"Enter a description of 20 characters or more, saying what the product is made of and how to look after it\",\n              ko: \"상품설명을소재와관리방법을포함해20자이상으로입력해주세요그래야구매자가상품을이해할수있어요\",\n            }),\n          },\n          { id: \"product-price\", message: sample({ en: \"Enter a price of 100 or more\", ko: \"판매가를 100원 이상으로 입력해 주세요\" }) },\n        ]}\n      />\n    </div>\n  ),\n};\n\n/** Saving an empty form: the summary appears above it and takes focus. */\nexport const AfterSubmit = {\n  render: () => <ProductForm />,\n  flow: () => [\n    { click: { role: \"button\", name: sample({ en: \"Save product\", ko: \"상품 저장\" }) } },\n    { waitFor: { role: \"link\", name: sample({ en: \"Enter a product name\", ko: \"상품명을 입력해 주세요\" }) } },\n  ],\n};\n\n/** Following a message's link puts focus in its field, with the field's label in view. */\nexport const FieldFocused = {\n  render: () => <ProductForm submitted />,\n  flow: () => [{ click: { role: \"link\", name: sample({ en: \"Enter a price of 100 or more\", ko: \"판매가를 100원 이상으로 입력해 주세요\" }) } }],\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "ErrorSummary"
+      ],
+      "tokens": [
+        "color.danger.fg",
+        "color.danger.line",
+        "color.danger.subtle",
+        "color.focus",
+        "font-weight.medium",
+        "font-weight.semibold",
+        "radius.md",
+        "radius.sm",
+        "spacing.2xs",
+        "spacing.md",
+        "spacing.xs",
+        "text.body-md",
+        "text.body-sm"
+      ],
+      "client": true,
+      "i18n": {
+        "ko": {
+          "description": "제출한 폼의 오류를 폼 위에 모아 보여 준다. 나타날 때 포커스를 받고, 각 메시지는 해당 필드로 가는 링크다"
+        }
+      }
+    }
+  }
+}
