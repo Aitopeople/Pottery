@@ -24,10 +24,11 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 - **B2** Map design variables (Figma or any other source) to tokens by value with `pottery find --value`, not by their names, unless a name is the token's path.
 - **B3** Lay out with the layout components (Stack for one direction, Flex and Wrap, Grid and SimpleGrid, Container for page width, Box for a padded block) instead of `div`s carrying flex and gap classes.
 - **B4** Sample data looks like production: names and titles of real length, including a long one; Korean names and text when Korean ships; numbers, dates and money through `@/lib/format`. No lorem ipsum, "Item 1" or "test".
+- **B5** Start a page from `pottery build "<idea>"`, which picks a template for it, or from `PageShell` alone when none fits. Keep the frame as it is; add and drop sections by the template's Composition principles. Delete the optional and example sections the job does not use.
 
 ## Steps
 
-1. **Parts.** Name the parts the screen is made of (a toolbar with search and a status filter, an orders table, a pagination row). For each, run `pottery find <what it does>` and pick the component. Write the list to `.pottery/work/<task>/values.md` under "Parts": part, component, installed or to add. A part no component covers: stop and ask whether it is a one-off, a recipe, or a new design-system component.
+1. **Parts.** For a page, start per B5 and write under "Template" in `.pottery/work/<task>/values.md` the template you picked (or `PageShell` alone), why it fits the job, and each section you dropped. Then name the parts the screen is made of (a toolbar with search and a status filter, an orders table, a pagination row). For each, run `pottery find <what it does>` and pick the component. Write the list to values.md under "Parts": part, component, installed or to add. A part no component covers: stop and ask whether it is a one-off, a recipe, or a new design-system component.
 2. **Values.** For every spacing, size, color, radius, type size, shadow and duration in the source, run `pottery find --value <value>`. Add a word for what it styles when the answer is ambiguous (`pottery find padding --value 16px`). Write each under "Values" in values.md: source value, token, difference. Apply B1 and ask.
 3. **Install.** `pottery add` the components the list needs, then install the packages it prints.
 4. **Assemble.** Write the screen from the components with the variants and props their specs name, laid out per B3, with data per B4 and text in every shipped language, worded per `pottery-copy`. Anything that enters, leaves or moves: `pottery-motion`. Anything that opens or changes after an action (a dialog, a confirm step, pending, an error) gets a story whose `flow` leads there, per `pottery-states` ST6.
@@ -41,7 +42,7 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 - Every value is a token, or the user answered the question about it.
 - `pottery check` has no errors and no new warnings in the files you touched, and the typecheck passes.
 - `pottery verify` on the new screen has no errors, and you looked at the screenshots step 6 names.
-- `.pottery/work/<task>/values.md` lists the parts and values.
+- `.pottery/work/<task>/values.md` lists the template (for a page), the parts and the values.
 
 ## Before you finish
 
@@ -51,6 +52,7 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 | A source value written straight into a class: `p-[`, `gap-[`, `w-[`, `text-[`, `rounded-[` | Its token from values.md (B1) |
 | `div`s with `flex`, `grid` and `gap-*` classes for page layout | Stack, Flex, Grid or Container (B3) |
 | Lorem ipsum, "Item 1", "Test", `example@example.com`, `1000` without formatting | Realistic data and `@/lib/format` (B4) |
+| The template's sample data or a section of it left in, though the job does not use it | Delete it, and list it under "Template" in values.md (B5) |
 | A value marked as a question in values.md with no answer | Ask, and wait (B1) |
 | No `.pottery/work/<task>/values.md` | Write it (step 1 and 2) |
 | A dialog or step that opens after a click, with no story that shows it | A story with a `flow` (`pottery-states` ST6, step 4) |

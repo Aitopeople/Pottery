@@ -4,7 +4,7 @@
 // score script, then a blind judge per task. Method after Astryx's vibe tests: naive prompts, isolated
 // runs, a separate judge, repeated runs, differences claimed only beyond the spread.
 //
-//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full] [--runs n] [--model opus]
+//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full[,full-no-templates]] [--runs n] [--model opus]
 //                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
 //                             [--use-login] [--finish <key.json>] [--serial]
 //
@@ -17,7 +17,7 @@ import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, summarize } from "./lib.mjs";
+import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, summarize, withoutTemplates } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../..");
@@ -25,8 +25,13 @@ const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
 const flag = (name) => args.includes(`--${name}`);
 
-const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy" };
-const CONFIGS = ["none", "thin", "full"];
+const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy", "07": "07-ops-dashboard", "08": "08-payment-failure-causes" };
+/**
+ * What the agent gets (README). `full-no-templates` is `full` with the page templates taken out, to
+ * measure what the templates add; it runs only when named, so the default battery stays 3 × 3.
+ */
+const CONFIGS = ["none", "thin", "full", "full-no-templates"];
+const DEFAULT_CONFIGS = ["none", "thin", "full"];
 /**
  * How much to run, by what the result is for (see README): `targeted` checks one change on the task and
  * configuration it touches, `screen` looks for a large regression across the battery, and only
@@ -40,7 +45,7 @@ const tasks = opt("tasks", "01,05,06").split(",").map((t) => {
   const file = TASKS[t] ?? t;
   return parseTask(t, readFileSync(join(here, "tasks", `${file}.md`), "utf8"));
 });
-const configs = opt("configs", CONFIGS.join(",")).split(",");
+const configs = opt("configs", DEFAULT_CONFIGS.join(",")).split(",");
 for (const c of configs) if (!CONFIGS.includes(c)) throw new Error(`unknown configuration ${c}; use ${CONFIGS.join(", ")}`);
 const runs = Number(opt("runs", String(TIERS[tier])));
 const model = opt("model", "opus");
@@ -153,6 +158,35 @@ function isolatedConfig(dir) {
   };
 }
 
+/**
+ * `full-no-templates`: takes the page templates out of a prepared worktree, so the agent has the full
+ * skills but no template to start from. Both places a template can be found go: its source folder
+ * (design-system/templates/, so it cannot be read and copied by hand) and the built registry the CLI's
+ * `build`, `find`, `info` and `add` read (the index entry and the item files). PageShell and Stat stay:
+ * they are components, and starting from PageShell alone is the way out the skills name. Returns the
+ * names taken out.
+ */
+function removeTemplates(wt) {
+  const system = join(wt, "design-system");
+  const sourceDir = join(system, "templates");
+  const sources = existsSync(sourceDir) ? readdirSync(sourceDir, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(sourceDir, e.name, "registry-item.json"))).map((e) => e.name) : [];
+  rmSync(sourceDir, { recursive: true, force: true });
+  const registry = join(system, "registry");
+  const indexFile = join(registry, "index.json");
+  const { index, removed } = withoutTemplates(JSON.parse(readFileSync(indexFile, "utf8")), sources);
+  writeFileSync(indexFile, `${JSON.stringify(index, null, 2)}\n`);
+  const names = [...new Set([...sources, ...removed])].sort();
+  // Built items live at registry/v<version>/<implementation>/<name>.json; match by name at any depth.
+  for (const file of readdirSync(registry, { recursive: true })) {
+    if (file.endsWith(".json") && names.includes(basename(file, ".json"))) rmSync(join(registry, file), { force: true });
+  }
+  // A template already installed in the project would still be there to copy.
+  const lock = JSON.parse(readFileSync(join(wt, "examples", "order-table", "pottery.lock"), "utf8"));
+  const installed = Object.keys({ ...lock.components, ...lock.templates }).filter((n) => names.includes(n));
+  if (installed.length) throw new Error(`full-no-templates: examples/order-table has ${installed.join(", ")} installed; take it out of the example first`);
+  return names;
+}
+
 /** A worktree at HEAD with dependencies, a build, and the configuration's skills committed as the starting point. */
 // Asynchronous, so a run can be prepared while another run's agent works.
 async function prepare(job, wt) {
@@ -164,7 +198,11 @@ async function prepare(job, wt) {
   const project = join(wt, "examples", "order-table");
   const skills = join(project, ".claude", "skills");
   if (job.config === "thin") cpSync(join(here, "configs", "thin"), skills, { recursive: true });
-  if (job.config === "full") cpSync(join(wt, "packages", "cli", "skills"), skills, { recursive: true, filter: (src) => !src.endsWith("README.md") });
+  if (job.config === "full" || job.config === "full-no-templates") cpSync(join(wt, "packages", "cli", "skills"), skills, { recursive: true, filter: (src) => !src.endsWith("README.md") });
+  if (job.config === "full-no-templates") {
+    const removed = removeTemplates(wt);
+    log(`${job.label}: took out ${removed.length ? `the templates (${removed.join(", ")})` : "no templates: there are none at HEAD, so this run is the same as full"}`);
+  }
   sh("git", ["add", "-A"], wt);
   sh("git", ["-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "-q", "--allow-empty", "-m", `eval setup (${job.label})`], wt);
   // Drift as the run found it, so the score counts only what the run added.

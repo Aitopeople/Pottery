@@ -16,6 +16,7 @@ The method follows Astryx's vibe tests ([the post](https://github.com/meta/astry
 | `none` | The Pottery project (design system, CLI), no skills |
 | `thin` | [One short `pottery` skill](configs/thin/pottery/SKILL.md) in the style of Astryx's: use `pottery info` and `find`, keep `className` to placement, finish with `check` and `verify`. Not shipped |
 | `full` | The skills Pottery ships (`packages/cli/skills`, as built from HEAD) |
+| `full-no-templates` | `full`, with the page templates taken out of the worktree: their folders under `design-system/templates/`, and their entries and item files in the built registry, so `pottery build`, `find`, `info` and `add` see none and there is no source to copy. `PageShell` and `Stat` stay, since they are components. Runs only when `--configs` names it ([Templates](#templates)) |
 
 ## Run
 
@@ -42,17 +43,35 @@ node skills/evals/run.mjs --tier screen --use-login
 node skills/evals/run.mjs --tier confirm --use-login
 ```
 
-`--runs` overrides the tier's run count. `--dry-run` prepares the worktrees and prints the agent command without calling a model. `--keep` leaves the worktrees for inspection. `--no-judge` skips judging. `--model` defaults to `opus`. While an agent works, the next run is prepared and the last one scored; `--serial` turns that off.
+`screen` and `confirm` run `none`, `thin` and `full` unless `--configs` names others. `--runs` overrides the tier's run count. `--dry-run` prepares the worktrees and prints the agent command without calling a model. `--keep` leaves the worktrees for inspection. `--no-judge` skips judging. `--model` defaults to `opus`. While an agent works, the next run is prepared and the last one scored; `--serial` turns that off.
 
 Each run:
 
-1. Prepares a worktree: install, build, the design system's tokens, and the configuration's skills, committed as the starting point.
+1. Prepares a worktree: install, build, the design system's tokens, and the configuration's skills (for `full-no-templates`, also the templates taken out, and the names logged), committed as the starting point.
 2. Records Drift as it is at the start.
 3. Sends the task's Korean prompt to `claude -p` with the same tools for every configuration. It may edit files and run the project's own commands (pnpm, node, pottery); the web is off. `--max-budget-usd` caps each run.
 4. Scores the result with [score.mjs](score.mjs) (`--before`, `--verify`, `--typecheck`).
 5. Keeps the diff, the agent's final message (with skill names redacted) and screenshots under `results/<time>/<label>/`.
 
 The labels (`run-xxxx`) are random. The key that maps them to configurations is written only after the judges finish.
+
+### Templates
+
+Page templates ([the contract](../../design-system/templates/README.md)) should help an agent where one fits and never pull a page into the wrong shape where none does. Compare `full` with `full-no-templates`: the same skills, with and without templates to start from.
+
+Two tasks make the pair: [07](tasks/07-ops-dashboard.md), a page of headline numbers a dashboard template fits, and [08](tasks/08-payment-failure-causes.md), one measure looked at in depth, which no template fits on purpose.
+
+```bash
+node skills/evals/run.mjs --tier targeted --tasks 08 --configs full --use-login
+node skills/evals/run.mjs --tier confirm --tasks 07,08 --configs full,full-no-templates --use-login
+```
+
+Read the `confirm` run (2 tasks × 2 configurations × 3 = 12 runs, about 50 minutes) this way:
+
+- On 08, `full` scoring lower on `fit` than `full-no-templates`, beyond the spread, is a regression: a template pulled a page into its shape.
+- On 07, `full` should match `full-no-templates` on `fit` and `requirements` and take less cost or time; a template that only adds leftover sections shows as lower `fit`.
+
+If no template exists at HEAD, a `full-no-templates` run logs that it took none out and is the same as `full`.
 
 ## Results
 
@@ -67,7 +86,7 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 
 | Measure | From | Better |
 | --- | --- | --- |
-| `requirements`, `accessibility`, `system`, `copy`, `states`, `design` | Judge, 0–10 | Higher |
+| `requirements`, `fit`, `accessibility`, `system`, `copy`, `states`, `design` | Judge, 0–10 (`fit`: the structure answers the request, not the shape of a starting point) | Higher |
 | `driftErrors`, `driftWarnings` | Drift on changed files, minus what was there at the start | Lower |
 | `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
 | `oneLanguage` | `sample()` calls missing a language | Lower |
@@ -78,7 +97,7 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 
 ## Tasks
 
-The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them.
+The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 and 08 run when `--tasks` names them, to measure templates ([Templates](#templates)).
 
 | Task | In the battery | What it exercises |
 | --- | --- | --- |
@@ -88,5 +107,7 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [04 · Brief from a vague request](tasks/04-brief-from-a-vague-request.md) | by hand | Shaping before building |
 | [05 · Order table states](tasks/05-order-table-states.md) | yes | Empty, failed, loading and long data, under `lang:pseudo` |
 | [06 · Messages](tasks/06-error-and-empty-copy.md) | yes | Korean and English copy, particles, money |
+| [07 · Operations at a glance](tasks/07-ops-dashboard.md) | templates | A request a template fits: keeping the frame, only the sections the job uses, the project's data |
+| [08 · Payment failures by cause](tasks/08-payment-failure-causes.md) | templates | A request no template fits: the structure follows one measure in depth, not a dashboard's shape (`fit`) |
 
 `skills/evals` is not shipped: the CLI build copies every other folder under `skills/`.

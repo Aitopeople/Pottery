@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blindLabels, clearlyDifferent, extractJson, parseTask, redact, reportedVerifyErrors, runNumbers, stats, summarize } from "./lib.mjs";
+import { blindLabels, clearlyDifferent, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, stats, summarize, withoutTemplates } from "./lib.mjs";
 
 describe("parseTask", () => {
-  it("reads the Korean prompt and the requirements from the battery's task files", () => {
-    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy"]) {
+  it("reads the Korean prompt and the requirements from the task files the runner sends", () => {
+    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes"]) {
       const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
       expect(task.prompt).toMatch(/[가-힣]/);
       expect(task.promptEn).toMatch(/^[A-Z]/);
@@ -57,6 +57,26 @@ describe("numbers", () => {
     expect(runNumbers({ verify: { errors: null, reported: 0 } }).verifyMisreported).toBeNull();
   });
 
+  it("takes every page template out of the registry index for full-no-templates, and nothing else", () => {
+    const index = {
+      name: "@ptry/design-system",
+      version: "0.3.0",
+      items: [
+        { name: "page-shell", exports: ["PageShell"] },
+        { name: "stat", exports: ["Stat", "StatGroup"] },
+        { name: "list-page", type: "registry:block" },
+        { name: "dashboard-overview", template: { question: "How are things going?" } },
+        { name: "settings-page", meta: { pottery: { template: {} } } },
+        { name: "dashboard-comparison" },
+      ],
+    };
+    const { index: kept, removed } = withoutTemplates(index, ["dashboard-comparison"]);
+    expect(kept.items.map((i) => i.name)).toEqual(["page-shell", "stat"]);
+    expect(removed.sort()).toEqual(["dashboard-comparison", "dashboard-overview", "list-page", "settings-page"]);
+    expect(kept.version).toBe("0.3.0");
+    expect(index.items).toHaveLength(6);
+  });
+
   it("reads the last JSON block of a reply", () => {
     expect(extractJson('notes\n```json\n{"a":1}\n```\nmore\n```json\n{"b":2}\n```')).toEqual({ b: 2 });
   });
@@ -64,13 +84,23 @@ describe("numbers", () => {
   it("summarizes runs per task and configuration", () => {
     const metrics = { drift: { errors: 1, warnings: 2, byRule: { "copy-terms": 1, "hardcoded-josa": 1 } }, copy: { oneLanguageSamples: 0 }, verify: { errors: 0 }, typecheck: { ok: true } };
     const agent = { total_cost_usd: 1.2, num_turns: 30, duration_ms: 600000 };
-    const numbers = runNumbers(metrics, agent, { requirements: 8, accessibility: 7, system: 9, copy: 6, states: 5, design: 6 });
-    expect(numbers).toMatchObject({ copyFindings: 2, typecheckOk: 1, minutes: 10, requirements: 8 });
+    const numbers = runNumbers(metrics, agent, { requirements: 8, fit: 7, accessibility: 7, system: 9, copy: 6, states: 5, design: 6 });
+    expect(numbers).toMatchObject({ copyFindings: 2, typecheckOk: 1, minutes: 10, requirements: 8, fit: 7 });
     const table = summarize([
       { task: "01", config: "none", numbers },
       { task: "01", config: "full", numbers: { ...numbers, requirements: 10 } },
     ]);
     expect(table).toContain("| Measure | none | full |");
     expect(table).toContain("| requirements | 8.0 ± 0.0 | 10.0 ± 0.0 |");
+    expect(table).toContain("| fit | 7.0 ± 0.0 | 7.0 ± 0.0 |");
+  });
+
+  it("asks the judge for every dimension it summarizes, fit included", () => {
+    const judge = readFileSync(new URL("./judge.md", import.meta.url), "utf8");
+    expect(JUDGE_DIMENSIONS).toContain("fit");
+    for (const d of JUDGE_DIMENSIONS) {
+      expect(judge).toContain(`| \`${d}\` |`);
+      expect(judge).toContain(`"${d}": 0`);
+    }
   });
 });
