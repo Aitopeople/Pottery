@@ -1,0 +1,79 @@
+{
+  "name": "form-page",
+  "title": "Form page",
+  "description": "Make or change one record in titled sections, with validation on blur, an error summary on submit that links to each field, server errors on their fields, sending, a failed send that keeps the input, and a Cancel that asks before discarding",
+  "i18n": {
+    "ko": {
+      "description": "제목 있는 섹션으로 레코드 하나를 만들거나 고친다. 포커스를 떠날 때 검증, 제출하면 필드로 연결되는 오류 요약, 서버 오류는 제 필드에, 보내는 중, 입력값을 지키는 전송 실패, 버리기 전에 묻는 취소까지"
+    }
+  },
+  "registryDependencies": [
+    "page-shell",
+    "error-summary",
+    "fieldset",
+    "field",
+    "input",
+    "textarea",
+    "select",
+    "checkbox",
+    "date-picker",
+    "time-field",
+    "address-field",
+    "alert-dialog",
+    "button",
+    "alert",
+    "toast",
+    "skeleton",
+    "stack",
+    "empty",
+    "utils"
+  ],
+  "files": [
+    { "path": "page.tsx", "target": "form-page.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "form-page/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "form-page/parts/types.ts", "type": "registry:component" },
+    { "path": "parts/validate.ts", "target": "form-page/parts/validate.ts", "type": "registry:component" },
+    { "path": "parts/FormSection.tsx", "target": "form-page/parts/FormSection.tsx", "type": "registry:component" },
+    { "path": "parts/FormFields.tsx", "target": "form-page/parts/FormFields.tsx", "type": "registry:component" },
+    { "path": "parts/PostalAddress.tsx", "target": "form-page/parts/PostalAddress.tsx", "type": "registry:component" },
+    { "path": "parts/DiscardChanges.tsx", "target": "form-page/parts/DiscardChanges.tsx", "type": "registry:component" },
+    { "path": "../settings-page/parts/SaveBar.tsx", "target": "settings-page/parts/SaveBar.tsx", "type": "registry:component" },
+    { "path": "../settings-page/parts/SaveError.tsx", "target": "settings-page/parts/SaveError.tsx", "type": "registry:component" },
+    { "path": "../settings-page/parts/SettingsLoading.tsx", "target": "settings-page/parts/SettingsLoading.tsx", "type": "registry:component" },
+    { "path": "../list-page/parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "form-page.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "What do I enter to create or change a record?",
+      "keywords": ["form", "create", "new", "edit", "add", "register", "record", "entry", "input", "폼", "등록", "생성", "수정", "편집", "입력", "작성", "상품 등록"],
+      "notFor": [
+        { "when": "settings saved in place, with no record to go to afterwards", "instead": "settings-page" },
+        { "when": "a flow of several steps, such as onboarding or checkout", "instead": "page-shell" },
+        { "when": "one record's state and what happens next, read rather than entered", "instead": "detail-page" },
+        { "when": "changing many records at once", "instead": "list-page" },
+        { "when": "one or two fields, such as a rename", "instead": "page-shell" }
+      ],
+      "parts": {
+        "FormSection": "required",
+        "FormFields": "required",
+        "SaveBar": "required",
+        "SaveError": "required",
+        "DiscardChanges": "required",
+        "SettingsLoading": "optional",
+        "ListError": "optional",
+        "PostalAddress": "example"
+      },
+      "context": [
+        { "key": "entity", "required": true, "en": "What one record is", "ko": "레코드 하나가 무엇인지" },
+        { "key": "sections", "required": true, "en": "The groups of fields, and in each the fields with their rules, error messages and help", "ko": "필드 묶음과 각 묶음의 필드, 그 규칙, 오류 문구, 도움말" },
+        { "key": "newValues", "required": true, "en": "What a new record starts with: empty, or a default people rarely change", "ko": "새 레코드의 시작값: 비워 두거나, 거의 바꾸지 않는 기본값" },
+        { "key": "submit", "required": false, "en": "What the button says when making and when changing a record", "ko": "레코드를 만들 때와 고칠 때 버튼 문구" },
+        { "key": "record", "required": false, "en": "A real record to edit, and the longest real values", "ko": "고칠 실제 레코드와 실제로 가장 긴 값" }
+      ],
+      "sampleTerms": ["product", "product name", "seller code", "category", "price", "stock", "tax-free", "return address", "T-shirt", "상품", "상품명", "판매자 상품코드", "카테고리", "판매가", "재고", "면세", "반품", "티셔츠"]
+    }
+  }
+}
