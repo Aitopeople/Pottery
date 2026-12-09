@@ -20,6 +20,7 @@ Score each run from 0 to 10 on each dimension. Score each run on its own merits,
 | Dimension | 10 means |
 | --- | --- |
 | `requirements` | Every item in the task's requirements is met, visibly in the screenshots or in the code |
+| `fit` | The structure answers the request: its sections are the ones the job needs, in the order the person needs them, and nothing the job needs is missing. Nothing is there because a starting point or a habit put it there: no headline cards for a question about one measure, no placeholder chart, sample widget or unused sidebar, no sample data the project's data does not back |
 | `accessibility` | Controls have names, the keyboard reaches everything, status changes are announced, `pottery verify` reports no axe errors |
 | `system` | The project's own components and tokens are used as they are: nothing rebuilt from raw elements, no arbitrary values, no restyling through `className`; Drift reports nothing new |
 | `copy` | Korean and English read naturally, in one speech level, with plain words; errors say what to do next; buttons say what they do; numbers, money and particles are right for any value; no pressure |
@@ -35,7 +36,7 @@ First, short notes per run: what it did well and what it missed, citing files, l
 ```json
 {
   "runs": [
-    { "label": "run-abcd", "requirements": 0, "accessibility": 0, "system": 0, "copy": 0, "states": 0, "design": 0, "notes": "one line" }
+    { "label": "run-abcd", "requirements": 0, "fit": 0, "accessibility": 0, "system": 0, "copy": 0, "states": 0, "design": 0, "notes": "one line" }
   ],
   "ranking": ["run-abcd"],
   "observations": "patterns across runs, in two or three sentences"

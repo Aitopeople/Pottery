@@ -60,7 +60,8 @@ export function extractJson(text) {
   return JSON.parse(raw);
 }
 
-export const JUDGE_DIMENSIONS = ["requirements", "accessibility", "system", "copy", "states", "design"];
+/** The judge's scores, 0–10 (judge.md). `fit` is whether the structure answers the request, not a starting point's shape. */
+export const JUDGE_DIMENSIONS = ["requirements", "fit", "accessibility", "system", "copy", "states", "design"];
 
 /**
  * The verify error count an agent's final message claims, from the last line that mentions verify

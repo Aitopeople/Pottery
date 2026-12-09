@@ -67,7 +67,7 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 
 | Measure | From | Better |
 | --- | --- | --- |
-| `requirements`, `accessibility`, `system`, `copy`, `states`, `design` | Judge, 0–10 | Higher |
+| `requirements`, `fit`, `accessibility`, `system`, `copy`, `states`, `design` | Judge, 0–10 (`fit`: the structure answers the request, not the shape of a starting point) | Higher |
 | `driftErrors`, `driftWarnings` | Drift on changed files, minus what was there at the start | Lower |
 | `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
 | `oneLanguage` | `sample()` calls missing a language | Lower |
