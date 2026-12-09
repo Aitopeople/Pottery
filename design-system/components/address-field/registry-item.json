@@ -1,0 +1,56 @@
+{
+  "name": "address-field",
+  "title": "Address field",
+  "description": "An address in three steps with no provider built in: search, pick a result, type the detail",
+  "i18n": {
+    "ko": {
+      "description": "공급자를 내장하지 않은 3단계 주소 입력. 검색하고, 결과를 고르고, 상세 주소를 입력한다"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "button",
+    "field",
+    "input"
+  ],
+  "files": [
+    {
+      "path": "address-field.tsx",
+      "target": "address-field.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "address-field.stories.tsx",
+      "target": "address-field.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "AddressField"
+    ],
+    "tokens": [
+      "color.danger.fg",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.focus",
+      "color.line.default",
+      "color.surface.muted",
+      "color.surface.subtle",
+      "font-weight.medium",
+      "radius.md",
+      "spacing.2xs",
+      "spacing.3xs",
+      "spacing.sm",
+      "spacing.xs",
+      "text.body-sm",
+      "text.label-sm",
+      "transition-duration.instant"
+    ],
+    "client": true
+  }
+}
