@@ -252,15 +252,16 @@ export function DateRangePicker({
               {presetList.map((preset) => {
                 const r = preset.range(today);
                 return (
-                  <Button key={preset.label} variant="ghost" size="sm" aria-pressed={sameRange(range, r)} className="justify-start" onClick={() => commit(r, true)}>
-                    {preset.label}
+                  <Button key={preset.label} variant="ghost" size="sm" aria-pressed={sameRange(range, r)} onClick={() => commit(r, true)}>
+                    {/* Left-aligned in the column: the label fills the button instead of overriding its centring. */}
+                    <span className="w-full text-start">{preset.label}</span>
                   </Button>
                 );
               })}
             </div>
           )}
           <div className="flex flex-col gap-sm">
-            <div className="flex items-center gap-2xs">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2xs">
               <Input
                 aria-label={l.from}
                 placeholder={l.format}
@@ -272,7 +273,6 @@ export function DateRangePicker({
                 onValueChange={(v) => setFromText(v)}
                 onBlur={() => readTyped(false, false)}
                 onKeyDown={onInputKeyDown}
-                className="w-[7.5rem]"
               />
               <span aria-hidden className="text-body-sm text-fg-subtle">
                 –
@@ -288,7 +288,6 @@ export function DateRangePicker({
                 onValueChange={(v) => setToText(v)}
                 onBlur={() => readTyped(false, false)}
                 onKeyDown={onInputKeyDown}
-                className="w-[7.5rem]"
               />
             </div>
             <p id={errorId} aria-live="polite" className="text-label-sm text-danger-fg empty:hidden">

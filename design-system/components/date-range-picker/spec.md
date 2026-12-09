@@ -45,7 +45,7 @@ A form field showing a period, with a popover to pick it from presets, by typing
 - Trigger: height `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`, `spacing.xs` between the text and the calendar icon. The basis list sits `spacing.2xs` before it.
 - Popover: `spacing.sm` padding (Popover `fit`), `spacing.sm` between the presets and the rest and between the inputs, the message and the calendar.
 - Presets: `spacing.control-sm` tall ghost buttons, `spacing.2xs` apart, in a column beside the calendar from the `md` breakpoint (48rem) and wrapping in a row above it below that.
-- Inputs: `spacing.control-md` tall, `spacing.2xs` apart around the dash.
+- Inputs: `spacing.control-md` tall, sharing the calendar's width, `spacing.2xs` apart around the dash.
 
 ```pottery-rules
 {
