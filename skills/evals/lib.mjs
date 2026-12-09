@@ -62,6 +62,22 @@ export function extractJson(text) {
 
 export const JUDGE_DIMENSIONS = ["requirements", "accessibility", "system", "copy", "states", "design"];
 
+/**
+ * The verify error count an agent's final message claims, from the last line that mentions verify
+ * ("9 errors", "오류 0개", "no errors"), or null when it reports none. Compared with what the score
+ * measured, it shows whether the agent reported its own check truthfully.
+ */
+export function reportedVerifyErrors(text) {
+  let found = null;
+  for (const line of String(text ?? "").split(/\r?\n/)) {
+    if (!/verify/i.test(line)) continue;
+    const count = line.match(/(\d+)\s*errors?\b/i) ?? line.match(/오류\s*(\d+)\s*개/) ?? line.match(/(\d+)\s*개의?\s*오류/);
+    if (count) found = Number(count[1]);
+    else if (/\bno errors\b|오류(?:가|는)?\s*없/i.test(line)) found = 0;
+  }
+  return found;
+}
+
 /** One run's numbers, from its metrics, its agent report and the judge's scores. */
 export function runNumbers(metrics, agent, judged) {
   const byRule = metrics?.drift?.byRule ?? {};
@@ -72,6 +88,7 @@ export function runNumbers(metrics, agent, judged) {
     copyFindings: metrics ? (byRule["copy-terms"] ?? 0) + (byRule["hardcoded-josa"] ?? 0) + (byRule["locale-free-format"] ?? 0) : null,
     oneLanguage: metrics?.copy?.oneLanguageSamples ?? null,
     verifyErrors: metrics?.verify?.errors ?? null,
+    verifyMisreported: metrics?.verify?.reported == null || metrics.verify.errors == null ? null : metrics.verify.reported === metrics.verify.errors ? 0 : 1,
     typecheckOk: metrics?.typecheck ? (metrics.typecheck.ok ? 1 : 0) : null,
     costUsd: agent?.total_cost_usd ?? null,
     turns: agent?.num_turns ?? null,

@@ -17,7 +17,7 @@ import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, runNumbers, summarize } from "./lib.mjs";
+import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, summarize } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../..");
@@ -208,7 +208,10 @@ async function runJob(job) {
     writeFileSync(join(dest, "final.md"), `${redact(result)}\n`);
     if (agent.dry) return;
     log(`${job.label}: scoring`);
-    writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(await score(project, before), null, 2)}\n`);
+    const metrics = await score(project, before);
+    // What the agent told the person about verify, next to what verify found.
+    if (metrics.verify) metrics.verify.reported = reportedVerifyErrors(result);
+    writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);
     writeFileSync(join(dest, "diff.patch"), diff(wt));
     copyScreens(project, dest);
   } finally {

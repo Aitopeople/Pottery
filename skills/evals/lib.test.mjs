@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blindLabels, clearlyDifferent, extractJson, parseTask, redact, runNumbers, stats, summarize } from "./lib.mjs";
+import { blindLabels, clearlyDifferent, extractJson, parseTask, redact, reportedVerifyErrors, runNumbers, stats, summarize } from "./lib.mjs";
 
 describe("parseTask", () => {
   it("reads the Korean prompt and the requirements from the battery's task files", () => {
@@ -40,6 +40,21 @@ describe("numbers", () => {
   it("claims a difference only when it is larger than the spread", () => {
     expect(clearlyDifferent({ mean: 8, sd: 0.5, n: 3 }, { mean: 6, sd: 1, n: 3 })).toBe(true);
     expect(clearlyDifferent({ mean: 8, sd: 2, n: 3 }, { mean: 7, sd: 1, n: 3 })).toBe(false);
+  });
+
+  it("reads the verify error count an agent reports, in English or Korean", () => {
+    expect(reportedVerifyErrors("Typecheck passed.\n`pottery verify --changed`: 9 errors, 7 warnings")).toBe(9);
+    expect(reportedVerifyErrors("pottery verify 결과 오류 0개, 경고 2개예요.")).toBe(0);
+    expect(reportedVerifyErrors("pottery verify: no errors")).toBe(0);
+    expect(reportedVerifyErrors("Typecheck: 3 errors. I did not open it in a browser.")).toBeNull();
+    expect(reportedVerifyErrors("verify had 4 errors\nAfter the fix, verify: 0 errors")).toBe(0);
+  });
+
+  it("flags a report that does not match what verify found", () => {
+    expect(runNumbers({ verify: { errors: 9, reported: 0 } }).verifyMisreported).toBe(1);
+    expect(runNumbers({ verify: { errors: 9, reported: 9 } }).verifyMisreported).toBe(0);
+    expect(runNumbers({ verify: { errors: 9, reported: null } }).verifyMisreported).toBeNull();
+    expect(runNumbers({ verify: { errors: null, reported: 0 } }).verifyMisreported).toBeNull();
   });
 
   it("reads the last JSON block of a reply", () => {
