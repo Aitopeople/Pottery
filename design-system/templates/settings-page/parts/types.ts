@@ -10,7 +10,7 @@ export type ValidityRule = "valueMissing" | "typeMismatch" | "patternMismatch" |
 interface FieldBase<V> {
   /** The saved value's key, and where a server error for it shows. */
   name: keyof V & string;
-  /** The setting, not the action: "Contact email", not "Change your email". */
+  /** The setting, not the action: "Email address", not "Change your email". */
   label: string;
 }
 
@@ -39,7 +39,7 @@ export type SettingsField<V> = SettingsInput<V> | SettingsCheckbox<V>;
 /** One group of two to six related settings. */
 export interface SettingsGroup<V> {
   id: string;
-  /** Two or three words: "Store details". */
+  /** Two or three words naming what the group is about. */
   legend: string;
   /** One sentence on what these settings change, when the legend alone does not say it. */
   description?: string;

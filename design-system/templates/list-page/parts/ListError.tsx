@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { sample } from "@/lib/sample";
 
 export interface ListErrorProps {
-  /** What did not load, as a sentence: "Couldn't load orders". */
+  /** What did not load, as a sentence that names the records. */
   title: string;
   /** Why, when it is known, and what to do next. */
   description: string;

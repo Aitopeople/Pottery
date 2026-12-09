@@ -7,9 +7,9 @@ import type * as React from "react";
  */
 
 /**
- * What one row is, in both languages, as `formatCount` takes it: "23 orders", "주문 23건". The page also
- * writes its plain sentences from it ("Loading orders", "주문을 불러오고 있어요"), so they need no copy of
- * their own.
+ * What one row is, in both languages, as `formatCount` takes it: the English singular and plural, the Korean
+ * noun and its counter (건, 명, 개). The page also writes its plain sentences from it ("Loading …",
+ * "…을 불러오고 있어요", "Search …"), so they need no copy of their own.
  */
 export interface ListEntity {
   en: { one: string; other: string };
@@ -54,7 +54,7 @@ export interface ListRowAction<T> {
   onSelect?: (row: T) => void;
 }
 
-/** What can be done to every selected row at once. Its label says how many: "Print 3 invoices". */
+/** What can be done to every selected row at once. Its label says how many rows it acts on. */
 export interface ListBulkAction {
   id: string;
   label: (count: number) => string;
@@ -73,7 +73,7 @@ export interface ListContent<T> {
     /** Nothing has been made yet: what the list will hold, and the first thing to do. */
     firstUse: { title: string; description: string; action?: string };
   };
-  /** The columns, in the order people scan a row: what it is, when, who, its state, how much. */
+  /** The columns, in the sequence people scan a row: what it is, when, who, its state, how much. */
   fields: ListField<T>[];
   /** The row's identifier as people read it: it names the row's checkbox and its actions menu. */
   rowId: (row: T) => string;

@@ -2,7 +2,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { sample } from "@/lib/sample";
 
 export interface RecordTableProps<T> {
-  /** The table's name for screen readers: what the rows are ("Orders"). */
+  /** The table's name for screen readers: what the rows are. */
   label: string;
   columns: DataTableColumn<T>[];
   rows: T[];

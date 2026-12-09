@@ -2,9 +2,9 @@ import type * as React from "react";
 import { HStack } from "@/components/ui/stack";
 
 export interface BulkActionsProps {
-  /** How many are selected, in words: "3 orders selected". It is announced when it changes. */
+  /** How many are selected, in words: the count and what the records are. It is announced when it changes. */
   summary: string;
-  /** What can be done to all of them, each a Button that says how many: "Print 3 invoices". */
+  /** What can be done to all of them, each a Button that says how many it acts on. */
   children: React.ReactNode;
 }
 
