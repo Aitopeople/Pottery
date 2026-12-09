@@ -16,6 +16,7 @@ export const en = {
   noPropsPage: "This is the page file rendered as is. Turn on Pick element above and click the component to edit.",
   noPropsComposed: "This story draws its own composition, so it has no props to change. Use Pick element to edit the components inside.",
   noProps: "No editable props.",
+  flowNote: (steps: number) => `This story has a ${steps}-step flow of clicks and typing. The preview shows where it starts; pottery verify plays the flow and checks where it leads.`,
   resetArgs: "Reset to story values",
 };
 
@@ -37,5 +38,6 @@ export const ko: typeof en = {
   noPropsPage: "페이지 파일을 그대로 띄운 화면이다. 위의 요소 선택을 켜고 고칠 컴포넌트를 누른다.",
   noPropsComposed: "직접 그린 조합 예제라 바꿀 props가 없다. 요소 선택으로 안의 컴포넌트를 고친다.",
   noProps: "바꿀 수 있는 props가 없다.",
+  flowNote: (steps) => `이 예제에는 클릭과 입력 ${steps}단계로 된 흐름이 있다. 미리보기는 시작 화면을 보여 주고, pottery verify가 흐름을 재생해 끝 화면을 확인한다.`,
   resetArgs: "예제 값으로 되돌리기",
 };

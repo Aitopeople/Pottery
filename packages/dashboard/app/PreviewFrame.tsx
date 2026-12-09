@@ -208,7 +208,7 @@ export const PreviewFrame = memo(function PreviewFrame({
         setReady((n) => n + 1);
         setStaleServer((data as { protocol?: number }).protocol !== PREVIEW_PROTOCOL);
       }
-      if (data?.type === "pottery:story") on.onStoryInfo?.({ id: data.id, hasRender: data.hasRender, args: data.args });
+      if (data?.type === "pottery:story") on.onStoryInfo?.({ id: data.id, hasRender: data.hasRender, args: data.args, flowSteps: data.flowSteps ?? 0 });
       if (data?.type === "pottery:selected") on.onSelect?.(data.selection ?? null);
       if (data?.type === "pottery:selection-props" && data.selection) on.onSelectionProps?.(data.selection);
       if (data?.type === "pottery:inspect-error" && data.message) on.onInspectError?.(data.message);

@@ -49,6 +49,8 @@ export interface StoryInfo {
   id: string;
   hasRender: boolean;
   args: StoryArg[];
+  /** Steps in the story's flow, which `pottery verify` plays; 0 when it has none (or the preview predates flows). */
+  flowSteps: number;
 }
 
 export interface DashboardState {

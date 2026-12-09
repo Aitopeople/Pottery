@@ -150,6 +150,7 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
 
             {tab === "props" && (
               <section className="ed-section">
+                {info?.flowSteps ? <p className="ed-note">{t.components.flowNote(info.flowSteps)}</p> : null}
                 {editable.length === 0 ? (
                   <p className="ed-note">
                     {story.startsWith("page:")
