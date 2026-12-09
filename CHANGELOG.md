@@ -2,10 +2,18 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
-## Unreleased
+## 0.2.0 — agent skills, verify, motion and page templates
+
+**Upgrading from 0.1.0**
+- Existing projects get the agent skills with `pottery skills add` (new projects get them from `pottery init`).
+- `pottery verify` needs Playwright, an optional peer: `pnpm add -D playwright` and `pnpm exec playwright install chromium`.
+- A component in `src/pages` (or another `preview.pages` folder) whose props are required no longer counts as a page: give it a story.
+- Transitions and animations now run on the motion tokens, so durations, easings and movement in the default components change (see Motion).
 
 **Page templates**
-- Four experimental page templates to start a page from instead of composing it: `list-page`, `settings-page`, `dashboard-overview` and `dashboard-comparison`. A template fixes the frame (in `PageShell`) and guides the composition: each part is marked required, optional or example, and `template.md` says when not to use the template and what to start from instead. Every state ships as a story, those after a click with a flow. The contract is `design-system/templates/README.md`.
+- Eight experimental page templates to start a page from instead of composing it, each for one question: `list-page` (which records are there), `queue-page` (which requests are waiting, and how do I move them on), `detail-page` (what state is this record in, and what happens next), `form-page` (what do I enter to create or change a record), `status-page` (why can't I see this page, and where do I go), `settings-page`, `dashboard-overview` and `dashboard-comparison`. A template fixes the frame (in `PageShell`) and guides the composition: each part is marked required, optional or example, and `template.md` says when not to use the template and what to start from instead. Every state ships as a story, those after a click with a flow. The contract is `design-system/templates/README.md`.
+- `queue-page` (return and exchange requests) has status tabs with counts, a search panel with a date basis and pasted lists of numbers, bulk actions that say which rows moved and which failed with the server's reason and retry only the failed ones, and export and import (a reason and file password for personal data in the Korean stories). `list-page` keeps its page, sort, search and filters in the URL through `table-query` and runs on the server-mode `DataTable`; `queue-page` imports its parts instead of copying them.
+- `detail-page` (a member account) shows the record's state and only the moves that state allows, asking first for those that take something away; fields in a `DescriptionList`, a history that loads and fails on its own, and personal data hidden behind `MaskedValue` until a reveal the product allows. `form-page` (a product listing) creates and edits with the same fields: errors show when a field is left and, on submit, in an `ErrorSummary` that links to each field, server rejections land in the same places, and nothing typed is lost when saving fails. `status-page` covers 404, 403, 500 and maintenance in plain words, with the way out first and the code and reference number under what to tell support. Settings-page's `SaveBar` takes its own label and a secondary action, so `form-page` shares it.
 - `pottery build "<idea>"` names the template to start from, the next two, what in each does not fit the idea and the parts it lacks, and falls back to `PageShell` when none fits. `pottery add <template>` installs a template into the first pages folder with its parts and components, recorded in `pottery.lock`; `pottery find` and `pottery info` list templates. A format check keeps `template.md` and its Korean copy in line with the contract.
 - New experimental components: `PageShell` (the page frame: header, actions, one filters row, content width and section spacing, with navigation that collapses on narrow screens) and `Stat` / `StatGroup` (a headline number from a raw value and a format, with the change in words and which direction is good news).
 - Templates take the request's context: each keeps its example domain in one `content.ts`, declares the context it needs (`## Context`, `meta.template.context`) and its sample terms, and `pottery build` lists what to fill from the brief and which words to replace. `notFor` names the template to use instead, and installed files carry a line saying which template and version they came from.
@@ -18,29 +26,13 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - Enter during an IME composition (Korean and others) no longer submits in inputs, comboboxes, the command palette or message inputs.
 
 **Agent skills**
-- `pottery-build` starts a page from `pottery build` and a template, or from `PageShell` when none fits (B5): the frame stays, parts that do not serve the job go. `pottery-shape` decides the structure from the job, not from a template's name, and `pottery-review` checks the template fits the brief and the frame was kept.
-- The evals score whether a result's structure fits the request (`fit`), add a dashboard task a template fits and a page no template fits, and a `full-no-templates` configuration to measure what templates add.
-
-**Drift**
-- Unfinished pages (warn): `filler-copy` (lorem ipsum, `Item 1`, a lone `Test`, `placeholder text` and their Korean counterparts), `emoji-icon` (an emoji standing in for an icon in a heading, button or menu item; use a `lucide-react` icon), `invented-metric` (a boast with a number written into copy, such as `10× faster`, `99.9% uptime` or `3배 빠른`; numbers from data are left alone) and `formatted-number-prop` (a formatted string passed as `Stat`'s `value` or `previous`, with the raw number and `format` to pass instead).
-
-**Registry**
-- `pottery registry build` fails when a file an item installs, its stories included, imports a component or library module the item does not install, directly or through its dependencies. Sixteen items now list what their stories import (Dialog's stories use Input, Checkbox's use Field, PageShell's use Stat, Sidebar and others), so adding one of them to a project that lacks those no longer breaks its typecheck.
-
-## 0.2.0 — agent skills, verify and motion
-
-**Upgrading from 0.1.0**
-- Existing projects get the agent skills with `pottery skills add` (new projects get them from `pottery init`).
-- `pottery verify` needs Playwright, an optional peer: `pnpm add -D playwright` and `pnpm exec playwright install chromium`.
-- A component in `src/pages` (or another `preview.pages` folder) whose props are required no longer counts as a page: give it a story.
-- Transitions and animations now run on the motion tokens, so durations, easings and movement in the default components change (see Motion).
-
-**Agent skills**
 - The CLI ships eight skills for coding agents, each with a Korean copy for people. Knowledge: `pottery` (ground the work in the project's components, tokens and Drift rules, and report each check's result as the command's own summary line), `pottery-a11y` (the accessibility floor and which check proves each part), `pottery-motion` (decide by frequency and purpose, build with the motion tokens) and `pottery-copy` (the design system's voice in Korean and English). Procedures: `pottery-shape` (a brief in words, stopping for approval; concrete requests are built directly), `pottery-build` (a brief, Figma frame, image or description into a screen, asking about every value that does not map to a token), `pottery-states` (every state off the normal path as a story with realistic worst-case data, including those after a click) and `pottery-review` (Drift, the floor, a copy pass and the rendered screens, in a fresh context, split into Fixed, Blocking, Recommended and Not verified).
 - `pottery init` installs them into `.claude/skills` (`--no-skills` skips it, `--hook` adds a Claude Code SessionStart hook that loads `pottery info --json --brief`). `pottery skills` lists, adds and updates them like components: recorded in `pottery.lock`, with edited files left alone. They also install with `npx skills add Aitopeople/Pottery`.
 - A format check runs with the tests: sections, a judgment line, a "Before you finish" table, each rule in one skill, Korean copies that mirror the rules and rows, and every command, flag, Drift rule and skill a skill names must exist.
 - Text cut short with `truncate` or `line-clamp` must keep its full text within reach of a keyboard, a touch screen and a screen reader; a `title` attribute alone does not count (`pottery-a11y` A13).
 - `skills/evals` measures whether the skills help: naive prompts, isolated runs, a blind judge, and tiers sized to the question (`targeted`, `screen`, `confirm`). It is not shipped.
+- `pottery-build` starts a page from `pottery build` and a template, or from `PageShell` when none fits (B5): the frame stays, parts that do not serve the job go. `pottery-shape` decides the structure from the job, not from a template's name, and `pottery-review` checks the template fits the brief and the frame was kept.
+- The evals score whether a result's structure fits the request (`fit`), add a dashboard task a template fits and a page no template fits, and a `full-no-templates` configuration to measure what templates add.
 
 **pottery verify**
 - Renders stories and pages in Chromium under the design system's device matrix (one axis at a time, plus Korean, pseudo-translated and reduced motion) and reports axe violations with contrast, runtime errors, sideways overflow, text cut off in its box and console errors, with a screenshot per run in `.pottery/cache/verify`. `--changed` takes the stories and pages next to what changed.
@@ -66,6 +58,10 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - Copy (warn): `copy-terms` (a term from `copy.json`, or a sentence in the other speech level), `hardcoded-josa` (a particle glued to an inserted value) and `locale-free-format` (`toLocaleString()` without a locale, `${n}원`, dates built from `getMonth()`).
 - Using components as they are meant: `layout-only-classname` (warn: a `className` that restyles a design-system component instead of placing it; a component lists the look classes it does take in `meta.classNameAccepts`), `no-theme-overrides` (warn: a colour set for dark mode only), `no-reach-in-selectors` (warn: `[&_svg]:`, `[&>*]:`, `*:` and `**:` on a component's `className`), `icon-button-label` (error: an icon-only button with no accessible name) and `complete-composition` (warn: a composable component without a part it requires, from `meta.composition`).
 - Suggested replacements for deprecated tokens, unknown variables and primitive variables. A class the component already applies is recommended for deletion, and deleting it leaves the class list clean. A suggestion for a CSS declaration or a JSX `style` value is the whole `property: value`. Spec rules on sizes match `h-*`, `w-*`, `size-*` and the min/max forms, with `layout.*` and `container.*` tokens offered for arbitrary sizes.
+- Unfinished pages (warn): `filler-copy` (lorem ipsum, `Item 1`, a lone `Test`, `placeholder text` and their Korean counterparts), `emoji-icon` (an emoji standing in for an icon in a heading, button or menu item; use a `lucide-react` icon), `invented-metric` (a boast with a number written into copy, such as `10× faster`, `99.9% uptime` or `3배 빠른`; numbers from data are left alone) and `formatted-number-prop` (a formatted string passed as `Stat`'s `value` or `previous`, with the raw number and `format` to pass instead).
+
+**Registry**
+- `pottery registry build` fails when a file an item installs, its stories included, imports a component or library module the item does not install, directly or through its dependencies. Sixteen items now list what their stories import (Dialog's stories use Input, Checkbox's use Field, PageShell's use Stat, Sidebar and others), so adding one of them to a project that lacks those no longer breaks its typecheck.
 
 **Dashboard and CLI**
 - Faster first preview, a colour drag previews as it moves, fewer repeated requests, and the light/dark choice holds across screens.
