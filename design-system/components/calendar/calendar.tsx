@@ -19,7 +19,7 @@ function DayButton({ children, "aria-label": label, ...props }: DayButtonProps) 
 /** Pass `locale` (from `react-day-picker/locale`) for month and day names in another language, `labels` for the screen-reader text. */
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
-const day = "flex size-(--spacing-control-md) items-center justify-center not-[.rdp-range_middle]:rounded-md text-body-sm";
+const day = "flex size-(--spacing-control-md) items-center justify-center not-[.rdp-range-middle]:rounded-md text-body-sm";
 const monthButton =
   "flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle outline-hidden hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
@@ -50,8 +50,9 @@ export function Calendar({ className, classNames, components, ...props }: Calend
         day_button: "flex size-full items-center justify-center rounded-md outline-hidden hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus",
         // react-day-picker puts every modifier's classes on one cell (a selected day in a range is also
         // range_middle, and may be today), so each colour is scoped to the cells no other colour targets.
-        selected: "not-[.rdp-range_middle]:bg-primary not-[.rdp-range_middle]:text-on-primary not-[.rdp-range_middle]:hover:bg-primary-hover [&>button]:hover:bg-transparent",
-        range_middle: "rdp-range_middle bg-primary-subtle text-primary-fg",
+        // The marker class has no underscore: Tailwind reads `_` in an arbitrary variant as a space.
+        selected: "not-[.rdp-range-middle]:bg-primary not-[.rdp-range-middle]:text-on-primary not-[.rdp-range-middle]:hover:bg-primary-hover [&>button]:hover:bg-transparent",
+        range_middle: "rdp-range-middle bg-primary-subtle text-primary-fg",
         today: "font-semibold not-data-selected:not-data-outside:text-primary",
         outside: "not-data-selected:text-fg-subtle",
         disabled: "text-fg-disabled opacity-50",

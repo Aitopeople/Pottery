@@ -58,3 +58,15 @@ describe("Calendar keyboard", () => {
     expect(screen.getByRole("button", { name: "7, 2026년 12월 7일 월요일" }).textContent).toBe("7");
   });
 });
+
+describe("Calendar range styles", () => {
+  it("marks the days between the ends with a class its arbitrary variants can match", () => {
+    render(<Calendar mode="range" selected={{ from: new Date(2026, 11, 7), to: new Date(2026, 11, 11) }} defaultMonth={new Date(2026, 11, 1)} />);
+    const cell = (n: string) => [...document.querySelectorAll("td")].find((td) => td.textContent === n)!;
+    expect(cell("9").classList.contains("rdp-range-middle")).toBe(true);
+    expect(cell("7").classList.contains("rdp-range-middle")).toBe(false);
+    // Tailwind reads "_" inside [...] as a space: not-[.a_b] would never match the class a_b.
+    const classes = [...document.querySelectorAll("[class]")].flatMap((el) => [...el.classList]);
+    expect(classes.filter((c) => /\[[^\]]*_[^\]]*\]/.test(c))).toEqual([]);
+  });
+});
