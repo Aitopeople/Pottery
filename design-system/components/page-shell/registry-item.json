@@ -8,7 +8,9 @@
     }
   },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "button",
+    "sheet"
   ],
   "files": [
     {
@@ -47,6 +49,7 @@
       "spacing.xs",
       "text.body-sm",
       "text.heading-md"
-    ]
+    ],
+    "client": true
   }
 }

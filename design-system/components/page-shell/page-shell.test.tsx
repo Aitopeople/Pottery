@@ -1,0 +1,68 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { PageShell } from "@/components/ui/page-shell";
+
+function Nav() {
+  return (
+    <nav aria-label="Main">
+      <a href="#orders">All orders</a>
+      <a href="#returns">Returns</a>
+    </nav>
+  );
+}
+
+describe("PageShell", () => {
+  it("renders the title as the page's one h1, with the description, actions and filters", () => {
+    render(
+      <PageShell title="Orders" description="23 orders today" actions={<button type="button">New order</button>} filters={<input aria-label="Search" />}>
+        <section>Body</section>
+      </PageShell>,
+    );
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: "Orders" })).toBeTruthy();
+    expect(screen.getByText("23 orders today")).toBeTruthy();
+    expect(document.querySelector('[data-slot="page-shell-filters"]')?.contains(screen.getByLabelText("Search"))).toBe(true);
+  });
+
+  it("has no menu button without a sidebar", () => {
+    render(<PageShell title="Orders" />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("PageShell keyboard", () => {
+  it("opens the narrow navigation with Enter, keeps focus inside, and closes with Escape back to the menu button", async () => {
+    const user = userEvent.setup();
+    render(<PageShell title="Orders" sidebar={<Nav />} labels={{ menu: "메뉴 열기", navigation: "메뉴", close: "메뉴 닫기" }} />);
+    const menu = screen.getByRole("button", { name: "메뉴 열기" });
+    // jsdom has no CSS, so the lg-only sidebar column (hidden below lg) is still in the Tab order before it.
+    for (let i = 0; i < 4 && document.activeElement !== menu; i++) await user.tab();
+    expect(document.activeElement).toBe(menu);
+    await user.keyboard("{Enter}");
+    const panel = await screen.findByRole("dialog", { name: "메뉴" });
+    await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
+    await user.tab();
+    expect(panel.contains(document.activeElement)).toBe(true);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(menu);
+  });
+
+  it("closes the narrow navigation when a link in it is followed, or with its close button", async () => {
+    const user = userEvent.setup();
+    render(<PageShell title="Orders" sidebar={<Nav />} />);
+    await user.click(screen.getByRole("button", { name: "Open navigation" }));
+    const panel = await screen.findByRole("dialog", { name: "Navigation" });
+    const link = [...panel.querySelectorAll("a")].find((a) => a.textContent === "Returns")!;
+    link.focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await user.click(screen.getByRole("button", { name: "Open navigation" }));
+    await screen.findByRole("dialog", { name: "Navigation" });
+    screen.getByRole("button", { name: "Close navigation" }).focus();
+    await user.keyboard(" ");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
