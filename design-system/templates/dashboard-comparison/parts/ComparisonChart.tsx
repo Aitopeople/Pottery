@@ -7,17 +7,14 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatCompact, formatCount, formatMoney, josa } from "@/lib/format";
 import { sample } from "@/lib/sample";
 import { CHART_HEIGHT } from "../../dashboard-overview/parts/DashboardSkeleton";
+import type { ComparedGroup, ComparedMeasure } from "./types";
 
-/** One group on the chart (a category), with each side's raw values. */
-export interface ComparedGroup {
-  name: string;
-  a: { revenue: number; orders: number };
-  b: { revenue: number; orders: number };
+export interface ComparisonChartProps<S extends string> {
+  /** The measures the switch offers; the first is shown first. */
+  measures: ComparedMeasure<S>[];
+  groups: ComparedGroup<S>[];
+  names: { a: string; b: string };
 }
-
-type Metric = "revenue" | "orders";
-
-const orderWords = { en: { one: "order", other: "orders" }, ko: { noun: "주문", counter: "건" } };
 
 /** The category axis's width, and roughly how wide a character is in its label text (Hangul about twice Latin). */
 const AXIS_WIDTH = 104;
@@ -40,16 +37,17 @@ function fit(name: string): string {
  * The page's answer: both sides in one chart, side by side in each group, so the eye compares
  * neighbouring bars instead of two charts. A and B take the first two chart colors, in that order, and the
  * legend names them, so color is not the only way to tell them apart. The measure switch changes only
- * this chart, so it sits in this card; revenue and orders never share an axis.
+ * this chart, so it sits in this card; two measures never share an axis.
  */
-export function ComparisonChart({ groups, names }: { groups: ComparedGroup[]; names: { a: string; b: string } }) {
-  const [metric, setMetric] = React.useState<Metric>("revenue");
-  const write = (value: number) => (metric === "revenue" ? formatMoney(value) : formatCount(value, orderWords));
+export function ComparisonChart<S extends string>({ measures, groups, names }: ComparisonChartProps<S>) {
+  const [metric, setMetric] = React.useState<S>(measures[0].key);
+  const shown = measures.find((m) => m.key === metric) ?? measures[0];
+  const write = (value: number) => (shown.format.kind === "currency" ? formatMoney(value) : formatCount(value, shown.format.words));
   const data = groups.map((g) => ({ name: g.name, a: g.a[metric], b: g.b[metric] }));
   const widest = groups.reduce((best, g) => (Math.abs(g.a[metric] - g.b[metric]) > Math.abs(best.a[metric] - best.b[metric]) ? g : best), groups[0]);
   const gap = widest.a[metric] - widest.b[metric];
   const ahead = gap >= 0 ? names.a : names.b;
-  const title = metric === "revenue" ? sample({ en: "Revenue by category", ko: "카테고리별 매출" }) : sample({ en: "Orders by category", ko: "카테고리별 주문 수" });
+  const title = shown.title;
   // The chart's values are not text; the card says the main difference in words (chart spec, Accessibility).
   const takeaway = sample({
     en: `Widest gap: ${widest.name}, where ${ahead} is ahead by ${write(Math.abs(gap))}`,
@@ -62,9 +60,12 @@ export function ComparisonChart({ groups, names }: { groups: ComparedGroup[]; na
           <CardTitle headingLevel={2}>{title}</CardTitle>
           <CardDescription>{takeaway}</CardDescription>
         </CardHeader>
-        <ToggleGroup required value={[metric]} onValueChange={(next) => setMetric(next[0] as Metric)} aria-label={sample({ en: "Measure", ko: "지표" })}>
-          <ToggleGroupItem value="revenue">{sample({ en: "Revenue", ko: "매출" })}</ToggleGroupItem>
-          <ToggleGroupItem value="orders">{sample({ en: "Orders", ko: "주문 수" })}</ToggleGroupItem>
+        <ToggleGroup required value={[metric]} onValueChange={(next) => setMetric(next[0] as S)} aria-label={sample({ en: "Measure", ko: "지표" })}>
+          {measures.map((m) => (
+            <ToggleGroupItem key={m.key} value={m.key}>
+              {m.label}
+            </ToggleGroupItem>
+          ))}
         </ToggleGroup>
       </Flex>
       <ChartContainer aria-label={sample({ en: `${title}: ${names.a} and ${names.b}`, ko: `${title}: ${josa(names.a, "과/와")} ${names.b}` })} height={CHART_HEIGHT}>

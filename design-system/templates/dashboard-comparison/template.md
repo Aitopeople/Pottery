@@ -14,8 +14,8 @@ Answers "how do A and B differ?" for two segments or two periods: both side by s
 | --- | --- |
 | How things stand overall, with changes from the period before | `dashboard-overview` |
 | One metric explored in depth (its drivers, its distribution, cohorts) | `PageShell` alone: that metric's chart at full width, then its breakdowns as sections |
-| One record's detail (an order, a customer, a campaign) | `PageShell` alone, as a detail page: the record's fields first, then its history |
-| A list people work through (orders to ship, tickets to answer) | `list-page` |
+| One record's detail (an order, a customer, a campaign) | `detail-page` |
+| A list people work through (orders to ship, tickets to answer) | `list-page`, or `queue-page` when each item moves on stage by stage |
 | More than three sides at once (every region, every plan) | `dashboard-overview` with the segment in its breakdown table, or one chart of all sides from `PageShell` alone |
 
 ## Frame
@@ -39,7 +39,21 @@ Answers "how do A and B differ?" for two segments or two periods: both side by s
 | `DashboardSkeleton` | Required | Placeholders in each section's size while the figures load (from `dashboard-overview`) | Nothing jumps when the data arrives |
 | `LoadError` | Required | What failed, what to do, and Try again, in place of the sections (from `dashboard-overview`) | A failure has a next step; the filters stay so the person can change what they asked |
 
+## Context
+
+| Context | content.ts | Example here | Required |
+| --- | --- | --- | --- |
+| What is compared, in the product's words | `title` | "Sales by channel" | Yes |
+| The segments or periods people set against each other | `sides` | Online store, mobile app, marketplaces | Yes |
+| The measures both sides have, each with its unit | `measures` | Revenue in won, orders as a count | Yes |
+| The periods people pick | `periods` | This month to date, last month, the last 90 days | Yes |
+| The totals whose gap is itself the answer | `totals` | Revenue, orders, average order | No |
+| The groups both sides split into, for the gap table | `gaps` | Six product categories | No |
+| Which measure at zero leaves nothing to compare, and what to say then | `empty` | A channel with no orders in the period | No |
+
 ## Composition
+
+- **Adapt `content.ts`, not the parts.** The title, the periods, the measures and their units, the groups and the empty state are in `content.ts`, with the sample figures; the page and its parts only lay them out. A measure the brief does not name is asked about or marked as an assumption, never kept from the example.
 
 - **Answer, then explanation, then detail.** The comparison chart answers the question; the gap table gives its exact numbers. When totals are kept, they go above the chart, because then the gap in totals is the answer and the chart explains where it comes from.
 - **Both sides in one chart.** A and B sit side by side in each group of one chart, A first in the first chart color and B in the second. Two charts next to each other make the eye jump and hide differences in scale.
