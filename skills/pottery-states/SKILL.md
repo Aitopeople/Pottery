@@ -41,7 +41,7 @@ Run it after `pottery-build`, on the screen it made, or on any existing screen. 
 ## Done when
 
 - Every state in states.md has a story, or a reason it cannot happen.
-- `pottery verify` on the stories has no errors, and the clipped warnings left are deliberate truncation with the full text available.
+- `pottery verify` on the stories has no errors, and the clipped warnings left are deliberate truncation with the full text within reach (`pottery-a11y` A13).
 - The screenshots for each state were opened.
 
 ## Before you finish

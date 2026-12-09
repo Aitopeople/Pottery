@@ -21,6 +21,7 @@ This skill says what is required. How a component meets it is in its spec's Acce
 | Contrast of token pairs, light and dark | `pottery tokens build` in the design system |
 | Contrast on the real screen, labels, roles, ARIA | axe in `pottery verify` |
 | Reflow at 360px and at 200% text | `pottery verify` screenshots and overflow findings |
+| Full text of text cut short | `pottery verify` flags clipped text; you check where the full text can be read |
 | Reduced motion | `pottery verify` under `motion:reduce` |
 | Keyboard order, focus return, announcements, error text | You, by trying it; `pottery verify` does not cover keyboard input yet |
 | Flashing, autoplaying media | You, by reading the code and watching it |
@@ -39,6 +40,7 @@ This skill says what is required. How a component meets it is in its spec's Acce
 - **A10** The page has a `lang` that matches its text. A passage in another language carries its own `lang`.
 - **A11** Nothing flashes more than three times a second.
 - **A12** Media does not start making sound on its own: autoplay is off, or starts muted, and sound that lasts longer than three seconds has pause and volume controls.
+- **A13** Text cut short (`truncate`, `line-clamp-*`) keeps its full text within reach of a keyboard, a touch screen and a screen reader. Wrap it first, with `wrap-anywhere` for a long word with no spaces; cut it only where the full text is shown elsewhere on the same path, such as the detail a row opens. A `title` attribute alone does not count: only a hovering pointer can read it.
 
 ## Before you finish
 
@@ -54,4 +56,5 @@ This skill says what is required. How a component meets it is in its spec's Acce
 | Status shown by color alone (a dot, a red value) | Add words or a named icon (A8) |
 | A toast, inline status or async result with no announcement | Toast, or a status region (A9) |
 | `autoPlay` on `<video>` or `<audio>` without `muted` | Remove it, or add `muted` and controls (A12) |
+| `truncate` or `line-clamp-` with the full text only in `title=` | Wrap it, or show the full text where the row or item leads (A13) |
 | `pottery verify` has not run on the changed screens | Run `pottery verify --changed` and fix the axe and overflow errors |

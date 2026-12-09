@@ -12,7 +12,7 @@ Brief: `.pottery/work/<task>/brief.md` (if there is one)
 | Error, not allowed | <no permission> | <why, and who can grant it> | Alert | `NoPermission` | |
 | Partial | <some items failed> | <which, and what to do> | <…> | `Partial` | |
 | One / many | <1 item; 1,000 items> | <…> | <…> | `One`, `Many` | |
-| Long text | <40-character name; long Korean without spaces> | <wraps or truncates with the full text available> | <…> | `LongText` | |
+| Long text | <40-character name; long Korean without spaces> | <wraps; truncated only with the full text within reach (`pottery-a11y` A13)> | <…> | `LongText` | |
 | Big numbers | <1,234,567,890원; 1.23억> | <…> | <…> | `BigNumbers` | |
 | Missing data | <no avatar, no phone> | <…> | <…> | `MissingData` | |
 | Invalid input | <a required field left empty; a value out of range> | <the error next to its field, and the fix> | Field | `Invalid` | |
