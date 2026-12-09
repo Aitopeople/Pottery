@@ -2,12 +2,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findConfigFile, loadConfig, type ResolvedConfig } from "../config.js";
 import type { ContentTranslations } from "../i18n/index.js";
-import type { ComponentSource, RegistryIndex } from "../registry/build.js";
+import type { ComponentSource, RegistryIndex, RegistryTemplateEntry } from "../registry/build.js";
 import { readLock, type Lockfile } from "../registry/lock.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
 import type { ResolvedToken, TokenSet } from "../tokens/types.js";
 import { readJson } from "../util.js";
+import { readTemplateSources, templateTranslations, type TemplateMeta, type TemplateTranslations } from "../templates/source.js";
 
 /** Where a command runs: a product project with a config, or a design-system repository. */
 export interface PotteryContext {
@@ -75,9 +76,25 @@ export interface CatalogComponent {
   spec: { en: string; ko: string };
 }
 
+/** A page template, as find, info and build read it. */
+export interface CatalogTemplate extends TemplateMeta {
+  name: string;
+  title: string;
+  /** English; other languages, and the Korean question, in `i18n`. */
+  description: string;
+  i18n?: TemplateTranslations;
+  maturity?: string;
+  /** Whether the product installed it; undefined inside a design-system repository. */
+  installed?: boolean;
+  /** Components it installs with it. */
+  registryDependencies: string[];
+}
+
 export interface FindCatalog {
   tokens: ResolvedToken[];
   components: CatalogComponent[];
+  /** Page templates; empty or absent when the design system has none. */
+  templates?: CatalogTemplate[];
   alias: string;
 }
 
@@ -147,6 +164,28 @@ function registryItems(systemDir: string, registryDir: string): RegistryIndex["i
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/**
+ * Page templates from the built index, or from the authoring sources when the registry was never built or
+ * was built before templates existed.
+ */
+function registryTemplates(systemDir: string, registryDir: string): RegistryTemplateEntry[] {
+  const built = readRegistryIndexIfBuilt(registryDir)?.templates;
+  if (built) return built;
+  return readTemplateSources(systemDir).map(({ dir, src }) => {
+    const i18n = templateTranslations(dir, src);
+    return {
+      name: src.name,
+      kind: "template" as const,
+      title: src.title,
+      description: src.description,
+      ...(i18n ? { i18n } : {}),
+      implementations: src.meta.maturity,
+      registryDependencies: src.registryDependencies ?? [],
+      template: src.meta.template,
+    };
+  });
+}
+
 /** Tokens and components to search. `specs: false` skips reading spec files (info lists components without them). */
 export function loadCatalog(context: PotteryContext, tokens: TokenSet = generateTokens(readTokenSource(context.systemDir)), options: { specs?: boolean } = {}): FindCatalog {
   const installed = new Set(Object.keys(context.lock?.components ?? {}));
@@ -160,5 +199,15 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
     ...(context.config ? { installed: installed.has(item.name) } : {}),
     spec: options.specs === false ? { en: "", ko: "" } : readSpec(context.systemDir, item.name),
   }));
-  return { tokens: tokens.semantic, components, alias: context.alias };
+  const templates = registryTemplates(context.systemDir, context.registryDir).map((entry) => ({
+    name: entry.name,
+    title: entry.title,
+    description: entry.description,
+    ...(entry.i18n ? { i18n: entry.i18n } : {}),
+    maturity: entry.implementations[context.implementation],
+    ...(context.config ? { installed: installed.has(entry.name) } : {}),
+    registryDependencies: entry.registryDependencies,
+    ...entry.template,
+  }));
+  return { tokens: tokens.semantic, components, templates, alias: context.alias };
 }

@@ -61,6 +61,16 @@ export interface PotteryInfo {
     /** With `brief`, only name, maturity and exports; `pottery find` gives the rest. */
     available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; exports: string[] }[];
   };
+  /**
+   * Page templates (`pottery add <name>` installs one under the first preview.pages folder; `pottery build
+   * "<idea>"` picks one). Entries have the shape of `components`; `available` also carries the question
+   * each page answers, which is what tells two variants of a page apart.
+   */
+  templates: {
+    installed: { name: string; version?: string; maturity?: string | null; modified?: string[]; missing?: string[] }[];
+    /** With `brief`, only name, maturity and question. */
+    available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; question: string; questionKo?: string | null; parts?: Record<string, string> }[];
+  };
   tokens: {
     namespaces: {
       namespace: string;
@@ -201,6 +211,16 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
   const copy = loadCopyRules(systemDir, config?.raw.copy);
   const systemVersion = index?.version ?? systemPkg.version ?? "";
   const utilsFiles = Object.keys(lock?.components.utils?.files ?? {});
+  const statuses = lock ? componentStatus(context.root, lock) : [];
+  const installedEntry = (s: (typeof statuses)[number]) =>
+    options.brief
+      ? {
+          name: s.name,
+          ...(s.entry.version !== systemVersion ? { version: s.entry.version } : {}),
+          ...(s.modified.length ? { modified: s.modified } : {}),
+          ...(s.missing.length ? { missing: s.missing } : {}),
+        }
+      : { name: s.name, version: s.entry.version, maturity: s.entry.maturity ?? null, modified: s.modified, missing: s.missing };
   return {
     schema: INFO_SCHEMA,
     ...(options.brief ? { brief: true as const } : {}),
@@ -230,22 +250,28 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
       implementation: context.implementation,
     },
     components: {
-      installed: lock
-        ? componentStatus(context.root, lock).map((s) =>
-            options.brief
-              ? {
-                  name: s.name,
-                  ...(s.entry.version !== systemVersion ? { version: s.entry.version } : {}),
-                  ...(s.modified.length ? { modified: s.modified } : {}),
-                  ...(s.missing.length ? { missing: s.missing } : {}),
-                }
-              : { name: s.name, version: s.entry.version, maturity: s.entry.maturity ?? null, modified: s.modified, missing: s.missing },
-          )
-        : [],
+      installed: statuses.filter((s) => s.entry.kind !== "template").map(installedEntry),
       available: catalog.components.map((c) =>
         options.brief
           ? { name: c.name, maturity: c.maturity ?? null, exports: c.exports }
           : { name: c.name, title: c.title, description: c.description, ko: c.i18n?.ko?.description ?? null, maturity: c.maturity ?? null, exports: c.exports },
+      ),
+    },
+    templates: {
+      installed: statuses.filter((s) => s.entry.kind === "template").map(installedEntry),
+      available: (catalog.templates ?? []).map((t) =>
+        options.brief
+          ? { name: t.name, maturity: t.maturity ?? null, question: t.question }
+          : {
+              name: t.name,
+              title: t.title,
+              description: t.description,
+              ko: t.i18n?.ko?.description ?? null,
+              maturity: t.maturity ?? null,
+              question: t.question,
+              questionKo: t.i18n?.ko?.question ?? null,
+              parts: t.parts,
+            },
       ),
     },
     tokens: {
