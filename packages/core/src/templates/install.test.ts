@@ -67,7 +67,13 @@ describe("registry build with templates", () => {
       kind: "template",
       implementations: { "base-ui": "experimental" },
       registryDependencies: ["page-shell", "table", "empty"],
-      template: { question: "Which records are there, and what can I do with them?", parts: { ListToolbar: "required", BulkActions: "optional" } },
+      template: {
+        question: "Which records are there, and what can I do with them?",
+        parts: { ListToolbar: "required", BulkActions: "optional" },
+        notFor: [{ when: "one record's detail", instead: "record-detail" }, { when: "a dashboard of headline numbers", instead: "metric-overview" }],
+        context: [expect.objectContaining({ key: "entity", required: true, ko: "한 행이 무엇인지" }), expect.objectContaining({ key: "fields" }), expect.objectContaining({ key: "rowActions", required: false })],
+        sampleTerms: ["order", "orders", "주문", "주문번호"],
+      },
     });
     expect(entry.i18n?.ko).toEqual({ description: expect.stringContaining("레코드 목록"), question: "어떤 레코드가 있고, 그것으로 무엇을 할 수 있나?" });
 
@@ -75,13 +81,26 @@ describe("registry build with templates", () => {
     expect(item.type).toBe("registry:block");
     expect(item.files.map((f) => [f.type, f.target])).toEqual([
       ["registry:page", "record-list.tsx"],
+      ["registry:component", "record-list/content.ts"],
       ["registry:component", "record-list/parts/ListToolbar.tsx"],
       ["registry:component", "record-list/parts/BulkActions.tsx"],
       ["registry:example", "record-list.stories.tsx"],
     ]);
     expect(item.meta.pottery.template?.keywords).toContain("목록");
     expect(item.files[0].content).toContain('from "./record-list/parts/ListToolbar"');
-    expect(item.files[3].content).toContain('from "./record-list"');
+    expect(item.files[0].content).toContain('from "./record-list/content"');
+    expect(item.files[4].content).toContain('from "./record-list"');
+    expect(item.meta.pottery.template?.sampleTerms).toContain("주문");
+  });
+
+  it("builds an older item's plain-string notFor as a when with no instead, and no context", () => {
+    const root = system();
+    const file = join(root, "templates", "preference-settings", "registry-item.json");
+    const src = JSON.parse(readFileSync(file, "utf8")) as TemplateSource;
+    src.meta.template = { ...src.meta.template, notFor: ["a multi-step onboarding form"], context: undefined, sampleTerms: undefined };
+    writeFileSync(file, JSON.stringify(src));
+    const { index } = buildRegistry(root);
+    expect(index.templates!.find((t) => t.name === "preference-settings")!.template).toMatchObject({ notFor: [{ when: "a multi-step onboarding form" }], context: [], sampleTerms: [] });
   });
 
   it("builds without a templates folder", () => {
@@ -136,7 +155,7 @@ describe("pottery add <template>", () => {
     expect(result.installed.find((i) => i.name === "record-list")).toEqual({
       name: "record-list",
       kind: "template",
-      files: ["src/pages/record-list.tsx", "src/pages/record-list/parts/ListToolbar.tsx", "src/pages/record-list/parts/BulkActions.tsx", "src/pages/record-list.stories.tsx"],
+      files: ["src/pages/record-list.tsx", "src/pages/record-list/content.ts", "src/pages/record-list/parts/ListToolbar.tsx", "src/pages/record-list/parts/BulkActions.tsx", "src/pages/record-list.stories.tsx"],
     });
     expect(result.installed.map((i) => i.name).sort()).toEqual(["empty", "page-shell", "record-list", "table", "utils"]);
     expect(existsSync(join(config.root, "src/components/ui/table.tsx"))).toBe(true);

@@ -11,6 +11,7 @@ import { readTokenSource } from "../tokens/source.js";
 import { readJson, toPosix } from "../util.js";
 import { skillStatus, type SkillSource } from "../skills/install.js";
 import { loadCopyRules, type CopyKo, type CopyTerm } from "../copy/copy.js";
+import type { TemplateContextField } from "../templates/source.js";
 
 /** Bumped when a field is removed or changes meaning; new fields do not bump it. */
 export const INFO_SCHEMA = 1;
@@ -69,7 +70,7 @@ export interface PotteryInfo {
   templates: {
     installed: { name: string; version?: string; maturity?: string | null; modified?: string[]; missing?: string[] }[];
     /** With `brief`, only name, maturity and question. */
-    available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; question: string; questionKo?: string | null; parts?: Record<string, string> }[];
+    available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; question: string; questionKo?: string | null; parts?: Record<string, string>; context?: TemplateContextField[] }[];
   };
   tokens: {
     namespaces: {
@@ -271,6 +272,7 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
               question: t.question,
               questionKo: t.i18n?.ko?.question ?? null,
               parts: t.parts,
+              context: t.context,
             },
       ),
     },

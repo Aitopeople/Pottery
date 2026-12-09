@@ -8,7 +8,7 @@ import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
 import type { ResolvedToken, TokenSet } from "../tokens/types.js";
 import { readJson } from "../util.js";
-import { readTemplateSources, templateTranslations, type TemplateMeta, type TemplateTranslations } from "../templates/source.js";
+import { normalizeTemplateMeta, readTemplateSources, templateTranslations, type TemplateMeta, type TemplateTranslations } from "../templates/source.js";
 
 /** Where a command runs: a product project with a config, or a design-system repository. */
 export interface PotteryContext {
@@ -181,7 +181,7 @@ function registryTemplates(systemDir: string, registryDir: string): RegistryTemp
       ...(i18n ? { i18n } : {}),
       implementations: src.meta.maturity,
       registryDependencies: src.registryDependencies ?? [],
-      template: src.meta.template,
+      template: normalizeTemplateMeta(src.meta.template),
     };
   });
 }
@@ -207,7 +207,8 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
     maturity: entry.implementations[context.implementation],
     ...(context.config ? { installed: installed.has(entry.name) } : {}),
     registryDependencies: entry.registryDependencies,
-    ...entry.template,
+    // An index built before the batch-2 contract has plain-string notFor and no context.
+    ...normalizeTemplateMeta(entry.template),
   }));
   return { tokens: tokens.semantic, components, templates, alias: context.alias };
 }

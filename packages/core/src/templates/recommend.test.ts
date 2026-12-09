@@ -1,4 +1,4 @@
-import { cpSync } from "node:fs";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { NO_TOKENS, removeTemp, system, temp, write } from "../../test/template-system.js";
@@ -6,7 +6,7 @@ import { resolveConfig } from "../config.js";
 import { loadCatalog, loadContext, type FindCatalog } from "../find/catalog.js";
 import { find } from "../find/search.js";
 import { collectInfo } from "../info/info.js";
-import { buildRegistry } from "../registry/build.js";
+import { buildRegistry, type RegistryIndex } from "../registry/build.js";
 import { installComponents } from "../registry/install.js";
 import { planBuild, PAGE_SHELL } from "./recommend.js";
 
@@ -87,10 +87,53 @@ describe("planBuild", () => {
     const plan = planBuild(catalog, "dashboard comparing two periods side by side");
     const overview = [plan.recommendation, ...plan.alternatives].find((p) => p.name === "metric-overview")!;
     // "periods" is not held against it: its description is about a period.
-    expect(overview.mismatches).toEqual([{ notFor: "comparing two periods side by side", words: ["comparing", "two", "side"] }]);
+    expect(overview.mismatches).toEqual([{ when: "comparing two periods side by side", instead: "page-shell", insteadAvailable: true, words: ["comparing", "two", "side"] }]);
     expect(overview.score).toBeLessThan(overview.fit);
     expect(plan.recommendation.name).toBe(PAGE_SHELL);
     expect(plan.fallback).toBe("low-score");
+    // The template it looks most like names PageShell instead, which is already the first pick.
+    expect(plan.recommendation.insteadOf).toEqual({ template: "metric-overview", when: "comparing two periods side by side" });
+  });
+
+  it("puts what the nearest template names instead first among the alternatives", async () => {
+    const catalog = await systemCatalog(system());
+    const plan = planBuild(catalog, "metrics dashboard for editing records");
+    expect(plan.recommendation.name).toBe("metric-overview");
+    expect(plan.recommendation.mismatches).toEqual([{ when: "editing records", instead: "record-list", insteadAvailable: true, words: ["editing", "records"] }]);
+    expect(plan.alternatives[0]).toMatchObject({ name: "record-list", insteadOf: { template: "metric-overview", when: "editing records" } });
+  });
+
+  it("says when what a template names instead is not in the design system yet", async () => {
+    const catalog = await systemCatalog(system());
+    const plan = planBuild(catalog, "record list showing one record's detail");
+    const list = [plan.recommendation, ...plan.alternatives].find((p) => p.name === "record-list")!;
+    expect(list.mismatches).toEqual([expect.objectContaining({ when: "one record's detail", instead: "record-detail", insteadAvailable: false })]);
+    expect([plan.recommendation, ...plan.alternatives].map((p) => p.name)).not.toContain("record-detail");
+  });
+
+  it("lists the context the pick needs from the brief and the example words to replace", async () => {
+    const catalog = await systemCatalog(system());
+    const plan = planBuild(catalog, "A searchable list of tickets with filters");
+    expect(plan.recommendation.context).toEqual([
+      { key: "entity", required: true, en: "What one row is", ko: "한 행이 무엇인지" },
+      { key: "fields", required: true, en: "The columns people scan and search by", ko: "훑어보고 검색하는 열" },
+      { key: "rowActions", required: false, en: "What can be done to one row", ko: "한 행에 할 수 있는 작업" },
+    ]);
+    expect(plan.recommendation.sampleTerms).toEqual(["order", "orders", "주문", "주문번호"]);
+    expect(plan.alternatives.find((p) => p.kind === "page-shell")).toMatchObject({ context: [], sampleTerms: [] });
+  });
+
+  it("reads a registry index built before structured notFor", async () => {
+    const root = system();
+    buildRegistry(root);
+    const file = join(root, "registry", "index.json");
+    const index = JSON.parse(readFileSync(file, "utf8")) as RegistryIndex;
+    for (const t of index.templates!) t.template = { ...t.template, notFor: t.template.notFor.map((n) => n.when) as never, context: undefined as never, sampleTerms: undefined as never };
+    writeFileSync(file, JSON.stringify(index));
+    const plan = planBuild(await systemCatalog(root), "dashboard comparing two periods side by side");
+    const overview = [plan.recommendation, ...plan.alternatives].find((p) => p.name === "metric-overview")!;
+    expect(overview.mismatches).toEqual([{ when: "comparing two periods side by side", words: ["comparing", "two", "side"] }]);
+    expect(overview.context).toEqual([]);
   });
 
   it("starts from PageShell when no template fits, and finds the parts the idea needs", async () => {

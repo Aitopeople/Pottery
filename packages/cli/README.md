@@ -112,15 +112,17 @@ Text search scores add up each word's best match (name 10, title or export 8, wh
 
 A page template is a whole page to start from (the design system's `templates/README.md`). `pottery add list-page` installs it like a component: the page, its parts and its stories go under the first `preview.pages` folder (`src/pages/list-page.tsx`, `src/pages/list-page/parts/ListToolbar.tsx`, `src/pages/list-page.stories.tsx`), the components it uses go to the components folder, and `pottery.lock` records it with `"kind": "template"`, so `info` reports edited files the same way.
 
-`pottery build "<idea>"` picks the template to start from. It ranks the templates with the `find` engine over each one's name, title, keywords (English and Korean), part names, question and description; words the idea shares only with what a template is not for (`notFor`) count against it. When no template scores 8 (one keyword-level match) after that, the first pick is `PageShell` alone. No model is asked; the same idea gives the same answer.
+`pottery build "<idea>"` picks the template to start from. It ranks the templates with the `find` engine over each one's name, title, keywords (English and Korean), part names, question and description; words the idea shares only with what a template is not for (`notFor`) count against it. When no template scores 8 (one keyword-level match) after that, the first pick is `PageShell` alone. A `notFor` entry the idea touches shows with what the template says to start from instead (`instead`), and that pick leads the alternatives. Under the first pick come the context it needs from the brief (`meta.template.context`, the required ones marked) and the example words to replace in its `content.ts` (`sampleTerms`). No model is asked; the same idea gives the same answer.
 
 ```jsonc
 // pottery build "invoice list with bulk actions and a due date picker" --json
 {
   "idea": "invoice list with bulk actions and a due date picker",
-  "recommendation": {"kind":"template","name":"list-page","score":36.5,"fit":36.5,"question":"Which records are there, and what can I do with them?","install":"pottery add list-page","installed":false,"maturity":"experimental","mismatches":[],"required":["ListToolbar"],"optional":["BulkActions"],"examples":["RowPreview"]},
-  "alternatives": [                             // up to two; PageShell fills in when fewer templates match
-    {"kind":"template","name":"dashboard-overview","score":4,"fit":12,"mismatches":[{"notFor":"one record's detail","words":["detail"]}], …},
+  "recommendation": {"kind":"template","name":"list-page","score":36.5,"fit":36.5,"question":"Which records are there, and what can I do with them?","install":"pottery add list-page","installed":false,"maturity":"experimental","mismatches":[],"required":["ListToolbar"],"optional":["BulkActions"],"examples":["RowPreview"],
+    "context":[{"key":"entity","required":true,"en":"What one row is","ko":"한 행이 무엇인지"}, …],   // fill from the brief; ask or mark an assumption
+    "sampleTerms":["order","orders","주문", …]},                 // the example's words: none survives in the page
+  "alternatives": [                             // up to two; what a notFor names instead first; PageShell fills in when fewer templates match
+    {"kind":"template","name":"dashboard-overview","score":4,"fit":12,"mismatches":[{"when":"one record's detail","instead":"detail-page","insteadAvailable":false,"words":["detail"]}], …},
     {"kind":"page-shell","name":"page-shell","install":"pottery add page-shell", …}
   ],
   // "fallback": "low-score" or "no-templates", only when the first pick is PageShell

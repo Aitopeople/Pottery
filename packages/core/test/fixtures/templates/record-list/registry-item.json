@@ -6,6 +6,7 @@
   "registryDependencies": ["page-shell", "table", "empty"],
   "files": [
     { "path": "page.tsx", "target": "record-list.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "record-list/content.ts", "type": "registry:component" },
     { "path": "parts/ListToolbar.tsx", "target": "record-list/parts/ListToolbar.tsx", "type": "registry:component" },
     { "path": "parts/BulkActions.tsx", "target": "record-list/parts/BulkActions.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "record-list.stories.tsx", "type": "registry:example" }
@@ -16,8 +17,17 @@
     "template": {
       "question": "Which records are there, and what can I do with them?",
       "keywords": ["list", "table", "records", "index", "search", "filter", "목록", "테이블", "검색"],
-      "notFor": ["one record's detail", "a dashboard of headline numbers"],
-      "parts": { "ListToolbar": "required", "BulkActions": "optional" }
+      "notFor": [
+        { "when": "one record's detail", "instead": "record-detail" },
+        { "when": "a dashboard of headline numbers", "instead": "metric-overview" }
+      ],
+      "parts": { "ListToolbar": "required", "BulkActions": "optional" },
+      "context": [
+        { "key": "entity", "required": true, "en": "What one row is", "ko": "한 행이 무엇인지" },
+        { "key": "fields", "required": true, "en": "The columns people scan and search by", "ko": "훑어보고 검색하는 열" },
+        { "key": "rowActions", "required": false, "en": "What can be done to one row", "ko": "한 행에 할 수 있는 작업" }
+      ],
+      "sampleTerms": ["order", "orders", "주문", "주문번호"]
     }
   }
 }
