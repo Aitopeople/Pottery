@@ -1077,6 +1077,22 @@
       ]
     },
     {
+      "name": "page-shell",
+      "title": "Page shell",
+      "description": "The frame a page starts from: header with title and actions, one filters row, content width, gutters and section spacing",
+      "i18n": {
+        "ko": {
+          "description": "페이지가 시작하는 틀. 제목과 작업이 있는 머리말, 필터 한 줄, 내용 폭, 좌우 여백, 구역 간격"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "PageShell"
+      ]
+    },
+    {
       "name": "pagination",
       "title": "Pagination",
       "description": "Page navigation. Shows 5 page numbers around the current page plus previous and next",
@@ -1426,6 +1442,25 @@
       ]
     },
     {
+      "name": "stat",
+      "title": "Stat",
+      "description": "A headline number from a raw value and a format, with the change from the period before and which direction is good news",
+      "i18n": {
+        "ko": {
+          "description": "원시 값과 형식으로 쓰는 핵심 숫자. 이전 기간 대비 변화와 어느 방향이 좋은 소식인지를 함께 보인다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "Stat",
+        "StatGroup",
+        "formatStatValue",
+        "statChange"
+      ]
+    },
+    {
       "name": "stepper",
       "title": "Stepper",
       "description": "Shows the current position in a task split into steps",
@@ -1693,6 +1728,255 @@
       "exports": [
         "Wrap"
       ]
+    }
+  ],
+  "templates": [
+    {
+      "name": "dashboard-comparison",
+      "kind": "template",
+      "title": "Dashboard comparison",
+      "description": "Answers \"how do A and B differ?\" for two segments or periods: both sides side by side in one chart, the exact gaps in a table, and optional totals above",
+      "i18n": {
+        "ko": {
+          "description": "\"A와 B(세그먼트나 기간)는 어떻게 다른가\"에 답하는 화면. 두 대상을 한 차트에 나란히 두고, 정확한 차이는 표로, 합계는 선택으로 위에 둔다",
+          "question": "두 세그먼트나 두 기간에 대해 \"A와 B는 어떻게 다른가\"에 답한다. 둘을 한 차트에 나란히 두고, 정확한 차이를 다음에 둔다."
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "stat",
+        "chart",
+        "card",
+        "table",
+        "select",
+        "toggle-group",
+        "empty",
+        "skeleton",
+        "alert",
+        "button",
+        "stack",
+        "flex",
+        "utils"
+      ],
+      "template": {
+        "question": "How do A and B differ?",
+        "keywords": [
+          "dashboard",
+          "compare",
+          "comparison",
+          "versus",
+          "segments",
+          "a/b",
+          "period over period",
+          "비교",
+          "대비",
+          "차이",
+          "세그먼트",
+          "기간 비교"
+        ],
+        "notFor": [
+          "how things stand overall",
+          "one metric explored in depth",
+          "one record's detail",
+          "a list people work through"
+        ],
+        "parts": {
+          "ComparisonFilters": "required",
+          "ComparisonChart": "required",
+          "ComparisonKpis": "optional",
+          "DifferenceTable": "optional",
+          "DashboardSkeleton": "required",
+          "LoadError": "required"
+        }
+      }
+    },
+    {
+      "name": "dashboard-overview",
+      "kind": "template",
+      "title": "Dashboard overview",
+      "description": "Answers \"how are we doing right now?\": up to six headline numbers first, then the main trend, then a detail table to explore, under one row of page-wide filters",
+      "i18n": {
+        "ko": {
+          "description": "\"지금 상태가 어떤가\"에 답하는 화면. 주요 지표(최대 6개)를 먼저, 그다음 주 추세 차트와 탐색용 세부 표를 두고, 페이지 전체 필터는 한 줄에 둔다",
+          "question": "\"지금 상태가 어떤가\"에 답한다. 주요 숫자를 먼저, 그 숫자를 설명하는 추세를 다음에, 살펴볼 세부를 마지막에 둔다."
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "stat",
+        "chart",
+        "card",
+        "table",
+        "select",
+        "toggle-group",
+        "empty",
+        "skeleton",
+        "alert",
+        "button",
+        "stack",
+        "flex",
+        "utils"
+      ],
+      "template": {
+        "question": "How are we doing right now?",
+        "keywords": [
+          "dashboard",
+          "overview",
+          "kpi",
+          "metrics",
+          "summary",
+          "status",
+          "trend",
+          "대시보드",
+          "현황",
+          "지표",
+          "요약",
+          "추세"
+        ],
+        "notFor": [
+          "one metric explored in depth",
+          "one record's detail",
+          "a list people work through",
+          "comparing two segments or periods"
+        ],
+        "parts": {
+          "KpiStrip": "required",
+          "TrendCard": "required",
+          "OverviewFilters": "optional",
+          "BreakdownTable": "optional",
+          "DashboardSkeleton": "required",
+          "LoadError": "required"
+        }
+      }
+    },
+    {
+      "name": "list-page",
+      "kind": "template",
+      "title": "List page",
+      "description": "A list of records with search, a filter, row actions, pagination and every state off the normal path",
+      "i18n": {
+        "ko": {
+          "description": "검색, 필터, 행 작업, 페이지 이동과 정상 경로 밖의 모든 상태를 갖춘 레코드 목록",
+          "question": "어떤 레코드가 있고, 그것으로 무엇을 할 수 있나?"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "data-table",
+        "table",
+        "input",
+        "select",
+        "dropdown-menu",
+        "button",
+        "badge",
+        "stack",
+        "pagination",
+        "empty",
+        "skeleton",
+        "alert",
+        "utils"
+      ],
+      "template": {
+        "question": "Which records are there, and what can I do with them?",
+        "keywords": [
+          "list",
+          "table",
+          "records",
+          "index",
+          "search",
+          "filter",
+          "orders",
+          "목록",
+          "테이블",
+          "리스트",
+          "검색",
+          "필터",
+          "주문 목록"
+        ],
+        "notFor": [
+          "one record's detail or edit form",
+          "a dashboard of headline numbers",
+          "settings saved with one button",
+          "a handful of items that fit on one screen without search"
+        ],
+        "parts": {
+          "ListToolbar": "required",
+          "RecordTable": "required",
+          "ListEmpty": "required",
+          "ListLoading": "required",
+          "ListError": "required",
+          "RowActions": "optional",
+          "BulkActions": "optional",
+          "OrderColumns": "example"
+        }
+      }
+    },
+    {
+      "name": "settings-page",
+      "kind": "template",
+      "title": "Settings page",
+      "description": "Settings in titled sections, saved with one button, with validation on blur, pending, a failed save that keeps the input, and a saved notice",
+      "i18n": {
+        "ko": {
+          "description": "제목 있는 섹션으로 나눈 설정을 버튼 하나로 저장. 포커스를 떠날 때 검증, 저장 중, 입력값을 지키는 저장 실패, 저장 알림까지",
+          "question": "이 설정을 어떻게 바꾸고 저장하나?"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "form",
+        "fieldset",
+        "field",
+        "checkbox",
+        "button",
+        "alert",
+        "toast",
+        "skeleton",
+        "stack",
+        "utils"
+      ],
+      "template": {
+        "question": "How do I change these settings and save them?",
+        "keywords": [
+          "settings",
+          "preferences",
+          "form",
+          "profile",
+          "account",
+          "notifications",
+          "설정",
+          "환경설정",
+          "프로필",
+          "알림 설정",
+          "계정"
+        ],
+        "notFor": [
+          "a toggle that applies at once with no save button",
+          "a flow of several steps, such as onboarding",
+          "creating a new record",
+          "a list of records"
+        ],
+        "parts": {
+          "SettingsSection": "required",
+          "SaveBar": "required",
+          "SaveError": "required",
+          "SettingsLoading": "required",
+          "ListError": "required",
+          "StoreSettingsFields": "example"
+        }
+      }
     }
   ]
 }

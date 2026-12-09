@@ -1,0 +1,118 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "settings-page",
+  "type": "registry:block",
+  "title": "Settings page",
+  "description": "Settings in titled sections, saved with one button, with validation on blur, pending, a failed save that keeps the input, and a saved notice",
+  "dependencies": [],
+  "registryDependencies": [
+    "page-shell",
+    "form",
+    "fieldset",
+    "field",
+    "checkbox",
+    "button",
+    "alert",
+    "toast",
+    "skeleton",
+    "stack",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "settings-page.tsx",
+      "type": "registry:page",
+      "target": "settings-page.tsx",
+      "content": "import { useState } from \"react\";\nimport { Form } from \"@/components/ui/form\";\nimport { PageShell } from \"@/components/ui/page-shell\";\nimport { useToast } from \"@/components/ui/toast\";\nimport { sample } from \"@/lib/sample\";\nimport { ListError } from \"./list-page/parts/ListError\";\nimport { SaveBar } from \"./settings-page/parts/SaveBar\";\nimport { SaveError } from \"./settings-page/parts/SaveError\";\nimport { SettingsLoading } from \"./settings-page/parts/SettingsLoading\";\nimport { SettingsSection } from \"./settings-page/parts/SettingsSection\";\nimport { NotificationFields, StoreDetailsFields, type ServerErrors, type StoreSettings } from \"./settings-page/parts/StoreSettingsFields\";\n\n/** What saving answers: nothing when it worked, errors by field name when the server refused a value. It throws when it could not save. */\nexport type SaveSettings = (values: StoreSettings) => Promise<void | { errors: ServerErrors }>;\n\nexport interface SettingsPageProps {\n  /** The saved settings. */\n  settings?: StoreSettings;\n  /** `loading` before the saved values arrive, `error` when they could not be loaded. */\n  status?: \"ready\" | \"loading\" | \"error\";\n  /** Load again after an error. */\n  onRetry?: () => void;\n  /** The service that saves. Passed in, so a story can pass one that never answers or fails. */\n  save: SaveSettings;\n}\n\n/**\n * Settings page: change settings and save them. The frame is PageShell's; one Form holds the sections, each\n * a Fieldset, and ends with the page's one primary button. Validation runs when a field loses focus.\n * Needs a ToastProvider around the app, for the saved notice.\n */\nexport function SettingsPage({ settings, status = \"ready\", onRetry = () => {}, save }: SettingsPageProps) {\n  const toast = useToast();\n  const [saving, setSaving] = useState(false);\n  const [failed, setFailed] = useState(false);\n  const [serverErrors, setServerErrors] = useState<ServerErrors>({});\n\n  const legends = {\n    store: sample({ en: \"Store details\", ko: \"스토어 정보\" }),\n    notifications: sample({ en: \"Order notifications\", ko: \"주문 알림\" }),\n  };\n\n  const submit = async (values: Record<string, unknown>) => {\n    setSaving(true);\n    setFailed(false);\n    setServerErrors({});\n    try {\n      const result = await save({\n        storeName: String(values.storeName ?? \"\"),\n        email: String(values.email ?? \"\"),\n        phone: String(values.phone ?? \"\"),\n        notifyNewOrder: Boolean(values.notifyNewOrder),\n        notifyLowStock: Boolean(values.notifyLowStock),\n        lowStockThreshold: Number(values.lowStockThreshold),\n      });\n      if (result && \"errors\" in result) {\n        setServerErrors(result.errors);\n      } else {\n        toast.add({ title: sample({ en: \"Saved your settings\", ko: \"설정을 저장했어요\" }) });\n      }\n    } catch {\n      setFailed(true);\n    } finally {\n      setSaving(false);\n    }\n  };\n\n  return (\n    <PageShell\n      title={sample({ en: \"Store settings\", ko: \"스토어 설정\" })}\n      description={sample({ en: \"Your store's details and the notices you get about orders.\", ko: \"스토어 정보와 주문 알림을 바꿀 수 있어요.\" })}\n    >\n      {status === \"loading\" || (status === \"ready\" && !settings) ? (\n        <SettingsLoading\n          status={sample({ en: \"Loading settings\", ko: \"설정을 불러오고 있어요\" })}\n          sections={[\n            { legend: legends.store, fields: 3 },\n            { legend: legends.notifications, fields: 3 },\n          ]}\n        />\n      ) : status === \"error\" || !settings ? (\n        <ListError\n          title={sample({ en: \"Couldn't load your settings\", ko: \"설정을 불러오지 못했어요\" })}\n          description={sample({\n            en: \"The connection to the server was lost. Check your network and try again.\",\n            ko: \"서버와 연결이 끊겼어요. 네트워크를 확인하고 다시 시도해 주세요.\",\n          })}\n          onRetry={onRetry}\n        />\n      ) : (\n        <Form className=\"max-w-(--container-md)\" validationMode=\"onBlur\" errors={serverErrors} onFormSubmit={submit}>\n          <SettingsSection legend={legends.store} disabled={saving}>\n            <StoreDetailsFields values={settings} serverErrors={serverErrors} />\n          </SettingsSection>\n          <SettingsSection\n            legend={legends.notifications}\n            description={sample({ en: \"Notices go to the contact email above.\", ko: \"알림은 위의 대표 이메일로 보내요.\" })}\n            disabled={saving}\n          >\n            <NotificationFields values={settings} />\n          </SettingsSection>\n          {failed && <SaveError />}\n          <SaveBar saving={saving} />\n        </Form>\n      )}\n    </PageShell>\n  );\n}\n"
+    },
+    {
+      "path": "settings-page/parts/SettingsSection.tsx",
+      "type": "registry:component",
+      "target": "settings-page/parts/SettingsSection.tsx",
+      "content": "import type * as React from \"react\";\nimport { Fieldset, FieldsetLegend } from \"@/components/ui/fieldset\";\n\nexport interface SettingsSectionProps {\n  /** What the group of settings is about, in two or three words: \"Store details\". Screen readers repeat it. */\n  legend: string;\n  /** One sentence on what these settings change, when the legend alone does not say it. */\n  description?: string;\n  /** True while the form saves: every control inside is locked, and keeps its value. */\n  disabled?: boolean;\n  children: React.ReactNode;\n}\n\n/**\n * One group of related settings: a Fieldset named by its legend. A section holds two to six Fields; fewer\n * and it joins a neighbour, more and it splits. It has no save button of its own: the page has one.\n */\nexport function SettingsSection({ legend, description, disabled, children }: SettingsSectionProps) {\n  return (\n    <Fieldset disabled={disabled}>\n      <FieldsetLegend>{legend}</FieldsetLegend>\n      {description && <p className=\"text-body-sm text-fg-subtle\">{description}</p>}\n      {children}\n    </Fieldset>\n  );\n}\n"
+    },
+    {
+      "path": "settings-page/parts/SaveBar.tsx",
+      "type": "registry:component",
+      "target": "settings-page/parts/SaveBar.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { sample } from \"@/lib/sample\";\n\nexport interface SaveBarProps {\n  /** True while saving: the button says so and stays focused, and does not submit twice. */\n  saving: boolean;\n}\n\n/**\n * The page's one primary button, at the left under the last section. It is never disabled because the form\n * is incomplete: pressing it shows what is missing. While saving it stays focusable, so focus is not lost.\n */\nexport function SaveBar({ saving }: SaveBarProps) {\n  return (\n    <div>\n      <Button type=\"submit\" disabled={saving} focusableWhenDisabled>\n        {saving ? sample({ en: \"Saving…\", ko: \"저장하는 중…\" }) : sample({ en: \"Save changes\", ko: \"변경 사항 저장\" })}\n      </Button>\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "settings-page/parts/SaveError.tsx",
+      "type": "registry:component",
+      "target": "settings-page/parts/SaveError.tsx",
+      "content": "import { useId } from \"react\";\nimport { Alert, AlertDescription, AlertTitle } from \"@/components/ui/alert\";\nimport { sample } from \"@/lib/sample\";\n\nexport interface SaveErrorProps {\n  /** Why it failed, when it is known, and what to do. The default covers a lost connection. */\n  description?: string;\n}\n\n/**\n * Shown above the save button when saving failed. It says that nothing was lost: every value the person\n * typed is still in the form, and the same button tries again. It is announced as it appears (role alert).\n */\nexport function SaveError({ description }: SaveErrorProps) {\n  const titleId = useId();\n  return (\n    <Alert tone=\"danger\" aria-labelledby={titleId}>\n      <AlertTitle id={titleId}>{sample({ en: \"Couldn't save your changes\", ko: \"변경 사항을 저장하지 못했어요\" })}</AlertTitle>\n      <AlertDescription>\n        {description ??\n          sample({\n            en: \"The connection to the server was lost. What you entered is still here, so try saving again.\",\n            ko: \"서버와 연결이 끊겼어요. 입력한 내용은 그대로 있으니 다시 저장해 주세요.\",\n          })}\n      </AlertDescription>\n    </Alert>\n  );\n}\n"
+    },
+    {
+      "path": "settings-page/parts/SettingsLoading.tsx",
+      "type": "registry:component",
+      "target": "settings-page/parts/SettingsLoading.tsx",
+      "content": "import { Fieldset, FieldsetLegend } from \"@/components/ui/fieldset\";\nimport { Skeleton } from \"@/components/ui/skeleton\";\nimport { VStack } from \"@/components/ui/stack\";\n\nexport interface SettingsLoadingProps {\n  /** The page's real sections: their legends, and how many Fields each has. */\n  sections: { legend: string; fields: number }[];\n  /** What a screen reader hears while the values load: \"Loading settings\". */\n  status: string;\n}\n\n/**\n * The form's shape while the saved values load: the real section legends, with a Skeleton for each label\n * and control, so nothing moves when the values arrive. There is no save button until there is something\n * to save.\n */\nexport function SettingsLoading({ sections, status }: SettingsLoadingProps) {\n  return (\n    <VStack gap=\"lg\" aria-busy=\"true\">\n      <span role=\"status\" className=\"sr-only\">\n        {status}\n      </span>\n      {sections.map((section) => (\n        <Fieldset key={section.legend} disabled>\n          <FieldsetLegend>{section.legend}</FieldsetLegend>\n          {Array.from({ length: section.fields }, (_, i) => (\n            <VStack key={i} gap=\"2xs\">\n              <Skeleton className=\"h-(--spacing-sm) w-1/4\" />\n              <Skeleton className=\"h-(--spacing-control-md) w-full\" />\n            </VStack>\n          ))}\n        </Fieldset>\n      ))}\n    </VStack>\n  );\n}\n"
+    },
+    {
+      "path": "settings-page/parts/StoreSettingsFields.tsx",
+      "type": "registry:component",
+      "target": "settings-page/parts/StoreSettingsFields.tsx",
+      "content": "import { Checkbox } from \"@/components/ui/checkbox\";\nimport { Field, FieldControl, FieldDescription, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { sample } from \"@/lib/sample\";\n\n/*\n * Example: the settings this page was written for, a store's details and its order notifications. Replace\n * them with your own Fields; keep the rules they follow:\n * - Every Field has a `name` (the saved value's key, and where a server error shows) and a visible label.\n * - Each rule the browser checks (required, type, pattern, min) has a FieldError that says how to fix it,\n *   matched to that rule; a rule only the server knows gets an unmatched FieldError while it applies. The\n *   error sits under its control and is tied to it.\n * - A description says what the setting changes or where it shows, only when the label does not.\n * - An option saved with the button is a Checkbox; a Switch applies the moment it is flipped.\n */\n\nexport interface StoreSettings {\n  storeName: string;\n  email: string;\n  phone: string;\n  notifyNewOrder: boolean;\n  notifyLowStock: boolean;\n  lowStockThreshold: number;\n}\n\n/** Errors the server returned for a field, by its `name`; the Form shows them in that field's FieldError. */\nexport type ServerErrors = Partial<Record<keyof StoreSettings, string>>;\n\nexport function StoreDetailsFields({ values, serverErrors = {} }: { values: StoreSettings; serverErrors?: ServerErrors }) {\n  return (\n    <>\n      <Field name=\"storeName\">\n        <FieldLabel>{sample({ en: \"Store name\", ko: \"스토어 이름\" })}</FieldLabel>\n        <FieldControl required maxLength={40} defaultValue={values.storeName} />\n        <FieldDescription>{sample({ en: \"Shown at the top of your store and on receipts. Up to 40 characters.\", ko: \"스토어 맨 위와 영수증에 보여요. 40자까지 쓸 수 있어요.\" })}</FieldDescription>\n        <FieldError match=\"valueMissing\">{sample({ en: \"Enter a store name\", ko: \"스토어 이름을 입력해 주세요\" })}</FieldError>\n      </Field>\n      <Field name=\"email\">\n        <FieldLabel>{sample({ en: \"Contact email\", ko: \"대표 이메일\" })}</FieldLabel>\n        <FieldControl type=\"email\" required autoComplete=\"email\" defaultValue={values.email} />\n        <FieldDescription>{sample({ en: \"Order and settlement notices go to this address.\", ko: \"주문과 정산 알림을 이 주소로 보내요.\" })}</FieldDescription>\n        <FieldError match=\"valueMissing\">{sample({ en: \"Enter an email address\", ko: \"이메일 주소를 입력해 주세요\" })}</FieldError>\n        <FieldError match=\"typeMismatch\">{sample({ en: \"Enter the whole address, like name@store.com\", ko: \"name@store.com처럼 전체 주소를 입력해 주세요\" })}</FieldError>\n        {/* Rules only the server knows, such as an address another store already uses. */}\n        {serverErrors.email && <FieldError />}\n      </Field>\n      <Field name=\"phone\">\n        <FieldLabel>{sample({ en: \"Customer service phone\", ko: \"고객센터 전화번호\" })}</FieldLabel>\n        <FieldControl type=\"tel\" autoComplete=\"tel\" pattern=\"[0-9\\-]{9,13}\" defaultValue={values.phone} />\n        <FieldDescription>{sample({ en: \"Optional. Shown to customers on the order page.\", ko: \"선택 사항이에요. 고객이 주문 페이지에서 볼 수 있어요.\" })}</FieldDescription>\n        <FieldError match=\"patternMismatch\">{sample({ en: \"Enter digits and hyphens only, like 02-1234-5678\", ko: \"02-1234-5678처럼 숫자와 하이픈만 입력해 주세요\" })}</FieldError>\n      </Field>\n    </>\n  );\n}\n\nexport function NotificationFields({ values }: { values: StoreSettings }) {\n  return (\n    <>\n      <Field name=\"notifyNewOrder\">\n        <FieldLabel>\n          <Checkbox defaultChecked={values.notifyNewOrder} />\n          <span className=\"ms-xs\">{sample({ en: \"Email me when an order comes in\", ko: \"새 주문이 들어오면 이메일 받기\" })}</span>\n        </FieldLabel>\n      </Field>\n      <Field name=\"notifyLowStock\">\n        <FieldLabel>\n          <Checkbox defaultChecked={values.notifyLowStock} />\n          <span className=\"ms-xs\">{sample({ en: \"Email me when a product is running out\", ko: \"재고가 얼마 남지 않으면 이메일 받기\" })}</span>\n        </FieldLabel>\n      </Field>\n      <Field name=\"lowStockThreshold\">\n        <FieldLabel>{sample({ en: \"Running out means fewer than\", ko: \"재고 부족 기준\" })}</FieldLabel>\n        <FieldControl type=\"number\" inputMode=\"numeric\" required min={1} max={999} defaultValue={values.lowStockThreshold} />\n        <FieldDescription>{sample({ en: \"Units left of one product, from 1 to 999.\", ko: \"상품 하나에 남은 수량이에요. 1~999 사이로 정해요.\" })}</FieldDescription>\n        <FieldError match=\"valueMissing\">{sample({ en: \"Enter a number from 1 to 999\", ko: \"1~999 사이의 숫자를 입력해 주세요\" })}</FieldError>\n        <FieldError match=\"rangeUnderflow\">{sample({ en: \"Enter 1 or more\", ko: \"1 이상으로 입력해 주세요\" })}</FieldError>\n        <FieldError match=\"rangeOverflow\">{sample({ en: \"Enter 999 or less\", ko: \"999 이하로 입력해 주세요\" })}</FieldError>\n      </Field>\n    </>\n  );\n}\n"
+    },
+    {
+      "path": "list-page/parts/ListError.tsx",
+      "type": "registry:component",
+      "target": "list-page/parts/ListError.tsx",
+      "content": "import { useId } from \"react\";\nimport { Alert, AlertDescription, AlertTitle } from \"@/components/ui/alert\";\nimport { Button } from \"@/components/ui/button\";\nimport { sample } from \"@/lib/sample\";\n\nexport interface ListErrorProps {\n  /** What did not load, as a sentence: \"Couldn't load orders\". */\n  title: string;\n  /** Why, when it is known, and what to do next. */\n  description: string;\n  onRetry: () => void;\n}\n\n/**\n * In place of the table when the records could not be loaded: what happened, and Retry. The toolbar stays,\n * so a person can still change the search while they wait. Never a blank table or a bare error code.\n */\nexport function ListError({ title, description, onRetry }: ListErrorProps) {\n  const titleId = useId();\n  return (\n    <Alert tone=\"danger\" aria-labelledby={titleId}>\n      <AlertTitle id={titleId}>{title}</AlertTitle>\n      <AlertDescription>{description}</AlertDescription>\n      <div className=\"mt-xs\">\n        <Button variant=\"secondary\" size=\"sm\" onClick={onRetry}>\n          {sample({ en: \"Try again\", ko: \"다시 시도\" })}\n        </Button>\n      </div>\n    </Alert>\n  );\n}\n"
+    },
+    {
+      "path": "settings-page.stories.tsx",
+      "type": "registry:example",
+      "target": "settings-page.stories.tsx",
+      "content": "import type { ComponentType } from \"react\";\nimport { ToastProvider } from \"@/components/ui/toast\";\nimport { sample } from \"@/lib/sample\";\nimport { SettingsPage, type SaveSettings } from \"./settings-page\";\nimport type { StoreSettings } from \"./settings-page/parts/StoreSettingsFields\";\n\n/** The app's ToastProvider, which the saved notice needs. A product wraps the app in it once. */\nconst withToasts = (Story: ComponentType) => (\n  <ToastProvider labels={sample({ en: undefined, ko: { close: \"닫기\", viewport: \"알림\" } })}>\n    <Story />\n  </ToastProvider>\n);\n\n/** Stand-in services: one that answers, one that never answers, one that fails, one that refuses the email. */\nconst saves: Record<\"ok\" | \"never\" | \"fails\" | \"emailTaken\", SaveSettings> = {\n  ok: () => Promise.resolve(),\n  never: () => new Promise(() => {}),\n  fails: () => Promise.reject(new Error(\"offline\")),\n  emailTaken: () =>\n    Promise.resolve({\n      errors: {\n        email: sample({\n          en: \"Another store already uses this email. Enter a different one\",\n          ko: \"다른 스토어가 이미 쓰는 이메일이에요. 다른 이메일을 입력해 주세요\",\n        }),\n      },\n    }),\n};\n\nconst settings: StoreSettings = {\n  storeName: sample({ en: \"Hanbit Coffee Roasters, Seongsu\", ko: \"한빛커피로스터스 성수점\" }),\n  email: \"orders@hanbitcoffee.kr\",\n  phone: \"02-6952-1048\",\n  notifyNewOrder: true,\n  notifyLowStock: false,\n  lowStockThreshold: 5,\n};\n\nexport default {\n  title: \"Templates/Settings page\",\n  component: SettingsPage,\n  decorators: [withToasts],\n  args: { settings, save: saves.ok },\n};\n\nexport const Default = {};\n\n/** The saved values are on their way: the real legends over Skeleton fields, and no save button yet. */\nexport const Loading = { args: { settings: undefined, status: \"loading\" } };\n\n/** The saved values could not be loaded: what happened, and Try again. */\nexport const LoadError = { args: { settings: undefined, status: \"error\" } };\n\n/** The longest values a store can have: a 40-character name, a long address. */\nexport const LongText = {\n  args: {\n    settings: {\n      ...settings,\n      storeName: sample({ en: \"Hanbit Specialty Coffee Roasters Seongsu\", ko: \"한빛스페셜티커피로스터스성수본점과서울숲직영매장\" }),\n      email: \"customer.service.and.settlement@hanbitspecialtycoffee-roasters.co.kr\",\n    },\n  },\n};\n\n/** An email typed without its @ is flagged when focus leaves the field, under the field and tied to it. */\nexport const Invalid = {\n  flow: () => [{ fill: { label: sample({ en: \"Contact email\", ko: \"대표 이메일\" }), value: \"orders.hanbitcoffee.kr\" } }, { press: \"Tab\" }],\n};\n\n/** Saving takes a while: the button says so and keeps focus, and every field is locked with its value. */\nexport const Pending = {\n  args: { save: saves.never },\n  flow: () => [\n    { fill: { label: sample({ en: \"Store name\", ko: \"스토어 이름\" }), value: sample({ en: \"Hanbit Coffee Roasters, Seoul Forest\", ko: \"한빛커피로스터스 서울숲점\" }) } },\n    { click: { role: \"button\", name: sample({ en: \"Save changes\", ko: \"변경 사항 저장\" }) } },\n    { waitFor: { role: \"button\", name: sample({ en: \"Saving…\", ko: \"저장하는 중…\" }) } },\n  ],\n};\n\n/** Saving failed: the error says what happened, and the new store name is still in its field. */\nexport const SaveFailed = {\n  args: { save: saves.fails },\n  flow: () => [\n    { fill: { label: sample({ en: \"Store name\", ko: \"스토어 이름\" }), value: sample({ en: \"Hanbit Coffee Roasters, Seoul Forest\", ko: \"한빛커피로스터스 서울숲점\" }) } },\n    { click: { role: \"button\", name: sample({ en: \"Save changes\", ko: \"변경 사항 저장\" }) } },\n    { waitFor: { role: \"alert\", name: sample({ en: \"Couldn't save your changes\", ko: \"변경 사항을 저장하지 못했어요\" }) } },\n  ],\n};\n\n/** The server refused the email: its message shows under that field, and focus moves there. */\nexport const ServerFieldError = {\n  args: { save: saves.emailTaken },\n  flow: () => [\n    { click: { role: \"button\", name: sample({ en: \"Save changes\", ko: \"변경 사항 저장\" }) } },\n    { waitFor: { role: \"textbox\", name: sample({ en: \"Contact email\", ko: \"대표 이메일\" }) } },\n  ],\n};\n\n/** Saved: a toast says so, and the form stays as it is, ready for the next change. */\nexport const Saved = {\n  flow: () => [\n    { click: { role: \"button\", name: sample({ en: \"Save changes\", ko: \"변경 사항 저장\" }) } },\n    { waitFor: { role: \"dialog\", name: sample({ en: \"Saved your settings\", ko: \"설정을 저장했어요\" }) } },\n  ],\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "제목 있는 섹션으로 나눈 설정을 버튼 하나로 저장. 포커스를 떠날 때 검증, 저장 중, 입력값을 지키는 저장 실패, 저장 알림까지",
+          "question": "이 설정을 어떻게 바꾸고 저장하나?"
+        }
+      },
+      "template": {
+        "question": "How do I change these settings and save them?",
+        "keywords": [
+          "settings",
+          "preferences",
+          "form",
+          "profile",
+          "account",
+          "notifications",
+          "설정",
+          "환경설정",
+          "프로필",
+          "알림 설정",
+          "계정"
+        ],
+        "notFor": [
+          "a toggle that applies at once with no save button",
+          "a flow of several steps, such as onboarding",
+          "creating a new record",
+          "a list of records"
+        ],
+        "parts": {
+          "SettingsSection": "required",
+          "SaveBar": "required",
+          "SaveError": "required",
+          "SettingsLoading": "required",
+          "ListError": "required",
+          "StoreSettingsFields": "example"
+        }
+      }
+    }
+  }
+}
