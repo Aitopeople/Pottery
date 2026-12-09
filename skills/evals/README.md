@@ -59,10 +59,17 @@ The labels (`run-xxxx`) are random. The key that maps them to configurations is 
 
 Page templates ([the contract](../../design-system/templates/README.md)) should help an agent where one fits and never pull a page into the wrong shape where none does. Compare `full` with `full-no-templates`: the same skills, with and without templates to start from.
 
+Two tasks make the pair: [07](tasks/07-ops-dashboard.md), a page of headline numbers a dashboard template fits, and [08](tasks/08-payment-failure-causes.md), one measure looked at in depth, which no template fits on purpose.
+
 ```bash
-node skills/evals/run.mjs --tier targeted --tasks <task> --configs full-no-templates --use-login
-node skills/evals/run.mjs --tier confirm --tasks <tasks> --configs full,full-no-templates --use-login
+node skills/evals/run.mjs --tier targeted --tasks 08 --configs full --use-login
+node skills/evals/run.mjs --tier confirm --tasks 07,08 --configs full,full-no-templates --use-login
 ```
+
+Read the `confirm` run (2 tasks × 2 configurations × 3 = 12 runs, about 50 minutes) this way:
+
+- On 08, `full` scoring lower on `fit` than `full-no-templates`, beyond the spread, is a regression: a template pulled a page into its shape.
+- On 07, `full` should match `full-no-templates` on `fit` and `requirements` and take less cost or time; a template that only adds leftover sections shows as lower `fit`.
 
 If no template exists at HEAD, a `full-no-templates` run logs that it took none out and is the same as `full`.
 
@@ -90,7 +97,7 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 
 ## Tasks
 
-The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them.
+The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 and 08 run when `--tasks` names them, to measure templates ([Templates](#templates)).
 
 | Task | In the battery | What it exercises |
 | --- | --- | --- |
@@ -100,5 +107,7 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [04 · Brief from a vague request](tasks/04-brief-from-a-vague-request.md) | by hand | Shaping before building |
 | [05 · Order table states](tasks/05-order-table-states.md) | yes | Empty, failed, loading and long data, under `lang:pseudo` |
 | [06 · Messages](tasks/06-error-and-empty-copy.md) | yes | Korean and English copy, particles, money |
+| [07 · Operations at a glance](tasks/07-ops-dashboard.md) | templates | A request a template fits: keeping the frame, only the sections the job uses, the project's data |
+| [08 · Payment failures by cause](tasks/08-payment-failure-causes.md) | templates | A request no template fits: the structure follows one measure in depth, not a dashboard's shape (`fit`) |
 
 `skills/evals` is not shipped: the CLI build copies every other folder under `skills/`.
