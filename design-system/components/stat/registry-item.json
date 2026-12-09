@@ -1,0 +1,46 @@
+{
+  "name": "stat",
+  "title": "Stat",
+  "description": "A headline number from a raw value and a format, with the change from the period before and which direction is good news",
+  "i18n": {
+    "ko": {
+      "description": "원시 값과 형식으로 쓰는 핵심 숫자. 이전 기간 대비 변화와 어느 방향이 좋은 소식인지를 함께 보인다"
+    }
+  },
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "stat.tsx",
+      "target": "stat.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "stat.stories.tsx",
+      "target": "stat.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Stat",
+      "StatGroup"
+    ],
+    "tokens": [
+      "color.success.fg",
+      "color.danger.fg",
+      "color.fg.default",
+      "color.fg.subtle",
+      "font-weight.semibold",
+      "spacing.3xs",
+      "spacing.lg",
+      "text.heading-md",
+      "text.label-sm"
+    ]
+  }
+}
