@@ -23,7 +23,7 @@ The brief is the first decision point: for an open request, nothing is built unt
 - **S1** A brief is words, not pixels. It names places, actions and outcomes; it does not choose colors, sizes or layouts, which come from the design system when the screen is built.
 - **S2** Fix the time budget and cut scope to fit it. When the job does not fit, say what is cut, not that the budget grows.
 - **S3** "Not doing" lists at least one thing, and always the dark patterns: no consent or promotion sheet on entry, no screen without a way out or a way to decline, no fake or duplicate buttons.
-- **S4** Every affordance in the breadboard names the component that will carry it (`pottery find`), or says "none" so the gap is visible before building.
+- **S4** Every affordance in the breadboard names the component that will carry it (`pottery find`), or says "none" so the gap is visible before building. The structure comes from the job, not from a template's name: the places and affordances are what the person has to do, and a template is picked later to fit them.
 - **S5** Stop after writing the brief. It stays `status: draft` until the user approves it; only then does it become `approved` and work moves on.
 - **S6** Shape only what is open. A request that says what the person does, on what, and what results ("let the operator refund any order: choose amount and reason, confirm first") is built directly with `pottery-build`; the assumptions it makes go in its report, not in a brief that waits. Shape when the request states a goal but not the action, when several different solutions fit, when it spans several screens or flows, or when the user asks for a brief.
 
@@ -54,5 +54,6 @@ The brief is the first decision point: for an open request, nothing is built unt
 | "Should take about…" with no budget, or a budget that grew | A fixed budget and the cuts that fit it (S2) |
 | An empty Not doing, or one without the dark-pattern line | Add them (S3) |
 | An affordance with no component and no "none" | Run `pottery find` and write the result (S4) |
+| A breadboard laid out as a template ("a dashboard with KPI cards", `list-page`) instead of places and actions from the job | Write it again from the job; the template is picked later to fit it (S4) |
 | Work started on a screen while the brief says `draft` | Stop, and ask for approval (S5) |
 | A brief written for a request that already said what to build, and nothing built | Build it, and list the assumptions in the report (S6) |
