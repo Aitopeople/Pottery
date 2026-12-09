@@ -12,7 +12,7 @@ How do I change these settings and save them?
 
 - A setting that applies the moment it is flipped, with nothing to save: `PageShell` with a Section of Switches, each with its own result (`switch` spec).
 - A flow of several steps, such as onboarding or checkout: `PageShell` alone with a Stepper; one save at the end of many screens hides where it failed.
-- Creating a new record: `PageShell` alone with a Form; its success leads to the record, not back to the same values.
+- Creating a new record, or editing one record's fields: `form-page`; its success leads to the record, not back to the same values.
 - A list of records to search and act on: `list-page`.
 - Settings so many that people navigate them (dozens of groups): `PageShell` with a `sidebar` of groups, one settings page per group.
 
@@ -31,13 +31,23 @@ How do I change these settings and save them?
 | Part | Required, optional or example | What it shows | Why |
 | --- | --- | --- | --- |
 | `SettingsSection` | Required | One group of related settings: a Fieldset with a legend and an optional one-line description | Groups give a long form a structure people can scan, and screen readers name the group when focus enters it |
+| `SettingsFields` | Required | One section's Fields, from the content's field definitions: label, control, help and an error for each rule | Every Field follows the same rules (a name, a visible label, an error per rule tied to its control, a Checkbox for options) without being rewritten |
 | `SaveBar` | Required | The page's one primary button, and its saving state | One save for the whole page: people know what is kept and when. It is never disabled for an incomplete form; pressing it shows what is missing |
 | `SaveError` | Required | That saving failed, that the input is still there, and to save again | A failed save must not look like success or lose what was typed |
 | `SettingsLoading` | Required | The real legends with Skeleton fields | The form keeps its shape while the saved values arrive, and nothing can be edited or saved before they do |
 | `ListError` (from `list-page`) | Required | What failed to load and Try again | Without the saved values the form would show blanks that overwrite real settings on save |
-| `StoreSettingsFields` | Example | A store's details and order notifications, as Fields | Shows how Fields are written (names, labels, matched errors, descriptions, Checkbox for options); replace it with your settings |
+
+## Context
+
+| Context | content.ts | Example here | Required |
+| --- | --- | --- | --- |
+| Whose settings these are, and what can be changed | `title` | "Store settings": the store's details and its order notices | Yes |
+| The groups of settings, and in each the fields with their rules, error messages and help | `sections` | Store details (name, contact email, customer service phone); order notifications (two options and a low-stock threshold) | Yes |
+| The saved values, and the longest real ones | `values` | A coffee roaster's store in Seongsu | No |
 
 ## Composition
+
+- **Adapt `content.ts`, not the parts.** The sections, every field with its rules and messages, and the saved values are in `content.ts`; the page and `SettingsFields` only render them. A rule or message the brief does not give is asked about or marked as an assumption, never kept from the example.
 
 - **One Form, one primary button.** Two save buttons make people wonder which part each one keeps. A section that saves on its own is a different page or a Switch.
 - **A section is two to six related Fields under a legend of two or three words.** One Field joins a neighbour; seven or more split by what people think of together, not by the data model.

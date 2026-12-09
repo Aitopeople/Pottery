@@ -10,7 +10,9 @@ Which records are there, and what can I do with them?
 
 ## Not for
 
-- One record's detail or its edit form: start from `PageShell` alone, with Sections for the record's parts.
+- One record's detail, its state and what happens next: `detail-page`.
+- Creating or editing one record: `form-page`.
+- Requests waiting to be moved on, stage by stage (returns to approve, tickets to answer): `queue-page`, the list's variant with a tab per stage.
 - Headline numbers and trends: `dashboard-overview`, or `dashboard-comparison` to compare periods or segments.
 - Settings saved with one button: `settings-page`.
 - A handful of items that fit on one screen and are never searched (five team members, three plans): `PageShell` with a Card or an Item list; a toolbar and pagination would be furniture.
@@ -31,14 +33,27 @@ Which records are there, and what can I do with them?
 | --- | --- | --- | --- |
 | `ListToolbar` | Required | A search box and one filter, in the filters row | A list people cannot narrow is a scroll; search and filter change the whole list, so they belong to the page, not the table |
 | `RecordTable` | Required | The records, one per row, in a table that scrolls sideways on its own | Rows line fields up in columns, so people compare them down the page |
+| `FieldColumns` | Required | The content's fields as columns, each written by its kind (id, text, date, money, status) | The column rules (wrapping, alignment, formatting, a status in words) hold for any record without being rewritten |
 | `ListEmpty` | Required | First use: what the list will hold and the first action. No results: the search repeated and a way to clear it | An empty table under headers says nothing; outside the table the message has room and the next step |
 | `ListLoading` | Required | The real headers over a page of Skeleton rows | The layout holds while the rows load, so nothing jumps |
 | `ListError` | Required | What failed and Try again, in place of the table | A blank or half-drawn table looks like "no records"; the person needs to know it failed and what to do |
 | `RowActions` | Optional | A menu of what can be done to one row, at the row's end | Keeps rows calm when a record has several actions. Drop it when there is one action (a Button in the cell) or none (the row is read only) |
 | `BulkActions` | Optional | How many rows are selected, and what can be done to all of them | Only when work is done to many records at once; without it the table has no checkboxes |
-| `OrderColumns` | Example | The sample record (an order), its statuses and its columns | Shows how columns are written (order, wrapping, alignment, formatting); replace it with your record |
+
+## Context
+
+| Context | content.ts | Example here | Required |
+| --- | --- | --- | --- |
+| What one row is, as a noun people count in both languages | `entity` | An order: "23 orders", "주문 23건" | Yes |
+| The columns people scan and search by, and how each is written | `fields` | Order number, when it was ordered, customer with company, status, total | Yes |
+| The states a row can be in, when people filter by them | `statuses` | Paid, shipping, delayed, canceled | No |
+| What can be done to one row | `rowActions` | View, print invoice, change shipping status, cancel | No |
+| What is done to many rows at once | `bulkActions` | Print invoices | No |
+| The page's title, what the search looks through, and the first action on an empty list | `text` | "Orders"; order number, customer or company; enter a phone order | No |
 
 ## Composition
+
+- **Adapt `content.ts`, not the parts.** The record, its fields, statuses and actions are all in `content.ts`; the page writes its own sentences ("Loading orders", "Search orders") from `entity`. A field the brief does not name is asked about or marked as an assumption, never kept from the example.
 
 - **Columns follow how people scan a row: what it is, when, who, state, how much, then actions.** The identifying column comes first because every row action and checkbox names the row by it.
 - **Five to seven columns.** More than that and the table scrolls sideways on a laptop; move the rest to the record's detail page, which the row opens.

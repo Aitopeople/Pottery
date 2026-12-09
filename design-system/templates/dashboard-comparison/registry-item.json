@@ -28,6 +28,8 @@
   ],
   "files": [
     { "path": "page.tsx", "target": "dashboard-comparison.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "dashboard-comparison/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "dashboard-comparison/parts/types.ts", "type": "registry:component" },
     { "path": "parts/ComparisonFilters.tsx", "target": "dashboard-comparison/parts/ComparisonFilters.tsx", "type": "registry:component" },
     { "path": "parts/ComparisonKpis.tsx", "target": "dashboard-comparison/parts/ComparisonKpis.tsx", "type": "registry:component" },
     { "path": "parts/ComparisonChart.tsx", "target": "dashboard-comparison/parts/ComparisonChart.tsx", "type": "registry:component" },
@@ -42,7 +44,13 @@
     "template": {
       "question": "How do A and B differ?",
       "keywords": ["dashboard", "compare", "comparison", "versus", "segments", "a/b", "period over period", "비교", "대비", "차이", "세그먼트", "기간 비교"],
-      "notFor": ["how things stand overall", "one metric explored in depth", "one record's detail", "a list people work through"],
+      "notFor": [
+        { "when": "how things stand overall", "instead": "dashboard-overview" },
+        { "when": "one metric explored in depth", "instead": "page-shell" },
+        { "when": "one record's detail", "instead": "detail-page" },
+        { "when": "a list people work through", "instead": "list-page" },
+        { "when": "more than three sides at once", "instead": "dashboard-overview" }
+      ],
       "parts": {
         "ComparisonFilters": "required",
         "ComparisonChart": "required",
@@ -50,7 +58,17 @@
         "DifferenceTable": "optional",
         "DashboardSkeleton": "required",
         "LoadError": "required"
-      }
+      },
+      "context": [
+        { "key": "title", "required": true, "en": "What is compared, in the product's words", "ko": "무엇을 비교하는지, 제품에서 쓰는 말로" },
+        { "key": "sides", "required": true, "en": "The segments or periods people set against each other", "ko": "서로 견주는 세그먼트나 기간" },
+        { "key": "measures", "required": true, "en": "The measures both sides have, each with its unit", "ko": "두 대상이 함께 가진 지표와 각 단위" },
+        { "key": "periods", "required": true, "en": "The periods people pick", "ko": "고르는 기간" },
+        { "key": "totals", "required": false, "en": "The totals whose gap is itself the answer", "ko": "차이가 곧 답인 합계" },
+        { "key": "gaps", "required": false, "en": "The groups both sides split into, for the gap table", "ko": "차이 표에 쓰는, 두 대상을 나누는 묶음" },
+        { "key": "empty", "required": false, "en": "Which measure at zero leaves nothing to compare, and what to say then", "ko": "어느 지표가 0이면 비교할 것이 없는지, 그때 할 말" }
+      ],
+      "sampleTerms": ["sales by channel", "revenue", "orders", "average order", "channel", "online store", "mobile app", "marketplaces", "outerwear", "pet supplies", "채널별 매출", "매출", "주문 수", "평균 주문 금액", "채널", "온라인 스토어", "모바일 앱", "오픈마켓", "아우터", "반려동물 용품"]
     }
   }
 }

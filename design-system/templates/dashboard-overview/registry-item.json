@@ -28,6 +28,8 @@
   ],
   "files": [
     { "path": "page.tsx", "target": "dashboard-overview.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "dashboard-overview/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "dashboard-overview/parts/types.ts", "type": "registry:component" },
     { "path": "parts/OverviewFilters.tsx", "target": "dashboard-overview/parts/OverviewFilters.tsx", "type": "registry:component" },
     { "path": "parts/KpiStrip.tsx", "target": "dashboard-overview/parts/KpiStrip.tsx", "type": "registry:component" },
     { "path": "parts/TrendCard.tsx", "target": "dashboard-overview/parts/TrendCard.tsx", "type": "registry:component" },
@@ -42,7 +44,13 @@
     "template": {
       "question": "How are we doing right now?",
       "keywords": ["dashboard", "overview", "kpi", "metrics", "summary", "status", "trend", "대시보드", "현황", "지표", "요약", "추세"],
-      "notFor": ["one metric explored in depth", "one record's detail", "a list people work through", "comparing two segments or periods"],
+      "notFor": [
+        { "when": "comparing two segments or periods", "instead": "dashboard-comparison" },
+        { "when": "one metric explored in depth", "instead": "page-shell" },
+        { "when": "one record's detail", "instead": "detail-page" },
+        { "when": "a list people work through", "instead": "list-page" },
+        { "when": "requests people move on, stage by stage", "instead": "queue-page" }
+      ],
       "parts": {
         "KpiStrip": "required",
         "TrendCard": "required",
@@ -50,7 +58,17 @@
         "BreakdownTable": "optional",
         "DashboardSkeleton": "required",
         "LoadError": "required"
-      }
+      },
+      "context": [
+        { "key": "title", "required": true, "en": "What the page measures, in the product's words", "ko": "페이지가 무엇을 재는지, 제품에서 쓰는 말로" },
+        { "key": "kpis", "required": true, "en": "The few headline numbers someone checks first, and which way is good news", "ko": "가장 먼저 확인하는 주요 숫자 몇 개와 어느 쪽이 좋은 소식인지" },
+        { "key": "series", "required": true, "en": "The measures that move over time, each with its unit", "ko": "시간에 따라 움직이는 지표와 각 단위" },
+        { "key": "periods", "required": true, "en": "The periods people pick, and what each is compared with", "ko": "고르는 기간과 각 기간을 무엇과 비교하는지" },
+        { "key": "segment", "required": false, "en": "The one segment people filter by: a channel, a region, a plan", "ko": "거르는 세그먼트 하나: 채널, 지역, 요금제" },
+        { "key": "breakdown", "required": false, "en": "The groups the headline number splits into", "ko": "주요 숫자를 나누는 묶음" },
+        { "key": "empty", "required": false, "en": "Which number at zero means nothing happened, and what to say then", "ko": "어느 숫자가 0이면 아무 일도 없던 것인지, 그때 할 말" }
+      ],
+      "sampleTerms": ["store sales", "revenue", "orders", "average order", "refund rate", "sales channel", "online store", "mobile app", "marketplaces", "outerwear", "pet supplies", "스토어 매출", "매출", "주문 수", "평균 주문 금액", "환불률", "판매 채널", "온라인 스토어", "모바일 앱", "오픈마켓", "아우터", "반려동물 용품"]
     }
   }
 }

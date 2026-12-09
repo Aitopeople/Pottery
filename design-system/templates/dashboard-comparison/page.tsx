@@ -3,39 +3,27 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
 import { PageShell } from "@/components/ui/page-shell";
-import type { SelectOption } from "@/components/ui/select";
 import { josa } from "@/lib/format";
 import { sample } from "@/lib/sample";
 import { DashboardSkeleton } from "../dashboard-overview/parts/DashboardSkeleton";
 import { LoadError } from "../dashboard-overview/parts/LoadError";
-import { ComparisonChart, type ComparedGroup } from "./parts/ComparisonChart";
-import { ComparisonFilters, type ComparisonFilterValues } from "./parts/ComparisonFilters";
-import { ComparisonKpis, type SideTotals } from "./parts/ComparisonKpis";
+import { content as exampleContent, type MeasureKey } from "./content";
+import { ComparisonChart } from "./parts/ComparisonChart";
+import { ComparisonFilters } from "./parts/ComparisonFilters";
+import { ComparisonKpis } from "./parts/ComparisonKpis";
 import { DifferenceTable } from "./parts/DifferenceTable";
+import type { ComparisonContent, ComparisonData as Data, ComparisonFilterValues } from "./parts/types";
 
 /** Both sides for one choice of filters, as raw values. */
-export interface ComparisonData {
-  a: SideTotals;
-  b: SideTotals;
-  /** The same groups for both sides, in the order the chart draws them. */
-  groups: ComparedGroup[];
-}
+export type ComparisonData = Data<MeasureKey>;
 
 /** Where the figures come from: your data layer. It answers at once, later (a Promise), or fails. */
 export type ComparisonSource = (filters: ComparisonFilterValues) => ComparisonData | Promise<ComparisonData>;
 
-/** A period people can pick, and the subtitle it gives the page. */
-export interface PeriodOption extends SelectOption {
-  /** A running period says so ("December to date"); a closed one gives its dates. */
-  description: string;
-}
-
 export interface DashboardComparisonPageProps {
   source: ComparisonSource;
-  /** The first is the default. */
-  periods: PeriodOption[];
-  /** What can be compared; the first two are the default sides. */
-  sides: SelectOption[];
+  /** What is compared: the title, periods, sides, measures, totals and gap table (content.ts). */
+  content?: ComparisonContent<MeasureKey>;
   initialFilters?: ComparisonFilterValues;
 }
 
@@ -75,9 +63,12 @@ function useFigures(source: ComparisonSource, filters: ComparisonFilterValues, a
 
 /**
  * "How do A and B differ?": both sides in one chart, then the exact gaps. The totals strip above the
- * chart is optional, for when the gap in totals is itself the answer.
+ * chart is optional, for when the gap in totals is itself the answer. Everything the page says about what
+ * it compares comes from `content`.
  */
-export function DashboardComparisonPage({ source, periods, sides, initialFilters }: DashboardComparisonPageProps) {
+export function DashboardComparisonPage({ source, content = exampleContent, initialFilters }: DashboardComparisonPageProps) {
+  const { periods, measures, totals, gaps, empty } = content;
+  const sides = content.sides.options;
   const [filters, setFilters] = React.useState<ComparisonFilterValues>(initialFilters ?? { period: periods[0].value, a: sides[0].value, b: sides[1].value });
   const [attempt, setAttempt] = React.useState(0);
   const figures = useFigures(source, filters, attempt);
@@ -86,13 +77,12 @@ export function DashboardComparisonPage({ source, periods, sides, initialFilters
   const names = { a: nameOf(filters.a), b: nameOf(filters.b) };
 
   let body: React.ReactNode = null;
-  if (figures.status === "loading") body = <DashboardSkeleton kpis={3} rows={6} />;
-  if (figures.status === "error")
-    body = <LoadError title={sample({ en: "Couldn't load the figures to compare", ko: "비교할 숫자를 불러오지 못했어요" })} onRetry={() => setAttempt((n) => n + 1)} />;
+  if (figures.status === "loading") body = <DashboardSkeleton kpis={totals?.length ?? 0} rows={gaps?.placeholderRows ?? 0} />;
+  if (figures.status === "error") body = <LoadError title={content.loadError} onRetry={() => setAttempt((n) => n + 1)} />;
   if (figures.status === "ready") {
     const { a, b, groups } = figures.data;
     // One empty side leaves nothing to compare: say which, and offer a side that has figures.
-    const emptySide = a.orders === 0 ? "a" : b.orders === 0 ? "b" : null;
+    const emptySide = a[empty.when] === 0 ? "a" : b[empty.when] === 0 ? "b" : null;
     if (emptySide) {
       const other = emptySide === "a" ? filters.b : filters.a;
       const replacement = sides.find((s) => s.value !== other && s.value !== filters[emptySide]);
@@ -100,8 +90,8 @@ export function DashboardComparisonPage({ source, periods, sides, initialFilters
         <Card>
           <Empty
             headingLevel={2}
-            title={sample({ en: `${names[emptySide]} had no orders in this period`, ko: `이 기간에는 ${names[emptySide]} 주문이 없어요` })}
-            description={sample({ en: "There is nothing to compare yet. Pick another channel or a later period.", ko: "아직 비교할 숫자가 없어요. 다른 채널이나 다른 기간을 골라 보세요." })}
+            title={empty.title(names[emptySide])}
+            description={empty.description}
             action={
               replacement && (
                 <Button variant="secondary" onClick={() => setFilters({ ...filters, [emptySide]: replacement.value })}>
@@ -116,9 +106,11 @@ export function DashboardComparisonPage({ source, periods, sides, initialFilters
       body = (
         <>
           {/* Optional. When it is here it goes first: then the gap in totals is the answer, and the chart explains it. */}
-          <ComparisonKpis a={a} b={b} names={names} label={sample({ en: `Totals, ${names.a} and ${names.b}`, ko: `${josa(names.a, "과/와")} ${names.b} 합계` })} />
-          <ComparisonChart groups={groups} names={names} />
-          <DifferenceTable groups={groups} names={names} />
+          {totals && (
+            <ComparisonKpis totals={totals} a={a} b={b} names={names} label={sample({ en: `Totals, ${names.a} and ${names.b}`, ko: `${josa(names.a, "과/와")} ${names.b} 합계` })} />
+          )}
+          <ComparisonChart measures={measures} groups={groups} names={names} />
+          {gaps && <DifferenceTable text={gaps} measure={measures[0]} groups={groups} names={names} />}
         </>
       );
     }
@@ -126,7 +118,7 @@ export function DashboardComparisonPage({ source, periods, sides, initialFilters
 
   return (
     <PageShell
-      title={sample({ en: "Sales by channel", ko: "채널별 매출 비교" })}
+      title={content.title}
       description={sample({ en: `${names.a} vs ${names.b} · ${period.description}`, ko: `${josa(names.a, "과/와")} ${names.b} · ${period.description}` })}
       filters={
         <ComparisonFilters
@@ -136,8 +128,8 @@ export function DashboardComparisonPage({ source, periods, sides, initialFilters
           sides={sides}
           labels={{
             period: sample({ en: "Period", ko: "기간" }),
-            a: sample({ en: "First channel", ko: "첫 번째 채널" }),
-            b: sample({ en: "Compared with", ko: "비교할 채널" }),
+            a: content.sides.labelA,
+            b: content.sides.labelB,
           }}
         />
       }

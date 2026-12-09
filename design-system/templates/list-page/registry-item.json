@@ -17,6 +17,7 @@
     "dropdown-menu",
     "button",
     "badge",
+    "stat",
     "stack",
     "pagination",
     "empty",
@@ -26,14 +27,16 @@
   ],
   "files": [
     { "path": "page.tsx", "target": "list-page.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "list-page/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "list-page/parts/types.ts", "type": "registry:component" },
     { "path": "parts/ListToolbar.tsx", "target": "list-page/parts/ListToolbar.tsx", "type": "registry:component" },
     { "path": "parts/RecordTable.tsx", "target": "list-page/parts/RecordTable.tsx", "type": "registry:component" },
+    { "path": "parts/FieldColumns.tsx", "target": "list-page/parts/FieldColumns.tsx", "type": "registry:component" },
     { "path": "parts/ListEmpty.tsx", "target": "list-page/parts/ListEmpty.tsx", "type": "registry:component" },
     { "path": "parts/ListLoading.tsx", "target": "list-page/parts/ListLoading.tsx", "type": "registry:component" },
     { "path": "parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
     { "path": "parts/RowActions.tsx", "target": "list-page/parts/RowActions.tsx", "type": "registry:component" },
     { "path": "parts/BulkActions.tsx", "target": "list-page/parts/BulkActions.tsx", "type": "registry:component" },
-    { "path": "parts/OrderColumns.tsx", "target": "list-page/parts/OrderColumns.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "list-page.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
@@ -41,23 +44,35 @@
     "maturity": { "base-ui": "experimental" },
     "template": {
       "question": "Which records are there, and what can I do with them?",
-      "keywords": ["list", "table", "records", "index", "search", "filter", "orders", "목록", "테이블", "리스트", "검색", "필터", "주문 목록"],
+      "keywords": ["list", "table", "records", "index", "search", "filter", "목록", "테이블", "리스트", "검색", "필터"],
       "notFor": [
-        "one record's detail or edit form",
-        "a dashboard of headline numbers",
-        "settings saved with one button",
-        "a handful of items that fit on one screen without search"
+        { "when": "one record's detail and what happens to it next", "instead": "detail-page" },
+        { "when": "creating or editing one record", "instead": "form-page" },
+        { "when": "requests waiting to be moved on, stage by stage", "instead": "queue-page" },
+        { "when": "a dashboard of headline numbers", "instead": "dashboard-overview" },
+        { "when": "settings saved with one button", "instead": "settings-page" },
+        { "when": "a handful of items that fit on one screen without search", "instead": "page-shell" },
+        { "when": "records people browse by picture", "instead": "page-shell" }
       ],
       "parts": {
         "ListToolbar": "required",
         "RecordTable": "required",
+        "FieldColumns": "required",
         "ListEmpty": "required",
         "ListLoading": "required",
         "ListError": "required",
         "RowActions": "optional",
-        "BulkActions": "optional",
-        "OrderColumns": "example"
-      }
+        "BulkActions": "optional"
+      },
+      "context": [
+        { "key": "entity", "required": true, "en": "What one row is, as a noun people count in both languages", "ko": "한 행이 무엇인지, 두 언어로 세는 이름" },
+        { "key": "fields", "required": true, "en": "The columns people scan and search by, and how each is written", "ko": "훑어보고 검색하는 열과 각 열을 쓰는 방식" },
+        { "key": "statuses", "required": false, "en": "The states a row can be in, when people filter by them", "ko": "행이 가질 수 있는 상태(상태로 거른다면)" },
+        { "key": "rowActions", "required": false, "en": "What can be done to one row", "ko": "한 행에 할 수 있는 작업" },
+        { "key": "bulkActions", "required": false, "en": "What is done to many rows at once", "ko": "여러 행에 한꺼번에 하는 작업" },
+        { "key": "text", "required": false, "en": "The page's title, what the search looks through, and the first action on an empty list", "ko": "페이지 제목, 검색 대상, 빈 목록에서 할 첫 작업" }
+      ],
+      "sampleTerms": ["order", "orders", "order number", "invoice", "invoices", "shipping", "phone order", "customer", "주문", "주문번호", "주문 일시", "결제 금액", "송장", "배송", "전화 주문", "고객"]
     }
   }
 }

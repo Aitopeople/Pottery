@@ -22,11 +22,13 @@
   ],
   "files": [
     { "path": "page.tsx", "target": "settings-page.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "settings-page/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "settings-page/parts/types.ts", "type": "registry:component" },
     { "path": "parts/SettingsSection.tsx", "target": "settings-page/parts/SettingsSection.tsx", "type": "registry:component" },
+    { "path": "parts/SettingsFields.tsx", "target": "settings-page/parts/SettingsFields.tsx", "type": "registry:component" },
     { "path": "parts/SaveBar.tsx", "target": "settings-page/parts/SaveBar.tsx", "type": "registry:component" },
     { "path": "parts/SaveError.tsx", "target": "settings-page/parts/SaveError.tsx", "type": "registry:component" },
     { "path": "parts/SettingsLoading.tsx", "target": "settings-page/parts/SettingsLoading.tsx", "type": "registry:component" },
-    { "path": "parts/StoreSettingsFields.tsx", "target": "settings-page/parts/StoreSettingsFields.tsx", "type": "registry:component" },
     { "path": "../list-page/parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "settings-page.stories.tsx", "type": "registry:example" }
   ],
@@ -37,19 +39,26 @@
       "question": "How do I change these settings and save them?",
       "keywords": ["settings", "preferences", "form", "profile", "account", "notifications", "설정", "환경설정", "프로필", "알림 설정", "계정"],
       "notFor": [
-        "a toggle that applies at once with no save button",
-        "a flow of several steps, such as onboarding",
-        "creating a new record",
-        "a list of records"
+        { "when": "a toggle that applies at once with no save button", "instead": "page-shell" },
+        { "when": "a flow of several steps, such as onboarding", "instead": "page-shell" },
+        { "when": "creating a new record or editing one record's fields", "instead": "form-page" },
+        { "when": "a list of records", "instead": "list-page" },
+        { "when": "settings so many that people navigate them by group", "instead": "page-shell" }
       ],
       "parts": {
         "SettingsSection": "required",
+        "SettingsFields": "required",
         "SaveBar": "required",
         "SaveError": "required",
         "SettingsLoading": "required",
-        "ListError": "required",
-        "StoreSettingsFields": "example"
-      }
+        "ListError": "required"
+      },
+      "context": [
+        { "key": "title", "required": true, "en": "Whose settings these are, and what can be changed", "ko": "누구의 설정인지, 무엇을 바꿀 수 있는지" },
+        { "key": "sections", "required": true, "en": "The groups of settings, and in each the fields with their rules, error messages and help", "ko": "설정 묶음과 각 묶음의 필드, 그 규칙, 오류 문구, 도움말" },
+        { "key": "values", "required": false, "en": "The saved values, and the longest real ones", "ko": "저장된 값과 실제로 가장 긴 값" }
+      ],
+      "sampleTerms": ["store", "store name", "store details", "contact email", "customer service phone", "order notifications", "low stock", "running out", "스토어", "스토어 이름", "스토어 정보", "대표 이메일", "고객센터", "주문 알림", "재고"]
     }
   }
 }

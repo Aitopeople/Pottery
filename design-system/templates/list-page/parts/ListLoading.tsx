@@ -10,7 +10,7 @@ export interface ListLoadingProps {
    * a column of buttons (RowActions): its block is a control's size, so the rows are as tall as the real ones.
    */
   columns: { key: string; header: React.ReactNode; align?: "left" | "right"; control?: boolean }[];
-  /** What a screen reader hears while the rows load: "Loading orders". */
+  /** What a screen reader hears while the rows load: "Loading …" with the records' name. */
   status: string;
   /** As many as one page shows, so the pagination does not jump. */
   rows?: number;

@@ -7,7 +7,7 @@ export const ALL = "all";
 export interface ListToolbarProps {
   query: string;
   onQueryChange: (query: string) => void;
-  /** What the search box looks through, in the words people use: "Search order or customer". */
+  /** What the search box looks through, in the words people use for those fields. */
   searchPlaceholder: string;
   /** The search box's name for screen readers. */
   searchLabel: string;

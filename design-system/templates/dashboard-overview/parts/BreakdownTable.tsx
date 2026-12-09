@@ -1,56 +1,64 @@
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatLocale, formatMoney } from "@/lib/format";
+import { formatStatValue } from "@/components/ui/stat";
+import { formatMoney } from "@/lib/format";
 import { sample } from "@/lib/sample";
+import type { BreakdownRow, DashboardContent, SeriesDefinition } from "./types";
 
-/** One row of the breakdown: raw values for this period, and the period before's revenue when it exists. */
-export interface CategoryRow {
-  name: string;
-  revenue: number;
-  orders: number;
-  /** null for a category that did not sell in the period before; leave out when no period compares. */
-  previousRevenue?: number | null;
+export interface BreakdownTableProps<S extends string> {
+  /** The table's words: title, description, the group column's header, the change column's header. */
+  text: NonNullable<DashboardContent<string, S>["breakdown"]>;
+  /** A column each; the first decides the order and the change. */
+  series: SeriesDefinition<S>[];
+  rows: BreakdownRow<S>[];
 }
 
-/** A plain count in the reader's language. @/lib/format has no plain-number helper yet; Stat writes numbers the same way. */
-const count = (value: number) => new Intl.NumberFormat(formatLocale() === "ko" ? "ko-KR" : "en-US").format(value);
+/** Money as money; a count as a plain number in the reader's language, the way Stat writes it. */
+const write = <S extends string>(series: SeriesDefinition<S>, value: number) => (series.format.kind === "currency" ? formatMoney(value) : formatStatValue(value));
 
 /**
- * The detail under the answer, for exploring: where the revenue came from. Its rows add up to the
- * headline revenue, so it has no total row; the total is already the first number on the page.
+ * The detail under the answer, for exploring: where the headline number came from. Its rows add up to the
+ * headline number, so it has no total row; the total is already the first number on the page.
  */
-export function BreakdownTable({ rows }: { rows: CategoryRow[] }) {
-  const title = sample({ en: "Revenue by category", ko: "카테고리별 매출" });
+export function BreakdownTable<S extends string>({ text, series, rows }: BreakdownTableProps<S>) {
+  const title = text.title;
+  const [main] = series;
   // A change column only when the period has one to compare with; a column of dashes says nothing.
-  const compares = rows.some((r) => r.previousRevenue !== undefined);
-  const change = (row: CategoryRow) => {
-    if (row.previousRevenue == null) return sample({ en: "New this period", ko: "이번 기간 첫 매출" });
-    const diff = row.revenue - row.previousRevenue;
+  const compares = rows.some((r) => r.previous !== undefined);
+  const change = (row: BreakdownRow<S>) => {
+    if (row.previous == null) return text.isNew;
+    const diff = row.values[main.key] - row.previous;
     if (diff === 0) return sample({ en: "No change", ko: "변화 없음" });
-    return `${diff > 0 ? "+" : "−"}${formatMoney(Math.abs(diff))}`;
+    return `${diff > 0 ? "+" : "−"}${write(main, Math.abs(diff))}`;
   };
-  const sorted = [...rows].sort((a, b) => b.revenue - a.revenue);
+  const sorted = [...rows].sort((a, b) => b.values[main.key] - a.values[main.key]);
   return (
     <Card>
       <CardHeader>
         <CardTitle headingLevel={2}>{title}</CardTitle>
-        <CardDescription>{sample({ en: "Highest revenue first", ko: "매출이 많은 순서" })}</CardDescription>
+        <CardDescription>{text.description}</CardDescription>
       </CardHeader>
       <Table aria-label={title}>
         <TableHeader>
           <TableRow>
-            <TableHead>{sample({ en: "Category", ko: "카테고리" })}</TableHead>
-            <TableHead align="right">{sample({ en: "Revenue", ko: "매출" })}</TableHead>
-            <TableHead align="right">{sample({ en: "Orders", ko: "주문 수" })}</TableHead>
-            {compares && <TableHead align="right">{sample({ en: "Change in revenue", ko: "매출 변화" })}</TableHead>}
+            <TableHead>{text.group}</TableHead>
+            {series.map((s) => (
+              <TableHead key={s.key} align="right">
+                {s.label}
+              </TableHead>
+            ))}
+            {compares && <TableHead align="right">{text.change}</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
           {sorted.map((row) => (
             <TableRow key={row.name}>
               <TableCell>{row.name}</TableCell>
-              <TableCell align="right">{formatMoney(row.revenue)}</TableCell>
-              <TableCell align="right">{count(row.orders)}</TableCell>
+              {series.map((s) => (
+                <TableCell key={s.key} align="right">
+                  {write(s, row.values[s.key])}
+                </TableCell>
+              ))}
               {compares && <TableCell align="right">{change(row)}</TableCell>}
             </TableRow>
           ))}

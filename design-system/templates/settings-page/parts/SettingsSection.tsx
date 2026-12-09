@@ -2,7 +2,7 @@ import type * as React from "react";
 import { Fieldset, FieldsetLegend } from "@/components/ui/fieldset";
 
 export interface SettingsSectionProps {
-  /** What the group of settings is about, in two or three words: "Store details". Screen readers repeat it. */
+  /** What the group of settings is about, in two or three words. Screen readers repeat it. */
   legend: string;
   /** One sentence on what these settings change, when the legend alone does not say it. */
   description?: string;

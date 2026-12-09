@@ -1,12 +1,5 @@
 import { Select, type SelectOption } from "@/components/ui/select";
-
-export interface ComparisonFilterValues {
-  period: string;
-  /** The first side, drawn first and in the first chart color. */
-  a: string;
-  /** The side it is compared with. */
-  b: string;
-}
+import type { ComparisonFilterValues } from "./types";
 
 export interface ComparisonFiltersProps {
   value: ComparisonFilterValues;
