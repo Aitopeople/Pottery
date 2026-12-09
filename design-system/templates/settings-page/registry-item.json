@@ -1,0 +1,55 @@
+{
+  "name": "settings-page",
+  "title": "Settings page",
+  "description": "Settings in titled sections, saved with one button, with validation on blur, pending, a failed save that keeps the input, and a saved notice",
+  "i18n": {
+    "ko": {
+      "description": "제목 있는 섹션으로 나눈 설정을 버튼 하나로 저장. 포커스를 떠날 때 검증, 저장 중, 입력값을 지키는 저장 실패, 저장 알림까지"
+    }
+  },
+  "registryDependencies": [
+    "page-shell",
+    "form",
+    "fieldset",
+    "field",
+    "checkbox",
+    "button",
+    "alert",
+    "toast",
+    "skeleton",
+    "stack",
+    "utils"
+  ],
+  "files": [
+    { "path": "page.tsx", "target": "settings-page.tsx", "type": "registry:page" },
+    { "path": "parts/SettingsSection.tsx", "target": "settings-page/parts/SettingsSection.tsx", "type": "registry:component" },
+    { "path": "parts/SaveBar.tsx", "target": "settings-page/parts/SaveBar.tsx", "type": "registry:component" },
+    { "path": "parts/SaveError.tsx", "target": "settings-page/parts/SaveError.tsx", "type": "registry:component" },
+    { "path": "parts/SettingsLoading.tsx", "target": "settings-page/parts/SettingsLoading.tsx", "type": "registry:component" },
+    { "path": "parts/StoreSettingsFields.tsx", "target": "settings-page/parts/StoreSettingsFields.tsx", "type": "registry:component" },
+    { "path": "../list-page/parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "settings-page.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "How do I change these settings and save them?",
+      "keywords": ["settings", "preferences", "form", "profile", "account", "notifications", "설정", "환경설정", "프로필", "알림 설정", "계정"],
+      "notFor": [
+        "a toggle that applies at once with no save button",
+        "a flow of several steps, such as onboarding",
+        "creating a new record",
+        "a list of records"
+      ],
+      "parts": {
+        "SettingsSection": "required",
+        "SaveBar": "required",
+        "SaveError": "required",
+        "SettingsLoading": "required",
+        "ListError": "required",
+        "StoreSettingsFields": "example"
+      }
+    }
+  }
+}
