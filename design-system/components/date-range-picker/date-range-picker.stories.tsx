@@ -84,11 +84,14 @@ const bases = [
 
 function WithBasisStory(args: React.ComponentProps<typeof DateRangePicker>) {
   const [basis, setBasis] = React.useState("paid");
-  return <DateRangePicker {...args} className="max-w-[26rem]" aria-label={sample({ en: "Period", ko: "기간" })} basis={{ options: bases, value: basis, onChange: setBasis }} />;
+  return <DateRangePicker {...args} className={args.className ?? "max-w-[26rem]"} aria-label={sample({ en: "Period", ko: "기간" })} basis={{ options: bases, value: basis, onChange: setBasis }} />;
 }
 
 /** `basis`: which date the period is counted on, in a list in front of it. */
 export const WithBasis = { args: { defaultValue: lastWeek }, render: (args: React.ComponentProps<typeof DateRangePicker>) => <WithBasisStory {...args} /> };
+
+/** `basis` in a field too narrow for both on one row (a search panel on a phone): the trigger wraps under the list, full width. */
+export const BasisNarrow = { args: { className: "max-w-[16rem]" }, render: (args: React.ComponentProps<typeof DateRangePicker>) => <WithBasisStory {...args} /> };
 
 export const FocusVisible = { args: { autoFocus: true } };
 export const Disabled = { args: { disabled: true, defaultValue: lastWeek } };

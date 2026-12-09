@@ -25,6 +25,7 @@ A form field showing a period, with a popover to pick it from presets, by typing
 - `open` — the popover is open with the presets, the inputs and the calendar; the chosen preset is `color.primary.subtle` → `Open`
 - `typed-error` — a typed date that is not one, or an end before the start: the input gets `aria-invalid` and a `color.danger.fg` message under the inputs; the period does not change → `TypedError`
 - `narrow` — a long period in a narrow field is cut with an ellipsis, never wrapped → `Narrow`
+- `basis-narrow` — with `basis`, when the row leaves the trigger less than 13rem beside the list, the trigger wraps under the list at full width, so the placeholder or the period is never cut to a few letters → `BasisNarrow`
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
 - `disabled` — `disabled` prop; `color.surface.muted` background, `color.fg.disabled` text, not focusable; the basis list is disabled too → `Disabled`
 - `invalid` — the border turns `color.danger.fg` inside an invalid Field, or with `invalid`; pass `invalid` too, which adds `aria-invalid` → `Invalid`
@@ -42,7 +43,7 @@ A form field showing a period, with a popover to pick it from presets, by typing
 
 ## Spacing
 
-- Trigger: height `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`, `spacing.xs` between the text and the calendar icon. The basis list sits `spacing.2xs` before it.
+- Trigger: height `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`, `spacing.xs` between the text and the calendar icon. The basis list sits `spacing.2xs` before it; the trigger keeps at least 13rem beside it, or wraps under it `spacing.2xs` below.
 - Popover: `spacing.sm` padding (Popover `fit`), `spacing.sm` between the presets and the rest and between the inputs, the message and the calendar.
 - Presets: `spacing.control-sm` tall ghost buttons, `spacing.2xs` apart, in a column beside the calendar from the `md` breakpoint (48rem) and wrapping in a row above it below that.
 - Inputs: `spacing.control-md` tall, sharing the calendar's width, `spacing.2xs` apart around the dash.
