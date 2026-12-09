@@ -1,9 +1,9 @@
 {
   "name": "data-table",
   "title": "Data Table",
-  "description": "A table rendered from column definitions and row data, with row selection and an empty state",
-  "i18n": { "ko": { "description": "열 정의와 행 데이터로 그리는 표. 행 선택과 빈 상태를 지원한다" } },
-  "registryDependencies": ["utils", "table", "checkbox", "badge"],
+  "description": "A table rendered from column definitions and row data, with row selection, sorting in client or server mode, skeleton loading and an empty state",
+  "i18n": { "ko": { "description": "열 정의와 행 데이터로 그리는 표. 행 선택, 클라이언트·서버 모드 정렬, Skeleton 로딩, 빈 상태를 지원한다" } },
+  "registryDependencies": ["utils", "table", "checkbox", "skeleton", "badge"],
   "files": [
     { "path": "data-table.tsx", "target": "data-table.tsx", "type": "registry:ui" },
     { "path": "data-table.stories.tsx", "target": "data-table.stories.tsx", "type": "registry:example" }
@@ -11,8 +11,8 @@
   "meta": {
     "owner": "@design-system",
     "maturity": { "base-ui": "beta" },
-    "exports": ["DataTable"],
-    "tokens": ["spacing.md", "color.primary.subtle", "component.table-cell.padding", "spacing.control-md", "color.fg.subtle"],
+    "exports": ["DataTable", "nextSort"],
+    "tokens": ["spacing.md", "spacing.2xs", "color.primary.subtle", "component.table-cell.padding", "spacing.control-md", "color.fg.subtle", "color.fg.default", "color.focus", "radius.sm", "font-weight.medium"],
     "client": true
   }
 }

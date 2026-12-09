@@ -1,0 +1,60 @@
+{
+  "name": "search-panel",
+  "title": "Search panel",
+  "description": "The condition panel on top of a back-office list: a label column beside the conditions, Search and Reset, and an input that reads many values at once",
+  "i18n": {
+    "ko": {
+      "description": "백오피스 목록 위의 검색 조건 패널. 라벨 열과 조건 칸, 검색과 초기화 버튼, 여러 값을 한 번에 받는 입력"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "button",
+    "collapsible",
+    "textarea",
+    "checkbox-group",
+    "input",
+    "native-select"
+  ],
+  "files": [
+    {
+      "path": "search-panel.tsx",
+      "target": "search-panel.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "search-panel.stories.tsx",
+      "target": "search-panel.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "SearchPanel",
+      "SearchField",
+      "MultiValueInput",
+      "splitValues"
+    ],
+    "tokens": [
+      "color.danger.fg",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.line.default",
+      "color.surface.default",
+      "color.surface.subtle",
+      "font-weight.medium",
+      "radius.lg",
+      "spacing.2xs",
+      "spacing.md",
+      "spacing.sm",
+      "spacing.xs",
+      "text.body-sm",
+      "text.label-sm"
+    ],
+    "client": true
+  }
+}

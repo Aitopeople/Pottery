@@ -1,11 +1,14 @@
 # Data Table
 
-Renders a table from column definitions (`columns`) and rows (`rows`), with row selection and an empty state. Cell spacing follows Table.
+Renders a table from column definitions (`columns`) and rows (`rows`), with row selection, sorting, a loading state and an empty state. Cell spacing follows Table.
+
+It has two modes. **Client mode** (the default) sorts the rows it is given. **Server mode** starts when the page passes `sort`: the table shows `rows` in the order given and reports the next sort through `onSortChange`, so the server sorts and pages. Keep a list page's sort, page, tab and filters with `useTableQuery` from `@/lib/table-query`, which also keeps them in the URL.
 
 ## Usage
 
 - Use for a list of records that comes from data and shares the same columns, especially when users select rows for a bulk action.
-- Sorting and paging are not built in: sort `rows` before passing them, and put Pagination under the table.
+- Mark a column `sortable` when people look for the largest, newest or a name in it. With a few hundred rows or fewer, client mode sorts them; when the server holds more rows than the page shows, use server mode, or the table sorts only the page it has.
+- Paging is not built in: put Pagination under the table. In server mode, go back to page 1 when the sort changes (`useTableQuery` does).
 - Use Table instead when cells need free-form markup, the header has more than one row, or a column spans several.
 - Don't use it for a short list of people or things with actions: use Item.
 
@@ -13,6 +16,8 @@ Renders a table from column definitions (`columns`) and rows (`rows`), with row 
 
 - `selectable` — adds a first column of checkboxes: one per row plus select-all in the header
 - `align-right` — a column with `align: "right"`: right-aligned, tabular numbers; use it for amounts and counts → `Default`
+- `sortable` — a column with `sortable: true`: its header is a button that sorts by the column. The first press sorts in `sortFirst` (`"asc"` by default; `"desc"` for dates and amounts, newest and largest first), the second the other way, the third clears the sort. In client mode the table compares `sortValue(row)` (or `row[key]`): numbers and dates by size, text in natural order ("A-2" before "A-10"), missing values last → `Sortable`
+- `server` — `sort` passed (even `null`) with `onSortChange`: the sort is controlled and `rows` arrive sorted. The header shows the sort the page passed, not the one pressed, until the page passes the new one → `Server`
 
 ## States
 
@@ -20,16 +25,22 @@ Renders a table from column definitions (`columns`) and rows (`rows`), with row 
 - `indeterminate` — some rows selected: those rows are tinted and checked, the header checkbox shows a dash → `Selectable`
 - `all-selected` — every row selected: the header checkbox is checked → `AllSelected`
 - `empty` — no rows: the `empty` message fills one full-width row (default "No data") → `Empty`
-- Loading is not built in yet (planned for a later release): show Skeleton rows or a Spinner in the table's place meanwhile.
+- `sorted` — one column sorted: its header shows one arrow and has `aria-sort`; the other sortable headers show a faint pair of arrows → `Sorted`
+- `loading` — `loading`: the header stays, and skeleton rows take the rows' place, as many as are shown now (or `loadingRows`, or 5 on the first load), so the table keeps its size. The table is `aria-busy` and the select-all checkbox is disabled. The empty message never shows while loading → `Loading`
+- `loading-first-page` — loading with no rows yet: five skeleton rows → `LoadingFirstPage`
+- `server-sort-pending` — server mode right after a header is pressed: the page passed the new sort and `loading` while the server answers → `ServerSortPending`
+- Client mode keeps the sort itself; `defaultSort` sets where it starts.
 - Selection is uncontrolled by default. Pass `selected` with `onSelectedChange` to control it.
 
 ## Accessibility
 
 - Role: a native `<table>` (Table). With `selectable`, each checkbox is a Base UI Checkbox (`role="checkbox"`, `aria-checked` `true`, `false` or `mixed`).
-- Keyboard: `Tab` moves through the select-all checkbox, then each row's checkbox, in reading order. `Space` toggles the focused checkbox; `Enter` does not. Toggling select-all checks or clears every row.
+- Keyboard: `Tab` moves through the select-all checkbox, the sortable headers, then each row's checkbox, in reading order. `Space` toggles the focused checkbox; `Enter` does not. Toggling select-all checks or clears every row. A sortable header is a native button: `Enter` or `Space` sorts, and focus stays on it.
+- Sort: the sorted column's `<th>` has `aria-sort` `ascending` or `descending`; the others have none, as the ARIA pattern for sortable tables asks. The button's name is the header text; the arrows are hidden from screen readers.
+- Loading: the table is `aria-busy`, the skeletons are hidden from screen readers, and the first skeleton cell holds the `loading` label as text for them ("Loading rows" by default).
 - Focus: the checkbox shows the `color.focus` ring and keeps focus after toggling.
 - Name: pass `aria-label`; it names the `<table>`. The checkboxes are named "Select all rows" and "Select `<row id>`" from `getRowId`, so make row ids readable (an order number, not a database key).
-- Built-in text: English by default (`Select all rows`, `Select <row id>`); pass `labels` with only the entries to change, for example `` labels={{ selectAll: "전체 선택", selectRow: (id) => `${id} 선택` }} ``. The empty-state text is `empty` ("No data" by default).
+- Built-in text: English by default (`Select all rows`, `Select <row id>`, `Loading rows`); pass `labels` with only the entries to change, for example `` labels={{ selectAll: "전체 선택", selectRow: (id) => `${id} 선택`, loading: "행을 불러오는 중" }} ``. The empty-state text is `empty` ("No data" by default).
 - A selected row is tinted and its checkbox is checked, so the state is not shown by color alone.
 - A column with `align: "right"` passes `align="right"` to its TableHead and TableCells and uses tabular figures.
 
@@ -38,6 +49,8 @@ Renders a table from column definitions (`columns`) and rows (`rows`), with row 
 - Cells follow Table: `component.table-cell.padding` (`spacing.md`, `spacing.sm` at compact density) and header height `spacing.control-md`.
 - The checkbox column is 2.75rem wide with no right padding, so the first data column sits close to it.
 - The empty row is 8rem tall, centered, in `color.fg.subtle`.
+- A sortable header's button reaches `spacing.2xs` past the text on each side (the negative margin keeps the text in line with the column), with `spacing.2xs` between the text and the arrow. The arrow is `color.fg.subtle`, and `color.fg.default` on the sorted column. In a right-aligned column the arrow comes first, so the text lines up with the numbers.
+- A skeleton cell is one line tall (`1lh`), with a bar 0.75rem high and at most 8rem wide, so loading rows are as tall as data rows.
 
 ```pottery-rules
 {
