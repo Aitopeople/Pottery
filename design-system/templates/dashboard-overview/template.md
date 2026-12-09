@@ -14,8 +14,8 @@ Answers "how are we doing right now?": the headline numbers first, then the tren
 | --- | --- |
 | How two segments or periods differ ("app vs web", "this November vs last") | `dashboard-comparison` |
 | One metric explored in depth (its drivers, its distribution, cohorts) | `PageShell` alone: that metric's chart at full width, then its breakdowns as sections |
-| One record's detail (an order, a customer, a campaign) | `PageShell` alone, as a detail page: the record's fields first, then its history |
-| A list people work through (orders to ship, tickets to answer) | `list-page` |
+| One record's detail (an order, a customer, a campaign) | `detail-page` |
+| A list people work through (orders to ship, tickets to answer) | `list-page`, or `queue-page` when each item moves on stage by stage |
 
 ## Frame
 
@@ -38,7 +38,21 @@ Answers "how are we doing right now?": the headline numbers first, then the tren
 | `DashboardSkeleton` | Required | Placeholders in each section's size while the figures load | Nothing jumps when the data arrives |
 | `LoadError` | Required | What failed, what to do, and Try again, in place of the sections | A failure has a next step; the filters stay so the person can change what they asked |
 
+## Context
+
+| Context | content.ts | Example here | Required |
+| --- | --- | --- | --- |
+| What the page measures, in the product's words | `title` | "Store sales" | Yes |
+| The few headline numbers someone checks first, and which way is good news | `kpis` | Revenue, orders, average order, conversion rate, refund rate (down is good) | Yes |
+| The measures that move over time, each with its unit | `series` | Revenue in won, orders as a count | Yes |
+| The periods people pick, and what each is compared with | `periods` | This month to date against the same days of last month; last month; the last 90 days | Yes |
+| The one segment people filter by: a channel, a region, a plan | `segment` | Sales channel: online store, mobile app, marketplaces | No |
+| The groups the headline number splits into | `breakdown` | Six product categories | No |
+| Which number at zero means nothing happened, and what to say then | `empty` | No orders in the period | No |
+
 ## Composition
+
+- **Adapt `content.ts`, not the parts.** The title, the periods, the measures and their units, the groups and the empty state are in `content.ts`, with the sample figures; the page and its parts only lay them out. A measure the brief does not name is asked about or marked as an assumption, never kept from the example.
 
 - **Answer, then explanation, then detail.** The headline numbers go first, the trend that explains them next, the table last. People stop reading as soon as they have their answer, so the answer is what they meet first.
 - **Six headline numbers at most.** Past six nothing stands out, and the strip stops being an answer. Choose the measures someone acts on; move the rest to the table or another page.
