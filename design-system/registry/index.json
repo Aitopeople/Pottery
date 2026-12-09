@@ -2215,13 +2215,314 @@
       }
     },
     {
+      "name": "detail-page",
+      "kind": "template",
+      "title": "Detail page",
+      "description": "One record: its state and what can happen next, its numbers, its fields in groups with personal data masked on request, and its history, with every state off the normal path",
+      "i18n": {
+        "ko": {
+          "description": "레코드 하나의 상태와 다음에 할 수 있는 일, 주요 수치, 묶음별 필드(요청 시 개인정보 마스킹), 활동 기록, 그리고 정상 경로 밖의 모든 상태",
+          "question": "이 레코드는 지금 어떤 상태이고, 다음에 무엇을 하나?"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "badge",
+        "button",
+        "alert",
+        "alert-dialog",
+        "card",
+        "description-list",
+        "masked-value",
+        "timeline",
+        "stat",
+        "stack",
+        "skeleton",
+        "toast",
+        "utils"
+      ],
+      "template": {
+        "question": "What state is this record in, and what happens next?",
+        "keywords": [
+          "detail",
+          "details",
+          "record",
+          "show",
+          "view",
+          "profile",
+          "status",
+          "history",
+          "activity",
+          "timeline",
+          "상세",
+          "상세 페이지",
+          "상세 정보",
+          "레코드",
+          "상태",
+          "상태 변경",
+          "이력",
+          "활동 기록"
+        ],
+        "notFor": [
+          {
+            "when": "a list of records to search and act on",
+            "instead": "list-page"
+          },
+          {
+            "when": "creating a record, or editing one record's fields",
+            "instead": "form-page"
+          },
+          {
+            "when": "requests waiting to be moved on, many at a time",
+            "instead": "queue-page"
+          },
+          {
+            "when": "settings saved with one button",
+            "instead": "settings-page"
+          },
+          {
+            "when": "two records compared side by side",
+            "instead": "page-shell"
+          },
+          {
+            "when": "a page that cannot be shown at all (an unknown address, maintenance)",
+            "instead": "status-page"
+          }
+        ],
+        "parts": {
+          "RecordSummary": "required",
+          "TransitionActions": "required",
+          "FieldSection": "required",
+          "DetailLoading": "required",
+          "ListError": "required",
+          "StatusActions": "required",
+          "StatusNotice": "optional",
+          "KeyFigures": "optional",
+          "ActivityTimeline": "optional",
+          "PersonalValue": "optional"
+        },
+        "context": [
+          {
+            "key": "entity",
+            "required": true,
+            "en": "What the record is, as a noun people count in both languages",
+            "ko": "레코드가 무엇인지, 두 언어로 세는 이름"
+          },
+          {
+            "key": "statuses",
+            "required": true,
+            "en": "The states a record can be in, and what each one blocks",
+            "ko": "레코드가 가질 수 있는 상태와 각 상태가 막는 것"
+          },
+          {
+            "key": "transitions",
+            "required": true,
+            "en": "The moves between states: from where to where, which take something away, and what each says before, during and after",
+            "ko": "상태 사이의 이동: 어디서 어디로, 무엇을 빼앗는지, 전·중·후에 하는 말"
+          },
+          {
+            "key": "sections",
+            "required": true,
+            "en": "The fields people read, in groups, and which are personal data",
+            "ko": "사람들이 읽는 필드와 그 묶음, 그중 개인정보"
+          },
+          {
+            "key": "figures",
+            "required": false,
+            "en": "The few numbers about the record people check first",
+            "ko": "사람들이 먼저 확인하는 레코드의 몇 가지 수치"
+          },
+          {
+            "key": "activity",
+            "required": false,
+            "en": "What happens to a record that people look back on, and who does it",
+            "ko": "사람들이 되돌아보는 레코드의 일과 그 일을 한 사람"
+          },
+          {
+            "key": "text",
+            "required": false,
+            "en": "Where records are found, and who may see them",
+            "ko": "레코드를 찾는 곳과 볼 수 있는 사람"
+          },
+          {
+            "key": "record",
+            "required": false,
+            "en": "A real record, and the longest real values",
+            "ko": "실제 레코드와 실제로 가장 긴 값"
+          }
+        ],
+        "sampleTerms": [
+          "member",
+          "members",
+          "membership tier",
+          "dormant",
+          "suspend",
+          "suspension",
+          "points",
+          "marketing consent",
+          "회원",
+          "회원 등급",
+          "회원 번호",
+          "휴면",
+          "이용 정지",
+          "적립금",
+          "수신 동의"
+        ]
+      }
+    },
+    {
+      "name": "form-page",
+      "kind": "template",
+      "title": "Form page",
+      "description": "Make or change one record in titled sections, with validation on blur, an error summary on submit that links to each field, server errors on their fields, sending, a failed send that keeps the input, and a Cancel that asks before discarding",
+      "i18n": {
+        "ko": {
+          "description": "제목 있는 섹션으로 레코드 하나를 만들거나 고친다. 포커스를 떠날 때 검증, 제출하면 필드로 연결되는 오류 요약, 서버 오류는 제 필드에, 보내는 중, 입력값을 지키는 전송 실패, 버리기 전에 묻는 취소까지",
+          "question": "레코드를 만들거나 고치려면 무엇을 입력하나?"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "error-summary",
+        "fieldset",
+        "field",
+        "input",
+        "textarea",
+        "select",
+        "checkbox",
+        "date-picker",
+        "time-field",
+        "address-field",
+        "alert-dialog",
+        "button",
+        "alert",
+        "toast",
+        "skeleton",
+        "stack",
+        "empty",
+        "utils"
+      ],
+      "template": {
+        "question": "What do I enter to create or change a record?",
+        "keywords": [
+          "form",
+          "create",
+          "new",
+          "edit",
+          "add",
+          "register",
+          "record",
+          "entry",
+          "input",
+          "폼",
+          "등록",
+          "생성",
+          "수정",
+          "편집",
+          "입력",
+          "작성",
+          "상품 등록"
+        ],
+        "notFor": [
+          {
+            "when": "settings saved in place, with no record to go to afterwards",
+            "instead": "settings-page"
+          },
+          {
+            "when": "a flow of several steps, such as onboarding or checkout",
+            "instead": "page-shell"
+          },
+          {
+            "when": "one record's state and what happens next, read rather than entered",
+            "instead": "detail-page"
+          },
+          {
+            "when": "changing many records at once",
+            "instead": "list-page"
+          },
+          {
+            "when": "one or two fields, such as a rename",
+            "instead": "page-shell"
+          }
+        ],
+        "parts": {
+          "FormSection": "required",
+          "FormFields": "required",
+          "SaveBar": "required",
+          "SaveError": "required",
+          "DiscardChanges": "required",
+          "SettingsLoading": "optional",
+          "ListError": "optional",
+          "PostalAddress": "example"
+        },
+        "context": [
+          {
+            "key": "entity",
+            "required": true,
+            "en": "What one record is",
+            "ko": "레코드 하나가 무엇인지"
+          },
+          {
+            "key": "sections",
+            "required": true,
+            "en": "The groups of fields, and in each the fields with their rules, error messages and help",
+            "ko": "필드 묶음과 각 묶음의 필드, 그 규칙, 오류 문구, 도움말"
+          },
+          {
+            "key": "newValues",
+            "required": true,
+            "en": "What a new record starts with: empty, or a default people rarely change",
+            "ko": "새 레코드의 시작값: 비워 두거나, 거의 바꾸지 않는 기본값"
+          },
+          {
+            "key": "submit",
+            "required": false,
+            "en": "What the button says when making and when changing a record",
+            "ko": "레코드를 만들 때와 고칠 때 버튼 문구"
+          },
+          {
+            "key": "record",
+            "required": false,
+            "en": "A real record to edit, and the longest real values",
+            "ko": "고칠 실제 레코드와 실제로 가장 긴 값"
+          }
+        ],
+        "sampleTerms": [
+          "product",
+          "product name",
+          "seller code",
+          "category",
+          "price",
+          "stock",
+          "tax-free",
+          "return address",
+          "T-shirt",
+          "상품",
+          "상품명",
+          "판매자 상품코드",
+          "카테고리",
+          "판매가",
+          "재고",
+          "면세",
+          "반품",
+          "티셔츠"
+        ]
+      }
+    },
+    {
       "name": "list-page",
       "kind": "template",
       "title": "List page",
-      "description": "A list of records with search, a filter, row actions, pagination and every state off the normal path",
+      "description": "A list of records with search, a filter, sorting, row actions and pagination kept in the URL, and every state off the normal path",
       "i18n": {
         "ko": {
-          "description": "검색, 필터, 행 작업, 페이지 이동과 정상 경로 밖의 모든 상태를 갖춘 레코드 목록",
+          "description": "검색, 필터, 정렬, 행 작업, 페이지 이동을 URL에 담고 정상 경로 밖의 모든 상태를 갖춘 레코드 목록",
           "question": "어떤 레코드가 있고, 그것으로 무엇을 할 수 있나?"
         }
       },
@@ -2231,7 +2532,6 @@
       "registryDependencies": [
         "page-shell",
         "data-table",
-        "table",
         "input",
         "select",
         "dropdown-menu",
@@ -2241,7 +2541,6 @@
         "stack",
         "pagination",
         "empty",
-        "skeleton",
         "alert",
         "utils"
       ],
@@ -2295,7 +2594,6 @@
           "RecordTable": "required",
           "FieldColumns": "required",
           "ListEmpty": "required",
-          "ListLoading": "required",
           "ListError": "required",
           "RowActions": "optional",
           "BulkActions": "optional"
@@ -2312,6 +2610,12 @@
             "required": true,
             "en": "The columns people scan and search by, and how each is written",
             "ko": "훑어보고 검색하는 열과 각 열을 쓰는 방식"
+          },
+          {
+            "key": "defaultSort",
+            "required": false,
+            "en": "The order the list opens in, and which columns people sort by",
+            "ko": "목록이 처음 열리는 순서와 사람들이 정렬하는 열"
           },
           {
             "key": "statuses",
@@ -2355,6 +2659,189 @@
           "배송",
           "전화 주문",
           "고객"
+        ]
+      }
+    },
+    {
+      "name": "queue-page",
+      "kind": "template",
+      "title": "Queue page",
+      "description": "Requests waiting in stages: a search panel, a tab per stage with its count, bulk moves that report partial failure, and export and import",
+      "i18n": {
+        "ko": {
+          "description": "단계마다 기다리는 요청: 검색 패널, 건수가 붙은 단계별 탭, 부분 실패를 알려 주는 일괄 처리, 엑셀 내보내기와 가져오기",
+          "question": "어떤 요청이 기다리고 있고, 어떻게 다음 단계로 넘기나?"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "data-table",
+        "tabs",
+        "search-panel",
+        "date-range-picker",
+        "input",
+        "textarea",
+        "dialog",
+        "export-dialog",
+        "import-dialog",
+        "dropdown-menu",
+        "button",
+        "badge",
+        "stat",
+        "stack",
+        "pagination",
+        "empty",
+        "alert",
+        "utils"
+      ],
+      "template": {
+        "question": "Which requests are waiting, and how do I move them on?",
+        "keywords": [
+          "queue",
+          "requests",
+          "backlog",
+          "workflow",
+          "approve",
+          "reject",
+          "bulk",
+          "stages",
+          "claims",
+          "대기열",
+          "처리",
+          "요청 관리",
+          "승인",
+          "반려",
+          "일괄 처리",
+          "상태 탭",
+          "클레임"
+        ],
+        "notFor": [
+          {
+            "when": "a plain list with no stages to move through (notices, a directory, a catalogue)",
+            "instead": "list-page"
+          },
+          {
+            "when": "one request's detail, its history and what happens to it next",
+            "instead": "detail-page"
+          },
+          {
+            "when": "creating or editing one request",
+            "instead": "form-page"
+          },
+          {
+            "when": "headline numbers of how much waits and how fast it moves",
+            "instead": "dashboard-overview"
+          },
+          {
+            "when": "a board people drag cards across, column to column",
+            "instead": "page-shell"
+          },
+          {
+            "when": "a handful of requests that fit on one screen without search",
+            "instead": "page-shell"
+          }
+        ],
+        "parts": {
+          "QueueSearch": "required",
+          "QueueTabs": "required",
+          "RecordTable": "required",
+          "FieldColumns": "required",
+          "BulkActions": "required",
+          "BulkResult": "required",
+          "ListEmpty": "required",
+          "ListError": "required",
+          "MoveReason": "optional",
+          "RowActions": "optional",
+          "ExportAction": "optional",
+          "ImportAction": "optional"
+        },
+        "context": [
+          {
+            "key": "entity",
+            "required": true,
+            "en": "What one request is, as a noun people count in both languages",
+            "ko": "요청 하나가 무엇인지, 두 언어로 세는 이름"
+          },
+          {
+            "key": "statuses",
+            "required": true,
+            "en": "The stages a request waits in, in the order it moves through them",
+            "ko": "요청이 기다리는 단계와 거쳐 가는 순서"
+          },
+          {
+            "key": "moves",
+            "required": true,
+            "en": "How requests move from stage to stage, and which moves need a reason",
+            "ko": "요청을 단계에서 단계로 넘기는 작업과 사유가 필요한 작업"
+          },
+          {
+            "key": "fields",
+            "required": true,
+            "en": "The columns people scan to decide, and how each is written",
+            "ko": "판단하려고 훑어보는 열과 각 열을 쓰는 방식"
+          },
+          {
+            "key": "defaultStatus",
+            "required": false,
+            "en": "The stage the page opens on: where work waits",
+            "ko": "페이지가 처음 여는 단계: 일이 기다리는 곳"
+          },
+          {
+            "key": "dateBases",
+            "required": false,
+            "en": "The dates people search a period by",
+            "ko": "기간을 검색하는 기준 날짜"
+          },
+          {
+            "key": "idKeys",
+            "required": false,
+            "en": "The numbers people paste in to find requests",
+            "ko": "요청을 찾으려고 붙여 넣는 번호"
+          },
+          {
+            "key": "rowActions",
+            "required": false,
+            "en": "What can be done to one request besides moving it",
+            "ko": "넘기는 것 말고 요청 하나에 할 수 있는 작업"
+          },
+          {
+            "key": "exportColumns",
+            "required": false,
+            "en": "What an export includes, and which of it is personal data",
+            "ko": "내보내는 열과 그 가운데 개인정보"
+          },
+          {
+            "key": "text",
+            "required": false,
+            "en": "The page's title, what the search looks through, and what the import adds",
+            "ko": "페이지 제목, 검색 대상, 가져오기로 넣는 것"
+          }
+        ],
+        "sampleTerms": [
+          "return",
+          "returns",
+          "exchange",
+          "exchanges",
+          "refund",
+          "refunded",
+          "pickup",
+          "courier",
+          "inspecting",
+          "order",
+          "orders",
+          "order number",
+          "반품",
+          "교환",
+          "환불",
+          "회수",
+          "택배",
+          "검수",
+          "주문",
+          "주문번호",
+          "송장"
         ]
       }
     },
@@ -2466,6 +2953,124 @@
           "고객센터",
           "주문 알림",
           "재고"
+        ]
+      }
+    },
+    {
+      "name": "status-page",
+      "kind": "template",
+      "title": "Status page",
+      "description": "Why a page cannot be shown (not found, no access, a server error, maintenance) and where to go next, with the details support needs",
+      "i18n": {
+        "ko": {
+          "description": "페이지를 보여 줄 수 없는 이유(없음, 권한 없음, 서버 오류, 점검)와 다음에 갈 곳, 문의에 필요한 정보",
+          "question": "이 페이지를 왜 볼 수 없고, 어디로 가야 하나?"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "button",
+        "stack",
+        "description-list",
+        "utils"
+      ],
+      "template": {
+        "question": "Why can't I see this page, and where do I go?",
+        "keywords": [
+          "404",
+          "403",
+          "500",
+          "error page",
+          "not found",
+          "forbidden",
+          "access denied",
+          "no permission",
+          "server error",
+          "maintenance",
+          "downtime",
+          "오류 페이지",
+          "에러 페이지",
+          "페이지 없음",
+          "권한 없음",
+          "접근 권한",
+          "서버 오류",
+          "점검",
+          "서비스 점검"
+        ],
+        "notFor": [
+          {
+            "when": "one record that is missing or off limits on a page that otherwise works",
+            "instead": "detail-page"
+          },
+          {
+            "when": "one section that failed to load while the rest of the page loaded",
+            "instead": "page-shell"
+          },
+          {
+            "when": "an empty list, with nothing made yet or nothing matching",
+            "instead": "list-page"
+          },
+          {
+            "when": "a save or a submit that failed",
+            "instead": "form-page"
+          },
+          {
+            "when": "signing in, or a session that expired",
+            "instead": "page-shell"
+          },
+          {
+            "when": "a public page of service uptime and incident history",
+            "instead": "page-shell"
+          }
+        ],
+        "parts": {
+          "StatusActions": "required",
+          "StatusReference": "optional",
+          "MaintenanceWindow": "optional"
+        },
+        "context": [
+          {
+            "key": "home",
+            "required": true,
+            "en": "Where anyone can start again: the product's home, and what it is called",
+            "ko": "누구나 다시 시작할 곳: 서비스의 홈과 그 이름"
+          },
+          {
+            "key": "access",
+            "required": false,
+            "en": "Who grants access, and how to ask (a request page or an address)",
+            "ko": "권한을 주는 사람과 요청하는 방법(요청 페이지나 주소)"
+          },
+          {
+            "key": "support",
+            "required": false,
+            "en": "Where people get help and report a failure",
+            "ko": "도움을 받고 오류를 알리는 곳"
+          },
+          {
+            "key": "statusUpdates",
+            "required": false,
+            "en": "Where outage and maintenance news is posted",
+            "ko": "장애와 점검 소식을 알리는 곳"
+          },
+          {
+            "key": "kinds",
+            "required": false,
+            "en": "What each case says, when the product's voice or the cause it knows differs",
+            "ko": "서비스의 말투나 알고 있는 원인이 다를 때 각 경우의 문구"
+          }
+        ],
+        "sampleTerms": [
+          "workspace",
+          "workspace admin",
+          "database",
+          "status.example.com",
+          "워크스페이스",
+          "워크스페이스 관리자",
+          "데이터베이스"
         ]
       }
     }

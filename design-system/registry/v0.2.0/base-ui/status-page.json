@@ -1,0 +1,172 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "status-page",
+  "type": "registry:block",
+  "title": "Status page",
+  "description": "Why a page cannot be shown (not found, no access, a server error, maintenance) and where to go next, with the details support needs",
+  "dependencies": [],
+  "registryDependencies": [
+    "page-shell",
+    "button",
+    "stack",
+    "description-list",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "status-page.tsx",
+      "type": "registry:page",
+      "target": "status-page.tsx",
+      "content": "import { PageShell } from \"@/components/ui/page-shell\";\nimport { content as exampleContent } from \"./status-page/content\";\nimport { MaintenanceWindow } from \"./status-page/parts/MaintenanceWindow\";\nimport { StatusActions, type StatusAction } from \"./status-page/parts/StatusActions\";\nimport { StatusReference } from \"./status-page/parts/StatusReference\";\nimport type { StatusContent, StatusKind } from \"./status-page/parts/types\";\n\nexport interface StatusPageProps {\n  /** Which case this is: 404, 403, 500 or planned maintenance. */\n  kind: StatusKind;\n  /** Where home, access, support and outage news are, and what each case says (content.ts). */\n  content?: StatusContent;\n  /** What support needs to find a failure: a reference from the server, when it happened, and the address asked for. */\n  reference?: { id?: string; at?: Date; path?: string };\n  /** For `maintenance`: when it started, and when it is expected to end (null when nobody knows yet). */\n  maintenance?: { from: Date; until: Date | null };\n  /** Try again, for `server-error` and `maintenance`. Reloads the page by default. */\n  onRetry?: () => void;\n  /** Go back, for `not-found`. Goes back in the browser's history by default. */\n  onBack?: () => void;\n}\n\nconst reload = () => window.location.reload();\nconst goBack = () => window.history.back();\n\n/** The ways out of each case, the most useful first. Home is in every case, so none is a dead end. */\nfunction waysOut(kind: StatusKind, content: StatusContent, onRetry: () => void, onBack: () => void): StatusAction[] {\n  const { home, access, support, statusUpdates, text } = content;\n  switch (kind) {\n    case \"not-found\":\n      return [home, { label: text.back, onClick: onBack }];\n    case \"forbidden\":\n      return access ? [access, home] : [home];\n    case \"server-error\":\n      return [{ label: text.retry, onClick: onRetry }, home, ...(support ? [support] : [])];\n    case \"maintenance\":\n      return [{ label: text.retry, onClick: onRetry }, ...(statusUpdates ? [statusUpdates] : [])];\n  }\n}\n\n/**\n * Status page: why this page cannot be shown, and where to go. The frame is PageShell's: the h1 says what\n * happened in plain words, the line under it says why, and the ways out come first in the content; the details\n * support needs come last. Everything the product says comes from `content`.\n */\nexport function StatusPage({ kind, content = exampleContent, reference, maintenance, onRetry = reload, onBack = goBack }: StatusPageProps) {\n  const copy = content.kinds[kind];\n  const { text } = content;\n  return (\n    <PageShell title={copy.title} description={copy.description}>\n      <StatusActions actions={waysOut(kind, content, onRetry, onBack)} />\n      {kind === \"maintenance\"\n        ? maintenance && (\n            <MaintenanceWindow\n              title={text.window}\n              terms={{ started: text.started, expectedBack: text.expectedBack }}\n              from={maintenance.from}\n              until={maintenance.until}\n              unknownEnd={text.unknownEnd}\n            />\n          )\n        : (\n            <StatusReference\n              title={text.reference}\n              terms={{ code: text.code, referenceId: text.referenceId, time: text.time, path: text.path }}\n              code={copy.code}\n              referenceId={reference?.id}\n              at={reference?.at}\n              path={reference?.path}\n            />\n          )}\n    </PageShell>\n  );\n}\n"
+    },
+    {
+      "path": "status-page/content.ts",
+      "type": "registry:component",
+      "target": "status-page/content.ts",
+      "content": "import { sample } from \"@/lib/sample\";\nimport type { StatusContent } from \"./parts/types\";\n\n/*\n * A status page has no example domain: it is the same for any product. What is the product's own is here:\n * where home is, who grants access, where support and outage news live, and the voice of each case. This is\n * the only file that knows them. To make the page yours, rewrite the links and, if your product speaks\n * differently, the words. A link the brief does not give is asked about or left out (each is optional but\n * home), never copied from here.\n */\n\nexport const content: StatusContent = {\n  kinds: {\n    \"not-found\": {\n      title: sample({ en: \"We can't find this page\", ko: \"페이지를 찾을 수 없어요\" }),\n      description: sample({\n        en: \"The address may be mistyped, or the page was moved or deleted.\",\n        ko: \"주소가 잘못 입력됐거나, 페이지가 옮겨지거나 삭제됐을 수 있어요.\",\n      }),\n      code: 404,\n    },\n    forbidden: {\n      title: sample({ en: \"You don't have access to this page\", ko: \"이 페이지를 볼 권한이 없어요\" }),\n      description: sample({\n        en: \"Your account isn't allowed to see it. A workspace admin can give you access.\",\n        ko: \"지금 계정으로는 볼 수 없어요. 워크스페이스 관리자가 권한을 줄 수 있어요.\",\n      }),\n      code: 403,\n    },\n    \"server-error\": {\n      title: sample({ en: \"Something went wrong on our side\", ko: \"서버에 문제가 생겼어요\" }),\n      description: sample({\n        en: \"It's not something you did. Try again in a moment. If it keeps happening, contact support with the details below.\",\n        ko: \"이용 중인 분의 잘못이 아니에요. 잠시 후 다시 시도해 주세요. 계속 이러면 아래 정보와 함께 문의해 주세요.\",\n      }),\n      code: 500,\n    },\n    maintenance: {\n      title: sample({ en: \"We're down for maintenance\", ko: \"서비스 점검 중이에요\" }),\n      description: sample({\n        en: \"We're upgrading the database. Everything you saved is safe, and you can carry on once we're back.\",\n        ko: \"데이터베이스를 업그레이드하고 있어요. 저장한 내용은 그대로 있고, 점검이 끝나면 이어서 쓸 수 있어요.\",\n      }),\n    },\n  },\n  home: { label: sample({ en: \"Go to Home\", ko: \"홈으로 가기\" }), href: \"/\" },\n  access: { label: sample({ en: \"Ask a workspace admin\", ko: \"워크스페이스 관리자에게 요청\" }), href: \"/workspace/request-access\" },\n  support: { label: sample({ en: \"Contact support\", ko: \"고객센터 문의\" }), href: \"/support\" },\n  statusUpdates: { label: sample({ en: \"See service status\", ko: \"서비스 상태 보기\" }), href: \"https://status.example.com\" },\n  text: {\n    retry: sample({ en: \"Try again\", ko: \"다시 시도\" }),\n    back: sample({ en: \"Go back\", ko: \"이전 페이지로\" }),\n    reference: sample({ en: \"For support\", ko: \"문의할 때 알려 주세요\" }),\n    code: sample({ en: \"Error code\", ko: \"오류 코드\" }),\n    referenceId: sample({ en: \"Reference\", ko: \"참조 번호\" }),\n    time: sample({ en: \"Time\", ko: \"발생 시각\" }),\n    path: sample({ en: \"Address\", ko: \"주소\" }),\n    window: sample({ en: \"Maintenance window\", ko: \"점검 시간\" }),\n    started: sample({ en: \"Started\", ko: \"시작\" }),\n    expectedBack: sample({ en: \"Expected back\", ko: \"재개 예정\" }),\n    unknownEnd: sample({ en: \"Not known yet. We'll post updates on the service status page.\", ko: \"아직 정해지지 않았어요. 서비스 상태 페이지에서 알려 드릴게요.\" }),\n  },\n};\n\n/** For the stories: what a real failure carries, at its longest, and a maintenance window. */\nexport const samples = {\n  /** A failed request as the server logged it. */\n  failure: { id: \"req_7f3a9c21e4b8\", at: new Date(2026, 11, 9, 14, 32), path: \"/settings/billing\" },\n  /** The longest real address and reference: a deep link with a query, a long trace id. */\n  longest: {\n    id: \"req_7f3a9c21e4b84d0fa1c6b2e95d7083f1-retry-2\",\n    at: new Date(2026, 11, 9, 14, 32),\n    path: \"/workspace/reports/quarterly-revenue-by-region/2026-q4/export?format=xlsx&columns=region,channel,net_revenue,refunds\",\n  },\n  /** Tonight's planned maintenance. */\n  maintenance: { from: new Date(2026, 11, 9, 2, 0), until: new Date(2026, 11, 9, 6, 0) },\n} as const;\n"
+    },
+    {
+      "path": "status-page/parts/types.ts",
+      "type": "registry:component",
+      "target": "status-page/parts/types.ts",
+      "content": "/*\n * The shape of a status page's content (content.ts). A status page has no record: it is generic over the\n * cases it covers (K), so a product that adds one (an expired link, a region it does not serve) type-checks\n * against the same shape. The parts and the page read these values; only content.ts knows the product.\n */\n\n/** The cases this page ships with: 404, 403, 500 and planned maintenance. */\nexport type StatusKind = \"not-found\" | \"forbidden\" | \"server-error\" | \"maintenance\";\n\n/** A place to go, as a link: the label says where it leads (\"Go to Home\"), never \"Click here\". */\nexport interface StatusLink {\n  label: string;\n  href: string;\n}\n\n/** What one case says. */\nexport interface StatusCopy {\n  /** The page's h1: what happened, in plain words and without the code: \"We can't find this page\". */\n  title: string;\n  /** Why, as far as the product knows, and that it is not the person's fault when it is not. One or two sentences. */\n  description: string;\n  /** The HTTP status, shown quietly under \"For support\"; leave it out where it helps nobody (maintenance). */\n  code?: number;\n}\n\nexport interface StatusContent<K extends string = StatusKind> {\n  /** The words for each case. */\n  kinds: Record<K, StatusCopy>;\n  /** Where anyone can start again: the product's home. Every case offers it, so no case is a dead end. */\n  home: StatusLink;\n  /** Who grants access, for `forbidden`: a request page or a mailto. Without it, forbidden offers home alone. */\n  access?: StatusLink;\n  /** Where people get help and report a failure, for `server-error`. */\n  support?: StatusLink;\n  /** Where the product posts outage and maintenance news, for `maintenance`. */\n  statusUpdates?: StatusLink;\n  /** The page's own words: its buttons and the terms of the support details. */\n  text: {\n    retry: string;\n    back: string;\n    /** The heading over the support details: \"For support\". */\n    reference: string;\n    code: string;\n    referenceId: string;\n    time: string;\n    path: string;\n    /** The heading over the maintenance window: \"Maintenance window\". */\n    window: string;\n    started: string;\n    expectedBack: string;\n    /** Said when the end of maintenance is not known yet. */\n    unknownEnd: string;\n  };\n}\n"
+    },
+    {
+      "path": "status-page/parts/StatusActions.tsx",
+      "type": "registry:component",
+      "target": "status-page/parts/StatusActions.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { HStack } from \"@/components/ui/stack\";\n\n/** A way out: a link to another page, or something done here (try again, go back). */\nexport type StatusAction = { label: string; href: string } | { label: string; onClick: () => void };\n\nexport interface StatusActionsProps {\n  /** The most useful first; it is the one primary button. Two or three in all. */\n  actions: StatusAction[];\n}\n\n/**\n * Where to go from a page that cannot be shown: the most useful way out as the one primary button, the rest\n * beside it. Places are links (styled as buttons, so they read as the page's actions); retrying or going back\n * is a button. Shared with `detail-page`, whose missing and off-limits states use it.\n */\nexport function StatusActions({ actions }: StatusActionsProps) {\n  return (\n    <HStack gap=\"sm\" wrap>\n      {actions.map((action, index) => {\n        const variant = index === 0 ? \"primary\" : \"secondary\";\n        return \"href\" in action ? (\n          // Button gives a rendered <a> the button role; a way to another page is announced as the link it is.\n          <Button key={action.label} variant={variant} nativeButton={false} role=\"link\" render={<a href={action.href} />}>\n            {action.label}\n          </Button>\n        ) : (\n          <Button key={action.label} variant={variant} onClick={action.onClick}>\n            {action.label}\n          </Button>\n        );\n      })}\n    </HStack>\n  );\n}\n"
+    },
+    {
+      "path": "status-page/parts/StatusReference.tsx",
+      "type": "registry:component",
+      "target": "status-page/parts/StatusReference.tsx",
+      "content": "import { useId } from \"react\";\nimport { DescriptionItem, DescriptionList } from \"@/components/ui/description-list\";\nimport { formatDateTime } from \"@/lib/format\";\n\nexport interface StatusReferenceProps {\n  /** The heading: \"For support\". */\n  title: string;\n  /** The terms, in the page's language. */\n  terms: { code: string; referenceId: string; time: string; path: string };\n  /** The HTTP status. */\n  code?: number;\n  /** What support needs to find this failure in the logs. */\n  referenceId?: string;\n  /** When it happened, written in the reader's language. */\n  at?: Date;\n  /** The address that was asked for, in full. */\n  path?: string;\n}\n\n/**\n * The details a person passes on when they ask for help: the code, a reference and the time, and the address\n * they asked for. Below the ways out, quiet, and only what is known; nothing here is needed to move on.\n */\nexport function StatusReference({ title, terms, code, referenceId, at, path }: StatusReferenceProps) {\n  const titleId = useId();\n  if (code == null && !referenceId && !at && !path) return null;\n  return (\n    <section aria-labelledby={titleId} className=\"flex flex-col gap-sm\">\n      <h2 id={titleId} className=\"text-body-md font-semibold text-fg\">\n        {title}\n      </h2>\n      <DescriptionList>\n        {code != null && <DescriptionItem term={terms.code}>{code}</DescriptionItem>}\n        {referenceId && (\n          <DescriptionItem term={terms.referenceId}>\n            <code className=\"font-mono\">{referenceId}</code>\n          </DescriptionItem>\n        )}\n        {at && (\n          <DescriptionItem term={terms.time}>\n            <time dateTime={at.toISOString()}>{formatDateTime(at)}</time>\n          </DescriptionItem>\n        )}\n        {path && (\n          <DescriptionItem term={terms.path} span=\"full\">\n            <code className=\"font-mono\">{path}</code>\n          </DescriptionItem>\n        )}\n      </DescriptionList>\n    </section>\n  );\n}\n"
+    },
+    {
+      "path": "status-page/parts/MaintenanceWindow.tsx",
+      "type": "registry:component",
+      "target": "status-page/parts/MaintenanceWindow.tsx",
+      "content": "import { useId } from \"react\";\nimport { DescriptionItem, DescriptionList } from \"@/components/ui/description-list\";\nimport { formatDateTime } from \"@/lib/format\";\n\nexport interface MaintenanceWindowProps {\n  /** The heading: \"Maintenance window\". */\n  title: string;\n  terms: { started: string; expectedBack: string };\n  from: Date;\n  /** When it is expected to end; null when nobody knows yet. */\n  until: Date | null;\n  /** Said in place of the end when it is not known: where news will be posted. */\n  unknownEnd: string;\n}\n\n/**\n * When maintenance started and when the product expects to be back, in the reader's language and time zone.\n * An end nobody knows is said plainly, never guessed.\n */\nexport function MaintenanceWindow({ title, terms, from, until, unknownEnd }: MaintenanceWindowProps) {\n  const titleId = useId();\n  return (\n    <section aria-labelledby={titleId} className=\"flex flex-col gap-sm\">\n      <h2 id={titleId} className=\"text-body-md font-semibold text-fg\">\n        {title}\n      </h2>\n      <DescriptionList>\n        <DescriptionItem term={terms.started}>\n          <time dateTime={from.toISOString()}>{formatDateTime(from)}</time>\n        </DescriptionItem>\n        <DescriptionItem term={terms.expectedBack}>{until ? <time dateTime={until.toISOString()}>{formatDateTime(until)}</time> : unknownEnd}</DescriptionItem>\n      </DescriptionList>\n    </section>\n  );\n}\n"
+    },
+    {
+      "path": "status-page.stories.tsx",
+      "type": "registry:example",
+      "target": "status-page.stories.tsx",
+      "content": "import { content, samples } from \"./status-page/content\";\nimport { StatusPage } from \"./status-page\";\n\n// The stories never reload or leave the preview: retrying and going back do nothing here.\nconst stay = () => {};\n\nexport default {\n  title: \"Templates/Status page\",\n  component: StatusPage,\n  args: { content, kind: \"not-found\", onRetry: stay, onBack: stay },\n};\n\n/** 404: the address leads nowhere. Home first, then back; the code and the address under \"For support\". */\nexport const NotFound = { args: { reference: { path: samples.failure.path } } };\n\n/** 403: signed in, but not allowed. Asking for access first, home beside it. */\nexport const Forbidden = { args: { kind: \"forbidden\", reference: { path: samples.failure.path } } };\n\n/** Only a home link is known: forbidden offers home alone, and still is no dead end. */\nexport const HomeOnly = {\n  args: { kind: \"forbidden\", content: { ...content, access: undefined, support: undefined, statusUpdates: undefined } },\n};\n\n/** 500: not the person's fault. Try again first; the code, a reference and the time for support. */\nexport const ServerError = { args: { kind: \"server-error\", reference: samples.failure } };\n\n/** Planned maintenance with a known end: when it started and when it is expected back, and where news is posted. */\nexport const Maintenance = { args: { kind: \"maintenance\", maintenance: samples.maintenance } };\n\n/** Maintenance whose end nobody knows yet: said plainly, never guessed. */\nexport const MaintenanceOpenEnded = { args: { kind: \"maintenance\", maintenance: { from: samples.maintenance.from, until: null } } };\n\n/** The longest real details: a deep link with a query and a long reference wrap inside their lines. */\nexport const LongText = { args: { kind: \"server-error\", reference: samples.longest } };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "페이지를 보여 줄 수 없는 이유(없음, 권한 없음, 서버 오류, 점검)와 다음에 갈 곳, 문의에 필요한 정보",
+          "question": "이 페이지를 왜 볼 수 없고, 어디로 가야 하나?"
+        }
+      },
+      "template": {
+        "question": "Why can't I see this page, and where do I go?",
+        "keywords": [
+          "404",
+          "403",
+          "500",
+          "error page",
+          "not found",
+          "forbidden",
+          "access denied",
+          "no permission",
+          "server error",
+          "maintenance",
+          "downtime",
+          "오류 페이지",
+          "에러 페이지",
+          "페이지 없음",
+          "권한 없음",
+          "접근 권한",
+          "서버 오류",
+          "점검",
+          "서비스 점검"
+        ],
+        "notFor": [
+          {
+            "when": "one record that is missing or off limits on a page that otherwise works",
+            "instead": "detail-page"
+          },
+          {
+            "when": "one section that failed to load while the rest of the page loaded",
+            "instead": "page-shell"
+          },
+          {
+            "when": "an empty list, with nothing made yet or nothing matching",
+            "instead": "list-page"
+          },
+          {
+            "when": "a save or a submit that failed",
+            "instead": "form-page"
+          },
+          {
+            "when": "signing in, or a session that expired",
+            "instead": "page-shell"
+          },
+          {
+            "when": "a public page of service uptime and incident history",
+            "instead": "page-shell"
+          }
+        ],
+        "parts": {
+          "StatusActions": "required",
+          "StatusReference": "optional",
+          "MaintenanceWindow": "optional"
+        },
+        "context": [
+          {
+            "key": "home",
+            "required": true,
+            "en": "Where anyone can start again: the product's home, and what it is called",
+            "ko": "누구나 다시 시작할 곳: 서비스의 홈과 그 이름"
+          },
+          {
+            "key": "access",
+            "required": false,
+            "en": "Who grants access, and how to ask (a request page or an address)",
+            "ko": "권한을 주는 사람과 요청하는 방법(요청 페이지나 주소)"
+          },
+          {
+            "key": "support",
+            "required": false,
+            "en": "Where people get help and report a failure",
+            "ko": "도움을 받고 오류를 알리는 곳"
+          },
+          {
+            "key": "statusUpdates",
+            "required": false,
+            "en": "Where outage and maintenance news is posted",
+            "ko": "장애와 점검 소식을 알리는 곳"
+          },
+          {
+            "key": "kinds",
+            "required": false,
+            "en": "What each case says, when the product's voice or the cause it knows differs",
+            "ko": "서비스의 말투나 알고 있는 원인이 다를 때 각 경우의 문구"
+          }
+        ],
+        "sampleTerms": [
+          "workspace",
+          "workspace admin",
+          "database",
+          "status.example.com",
+          "워크스페이스",
+          "워크스페이스 관리자",
+          "데이터베이스"
+        ]
+      }
+    }
+  }
+}
