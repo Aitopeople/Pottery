@@ -4,6 +4,15 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 
 ## Unreleased
 
+**Page templates**
+- Four experimental page templates to start a page from instead of composing it: `list-page`, `settings-page`, `dashboard-overview` and `dashboard-comparison`. A template fixes the frame (in `PageShell`) and guides the composition: each part is marked required, optional or example, and `template.md` says when not to use the template and what to start from instead. Every state ships as a story, those after a click with a flow. The contract is `design-system/templates/README.md`.
+- `pottery build "<idea>"` names the template to start from, the next two, what in each does not fit the idea and the parts it lacks, and falls back to `PageShell` when none fits. `pottery add <template>` installs a template into the first pages folder with its parts and components, recorded in `pottery.lock`; `pottery find` and `pottery info` list templates. A format check keeps `template.md` and its Korean copy in line with the contract.
+- New experimental components: `PageShell` (the page frame: header, actions, one filters row, content width and section spacing, with navigation that collapses on narrow screens) and `Stat` / `StatGroup` (a headline number from a raw value and a format, with the change in words and which direction is good news).
+
+**Agent skills**
+- `pottery-build` starts a page from `pottery build` and a template, or from `PageShell` when none fits (B5): the frame stays, parts that do not serve the job go. `pottery-shape` decides the structure from the job, not from a template's name, and `pottery-review` checks the template fits the brief and the frame was kept.
+- The evals score whether a result's structure fits the request (`fit`), add a dashboard task a template fits and a page no template fits, and a `full-no-templates` configuration to measure what templates add.
+
 **Drift**
 - Unfinished pages (warn): `filler-copy` (lorem ipsum, `Item 1`, a lone `Test`, `placeholder text` and their Korean counterparts), `emoji-icon` (an emoji standing in for an icon in a heading, button or menu item; use a `lucide-react` icon), `invented-metric` (a boast with a number written into copy, such as `10× faster`, `99.9% uptime` or `3배 빠른`; numbers from data are left alone) and `formatted-number-prop` (a formatted string passed as `Stat`'s `value` or `previous`, with the raw number and `format` to pass instead).
 
