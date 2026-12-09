@@ -1,0 +1,70 @@
+# Dashboard overview
+
+Answers "how are we doing right now?": the headline numbers first, then the trend that explains them, then the detail to explore.
+
+## Use when
+
+- Someone opens the page to check how things stand: sales this month, sign-ups this week, today's tickets.
+- A few measures together answer that question, each with its change from the period before.
+- The numbers change with a small set of page-wide filters: a period, and at most one or two segments (channel, region, plan).
+
+## Not for
+
+| Request | Start from instead |
+| --- | --- |
+| How two segments or periods differ ("app vs web", "this November vs last") | `dashboard-comparison` |
+| One metric explored in depth (its drivers, its distribution, cohorts) | `PageShell` alone: that metric's chart at full width, then its breakdowns as sections |
+| One record's detail (an order, a customer, a campaign) | `PageShell` alone, as a detail page: the record's fields first, then its history |
+| A list people work through (orders to ship, tickets to answer) | `list-page` |
+
+## Frame
+
+`PageShell` fixes these; a page does not change them.
+
+- Width `default` (`container.2xl`), one column, no sidebar unless the product's navigation needs one.
+- Header: a plain title and, under it, the period the page shows. A running period says so ("December to date").
+- Filters row: the page-wide filters only, the period first.
+- Sections are stacked with `layout.section-gap` between them, in this order: headline numbers, main trend, detail table.
+- Loading keeps every section's place (`DashboardSkeleton`); an error replaces the sections with `LoadError` and keeps the filters; no data keeps the headline numbers (zeros and dashes) and replaces the chart and table with one `Empty`.
+
+## Parts
+
+| Part | Required, optional or example | What it shows | Why |
+| --- | --- | --- | --- |
+| `KpiStrip` | Required | Up to six headline numbers in a `StatGroup`, each with its change from the period before | It is the answer; a person who reads only this row should know how things stand |
+| `TrendCard` | Required | The main measure over the period, one series, with a switch between measures inside the card | It explains the answer: how the period got to those numbers |
+| `OverviewFilters` | Optional | The period, then one segment filter, as `Select`s in the filters row | Drop it when the page only ever shows one period; every filter here must change every section |
+| `BreakdownTable` | Optional | The headline revenue split by category, with each row's change | The detail for people who want to explore; drop it when nobody acts on the split |
+| `DashboardSkeleton` | Required | Placeholders in each section's size while the figures load | Nothing jumps when the data arrives |
+| `LoadError` | Required | What failed, what to do, and Try again, in place of the sections | A failure has a next step; the filters stay so the person can change what they asked |
+
+## Composition
+
+- **Answer, then explanation, then detail.** The headline numbers go first, the trend that explains them next, the table last. People stop reading as soon as they have their answer, so the answer is what they meet first.
+- **Six headline numbers at most.** Past six nothing stands out, and the strip stops being an answer. Choose the measures someone acts on; move the rest to the table or another page.
+- **No number twice near the top.** A number in the headline strip is not shown again by a card or a total row below it (the breakdown has no total row for this reason). A repeated number costs attention and, when the two disagree by rounding, trust.
+- **A plain title.** Name what the page is about in the product's words ("Store sales", "Support tickets"), never "Overview" or "Dashboard": the title is how people find the page among their tabs and in search.
+- **Labels as people say them.** "Average order", "Refund rate", not `aov` or "Refund ratio (%)". A label people have to decode slows down every reading of the page.
+- **A running period says so.** When the period has not ended, the subtitle says "December to date" (and through which day). Otherwise a month that is a third over reads as a bad month.
+- **Compare like with like.** A running period is compared with the same days of the period before ("vs the same days in November"), not with the whole of it; the comparison is named in each Stat's change.
+- **A switch that changes one card lives in that card.** The measure switch changes only the chart, so it is in the chart's card. The filters row is for filters that change every section; a page-wide control that moves one card misleads.
+- **No filter that changes nothing.** Each filter must change every section on the page. A filter that only some sections follow, or none, is removed or moved into the section it affects.
+- **Pick the chart by the question.** A trend over time is a line; a comparison between groups is bars side by side (`dashboard-comparison`); parts of a whole are a stacked bar or a table, rarely a pie. The overview's main chart answers a trend question, so it is a line.
+- **One unit per axis.** Revenue and orders never share an axis: two scales on one chart invite false readings of where the lines cross. Switch between measures instead, or use two charts.
+- **Chart colors in order, at most what the theme has.** Series take `chartColors` from the first, in order, and a chart never needs more series than the theme has colors (three today). Name every series in a legend or the card's text, so color is never the only key.
+- **Numbers as raw values.** Pass numbers to `Stat` with a `format`; write every other number, date and amount through `@/lib/format`. A formatted string cannot be compared, re-formatted for another language or checked.
+
+## States
+
+| State | Story |
+| --- | --- |
+| Normal: this month so far, every channel, compared with the same days of last month | `Default` |
+| Loading: every section holds its place | `Loading` |
+| After picking another period in the filters row | `PeriodChanged` (flow) |
+| While the figures for a new filter load | `PeriodChangePending` (flow) |
+| After switching the chart to another measure | `ChartShowsOrders` (flow) |
+| Loading failed, with Try again | `LoadFailed` |
+| After trying again | `RetryAfterFailure` (flow) |
+| No data: no orders in the period | `NoOrders` |
+| Nothing to compare with: no period before, so no changes are shown | `NothingToCompare` |
+| Big numbers: revenue over a billion won | `BigNumbers` |
