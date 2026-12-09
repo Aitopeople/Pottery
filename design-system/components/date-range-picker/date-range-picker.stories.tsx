@@ -7,8 +7,24 @@ import { sample } from "@/lib/sample";
 // A fixed "today", so the presets and the screenshots don't move with the calendar.
 const today = new Date(2026, 11, 9);
 
+// English is the component's default text; passing it here lets the pseudo-language preview stretch it.
 const labels = sample({
-  en: undefined,
+  en: {
+    placeholder: "Pick a period",
+    presets: "Quick periods",
+    today: "Today",
+    yesterday: "Yesterday",
+    last7: "Last 7 days",
+    last30: "Last 30 days",
+    thisMonth: "This month",
+    lastMonth: "Last month",
+    from: "Start date",
+    to: "End date",
+    invalid: "Enter a date like 2026-12-09",
+    endBeforeStart: "The end date is before the start date",
+    basis: "Date basis",
+    clear: "Clear",
+  },
   ko: {
     placeholder: "기간 선택",
     presets: "빠른 기간",

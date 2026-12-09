@@ -211,8 +211,9 @@ export function DateRangePicker({
   const valueId = React.useId();
   const errorId = React.useId();
   const text = range ? formatRange(range.from, range.to, { locale: lang }) : undefined;
+  // The name always holds the visible text (WCAG 2.5.3): the period, or the placeholder.
   const ariaLabel = props["aria-label"];
-  const labelledBy = !ariaLabel && labelId ? (text ? labelId + " " + valueId : labelId) : undefined;
+  const labelledBy = !ariaLabel && labelId ? labelId + " " + valueId : undefined;
 
   const trigger = (
     <PopoverTrigger
@@ -223,8 +224,8 @@ export function DateRangePicker({
       autoFocus={autoFocus}
       aria-invalid={invalid || undefined}
       data-invalid={invalid ? "" : undefined}
-      // An aria-label replaces the visible text, so repeat the chosen period in it.
-      aria-label={ariaLabel && text ? ariaLabel + ", " + text : ariaLabel}
+      // An aria-label replaces the visible text, so repeat it: the chosen period, or the placeholder.
+      aria-label={ariaLabel ? ariaLabel + ", " + (text ?? l.placeholder) : undefined}
       aria-labelledby={labelledBy}
       className={cn(
         "flex h-control-md w-full min-w-0 items-center justify-between gap-xs rounded-md border border-line-strong bg-surface px-sm text-left text-body-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg",
@@ -246,7 +247,8 @@ export function DateRangePicker({
     <Popover open={open} onOpenChange={onOpenChange}>
       {trigger}
       <PopoverContent fit align="start">
-        <div className="flex flex-col gap-sm md:flex-row">
+        {/* As narrow as its widest fixed part (the calendar), so the presets wrap to it on a phone. */}
+        <div className="flex w-min flex-col gap-sm md:flex-row">
           {presetList.length > 0 && (
             <div role="group" aria-label={l.presets} className="flex flex-wrap gap-2xs md:w-[8.5rem] md:flex-col md:flex-nowrap">
               {presetList.map((preset) => {
@@ -261,7 +263,7 @@ export function DateRangePicker({
             </div>
           )}
           <div className="flex flex-col gap-sm">
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2xs">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2xs">
               <Input
                 aria-label={l.from}
                 placeholder={l.format}

@@ -50,6 +50,8 @@ describe("DateRangePicker presets", () => {
     const pick = async (name: string) => {
       if (!screen.queryByRole("dialog")) await user.click(screen.getByRole("button", { name: /^Order date/ }));
       await user.click(await screen.findByRole("button", { name }));
+      // Wait for the popover to finish closing, or the next pick finds the closing one.
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       return lastChange(onChange);
     };
     expect(await pick("Today")).toEqual({ from: [2026, 12, 9], to: [2026, 12, 9] });
@@ -173,7 +175,7 @@ describe("DateRangePicker calendar", () => {
     render(<DateRangePicker aria-label="Order date" today={today} defaultValue={{ from: today, to: today }} onChange={onChange} defaultOpen />);
     await user.click(await screen.findByRole("button", { name: "Clear" }));
     expect(onChange).toHaveBeenLastCalledWith(null);
-    expect(screen.getByRole("button", { name: "Order date" }).textContent).toBe("Pick a period");
+    expect(screen.getByRole("button", { name: "Order date, Pick a period" }).textContent).toBe("Pick a period");
   });
 });
 
@@ -207,10 +209,14 @@ describe("DateRangePicker basis", () => {
     expect(document.activeElement).toBe(basis);
     await user.keyboard("{ArrowDown}");
     await screen.findByRole("listbox");
+    // Base UI moves focus into the list a frame after it opens (as in select.test.tsx).
+    const highlighted = () => screen.getAllByRole("option").find((o) => o.hasAttribute("data-highlighted"));
+    await waitFor(() => expect(document.activeElement).toBe(highlighted()));
+    expect(highlighted()?.textContent).toBe("Order date");
     await user.keyboard("{ArrowDown}{Enter}");
     expect(onBasis).toHaveBeenLastCalledWith("paid");
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Period" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Period, Pick a period" }));
   });
 });
 

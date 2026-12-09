@@ -36,7 +36,7 @@
 - 키보드: `Tab`은 기간 기준 목록(있으면), 그다음 트리거로 간다. `Enter`나 `Space`로 팝오버를 열면 첫 빠른 기간 버튼(없으면 시작일 입력)에 포커스한다. `Tab`으로 빠른 기간 버튼, 두 입력, 이전·다음 달 버튼, 월·연도 목록을 지나 날짜 칸으로 들어가고, 기간이 있으면 그다음 "Clear"로 간다. 빠른 기간 버튼에서 `Enter`를 누르면 그 기간을 고르고 닫는다. 입력에서 `Enter`를 누르면 두 날짜를 적용하고 닫는다. 입력을 떠나면 그 값을 읽어 시작일을 달력에 보인다. 날짜 칸에서는 화살표로 하루와 한 주, `PageUp`/`PageDown`으로 한 달, `Shift`+`PageUp`/`PageDown`으로 한 해를 옮긴다. 첫 `Enter`(또는 `Space`)가 기간을 시작하고 두 번째가 끝내며 닫는다. 순서는 어느 쪽이든 된다. `Escape`는 닫고 기간을 그대로 둔다. 다른 방법으로 닫으면 입력에 넣은 올바른 두 날짜를 적용한다.
 - IME: 한국어처럼 IME로 날짜 입력에서 글자를 조합하는 중에 누른 `Enter`는 조합만 끝내고 날짜를 적용하지 않는다.
 - 포커스: 트리거는 `:focus-visible`에서 `color.focus` 외곽선, 두께 2px, 안쪽으로 1px. 빠른 기간 버튼, 입력, 날짜는 각 컴포넌트의 포커스 링을 쓴다. 닫으면 포커스가 트리거로 돌아온다.
-- 이름: FieldLabel이 있는 Field 안에 두거나 `aria-label`을 준다. Field 안에서는 레이블이 `aria-labelledby`로 트리거 이름이 되고 그 뒤에 기간이 붙는다. `aria-label`은 보이는 글자를 대신하므로 그 뒤에 기간을 덧붙인다("Order date, Dec 3 – 9, 2026").
+- 이름: FieldLabel이 있는 Field 안에 두거나 `aria-label`을 준다. 이름에는 늘 트리거에 보이는 글자가 들어간다(WCAG 2.5.3, 레이블 속 이름). Field 안에서는 레이블이 `aria-labelledby`로 트리거 이름이 되고 그 뒤에 기간이나 placeholder가 붙는다. `aria-label`은 보이는 글자를 대신하므로 그 뒤에 기간을, 기간이 없으면 placeholder를 덧붙인다("Order date, Dec 3 – 9, 2026", "Order date, Pick a period").
 - 오류: 잘못 입력한 날짜는 polite 라이브 영역으로 알리고 `aria-describedby`로 그 입력에 연결한다. 메시지는 무엇을 입력할지("Enter a date like 2026-12-09")나 무엇이 틀렸는지("The end date is before the start date")를 말한다.
 - 내장 문구: 영어가 기본이다(`placeholder`, 빠른 기간 이름, "Start date", "End date", 형식 안내, 두 오류 메시지, "Date basis", "Clear"). 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ today: "오늘", last7: "최근 7일" }}`. 달력 문구와 트리거의 날짜 형식은 `locale`(`react-day-picker/locale`, 예: `locale={ko}`)을 따른다.
 
