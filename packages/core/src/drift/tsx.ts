@@ -1,6 +1,7 @@
 import { parse } from "@babel/parser";
 import { coreMessages } from "../i18n/index.js";
 import { classifyClass, swapVar, tokenClass, type ClassVerdict } from "./classes.js";
+import { checkContent } from "./content.js";
 import { checkCopy } from "./copy.js";
 import { motionLiterals, swapMotion, transitionsAll, type CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
@@ -639,6 +640,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
   };
   walk(ast);
   if (ctx.copy) findings.push(...checkCopy(ast, ctx));
+  findings.push(...checkContent(ast, code, ctx, systemElement));
 
   return { findings, review, ignores, tokens, imports };
 }

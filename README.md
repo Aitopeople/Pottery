@@ -110,6 +110,17 @@ The design system's voice lives in `copy.json` next to its tokens: the Korean sp
 | `hardcoded-josa` | warn | A particle whose form depends on the word before it, glued to an inserted value: `` `${name}을` ``, `{item}를`. Use `josa(value, "을/를")` from `@/lib/format`. | Words that only start like a particle (`${n}이번`, `${n}가지`), and particles that never change (의, 도, 만). |
 | `locale-free-format` | warn | `toLocaleString()`, `toLocaleDateString()` and `toLocaleTimeString()` without a locale; money written by hand after a value (`` `${n}원` ``, `{n}원`); a date put together from `getMonth()`, `getDate()` and the like. Use `@/lib/format`. | A locale passed explicitly, and words that start with 원 (`원짜리`). |
 
+### Unfinished-page rules
+
+Signs of a page nobody finished writing, which generated screens show most often. The text rules read the same text as the copy rules, plus string children (`{"…"}`), and run without `copy.json`.
+
+| Rule | Level | Flags | Allows |
+| --- | --- | --- | --- |
+| `filler-copy` | warn | Filler text: lorem ipsum, a generic label with a number as the whole text or its start (`Item 1`, `Feature one:`, `항목 1`, `기능 하나`), a lone `Test` or `테스트`, and `placeholder text`, `sample content`, `예시 텍스트`, `더미 콘텐츠` and the like. Write the real words, or realistic text in `sample({ en, ko })`. | The same words inside real copy (`Step 1 of 3`, `Add item 2 to the cart`, `Test connection`, `내용이 없어요`), code strings, and code values in sample data (`id`, `status`, `href`, …). |
+| `emoji-icon` | warn | An emoji standing in for an icon in a heading (`h1`–`h6`, `Heading`, a design-system `…Title`, `PageShell`'s `title`), a button (`<button>`, Button, Toggle, ToggleGroupItem) or a menu item (`…MenuItem`, `MenubarItem`, `CommandItem`, `role="menuitem"`): `<h2>🚀 Launch</h2>`. Screen readers read its name and it looks different on every platform; use a `lucide-react` icon with `aria-hidden`. | Emoji in running text and badges, and text symbols that are not emoji by default (`©`, `→`, `✓`). |
+| `invented-metric` | warn | A number written into copy as a boast: a multiplier or a percentage followed by a claim (`10× faster`, `3x more features`, `99.9% uptime`, `40% fewer tickets`, `95% of customers`, `3배 빠른`, `30% 단축`, `만족도 98%`). | A number inserted from data (`{ratio}× faster`, `` `${pct}% uptime` ``, `@/lib/format` output), and a multiplier or percentage that claims nothing (`2×` playback, `1920x1080`, `40% done`, `50% off`, `업로드 40% 완료`). |
+| `formatted-number-prop` | warn | A string passed as `value` or `previous` to `Stat` (`@/components/ui/stat`): a literal (`value="₩48,200,000"`), a template, a `format…()` call, `String()`, `toFixed()` or `toLocaleString()`. The message gives the raw number and the `format` to pass when it can read them back (`value={48200000}` with `format="currency"`). | A number, `null`, and a variable or expression Drift cannot tell is a string. A component named `Stat` from anywhere else. |
+
 ### How Drift picks a replacement
 
 Drift suggests a token only from something the design system declares or a value that clearly matches; otherwise it reports the finding without a suggestion. The dashboard applies a suggestion only when you press it.

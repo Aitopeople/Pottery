@@ -8,7 +8,7 @@ import type { Finding } from "./types.js";
 type Node = any;
 
 /** Attributes whose string value a person reads or hears. */
-const TEXT_ATTRIBUTES = new Set([
+export const TEXT_ATTRIBUTES = new Set([
   "aria-label",
   "aria-description",
   "aria-roledescription",

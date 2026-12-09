@@ -38,6 +38,14 @@ export const ko: CoreMessages = {
     localeFreeCall: (name) => `로캘 없는 ${name}()는 화면이 아니라 브라우저 언어를 따른다. 로캘을 넘기거나 @/lib/format을 쓴다`,
     experimentalComponent: (name) => `${name}은(는) experimental이다: API와 모양이 어느 릴리스에서든 바뀔 수 있다`,
     deprecatedComponent: (name) => `${name}은(는) 폐기 예정이다: 제거되기 전에 대체 컴포넌트로 옮긴다`,
+    fillerCopy: (text) => `"${text}"은(는) 채움 문구다. 이 화면에 필요한 말을 쓰거나, sample({ en, ko })에 실제 같은 문구를 쓴다`,
+    emojiIcon: (emoji, element) =>
+      `<${element}>의 "${emoji}"이(가) 아이콘 노릇을 한다. 스크린 리더가 이모지 이름을 읽고, 플랫폼마다 모양이 다르다. lucide-react 아이콘에 aria-hidden을 주어 쓰거나 뺀다`,
+    inventedMetric: (text) => `"${text}"은(는) 아무도 재지 않은 수치를 내세운다. 제품이 하는 일을 쓰거나, 출처를 밝히고 수치는 데이터에서 넘긴다`,
+    formattedNumberProp: (component, prop, shown, hint) =>
+      `${component}의 ${prop}에 형식을 입힌 문자열(${shown})을 넘겼다. 원시 숫자${hint?.value !== undefined ? `(${prop}={${hint.value}})` : ""}를 넘기고 ${
+        hint ? `format="${hint.format}"를 준다` : `format("number", "compact", "currency", "percent" 중 하나)을 준다`
+      }. ${component}이(가) @/lib/format으로 화면 언어에 맞게 쓴다`,
   },
   report: {
     status: { exception: "예외", baseline: "기존" },
