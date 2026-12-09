@@ -6,7 +6,7 @@
 //
 //   node skills/evals/run.mjs [--tasks 01,05,06] [--configs none,thin,full] [--runs 3] [--model opus]
 //                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
-//                             [--use-login] [--finish <key.json>]
+//                             [--use-login] [--finish <key.json>] [--serial]
 //
 // Authentication: an empty config folder has no login, so either ANTHROPIC_API_KEY is set, or
 // --use-login copies your Claude Code login file (and only that) into each run's config folder for the
@@ -57,7 +57,7 @@ const sh = (cmd, cmdArgs, cwd, extra = {}) => execFileSync(cmd, cmdArgs, { cwd, 
 /** A child process as a promise, so several runs can work at once. */
 function run(cmd, cmdArgs, { cwd, input, env, timeout = 60 * 60 * 1000 } = {}) {
   return new Promise((resolvePromise) => {
-    const child = spawn(cmd, cmdArgs, { cwd, env: env ?? process.env, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(cmd, cmdArgs, { cwd, env: env ?? process.env, stdio: ["pipe", "pipe", "pipe"], shell: process.platform === "win32" && cmd === "pnpm" });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (d) => (stdout += d));
@@ -69,6 +69,23 @@ function run(cmd, cmdArgs, { cwd, input, env, timeout = 60 * 60 * 1000 } = {}) {
     });
     child.stdin.end(input ?? "");
   });
+}
+
+/** `run`, failing on a non-zero exit, for setup steps that must succeed. */
+async function exec(cmd, cmdArgs, cwd) {
+  const res = await run(cmd, cmdArgs, { cwd, timeout: 20 * 60 * 1000 });
+  if (res.status !== 0) throw new Error(`${cmd} ${cmdArgs.join(" ")} exited ${res.status}: ${res.stderr.trim().split(/\r?\n/).slice(-3).join(" ")}`);
+  return res.stdout;
+}
+
+/** At most `n` holders at a time; waiters are served in the order they asked. */
+function semaphore(n) {
+  let free = n;
+  const waiting = [];
+  return {
+    acquire: () => (free > 0 ? (free--, Promise.resolve()) : new Promise((r) => waiting.push(r))),
+    release: () => (waiting.length ? waiting.shift()() : free++),
+  };
 }
 
 const log = (...m) => console.log(`[${new Date().toLocaleTimeString()}]`, ...m);
@@ -128,13 +145,13 @@ function isolatedConfig(dir) {
 }
 
 /** A worktree at HEAD with dependencies, a build, and the configuration's skills committed as the starting point. */
-function prepare(job) {
-  const wt = join(scratch, job.label);
+// Asynchronous, so a run can be prepared while another run's agent works.
+async function prepare(job, wt) {
   sh("git", ["worktree", "add", "--detach", wt, "HEAD"], repo);
-  sh("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], wt);
-  sh("pnpm", ["build"], wt);
+  await exec("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], wt);
+  await exec("pnpm", ["build"], wt);
   // The design system's tokens.css is generated, not committed; the example's global.css imports it.
-  sh(process.execPath, [join(wt, "packages", "cli", "dist", "index.js"), "tokens", "build"], join(wt, "design-system"));
+  await exec(process.execPath, [join(wt, "packages", "cli", "dist", "index.js"), "tokens", "build"], join(wt, "design-system"));
   const project = join(wt, "examples", "order-table");
   const skills = join(project, ".claude", "skills");
   if (job.config === "thin") cpSync(join(here, "configs", "thin"), skills, { recursive: true });
@@ -142,13 +159,11 @@ function prepare(job) {
   sh("git", ["add", "-A"], wt);
   sh("git", ["-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "-q", "--allow-empty", "-m", `eval setup (${job.label})`], wt);
   // Drift as the run found it, so the score counts only what the run added.
+  // check exits 1 when it finds errors; its JSON is still on stdout.
   const before = join(scratch, `${job.label}-before.json`);
-  try {
-    writeFileSync(before, sh(process.execPath, [join(wt, "packages", "cli", "dist", "index.js"), "check", "--format", "json"], project));
-  } catch (error) {
-    writeFileSync(before, error.stdout ?? "{}");
-  }
-  return { wt, project, before };
+  const check = await run(process.execPath, [join(wt, "packages", "cli", "dist", "index.js"), "check", "--format", "json"], { cwd: project });
+  writeFileSync(before, check.stdout || "{}");
+  return { project, before };
 }
 
 async function runAgent(job, project) {
@@ -195,47 +210,82 @@ function copyScreens(project, dest) {
   }
 }
 
+/*
+ * The agent is the slow step (minutes), and with --use-login only one may run at a time. Preparing the
+ * next run and scoring the last one need no login, so they happen while an agent works: a pipeline of
+ * prepare → agent → score. `ahead` bounds the runs between the start of preparing and the end of their
+ * agent, so worktrees do not pile up; scoring runs one at a time, since verify starts a browser and a
+ * dev server and two at once slow each other down. --serial turns the overlap off.
+ */
+const serial = flag("serial");
+const ahead = semaphore(serial ? 1 : parallel + 1);
+const preparing = semaphore(1);
+const agents = semaphore(parallel);
+const scoring = semaphore(1);
+
+async function stage(gate, fn) {
+  await gate.acquire();
+  try {
+    return await fn();
+  } finally {
+    gate.release();
+  }
+}
+
 async function runJob(job) {
   const dest = join(out, job.label);
+  const wt = join(scratch, job.label);
   mkdirSync(dest, { recursive: true });
-  log(`${job.label}: preparing`);
-  const { wt, project, before } = prepare(job);
+  let agent;
+  let prepared;
+  await ahead.acquire();
+  let held = true;
   try {
-    log(`${job.label}: running the agent`);
-    const agent = await runAgent(job, project);
+    prepared = await stage(preparing, () => (log(`${job.label}: preparing`), prepare(job, wt)));
+    agent = await stage(agents, () => (log(`${job.label}: running the agent`), runAgent(job, prepared.project)));
     const { result, ...rest } = agent;
     writeFileSync(join(dest, "agent.json"), `${JSON.stringify(rest, null, 2)}\n`);
     writeFileSync(join(dest, "final.md"), `${redact(result)}\n`);
     if (agent.dry) return;
-    log(`${job.label}: scoring`);
-    const metrics = await score(project, before);
-    // What the agent told the person about verify, next to what verify found.
-    if (metrics.verify) metrics.verify.reported = reportedVerifyErrors(result);
-    writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);
-    writeFileSync(join(dest, "diff.patch"), diff(wt));
-    copyScreens(project, dest);
+    if (!serial) {
+      ahead.release();
+      held = false;
+    }
+    await stage(scoring, async () => {
+      log(`${job.label}: scoring`);
+      const metrics = await score(prepared.project, prepared.before);
+      // What the agent told the person about verify, next to what verify found.
+      if (metrics.verify) metrics.verify.reported = reportedVerifyErrors(result);
+      writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);
+      writeFileSync(join(dest, "diff.patch"), diff(wt));
+      copyScreens(prepared.project, dest);
+    });
+  } catch (error) {
+    // One run that fails to prepare or score is logged and left out; the others go on.
+    log(`${job.label}: failed (${error.message.split("\n")[0]})`);
   } finally {
-    if (!flag("keep")) cleanUp(job.label, wt);
+    if (held) ahead.release();
+    if (!flag("keep")) await cleanUp(job.label, wt);
   }
 }
 
-const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Removes a finished run's worktree and scratch files. On Windows a file can stay locked for a moment
  * after the processes that used it exit, so removal is retried, then done by hand; a run that cannot be
  * cleaned up is logged and left behind, never allowed to stop the runs after it.
  */
-function cleanUp(label, wt) {
+async function cleanUp(label, wt) {
+  if (!existsSync(wt)) {
+    sh("git", ["worktree", "prune"], repo);
+    return;
+  }
   let removed = false;
   for (let attempt = 1; attempt <= 3 && !removed; attempt++) {
-    try {
-      // node_modules paths pass Windows' 260-character limit; git needs core.longpaths to delete them.
-      sh("git", ["-c", "core.longpaths=true", "worktree", "remove", "--force", wt], repo);
-      removed = true;
-    } catch {
-      if (attempt < 3) pause(2000 * attempt);
-    }
+    // node_modules paths pass Windows' 260-character limit; git needs core.longpaths to delete them.
+    removed = (await run("git", ["-c", "core.longpaths=true", "worktree", "remove", "--force", wt], { cwd: repo })).status === 0;
+    if (!removed && attempt < 3) await sleep(2000 * attempt);
   }
   if (!removed) {
     try {
@@ -274,13 +324,6 @@ async function judge(task, labels) {
   return extractJson(result);
 }
 
-async function pool(items, limit, fn) {
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) await fn(items[next++]);
-  }));
-}
-
 // --finish <key.json>: a battery stopped early. Judge and summarize the runs in --out that finished
 // (agent report and metrics present), using the key the stopped run kept in its scratch folder.
 const finishKey = opt("finish", undefined);
@@ -308,8 +351,8 @@ if (finishKey) {
 
   // Run jobs in a shuffled order so time of day or API load does not line up with a configuration.
   const shuffled = [...plan].sort(() => Math.random() - 0.5);
-  // Preparing a worktree (install, build) is synchronous; agents, scoring and judges run in parallel up to --concurrency.
-  await pool(shuffled, dryRun ? 1 : parallel, runJob);
+  // Every run joins the pipeline at once; the semaphores serve them in this order.
+  await Promise.all(shuffled.map(runJob));
 }
 
 const judged = {};
