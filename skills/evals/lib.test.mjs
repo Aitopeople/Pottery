@@ -4,7 +4,7 @@ import { blindLabels, clearlyDifferent, countTerms, extractJson, JUDGE_DIMENSION
 
 describe("parseTask", () => {
   it("reads the Korean prompt and the requirements from the task files the runner sends", () => {
-    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes"]) {
+    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes", "09-member-comparison", "10-notice-list", "11-clinic-appointment-queue"]) {
       const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
       expect(task.prompt).toMatch(/[가-힣]/);
       expect(task.promptEn).toMatch(/^[A-Z]/);
