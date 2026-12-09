@@ -15,6 +15,10 @@ Brief: `.pottery/work/<task>/brief.md` (if there is one)
 | Long text | <40-character name; long Korean without spaces> | <wraps or truncates with the full text available> | <…> | `LongText` | |
 | Big numbers | <1,234,567,890원; 1.23억> | <…> | <…> | `BigNumbers` | |
 | Missing data | <no avatar, no phone> | <…> | <…> | `MissingData` | |
-| Success | <after the action> | <what changed, what next> | Toast | `Success` | |
+| Invalid input | <a required field left empty; a value out of range> | <the error next to its field, and the fix> | Field | `Invalid` | |
+| Confirm | <a destructive or costly action asked for> | <what will happen, in numbers; a way back> | AlertDialog | `Confirm` | |
+| Pending | <the action is running> | <the control busy, the rest still readable> | <…> | `Pending` | |
+| Action failed | <the action did not go through> | <what happened, and Retry> | Alert | `ActionFailed` | |
+| Success | <after the action> | <what changed, what next> | Toast, added on mount with `timeout: 0` | `Success` | |
 
 Not applicable here: <states removed, and why>

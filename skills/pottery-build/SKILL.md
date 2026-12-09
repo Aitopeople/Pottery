@@ -30,10 +30,10 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 1. **Parts.** Name the parts the screen is made of (a toolbar with search and a status filter, an orders table, a pagination row). For each, run `pottery find <what it does>` and pick the component. Write the list to `.pottery/work/<task>/values.md` under "Parts": part, component, installed or to add. A part no component covers: stop and ask whether it is a one-off, a recipe, or a new design-system component.
 2. **Values.** For every spacing, size, color, radius, type size, shadow and duration in the source, run `pottery find --value <value>`. Add a word for what it styles when the answer is ambiguous (`pottery find padding --value 16px`). Write each under "Values" in values.md: source value, token, difference. Apply B1 and ask.
 3. **Install.** `pottery add` the components the list needs, then install the packages it prints.
-4. **Assemble.** Write the screen from the components with the variants and props their specs name, laid out per B3, with data per B4 and text in every shipped language, worded per `pottery-copy`. Anything that enters, leaves or moves: `pottery-motion`.
+4. **Assemble.** Write the screen from the components with the variants and props their specs name, laid out per B3, with data per B4 and text in every shipped language, worded per `pottery-copy`. Anything that enters, leaves or moves: `pottery-motion`. Anything that opens or changes after an action (a dialog, a confirm step, pending, an error) takes the props `pottery-states` ST6 names, so it can be shown without a click.
 5. **Check.** Run `pottery check` and the project's typecheck, and fix what they report. Run `pottery verify` on the page or its stories and fix every error.
 6. **Look.** Open the screenshots under `.pottery/cache/verify/` for at least the baseline, `viewport:360 input:touch`, `colorScheme:dark` and `lang:ko`, and compare them with the source. Fix what differs, then check again.
-7. **Report.** Say what was built, which components were added, the value differences from values.md, and what was not verified (the conditions verify lists as not checked, keyboard use unless you tried it). The states off the normal path come next, with `pottery-states`.
+7. **Report.** Say what was built, which components were added, the value differences from values.md, and what was not verified (the conditions verify lists as not checked, keyboard use unless you tried it, and the states that so far appear only after a click). The states off the normal path come next, with `pottery-states`.
 
 ## Done when
 
@@ -53,4 +53,5 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 | Lorem ipsum, "Item 1", "Test", `example@example.com`, `1000` without formatting | Realistic data and `@/lib/format` (B4) |
 | A value marked as a question in values.md with no answer | Ask, and wait (B1) |
 | No `.pottery/work/<task>/values.md` | Write it (step 1 and 2) |
+| A dialog or step that opens only through its own `useState` | The props `pottery-states` ST6 names (step 4) |
 | `pottery verify` not run, or its screenshots not opened | Steps 5 and 6 |

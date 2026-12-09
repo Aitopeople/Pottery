@@ -21,14 +21,15 @@
 - **ST3** 최악의 데이터는 실제처럼 보인다. 40자짜리 회사명, 띄어쓰기 없는 긴 한국어 이름, 1,234,567,890원, 1,000개 행, 전화번호 없는 주문. "aaaa"나 999999가 아니다.
 - **ST4** 비어 있음과 오류 상태는 무슨 일인지 말하고 다음 행동을 준다. 처음 만들 것, 검색을 넓히는 법, 다시 시도, 권한을 줄 수 있는 사람.
 - **ST5** 불러오는 중 상태는 레이아웃을 지킨다. 대신하는 내용의 크기와 모양으로 Skeleton을 둬서, 데이터가 와도 튀지 않게 한다.
+- **ST6** 행동 뒤에 오는 상태까지 모든 상태에 `pottery verify`가 닿을 수 있다. 검증 오류, 확인 단계, 처리 중, 실패한 행동, 성공 토스트가 그렇다. verify는 스토리의 `args`와 `render`를 그릴 뿐, 클릭하거나 입력하거나 `play`를 실행하지 않는다. 그러니 컴포넌트가 원래 받는 props(대화상자의 `open`이나 `defaultOpen`, 단계, `pending`, `error`)로 이 상태에 닿게 하고, 토스트는 마운트할 때 `timeout: 0`으로 띄워 보여 준다. 동작을 흉내 내는 prop(`failRefunds`, `simulateError`)은 절대 더하지 않는다. 실패는 오류로 들어오고, 대신 쓰는 가짜 서비스는 스토리 파일 안에 둔다.
 
 ## 단계
 
-1. **목록.** 브리프의 상태에서 시작해 [템플릿](references/states-template.md)의 점검 목록을 훑는다. 여기서 생길 수 없는 상태는 빼고 이유를 적는다.
+1. **목록.** 브리프의 상태에서 시작해, 행동 뒤에 오는 상태까지 포함해 [템플릿](references/states-template.md)의 점검 목록을 훑는다. 여기서 생길 수 없는 상태는 빼고 이유를 적는다.
 2. **나누기.** 페이지가 뷰 안에서 데이터를 가져오면 나눈다(ST1). 바꾸는 범위는 경계까지만: 마크업은 그대로, 데이터는 props로.
 3. **데이터.** 상태마다 픽스처를 쓴다(ST3). 화면이 출시되는 모든 언어로, 숫자와 날짜는 `@/lib/format`으로.
 4. **상태 디자인.** `pottery find`로 상태에 맞는 컴포넌트(Empty, Skeleton, Alert, Toast, Progress)를 고르고, 문구는 `pottery-copy`로 쓴다(ST4, ST5).
-5. **스토리.** 상태마다 그 이름의 스토리 export를 화면의 스토리 파일에 둔다(`NoResults`, `ErrorRetry`, `LongText`)(ST2).
+5. **스토리.** 상태마다 그 이름의 스토리 export를 화면의 스토리 파일에 둔다(`NoResults`, `ErrorRetry`, `LongText`)(ST2, ST6).
 6. **검사.** `pottery check`를 돌린 뒤 스토리 파일에 `pottery verify`를 돌린다. 오류를 고치고, `lang:pseudo`와 `viewport:360 input:touch`에서 넘침과 잘림 결과를 읽는다.
 7. **보기.** 상태마다 baseline, 360px, `lang:pseudo` 스크린샷을 연다.
 8. **기록.** 템플릿을 `.pottery/work/<작업>/states.md`로 복사해 verify 결과와 함께 모든 행을 채운다.
@@ -48,4 +49,7 @@
 | "Test", "aaaa", 999999, 짧은 이름 다섯 줄 | 실제 같은 최악의 데이터 (ST3) |
 | 빈 목록이나 오류에서 `return null` 또는 아무것도 안 그림 | 다음 행동이 있는 Empty나 Alert (ST4) |
 | 내용이 나올 자리의 Spinner, 또는 불러오는 중 상태 없음 | 내용 모양의 Skeleton (ST5) |
+| 열린 상태나 단계가 자기 `useState`에만 있고, 열린 모습을 보여 주는 스토리가 없는 Dialog, AlertDialog, Sheet, 단계 | `open`이나 `defaultOpen`과 단계를 props로 받고 스토리를 더한다 (ST6) |
+| `play` 함수, 또는 클릭한 뒤에만 나타나는 상태 | `args`나 `render`로 닿게 한다 (ST6) |
+| 결과를 흉내 내는 prop: `fail*`, `simulate*`, `mock*` | `error`나 상태 prop. 가짜는 스토리 파일에 둔다 (ST6) |
 | 스토리도 이유도 없는 브리프의 상태 | 스토리를 더하거나 생길 수 없는 이유를 쓴다 (1단계) |
