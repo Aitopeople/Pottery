@@ -10,7 +10,8 @@ describe("DatePicker keyboard", () => {
     const onChange = vi.fn();
     render(<DatePicker aria-label="Ship date" onChange={onChange} />);
     await user.tab();
-    const trigger = screen.getByRole("button", { name: "Ship date" });
+    // The placeholder is the visible text, so it is part of the name until a date is chosen.
+    const trigger = screen.getByRole("button", { name: "Ship date, Pick a date" });
     expect(document.activeElement).toBe(trigger);
     await user.keyboard("{Enter}");
     await screen.findByRole("dialog");
@@ -40,8 +41,8 @@ describe("DatePicker keyboard", () => {
     const user = userEvent.setup();
     render(
       <>
-        <DatePicker aria-label="Off" disabled />
-        <DatePicker aria-label="On" />
+        <DatePicker aria-label="Off" placeholder="Off" disabled />
+        <DatePicker aria-label="On" placeholder="On" />
       </>,
     );
     await user.tab();
@@ -98,7 +99,7 @@ describe("DatePicker in a Field", () => {
         <FieldDescription>Orders ship on weekdays</FieldDescription>
       </Field>,
     );
-    const trigger = screen.getByRole("button", { name: "Ship date" });
+    const trigger = screen.getByRole("button", { name: "Ship date Pick a date" });
     expect(screen.getByText("Ship date").getAttribute("for")).toBe(trigger.id);
     expect(trigger.getAttribute("aria-describedby")).toBe(screen.getByText("Orders ship on weekdays").id);
     await user.click(screen.getByText("Ship date"));
@@ -116,13 +117,14 @@ describe("DatePicker in a Field", () => {
 
 describe("DatePicker states", () => {
   it("reports invalid to screen readers and shows the danger border inside an invalid Field", () => {
-    const { rerender } = render(<DatePicker aria-label="Ship date" />);
+    // A placeholder the aria-label already says is not repeated.
+    const { rerender } = render(<DatePicker aria-label="Ship date" placeholder="Ship date" />);
     const trigger = () => screen.getByRole("button", { name: "Ship date" });
     expect(trigger().hasAttribute("aria-invalid")).toBe(false);
     expect(trigger().className).toContain("in-data-invalid:border-danger-fg");
     rerender(
       <Field invalid>
-        <DatePicker aria-label="Ship date" invalid />
+        <DatePicker aria-label="Ship date" placeholder="Ship date" invalid />
       </Field>,
     );
     expect(trigger().getAttribute("aria-invalid")).toBe("true");
