@@ -33,6 +33,13 @@ export function Calendar({ className, classNames, components, ...props }: Calend
         months: "relative flex flex-col gap-md",
         month: "flex flex-col gap-sm",
         month_caption: "flex h-control-sm items-center justify-center text-body-sm font-semibold",
+        caption_label: "flex items-center gap-3xs",
+        // captionLayout="dropdown": a native select per month and year, invisible over its label, so the
+        // label carries the look and the select the keyboard and screen reader.
+        dropdowns: "flex items-center gap-3xs",
+        dropdown_root: "relative inline-flex h-control-sm items-center rounded-md px-xs hover:bg-surface-muted has-focus-visible:outline-2 has-focus-visible:outline-focus",
+        dropdown: "absolute inset-0 w-full cursor-pointer appearance-none opacity-0",
+        chevron: "fill-current",
         nav: "absolute inset-x-0 top-0 flex items-center justify-between",
         button_previous: monthButton,
         button_next: monthButton,

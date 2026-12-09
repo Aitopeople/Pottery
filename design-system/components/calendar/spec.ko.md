@@ -7,6 +7,7 @@
 - 날짜를 화면에 펼쳐 둘 때 쓴다: 예약 화면, 배송 일정, 계속 열려 있는 기간 필터.
 - 폼 안의 입력 칸에서 열리는 형태는 Date Picker를 쓴다. 생년월일처럼 직접 입력이 더 빠른 값은 Input을 쓴다.
 - react-day-picker의 prop을 그대로 넘긴다: `mode`, `selected`, `onSelect`, `disabled`, `defaultMonth`, `numberOfMonths`. 앞뒤 달의 날짜도 기본으로 보인다.
+- `captionLayout="dropdown"`에 `startMonth`, `endMonth`를 주면 캡션에 월 목록과 연도 목록이 같은 모양으로 들어간다(Date Picker와 Date Range Picker가 쓴다).
 
 ## 변형
 

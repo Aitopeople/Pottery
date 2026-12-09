@@ -2,7 +2,11 @@
   "name": "calendar",
   "title": "Calendar",
   "description": "A calendar for picking a single date or a range",
-  "i18n": { "ko": { "description": "날짜 하나나 기간을 고르는 달력" } },
+  "i18n": {
+    "ko": {
+      "description": "날짜 하나나 기간을 고르는 달력"
+    }
+  },
   "dependencies": [
     "react-day-picker@^10.0.2"
   ],
@@ -31,7 +35,8 @@
     ],
     "tokens": [
       "color.primary",
-      "color.primary.subtle", "color.primary.fg",
+      "color.primary.subtle",
+      "color.primary.fg",
       "spacing.control-sm",
       "spacing.control-md",
       "spacing.md",
@@ -45,7 +50,9 @@
       "color.surface.muted",
       "color.focus",
       "text.body-sm",
-      "text.label-sm"
+      "text.label-sm",
+      "spacing.3xs",
+      "spacing.xs"
     ],
     "client": true
   }
