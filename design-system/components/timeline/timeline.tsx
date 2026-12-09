@@ -1,0 +1,82 @@
+import * as React from "react";
+import { formatDateTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const defaultLabels = { empty: "No activity yet" };
+
+export interface TimelineProps extends Omit<React.ComponentProps<"ol">, "children"> {
+  /** Names the list for screen readers: "Account history". */
+  label: string;
+  /** TimelineItems. They are shown newest first, whatever order they come in. */
+  children?: React.ReactNode;
+  /** Shown in place of the list when there are no items. Defaults to `labels.empty`. */
+  empty?: React.ReactNode;
+  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  labels?: Partial<typeof defaultLabels>;
+}
+
+const timeOf = (node: React.ReactNode): number => {
+  if (!React.isValidElement<TimelineItemProps>(node)) return Number.NaN;
+  const t = node.props.time;
+  return t instanceof Date ? t.getTime() : typeof t === "number" ? t : Number.NaN;
+};
+
+/**
+ * What happened to one record, newest first: who did what, and when. Items are sorted by `time`, newest
+ * first; items the same time keep their order.
+ */
+export function Timeline({ label, empty, labels, className, children, ...props }: TimelineProps) {
+  const l = { ...defaultLabels, ...labels };
+  const nodes = React.Children.toArray(children);
+  const times = nodes.map(timeOf);
+  // Sorted only when every item has a time; anything else keeps the order it came in.
+  const items = times.some(Number.isNaN)
+    ? nodes
+    : nodes.map((node, index) => ({ node, index, time: times[index] })).sort((a, b) => b.time - a.time || a.index - b.index).map(({ node }) => node);
+  if (items.length === 0) {
+    return (
+      <p data-slot="timeline-empty" className={cn("text-body-sm text-fg-subtle", className)}>
+        {empty ?? l.empty}
+      </p>
+    );
+  }
+  return (
+    <ol data-slot="timeline" aria-label={label} className={cn("flex flex-col", className)} {...props}>
+      {items}
+    </ol>
+  );
+}
+
+export interface TimelineItemProps extends Omit<React.ComponentProps<"li">, "children"> {
+  /** When it happened. Written with `formatDateTime` in the reader's language, in a `<time>` element. */
+  time: Date | number;
+  /** Who did it: a person, or the system. */
+  actor?: React.ReactNode;
+  /** What happened, as a sentence: "Changed the plan from Free to Pro". */
+  children: React.ReactNode;
+}
+
+/** One event: a marker on the line, who and when, then what happened. */
+export function TimelineItem({ time, actor, className, children, ...props }: TimelineItemProps) {
+  const date = new Date(time);
+  return (
+    <li data-slot="timeline-item" className={cn("group/item grid grid-cols-[auto_minmax(0,1fr)] gap-x-sm", className)} {...props}>
+      {/* The marker and the line down to the next item; decorative, the list order carries the sequence. */}
+      <span aria-hidden className="flex flex-col items-center">
+        <span className="mt-2xs size-(--spacing-xs) shrink-0 rounded-max bg-primary" />
+        <span className="w-px flex-1 bg-line group-last/item:hidden" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-3xs pb-lg group-last/item:pb-0">
+        <p className="flex flex-wrap items-baseline gap-x-xs text-label-sm text-fg-subtle">
+          {actor != null && <span data-slot="timeline-actor" className="font-medium wrap-anywhere text-fg">{actor}</span>}
+          <time data-slot="timeline-time" dateTime={date.toISOString()} className="tabular-nums">
+            {formatDateTime(date)}
+          </time>
+        </p>
+        <div data-slot="timeline-content" className="text-body-sm wrap-anywhere text-fg">
+          {children}
+        </div>
+      </div>
+    </li>
+  );
+}

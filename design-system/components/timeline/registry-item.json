@@ -1,0 +1,50 @@
+{
+  "name": "timeline",
+  "title": "Timeline",
+  "description": "What happened to one record, newest first: who did what, and when",
+  "i18n": {
+    "ko": {
+      "description": "한 레코드에 일어난 일을 최신순으로 보여 준다. 누가, 언제, 무엇을 했는지"
+    }
+  },
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "timeline.tsx",
+      "target": "timeline.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "timeline.stories.tsx",
+      "target": "timeline.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "Timeline",
+      "TimelineItem"
+    ],
+    "tokens": [
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.line.default",
+      "color.primary.default",
+      "font-weight.medium",
+      "radius.max",
+      "spacing.2xs",
+      "spacing.3xs",
+      "spacing.lg",
+      "spacing.sm",
+      "spacing.xs",
+      "text.body-sm",
+      "text.label-sm"
+    ]
+  }
+}
