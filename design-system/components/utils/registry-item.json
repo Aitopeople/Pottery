@@ -1,10 +1,10 @@
 {
   "name": "utils",
   "title": "cn",
-  "description": "Utility that merges class strings, sample() for story text in the preview's language, and Korean and English formatting for money, numbers, dates and particles",
+  "description": "Utility that merges class strings, sample() for story text in the preview's language, Korean and English formatting for money, numbers, dates and particles, and useTableQuery for a list page's state in the URL",
   "i18n": {
     "ko": {
-      "description": "클래스 문자열을 합치는 유틸리티, 미리보기 언어에 맞춰 스토리 문구를 고르는 sample(), 금액·숫자·날짜·조사를 한국어와 영어로 쓰는 서식 도우미"
+      "description": "클래스 문자열을 합치는 유틸리티, 미리보기 언어에 맞춰 스토리 문구를 고르는 sample(), 금액·숫자·날짜·조사를 한국어와 영어로 쓰는 서식 도우미, 목록 페이지 상태를 URL과 맞추는 useTableQuery"
     }
   },
   "files": [
@@ -21,6 +21,11 @@
     {
       "path": "format.ts",
       "target": "format.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "table-query.ts",
+      "target": "table-query.ts",
       "type": "registry:lib"
     }
   ],
@@ -42,6 +47,10 @@
       "formatRange",
       "formatCount",
       "josa",
+      "useTableQuery",
+      "parseTableQuery",
+      "serializeTableQuery",
+      "mergeTableQuery",
       "expansion",
       "pseudoText"
     ]
