@@ -33,7 +33,7 @@ Look one thing up with `pottery find <words>`, in English or Korean. Map a desig
 - **P6** Use the design-system component for every element in `rules.rawHtml`, not the raw element.
 - **P7** Do not edit installed component files in `config.components.dir` to change one screen. A change every screen needs belongs in the design system: tell the user.
 - **P8** Stories and example pages write their text with `sample({ en, ko })` when `config.locales` lists both languages. Product screens follow the project's own i18n; when it has none, ask which languages ship before writing copy.
-- **P9** Finish with the commands in `rules.verify` and fix what they report. Say which checks you could not run, in those words.
+- **P9** Finish with the commands in `rules.verify`, and `pottery verify --changed` when you changed UI, run after your last edit; fix what they report. Report each result as the command and its summary line copied from that run (`pottery verify --changed`: `9 errors, 7 warnings`), never a number you remember or worked out. Say which checks you could not run, in those words.
 
 ## Before you finish
 
@@ -47,3 +47,4 @@ Look one thing up with `pottery find <words>`, in English or Korean. Map a desig
 | A change inside `config.components.dir` | Revert it and raise it for the design system (P7) |
 | Story or example text in one language | `sample({ en, ko })` (P8) |
 | `pottery check` not run since the last edit | Run it and fix what it reports (P9) |
+| A check result in your report that is not copied from a run after your last edit | Run it again and copy its summary line (P9) |

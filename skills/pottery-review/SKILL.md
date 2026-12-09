@@ -36,7 +36,7 @@ What correct code looks like is in `pottery`, the floor in `pottery-a11y`, words
 4. **Copy.** List every string the change adds or edits in a table (screen, place, text). Check each against `pottery-copy` and propose changes as before, after and a one-line reason (R7).
 5. **Render.** Run `pottery verify --changed --base <base>`, or `pottery verify <targets>` for named ones. Open the screenshots for the baseline, `viewport:360 input:touch`, `colorScheme:dark`, `textScale:2`, `lang:ko` and `lang:pseudo`, and compare them with the brief or design. A visual finding cites its screenshot path.
 6. **Fix.** Fix the findings by R1 and apply the approved copy changes, then run steps 2 and 5 again until nothing new appears; new copy can change line breaks.
-7. **Report.** Write `.pottery/work/<task>/review.md` (or answer in the conversation when there is no task folder) with four sections: Fixed, Blocking, Recommended, Not verified (R6). Copy verify's "Not checked" conditions into Not verified, and add the keyboard checks you did not do by hand.
+7. **Report.** Write `.pottery/work/<task>/review.md` (or answer in the conversation when there is no task folder) with four sections: Fixed, Blocking, Recommended, Not verified (R6). Give the last `pottery check` and `pottery verify` results as `pottery` P9 says. Copy verify's "Not checked" conditions into Not verified, and add the keyboard checks you did not do by hand.
 
 ## Done when
 
