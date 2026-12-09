@@ -26,12 +26,23 @@ You need:
 - `claude` on the PATH
 - a committed tree, since runs start from HEAD
 
+### Tiers
+
+An agent run takes 3 to 5 minutes, so run only as much as the question needs. With `--use-login`, agents go one at a time; the times below are for that.
+
+| Tier | Runs | Time | Use it for | What it can show |
+| --- | --- | --- | --- | --- |
+| `targeted` | the task and configuration a change touches, once (`--tasks` and `--configs` required) | about 5 minutes a run | one skill rule changed: did the agent now do what the rule asks? | whether the behavior appears, not whether it is better on average |
+| `screen` (default) | 3 tasks × 3 configurations × 1 = 9 | about 35 minutes | several skills changed: a large regression, or a lead worth a confirm run | leads only: one run per cell has no spread |
+| `confirm` | 3 × 3 × 3 = 27 | about 1 hour 50 minutes | a release, or before claiming one configuration does better | a difference larger than the spread |
+
 ```bash
-node skills/evals/run.mjs --tasks 01 --configs thin --runs 1 --budget 3 --use-login   # a smoke run first
-node skills/evals/run.mjs --tasks 01,05,06 --configs none,thin,full --runs 3 --budget 3 --concurrency 2
+node skills/evals/run.mjs --tier targeted --tasks 01 --configs full --use-login
+node skills/evals/run.mjs --tier screen --use-login
+node skills/evals/run.mjs --tier confirm --use-login
 ```
 
-`--dry-run` prepares the worktrees and prints the agent command without calling a model. `--keep` leaves the worktrees for inspection. `--no-judge` skips judging. `--model` defaults to `opus`.
+`--runs` overrides the tier's run count. `--dry-run` prepares the worktrees and prints the agent command without calling a model. `--keep` leaves the worktrees for inspection. `--no-judge` skips judging. `--model` defaults to `opus`. While an agent works, the next run is prepared and the last one scored; `--serial` turns that off.
 
 Each run:
 
@@ -52,7 +63,7 @@ The labels (`run-xxxx`) are random. The key that maps them to configurations is 
 - `rows.json` and `key.json`
 - one folder per run, with the raw data (kept locally, not committed)
 
-Record what a run shows, and what it does not, in `results/ledger.md`.
+Record what a run shows, and what it does not, in `results/ledger.md`, with its tier. Claim a difference between configurations only from a `confirm` run.
 
 | Measure | From | Better |
 | --- | --- | --- |

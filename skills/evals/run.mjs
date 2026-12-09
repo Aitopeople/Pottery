@@ -4,7 +4,7 @@
 // score script, then a blind judge per task. Method after Astryx's vibe tests: naive prompts, isolated
 // runs, a separate judge, repeated runs, differences claimed only beyond the spread.
 //
-//   node skills/evals/run.mjs [--tasks 01,05,06] [--configs none,thin,full] [--runs 3] [--model opus]
+//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full] [--runs n] [--model opus]
 //                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
 //                             [--use-login] [--finish <key.json>] [--serial]
 //
@@ -27,13 +27,22 @@ const flag = (name) => args.includes(`--${name}`);
 
 const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy" };
 const CONFIGS = ["none", "thin", "full"];
+/**
+ * How much to run, by what the result is for (see README): `targeted` checks one change on the task and
+ * configuration it touches, `screen` looks for a large regression across the battery, and only
+ * `confirm` has the repeats to claim a difference between configurations.
+ */
+const TIERS = { targeted: 1, screen: 1, confirm: 3 };
+const tier = opt("tier", "screen");
+if (!(tier in TIERS)) throw new Error(`unknown tier ${tier}; use ${Object.keys(TIERS).join(", ")}`);
+if (tier === "targeted" && !(flag("tasks") && flag("configs"))) throw new Error("--tier targeted needs --tasks and --configs: name the task and configuration the change touches.");
 const tasks = opt("tasks", "01,05,06").split(",").map((t) => {
   const file = TASKS[t] ?? t;
   return parseTask(t, readFileSync(join(here, "tasks", `${file}.md`), "utf8"));
 });
 const configs = opt("configs", CONFIGS.join(",")).split(",");
 for (const c of configs) if (!CONFIGS.includes(c)) throw new Error(`unknown configuration ${c}; use ${CONFIGS.join(", ")}`);
-const runs = Number(opt("runs", "3"));
+const runs = Number(opt("runs", String(TIERS[tier])));
 const model = opt("model", "opus");
 const budget = opt("budget", "3");
 const concurrency = Number(opt("concurrency", "2"));
@@ -347,7 +356,7 @@ if (finishKey) {
   // The key stays outside the results until the judges are done, so no judge can read it.
   keyFile = join(scratch, "key.json");
   writeFileSync(keyFile, JSON.stringify(Object.fromEntries(plan.map((j) => [j.label, { task: j.task.id, config: j.config, run: j.run }])), null, 2));
-  log(`${plan.length} runs (${tasks.length} tasks × ${configs.length} configurations × ${runs}), model ${model}, up to $${budget} each → ${out}`);
+  log(`${tier}: ${plan.length} runs (${tasks.length} tasks × ${configs.length} configurations × ${runs}), model ${model}, up to $${budget} each → ${out}`);
 
   // Run jobs in a shuffled order so time of day or API load does not line up with a configuration.
   const shuffled = [...plan].sort(() => Math.random() - 0.5);
@@ -377,6 +386,8 @@ const read = (label, file) => {
 const rows = plan.map((j) => ({ task: j.task.id, config: j.config, label: j.label, numbers: runNumbers(read(j.label, "metrics.json"), read(j.label, "agent.json"), judged[j.label]) }));
 writeFileSync(join(out, "rows.json"), `${JSON.stringify(rows, null, 2)}\n`);
 const partial = finishKey ? ` Stopped early: ${plan.length} finished runs, so configurations have unequal run counts (see rows.json).` : "";
-const summary = `# Eval ${basename(out)}\n\nModel ${model}, ${finishKey ? "up to " : ""}${runs} runs per task and configuration, budget $${budget} a run. Judge dimensions: ${JUDGE_DIMENSIONS.join(", ")} (0-10, higher is better); the rest are counts, cost and time (lower is better). Mean ± sd over runs.${partial}\n\n${summarize(rows)}`;
+const most = finishKey ? Math.max(...plan.map((j) => j.run)) : runs;
+const tierLine = finishKey ? "" : `Tier: ${tier}${tier === "confirm" ? "" : " (one run per cell: a lead to test, not a difference to claim)"}. `;
+const summary = `# Eval ${basename(out)}\n\n${tierLine}Model ${model}, ${finishKey ? "up to " : ""}${most} runs per task and configuration, budget $${budget} a run. Judge dimensions: ${JUDGE_DIMENSIONS.join(", ")} (0-10, higher is better); the rest are counts, cost and time (lower is better). Mean ± sd over runs.${partial}\n\n${summarize(rows)}`;
 writeFileSync(join(out, "summary.md"), summary);
 log(`done: ${join(out, "summary.md")}`);
