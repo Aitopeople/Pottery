@@ -1,0 +1,81 @@
+{
+  "name": "detail-page",
+  "title": "Detail page",
+  "description": "One record: its state and what can happen next, its numbers, its fields in groups with personal data masked on request, and its history, with every state off the normal path",
+  "i18n": {
+    "ko": {
+      "description": "레코드 하나의 상태와 다음에 할 수 있는 일, 주요 수치, 묶음별 필드(요청 시 개인정보 마스킹), 활동 기록, 그리고 정상 경로 밖의 모든 상태"
+    }
+  },
+  "registryDependencies": [
+    "page-shell",
+    "badge",
+    "button",
+    "alert",
+    "alert-dialog",
+    "card",
+    "description-list",
+    "masked-value",
+    "timeline",
+    "stat",
+    "stack",
+    "skeleton",
+    "toast",
+    "utils"
+  ],
+  "files": [
+    { "path": "page.tsx", "target": "detail-page.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "detail-page/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "detail-page/parts/types.ts", "type": "registry:component" },
+    { "path": "parts/RecordSummary.tsx", "target": "detail-page/parts/RecordSummary.tsx", "type": "registry:component" },
+    { "path": "parts/TransitionActions.tsx", "target": "detail-page/parts/TransitionActions.tsx", "type": "registry:component" },
+    { "path": "parts/StatusNotice.tsx", "target": "detail-page/parts/StatusNotice.tsx", "type": "registry:component" },
+    { "path": "parts/KeyFigures.tsx", "target": "detail-page/parts/KeyFigures.tsx", "type": "registry:component" },
+    { "path": "parts/FieldSection.tsx", "target": "detail-page/parts/FieldSection.tsx", "type": "registry:component" },
+    { "path": "parts/PersonalValue.tsx", "target": "detail-page/parts/PersonalValue.tsx", "type": "registry:component" },
+    { "path": "parts/ActivityTimeline.tsx", "target": "detail-page/parts/ActivityTimeline.tsx", "type": "registry:component" },
+    { "path": "parts/DetailLoading.tsx", "target": "detail-page/parts/DetailLoading.tsx", "type": "registry:component" },
+    { "path": "../list-page/parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
+    { "path": "../status-page/parts/StatusActions.tsx", "target": "status-page/parts/StatusActions.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "detail-page.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "What state is this record in, and what happens next?",
+      "keywords": ["detail", "details", "record", "show", "view", "profile", "status", "history", "activity", "timeline", "상세", "상세 페이지", "상세 정보", "레코드", "상태", "상태 변경", "이력", "활동 기록"],
+      "notFor": [
+        { "when": "a list of records to search and act on", "instead": "list-page" },
+        { "when": "creating a record, or editing one record's fields", "instead": "form-page" },
+        { "when": "requests waiting to be moved on, many at a time", "instead": "queue-page" },
+        { "when": "settings saved with one button", "instead": "settings-page" },
+        { "when": "two records compared side by side", "instead": "page-shell" },
+        { "when": "a page that cannot be shown at all (an unknown address, maintenance)", "instead": "status-page" }
+      ],
+      "parts": {
+        "RecordSummary": "required",
+        "TransitionActions": "required",
+        "FieldSection": "required",
+        "DetailLoading": "required",
+        "ListError": "required",
+        "StatusActions": "required",
+        "StatusNotice": "optional",
+        "KeyFigures": "optional",
+        "ActivityTimeline": "optional",
+        "PersonalValue": "optional"
+      },
+      "context": [
+        { "key": "entity", "required": true, "en": "What the record is, as a noun people count in both languages", "ko": "레코드가 무엇인지, 두 언어로 세는 이름" },
+        { "key": "statuses", "required": true, "en": "The states a record can be in, and what each one blocks", "ko": "레코드가 가질 수 있는 상태와 각 상태가 막는 것" },
+        { "key": "transitions", "required": true, "en": "The moves between states: from where to where, which take something away, and what each says before, during and after", "ko": "상태 사이의 이동: 어디서 어디로, 무엇을 빼앗는지, 전·중·후에 하는 말" },
+        { "key": "sections", "required": true, "en": "The fields people read, in groups, and which are personal data", "ko": "사람들이 읽는 필드와 그 묶음, 그중 개인정보" },
+        { "key": "figures", "required": false, "en": "The few numbers about the record people check first", "ko": "사람들이 먼저 확인하는 레코드의 몇 가지 수치" },
+        { "key": "activity", "required": false, "en": "What happens to a record that people look back on, and who does it", "ko": "사람들이 되돌아보는 레코드의 일과 그 일을 한 사람" },
+        { "key": "text", "required": false, "en": "Where records are found, and who may see them", "ko": "레코드를 찾는 곳과 볼 수 있는 사람" },
+        { "key": "record", "required": false, "en": "A real record, and the longest real values", "ko": "실제 레코드와 실제로 가장 긴 값" }
+      ],
+      "sampleTerms": ["member", "members", "membership tier", "dormant", "suspend", "suspension", "points", "marketing consent", "회원", "회원 등급", "회원 번호", "휴면", "이용 정지", "적립금", "수신 동의"]
+    }
+  }
+}
