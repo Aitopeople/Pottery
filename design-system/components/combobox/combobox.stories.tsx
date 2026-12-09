@@ -42,3 +42,23 @@ export const Invalid = {
     </Field>
   ),
 };
+
+const multipleLabels = sample({
+  en: undefined,
+  ko: {
+    open: "목록 열기",
+    selected: "고른 항목",
+    remove: (label: string) => `${label} 빼기`,
+    chipHint: "Backspace나 Delete를 누르면 빠져요",
+    selectedCount: (count: number) => `${count}개를 골랐어요. 입력 맨 앞에서 왼쪽 화살표를 누르면 고른 항목으로 가요`,
+  },
+});
+
+/** `multiple`: each pick is a chip in the input, and the list stays open after it. */
+export const Multiple = {
+  args: { multiple: true, labels: multipleLabels, placeholder: sample({ en: "Filter by carrier", ko: "택배사로 거르기" }), "aria-label": sample({ en: "Carriers", ko: "택배사" }) },
+};
+/** Chips wrap onto a second line when they don't fit. */
+export const MultipleWithValue = {
+  args: { ...Multiple.args, defaultValue: ["cj", "hanjin", "lotte", "epost"] },
+};

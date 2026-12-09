@@ -7,5 +7,11 @@
   "list": "max-h-[16rem] overflow-y-auto",
   "item": "grid grid-cols-[1rem_1fr] cursor-default items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled",
   "indicator": "col-start-1 text-primary",
-  "empty": "px-sm py-xs text-body-sm text-fg-subtle empty:hidden"
+  "empty": "px-sm py-xs text-body-sm text-fg-subtle empty:hidden",
+  "chips-group": "relative flex min-h-control-md w-full items-center rounded-md border border-line-strong bg-surface py-3xs pl-2xs pr-xl text-fg transition-colors focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled has-data-invalid:border-danger-fg",
+  "chips": "flex min-w-0 flex-1 flex-wrap items-center gap-2xs",
+  "chip": "inline-flex h-[1.625rem] max-w-full min-w-0 items-center gap-3xs rounded-sm bg-surface-muted pr-3xs pl-xs text-body-sm text-fg outline-hidden focus-visible:outline-2 focus-visible:outline-focus in-data-disabled:text-fg-disabled",
+  "chip-label": "truncate",
+  "chip-remove": "flex size-[1.25rem] shrink-0 items-center justify-center rounded-sm text-fg-subtle hover:bg-surface hover:text-fg data-disabled:hidden",
+  "chips-input": "h-[1.75rem] min-w-[6rem] flex-1 bg-transparent px-2xs text-body-sm text-fg outline-hidden placeholder:text-fg-subtle disabled:cursor-not-allowed"
 }

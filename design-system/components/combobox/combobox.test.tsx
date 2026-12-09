@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Combobox } from "@/components/ui/combobox";
@@ -59,5 +60,99 @@ describe("Combobox keyboard", () => {
     expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "On" }));
     await user.tab();
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("Combobox IME", () => {
+  it("does not pick the highlighted option with the Enter that commits a composition", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<Combobox options={carriers} aria-label="Carrier" onValueChange={onValueChange} />);
+    await user.tab();
+    const input = screen.getByRole("combobox", { name: "Carrier" }) as HTMLInputElement;
+    await user.keyboard("{ArrowDown}");
+    expect(highlighted()?.textContent).toBe("CJ");
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    await user.keyboard("{Enter}");
+    expect(onValueChange).toHaveBeenLastCalledWith(carriers[0]);
+  });
+});
+
+// While the list is open Base UI hides what was outside it from screen readers, chips included.
+const chips = () => screen.queryAllByRole("button", { name: /^Remove /, hidden: true }).map((b) => b.getAttribute("aria-label")!.replace("Remove ", ""));
+
+describe("Combobox multiple", () => {
+  it("picks several options with Enter, keeps the list open, and shows each as a chip", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<Combobox multiple options={carriers} aria-label="Carriers" onValueChange={onValueChange} />);
+    await user.tab();
+    const input = screen.getByRole("combobox", { name: "Carriers" });
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onValueChange).toHaveBeenLastCalledWith(["cj"]);
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onValueChange).toHaveBeenLastCalledWith(["cj", "hanjin"]);
+    expect(chips()).toEqual(["CJ", "Hanjin"]);
+    expect(screen.getByRole("toolbar", { name: "Selected" })).toBeTruthy();
+    expect(input.getAttribute("aria-description")).toMatch(/^2 selected/);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("removes the last chip with Backspace in the empty input", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<Combobox multiple options={carriers} aria-label="Carriers" defaultValue={["cj", "lotte"]} onValueChange={onValueChange} />);
+    await user.tab();
+    await user.keyboard("{Backspace}");
+    expect(onValueChange).toHaveBeenLastCalledWith(["cj"]);
+    expect(chips()).toEqual(["CJ"]);
+  });
+
+  it("reaches the chips with ArrowLeft from the start of the input and removes one with Delete", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<Combobox multiple options={carriers} aria-label="Carriers" defaultValue={["cj", "hanjin", "lotte"]} onValueChange={onValueChange} />);
+    await user.tab();
+    const input = screen.getByRole("combobox", { name: "Carriers" });
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement?.textContent).toBe("Lotte");
+    expect(document.activeElement?.getAttribute("aria-description")).toBe("Press Backspace or Delete to remove");
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement?.textContent).toBe("Hanjin");
+    await user.keyboard("{Delete}");
+    expect(onValueChange).toHaveBeenLastCalledWith(["cj", "lotte"]);
+    expect(chips()).toEqual(["CJ", "Lotte"]);
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("follows a controlled value and keeps the chips in the order they were picked", async () => {
+    function Controlled() {
+      const [value, setValue] = React.useState(["lotte"]);
+      return <Combobox multiple options={carriers} aria-label="Carriers" value={value} onValueChange={setValue} />;
+    }
+    const user = userEvent.setup();
+    render(<Controlled />);
+    await user.tab();
+    await user.keyboard("{ArrowDown}");
+    // Opening highlights the chosen option; Enter on it would remove it again.
+    expect(highlighted()?.textContent).toBe("Lotte");
+    await user.keyboard("{ArrowUp}{ArrowUp}{Enter}");
+    expect(chips()).toEqual(["Lotte", "CJ"]);
+  });
+
+  it("does not pick with the Enter that commits a composition", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<Combobox multiple options={carriers} aria-label="Carriers" onValueChange={onValueChange} />);
+    await user.tab();
+    const input = screen.getByRole("combobox", { name: "Carriers" });
+    await user.keyboard("{ArrowDown}");
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 });
