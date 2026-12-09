@@ -29,7 +29,9 @@
     },
     "exports": [
       "Stat",
-      "StatGroup"
+      "StatGroup",
+      "formatStatValue",
+      "statChange"
     ],
     "tokens": [
       "color.success.fg",
