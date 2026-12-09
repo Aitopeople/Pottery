@@ -1,0 +1,63 @@
+{
+  "name": "list-page",
+  "title": "List page",
+  "description": "A list of records with search, a filter, row actions, pagination and every state off the normal path",
+  "i18n": {
+    "ko": {
+      "description": "검색, 필터, 행 작업, 페이지 이동과 정상 경로 밖의 모든 상태를 갖춘 레코드 목록"
+    }
+  },
+  "dependencies": ["lucide-react"],
+  "registryDependencies": [
+    "page-shell",
+    "data-table",
+    "table",
+    "input",
+    "select",
+    "dropdown-menu",
+    "button",
+    "badge",
+    "stack",
+    "pagination",
+    "empty",
+    "skeleton",
+    "alert",
+    "utils"
+  ],
+  "files": [
+    { "path": "page.tsx", "target": "list-page.tsx", "type": "registry:page" },
+    { "path": "parts/ListToolbar.tsx", "target": "list-page/parts/ListToolbar.tsx", "type": "registry:component" },
+    { "path": "parts/RecordTable.tsx", "target": "list-page/parts/RecordTable.tsx", "type": "registry:component" },
+    { "path": "parts/ListEmpty.tsx", "target": "list-page/parts/ListEmpty.tsx", "type": "registry:component" },
+    { "path": "parts/ListLoading.tsx", "target": "list-page/parts/ListLoading.tsx", "type": "registry:component" },
+    { "path": "parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
+    { "path": "parts/RowActions.tsx", "target": "list-page/parts/RowActions.tsx", "type": "registry:component" },
+    { "path": "parts/BulkActions.tsx", "target": "list-page/parts/BulkActions.tsx", "type": "registry:component" },
+    { "path": "parts/OrderColumns.tsx", "target": "list-page/parts/OrderColumns.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "list-page.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "Which records are there, and what can I do with them?",
+      "keywords": ["list", "table", "records", "index", "search", "filter", "orders", "목록", "테이블", "리스트", "검색", "필터", "주문 목록"],
+      "notFor": [
+        "one record's detail or edit form",
+        "a dashboard of headline numbers",
+        "settings saved with one button",
+        "a handful of items that fit on one screen without search"
+      ],
+      "parts": {
+        "ListToolbar": "required",
+        "RecordTable": "required",
+        "ListEmpty": "required",
+        "ListLoading": "required",
+        "ListError": "required",
+        "RowActions": "optional",
+        "BulkActions": "optional",
+        "OrderColumns": "example"
+      }
+    }
+  }
+}
