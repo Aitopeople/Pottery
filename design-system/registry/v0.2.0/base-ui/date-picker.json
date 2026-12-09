@@ -11,7 +11,8 @@
   "registryDependencies": [
     "utils",
     "calendar",
-    "popover"
+    "popover",
+    "field"
   ],
   "files": [
     {

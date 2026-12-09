@@ -4,7 +4,7 @@
   "description": "A menu of actions that opens when the trigger is pressed",
   "i18n": { "ko": { "description": "트리거를 누르면 열리는 액션 메뉴" } },
   "dependencies": ["@base-ui/react"],
-  "registryDependencies": ["utils"],
+  "registryDependencies": ["utils", "button"],
   "files": [
     { "path": "dropdown-menu.base-ui.tsx", "target": "dropdown-menu.tsx", "type": "registry:ui", "implementation": "base-ui" },
     { "path": "dropdown-menu.stories.tsx", "target": "dropdown-menu.stories.tsx", "type": "registry:example" }

@@ -4,7 +4,7 @@
   "description": "A single-line text input",
   "i18n": { "ko": { "description": "한 줄 텍스트 입력" } },
   "dependencies": ["@base-ui/react"],
-  "registryDependencies": ["utils"],
+  "registryDependencies": ["utils", "field"],
   "files": [
     { "path": "input.base-ui.tsx", "target": "input.tsx", "type": "registry:ui", "implementation": "base-ui" },
     { "path": "input.stories.tsx", "target": "input.stories.tsx", "type": "registry:example" }

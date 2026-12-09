@@ -10,7 +10,8 @@
   "registryDependencies": [
     "utils",
     "avatar",
-    "bubble"
+    "bubble",
+    "button"
   ],
   "files": [
     {

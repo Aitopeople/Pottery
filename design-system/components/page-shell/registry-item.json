@@ -10,7 +10,13 @@
   "registryDependencies": [
     "utils",
     "button",
-    "sheet"
+    "sheet",
+    "card",
+    "input",
+    "native-select",
+    "section",
+    "sidebar",
+    "stat"
   ],
   "files": [
     {

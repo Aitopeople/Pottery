@@ -9,7 +9,9 @@
     "lucide-react"
   ],
   "registryDependencies": [
-    "utils"
+    "utils",
+    "button",
+    "field"
   ],
   "files": [
     {
