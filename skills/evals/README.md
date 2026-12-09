@@ -16,6 +16,7 @@ The method follows Astryx's vibe tests ([the post](https://github.com/meta/astry
 | `none` | The Pottery project (design system, CLI), no skills |
 | `thin` | [One short `pottery` skill](configs/thin/pottery/SKILL.md) in the style of Astryx's: use `pottery info` and `find`, keep `className` to placement, finish with `check` and `verify`. Not shipped |
 | `full` | The skills Pottery ships (`packages/cli/skills`, as built from HEAD) |
+| `full-no-templates` | `full`, with the page templates taken out of the worktree: their folders under `design-system/templates/`, and their entries and item files in the built registry, so `pottery build`, `find`, `info` and `add` see none and there is no source to copy. `PageShell` and `Stat` stay, since they are components. Runs only when `--configs` names it ([Templates](#templates)) |
 
 ## Run
 
@@ -42,17 +43,28 @@ node skills/evals/run.mjs --tier screen --use-login
 node skills/evals/run.mjs --tier confirm --use-login
 ```
 
-`--runs` overrides the tier's run count. `--dry-run` prepares the worktrees and prints the agent command without calling a model. `--keep` leaves the worktrees for inspection. `--no-judge` skips judging. `--model` defaults to `opus`. While an agent works, the next run is prepared and the last one scored; `--serial` turns that off.
+`screen` and `confirm` run `none`, `thin` and `full` unless `--configs` names others. `--runs` overrides the tier's run count. `--dry-run` prepares the worktrees and prints the agent command without calling a model. `--keep` leaves the worktrees for inspection. `--no-judge` skips judging. `--model` defaults to `opus`. While an agent works, the next run is prepared and the last one scored; `--serial` turns that off.
 
 Each run:
 
-1. Prepares a worktree: install, build, the design system's tokens, and the configuration's skills, committed as the starting point.
+1. Prepares a worktree: install, build, the design system's tokens, and the configuration's skills (for `full-no-templates`, also the templates taken out, and the names logged), committed as the starting point.
 2. Records Drift as it is at the start.
 3. Sends the task's Korean prompt to `claude -p` with the same tools for every configuration. It may edit files and run the project's own commands (pnpm, node, pottery); the web is off. `--max-budget-usd` caps each run.
 4. Scores the result with [score.mjs](score.mjs) (`--before`, `--verify`, `--typecheck`).
 5. Keeps the diff, the agent's final message (with skill names redacted) and screenshots under `results/<time>/<label>/`.
 
 The labels (`run-xxxx`) are random. The key that maps them to configurations is written only after the judges finish.
+
+### Templates
+
+Page templates ([the contract](../../design-system/templates/README.md)) should help an agent where one fits and never pull a page into the wrong shape where none does. Compare `full` with `full-no-templates`: the same skills, with and without templates to start from.
+
+```bash
+node skills/evals/run.mjs --tier targeted --tasks <task> --configs full-no-templates --use-login
+node skills/evals/run.mjs --tier confirm --tasks <tasks> --configs full,full-no-templates --use-login
+```
+
+If no template exists at HEAD, a `full-no-templates` run logs that it took none out and is the same as `full`.
 
 ## Results
 

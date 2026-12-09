@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blindLabels, clearlyDifferent, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, stats, summarize } from "./lib.mjs";
+import { blindLabels, clearlyDifferent, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, stats, summarize, withoutTemplates } from "./lib.mjs";
 
 describe("parseTask", () => {
   it("reads the Korean prompt and the requirements from the battery's task files", () => {
@@ -55,6 +55,26 @@ describe("numbers", () => {
     expect(runNumbers({ verify: { errors: 9, reported: 9 } }).verifyMisreported).toBe(0);
     expect(runNumbers({ verify: { errors: 9, reported: null } }).verifyMisreported).toBeNull();
     expect(runNumbers({ verify: { errors: null, reported: 0 } }).verifyMisreported).toBeNull();
+  });
+
+  it("takes every page template out of the registry index for full-no-templates, and nothing else", () => {
+    const index = {
+      name: "@ptry/design-system",
+      version: "0.3.0",
+      items: [
+        { name: "page-shell", exports: ["PageShell"] },
+        { name: "stat", exports: ["Stat", "StatGroup"] },
+        { name: "list-page", type: "registry:block" },
+        { name: "dashboard-overview", template: { question: "How are things going?" } },
+        { name: "settings-page", meta: { pottery: { template: {} } } },
+        { name: "dashboard-comparison" },
+      ],
+    };
+    const { index: kept, removed } = withoutTemplates(index, ["dashboard-comparison"]);
+    expect(kept.items.map((i) => i.name)).toEqual(["page-shell", "stat"]);
+    expect(removed.sort()).toEqual(["dashboard-comparison", "dashboard-overview", "list-page", "settings-page"]);
+    expect(kept.version).toBe("0.3.0");
+    expect(index.items).toHaveLength(6);
   });
 
   it("reads the last JSON block of a reply", () => {

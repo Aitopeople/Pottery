@@ -53,6 +53,19 @@ export function redact(text) {
     .replace(/(?:스킬|\bskills?\b)/gi, "[…]");
 }
 
+/**
+ * The registry index without page templates, for the `full-no-templates` configuration. A template is
+ * an item named after a folder in design-system/templates/, or one the index marks as a template (type
+ * `registry:block`, or `template` metadata on the item or under `meta.pottery`), so the filter holds
+ * whichever way the index lists them. Returns the index and the names it dropped.
+ */
+export function withoutTemplates(index, templateNames = []) {
+  const names = new Set(templateNames);
+  const isTemplate = (item) => names.has(item.name) || item.type === "registry:block" || item.template != null || item.meta?.pottery?.template != null;
+  const items = index.items ?? [];
+  return { index: { ...index, items: items.filter((i) => !isTemplate(i)) }, removed: items.filter(isTemplate).map((i) => i.name) };
+}
+
 /** The last fenced JSON block in a reply, parsed. */
 export function extractJson(text) {
   const blocks = [...String(text).matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)];
