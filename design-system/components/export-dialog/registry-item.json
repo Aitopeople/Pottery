@@ -1,0 +1,60 @@
+{
+  "name": "export-dialog",
+  "title": "Export Dialog",
+  "description": "A dialog that exports rows to a file: which rows and columns, and for personal data a reason and a file password. Making the file is the product's job",
+  "i18n": {
+    "ko": {
+      "description": "행을 파일로 내보내는 대화상자. 어떤 행과 열을 넣을지 고르고, 개인정보라면 사유와 파일 비밀번호를 받는다. 파일을 만드는 일은 제품이 한다"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "alert",
+    "button",
+    "checkbox",
+    "checkbox-group",
+    "dialog",
+    "input",
+    "radio-group",
+    "spinner",
+    "textarea"
+  ],
+  "files": [
+    {
+      "path": "export-dialog.tsx",
+      "target": "export-dialog.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "export-dialog.stories.tsx",
+      "target": "export-dialog.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "ExportDialog",
+      "exportDialogLabels"
+    ],
+    "tokens": [
+      "spacing.3xs",
+      "spacing.2xs",
+      "spacing.xs",
+      "spacing.md",
+      "spacing.lg",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.fg.disabled",
+      "color.danger.fg",
+      "color.line.default",
+      "text.body-sm",
+      "text.label-sm",
+      "font-weight.medium"
+    ],
+    "client": true
+  }
+}

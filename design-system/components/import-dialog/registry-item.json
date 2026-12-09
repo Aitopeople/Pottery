@@ -1,0 +1,55 @@
+{
+  "name": "import-dialog",
+  "title": "Import Dialog",
+  "description": "A dialog that imports rows from a file: the template, the file, the upload, and a result that reports partial success with the failed rows to download. Parsing the file is the product's job",
+  "i18n": {
+    "ko": {
+      "description": "파일에서 행을 가져오는 대화상자. 양식 내려받기, 파일 고르기, 업로드, 그리고 부분 성공과 실패한 행 내려받기를 보이는 결과까지. 파일을 읽는 일은 제품이 한다"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "alert",
+    "button",
+    "dialog",
+    "file-upload",
+    "spinner"
+  ],
+  "files": [
+    {
+      "path": "import-dialog.tsx",
+      "target": "import-dialog.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "import-dialog.stories.tsx",
+      "target": "import-dialog.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "ImportDialog",
+      "importDialogLabels"
+    ],
+    "tokens": [
+      "spacing.xs",
+      "spacing.sm",
+      "spacing.md",
+      "spacing.lg",
+      "radius.md",
+      "color.fg.default",
+      "color.fg.subtle",
+      "color.danger.fg",
+      "color.line.default",
+      "text.body-sm",
+      "text.label-sm",
+      "font-weight.medium"
+    ],
+    "client": true
+  }
+}
