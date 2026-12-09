@@ -1,0 +1,301 @@
+<p align="center">
+  <img src="docs/assets/hero.png?v=2" alt="pottery: pnpm pottery dev 출력 위의 블록 워드마크" width="100%" />
+</p>
+
+<h1 align="center">Pottery</h1>
+
+<p align="center">
+  디자인 시스템은 점토예요. 빚어서 동작하는 UI로 만들어요.
+</p>
+
+<p align="center">
+  <b>초기 개발 중</b> · <a href="https://react.dev">React 19</a>, <a href="https://base-ui.com">Base UI</a>, <a href="https://tailwindcss.com">Tailwind CSS v4</a> 기반
+</p>
+
+<p align="center">
+  <img alt="status: alpha" src="https://img.shields.io/badge/status-alpha-b9532c" />
+  <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-2e6eec" />
+  <img alt="node 22.18+" src="https://img.shields.io/badge/node-22.18%2B-198749" />
+  <img alt="pnpm 12" src="https://img.shields.io/badge/pnpm-12-f69220" />
+</p>
+
+<p align="center">
+  <a href="#빠른-시작">빠른 시작</a> · <a href="#할-수-있는-일">할 수 있는 일</a> · <a href="#명령">명령</a> · <a href="#문서">문서</a> · <a href="#개발">개발</a> · <a href="LICENSE">라이선스</a> · <a href="README.md">English</a>
+</p>
+
+---
+
+Pottery는 디자인 시스템과 그걸로 만든 UI, 그리고 둘이 어긋나지 않게 하는 검사를 한 흐름으로 묶어요.
+
+- **바로 쓸 수 있는 디자인 시스템**: 토큰, Base UI로 만든 컴포넌트 100개, 페이지 템플릿 8개가 있어요. 프로젝트에 소스로 복사되니 팀이 마음대로 고칠 수 있어요.
+- **CLI**: 컴포넌트와 템플릿을 설치하고, 만들 페이지에 맞는 템플릿을 골라 줘요. 맞는 컴포넌트나 토큰을 찾아 주고, 코드(Drift)와 렌더된 화면(`verify`)을 검사해요.
+- **로컬 대시보드**: 토큰을 고치면서 바로 미리 보고, 페이지에서 props를 고칠 수 있어요. 코드가 디자인 시스템에서 벗어난 곳도 보여 줘요.
+- **에이전트 스킬**: 코딩 에이전트도 같은 방식으로 일해요. 쓰기 전에 찾아보고, 토큰을 쓰고, 만든 화면을 스스로 검사해요.
+
+## 빠른 시작
+
+Node 22.18 이상과 pnpm이 필요해요. npm도 쓸 수 있어요.
+
+**1. Vite + React + Tailwind CSS v4 프로젝트 만들기**
+
+이미 프로젝트가 있다면 건너뛰어도 돼요.
+
+```bash
+pnpm create vite@latest my-app --template react-ts
+cd my-app
+pnpm install
+pnpm add tailwindcss @tailwindcss/vite
+```
+
+컴포넌트는 서로를 `@/`로 불러와요. `vite.config.ts`에서 `@`가 `src`를 가리키게 하고 Tailwind 플러그인을 넣어 주세요.
+
+```ts
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { fileURLToPath, URL } from "node:url";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+});
+```
+
+`tsconfig.app.json`의 `compilerOptions`에도 같은 경로를 넣어 주세요.
+
+```json
+"paths": { "@/*": ["./src/*"] }
+```
+
+**2. Pottery 설치하고 기본 디자인 시스템 가져오기**
+
+```bash
+pnpm add -D @ptry/cli @ptry/design-system
+pnpm pottery init --package @ptry/design-system --components button,table
+pnpm add @base-ui/react
+```
+
+`init`이 하는 일은 이래요.
+
+- `pottery.config.ts`와 `src/styles/global.css`를 만들어요. `global.css`에는 Tailwind와 디자인 시스템 토큰이 들어 있어요.
+- 고른 컴포넌트를 스토리와 함께 `src/components/ui`에 복사하고 `pottery.lock`에 기록해요.
+- 에이전트 스킬을 `.claude/skills`에 설치해요.
+
+마지막에는 컴포넌트에 필요한 패키지를 알려 줘요. 위 예시에서는 `@base-ui/react`라서 세 번째 줄로 설치했어요.
+
+**3. 디자인 시스템 스타일 연결하기**
+
+`src/main.tsx`에서 템플릿의 스타일시트 대신 새로 만든 스타일시트를 불러와 주세요.
+
+```diff
+-import './index.css'
++import './styles/global.css'
+```
+
+**4. 컴포넌트 써 보기**
+
+```tsx
+// src/App.tsx
+import { Button } from "@/components/ui/button";
+
+export default function App() {
+  return <Button>Save</Button>;
+}
+```
+
+`pnpm dev`로 앱을 띄워 보세요. `pnpm pottery dev`를 실행하면 http://127.0.0.1:4100 에서 대시보드가 열리고, 컴포넌트와 스토리를 볼 수 있어요.
+
+npm을 쓴다면 `pnpm pottery …` 대신 `npx pottery …`로 실행하면 돼요. 결과를 한국어로 보려면 `--lang ko`를 붙이거나 `POTTERY_LANG=ko`를 설정해 주세요.
+
+pnpm 12는 공개된 지 하루가 지난 버전만 설치해요. 그래서 Pottery 새 버전이 나온 날에는 `pnpm add`가 그 전 버전을 설치하고, 다음 날부터 새 버전을 설치해요.
+
+## 할 수 있는 일
+
+### 템플릿으로 페이지 시작하기
+
+만들 페이지를 말로 적으면 어떤 템플릿으로 시작할지 알려 줘요.
+
+```bash
+pnpm pottery build "상태 탭과 일괄 승인이 있는 반품 요청"
+pnpm pottery add queue-page
+```
+
+`build`는 인터넷이나 AI 모델 없이 동작해요. 알려 주는 건 이래요.
+
+- 가장 잘 맞는 템플릿과 다음 후보 2개
+- 템플릿마다 아이디어와 맞지 않는 점
+- 브리프에서 채워야 할 내용
+- 고른 템플릿에 없는 컴포넌트
+
+맞는 템플릿이 없으면 `PageShell`만으로 시작하라고 알려 줘요.
+
+`add`는 템플릿을 `src/pages`에 설치해요. 구획(섹션), 상태마다 하나씩인 스토리, `content.ts`가 함께 와요. 예시 도메인 정보는 `content.ts`에만 들어 있어서, 이 파일만 바꾸면 우리 서비스에 맞는 페이지가 돼요. 에이전트는 `build --json` 결과를 읽어요.
+
+| 템플릿 | 답하는 질문 |
+| --- | --- |
+| `list-page` | 어떤 레코드가 있고, 무엇을 할 수 있나요? |
+| `queue-page` | 어떤 요청이 기다리고 있고, 어떻게 다음 단계로 넘기나요? |
+| `detail-page` | 이 레코드는 지금 어떤 상태이고, 다음엔 무슨 일이 일어나나요? |
+| `form-page` | 레코드를 만들거나 바꾸려면 무엇을 입력하나요? |
+| `settings-page` | 이 설정을 어떻게 바꾸고 저장하나요? |
+| `dashboard-overview` | 지금 어떻게 되고 있나요? |
+| `dashboard-comparison` | A와 B는 어떻게 다른가요? |
+| `status-page` | 왜 이 페이지를 볼 수 없고, 어디로 가면 되나요? |
+
+템플릿은 페이지의 틀(`PageShell`)을 정하고, 그 안에 무엇을 넣을지 안내해요. 구획마다 필수, 선택, 예시(바꿔 쓰는 자리) 중 하나로 표시돼 있어요. 언제 쓰지 말아야 하는지는 템플릿의 `template.ko.md`에 있어요. 템플릿이 지켜야 할 규칙은 [`design-system/templates/README.md`](design-system/templates/README.md)에서 볼 수 있어요.
+
+### 맞는 컴포넌트와 토큰 찾기
+
+```bash
+pnpm pottery find 날짜 선택         # 컴포넌트, 토큰, 템플릿을 낱말로 찾아요 (영어, 한국어)
+pnpm pottery find --value 16px    # 디자인 값에 맞는 토큰을 찾아요. 정확히 같은 값이 먼저 나와요
+pnpm pottery info                 # 버전, 설치한 컴포넌트, 토큰 이름, Drift 규칙을 보여 줘요
+```
+
+찾은 결과마다 코드에 무엇을 쓰면 되는지(`import { DatePicker } from "@/components/ui/date-picker"`, `p-md`)와 설치했는지 알려 줘요. 비슷한 결과가 둘이면 하나를 골라 주지 않고, 애매하다고 알려 줘요. 에이전트는 `info --json` 결과를 읽어요.
+
+### 코드 검사하기
+
+```bash
+pnpm pottery check
+```
+
+Drift는 코드가 디자인 시스템에서 벗어난 곳이에요. 이런 걸 찾아요.
+
+- 토큰 대신 직접 쓴 값
+- 컴포넌트 모양을 바꾸는 클래스
+- 이름이 없는 아이콘 버튼
+- 디자인 시스템 말투에서 벗어난 문구
+- 덜 만든 페이지
+
+찾은 곳마다 대신 쓸 토큰이나 고치는 방법을 함께 알려 줘요. 오류가 있으면 `check`가 종료 코드 1을 내서 CI에서도 쓸 수 있어요. 규칙은 [docs/drift.md](docs/drift.md)에 있어요(영어).
+
+### 렌더된 화면 검사하기
+
+```bash
+pnpm add -D playwright
+pnpm exec playwright install chromium
+pnpm pottery verify --changed
+```
+
+`verify`는 스토리와 페이지를 Chromium에서 여러 조건으로 띄워요.
+
+- 디자인 시스템의 `devices.ts`에 있는 화면 폭, 색 모드, 고대비, 글자 크기
+- 한국어
+- 의사 번역(번역됐을 때 늘어날 길이만큼 영어를 늘린 것)
+- 동작 줄이기
+
+그리고 접근성 위반(axe, 대비 포함), 실행 오류, 가로로 넘친 화면, 칸 안에서 잘린 글자를 알려 줘요. 실행할 때마다 스크린샷을 `.pottery/cache/verify`에 남겨요. `--changed`를 붙이면 바꾼 파일 옆의 스토리와 페이지만 검사해요.
+
+확인 단계, 메뉴, 저장 실패처럼 버튼을 눌러야 나오는 상태는 스토리의 `flow`로 검사해요. 그 상태까지 가는 단계를 적어 두면 돼요. 단계마다 역할과 접근 가능한 이름, 또는 레이블로 누를 곳을 찾아요. `verify`는 모든 조건에서 실제로 누르고 입력하면서 그 단계를 따라가요.
+
+```tsx
+export const RowActions = {
+  flow: () => [
+    { click: { role: "button", name: sample({ en: "Actions for ORD-1207-0001", ko: "ORD-1207-0001 작업" }) } },
+    { waitFor: { role: "menuitem", name: sample({ en: "Cancel order", ko: "주문 취소" }) } },
+  ],
+};
+```
+
+쓸 수 있는 단계는 `click`, `fill`(`label`, `value`), `select`(`label`, `option`), `press`(키 하나), `waitFor`예요.
+
+### 대시보드에서 고치기
+
+`pnpm pottery dev`로 내 컴퓨터(127.0.0.1)에서 대시보드를 띄워요.
+
+- **테마 편집**: 토큰을 고치면서 바로 미리 보고, 토큰 원본에 저장해요.
+- **컴포넌트**, **페이지**: 모든 스토리와 페이지를 데스크톱 폭이나 실제 기기 크기로 보여 줘요. **요소 선택**을 켜고 누르면 그 자리의 props를 소스에서 바로 고칠 수 있어요.
+- **Drift**: 벗어난 곳과 적용할 수정을 보여 줘요.
+- **변경 사항**: 대시보드가 바꾼 파일을 diff로 보여 주고, 되돌릴 수 있어요.
+
+더 자세한 내용은 [docs/dashboard.md](docs/dashboard.md)에 있어요(영어).
+
+### 에이전트에게 스킬 주기
+
+스킬은 CLI에 함께 들어 있어서, 스킬이 부르는 명령과 버전이 늘 맞아요. `init`이 `.claude/skills`에 설치해요. 스킬마다 사람이 읽는 한국어판(`SKILL.ko.md`)도 있어요.
+
+| 스킬 | 종류 | 하는 일 |
+| --- | --- | --- |
+| `pottery` | 지식 | 세션마다 한 번 `pottery info`를 읽어요. 컴포넌트나 토큰은 쓰기 전에 찾아보고, `className`은 배치에만 쓰고, 프로젝트의 검사로 마무리해요 |
+| `pottery-a11y` | 지식 | 꼭 지켜야 할 접근성 기준과, 각 기준을 무엇으로 확인하는지 알려 줘요: Drift, 토큰 빌드, `pottery verify`, 또는 사람 |
+| `pottery-motion` | 지식 | 먼저 움직일 필요가 있는지 정해요. 모션 토큰과 Base UI의 시작·끝 스타일로 만들고, 느리게 돌려 보고 동작 줄이기에서도 확인해요 |
+| `pottery-copy` | 지식 | 모든 문구를 디자인 시스템의 말투(`copy.json`)에 맞춰 한국어와 영어로 써요. 숫자와 조사는 `@/lib/format`과 `josa()`로 처리해요 |
+| `pottery-shape` | 절차 | 요청을 말로 된 브리프로 정리해요(할 일, 정해 둔 시간, 브레드보드, 상태, 하지 않을 것). 승인을 받을 때까지 기다려요 |
+| `pottery-build` | 절차 | 승인한 브리프, Figma 프레임, 이미지, 설명을 템플릿이나 레지스트리 컴포넌트로 만든 화면으로 바꿔요. 디자인 값은 모두 토큰에 맞추고, 맞는 토큰이 없으면 물어봐요 |
+| `pottery-states` | 절차 | 정상 흐름에서 벗어난 상태를 하나씩, 현실적인 최악의 데이터로 스토리를 만들고 `pottery verify`로 확인해요 |
+| `pottery-review` | 절차 | Drift, 접근성 기준, 문구, 렌더된 화면 순서로 봐요. 가장 쉬운 방법부터 고치고, 고친 것·막힌 것·권하는 것·확인하지 못한 것으로 나눠 알려 줘요 |
+
+지식 스킬은 에이전트가 하는 일과 맞을 때 자동으로 불러와요. 절차 스킬은 사람이나 에이전트가 직접 불러 쓰는 단계예요. `pottery skills update`로 스킬을 업데이트할 수 있어요. 직접 고친 파일은 그대로 둬요. 다른 에이전트에서 쓰려면 `pottery skills add --dir <그 에이전트의 스킬 폴더>`나 `npx skills add Aitopeople/Pottery`를 실행해 주세요.
+
+다음으로는 변형과 디자인 시스템 확장 기능을 만들 거예요. 그다음엔 shape → build → states → review를 차례로 진행하는 Pottery 에이전트를 만들어요. 브리프, 변형, 마지막 리뷰는 사람이 정해요.
+
+## 명령
+
+| 명령 | 하는 일 |
+| --- | --- |
+| `pottery init` | 디자인 시스템을 가져와요: 설정, `global.css`, 고른 컴포넌트(`--components`), 에이전트 스킬 |
+| `pottery add <이름>` | 컴포넌트를 설치하거나, 페이지 템플릿을 페이지 폴더에 설치해요. 직접 고친 파일은 덮어쓰지 않아요 |
+| `pottery build "<아이디어>"` | 시작할 페이지 템플릿을 골라 줘요. 다음 후보, 맞지 않는 점, 없는 부품도 알려 줘요 |
+| `pottery find <낱말>` | 컴포넌트, 토큰, 템플릿을 낱말로 찾거나, 값으로 토큰을 찾아요(`--value 16px`) |
+| `pottery info` | 프로젝트의 디자인 시스템 정보를 보여 줘요: 버전, 컴포넌트, 토큰 이름, Drift 규칙(`--json`) |
+| `pottery check` | Drift를 검사해요. 오류가 있으면 종료 코드 1을 내요 |
+| `pottery verify [대상]` | 스토리와 페이지를 여러 기기 조건으로 띄우고, 깨지는 곳을 알려 줘요(`--changed`) |
+| `pottery dev` | 127.0.0.1:4100에서 대시보드를 띄워요 |
+| `pottery skills [list\|add\|update]` | CLI에 들어 있는 에이전트 스킬을 보거나 설치해요 |
+| `pottery tokens build` | 토큰 원본으로 토큰 JSON, resolver, CSS를 만들어요(디자인 시스템 저장소에서) |
+| `pottery registry build` | 컴포넌트와 템플릿을 레지스트리 파일로 빌드해요(디자인 시스템 저장소에서) |
+| `pottery maturity [이름]` | 컴포넌트가 experimental → beta 기준을 지키는지 검사해요(디자인 시스템 저장소에서) |
+
+모든 명령에 `--lang en|ko`와 `--help`를 쓸 수 있어요.
+
+## 우리 팀 디자인 시스템 만들기
+
+[`design-system`](design-system)을 새 저장소로 복사한 다음 토큰과 컴포넌트를 바꿔 주세요. 그리고 `pottery.config.ts`의 `system.source`(경로)나 `system.package`(패키지 이름)가 그 저장소를 가리키게 하면 돼요. `pottery tokens build`와 `pottery registry build`를 실행하면 `init`과 `add`로 설치할 수 있는 형태가 돼요. `pottery maturity`는 컴포넌트마다 [`design-system/MATURITY.ko.md`](design-system/MATURITY.ko.md)의 기준을 지키는지 검사해요.
+
+## 언어
+
+대시보드와 CLI는 영어와 한국어를 지원해요.
+
+- 대시보드는 브라우저 언어를 따르고, 왼쪽 레일에서 바꿀 수 있어요.
+- CLI는 `--lang`을 먼저 보고, 없으면 `POTTERY_LANG`, 그다음 시스템 언어를 따라요.
+- 컴포넌트에 들어 있는 기본 문구는 영어예요. `labels` prop으로 바꿀 수 있어요.
+- 스토리의 예시 문구는 `sample({ en, ko })`로 두 언어를 함께 써요. 미리보기는 지금 고른 언어로 보여 줘요.
+
+자세한 내용은 [docs/components.md](docs/components.md)에 있어요(영어).
+
+## 문서
+
+| 문서 | 내용 |
+| --- | --- |
+| [docs/dashboard.md](docs/dashboard.md) | 대시보드 화면, 미리보기에서 props를 바로 고치는 방법(Inspect mode), 실제 사용 예 (영어) |
+| [docs/drift.md](docs/drift.md) | Drift 규칙 전체, 규칙마다 허용하는 것, 대신 쓸 값을 고르는 방법 (영어) |
+| [docs/components.md](docs/components.md) | 두 언어로 쓰는 예시 문구, 기본 문구와 `labels`, 클래스를 덮어쓰는 대신 props를 쓰는 이유, 아이콘 (영어) |
+| [design-system/templates/README.md](design-system/templates/README.md) | 페이지 템플릿 규칙: 폴더 구조, 레지스트리 항목, `content.ts`, `template.md` (영어) |
+| [design-system/MATURITY.ko.md](design-system/MATURITY.ko.md) | 컴포넌트 성숙도 단계와 다음 단계로 올라가는 기준 |
+| [CHANGELOG.md](CHANGELOG.md) | 버전마다 바뀐 내용 (영어) |
+
+## 개발
+
+| 경로 | 내용 |
+| --- | --- |
+| `packages/core` | 토큰 생성, Drift 엔진, 템플릿 추천, 레지스트리 빌드와 설치를 맡아요. CLI와 대시보드가 모두 이걸 써서 같은 결과를 내요 |
+| `packages/cli` | `pottery` 명령 |
+| `packages/dashboard` | 로컬 대시보드와 `pottery verify`의 렌더러 |
+| `design-system` | 기본 디자인 시스템: 토큰 원본, 컴포넌트 100개(Base UI), 페이지 템플릿 8개, Drift 규칙, 기기 목록 |
+| `skills` | CLI에 들어가는 에이전트 스킬과 한국어판, 스킬 효과를 재는 `evals` |
+| `examples/order-table` | Vite + React + Tailwind v4로 만든 주문 운영 표예요. 처음 검증에 쓴 예제예요 |
+
+Node 22.18 이상과 pnpm 12에서 이렇게 시작해요.
+
+```bash
+pnpm install
+pnpm build
+pnpm test
+```
+
+풀 리퀘스트 전에 돌릴 검사, 작업 규칙, 릴리스 방법은 [CONTRIBUTING.md](CONTRIBUTING.md)에 있어요(영어).
+
+## 라이선스
+
+MIT

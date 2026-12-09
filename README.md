@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> · <a href="#what-you-can-do">What you can do</a> · <a href="#commands">Commands</a> · <a href="#docs">Docs</a> · <a href="#development">Development</a> · <a href="LICENSE">License</a>
+  <a href="#quick-start">Quick start</a> · <a href="#what-you-can-do">What you can do</a> · <a href="#commands">Commands</a> · <a href="#docs">Docs</a> · <a href="#development">Development</a> · <a href="LICENSE">License</a> · <a href="README.ko.md">한국어</a>
 </p>
 
 ---
