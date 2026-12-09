@@ -4,18 +4,20 @@ import { PageShell } from "@/components/ui/page-shell";
 import { useToast } from "@/components/ui/toast";
 import { sample } from "@/lib/sample";
 import { ListError } from "../list-page/parts/ListError";
+import { content as exampleContent, type Values } from "./content";
 import { SaveBar } from "./parts/SaveBar";
 import { SaveError } from "./parts/SaveError";
+import { SettingsFields } from "./parts/SettingsFields";
 import { SettingsLoading } from "./parts/SettingsLoading";
 import { SettingsSection } from "./parts/SettingsSection";
-import { NotificationFields, StoreDetailsFields, type ServerErrors, type StoreSettings } from "./parts/StoreSettingsFields";
+import type { ServerErrors, SettingsContent } from "./parts/types";
 
 /** What saving answers: nothing when it worked, errors by field name when the server refused a value. It throws when it could not save. */
-export type SaveSettings = (values: StoreSettings) => Promise<void | { errors: ServerErrors }>;
+export type SaveSettings = (values: Values) => Promise<void | { errors: ServerErrors<Values> }>;
 
 export interface SettingsPageProps {
-  /** The saved settings. */
-  settings?: StoreSettings;
+  /** What is set here: the title, the sections and their fields, and the saved values (content.ts). */
+  content?: SettingsContent<Values>;
   /** `loading` before the saved values arrive, `error` when they could not be loaded. */
   status?: "ready" | "loading" | "error";
   /** Load again after an error. */
@@ -27,32 +29,28 @@ export interface SettingsPageProps {
 /**
  * Settings page: change settings and save them. The frame is PageShell's; one Form holds the sections, each
  * a Fieldset, and ends with the page's one primary button. Validation runs when a field loses focus.
- * Needs a ToastProvider around the app, for the saved notice.
+ * Everything about the settings comes from `content`. Needs a ToastProvider around the app, for the saved notice.
  */
-export function SettingsPage({ settings, status = "ready", onRetry = () => {}, save }: SettingsPageProps) {
+export function SettingsPage({ content = exampleContent, status = "ready", onRetry = () => {}, save }: SettingsPageProps) {
   const toast = useToast();
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [serverErrors, setServerErrors] = useState<ServerErrors>({});
+  const [serverErrors, setServerErrors] = useState<ServerErrors<Values>>({});
+  const fields = content.sections.flatMap((s) => s.fields);
 
-  const legends = {
-    store: sample({ en: "Store details", ko: "스토어 정보" }),
-    notifications: sample({ en: "Order notifications", ko: "주문 알림" }),
-  };
-
-  const submit = async (values: Record<string, unknown>) => {
+  const submit = async (formValues: Record<string, unknown>) => {
     setSaving(true);
     setFailed(false);
     setServerErrors({});
     try {
-      const result = await save({
-        storeName: String(values.storeName ?? ""),
-        email: String(values.email ?? ""),
-        phone: String(values.phone ?? ""),
-        notifyNewOrder: Boolean(values.notifyNewOrder),
-        notifyLowStock: Boolean(values.notifyLowStock),
-        lowStockThreshold: Number(values.lowStockThreshold),
-      });
+      // Each value as its field's kind saves it: a checkbox as true or false, a number as a number.
+      const values = Object.fromEntries(
+        fields.map((f) => {
+          const raw = formValues[f.name];
+          return [f.name, f.kind === "checkbox" ? Boolean(raw) : f.kind === "number" ? Number(raw) : String(raw ?? "")];
+        }),
+      ) as unknown as Values;
+      const result = await save(values);
       if (result && "errors" in result) {
         setServerErrors(result.errors);
       } else {
@@ -66,19 +64,13 @@ export function SettingsPage({ settings, status = "ready", onRetry = () => {}, s
   };
 
   return (
-    <PageShell
-      title={sample({ en: "Store settings", ko: "스토어 설정" })}
-      description={sample({ en: "Your store's details and the notices you get about orders.", ko: "스토어 정보와 주문 알림을 바꿀 수 있어요." })}
-    >
-      {status === "loading" || (status === "ready" && !settings) ? (
+    <PageShell title={content.title} description={content.description}>
+      {status === "loading" ? (
         <SettingsLoading
           status={sample({ en: "Loading settings", ko: "설정을 불러오고 있어요" })}
-          sections={[
-            { legend: legends.store, fields: 3 },
-            { legend: legends.notifications, fields: 3 },
-          ]}
+          sections={content.sections.map((s) => ({ legend: s.legend, fields: s.fields.length }))}
         />
-      ) : status === "error" || !settings ? (
+      ) : status === "error" ? (
         <ListError
           title={sample({ en: "Couldn't load your settings", ko: "설정을 불러오지 못했어요" })}
           description={sample({
@@ -89,16 +81,11 @@ export function SettingsPage({ settings, status = "ready", onRetry = () => {}, s
         />
       ) : (
         <Form className="max-w-(--container-md)" validationMode="onBlur" errors={serverErrors} onFormSubmit={submit}>
-          <SettingsSection legend={legends.store} disabled={saving}>
-            <StoreDetailsFields values={settings} serverErrors={serverErrors} />
-          </SettingsSection>
-          <SettingsSection
-            legend={legends.notifications}
-            description={sample({ en: "Notices go to the contact email above.", ko: "알림은 위의 대표 이메일로 보내요." })}
-            disabled={saving}
-          >
-            <NotificationFields values={settings} />
-          </SettingsSection>
+          {content.sections.map((section) => (
+            <SettingsSection key={section.id} legend={section.legend} description={section.description} disabled={saving}>
+              <SettingsFields fields={section.fields} values={content.values} serverErrors={serverErrors} />
+            </SettingsSection>
+          ))}
           {failed && <SaveError />}
           <SaveBar saving={saving} />
         </Form>
