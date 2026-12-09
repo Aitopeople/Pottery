@@ -215,6 +215,8 @@ describe("DateRangePicker basis", () => {
     expect(highlighted()?.textContent).toBe("Order date");
     await user.keyboard("{ArrowDown}{Enter}");
     expect(onBasis).toHaveBeenLastCalledWith("paid");
+    // Closing gives focus back to the basis trigger a frame later too; Tab before that starts from <body>.
+    await waitFor(() => expect(document.activeElement).toBe(basis));
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Period, Pick a period" }));
   });
