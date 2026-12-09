@@ -1,0 +1,50 @@
+{
+  "name": "business-number-field",
+  "title": "Business number field",
+  "description": "A Korean business registration number: ten digits shown as 000-00-00000, the check digit tested on blur, an optional status lookup",
+  "i18n": {
+    "ko": {
+      "description": "한국 사업자등록번호 입력. 숫자 10자리를 000-00-00000으로 보여 주고, 포커스를 잃을 때 검증번호를 확인하며, 상태 조회는 선택이다"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "button",
+    "field",
+    "input"
+  ],
+  "files": [
+    {
+      "path": "business-number-field.tsx",
+      "target": "business-number-field.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "business-number-field.stories.tsx",
+      "target": "business-number-field.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "BusinessNumberField",
+      "businessNumberDigits",
+      "formatBusinessNumber",
+      "isValidBusinessNumber"
+    ],
+    "tokens": [
+      "color.danger.fg",
+      "color.fg.subtle",
+      "color.success.fg",
+      "color.warning.fg",
+      "spacing.2xs",
+      "spacing.xs",
+      "text.label-sm"
+    ],
+    "client": true
+  }
+}
