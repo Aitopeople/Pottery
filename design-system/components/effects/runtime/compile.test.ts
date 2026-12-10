@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defineEffect } from "../define";
 import { EffectCompileError, type CompileEnv, type EffectDefinition, type LayerNode, type Plan } from "../types";
 import { DITHER_LINE, layerSources, locateGlslErrors, planTree } from "./compile";
+import { STD } from "../std/index";
 import { anchors, bloom, blur, circle, domainWarp, fakeStd, gradient, grain, L, mesh, ripple, rays, stepped, swirl, trail, vignette } from "./compile.fixtures";
 
 const env: CompileEnv = { coarse: false, floatTargets: true };
@@ -351,6 +352,13 @@ describe("what the compiler rejects", () => {
     expect(e.message).toContain("30 steps (5 × 6); a T1 effect may run 24");
     expect(at(e)).toEqual([5, 5]);
     expect(() => plan([L(effectWith(glsl, { tier: "T2" }))])).not.toThrow();
+  });
+
+  it("a domain warp chunk in a full-resolution layer", () => {
+    const fx = (tier: "T1" | "T2") => effectWith(`vec4 effect(Ctx c) { return vec4(0.0); }`, { uses: ["noise.warp1"], tier });
+    const e = compileError(() => planTree([L(fx("T1"))], env, STD));
+    expect(e.message).toContain('declare tier "T2"');
+    expect(() => planTree([L(fx("T2"))], env, STD)).not.toThrow();
   });
 
   it("allows a loop over a compile-time prop, and counts it with the layer's value", () => {

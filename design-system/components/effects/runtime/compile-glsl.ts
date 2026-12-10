@@ -348,6 +348,9 @@ export const SIGNATURES: Record<Kind, { ret: string; params: string[]; text: str
 /** Loop steps allowed in one effect, nested loops multiplied (README, Budgets). */
 export const LOOP_BOUND: Record<Tier, number> = { T0: 24, T1: 24, T2: 64, T3: 128 };
 
+/** Standard chunks too costly for a full-resolution layer (README, Budgets). */
+export const FIELD_ONLY = new Set(["noise.warp1", "noise.warp2"]);
+
 /** Texture functions authors may call on `below` / `prev`; the compiler wraps the ones that return colors. */
 const TEXTURE_ALLOWED = new Set(["texture", "textureLod", "texelFetch", "textureSize"]);
 export const TEXTURE_WRAPPED = new Set(["texture", "textureLod", "texelFetch"]);
@@ -388,6 +391,12 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   const { tokens, directives } = lex(src);
   const uses = new Set(def.uses);
   for (const id of def.uses) if (!std[id]) throw fail(def, null, `uses "${id}", which is not a standard chunk`);
+  for (const id of def.uses) {
+    // Measured at 30× and 47× the baseline gradient: only a half-resolution T2 field affords them.
+    if (FIELD_ONLY.has(id) && (def.tier === "T0" || def.tier === "T1")) {
+      throw fail(def, null, `uses "${id}", which costs a T2 field: declare tier "T2" so it renders at half resolution`);
+    }
+  }
 
   for (const d of directives) {
     if (d.name === "include") {
