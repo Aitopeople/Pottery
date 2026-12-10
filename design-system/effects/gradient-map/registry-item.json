@@ -1,0 +1,30 @@
+{
+  "name": "gradient-map",
+  "title": "Gradient map",
+  "description": "Recolors the layers below by lightness along a ramp of token colors; two stops make a duotone",
+  "i18n": {
+    "ko": {
+      "title": "그라디언트 맵",
+      "description": "아래 레이어를 밝기에 따라 토큰 색 램프로 다시 칠한다. 정지점 두 개면 듀오톤"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "gradient-map.ts", "target": "effects/gradient-map.ts", "type": "registry:ui" },
+    { "path": "gradient-map.stories.tsx", "target": "effects/gradient-map.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "pointwise",
+      "tier": "T0",
+      "passes": 1,
+      "mood": ["bold", "editorial", "brand", "graphic"],
+      "bindable": {},
+      "uses": ["color.oklab", "color.ramp"]
+    }
+  }
+}
