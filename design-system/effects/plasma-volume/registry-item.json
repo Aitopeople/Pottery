@@ -1,0 +1,60 @@
+{
+  "name": "plasma-volume",
+  "title": "Plasma volume",
+  "description": "Glowing sheets of plasma twisting through depth",
+  "i18n": {
+    "ko": {
+      "title": "플라즈마 볼륨",
+      "description": "깊이 속에서 비틀리며 빛나는 플라즈마 막"
+    }
+  },
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "plasma-volume.ts",
+      "target": "effects/plasma-volume.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "plasma-volume.stories.tsx",
+      "target": "effects/plasma-volume.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "generator",
+      "tier": "T2",
+      "passes": 2,
+      "mood": [
+        "dramatic",
+        "futuristic",
+        "energetic",
+        "night"
+      ],
+      "bindable": {
+        "density": [
+          "scroll",
+          "intro"
+        ],
+        "twist": [
+          "pointer",
+          "scroll"
+        ]
+      },
+      "uses": [
+        "coord.aspect",
+        "noise.ign",
+        "color.oklab",
+        "finish.tonemap",
+        "finish.applyReveal"
+      ]
+    }
+  }
+}

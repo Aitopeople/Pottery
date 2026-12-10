@@ -13,11 +13,17 @@
     // effects/<name>/<name>.ts (one `*` per substitution), so each effect and recipe has its own line;
     // test/tsconfig-paths.test.ts fails with the line to add when one is missing.
     "paths": {
+      "@/components/ui/effects/aurora": ["./effects/aurora/aurora.ts"],
       "@/components/ui/effects/cursor-light": ["./effects/cursor-light/cursor-light.ts"],
+      "@/components/ui/effects/flow-field": ["./effects/flow-field/flow-field.ts"],
       "@/components/ui/effects/fluted-glass": ["./effects/fluted-glass/fluted-glass.ts"],
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
+      "@/components/ui/effects/grain-gradient": ["./effects/grain-gradient/grain-gradient.ts"],
+      "@/components/ui/effects/light-rays": ["./effects/light-rays/light-rays.ts"],
       "@/components/ui/effects/liquid-metal": ["./effects/liquid-metal/liquid-metal.ts"],
+      "@/components/ui/effects/mesh-gradient": ["./effects/mesh-gradient/mesh-gradient.ts"],
       "@/components/ui/effects/neon": ["./effects/neon/neon.ts"],
+      "@/components/ui/effects/plasma-volume": ["./effects/plasma-volume/plasma-volume.ts"],
       "@/components/ui/effects/pointer-stir": ["./effects/pointer-stir/pointer-stir.ts"],
       "@/components/ui/effects/reveal": ["./effects/reveal/reveal.ts"],
       "@/components/ui/effects/shape-capsule": ["./effects/shape-capsule/shape-capsule.ts"],

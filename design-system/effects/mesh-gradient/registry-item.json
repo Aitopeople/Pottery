@@ -1,0 +1,28 @@
+{
+  "name": "mesh-gradient",
+  "title": "Mesh gradient",
+  "description": "Soft color fields drifting into each other",
+  "i18n": {
+    "ko": {
+      "title": "메시 그라디언트",
+      "description": "부드러운 색면이 서로 흘러드는 그라디언트"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "mesh-gradient.ts", "target": "effects/mesh-gradient.ts", "type": "registry:ui" },
+    { "path": "mesh-gradient.stories.tsx", "target": "effects/mesh-gradient.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["calm", "premium", "soft", "airy"],
+      "bindable": { "swirl": ["pointer", "scroll"], "distortion": ["scroll", "intro"] },
+      "uses": ["coord.aspect", "coord.rotate2", "color.oklab", "finish.applyReveal"]
+    }
+  }
+}
