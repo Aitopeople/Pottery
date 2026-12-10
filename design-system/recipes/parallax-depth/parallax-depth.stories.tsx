@@ -28,9 +28,9 @@ const Section = () => (
 /** With room above and below, so the section passes through the viewport. */
 const Page = () => (
   <div className="flex flex-col bg-surface">
-    <div className="h-64" />
+    <div className="h-[16rem]" />
     <Section />
-    <div className="h-64" />
+    <div className="h-[16rem]" />
   </div>
 );
 
