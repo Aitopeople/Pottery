@@ -15,7 +15,7 @@ const article = () => sample({ en: "Article", ko: "글" });
 
 /** Inside a scrolling panel (`scroller="nearest"`), so the story shows the bar without scrolling the page. */
 const Panel = () => (
-  <div role="region" tabIndex={0} aria-label={article()} className="h-64 w-full overflow-y-auto rounded-lg bg-surface-subtle">
+  <div role="region" tabIndex={0} aria-label={article()} className="h-[16rem] w-full overflow-y-auto rounded-lg bg-surface-subtle">
     <ScrollProgress scroller="nearest" />
     <div className="flex flex-col gap-md p-md">
       {Array.from({ length: 12 }, (_, i) => (

@@ -39,7 +39,7 @@ export function ScrollProgress({ scroller = "root", className, ...props }: Scrol
         aria-hidden="true"
         data-slot="scroll-progress"
         data-scroller={scroller}
-        className={cn("inset-x-0 top-0 z-10 h-1 bg-primary", scroller === "root" ? "fixed" : "sticky", className)}
+        className={cn("inset-x-0 top-0 z-10 h-[0.25rem] bg-primary", scroller === "root" ? "fixed" : "sticky", className)}
         {...props}
       />
     </>
