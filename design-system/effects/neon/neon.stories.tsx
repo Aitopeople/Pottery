@@ -38,7 +38,7 @@ const Sign = (props: { children: ReactNode }) => (
       <Wall />
       {props.children}
     </EffectCanvas>
-    <h2 data-effect-anchor="title" className="text-display-md font-bold text-fg-inverse data-effect-live:opacity-0">
+    <h2 data-effect-anchor="title" className="text-display-md font-bold text-fg-inverse data-effect-live:text-transparent">
       {title}
     </h2>
   </section>

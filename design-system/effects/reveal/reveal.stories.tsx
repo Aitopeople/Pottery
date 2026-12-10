@@ -34,7 +34,7 @@ vec4 effect(Ctx c) {
 const label = () => sample({ en: "Product preview", ko: "제품 미리보기" });
 
 const Panel = (props: { children: React.ReactNode; tall?: boolean }) => (
-  <div className={props.tall ? "relative h-svh w-full" : "relative h-64 w-full rounded-lg bg-surface-muted"}>
+  <div className={props.tall ? "relative h-svh w-full" : "relative h-[16rem] w-full rounded-lg bg-surface-muted"}>
     <EffectCanvas label={label()} className="absolute inset-0">
       <Field />
       {props.children}
@@ -85,11 +85,11 @@ export const Dissolve = {
 export const ScrollBound = {
   render: () => (
     <div className="flex flex-col">
-      <div className="h-64" />
+      <div className="h-[16rem]" />
       <Panel tall>
         <Reveal shape="rounded-box" radius={32} start={[0.5, 0.4]} open={{ bind: "scroll", from: [0.1, 0.5], to: [0, 1], ease: "out" }} />
       </Panel>
-      <div className="h-64" />
+      <div className="h-[16rem]" />
     </div>
   ),
   flow: () => [{ scroll: { to: { progress: 0 } } }, { scroll: { to: { progress: 0.3 } } }, { scroll: { to: { progress: 0.5 } } }, { scroll: { to: { progress: 1 } } }],

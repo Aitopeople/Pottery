@@ -17,16 +17,17 @@
 
 | Prop | 범위 | 기본값 | 바인딩 | 하는 일 |
 | --- | --- | --- | --- | --- |
-| `colors` | 토큰 변수 2–8개 | `--color-primary-subtle`, `--color-info-line`, `--color-info-subtle`, `--color-success-line`, `--color-primary-subtle`, `--color-info-line` | — | 점들이 차례로 맡는 색 |
+| `colors` | 토큰 변수 2–8개 | `--color-decor-1-soft`, `--color-decor-2`, `--color-decor-2-soft`, `--color-decor-3`, `--color-decor-1-soft`, `--color-decor-2` | — | 점들이 차례로 맡는 색 |
 | `count` | 2–8 | 6 | — | 참여하는 점 수. 8회 루프에 런타임 게이트를 건 값이라 바꿔도 다시 컴파일하지 않는다 |
 | `swirl` | −1–1 | 0.35 | `pointer`, `scroll` | 가장자리로 갈수록 커지는 회전. 음수면 반대로 돈다 |
 | `distortion` | 0–1 | 0.6 | `scroll`, `intro` | 사인 워프 두 번의 세기. 0이면 둥글고 잔잔한 색면 |
 | `speed` | 0–2 | 0.4 | — | 점이 떠도는 속도 |
 
-기본 팔레트는 subtle 토큰과 line 토큰을 짝지었다. 둘 다 테마에 따라 바뀌며, 어느 색 위에서도 `text-fg`가
-4.5:1로 읽히는 밝기대에 머문다. 라이트 테마에서는 옅은 파랑과 민트, 다크 테마에서는 남색, 짙은 파랑, 짙은
-초록이다. 더 밝은 토큰(`--color-primary`, `--color-graphic-2`)은 더 선명하지만 두 테마 모두에서 본문을
-올릴 수는 없다. 글자가 없는 패널에 쓴다(`Vivid` 스토리).
+기본 팔레트는 글을 받치는 색 면용으로 만든 장식 토큰이다. `--color-decor-1`부터 `3`, 그리고 그 `-soft` 단계다.
+테마에 따라 바뀐다. 라이트 테마에서는 옅은 파랑과 민트, 다크 테마에서는 짙은 파랑, 남색, 짙은 초록이다. 어느 색
+위에서도 `text-fg`가 8.5:1 이상으로 읽히고, `text-fg-subtle`은 soft 단계 위에서만 4.5:1이다. 그러니 보조 글은 이
+필드 위에 두지 않거나 스크림(`bg-scrim`) 위에 둔다. 더 밝은 토큰(`--color-primary`, `--color-info`)은 더 선명하지만
+두 테마 모두에서 본문을 올릴 수는 없다. 글자가 없는 패널에 쓴다(`Vivid` 스토리).
 
 ## 예산
 

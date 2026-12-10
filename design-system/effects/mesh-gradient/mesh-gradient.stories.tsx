@@ -16,7 +16,7 @@ const copy = {
   }),
 };
 
-/** A hero: the default palette (subtle and line tokens) stays light in the light theme and deep in the dark one, so body text reads on it in both. */
+/** A hero: the default palette (the decorative tokens) stays light in the light theme and deep in the dark one, so body text reads on it in both. */
 const Hero = () => (
   <section className="relative isolate flex min-h-[28rem] w-full items-center justify-center overflow-hidden rounded-xl px-lg py-3xl">
     <EffectCanvas className="absolute inset-0 -z-10">
@@ -50,7 +50,7 @@ const Panel = (props: { children: ReactNode }) => (
 export const Vivid = {
   render: () => (
     <Panel>
-      <MeshGradient colors={["--color-primary", "--color-info-line", "--color-primary-hover", "--color-graphic-2", "--color-primary-subtle", "--color-info"]} count={6} />
+      <MeshGradient colors={["--color-primary", "--color-decor-2", "--color-primary-hover", "--color-info", "--color-decor-1-soft", "--color-info"]} count={6} />
     </Panel>
   ),
 };
@@ -68,7 +68,7 @@ export const Calm = {
 export const Swirled = {
   render: () => (
     <Panel>
-      <MeshGradient colors={["--color-primary-subtle", "--color-primary", "--color-info-line", "--color-graphic-3"]} count={8} swirl={1} distortion={1} />
+      <MeshGradient colors={["--color-decor-1-soft", "--color-primary", "--color-decor-2", "--color-success"]} count={8} swirl={1} distortion={1} />
     </Panel>
   ),
 };

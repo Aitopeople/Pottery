@@ -9,7 +9,8 @@ tube now and then. It reads any shape layer through `shape`: a heading's letters
 From the shape's signed distance `d` (`p_shape(c)`): the tube is the band `|d| < width / 2` along the outline
 (or the whole shape when `width` is 0), antialiased with `sdf.aastep`. Outside it, a halo falls off as two
 exponentials (a tight one for the glow near the glass, a wide one for the light in the air) and reaches nothing at
-twice `glow`. The core burns toward white, the halo keeps the token color; light adds in linear RGB. The buzz is a
+twice `glow`. The core burns nearly to white and the halo keeps the token color at 0.6 of its light beside the
+glass, so the tube stands out of its own glow; light adds in linear RGB. The buzz is a
 deterministic hash of 15 steps a second and the seed: in a few steps the tube dims, so two canvases with different
 seeds do not flicker together.
 
@@ -40,7 +41,13 @@ wall in the canvas: `--color-surface-inverse` in the light theme and `--color-su
 
 ## Accessibility
 
-The text or logo stays in the DOM through `text-mask` or `svg-mask`. A flicker of 15 steps a second is under the
+The text or logo stays in the DOM through `text-mask` or `svg-mask`. What the canvas draws has to be read too.
+With the default `width` the letters are a line along their outline and their inside is glow, not ink, so no
+measurement can call them text of 3:1: `pottery verify` always asks someone to look at the still
+(`text-in-effect`). The line itself measured up to 6.2:1 against the glow beside it on the light theme's wall and
+4.8:1 on the dark theme's. `width={0}` lights the whole letter, which measured 3.5:1 or more against its halo:
+enough for large text (24 px, or 18.66 px bold), not for anything smaller. `intensity` above 1 brightens the halo
+while the core is already near white, so it lowers that contrast. A flicker of 15 steps a second is under the
 three-flashes-a-second threshold only because each dip is short and rare; keep `flicker` at 0.3 or below and
 never make the whole section flash. The canvas runs for more than 5 seconds, so the pause control appears.
 
@@ -53,6 +60,8 @@ never make the whole section flash. The canvas runs for more than 5 seconds, so 
 
 - On a light surface: the effect needs darkness around it.
 - Behind or over body text: the halo lowers contrast for a glow's width around the tube.
+- For text smaller than a display heading, or the only place a message appears: an outline of light is a sign, not
+  a sentence. Keep the words elsewhere on the page as plain text.
 - For a state (on/off, error): color and glow alone carry no meaning for everyone; use the component's own state.
 - Several flickering signs at once: the page reads as broken.
 

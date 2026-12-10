@@ -20,7 +20,7 @@
 
 | Prop | 범위 | 기본값 | 바인딩 | 하는 일 |
 | --- | --- | --- | --- | --- |
-| `color` | 토큰 변수 | `--color-primary` | — | 빛의 색. `*-subtle` 토큰은 다크 테마에서 어두워지고, 어두운 빛은 아무것도 더하지 않는다 |
+| `color` | 토큰 변수 | `--color-decor-glow` | — | 빛의 색. glow 토큰은 빛 한 점을 위한 색이다. 라이트 테마에서는 짙고 다크 테마에서는 밝다. `*-subtle`이나 `*-soft` 토큰은 다크 테마에서 어두워지고, 어두운 빛은 아무것도 더하지 않는다 |
 | `radius` | 20–1200 | 240 | `scroll`, `intro` | 빛의 반지름(CSS px) |
 | `strength` | 0–2 | 0.8 | `pointer`, `scroll`, `intro` | 밝기 |
 | `follow` | boolean | `true` | — | 포인터 위에 놓인다. `false`면 `position`에 고정한다 |

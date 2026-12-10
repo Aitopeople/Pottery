@@ -17,8 +17,8 @@ stays empty. The coverage becomes the same texture as `text-mask`'s (preprocess)
 - B: the coverage.
 
 It is made once per markup (or image address), size and `pad`, cached page-wide. While the canvas draws from it,
-the element carries `data-effect-live`, so the page can hide its own copy (`data-effect-live:opacity-0`) only
-then.
+the element carries `data-effect-live`, so the page can hide its own copy only then: `data-effect-live:text-transparent`
+for a mark that fills with `currentColor`.
 
 Split: one shape with a preprocess step. Techniques: distance transform, Poisson edge gradient.
 
@@ -42,8 +42,11 @@ crisp edge.
 ## Accessibility
 
 The logo stays in the DOM: give an inline `<svg>` `role="img"` and an `aria-label` (or an `<img>` its `alt`), as
-without the effect. `opacity-0` hides its paint while the canvas draws it and keeps it in the accessibility tree;
-`invisible` or `display: none` would remove it.
+without the effect. `text-transparent` takes the paint of a `fill-current` mark away while the canvas draws it and
+keeps the element, its name and its focus ring; `invisible` or `display: none` would remove it and stop the
+canvas drawing it. A mark that says something (a logo, an icon) needs 3:1 against what is around it;
+`pottery verify` measures the drawn mark from the still's pixels (`text-in-effect`) and asks for a look where part
+of it is below.
 
 ## Use it
 

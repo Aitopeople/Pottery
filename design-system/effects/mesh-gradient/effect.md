@@ -17,16 +17,18 @@ Split: generator only (warp, color mapping and blending are inside). Technique: 
 
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
-| `colors` | 2–8 token variables | `--color-primary-subtle`, `--color-info-line`, `--color-info-subtle`, `--color-success-line`, `--color-primary-subtle`, `--color-info-line` | — | The point colors, in turn |
+| `colors` | 2–8 token variables | `--color-decor-1-soft`, `--color-decor-2`, `--color-decor-2-soft`, `--color-decor-3`, `--color-decor-1-soft`, `--color-decor-2` | — | The point colors, in turn |
 | `count` | 2–8 | 6 | — | Points that take part. A runtime gate on a loop of 8: changing it does not recompile |
 | `swirl` | −1–1 | 0.35 | `pointer`, `scroll` | Turn of the field, growing toward the rim; negative turns the other way |
 | `distortion` | 0–1 | 0.6 | `scroll`, `intro` | Strength of the two sine warps; 0 leaves round, quiet fields |
 | `speed` | 0–2 | 0.4 | — | How fast the points wander |
 
-The default palette pairs subtle tokens with line tokens. Both change with the theme and stay in a band where
-`text-fg` reads at 4.5:1 on any of them: pale blues and mint in the light theme, navy, deep blue and deep green
-in the dark one. Brighter tokens (`--color-primary`, `--color-graphic-2`) look more vivid but cannot carry body
-text in both themes; use them for panels without text (story `Vivid`).
+The default palette is the decorative tokens, made for colored areas that carry text: `--color-decor-1` to `3`
+and their `-soft` steps. They change with the theme: pale blues and mint in the light one, deep blue, navy and
+deep green in the dark one. `text-fg` reads at 8.5:1 or more on any of them, and `text-fg-subtle` at 4.5:1 on the
+soft ones only, so keep secondary text off this field or on a scrim (`bg-scrim`). Brighter tokens
+(`--color-primary`, `--color-info`) look more vivid but cannot carry body text in both themes; use them for
+panels without text (story `Vivid`).
 
 ## Budget
 

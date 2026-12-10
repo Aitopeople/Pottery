@@ -17,7 +17,7 @@ const name = sample({ en: "Pottery", ko: "포터리" });
 
 /** A vessel mark drawn for these stories, the same as svg-mask's. */
 const Logo = () => (
-  <svg viewBox="0 0 120 120" role="img" aria-label={name} data-effect-anchor="logo" className="size-[12rem] fill-current text-fg data-effect-live:opacity-0">
+  <svg viewBox="0 0 120 120" role="img" aria-label={name} data-effect-anchor="logo" className="size-[12rem] fill-current text-fg data-effect-live:text-transparent">
     <path fillRule="evenodd" d="M40 10h40v8h-6v10c14 8 26 22 26 44 0 26-18 40-40 40S20 98 20 72c0-22 12-36 26-44V18h-6zM60 58a14 14 0 1 0 0.01 0zM60 64a8 8 0 1 1-0.01 0z" />
   </svg>
 );
@@ -29,7 +29,7 @@ const Stage = (props: { children: ReactNode; content: ReactNode }) => (
   </section>
 );
 
-/** The default: neutral chrome bands from the fg and surface tokens flowing over a logo. */
+/** The default: neutral steel bands from the two text tokens flowing over a logo, every band readable on the page. */
 export const Default = {
   render: () => (
     <Stage content={<Logo />}>
@@ -53,12 +53,12 @@ export const ReducedMotion = {
 
 const title = sample({ en: "Forged", ko: "단조" });
 
-/** A heading in metal: the bands bend around each letter's edge gradient. */
+/** A heading in metal: the bands bend around each letter's edge gradient, and every band clears 4.5:1 on the section. */
 export const Heading = {
   render: () => (
     <Stage
       content={
-        <h2 data-effect-anchor="title" className="text-display-md font-bold text-fg data-effect-live:opacity-0">
+        <h2 data-effect-anchor="title" className="text-display-md font-bold text-fg data-effect-live:text-transparent">
           {title}
         </h2>
       }

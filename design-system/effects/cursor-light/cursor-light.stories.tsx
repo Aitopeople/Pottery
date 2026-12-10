@@ -50,7 +50,7 @@ const Stage = (props: { children: ReactNode }) => (
   </section>
 );
 
-/** The default: a 240 px light in `--color-primary` that fades in when a mouse enters and out when it leaves. */
+/** The default: a 240 px light in `--color-decor-glow` that fades in when a mouse enters and out when it leaves. */
 export const Default = {
   render: () => (
     <Stage>

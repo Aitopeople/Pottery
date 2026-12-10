@@ -1749,7 +1749,7 @@ vec4 effect(Ctx c, vec4 below) {
 
 ### `composite.mipBloom`
 
-싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고, 단계마다 앞 단계의 √2배로 무게를 준다(0.14, 0.20, 0.28, 0.39). 블러 패스가 없다. 필드는 그린 뒤 `generateMipmap`이 필요하다.
+싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고, 단계마다 앞 단계의 √2배로 무게를 준다(0.14, 0.20, 0.28, 0.39). 블러 패스가 없다. 필드에는 밉맵이 있어야 하는데, 런타임은 효과 자신의 코드가 `textureLod`를 부를 때만 gather의 입력에 밉맵을 만든다.
 
 **선언**
 
@@ -1759,14 +1759,14 @@ vec3 composite_mipBloom(sampler2D field, vec2 uv)
 
 | 매개변수 | 범위 | 뜻 |
 | --- | --- | --- |
-| `field` | 밉맵, linear 필터링 | `mipmaps: true`인 절반 해상도 패스. 보통 이미지의 밝은 부분. |
+| `field` | 밉맵, linear 필터링 | gather의 `below`. 아래 레이어를 캔버스 해상도로 그린 것이다(런타임에 gather용 절반 해상도 입력은 없다). 여기서 LOD 2–5는 폭 4–32 디바이스 px의 블러다. 카탈로그의 `bloom`은 한 단계 위인 LOD 3–6을 읽어, 절반 해상도 필드의 2–5와 같은 거리까지 번지게 한다. |
 | `uv` | 0–1 | 캔버스 uv. |
 
 **반환** (linear, ≥ 0): 글로우. 톤 매핑 전에 선명한 이미지 위에 (세기를 곱해) 더한다.
 
 **비용**: 7.1× (33.3ms). 텍스처 읽기 4회.
 
-**등급**: T2: 밉맵 필드는 패스가 하나 더 들고, GPU에서 생성기의 약 두 배 비용으로 측정됐다.
+**등급**: T2: 밉맵 입력은 패스가 하나 더 들고, 아래 레이어가 바뀌는 프레임마다 밉맵을 다시 만든다. SwiftShader 1280×720에서 전체 해상도 float 텍스처의 밉맵이 기준의 약 10배, 밉 체인 읽기 하나가 5–6배다.
 
 **의존**: 없음
 
@@ -1774,7 +1774,7 @@ vec3 composite_mipBloom(sampler2D field, vec2 uv)
 
 ```glsl
 vec4 effect(Ctx c, sampler2D below) {
-  vec3 sharp = texture(below, c.uv).rgb;
+  vec3 sharp = textureLod(below, c.uv, 0.0).rgb;
   vec3 glow = composite_mipBloom(below, c.uv);
   return vec4(finish_reinhard(sharp + 1.5 * glow), 1.0);
 }
@@ -1782,8 +1782,8 @@ vec4 effect(Ctx c, sampler2D below) {
 
 **흔한 실수**
 
-- 밉맵을 빼먹는다. 모든 LOD가 0레벨을 읽어 블룸이 그냥 밝은 복사본이 된다.
-- 이미지 전체를 블룸한다. 모든 것이 빛나고 대비가 떨어진다. 먼저 필드에 임곗값을 건다(약 1을 넘는 빛만 남긴다).
+- 이 조각만 호출한다. 컴파일러는 효과 자신의 코드에서 `textureLod`를 찾아 `below`에 밉맵을 주고, 조각 안의 호출은 보지 못한다. 밉맵이 없으면 모든 LOD가 0레벨을 읽어 블룸이 그냥 밝은 복사본이 된다. 선명한 이미지를 `textureLod(below, c.uv, 0.0)`로 읽는다.
+- 이미지 전체를 블룸한다. 모든 것이 빛나고 대비가 떨어진다. gather는 밉맵을 만들기 전에 입력에 임곗값을 걸 수 없으므로, `bloom`처럼 이 조각이 돌려준 글로우에 임곗값을 건다.
 
 **출처**: Bloom from a chain of downsampled levels after Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014. The weights are Pottery's own rule (a factor of √2 per level, normalized).
 

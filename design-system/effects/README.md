@@ -144,7 +144,8 @@ preprocess: {
 A preprocess texture is plain RGBA8 without mipmaps; until `make` resolves it reads as `(1, 0, 0, 0)` (far
 outside, for a distance in R), and a still waits for it. While the canvas draws from a texture, `measure`'s
 `element` carries `data-effect-live`, so the page can hide its own copy of the text or logo only then
-(`data-effect-live:opacity-0`, which keeps it selectable and in the accessibility tree). `runtime/preprocess.ts` holds the helpers: `findAnchor` (the element marked
+(`data-effect-live:text-transparent`: the letters go; the element, its selection and its focus ring stay. `invisible`
+or `display: none` would stop the canvas drawing it). `runtime/preprocess.ts` holds the helpers: `findAnchor` (the element marked
 `data-effect-anchor="<layer id>"`), `rasterText`, `rasterSvg` (inline or same-origin only, nothing fetched),
 `fieldTexture` / `fieldTextureAsync` (R signed distance ±range px with 0.5 on the edge, G a Poisson edge gradient,
 B coverage) and `anchorPreprocess` (a shape placed on an element's box).
@@ -246,6 +247,26 @@ The program cache is keyed by the tree's structure (kinds, order, blends, masks,
 not, compile-time values), never by colors or speeds; four programs are kept per page and the same structure
 is shared between canvases.
 
+## Colors
+
+Colors are token variables, and the token says what the color may carry. Pick by what the color is in the
+picture, not by how it looks in one theme.
+
+| The color is | Token | Text on it |
+| --- | --- | --- |
+| A colored area that text may sit on (a gradient's fields, a band) | `--color-decor-1` to `3` | `text-fg` (7:1 or more, held by the token build) |
+| The same, where secondary text sits too | `--color-decor-1-soft` to `3-soft` | `text-fg` and `text-fg-subtle` (4.5:1 or more) |
+| The page showing through | `--color-surface`, `--color-surface-subtle` | any text token |
+| A point of light or ink (a pointer light, a trail, a mark) | `--color-decor-glow` | none: it is not a background |
+| A strong accent with no text on it (a horizon, a panel without copy) | `--color-primary`, `--color-info`, `--color-success` | none |
+| Text or a mark the canvas draws (`text-mask`, `svg-mask`) | `--color-fg`, `--color-primary-fg` and the other `*-fg` | it is the text: 4.5:1 on the section (`text-in-effect`) |
+| A veil under text that sits over an effect | `bg-scrim`, `from-scrim` (`--color-scrim`, the surface at 80 %) | `text-fg` |
+
+Two families are not for areas: `*-line` tokens are borders (secondary text fails on them at 2.8:1), and
+`--color-graphic-1` to `3` are chart series that do not change with the theme, so a field of them is as bright on
+a dark page as on a light one. An effect that is light on dark (`aurora`, `light-rays`) may use them as
+light; it then declares `themes` and draws the light theme itself.
+
 ## Bindings
 
 A number or vector prop that lists the binding in `bindable` takes an object instead of a value:
@@ -319,14 +340,25 @@ baseline measured 4.5–11.9 ms on one machine); the ratio does not. `std/costs.
 
 | Tier | What | Cost at full resolution | Applied automatically |
 | --- | --- | --- | --- |
-| T0 | Does not move | — | Renders once; no frame loop |
+| T0 | Does not move | — (drawn once, whatever that one frame costs) | Renders once; no frame loop |
 | T1 | One pass at full resolution | ≤ 16× | Full resolution |
 | T2 | A low-resolution field plus a composite | ≤ 64× | The field renders at 0.5× (0.35× allowed), upscaled; grain and dither at full resolution; governor on |
 | T3 | Simulation, 3D marching, more than one gather | > 64× or several passes | Explicit opt-in; on a coarse pointer the poster |
 
 For scale (`std/costs.ts`): 5-octave fbm 10.6×, six inverse-distance points 3.3×, voronoi 13.6×, one-level domain
-warp 29.9×, two-level 47.2×. `pottery verify` measures each canvas (ten stills after a warm-up, averaged,
-scaled to 1280×720, divided by the baseline) and reports a declared tier lower than the measurement.
+warp 29.9×, two-level 47.2×.
+
+`pottery verify` measures each canvas in the stills of the default row. A still is timed by the runtime (one
+untimed draw, then ten draws each read back), and the baseline is timed the same way in the same page right after
+it, so both see the same load. The read-back's own time is set aside, the drawing is scaled to 1280×720, and the
+still's ratio is its frame over the baseline's; the canvas's ratio is the median of its stills'. What verify
+reports (`effect-tier`, a warning):
+
+- a declared tier lower than the measurement. A measurement only raises a tier: a T2 canvas is timed as it runs,
+  its field at half resolution, so a ratio under 16 does not make it T1;
+- a canvas declared T0 that keeps a frame loop on the live page. T0 is not a cost: a T0 canvas is T0 while it
+  draws once, and its one frame may cost anything;
+- a still the runtime did not time, in which case no tier is measured rather than a low one.
 
 ### Numbers
 
@@ -409,14 +441,33 @@ pointer?: [u, v]                                  // the pointer has rested here
   "frames": [
     { "condition": "default", "time": 1200, "progress": 0, "file": "filmstrip.png#3",
       "passes": 1, "tier": "T1", "renderScale": 1, "blank": false,
-      "text": [{ "selector": "h1", "contrast": 7.8, "min": 4.5 }] }
+      "text": [{ "selector": "h1", "contrast": 7.8, "min": 4.5 }],
+      "drawnText": [{ "selector": "h2", "kind": "text", "large": true, "needs": 3,
+                      "contrast": { "min": 3.4, "p5": 3.9, "median": 5.2, "max": 6.1 }, "below": 0,
+                      "worst": { "text": "#7ba9ff", "background": "#23355c", "x": 640, "y": 170 }, "reason": "ok" }] }
   ],
-  "measured": { "msPerFrame": 14.2, "tier": "T1", "compileMs": 41 }
+  "measured": { "msPerFrame": 14.2, "baselineMs": 1.31, "ratio": 10.8, "declared": "T1", "tier": "T1", "compileMs": 41 }
 }
 ```
 
+- `measured` is the canvas with the highest ratio: its frame and the baseline's at 1280×720 (ms), the frame over
+  the baseline (`ratio`), the tier the effect declares and the tier the measurement supports (`tier`; `null` when
+  no still could be timed).
+- `drawnText` is text or a graphic the canvas draws in place of a DOM copy (an element with
+  `data-effect-live`: `text-mask`, `svg-mask`). verify takes the letters' coverage from the DOM copy, compares
+  every pixel inside a letter with the background next to it (the still as drawn, and the same still with the
+  source taken out of the canvas, whichever is closer), and reports `text-in-effect`: an error when every pixel is
+  under the minimum (4.5:1, or 3:1 for large text), a warning to look at the still when part of it is, when the
+  effect draws a line along the outline rather than the letters (`reason: "outline"`, as `neon` does) or when the
+  strokes are too thin to measure. A graphic (an `<svg>` or `<img>` source) needs 3:1 and only ever warns. The
+  DOM copy itself is left out of `text-over-effect` and the DOM contrast checks, however the page hides it.
+- `pottery verify --effect <name>` runs every story of one effect under the filmstrip's four conditions and
+  prints, in order: compile errors at the author's line, the declared and measured tier with the ratio, the
+  filmstrips' paths, then the other findings. `--format json` adds `effect` and `filmstrips[].measured` to the
+  report.
+
 - Checks (`docs/plans/…` §7): `effect-compile`, `effect-budget`, `effect-tier`, `effect-compile-time`,
-  `effect-idle`, `context-loss`, `effect-not-blank`, `text-over-effect`, `no-third-party`.
+  `effect-idle`, `context-loss`, `effect-not-blank`, `text-over-effect`, `text-in-effect`, `no-third-party`.
 
 ## Internal interfaces
 
@@ -480,7 +531,8 @@ interface EffectsProbe {
               reason: string | null;     // when unavailable: no-webgl2, no-context, context-lost, compile, out-of-memory
               error: { layer: string; effect: string; line: number; column: number; message: string } | null }[];
   contexts: number;                      // live WebGL contexts on the page
-  loseContext(id: string): void;         // WEBGL_lose_context; the runtime restores it after 500 ms
+  loseContext(id: string): void;         // WEBGL_lose_context; the runtime restores it after 500 ms. verify loses the
+                                         // canvas's own context instead and falls back to this
   restoreContext(id: string): void;      // restore it now
 }
 ```
@@ -552,9 +604,9 @@ mistakes) that generates `std/REFERENCE.md`.
    part.
 3. `pottery add effect <closest> --as <new-name>`; read the technique card for that part.
 4. Write it with standard chunks only.
-5. `pottery verify <the effect's story>` (for example `effects/film-grain/film-grain.stories.tsx::Default`):
-   compile errors at your line, the filmstrip, the measured tier. A side-by-side with a reference image is
-   not built yet.
+5. `pottery verify --effect <new-name>` (for example `--effect film-grain`): compile errors at your line, the
+   declared and measured tier, the filmstrip of every story. A side-by-side with a reference image is not built
+   yet.
 6. Over budget: fewer octaves, then fewer warp levels, then a smaller loop; then declare `T2`.
 7. In `effect.md` / `effect.ko.md`: the split, the technique cards used, outside sources, when not to use it.
 

@@ -19,14 +19,15 @@ Split: generator only. Techniques: shape fields, fbm wobble, stepped ramp, order
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
 | `shape` | `wave`, `ripple`, `blob`, `sphere` | `wave` | — | The field. Compile time: changing it recompiles |
-| `colors` | 2–8 token variables | `--color-surface`, `--color-primary-subtle`, `--color-info-line`, `--color-primary` | — | The ramp, first color where the field is 0 |
+| `colors` | 2–8 token variables | `--color-surface`, `--color-decor-1-soft`, `--color-decor-2`, `--color-primary` | — | The ramp, first color where the field is 0 |
 | `steps` | 2–16 | 7 | — | Bands across the whole ramp |
 | `softness` | 0–1 | 0.3 | — | 0 is a crisp, antialiased edge; 1 blends the bands into a smooth gradient |
 | `grain` | 0–1 | 0.5 | `scroll`, `intro` | How far the grain reaches across a band edge |
 | `speed` | 0–2 | 0.5 | — | How fast the shape moves; the grain never moves |
 
-With the default `wave`, the page surface and the subtle color sit at the top, where a hero's copy goes, and
-the strongest color rolls along the bottom like a horizon. Keep text over the first colors of the ramp.
+With the default `wave`, the page surface and the soft decorative color sit at the top, where a hero's copy goes
+(body and secondary text both read there), a decorative band follows (body text only), and the strongest color
+rolls along the bottom like a horizon. Keep text over the first colors of the ramp.
 
 ## Budget
 

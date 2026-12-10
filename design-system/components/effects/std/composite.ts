@@ -18,27 +18,27 @@ vec3 composite_mipBloom(sampler2D field, vec2 uv) {
 `,
     doc: {
       summary: {
-        en: "Cheap bloom: four reads of a mipmapped field at LOD 2–5, each level weighing √2 times the one before it (0.14, 0.20, 0.28, 0.39). No blur passes; the field needs `generateMipmap` after it renders.",
-        ko: "싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고, 단계마다 앞 단계의 √2배로 무게를 준다(0.14, 0.20, 0.28, 0.39). 블러 패스가 없다. 필드는 그린 뒤 `generateMipmap`이 필요하다.",
+        en: "Cheap bloom: four reads of a mipmapped field at LOD 2–5, each level weighing √2 times the one before it (0.14, 0.20, 0.28, 0.39). No blur passes; the field needs mipmaps, which the runtime builds for a gather's input only when the effect's own code calls `textureLod`.",
+        ko: "싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고, 단계마다 앞 단계의 √2배로 무게를 준다(0.14, 0.20, 0.28, 0.39). 블러 패스가 없다. 필드에는 밉맵이 있어야 하는데, 런타임은 효과 자신의 코드가 `textureLod`를 부를 때만 gather의 입력에 밉맵을 만든다.",
       },
       signatures: ["vec3 composite_mipBloom(sampler2D field, vec2 uv)"],
       params: [
-        { name: "field", range: "mipmapped, linear filtering", text: { en: "A half-resolution pass with `mipmaps: true`; usually the bright part of the image.", ko: "`mipmaps: true`인 절반 해상도 패스. 보통 이미지의 밝은 부분." } },
+        { name: "field", range: "mipmapped, linear filtering", text: { en: "A gather's `below`: the layers below it, drawn at the canvas's resolution (the runtime has no half-resolution input for a gather). LOD 2–5 there are blurs 4 to 32 device px wide; the catalog's `bloom` reads one level higher, LOD 3–6, for the reach a half-resolution field's 2–5 would have.", ko: "gather의 `below`. 아래 레이어를 캔버스 해상도로 그린 것이다(런타임에 gather용 절반 해상도 입력은 없다). 여기서 LOD 2–5는 폭 4–32 디바이스 px의 블러다. 카탈로그의 `bloom`은 한 단계 위인 LOD 3–6을 읽어, 절반 해상도 필드의 2–5와 같은 거리까지 번지게 한다." } },
         { name: "uv", range: "0–1", text: { en: "Canvas uv.", ko: "캔버스 uv." } },
       ],
       returns: { range: "linear, ≥ 0", text: { en: "The glow, to add (times an intensity) on top of the sharp image before tone mapping.", ko: "글로우. 톤 매핑 전에 선명한 이미지 위에 (세기를 곱해) 더한다." } },
       ops: { en: "Four texture reads", ko: "텍스처 읽기 4회" },
       example: {
         kind: "gather",
-        glsl: glsl`vec3 sharp = texture(below, c.uv).rgb;
+        glsl: glsl`vec3 sharp = textureLod(below, c.uv, 0.0).rgb;
 vec3 glow = composite_mipBloom(below, c.uv);
 return vec4(finish_reinhard(sharp + 1.5 * glow), 1.0);`,
       },
       mistakes: [
-        { en: "Forgetting the mipmaps: every LOD reads level 0 and the bloom is just a brighter copy.", ko: "밉맵을 빼먹는다. 모든 LOD가 0레벨을 읽어 블룸이 그냥 밝은 복사본이 된다." },
-        { en: "Blooming the whole image: everything glows and contrast drops. Threshold the field (keep only light above ~1) first.", ko: "이미지 전체를 블룸한다. 모든 것이 빛나고 대비가 떨어진다. 먼저 필드에 임곗값을 건다(약 1을 넘는 빛만 남긴다)." },
+        { en: "Calling only this chunk: the compiler looks for `textureLod` in the effect's own code to give `below` mipmaps, and does not see the call inside the chunk. Without them every LOD reads level 0 and the bloom is just a brighter copy. Read the sharp image with `textureLod(below, c.uv, 0.0)`.", ko: "이 조각만 호출한다. 컴파일러는 효과 자신의 코드에서 `textureLod`를 찾아 `below`에 밉맵을 주고, 조각 안의 호출은 보지 못한다. 밉맵이 없으면 모든 LOD가 0레벨을 읽어 블룸이 그냥 밝은 복사본이 된다. 선명한 이미지를 `textureLod(below, c.uv, 0.0)`로 읽는다." },
+        { en: "Blooming the whole image: everything glows and contrast drops. A gather cannot threshold its input before the mipmaps are built, so threshold the glow this returns, as `bloom` does.", ko: "이미지 전체를 블룸한다. 모든 것이 빛나고 대비가 떨어진다. gather는 밉맵을 만들기 전에 입력에 임곗값을 걸 수 없으므로, `bloom`처럼 이 조각이 돌려준 글로우에 임곗값을 건다." },
       ],
-      tier: { en: "T2: a mipmapped field is an extra pass, measured at about twice the generator's cost on a GPU.", ko: "T2: 밉맵 필드는 패스가 하나 더 들고, GPU에서 생성기의 약 두 배 비용으로 측정됐다." },
+      tier: { en: "T2: a mipmapped input is an extra pass and its mipmaps are rebuilt every frame the layers below change. On SwiftShader at 1280×720 the mipmaps of a full-resolution float texture cost about 10× the baseline and each read of the mip chain 5–6×.", ko: "T2: 밉맵 입력은 패스가 하나 더 들고, 아래 레이어가 바뀌는 프레임마다 밉맵을 다시 만든다. SwiftShader 1280×720에서 전체 해상도 float 텍스처의 밉맵이 기준의 약 10배, 밉 체인 읽기 하나가 5–6배다." },
       credit: "Bloom from a chain of downsampled levels after Jorge Jimenez, \"Next Generation Post Processing in Call of Duty: Advanced Warfare\", SIGGRAPH 2014. The weights are Pottery's own rule (a factor of √2 per level, normalized).",
     },
   },

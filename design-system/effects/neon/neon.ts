@@ -39,12 +39,14 @@ vec4 effect(Ctx c) {
   float core = 1.0 - sdf_aastep(0.0, t);
   float g = max(p_glow, 1e-3);
   float o = max(t, 0.0);
-  float halo = 0.65 * exp(-o / (0.3 * g)) + 0.35 * exp(-o / g);
+  // 0.6 of the color's light beside the glass, so the tube reads against its own glow: at full strength there
+  // a lit letter stood 2.1:1 over its halo, too little for text; it measures 3.5:1 now.
+  float halo = 0.3 * exp(-o / (0.3 * g)) + 0.3 * exp(-o / g);
   halo *= 1.0 - smoothstep(g, 2.0 * g, o);
   float on = p_intensity * buzz(c);
   vec3 tint = color_oklabToLinear(p_color.xyz);
-  // The core burns toward white; the halo keeps the color.
-  vec3 light = (core * mix(tint, vec3(1.0), 0.6) + halo * (1.0 - core) * tint) * on;
+  // The core burns nearly to white; the halo keeps the color.
+  vec3 light = (core * mix(tint, vec3(1.0), 0.85) + halo * (1.0 - core) * tint) * on;
   float a = clamp(max(core, halo) * min(on, 1.0), 0.0, 1.0);
   return vec4(light, a);
 }
