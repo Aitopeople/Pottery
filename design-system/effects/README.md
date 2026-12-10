@@ -1,0 +1,354 @@
+# Effects
+
+An effect is a layer an agent or a person stacks inside `<EffectCanvas>` to draw a shader background, a mask
+reveal, a material on a shape or a pointer response, with token colors, a still frame and a budget. Scroll
+scenes and interaction recipes (`design-system/recipes`) use effects; they are not effects themselves.
+
+This file is the contract the effects work is built against: the folders, `defineEffect`, the layer kinds and
+how they become GPU passes, the bindings, the budgets, the runtime's behaviour, the registry metadata, the
+standard GLSL chunks and what verify writes. Change it only together with everything that reads it. The
+reasons behind each rule are in `docs/plans/몰입형 인터랙티브 계획.md` (3rd edition) and the research notes
+it cites; the numbers come from `docs/research/몰입형 인터랙티브 조사 노트/shader_cost_probe.md`.
+
+## Principles
+
+| Principle | What it means |
+| --- | --- |
+| One shader when possible | A layer tree folds into one fragment shader. A pass is added only where a layer reads neighbours, the previous frame or a low-resolution field. Measured: four layers folded cost half of four passes |
+| Budgets apply themselves | Every effect declares a tier (T0–T3). The tier sets its resolution, frame rate and governor; the agent picks looks, not numbers |
+| Same input, same pixels | Every effect renders a still from `frame` and `seed`. One still serves reduced motion, the poster, verify's filmstrip and context loss |
+| Tokens in, sRGB out | Colors are token variables. Gradients mix in OKLab, light adds in linear, output is sRGB with a dither that cannot be turned off |
+| Never break the page | No WebGL2, a lost context, a failed compile: the poster shows and the page works. Nothing is fetched at runtime |
+| Our own code | Every shader is written for Pottery from public techniques. Code under Commons Clause (React Bits), Prosperity (LYGIA) or CC BY-NC-SA (Shadertoy's default) is never copied |
+| The agent sees what it made | verify renders a filmstrip of stills over time and scroll, so an agent reviews and fixes its own effect |
+
+## Folders
+
+```
+design-system/components/effects/        the runtime, a registry:lib item named `effects`
+  runtime/*.ts                            mount, compile, clock, sizing, uniforms, bindings, pointer,
+                                          governor, context, textures, preprocess
+  std/*.ts                                standard GLSL chunks (below), each a tagged template with JSDoc
+  canvas.tsx                              <EffectCanvas>, <PauseToggle>
+  define.ts                               defineEffect, layer()
+  registry-item.json
+design-system/effects/<name>/            one catalog effect
+  <name>.ts                               defineEffect(...) and its layer component
+  <name>.stories.tsx                      a story per state; tags: ["immersive"]
+  effect.md / effect.ko.md                the spec: what it draws, props and ranges, tier, when not to use it
+  registry-item.json                      authoring metadata (below)
+design-system/effects/techniques/*.md    technique cards an agent reads before writing an effect
+design-system/effects/std/REFERENCE.md   generated from the chunks' JSDoc (+ REFERENCE.ko.md)
+```
+
+Effect names are kebab-case and say what is drawn: `mesh-gradient`, `light-rays`, `reveal`. The layer
+component is the PascalCase name: `<MeshGradient>`, `<LightRays>`, `<Reveal>`.
+
+### Where `pottery add` installs
+
+| Item | Installs to | Imported as |
+| --- | --- | --- |
+| `effects` (runtime) | `src/lib/effects/…` | `@/lib/effects` |
+| an effect | `<components.dir>/effects/<name>.ts` | `@/components/ui/effects/<name>` |
+| a recipe | `<components.dir>/recipes/<name>.tsx` | `@/components/ui/recipes/<name>` |
+
+Every effect depends on `effects`. `pottery add effect <name> --as <new-name>` copies a catalog effect under a
+new name, with the provenance header, as the start of a custom effect.
+
+## `defineEffect`
+
+```ts
+export const meshGradient = defineEffect({
+  name: "mesh-gradient",
+  kind: "generator",                 // see Layer kinds
+  tier: "T1",                        // see Budgets
+  description: { en: "Soft color fields drifting into each other", ko: "부드러운 색면이 서로 흘러드는 그라디언트" },
+  mood: ["calm", "premium"],         // free tags the agent filters by
+  props: {
+    colors:     { type: "colors", default: ["--color-brand-500", "--color-info-500", "--color-neutral-900"], min: 2, max: 8 },
+    count:      { type: "int", default: 5, range: [2, 8] },                   // runtime: fixed loop of 8, gated
+    swirl:      { type: "number", default: 0.3, range: [-1, 1], step: 0.01, bindable: ["pointer", "scroll"] },
+    distortion: { type: "number", default: 0.5, range: [0, 1], recompile: { crosses: 0 } },
+    speed:      { type: "number", default: 0.4, range: [0, 2] },
+  },
+  uses: ["color.oklab", "color.ramp", "noise.hash"],                         // standard chunks only
+  cpu: (props, frame) => ({ anchors: meshAnchors(props.count, props.seed, frame.time) }),  // once per frame
+  extra: { anchors: { type: "vec2[]", size: 8 } },                           // uniforms the cpu step fills
+  glsl: /* glsl */ `
+    vec4 effect(Ctx c) { … }        // p_<prop> for props, x_<name> for extra, Ctx below
+  `,
+  still: { frame: 1200 },            // the default still (ms)
+  firstFrameOffset: 800,             // so frame 0 already looks finished
+  reveal: "alpha",                   // where u_reveal applies: "alpha" | "radius" | "height" | "none"
+  themes: { light: "ink" },          // light theme draws "ink on paper" instead of "light on dark"
+});
+export const MeshGradient = layer(meshGradient);
+```
+
+| Field | Rule |
+| --- | --- |
+| `props` types | `number`, `int`, `boolean`, `enum` (`options`), `vec2`, `color` (one token variable), `colors` (token variables, `min`/`max`), `ramp` (stops of `{ color, at }`) |
+| `range` | Required on `number` and `int`. Values outside it are type errors in the layer component and clamped at runtime |
+| `compileTime: true` | The value is part of the shader's source (a style choice, a count that changes the loop's shape). Changing it recompiles |
+| `recompile: { crosses: x }` | Recompile only when the value crosses `x` (a feature that is off at 0). Not allowed on a prop that has a binding |
+| `bindable` | Which bindings the prop accepts (`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`). Default: none |
+| `uses` | The standard chunks the GLSL may call. Nothing else is included |
+| `cpu` / `extra` | Values that are the same for every pixel are computed on the CPU once per frame and sent as `x_<name>` |
+| `glsl` | One function named `effect` with the kind's signature, plus helpers. The compiler prefixes every name with the layer's id, so two layers of the same effect never clash |
+
+The compiler rejects: an include outside `uses`, a loop without a constant bound or above the tier's bound, a
+`fract(sin(...))` hash, `texture()` on anything but the kind's declared inputs, a color literal other than
+black, white and transparent (a warning), and a `still` that renders differently twice.
+
+## Layer kinds
+
+| kind | GLSL signature | Reads | Folds into one shader | Examples |
+| --- | --- | --- | --- | --- |
+| `generator` | `vec4 effect(Ctx c)` | nothing | yes | gradients, noise fields, rays |
+| `shape` | `float effect(Ctx c)` (signed distance in px) | nothing | yes | circle, rounded box, text mask |
+| `pointwise` | `vec4 effect(Ctx c, vec4 below)` | the color below, at this pixel | yes | grain, vignette, duotone, tone, halftone, reveal |
+| `warp` | `vec2 effect(Ctx c, vec2 uv)` | coordinates | yes; consecutive warps fold into one | swirl, ripple, chromatic, polar |
+| `gather` | `vec4 effect(Ctx c, sampler2D below)` | neighbours below | no: what is below renders to a texture first | pixelate, bloom, fluted glass |
+| `history` | `vec4 effect(Ctx c, sampler2D below, sampler2D prev)` | the previous frame | no: ping-pong buffers | trail, simulations (later) |
+
+Colors between layers are premultiplied linear RGB. `Ctx` gives every layer:
+
+```glsl
+struct Ctx {
+  vec2 uv;        // 0–1 over the canvas, y up, after the warps above this layer
+  vec2 px;        // pixel coordinates in CSS px
+  vec2 res;       // canvas size in CSS px
+  float aspect;
+  float time;     // seconds, wrapped to [0, 1000)
+  float seed;
+  float reveal;   // 0→1, the intro binding
+  float progress; // 0→1, the canvas's scroll scene, 0 when it has none
+  vec2 pointer;   // uv of the smoothed pointer; (-1,-1) when there is none
+  float dark;     // 1 in a dark theme
+};
+```
+
+### Layer props every layer has
+
+| Prop | Values |
+| --- | --- |
+| `id` | Names the layer for `mask` |
+| `blend` | `normal`, `multiply`, `screen`, `overlay`, `soft-light`, `add`, `difference`, `color` (in linear RGB, straight alpha) |
+| `opacity` | 0–1. At 1 the compiler leaves out the mix |
+| `visible` | `false` hides a layer at no cost; it can still be a mask. Do not hide with `opacity={0}`: that still draws |
+| `mask` | Another layer's `id`; `maskMode`: `alpha` (default), `luma`, `invert` |
+
+### How a tree becomes passes
+
+1. Walk the layers bottom to top. Generators, shapes, pointwise layers, blends and masks become calls in one
+   fragment shader. A run of warps becomes one coordinate function applied before the layers above it.
+2. A **pass boundary** is made only by: a `gather` or `history` layer; a tier-T2 field (rendered smaller,
+   then composited); a layer transform (rotate or scale); a mask read through warped coordinates. An identity
+   transform makes nothing.
+3. One pass holds at most one `gather`, and never a `gather` together with a `warp`.
+4. **Passes = gathers + histories + low-resolution fields + transforms + 1.** The compiler reports this
+   number before compiling, so the agent, Drift and verify know it from the source.
+5. Below the lowest layer that changes over time, the result renders once to a texture and is reused. When
+   nothing changes, the frame loop stops and the last frame stays.
+
+Intermediate buffers are RGBA16F (`EXT_color_buffer_float`); without it, RGBA8 holding `x/(1+x)` and a dither.
+The program cache is keyed by the tree's structure (kinds, order, blends, masks, `visible`, opacity at 1 or
+not, compile-time values), never by colors or speeds; four programs are kept per page and the same structure
+is shared between canvases.
+
+## Bindings
+
+A number or vector prop that lists the binding in `bindable` takes an object instead of a value:
+
+```ts
+type Binding =
+  | { bind: "time"; speed?: number }                                       // value + time * speed
+  | { bind: "pointer"; axis: "x" | "y" | "xy"; to: [number, number]; smoothing?: number }
+  | { bind: "scroll"; scene?: string; from?: [number, number]; to: [number, number]; ease?: Ease }
+  | { bind: "intro"; duration?: "fast" | "slow" | number; to: [number, number]; ease?: Ease }
+  | { bind: "scroll-velocity"; to: [number, number]; decay?: number };
+type Ease = "linear" | "in" | "out" | "in-out";
+```
+
+| Binding | Source | Under reduced motion |
+| --- | --- | --- |
+| `time` | the canvas clock | the still frame |
+| `pointer` | one passive window listener, exponential smoothing `1-exp(-dt/τ)`, only on `(hover: hover) and (pointer: fine)` | off (the `to[0]` value) |
+| `scroll` | `scrollY` read once per frame; scene offsets measured only on resize and when a scene enters | the end value |
+| `intro` | 0→1 when the canvas first shows, ease-out by default, 1.2 s (`fast`) or 2.4 s (`slow`) | 1 at once |
+| `scroll-velocity` | scroll speed with decay | off |
+
+Bindings never read styles in the frame loop: no `getComputedStyle`, no `getBoundingClientRect`.
+
+## `<EffectCanvas>`
+
+```tsx
+<EffectCanvas
+  poster="tokens"           // "tokens" | "still" | { src: "/local/path.webp" }
+  label={undefined}         // a string makes it role="img"; without one it is aria-hidden
+  scene="hero"              // the ScrollScene whose progress feeds `scroll` bindings and Ctx.progress
+  pauseControl="auto"       // "auto": shown when the canvas moves on its own for more than 5 s
+  className="absolute inset-0"
+>
+  …layers…
+</EffectCanvas>
+```
+
+The container carries `data-state="poster|compiling|live|still|paused|unavailable"`, `data-tier` (the highest
+tier inside) and `data-passes`.
+
+- `poster="tokens"` paints a CSS gradient of the same colors; `"still"` uses a still frame that
+  `pottery build` renders; a `src` must be a local file.
+- `<PauseToggle>` is a Base UI Toggle with `aria-pressed` and the labels "Pause animation" / "애니메이션
+  일시정지". The choice is not stored.
+
+## Budgets
+
+Measured on SwiftShader (the CPU renderer verify uses) and an Intel Iris Xe at 1280×720.
+
+### Tiers
+
+| Tier | What | SwiftShader 1280×720, one effect | Applied automatically |
+| --- | --- | --- | --- |
+| T0 | Does not move | — | Renders once; no frame loop |
+| T1 | One pass, ≤ 12 noise calls or ≤ 24 loop steps | ≤ 25 ms | Full resolution |
+| T2 | A low-resolution field plus a composite | 25–100 ms at full resolution | The field renders at 0.5× (0.35× allowed), upscaled; grain and dither at full resolution; governor on |
+| T3 | Simulation, 3D marching, more than one gather | > 100 ms or several passes | Explicit opt-in; on a coarse pointer the effect's T2 fallback or the poster |
+
+`pottery verify` measures each effect (ten stills, averaged) and reports a tier lower than the measurement.
+
+### Numbers
+
+| Budget | Value |
+| --- | --- |
+| Device pixel ratio | 1.5 for fields and gradients; 2 for layers with SDF edges, text masks or lines |
+| Pixels per page (all canvases) | 2.4 M on a fine pointer; 1.2 M on a coarse pointer or with `saveData`. Above it, scale by the square root of the ratio. Longest side ≤ 2400 |
+| Frame rate | 30 for canvases with only `time` bindings; 60 when a `pointer` or `scroll` binding is live. Time always advances by timestamps |
+| Off screen, hidden tab | Stopped (the last frame stays) |
+| WebGL contexts | 1 per page by default, 2 at most. A canvas far off screen gives its context back and shows its still; measured: the 17th context makes the oldest one lost |
+| Passes per canvas | 3 |
+| Per viewport | at most one T2 layer |
+| Per page | at most one T3 layer; cost T1 = 1, T2 = 3, T3 = 5, total ≤ 8 |
+| fbm octaves | 5 (3 on a coarse pointer), rotated per octave |
+| Domain warp | one level (3 fbm calls) at full resolution; two levels only in a T2 field |
+| Ray marching | 64 steps (T3: 128), with an early exit |
+| Texture reads per pass | 8 |
+| Loops | a constant bound ≤ 8 for counts set by props, gated at runtime so changing the count does not recompile |
+| Blur and bloom | bloom samples LOD 2–5 of a mipmapped half-resolution field; large blurs use a dual filter of 4 + 4 passes. No wide separable gaussian |
+| Uniforms | one uniform block per program, ≤ 16 KB (the WebGL2 minimum; desktops report 64 KB). Over it, a compile error that says to use fewer layers |
+
+### Governor
+
+For T2 and T3 canvases: 20 frames over 40 ms scale the render by ×0.85 (not below 0.5); 180 frames under 18 ms
+scale it back by ×1.1; after three round trips the scale stays.
+
+## Runtime behaviour
+
+- **Compile**: with `KHR_parallel_shader_compile`, compile and link without waiting, poll completion each
+  frame and swap the new program in when it is ready. The old frame or the poster stays until then. Measured:
+  a domain-warp shader blocked the main thread for 221 ms when compiled synchronously and 0 ms with the
+  extension. Without it (Firefox, SwiftShader), compile when the canvas comes within 200 px of the viewport,
+  before it is seen.
+- **Context**: `alpha`, `premultipliedAlpha`, no antialias, depth or stencil. On `webglcontextlost`, prevent
+  the default, stop, show the poster; on `webglcontextrestored`, rebuild everything from the layer tree. Three
+  losses in 30 s and the canvas stays on its poster. A page-wide failure (no WebGL2, no context, out of
+  memory) is remembered, and later canvases go straight to their posters.
+- **Precision**: `highp` in fragments (mediump measured at 10 bits on SwiftShader). Time is wrapped to
+  [0, 1000) on the CPU.
+- **Color**: token variables are parsed once through a 1×1 canvas (so `oklch()` tokens work), converted to
+  OKLab with hues unwrapped, and parsed again when the theme or color scheme changes.
+- **Output**: premultiplied alpha; the last line of every program adds ±0.5/255 interleaved-gradient-noise
+  dither. `grain` is a separate, visible effect.
+- **Reduced motion**: the clock stops on the still; `intro` is 1; `pointer` and `scroll-velocity` are off;
+  `scroll` takes the scene's end value. `prefers-reduced-transparency` swaps glass and blur for opaque fills.
+- **Pause**: the toggle stops the clock; the canvas keeps its frame.
+
+## Stills and verify
+
+- `frame` (ms) and `seed` decide a still. `firstFrameOffset` is added, so frame 0 already looks finished.
+- verify sets `window.__POTTERY_STILL__ = { frame, progress }` before the page loads. The runtime then
+  renders once, with no frame loop, and sets `data-state="still"`.
+- **Filmstrip**: for each story tagged `immersive`, stills at times 0, 1.2 s and 4 s and scroll progress 0,
+  0.25, 0.5, 0.75 and 1, under `default`, `colorScheme:dark`, `motion:reduce` and `viewport:360 input:touch`,
+  joined into `.pottery/verify/<story>/filmstrip.png`, with `filmstrip.json`:
+
+```jsonc
+{
+  "story": "effects/mesh-gradient--hero",
+  "frames": [
+    { "condition": "default", "time": 1200, "progress": 0, "file": "filmstrip.png#3",
+      "passes": 1, "tier": "T1", "renderScale": 1, "blank": false,
+      "text": [{ "selector": "h1", "contrast": 7.8, "min": 4.5 }] }
+  ],
+  "measured": { "msPerFrame": 14.2, "tier": "T1", "compileMs": 41 }
+}
+```
+
+- Checks (`docs/plans/…` §7): `effect-compile`, `effect-budget`, `effect-tier`, `effect-compile-time`,
+  `effect-idle`, `context-loss`, `effect-not-blank`, `text-over-effect`, `no-third-party`.
+
+## registry-item.json
+
+```jsonc
+{
+  "name": "mesh-gradient",
+  "title": "Mesh gradient",
+  "description": "Soft color fields drifting into each other",
+  "i18n": { "ko": { "description": "부드러운 색면이 서로 흘러드는 그라디언트" } },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "mesh-gradient.ts", "target": "effects/mesh-gradient.ts", "type": "registry:ui" },
+    { "path": "mesh-gradient.stories.tsx", "target": "effects/mesh-gradient.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["calm", "premium"],
+      "bindable": { "swirl": ["pointer", "scroll"] },
+      "uses": ["color.oklab", "color.ramp", "noise.hash"]
+    }
+  }
+}
+```
+
+The built item is `registry:ui` with `meta.pottery.effect`. The registry index lists effects with that
+metadata, so `find`, `info` and the skill's catalog read it without the sources. Effects may depend only on
+`effects` and other effects; an npm dependency fails the build.
+
+## Standard chunks
+
+Ids are `<group>.<name>`. Each chunk is GLSL ES 3.00 with JSDoc (signature, ranges, cost, an example, common
+mistakes) that generates `std/REFERENCE.md`.
+
+| Group | Chunks |
+| --- | --- |
+| `coord` | `fit`, `aspect`, `rotate2`, `polar`, `perspective` |
+| `noise` | `hash` (PCG integer hash: `hash11`, `hash21`, `hash22`), `ign`, `value2`, `simplex2`, `perlin3`, `fbm` (≤ 5 octaves, rotated), `warp1`, `warp2` (T2 only), `voronoi` (3×3) |
+| `pattern` | `idwPoints`, `ribbon`, `polarRays`, `metaball`, `triWarp`, `hashCells`, `curveGlow` |
+| `sdf` | `circle`, `ring`, `arc`, `box`, `roundedBox`, `capsule`, `smin`, `aastep` (fwidth), `capsuleTrail` |
+| `color` | `oklab` (OKLab ↔ linear ↔ sRGB, exact curves), `ramp` (≤ 8 stops, stepped option), `cosinePalette`, `hueRotate`, `blend` (the eight modes) |
+| `finish` | `tonemap` (`reinhard`, `tanh`, `aces`), `dither`, `grain`, `bayer`, `halftoneCell`, `vignette`, `edgeFade`, `applyReveal` |
+| `composite` | `mipBloom`, `bicubicUp` (4-tap B-spline), `encodeHdr8` |
+
+## Writing an effect that is not in the catalog
+
+1. Try a combination of catalog effects first (the look table in the plan, §5.2), and look at the filmstrip.
+2. Split the look into generator / warp / color mapping / mask / finish / interaction; build only the missing
+   part.
+3. `pottery add effect <closest> --as <new-name>`; read the technique card for that part.
+4. Write it with standard chunks only.
+5. `pottery verify --effect <new-name>`: compile errors at your line, the filmstrip, the measured tier; with
+   a reference image, a side-by-side.
+6. Over budget: fewer octaves, then fewer warp levels, then a smaller loop; then declare `T2`.
+7. In `effect.md` / `effect.ko.md`: the split, the technique cards used, outside sources, when not to use it.
+
+| Source | How it may be used |
+| --- | --- |
+| Inigo Quilez's articles, The Book of Shaders, papers | Read the idea, write it yourself, cite it in the spec |
+| shaders.com (MIT), OGL (MIT), Paper (Apache-2.0) | May be read; structure or constants taken from them are credited in the file with their license |
+| React Bits (Commons Clause), LYGIA (Prosperity), Shadertoy (CC BY-NC-SA unless marked) | Never copied. Watch the result to name the technique, then write it from the chunks |
+| A reference image or URL from the person | An input to the split; compared side by side with the filmstrip |
