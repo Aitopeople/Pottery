@@ -1,0 +1,28 @@
+{
+  "name": "reveal",
+  "title": "Reveal",
+  "description": "A circle, rounded box, wipe or noise dissolve that opens over the layers below as a binding moves",
+  "i18n": {
+    "ko": {
+      "title": "리빌",
+      "description": "바인딩을 따라 아래 레이어 위로 열리는 원, 둥근 상자, 와이프, 노이즈 디졸브 마스크"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "reveal.ts", "target": "effects/reveal.ts", "type": "registry:ui" },
+    { "path": "reveal.stories.tsx", "target": "effects/reveal.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "beta" },
+    "effect": {
+      "kind": "pointwise",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["cinematic", "bold", "editorial"],
+      "bindable": { "open": ["intro", "scroll"] },
+      "uses": ["sdf.circle", "sdf.roundedBox", "noise.value2"]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "scene-text-scrub",
+  "title": "Scene: text scrub",
+  "description": "A sentence whose words turn from muted to full text color as the page scrolls; read as written",
+  "i18n": {
+    "ko": {
+      "title": "장면: 글자 스크럽",
+      "description": "스크롤하면 문장의 단어가 흐린 색에서 본문 색으로 바뀐다. 보조 기술은 문장을 쓴 그대로 읽는다"
+    }
+  },
+  "registryDependencies": ["scroll-scene", "utils"],
+  "files": [
+    { "path": "scene-text-scrub.tsx", "target": "recipes/scene-text-scrub.tsx", "type": "registry:ui" },
+    { "path": "scene-text-scrub.stories.tsx", "target": "recipes/scene-text-scrub.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "beta" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "heavy",
+      "loops": false,
+      "scroll": true,
+      "needs": []
+    }
+  }
+}

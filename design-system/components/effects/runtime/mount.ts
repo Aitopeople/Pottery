@@ -510,6 +510,8 @@ class EffectMount implements ContextClient, EffectHandle {
 
     const scrollRead = readScroll(tick.now);
     const progressOf = (scene?: string): number => {
+      // Reduced motion shows every scene at its end, in a still too; a still otherwise uses its progress.
+      if (this.reduced) return 1;
       if (this.still) return this.still.progress;
       const id = scene ?? this.scene ?? `canvas:${this.id}`;
       return sceneProgress(id, scrollRead.y) ?? 0;
@@ -530,10 +532,12 @@ class EffectMount implements ContextClient, EffectHandle {
     const resolved = this.bindings.resolve({
       dtMs: dt,
       time: this.clock.time,
-      reduced: held,
-      pointer: pointerTarget ? [clamp01(pointerTarget[0]), clamp01(pointerTarget[1])] : null,
+      // A still is not reduced motion: its scroll bindings follow its progress. It holds the rest by
+      // itself: no pointer, no velocity, the intro done.
+      reduced: this.reduced,
+      pointer: pointerTarget && !this.still ? [clamp01(pointerTarget[0]), clamp01(pointerTarget[1])] : null,
       scrollY: scrollRead.y,
-      scrollVelocity: scrollRead.velocity,
+      scrollVelocity: this.still ? 0 : scrollRead.velocity,
       progress: progressOf,
       introElapsedMs: held ? Infinity : this.introElapsedMs,
     });

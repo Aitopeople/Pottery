@@ -12,3 +12,6 @@ export { STD } from "./std/index";
 export type { ChunkId } from "./std/index";
 export { EffectCompileError } from "./types";
 export type * from "./types";
+// Scroll scenes (design-system/recipes/scroll-scene) register their root here and read the same scroll value.
+export { readScroll, registerScene, remeasureScenes, sceneProgress } from "./runtime/bindings";
+export type { SceneMode } from "./runtime/bindings";

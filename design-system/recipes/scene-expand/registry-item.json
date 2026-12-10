@@ -1,0 +1,27 @@
+{
+  "name": "scene-expand",
+  "title": "Scene: expand",
+  "description": "A card's media grows to fill the stage as the page scrolls, while the title moves back",
+  "i18n": {
+    "ko": {
+      "title": "장면: 확장",
+      "description": "스크롤하면 카드 속 미디어가 무대 전체로 커지고 제목은 뒤로 물러난다"
+    }
+  },
+  "registryDependencies": ["scroll-scene", "effects", "reveal"],
+  "files": [
+    { "path": "scene-expand.tsx", "target": "recipes/scene-expand.tsx", "type": "registry:ui" },
+    { "path": "scene-expand.stories.tsx", "target": "recipes/scene-expand.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "beta" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "heavy",
+      "loops": false,
+      "scroll": true,
+      "needs": []
+    }
+  }
+}
