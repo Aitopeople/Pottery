@@ -1,0 +1,298 @@
+/**
+ * Types shared by the parts of the effects runtime: `defineEffect` and `layer()` (define.ts), the compiler
+ * (runtime/compile.ts), the runtime and verify. They follow `design-system/effects/README.md`, "Internal
+ * interfaces"; where the README is silent (CtxValues, the `common` uniform source, Plan.warnings) the choice is
+ * documented here.
+ */
+
+export type Tier = "T0" | "T1" | "T2" | "T3";
+
+/** What a layer reads, and so whether it folds into one shader (README, "Layer kinds"). */
+export type Kind = "generator" | "shape" | "pointwise" | "warp" | "gather" | "history";
+
+/** In linear RGB, straight alpha. */
+export type Blend = "normal" | "multiply" | "screen" | "overlay" | "soft-light" | "add" | "difference" | "color";
+
+export type MaskMode = "alpha" | "luma" | "invert";
+
+export type Ease = "linear" | "in" | "out" | "in-out";
+
+/** A number or vector prop that lists the binding in `bindable` takes one of these instead of a value. */
+export type Binding =
+  | { bind: "time"; speed?: number }
+  | { bind: "pointer"; axis: "x" | "y" | "xy"; to: readonly [number, number]; smoothing?: number }
+  | { bind: "scroll"; scene?: string; from?: readonly [number, number]; to: readonly [number, number]; ease?: Ease }
+  | { bind: "intro"; duration?: "fast" | "slow" | number; to: readonly [number, number]; ease?: Ease }
+  | { bind: "scroll-velocity"; to: readonly [number, number]; decay?: number };
+
+export type BindingKind = Binding["bind"];
+
+export const BINDING_KINDS: readonly BindingKind[] = ["time", "pointer", "scroll", "intro", "scroll-velocity"];
+
+/** A token variable, e.g. `--color-brand-500`. Colors only ever come from tokens. */
+export type ColorToken = `--${string}`;
+
+export interface RampStop {
+  color: ColorToken;
+  /** 0–1 along the ramp. */
+  at: number;
+}
+
+interface PropBase {
+  /** Shown in the spec and to the agent. */
+  description?: { en: string; ko: string };
+}
+
+/** Bindings and recompiles exclude each other: a bound value changes every frame. */
+type Live = { bindable?: readonly BindingKind[]; compileTime?: false; recompile?: undefined };
+type CompileTime = { compileTime: true; bindable?: undefined; recompile?: undefined };
+type Recompile = { recompile: { crosses: number }; bindable?: undefined; compileTime?: false };
+
+export type NumberPropSpec = PropBase & {
+  type: "number";
+  default: number;
+  range: readonly [number, number];
+  step?: number;
+} & (Live | CompileTime | Recompile);
+
+export type IntPropSpec = PropBase & {
+  type: "int";
+  default: number;
+  range: readonly [number, number];
+} & (Live | CompileTime | Recompile);
+
+export type BooleanPropSpec = PropBase & { type: "boolean"; default: boolean; compileTime?: boolean };
+
+export type EnumPropSpec = PropBase & {
+  type: "enum";
+  options: readonly [string, ...string[]];
+  default: string;
+  compileTime?: boolean;
+};
+
+export type Vec2PropSpec = PropBase & {
+  type: "vec2";
+  default: readonly [number, number];
+  range?: readonly [number, number];
+  bindable?: readonly BindingKind[];
+};
+
+export type ColorPropSpec = PropBase & { type: "color"; default: ColorToken };
+
+export type ColorsPropSpec = PropBase & {
+  type: "colors";
+  default: readonly ColorToken[];
+  /** At least 1, at most 8 (the size of the uniform array). */
+  min?: number;
+  max?: number;
+};
+
+export type RampPropSpec = PropBase & {
+  type: "ramp";
+  default: readonly RampStop[];
+  min?: number;
+  max?: number;
+};
+
+export type PropSpec =
+  | NumberPropSpec
+  | IntPropSpec
+  | BooleanPropSpec
+  | EnumPropSpec
+  | Vec2PropSpec
+  | ColorPropSpec
+  | ColorsPropSpec
+  | RampPropSpec;
+
+export type PropType = PropSpec["type"];
+
+/** A uniform the `cpu` step fills once per frame, sent as `x_<name>`. */
+export type ExtraType = "float" | "int" | "vec2" | "vec3" | "vec4" | "float[]" | "int[]" | "vec2[]" | "vec3[]" | "vec4[]";
+export interface ExtraSpec {
+  type: ExtraType;
+  /** Array length, for the `[]` types. */
+  size?: number;
+}
+
+/** What the `cpu` step is given each frame. */
+export interface FrameInfo {
+  /** Seconds, wrapped to [0, 1000). */
+  time: number;
+  frame: number;
+  dt: number;
+  seed: number;
+  progress: number;
+  reveal: number;
+  pointer: [number, number];
+  res: [number, number];
+  dark: number;
+}
+
+/** What `defineEffect` takes. */
+export interface EffectSpec {
+  /** kebab-case, says what is drawn: `mesh-gradient`. */
+  name: string;
+  kind: Kind;
+  tier: Tier;
+  description: { en: string; ko: string };
+  /** Free tags the agent filters by. */
+  mood?: readonly string[];
+  props?: Readonly<Record<string, PropSpec>>;
+  /** Standard chunk ids the GLSL may call. Nothing else is included. */
+  uses?: readonly string[];
+  /** Values that are the same for every pixel, computed once per frame and sent as `x_<name>`. */
+  cpu?: (props: Record<string, unknown>, frame: FrameInfo) => Record<string, unknown>;
+  extra?: Readonly<Record<string, ExtraSpec>>;
+  /** One function named `effect` with the kind's signature, plus helpers. */
+  glsl: string;
+  /** The default still (ms). */
+  still?: { frame: number; seed?: number };
+  /** Added to every frame, so frame 0 already looks finished. */
+  firstFrameOffset?: number;
+  /** Where `u_reveal` applies. */
+  reveal?: "alpha" | "radius" | "height" | "none";
+  /** The light theme draws "ink on paper" instead of "light on dark". */
+  themes?: { light?: "ink" };
+}
+
+/** What `defineEffect` returns: the spec with its collections filled in, frozen. */
+export interface EffectDefinition extends EffectSpec {
+  readonly props: Readonly<Record<string, PropSpec>>;
+  readonly uses: readonly string[];
+  readonly mood: readonly string[];
+  readonly extra: Readonly<Record<string, ExtraSpec>>;
+}
+
+/** The props every layer has, next to its effect's own. */
+export interface LayerCommon {
+  blend: Blend;
+  /** 0–1. At 1 the compiler leaves out the mix. */
+  opacity: number;
+  /** `false` hides a layer at no cost; it can still be a mask. */
+  visible: boolean;
+  /** Another layer's `id`. */
+  mask?: string;
+  maskMode?: MaskMode;
+  /** rotate in degrees around the canvas centre; scale is a factor. Identity makes nothing. */
+  transform?: { rotate?: number; scale?: number };
+}
+
+export interface LayerNode {
+  id: string;
+  /** What defineEffect returned. */
+  effect: EffectDefinition;
+  /** Values or Binding objects, by prop name. A missing prop takes its default. */
+  props: Record<string, unknown>;
+  common: LayerCommon;
+  /** Only to scope an effect to some layers. */
+  children?: LayerNode[];
+}
+
+export interface CompileEnv {
+  /** A coarse pointer: `POTTERY_COARSE` is 1 in the shaders (fbm caps at 3 octaves). */
+  coarse: boolean;
+  /** `EXT_color_buffer_float`: intermediate targets are RGBA16F; otherwise RGBA8 holding x/(1+x). */
+  floatTargets: boolean;
+}
+
+/**
+ * The per-frame values every Ctx is built from; `{ kind: "ctx" }` uniform fields name one of these. Every
+ * pass's block holds all of them as `u_<field>`.
+ */
+export interface CtxValues {
+  /** Canvas size in CSS px. */
+  res: [number, number];
+  aspect: number;
+  /** Seconds, wrapped to [0, 1000). */
+  time: number;
+  seed: number;
+  /** 0→1, the intro binding. */
+  reveal: number;
+  /** 0→1, the canvas's scroll scene; 0 without one. */
+  progress: number;
+  /** uv of the smoothed pointer; (-1, -1) when there is none. */
+  pointer: [number, number];
+  /** 1 in a dark theme. */
+  dark: number;
+  /** Device px per CSS px at full resolution, after the governor's render scale. */
+  pixelRatio: number;
+  /** The full-resolution drawing-buffer size in device px. A pass of scale s renders round(renderRes * s). */
+  renderRes: [number, number];
+}
+
+export interface UniformField {
+  name: string;
+  type: "float" | "int" | "vec2" | "vec3" | "vec4";
+  /** Array length; every element takes 16 bytes (std140). */
+  count?: number;
+  /** Bytes from the start of the block. */
+  offset: number;
+  source:
+    | { kind: "ctx"; field: keyof CtxValues }
+    /**
+     * A prop's value. A `colors` or `ramp` prop has two fields with this source: the vec4[8] array and an int
+     * (no count) that takes the list's length.
+     */
+    | { kind: "prop"; layer: string; prop: string }
+    | { kind: "extra"; layer: string; name: string }
+    /** Not in the README: a layer's opacity (when not 1) and transform, which are uniforms too. */
+    | { kind: "common"; layer: string; field: "opacity" | "rotate" | "scale" };
+}
+
+export interface PassSpec {
+  /** `p0`, `p1`, … in draw order; the last one is `screen`. */
+  id: string;
+  /** Complete GLSL ES 3.00 source. */
+  fragment: string;
+  /** Of the canvas's render size. */
+  scale: 1 | 0.5 | 0.35;
+  target: "screen" | { format: "rgba16f" | "rgba8"; mipmaps: boolean };
+  /** from: a pass id, or "prev:<pass id>" for history (that pass's previous frame). */
+  inputs: { sampler: string; from: string }[];
+  /** std140 layout. */
+  block: { name: "U"; byteSize: number; fields: UniformField[] };
+  /** Below every animated layer: render once and reuse. */
+  cacheable: boolean;
+}
+
+/** A problem that does not stop the compile, e.g. a color literal in the GLSL. */
+export interface EffectCompileWarning {
+  layer: string;
+  effect: string;
+  /** In the author's `glsl`, from 1; 0 when the problem is not in the GLSL. */
+  line: number;
+  column: number;
+  message: string;
+}
+
+export interface Plan {
+  /** Structure hash: the program cache key. Never changes with colors, speeds or other uniform values. */
+  key: string;
+  /** The highest layer tier. */
+  tier: Tier;
+  /** T0 = 0, T1 = 1, T2 = 3, T3 = 5, summed over the layers that draw or mask. */
+  cost: number;
+  /** In draw order; the last draws to the screen. */
+  passes: PassSpec[];
+  /** false: render once, no frame loop. */
+  animated: boolean;
+  /** Not in the README: what verify and the dev console show. */
+  warnings: EffectCompileWarning[];
+}
+
+/** A layer tree the compiler cannot turn into shaders. `line` is in the author's `glsl` (0: not in the GLSL). */
+export class EffectCompileError extends Error {
+  readonly layer: string;
+  readonly effect: string;
+  readonly line: number;
+  readonly column: number;
+
+  constructor(info: { layer: string; effect: string; line: number; column: number; message: string }) {
+    super(info.message);
+    this.name = "EffectCompileError";
+    this.layer = info.layer;
+    this.effect = info.effect;
+    this.line = info.line;
+    this.column = info.column;
+  }
+}
