@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildRegistry, classNameAccepts, type ComponentSource, type RegistryItem, undeclaredDependencies } from "./build.js";
+import { buildRegistry, classNameAccepts, libModules, type ComponentSource, type RegistryItem, undeclaredDependencies } from "./build.js";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -129,5 +129,41 @@ describe("buildRegistry dependency check", () => {
     writeFileSync(join(pill, "pill.stories.tsx"), 'import { Chip } from "@/components/ui/chip";\nimport { Pill } from "@/components/ui/pill";\n');
     expect(() => buildRegistry(root)).toThrow(/pill: imports chip without listing it/);
     expect(existsSync(join(root, "registry"))).toBe(false);
+  });
+});
+
+describe("libModules", () => {
+  const lib = (target: string, content: string) => ({ target, type: "registry:lib", content });
+
+  it("maps each declared export to the lib file that holds it", () => {
+    const files = [lib("utils.ts", "export function cn() {}\n"), lib("format.ts", "export const formatMoney = () => '';\nexport function helper() {}\n")];
+    // helper is exported by the file but not declared by the item, so a page is not sent to it.
+    expect(libModules(files, ["cn", "formatMoney"])).toEqual({ "@/lib/utils": ["cn"], "@/lib/format": ["formatMoney"] });
+  });
+
+  it("sends a name the folder's index re-exports to the folder, and leaves types out", () => {
+    const files = [
+      lib("effects/define.ts", "export function defineEffect() {}\n"),
+      lib("effects/index.ts", 'export { defineEffect } from "./define";\nexport type { Props } from "./define";\n'),
+    ];
+    expect(libModules(files, ["defineEffect", "Props"])).toEqual({ "@/lib/effects": ["defineEffect"] });
+  });
+
+  it("is undefined for a component with no lib file, which keeps the component alias", () => {
+    expect(libModules([{ target: "pill.tsx", type: "registry:ui", content: "export const Pill = 1;\n" }], ["Pill"])).toBeUndefined();
+  });
+
+  it("is written to the index for a lib item only", () => {
+    const root = system();
+    const dir = join(root, "components", "utils");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, "registry-item.json"),
+      JSON.stringify({ name: "utils", title: "cn", description: "Helpers", files: [{ path: "utils.ts", target: "utils.ts", type: "registry:lib" }], meta: { owner: "@ds", maturity: { "base-ui": "stable" }, exports: ["cn"] } }),
+    );
+    writeFileSync(join(dir, "utils.ts"), "export function cn() {}\n");
+    const { index } = buildRegistry(root);
+    expect(index.items.find((i) => i.name === "utils")!.modules).toEqual({ "@/lib/utils": ["cn"] });
+    expect(index.items.find((i) => i.name === "pill")!.modules).toBeUndefined();
   });
 });

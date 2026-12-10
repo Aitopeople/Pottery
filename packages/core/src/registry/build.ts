@@ -143,6 +143,12 @@ export interface RegistryIndex {
     i18n?: ContentTranslations;
     implementations: Record<string, string>;
     exports: string[];
+    /**
+     * Where each export of a `registry:lib` file is imported from: `@/lib/format` → `formatMoney`, …. A lib
+     * file installs to src/lib, not under the component alias, and one item can ship several (utils does).
+     * Absent when the item ships no lib file that holds one of its exports.
+     */
+    modules?: Record<string, string[]>;
     reviews?: ComponentReviews;
     /** Read by Drift in a product, which has the built registry but not the sources. */
     classNameAccepts?: ClassNameAccepts;
@@ -348,6 +354,40 @@ interface DeclaredItem {
   dir: string;
 }
 
+/** The import path of a `registry:lib` file: `format.ts` → `@/lib/format`, `effects/index.ts` → `@/lib/effects`. */
+function libModulePath(target: string): string {
+  const base = target.replace(/\.[cm]?[jt]sx?$/, "");
+  return `@/lib/${base.endsWith("/index") ? base.slice(0, -"/index".length) : base}`;
+}
+
+/** What a file lets a page import by name: its own exports and the ones it re-exports (`export { a } from`). Types are left out. */
+function importableNames(code: string): string[] {
+  const out = new Set(exportedNames(code));
+  for (const m of code.matchAll(/^export\s*\{([^}]*)\}\s*from/gm)) {
+    for (const part of m[1].split(",")) {
+      const name = part.trim();
+      if (name && !name.startsWith("type ")) out.add(name.split(/\s+as\s+/).pop()!.trim());
+    }
+  }
+  return [...out];
+}
+
+/**
+ * The lib modules of an item and the declared exports each one holds, for `pottery find` to write the import
+ * line a page needs. An export goes to one module: the folder's index when it re-exports the name (what a
+ * page imports from), otherwise the first file that defines it. Undefined when no lib file holds an export.
+ */
+export function libModules(files: { target: string; type: string; content: string }[], exports: string[]): Record<string, string[]> | undefined {
+  const lib = files.filter((f) => f.type === "registry:lib").map((f) => ({ path: libModulePath(f.target), index: /(^|\/)index\.[cm]?[jt]sx?$/.test(f.target), names: new Set(importableNames(f.content)) }));
+  const ordered = [...lib.filter((f) => f.index), ...lib.filter((f) => !f.index)];
+  const modules: Record<string, string[]> = {};
+  for (const name of exports) {
+    const home = ordered.find((f) => f.names.has(name));
+    if (home) (modules[home.path] ??= []).push(name);
+  }
+  return Object.keys(modules).length ? modules : undefined;
+}
+
 /** Which item ships each importable module: `@/components/ui/button` → button, `@/lib/format` → utils. */
 function moduleOwners(items: DeclaredItem[]): Map<string, string> {
   const owners = new Map<string, string>();
@@ -437,6 +477,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
     const implVersions: Record<string, string> = {};
     // The index serves every implementation: an export bare in any of them is listed.
     const indexAccepts: ClassNameAccepts = {};
+    let modules: Record<string, string[]> | undefined;
     for (const impl of Object.keys(src.meta.maturity)) {
       const files = src.files
         .filter((f) => !f.implementation || f.implementation === impl)
@@ -448,6 +489,8 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
         }));
       const accepts = classNameAccepts(src, files.filter((f) => f.type === "registry:ui").map((f) => f.content));
       if (accepts) Object.assign(indexAccepts, accepts);
+      // Lib files are shared by the implementations in practice; the first one that has any speaks for the item.
+      modules ??= libModules(files, src.meta.exports);
       const item: RegistryItem = {
         $schema: "https://ui.shadcn.com/schema/registry-item.json",
         name: src.name,
@@ -486,6 +529,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
       ...(src.i18n ? { i18n: src.i18n } : {}),
       implementations: implVersions,
       exports: src.meta.exports,
+      ...(modules ? { modules } : {}),
       ...(src.meta.reviews ? { reviews: src.meta.reviews } : {}),
       ...(Object.keys(indexAccepts).length ? { classNameAccepts: indexAccepts } : {}),
       ...(src.meta.composition ? { composition: src.meta.composition } : {}),

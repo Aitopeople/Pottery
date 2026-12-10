@@ -14,8 +14,10 @@ export interface FindHit {
   id: string;
   /** What to write: a utility, a variable form, an import line, or for a template the command that installs it. */
   write: string;
-  /** Other forms of the same token (`text-primary` next to `bg-primary`). */
+  /** Other forms of the same token (`text-primary` next to `bg-primary`); for a component, what else the same file exports. */
   also?: string[];
+  /** Components that ship several lib files: every file's import path and its exports (`@/lib/format` → `formatMoney`, …). */
+  modules?: Record<string, string[]>;
   /** In the current language, falling back to English. */
   description?: string;
   /** Text search: the sum of each query word's best match. Value lookup: 1 when equal, falling to 0.5 at the tolerance. */
@@ -291,13 +293,30 @@ function tokenHit(token: ResolvedToken, score: number, hints: string[], locale?:
   };
 }
 
-function componentHit(component: CatalogComponent, alias: string, score: number, locale?: "en" | "ko"): FindHit {
-  const names = component.exports.length ? component.exports.slice(0, 1).join(", ") : component.title;
+/**
+ * The import line of a component. A component file is `<alias>/<name>`. An export of a lib file is imported
+ * from that file under `@/lib` (`cn` from `@/lib/utils`, `formatMoney` from `@/lib/format`), and since one
+ * item can ship several lib files, the line names the export the query asked for.
+ */
+function componentHit(component: CatalogComponent, alias: string, score: number, locale?: "en" | "ko", hints: string[] = []): FindHit {
+  const modules = Object.entries(component.modules ?? {});
+  const inLib = new Set(modules.flatMap(([, names]) => names));
+  const asked = new Set(hints);
+  // How many of the name's words the query has: "money format" is `formatMoney` (2), not `formatLocale` (1).
+  const matched = (name: string) => (asked.has(name.toLowerCase()) ? Infinity : tokenize(name).filter((w) => asked.has(w) || asked.has(singular(w))).length);
+  // A lib item has no one main export: `utils` is `cn`, but a search for money wants `formatMoney`. Ties keep the declared order.
+  const best = component.exports.filter((e) => inLib.has(e)).reduce<{ name?: string; n: number }>((b, e) => (matched(e) > b.n ? { name: e, n: matched(e) } : b), { n: 0 });
+  const first = best.name ?? component.exports[0];
+  const home = first === undefined ? undefined : modules.find(([, names]) => names.includes(first));
+  const from = home ? home[0] : `${alias}/${component.name}`;
+  // From a lib file: what else that file gives. Otherwise the component's other exports, without the lib ones.
+  const also = (home ? home[1] : component.exports.filter((e) => !inLib.has(e))).filter((e) => e !== first);
   return {
     kind: "component",
     id: component.name,
-    write: `import { ${names} } from "${alias}/${component.name}"`,
-    ...(component.exports.length > 1 ? { also: component.exports.slice(1) } : {}),
+    write: `import { ${first ?? component.title} } from "${from}"`,
+    ...(also.length ? { also } : {}),
+    ...(modules.length > 1 ? { modules: component.modules } : {}),
     description: localized(component.description, component.i18n, "description", locale),
     score,
     installed: component.installed,
@@ -380,7 +399,7 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
             ? catalogItemHit("effect", doc.effect, catalog.alias, score, options.locale)
             : doc.recipe
               ? catalogItemHit("recipe", doc.recipe, catalog.alias, score, options.locale)
-              : componentHit(doc.component!, catalog.alias, score, options.locale),
+              : componentHit(doc.component!, catalog.alias, score, options.locale, hints),
     );
   // Judged on the full ranking, so --limit 1 still says when the pick was a coin toss.
   return { query, ...(options.kind ? { kind: options.kind } : {}), ...ambiguity(ranked), hits };
