@@ -95,6 +95,12 @@ The same authoring shape as a component's, with three differences:
   `required: true` means the page cannot be built right without it: ask, or mark the assumption.
 - `meta.template.sampleTerms` are the words of the example domain (en and ko). They must not survive in a
   page built for another domain; the evals count them (`sampleLeak`).
+- `meta.template.surface` is `"app"` (a screen people work in) or `"marketing"` (a page people arrive at:
+  landing, sign-in). Drift's `scene-in-app` takes the template's name from the installed file's provenance line,
+  looks its surface up in the registry index, and warns about scroll scenes and marketing recipes on an app
+  template's page. The eight templates shipped in 0.2.0 do not
+  declare it and are taken as `"app"` by their names (`list-`, `detail-`, `form-`, `settings-`, `dashboard-`,
+  `queue-`, `status-`); a template with any other name declares it, or Drift does not know its surface.
 
 ## content.ts
 
@@ -298,12 +304,252 @@ parsing files is the product's job.
 The four templates already shipped move to `content.ts`, `## Context`, structured `notFor` and
 `sampleTerms` in the same batch; `list-page` also moves to the server-mode table and `table-query`.
 
+## Batch 3: the components the next templates stand on
+
+The next templates (`members-page`, `form-wizard`, `billing-page`, `auth-page`) need these first. The design,
+its reasons and what was left out are in `docs/plans/템플릿 3차 묶음 설계안.md`; this section and the next are
+what the work is built against. The props below are the contract; a component may add props, never rename or
+drop these.
+
+Three of the four are extensions, and an extension only adds: a page that passes none of the new props renders
+exactly as it does today, so the existing stories and tests stay as they are. Each extension adds its new
+states to spec.md and spec.ko.md with a story each, and `stepper` and `meter` keep passing the beta gates.
+
+**Stepper, a step that needs another look** (`stepper`, extended; stays beta).
+
+```tsx
+<Stepper
+  steps={[{ label: "Business details", state: "error" }, "Payout account", "Schedule", "Review"]}
+  current={3}
+  onStepSelect={(index) => goTo(index)}   // finished steps become buttons
+  labels={{ complete: "Completed", error: "Needs attention" }}
+/>
+```
+
+- `steps: (string | { label: string; state?: "error" })[]`. A string is a step as today. Complete, current and
+  upcoming still come from `current`.
+- `state: "error"` counts only on a step before `current`: a finished step holding a value to look at again.
+  Its circle shows an exclamation mark in place of the check, and `labels.error` ("Needs attention") is part of
+  the step's visible text, so the state is never colour alone. On `current` or a later step it is ignored.
+- `onStepSelect?: (index: number) => void`. With it, every step before `current` is a button named by the step
+  that calls it; `current` and later steps are never buttons. Without it Stepper holds no focusable element, as
+  today.
+- New states: `error` → `StepError`, `selectable` → `Selectable`. With `onStepSelect` the component is
+  interactive and gets a keyboard test (Tab reaches a finished step, Enter and Space call `onStepSelect`).
+- The spec's "Stepper only shows progress: steps are not links or buttons" becomes: it shows progress by
+  default, and with `onStepSelect` people can go back to a finished step. Still 3–5 steps.
+
+**Meter, amounts and a limit** (`meter`, extended; stays beta).
+
+```tsx
+<Meter
+  label="Messages sent" value={8200} max={10000}
+  valueLabel={(value, max) => `${count(value)} / ${count(max)}`}   // shown where the percentage is, and read as aria-valuetext
+  warnAt={0.8}                                                       // from this share of the range: near; past max: over
+  labels={{ near: "Close to the limit", over: "Over the limit" }}
+/>
+```
+
+- `valueLabel?: (value: number, max: number) => string`. Its text replaces the percentage beside the label and
+  is the meter's `aria-valuetext`. Without it the percentage shows, as today.
+- `warnAt?: number`, a share of the range from 0 to 1. With it the meter has a status: `over` when `value` is
+  above `max`, `near` when `(value - min) / (max - min)` is at least `warnAt`, none below. Without `warnAt` there
+  is no status and one look, as today.
+- A status shows as words after the value (`labels.near`, `labels.over`) and as the fill's colour (a
+  `color.warning` and a `color.danger` token the spec names, each with 3:1 against the track), and sets
+  `data-status` on the root. The words are always there, so it is never colour alone. Past `max` the bar stays
+  full.
+- New states: `near` → `NearLimit`, `over` → `OverLimit`, plus a story with `valueLabel`.
+- Meter says how close; what happens at the limit (billed per message, blocked) is the page's sentence.
+- The spec's "The meter has a single look: it doesn't turn a warning color near the maximum" becomes true only
+  without `warnAt`.
+
+**PasswordField** (`password-field`, new; experimental).
+
+```tsx
+<PasswordField
+  value={password} onChange={setPassword}
+  autoComplete="current-password"          // or "new-password"; required, password managers go by it
+  rules={[{ id: "length", label: "At least 12 characters", test: (value) => value.length >= 12 }]}
+  labels={{ show: "Show password", capsLock: "Caps Lock is on", met: "Met", unmet: "Not yet" }}
+/>
+```
+
+- `value: string`, `onChange: (value: string) => void`, `autoComplete: "current-password" | "new-password"`
+  (required). `id`, `name`, `required`, `disabled`, `aria-invalid` and `aria-describedby` go to the input, and
+  it sits in a Field like Input.
+- The reveal control is a toggle button after the input, in the tab order: `aria-pressed` says whether the
+  characters show, and its name (`labels.show`) does not change. Pressing it keeps focus where it is.
+  `revealable={false}` leaves it out.
+- `rules?: { id: string; label: string; test: (value: string) => boolean }[]`: a list under the field, shown
+  before anything is typed and tied to the input (`aria-describedby`). Each rule says in words whether it is met
+  (`labels.met`, `labels.unmet`) beside its mark. The list never blocks typing and never sets `aria-invalid`:
+  the page decides when a value is wrong, on blur or on submit.
+- While the input has focus and Caps Lock is on, `labels.capsLock` shows under it in a status region.
+- It never trims the value, blocks pasting or guesses strength. There is no second "confirm" input: the reveal
+  control is how people check what they typed.
+- States: `default`, `filled`, `revealed`, `caps-lock`, `rules` (none, some and all met), `invalid`, `disabled`,
+  `focus-visible`. A keyboard test covers the reveal control.
+
+**PageShell, narrow** (`page-shell`, extended; stays experimental): `width="narrow"`.
+
+```tsx
+<PageShell title="Sign in" width="narrow">…</PageShell>
+```
+
+- The header and the content share one centred column of `container.sm` (640px): `max-w-(--container-sm)` in
+  the component's `WIDTH` map. No new token.
+- For a page that is one short form with nothing beside it. A narrow page passes no `sidebar` and no
+  `filters`.
+- Variant `width-narrow` → `WidthNarrow`.
+- No slot for a logo: a template is content only, and the logo, the background and the viewport belong to the
+  product's layout.
+
+**Used as they are.** `input-otp` (`onValueComplete`, `autoComplete="one-time-code"`; resending is the page's),
+`MultiValueInput` from `search-panel` (the page checks each value and passes `aria-invalid`), `table`,
+`data-table`, `dialog`, `alert-dialog`, `avatar`, `description-list`, `masked-value`,
+`business-number-field` and `@/lib/format`.
+
+**Not components in this batch.** A role-by-permission table, an invite dialog, plan cards and a resend timer
+are parts of their templates. There is no `permission-table`, `invite-dialog`, `usage-meter` or radio card.
+
+## Batch 3: the templates
+
+| Template | The question | Example domain | Surface |
+| --- | --- | --- | --- |
+| `members-page` | Who is in this workspace, and what can each of them do? | The people of an academy's workspace (director, instructors, front desk) | `app` |
+| `form-wizard` | How do I get through this setup, one step at a time? | Setting up payouts: business details, payout account, schedule, review | `app` |
+| `billing-page` | What plan are we on, how much of it have we used, and what have we been charged? | A notification-sending service's subscription (messages sent, seats, storage) | `app` |
+| `auth-page` | How do I get in, and how do I get back in when I can't? | None; a made-up product name (Harbor) | `marketing` |
+
+Each declares `meta.template.surface` as in the table. The stories, `## Context` rows, `notFor`, keywords and
+sample terms of each are in the design document (§2.1 to §2.4); what follows fixes the names other work
+depends on. A part marked "from" is imported by path from the template that owns it and is not edited.
+
+Every service a page calls is a prop that returns a promise. A promise that rejects means the service could
+not be reached, and the page says so and keeps what was typed; a refusal the service decided is a resolved
+value, as below. None of the four templates fetches, stores a session or talks to a provider.
+
+**`members-page`** (`MembersPage`). `PageShell`, default width; "Invite" is the header's one action. Tabs for
+members, pending invitations and (with `RoleTable`) roles, each with its count.
+
+| Part | Role |
+| --- | --- |
+| `MemberTable`, `RoleControl`, `InviteDialog`, `PendingInvites`, `RemoveMember` | required |
+| `ListEmpty`, `ListError` (from `list-page`) | required |
+| `ListToolbar` (from `list-page`), `RoleTable`, `SeatUsage` | optional |
+| `MemberContact` (a phone number behind `MaskedValue`; Korean example only) | example |
+
+```ts
+invite(request: { emails: string[]; role: string }): Promise<{
+  results: { email: string; outcome: "sent" | "already-member" | "already-invited" | "no-seat" | "failed"; reason?: string }[];
+}>;
+changeRole(memberId: string, role: string): Promise<void>;
+removeMember(memberId: string): Promise<void>;
+resendInvite(inviteId: string): Promise<void>;
+revokeInvite(inviteId: string): Promise<void>;
+```
+
+`content.guard` names the role that must keep at least one member. The page works out from the rows who is the
+last one and blocks changing or removing them, saying why and what to do first; the service may still refuse.
+Must ship: `PendingInvites`, `InvitePartial`, `LastAdminBlocked`.
+
+**`form-wizard`** (`FormWizard`). `PageShell`, default width, the form no wider than `container.md` as in
+`form-page`. Three to five steps; the last is a review, not input.
+
+| Part | Role |
+| --- | --- |
+| `WizardSteps` (Stepper), `StepForm`, `StepBar`, `ReviewStep` | required |
+| `SaveError` (from `settings-page`), `DiscardChanges` (from `form-page`) | required |
+| `ResumeNotice`, `WizardDone`, `SettingsLoading` (from `settings-page`), `ListError` (from `list-page`) | optional |
+| `BusinessIdentity` (`BusinessNumberField` with `onVerify`; Korean example only) | example |
+
+`StepForm` renders a step with `FormSection`, `FormFields` and `validate` from `form-page`; `content.steps`
+holds each step's sections in the shape of `form-page`'s `sections`.
+
+```ts
+saveStep?(step: string, values: Values): Promise<void | { errors: Record<string, string> }>;   // with it, each Next saves and a draft can be resumed
+submit(values: Values): Promise<void | { errors: Record<string, string> }>;                    // errors by field name; the page finds each field's step
+draft?: { values: Partial<Values>; step: string; savedAt: Date };
+```
+
+Must ship: `EarlierStepError`, `Resumed`, `SaveDraft`.
+
+**`billing-page`** (`BillingPage`). `PageShell`, default width. In this order: what needs doing, how things
+stand, the record.
+
+| Part | Role |
+| --- | --- |
+| `BillingNotice`, `CurrentPlan`, `UsageMeters`, `InvoiceTable`, `BillingLoading` | required |
+| `ListError` (from `list-page`) | required |
+| `PaymentMethod`, `PlanOptions` | optional |
+| `TaxDetails` (tax-invoice details with a business number; Korean example only) | example |
+
+```ts
+retryPayment?(invoiceId: string): Promise<void>;
+changePlan?(planId: string): Promise<void>;
+resumePlan?(): Promise<void>;
+onUpdatePaymentMethod?(): void;   // leads to the payment provider's own screen; the page never takes card details
+```
+
+`content.currency` is required context: a billing page never inherits the example's currency or tax wording.
+Must ship: `NearLimit`, `PaymentFailed`, `PaymentRecovered`.
+
+**`auth-page`** (`AuthPage`). `PageShell` with `width="narrow"`. One template with a `kind`, as `status-page`
+has: `"sign-in"`, `"forgot-password"`, `"reset-password"`, `"verify-code"`. Sign-up, accepting an invitation,
+enrolling a second step, passkeys and identity checks by carrier are out. It does not authenticate: the product
+passes the functions below and owns tokens, sessions and where people go next. No other template imports its
+parts.
+
+| Part | Role |
+| --- | --- |
+| `SignInForm`, `ForgotForm`, `ResetForm`, `CodeForm`, `AuthNotice`, `AuthLinks` | required |
+| `ProviderButtons` (SSO and social sign-in; text only, the product's own list and icons) | optional |
+
+```ts
+signIn(credentials: { identifier: string; password: string }): Promise<
+  { status: "ok" } | { status: "needs-code" } | { status: "invalid" } | { status: "locked"; until?: Date } | { status: "rate-limited"; until?: Date }
+>;
+requestReset(identifier: string): Promise<{ status: "sent" } | { status: "rate-limited"; until?: Date }>;
+setPassword(password: string): Promise<{ status: "ok" } | { status: "expired" } | { status: "rejected"; rule?: string }>;
+verifyCode(code: string): Promise<
+  { status: "ok" } | { status: "invalid"; attemptsLeft?: number } | { status: "expired" } | { status: "locked"; until?: Date }
+>;
+resendCode(): Promise<{ status: "sent"; retryAfter: number } | { status: "rate-limited"; until?: Date }>;   // retryAfter in seconds
+reason?: "session-expired" | "signed-out" | "password-changed";   // why people are on sign-in, for AuthNotice
+link?: "valid" | "expired";                                        // for reset-password
+```
+
+`requestReset` has no "no such account" result, and the page's sentence after it is the same either way; the
+`invalid` sentence of `signIn` does not say which of the two values was wrong. `content.passwordRules` is
+required context, so the page's rules are the server's. Must ship: `SignInWrong`, `SignInLocked`,
+`ResetExpiredLink`, `VerifyResend`.
+
+**Korean parts.** `MemberContact`, `BusinessIdentity`, `TaxDetails` and the Korean sign-in providers in
+`ProviderButtons` come from `sample({ en: [], ko: […] })` in `content.ts` and render only in the Korean
+stories; each template has a test that the English page renders none of them. No provider's name is in the
+code, and no brand's logo or colour ships.
+
+**The shipped templates point here.** When the batch is merged, the `notFor` of `list-page`, `detail-page`,
+`form-page`, `settings-page`, `status-page` and `dashboard-overview` name the new templates where they now
+name `page-shell` (design document §6.3). Only the merge does this, since two templates' work would otherwise
+edit the same file.
+
+**Evals.** Tasks 17 to 22 are this batch's (12 to 16 measure effects): 17 a shop's operations team (fits
+`members-page`), 18 customers by tier (does not), 19 setting up a courier (fits `form-wizard`), 20 unpaid
+invoices for finance (does not fit `billing-page`), 21 an operator's sign-in (fits `auth-page`), 22 asking for
+the password again before a refund (does not).
+
 ## Working on templates in parallel
 
 Several branches build on this contract at once. To merge cleanly:
 
 - Do not commit generated output: `design-system/registry/**` and `examples/**` copies are rebuilt once,
   when the branches are merged.
+- Edit only your own template's or component's folder. A part imported from another template is read, not
+  changed: wrap it in your own template, and leave a note for the merge about what it lacked.
+- A component whose contract here turns out to be short of what a template needs is changed in this file
+  first, not in the template's branch.
 - New user-facing strings need English and Korean, as everywhere in the repository.
 - A part that two templates need is written once, in the template that needs it first, and imported by
   path from the other; promoting it to a block is a later decision.
