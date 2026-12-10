@@ -215,8 +215,40 @@ export function compileTimeFindings(probe: Probe, states: { id: string | null; s
   return out;
 }
 
-/** The tier a cost in ms per frame at 1280×720 on SwiftShader falls in (README, Budgets). */
-export const tierOf = (ms: number): Tier => (ms <= 25 ? "T1" : ms <= 100 ? "T2" : "T3");
+/**
+ * The tier a cost falls in, as a multiple of the baseline (a flat one-sin gradient at 1280×720, timed in the
+ * same browser in the same run; README, Budgets). Absolute milliseconds on SwiftShader swing two-fold with
+ * the machine's load, the ratio does not.
+ */
+export const TIER_RATIO = { T1: 16, T2: 64 } as const;
+export const tierOf = (ratio: number): Tier => (ratio <= TIER_RATIO.T1 ? "T1" : ratio <= TIER_RATIO.T2 ? "T2" : "T3");
+
+/**
+ * The baseline: a flat gradient with one sin, drawn at 1280×720 on a canvas of its own, one untimed draw,
+ * then the mean of ten draws each read back. Runs in the page so it shares the stills' browser and load.
+ */
+export async function measureBaseline(page: PwPage): Promise<number | null> {
+  return (await page.evaluate(`(() => {
+    const c = document.createElement("canvas"); c.width = 1280; c.height = 720;
+    const gl = c.getContext("webgl2", { antialias: false });
+    if (!gl) return null;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, "#version 300 es\\nvoid main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}"));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "#version 300 es\\nprecision highp float; uniform float t; out vec4 o; void main(){ vec2 uv=gl_FragCoord.xy/vec2(1280.,720.); o=vec4(mix(vec3(.1,.2,.5),vec3(.9,.4,.2),uv.y+.1*sin(uv.x*6.+t)),1.); }"));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+    gl.useProgram(p);
+    const t = gl.getUniformLocation(p, "t"), px = new Uint8Array(4);
+    const draw = (i) => { gl.uniform1f(t, i * 0.1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    draw(0);
+    const start = performance.now();
+    for (let i = 1; i <= 10; i++) draw(i);
+    const ms = (performance.now() - start) / 10;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return ms;
+  })()`)) as number | null;
+}
 const RANK: Record<string, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
 const FULL_HD_ISH = 1280 * 720;
 
@@ -225,12 +257,14 @@ export interface TierMeasure {
   declared: string;
   /** Mean of the stills' frameMs, scaled to a 1280×720 canvas. */
   ms: number;
+  /** `ms` over the baseline measured in the same run. */
+  ratio: number;
   measured: Tier;
   samples: number;
 }
 
-/** Each canvas's stills averaged and scaled to 1280×720 by its pixel count. */
-export function measureTiers(samples: ProbeCanvas[][]): TierMeasure[] {
+/** Each canvas's stills averaged, scaled to 1280×720 by its pixel count and divided by the baseline. */
+export function measureTiers(samples: ProbeCanvas[][], baselineMs: number): TierMeasure[] {
   const by = new Map<string, { declared: string; sum: number; n: number }>();
   for (const canvases of samples) {
     for (const c of canvases) {
@@ -241,14 +275,18 @@ export function measureTiers(samples: ProbeCanvas[][]): TierMeasure[] {
       by.set(c.id, entry);
     }
   }
-  return [...by].map(([id, { declared, sum, n }]) => ({ id, declared, ms: Math.round((sum / n) * 10) / 10, measured: tierOf(sum / n), samples: n }));
+  const base = baselineMs > 0 ? baselineMs : 1;
+  return [...by].map(([id, { declared, sum, n }]) => {
+    const ratio = sum / n / base;
+    return { id, declared, ms: Math.round((sum / n) * 10) / 10, ratio: Math.round(ratio * 10) / 10, measured: tierOf(ratio), samples: n };
+  });
 }
 
 export function tierFindings(measures: TierMeasure[]): VerifyFinding[] {
   const m = t().verify;
   return measures
     .filter((x) => x.declared !== "T0" && RANK[x.declared] !== undefined && RANK[x.declared] < RANK[x.measured])
-    .map((x) => ({ kind: "effect-tier" as const, severity: "warn" as const, message: m.tierLow(x.id, x.declared, x.measured, x.ms), nodes: [x.id] }));
+    .map((x) => ({ kind: "effect-tier" as const, severity: "warn" as const, message: m.tierLow(x.id, x.declared, x.measured, x.ratio, x.ms), nodes: [x.id] }));
 }
 
 /** Requests that left the preview's origin. A page with effects fetches nothing from elsewhere. */

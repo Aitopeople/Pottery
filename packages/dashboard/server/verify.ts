@@ -19,6 +19,7 @@ import {
   IMMERSIVE,
   isEffectsError,
   MEASURE_TIMES,
+  measureBaseline,
   measureTiers,
   MOTION_ATTR,
   NO_GPU,
@@ -770,7 +771,10 @@ async function captureFilmstripRow(
     const captured = await captureStill(context, { time, progress: 0 }, prepare, SETTLE);
     if (captured.probe) samples.push(captured.probe.canvases);
   }
-  const measures = measureTiers(samples);
+  const basePage = await context.newPage();
+  const baselineMs = (await measureBaseline(basePage).catch(() => null)) ?? 0;
+  await basePage.close();
+  const measures = measureTiers(samples, baselineMs);
   const slowest = [...measures].sort((a, b) => b.ms - a.ms)[0];
   const compiles = samples.flat().map((c) => c.compileMs).filter((ms): ms is number => ms !== null);
   return {

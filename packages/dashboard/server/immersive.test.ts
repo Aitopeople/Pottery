@@ -101,16 +101,16 @@ describe("compileTimeFindings", () => {
 });
 
 describe("tiers", () => {
-  it("measures each canvas over its stills, scaled to 1280×720, and reports a declared tier below it", () => {
-    expect([tierOf(25), tierOf(25.1), tierOf(100), tierOf(140)]).toEqual(["T1", "T2", "T2", "T3"]);
-    // Half the pixels at 20 ms is 40 ms at 1280×720.
+  it("measures each canvas over its stills, scaled to 1280×720, against the baseline, and reports a declared tier below it", () => {
+    expect([tierOf(16), tierOf(16.1), tierOf(64), tierOf(90)]).toEqual(["T1", "T2", "T2", "T3"]);
+    // Half the pixels at 20 ms is 40 ms at 1280×720: 20× a 2 ms baseline.
     const samples = [[canvas({ frameMs: 18, pixels: 460_800 }), canvas({ id: "bg", tier: "T2", frameMs: 30 })], [canvas({ frameMs: 22, pixels: 460_800 }), canvas({ id: "bg", tier: "T2", frameMs: null })]];
-    const measures = measureTiers(samples);
+    const measures = measureTiers(samples, 2);
     expect(measures).toEqual([
-      { id: "hero", declared: "T1", ms: 40, measured: "T2", samples: 2 },
-      { id: "bg", declared: "T2", ms: 30, measured: "T2", samples: 1 },
+      { id: "hero", declared: "T1", ms: 40, ratio: 20, measured: "T2", samples: 2 },
+      { id: "bg", declared: "T2", ms: 30, ratio: 15, measured: "T1", samples: 1 },
     ]);
-    expect(tierFindings(measures)).toEqual([{ kind: "effect-tier", severity: "warn", message: "canvas hero is declared T1 but measures T2: 40 ms a frame at 1280×720 on SwiftShader", nodes: ["hero"] }]);
+    expect(tierFindings(measures)).toEqual([{ kind: "effect-tier", severity: "warn", message: "canvas hero is declared T1 but measures T2: 20× the baseline gradient (40 ms a frame at 1280×720 on SwiftShader)", nodes: ["hero"] }]);
   });
 });
 
