@@ -18,6 +18,7 @@
       "@/components/ui/effects/gradient-map": ["./effects/gradient-map/gradient-map.ts"],
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
       "@/components/ui/effects/halftone": ["./effects/halftone/halftone.ts"],
+      "@/components/ui/effects/ripple": ["./effects/ripple/ripple.ts"],
       "@/components/ui/effects/tone": ["./effects/tone/tone.ts"],
       "@/components/ui/effects/vignette": ["./effects/vignette/vignette.ts"],
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
