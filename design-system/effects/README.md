@@ -344,10 +344,25 @@ scale it back by ×1.1; after three round trips the scale stays.
 ## Stills and verify
 
 - `frame` (ms) and `seed` decide a still. `firstFrameOffset` is added, so frame 0 already looks finished.
-- verify sets `window.__POTTERY_STILL__ = { frame, progress }` before the page loads and scrolls the document to
-  `progress × (scrollHeight − innerHeight)`. The runtime then renders once, with no frame loop, uses
+- verify sets `window.__POTTERY_STILL__ = { frame, progress, pointer? }` before the page loads and scrolls the
+  document to `progress × (scrollHeight − innerHeight)`. The runtime then renders once, with no frame loop, uses
   `progress` for every scroll binding and `Ctx.progress`, holds `intro` at 1, and sets `data-state="still"`.
   It then times the still (one untimed warm-up draw, then ten draws each read back) for `frameMs`.
+- **A still's pointer.** Without `pointer` a still has no pointer: bindings rest, `Ctx.pointer` is (−1, −1).
+  With it, the pointer is exactly where the still says, in the canvas's uv with y up (as `Ctx.pointer`):
+
+```ts
+pointer?: [u, v]                                  // the pointer has rested here for 1 s
+        | { path: [u, v][]; stepMs: number }      // it has just traced this path, a point every stepMs (≤ 64 points)
+```
+
+  The runtime starts from empty state (each layer's cpu state, every history buffer) and draws one frame per
+  point, `stepMs` apart, with the clock held on `frame`; the last frame is the still. `Ctx.pointer`,
+  `frame.pointer` and pointer bindings take each point's value with no smoothing, so only state that an effect
+  keeps itself (a trail, an eased presence, a history layer) depends on the path. `[u, v]` is a path of one
+  point with a step of 1000 ms: state that eases toward the pointer has arrived. Same request, same pixels,
+  however often the still is drawn. On a coarse pointer and under reduced motion the request's pointer is
+  ignored, as the real one is: the still is the one without it.
 - **Filmstrip**: for each story tagged `immersive`, stills at times 0, 1.2 s and 4 s and scroll progress 0,
   0.25, 0.5, 0.75 and 1, under `default`, `colorScheme:dark`, `motion:reduce` and `viewport:360 input:touch`,
   joined into `.pottery/verify/<story>/filmstrip.png`, with `filmstrip.json`:
@@ -424,6 +439,8 @@ pipeline) exports `resolveColor(token: string, el: Element): Oklab` and `watchTh
 interface EffectsProbe {
   canvases: { id: string; state: CanvasState; tier: Tier; passes: number; cost: number; renderScale: number;
               pixels: number; contexts: number; compileMs: number; frameMs: number | null; idle: boolean;
+              pointer: boolean;          // the canvas responds to the pointer
+              layers: { id: string; effect: string; tier: Tier; budget: Tier; visible: boolean }[];
               reason: string | null;     // when unavailable: no-webgl2, no-context, context-lost, compile, out-of-memory
               error: { layer: string; effect: string; line: number; column: number; message: string } | null }[];
   contexts: number;                      // live WebGL contexts on the page
@@ -435,6 +452,14 @@ interface EffectsProbe {
 `frameMs` is the mean of the last 30 frames' CPU+GPU time measured with a fence, or of the timed draws of a
 still. `idle` is true when no frame loop is scheduled. An entry's element is the one with
 `data-effect-id="<id>"`.
+
+`pointer` is true when a layer's GLSL reads `c.pointer`, a layer's cpu step has read `frame.pointer`, or a prop
+is bound to the pointer. A cpu step is known only once it has run, so read it after the first frame (for a
+still, once `frameMs` is set). It says the canvas reads the pointer, not that the pointer is on: a coarse
+pointer or reduced motion turns it off without changing this. `layers` lists every layer depth first, with the
+tier it renders as and the tier it counts as in the page budget (`budget`, lower than `tier` for a configuration
+in the effect's `budgetWhen`); `visible` is false for a layer that is only read as a mask or a shape. `cost`
+sums the budget tiers of the layers the plan draws.
 
 ## registry-item.json
 

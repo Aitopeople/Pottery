@@ -26,5 +26,5 @@ export type {
 } from "../types";
 export { EffectCompileError } from "../types";
 export { readLayers } from "../define";
-export { locateGlslErrors, planTree } from "./compile";
+export { budgetTier, locateGlslErrors, planTree, readsPointer } from "./compile";
 export { isDark, resolveColor, watchTheme, type Oklab } from "./color";

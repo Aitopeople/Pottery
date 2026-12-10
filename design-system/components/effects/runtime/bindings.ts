@@ -186,6 +186,8 @@ export interface BindingFrame {
   reduced: boolean;
   /** The pointer's uv over this canvas (y up), or null when there is none or the pointer is coarse. */
   pointer: [number, number] | null;
+  /** A still placed the pointer: a pointer binding gives that position's value, with no smoothing toward it. */
+  snapPointer?: boolean;
   scrollY: number;
   /** px/s. */
   scrollVelocity: number;
@@ -310,7 +312,7 @@ export class BindingSet {
         let settling = false;
         if (f.reduced) b.smooth = undefined;
         else {
-          if (!b.smooth) b.smooth = new Smoothed2(tx, ty);
+          if (!b.smooth || f.snapPointer) b.smooth = new Smoothed2(tx, ty);
           settling = b.smooth.step(tx, ty, f.dtMs, bind.smoothing ?? DEFAULT_TAU_MS);
         }
         const x = mix(lo, hi, b.smooth ? b.smooth.x : tx);

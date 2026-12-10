@@ -329,6 +329,8 @@ export interface AuthorCode {
   extras: Set<string>;
   /** Reads c.time, c.pointer, c.progress or c.reveal. */
   readsChanging: boolean;
+  /** Reads c.pointer. */
+  readsPointer: boolean;
   /** Calls textureLod: its input gets mipmaps. */
   usesLod: boolean;
   /** Preprocess textures the code samples (t_<name>). */
@@ -440,6 +442,7 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   const rename = new Set<string>(g.names);
   const warnings: AuthorCode["warnings"] = [];
   let readsChanging = false;
+  let readsPointer = false;
   let readsDark: Token | undefined;
   let usesLod = false;
   // A generator's declared reveal is applied by the compiler; reading c.reveal too would apply it twice.
@@ -457,6 +460,7 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
     const member = prev?.text === ".";
     if (member) {
       if (CHANGING.has(t.text)) readsChanging = true;
+      if (t.text === "pointer") readsPointer = true;
       if (t.text === "reveal" && revealed)
         throw fail(def, t, `the runtime applies reveal "${def.reveal}" to this layer, so reading c.reveal applies it twice: remove it, or declare reveal: "none" to place the intro by hand`);
       if (t.text === "dark") readsDark ??= t;
@@ -540,7 +544,7 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   if (def.themes?.light && !readsDark) throw fail(def, null, `themes.light is "${def.themes.light}", but the GLSL never reads c.dark: draw the light theme's picture, or remove themes`);
 
   const loops = readLoops(def, tokens.filter((t) => !t.pp));
-  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, usesLod, textures, hasEdge: edges.length > 0, loops, warnings };
+  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, readsPointer, usesLod, textures, hasEdge: edges.length > 0, loops, warnings };
 }
 
 function readBound(toks: Token[]): Bound | undefined {

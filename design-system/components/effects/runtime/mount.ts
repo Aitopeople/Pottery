@@ -22,7 +22,7 @@ import { Governor } from "./governor";
 import * as peers from "./peers";
 import type { CompileEnv, CtxValues, FrameInfo, LayerNode, Oklab, PassSpec, Plan, Tier } from "./peers";
 import { DEFAULT_TAU_MS, Smoothed2, isFinePointer, pointerSample, subscribePointer } from "./pointer";
-import { registerProbe, stillRequest, type CanvasState, type ProbeCanvas, type ProbeError, type StillRequest } from "./probe";
+import { registerProbe, stillRequest, type CanvasState, type ProbeCanvas, type ProbeError, type StillPoint, type StillRequest } from "./probe";
 import { PixelBudget, desiredPixels, dprCap, observeSize, pageBudget, passSize, renderSize, type MeasuredSize, type RenderSize } from "./sizing";
 import { PingPong, createNoiseTexture, createTarget, deleteTarget, enableFloatTargets, updateMipmaps, type Target } from "./textures";
 import { cached as cachedPreprocess } from "./preprocess";
@@ -218,6 +218,10 @@ class EffectMount implements ContextClient, EffectHandle {
   private introElapsedMs = 0;
   private readonly pointer = new Smoothed2(-1, -1);
   private pointerKnown = false;
+  /** Where a still's pointer is while its path replays and after; null in a still without one. */
+  private stillPoint: StillPoint | null = null;
+  /** A layer's cpu step has read `frame.pointer` (the probe's `pointer`). */
+  private cpuReadPointer = false;
   private colorCache = new Map<string, Oklab>();
   private extras = new Map<string, Record<string, unknown>>();
   /** Each layer's cpu state, kept while the layer is mounted. */
@@ -613,9 +617,14 @@ class EffectMount implements ContextClient, EffectHandle {
     if (this.still && this.preWaiting()) return this.pending !== null;
     const start = performance.now();
     if (!this.clock.gates.paused) this.introElapsedMs += tick.dt;
-    const settling = this.draw(gl, tick);
+    const path = this.stillPath();
+    const settling = path ? this.replayStill(gl, tick, path) : this.draw(gl, tick);
     // Not before the canvas has a size: draw() returns at once then, and the timing would be of nothing drawn.
-    if (this.still && !this.stillMeasured && this.size.width > 0) this.measureStill(gl, tick);
+    if (this.still && !this.stillMeasured && this.size.width > 0) {
+      this.measureStill(gl, tick);
+      // The timed draws stepped the layers' state again; what stays on screen is the replay, whatever ran before it.
+      if (path) this.replayStill(gl, tick, path);
+    }
     if (!this.fence && !this.still) {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (sync) {
@@ -659,6 +668,39 @@ class EffectMount implements ContextClient, EffectHandle {
     return true;
   }
 
+  /**
+   * The pointer path a still asked for, when the pointer counts here: on a coarse pointer and under reduced
+   * motion the canvas ignores it, as it ignores the real one.
+   */
+  private stillPath(): NonNullable<StillRequest["pointer"]> | null {
+    return this.still?.pointer && this.fine && !this.reduced ? this.still.pointer : null;
+  }
+
+  /**
+   * Draw a still with a pointer: from empty state (cpu state, history buffers), one frame per point of the path,
+   * `stepMs` apart, the pointer exactly on each point. The last frame is the still. Starting empty every time
+   * keeps the picture the same however often the still is drawn.
+   */
+  private replayStill(gl: WebGL2RenderingContext, tick: FrameTick, pointer: NonNullable<StillRequest["pointer"]>): boolean {
+    if (this.sizeDirty) this.applySize();
+    if (this.size.width === 0) return false;
+    this.cpuState.clear();
+    this.pointerKnown = false;
+    for (const t of this.targets.values()) {
+      if (!(t instanceof PingPong)) continue;
+      for (const side of [t.read, t.write]) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, side.framebuffer);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
+    }
+    for (const point of pointer.path) {
+      this.stillPoint = point;
+      this.draw(gl, { ...tick, dt: pointer.stepMs });
+    }
+    return false;
+  }
+
   /** Draw every pass; returns true while a binding is still settling. */
   private draw(gl: WebGL2RenderingContext, tick: FrameTick): boolean {
     const active = this.active!;
@@ -678,7 +720,8 @@ class EffectMount implements ContextClient, EffectHandle {
     const dt = this.clock.gates.paused ? 0 : tick.dt;
     let settling = false;
     if (pointerTarget) {
-      if (!this.pointerKnown) this.pointer.jump(pointerTarget[0], pointerTarget[1]);
+      // A still's pointer is exactly where it was put: no easing toward it.
+      if (!this.pointerKnown || this.still) this.pointer.jump(pointerTarget[0], pointerTarget[1]);
       else if (this.pointer.step(pointerTarget[0], pointerTarget[1], dt, DEFAULT_TAU_MS)) settling = true;
       this.pointerKnown = true;
     } else {
@@ -690,9 +733,10 @@ class EffectMount implements ContextClient, EffectHandle {
       dtMs: dt,
       time: this.clock.time,
       // A still is not reduced motion: its scroll bindings follow its progress. It holds the rest by
-      // itself: no pointer, no velocity, the intro done.
+      // itself: no velocity, the intro done, and no pointer unless the still places one.
       reduced: this.reduced,
-      pointer: pointerTarget && !this.still ? [clamp01(pointerTarget[0]), clamp01(pointerTarget[1])] : null,
+      pointer: pointerTarget ? [clamp01(pointerTarget[0]), clamp01(pointerTarget[1])] : null,
+      snapPointer: this.still !== null,
       scrollY: scrollRead.y,
       scrollVelocity: this.still ? 0 : scrollRead.velocity,
       progress: progressOf,
@@ -806,6 +850,7 @@ class EffectMount implements ContextClient, EffectHandle {
 
   private runCpu(ctx: CtxValues, tick: FrameTick): void {
     this.extras.clear();
+    const self = this;
     const frame: FrameInfo = {
       time: ctx.time,
       frame: this.clock.elapsedMs,
@@ -813,7 +858,11 @@ class EffectMount implements ContextClient, EffectHandle {
       seed: ctx.seed,
       progress: ctx.progress,
       reveal: ctx.reveal,
-      pointer: ctx.pointer,
+      // Read through a getter, so the probe can say whether any cpu step follows the pointer.
+      get pointer() {
+        self.cpuReadPointer = true;
+        return ctx.pointer;
+      },
       res: ctx.res,
       dark: ctx.dark,
     };
@@ -914,7 +963,9 @@ class EffectMount implements ContextClient, EffectHandle {
 
   /** The pointer over this canvas in uv (y up), unclamped; null without a fine pointer on the page. */
   private pointerUv(): [number, number] | null {
-    if (!this.fine || this.reduced || this.still || !this.uses.pointer) return null;
+    // A still has the pointer only where its request put it (replayStill), and only when the gates below hold.
+    if (this.still) return this.stillPoint && this.fine && !this.reduced ? [this.stillPoint[0], this.stillPoint[1]] : null;
+    if (!this.fine || this.reduced || !this.uses.pointer) return null;
     const s = pointerSample();
     if (!s.inside || s.version === 0) return null;
     return [(s.x - this.rect.left) / this.rect.width, 1 - (s.y - this.rect.top) / this.rect.height];
@@ -1277,6 +1328,20 @@ class EffectMount implements ContextClient, EffectHandle {
       },
       get idle() {
         return self.clock.idle;
+      },
+      get pointer() {
+        if (self.cpuReadPointer || self.bindings.kinds.has("pointer")) return true;
+        for (const node of self.layers.values()) if (peers.readsPointer(node.effect)) return true;
+        return false;
+      },
+      get layers() {
+        return [...self.layers.values()].map((node) => ({
+          id: node.id,
+          effect: node.effect.name,
+          tier: node.effect.tier,
+          budget: peers.budgetTier(node.effect, node.props),
+          visible: node.common.visible !== false,
+        }));
       },
       get reason() {
         if (self._state !== "unavailable") return null;
