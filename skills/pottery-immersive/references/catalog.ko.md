@@ -89,7 +89,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 
 `<FlowField>` · generator · T2 · 패스 2. 잉크처럼 흐르고 말려 드는 색의 주름.
 
-- `colors`: 색 토큰 2–8개 (`--color-primary-subtle`, `--color-info-line`, `--color-info-subtle`, `--color-info-line`)
+- `colors`: 색 토큰 2–8개 (`--color-decor-1-soft`, `--color-decor-2`, `--color-decor-2-soft`, `--color-decor-1`)
 - `scale`: 0.5–4 (1.6)
 - `warp`: 0–3 (1.4). 바인딩: `scroll`, `intro`, `pointer`
 - `levels`: 1–2, 정수 (2). 컴파일 시점
@@ -100,7 +100,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 `<GrainGradient>` · generator · T1 · 패스 1. 거친 인쇄 질감의 경계로 나뉜 색 띠 도형.
 
 - `shape`: `"wave"` | `"ripple"` | `"blob"` | `"sphere"` (`"wave"`). 컴파일 시점
-- `colors`: 색 토큰 2–8개 (`--color-surface`, `--color-primary-subtle`, `--color-info-line`, `--color-primary`)
+- `colors`: 색 토큰 2–8개 (`--color-surface`, `--color-decor-1-soft`, `--color-decor-2`, `--color-primary`)
 - `steps`: 2–16, 정수 (7)
 - `softness`: 0–1 (0.3)
 - `grain`: 0–1 (0.5). 바인딩: `scroll`, `intro`
@@ -141,7 +141,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 `<LiquidMetal>` · generator · T2 · 패스 2. 도형 위를 흐르며 윤곽을 따라 휘는 크롬 띠.
 
 - `shape`: 같은 캔버스에 있는 shape 레이어의 `id`. 금속이 채우는 shape 레이어
-- `stops`: `{ color, at }` 정지점 2–8개 (`--color-fg` 위치 0, `--color-surface` 위치 0.3, `--color-fg-subtle` 위치 0.5, `--color-surface-subtle` 위치 0.78, `--color-fg` 위치 1). 띠 한 주기. 처음과 끝을 같은 색으로 두면 이음매 없이 반복된다
+- `stops`: `{ color, at }` 정지점 2–8개 (`--color-fg` 위치 0, `--color-fg-subtle` 위치 0.3, `--color-fg` 위치 0.5, `--color-fg-subtle` 위치 0.78, `--color-fg` 위치 1). 띠 한 주기. 처음과 끝을 같은 색으로 두면 이음매 없이 반복된다
 - `repetition`: 0.5–12 (3). 캔버스 높이에 들어가는 띠 주기 수
 - `bend`: 0–4 (1.6). 띠가 윤곽을 따라 안쪽으로 휘는 정도
 - `distortion`: 0–1.5 (0.35). 바인딩: `scroll`, `intro`, `pointer`; 노이즈가 띠를 일렁이게 하는 정도
@@ -157,7 +157,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 
 `<MeshGradient>` · generator · T1 · 패스 1. 부드러운 색면이 서로 흘러드는 그라디언트.
 
-- `colors`: 색 토큰 2–8개 (`--color-primary-subtle`, `--color-info-line`, `--color-info-subtle`, `--color-success-line`, `--color-primary-subtle`, `--color-info-line`)
+- `colors`: 색 토큰 2–8개 (`--color-decor-1-soft`, `--color-decor-2`, `--color-decor-2-soft`, `--color-decor-3`, `--color-decor-1-soft`, `--color-decor-2`)
 - `count`: 2–8, 정수 (6)
 - `swirl`: -1–1 (0.35). 바인딩: `pointer`, `scroll`
 - `distortion`: 0–1 (0.6). 바인딩: `scroll`, `intro`
@@ -318,7 +318,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 
 `<CursorLight>` · pointwise · T1 · 패스 1. 아래 레이어 위에서 포인터를 따라다니는 부드러운 빛.
 
-- `color`: 색 토큰 하나 (`--color-primary`). 빛의 색. subtle 토큰은 다크 테마에서 어두워지므로 진한 토큰을 쓴다
+- `color`: 색 토큰 하나 (`--color-decor-glow`). 빛의 색. glow 토큰이나 다른 진한 토큰을 쓴다. subtle 토큰은 다크 테마에서 어두워진다
 - `radius`: 20–1200 (240). 바인딩: `scroll`, `intro`; 빛의 반지름(CSS px)
 - `strength`: 0–2 (0.8). 바인딩: `pointer`, `scroll`, `intro`
 - `follow`: `true` | `false` (`true`). 포인터 위에 놓인다. false면 position에 고정한다

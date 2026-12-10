@@ -89,7 +89,7 @@ How to read it:
 
 `<FlowField>` · generator · T2 · passes 2. Ink-like folds of color that flow and curl.
 
-- `colors`: 2–8 color tokens (`--color-primary-subtle`, `--color-info-line`, `--color-info-subtle`, `--color-info-line`)
+- `colors`: 2–8 color tokens (`--color-decor-1-soft`, `--color-decor-2`, `--color-decor-2-soft`, `--color-decor-1`)
 - `scale`: 0.5–4 (1.6)
 - `warp`: 0–3 (1.4). binds: `scroll`, `intro`, `pointer`
 - `levels`: 1–2, whole (2). compile-time
@@ -100,7 +100,7 @@ How to read it:
 `<GrainGradient>` · generator · T1 · passes 1. Banded color shapes with grainy, printed edges.
 
 - `shape`: `"wave"` | `"ripple"` | `"blob"` | `"sphere"` (`"wave"`). compile-time
-- `colors`: 2–8 color tokens (`--color-surface`, `--color-primary-subtle`, `--color-info-line`, `--color-primary`)
+- `colors`: 2–8 color tokens (`--color-surface`, `--color-decor-1-soft`, `--color-decor-2`, `--color-primary`)
 - `steps`: 2–16, whole (7)
 - `softness`: 0–1 (0.3)
 - `grain`: 0–1 (0.5). binds: `scroll`, `intro`
@@ -141,7 +141,7 @@ How to read it:
 `<LiquidMetal>` · generator · T2 · passes 2. Chrome bands flowing over a shape, bending around its outline.
 
 - `shape`: the `id` of a shape layer in the same canvas. The shape the metal fills
-- `stops`: 2–8 stops of `{ color, at }` (`--color-fg` at 0, `--color-surface` at 0.3, `--color-fg-subtle` at 0.5, `--color-surface-subtle` at 0.78, `--color-fg` at 1). One period of the bands; make the first and last the same color so they repeat seamlessly
+- `stops`: 2–8 stops of `{ color, at }` (`--color-fg` at 0, `--color-fg-subtle` at 0.3, `--color-fg` at 0.5, `--color-fg-subtle` at 0.78, `--color-fg` at 1). One period of the bands; make the first and last the same color so they repeat seamlessly
 - `repetition`: 0.5–12 (3). Band periods across the canvas's height
 - `bend`: 0–4 (1.6). How far the bands follow the outline inward
 - `distortion`: 0–1.5 (0.35). binds: `scroll`, `intro`, `pointer`; How much noise ripples the bands
@@ -157,7 +157,7 @@ How to read it:
 
 `<MeshGradient>` · generator · T1 · passes 1. Soft color fields drifting into each other.
 
-- `colors`: 2–8 color tokens (`--color-primary-subtle`, `--color-info-line`, `--color-info-subtle`, `--color-success-line`, `--color-primary-subtle`, `--color-info-line`)
+- `colors`: 2–8 color tokens (`--color-decor-1-soft`, `--color-decor-2`, `--color-decor-2-soft`, `--color-decor-3`, `--color-decor-1-soft`, `--color-decor-2`)
 - `count`: 2–8, whole (6)
 - `swirl`: -1–1 (0.35). binds: `pointer`, `scroll`
 - `distortion`: 0–1 (0.6). binds: `scroll`, `intro`
@@ -318,7 +318,7 @@ How to read it:
 
 `<CursorLight>` · pointwise · T1 · passes 1. A soft light that follows the pointer over the layers below.
 
-- `color`: one color token (`--color-primary`). The light's color; a strong token, since a subtle one turns dark in the dark theme
+- `color`: one color token (`--color-decor-glow`). The light's color; the glow token or another strong one, since a subtle one turns dark in the dark theme
 - `radius`: 20–1200 (240). binds: `scroll`, `intro`; Light radius in CSS px
 - `strength`: 0–2 (0.8). binds: `pointer`, `scroll`, `intro`
 - `follow`: `true` | `false` (`true`). Sit on the pointer; false holds the light at position
