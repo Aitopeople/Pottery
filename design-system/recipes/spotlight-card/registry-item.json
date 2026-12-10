@@ -1,0 +1,26 @@
+{
+  "name": "spotlight-card",
+  "title": "Spotlight card",
+  "description": "A card whose surface and border light up under a mouse or pen. Static on touch, listeners removed with one AbortController, the light hidden from assistive technology",
+  "i18n": {
+    "ko": {
+      "title": "스포트라이트 카드",
+      "description": "마우스나 펜 아래에서 표면과 테두리가 밝아지는 카드. 터치에서는 정적이고, 리스너는 AbortController 하나로 정리하며, 빛은 보조 기술에서 숨긴다"
+    }
+  },
+  "registryDependencies": ["utils"],
+  "files": [
+    { "path": "spotlight-card.tsx", "target": "recipes/spotlight-card.tsx", "type": "registry:ui" },
+    { "path": "spotlight-card.stories.tsx", "target": "recipes/spotlight-card.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "light",
+      "loops": false,
+      "needs": []
+    }
+  }
+}
