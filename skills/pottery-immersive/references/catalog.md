@@ -31,7 +31,7 @@ How to read it:
 | `neon` | generator | T1 | 1 | night, retro, bold, glow | A neon tube along a shape's outline: white-hot core, colored halo, optional flicker |
 | `paper-texture` | generator | T0 | 1 | warm, crafted, editorial, calm | A still sheet of paper with grain, fibers and folds |
 | `plasma-volume` | generator | T2 | 2 | dramatic, futuristic, energetic, night | Glowing sheets of plasma twisting through depth |
-| `silk` | generator | T2 | 2 | luxurious, calm, premium, fluid | A sheet of satin folding slowly under a studio light |
+| `silk` | generator | T1 | 1 | luxurious, calm, premium, fluid | A sheet of satin folding slowly under a studio light |
 | `starfield` | generator | T1 | 1 | night, dreamy, calm, futuristic | Layers of stars drifting at different depths |
 | `shape-capsule` | shape | T1 | 1 | geometric, mask | A thick segment with round ends as a signed distance: pills, strokes, a bar that grows |
 | `shape-circle` | shape | T1 | 1 | geometric, mask | A circle as a signed distance: a mask, a material's outline, or a disc |
@@ -213,7 +213,7 @@ How to read it:
 
 #### `silk`
 
-`<Silk>` · generator · T2 · passes 2. A sheet of satin folding slowly under a studio light.
+`<Silk>` · generator · T1 · passes 1. A sheet of satin folding slowly under a studio light.
 
 - `colors`: 1–8 color tokens (`--color-primary`, `--color-info`)
 - `detail`: 1–8, whole (5)
@@ -489,7 +489,7 @@ How to read it:
 | `scene-stack` | marketing | heavy | no | yes | — | Cards stack as the page scrolls; the ones behind scale down and darken |
 | `scene-steps` | marketing | heavy | no | yes | — | A sticky visual whose effect props move from one step's preset to the next as step text scrolls past |
 | `scene-text-scrub` | marketing | heavy | no | yes | — | A sentence whose words turn from muted to full text color as the page scrolls; read as written |
-| `scroll-progress` | marketing | light | no | no | — | A thin bar across the top that fills as the reader scrolls, on a CSS scroll timeline |
+| `scroll-progress` | marketing | light | no | yes | — | A thin bar across the top that fills as the reader scrolls, on a CSS scroll timeline |
 | `scroll-reveal` | marketing | light | no | yes | — | Blocks fade and lift into place as they scroll into view, on a CSS view timeline. Fully revealed once fully in view, and always visible without support or under reduced motion |
 | `scroll-scene` | marketing | heavy | no | yes | — | A pinned stage whose layers, steps and effects follow scroll progress, on CSS view timelines and the effects runtime |
 | `section-tone-shift` | marketing | light | no | yes | — | Background tokens and an effect's palette shift to the next section's as the boundary passes |

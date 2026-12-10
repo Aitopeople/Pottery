@@ -31,7 +31,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 | `neon` | generator | T1 | 1 | night, retro, bold, glow | 도형 윤곽을 따라 켜진 네온관. 하얗게 달아오른 코어, 색이 있는 헤일로, 선택적 깜빡임 |
 | `paper-texture` | generator | T0 | 1 | warm, crafted, editorial, calm | 결과 섬유와 접힌 자국이 있는 정지된 종이 한 장 |
 | `plasma-volume` | generator | T2 | 2 | dramatic, futuristic, energetic, night | 깊이 속에서 비틀리며 빛나는 플라즈마 막 |
-| `silk` | generator | T2 | 2 | luxurious, calm, premium, fluid | 스튜디오 조명 아래 천천히 접히는 새틴 한 장 |
+| `silk` | generator | T1 | 1 | luxurious, calm, premium, fluid | 스튜디오 조명 아래 천천히 접히는 새틴 한 장 |
 | `starfield` | generator | T1 | 1 | night, dreamy, calm, futuristic | 깊이마다 다르게 흐르는 별의 층 |
 | `shape-capsule` | shape | T1 | 1 | geometric, mask | 부호 거리로 그린 끝이 둥근 두꺼운 선분. 알약, 획, 자라는 막대 |
 | `shape-circle` | shape | T1 | 1 | geometric, mask | 부호 거리로 그린 원. 마스크, 재질의 윤곽선, 원판 |
@@ -213,7 +213,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 
 #### `silk`
 
-`<Silk>` · generator · T2 · 패스 2. 스튜디오 조명 아래 천천히 접히는 새틴 한 장.
+`<Silk>` · generator · T1 · 패스 1. 스튜디오 조명 아래 천천히 접히는 새틴 한 장.
 
 - `colors`: 색 토큰 1–8개 (`--color-primary`, `--color-info`)
 - `detail`: 1–8, 정수 (5)
@@ -489,7 +489,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 | `scene-stack` | marketing | heavy | 아니오 | 예 | — | 스크롤하면 카드가 차례로 쌓이고 뒤에 깔린 카드는 작아지며 어두워진다 |
 | `scene-steps` | marketing | heavy | 아니오 | 예 | — | 단계 글이 지나가는 동안 고정된 비주얼의 이펙트 값이 단계마다의 프리셋 사이를 오간다 |
 | `scene-text-scrub` | marketing | heavy | 아니오 | 예 | — | 스크롤하면 문장의 단어가 흐린 색에서 본문 색으로 바뀐다. 보조 기술은 문장을 쓴 그대로 읽는다 |
-| `scroll-progress` | marketing | light | 아니오 | 아니오 | — | 읽는 사람이 스크롤하는 만큼 차오르는 위쪽의 가는 막대. CSS 스크롤 타임라인으로 움직인다 |
+| `scroll-progress` | marketing | light | 아니오 | 예 | — | 읽는 사람이 스크롤하는 만큼 차오르는 위쪽의 가는 막대. CSS 스크롤 타임라인으로 움직인다 |
 | `scroll-reveal` | marketing | light | 아니오 | 예 | — | 블록이 화면에 들어오는 동안 떠오르며 나타난다. CSS 뷰 타임라인으로 움직이고, 화면에 다 들어오면 다 보이며, 미지원 브라우저와 동작 줄이기에서는 늘 보인다 |
 | `scroll-scene` | marketing | heavy | 아니오 | 예 | — | 레이어, 단계, 이펙트가 스크롤 진행도를 따르는 고정 무대. CSS view timeline과 이펙트 런타임으로 움직인다 |
 | `section-tone-shift` | marketing | light | 아니오 | 예 | — | 경계가 지나갈 때 배경 토큰과 이펙트 팔레트가 다음 구획의 것으로 바뀐다 |
