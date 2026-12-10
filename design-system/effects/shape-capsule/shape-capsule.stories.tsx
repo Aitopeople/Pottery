@@ -74,12 +74,12 @@ export const ScrollBound = {
   ),
 };
 
-/** Two crossed capsules joined with a 30 px `smooth` union: a soft plus. */
+/** Two crossed capsules joined with a 15 px `smooth` union: a soft plus. */
 export const Plus = {
   render: () => (
     <Panel>
       <ShapeCapsule id="v" visible={false} from={[0.5, 0.25]} to={[0.5, 0.75]} radius={0.06} />
-      <ShapeCapsule id="plus" visible={false} from={[0.36, 0.5]} to={[0.64, 0.5]} radius={0.06} with="v" smooth={30} />
+      <ShapeCapsule id="plus" visible={false} from={[0.36, 0.5]} to={[0.64, 0.5]} radius={0.06} with="v" smooth={15} />
       <Field mask="plus" />
     </Panel>
   ),

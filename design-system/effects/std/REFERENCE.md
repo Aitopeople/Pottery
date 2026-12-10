@@ -1124,7 +1124,7 @@ vec2 sdf_smin2(float a, float b, float k)
 | Parameter | Range | Meaning |
 | --- | --- | --- |
 | `a, b` | distances | Two signed distances in the same units. |
-| `k` | ≥ 0, units of a and b | Blend width; 0 is a plain `min`. |
+| `k` | ≥ 0, units of a and b | How far the join is rounded: the union grows by k where the two distances are equal, and they blend wherever they differ by less than 4k. 0 is a plain `min`. |
 
 **Returns** (≤ min(a, b)): smin: the blended distance. smin2.y: 0 = a's color, 1 = b's.
 
