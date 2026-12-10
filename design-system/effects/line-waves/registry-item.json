@@ -1,0 +1,28 @@
+{
+  "name": "line-waves",
+  "title": "Line waves",
+  "description": "Thin lines of light waving across a section",
+  "i18n": {
+    "ko": {
+      "title": "선 물결",
+      "description": "구획을 가로질러 일렁이는 가는 빛의 선"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "line-waves.ts", "target": "effects/line-waves.ts", "type": "registry:ui" },
+    { "path": "line-waves.stories.tsx", "target": "effects/line-waves.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["calm", "technical", "elegant", "night"],
+      "bindable": { "amplitude": ["pointer", "scroll", "intro"], "spread": ["scroll", "intro"], "glow": ["scroll", "intro"] },
+      "uses": ["coord.aspect", "color.oklab", "finish.tonemap", "finish.applyReveal"]
+    }
+  }
+}
