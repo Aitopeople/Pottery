@@ -79,7 +79,7 @@ export interface PotteryInfo {
   effects: {
     installed: { name: string; version?: string; maturity?: string | null; modified?: string[]; missing?: string[] }[];
     /** With `brief`, only name, maturity, kind and tier. */
-    available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; kind: string; tier: string; mood?: string[]; bindable?: Record<string, string[]>; themes?: { light: string } }[];
+    available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; kind: string; tier: string; mood?: string[]; bindable?: Record<string, string[]>; themes?: { light: string }; budgetWhen?: { props: Record<string, number | boolean | string>; as: string }[] }[];
   };
   /** Recipes: motion and interaction pieces that are not components (`pottery add <name>` installs one to `<components.dir>/recipes/`). */
   recipes: {
@@ -307,6 +307,7 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
               mood: e.effect.mood,
               bindable: e.effect.bindable,
               ...(e.effect.themes ? { themes: e.effect.themes } : {}),
+              ...(e.effect.budgetWhen ? { budgetWhen: e.effect.budgetWhen } : {}),
             },
       ),
     },

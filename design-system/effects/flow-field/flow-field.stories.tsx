@@ -49,7 +49,7 @@ const Panel = (props: { children: ReactNode }) => (
   </div>
 );
 
-/** `levels={1}`: one level of warping, softer marbling at a little more than half the cost of two. */
+/** `levels={1}`: one level of warping, softer marbling at about two thirds the cost of two; it counts as T1 in the page budget. */
 export const OneLevel = {
   render: () => (
     <Panel>

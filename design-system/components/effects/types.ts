@@ -216,10 +216,22 @@ export interface EffectSpec {
    * item repeats; the runtime changes nothing.
    */
   themes?: { light?: ThemeLook };
+  /**
+   * Configurations that weigh less in the page budget than `tier` says. `tier` is how the effect renders and
+   * what its most expensive configuration costs; an entry says "with these compile-time props, count the layer
+   * as this lower tier" (cost and the one-T2-per-viewport rule). It still renders as its `tier`.
+   */
+  budgetWhen?: readonly BudgetWhen[];
 }
 
 export type Reveal = "alpha" | "radius" | "height" | "none";
 export type ThemeLook = "ink" | "own";
+
+/** One entry of `budgetWhen`: every prop named must be a compile-time prop, and `as` lower than the effect's tier. */
+export interface BudgetWhen {
+  props: Readonly<Record<string, number | boolean | string>>;
+  as: Tier;
+}
 
 /** What `defineEffect` returns: the spec with its collections filled in, frozen. */
 export interface EffectDefinition extends EffectSpec {

@@ -648,3 +648,25 @@ describe("themes: a declaration checked against the GLSL", () => {
     expect(compileError(() => plan([L(effectWith("vec4 effect(Ctx c) { return vec4(1.0); }", { themes: { light: "ink" } }))])).message).toContain("never reads c.dark");
   });
 });
+
+describe("budgetWhen: a configuration that weighs less than it renders", () => {
+  const field = (more: object = {}) =>
+    effectWith("vec4 effect(Ctx c) { return vec4(c.uv * float(p_levels), 0.0, 1.0); }", {
+      tier: "T2",
+      props: { levels: { type: "int", default: 2, range: [1, 2], compileTime: true } },
+      budgetWhen: [{ props: { levels: 1 }, as: "T1" }],
+      ...more,
+    });
+
+  it("costs the layer as its budget tier and still renders it as its tier", () => {
+    const full = plan([L(field())]);
+    expect(full).toMatchObject({ tier: "T2", cost: 3 });
+    const light = plan([L(field(), { levels: 1 })]);
+    expect(light).toMatchObject({ tier: "T2", cost: 1 });
+    // Still a half-resolution field and a composite.
+    expect(light.passes.map((p) => p.scale)).toEqual([0.5, 1]);
+    // A value outside the range is clamped before it is matched, as the shader's constant is.
+    expect(plan([L(field(), { levels: 0 })]).cost).toBe(1);
+    expect(plan([L(field(), { levels: 1 }), L(field(), { levels: 2 }, { id: "b" })]).cost).toBe(4);
+  });
+});

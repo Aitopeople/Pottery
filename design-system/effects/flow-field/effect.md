@@ -32,12 +32,15 @@ folds look more vivid but failed body-text contrast in the dark theme (3.6:1); u
 Generator, tier **T2**: one level of warping costs about 30× the baseline and two about 47× at full resolution
 (`std/costs.ts`), above T1's 16×, and the compiler allows `noise.warp1` and `noise.warp2` only in T2. The field
 renders at half resolution into its own pass and is upscaled: two passes. Measured on SwiftShader at 1280×720,
-field and composite together: about 15–19× the baseline with two levels, about 9× with one (T2 allows 64×).
-In `pottery verify` on this machine's GPU it measured T1, below the declared T2. At most one T2 layer per
-viewport. The still is at 1.2 s with a 6 s `firstFrameOffset`.
+field and composite together: about 15–19× the baseline with two levels, about 10–12× with one (T2 allows 64×).
+In `pottery verify` on this machine's GPU it measured T1, below the declared T2. The still is at 1.2 s with a 6 s
+`firstFrameOffset`.
 
-The plan imagined one level as T1; a tier belongs to the effect, not to a prop value, and a full-resolution warp
-does not fit T1's budget, so both levels are T2 here.
+Both levels render as a T2 field: a full-resolution warp does not fit T1 (one level at this effect's four octaves
+is about 21× on its own). The page budget is another matter. With `levels={1}` the field and its composite stay
+inside T1's 16×, so that configuration counts as T1 (`budgetWhen`): it costs 1 instead of 3 and does not take
+the viewport's one T2 place, so it can sit under `bloom`. With two levels it is the one T2 layer of its viewport.
+Drift reads `levels={1}` only as a literal; a computed value counts as T2.
 
 ## Bindings
 
@@ -62,7 +65,8 @@ hero story (copy over the middle of the field) passed `text-over-effect` in ligh
 
 ## When not to use
 
-- Next to another T2 layer in the same viewport (`plasma-volume`, `bloom`): the page budget allows one.
+- With two levels, next to another T2 layer in the same viewport (`plasma-volume`, `bloom`): the page budget
+  allows one.
 - On a page that must run on low-end phones above the fold: it is the costliest kind of field; consider
   `mesh-gradient`.
 - With fine detail expected inside the field: it is rendered at half resolution and upscaled.

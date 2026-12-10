@@ -13,7 +13,7 @@ interface EffectItem {
   name: string;
   files: { path: string; type: string }[];
   meta: {
-    effect: { kind: string; tier: string; passes: number; mood?: string[]; bindable?: Record<string, string[]>; uses?: string[]; themes?: { light: string } };
+    effect: { kind: string; tier: string; passes: number; mood?: string[]; bindable?: Record<string, string[]>; uses?: string[]; themes?: { light: string }; budgetWhen?: { props: Record<string, unknown>; as: string }[] };
   };
 }
 
@@ -52,7 +52,7 @@ describe.each(items.map((item) => [item.name, item] as const))("effect %s", (nam
         .map(([prop, spec]) => [prop, sorted((spec as { bindable: string[] }).bindable)]),
     );
     const meta = item.meta.effect;
-    expect({ name: effect.name, kind: effect.kind, tier: effect.tier, mood: sorted(effect.mood), uses: sorted(effect.uses), bindable, themes: effect.themes }).toEqual({
+    expect({ name: effect.name, kind: effect.kind, tier: effect.tier, mood: sorted(effect.mood), uses: sorted(effect.uses), bindable, themes: effect.themes, budgetWhen: effect.budgetWhen }).toEqual({
       name: item.name,
       kind: meta.kind,
       tier: meta.tier,
@@ -60,6 +60,7 @@ describe.each(items.map((item) => [item.name, item] as const))("effect %s", (nam
       uses: sorted(meta.uses),
       bindable: Object.fromEntries(Object.entries(meta.bindable ?? {}).map(([prop, list]) => [prop, sorted(list)])),
       themes: meta.themes,
+      budgetWhen: meta.budgetWhen,
     });
   });
 });

@@ -50,7 +50,8 @@
         "noise.warp1",
         "noise.warp2",
         "color.oklab"
-      ]
+      ],
+      "budgetWhen": [{ "props": { "levels": 1 }, "as": "T1" }]
     }
   }
 }

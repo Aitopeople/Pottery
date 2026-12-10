@@ -38,6 +38,16 @@ export interface EffectMeta {
    * light-on-dark effect belongs on a surface that is dark in both.
    */
   themes?: { light: (typeof EFFECT_THEME_LOOKS)[number] };
+  /**
+   * Configurations that count as a lower tier in the page budget than `tier` (`budgetWhen` in `defineEffect`):
+   * with these prop values, the layer costs and is limited as `as`. It still renders as `tier`.
+   */
+  budgetWhen?: EffectBudgetWhen[];
+}
+
+export interface EffectBudgetWhen {
+  props: Record<string, number | boolean | string>;
+  as: (typeof EFFECT_TIERS)[number];
 }
 
 /** `meta.recipe`. */
@@ -120,6 +130,7 @@ export function normalizeEffectMeta(meta: Partial<EffectMeta>): EffectMeta {
     bindable: meta.bindable ?? {},
     uses: meta.uses ?? [],
     ...(meta.themes?.light ? { themes: { light: meta.themes.light } } : {}),
+    ...(meta.budgetWhen?.length ? { budgetWhen: meta.budgetWhen.map((b) => ({ props: { ...b.props }, as: b.as })) } : {}),
   };
 }
 
@@ -167,6 +178,15 @@ export function checkCatalogItem(kind: CatalogItemKind, dir: string, src: Catalo
       for (const b of bindings) if (!oneOf(EFFECT_BINDINGS, b)) problems.push(`meta.effect.bindable.${prop}: unknown binding "${b}"`);
     }
     if (meta.themes !== undefined && !oneOf(EFFECT_THEME_LOOKS, meta.themes?.light)) problems.push(`meta.effect.themes.light must be one of ${EFFECT_THEME_LOOKS.join(", ")}`);
+    if (meta.budgetWhen !== undefined) {
+      const rank = (t: unknown) => EFFECT_TIERS.indexOf(t as (typeof EFFECT_TIERS)[number]);
+      if (!Array.isArray(meta.budgetWhen)) problems.push("meta.effect.budgetWhen must be a list of { props, as }");
+      else
+        for (const b of meta.budgetWhen) {
+          if (!b?.props || typeof b.props !== "object" || !Object.keys(b.props).length) problems.push("meta.effect.budgetWhen: an entry names at least one prop");
+          if (!oneOf(EFFECT_TIERS, b?.as) || rank(b.as) >= rank(meta.tier)) problems.push(`meta.effect.budgetWhen: "as" must be a tier lower than ${meta.tier}`);
+        }
+    }
     // The registry item repeats what defineEffect says, for readers without the source: they must agree.
     const file = (src.files ?? []).find((f) => f.target === main);
     if (file && existsSync(join(dir, file.path))) {
@@ -177,6 +197,7 @@ export function checkCatalogItem(kind: CatalogItemKind, dir: string, src: Catalo
       if (said("tier") !== meta.tier) problems.push(`${file.path}: defineEffect's tier is "${said("tier") ?? "?"}", meta.effect.tier "${meta.tier}"`);
       const light = /\bthemes:\s*\{\s*light:\s*["']([^"']+)["']/.exec(code)?.[1];
       if (light !== meta.themes?.light) problems.push(`${file.path}: defineEffect's themes.light is ${light ? `"${light}"` : "not set"}, meta.effect.themes.light ${meta.themes?.light ? `"${meta.themes.light}"` : "not set"}`);
+      if (/\bbudgetWhen:\s*\[/.test(code) !== !!meta.budgetWhen?.length) problems.push(`${file.path}: defineEffect and meta.effect must both have budgetWhen, or neither`);
       const exported = exportedNames(code);
       if (!exported.includes(pascalCase(src.name))) problems.push(`${file.path}: must export the layer component ${pascalCase(src.name)}`);
     }

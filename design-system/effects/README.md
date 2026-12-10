@@ -104,6 +104,7 @@ export const MeshGradient = layer(meshGradient);
 | `preprocess` | CPU work done once, outside the frame loop, and cached page-wide: text or an SVG turned into a field texture (below) |
 | `reveal` | Generators only. The compiler applies it to the layer's result, so it holds wherever the layer is used (drawn, as a mask, through a transform): `alpha` multiplies by `Ctx.reveal`, `radius` opens from the centre and `height` rises from the bottom (`finish_applyReveal`, brought in without `uses`). An effect that declares one may not read `c.reveal`: that would apply it twice. To place the intro by hand, declare `none` and read `c.reveal`; every other kind does that |
 | `themes` | A declaration, not something the runtime applies: `{ light: "ink" }` says the GLSL turns light on dark into ink on paper in a light theme, `{ light: "own" }` that it has another treatment of its own. The picture is the code's `c.dark` branch. The compiler checks both ways (declared without reading `c.dark`, or `c.dark` read without declaring, is an error) and the registry item repeats it, so `find`, `info` and the skill can tell an effect that adapts from one that belongs on a surface dark in both themes |
+| `budgetWhen` | `tier` is how the effect renders and what its most expensive configuration costs. An entry `{ props, as }` (flow-field: `budgetWhen: [{ props: { levels: 1 }, as: "T1" }]`) says that with these compile-time prop values the layer counts as the lower tier `as` in the page budget (its cost and the one-T2-per-viewport rule). It still renders as its `tier`. Declare one only with a measurement of that configuration's story inside the lower tier's limit |
 | `glsl` | One function named `effect` with the kind's signature, plus helpers. The compiler prefixes every name with the layer's position (`l3_`), so two layers of the same effect never clash and canvases of the same structure share a program. Standard chunk names are not prefixed; they are unique across the chunks |
 
 The compiler rejects: an include outside `uses`, a call to a standard function its `uses` do not list, a loop
@@ -302,9 +303,9 @@ scaled to 1280×720, divided by the baseline) and reports a declared tier lower 
 | WebGL contexts | 1 per page by default, 2 at most. A canvas far off screen gives its context back and shows its poster; measured: the 17th context makes the oldest one lost |
 | Passes per canvas | 3 |
 | Per viewport | at most one T2 layer |
-| Per page | at most one T3 layer; cost T1 = 1, T2 = 3, T3 = 5, total ≤ 8 |
+| Per page | at most one T3 layer; cost T1 = 1, T2 = 3, T3 = 5, total ≤ 8. A layer counts as its tier, or as the lower one a `budgetWhen` entry names for its configuration (flow-field with one warp level is drawn as a T2 field and counts as T1) |
 | fbm octaves | 5 (3 on a coarse pointer), rotated per octave |
-| Domain warp | `noise.warp1` and `noise.warp2` only in a T2 field (the compiler enforces it) |
+| Domain warp | `noise.warp1` and `noise.warp2` only in a T2 field (the compiler enforces it). Measured at full resolution by octaves: `warp1` 10× (1), 14× (2), 19× (3), 21× (4), 27× (5); `warp2` 24× (2), 33× (3), 38× (4), 48× (5). Two octaves of `warp1` leave T1 no room for the rest of an effect |
 | Ray marching | 64 steps (T3: 128), with an early exit |
 | Texture reads per pass | 8 |
 | Loops | constant bounds; at most 24 steps in T0/T1, 64 in T2, 128 in T3, nested loops multiplied. A count set by a prop loops to a constant ≤ 8 and is gated at runtime, so changing it does not recompile. Trails keep 16 points (15 segments) |
@@ -384,8 +385,8 @@ interface LayerNode {
 interface CompileEnv { coarse: boolean; floatTargets: boolean; reducedTransparency?: boolean }
 interface Plan {
   key: string;                           // structure hash: the program cache key
-  tier: "T0" | "T1" | "T2" | "T3";       // the highest layer tier
-  cost: number;                          // T1 = 1, T2 = 3, T3 = 5, summed
+  tier: "T0" | "T1" | "T2" | "T3";       // the highest layer tier: how the canvas renders
+  cost: number;                          // T1 = 1, T2 = 3, T3 = 5, summed over each layer's budget tier (budgetWhen)
   passes: PassSpec[];                    // in draw order; the last draws to the screen
   animated: boolean;                     // false: render once, no frame loop
   warnings: EffectCompileError[];        // e.g. a color literal
@@ -458,7 +459,7 @@ still. `idle` is true when no frame loop is scheduled. An entry's element is the
       "mood": ["calm", "premium"],
       "bindable": { "swirl": ["pointer", "scroll"] },
       "uses": ["color.oklab", "color.ramp", "noise.hash"],
-      "themes": { "light": "ink" }       // only when defineEffect has themes
+      "themes": { "light": "ink" }       // only when defineEffect has themes; "budgetWhen" likewise
     }
   }
 }

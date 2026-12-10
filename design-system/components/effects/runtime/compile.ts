@@ -11,6 +11,7 @@ import {
   type CompileEnv,
   type CtxValues,
   type EffectCompileWarning,
+  type EffectDefinition,
   type Kind,
   type LayerNode,
   type PassSpec,
@@ -26,6 +27,24 @@ export type { StdRegistry };
 
 const TIER_COST: Record<Tier, number> = { T0: 0, T1: 1, T2: 3, T3: 5 };
 const TIER_RANK: Record<Tier, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
+/**
+ * The tier a layer counts as in the page budget: the first `budgetWhen` entry whose props all match the
+ * layer's (defaults filled in, numbers clamped to the range as the compiler does), else the effect's tier.
+ */
+export function budgetTier(effect: Pick<EffectDefinition, "tier" | "props" | "budgetWhen">, layerProps: Record<string, unknown>): Tier {
+  for (const entry of effect.budgetWhen ?? []) {
+    const matches = Object.entries(entry.props).every(([key, want]) => {
+      const spec = effect.props[key];
+      let value = layerProps[key] ?? spec?.default;
+      if (typeof value === "number" && spec && "range" in spec && spec.range) value = Math.min(spec.range[1], Math.max(spec.range[0], value));
+      if (typeof value === "number" && spec?.type === "int") value = Math.round(value);
+      return value === want;
+    });
+    if (matches) return entry.as;
+  }
+  return effect.tier;
+}
+
 /** The standard chunk the compiler calls for a "radius" or "height" reveal, and the mode constant of each. */
 const REVEAL_CHUNK = "finish.applyReveal";
 const REVEAL_MODE = { radius: "FINISH_REVEAL_RADIUS", height: "FINISH_REVEAL_HEIGHT" } as const;
@@ -141,7 +160,10 @@ interface Info {
   index: number;
   prefix: string;
   kind: Kind;
+  /** How it renders (a T2 generator is a half-resolution field) and its loop bound. */
   tier: Tier;
+  /** What it counts as in the page budget: `tier`, or lower for a configuration in `budgetWhen`. */
+  budget: Tier;
   /** The intro the compiler applies to its result; "none" for everything but a generator that declares one. */
   reveal: "alpha" | "radius" | "height" | "none";
   code: AuthorCode;
@@ -263,7 +285,7 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
       const index = ordered.length;
       const reveal = effect.kind === "generator" ? (effect.reveal ?? "none") : "none";
       if (reveal !== "none" && reveal !== "alpha" && !std[REVEAL_CHUNK]) throw err(`reveal "${reveal}" needs the standard chunk ${REVEAL_CHUNK}`);
-      const info: Info = { node, index, prefix: `l${index}_`, kind: effect.kind, tier: effect.tier, reveal, code, refs: new Map(), changes: false };
+      const info: Info = { node, index, prefix: `l${index}_`, kind: effect.kind, tier: effect.tier, budget: budgetTier(effect, node.props), reveal, code, refs: new Map(), changes: false };
       byId.set(node.id, info);
       ordered.push(info);
       for (const w of code.warnings) warnings.push({ ...w, layer: node.id });
@@ -605,7 +627,8 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
   let tier: Tier = "T0";
   let cost = 0;
   for (const L of used) {
-    cost += TIER_COST[L.tier];
+    // The cost follows the budget tier (a configuration may weigh less than it renders); `tier` is how it renders.
+    cost += TIER_COST[L.budget];
     if (TIER_RANK[L.tier] > TIER_RANK[tier]) tier = L.tier;
   }
   // A preprocess input is keyed without its layer id: its sampler name already says where it goes.
