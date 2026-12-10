@@ -1547,6 +1547,81 @@
           }
         }
       }
+    },
+    "offset-reveal": {
+      "$type": "dimension",
+      "$value": "24px",
+      "$description": "Distance a scroll reveal travels up into place; recipes only",
+      "$extensions": {
+        "pottery": {
+          "reducedMotion": "0px",
+          "i18n": {
+            "ko": {
+              "description": "스크롤 등장 요소가 제자리로 올라오는 거리. 레시피 전용"
+            }
+          }
+        }
+      }
+    },
+    "reveal-opacity": {
+      "$type": "number",
+      "$value": "0",
+      "$description": "Opacity a scroll reveal starts from; 1 under reduced motion, so content is never hidden",
+      "$extensions": {
+        "pottery": {
+          "reducedMotion": "1",
+          "i18n": {
+            "ko": {
+              "description": "스크롤 등장 요소의 시작 불투명도. 동작 줄이기에서는 1이라 내용이 가려지지 않음"
+            }
+          }
+        }
+      }
+    },
+    "parallax": {
+      "$type": "number",
+      "$value": "1",
+      "$description": "Multiplier for how far decorative parallax layers travel; 0 keeps them still",
+      "$extensions": {
+        "pottery": {
+          "reducedMotion": "0",
+          "i18n": {
+            "ko": {
+              "description": "장식용 패럴랙스 레이어가 움직이는 거리의 배율. 0이면 멈춤"
+            }
+          }
+        }
+      }
+    },
+    "magnet": {
+      "$type": "dimension",
+      "$value": "6px",
+      "$description": "Farthest a magnetic element follows the pointer",
+      "$extensions": {
+        "pottery": {
+          "reducedMotion": "0px",
+          "i18n": {
+            "ko": {
+              "description": "자석 효과 요소가 포인터를 따라가는 최대 거리"
+            }
+          }
+        }
+      }
+    },
+    "tilt": {
+      "$type": "number",
+      "$value": "6",
+      "$description": "Most a tilt card rotates, in degrees (use with calc(var(--motion-tilt) * 1deg))",
+      "$extensions": {
+        "pottery": {
+          "reducedMotion": "0",
+          "i18n": {
+            "ko": {
+              "description": "틸트 카드가 기우는 최대 각도(도). calc(var(--motion-tilt) * 1deg)로 씀"
+            }
+          }
+        }
+      }
     }
   },
   "layout": {
