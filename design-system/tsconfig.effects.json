@@ -13,6 +13,7 @@
     // effects/<name>/<name>.ts (one `*` per substitution), so each effect and recipe has its own line;
     // test/tsconfig-paths.test.ts fails with the line to add when one is missing.
     "paths": {
+      "@/components/ui/effects/bloom": ["./effects/bloom/bloom.ts"],
       "@/components/ui/effects/chromatic": ["./effects/chromatic/chromatic.ts"],
       "@/components/ui/effects/dither": ["./effects/dither/dither.ts"],
       "@/components/ui/effects/gradient-map": ["./effects/gradient-map/gradient-map.ts"],
