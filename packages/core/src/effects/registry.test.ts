@@ -119,3 +119,47 @@ describe("registry build with effects and recipes", () => {
     expect(() => buildRegistry(root)).toThrow(/recipes\/glow: the effect effects\/glow has the same name/);
   });
 });
+
+describe("pottery add <effect | recipe>", () => {
+  function project() {
+    const systemDir = effectsSystem();
+    buildRegistry(systemDir);
+    return resolveConfig(temp("pottery-product-"), { system: { source: systemDir } });
+  }
+
+  it("installs an effect to <components.dir>/effects with the runtime in src/lib/effects, and locks it as an effect", () => {
+    const config = project();
+    const result = installComponents(config, ["soft-light"]);
+    expect(result.installed.find((i) => i.name === "soft-light")).toEqual({ name: "soft-light", kind: "effect", files: ["src/components/ui/effects/soft-light.ts", "src/components/ui/effects/soft-light.stories.tsx"] });
+    expect(result.installed.map((i) => i.name).sort()).toEqual(["effects", "glow", "soft-light", "utils"]);
+    expect(existsSync(join(config.root, "src/lib/effects/index.ts"))).toBe(true);
+    expect(existsSync(join(config.root, "src/components/ui/effects/glow.ts"))).toBe(true);
+
+    const lock = readLock(config.root)!;
+    expect(lock.components["soft-light"]).toMatchObject({ version: "1.0.0", implementation: "base-ui", maturity: "experimental", kind: "effect" });
+    expect(lock.components.effects.kind).toBeUndefined();
+    // Installed effects are design-system code, as components are.
+    expect(installedFiles(lock).has("src/components/ui/effects/soft-light.ts")).toBe(true);
+  });
+
+  it("heads each effect and recipe file with where it came from, and locks the hash the line names", () => {
+    const config = project();
+    installComponents(config, ["glow", "scroll-progress"]);
+    const lock = readLock(config.root)!;
+    expect(lock.components["scroll-progress"]).toMatchObject({ kind: "recipe", files: { "src/components/ui/recipes/scroll-progress.tsx": expect.any(String) } });
+    for (const name of ["glow", "scroll-progress"]) {
+      for (const [rel, hash] of Object.entries(lock.components[name].files)) {
+        const text = readFileSync(join(config.root, rel), "utf8");
+        expect(readProvenance(text)).toEqual({ name, version: "1.0.0", implementation: "base-ui", hash: hash.slice(0, 12) });
+        expect(sha256(stripProvenance(text))).toBe(hash);
+      }
+    }
+    expect(readFileSync(join(config.root, "src/lib/effects/index.ts"), "utf8")).not.toContain("// pottery:");
+    expect(componentStatus(config.root, readLock(config.root)!).every((s) => !s.modified.length && !s.missing.length)).toBe(true);
+    expect(installComponents(config, ["glow"]).skipped).toEqual([]);
+  });
+
+  it("names effects and recipes when the name is unknown", () => {
+    expect(() => installComponents(project(), ["sparkles"])).toThrow(/effects: glow, soft-light; recipes: scroll-progress/);
+  });
+});
