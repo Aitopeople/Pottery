@@ -613,6 +613,8 @@ export interface FilmstripFrame {
   text: FilmstripText[];
   /** Text the canvas draws in place of its transparent DOM copy (`data-effect-live`), measured from the still's pixels. */
   drawnText: DrawnTextMeasure[];
+  /** On the `transition` row: how far into the view transition the tile is, 0–1. */
+  transition?: number;
 }
 
 /**
@@ -959,9 +961,43 @@ export function drawnTextFindings(frames: Pick<FilmstripFrame, "time" | "progres
 
 export const tileOf = (image: Image) => scaleToWidth(image, TILE_WIDTH);
 
+/** The filmstrip's last row, for a story whose flow starts a view transition: the transition part-way through. */
+export const TRANSITION_ROW = "transition";
+export const TRANSITION_SHARES = [0.25, 0.5, 0.75];
+
+/**
+ * Stills of a story's view transition: the page is opened with the transition held the moment it is ready
+ * (`WATCH_TRANSITIONS`), its animations are set to each share of their length, and each is photographed.
+ * Null when the flow started no transition (or the browser has none).
+ */
+export async function captureTransitionRow(context: Pick<PwContext, "newPage">, open: (page: PwPage) => Promise<void>, playFlow: (page: PwPage) => Promise<unknown>): Promise<FilmstripRow | null> {
+  const page = await context.newPage();
+  try {
+    await page.addInitScript("window.__POTTERY_VT_HOLD__ = true;");
+    await open(page);
+    await playFlow(page);
+    const held = await page.waitForFunction("!!window.__POTTERY_VT_HELD__", null, { timeout: 3_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (!held) return null;
+    const row: FilmstripRow = { condition: TRANSITION_ROW, tiles: [], frames: [] };
+    for (const share of TRANSITION_SHARES) {
+      await page.evaluate(`window.__POTTERY_VT_HELD__.seek(${share})`);
+      await page.evaluate(frames(2));
+      row.tiles.push(tileOf(decodePng(await page.screenshot({}))));
+      row.frames.push({ condition: TRANSITION_ROW, time: 0, progress: 0, transition: share, passes: null, tier: null, renderScale: null, blank: null, text: [], drawnText: [] });
+    }
+    await page.evaluate("window.__POTTERY_VT_HELD__.release()");
+    return row;
+  } finally {
+    await page.close();
+  }
+}
+
 /** Rows in the README's condition order, tiles numbered left to right, top to bottom from 0. */
 export function assembleFilmstrip(story: string, rows: FilmstripRow[]): { image: Image; json: FilmstripJson } {
-  const order = Object.values(FILMSTRIP_CONDITIONS);
+  const order = [...Object.values(FILMSTRIP_CONDITIONS), TRANSITION_ROW];
   const sorted = [...rows].sort((a, b) => order.indexOf(a.condition) - order.indexOf(b.condition));
   const frames: FilmstripFrame[] = [];
   let index = 0;

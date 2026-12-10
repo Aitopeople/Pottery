@@ -390,6 +390,15 @@ describe("filmstrip", () => {
       ["motion:reduce", 0, "filmstrip.png#2"],
     ]);
     expect(json.measured).toEqual({ msPerFrame: 14.2, baselineMs: 1.4, ratio: 10.1, declared: "T1", tier: "T1", compileMs: 41 });
+    // A view transition's stills come last, whatever order the rows arrive in.
+    const withTransition = assembleFilmstrip("x", [
+      { condition: "transition", tiles: [tile], frames: [{ ...frame(0, 0), condition: "transition", transition: 0.5 }] },
+      { condition: "motion:reduce", tiles: [tile], frames: [{ ...frame(0, 0), condition: "motion:reduce" }] },
+    ]).json;
+    expect(withTransition.frames.map((f) => [f.condition, f.file, f.transition])).toEqual([
+      ["motion:reduce", "filmstrip.png#0", undefined],
+      ["transition", "filmstrip.png#1", 0.5],
+    ]);
     // A story whose default row measured nothing still says so, key by key.
     expect(assembleFilmstrip("x", [{ condition: "motion:reduce", tiles: [tile], frames: [frame(0, 0)] }]).json.measured).toEqual(NOT_MEASURED);
     expect([image.width, image.height]).toEqual([8 + 2 + 8 + 2 + 8, 8 + 1 + 8 + 1 + 8]);

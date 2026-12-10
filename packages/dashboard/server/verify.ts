@@ -9,6 +9,7 @@ import {
   assembleFilmstrip,
   budgetFindings,
   captureStill,
+  captureTransitionRow,
   compileFindings,
   compileTimeFindings,
   contextLossFindings,
@@ -695,6 +696,8 @@ interface RunResult {
   run: VerifyRun;
   tags: string[];
   filmstrip?: FilmstripRow;
+  /** The story's view transition part-way through, when its flow starts one (the baseline run of an immersive story). */
+  transition?: FilmstripRow;
   stillsLater?: boolean;
   /** T0 canvases that kept drawing on the live page (`restlessCanvases`), for the tier measurement. */
   restless?: string[];
@@ -748,6 +751,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   const requests: string[] = [];
   let tags: string[] = [];
   let filmstrip: FilmstripRow | undefined;
+  let transition: FilmstripRow | undefined;
   let stillsLater = false;
   let restless: string[] = [];
   const { open, playFlow } = storyOpener(baseUrl, target, condition);
@@ -804,6 +808,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     // The live page would keep drawing while the stills are taken.
     await page.close();
     const row = FILMSTRIP_CONDITIONS[condition.label];
+    if (immersive && !failed && condition.label === "baseline" && transitions.some((r) => r.ready)) transition = (await captureTransitionRow(context, stills.open, stills.playFlow)) ?? undefined;
     if (immersive && !failed && row && plain) {
       // With a probe, the default row also measures frame times: later, alone.
       if (condition.label === "baseline" && probe) stillsLater = true;
@@ -817,7 +822,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   } finally {
     await context.close();
   }
-  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, findings }, tags, filmstrip, stillsLater, restless };
+  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, findings }, tags, filmstrip, transition, stillsLater, restless };
 }
 
 /** The default filmstrip row of one story and its tier measurement, taken with nothing else drawing. */
@@ -959,7 +964,7 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
     // One filmstrip per immersive story, from the rows its runs captured.
     const filmstrips: VerifyReport["filmstrips"] = [];
     for (const target of targets) {
-      const rows = results.filter((r) => r.run.target === target.id && r.filmstrip).map((r) => r.filmstrip!);
+      const rows = results.filter((r) => r.run.target === target.id).flatMap((r) => [r.filmstrip, r.transition].filter((x): x is FilmstripRow => !!x));
       if (!rows.length) continue;
       const dir = `${FILMSTRIP_DIR}/${safe(target.id)}`;
       rmSync(join(config.root, dir), { recursive: true, force: true });
