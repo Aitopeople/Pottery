@@ -3,6 +3,8 @@
  * when a pass asks, and a 128² noise texture made procedurally on first use. Nothing is fetched.
  */
 
+import type { MipFilter } from "./peers";
+
 export type TargetFormat = "rgba16f" | "rgba8";
 
 export interface Target {
@@ -11,7 +13,7 @@ export interface Target {
   width: number;
   height: number;
   format: TargetFormat;
-  mipmaps: boolean;
+  mipmaps: MipFilter | false;
 }
 
 /** Turns on float render targets; false when the device cannot render to RGBA16F. */
@@ -19,12 +21,13 @@ export function enableFloatTargets(gl: WebGL2RenderingContext): boolean {
   return gl.getExtension("EXT_color_buffer_float") !== null;
 }
 
-export function createTarget(gl: WebGL2RenderingContext, width: number, height: number, format: TargetFormat, mipmaps: boolean): Target {
+/** `mipmaps`: "linear" blends two levels on a read (LINEAR_MIPMAP_LINEAR), "nearest" reads one (LINEAR_MIPMAP_NEAREST). */
+export function createTarget(gl: WebGL2RenderingContext, width: number, height: number, format: TargetFormat, mipmaps: MipFilter | false): Target {
   const texture = gl.createTexture()!;
   gl.bindTexture(gl.TEXTURE_2D, texture);
   if (format === "rgba16f") gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
   else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmaps ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmaps === "linear" ? gl.LINEAR_MIPMAP_LINEAR : mipmaps === "nearest" ? gl.LINEAR_MIPMAP_NEAREST : gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);

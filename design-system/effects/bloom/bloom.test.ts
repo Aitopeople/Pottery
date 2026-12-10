@@ -64,7 +64,7 @@ describe("bloom", () => {
     const plan = planTree([node(field), self()], env);
     expect(plan.passes).toHaveLength(2);
     expect(plan.passes[1].inputs).toEqual([{ sampler: "s0", from: plan.passes[0].id }]);
-    expect(plan.passes[0].target).toEqual({ format: "rgba16f", mipmaps: true });
+    expect(plan.passes[0].target).toEqual({ format: "rgba16f", mipmaps: "linear" });
     // Pointwise layers above it fold into its pass.
     expect(planTree([node(field), self(), node(shade)], env).passes).toHaveLength(2);
   });

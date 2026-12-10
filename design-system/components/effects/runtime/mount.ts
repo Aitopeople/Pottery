@@ -817,7 +817,7 @@ class EffectMount implements ContextClient, EffectHandle {
     const fmt = spec.target === "screen" ? null : spec.target;
     const format = fmt?.format === "rgba16f" && this.floatTargets ? "rgba16f" : "rgba8";
     const [w, h] = passSize(this.size, spec.scale);
-    const make = () => createTarget(gl, w, h, format, Boolean(fmt?.mipmaps));
+    const make = () => createTarget(gl, w, h, format, fmt?.mipmaps ?? false);
     t = history ? new PingPong(make(), make()) : make();
     this.targets.set(spec.id, t);
     if (checkOutOfMemory(gl)) this.fail("out of memory");

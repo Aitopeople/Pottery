@@ -196,6 +196,8 @@ export interface EffectSpec {
   /** CPU work done once and cached, read as `t_<name>` textures and `x_<name>` extras. */
   preprocess?: PreprocessSpec;
   extra?: Readonly<Record<string, ExtraSpec>>;
+  /** What a `gather` reads, when it is not a full-size texture of the layers below (README: Layer kinds). */
+  input?: GatherInput;
   /** One function named `effect` with the kind's signature, plus helpers. */
   glsl: string;
   /** The default still (ms). */
@@ -223,6 +225,29 @@ export interface EffectSpec {
    */
   budgetWhen?: readonly BudgetWhen[];
 }
+
+/**
+ * A gather's input. Without it the effect reads one texture of the layers below at the canvas's size, with
+ * mipmaps when its GLSL calls `textureLod`: `vec4 effect(Ctx c, sampler2D below)`.
+ */
+export interface GatherInput {
+  /** The size of the texture the layers below render to, of the canvas. Default 1. */
+  scale?: 1 | 0.5 | 0.35;
+  /**
+   * The texture's mip chain. "linear" blends two neighbouring levels on every read; "nearest" reads one level
+   * (a fractional LOD rounds), about a third of the cost on a CPU renderer. Default: "linear" when the GLSL calls
+   * `textureLod`, else none.
+   */
+  mipmaps?: MipFilter | false;
+  /**
+   * "inline": the effect gets this pixel's color below as a value, computed in its own pass, and the texture
+   * beside it: `vec4 effect(Ctx c, vec4 below, sampler2D field)`. The image stays sharp whatever the
+   * texture's size. The effect may then define `vec4 prefilter(Ctx c, vec4 below)`, applied to every pixel as
+   * the texture is written, before its mipmaps are built (a bloom's threshold). Default "texture".
+   */
+  sharp?: "texture" | "inline";
+}
+export type MipFilter = "linear" | "nearest";
 
 export type Reveal = "alpha" | "radius" | "height" | "none";
 export type ThemeLook = "ink" | "own";
@@ -324,7 +349,7 @@ export interface PassSpec {
   fragment: string;
   /** Of the canvas's render size. */
   scale: 1 | 0.5 | 0.35;
-  target: "screen" | { format: "rgba16f" | "rgba8"; mipmaps: boolean };
+  target: "screen" | { format: "rgba16f" | "rgba8"; mipmaps: MipFilter | false };
   /** from: a pass id, or "prev:<pass id>" for history (that pass's previous frame). */
   inputs: { sampler: string; from: string }[];
   /** std140 layout. */

@@ -18,6 +18,7 @@ export type {
   LayerCommon,
   LayerNode,
   MaskMode,
+  MipFilter,
   PassSpec,
   Plan,
   PropSpec,

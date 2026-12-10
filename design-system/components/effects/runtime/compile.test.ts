@@ -192,7 +192,7 @@ describe("how a tree becomes passes", () => {
 
   it("asks for mipmaps on a gather's input when the gather reads textureLod", () => {
     const p = plan([L(mesh), L(bloom)]);
-    expect(p.passes[0].target).toEqual({ format: "rgba16f", mipmaps: true });
+    expect(p.passes[0].target).toEqual({ format: "rgba16f", mipmaps: "linear" });
     expect(plan([L(mesh), L(blur)]).passes[0].target).toEqual({ format: "rgba16f", mipmaps: false });
   });
 });
@@ -668,5 +668,125 @@ describe("budgetWhen: a configuration that weighs less than it renders", () => {
     // A value outside the range is clamped before it is matched, as the shader's constant is.
     expect(plan([L(field(), { levels: 0 })]).cost).toBe(1);
     expect(plan([L(field(), { levels: 1 }), L(field(), { levels: 2 }, { id: "b" })]).cost).toBe(4);
+  });
+});
+
+describe("a gather's input: a smaller texture, its mip filter, and the color below inline", () => {
+  const GLOW = `
+vec4 prefilter(Ctx c, vec4 below) {
+  return below * step(p_threshold, max(below.r, max(below.g, below.b)));
+}
+vec4 effect(Ctx c, vec4 below, sampler2D field) {
+  return below + textureLod(field, c.uv, 2.0) + textureLod(field, c.uv, 4.0);
+}`;
+  const glow = (more: object = {}) =>
+    effectWith(GLOW, {
+      name: "glow",
+      kind: "gather",
+      tier: "T2",
+      props: { threshold: { type: "number", default: 0.5, range: [0, 1] } },
+      input: { scale: 0.5, mipmaps: "nearest", sharp: "inline" },
+      ...more,
+    });
+
+  it("draws the layers below twice: folded into the gather's pass, and into a smaller texture through prefilter", () => {
+    const p = plan([L(mesh), L(grain), L(glow(), {}, { id: "glow" })]);
+    expect(p.passes).toHaveLength(2);
+    expect(p.passes).toHaveLength(formula([L(mesh), L(grain), L(glow())]));
+    const [field, out] = p.passes;
+    expect(field).toMatchObject({ scale: 0.5, target: { format: "rgba16f", mipmaps: "nearest" }, inputs: [] });
+    // The field: the stack below, then the effect's prefilter, at the pass's own coordinates.
+    expect(body(field.fragment)).toMatch(/l0_effect\(pottery_ctx\(pottery_uv\)\)[\s\S]*l1_effect\(pottery_ctx\(pottery_uv\), v\d+\)[\s\S]*l2_prefilter\(pottery_ctx\(pottery_uv\), v\d+\)/);
+    expect(body(field.fragment)).not.toContain("l2_effect(");
+    // The screen: the same stack inline, handed to the effect as a value beside the field's sampler.
+    expect(out.inputs).toEqual([{ sampler: "s0", from: "p0" }]);
+    expect(body(out.fragment)).toMatch(/l1_effect\(pottery_ctx\(pottery_uv\), v\d+\);\s+vec4 v\d+ = l2_effect\(pottery_ctx\(pottery_uv\), v\d+, s0\);/);
+    expect(body(out.fragment)).not.toContain("prefilter");
+    // The prefilter's prop is a uniform of the field pass; the effect's reads are decoded like any gather's.
+    expect(field.block.fields.some((f) => f.name === "l2_p_threshold")).toBe(true);
+    expect(p.warnings).toEqual([]);
+  });
+
+  it("mixes with the inline color below for opacity, and stores the stack as it is without a prefilter", () => {
+    const plain = effectWith("vec4 effect(Ctx c, vec4 below, sampler2D field) { return below + textureLod(field, c.uv, 3.0); }", { name: "plain", kind: "gather", input: { scale: 0.35, sharp: "inline" } });
+    const p = plan([L(mesh), L(plain, {}, { opacity: 0.5 })]);
+    expect(p.passes[0]).toMatchObject({ scale: 0.35, target: { mipmaps: "linear" } });
+    expect(body(p.passes[0].fragment)).not.toContain("l1_");
+    expect(body(screen(p).fragment)).toMatch(/vec4 (v\d+) = l0_effect\(pottery_ctx\(pottery_uv\)\);[\s\S]*mix\(\1, v\d+, l1_c_opacity\)/);
+  });
+
+  it("renders the layers below to a full-size texture first when they hold a gather, and says it costs a pass", () => {
+    const layers = [L(mesh), L(blur), L(glow(), {}, { id: "glow" })];
+    const p = plan(layers);
+    expect(p.passes.map((s) => [s.id, s.scale, s.target === "screen" ? "screen" : s.target.mipmaps])).toEqual([
+      ["p0", 1, false],
+      ["p1", 1, false],
+      ["p2", 0.5, "nearest"],
+      ["screen", 1, "screen"],
+    ]);
+    // One more than the formula for folded layers.
+    expect(p.passes).toHaveLength(formula(layers) + 1);
+    // Both the field and the screen read the full-size texture: the same picture as when the layers fold in.
+    expect(p.passes[2].inputs).toEqual([{ sampler: "s0", from: "p1" }]);
+    expect(body(p.passes[2].fragment)).toMatch(/l2_prefilter\(pottery_ctx\(pottery_uv\), v\d+\)/);
+    expect(screen(p).inputs).toEqual([
+      { sampler: "s0", from: "p1" },
+      { sampler: "s1", from: "p2" },
+    ]);
+    expect(p.warnings).toEqual([expect.objectContaining({ layer: "glow", effect: "glow", message: expect.stringContaining("one pass more") })]);
+  });
+
+  it("reads a T2 field below from its texture in both passes, without drawing it again", () => {
+    const p = plan([L(domainWarp), L(glow())]);
+    expect(p.passes).toHaveLength(3);
+    expect(p.passes[1].inputs).toEqual([{ sampler: "s0", from: "p0" }]);
+    expect(screen(p).inputs.map((i) => i.from)).toEqual(["p0", "p1"]);
+  });
+
+  it("keeps a gather without input exactly as it was, and lets one ask only for a smaller texture or another filter", () => {
+    const before = plan([L(mesh), L(bloom)]);
+    expect(before.passes[0]).toMatchObject({ scale: 1, target: { mipmaps: "linear" } });
+    expect(body(screen(before).fragment)).toContain("l1_effect(pottery_ctx(pottery_uv), s0)");
+    const small = effectWith("vec4 effect(Ctx c, sampler2D below) { return textureLod(below, c.uv, 2.0); }", { name: "small", kind: "gather", input: { scale: 0.5, mipmaps: "nearest" } });
+    const p = plan([L(mesh), L(small)]);
+    expect(p.passes[0]).toMatchObject({ scale: 0.5, target: { mipmaps: "nearest" } });
+    expect(body(screen(p).fragment)).toContain("l1_effect(pottery_ctx(pottery_uv), s0)");
+    // The structure is part of the program's key.
+    expect(p.key).not.toBe(plan([L(mesh), L(effectWith("vec4 effect(Ctx c, sampler2D below) { return textureLod(below, c.uv, 2.0); }", { name: "small", kind: "gather", input: { scale: 0.5 } }))]).key);
+  });
+
+  it("checks the signature the input asks for, and where prefilter may be", () => {
+    const old = "vec4 effect(Ctx c, sampler2D below) { return texture(below, c.uv); }";
+    expect(compileError(() => plan([L(effectWith(old, { kind: "gather", input: { sharp: "inline" } }))])).message).toContain("vec4 effect(Ctx c, vec4 below, sampler2D field)");
+    expect(compileError(() => plan([L(effectWith(GLOW, { kind: "gather", props: { threshold: { type: "number", default: 0.5, range: [0, 1] } } }))])).message).toContain("a gather writes vec4 effect(Ctx c, sampler2D below)");
+    const needsInline = effectWith(`vec4 prefilter(Ctx c, vec4 below) { return below; }\n${old}`, { kind: "gather" });
+    expect(compileError(() => plan([L(needsInline)])).message).toContain('declare input: { sharp: "inline" }');
+    const wrong = effectWith("float prefilter(Ctx c, vec4 below) { return 1.0; }\nvec4 effect(Ctx c, vec4 below, sampler2D field) { return below; }", { kind: "gather", input: { sharp: "inline" } });
+    expect(compileError(() => plan([L(wrong)])).message).toContain("vec4 prefilter(Ctx c, vec4 below)");
+    // In any other kind, prefilter is just a helper's name.
+    expect(() => plan([L(effectWith("float prefilter(float x) { return x; }\nvec4 effect(Ctx c) { return vec4(prefilter(c.uv.x)); }"))])).not.toThrow();
+  });
+
+  it("warns about a level that is not a whole number when one level is read at a time", () => {
+    const moving = effectWith("vec4 effect(Ctx c, vec4 below, sampler2D field) {\n  return below + textureLod(field, c.uv, 2.0 + p_radius);\n}", {
+      name: "moving",
+      kind: "gather",
+      props: { radius: { type: "number", default: 0.5, range: [0, 1] } },
+      input: { scale: 0.5, mipmaps: "nearest", sharp: "inline" },
+    });
+    expect(plan([L(moving)]).warnings).toEqual([expect.objectContaining({ line: 2, message: expect.stringContaining("not a whole number") })]);
+    expect(plan([L(glow())]).warnings).toEqual([]);
+    // Blending two levels, a fraction is what the read is for.
+    expect(plan([L(effectWith("vec4 effect(Ctx c, sampler2D below) { return textureLod(below, c.uv, 2.5); }", { kind: "gather", input: { mipmaps: "linear" } }))]).warnings).toEqual([]);
+  });
+});
+
+describe("a gather's input and the layers it folds in", () => {
+  it("keeps a warp below an inline gather with the layers it moves, in both passes", () => {
+    const glow = effectWith("vec4 effect(Ctx c, vec4 below, sampler2D field) { return below + textureLod(field, c.uv, 2.0); }", { name: "glow", kind: "gather", input: { scale: 0.5, sharp: "inline" } });
+    const p = plan([L(mesh), L(swirl), L(glow)]);
+    expect(p.passes).toHaveLength(2);
+    for (const pass of p.passes) expect(body(pass.fragment)).toMatch(/vec2 (v\d+) = l1_effect\(pottery_ctx\(pottery_uv\), pottery_uv\);[\s\S]*l0_effect\(pottery_ctx\(\1\)\)/);
+    expect(p.warnings).toEqual([]);
   });
 });
