@@ -105,6 +105,61 @@ describe.runIf(chromiumInstalled())("a flow's scroll step", () => {
   });
 });
 
+describe.runIf(chromiumInstalled())("a flow's pointer step", () => {
+  // A card that counts the pointer's moves over it and remembers where the last one was, and a page that notes the pointer leaving.
+  const PAGE = `<style>article:hover { color: rgb(255, 0, 0) }</style><body style="margin:0"><div style="height:1400px"></div>
+    <article aria-label="Pro plan" style="width:400px;height:200px;margin-left:100px;background:#eee"></article><div style="height:1400px"></div>
+    <script>{
+      // In a block: setContent writes into the same window, where a second top-level const would not parse.
+      window.seen = { moves: 0, last: null, left: 0, type: null };
+      const card = document.querySelector("article");
+      card.addEventListener("pointermove", (e) => { const r = card.getBoundingClientRect(); seen.moves++; seen.type = e.pointerType; seen.last = [Math.round(((e.clientX - r.left) / r.width) * 100), Math.round(((e.clientY - r.top) / r.height) * 100)]; });
+      document.documentElement.addEventListener("pointerleave", () => seen.left++);
+    }</script></body>`;
+  let browser: import("playwright").Browser;
+  let page: import("playwright").Page;
+  beforeAll(async () => {
+    setLocale("en");
+    const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
+    browser = await chromium.launch();
+  });
+  afterAll(() => browser?.close());
+  const seen = () => page.evaluate(() => (window as unknown as { seen: { moves: number; last: [number, number] | null; left: number; type: string | null } }).seen);
+  // The style a hovered card gets (`matches(":hover")` does not answer from an evaluate).
+  const hovered = () => page.evaluate(() => getComputedStyle(document.querySelector("article")!).color === "rgb(255, 0, 0)");
+  // A page of its own for each test: a mouse moved before setContent replaces the document gets pointermove
+  // afterwards but no pointerout or pointerleave (seen in Chromium; verify loads pages by navigation).
+  const load = async () => {
+    page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    await page.setContent(PAGE);
+  };
+
+  it("brings an element into view and moves the real mouse across it, then off the page", { timeout: 30_000 }, async () => {
+    await load();
+    const across = { pointer: { to: { role: "article", name: "Pro plan", at: [0.9, 0.5] as [number, number] }, via: [{ role: "article", name: "Pro plan", at: [0.1, 0.5] as [number, number] }] } };
+    expect(await runFlow(page, [across], false)).toBeNull();
+    const after = await seen();
+    // Below the fold at first: the step scrolled it into view. Eight moves across it, ending at 90% of its width.
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(500);
+    expect(after.type).toBe("mouse");
+    expect(after.moves).toBeGreaterThanOrEqual(8);
+    expect(after.last).toEqual([90, 50]);
+    expect(await hovered()).toBe(true);
+    expect(await runFlow(page, [{ pointer: "leave" }], false)).toBeNull();
+    expect((await seen()).left).toBe(1);
+    expect(await hovered()).toBe(false);
+    // A point of the viewport: the middle of an 800×600 window is over the card once it is centred.
+    expect(await runFlow(page, [{ pointer: { to: { x: 0.5, y: 0.5 } } }], false)).toBeNull();
+    expect(await hovered()).toBe(true);
+  });
+
+  it("does nothing under touch input", { timeout: 30_000 }, async () => {
+    await load();
+    expect(await runFlow(page, [{ pointer: { to: { role: "article", name: "Pro plan" } } }], true)).toBeNull();
+    expect((await seen()).moves).toBe(0);
+  });
+});
+
 describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
   it("renders a story under every condition, with a screenshot each, and reports what it found", { timeout: 180_000 }, async () => {
     const id = "src/components/ui/button.stories.tsx::Primary";

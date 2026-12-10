@@ -310,7 +310,7 @@ export interface PwPage {
   getByRole(role: string, options: { name: string | RegExp }): PwLocator;
   getByLabel(text: string | RegExp): PwLocator;
   keyboard: { press(key: string): Promise<void> };
-  mouse: { move(x: number, y: number): Promise<void>; wheel(deltaX: number, deltaY: number): Promise<void> };
+  mouse: { move(x: number, y: number, options?: { steps?: number }): Promise<void>; wheel(deltaX: number, deltaY: number): Promise<void> };
 }
 export interface PwLocator {
   click(options: { timeout: number }): Promise<void>;
@@ -428,6 +428,11 @@ export type FlowName = string | { regex: string; flags: string };
  * across viewports and text sizes), or the start of an element found by role and name.
  */
 export type ScrollTarget = "top" | "bottom" | { y: number } | { progress: number } | { role: string; name: FlowName };
+/**
+ * Where a `pointer` step puts the mouse: a point of the viewport (0–1 on each axis, so it holds at any
+ * size), or a point of an element found by role and name (`at`, 0–1 of its box; its middle by default).
+ */
+export type PointerTarget = { x: number; y: number } | { role: string; name: FlowName; at?: [number, number] };
 /** One step of a story's flow, as the preview exposes it (`window.__POTTERY_FLOW__`). */
 export type FlowStep =
   | { click: { role: string; name: FlowName } }
@@ -441,7 +446,14 @@ export type FlowStep =
    * finding when the page does not move, which is what a scroll hijack looks like. `within` scrolls an
    * element (a dialog's list) instead of the page.
    */
-  | { scroll: { to: ScrollTarget; by?: "jump" | "wheel" | "keyboard"; within?: { role: string; name: FlowName } } };
+  | { scroll: { to: ScrollTarget; by?: "jump" | "wheel" | "keyboard"; within?: { role: string; name: FlowName } } }
+  /**
+   * Moves the mouse with real `pointermove` events, through `via` in order and on to `to`, each leg in
+   * `steps` moves (8 by default), so what follows the pointer (a spotlight, a tilt, a trail) is in the state
+   * the checks and the screenshot then see. `"leave"` takes it off the page. Under `input:touch` the step is
+   * skipped: a finger does not hover.
+   */
+  | { pointer: "leave" | { to: PointerTarget; via?: PointerTarget[]; steps?: number } };
 
 /** How long one step waits for what it acts on. A real screen answers a click well within this. */
 export const FLOW_STEP_TIMEOUT = 5_000;
@@ -452,11 +464,15 @@ const showName = (name: FlowName) => (typeof name === "string" ? `“${name}”`
 const showTarget = (to: ScrollTarget) =>
   typeof to === "string" ? to : "y" in to ? `y ${to.y}` : "progress" in to ? `${Math.round(to.progress * 100)}%` : `${to.role} ${showName(to.name)}`;
 
+const showPoint = (to: PointerTarget) =>
+  "role" in to ? `${to.role} ${showName(to.name)}${to.at ? ` at ${Math.round(to.at[0] * 100)}%, ${Math.round(to.at[1] * 100)}%` : ""}` : `${Math.round(to.x * 100)}%, ${Math.round(to.y * 100)}%`;
+
 export function describeStep(step: FlowStep): string {
   if ("click" in step) return `click ${step.click.role} ${showName(step.click.name)}`;
   if ("fill" in step) return `fill ${showName(step.fill.label)}`;
   if ("select" in step) return `select ${showName(step.select.option)} in ${showName(step.select.label)}`;
   if ("press" in step) return `press ${step.press}`;
+  if ("pointer" in step) return step.pointer === "leave" ? "pointer leave" : `pointer to ${showPoint(step.pointer.to)}${step.pointer.via?.length ? ` via ${step.pointer.via.map(showPoint).join(", ")}` : ""}`;
   if ("scroll" in step) {
     const { to, by, within } = step.scroll;
     return `scroll to ${showTarget(to)}${within ? ` in ${within.role} ${showName(within.name)}` : ""}${by && by !== "jump" ? ` (${by})` : ""}`;
@@ -585,6 +601,41 @@ async function runScroll(page: FlowPage, step: Extract<FlowStep, { scroll: unkno
   }
 }
 
+/** Moves of the mouse per leg of a `pointer` step, when the step does not say. */
+export const POINTER_STEPS = 8;
+
+async function runPointer(page: FlowPage, step: Extract<FlowStep, { pointer: unknown }>["pointer"], options: { timeout: number }) {
+  if (step === "leave") {
+    // Off the page's top-left corner: the document gets its pointerleave and nothing is hovered.
+    await page.mouse.move(-1, -1);
+  } else {
+    const point = async (to: PointerTarget): Promise<[number, number]> => {
+      if ("role" in to) {
+        const [u, v] = to.at ?? [0.5, 0.5];
+        // Brought into view first: a mouse outside the viewport moves nothing.
+        const r = await page.getByRole(to.role, { name: toName(to.name) }).evaluate(
+          (el) => {
+            el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+            const box = el.getBoundingClientRect();
+            return { left: box.left, top: box.top, width: box.width, height: box.height };
+          },
+          undefined,
+          options,
+        );
+        return [r.left + r.width * u, r.top + r.height * v];
+      }
+      const size = await page.evaluate(() => [innerWidth, innerHeight], undefined);
+      return [size[0] * to.x, size[1] * to.y];
+    };
+    for (const to of [...(step.via ?? []), step.to]) {
+      const [x, y] = await point(to);
+      await page.mouse.move(x, y, { steps: step.steps ?? POINTER_STEPS });
+    }
+  }
+  // What follows the pointer reads it in its next frame.
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))), undefined);
+}
+
 /**
  * Plays a story's flow with real input: a click is a tap under `input:touch`, and every target is found
  * by its role and accessible name or by its label, the way a person or a screen reader finds it. Stops
@@ -616,6 +667,8 @@ export async function runFlow(page: FlowPage, steps: FlowStep[], touch: boolean)
         await page.getByRole(step.waitFor.role, { name: toName(step.waitFor.name) }).waitFor({ state: "visible", ...options });
       } else if ("scroll" in step) {
         await runScroll(page, step.scroll, options);
+      } else if ("pointer" in step) {
+        if (!touch) await runPointer(page, step.pointer, options);
       } else {
         return { kind: "flow", severity: "error", message: `step ${i + 1}: unknown step ${JSON.stringify(step).slice(0, 80)}` };
       }

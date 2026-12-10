@@ -224,7 +224,7 @@ async function render(id, nextOverrides) {
 function flowOf(story) {
   const raw = typeof story.flow === "function" ? story.flow() : story.flow;
   if (!Array.isArray(raw) || !raw.length) return null;
-  const plain = (v) => (v instanceof RegExp ? { regex: v.source, flags: v.flags } : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v);
+  const plain = (v) => (v instanceof RegExp ? { regex: v.source, flags: v.flags } : Array.isArray(v) ? v.map(plain) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v);
   return raw.map(plain);
 }
 
