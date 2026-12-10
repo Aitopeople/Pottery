@@ -1749,7 +1749,7 @@ vec4 effect(Ctx c, vec4 below) {
 
 ### `composite.mipBloom`
 
-Cheap bloom: four reads of a mipmapped field at LOD 2–5, each level weighing √2 times the one before it (0.14, 0.20, 0.28, 0.39). No blur passes; the field needs `generateMipmap` after it renders.
+Cheap bloom: four reads of a mipmapped field at LOD 2–5, each level weighing √2 times the one before it (0.14, 0.20, 0.28, 0.39). No blur passes; the field needs mipmaps, which the runtime builds for a gather's input only when the effect's own code calls `textureLod`.
 
 **Declares**
 
@@ -1759,14 +1759,14 @@ vec3 composite_mipBloom(sampler2D field, vec2 uv)
 
 | Parameter | Range | Meaning |
 | --- | --- | --- |
-| `field` | mipmapped, linear filtering | A half-resolution pass with `mipmaps: true`; usually the bright part of the image. |
+| `field` | mipmapped, linear filtering | A gather's `below`: the layers below it, drawn at the canvas's resolution (the runtime has no half-resolution input for a gather). LOD 2–5 there are blurs 4 to 32 device px wide; the catalog's `bloom` reads one level higher, LOD 3–6, for the reach a half-resolution field's 2–5 would have. |
 | `uv` | 0–1 | Canvas uv. |
 
 **Returns** (linear, ≥ 0): The glow, to add (times an intensity) on top of the sharp image before tone mapping.
 
 **Cost**: 7.1× (33.3 ms). Four texture reads.
 
-**Tier**: T2: a mipmapped field is an extra pass, measured at about twice the generator's cost on a GPU.
+**Tier**: T2: a mipmapped input is an extra pass and its mipmaps are rebuilt every frame the layers below change. On SwiftShader at 1280×720 the mipmaps of a full-resolution float texture cost about 10× the baseline and each read of the mip chain 5–6×.
 
 **Depends on**: nothing
 
@@ -1774,7 +1774,7 @@ vec3 composite_mipBloom(sampler2D field, vec2 uv)
 
 ```glsl
 vec4 effect(Ctx c, sampler2D below) {
-  vec3 sharp = texture(below, c.uv).rgb;
+  vec3 sharp = textureLod(below, c.uv, 0.0).rgb;
   vec3 glow = composite_mipBloom(below, c.uv);
   return vec4(finish_reinhard(sharp + 1.5 * glow), 1.0);
 }
@@ -1782,8 +1782,8 @@ vec4 effect(Ctx c, sampler2D below) {
 
 **Common mistakes**
 
-- Forgetting the mipmaps: every LOD reads level 0 and the bloom is just a brighter copy.
-- Blooming the whole image: everything glows and contrast drops. Threshold the field (keep only light above ~1) first.
+- Calling only this chunk: the compiler looks for `textureLod` in the effect's own code to give `below` mipmaps, and does not see the call inside the chunk. Without them every LOD reads level 0 and the bloom is just a brighter copy. Read the sharp image with `textureLod(below, c.uv, 0.0)`.
+- Blooming the whole image: everything glows and contrast drops. A gather cannot threshold its input before the mipmaps are built, so threshold the glow this returns, as `bloom` does.
 
 **Source**: Bloom from a chain of downsampled levels after Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014. The weights are Pottery's own rule (a factor of √2 per level, normalized).
 
