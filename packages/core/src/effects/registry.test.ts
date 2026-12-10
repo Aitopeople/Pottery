@@ -1,0 +1,121 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { builtItem, editJson, effect, effectsSystem, recipe } from "../../test/effects-system.js";
+import { removeTemp, system, temp, write } from "../../test/template-system.js";
+import { resolveConfig } from "../config.js";
+import { buildRegistry } from "../registry/build.js";
+import { installComponents } from "../registry/install.js";
+import { componentStatus, installedFiles, readLock } from "../registry/lock.js";
+import { readProvenance, stripProvenance } from "../registry/provenance.js";
+import { sha256 } from "../tokens/source.js";
+
+afterEach(removeTemp);
+
+describe("registry build with effects and recipes", () => {
+  it("builds each as a registry:ui with its metadata and lists them apart from the components", () => {
+    const root = effectsSystem();
+    const { index } = buildRegistry(root);
+    expect(index.items.map((i) => i.name)).toContain("effects");
+    expect(index.items.map((i) => i.name)).not.toContain("glow");
+    expect(index.items.map((i) => i.name)).not.toContain("scroll-progress");
+    expect(index.effects).toEqual([
+      {
+        name: "glow",
+        kind: "effect",
+        title: "Glow",
+        description: "A glow over the page",
+        i18n: { ko: { description: "페이지 위의 glow" } },
+        implementations: { "base-ui": "experimental" },
+        registryDependencies: ["effects"],
+        exports: ["glow", "Glow"],
+        effect: { kind: "generator", tier: "T1", passes: 1, mood: ["calm"], bindable: { amount: ["scroll"] }, uses: [] },
+      },
+      expect.objectContaining({ name: "soft-light", registryDependencies: ["effects", "glow"], effect: expect.objectContaining({ kind: "pointwise" }) }),
+    ]);
+    expect(index.recipes).toEqual([
+      expect.objectContaining({ name: "scroll-progress", kind: "recipe", exports: ["ScrollProgress"], recipe: { surface: "marketing", weight: "light", loops: false, needs: [] } }),
+    ]);
+
+    const glow = builtItem(root, "glow");
+    expect(glow.type).toBe("registry:ui");
+    expect(glow.meta.pottery.effect).toEqual(index.effects![0].effect);
+    expect(glow.files.map((f) => [f.type, f.target])).toEqual([
+      ["registry:ui", "effects/glow.ts"],
+      ["registry:example", "effects/glow.stories.tsx"],
+    ]);
+    expect(builtItem(root, "scroll-progress").meta.pottery.recipe).toMatchObject({ surface: "marketing" });
+  });
+
+  it("builds a design system without effects or recipes", () => {
+    const { index } = buildRegistry(system());
+    expect(index.effects).toEqual([]);
+    expect(index.recipes).toEqual([]);
+  });
+
+  it("skips effects/std, effects/techniques and folders without an item", () => {
+    const root = effectsSystem();
+    write(join(root, "effects", "std", "REFERENCE.md"), "# Reference\n");
+    write(join(root, "effects", "techniques", "domain-warp.md"), "# Domain warp\n");
+    write(join(root, "effects", "draft", "draft.ts"), "export {};\n");
+    expect(buildRegistry(root).index.effects!.map((e) => e.name)).toEqual(["glow", "soft-light"]);
+  });
+
+  it.each([
+    ["an npm dependency", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.dependencies = ["three"])), /effects\/glow: an effect may not depend on npm packages \(three\)/],
+    ["a component dependency", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.registryDependencies = ["effects", "table"])), /effects\/glow: an effect may depend only on "effects" and other effects, not table/],
+    ["no runtime dependency", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.registryDependencies = [])), /registryDependencies must include "effects"/],
+    ["an unknown kind", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.meta.effect.kind = "blur")), /meta\.effect\.kind must be one of/],
+    ["metadata that disagrees with defineEffect", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.meta.effect.tier = "T2")), /defineEffect's tier is "T1", meta\.effect\.tier "T2"/],
+    ["an unknown binding", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.meta.effect.bindable = { amount: ["wind"] })), /unknown binding "wind"/],
+    ["a target outside effects/", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.files[0].target = "glow.ts")), /the target must be under effects\//],
+    ["a missing layer component", (r: string) => writeFileSync(join(r, "effects/glow/glow.ts"), readFileSync(join(r, "effects/glow/glow.ts"), "utf8").replace("export const Glow", "const Glow")), /must export the layer component Glow/],
+  ])("refuses an effect with %s", (_, edit, message) => {
+    const root = effectsSystem();
+    edit(root);
+    expect(() => buildRegistry(root)).toThrow(message);
+    // Nothing is written when a check fails.
+    expect(existsSync(join(root, "registry", "index.json"))).toBe(false);
+  });
+
+  it("lets a recipe need motion and nothing else", () => {
+    const root = effectsSystem();
+    recipe(root, "marquee", { dependencies: ["motion@^12.0.0"] }, { needs: ["motion"], loops: true, weight: "heavy" });
+    expect(buildRegistry(root).index.recipes!.find((r) => r.name === "marquee")!.recipe).toEqual({ surface: "marketing", weight: "heavy", loops: true, needs: ["motion"] });
+
+    recipe(root, "marquee", { dependencies: ["motion@^12.0.0"] }, { needs: [] });
+    expect(() => buildRegistry(root)).toThrow(/recipes\/marquee: npm dependencies outside meta\.recipe\.needs: motion/);
+    recipe(root, "marquee", { dependencies: ["gsap"] }, { needs: ["gsap"] });
+    expect(() => buildRegistry(root)).toThrow(/meta\.recipe\.needs allows only \[\] or \["motion"\]/);
+  });
+
+  it("checks a recipe's imports of effects and the runtime against its registryDependencies", () => {
+    const root = effectsSystem();
+    recipe(root, "glow-hero", {}, {}, 'import { cn } from "@/lib/utils";\nimport { EffectCanvas } from "@/lib/effects";\nimport { Glow } from "@/components/ui/effects/glow";\n');
+    expect(() => buildRegistry(root)).toThrow(/glow-hero: imports effects, glow without listing them in registryDependencies/);
+    editJson(join(root, "recipes/glow-hero/registry-item.json"), (j) => (j.registryDependencies = ["utils", "glow"]));
+    // glow installs the runtime with it.
+    expect(buildRegistry(root).index.recipes!.find((r) => r.name === "glow-hero")!.registryDependencies).toEqual(["utils", "glow"]);
+  });
+
+  it("checks an effect's story imports too", () => {
+    const root = effectsSystem();
+    writeFileSync(join(root, "effects/glow/glow.stories.tsx"), 'import { Table } from "@/components/ui/table";\nexport default {};\n');
+    expect(() => buildRegistry(root)).toThrow(/glow: imports table without listing it/);
+  });
+
+  it.each([
+    ["a component", "table", /effects\/table: the component table has the same name/],
+    ["a template", "record-list", /effects\/record-list: the template record-list has the same name/],
+  ])("refuses an effect named like %s", (_, name, message) => {
+    const root = effectsSystem();
+    effect(root, name);
+    expect(() => buildRegistry(root)).toThrow(message);
+  });
+
+  it("refuses a recipe named like an effect", () => {
+    const root = effectsSystem();
+    recipe(root, "glow");
+    expect(() => buildRegistry(root)).toThrow(/recipes\/glow: the effect effects\/glow has the same name/);
+  });
+});
