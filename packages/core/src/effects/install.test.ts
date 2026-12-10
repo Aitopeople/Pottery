@@ -49,7 +49,7 @@ describe("grain and scroll-progress from the design system", () => {
     const root = temp("pottery-fx-product-");
     const config = resolveConfig(root, { system: { source: systemDir } });
     const result = installComponents(config, ["grain", "scroll-progress"]);
-    expect(result.installed.map((i) => i.name).sort()).toEqual(["effects", "grain", "scroll-progress", "toggle", "utils"]);
+    expect(result.installed.map((i) => i.name).sort()).toEqual(["effects", "grain", "motion-base", "scroll-progress", "toggle", "utils"]);
     expect(result.installed.find((i) => i.name === "grain")!.files).toEqual(["src/components/ui/effects/grain.ts", "src/components/ui/effects/grain.stories.tsx"]);
     expect(result.installed.find((i) => i.name === "scroll-progress")!.files).toEqual(["src/components/ui/recipes/scroll-progress.tsx", "src/components/ui/recipes/scroll-progress.stories.tsx"]);
     expect(existsSync(join(root, "src/lib/effects/index.ts"))).toBe(true);

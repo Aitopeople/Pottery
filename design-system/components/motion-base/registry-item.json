@@ -8,12 +8,18 @@
     }
   },
   "registryDependencies": [
-    "effects"
+    "utils",
+    "toggle"
   ],
   "files": [
     {
       "path": "motion.ts",
       "target": "motion.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "pause-toggle.tsx",
+      "target": "pause-toggle.tsx",
       "type": "registry:lib"
     }
   ],

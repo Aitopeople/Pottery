@@ -21,7 +21,7 @@
 | `useReducedMotionPreference(ref?)` | `prefers-reduced-motion: reduce`이거나, `ref` 요소·조상·`<body>`·`<html>`에 `data-motion="reduce"`가 있으면 true. `ref`가 없으면 페이지 전체를 읽는다. `useSyncExternalStore`로 구독한다 |
 | `readReducedMotion(el?)` | 같은 판단을 React 밖(이벤트 핸들러, effect)에서 한 번 한다 |
 | `usePlayback(ref, { paused?, rootMargin? })` | 요소가 화면 안에 있고(IntersectionObserver), 탭이 보이고, 동작 줄이기가 아니고, `paused`가 아니면 true |
-| `<PauseToggle>`, `pauseLabels` | 효과 런타임의 컨트롤을 다시 내보낸다(일시정지 컨트롤 참고) |
+| `<PauseToggle>`, `pauseLabels` | 하나뿐인 일시정지 컨트롤(일시정지 컨트롤 참고) |
 | `spring.gentle`, `spring.snappy` | Motion의 `transition` 형태로 쓴 스프링 타이밍 |
 | `instant` | `{ duration: 0 }`. 동작 줄이기에서 스프링이 바뀌는 값 |
 | `springFor(name, reduced)`, `useSpring(name, ref?)` | 스프링, 동작 줄이기에서는 `instant` |
@@ -50,11 +50,11 @@
 
 ## 일시정지 컨트롤
 
-`<PauseToggle>`은 `@/lib/effects/canvas`에서 다시 내보낸 것이다. 레시피와 `<EffectCanvas>`가 같은 모양과
-같은 문구의 컨트롤 하나를 쓴다. Base UI Toggle에 `aria-pressed`가 있고, 이름은 두 상태 모두 "Pause
-animation" / "애니메이션 일시정지", 일시정지 중 툴팁은 "Play animation" / "애니메이션 재생"이다. 대가로
-`motion-base`는 `effects` 항목에 의존한다. 스크롤 등장만 하는 레시피도 효과 런타임 파일을 설치한다. 쓰지
-않는 모듈은 번들러가 뺀다.
+`<PauseToggle>`은 여기 있다(`pause-toggle.tsx`, `@/lib/pause-toggle`로 설치). `<EffectCanvas>`도 모션
+기반에서 가져다 쓰므로, 레시피와 효과 캔버스가 같은 모양과 같은 문구의 컨트롤 하나를 쓴다. Base UI Toggle에
+`aria-pressed`가 있고, 이름은 두 상태 모두 "Pause animation" / "애니메이션 일시정지", 일시정지 중 툴팁은
+"Play animation" / "애니메이션 재생"이다. 효과 런타임이 모션 기반에 의존하고 그 반대는 아니므로, 스크롤
+등장만 하는 레시피는 WebGL 코드를 설치하지 않는다.
 
 ## 토큰
 

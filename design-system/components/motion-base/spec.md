@@ -22,7 +22,7 @@ dependency.
 | `useReducedMotionPreference(ref?)` | True under `prefers-reduced-motion: reduce`, or with `data-motion="reduce"` on `ref`'s element, an ancestor, `<body>` or `<html>`. Without `ref` it reads the page. Subscribes with `useSyncExternalStore` |
 | `readReducedMotion(el?)` | The same test, once, outside React (in an event handler or an effect) |
 | `usePlayback(ref, { paused?, rootMargin? })` | True when the element is in view (IntersectionObserver), the tab is visible, motion is not reduced and `paused` is not set |
-| `<PauseToggle>`, `pauseLabels` | The effects runtime's control, re-exported (see Pause control) |
+| `<PauseToggle>`, `pauseLabels` | The one pause control (see Pause control) |
 | `spring.gentle`, `spring.snappy` | Spring timings in Motion's `transition` shape |
 | `instant` | `{ duration: 0 }`: what a spring becomes under reduced motion |
 | `springFor(name, reduced)`, `useSpring(name, ref?)` | A spring, or `instant` under reduced motion |
@@ -51,11 +51,11 @@ dependency.
 
 ## Pause control
 
-`<PauseToggle>` is re-exported from `@/lib/effects/canvas`, so recipes and `<EffectCanvas>` render one control
-with one look and one set of labels: a Base UI Toggle with `aria-pressed`, named "Pause animation" /
-"애니메이션 일시정지" in both states, with "Play animation" / "애니메이션 재생" as its tooltip while paused.
-The cost is that `motion-base` depends on the `effects` item. A recipe that only reveals on scroll still
-installs the effects runtime's files; unused modules are dropped by the bundler.
+`<PauseToggle>` lives here (`pause-toggle.tsx`, installed as `@/lib/pause-toggle`), and `<EffectCanvas>`
+imports it from the motion base, so recipes and effect canvases render one control with one look and one set of
+labels: a Base UI Toggle with `aria-pressed`, named "Pause animation" / "애니메이션 일시정지" in both states,
+with "Play animation" / "애니메이션 재생" as its tooltip while paused. The effects runtime depends on the motion
+base, not the other way round, so a recipe that only reveals on scroll installs no WebGL code.
 
 ## Tokens
 

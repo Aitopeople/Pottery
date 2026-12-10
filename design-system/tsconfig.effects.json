@@ -17,8 +17,11 @@
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
       "@/components/ui/toggle": ["./components/toggle/toggle.base-ui.tsx"],
       "@/lib/effects": ["./components/effects/index.ts"],
+      "@/lib/effects/*": ["./components/effects/*"],
+      "@/lib/motion": ["./components/motion-base/motion.ts"],
+      "@/lib/pause-toggle": ["./components/motion-base/pause-toggle.tsx"],
       "@/lib/*": ["./components/utils/*"]
     }
   },
-  "include": ["components/effects/**/*.ts", "components/effects/**/*.tsx", "effects/**/*.ts", "effects/**/*.tsx", "recipes/**/*.ts", "recipes/**/*.tsx"]
+  "include": ["components/motion-base/**/*.ts", "components/motion-base/**/*.tsx", "components/effects/**/*.ts", "components/effects/**/*.tsx", "effects/**/*.ts", "effects/**/*.tsx", "recipes/**/*.ts", "recipes/**/*.tsx"]
 }

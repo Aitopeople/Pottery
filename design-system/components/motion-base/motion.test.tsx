@@ -2,7 +2,7 @@ import * as React from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PauseToggle as EffectsPauseToggle } from "@/lib/effects/canvas";
+import { PauseToggle as EffectsPauseToggle } from "@/lib/effects";
 import { instant, PauseToggle, readReducedMotion, spring, usePlayback, useReducedMotionPreference, useSpring } from "./motion";
 
 // A controllable `prefers-reduced-motion` media query.

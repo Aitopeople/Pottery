@@ -6,8 +6,8 @@ import * as React from "react";
  * recipes that use the Motion library bring it themselves. The contract is design-system/recipes/README.md.
  */
 
-export { PauseToggle, pauseLabels } from "@/lib/effects/canvas";
-export type { PauseLabels, PauseToggleProps } from "@/lib/effects/canvas";
+export { PauseToggle, pauseLabels } from "./pause-toggle";
+export type { PauseLabels, PauseToggleProps } from "./pause-toggle";
 
 const QUERY = "(prefers-reduced-motion: reduce)";
 const REDUCE = '[data-motion="reduce"]';

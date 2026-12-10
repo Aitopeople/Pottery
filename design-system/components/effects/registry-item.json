@@ -9,7 +9,8 @@
   },
   "registryDependencies": [
     "utils",
-    "toggle"
+    "toggle",
+    "motion-base"
   ],
   "files": [
     {
