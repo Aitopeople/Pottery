@@ -198,7 +198,7 @@ export const RowActions = {
 };
 ```
 
-쓸 수 있는 단계는 `click`, `fill`(`label`, `value`), `select`(`label`, `option`), `press`(키 하나), `waitFor`예요.
+쓸 수 있는 단계는 `click`, `fill`(`label`, `value`), `select`(`label`, `option`), `press`(키 하나), `waitFor`, `scroll`이에요. `{ scroll: { to: "bottom" } }`의 `to`에는 `"top"`, `"bottom"`, `{ y }`, `{ progress }`(스크롤 범위의 0~1), `{ role, name }`을 쓸 수 있어요. `by: "wheel"`이나 `"keyboard"`를 주면 실제 입력으로 스크롤하고, 화면이 움직이지 않으면 알려 줘요. `within: { role, name }`을 주면 페이지 대신 그 요소 안을 스크롤해요.
 
 ### 대시보드에서 고치기
 

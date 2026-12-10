@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { StoryEntry } from "./preview.js";
-import { DEFAULT_MATRIX, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets } from "./verify.js";
+import { DEFAULT_MATRIX, describeStep, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets } from "./verify.js";
 
 // The browser test that renders a story is in verify.slow.test.ts.
 const repo = resolve(import.meta.dirname, "../../..");
@@ -59,6 +59,15 @@ describe("runFlow", () => {
     const finding = await runFlow(page, [{ click: { role: "button", name: "More" } }, { click: { role: "menuitem", name: "환불" } }, { press: "Enter" }], false);
     expect(finding).toEqual({ kind: "flow", severity: "error", message: "step 2 (click menuitem “환불”): Timeout 5000ms exceeded." });
     expect(calls).toEqual(["click button:More"]);
+  });
+});
+
+describe("describeStep", () => {
+  it("names a scroll step's target, scroller and input", () => {
+    expect(describeStep({ scroll: { to: "bottom" } })).toBe("scroll to bottom");
+    expect(describeStep({ scroll: { to: { progress: 0.5 }, by: "jump" } })).toBe("scroll to 50%");
+    expect(describeStep({ scroll: { to: { y: 1200 }, by: "keyboard" } })).toBe("scroll to y 1200 (keyboard)");
+    expect(describeStep({ scroll: { to: { role: "heading", name: "가격" }, by: "wheel", within: { role: "dialog", name: "Plans" } } })).toBe("scroll to heading “가격” in dialog “Plans” (wheel)");
   });
 });
 

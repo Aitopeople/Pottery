@@ -164,7 +164,7 @@ export const RowActions = {
 };
 ```
 
-Steps are `click`, `fill` (`label`, `value`), `select` (`label`, `option`), `press` (a key) and `waitFor`.
+Steps are `click`, `fill` (`label`, `value`), `select` (`label`, `option`), `press` (a key), `waitFor` and `scroll`: `{ scroll: { to: "bottom" } }` goes to `"top"`, `"bottom"`, `{ y }`, `{ progress }` (0–1 of the scroll range) or `{ role, name }`; `by: "wheel"` or `"keyboard"` scrolls with real input and reports a page that does not move, and `within: { role, name }` scrolls an element instead of the page.
 
 ### Edit in the dashboard
 

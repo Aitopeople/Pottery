@@ -41,6 +41,11 @@ const en = {
     clearSelection: "Clear selection",
     notDevReact: "The preview's React is not in development mode, so edits cannot be shown live.",
   },
+  /** Reasons in `pottery verify` findings. */
+  verify: {
+    wheelStuck: (at: number, max: number) => `the page did not move under the wheel at ${at}px of ${max}px: something takes the wheel input (scroll hijack)`,
+    keyStuck: (key: string, at: number, max: number) => `${key} did not move the page at ${at}px of ${max}px: keyboard scrolling is blocked`,
+  },
 };
 
 type Widen<T> = T extends string ? string : T extends (...args: infer A) => infer R ? (...args: A) => R : { [K in keyof T]: Widen<T[K]> };
@@ -83,6 +88,10 @@ const ko: ServerMessages = {
     items: "개",
     clearSelection: "선택 해제",
     notDevReact: "미리보기의 React가 개발 모드가 아니라 바로 반영할 수 없다.",
+  },
+  verify: {
+    wheelStuck: (at, max) => `휠을 굴려도 화면이 움직이지 않았다(${max}px 중 ${at}px): 무언가가 휠 입력을 가로챈다(스크롤 하이재킹)`,
+    keyStuck: (key, at, max) => `${key}를 눌러도 화면이 움직이지 않았다(${max}px 중 ${at}px): 키보드 스크롤이 막혀 있다`,
   },
 };
 

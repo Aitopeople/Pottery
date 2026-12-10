@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
-import { runVerify, SETTLE } from "./verify.js";
+import { setLocale } from "@ptry/core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { runFlow, runVerify, SETTLE } from "./verify.js";
 
 // Slow: starts the example's dev server and Chromium, and renders a story under every condition.
 // `pnpm test:slow` and CI run it; `pnpm test` does not.
@@ -39,6 +40,68 @@ describe.runIf(chromiumInstalled())("SETTLE", () => {
     } finally {
       await browser.close();
     }
+  });
+});
+
+describe.runIf(chromiumInstalled())("a flow's scroll step", () => {
+  const PAGE = `<body style="margin:0"><div style="height:1500px"></div><h2 style="margin:0">Pricing</h2><div style="height:3000px"></div>
+    <section role="region" aria-label="Plans" style="height:200px;overflow:auto"><div style="height:2000px"></div></section></body>`;
+  const HIJACK = `<script>addEventListener("wheel", (e) => e.preventDefault(), { passive: false });</script>`;
+  let browser: import("playwright").Browser;
+  let page: import("playwright").Page;
+  beforeAll(async () => {
+    setLocale("en");
+    const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
+    browser = await chromium.launch();
+    page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+  });
+  afterAll(() => browser?.close());
+
+  // setContent keeps the scroll position of the document before it.
+  const load = async (html: string) => (await page.setContent(html), await page.evaluate(() => scrollTo(0, 0)));
+  const scrollY = () => page.evaluate(() => Math.round(scrollY));
+  const max = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+
+  it("jumps to the bottom, a share of the range, a position and an element", { timeout: 30_000 }, async () => {
+    await load(PAGE);
+    expect(await runFlow(page, [{ scroll: { to: "bottom" } }], false)).toBeNull();
+    expect(await scrollY()).toBe(await max());
+    expect(await runFlow(page, [{ scroll: { to: { progress: 0.5 } } }], false)).toBeNull();
+    expect(await scrollY()).toBe(Math.round((await max()) / 2));
+    expect(await runFlow(page, [{ scroll: { to: { y: 700 } } }], false)).toBeNull();
+    expect(await scrollY()).toBe(700);
+    expect(await runFlow(page, [{ scroll: { to: { role: "heading", name: "Pricing" } } }], false)).toBeNull();
+    expect(await scrollY()).toBe(1500);
+    expect(await page.evaluate(() => document.querySelector("[data-pottery-scroll]"))).toBeNull();
+  });
+
+  it("scrolls with the wheel and the keyboard", { timeout: 30_000 }, async () => {
+    await load(PAGE);
+    expect(await runFlow(page, [{ scroll: { to: "bottom", by: "wheel" } }], false)).toBeNull();
+    expect(await scrollY()).toBe(await max());
+    expect(await runFlow(page, [{ scroll: { to: "top", by: "keyboard" } }], false)).toBeNull();
+    expect(await scrollY()).toBe(0);
+    expect(await runFlow(page, [{ scroll: { to: { role: "heading", name: "Pricing" }, by: "keyboard" } }], false)).toBeNull();
+    expect(await scrollY()).toBeGreaterThanOrEqual(1500);
+  });
+
+  it("scrolls an element instead of the page", { timeout: 30_000 }, async () => {
+    await load(PAGE);
+    expect(await runFlow(page, [{ scroll: { to: { role: "region", name: "Plans" } } }, { scroll: { to: "bottom", by: "wheel", within: { role: "region", name: "Plans" } } }], false)).toBeNull();
+    const before = await scrollY();
+    expect(await page.evaluate(() => document.querySelector("section")!.scrollTop)).toBe(1800);
+    expect(await runFlow(page, [{ scroll: { to: "top", by: "keyboard", within: { role: "region", name: "Plans" } } }], false)).toBeNull();
+    expect(await page.evaluate(() => document.querySelector("section")!.scrollTop)).toBe(0);
+    expect(await scrollY()).toBe(before);
+  });
+
+  it("reports a wheel that does not move the page", { timeout: 30_000 }, async () => {
+    await load(PAGE + HIJACK);
+    const finding = await runFlow(page, [{ scroll: { to: "bottom", by: "wheel" } }], false);
+    expect(finding).toMatchObject({ kind: "flow", severity: "error" });
+    expect(finding!.message).toMatch(/^step 1 \(scroll to bottom \(wheel\)\): the page did not move under the wheel at 0px of \d+px/);
+    // A jump still gets there: the state can be checked even when the input is taken.
+    expect(await runFlow(page, [{ scroll: { to: "bottom" } }], false)).toBeNull();
   });
 });
 

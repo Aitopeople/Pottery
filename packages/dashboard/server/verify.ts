@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadConfig, toPosix, type ResolvedConfig } from "@ptry/core";
+import { t } from "./messages.js";
 import { listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
 
 /**
@@ -210,11 +211,13 @@ interface PwPage {
   waitForFunction(fn: string, arg: unknown, options: { timeout: number }): Promise<unknown>;
   waitForLoadState(state: "networkidle", options: { timeout: number }): Promise<void>;
   evaluate<T>(fn: string): Promise<T>;
+  evaluate<T, A>(fn: (arg: A) => T | Promise<T>, arg: A): Promise<T>;
   addScriptTag(options: { path: string }): Promise<unknown>;
   screenshot(options: { path: string; fullPage: boolean }): Promise<unknown>;
   getByRole(role: string, options: { name: string | RegExp }): PwLocator;
   getByLabel(text: string | RegExp): PwLocator;
   keyboard: { press(key: string): Promise<void> };
+  mouse: { move(x: number, y: number): Promise<void>; wheel(deltaX: number, deltaY: number): Promise<void> };
 }
 export interface PwLocator {
   click(options: { timeout: number }): Promise<void>;
@@ -222,7 +225,7 @@ export interface PwLocator {
   fill(value: string, options: { timeout: number }): Promise<void>;
   selectOption(value: string, options: { timeout: number }): Promise<unknown>;
   waitFor(options: { state: "visible"; timeout: number }): Promise<void>;
-  evaluate<T>(fn: (el: Element) => T, arg?: unknown, options?: { timeout: number }): Promise<T>;
+  evaluate<T, A = undefined>(fn: (el: Element, arg: A) => T, arg?: A, options?: { timeout: number }): Promise<T>;
 }
 interface PwContext {
   newPage(): Promise<PwPage>;
@@ -320,13 +323,25 @@ const CLIPPED = `(() => {
 
 /** A name in a flow step: text (a case-insensitive substring, as Playwright matches it) or a RegExp the preview flattened. */
 export type FlowName = string | { regex: string; flags: string };
+/**
+ * Where a `scroll` step goes: the top or bottom, a position in px, a share of the scroll range (stable
+ * across viewports and text sizes), or the start of an element found by role and name.
+ */
+export type ScrollTarget = "top" | "bottom" | { y: number } | { progress: number } | { role: string; name: FlowName };
 /** One step of a story's flow, as the preview exposes it (`window.__POTTERY_FLOW__`). */
 export type FlowStep =
   | { click: { role: string; name: FlowName } }
   | { fill: { label: FlowName; value: string } }
   | { select: { label: FlowName; option: FlowName } }
   | { press: string }
-  | { waitFor: { role: string; name: FlowName } };
+  | { waitFor: { role: string; name: FlowName } }
+  /**
+   * `jump` (the default) sets the position at once, so the state is the same every time. `wheel` scrolls
+   * with real wheel input and `keyboard` with PageDown, Space, End (and back); either stops with a
+   * finding when the page does not move, which is what a scroll hijack looks like. `within` scrolls an
+   * element (a dialog's list) instead of the page.
+   */
+  | { scroll: { to: ScrollTarget; by?: "jump" | "wheel" | "keyboard"; within?: { role: string; name: FlowName } } };
 
 /** How long one step waits for what it acts on. A real screen answers a click well within this. */
 export const FLOW_STEP_TIMEOUT = 5_000;
@@ -334,12 +349,140 @@ export const FLOW_STEP_TIMEOUT = 5_000;
 const toName = (name: FlowName): string | RegExp => (typeof name === "string" ? name : new RegExp(name.regex, name.flags));
 const showName = (name: FlowName) => (typeof name === "string" ? `“${name}”` : `/${name.regex}/${name.flags}`);
 
+const showTarget = (to: ScrollTarget) =>
+  typeof to === "string" ? to : "y" in to ? `y ${to.y}` : "progress" in to ? `${Math.round(to.progress * 100)}%` : `${to.role} ${showName(to.name)}`;
+
 export function describeStep(step: FlowStep): string {
   if ("click" in step) return `click ${step.click.role} ${showName(step.click.name)}`;
   if ("fill" in step) return `fill ${showName(step.fill.label)}`;
   if ("select" in step) return `select ${showName(step.select.option)} in ${showName(step.select.label)}`;
   if ("press" in step) return `press ${step.press}`;
+  if ("scroll" in step) {
+    const { to, by, within } = step.scroll;
+    return `scroll to ${showTarget(to)}${within ? ` in ${within.role} ${showName(within.name)}` : ""}${by && by !== "jump" ? ` (${by})` : ""}`;
+  }
   return `wait for ${step.waitFor.role} ${showName(step.waitFor.name)}`;
+}
+
+/** A scroll step that ran but could not get there; its message is the finding's reason. */
+class ScrollStuck extends Error {}
+
+/** Position, range and goal of the marked scroller (or the page), in px. Runs in the page. */
+function scrollState(to: "top" | "bottom" | { y: number } | { progress: number } | "element") {
+  const own = document.querySelector('[data-pottery-scroll~="scroller"]');
+  const s = (own ?? document.scrollingElement ?? document.documentElement) as HTMLElement;
+  const max = Math.max(0, s.scrollHeight - s.clientHeight);
+  let goal: number;
+  if (to === "top") goal = 0;
+  else if (to === "bottom") goal = max;
+  else if (to === "element") {
+    const el = document.querySelector('[data-pottery-scroll~="target"]')!;
+    const top = own ? own.getBoundingClientRect().top : 0;
+    goal = el.getBoundingClientRect().top - top + s.scrollTop;
+  } else goal = "y" in to ? to.y : max * to.progress;
+  return { pos: s.scrollTop, max, goal: Math.round(Math.min(max, Math.max(0, goal))) };
+}
+
+/** Sets the marked scroller (or the page) to `top` at once. Runs in the page. */
+function scrollJump(top: number) {
+  const own = document.querySelector('[data-pottery-scroll~="scroller"]');
+  (own ?? document.scrollingElement ?? document.documentElement).scrollTo({ top, behavior: "instant" });
+}
+
+/**
+ * Waits for the scroll that input started to end: up to 20 frames for it to start, then three frames
+ * without movement (bounded at 3 s), so smooth scrolling and a library's easing finish first. Runs in the page.
+ */
+function scrollRest(): Promise<number> {
+  const own = document.querySelector('[data-pottery-scroll~="scroller"]');
+  const s = own ?? document.scrollingElement ?? document.documentElement;
+  const start = s.scrollTop;
+  return new Promise((resolve) => {
+    let last = start;
+    let still = 0;
+    let n = 0;
+    const tick = () => {
+      const now = s.scrollTop;
+      const started = now !== start || n >= 20;
+      still = started && Math.abs(now - last) < 0.5 ? still + 1 : 0;
+      last = now;
+      if ((started && still >= 3) || ++n > 180) resolve(now);
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+type FlowPage = Pick<PwPage, "getByRole" | "getByLabel" | "keyboard" | "evaluate" | "mouse">;
+
+async function runScroll(page: FlowPage, step: Extract<FlowStep, { scroll: unknown }>["scroll"], options: { timeout: number }) {
+  const { to, by = "jump", within } = step;
+  const m = t().verify;
+  // The scroller (`within`) and the target element are marked for the in-page helpers above, then cleared.
+  const marked: PwLocator[] = [];
+  const mark = async (locator: PwLocator, as: string) => {
+    await locator.evaluate((el, name) => el.setAttribute("data-pottery-scroll", `${el.getAttribute("data-pottery-scroll") ?? ""} ${name}`.trim()), as, options);
+    marked.push(locator);
+  };
+  try {
+    if (within) await mark(page.getByRole(within.role, { name: toName(within.name) }), "scroller");
+    if (typeof to === "object" && "role" in to) await mark(page.getByRole(to.role, { name: toName(to.name) }), "target");
+    const goalOf = typeof to === "object" && "role" in to ? "element" : to;
+    const state = () => page.evaluate(scrollState, goalOf);
+    const rest = () => page.evaluate(scrollRest, undefined);
+    let { pos, goal, max } = await state();
+
+    if (by === "jump") {
+      await page.evaluate(scrollJump, goal);
+      await page.evaluate(scrollRest, undefined);
+      return;
+    }
+    if (by === "wheel") {
+      // The wheel goes to the scroller under the pointer: the middle of `within`, or of the viewport.
+      const at = await page.evaluate((hasOwn: boolean) => {
+        const r = hasOwn ? document.querySelector('[data-pottery-scroll~="scroller"]')!.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }, !!within);
+      await page.mouse.move(at.x, at.y);
+      for (let i = 0; i < 200 && Math.abs(goal - pos) > 2; i++) {
+        const delta = Math.sign(goal - pos) * Math.min(400, Math.abs(goal - pos));
+        await page.mouse.wheel(0, delta);
+        const now = await rest();
+        if (Math.abs(now - pos) < 1) throw new ScrollStuck(m.wheelStuck(Math.round(pos), max));
+        ({ pos, goal, max } = await state());
+      }
+      return;
+    }
+    // Keyboard scrolling goes to the focused scroller, or the page when nothing is focused.
+    await page.evaluate((hasOwn: boolean) => {
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      const own = hasOwn ? (document.querySelector('[data-pottery-scroll~="scroller"]') as HTMLElement) : null;
+      if (own) {
+        if (!own.hasAttribute("tabindex")) own.setAttribute("tabindex", "-1"), own.setAttribute("data-pottery-tabindex", "");
+        own.focus({ preventScroll: true });
+      }
+    }, !!within);
+    try {
+      for (let i = 0; i < 100 && Math.abs(goal - pos) > 2; i++) {
+        const down = goal > pos;
+        const key = goal >= max - 2 && down ? "End" : goal <= 2 && !down ? "Home" : down ? (i % 2 ? "Space" : "PageDown") : i % 2 ? "Shift+Space" : "PageUp";
+        await page.keyboard.press(key);
+        const now = await rest();
+        if (Math.abs(now - pos) < 1) throw new ScrollStuck(m.keyStuck(key, Math.round(pos), max));
+        ({ pos, goal, max } = await state());
+        // Page keys move by a screen at a time and cannot land on a position: past it is there.
+        if (key !== "End" && key !== "Home" && (down ? pos >= goal : pos <= goal)) break;
+      }
+    } finally {
+      await page.evaluate(() => {
+        const own = document.querySelector("[data-pottery-tabindex]");
+        own?.removeAttribute("tabindex");
+        own?.removeAttribute("data-pottery-tabindex");
+      }, undefined);
+    }
+  } finally {
+    for (const locator of marked) await locator.evaluate((el) => el.removeAttribute("data-pottery-scroll"), undefined, options).catch(() => undefined);
+  }
 }
 
 /**
@@ -348,7 +491,7 @@ export function describeStep(step: FlowStep): string {
  * at the first step that cannot be done and returns it as a finding; the checks then run on the screen
  * as it was left, so the screenshot shows where the flow got stuck.
  */
-export async function runFlow(page: Pick<PwPage, "getByRole" | "getByLabel" | "keyboard">, steps: FlowStep[], touch: boolean): Promise<VerifyFinding | null> {
+export async function runFlow(page: FlowPage, steps: FlowStep[], touch: boolean): Promise<VerifyFinding | null> {
   const options = { timeout: FLOW_STEP_TIMEOUT };
   for (const [i, step] of steps.entries()) {
     try {
@@ -371,6 +514,8 @@ export async function runFlow(page: Pick<PwPage, "getByRole" | "getByLabel" | "k
         await page.keyboard.press(step.press);
       } else if ("waitFor" in step) {
         await page.getByRole(step.waitFor.role, { name: toName(step.waitFor.name) }).waitFor({ state: "visible", ...options });
+      } else if ("scroll" in step) {
+        await runScroll(page, step.scroll, options);
       } else {
         return { kind: "flow", severity: "error", message: `step ${i + 1}: unknown step ${JSON.stringify(step).slice(0, 80)}` };
       }
