@@ -7,31 +7,35 @@ page scrolls fast and settles when it stops. In a dark theme the stars are light
 
 ## What it draws
 
-Each layer is a grid of hashed cells in CSS px (`noise.hash`, integer PCG): a cell holds a star when its third
-random number is under `density`, at a random spot inside the cell. A star is a soft point,
-`r² / (d² + 0.3 r²)`: bright at the center, a faint halo beyond, no square root and no edge to antialias. With
-`warp`, the distance is taken to a segment from the star back along its motion, so the star becomes a streak, and
-the field dims as the streaks spread the light. Each star twinkles on a phase and rate of its own (a parabola per
-period, not a sine).
+Each layer is a grid of hashed cells in CSS px (`noise.hash`, integer PCG: one hash per cell, split into two
+numbers). A cell holds a star when its third random number is under `density`, anywhere in the cell. A pixel
+looks at the 2×2 cells around the cell corner nearest to it and keeps the nearest star, measured in star radii.
+The star is a soft point, `r² / (d² + 0.3 r²)`: bright at the center, a faint halo beyond, no square root and no
+edge to antialias. A window brings the halo to zero within half a cell. With `warp`, the distance is taken to a
+segment from the star back along its motion, so the star becomes a streak, and the field dims as the streaks
+spread the light. Each star twinkles on a phase and rate of its own (a parabola per period, not a sine).
 
-| Layer | Cell | Star radius | Moves | Looks at |
+| Layer | Cell | Star radius | Moves | Longest streak |
 | --- | --- | --- | --- | --- |
-| near | 112 px | 1.3 × `size` | 3.5 × | the 2×2 cells around the nearest cell corner |
-| middle | 64 px | 0.85 × `size` | 2 × | its own cell |
-| far | 38 px | 0.55 × `size` | 1 × | its own cell |
+| near | 112 px | 1.3 × `size` | 3.5 × | 67 px |
+| middle | 64 px | 0.85 × `size` | 2 × | 38 px |
+| far | 38 px | 0.55 × `size` | 1 × | 23 px |
 
 `depth` 1 draws the near layer, 2 adds the far one, 3 the middle one. All layers drift along one direction with
-time and shift up with the canvas's scroll progress (`Ctx.progress`), each by its factor.
+time and shift up with the canvas's scroll progress (`Ctx.progress`), each by its factor. A star's own radius is
+its layer's divided by 0.7 to 1.6, so a layer has a few large stars and more small ones.
 
-The neighbourhood is smaller than the 3×3 the plan names, and still exact. A near star sits at least 0.1 of a
-cell inside its cell and its streak is at most 0.4 of a cell, running left and down, so a star outside the 2×2
-block nearest the pixel is always more than half a cell away: its light there is below 1/255. The far layers' stars
-are a pixel or so wide, sit in the middle 60 % of their cells and streak at most 0.2 of a cell, so their light
-never leaves their cell. The tint is a ramp of `colors` in OKLab read once per pixel at the light-weighted mean of
-the stars' ids, pushed toward the first color (id³), so most stars take it.
+Nothing is cut at a cell border. The four cells around the nearest corner hold every star within half a cell of
+the pixel, and no star's light reaches farther: the window ends the halo there, and with `warp` the four cells
+are taken half a streak back along the motion while the halo's reach shrinks by half the streak (0.6 of a cell at
+most). So a star sits anywhere in its cell at any `size`, and every layer streaks. The plan names a 3×3
+neighbourhood; for stars this small it draws the same picture and does not fit T1 (Budget). Within a layer only
+the nearest star lights a pixel, which does not show: two halos meet where both are faint. The tint is a ramp of
+`colors` in OKLab read once per pixel at the light-weighted mean of the layers' star ids, pushed toward the first
+color (id³), so most stars take it.
 
-Split: generator only. Techniques: hashed cells, layered parallax, a Lorentzian point profile, streaks as
-distance to a segment, OKLab ramp.
+Split: generator only. Techniques: hashed cells, layered parallax, a windowed Lorentzian point profile, streaks
+as distance to a segment, OKLab ramp.
 
 ## Props
 
@@ -43,7 +47,7 @@ distance to a segment, OKLab ramp.
 | `size` | 0.5–3 | 1 | — | Star radius, CSS px for the middle layer |
 | `twinkle` | 0–1 | 0.5 | — | How much the stars twinkle |
 | `parallax` | 0–1 | 0.5 | — | How far the layers shift as the canvas passes through the viewport |
-| `warp` | 0–1 | 0 | `scroll-velocity`, `scroll`, `intro` | Streak length, up to 0.4 of a near cell (45 px) |
+| `warp` | 0–1 | 0 | `scroll-velocity`, `scroll`, `intro` | Streak length, up to 0.6 of a cell in every layer (67, 38 and 23 px) |
 | `speed` | 0–2 | 0.3 | — | How fast the layers drift |
 
 `speed` takes no binding on purpose: the drift is time × speed, so a speed that changed with scrolling would jump
@@ -51,11 +55,17 @@ the stars. Speed is shown by `warp` instead, which stretches the stars where the
 
 ## Budget
 
-Generator, tier T1, one pass at full resolution. Measured on SwiftShader at 1280×720 with three layers: about 9×
-the baseline (T1 allows 16×). Three 3×3 layers measured 31–38×, and a 3×3 near layer over single-cell far layers
-15–16×, on T1's limit: the 2×2 block brings it to 9× with the same picture. In `pottery verify` on this machine's
-GPU it measured T1. It reads `time` and the scroll progress, so it runs at 60 fps while the page scrolls, 30
-otherwise. The still is at 1.5 s with a 2 s `firstFrameOffset`.
+Generator, tier T1, one pass at full resolution. Measured on SwiftShader at 1280×720 as the canvas's compiled
+pass, with three layers: 12.9× the baseline, 13.0× with `warp` at 1 (the median of three runs; T1 allows 16×).
+The twelve hashes are about 0.3× each and the pass itself 1.6×. A loop costs SwiftShader about 0.26× a turn before
+it does any work, so the four cells are written out rather than looped.
+
+The plan's 3×3 cells on three layers measured 38–41× as loops and 23–28× written out, so it stays out of T1 with
+the standard hash. The form before this one, 2×2 cells for the near layer and one cell for each far layer,
+measured 13.8× the same way: its stars had to keep to the middle of their cells, its far layers could streak for
+a fifth of a cell only, and at a large `size` the halos were cut at cell borders. It reads `time` and the scroll
+progress, so it runs at 60 fps while the page scrolls, 30 otherwise. The still is at 1.5 s with a 2 s
+`firstFrameOffset`.
 
 ## Bindings
 

@@ -58,6 +58,15 @@ export const Dense = {
   ),
 };
 
+/** `size={3}`: the largest stars, each with a soft halo that fades out before its neighbours' cells end. */
+export const Large = {
+  render: () => (
+    <Panel>
+      <Starfield size={3} density={0.6} twinkle={0.3} />
+    </Panel>
+  ),
+};
+
 /** `depth={1}`: one layer of stars, no parallax, the cheapest. */
 export const OneLayer = {
   render: () => (
@@ -67,7 +76,7 @@ export const OneLayer = {
   ),
 };
 
-/** `warp={1}`: every star stretched into a streak behind its motion, as at speed. */
+/** `warp={1}`: every star in every layer stretched into a streak behind its motion, the nearer the longer. */
 export const Warp = {
   render: () => (
     <Panel>
