@@ -145,76 +145,76 @@ describe("tiers", () => {
   const layer = (effect: string, tier: string, over: object = {}) => ({ id: effect, effect, tier, budget: tier, visible: true, ...over });
 
   it("takes the median of the frames over the baselines timed beside them, on the terms of a 1280×720 canvas, with quartiles", () => {
-    expect([tierOf(16), tierOf(16.1), tierOf(64), tierOf(90)]).toEqual(["T1", "T2", "T2", "T3"]);
+    expect([tierOf(8), tierOf(8.1), tierOf(32), tierOf(45)]).toEqual(["T1", "T2", "T2", "T3"]);
     // Half the pixels: the drawing doubles at 1280×720, the 0.5 ms read-back does not. A 1.25 ms baseline there is 2 ms; 18.25 and 22.25 ms frames are 36 and 44.
     const half = (frame: number) => canvas({ pixels: 460_800, timing: timing(frame, 1.25, 5) });
     const [hero] = measureTiers([still([half(18.25)]), still([half(22.25)])]);
-    expect(hero).toEqual({ id: "hero", declared: "T1", ms: 40, baselineMs: 2, ratio: 20, q1: 18, q3: 22, pairs: 10, ceiling: 16, band: "over", measured: "T2", untimed: false, restless: false });
+    expect(hero).toEqual({ id: "hero", declared: "T1", ms: 40, baselineMs: 2, ratio: 20, q1: 18, q3: 22, pairs: 10, ceiling: 8, band: "over", measured: "T2", untimed: false, restless: false });
     // A canvas with no timing (a live one, a runtime without the baseline) is not measured at all.
     expect(measureTiers([still([canvas()])])).toEqual([]);
   });
 
   it("pairs each frame with the baseline taken in the same round, so a slow moment moves neither the ratio nor the tier", () => {
-    const calm = timing(20);
+    const calm = timing(10);
     // Three rounds while the machine was three times slower: the baseline was, too.
-    const loaded = { frame: [20, 60, 60, 60, 20], baseline: [2, 6, 6, 6, 2], sync: [0.5, 1.5, 1.5, 1.5, 0.5] };
-    expect(measureTiers([still([canvas({ timing: loaded })]), still([canvas({ timing: calm })])])[0]).toMatchObject({ ratio: 10, q1: 10, q3: 10, band: "within" });
+    const loaded = { frame: [10, 30, 30, 30, 10], baseline: [2, 6, 6, 6, 2], sync: [0.5, 1.5, 1.5, 1.5, 0.5] };
+    expect(measureTiers([still([canvas({ timing: loaded })]), still([canvas({ timing: calm })])])[0]).toMatchObject({ ratio: 5, q1: 5, q3: 5, band: "within" });
     // A frame caught by a stall the baseline missed: one pair of fifteen, and the median and quartiles do not see it.
-    const stalled = { frame: [20, 20, 400, 20, 20], baseline: [2, 2, 2, 2, 2], sync: [0.5, 0.5, 0.5, 0.5, 0.5] };
-    expect(measureTiers([still([canvas({ timing: stalled })]), still([canvas({ timing: calm })])])[0]).toMatchObject({ ratio: 10, q3: 10, pairs: 15 });
+    const stalled = { frame: [10, 10, 400, 10, 10], baseline: [2, 2, 2, 2, 2], sync: [0.5, 0.5, 0.5, 0.5, 0.5] };
+    expect(measureTiers([still([canvas({ timing: stalled })]), still([canvas({ timing: calm })])])[0]).toMatchObject({ ratio: 5, q3: 5, pairs: 15 });
   });
 
   it("passes a canvas within its ceiling, says when one is at the edge, and warns only beyond a quarter over or when the lower quartile is over too", () => {
-    expect([bandOf(16, 15, 16), bandOf(16.1, 15, 16), bandOf(20, 15.9, 16), bandOf(20.1, 15, 16), bandOf(17, 16.1, 16), bandOf(500, 400, null)]).toEqual(["within", "edge", "edge", "over", "over", "within"]);
+    expect([bandOf(8, 7.5, 8), bandOf(8.1, 7.5, 8), bandOf(10, 7.9, 8), bandOf(10.1, 7.5, 8), bandOf(8.5, 8.1, 8), bandOf(500, 400, null)]).toEqual(["within", "edge", "edge", "over", "over", "within"]);
     const at = (frame: number) => measureTiers([still([canvas({ timing: timing(frame) })])]);
-    expect(tierFindings(at(32))).toEqual([]);
-    // A median of 18× of 16 with a quarter of the pairs under 16: at the edge. Recorded, not warned about, and still the tier it declares.
-    const spread = { frame: [30, 30, 30, 36, 36, 36, 36, 38, 38, 38], baseline: Array(10).fill(2), sync: Array(10).fill(0.5) };
+    expect(tierFindings(at(16))).toEqual([]);
+    // A median of 9× of 8 with a quarter of the pairs under 8: at the edge. Recorded, not warned about, and still the tier it declares.
+    const spread = { frame: [15, 15, 15, 18, 18, 18, 18, 19, 19, 19], baseline: Array(10).fill(2), sync: Array(10).fill(0.5) };
     const edge = measureTiers([still([canvas({ timing: spread })])]);
-    expect(edge[0]).toMatchObject({ ratio: 18, q1: 15.8, band: "edge", measured: "T1" });
+    expect(edge[0]).toMatchObject({ ratio: 9, q1: 7.9, band: "edge", measured: "T1" });
     expect(tierFindings(edge)).toEqual([]);
-    expect(at(50)[0]).toMatchObject({ ratio: 25, band: "over", measured: "T2" });
-    expect(tierFindings(at(50))).toEqual([{ kind: "effect-tier", severity: "warn", message: "canvas hero costs 25× the baseline pass (quartiles 25–25; 50 ms a frame at 1280×720 on SwiftShader); its layers' budget allows 16×", nodes: ["hero"] }]);
-    // 17× with every pair over 16: the lower quartile is over, so this is not noise around the ceiling.
-    expect(at(34)[0]).toMatchObject({ ratio: 17, q1: 17, band: "over" });
+    expect(at(25)[0]).toMatchObject({ ratio: 12.5, band: "over", measured: "T2" });
+    expect(tierFindings(at(25))).toEqual([{ kind: "effect-tier", severity: "warn", message: "canvas hero costs 12.5× the baseline pass (quartiles 12.5–12.5; 25 ms a frame at 1280×720 on SwiftShader); its layers' budget allows 8×", nodes: ["hero"] }]);
+    // 8.5× with every pair over 8: the lower quartile is over, so this is not noise around the ceiling.
+    expect(at(17)[0]).toMatchObject({ ratio: 8.5, q1: 8.5, band: "over" });
   });
 
-  it("holds a canvas to the sum of its layers' budget tiers, less the tails they share, and never to more than 64", () => {
+  it("holds a canvas to the sum of its layers' budget tiers, less the tails they share, and never to more than 32", () => {
     const one = { tier: "T1", passes: 1 };
-    expect(ceilingOf({ ...one, layers: [] })).toBe(16);
-    expect(ceilingOf({ tier: "T2", passes: 2, layers: [] })).toBe(64);
+    expect(ceilingOf({ ...one, layers: [] })).toBe(8);
+    expect(ceilingOf({ tier: "T2", passes: 2, layers: [] })).toBe(32);
     expect(ceilingOf({ tier: "T3", passes: 3, layers: [] })).toBeNull();
-    expect(ceilingOf({ ...one, layers: [layer("mesh-gradient", "T1")] })).toBe(16);
-    // Three layers folded into one pass pay the tail once: 3 × 16 less two baselines.
-    expect(ceilingOf({ ...one, layers: [layer("mesh-gradient", "T1"), layer("vignette", "T0"), layer("grain", "T0")] })).toBe(46);
+    expect(ceilingOf({ ...one, layers: [layer("mesh-gradient", "T1")] })).toBe(8);
+    // Three layers folded into one pass pay the tail once: 3 × 8 less two baselines.
+    expect(ceilingOf({ ...one, layers: [layer("mesh-gradient", "T1"), layer("vignette", "T0"), layer("grain", "T0")] })).toBe(22);
     // The same three in two passes share one tail less.
-    expect(ceilingOf({ tier: "T1", passes: 2, layers: [layer("mesh-gradient", "T1"), layer("pixelate", "T1"), layer("grain", "T0")] })).toBe(47);
+    expect(ceilingOf({ tier: "T1", passes: 2, layers: [layer("mesh-gradient", "T1"), layer("pixelate", "T1"), layer("grain", "T0")] })).toBe(23);
     // A layer that is only a mask is not drawn; a configuration in budgetWhen counts as the tier it is budgeted at.
-    expect(ceilingOf({ ...one, layers: [layer("text-mask", "T1", { visible: false }), layer("flow-field", "T2", { budget: "T1" })] })).toBe(16);
-    expect(ceilingOf({ tier: "T2", passes: 3, layers: [layer("flow-field", "T2"), layer("bloom", "T2")] })).toBe(64);
+    expect(ceilingOf({ ...one, layers: [layer("text-mask", "T1", { visible: false }), layer("flow-field", "T2", { budget: "T1" })] })).toBe(8);
+    expect(ceilingOf({ tier: "T2", passes: 3, layers: [layer("flow-field", "T2"), layer("bloom", "T2")] })).toBe(32);
     expect(ceilingOf({ tier: "T3", passes: 3, layers: [layer("fluid", "T3"), layer("grain", "T0")] })).toBeNull();
-    // A stack is measured against its sum: 30× is over one T1 layer's 16 and within three layers' 46.
-    const stack = canvas({ layers: [layer("mesh-gradient", "T1"), layer("vignette", "T0"), layer("grain", "T0")], timing: timing(60) });
-    expect(measureTiers([still([stack])])[0]).toMatchObject({ ratio: 30, ceiling: 46, band: "within", measured: "T1" });
-    // flow-field with one warp level is budgeted T1 (budgetWhen): 30× is over that, whatever tier it renders as.
-    const oneLevel = canvas({ tier: "T2", passes: 2, layers: [layer("flow-field", "T2", { budget: "T1" })], timing: timing(60) });
-    expect(measureTiers([still([oneLevel])])[0]).toMatchObject({ declared: "T2", ceiling: 16, band: "over", measured: "T2" });
-    expect(tierFindings(measureTiers([still([oneLevel])]))[0].message).toMatch(/its layers' budget allows 16×$/);
+    // A stack is measured against its sum: 15× is over one T1 layer's 8 and within three layers' 22.
+    const stack = canvas({ layers: [layer("mesh-gradient", "T1"), layer("vignette", "T0"), layer("grain", "T0")], timing: timing(30) });
+    expect(measureTiers([still([stack])])[0]).toMatchObject({ ratio: 15, ceiling: 22, band: "within", measured: "T1" });
+    // flow-field with one warp level is budgeted T1 (budgetWhen): 15× is over that, whatever tier it renders as.
+    const oneLevel = canvas({ tier: "T2", passes: 2, layers: [layer("flow-field", "T2", { budget: "T1" })], timing: timing(30) });
+    expect(measureTiers([still([oneLevel])])[0]).toMatchObject({ declared: "T2", ceiling: 8, band: "over", measured: "T2" });
+    expect(tierFindings(measureTiers([still([oneLevel])]))[0].message).toMatch(/its layers' budget allows 8×$/);
   });
 
   it("never lowers a declared tier, and keeps T0 for a canvas that draws once whatever that frame costs", () => {
-    expect([measuredTier("T1", 9, "within", false), measuredTier("T1", 18, "edge", false), measuredTier("T1", 25, "over", false), measuredTier("T2", 9, "within", false), measuredTier("T2", 90, "over", false), measuredTier("T3", 9, "within", false)]).toEqual(["T1", "T1", "T2", "T2", "T3", "T3"]);
-    expect([measuredTier("T0", 25, "over", false), measuredTier("T0", 25, "over", true), measuredTier("T0", 9, "within", true)]).toEqual(["T0", "T2", "T1"]);
-    // Paper: one frame at 25× the baseline, drawn once. Not a finding, and not T1.
-    const paper = [still([canvas({ id: "paper", tier: "T0", timing: timing(50) })])];
-    expect(measureTiers(paper)[0]).toMatchObject({ declared: "T0", ratio: 25, measured: "T0", restless: false });
+    expect([measuredTier("T1", 5, "within", false), measuredTier("T1", 9, "edge", false), measuredTier("T1", 12.5, "over", false), measuredTier("T2", 5, "within", false), measuredTier("T2", 45, "over", false), measuredTier("T3", 5, "within", false)]).toEqual(["T1", "T1", "T2", "T2", "T3", "T3"]);
+    expect([measuredTier("T0", 12.5, "over", false), measuredTier("T0", 12.5, "over", true), measuredTier("T0", 5, "within", true)]).toEqual(["T0", "T2", "T1"]);
+    // Paper: one frame at 12.5× the baseline, drawn once. Not a finding, and not T1.
+    const paper = [still([canvas({ id: "paper", tier: "T0", timing: timing(25) })])];
+    expect(measureTiers(paper)[0]).toMatchObject({ declared: "T0", ratio: 12.5, measured: "T0", restless: false });
     expect(tierFindings(measureTiers(paper))).toEqual([]);
     // The same canvas still looping on the live page is not T0.
     const looping = measureTiers(paper, ["paper"]);
     expect(looping[0]).toMatchObject({ measured: "T2", restless: true });
-    expect(tierFindings(looping).map((f) => f.message)).toEqual(["canvas paper is declared T0 (drawn once) but keeps drawing frames; a frame measures T2: 25× the baseline pass"]);
+    expect(tierFindings(looping).map((f) => f.message)).toEqual(["canvas paper is declared T0 (drawn once) but keeps drawing frames; a frame measures T2: 12.5× the baseline pass"]);
     // `restless` is about T0 only: a T1 canvas is expected to loop.
-    expect(measureTiers([still([canvas({ timing: timing(20) })])], ["hero"])[0].restless).toBe(false);
+    expect(measureTiers([still([canvas({ timing: timing(10) })])], ["hero"])[0].restless).toBe(false);
   });
 
   it("does not call a still that was never timed T1", () => {
@@ -227,9 +227,9 @@ describe("tiers", () => {
   });
 
   it("sums a story up by the canvas that stands worst against its ceiling, and its slowest compile", () => {
-    // The hero at 15 of 16 stands worse than the background at 45 of 64.
-    const samples = [still([canvas({ timing: timing(30), compileMs: 12.4 }), canvas({ id: "bg", tier: "T2", timing: timing(90), compileMs: 41.6 })])];
-    expect(summarizeMeasures(measureTiers(samples), samples)).toEqual({ msPerFrame: 30, baselineMs: 2, ratio: 15, q1: 15, q3: 15, pairs: 10, ceiling: 16, band: "within", declared: "T1", tier: "T1", compileMs: 42 });
+    // The hero at 7.5 of 8 stands worse than the background at 22.5 of 32.
+    const samples = [still([canvas({ timing: timing(15), compileMs: 12.4 }), canvas({ id: "bg", tier: "T2", timing: timing(45), compileMs: 41.6 })])];
+    expect(summarizeMeasures(measureTiers(samples), samples)).toEqual({ msPerFrame: 15, baselineMs: 2, ratio: 7.5, q1: 7.5, q3: 7.5, pairs: 10, ceiling: 8, band: "within", declared: "T1", tier: "T1", compileMs: 42 });
     expect(summarizeMeasures([], [])).toEqual(NOT_MEASURED);
   });
 });

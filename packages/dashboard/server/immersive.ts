@@ -231,9 +231,11 @@ export function compileTimeFindings(probe: Probe, states: { id: string | null; s
  * compiles like any layer, so it carries the same tail (the uniform block, sRGB, premultiplied alpha, the
  * dither), drawn on the same canvas in turn with the frame (README, Budgets). On SwiftShader at 1280×720.
  * The numbers rank effects against each other and catch a regression; they are not frame times on a
- * person's device.
+ * person's device. 8 and 32 hold effects where the plan's 16 and 64 did when those were measured against
+ * a bare gradient with no tail: the tail is about as costly as the gradient itself, so the same effect
+ * measures about half as many baselines here (decided 2026-12-10).
  */
-export const TIER_RATIO = { T1: 16, T2: 64 } as const;
+export const TIER_RATIO = { T1: 8, T2: 32 } as const;
 export const tierOf = (ratio: number): Tier => (ratio <= TIER_RATIO.T1 ? "T1" : ratio <= TIER_RATIO.T2 ? "T2" : "T3");
 /** What a canvas may cost at most, whatever is stacked in it: T2's ceiling. */
 export const CANVAS_CEILING = TIER_RATIO.T2;
@@ -286,7 +288,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /**
  * What a canvas's layers allow it to cost: the sum of the ceilings of the budget tiers of the layers it
- * draws (T0 and T1 16×, T2 64×; `budget` is lower than `tier` for a configuration in the effect's
+ * draws (T0 and T1 8×, T2 32×; `budget` is lower than `tier` for a configuration in the effect's
  * `budgetWhen`), less one baseline for every layer folded into a pass with another (each ceiling includes
  * the tail, and a pass pays it once), and never more than `CANVAS_CEILING`. A T3 layer is not bounded. A
  * runtime that does not list its layers is held to the canvas's own tier.
