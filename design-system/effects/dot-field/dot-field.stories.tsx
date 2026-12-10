@@ -18,7 +18,7 @@ const copy = {
 
 /**
  * A hero on the page's own background: the dots fill the section and part around a fine pointer. Behind the copy
- * a radial scrim of the surface color fades the dots out: without it, light dots under the body text measured
+ * a radial scrim (`from-scrim`, the scrim token) fades the dots out: without it, light dots under the body text measured
  * 4.3:1 in the dark theme.
  */
 const Hero = () => (
@@ -26,7 +26,7 @@ const Hero = () => (
     <EffectCanvas className="absolute inset-0 -z-10">
       <DotField />
     </EffectCanvas>
-    <div className="flex max-w-(--container-sm) flex-col items-center gap-md bg-radial from-surface from-40% to-transparent to-75% px-2xl py-xl text-center">
+    <div className="flex max-w-(--container-sm) flex-col items-center gap-md bg-radial from-scrim from-40% to-transparent to-75% px-2xl py-xl text-center">
       <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
       <p className="text-body-lg text-fg">{copy.body}</p>
     </div>

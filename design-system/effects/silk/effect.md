@@ -64,8 +64,8 @@ cloth is opaque in both themes, so there is nothing to turn into ink.
 
 Decorative (`aria-hidden`) unless `<EffectCanvas label>` is given. Under reduced motion it shows the still and
 the light does not follow the pointer. The highlights are the brightest part of the page in the dark theme: text
-over the cloth needs a scrim. The hero story puts a gradient of the page's surface color behind its copy; without
-it the heading measured 2.3:1 over a highlight in the dark theme, with it 15:1. It passed `text-over-effect` in
+over the cloth needs a scrim. The hero story puts the scrim token behind its copy (`from-scrim`, a gradient); without
+it the heading measured 2.3:1 over a highlight in the dark theme, with it 12.7:1. It passed `text-over-effect` in
 light, dark, reduced motion and at 360 px.
 
 ## Use it

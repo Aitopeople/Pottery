@@ -10,13 +10,13 @@ export default {
 
 /**
  * A hero: the silk fills the section behind its heading. The folds' highlights are the brightest part of the
- * page in the dark theme, so a scrim of the page's surface color rises behind the copy; without it the text
+ * page in the dark theme, so the scrim token (`from-scrim`) rises behind the copy; without it the text
  * measured 2.3:1 over a highlight.
  */
 const Hero = ({ children }: { children: ReactNode }) => (
   <section className="relative isolate flex min-h-svh w-full flex-col justify-end gap-sm overflow-hidden rounded-lg bg-surface p-xl">
     <EffectCanvas className="absolute inset-0 -z-10">{children}</EffectCanvas>
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-surface via-surface/70 to-transparent" />
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-scrim from-60% to-transparent" />
     <h1 className="text-display-md text-fg">{sample({ en: "Made to be touched", ko: "손끝에 닿는 결" })}</h1>
     <p className="text-body-lg text-fg">
       {sample({ en: "A sheet of satin, folding slowly under a studio light.", ko: "스튜디오 조명 아래 천천히 접히는 새틴 한 장." })}

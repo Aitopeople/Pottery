@@ -61,7 +61,7 @@ one; the accent is the primary color in both.
 
 Decorative (`aria-hidden`) unless `<EffectCanvas label>` is given. Under reduced motion it shows the still and the
 dots do not move for the pointer. The dots under body text cost contrast: in the dark theme the body text measured
-4.3:1 over them, so the hero story puts a radial scrim of the surface color behind the copy (17:1). It passed
+4.3:1 over them, so the hero story puts a radial scrim behind the copy (`from-scrim`, the scrim token; 14.2:1). It passed
 `text-over-effect` in light, dark, reduced motion and at 360 px.
 
 ## Use it
