@@ -1,0 +1,27 @@
+{
+  "name": "number-roll",
+  "title": "Number roll",
+  "description": "A number whose changed digits roll to the new value, written by @/lib/format (만/억, 원). Still on the first render, read as one value, tabular figures, instant under reduced motion",
+  "i18n": {
+    "ko": {
+      "title": "굴러가는 숫자",
+      "description": "값이 바뀌면 바뀐 자리의 숫자만 새 값으로 굴러가는 숫자. @/lib/format으로 쓰고(만·억, 원), 첫 렌더는 멈춰 있으며, 하나의 값으로 읽히고, 고정폭 숫자를 쓰며, 동작 줄이기에서는 바로 바뀐다"
+    }
+  },
+  "dependencies": ["motion@^15.0.2"],
+  "registryDependencies": ["button", "utils", "motion-base", "motion-config"],
+  "files": [
+    { "path": "number-roll.tsx", "target": "recipes/number-roll.tsx", "type": "registry:ui" },
+    { "path": "number-roll.stories.tsx", "target": "recipes/number-roll.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "app",
+      "weight": "light",
+      "loops": false,
+      "needs": ["motion"]
+    }
+  }
+}

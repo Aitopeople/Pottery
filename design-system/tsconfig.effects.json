@@ -13,6 +13,7 @@
     // effects/<name>/<name>.ts (one `*` per substitution), so each effect and recipe has its own line;
     // test/tsconfig-paths.test.ts fails with the line to add when one is missing.
     "paths": {
+      "@/components/ui/button": ["./components/button/button.base-ui.tsx"],
       "@/components/ui/effects/aurora": ["./effects/aurora/aurora.ts"],
       "@/components/ui/effects/bloom": ["./effects/bloom/bloom.ts"],
       "@/components/ui/effects/chromatic": ["./effects/chromatic/chromatic.ts"],
@@ -49,7 +50,12 @@
       "@/components/ui/effects/tone": ["./effects/tone/tone.ts"],
       "@/components/ui/effects/trail": ["./effects/trail/trail.ts"],
       "@/components/ui/effects/vignette": ["./effects/vignette/vignette.ts"],
+      "@/components/ui/recipes/marquee": ["./recipes/marquee/marquee.tsx"],
+      "@/components/ui/recipes/motion-config": ["./recipes/motion-config/motion-config.tsx"],
+      "@/components/ui/recipes/motion-highlight": ["./recipes/motion-highlight/motion-highlight.tsx"],
+      "@/components/ui/recipes/number-roll": ["./recipes/number-roll/number-roll.tsx"],
       "@/components/ui/recipes/parallax-depth": ["./recipes/parallax-depth/parallax-depth.tsx"],
+      "@/components/ui/recipes/route-transition": ["./recipes/route-transition/route-transition.tsx"],
       "@/components/ui/recipes/scene-expand": ["./recipes/scene-expand/scene-expand.tsx"],
       "@/components/ui/recipes/scene-horizontal": ["./recipes/scene-horizontal/scene-horizontal.tsx"],
       "@/components/ui/recipes/scene-shader": ["./recipes/scene-shader/scene-shader.tsx"],
@@ -57,8 +63,12 @@
       "@/components/ui/recipes/scene-steps": ["./recipes/scene-steps/scene-steps.tsx"],
       "@/components/ui/recipes/scene-text-scrub": ["./recipes/scene-text-scrub/scene-text-scrub.tsx"],
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
+      "@/components/ui/recipes/scroll-reveal": ["./recipes/scroll-reveal/scroll-reveal.tsx"],
       "@/components/ui/recipes/scroll-scene": ["./recipes/scroll-scene/scroll-scene.tsx"],
       "@/components/ui/recipes/section-tone-shift": ["./recipes/section-tone-shift/section-tone-shift.tsx"],
+      "@/components/ui/recipes/split-text": ["./recipes/split-text/split-text.tsx"],
+      "@/components/ui/recipes/spotlight-card": ["./recipes/spotlight-card/spotlight-card.tsx"],
+      "@/components/ui/recipes/tilt-card": ["./recipes/tilt-card/tilt-card.tsx"],
       "@/components/ui/toggle": ["./components/toggle/toggle.base-ui.tsx"],
       "@/lib/effects": ["./components/effects/index.ts"],
       "@/lib/effects/*": ["./components/effects/*"],

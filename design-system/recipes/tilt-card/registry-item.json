@@ -1,0 +1,26 @@
+{
+  "name": "tilt-card",
+  "title": "Tilt card",
+  "description": "A decorative marketing card that tilts at most --motion-tilt degrees toward a mouse or pen, as one piece. Flat on touch and under reduced motion",
+  "i18n": {
+    "ko": {
+      "title": "기울기 카드",
+      "description": "마우스나 펜 쪽으로 최대 --motion-tilt도만큼 통째로 기우는 장식용 마케팅 카드. 터치와 동작 줄이기에서는 평평하다"
+    }
+  },
+  "registryDependencies": ["utils", "motion-base"],
+  "files": [
+    { "path": "tilt-card.tsx", "target": "recipes/tilt-card.tsx", "type": "registry:ui" },
+    { "path": "tilt-card.stories.tsx", "target": "recipes/tilt-card.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "light",
+      "loops": false,
+      "needs": []
+    }
+  }
+}

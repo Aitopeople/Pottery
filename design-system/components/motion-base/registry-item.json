@@ -7,9 +7,11 @@
       "description": "모든 모션 레시피의 바탕: 동작 줄이기 설정(시스템 설정 또는 data-motion=\"reduce\"), 스스로 움직이는 요소를 위한 usePlayback, 공용 일시정지 토글, 동작 줄이기에서 즉시 끝나는 스프링 타이밍"
     }
   },
+  "dependencies": [
+    "@base-ui/react"
+  ],
   "registryDependencies": [
-    "utils",
-    "toggle"
+    "utils"
   ],
   "files": [
     {

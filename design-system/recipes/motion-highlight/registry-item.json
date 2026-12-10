@@ -1,0 +1,27 @@
+{
+  "name": "motion-highlight",
+  "title": "Motion highlight",
+  "description": "A highlight shared by a segmented control, toolbar, menu or nav list that slides to the selected item (or the hovered and keyboard-focused one) with Motion's layoutId. The keyboard gets the same slide; instant under reduced motion",
+  "i18n": {
+    "ko": {
+      "title": "움직이는 하이라이트",
+      "description": "세그먼트, 툴바, 메뉴, 내비게이션 목록이 함께 쓰는 하이라이트가 Motion의 layoutId로 선택한 항목(또는 포인터와 키보드 포커스가 있는 항목)으로 미끄러진다. 키보드도 같은 모션이고, 동작 줄이기에서는 바로 옮겨 간다"
+    }
+  },
+  "dependencies": ["motion@^15.0.2"],
+  "registryDependencies": ["utils", "motion-base", "motion-config"],
+  "files": [
+    { "path": "motion-highlight.tsx", "target": "recipes/motion-highlight.tsx", "type": "registry:ui" },
+    { "path": "motion-highlight.stories.tsx", "target": "recipes/motion-highlight.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "app",
+      "weight": "light",
+      "loops": false,
+      "needs": ["motion"]
+    }
+  }
+}
