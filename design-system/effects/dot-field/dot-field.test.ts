@@ -25,8 +25,9 @@ describe("dot-field", () => {
     expect(bound.key).toBe(a);
   });
 
-  it("reads the pointer from Ctx and looks at the 3×3 cells around each pixel", () => {
+  it("reads the pointer from Ctx and looks at the 2×2 cells around each pixel, written out", () => {
     expect(effect.glsl).toMatch(/c\.pointer/);
-    expect(effect.glsl).toMatch(/for \(int k = 0; k < 9; k\+\+\)/);
+    expect(effect.glsl.match(/dotAt\(h/g)).toHaveLength(4);
+    expect(effect.glsl).not.toMatch(/\bfor\s*\(/);
   });
 });

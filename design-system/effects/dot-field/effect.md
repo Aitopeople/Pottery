@@ -18,7 +18,7 @@ and never grows past 0.48 of one, so no dot can reach a pixel further away. The 
 device pixel with `fwidth`. The color runs along a ramp of `colors` in OKLab: the first color at rest, the last
 at the pointer's rim and the wave's crests.
 
-Split: generator only. Techniques: cell grid with a 3×3 neighbourhood, a radial push with a closed form, OKLab
+Split: generator only. Techniques: cell grid with the 2×2 cells nearest the pixel, a radial push with a closed form, OKLab
 ramp.
 
 ## Props
@@ -37,10 +37,11 @@ The dots never grow past 0.48 of a cell, whatever `size`, `push` and `wave` add 
 
 ## Budget
 
-Generator, tier T1, one pass at full resolution. Measured on SwiftShader at 1280×720: about 9× the baseline
-without a pointer and 12× with one (T1 allows 16×). The wave uses a parabola per period instead of a sine: nine
-dots per pixel with two sines each measured 13–14×, and the cusp at the trough is too small to see on a dot. In
-`pottery verify` on this machine's GPU it measured T1. It reads `time` and the pointer, so it runs at 30 fps, 60
+Generator, tier T1, one pass at full resolution. `pottery verify` measures 3.7× the baseline pass (quartiles
+3.4–3.8; T1 allows 8×), with or without a pointer. A dot moves at most 0.45 of a cell and grows to at most 0.48,
+so a pixel needs only its own cell and the three around its nearest corner, written out without a loop; nine
+cells in a loop measured 9×. The wave uses a parabola per period instead of a sine, and the cusp at the trough
+is too small to see on a dot. It reads `time` and the pointer, so it runs at 30 fps, 60
 while a fine pointer is over the page. The still is at 1.5 s with a 2 s `firstFrameOffset`.
 
 ## Bindings
@@ -79,8 +80,8 @@ dots do not move for the pointer. The dots under body text cost contrast: in the
 
 ## Sources
 
-A dot grid that responds to the pointer is a common interactive background; the technique (a cell grid, a 3×3
-neighbourhood so displaced dots stay whole, a radial push) was named by watching the dot-grid backgrounds listed
+A dot grid that responds to the pointer is a common interactive background; the technique (a cell grid, the
+neighbouring cells a displaced dot can reach, a radial push) was named by watching the dot-grid backgrounds listed
 in `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` (Paper's dot-grid and dot-orbit, React
 Bits' DotField and DotGrid); no code was taken from them. Those move particles on the CPU or orbit dots inside
 their cells; here the push is a closed form in the shader. The
