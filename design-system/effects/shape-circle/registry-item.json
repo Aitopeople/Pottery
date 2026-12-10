@@ -1,0 +1,61 @@
+{
+  "name": "shape-circle",
+  "title": "Shape: circle",
+  "description": "A circle as a signed distance: a mask, a material's outline, or a disc",
+  "i18n": {
+    "ko": {
+      "title": "도형: 원",
+      "description": "부호 거리로 그린 원. 마스크, 재질의 윤곽선, 원판"
+    }
+  },
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "shape-circle.ts",
+      "target": "effects/shape-circle.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "shape-circle.stories.tsx",
+      "target": "effects/shape-circle.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "shape",
+      "tier": "T1",
+      "passes": 1,
+      "mood": [
+        "geometric",
+        "mask"
+      ],
+      "bindable": {
+        "center": [
+          "pointer",
+          "scroll",
+          "intro"
+        ],
+        "radius": [
+          "pointer",
+          "scroll",
+          "intro"
+        ],
+        "smooth": [
+          "scroll",
+          "intro"
+        ]
+      },
+      "uses": [
+        "sdf.circle",
+        "sdf.smin"
+      ]
+    }
+  }
+}
