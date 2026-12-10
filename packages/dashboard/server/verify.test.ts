@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { StoryEntry } from "./preview.js";
-import { DEFAULT_MATRIX, describeStep, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets } from "./verify.js";
+import { DEFAULT_MATRIX, describeStep, pool, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets } from "./verify.js";
 
 // The browser test that renders a story is in verify.slow.test.ts.
 const repo = resolve(import.meta.dirname, "../../..");
@@ -82,11 +82,18 @@ describe("planConditions", () => {
       "colorScheme:dark",
       "contrast:high",
       "textScale:2",
+      "gpu:none",
+      "cpu:slow",
+      "motion:attr",
       "lang:ko",
       "lang:pseudo",
       "motion:reduce",
     ]);
-    expect(conditions[0]).toMatchObject({ viewport: 1280, input: "mouse", colorScheme: "light", lang: "en", motion: "full", engine: "chromium" });
+    expect(conditions[0]).toMatchObject({ viewport: 1280, input: "mouse", colorScheme: "light", lang: "en", motion: "full", engine: "chromium", gpu: "auto", cpu: "normal" });
+    expect(conditions[0].only).toBeUndefined();
+    // Immersive stories also run without a GPU, on a slow CPU and with reduced motion set by an attribute.
+    expect(conditions.filter((c) => c.only).map((c) => [c.label, c.only])).toEqual([["gpu:none", "immersive"], ["cpu:slow", "immersive"], ["motion:attr", "immersive"]]);
+    expect(conditions.find((c) => c.label === "motion:attr")).toMatchObject({ motion: "attr", gpu: "auto", viewport: 1280 });
     // One axis changes; the rest stay at the baseline.
     expect(conditions.find((c) => c.label === "lang:ko")).toMatchObject({ viewport: 1280, colorScheme: "light", lang: "ko" });
     // The locked keyboard condition is not dropped silently: it is reported as not checked.
@@ -100,6 +107,23 @@ describe("planConditions", () => {
     expect(labels).toContain("colorScheme:dark contrast:high");
     expect(conditions.find((c) => c.label === "engine:webkit")).toMatchObject({ engine: "webkit", viewport: 1280 });
     expect(labels.filter((l) => l.startsWith("engine:"))).toEqual(["engine:webkit", "engine:firefox"]);
+  });
+});
+
+describe("pool", () => {
+  it("runs jobs a few at a time, takes jobs queued while it runs, and keeps the queue's order", async () => {
+    let active = 0;
+    let most = 0;
+    const results = await pool(["a", "b", "c"], 2, async (item, queue) => {
+      most = Math.max(most, ++active);
+      await new Promise((r) => setTimeout(r, item === "a" ? 20 : 5));
+      if (item === "a") queue("a+");
+      if (item === "a+") queue("a++");
+      active--;
+      return item.toUpperCase();
+    });
+    expect(results).toEqual(["A", "B", "C", "A+", "A++"]);
+    expect(most).toBe(2);
   });
 });
 

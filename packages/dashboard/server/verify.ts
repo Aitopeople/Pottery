@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadConfig, toPosix, type ResolvedConfig } from "@ptry/core";
+import { MOTION_ATTR, NO_GPU } from "./immersive.js";
 import { t } from "./messages.js";
 import { listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
 
@@ -35,8 +36,15 @@ export interface Condition {
   textScale: number;
   /** `pseudo`: sample() text accented and padded to the length a translation may reach. */
   lang: "en" | "ko" | "pseudo";
-  motion: "full" | "reduce";
+  /** `attr`: `<html data-motion="reduce">` with the media query left at no-preference. */
+  motion: "full" | "reduce" | "attr";
   engine: "chromium" | "webkit" | "firefox";
+  /** `none`: no WebGL, WebGL2 or WebGPU context can be created, as on a machine without a usable GPU. */
+  gpu: "auto" | "none";
+  /** `slow`: the main thread throttled 4× (Chromium). */
+  cpu: "normal" | "slow";
+  /** Runs only for targets with this tag (`immersive`), as `devices.ts` says with `only`. */
+  only?: string;
 }
 
 export interface VerifyFinding {
@@ -62,6 +70,8 @@ export interface VerifyReport {
   root: string;
   set: VerifySet;
   conditions: string[];
+  /** Conditions that run only for targets with a tag: `{ immersive: ["gpu:none", …] }`. */
+  onlyFor: Record<string, string[]>;
   /** Axes in the matrix this release cannot run yet; a report must not claim them. */
   notChecked: string[];
   targets: string[];
@@ -99,7 +109,10 @@ export const OUTPUT_DIR = ".pottery/cache/verify";
 /** Used when the design system has no devices.ts. Same shape and the same locked conditions. */
 export const DEFAULT_MATRIX: DeviceMatrix = {
   baseline: { viewport: 1280, input: "mouse", colorScheme: "light", contrast: "regular", density: "regular", textScale: 1, engine: "chromium", network: "normal" },
-  oneAxis: [{ viewport: 360, input: "touch" }, { viewport: 768, input: "touch" }, { colorScheme: "dark" }, { contrast: "high" }, { textScale: 2 }, { input: "keyboard" }],
+  oneAxis: [
+    { viewport: 360, input: "touch" }, { viewport: 768, input: "touch" }, { colorScheme: "dark" }, { contrast: "high" }, { textScale: 2 }, { input: "keyboard" },
+    { gpu: "none", only: "immersive" }, { cpu: "slow", only: "immersive" }, { motion: "attr", only: "immersive" },
+  ],
   overlaps: [{ viewport: 360, input: "touch", textScale: 2 }, { colorScheme: "dark", contrast: "high" }],
   locked: ["contrast:high", "textScale:2", "input:keyboard"],
   sets: { pr: { engines: ["chromium"], scope: "affected" }, full: { engines: ["chromium", "webkit", "firefox"], scope: "all" } },
@@ -120,8 +133,10 @@ const SUPPORTED: Record<string, (value: string | number) => boolean> = {
   contrast: (v) => v === "regular" || v === "high",
   textScale: (v) => typeof v === "number" && v > 0,
   lang: (v) => v === "en" || v === "ko" || v === "pseudo",
-  motion: (v) => v === "full" || v === "reduce",
+  motion: (v) => v === "full" || v === "reduce" || v === "attr",
   engine: (v) => v === "chromium" || v === "webkit" || v === "firefox",
+  gpu: (v) => v === "auto" || v === "none",
+  cpu: (v) => v === "normal" || v === "slow",
   // At their baseline value these change nothing, so a condition may carry them.
   density: (v) => v === "regular",
   network: (v) => v === "normal",
@@ -135,21 +150,21 @@ const axisLabel = (axes: Record<string, string | number>) =>
 
 /**
  * The runs for a set: the baseline, each one-axis change, Pottery's own axes, and for `full` the
- * overlaps and the baseline in each further engine. Conditions this release cannot render (keyboard
- * input, a slow network, compact density) and entries limited to some targets (`only`) are returned in
- * `notChecked` instead, so a report never claims them.
+ * overlaps and the baseline in each further engine. An entry limited to a tag (`only`) is planned with
+ * it and runs only for targets carrying that tag. Conditions this release cannot render (keyboard input,
+ * a slow network, compact density) are returned in `notChecked` instead, so a report never claims them.
  */
 export function planConditions(matrix: DeviceMatrix, set: VerifySet): { conditions: Condition[]; notChecked: string[] } {
-  const base: Record<string, string | number> = { lang: "en", motion: "full", ...matrix.baseline };
+  const base: Record<string, string | number> = { lang: "en", motion: "full", gpu: "auto", cpu: "normal", ...matrix.baseline };
   const conditions: Condition[] = [];
   const notChecked: string[] = [];
   const add = (axes: Record<string, string | number>) => {
     const label = axisLabel(axes);
-    if ("only" in axes) return void notChecked.push(`${label} (${axes.only})`);
-    const merged = { ...base, ...axes };
+    const { only, ...rest } = axes;
+    const merged = { ...base, ...rest };
     const unsupported = Object.entries(merged).filter(([k, v]) => !SUPPORTED[k]?.(v));
-    if (unsupported.length) return void notChecked.push(label || "baseline");
-    conditions.push({ label: label || "baseline", ...(merged as Omit<Condition, "label">) });
+    if (unsupported.length) return void notChecked.push(only === undefined ? label || "baseline" : `${label} (${only})`);
+    conditions.push({ label: label || "baseline", ...(merged as Omit<Condition, "label" | "only">), ...(only === undefined ? {} : { only: String(only) }) });
   };
   add({});
   for (const axes of [...matrix.oneAxis, ...POTTERY_AXES]) add(axes);
@@ -204,16 +219,19 @@ export function selectTargets(entries: StoryEntry[], { targets = [], changed }: 
 
 // Playwright is an optional peer: only projects that run verify install it. The few calls used here are
 // typed structurally so the dashboard builds without it.
-interface PwPage {
+export interface PwPage {
   on(event: "console", fn: (msg: { type(): string; text(): string }) => void): void;
   on(event: "pageerror", fn: (error: Error) => void): void;
+  on(event: "request", fn: (request: { url(): string }) => void): void;
   goto(url: string, options: { waitUntil: "load"; timeout: number }): Promise<unknown>;
   waitForFunction(fn: string, arg: unknown, options: { timeout: number }): Promise<unknown>;
   waitForLoadState(state: "networkidle", options: { timeout: number }): Promise<void>;
   evaluate<T>(fn: string): Promise<T>;
   evaluate<T, A>(fn: (arg: A) => T | Promise<T>, arg: A): Promise<T>;
   addScriptTag(options: { path: string }): Promise<unknown>;
-  screenshot(options: { path: string; fullPage: boolean }): Promise<unknown>;
+  screenshot(options: { path?: string; fullPage?: boolean; clip?: { x: number; y: number; width: number; height: number } }): Promise<Uint8Array>;
+  addInitScript(script: string): Promise<void>;
+  close(): Promise<void>;
   getByRole(role: string, options: { name: string | RegExp }): PwLocator;
   getByLabel(text: string | RegExp): PwLocator;
   keyboard: { press(key: string): Promise<void> };
@@ -227,8 +245,10 @@ export interface PwLocator {
   waitFor(options: { state: "visible"; timeout: number }): Promise<void>;
   evaluate<T, A = undefined>(fn: (el: Element, arg: A) => T, arg?: A, options?: { timeout: number }): Promise<T>;
 }
-interface PwContext {
+export interface PwContext {
   newPage(): Promise<PwPage>;
+  addInitScript(script: string): Promise<void>;
+  newCDPSession(page: PwPage): Promise<{ send(method: string, params?: Record<string, unknown>): Promise<unknown> }>;
   close(): Promise<void>;
 }
 interface PwBrowser {
@@ -530,7 +550,13 @@ export async function runFlow(page: FlowPage, steps: FlowStep[], touch: boolean)
 const viewportHeight = (width: number) => (width <= 480 ? 800 : width <= 1024 ? 1024 : 900);
 const safe =(text: string) => text.replace(/[^a-zA-Z0-9.-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 120) || "_";
 
-async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, out: string, root: string): Promise<VerifyRun> {
+/** A run and the tags its story carries, which decide the conditions limited to a tag. */
+interface RunResult {
+  run: VerifyRun;
+  tags: string[];
+}
+
+async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, out: string, root: string): Promise<RunResult> {
   const context = await browser.newContext({
     viewport: { width: condition.viewport, height: viewportHeight(condition.viewport) },
     hasTouch: condition.input === "touch",
@@ -541,8 +567,12 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   });
   const findings: VerifyFinding[] = [];
   const screenshot = `${out}/${safe(target.id)}/${safe(condition.label)}.png`;
+  let tags: string[] = [];
   try {
+    if (condition.gpu === "none") await context.addInitScript(NO_GPU);
+    if (condition.motion === "attr") await context.addInitScript(MOTION_ATTR);
     const page = await context.newPage();
+    if (condition.cpu === "slow") await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
     page.on("console", (msg) => {
       if (msg.type() === "error") findings.push({ kind: "console", severity: "warn", message: msg.text().split("\n")[0].slice(0, 300) });
     });
@@ -552,6 +582,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     // Browser text size: rem-based tokens scale with the root font size.
     if (condition.textScale !== 1) await page.evaluate(`document.documentElement.style.fontSize = "${condition.textScale * 100}%"`);
     await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
+    tags = await page.evaluate<string[]>("Array.isArray(window.__POTTERY_TAGS__) ? window.__POTTERY_TAGS__ : []");
     // A story with a flow is checked where its steps lead, not where it starts.
     const flow = await page.evaluate<FlowStep[] | null>("window.__POTTERY_FLOW__ || null");
     if (flow) {
@@ -579,18 +610,37 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   } finally {
     await context.close();
   }
-  return { target: target.id, file: target.file, condition: condition.label, screenshot, findings };
+  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, findings }, tags };
 }
 
-/** Run `count` jobs with at most `limit` at a time, keeping their order. */
-async function pool<T>(count: number, limit: number, job: (i: number) => Promise<T>): Promise<T[]> {
-  const results: T[] = new Array(count);
+/**
+ * Run jobs with at most `limit` at a time. A job may queue more (a story's tagged conditions are known
+ * once its first run has read its tags); results come back in the order the jobs were queued.
+ */
+export async function pool<J, T>(initial: J[], limit: number, job: (item: J, queue: (more: J) => void) => Promise<T>): Promise<T[]> {
+  const items = [...initial];
+  const results: T[] = [];
   let next = 0;
+  let running = 0;
+  const waiting: (() => void)[] = [];
+  const wake = () => waiting.splice(0).forEach((resolve) => resolve());
+  const queue = (more: J) => (items.push(more), wake());
   await Promise.all(
-    Array.from({ length: Math.min(limit, count) }, async () => {
-      while (next < count) {
-        const i = next++;
-        results[i] = await job(i);
+    Array.from({ length: limit }, async () => {
+      for (;;) {
+        if (next < items.length) {
+          const i = next++;
+          running++;
+          try {
+            results[i] = await job(items[i], queue);
+          } finally {
+            running--;
+            wake();
+          }
+        } else if (running > 0) {
+          // A running job may still queue more: wait until one queues or finishes.
+          await new Promise<void>((resolve) => waiting.push(resolve));
+        } else return;
       }
     }),
   );
@@ -622,19 +672,30 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
     server = await startPreviewServer(config, options.port ?? 4180, []);
     const port = (server.httpServer?.address() as AddressInfo).port;
     const baseUrl = `http://127.0.0.1:${port}`;
-    const jobs = targets.flatMap((target) => runnable.map((condition) => ({ target, condition })));
+    // Conditions limited to a tag run once a story's first run has shown it carries the tag.
+    const always = runnable.filter((c) => !c.only);
+    const tagged = runnable.filter((c) => c.only);
+    const jobs = targets.flatMap((target) => always.map((condition, i) => ({ target, condition, first: i === 0 })));
     let done = 0;
-    const runs = await pool(jobs.length, 4, async (i) => {
-      const { target, condition } = jobs[i];
-      const run = await runOne(browsers.get(condition.engine)!, baseUrl, target, condition, AXE_PATH, out, config.root);
-      options.onProgress?.(++done, jobs.length);
-      return run;
+    let total = jobs.length;
+    const results = await pool(jobs, 4, async ({ target, condition, first }, queue) => {
+      const result = await runOne(browsers.get(condition.engine)!, baseUrl, target, condition, AXE_PATH, out, config.root);
+      if (first) {
+        for (const extra of tagged.filter((c) => result.tags.includes(c.only!))) {
+          queue({ target, condition: extra, first: false });
+          total++;
+        }
+      }
+      options.onProgress?.(++done, total);
+      return { ...result, order: [targets.indexOf(target), runnable.indexOf(condition)] };
     });
+    const runs = results.sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1]).map((r) => r.run);
     const findings = runs.flatMap((r) => r.findings);
     const report: VerifyReport = {
       root: config.root,
       set,
-      conditions: runnable.map((c) => c.label),
+      conditions: always.map((c) => c.label),
+      onlyFor: Object.fromEntries([...new Set(tagged.map((c) => c.only!))].map((tag) => [tag, tagged.filter((c) => c.only === tag).map((c) => c.label)])),
       notChecked,
       targets: targets.map((t) => t.id),
       runs,

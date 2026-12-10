@@ -10,6 +10,7 @@ const report: VerifyReport = {
   root: "/project",
   set: "pr",
   conditions: ["baseline", "colorScheme:dark", "lang:ko"],
+  onlyFor: { immersive: ["gpu:none", "cpu:slow"] },
   notChecked: ["input:keyboard"],
   targets: ["a.stories.tsx::Clean", "b.stories.tsx::Dark"],
   runs: [
@@ -33,6 +34,7 @@ describe("formatVerify", () => {
   it("prints a finding once with the conditions it appeared under, errors first", () => {
     const text = formatVerify(report);
     expect(text).toContain("2 targets × 3 conditions = 6 runs");
+    expect(text).toContain("Stories tagged immersive also: gpu:none, cpu:slow");
     expect(text).toContain("Not checked: input:keyboard");
     expect(text).toContain("✓ a.stories.tsx::Clean  no findings");
     const lines = text.split("\n");
@@ -51,6 +53,7 @@ describe("formatVerify", () => {
     const text = formatVerify(report);
     expect(text).toContain("대상 2개 × 조건 3개 = 6회");
     expect(text).toContain("모든 조건");
+    expect(text).toContain("immersive 태그가 붙은 스토리는 추가로: gpu:none, cpu:slow");
     expect(text).toContain("확인 안 함: input:keyboard");
   });
 });
