@@ -95,7 +95,7 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     expect(message("ThreeContexts", "effect-budget")).toEqual(["3 WebGL contexts are live on the page; the budget is 2"]);
     expect(message("NeverRestores", "context-loss")).toEqual(['after canvas hero\'s context was restored it stays "poster" and does not draw again']);
     expect(message("WheelHijack", "flow")[0]).toMatch(/scroll hijack/);
-    expect(message("CompileError", "effect-compile")).toContain("canvas hero did not compile (fixture / base:9): 'undefinedColor' : no matching overloaded function found");
+    expect(message("CompileError", "effect-compile")).toContain("canvas hero did not compile (fixture / base:10): 'undefinedColor' : no matching overloaded function found");
     expect(message("NeverIdle", "effect-idle")).toEqual(["still drawing frames after the pause toggle was pressed: hero", "still drawing frames off screen: hero"]);
     expect(message("LowContrast", "text-over-effect")).toHaveLength(2);
     expect(message("Heavy", "effect-tier")[0]).toMatch(/^canvas hero is declared T1 but measures T[23]: [\d.]+× the baseline gradient/);
