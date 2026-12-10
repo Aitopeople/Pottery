@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CHUNK_IDS, chunkOrder, chunkSymbols, chunksCalledBy, isChunkId, STD } from "./index";
+import { RANGE_KO, renderReference } from "./reference";
 
 describe("standard chunks", () => {
   it("has exactly the chunks of the contract's table", () => {
@@ -80,5 +83,28 @@ describe("standard chunks", () => {
       expect(d.example.glsl, id).toMatch(/return\b/);
     }
     expect(STD["noise.warp2"].doc.tier?.en).toMatch(/T2/);
+  });
+
+  it("has REFERENCE.md and REFERENCE.ko.md generated from the current docs", () => {
+    for (const [lang, file] of [["en", "REFERENCE.md"], ["ko", "REFERENCE.ko.md"]] as const) {
+      const onDisk = readFileSync(join(import.meta.dirname, "../../../effects/std", file), "utf8").replace(/\r\n/g, "\n");
+      expect(onDisk === renderReference(lang), `${file} is out of date: run node design-system/scripts/effects-reference.mjs`).toBe(true);
+    }
+  });
+
+  it("gives every worded range a Korean version", () => {
+    // Words that read the same in both references: color spaces, GLSL and unit names.
+    const shared = new Set(["linear", "premultiplied", "straight", "rgb", "rgba", "oklab", "bool", "min", "rad", "px", "halfsize", "width", "glow"]);
+    for (const id of CHUNK_IDS) {
+      const d = STD[id].doc;
+      for (const r of [d.returns.range, ...d.params.map((p) => p.range)]) {
+        const words = (r.match(/[A-Za-z]{3,}/g) ?? []).filter((w) => !shared.has(w.toLowerCase()));
+        if (words.length) expect(RANGE_KO[r], `${id}: "${r}"`).toBeDefined();
+      }
+    }
+  });
+
+  it("has a measured cost for every chunk", () => {
+    for (const id of CHUNK_IDS) expect(STD[id].doc.cost.relative, id).toBeGreaterThan(0);
   });
 });
