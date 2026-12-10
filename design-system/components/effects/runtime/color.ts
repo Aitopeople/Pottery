@@ -318,7 +318,7 @@ function computedColor(value: string, el: Element): string {
 }
 
 /**
- * A design token or CSS color as OKLab, as it applies at `el`: `--color-brand-500`, `var(--x)` or any CSS
+ * A design token or CSS color as OKLab, as it applies at `el`: `--color-primary`, `var(--x)` or any CSS
  * color. The value is read through the computed `color` of a probe inside `el`, so `var()` chains,
  * `light-dark()`, `color-mix()` and the element's theme all resolve the way the page shows them. Returns
  * transparent when the token does not resolve (an undefined variable, a detached element). A variable that

@@ -271,7 +271,7 @@ function checkProp(name: string, prop: string, spec: PropSpec): void {
       if (!Array.isArray(spec.default) || spec.default.length !== 2) throw specError(name, `prop "${prop}": default must be [x, y]`);
       break;
     case "color":
-      if (!TOKEN.test(spec.default)) throw specError(name, `prop "${prop}": colors are token variables like --color-brand-500`);
+      if (!TOKEN.test(spec.default)) throw specError(name, `prop "${prop}": colors are token variables like --color-primary`);
       break;
     case "colors":
     case "ramp": {
@@ -282,7 +282,7 @@ function checkProp(name: string, prop: string, spec: PropSpec): void {
       if (list.length < min || list.length > max) throw specError(name, `prop "${prop}": default has ${list.length} entries; allowed ${min}–${max}`);
       for (const entry of list) {
         const token = typeof entry === "string" ? entry : entry.color;
-        if (!TOKEN.test(token)) throw specError(name, `prop "${prop}": colors are token variables like --color-brand-500`);
+        if (!TOKEN.test(token)) throw specError(name, `prop "${prop}": colors are token variables like --color-primary`);
         if (typeof entry !== "string" && !(entry.at >= 0 && entry.at <= 1)) throw specError(name, `prop "${prop}": ramp stops need at in 0–1`);
       }
       break;

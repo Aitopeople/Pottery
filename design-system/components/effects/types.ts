@@ -29,7 +29,7 @@ export type BindingKind = Binding["bind"];
 
 export const BINDING_KINDS: readonly BindingKind[] = ["time", "pointer", "scroll", "intro", "scroll-velocity"];
 
-/** A token variable, e.g. `--color-brand-500`. Colors only ever come from tokens. */
+/** A token variable, e.g. `--color-primary`. Colors only ever come from tokens. */
 export type ColorToken = `--${string}`;
 
 export interface RampStop {

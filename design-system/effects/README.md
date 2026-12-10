@@ -65,7 +65,7 @@ export const meshGradient = defineEffect({
   description: { en: "Soft color fields drifting into each other", ko: "부드러운 색면이 서로 흘러드는 그라디언트" },
   mood: ["calm", "premium"],         // free tags the agent filters by
   props: {
-    colors:     { type: "colors", default: ["--color-brand-500", "--color-info-500", "--color-neutral-900"], min: 2, max: 8 },
+    colors:     { type: "colors", default: ["--color-primary", "--color-info", "--color-surface-inverse"], min: 2, max: 8 },
     count:      { type: "int", default: 5, range: [2, 8] },                   // runtime: fixed loop of 8, gated
     swirl:      { type: "number", default: 0.3, range: [-1, 1], step: 0.01, bindable: ["pointer", "scroll"] },
     distortion: { type: "number", default: 0.5, range: [0, 1], recompile: { crosses: 0 } },
