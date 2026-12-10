@@ -64,3 +64,6 @@ reduced motion bound values take their end value, so nothing moves.
 Written for Pottery: mip-chain bloom (summing a mipmapped field's coarse levels in place of separable blur
 passes), a common real-time technique, with the quadratic soft-knee threshold common in real-time renderers.
 It does not call `composite.mipBloom`, whose fixed weights average the levels of a half-resolution field.
+
+- Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014 (bloom from a chain of downsampled levels): https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/
+- Jasper Flick, "Bloom" (Catlike Coding; the quadratic soft-knee threshold explained): https://catlikecoding.com/unity/tutorials/advanced-rendering/bloom/

@@ -92,3 +92,6 @@ generator, 티어 T1, 전체 해상도 패스 하나. SwiftShader 1280×720에�
 `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §2에 있는 별밭 배경(React Bits의 Galaxy,
 Hyperspeed)을 보고 이름 붙였고, 그 코드는 가져오지 않았다. 정수 해시는 Jarzynski와 Olano, JCGT 9(3) 2020의
 PCG(`noise.hash`)다. OKLab은 B. Ottosson(2020)을 따랐다.
+
+- Mark Jarzynski, Marc Olano, "Hash Functions for GPU Rendering", JCGT 9(3), 2020: https://www.jcgt.org/published/0009/03/02/
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

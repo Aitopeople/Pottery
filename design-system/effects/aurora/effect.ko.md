@@ -72,3 +72,6 @@ simplex 노이즈는 K. Perlin(2001)과 S. Gustavson, "Simplex noise demystified
 B. Ottosson(2020), 그리고 tanh 톤맵을 따랐다. 기법(노이즈 밑단에 매달린 커튼, screen 합성, 세로 몸통)은
 `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §6에 있는 기존 오로라 배경을 보고
 이름 붙였고, 그 코드는 가져오지 않았다.
+
+- Stefan Gustavson, "Simplex noise demystified"(2005): https://github.com/stegu/perlin-noise/blob/master/simplexnoise.pdf
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

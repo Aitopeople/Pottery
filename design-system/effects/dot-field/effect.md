@@ -85,3 +85,5 @@ in `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_technique
 Bits' DotField and DotGrid); no code was taken from them. Those move particles on the CPU or orbit dots inside
 their cells; here the push is a closed form in the shader. The
 push `u·exp(−u²)` and the ring `u²·e^(1−u²)` are Gaussian derivatives written out. OKLab after B. Ottosson (2020).
+
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

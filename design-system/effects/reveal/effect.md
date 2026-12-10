@@ -56,3 +56,6 @@ bindings take their end value: a mask whose `to` ends at 1 is fully open.
 
 Written for Pottery from the signed distance functions in Inigo Quilez's articles (circle, rounded box) and
 value noise as in The Book of Shaders; the coverage step is the standard `fwidth` antialiasing.
+
+- Inigo Quilez, "2D distance functions": https://iquilezles.org/articles/distfunctions2d/
+- The Book of Shaders, "Noise": https://thebookofshaders.com/11/

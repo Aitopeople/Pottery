@@ -52,3 +52,6 @@ A shape draws no content.
 
 Written for Pottery from Inigo Quilez's "2D distance functions" (segment) and "Smooth minimum"
 (iquilezles.org); no code was copied.
+
+- Inigo Quilez, "2D distance functions": https://iquilezles.org/articles/distfunctions2d/
+- Inigo Quilez, "smooth minimum": https://iquilezles.org/articles/smin/

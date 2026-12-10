@@ -69,3 +69,8 @@ light, dark, reduced motion and at 360 px with the hero story's layout (copy in 
 Value-noise fbm with per-octave rotation after Inigo Quilez, "fBM" (iquilezles.org); PCG hash after Jarzynski
 and Olano (2020). The structure (shape fields, fbm on the edges, grain before a stepped ramp) follows Paper
 Shaders' grain-gradient (Apache-2.0), credited in the source; the shapes and the code are written for Pottery.
+
+- Inigo Quilez, "fBM": https://iquilezles.org/articles/fbm/
+- Mark Jarzynski and Marc Olano, "Hash Functions for GPU Rendering", JCGT 9(3), 2020: https://www.jcgt.org/published/0009/03/02/
+- Paper Shaders, `grain-gradient` (Apache-2.0; its structure was followed, its code was not copied): https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/grain-gradient.ts
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

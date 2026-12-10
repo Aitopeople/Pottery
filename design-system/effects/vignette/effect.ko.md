@@ -53,3 +53,6 @@ pointwise, 티어 T0. 움직이지 않으므로 혼자서는 한 번 그리고 �
 ## 출처
 
 Pottery를 위해 새로 썼다. 중심에서의 거리에 따른 타원형 감쇠, 흔한 렌즈 비네트 모델이다.
+
+- 비네팅(이 효과가 흉내 내는 렌즈의 주변 감광): https://en.wikipedia.org/wiki/Vignetting
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

@@ -52,3 +52,5 @@ gather, 티어 T1. 픽셀마다 텍스처 읽기 셋, 그리고 아래 레이어
 
 Pottery를 위해 새로 썼다. 가로 색수차를 가장자리로 갈수록 커지는 방사형 채널별 오프셋으로 근사하는 흔한
 화면 공간 방식이다.
+
+- 색수차(가로 방향 색 번짐): https://en.wikipedia.org/wiki/Chromatic_aberration

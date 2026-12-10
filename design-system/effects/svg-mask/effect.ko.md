@@ -61,3 +61,7 @@ shape, 티어 T1. 픽셀마다 텍스처를 한 번 읽고, 읽는 레이어의 
 
 `text-mask`와 같은 거리장이다(Felzenszwalb, Huttenlocher의 거리 변환, Paper Shaders liquid-metal
 전처리(Apache-2.0)의 착상을 따른 푸아송 엣지 그라디언트, 코드는 옮기지 않음). Pottery를 위해 새로 썼다.
+
+- Pedro Felzenszwalb, Daniel Huttenlocher, "Distance Transforms of Sampled Functions", Theory of Computing 8, 2012: https://doi.org/10.4086/toc.2012.v008a019
+- Paper Shaders, `liquid-metal`(Apache-2.0. 발상을 따랐고 코드는 옮기지 않았다): https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/liquid-metal.ts
+- Inigo Quilez, "smooth minimum": https://iquilezles.org/articles/smin/

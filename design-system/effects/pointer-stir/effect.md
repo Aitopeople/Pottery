@@ -53,3 +53,5 @@ off under reduced motion.
 
 Written for Pottery from the capsule (segment) distance in Inigo Quilez's "2D distance functions" and the common
 "paint smudge" warp; no code was copied.
+
+- Inigo Quilez, "2D distance functions": https://iquilezles.org/articles/distfunctions2d/

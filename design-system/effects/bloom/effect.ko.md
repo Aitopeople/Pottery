@@ -63,3 +63,6 @@ gather, 티어 T2. 픽셀마다 텍스처 읽기 다섯, 아래 레이어를 밉
 Pottery를 위해 새로 썼다. 분리 블러 패스 대신 밉맵 필드의 거친 레벨을 더하는 밉 체인 블룸, 흔한 실시간
 기법이다. 임곗값은 실시간 렌더러에서 흔한 2차 부드러운 무릎을 쓴다. 절반 해상도 필드의 레벨을 고정 가중치로
 평균하는 `composite.mipBloom`은 부르지 않는다.
+
+- Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014(축소한 레벨의 체인으로 만드는 블룸): https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/
+- Jasper Flick, "Bloom"(Catlike Coding. 2차 부드러운 무릎 임곗값을 설명한다): https://catlikecoding.com/unity/tutorials/advanced-rendering/bloom/

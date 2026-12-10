@@ -73,3 +73,7 @@ generator, 티어 T1, 전체 해상도 패스 하나. SwiftShader 1280×720 실�
 simplex 노이즈는 S. Gustavson, "Simplex noise demystified"(2005), 그리고 tanh 톤맵을 따랐다. 구조(각도
 노이즈 × 반경을 따라 맥동하는 빛, 광원의 글로, 알파 합성과 더하는 빛을 섞는 bloom)는 Paper Shaders의
 god-rays(Apache-2.0)를 따랐고 소스에 밝혔다. 코드는 Pottery를 위해 새로 썼다.
+
+- Stefan Gustavson, "Simplex noise demystified"(2005): https://github.com/stegu/perlin-noise/blob/master/simplexnoise.pdf
+- Paper Shaders, `god-rays`(Apache-2.0. 구조를 따랐고 코드는 옮기지 않았다): https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/god-rays.ts
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

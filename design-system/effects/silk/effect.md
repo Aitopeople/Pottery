@@ -86,3 +86,8 @@ T. Kay, "Rendering fur with three dimensional textures" (1989), reduced to one d
 `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §5. No code was taken from them, and the
 approach differs: they take the normal by finite differences and add a mipmapped bloom field; this one computes
 the normal analytically and has no bloom.
+
+- Inigo Quilez, "Domain Warping": https://iquilezles.org/articles/warp/
+- Christophe Schlick, "An Inexpensive BRDF Model for Physically-based Rendering", 1994: https://doi.org/10.1111/1467-8659.1330233
+- James Kajiya and Timothy Kay, "Rendering fur with three dimensional textures", SIGGRAPH 1989: https://doi.org/10.1145/74333.74361
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

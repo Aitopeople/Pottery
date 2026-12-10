@@ -53,3 +53,6 @@ shape, 티어 T1. 읽는 레이어의 셰이더에 합쳐지고 자기 패스는
 
 Inigo Quilez의 "2D distance functions"(선분)와 "Smooth minimum"(iquilezles.org)을 읽고 Pottery를 위해 새로
 썼다. 코드는 옮기지 않았다.
+
+- Inigo Quilez, "2D distance functions": https://iquilezles.org/articles/distfunctions2d/
+- Inigo Quilez, "smooth minimum": https://iquilezles.org/articles/smin/
