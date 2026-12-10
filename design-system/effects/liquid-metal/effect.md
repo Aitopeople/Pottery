@@ -22,7 +22,7 @@ noise.
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
 | `shape` | a shape layer's id | — | — | The shape the metal fills. Without one it draws nothing |
-| `stops` | ramp, ≥ 2 stops | fg, surface, fg-subtle, surface-subtle, fg | — | One period of the bands; make the first and last the same color so the bands repeat seamlessly |
+| `stops` | ramp, ≥ 2 stops | fg, fg-subtle, fg, fg-subtle, fg | — | One period of the bands; make the first and last the same color so the bands repeat seamlessly |
 | `repetition` | 0.5–12 | 3 | — | Band periods across the canvas's height |
 | `bend` | 0–4 | 1.6 | — | How far the bands follow the outline inward |
 | `distortion` | 0–1.5 | 0.35 | `scroll`, `intro`, `pointer` | How much noise ripples the bands |
@@ -31,9 +31,14 @@ noise.
 | `speed` | 0–2 | 0.25 | — | Band periods the flow moves per second. Not bindable: it multiplies the clock, so a changing speed would jump the phase |
 | `bevel` | 2–200 | 24 | — | CSS px of the bevel made from distance, for shapes without an edge gradient |
 
-The default ramp uses `--color-fg` and the surface tokens, so the metal is neutral chrome in both themes: dark
-bands on a light surface in the light theme, light bands in the dark one. A brand ramp (`BrandDisc` story) gives
-tinted metal.
+The default ramp runs between the two text tokens, `--color-fg` and `--color-fg-subtle`, so the metal is neutral
+steel in both themes: near-black and grey bands in the light theme, white and pale grey in the dark one. Every
+band, rim and middle, stays above 4.5:1 on a surface (5.6:1 or more measured), so a word or a mark in metal reads whole. A brand ramp
+(`BrandDisc` story) gives tinted metal.
+
+A ramp with surface colors in it (`--color-surface`, a `*-subtle` token) is brighter chrome, and its light
+bands vanish into a page of the same color: with the first default a heading measured 1.06:1 at its lightest band
+and had 52–78 % of its area under 3:1. Keep such a ramp for a shape that says nothing (a disc, a pill).
 
 ## Budget
 
@@ -56,6 +61,8 @@ control appears after 5 seconds.
 
 - Small sizes (under about 64 px): the bands and the bevel need room; it turns to noise.
 - Over or behind text: the metal's bands change contrast every few pixels.
+- With surface colors in `stops` on a heading or a logo: those bands disappear against the page and take parts of
+  the letters with them.
 - More than one T2 layer in a viewport (the budget allows one): a liquid-metal logo next to `fluted-glass` or
   `trail` is over budget.
 - Body text or long headings: the field is per shape, and filled text is harder to read.
