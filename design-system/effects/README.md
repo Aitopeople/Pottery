@@ -94,11 +94,14 @@ export const MeshGradient = layer(meshGradient);
 | `bindable` | Which bindings the prop accepts (`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`). Default: none |
 | `uses` | The standard chunks the GLSL may call. Nothing else is included |
 | `cpu` / `extra` | Values that are the same for every pixel are computed on the CPU once per frame and sent as `x_<name>` |
-| `glsl` | One function named `effect` with the kind's signature, plus helpers. The compiler prefixes every name with the layer's id, so two layers of the same effect never clash |
+| `glsl` | One function named `effect` with the kind's signature, plus helpers. The compiler prefixes every name with the layer's position (`l3_`), so two layers of the same effect never clash and canvases of the same structure share a program. Standard chunk names are not prefixed; they are unique across the chunks |
 
-The compiler rejects: an include outside `uses`, a loop without a constant bound or above the tier's bound, a
-`fract(sin(...))` hash, `texture()` on anything but the kind's declared inputs, a color literal other than
-black, white and transparent (a warning), and a `still` that renders differently twice.
+The compiler rejects: an include outside `uses`, a call to a standard function its `uses` do not list, a loop
+without a constant bound, loop steps above the tier's bound (T0 and T1: 24, T2: 64, T3: 128; nested loops
+multiply), `noise.warp1` or `noise.warp2` in a T0 or T1 effect, a `fract(sin(...))` hash, `texture()` on
+anything but the kind's declared inputs, and more than 16 KB of uniforms. A color literal other than black,
+white and transparent is a warning in `Plan.warnings`. A still that renders differently twice is caught by
+verify, which renders.
 
 ## Layer kinds
 
@@ -146,10 +149,16 @@ struct Ctx {
    then composited); a layer transform (rotate or scale); a mask read through warped coordinates. An identity
    transform makes nothing.
 3. One pass holds at most one `gather`, and never a `gather` together with a `warp`.
-4. **Passes = gathers + histories + low-resolution fields + transforms + 1.** The compiler reports this
-   number before compiling, so the agent, Drift and verify know it from the source.
-5. Below the lowest layer that changes over time, the result renders once to a texture and is reused. When
-   nothing changes, the frame loop stops and the last frame stays.
+4. **Passes = 1 + gathers + 2 × histories + T2 fields + transforms + masks read through warped coordinates +
+   warps placed directly above a gather.** A history layer needs what is below it as a texture and its own
+   ping-pong pass. The compiler reports the exact count (`plan.passes.length`) before compiling, so the agent,
+   Drift and verify know it from the source.
+5. A pass below every animated layer is marked `cacheable`: it renders once and is reused. This adds no pass.
+   When nothing changes, the frame loop stops and the last frame stays.
+
+The runtime's vertex shader draws one full-screen triangle and writes `v_uv`. Two blend modes differ from CSS
+on purpose: `color` keeps the backdrop's OKLab lightness instead of CSS's luma, and `add` composites with
+source-over alpha.
 
 Intermediate buffers are RGBA16F (`EXT_color_buffer_float`); without it, RGBA8 holding `x/(1+x)` and a dither.
 The program cache is keyed by the tree's structure (kinds, order, blends, masks, `visible`, opacity at 1 or
@@ -178,6 +187,11 @@ type Ease = "linear" | "in" | "out" | "in-out";
 | `intro` | 0→1 when the canvas first shows, ease-out by default, 1.2 s (`fast`) or 2.4 s (`slow`) | 1 at once |
 | `scroll-velocity` | scroll speed with decay | off |
 
+Units: `smoothing` and `decay` are time constants in ms; a numeric `duration` is ms (`fast` = 1200, `slow` =
+2400); `scroll-velocity` maps 0–3000 px/s to `to`. A `scroll` binding without a scene, and `Ctx.progress` on
+a canvas without one, follow the canvas's own pass through the viewport: 0 when its top meets the viewport's
+bottom, 1 when its bottom leaves the top.
+
 Bindings never read styles in the frame loop: no `getComputedStyle`, no `getBoundingClientRect`.
 
 ## `<EffectCanvas>`
@@ -187,20 +201,25 @@ Bindings never read styles in the frame loop: no `getComputedStyle`, no `getBoun
   poster="tokens"           // "tokens" | "still" | { src: "/local/path.webp" }
   label={undefined}         // a string makes it role="img"; without one it is aria-hidden
   scene="hero"              // the ScrollScene whose progress feeds `scroll` bindings and Ctx.progress
-  pauseControl="auto"       // "auto": shown when the canvas moves on its own for more than 5 s
+  pauseControl="auto"       // "auto": shown when the canvas moves on its own for more than 5 s; "always"; "none"
+  seed={0}                  // Ctx.seed, so two canvases of one effect can differ
   className="absolute inset-0"
 >
   …layers…
 </EffectCanvas>
 ```
 
-The container carries `data-state="poster|compiling|live|still|paused|unavailable"`, `data-tier` (the highest
-tier inside) and `data-passes`.
+The container carries `data-slot="effect-canvas"`, `data-effect-id` (the probe's id),
+`data-state="poster|compiling|live|still|paused|unavailable"`, `data-tier` (the highest tier inside),
+`data-passes` and, under `prefers-reduced-transparency`, `data-reduced-transparency`.
 
-- `poster="tokens"` paints a CSS gradient of the same colors; `"still"` uses a still frame that
-  `pottery build` renders; a `src` must be a local file.
-- `<PauseToggle>` is a Base UI Toggle with `aria-pressed` and the labels "Pause animation" / "애니메이션
-  일시정지". The choice is not stored.
+- `poster="tokens"` paints a CSS gradient of the same colors; `"still"` will use a still frame that
+  `pottery build` renders (phase 2: until then it paints the token gradient and sets `data-poster="still"`); a
+  `src` must be a local file.
+- When several layers set `still` or `firstFrameOffset`, the canvas uses the largest of each.
+- `<PauseToggle>` is a Base UI Toggle with `aria-pressed`. Its name stays "Pause animation" / "애니메이션
+  일시정지" in both states, as the Toggle spec asks; while paused its tooltip says "Play animation" /
+  "애니메이션 재생". The choice is not stored.
 
 ## Budgets
 
@@ -208,14 +227,20 @@ Measured on SwiftShader (the CPU renderer verify uses) and an Intel Iris Xe at 1
 
 ### Tiers
 
-| Tier | What | SwiftShader 1280×720, one effect | Applied automatically |
+Costs are multiples of the **baseline**: a flat gradient with one `sin`, at 1280×720, timed in the same
+browser in the same run. Absolute milliseconds on SwiftShader swing two-fold with the machine's load (the
+baseline measured 4.5–11.9 ms on one machine); the ratio does not. `std/costs.ts` holds each chunk's ratio.
+
+| Tier | What | Cost at full resolution | Applied automatically |
 | --- | --- | --- | --- |
 | T0 | Does not move | — | Renders once; no frame loop |
-| T1 | One pass, ≤ 12 noise calls or ≤ 24 loop steps | ≤ 25 ms | Full resolution |
-| T2 | A low-resolution field plus a composite | 25–100 ms at full resolution | The field renders at 0.5× (0.35× allowed), upscaled; grain and dither at full resolution; governor on |
-| T3 | Simulation, 3D marching, more than one gather | > 100 ms or several passes | Explicit opt-in; on a coarse pointer the effect's T2 fallback or the poster |
+| T1 | One pass at full resolution | ≤ 16× | Full resolution |
+| T2 | A low-resolution field plus a composite | ≤ 64× | The field renders at 0.5× (0.35× allowed), upscaled; grain and dither at full resolution; governor on |
+| T3 | Simulation, 3D marching, more than one gather | > 64× or several passes | Explicit opt-in; on a coarse pointer the poster |
 
-`pottery verify` measures each effect (ten stills, averaged) and reports a tier lower than the measurement.
+For scale (`std/costs.ts`): 5-octave fbm 10.6×, 6-point mesh gradient 9×, voronoi 13.6×, one-level domain
+warp 29.9×, two-level 47.2×. `pottery verify` measures each canvas (ten stills after a warm-up, averaged,
+scaled to 1280×720, divided by the baseline) and reports a declared tier lower than the measurement.
 
 ### Numbers
 
@@ -225,15 +250,15 @@ Measured on SwiftShader (the CPU renderer verify uses) and an Intel Iris Xe at 1
 | Pixels per page (all canvases) | 2.4 M on a fine pointer; 1.2 M on a coarse pointer or with `saveData`. Above it, scale by the square root of the ratio. Longest side ≤ 2400 |
 | Frame rate | 30 for canvases with only `time` bindings; 60 when a `pointer` or `scroll` binding is live. Time always advances by timestamps |
 | Off screen, hidden tab | Stopped (the last frame stays) |
-| WebGL contexts | 1 per page by default, 2 at most. A canvas far off screen gives its context back and shows its still; measured: the 17th context makes the oldest one lost |
+| WebGL contexts | 1 per page by default, 2 at most. A canvas far off screen gives its context back and shows its poster; measured: the 17th context makes the oldest one lost |
 | Passes per canvas | 3 |
 | Per viewport | at most one T2 layer |
 | Per page | at most one T3 layer; cost T1 = 1, T2 = 3, T3 = 5, total ≤ 8 |
 | fbm octaves | 5 (3 on a coarse pointer), rotated per octave |
-| Domain warp | one level (3 fbm calls) at full resolution; two levels only in a T2 field |
+| Domain warp | `noise.warp1` and `noise.warp2` only in a T2 field (the compiler enforces it) |
 | Ray marching | 64 steps (T3: 128), with an early exit |
 | Texture reads per pass | 8 |
-| Loops | a constant bound ≤ 8 for counts set by props, gated at runtime so changing the count does not recompile |
+| Loops | constant bounds; at most 24 steps in T0/T1, 64 in T2, 128 in T3, nested loops multiplied. A count set by a prop loops to a constant ≤ 8 and is gated at runtime, so changing it does not recompile. Trails keep 16 points (15 segments) |
 | Blur and bloom | bloom samples LOD 2–5 of a mipmapped half-resolution field; large blurs use a dual filter of 4 + 4 passes. No wide separable gaussian |
 | Uniforms | one uniform block per program, ≤ 16 KB (the WebGL2 minimum; desktops report 64 KB). Over it, a compile error that says to use fewer layers |
 
@@ -255,19 +280,24 @@ scale it back by ×1.1; after three round trips the scale stays.
   memory) is remembered, and later canvases go straight to their posters.
 - **Precision**: `highp` in fragments (mediump measured at 10 bits on SwiftShader). Time is wrapped to
   [0, 1000) on the CPU.
-- **Color**: token variables are parsed once through a 1×1 canvas (so `oklch()` tokens work), converted to
-  OKLab with hues unwrapped, and parsed again when the theme or color scheme changes.
+- **Color**: a token variable is read as a computed color through a hidden probe element (Pottery's tokens are
+  `light-dark()` values, which a custom property returns unresolved), with a 1×1 canvas as the fallback, then
+  converted to OKLab, and read again when the theme or color scheme changes. Hues are unwrapped only for ramps
+  that interpolate in OKLCh (`color_rampLch` in `color.ramp`).
 - **Output**: premultiplied alpha; the last line of every program adds ±0.5/255 interleaved-gradient-noise
   dither. `grain` is a separate, visible effect.
 - **Reduced motion**: the clock stops on the still; `intro` is 1; `pointer` and `scroll-velocity` are off;
   `scroll` takes the scene's end value. `prefers-reduced-transparency` swaps glass and blur for opaque fills.
 - **Pause**: the toggle stops the clock; the canvas keeps its frame.
+- **Errors**: the runtime logs to the console with the prefix `[effects] <canvas id>:`, once per message.
 
 ## Stills and verify
 
 - `frame` (ms) and `seed` decide a still. `firstFrameOffset` is added, so frame 0 already looks finished.
-- verify sets `window.__POTTERY_STILL__ = { frame, progress }` before the page loads. The runtime then
-  renders once, with no frame loop, and sets `data-state="still"`.
+- verify sets `window.__POTTERY_STILL__ = { frame, progress }` before the page loads and scrolls the document to
+  `progress × (scrollHeight − innerHeight)`. The runtime then renders once, with no frame loop, uses
+  `progress` for every scroll binding and `Ctx.progress`, holds `intro` at 1, and sets `data-state="still"`.
+  It then times the still (one untimed warm-up draw, then ten draws each read back) for `frameMs`.
 - **Filmstrip**: for each story tagged `immersive`, stills at times 0, 1.2 s and 4 s and scroll progress 0,
   0.25, 0.5, 0.75 and 1, under `default`, `colorScheme:dark`, `motion:reduce` and `viewport:360 input:touch`,
   joined into `.pottery/verify/<story>/filmstrip.png`, with `filmstrip.json`:
@@ -302,13 +332,14 @@ interface LayerNode {
             transform?: { rotate?: number; scale?: number } };
   children?: LayerNode[];                // only to scope an effect to some layers
 }
-interface CompileEnv { coarse: boolean; floatTargets: boolean }
+interface CompileEnv { coarse: boolean; floatTargets: boolean; reducedTransparency?: boolean }
 interface Plan {
   key: string;                           // structure hash: the program cache key
   tier: "T0" | "T1" | "T2" | "T3";       // the highest layer tier
   cost: number;                          // T1 = 1, T2 = 3, T3 = 5, summed
   passes: PassSpec[];                    // in draw order; the last draws to the screen
   animated: boolean;                     // false: render once, no frame loop
+  warnings: EffectCompileError[];        // e.g. a color literal
 }
 interface PassSpec {
   id: string;
@@ -321,12 +352,17 @@ interface PassSpec {
 }
 interface UniformField {
   name: string; type: "float" | "int" | "vec2" | "vec3" | "vec4"; count?: number; offset: number;
-  source: { kind: "ctx"; field: keyof CtxValues } | { kind: "prop"; layer: string; prop: string } | { kind: "extra"; layer: string; name: string };
+  source: { kind: "ctx"; field: keyof CtxValues } | { kind: "prop"; layer: string; prop: string } | { kind: "extra"; layer: string; name: string }
+        | { kind: "common"; layer: string; field: "opacity" | "rotate" | "scale" };   // rotate in degrees, default 0; scale default 1
 }
 export function planTree(layers: LayerNode[], env: CompileEnv): Plan;   // throws EffectCompileError
 ```
 
 `EffectCompileError` carries `{ layer, effect, line, column, message }` with the line in the author's `glsl`.
+`locateGlslErrors(log, layers)` maps a GL compile log back to the same shape. Colors reach the shaders as OKLab
+`vec4`s, ramps as `(L, a, b, at)`, and color arrays always have 8 slots. A change to a compile-time prop, or a
+value crossing a `recompile` threshold, needs `planTree` again; the runtime replans on every tree change and,
+when the key is unchanged, only updates uniforms.
 
 **Standard chunks.** `std/index.ts` exports `STD: Record<ChunkId, { glsl: string; deps: ChunkId[]; doc: ChunkDoc }>`;
 the compiler includes a chunk and its deps once, in dependency order. `runtime/color.ts` (CPU side of the color
@@ -337,14 +373,18 @@ pipeline) exports `resolveColor(token: string, el: Element): Oklab` and `watchTh
 ```ts
 interface EffectsProbe {
   canvases: { id: string; state: CanvasState; tier: Tier; passes: number; cost: number; renderScale: number;
-              pixels: number; contexts: number; compileMs: number; frameMs: number | null; idle: boolean }[];
+              pixels: number; contexts: number; compileMs: number; frameMs: number | null; idle: boolean;
+              reason: string | null;     // when unavailable: no-webgl2, no-context, context-lost, compile, out-of-memory
+              error: { layer: string; effect: string; line: number; column: number; message: string } | null }[];
   contexts: number;                      // live WebGL contexts on the page
-  loseContext(id: string): void;         // WEBGL_lose_context, for the context-loss check
+  loseContext(id: string): void;         // WEBGL_lose_context; the runtime restores it after 500 ms
+  restoreContext(id: string): void;      // restore it now
 }
 ```
 
-`frameMs` is the mean of the last 30 frames' CPU+GPU time measured with a fence. `idle` is true when no frame
-loop is scheduled.
+`frameMs` is the mean of the last 30 frames' CPU+GPU time measured with a fence, or of the timed draws of a
+still. `idle` is true when no frame loop is scheduled. An entry's element is the one with
+`data-effect-id="<id>"`.
 
 ## registry-item.json
 
