@@ -18,6 +18,7 @@
       "@/components/ui/effects/gradient-map": ["./effects/gradient-map/gradient-map.ts"],
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
       "@/components/ui/effects/halftone": ["./effects/halftone/halftone.ts"],
+      "@/components/ui/effects/pixelate": ["./effects/pixelate/pixelate.ts"],
       "@/components/ui/effects/ripple": ["./effects/ripple/ripple.ts"],
       "@/components/ui/effects/swirl": ["./effects/swirl/swirl.ts"],
       "@/components/ui/effects/tone": ["./effects/tone/tone.ts"],
