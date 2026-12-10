@@ -87,3 +87,7 @@ after his "Domain warping" (iquilezles.org/articles/warp). The look (grain, fibe
 textures listed in `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §1.3 (Paper's
 paper-texture, which also has crumples and drops and lights a normal); no code was taken from it, and this one is
 simpler: no normal, only lightness. OKLab after B. Ottosson (2020).
+
+- Inigo Quilez, on value noise and its derivatives: https://iquilezles.org/articles/morenoise/
+- Inigo Quilez, "Domain Warping": https://iquilezles.org/articles/warp/
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

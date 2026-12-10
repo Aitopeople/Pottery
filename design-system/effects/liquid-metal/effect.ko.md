@@ -62,3 +62,7 @@ generator, 티어 T2. 반해상도로 자기 패스에 그리고 화면 패스�
 매끄러운 엣지 그라디언트(푸아송 풀이)를 줄무늬 위상으로 읽고 색 채널을 어긋나게 하는 착상은 Paper Shaders의
 liquid-metal(Apache-2.0)을 따랐다. 위상 항, 램프, OKLab, 경사 대체 같은 구조는 Pottery를 위해 새로 썼고 코드는
 옮기지 않았다. 심플렉스 노이즈는 표준 조각 `noise.simplex2`에 쓴 Ken Perlin의 심플렉스 노이즈다.
+
+- Paper Shaders, `liquid-metal`(Apache-2.0. 발상을 따랐고 코드는 옮기지 않았다): https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/liquid-metal.ts
+- Stefan Gustavson, "Simplex noise demystified"(2005): https://github.com/stegu/perlin-noise/blob/master/simplexnoise.pdf
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

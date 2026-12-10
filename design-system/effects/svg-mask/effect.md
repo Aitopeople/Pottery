@@ -63,3 +63,7 @@ without the effect. `opacity-0` hides its paint while the canvas draws it and ke
 The same field as `text-mask` (Felzenszwalb and Huttenlocher's distance transform; a Poisson edge gradient
 following the idea of Paper Shaders' liquid-metal preprocessing, Apache-2.0, without its code). Written for
 Pottery.
+
+- Pedro Felzenszwalb and Daniel Huttenlocher, "Distance Transforms of Sampled Functions", Theory of Computing 8, 2012: https://doi.org/10.4086/toc.2012.v008a019
+- Paper Shaders, `liquid-metal` (Apache-2.0; its idea was followed, its code was not copied): https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/liquid-metal.ts
+- Inigo Quilez, "smooth minimum": https://iquilezles.org/articles/smin/

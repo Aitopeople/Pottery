@@ -55,3 +55,6 @@ pointwise, 티어 T0. 혼자서는 한 번 그린다. 픽셀마다 OKLab 변환 
 Pottery를 위해 새로 썼다. 선형 빛에서 2의 거듭제곱인 노출(사진의 스톱), Björn Ottosson, "A perceptual color
 space for image processing"(2020)의 OKLab 위에서 대비와 채도, 톤 곡선은 표준 청크의 것이다(ACES 근사는
 Krzysztof Narkowicz, 2016).
+
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/
+- Krzysztof Narkowicz, "ACES Filmic Tone Mapping Curve"(2016): https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/

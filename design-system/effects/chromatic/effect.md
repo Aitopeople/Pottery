@@ -52,3 +52,5 @@ take their resting or end value, so nothing moves.
 
 Written for Pottery: lateral chromatic aberration modelled as a radial, per-channel offset that grows toward
 the edges, the usual screen-space approximation.
+
+- Chromatic aberration (lateral color fringing): https://en.wikipedia.org/wiki/Chromatic_aberration

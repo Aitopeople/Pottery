@@ -36,3 +36,5 @@ pointwise, 티어 T1. 픽셀마다 해시 한 번이고, 아래 레이어의 셰
 
 PCG 해시(Jarzynski, Olano, "Hash Functions for GPU Rendering", 2020)와 그레인을 지각 공간에서 적용하는
 일반적인 방법을 바탕으로 Pottery를 위해 새로 썼다.
+
+- Mark Jarzynski, Marc Olano, "Hash Functions for GPU Rendering", JCGT 9(3), 2020: https://www.jcgt.org/published/0009/03/02/

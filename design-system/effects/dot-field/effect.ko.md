@@ -80,3 +80,5 @@ light-dark 토큰이라 쉬는 점이 밝은 페이지에서는 회색, 어두�
 dot-grid와 dot-orbit, React Bits의 DotField와 DotGrid)을 보고 이름 붙였고, 그 코드는 가져오지 않았다. 그쪽은
 CPU에서 입자를 움직이거나 칸 안에서 점을 돌리지만, 여기서는 셰이더 안의 닫힌 식으로 민다. 밀기 `u·exp(−u²)`와 테두리 `u²·e^(1−u²)`는 가우스 함수의 도함수를 그대로
 쓴 것이다. OKLab은 B. Ottosson(2020)을 따랐다.
+
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

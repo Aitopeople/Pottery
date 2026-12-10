@@ -75,3 +75,6 @@ Simplex noise after K. Perlin (2001) as explained by S. Gustavson, "Simplex nois
 after B. Ottosson (2020); tanh tone mapping. The technique (curtains hanging from noisy hems, screen-combined,
 a vertical body) was named by watching existing aurora backgrounds listed in
 `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §6; no code was taken from them.
+
+- Stefan Gustavson, "Simplex noise demystified" (2005): https://github.com/stegu/perlin-noise/blob/master/simplexnoise.pdf
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

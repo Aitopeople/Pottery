@@ -76,3 +76,7 @@ emission accumulation with distance-adaptive steps as in the volume rendering an
 mapping. Written for Pottery. The technique (a twisted volume of glowing sheets, tone mapped) was named by
 watching existing plasma backgrounds listed in `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md`
 §6; no code was taken from them.
+
+- Alan Schoen, "Infinite periodic minimal surfaces without self-intersections", NASA TN D-5541, 1970: https://ntrs.nasa.gov/citations/19700020472
+- John Hart, "Sphere tracing: a geometric method for the antialiased ray tracing of implicit surfaces", The Visual Computer 1996: https://doi.org/10.1007/s003710050084
+- Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014 (interleaved gradient noise): https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/

@@ -69,3 +69,8 @@ generator, 티어 T1, 전체 해상도 패스 하나. SwiftShader 1280×720 실�
 역거리 가중은 D. Shepard, "A two-dimensional interpolation function for irregularly-spaced data"(1968),
 OKLab은 B. Ottosson(2020)을 따랐다. 구조(1/d^3.5 가중, 가운데 가중 사인 워프 두 번, 반경 비례 스월)는 Paper
 Shaders의 mesh-gradient(Apache-2.0)를 따랐고 소스에 밝혔다. 코드는 Pottery를 위해 새로 썼다.
+
+- Donald Shepard, "A two-dimensional interpolation function for irregularly-spaced data", ACM 1968: https://doi.org/10.1145/800186.810616
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/
+- Paper Shaders, `mesh-gradient`(Apache-2.0. 구조를 따랐고 코드는 옮기지 않았다): https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/mesh-gradient.ts
+- Chris Wellons, "Prospecting for Hash Functions"(2018): 점의 위치를 정하는 CPU 쪽 정수 해시의 마무리 단계다. 퍼블릭 도메인이고, 입력을 섞는 상수는 xxHash의 32비트 소수다: https://nullprogram.com/blog/2018/07/31/

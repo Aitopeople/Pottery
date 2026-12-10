@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TiltCard } from "./tilt-card";
+import { TiltCard, TiltCardMedia } from "./tilt-card";
 
 // Pointer and reduced-motion media queries the test controls.
 let fine = true;
@@ -51,13 +51,36 @@ function move(el: HTMLElement, x: number, y: number, pointerType = "mouse") {
 }
 
 describe("TiltCard", () => {
-  it("renders its content, with no transform on the content itself", () => {
+  it("turns only the media: the frame, the text and the controls have no transform", () => {
     render(
       <TiltCard>
+        <TiltCardMedia>
+          <img alt="" src="shot.png" />
+        </TiltCardMedia>
         <h3>Tokens</h3>
+        <a href="/tokens">Read more</a>
       </TiltCard>,
     );
-    expect(screen.getByRole("heading", { name: "Tokens" }).getAttribute("style")).toBeNull();
+    const media = document.querySelector('[data-slot="tilt-card-media"]')!;
+    expect(media.contains(screen.getByRole("heading", { name: "Tokens" }))).toBe(false);
+    expect(media.contains(screen.getByRole("link", { name: "Read more" }))).toBe(false);
+    // The one transform in the recipe's CSS is the media's; the card only holds the two variables.
+    const rules = document.querySelector("style")!.textContent!.split("}").map((r) => r.trim()).filter(Boolean);
+    const turning = rules.filter((r) => /(^|[\s{;])transform:/.test(r));
+    expect(turning).toHaveLength(1);
+    expect(turning[0].startsWith('[data-slot="tilt-card-media"] {')).toBe(true);
+  });
+
+  it("gives the media the pointer's place through the card's variables", () => {
+    render(
+      <TiltCard>
+        <TiltCardMedia data-testid="media" />
+      </TiltCard>,
+    );
+    move(card(), 200, 0);
+    // Set on the card and inherited: the media has no inline style of its own to fall out of step.
+    expect(card().style.getPropertyValue("--tilt-x")).toBe("1.000");
+    expect(screen.getByTestId("media").getAttribute("style")).toBeNull();
   });
 
   it("tilts toward a fine pointer, from -1 to 1 on each axis, and goes flat when it leaves", () => {

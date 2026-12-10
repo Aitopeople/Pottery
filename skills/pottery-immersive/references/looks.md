@@ -1,0 +1,42 @@
+# Looks
+
+A look is a stack of catalog layers in one `<EffectCanvas>`, bottom to top: generator, warp, color mapping, shape or mask, finish, interaction (I3). Start from the row closest to what was asked and change its values; [catalog.md](catalog.md) has every prop, range and binding.
+
+How to read the tables:
+
+- **Layers** are effect names, bottom to top. Props in brackets are the ones the look depends on; everything else starts at its default.
+- **Tier**, **Passes** and **Cost** are what the compiler plans for the stack as written. Cost is the stack's share of the page's 8 (I4). A hidden shape layer that a material reads still counts.
+- **Budget** is `ok`, or says which budget the stack breaks as written (I4).
+- **Move it with** names the bindings and built-in pointer responses that suit the look. Bind one or two, not all.
+
+A test compiles every row (`design-system/test/immersive-skill.test.ts`), so a name, a prop or a number that stops being true fails there.
+
+## Looks
+
+| Look | Layers, bottom to top | Tier | Passes | Cost | Budget | Move it with |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mesh blobs | `mesh-gradient`, `grain` | T1 | 1 | 2 | ok | `swirl` to `pointer` or `scroll`; `distortion` to `intro` |
+| Aurora curtain | `aurora`, `grain`, `vignette` | T1 | 1 | 2 | ok | `reach` lifts the hems under a fine pointer with no binding; `height` to `intro`; `amplitude` to `pointer` or `scroll` |
+| God rays hero | `mesh-gradient`, `light-rays` (`blend="screen"`), `grain` | T1 | 1 | 3 | ok | `follow` leans the source toward the pointer; `origin` to `pointer`; `intensity` to `scroll` or `intro` |
+| Flowing ink | `flow-field` (`levels={2}`), `gradient-map`, `grain` | T2 | 2 | 4 | ok | `warp` to `scroll`, `intro` or `pointer` |
+| Silk and chrome | `silk`, `bloom`, `tone` (`tonemap="aces"`) | T2 | 3 | 6 | over: two T2 layers (`silk`, `bloom`) | `light` to `pointer`; `sheen` to `intro` or `scroll` |
+| Volumetric light | `plasma-volume`, `bloom` | T2 | 3 | 6 | over: two T2 layers (`plasma-volume`, `bloom`) | `twist` to `pointer` or `scroll`; `density` to `scroll` or `intro` |
+| Metaballs | `metaballs`, `gradient-map` | T1 | 1 | 1 | ok | The pointer is one more ball with no binding (`reach`); `size` to `intro`; `gooeyness` to `scroll` |
+| Liquid metal logo | `svg-mask` (`id="logo" visible={false}`), `liquid-metal` (`shape="logo" mask="logo"`), `tone` | T2 | 2 | 4 | ok | `distortion` to `pointer`, `scroll` or `intro` |
+| Retro dither | `flow-field` (`levels={1}`), `dither` (`matrix="4"`) | T2 | 2 | 2 | ok | `warp` to `scroll` or `intro`; give `dither` two color tokens |
+| Halftone print | `mesh-gradient`, `halftone`, `paper-texture` (`blend="multiply"`) | T1 | 1 | 2 | ok | `size` (halftone) to `scroll` or `intro` |
+| Starfield warp | `starfield`, `chromatic` | T1 | 2 | 2 | ok | `warp` (starfield) and `amount` (chromatic) to `scroll-velocity`; `density` to `intro` |
+| Behind glass | `mesh-gradient`, `fluted-glass` | T2 | 2 | 4 | ok | `refraction` to `scroll`, `intro` or `pointer` |
+| Neon sign | `text-mask` (`id="title" visible={false}`), `neon` (`shape="title"`), `bloom` | T2 | 2 | 5 | ok | `intensity` (neon or bloom) to `intro` or `scroll` |
+| Line bundle | `line-waves`, `bloom` | T2 | 2 | 4 | ok | `spread` to `intro`; `amplitude` to `scroll` or `pointer`. Without `bloom` it is T1, 1 pass, cost 1 |
+| Scroll reveal hero | `mesh-gradient`, `ripple`, `reveal` | T1 | 1 | 3 | ok | `open` (reveal) and `reach` (ripple) to `scroll`; any generator can take `mesh-gradient`'s place |
+
+## Looks the catalog does not make yet
+
+These need a block the catalog lacks. Offer the closest stack, or write the missing block as a custom effect (SKILL.md, "When the catalog does not have it"); do not reach for another library (I6).
+
+| Look | Missing | Closest with the catalog |
+| --- | --- | --- |
+| 3D wave gradient | A warp that lays the field on a plane in perspective, and shading from the field's slope. The standard chunk `coord.perspective` exists; no catalog layer uses it | `flow-field`, `halftone` |
+| Fluid ink cursor | A fluid simulation (tier T3, planned for a later phase) | `flow-field`, `pointer-stir` |
+| 3D glass refraction | A ray-marched glass material (tier T3, planned for a later phase) | `mesh-gradient`, `fluted-glass` |

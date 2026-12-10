@@ -71,3 +71,8 @@ generator, 티어 T1, 전체 해상도 패스 하나. SwiftShader 1280×720에�
 Wyvill, McPheeters, Wyvill, "Data structure for soft objects"(1986)를 따랐다. `fwidth`로 자르는 임계와 셰이더 밖에서
 계산하는 위치는 `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §1.3과 §5에 있는 메타볼
 배경(Paper의 metaballs)을 보고 이름 붙였고, 그 코드는 가져오지 않았다. OKLab은 B. Ottosson(2020)을 따랐다.
+
+- James Blinn, "A Generalization of Algebraic Surface Drawing", ACM TOG 1982: https://doi.org/10.1145/357306.357310
+- Wyvill, McPheeters, Wyvill, "Data structure for soft objects", The Visual Computer 1986: https://doi.org/10.1007/BF01900346
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/
+- Chris Wellons, "Prospecting for Hash Functions"(2018): 공의 경로를 정하는 CPU 쪽 정수 해시의 마무리 단계다. 퍼블릭 도메인이고, 입력을 섞는 상수는 xxHash의 32비트 소수다: https://nullprogram.com/blog/2018/07/31/

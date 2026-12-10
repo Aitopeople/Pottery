@@ -76,3 +76,8 @@ Metaballs after J. Blinn, "A generalization of algebraic surface drawing" (1982)
 `fwidth` and the positions computed outside the shader were named by watching the metaball backgrounds listed in
 `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §1.3 and §5 (Paper's metaballs); no code was
 taken from them. OKLab after B. Ottosson (2020).
+
+- James Blinn, "A Generalization of Algebraic Surface Drawing", ACM TOG 1982: https://doi.org/10.1145/357306.357310
+- Wyvill, McPheeters and Wyvill, "Data structure for soft objects", The Visual Computer 1986: https://doi.org/10.1007/BF01900346
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/
+- Chris Wellons, "Prospecting for Hash Functions" (2018): the finalizer of the CPU-side integer hash that sets the balls' paths, public domain; its mixing constants are xxHash's 32-bit primes: https://nullprogram.com/blog/2018/07/31/

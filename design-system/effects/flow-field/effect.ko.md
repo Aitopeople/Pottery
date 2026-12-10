@@ -72,3 +72,7 @@ generator, 티어 **T2**. 전체 해상도에서 워프 한 단은 기준의 약
 도메인 워프는 Inigo Quilez, "Domain Warping"(iquilezles.org/articles/warp)을 표준 조각
 `noise.warp1`/`noise.warp2`로 따랐고, OKLab은 B. Ottosson(2020)을 따랐다. 워프 벡터로 칠하는 방법도 같은 글의
 생각을 따랐다. 코드는 Pottery를 위해 새로 썼다.
+
+- Inigo Quilez, "Domain Warping": https://iquilezles.org/articles/warp/
+- Inigo Quilez, "fBM": https://iquilezles.org/articles/fbm/
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

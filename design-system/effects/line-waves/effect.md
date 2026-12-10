@@ -85,3 +85,6 @@ correction, a 1/d halo added in linear) was named by watching the line-wave back
 `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §2 (React Bits' LineWaves, FloatingLines,
 Threads); no code was taken from them. The slope-corrected distance to an implicit curve follows I. Quilez,
 "Distance estimation" (iquilezles.org/articles/distance). OKLab after B. Ottosson (2020); tanh tone mapping.
+
+- Inigo Quilez, "distance estimation" (dividing by the gradient): https://iquilezles.org/articles/distance/
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

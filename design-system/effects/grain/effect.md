@@ -36,3 +36,5 @@ It reads `time`, so the canvas runs its frame loop at 30 fps; under reduced moti
 
 Written for Pottery from the PCG hash (Jarzynski and Olano, "Hash Functions for GPU Rendering", 2020) and the
 common practice of applying grain in a perceptual space.
+
+- Mark Jarzynski and Marc Olano, "Hash Functions for GPU Rendering", JCGT 9(3), 2020: https://www.jcgt.org/published/0009/03/02/

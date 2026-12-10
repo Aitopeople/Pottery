@@ -1,5 +1,5 @@
 import { sample } from "@/lib/sample";
-import { TiltCard } from "./tilt-card";
+import { TiltCard, TiltCardMedia } from "./tilt-card";
 
 export default {
   title: "Recipes/Tilt card",
@@ -21,18 +21,20 @@ const tiles = () =>
   });
 
 /**
- * Showcase tiles: a decorative picture and a caption, turning a few degrees toward a mouse or pen. The whole
- * card turns as one piece; the caption is not rotated apart from it.
+ * Showcase tiles: a decorative picture and a caption. The picture turns a few degrees toward a mouse or pen
+ * anywhere over the card; the card's frame and the caption stay flat.
  */
 const Showcase = (props: { motion?: "reduce" }) => (
   <div data-motion={props.motion} className="grid w-full max-w-(--container-lg) gap-lg md:grid-cols-3">
     {tiles().map((t) => (
       <TiltCard key={t.title} className="flex flex-col gap-md">
-        <svg viewBox="0 0 160 96" aria-hidden="true" className="w-full rounded-lg bg-primary-subtle text-primary">
-          <circle cx="44" cy="48" r="24" fill="currentColor" opacity="0.9" />
-          <rect x="80" y="28" width="56" height="12" rx="6" fill="currentColor" opacity="0.6" />
-          <rect x="80" y="52" width="40" height="12" rx="6" fill="currentColor" opacity="0.35" />
-        </svg>
+        <TiltCardMedia>
+          <svg viewBox="0 0 160 96" aria-hidden="true" className="w-full bg-primary-subtle text-primary">
+            <circle cx="44" cy="48" r="24" fill="currentColor" opacity="0.9" />
+            <rect x="80" y="28" width="56" height="12" rx="6" fill="currentColor" opacity="0.6" />
+            <rect x="80" y="52" width="40" height="12" rx="6" fill="currentColor" opacity="0.35" />
+          </svg>
+        </TiltCardMedia>
         <div className="flex flex-col gap-2xs">
           <h3 className="text-heading-sm font-semibold text-fg">{t.title}</h3>
           <p className="text-body-md text-fg-subtle">{t.caption}</p>
@@ -44,5 +46,5 @@ const Showcase = (props: { motion?: "reduce" }) => (
 
 export const Default = { render: () => <Showcase /> };
 
-/** Under `data-motion="reduce"` the cards stay flat: no listeners, and `--motion-tilt` is 0. */
+/** Under `data-motion="reduce"` the pictures stay flat: no listeners, and `--motion-tilt` is 0. */
 export const ReducedMotion = { render: () => <Showcase motion="reduce" /> };

@@ -79,3 +79,6 @@ generator, 티어 T1, 전체 해상도 패스 하나. SwiftShader 1280×720 실�
 LineWaves, FloatingLines, Threads)을 보고 이름 붙였고, 그 코드는 가져오지 않았다. 음함수 곡선까지의 기울기 보정
 거리는 I. Quilez, "Distance estimation"(iquilezles.org/articles/distance)을 따랐다. OKLab은 B. Ottosson(2020),
 그리고 tanh 톤맵을 따랐다.
+
+- Inigo Quilez, "distance estimation"(기울기로 나누는 거리 추정): https://iquilezles.org/articles/distance/
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

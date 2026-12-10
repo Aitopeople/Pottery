@@ -1,0 +1,7 @@
+{
+  "description": "`full`, with the immersive work taken out of the worktree: the effects, the recipes, the effects runtime and the skill that governs them. Measures what they add (README, Effects).",
+  "skills": "full",
+  "withoutSkills": ["pottery-immersive"],
+  "withoutSources": ["design-system/effects", "design-system/recipes", "design-system/components/effects"],
+  "withoutRegistryItems": ["effects"]
+}

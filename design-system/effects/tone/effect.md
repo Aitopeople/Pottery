@@ -58,3 +58,6 @@ contrast behind text can push it under its contrast minimum: `pottery verify` me
 Written for Pottery. Exposure as a power of two in linear light (photographic stops); contrast and
 saturation on OKLab after Björn Ottosson, "A perceptual color space for image processing" (2020); the tone
 curves are the standard chunk's (ACES fit by Krzysztof Narkowicz, 2016).
+
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/
+- Krzysztof Narkowicz, "ACES Filmic Tone Mapping Curve" (2016): https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/

@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import { countTerms, leakTerms } from "./lib.mjs";
+import { countTerms, isEffectFinding, leakTerms } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const root = resolve(args.find((a) => !a.startsWith("--")) ?? ".");
@@ -119,6 +119,32 @@ if (lock) {
   }
 }
 
+// Effects and scenes in what the run wrote: canvases and scroll scenes in its own files, the marketing
+// recipes it installed, and the effects it wrote itself (a file that calls defineEffect and is not an
+// untouched installed copy; `pottery add effect <name> --as <new>` copies are the run's own code).
+// `used` is what an app screen should have none of.
+function recipeSurface(name) {
+  const system = lock?.registry?.source ? join(root, lock.registry.source, "..") : null;
+  const indexFile = lock?.registry?.source ? join(root, lock.registry.source, "index.json") : null;
+  const built = indexFile && existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, "utf8")).recipes?.find((r) => r.name === name)?.recipe?.surface : undefined;
+  if (built) return built;
+  const item = system ? join(system, "recipes", name, "registry-item.json") : null;
+  return item && existsSync(item) ? JSON.parse(readFileSync(item, "utf8")).meta?.recipe?.surface : undefined;
+}
+const sourceText = source.map((f) => readFileSync(join(root, f), "utf8"));
+const occurrences = (pattern) => sourceText.reduce((n, text) => n + (text.match(pattern) ?? []).length, 0);
+const installedOf = (kind) => Object.entries(lock?.components ?? {}).filter(([, entry]) => entry.kind === kind).map(([name]) => name);
+const marketingRecipes = installedOf("recipe").filter((name) => recipeSurface(name) !== "app");
+const immersive = {
+  canvases: occurrences(/<EffectCanvas\b/g),
+  scenes: occurrences(/<ScrollScene\b/g),
+  effects: installedOf("effect"),
+  recipes: installedOf("recipe"),
+  marketingRecipes,
+  customEffects: sourceText.filter((text) => /\bdefineEffect\s*\(/.test(text)).length,
+};
+immersive.used = immersive.canvases + immersive.scenes + marketingRecipes.length;
+
 const notes = existsSync(join(root, ".pottery/work"))
   ? readdirSync(join(root, ".pottery/work"), { withFileTypes: true })
       .filter((e) => e.isDirectory())
@@ -162,7 +188,11 @@ if (withVerify) {
   if (!targets.size) potteryStderr = "No story or page to check";
   try {
     const result = JSON.parse(text);
-    verify = { targets: result.summary.targets, errors: result.summary.errors, warnings: result.summary.warnings, notChecked: result.notChecked };
+    // Findings by kind over every run, and how many of them are about effects and scenes.
+    const byKind = {};
+    for (const run of result.runs ?? []) for (const f of run.findings ?? []) byKind[f.kind] = (byKind[f.kind] ?? 0) + 1;
+    const effectFindings = Object.entries(byKind).reduce((n, [kind, count]) => n + (isEffectFinding(kind) ? count : 0), 0);
+    verify = { targets: result.summary.targets, errors: result.summary.errors, warnings: result.summary.warnings, notChecked: result.notChecked, byKind, effectFindings, filmstrips: result.filmstrips ?? [] };
   } catch {
     verify = /No story or page to check/.test(potteryStderr)
       ? { targets: 0, errors: 0, warnings: 0, notChecked: [], note: "no changed story or page to render" }
@@ -181,6 +211,7 @@ console.log(
       lines: source.reduce((n, f) => n + readFileSync(join(root, f), "utf8").split(String.fromCharCode(10)).length, 0),
       copy: { oneLanguageSamples, bareJsxText },
       sampleLeak,
+      immersive,
       notes,
       typecheck,
       verify,
