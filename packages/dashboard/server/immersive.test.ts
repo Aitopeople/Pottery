@@ -1,10 +1,12 @@
 import { setLocale } from "@ptry/core";
 import { beforeEach, describe, expect, it } from "vitest";
+import { encodePng } from "./png.js";
 import {
   assembleFilmstrip,
   budgetFindings,
   compileFindings,
   compileTimeFindings,
+  contextLossFindings,
   describeStill,
   filmstripStills,
   isEffectsError,
@@ -189,6 +191,60 @@ describe("tiers", () => {
     const samples = [still([canvas({ frameMs: 20, compileMs: 12.4 }), canvas({ id: "bg", tier: "T2", frameMs: 90, compileMs: 41.6 })])];
     expect(summarizeMeasures(measureTiers(samples), samples)).toEqual({ msPerFrame: 90, baselineMs: 2, ratio: 45, declared: "T2", tier: "T2", compileMs: 42 });
     expect(summarizeMeasures([], [])).toEqual(NOT_MEASURED);
+  });
+});
+
+describe("contextLossFindings", () => {
+  const flat = { width: 4, height: 4, data: new Uint8Array(64).fill(200) };
+  const mixed = { width: 4, height: 4, data: Uint8Array.from({ length: 64 }, (_, i) => (i * 37) % 256) };
+  const png = (image: { width: number; height: number; data: Uint8Array }) => encodePng(image);
+
+  /**
+   * A page that answers the check's in-page functions by name: how the context is lost, what the canvas
+   * shows afterwards and the screenshots it gives.
+   */
+  function page(over: { how?: "held" | "timed"; poster?: { state: string | null; seen: boolean }; restored?: string | null; shots: Uint8Array[]; stateNow?: string }) {
+    const calls: string[] = [];
+    const shots = [...over.shots];
+    return {
+      calls,
+      evaluate: async (fn: unknown) => {
+        const name = typeof fn === "function" ? fn.name : "frames";
+        calls.push(name);
+        if (name === "takeContext") return { how: over.how ?? "held", from: 3 };
+        if (name === "waitForPoster") return over.poster ?? { state: "poster", seen: true };
+        if (name === "waitForState") return over.restored === undefined ? "live" : over.restored;
+        if (name === "") return over.stateNow ?? "poster";
+        return undefined;
+      },
+      screenshot: async () => shots.shift() ?? png(mixed),
+    };
+  }
+  const check = (p: ReturnType<typeof page>) => contextLossFindings(p as never, probe([canvas({ rect: { x: 0, y: 0, width: 4, height: 4 } })]));
+
+  it("passes a canvas that shows its poster and draws again, and gives the context back itself", async () => {
+    const p = page({ shots: [png(mixed), png(mixed)] });
+    expect(await check(p)).toEqual([]);
+    expect(p.calls.filter((c) => c !== "frames")).toEqual(["takeContext", "waitForPoster", "giveContextBack", "waitForState"]);
+  });
+
+  it("takes the poster as shown when the state log saw it, however soon the runtime restored the context", async () => {
+    // Only the probe could lose this context, and it was back before anyone looked: the canvas is drawing again.
+    const p = page({ how: "timed", poster: { state: "live", seen: true }, shots: [png(mixed)] });
+    expect(await check(p)).toEqual([]);
+    // Restored under the screenshot: the flat area was not judged as the poster.
+    expect(await check(page({ how: "timed", stateNow: "live", shots: [png(flat), png(mixed)] }))).toEqual([]);
+  });
+
+  it("reports a canvas that never shows its poster, one that does not come back, and one that comes back blank", async () => {
+    const lost = page({ poster: { state: "live", seen: false }, shots: [] });
+    expect((await check(lost)).map((f) => f.message)).toEqual(['after canvas hero lost its WebGL context it shows "live", not its poster']);
+    // The context it held is given back all the same.
+    expect(lost.calls).toContain("giveContextBack");
+    expect((await check(page({ restored: "poster", shots: [png(mixed)] }))).map((f) => f.message)).toEqual(['after canvas hero\'s context was restored it stays "poster" and does not draw again']);
+    expect((await check(page({ shots: [png(mixed), ...Array.from({ length: 5 }, () => png(flat))] }))).map((f) => f.message)).toEqual(["after canvas hero's context was restored its area is blank"]);
+    // The first frame after a restore may not be on screen at the first look.
+    expect(await check(page({ shots: [png(mixed), png(flat), png(flat), png(mixed)] }))).toEqual([]);
   });
 });
 

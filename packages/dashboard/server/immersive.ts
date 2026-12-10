@@ -430,32 +430,114 @@ export async function offscreenIdleFindings(page: FxPage): Promise<VerifyFinding
   }
 }
 
+type FxWindow = {
+  __POTTERY_EFFECTS__?: { canvases: { id: string; state: string }[]; loseContext(id: string): void; restoreContext?(id: string): void };
+  __POTTERY_FX_STATES__?: { id: string | null; state: string }[];
+  __POTTERY_HELD__?: Record<string, { gl: WebGL2RenderingContext; ext: WEBGL_lose_context }>;
+};
+
 /**
- * `loseContext(id)` on each drawing canvas: the poster must show (state `poster`, not blank), and once the
- * context is back the canvas must draw again. The probe restores it with `restoreContext(id)` when it has
- * one; otherwise the runtime is expected to get it back by itself, as after a driver reset. Run last.
+ * Takes canvas `id`'s context away. `held`: through the canvas's own WEBGL_lose_context, so it stays lost
+ * until `giveContextBack`, as after a driver reset that has not recovered: the poster can be looked at for
+ * as long as it takes. `timed`: the canvas could not be reached, so through the probe, whose runtime
+ * restores the context 500 ms later. Returns where the page's state log stood. Runs in the page.
+ */
+function takeContext(id: string): { how: "held" | "timed"; from: number } {
+  const w = window as unknown as FxWindow;
+  const from = (w.__POTTERY_FX_STATES__ ?? []).length;
+  const hosts = document.querySelectorAll('[data-effect-id], [data-slot="effect-canvas"][data-state]');
+  const host = document.querySelector(`[data-effect-id="${CSS.escape(id)}"]`) ?? (w.__POTTERY_EFFECTS__!.canvases.length === 1 && hosts.length === 1 ? hosts[0] : null);
+  const canvas = host?.querySelector("canvas");
+  // Asking a canvas for the kind of context it already has returns that context (one handed to a worker throws).
+  let gl: WebGL2RenderingContext | null = null;
+  try {
+    gl = canvas?.getContext("webgl2") ?? null;
+  } catch {
+    gl = null;
+  }
+  const ext = gl && !gl.isContextLost() ? gl.getExtension("WEBGL_lose_context") : null;
+  if (!gl || !ext) {
+    w.__POTTERY_EFFECTS__!.loseContext(id);
+    return { how: "timed", from };
+  }
+  (w.__POTTERY_HELD__ ??= {})[id] = { gl, ext };
+  ext.loseContext();
+  return { how: "held", from };
+}
+
+/** Gives back a context `takeContext` holds, or asks the probe to restore one it lost. Runs in the page. */
+function giveContextBack(id: string): void {
+  const w = window as unknown as FxWindow;
+  const held = w.__POTTERY_HELD__?.[id];
+  if (held) {
+    delete w.__POTTERY_HELD__![id];
+    if (held.gl.isContextLost()) held.ext.restoreContext();
+  } else w.__POTTERY_EFFECTS__?.restoreContext?.(id);
+}
+
+/**
+ * Waits until canvas `id` is on its poster, or was since the state log stood at `from` (a context the
+ * runtime restores by itself may be back before anyone looks). Returns the state now and whether the
+ * poster was seen. Runs in the page.
+ */
+function waitForPoster([id, from, timeout]: [string, number, number]): Promise<{ state: string | null; seen: boolean }> {
+  const w = window as unknown as FxWindow;
+  return new Promise((resolve) => {
+    const end = performance.now() + timeout;
+    const tick = () => {
+      const canvases = w.__POTTERY_EFFECTS__?.canvases ?? [];
+      const state = canvases.find((c) => String(c.id) === id)?.state ?? null;
+      const since = (w.__POTTERY_FX_STATES__ ?? []).slice(from);
+      // An unmarked container logs no id; with one canvas on the page its states are those.
+      const seen = state === "poster" || since.some((s) => s.state === "poster" && (s.id === id || (s.id === null && canvases.length === 1)));
+      if (seen || performance.now() > end) resolve({ state, seen });
+      else setTimeout(tick, 25);
+    };
+    tick();
+  });
+}
+
+const stateOf = (page: FxPage, id: string) =>
+  page.evaluate((canvas: string) => (window as unknown as FxWindow).__POTTERY_EFFECTS__?.canvases.find((c) => String(c.id) === canvas)?.state ?? null, id);
+
+/** How long a lost context may take to show its poster, and a restored one to draw again. Neither is waited out when it happens. */
+const LOSS_TIMEOUT = { poster: 5_000, restore: 10_000 };
+
+/**
+ * Each drawing canvas loses its context: the poster must show (state `poster`, not blank), and once the context is back the canvas must draw again. The context is held lost until this
+ * check gives it back, so nothing here depends on looking within the runtime's 500 ms restore. Run last.
  */
 export async function contextLossFindings(page: FxPage, probe: Probe): Promise<VerifyFinding[]> {
   const m = t().verify;
   const out: VerifyFinding[] = [];
   const add = (message: string, id: string) => out.push({ kind: "context-loss", severity: "error", message, nodes: [id] });
   for (const c of probe.canvases.filter((x) => x.state === "live" || x.state === "still")) {
-    await page.evaluate((id: string) => (window as unknown as { __POTTERY_EFFECTS__: { loseContext(id: string): void } }).__POTTERY_EFFECTS__.loseContext(id), c.id);
-    const lost = await page.evaluate(waitForState, [c.id, ["poster"], 2000] as [string, string[], number]);
-    if (lost !== "poster") {
-      add(m.lossNoPoster(c.id, lost ?? "—"), c.id);
+    const { how, from } = await page.evaluate(takeContext, c.id);
+    const lost = await page.evaluate(waitForPoster, [c.id, from, LOSS_TIMEOUT.poster] as [string, number, number]);
+    if (!lost.seen) {
+      await page.evaluate(giveContextBack, c.id);
+      add(m.lossNoPoster(c.id, lost.state ?? "—"), c.id);
       continue;
     }
-    await page.evaluate(frames(2));
-    if (await blankIn(page, c.rect)) add(m.lossPosterBlank(c.id), c.id);
-    if (probe.restore) await page.evaluate((id: string) => (window as unknown as { __POTTERY_EFFECTS__: { restoreContext(id: string): void } }).__POTTERY_EFFECTS__.restoreContext(id), c.id);
-    const back = await page.evaluate(waitForState, [c.id, ["live", "still"], 3000] as [string, string[], number]);
+    if (lost.state === "poster") {
+      await page.evaluate(frames(2));
+      const blank = await blankIn(page, c.rect);
+      // A context only the runtime can restore may have come back under the screenshot: then it showed the canvas.
+      if (blank && (how === "held" || (await stateOf(page, c.id)) === "poster")) add(m.lossPosterBlank(c.id), c.id);
+    }
+    await page.evaluate(giveContextBack, c.id);
+    const back = await page.evaluate(waitForState, [c.id, ["live", "still"], LOSS_TIMEOUT.restore] as [string, string[], number]);
     if (back !== "live" && back !== "still") {
       add(m.lossNoRestore(c.id, back ?? "—"), c.id);
       continue;
     }
-    await page.evaluate(frames(3));
-    if (await blankIn(page, c.rect)) add(m.lossRestoredBlank(c.id), c.id);
+    // The state changes before the first frame is on screen: look until it is, a few times at most.
+    let blank: boolean | null = true;
+    for (let look = 0; look < 5 && blank; look++) {
+      await page.evaluate(frames(3));
+      blank = await blankIn(page, c.rect);
+    }
+    if (blank) add(m.lossRestoredBlank(c.id), c.id);
   }
   return out;
 }
