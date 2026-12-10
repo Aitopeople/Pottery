@@ -6,23 +6,26 @@ import { cn } from "@/lib/utils";
 const FINE_POINTER = "(hover: hover) and (pointer: fine)";
 
 /**
- * The card turns as one piece, at most `--motion-tilt` degrees on each axis: the side under the pointer
- * recedes. `--tilt-x` / `--tilt-y` run from -1 to 1. Under reduced motion the token is 0, so even a stale value
- * turns nothing. Following the pointer uses `duration-instant`; returning flat when it leaves uses
- * `duration-slow`. Nothing inside the card has a transform of its own: text and controls are never rotated
- * apart from the card (pottery-motion M4's exception for tilt cards).
+ * Only the picture turns, at most `--motion-tilt` degrees on each axis: the side under the pointer recedes.
+ * The card measures the pointer and holds `--tilt-x` / `--tilt-y` (-1 to 1); `TiltCardMedia` inherits them and
+ * is the one element with a transform. The card's frame, its text and its controls stay flat (pottery-motion
+ * M4: text and controls do not tilt). Under reduced motion the token is 0, so even a stale value turns nothing.
+ * Following the pointer uses `duration-instant`; returning flat when it leaves uses `duration-slow`.
  */
-const CSS = `[data-slot="tilt-card"] { --tilt-x: 0; --tilt-y: 0;
+const CSS = `[data-slot="tilt-card"] { --tilt-x: 0; --tilt-y: 0; }
+[data-slot="tilt-card-media"] {
   transform: perspective(60rem) rotateX(calc(var(--tilt-y) * var(--motion-tilt) * -1deg)) rotateY(calc(var(--tilt-x) * var(--motion-tilt) * 1deg));
   transition: transform var(--transition-duration-slow) var(--ease-out); }
-[data-slot="tilt-card"][data-tilting] { transition-duration: var(--transition-duration-instant); }`;
+[data-slot="tilt-card"][data-tilting] [data-slot="tilt-card-media"] { transition-duration: var(--transition-duration-instant); }`;
 
 export type TiltCardProps = React.ComponentProps<"div">;
 
 /**
- * A decorative marketing card that tilts a few degrees toward a mouse or pen: a product shot, a showcase
- * tile. The one place Pottery rotates anything (pottery-motion M4's exception): marketing surfaces only, fine
- * pointer only, off under reduced motion, and never more than `--motion-tilt` degrees.
+ * A marketing card whose picture tilts a few degrees toward a mouse or pen: a product shot, a showcase tile.
+ * Put the picture in `TiltCardMedia` and the title, caption and any link beside it: the pointer anywhere over
+ * the card turns the picture, and nothing else moves. The one place Pottery rotates anything (pottery-motion
+ * M4's exception): marketing surfaces only, fine pointer only, off under reduced motion, and never more than
+ * `--motion-tilt` degrees.
  */
 export function TiltCard({ className, ...props }: TiltCardProps) {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -102,4 +105,14 @@ export function TiltCard({ className, ...props }: TiltCardProps) {
       <div ref={ref} data-slot="tilt-card" className={cn("rounded-xl border border-line bg-surface p-lg shadow-md", className)} {...props} />
     </>
   );
+}
+
+export type TiltCardMediaProps = React.ComponentProps<"div">;
+
+/**
+ * The part of a `TiltCard` that tilts: a decorative picture, an illustration, an effect canvas. Not text and
+ * not controls: a heading read at an angle and a button that moves under the pointer are what M4 rules out.
+ */
+export function TiltCardMedia({ className, ...props }: TiltCardMediaProps) {
+  return <div data-slot="tilt-card-media" className={cn("overflow-hidden rounded-lg", className)} {...props} />;
 }

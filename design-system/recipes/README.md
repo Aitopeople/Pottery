@@ -115,6 +115,6 @@ renders under `data-motion="reduce"` (the maturity gate, `design-system/MATURITY
 `scroll-reveal`, `scroll-progress`, `marquee`, `spotlight-card`, `tilt-card`, `split-text`, `number-roll`,
 `motion-highlight`, `route-transition`, `motion-sheet`, `motion-reorder`.
 
-`tilt-card` is allowed only on marketing surfaces, for decorative cards: fine pointer only, off under reduced
-motion, at most `--motion-tilt` degrees, and the card's text and controls are not rotated separately
-(`pottery-motion` M4 has the exception).
+`tilt-card` is allowed only on marketing surfaces, for a decorative picture: fine pointer only, off under
+reduced motion, at most `--motion-tilt` degrees, and only the picture (`TiltCardMedia`) tilts; the card, its
+text and its controls stay flat (`pottery-motion` M4 has the exception).

@@ -495,4 +495,4 @@ How to read it:
 | `section-tone-shift` | marketing | light | no | yes | — | Background tokens and an effect's palette shift to the next section's as the boundary passes |
 | `split-text` | marketing | light | no | yes | `motion` | A heading that rises into place word by word (Korean 어절 by 어절) or grapheme by grapheme the first time it scrolls into view. Read as one sentence, never hidden once seen, whole under reduced motion |
 | `spotlight-card` | marketing | light | no | no | — | A card whose surface and border light up under a mouse or pen. Static on touch, listeners removed with one AbortController, the light hidden from assistive technology |
-| `tilt-card` | marketing | light | no | no | — | A decorative marketing card that tilts at most --motion-tilt degrees toward a mouse or pen, as one piece. Flat on touch and under reduced motion |
+| `tilt-card` | marketing | light | no | no | — | A marketing card whose decorative picture tilts at most --motion-tilt degrees toward a mouse or pen; the card, its text and its controls stay flat. Flat on touch and under reduced motion |

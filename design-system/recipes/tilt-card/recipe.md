@@ -1,40 +1,43 @@
 # Tilt card
 
-A decorative card that tilts a few degrees toward a mouse or pen: a product shot or a showcase tile on a
+A card whose picture tilts a few degrees toward a mouse or pen: a product shot or a showcase tile on a
 marketing page. It is the one place Pottery rotates anything, under the exception in `pottery-motion` M4.
+The card's frame, its text and its controls stay flat.
 
 ## The exception
 
 Rotation is otherwise forbidden (M4). A tilt card may rotate only when all of these hold, and the recipe
 enforces the ones it can:
 
-- **Marketing surfaces, decorative cards.** Not app screens, not cards people work in.
+- **Marketing surfaces, decorative pictures.** Not app screens, not cards people work in.
 - **Fine pointer only.** Listeners exist only while `(hover: hover) and (pointer: fine)` matches; touch
   events are ignored.
 - **Off under reduced motion.** No listeners, and `--motion-tilt` is 0, so even a stale value turns nothing.
 - **At most `--motion-tilt` degrees** (6 by default) on each axis.
-- **One piece.** Text and controls are not rotated separately from the card: nothing inside has a transform or
-  depth of its own.
+- **Text and controls do not tilt.** Only `TiltCardMedia` has a transform. The title, the caption and any link
+  sit beside it in the card and stay flat, so nothing is read at an angle and no target moves under the pointer.
 
 ## How it works
 
-The pointer's place over the card becomes `--tilt-x` and `--tilt-y`, from -1 to 1, written once per frame.
-The card's `transform` is `perspective(60rem) rotateX(…) rotateY(…)` with `calc(var(--tilt-*) *
-var(--motion-tilt) * 1deg)`: the side under the pointer recedes. The box is measured when the pointer enters,
-before the card turns. Following uses `duration-instant`; returning flat uses `duration-slow`. One
+The pointer's place over the card becomes `--tilt-x` and `--tilt-y`, from -1 to 1, written on the card once
+per frame. `TiltCardMedia` inherits them: its `transform` is `perspective(60rem) rotateX(…) rotateY(…)` with
+`calc(var(--tilt-*) * var(--motion-tilt) * 1deg)`, so the side under the pointer recedes. The pointer anywhere
+over the card turns the picture. The box is measured when the pointer enters; the card itself never turns, so
+it does not change. Following uses `duration-instant`; returning flat uses `duration-slow`. One
 `AbortController` removes every listener and the frame.
 
 ## Props
 
 | Prop | Values | Default | What it does |
 | --- | --- | --- | --- |
-| `className`, `children`, … | | | Everything a `div` takes. The card has a border, the surface colour, `shadow-md` and `p-lg` |
+| `TiltCard`: `className`, `children`, … | | | Everything a `div` takes. The card has a border, the surface colour, `shadow-md` and `p-lg`, and never turns |
+| `TiltCardMedia`: `className`, `children`, … | | | Everything a `div` takes. The part that tilts: a picture, an illustration, an effect canvas. Rounded, and clips what it holds |
 
 ## Behaviour
 
 | Condition | What happens |
 | --- | --- |
-| Mouse or pen over the card | Tilts toward it, up to `--motion-tilt` degrees |
+| Mouse or pen over the card | The picture tilts toward it, up to `--motion-tilt` degrees; the rest stays flat |
 | Pointer leaves | Returns flat (`duration-slow`, `ease-out`) |
 | Touch, or a pointer that cannot hover | Flat; no listeners |
 | Reduced motion, or it turns on while tilted | Flat; listeners removed |
@@ -47,9 +50,10 @@ before the card turns. Following uses `duration-instant`; returning flat uses `d
 ## When not to use
 
 - On app screens, forms, tables, or any card people read closely or work in.
-- On a card whose controls matter: a rotated button is harder to aim at. Keep calls to action outside.
-- With inner layers given their own depth (`translateZ`, a parallax picture): the exception covers the card
-  turning as one piece only.
+- With text or controls inside `TiltCardMedia`: a heading read at an angle, a button that moves as you aim at
+  it. They go beside the picture.
+- With layers inside the picture given their own depth (`translateZ`, parallax): the exception covers one
+  picture turning as one piece.
 - To show state (selected, hover-only information): touch and keyboard users never see it.
 
 ## Metadata

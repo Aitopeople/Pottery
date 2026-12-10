@@ -495,4 +495,4 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 | `section-tone-shift` | marketing | light | 아니오 | 예 | — | 경계가 지나갈 때 배경 토큰과 이펙트 팔레트가 다음 구획의 것으로 바뀐다 |
 | `split-text` | marketing | light | 아니오 | 예 | `motion` | 제목이 처음 화면에 들어올 때 어절이나 글자 단위로 차례로 떠오른다. 한 문장으로 읽히고, 이미 본 글은 숨기지 않으며, 동작 줄이기에서는 처음부터 온전하다 |
 | `spotlight-card` | marketing | light | 아니오 | 아니오 | — | 마우스나 펜 아래에서 표면과 테두리가 밝아지는 카드. 터치에서는 정적이고, 리스너는 AbortController 하나로 정리하며, 빛은 보조 기술에서 숨긴다 |
-| `tilt-card` | marketing | light | 아니오 | 아니오 | — | 마우스나 펜 쪽으로 최대 --motion-tilt도만큼 통째로 기우는 장식용 마케팅 카드. 터치와 동작 줄이기에서는 평평하다 |
+| `tilt-card` | marketing | light | 아니오 | 아니오 | — | 장식 그림이 마우스나 펜 쪽으로 최대 --motion-tilt도만큼 기우는 마케팅 카드. 카드와 글자, 컨트롤은 평평하게 있다. 터치와 동작 줄이기에서는 평평하다 |
