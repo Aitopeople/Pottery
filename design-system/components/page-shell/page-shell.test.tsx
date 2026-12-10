@@ -25,6 +25,21 @@ describe("PageShell", () => {
     expect(document.querySelector('[data-slot="page-shell-filters"]')?.contains(screen.getByLabelText("Search"))).toBe(true);
   });
 
+  it("puts the header and the content in one column of container.sm at width narrow", () => {
+    render(
+      <PageShell title="Sign in" width="narrow">
+        <section>Form</section>
+      </PageShell>,
+    );
+    const main = screen.getByRole("main");
+    expect(main.className).toContain("max-w-(--container-sm)");
+    expect(main.className).toContain("mx-auto");
+    expect(main.contains(screen.getByRole("heading", { level: 1, name: "Sign in" }))).toBe(true);
+    expect(main.contains(screen.getByText("Form"))).toBe(true);
+    // No logo slot, no menu button: a narrow page is the heading and its form.
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("has no menu button without a sidebar", () => {
     render(<PageShell title="Orders" />);
     expect(screen.queryByRole("button")).toBeNull();

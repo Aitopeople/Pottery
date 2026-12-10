@@ -9,6 +9,8 @@
 - `filters`는 페이지 전체를 바꾸는 필터(검색, 상태, 기간)에 쓴다. 표 하나에만 걸리는 필터는 그 구역 안 표의 도구 막대에 둔다.
 - `actions`에는 페이지 자체의 작업을 두고, 주 작업을 맨 끝에 둔다. 기록 하나에 대한 작업은 그 기록 곁에 둔다(행 메뉴, 카드 아래).
 - `sidebar`는 제품의 내비게이션이다. 보통 Sidebar를 넘긴다. 페이지 내용을 넣지 않는다. 목록 옆에 항목 하나의 상세를 보이려면 Sheet를 쓴다.
+- 옆에 둘 것이 없는 짧은 폼 하나짜리 페이지(로그인, 비밀번호 재설정)는 `width="narrow"`를 쓴다. 좁은 페이지는 `sidebar`·`filters`와 함께 쓰지 않는다. 보여 줄 내비게이션도, 거를 것도 없다.
+- 로고 자리는 없다. 페이지는 내용만 넘기고, 로고와 배경과 뷰포트는 PageShell 바깥 제품의 레이아웃이 맡는다.
 - PageShell을 겹쳐 쓰지 않고, Dialog, Sheet, Drawer 안에도 넣지 않는다. 페이지의 `<h1>`과 `<main>`을 그린다.
 
 ## 변형
@@ -16,6 +18,7 @@
 - `width-default` — `width="default"`: 내용 폭은 최대 `container.2xl`(86rem), 가운데 정렬. 대부분의 페이지에 맞다 → `WidthDefault`
 - `width-wide` — `width="wide"`: 최대 폭 없이 좌우 여백은 둔다. 넓은 표와 보드에 쓴다 → `WidthWide`
 - `width-full` — `width="full"`: 내용을 좌우 여백 없이 가장자리까지 채운다(지도, 화면을 가득 채우는 표). 머리말과 필터는 여백을 지킨다 → `WidthFull`
+- `width-narrow` — `width="narrow"`: 머리말과 내용이 `container.sm`(40rem) 폭의 가운데 한 열에 함께 놓인다. 짧은 폼 하나짜리 페이지에 쓴다. `sidebar`·`filters`와 함께 쓰지 않는다 → `WidthNarrow`
 - `with-sidebar` — `sidebar`: `lg`부터는 내용 옆 열에, `lg` 미만에서는 메뉴 버튼 뒤에 내비게이션을 둔다 → `WithSidebar`
 
 ## 상태
@@ -32,6 +35,7 @@
 - `md`가 아니라 `lg`인 까닭: Sidebar는 `lg`부터 펼쳐 보인다(Sidebar 명세). `md`에서 15rem 열을 두면 내용 폭이 33rem 남짓만 남는다.
 - 제목은 최소 16rem을 차지하고 늘어난다. 작업은 둘이 들어가는 동안 제목과 같은 줄에 있다가, 모자라면 제목 아래로 내려가 시작 쪽에 맞추고 서로 줄바꿈된다. 제목과 설명의 긴 낱말은 넘치지 않고 끊긴다.
 - 좌우 여백은 `lg` 미만에서 `layout.gutter-narrow`, `lg`부터 `layout.gutter`다.
+- `width="narrow"`도 좌우 여백은 같다. 그래서 `container.sm`보다 좁은 창에서는 다른 폭과 마찬가지로 창에서 좌우 여백을 뺀 만큼이 열의 폭이다.
 - 360px에서 틀의 어느 부분도 옆으로 스크롤되지 않는다. 본래 넓은 내용(열이 많은 표)은 페이지가 아니라 자기 컨테이너 안에서 스크롤된다.
 
 ## 접근성
@@ -47,6 +51,7 @@
 
 - 머리말 위에 `layout.page-top`, 내용 아래에 `layout.content-bottom`을 둔다.
 - 좌우 여백: `lg` 미만은 `layout.gutter-narrow`, `lg`부터는 `layout.gutter`. 머리말과 필터에는 늘 있고, 내용에는 `width="full"`일 때만 없다.
+- 최대 폭: `width="default"`는 `container.2xl`, `width="narrow"`는 `container.sm`이고 좌우 여백을 포함해 가운데에 둔다. `wide`와 `full`에는 없다.
 - 머리말: 제목과 작업 사이 `spacing.md`, 제목과 설명 사이 `spacing.2xs`, 메뉴 버튼과 제목 사이와 작업끼리는 `spacing.xs`. 제목은 `text.heading-md` semibold, `color.fg.default`. 설명은 `text.body-sm`, `color.fg.subtle`.
 - 필터 줄은 머리말 아래 `spacing.lg`에 두고, 필터끼리는 `spacing.sm`.
 - 내용은 머리말(또는 필터) 아래 `layout.section-gap`에서 시작하고, 구역 사이도 `layout.section-gap`이다. 그 간격은 PageShell이 맡으므로, 여기서는 Section 자식이 자기 페이지 수준 패딩을 뺀다.

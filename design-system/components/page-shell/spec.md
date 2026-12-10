@@ -9,6 +9,8 @@ The frame a page starts from: a header with the page's one heading, its descript
 - `filters` is for filters that change the whole page (search, status, period). Filters for one table go in that table's toolbar, inside its section.
 - `actions` holds the page's own actions, with the primary one last. Actions on one record go with the record (a row's menu, a card's footer).
 - `sidebar` is the product's navigation, usually a Sidebar. Don't pass page content there; for one item's details beside a list, use Sheet.
+- A page that is one short form with nothing beside it (sign in, reset a password) uses `width="narrow"`. A narrow page passes no `sidebar` and no `filters`: it has no navigation to show and nothing to filter.
+- There is no slot for a logo. A page passes content only; the logo, the background and the viewport belong to the product's layout around PageShell.
 - Don't nest PageShells, and don't put one inside a Dialog, Sheet or Drawer: it renders the page's `<h1>` and `<main>`.
 
 ## Variants
@@ -16,6 +18,7 @@ The frame a page starts from: a header with the page's one heading, its descript
 - `width-default` — `width="default"`: content up to `container.2xl` (86rem), centred. Fits most pages → `WidthDefault`
 - `width-wide` — `width="wide"`: no max width, gutters kept. For wide tables and boards → `WidthWide`
 - `width-full` — `width="full"`: content edge to edge, with no gutters (a map, a full-bleed table); the header and filters keep theirs → `WidthFull`
+- `width-narrow` — `width="narrow"`: the header and the content share one centred column of `container.sm` (40rem). For a page that is one short form; not used with `sidebar` or `filters` → `WidthNarrow`
 - `with-sidebar` — `sidebar`: the navigation in a column beside the content from `lg` up, and behind a menu button below `lg` → `WithSidebar`
 
 ## States
@@ -32,6 +35,7 @@ The frame a page starts from: a header with the page's one heading, its descript
 - Why `lg` and not `md`: Sidebar is shown expanded from `lg` (its spec), and at `md` a 15rem column would leave the content about 33rem.
 - The title takes at least 16rem and grows; the actions stay on its line while both fit, then wrap under it, start-aligned, and wrap among themselves. Long words in the title and description break instead of overflowing.
 - Gutters are `layout.gutter-narrow` below `lg` and `layout.gutter` from `lg`.
+- `width="narrow"` keeps the same gutters, so below `container.sm` the column is the window less the gutters, as at any other width.
 - At 360px nothing in the frame scrolls sideways. Content that is wider by nature (a table with many columns) scrolls inside its own container, never the page.
 
 ## Accessibility
@@ -47,6 +51,7 @@ The frame a page starts from: a header with the page's one heading, its descript
 
 - The page has `layout.page-top` above the header and `layout.content-bottom` below the content.
 - Gutters: `layout.gutter-narrow` below `lg`, `layout.gutter` from `lg`. The header and filters always have them; the content has them except at `width="full"`.
+- Max width: `container.2xl` at `width="default"` and `container.sm` at `width="narrow"`, centred, gutters included; none at `wide` and `full`.
 - Header: `spacing.md` between the title and the actions, `spacing.2xs` between the title and the description, `spacing.xs` between the menu button and the title and between actions. The title is `text.heading-md` semibold in `color.fg.default`; the description `text.body-sm` in `color.fg.subtle`.
 - The filters row sits `spacing.lg` under the header, with `spacing.sm` between filters.
 - The content starts `layout.section-gap` under the header (or the filters), with `layout.section-gap` between sections. A Section child drops its own page-level padding here, because PageShell owns that space.

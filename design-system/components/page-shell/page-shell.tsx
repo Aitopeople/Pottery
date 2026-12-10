@@ -7,6 +7,7 @@ const defaultLabels = { menu: "Open navigation", navigation: "Navigation", close
 
 // Complete class strings only, so Tailwind can find them in the source.
 const WIDTH = {
+  narrow: "max-w-(--container-sm)",
   default: "max-w-(--container-2xl)",
   wide: "max-w-none",
   full: "max-w-none",
@@ -28,7 +29,11 @@ export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title
    * menu button before the title. Without it the page is one column.
    */
   sidebar?: React.ReactNode;
-  /** The content's max width: `default` (container.2xl), `wide` (no max, with gutters) or `full` (edge to edge). */
+  /**
+   * The content's max width: `default` (container.2xl), `wide` (no max, with gutters), `full` (edge to edge) or
+   * `narrow` (container.sm: the header and the content in one centred column, for a page that is one short
+   * form; pass no `sidebar` and no `filters` with it).
+   */
   width?: keyof typeof WIDTH;
   /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
   labels?: Partial<typeof defaultLabels>;

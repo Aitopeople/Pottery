@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PageShell } from "@/components/ui/page-shell";
@@ -143,6 +144,29 @@ export const WidthFull = {
     <PageShell title={title()} description={sample({ en: "Content edge to edge", ko: "내용을 가장자리까지" })} width="full">
       <Section aria-label={sample({ en: "Delivery map", ko: "배송 지도" })}>
         <div className="flex h-[16rem] items-center justify-center border-y border-line bg-surface-muted text-body-sm text-fg-subtle">{sample({ en: "Delivery map", ko: "배송 지도" })}</div>
+      </Section>
+    </PageShell>
+  ),
+};
+
+/** `width="narrow"`: the header and the content share one centred column of container.sm. For a page that is one short form. */
+export const WidthNarrow = {
+  render: () => (
+    <PageShell
+      title={sample({ en: "Reset your password", ko: "비밀번호 재설정" })}
+      description={sample({ en: "Enter the email you sign in with and we'll send you a reset link.", ko: "로그인에 쓰는 이메일을 입력하면 재설정 링크를 보내 드려요." })}
+      width="narrow"
+    >
+      <Section aria-label={sample({ en: "Reset link", ko: "재설정 링크" })}>
+        <form className="flex flex-col gap-md" onSubmit={(event) => event.preventDefault()}>
+          <Field>
+            <FieldLabel>{sample({ en: "Email", ko: "이메일" })}</FieldLabel>
+            <Input type="email" autoComplete="email" />
+          </Field>
+          <div>
+            <Button type="submit">{sample({ en: "Send reset link", ko: "재설정 링크 보내기" })}</Button>
+          </div>
+        </form>
       </Section>
     </PageShell>
   ),
