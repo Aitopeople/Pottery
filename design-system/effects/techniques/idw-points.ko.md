@@ -53,11 +53,14 @@ vec4 effect(Ctx c) {
   vec2 p = coord_aspect(c.uv, c.aspect);
   // 가중치 전에 사인 워프를 살짝: 둥근 방울이 흐르는 모양이 된다.
   p += p_warp * sin(p.yx * 3.0 + c.time * 0.5);
-  vec3 cols[8];
-  for (int i = 0; i < 8; i++) cols[i] = p_colors[i].xyz;
-  // 토큰 색은 OKLab으로 들어오므로 평균도 OKLab에서 낸다.
-  vec3 lab = pattern_idwPoints(p, x_points, cols, p_colors_count, p_power);
-  return vec4(color_oklabToLinear(lab), 1.0);
+  // 토큰 색은 OKLab으로 들어오므로 평균도 OKLab에서 낸다. 루프는 uniform 배열을 그 자리에서 읽는다.
+  // 배열을 지역 변수로 옮기거나 함수에 넘기면 픽셀마다 다시 복사된다.
+  vec4 sum = vec4(0.0);
+  for (int i = 0; i < 8; i++) {
+    if (i >= p_colors_count) break;
+    sum += pattern_idwPoint(p, x_points[i], p_colors[i].xyz, p_power);
+  }
+  return vec4(color_oklabToLinear(pattern_idwBlend(sum)), 1.0);
 }
 ```
 
@@ -73,18 +76,21 @@ vec4 effect(Ctx c) {
 
 ## 비용
 
-실측(스케치 전체, 1280×720, SwiftShader, 평탄 기준선의 배수): **15.8×**로 T1 상한에 붙어 있다(실행마다
-15×–16.5×). `pattern.idwPoints`만 점 6개에 9×이고, 워프와 OKLab 변환, 출력 단계가 2× 정도 더한다. 나머지는 조각이
-값으로 받는 8칸 배열 두 개를 SwiftShader가 복사하는 비용이다. T1이지만 같은 셰이더에 다른 것을 더 얹을 여유는 없다.
+실측(스케치 전체, 1280×720, SwiftShader, 평탄 기준선의 배수): 색 4개 그대로 **9.4×**다(실행마다 9×–12×). 점
+6개면 12.6×, 8개면 14.9×로 T1 상한 16×에 가깝다. 점을 빼면 스케치는 2.4×이고(워프, OKLab 변환, 출력 단계),
+uniform 배열에서 읽는 점 하나가 1.6×쯤 더한다. `pattern.idwPoints`만 재면 상수 점 6개에 3.3×다. T1이고, 점 4개면
+가벼운 레이어 하나를 더 얹을 여유가 있지만 8개면 거의 없다.
 
-- 비용은 점 개수에 비례한다(점마다 `pow` 1회, 나눗셈 1회). 점 4개면 6개의 3분의 2쯤이다.
+- 비용은 점 개수에 비례한다(점마다 `pow` 1회, 나눗셈 1회). 점 4개면 6개의 4분의 3쯤이다.
+- uniform 배열은 루프 안에서 바로 읽는다. 지역 배열로 옮기거나 보조 함수에 넘기면 픽셀마다 복사한다. 같은 점
+  4개가 그렇게 쓰면 16.8×로 측정됐다.
 - 셰이더 안에서 노이즈로 점을 움직이지 않는다. 프레임당 한 번이면 될 값을 픽셀마다 계산하게 된다. `cpu`에서 움직인다.
 - 필드가 아주 매끄러워 T2 반해상도 필드로 돌려도 티가 나지 않는다. 다만 위에 비싼 것을 얹지 않는 한 패스를 하나
   더 쓸 이유가 없다.
 
 ## 흔한 실수
 
-- **RGB에서 평균한다.** 보색 토큰 사이의 중간이 회색이나 탁한 색이 된다. OKLab에서 평균하고(`pattern_idwPoints`에
+- **RGB에서 평균한다.** 보색 토큰 사이의 중간이 회색이나 탁한 색이 된다. OKLab에서 평균하고(`pattern_idwPoint`에
   OKLab 값을 넘기면 된다) 마지막에 한 번 변환한다.
 - **어두운 색면의 밴딩.** 넓은 영역의 느린 어두운 그라디언트는 8비트에서 계단이 진다. 출력 디더가 처리하므로 따로
   디더를 넣지 않는다. 필드를 8비트 버퍼에 쓸 때는 `finish_dither`를 거친다.

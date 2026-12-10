@@ -6,49 +6,56 @@ export const pattern = {
   "pattern.idwPoints": {
     deps: [],
     glsl: glsl`
-vec3 pattern_idwPoints(vec2 p, vec2 points[8], vec3 values[8], int count, float power) {
-  vec3 sum = vec3(0.0);
-  float wsum = 0.0;
-  for (int i = 0; i < 8; i++) {
-    if (i >= count) break;
-    vec2 d = p - points[i];
-    float w = 1.0 / pow(dot(d, d) + 1e-4, 0.5 * power);
-    sum += w * values[i];
-    wsum += w;
-  }
-  return sum / max(wsum, 1e-12);
+vec4 pattern_idwPoint(vec2 p, vec2 point, vec3 value, float power) {
+  vec2 d = p - point;
+  float w = 1.0 / pow(dot(d, d) + 1e-4, 0.5 * power);
+  return vec4(w * value, w);
+}
+
+vec3 pattern_idwBlend(vec4 sum) {
+  return sum.xyz / max(sum.w, 1e-12);
 }
 `,
     doc: {
       summary: {
-        en: "Inverse-distance-weighted color points: every pixel is a weighted average of up to 8 colors, heavier the closer their point. The core of a mesh gradient.",
-        ko: "역거리 가중 색점. 픽셀마다 최대 8개 색의 가중 평균을 내고, 점이 가까울수록 무겁게 친다. 메시 그라디언트의 핵심.",
+        en: "Inverse-distance-weighted color points: every pixel is a weighted average of up to 8 colors, heavier the closer their point. The core of a mesh gradient. The effect loops over its points and adds `pattern_idwPoint` for each; `pattern_idwBlend` divides the sum.",
+        ko: "역거리 가중 색점. 픽셀마다 최대 8개 색의 가중 평균을 내고, 점이 가까울수록 무겁게 친다. 메시 그라디언트의 핵심. 효과가 점마다 루프를 돌며 `pattern_idwPoint`를 더하고, `pattern_idwBlend`가 그 합을 나눈다.",
       },
-      signatures: ["vec3 pattern_idwPoints(vec2 p, vec2 points[8], vec3 values[8], int count, float power)"],
+      signatures: ["vec4 pattern_idwPoint(vec2 p, vec2 point, vec3 value, float power)", "vec3 pattern_idwBlend(vec4 sum)"],
       params: [
         { name: "p", range: "any", text: { en: "The pixel, in the same space as the points (usually `coord_aspect`).", ko: "픽셀. 점과 같은 공간(보통 `coord_aspect`)." } },
-        { name: "points", range: "any", text: { en: "Point positions; usually moved on the CPU (`cpu` step) once per frame.", ko: "점 위치. 보통 CPU(`cpu` 단계)에서 프레임마다 한 번 움직인다." } },
-        { name: "values", range: "OKLab", text: { en: "The colors, in OKLab so the blends stay vivid; convert the result with `color_oklabToLinear`.", ko: "색. 섞인 색이 탁해지지 않도록 OKLab으로 넘기고, 결과를 `color_oklabToLinear`로 바꾼다." } },
-        { name: "count", range: "1–8", text: { en: "Points in use; the loop is bounded at 8.", ko: "쓰는 점의 수. 루프 상한은 8." } },
+        { name: "point", range: "any", text: { en: "One point's position; usually moved on the CPU (`cpu` step) once per frame and read from a uniform array.", ko: "점 하나의 위치. 보통 CPU(`cpu` 단계)에서 프레임마다 한 번 움직이고 uniform 배열에서 읽는다." } },
+        { name: "value", range: "OKLab", text: { en: "That point's color, in OKLab so the blends stay vivid; convert the result with `color_oklabToLinear`.", ko: "그 점의 색. 섞인 색이 탁해지지 않도록 OKLab으로 넘기고, 결과를 `color_oklabToLinear`로 바꾼다." } },
         { name: "power", range: "1–6", text: { en: "Falloff; 2 is soft, 3.5 is the usual mesh look, 6 nearly hard cells.", ko: "감쇠. 2는 부드럽고, 3.5가 흔한 메시 룩, 6이면 거의 딱딱한 칸이다." } },
+        { name: "sum", range: "xyz weighted values, w weights", text: { en: "The `pattern_idwPoint` results of every point, added up.", ko: "모든 점의 `pattern_idwPoint` 결과를 더한 값." } },
       ],
-      returns: { range: "within the values", text: { en: "The weighted average, in the space of `values`.", ko: "가중 평균. `values`와 같은 공간." } },
-      ops: { en: "`count` × (one pow, one division)", ko: "`count` × (pow 1회, 나눗셈 1회)" },
+      returns: {
+        range: "within the values",
+        text: {
+          en: "`pattern_idwPoint`: (weight × value, weight) for one point. `pattern_idwBlend`: the weighted average, in the space of the values.",
+          ko: "`pattern_idwPoint`: 점 하나의 (가중치 × 값, 가중치). `pattern_idwBlend`: 가중 평균. 값과 같은 공간.",
+        },
+      },
+      ops: { en: "Per point: one pow and one division. One division to blend", ko: "점마다 pow 1회, 나눗셈 1회. 섞을 때 나눗셈 1회" },
       example: {
         kind: "generator",
-        glsl: glsl`vec2 pts[8];
-vec3 cols[8];
-for (int i = 0; i < 8; i++) {
+        glsl: glsl`vec2 p = coord_aspect(c.uv, c.aspect);
+vec4 sum = vec4(0.0);
+for (int i = 0; i < 6; i++) {
   float a = float(i) * 2.399 + c.time * 0.2;
-  pts[i] = 0.35 * vec2(cos(a), sin(a * 1.3));
-  cols[i] = vec3(0.7, 0.15 * cos(float(i) * 1.7), 0.15 * sin(float(i) * 1.7));
+  vec2 point = 0.35 * vec2(cos(a), sin(a * 1.3));
+  vec3 color = vec3(0.7, 0.15 * cos(float(i) * 1.7), 0.15 * sin(float(i) * 1.7));
+  sum += pattern_idwPoint(p, point, color, 3.5);
 }
-vec3 lab = pattern_idwPoints(coord_aspect(c.uv, c.aspect), pts, cols, 6, 3.5);
-return vec4(color_oklabToLinear(lab), 1.0);`,
+return vec4(color_oklabToLinear(pattern_idwBlend(sum)), 1.0);`,
       },
       mistakes: [
         { en: "Averaging sRGB or linear colors: the midpoints turn grey or muddy. Average OKLab.", ko: "sRGB나 linear 색을 평균한다. 중간색이 회색이나 탁한 색이 된다. OKLab으로 평균한다." },
         { en: "Moving the points in the shader with noise: that is per-pixel work for a per-frame value. Move them in `cpu`.", ko: "셰이더 안에서 노이즈로 점을 움직인다. 프레임마다 한 번이면 될 값을 픽셀마다 계산한다. `cpu`에서 움직인다." },
+        {
+          en: "Copying the points or colors into local arrays, or passing an array to a helper function: GLSL copies an array argument at every call, per pixel (measured on SwiftShader with four points: 17× the baseline instead of 9× for the same picture). Index the uniform arrays inside the loop.",
+          ko: "점이나 색을 지역 배열로 옮기거나 배열을 보조 함수에 넘긴다. GLSL은 배열 인자를 호출할 때마다, 픽셀마다 복사한다(SwiftShader 실측, 점 4개: 같은 그림이 기준의 9배가 아니라 17배). 루프 안에서 uniform 배열을 바로 인덱싱한다.",
+        },
       ],
     },
   },

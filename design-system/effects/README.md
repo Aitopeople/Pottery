@@ -284,7 +284,7 @@ baseline measured 4.5–11.9 ms on one machine); the ratio does not. `std/costs.
 | T2 | A low-resolution field plus a composite | ≤ 64× | The field renders at 0.5× (0.35× allowed), upscaled; grain and dither at full resolution; governor on |
 | T3 | Simulation, 3D marching, more than one gather | > 64× or several passes | Explicit opt-in; on a coarse pointer the poster |
 
-For scale (`std/costs.ts`): 5-octave fbm 10.6×, 6-point mesh gradient 9×, voronoi 13.6×, one-level domain
+For scale (`std/costs.ts`): 5-octave fbm 10.6×, six inverse-distance points 3.3×, voronoi 13.6×, one-level domain
 warp 29.9×, two-level 47.2×. `pottery verify` measures each canvas (ten stills after a warm-up, averaged,
 scaled to 1280×720, divided by the baseline) and reports a declared tier lower than the measurement.
 

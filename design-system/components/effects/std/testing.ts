@@ -108,10 +108,10 @@ export const BENCH: Record<ChunkId, { kind: ExampleKind; body: string }> = {
   "noise.warp1": gen("vec4(vec3(noise_warp1(c.px * 0.005 + c.time, 1.5, 5)), 1.0)"),
   "noise.warp2": gen("vec4(vec3(noise_warp2(c.px * 0.005 + c.time, 2.0, 5)), 1.0)"),
   "noise.voronoi": gen("vec4(noise_voronoi(c.px * 0.03, 1.0, c.time), 1.0)"),
-  "pattern.idwPoints": gen(`vec4(pattern_idwPoints(c.uv,
-    vec2[8](vec2(0.1, 0.2), vec2(0.8, 0.3), vec2(0.5, 0.9), vec2(0.2, 0.7), vec2(0.9, 0.8), vec2(0.4, 0.4), vec2(0.0), vec2(0.0)),
-    vec3[8](vec3(0.6, 0.1, 0.0), vec3(0.7, 0.0, 0.1), vec3(0.5, -0.1, 0.0), vec3(0.8, 0.0, -0.1), vec3(0.4, 0.1, 0.1), vec3(0.9, 0.0, 0.0), vec3(0.0), vec3(0.0)),
-    6, 3.5), 1.0)`),
+  "pattern.idwPoints": gen(`vec4(pattern_idwBlend(
+    pattern_idwPoint(c.uv, vec2(0.1, 0.2), vec3(0.6, 0.1, 0.0), 3.5) + pattern_idwPoint(c.uv, vec2(0.8, 0.3), vec3(0.7, 0.0, 0.1), 3.5) +
+    pattern_idwPoint(c.uv, vec2(0.5, 0.9), vec3(0.5, -0.1, 0.0), 3.5) + pattern_idwPoint(c.uv, vec2(0.2, 0.7), vec3(0.8, 0.0, -0.1), 3.5) +
+    pattern_idwPoint(c.uv, vec2(0.9, 0.8), vec3(0.4, 0.1, 0.1), 3.5) + pattern_idwPoint(c.uv, vec2(0.4, 0.4), vec3(0.9, 0.0, 0.0), 3.5)), 1.0)`),
   "pattern.ribbon": gen("vec4(vec3(pattern_ribbon(c.uv - 0.5, 0.0, 0.1, 6.0, c.time, 0.05)), 1.0)"),
   "pattern.polarRays": gen("vec4(vec3(pattern_polarRays(c.uv, vec2(0.5, 1.0), 14.0, 4.0, c.time)), 1.0)"),
   "pattern.metaball": gen(`vec4(vec3(pattern_metaballs(c.uv, vec3[8](vec3(0.2, 0.3, 0.2), vec3(0.6, 0.4, 0.25), vec3(0.4, 0.7, 0.2),
