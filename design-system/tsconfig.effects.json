@@ -19,6 +19,7 @@
       "@/components/ui/recipes/motion-config": ["./recipes/motion-config/motion-config.tsx"],
       "@/components/ui/recipes/motion-highlight": ["./recipes/motion-highlight/motion-highlight.tsx"],
       "@/components/ui/recipes/number-roll": ["./recipes/number-roll/number-roll.tsx"],
+      "@/components/ui/recipes/route-transition": ["./recipes/route-transition/route-transition.tsx"],
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
       "@/components/ui/recipes/scroll-reveal": ["./recipes/scroll-reveal/scroll-reveal.tsx"],
       "@/components/ui/recipes/split-text": ["./recipes/split-text/split-text.tsx"],
