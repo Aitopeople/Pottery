@@ -29,7 +29,7 @@
 
 ### 확인 방법
 
-디자인 시스템에서 `pottery maturity [이름…]`를 실행하면 컴포넌트마다 통과하지 못한 기계 기준을 보여 준다. beta나 stable로 표시된 컴포넌트가 기준에 못 미칠 때만 종료 코드 1을 내고, CI가 이를 실행한다. UI 파일이 없는 라이브러리 항목(`utils`)은 대상이 아니다.
+디자인 시스템에서 `pottery maturity [이름…]`를 실행하면 컴포넌트마다 통과하지 못한 기계 기준을 보여 준다. beta나 stable로 표시된 컴포넌트가 기준에 못 미치거나, 효과·레시피가 자기 단계의 기준에 못 미칠 때만([아래](#효과와-레시피)) 종료 코드 1을 내고, CI가 이를 실행한다. UI 파일이 없는 라이브러리 항목(`utils`, `effects`, `motion-base`)은 대상이 아니다.
 
 - **spec 절**은 `##` 제목이다. `spec.md`는 `Usage`, `Variants`, `States`, `Accessibility`, `Spacing`, `spec.ko.md`는 `사용`, `변형`, `상태`, `접근성`, `간격`. `pottery-rules` 블록은 간격 절 안에 둔다.
 - **목록에 적은 변형과 상태**는 백틱으로 감싼 이름으로 시작하는 항목이다: ``- `disabled` — …``. 각 항목에는 이름을 PascalCase로 바꾼 스토리 export가 있어야 한다(`focus-visible` → `FocusVisible`). 항목에 ``→ `Sizes` ``처럼 스토리를 적으면 그 스토리를 쓴다. 두 언어가 같은 이름을 적어야 한다. hover와 pressed는 정적인 스토리로 보여 줄 수 없는 포인터 상호작용이라, spec에서는 백틱 없이 서술한다.
@@ -66,6 +66,25 @@
 - **H** API 리뷰.
 
 점검이 만료됐거나 접근성 검사가 실패하는 stable 컴포넌트는 beta로 내려간다.
+
+## 효과와 레시피
+
+카탈로그 효과(`design-system/effects/<이름>/`)와 레시피(`design-system/recipes/<이름>/`)는 같은 단계를 쓰고 기준은 따로 있다. 스스로 움직이기 때문에 컴포넌트와 달리 experimental 기준을 갖추지 않으면 experimental도 될 수 없다. experimental 효과나 레시피가 그 기준에 못 미치면 `pottery maturity`가 실패한다. 위의 컴포넌트 기준은 적용하지 않는다. 기준은 모두 기계로 확인하고, 디자인 리뷰는 컴포넌트와 같은 방식으로 기록한다.
+
+### experimental이 되려면
+
+- **M** 명세 한 쌍: `effect.md`와 `effect.ko.md`, 또는 `recipe.md`와 `recipe.ko.md`.
+- **M** 스토리 파일(항목의 `registry:example`, 없으면 `<이름>.stories.tsx`)에 `immersive` 태그가 붙은 스토리가 있다(기본 내보내기나 스토리에 `tags: ["immersive"]`). verify는 이 스토리에 효과 검사, 몰입형 조건, 필름스트립을 돌린다.
+- **M** 동작 줄이기 스토리: `ReducedMotion`이라는 이름(또는 그 이름으로 끝나는) 내보내기가 있고 `data-motion="reduce"` 아래에서 렌더된다. 파일 안에서 `data-motion`을 `reduce`로 설정해야 한다(JSX 속성, 데코레이터, 펼침 객체 어디든).
+
+### experimental → beta
+
+- **M** 두 명세 모두 "쓰지 않을 때" 절이 있고 비어 있지 않다: `## When not to use`(또는 `## When not to use it`)와 `## 쓰지 않을 때`(또는 `사용하지 않을 때`, `쓰지 말아야 할 때`).
+- **M** 스크롤을 읽는 레시피는 `flow`에 `{ scroll: … }` 단계가 있는 스토리가 있다. 레시피 자신의 소스가 `ScrollScene`이나 `SceneLayer`, 스크롤·뷰 타임라인(`animation-timeline`, `view-timeline`, `scroll-timeline`), Motion의 `useScroll`·`useInView`·`whileInView`, `scroll` 이벤트, `scrollY`, 효과의 `scroll` 바인딩을 쓰면 스크롤을 읽는 것으로 본다. 모션 베이스에서 가져온 것은 세지 않는다. `usePlayback`은 멈추기만 한다.
+- **M** 효과는 티어를 선언한다: `registry-item.json`의 `meta.effect.tier`가 `T0`–`T3` 중 하나이고, 효과 소스에서 `defineEffect`가 선언한 `tier:`가 모두 그 값과 같다. 효과가 실제로 그 티어에 맞는지는 여기서가 아니라 `pottery verify`(`effect-tier`)가 잰다.
+- **H** 디자인 리뷰. 컴포넌트처럼 `meta.reviews.design`에 기록한다.
+
+`pottery maturity --format json`은 이들을 `immersive` 아래에 보여 주고, 기준마다 요구되는 `level`을 적는다. `summary.immersive`가 이들을 세고, `summary.blocking`에 포함된다.
 
 ## 기본 세트 현황 (2026-12-08)
 

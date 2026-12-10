@@ -91,12 +91,22 @@ export const en = {
     missingStory: (story: string, item: string) => `no story ${story} for \`${item}\``,
     missingKeyboardTest: (file: string) => `interactive, but ${file} is missing (needs a keyboard interaction test)`,
     noKeyboardInteraction: (file: string) => `${file} has no keyboard interaction (user.keyboard / user.tab)`,
+    missingWhenNot: (file: string, heading: string) => `${file}: no "## ${heading}" section`,
+    notTaggedImmersive: (file: string) => `${file}: no story is tagged "immersive" (tags: ["immersive"] on the default export)`,
+    missingReducedStory: (file: string) => `${file}: no reduced-motion story (an export named ReducedMotion)`,
+    reducedStoryNotReduced: (file: string) => `${file}: the ReducedMotion story does not render under data-motion="reduce"`,
+    missingScrollStory: (file: string) => `${file}: the recipe reads scroll, but no story has a flow with a { scroll: … } step`,
+    badMetaTier: "registry-item.json: meta.effect.tier is missing or not one of T0, T1, T2, T3",
+    noSourceTier: (files: string) => `${files}: defineEffect declares no tier`,
+    tierMismatch: (file: string, source: string, meta: string) => `${file} declares tier ${source}, but meta.effect.tier is ${meta}`,
     reviewPending: "design review pending",
     badDesignReview: 'registry-item.json: meta.reviews.design needs "by" and a "date" written YYYY-MM-DD (see MATURITY.md)',
     notApplicable: "library item, component gates do not apply",
     readyForBeta: (names: string) => `Experimental and passing every machine gate (promote after design review): ${names}`,
     summary: (s: { total: number; ready: number; blocking: number; reviewPending: number; byMaturity: Record<string, number> }) =>
       `${s.total} components · experimental ${s.byMaturity.experimental} · beta ${s.byMaturity.beta} · stable ${s.byMaturity.stable} · deprecated ${s.byMaturity.deprecated} · passing every gate ${s.ready} · beta/stable failing ${s.blocking} · design review pending ${s.reviewPending}`,
+    immersiveSummary: (s: { total: number; ready: number; blocking: number }) =>
+      `${s.total} effects and recipes · passing every gate ${s.ready} · failing their level ${s.blocking}`,
   },
   install: {
     noImplementation: (impl: string) => `no ${impl} implementation`,
