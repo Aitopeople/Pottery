@@ -38,5 +38,7 @@ export * from "./skills/lint.js";
 export * from "./templates/source.js";
 export * from "./templates/recommend.js";
 export * from "./templates/lint.js";
+export * from "./effects/source.js";
+export * from "./effects/copy.js";
 export * from "./skills/install.js";
 export * from "./copy/copy.js";

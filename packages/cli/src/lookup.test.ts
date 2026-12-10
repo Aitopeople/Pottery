@@ -37,4 +37,35 @@ describe("formatFind", () => {
     expect(formatFind({ ...result, hits: [] })).toBe("일치하는 항목이 없다.");
     setLocale("en");
   });
+
+  const catalogItems: FindResult = {
+    query: "grain",
+    ambiguous: false,
+    alternatives: [],
+    hits: [
+      {
+        kind: "effect",
+        id: "grain",
+        write: 'import { Grain } from "@/components/ui/effects/grain"',
+        description: "Film grain",
+        score: 30,
+        installed: false,
+        maturity: "experimental",
+        effect: { kind: "pointwise", tier: "T1", mood: ["analog", "warm"], bindable: { amount: ["scroll", "intro"] } },
+      },
+      { kind: "recipe", id: "scroll-progress", write: 'import { ScrollProgress } from "@/components/ui/recipes/scroll-progress"', description: "A bar", score: 4, recipe: { surface: "marketing", weight: "light", loops: false } },
+    ],
+  };
+
+  it("shows an effect's kind, tier, mood and bindable props, and a recipe's surface and weight", () => {
+    setLocale("en");
+    const lines = formatFind(catalogItems).split("\n");
+    expect(lines[0]).toMatch(/^1\. +effect +grain +import \{ Grain \} from "@\/components\/ui\/effects\/grain"$/);
+    expect(lines[1].trim()).toBe("Film grain · pointwise T1 · mood analog, warm · bindable amount (scroll, intro) · not installed: pottery add grain · experimental · score 30");
+    expect(lines[3].trim()).toBe("A bar · marketing pages · light · score 4");
+    setLocale("ko");
+    expect(formatFind(catalogItems).split("\n")[1]).toContain("분위기 analog, warm · 바인딩 amount (scroll, intro)");
+    expect(formatFind(catalogItems).split("\n")[3]).toContain("마케팅 페이지용 · 가벼움");
+    setLocale("en");
+  });
 });

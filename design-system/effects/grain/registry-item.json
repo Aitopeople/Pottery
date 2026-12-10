@@ -1,0 +1,28 @@
+{
+  "name": "grain",
+  "title": "Grain",
+  "description": "Film grain over the layers below, or over the page when nothing is below",
+  "i18n": {
+    "ko": {
+      "title": "그레인",
+      "description": "아래 레이어 위에, 아래가 비어 있으면 페이지 위에 얹는 필름 그레인"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "grain.ts", "target": "effects/grain.ts", "type": "registry:ui" },
+    { "path": "grain.stories.tsx", "target": "effects/grain.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "pointwise",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["analog", "editorial", "warm", "texture"],
+      "bindable": { "amount": ["scroll", "intro"] },
+      "uses": ["noise.hash"]
+    }
+  }
+}

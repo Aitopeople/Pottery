@@ -2,7 +2,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findConfigFile, loadConfig, type ResolvedConfig } from "../config.js";
 import type { ContentTranslations } from "../i18n/index.js";
-import type { ComponentSource, RegistryIndex, RegistryTemplateEntry } from "../registry/build.js";
+import type { ComponentSource, RegistryEffectEntry, RegistryIndex, RegistryRecipeEntry, RegistryTemplateEntry } from "../registry/build.js";
+import { exportedNames, normalizeEffectMeta, normalizeRecipeMeta, readCatalogItemSources, type CatalogItemKind, type EffectMeta, type RecipeMeta } from "../effects/source.js";
 import { readLock, type Lockfile } from "../registry/lock.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
@@ -90,11 +91,39 @@ export interface CatalogTemplate extends TemplateMeta {
   registryDependencies: string[];
 }
 
+/** A catalog effect or a recipe, as find and info read it. */
+interface CatalogItemBase {
+  name: string;
+  title: string;
+  /** English; other languages in `i18n`. */
+  description: string;
+  i18n?: ContentTranslations;
+  exports: string[];
+  maturity?: string;
+  /** Whether the product installed it; undefined inside a design-system repository. */
+  installed?: boolean;
+  registryDependencies: string[];
+  /** Headings and first paragraphs of effect.md / recipe.md and their Korean versions. */
+  spec: { en: string; ko: string };
+}
+
+export interface CatalogEffect extends CatalogItemBase {
+  effect: EffectMeta;
+}
+
+export interface CatalogRecipe extends CatalogItemBase {
+  recipe: RecipeMeta;
+}
+
 export interface FindCatalog {
   tokens: ResolvedToken[];
   components: CatalogComponent[];
   /** Page templates; empty or absent when the design system has none. */
   templates?: CatalogTemplate[];
+  /** Catalog effects; empty or absent when the design system has none. */
+  effects?: CatalogEffect[];
+  /** Recipes; empty or absent when the design system has none. */
+  recipes?: CatalogRecipe[];
   alias: string;
 }
 
@@ -141,12 +170,40 @@ export function specSummary(markdown: string): string {
     .replace(/\s*→\s*\S+/g, "");
 }
 
-function readSpec(systemDir: string, name: string): { en: string; ko: string } {
+function readSpec(systemDir: string, name: string, folder = "components", spec = "spec"): { en: string; ko: string } {
   const read = (file: string) => {
-    const path = join(systemDir, "components", name, file);
+    const path = join(systemDir, folder, name, file);
     return existsSync(path) ? specSummary(readFileSync(path, "utf8")) : "";
   };
-  return { en: read("spec.md"), ko: read("spec.ko.md") };
+  return { en: read(`${spec}.md`), ko: read(`${spec}.ko.md`) };
+}
+
+/**
+ * Effects or recipes from the built index, or from the authoring sources when the registry was never built or
+ * was built before effects existed.
+ */
+function registryCatalogItems(systemDir: string, registryDir: string, kind: "effect"): RegistryEffectEntry[];
+function registryCatalogItems(systemDir: string, registryDir: string, kind: "recipe"): RegistryRecipeEntry[];
+function registryCatalogItems(systemDir: string, registryDir: string, kind: CatalogItemKind): (RegistryEffectEntry | RegistryRecipeEntry)[] {
+  const index = readRegistryIndexIfBuilt(registryDir);
+  const built = kind === "effect" ? index?.effects : index?.recipes;
+  if (built) return built;
+  return readCatalogItemSources(systemDir, kind).map(({ dir, src }) => {
+    const main = src.files.filter((f) => f.type === "registry:ui" && existsSync(join(dir, f.path)));
+    const exports = src.meta.exports ?? [...new Set(main.flatMap((f) => exportedNames(readFileSync(join(dir, f.path), "utf8"))))];
+    const base = {
+      name: src.name,
+      title: src.title,
+      description: src.description,
+      ...(src.i18n ? { i18n: src.i18n } : {}),
+      implementations: src.meta.maturity,
+      registryDependencies: src.registryDependencies ?? [],
+      exports,
+    };
+    return kind === "effect"
+      ? { ...base, kind: "effect" as const, effect: normalizeEffectMeta(src.meta.effect ?? {}) }
+      : { ...base, kind: "recipe" as const, recipe: normalizeRecipeMeta(src.meta.recipe ?? {}) };
+  });
 }
 
 /** Registry items from the built index, or from the authoring sources when the registry was never built. */
@@ -186,7 +243,7 @@ function registryTemplates(systemDir: string, registryDir: string): RegistryTemp
   });
 }
 
-/** Tokens and components to search. `specs: false` skips reading spec files (info lists components without them). */
+/** Tokens, components, page templates, effects and recipes to search. `specs: false` skips reading spec files (info lists components without them). */
 export function loadCatalog(context: PotteryContext, tokens: TokenSet = generateTokens(readTokenSource(context.systemDir)), options: { specs?: boolean } = {}): FindCatalog {
   const installed = new Set(Object.keys(context.lock?.components ?? {}));
   const components = registryItems(context.systemDir, context.registryDir).map((item) => ({
@@ -210,5 +267,18 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
     // An index built before the batch-2 contract has plain-string notFor and no context.
     ...normalizeTemplateMeta(entry.template),
   }));
-  return { tokens: tokens.semantic, components, templates, alias: context.alias };
+  const catalogItem = (entry: RegistryEffectEntry | RegistryRecipeEntry, folder: string, spec: string) => ({
+    name: entry.name,
+    title: entry.title,
+    description: entry.description,
+    ...(entry.i18n ? { i18n: entry.i18n } : {}),
+    exports: entry.exports,
+    maturity: entry.implementations[context.implementation],
+    ...(context.config ? { installed: installed.has(entry.name) } : {}),
+    registryDependencies: entry.registryDependencies,
+    spec: options.specs === false ? { en: "", ko: "" } : readSpec(context.systemDir, entry.name, folder, spec),
+  });
+  const effects = registryCatalogItems(context.systemDir, context.registryDir, "effect").map((e) => ({ ...catalogItem(e, "effects", "effect"), effect: normalizeEffectMeta(e.effect) }));
+  const recipes = registryCatalogItems(context.systemDir, context.registryDir, "recipe").map((r) => ({ ...catalogItem(r, "recipes", "recipe"), recipe: normalizeRecipeMeta(r.recipe) }));
+  return { tokens: tokens.semantic, components, templates, effects, recipes, alias: context.alias };
 }

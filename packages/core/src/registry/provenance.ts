@@ -50,3 +50,29 @@ export function stripProvenance(content: string): string {
 export function lockHash(content: string): string {
   return sha256(stripProvenance(content.replace(/\r\n/g, "\n")));
 }
+
+/**
+ * The first line of each file `pottery add effect <from> --as <name>` writes: the custom effect's own name and
+ * the catalog effect it started from. It is not a provenance line (the file is not in pottery.lock, and add
+ * and update never touch it), so `readProvenance` does not read it.
+ *
+ *   // pottery: film-grain started as a copy of grain@0.3.0 base-ui (your own effect now; pottery add leaves it alone)
+ */
+export interface CopyProvenance {
+  name: string;
+  from: string;
+  version: string;
+  implementation: string;
+}
+
+const COPY_LINE = /^\/\/ pottery: (\S+) started as a copy of (\S+)@(\S+) (\S+)[^\n]*\n/;
+
+export function copyLine(c: CopyProvenance): string {
+  return `// pottery: ${c.name} started as a copy of ${c.from}@${c.version} ${c.implementation} (your own effect now; pottery add leaves it alone)`;
+}
+
+/** Where a custom effect's file started, if it has the line. */
+export function readCopyProvenance(content: string): CopyProvenance | undefined {
+  const m = COPY_LINE.exec(content.replace(/\r\n/g, "\n"));
+  return m ? { name: m[1], from: m[2], version: m[3], implementation: m[4] } : undefined;
+}

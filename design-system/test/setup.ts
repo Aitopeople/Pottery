@@ -30,6 +30,9 @@ Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.releasePointerCapture ??= function () {};
 Element.prototype.setPointerCapture ??= function () {};
 Element.prototype.getAnimations ??= () => [];
+// jsdom has no canvas: getContext logs "Not implemented" and returns nothing. Say "no context" quietly;
+// an effect story then shows its poster, as in a browser without WebGL2.
+HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
 document.documentElement.lang = "en";
 
 afterEach(() => {

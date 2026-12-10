@@ -28,9 +28,12 @@ function rewriteImports(content: string, config: ResolvedConfig): string {
   return content.replaceAll('"@/components/ui/', `"${config.components.alias}/`);
 }
 
+/** What an installed item is when it is not a component. */
+export type ItemKind = "template" | "effect" | "recipe";
+
 export interface InstallResult {
-  /** `kind` is set for a page template. */
-  installed: { name: string; files: string[]; kind?: "template" }[];
+  /** `kind` is set for a page template, an effect and a recipe. */
+  installed: { name: string; files: string[]; kind?: ItemKind }[];
   skipped: { name: string; file: string; reason: string }[];
   dependencies: string[];
 }
@@ -38,7 +41,8 @@ export interface InstallResult {
 /**
  * Where an item's file goes in the project. Components go to the components folder and lib files to
  * src/lib; a page template's files go to the first `preview.pages` folder (templates/README.md), where
- * the dashboard renders the page as it is.
+ * the dashboard renders the page as it is. Effects and recipes are components whose targets start with
+ * `effects/` and `recipes/`, so they land in `<components.dir>/effects/` and `<components.dir>/recipes/`.
  */
 export function installTarget(config: ResolvedConfig, itemType: string, fileType: string, target: string): string {
   if (itemType === "registry:block") return toPosix(join(pagesDir(config.preview.pages), target));
@@ -63,12 +67,16 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
     const name = queue.shift()!;
     if (seen.has(name)) continue;
     seen.add(name);
-    const entry = index.items.find((i) => i.name === name) ?? index.templates?.find((i) => i.name === name);
+    const entry =
+      index.items.find((i) => i.name === name) ??
+      index.templates?.find((i) => i.name === name) ??
+      index.effects?.find((i) => i.name === name) ??
+      index.recipes?.find((i) => i.name === name);
     if (!entry) {
-      const templates = index.templates?.length ? `; templates: ${index.templates.map((i) => i.name).join(", ")}` : "";
-      throw new Error(`Unknown component "${name}". Available: ${index.items.map((i) => i.name).join(", ")}${templates}`);
+      const list = (label: string, items?: { name: string }[]) => (items?.length ? `; ${label}: ${items.map((i) => i.name).join(", ")}` : "");
+      throw new Error(`Unknown component "${name}". Available: ${index.items.map((i) => i.name).join(", ")}${list("templates", index.templates)}${list("effects", index.effects)}${list("recipes", index.recipes)}`);
     }
-    const isTemplate = "kind" in entry && entry.kind === "template";
+    const kind: ItemKind | undefined = "kind" in entry ? entry.kind : undefined;
     if (!entry.implementations[impl]) {
       result.skipped.push({ name, file: "", reason: coreMessages().install.noImplementation(impl) });
       continue;
@@ -86,9 +94,10 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
       if (config.rsc && item.meta.pottery.client && f.type === "registry:ui" && !content.startsWith('"use client"')) {
         content = `"use client";\n\n${content}`;
       }
-      // A template's file says where it came from; pottery.lock keeps the hash of the body under that line.
+      // A template's, effect's or recipe's file says where it came from; pottery.lock keeps the hash of the
+      // body under that line.
       let hash = sha256(content);
-      if (isTemplate && canCarryProvenance(rel)) ({ content, hash } = withProvenance(content, { name, version: index.version, implementation: impl }));
+      if (kind && canCarryProvenance(rel)) ({ content, hash } = withProvenance(content, { name, version: index.version, implementation: impl }));
       const abs = join(config.root, rel);
       if (existsSync(abs) && !options.overwrite) {
         const current = lockHash(readFileSync(abs, "utf8"));
@@ -115,8 +124,8 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
     }
     // Nothing written and nothing installed before: the component is not installed.
     if (!previous && Object.keys(files).length === 0) continue;
-    lock.components[name] = { version: index.version, implementation: impl, maturity: item.meta.pottery.maturity, ...(isTemplate ? { kind: "template" as const } : {}), files };
-    if (written.length) result.installed.push({ name, files: written, ...(isTemplate ? { kind: "template" as const } : {}) });
+    lock.components[name] = { version: index.version, implementation: impl, maturity: item.meta.pottery.maturity, ...(kind ? { kind } : {}), files };
+    if (written.length) result.installed.push({ name, files: written, ...(kind ? { kind } : {}) });
   }
   writeLock(config.root, lock);
 

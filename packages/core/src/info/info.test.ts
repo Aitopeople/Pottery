@@ -82,6 +82,12 @@ describe("collectInfo", () => {
     expect(info.rules.tokenRequired.find((r) => r.category === "color")).toMatchObject({ severity: "error", properties: expect.arrayContaining(["background-color"]) });
     expect(info.rules.verify).toContain("pottery maturity");
     expect(info.commands).toEqual([{ name: "find [...query]", description: "Look things up" }]);
+
+    // The tracked registry predates effects and recipes, so these come from the sources.
+    expect(info.effects.available.find((e) => e.name === "grain")).toMatchObject({ kind: "pointwise", tier: "T1", maturity: "experimental", bindable: { amount: ["scroll", "intro"] }, ko: expect.stringContaining("그레인") });
+    expect(info.recipes.available.find((r) => r.name === "scroll-progress")).toMatchObject({ surface: "marketing", weight: "light", loops: false });
+    expect(info.components.available.some((c) => c.name === "grain" || c.name === "scroll-progress")).toBe(false);
+    expect(info.effects.installed).toEqual([]);
   });
 
   it("adds token values only when asked", async () => {
@@ -100,6 +106,8 @@ describe("collectInfo", () => {
     expect(full.brief).toBeUndefined();
     expect(brief.brief).toBe(true);
     expect(brief.components.available.find((c) => c.name === "button")).toEqual({ name: "button", maturity: "beta", exports: ["Button"] });
+    expect(brief.effects.available.find((e) => e.name === "grain")).toEqual({ name: "grain", maturity: "experimental", kind: "pointwise", tier: "T1" });
+    expect(brief.recipes.available.find((r) => r.name === "scroll-progress")).toEqual({ name: "scroll-progress", maturity: "experimental", surface: "marketing", weight: "light" });
     expect(brief.commands).toEqual([{ name: "find [...query]" }]);
     expect(brief.tokens).toEqual(full.tokens);
     expect(brief.rules).toEqual(full.rules);
