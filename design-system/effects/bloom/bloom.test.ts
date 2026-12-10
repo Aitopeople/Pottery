@@ -81,9 +81,12 @@ describe("bloom", () => {
     expect(planTree([node(field), node(blur), self()], env).passes).toHaveLength(3);
   });
 
-  it("reads at most eight texels per pixel and counts as a T2 cost", () => {
+  it("reads the sharp image once and the mip chain twice, and counts as a T2 cost", () => {
     const plan = planTree([node(field), self()], env);
     expect(plan.cost).toBe(1 + 3);
-    expect(plan.passes[1].fragment.match(/pottery_textureLod\(/g)?.length).toBeGreaterThanOrEqual(1);
+    const body = plan.passes[1].fragment.slice(plan.passes[1].fragment.indexOf("// layer"));
+    // Each read of the mip chain is the costly part on a CPU renderer: two trilinear reads stand for four levels.
+    expect(body.match(/pottery_textureLod\(/g)).toHaveLength(2);
+    expect(body.match(/pottery_texture\(/g)).toHaveLength(1);
   });
 });
