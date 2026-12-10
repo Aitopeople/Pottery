@@ -847,8 +847,8 @@ async function runStills(browser: PwBrowser, baseUrl: string, target: StoryEntry
 }
 
 /**
- * One condition's row of stills. With `measure` (the default condition) each still's page also times the
- * baseline, and each canvas's tier is measured from ten stills: the row's seven and three more.
+ * One condition's row of stills. With `measure` (the default condition) each canvas's tier is measured from
+ * the runtime's timing of ten stills: the row's seven and three more.
  */
 async function captureFilmstripRow(
   context: PwContext,
@@ -864,10 +864,10 @@ async function captureFilmstripRow(
   const tiles: FilmstripRow["tiles"] = [];
   const frames: FilmstripRow["frames"] = [];
   const samples: StillSample[] = [];
-  const sample = (captured: Awaited<ReturnType<typeof captureStill>>) => void (captured.probe && samples.push({ canvases: captured.probe.canvases, baseline: captured.baseline ?? null }));
+  const sample = (captured: Awaited<ReturnType<typeof captureStill>>) => void (captured.probe && samples.push({ canvases: captured.probe.canvases }));
   let rest: Awaited<ReturnType<typeof captureStill>> | undefined;
   for (const still of filmstripStills()) {
-    const captured = await captureStill(context, still, prepare, SETTLE, !!measure);
+    const captured = await captureStill(context, still, prepare, SETTLE);
     tiles.push(tileOf(captured.shot));
     frames.push(describeStill(still, condition, captured));
     sample(captured);
@@ -882,7 +882,7 @@ async function captureFilmstripRow(
     }
   }
   if (!measure) return { condition, tiles, frames };
-  for (const time of MEASURE_TIMES) sample(await captureStill(context, { time, progress: 0 }, prepare, SETTLE, true));
+  for (const time of MEASURE_TIMES) sample(await captureStill(context, { time, progress: 0 }, prepare, SETTLE));
   const measures = measureTiers(samples, measure.restless);
   return { condition, tiles, frames, measures, measured: summarizeMeasures(measures, samples) };
 }

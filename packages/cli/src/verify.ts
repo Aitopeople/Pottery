@@ -90,7 +90,7 @@ export function formatEffect(report: VerifyReport, effect: string): string {
       ? m.effectNotMeasured
       : measured.tier === "T0"
         ? m.effectTierOnce(measured.ratio!, measured.msPerFrame!)
-        : m.effectTierLine(measured.declared!, measured.tier!, measured.ratio!, measured.msPerFrame!);
+        : m.effectTierLine(measured.declared!, measured.tier!, measured.ratio!, measured.q1 ?? measured.ratio!, measured.q3 ?? measured.ratio!, measured.ceiling) + (measured.band === "edge" ? m.effectTierEdge : "");
     // The tier's own findings (declared below the measurement, a T0 that keeps drawing) follow the line they explain.
     const [head, ...rest] = targetLines(report, target, (f) => f.kind === "effect-tier", tier);
     // Nothing measured is not a pass: a dash, not a tick.

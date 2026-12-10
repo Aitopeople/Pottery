@@ -54,6 +54,8 @@ export interface ProbeCanvas {
   idle: boolean;
   /** The canvas reads the pointer (a pointer binding, `Ctx.pointer`, a trail). False on a runtime that does not say. */
   pointer: boolean;
+  /** A still's timed draws, in ms: the frame beside the baseline pass and that pass over one pixel, in turn (README, Runtime → verify). */
+  timing: { frame: number[]; baseline: number[]; sync: number[] } | null;
   /** Every layer, depth first: its effect, the tier it renders as and the tier it counts as in the page budget. Empty on a runtime that does not say. */
   layers: { id: string; effect: string; tier: string; budget: string; visible: boolean }[];
   /** Why a canvas is `unavailable` (`compile`, `no-webgl2`, …), when the runtime says. Not in the README yet. */
@@ -92,6 +94,7 @@ export const READ_PROBE = `(() => {
         id: String(c.id), state: String(c.state), tier: String(c.tier), passes: num(c.passes) ?? 0, cost: num(c.cost) ?? 0,
         renderScale: num(c.renderScale) ?? 1, pixels: num(c.pixels) ?? 0, contexts: num(c.contexts) ?? 0,
         compileMs: num(c.compileMs), frameMs: num(c.frameMs), idle: !!c.idle, pointer: c.pointer === true,
+        timing: c.timing && [c.timing.frame, c.timing.baseline, c.timing.sync].every((x) => Array.isArray(x) && x.length && x.every((n) => typeof n === "number" && isFinite(n))) ? { frame: [...c.timing.frame], baseline: [...c.timing.baseline], sync: [...c.timing.sync] } : null,
         layers: Array.isArray(c.layers) ? c.layers.map((l) => ({ id: String(l.id), effect: String(l.effect), tier: String(l.tier), budget: String(l.budget ?? l.tier), visible: l.visible !== false })) : [],
         reason: typeof c.reason === "string" ? c.reason : null,
         error: e ? { layer: e.layer ?? null, effect: e.effect ?? null, line: num(e.line), column: num(e.column), message: String(e.message ?? e) } : null,
@@ -125,6 +128,8 @@ export const WATCH_STATES = `(() => {
 
 /** Every canvas has rendered its still (or shows its poster): the frame verify should look at. */
 const STILLS_DONE = `(() => { const p = window.__POTTERY_EFFECTS__; return !p || !Array.isArray(p.canvases) || p.canvases.every((c) => ["still", "poster", "unavailable"].includes(c.state)); })()`;
+/** Every still has been timed too: the runtime times it with the first frame that has a size. */
+const STILLS_TIMED = `(() => { const p = window.__POTTERY_EFFECTS__; return !p || !Array.isArray(p.canvases) || p.canvases.every((c) => c.state !== "still" || c.frameMs !== null); })()`;
 
 /** Waits in the page until canvas `id` is in one of `states` (or the time runs out) and returns its state. */
 function waitForState([id, states, timeout]: [string, string[], number]): Promise<string | null> {
@@ -222,137 +227,156 @@ export function compileTimeFindings(probe: Probe, states: { id: string | null; s
 }
 
 /**
- * The tier a cost falls in, as a multiple of the baseline (a flat one-sin gradient at 1280×720, timed in the
- * same browser in the same run; README, Budgets). Absolute milliseconds on SwiftShader swing two-fold with
- * the machine's load, the ratio does not.
+ * The tiers' ceilings, as multiples of the baseline pass: a flat gradient with one sin that the runtime
+ * compiles like any layer, so it carries the same tail (the uniform block, sRGB, premultiplied alpha, the
+ * dither), drawn on the same canvas in turn with the frame (README, Budgets). On SwiftShader at 1280×720.
+ * The numbers rank effects against each other and catch a regression; they are not frame times on a
+ * person's device.
  */
 export const TIER_RATIO = { T1: 16, T2: 64 } as const;
 export const tierOf = (ratio: number): Tier => (ratio <= TIER_RATIO.T1 ? "T1" : ratio <= TIER_RATIO.T2 ? "T2" : "T3");
+/** What a canvas may cost at most, whatever is stacked in it: T2's ceiling. */
+export const CANVAS_CEILING = TIER_RATIO.T2;
+/** Up to this much over its ceiling a canvas is at the edge, not over it: said, not warned about. */
+export const EDGE = 1.25;
+/** A frame under this share of the baseline pass was not a draw: the baseline is the least a pass can cost. */
+const NOT_A_DRAW = 0.25;
 
-/** What a still's page times beside its canvases, so a still is compared with a baseline taken under the same load. */
-export interface BaselineTiming {
-  /** A frame of the baseline, read back. */
-  ms: number;
-  /** The same loop drawing one pixel: what the read-back costs by itself. It is in every timed frame, the runtime's too. */
-  syncMs: number;
-}
-
-/**
- * The baseline: a flat gradient with one sin, drawn at 1280×720 on a canvas of its own, one untimed draw,
- * then the mean of ten draws each read back, the way the runtime times a still. Runs in the still's own
- * page, right after the still, so both are timed in the same browser under the same load.
- */
-export async function measureBaseline(page: Pick<PwPage, "evaluate">): Promise<BaselineTiming | null> {
-  return (await page.evaluate(`(() => {
-    const c = document.createElement("canvas"); c.width = 1280; c.height = 720;
-    const gl = c.getContext("webgl2", { antialias: false });
-    if (!gl) return null;
-    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-    const p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, "#version 300 es\\nvoid main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}"));
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "#version 300 es\\nprecision highp float; uniform float t; out vec4 o; void main(){ vec2 uv=gl_FragCoord.xy/vec2(1280.,720.); o=vec4(mix(vec3(.1,.2,.5),vec3(.9,.4,.2),uv.y+.1*sin(uv.x*6.+t)),1.); }"));
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
-    gl.useProgram(p);
-    const t = gl.getUniformLocation(p, "t"), px = new Uint8Array(4);
-    const draw = (i) => { gl.uniform1f(t, i * 0.1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
-    const time = () => { const start = performance.now(); for (let i = 1; i <= 10; i++) draw(i); return (performance.now() - start) / 10; };
-    draw(0);
-    const ms = time();
-    gl.viewport(0, 0, 1, 1);
-    const syncMs = time();
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return { ms, syncMs };
-  })()`)) as BaselineTiming | null;
-}
 const RANK: Record<string, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
 const FULL_HD_ISH = 1280 * 720;
 
-/** One still's page: its canvases as the probe reports them, and the baseline timed in that page. */
+/** One still's page: its canvases as the probe reports them, each with the runtime's timing of it. */
 export interface StillSample {
   canvases: ProbeCanvas[];
-  baseline: BaselineTiming | null;
 }
+
+/** Where a canvas's cost stands against its ceiling. */
+export type Band = "within" | "edge" | "over";
 
 export interface TierMeasure {
   id: string;
   declared: string;
-  /** Mean of the stills' frame times as they would be on a 1280×720 canvas, read back. Null when no still was timed. */
+  /** The median frame as it would be on a 1280×720 canvas, read back, in ms. Null when no still was timed. */
   ms: number | null;
-  /** Mean of the baselines those stills were compared with. */
+  /** The median baseline pass on the same terms. */
   baselineMs: number | null;
-  /** The median of each still's frame over the baseline timed in its page. */
+  /** The median of the frames over the baselines timed beside them, pair by pair. */
   ratio: number | null;
+  /** The quartiles of those ratios. */
+  q1: number | null;
+  q3: number | null;
+  pairs: number;
+  /** What the canvas's layers allow (`ceilingOf`); null when nothing bounds it (a T3 layer). */
+  ceiling: number | null;
+  band: Band | null;
   /** The tier the canvas runs in, as far as a measurement can say (`measuredTier`). */
   measured: Tier | null;
-  samples: number;
-  /** Stills whose time was below anything a draw of that size costs: the runtime did not time a draw. */
-  untimed: number;
+  /** Its frames took less than any draw can: the runtime did not time a draw. */
+  untimed: boolean;
   /** Declared T0, yet the live canvas keeps a frame loop. */
   restless: boolean;
 }
 
-/**
- * A still's time is not a draw's when it is under a quarter of what the baseline costs at that size; judged
- * only where that floor is well above the probe's 0.1 ms steps.
- */
-const UNTIMED = { share: 0.25, floorMs: 0.3 };
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+const quantile = (sorted: number[], share: number) => {
+  const at = (sorted.length - 1) * share;
+  const low = Math.floor(at);
+  return sorted[low] + (sorted[Math.min(sorted.length - 1, low + 1)] - sorted[low]) * (at - low);
 };
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /**
- * The tier a measurement supports. It can only raise the declared tier: a T2 canvas is timed as it runs, its
- * field at half resolution, so a ratio under 16 does not say it would fit T1 at full resolution (the
- * README's tiers are costs at full resolution). T0 is not a cost at all: it means drawn once, so a T0
- * canvas is T0 while it keeps no frame loop, whatever its one frame costs.
+ * What a canvas's layers allow it to cost: the sum of the ceilings of the budget tiers of the layers it
+ * draws (T0 and T1 16×, T2 64×; `budget` is lower than `tier` for a configuration in the effect's
+ * `budgetWhen`), less one baseline for every layer folded into a pass with another (each ceiling includes
+ * the tail, and a pass pays it once), and never more than `CANVAS_CEILING`. A T3 layer is not bounded. A
+ * runtime that does not list its layers is held to the canvas's own tier.
  */
-export function measuredTier(declared: string, ratio: number, restless: boolean): Tier {
+export function ceilingOf(canvas: Pick<ProbeCanvas, "tier" | "passes" | "layers">): number | null {
+  const of = (tier: string) => (tier === "T2" ? TIER_RATIO.T2 : TIER_RATIO.T1);
+  const drawn = canvas.layers.filter((l) => l.visible);
+  if (!drawn.length) return canvas.tier === "T3" ? null : of(canvas.tier);
+  if (drawn.some((l) => l.budget === "T3")) return null;
+  const folded = Math.max(0, drawn.length - Math.max(1, canvas.passes));
+  return Math.min(CANVAS_CEILING, drawn.reduce((sum, l) => sum + of(l.budget), 0) - folded);
+}
+
+/** Within the ceiling; at the edge up to a quarter over it; over beyond that, or when even the lower quartile is over. */
+export function bandOf(ratio: number, q1: number, ceiling: number | null): Band {
+  if (ceiling === null || ratio <= ceiling) return "within";
+  return ratio > ceiling * EDGE || q1 > ceiling ? "over" : "edge";
+}
+
+/**
+ * The tier a measurement supports. A canvas within its ceiling, or at its edge, runs in the tier it declares:
+ * a T2 canvas is timed with its field at half resolution, so a low ratio does not say it would fit T1. Over
+ * the ceiling it is the tier its cost falls in, never below the declared one. T0 is not a cost at all: it
+ * means drawn once, so a T0 canvas is T0 while it keeps no frame loop, whatever its one frame costs.
+ */
+export function measuredTier(declared: string, ratio: number, band: Band, restless: boolean): Tier {
   const byCost = tierOf(ratio);
   if (declared === "T0") return restless ? byCost : "T0";
+  if (band !== "over") return (RANK[declared] !== undefined ? declared : byCost) as Tier;
   return (RANK[declared] ?? 0) > RANK[byCost] ? (declared as Tier) : byCost;
 }
 
 /**
- * Each canvas over its stills. A still's frame is put on the baseline's terms, a 1280×720 canvas read back
- * once a frame (the way `std/costs.ts` and the tiers' ceilings were measured): its drawing is scaled by its
- * pixel count, the read-back is not, since that costs the same at any size. Each is divided by the baseline
- * timed in the same page; the median of those ratios is the canvas's, which one still caught by a stall does
- * not move. `restless` names the T0 canvases that keep drawing on the live page.
+ * Each canvas over its stills. The runtime times a still's frame in turn with the baseline pass and with that
+ * pass over one pixel (`timing`), so every frame has a baseline taken next to it under the same load. Each of
+ * the pair is put on the terms the ceilings are in, a 1280×720 canvas read back once a frame: the drawing
+ * scales with the pixels, the read-back does not. The canvas's ratio is the median of those pairs over all
+ * its stills, with their quartiles. `restless` names the T0 canvases that keep drawing on the live page.
  */
 export function measureTiers(samples: StillSample[], restless: string[] = []): TierMeasure[] {
-  const by = new Map<string, { declared: string; ms: number[]; base: number[]; ratios: number[]; untimed: number }>();
-  for (const { canvases, baseline } of samples) {
-    if (!baseline) continue;
-    const base = Math.max(0.01, baseline.ms);
-    const sync = Math.min(baseline.syncMs, base);
+  const by = new Map<string, { canvas: ProbeCanvas; frames: number[]; bases: number[]; ratios: number[] }>();
+  for (const { canvases } of samples) {
     for (const c of canvases) {
-      if (c.frameMs === null || c.pixels <= 0) continue;
-      const entry = by.get(c.id) ?? { declared: c.tier, ms: [], base: [], ratios: [], untimed: 0 };
+      const timing = c.timing;
+      if (!timing || c.pixels <= 0) continue;
+      const entry = by.get(c.id) ?? { canvas: c, frames: [], bases: [], ratios: [] };
       by.set(c.id, entry);
-      const own = Math.max(0, c.frameMs - sync);
-      const least = ((base - sync) * c.pixels) / FULL_HD_ISH;
-      if (least >= UNTIMED.floorMs && own < least * UNTIMED.share) {
-        entry.untimed++;
-        continue;
+      const scale = FULL_HD_ISH / c.pixels;
+      for (let i = 0; i < Math.min(timing.frame.length, timing.baseline.length, timing.sync.length); i++) {
+        const sync = Math.min(timing.sync[i], timing.baseline[i], timing.frame[i]);
+        const frame = (timing.frame[i] - sync) * scale + sync;
+        const base = (timing.baseline[i] - sync) * scale + sync;
+        if (!(base > 0)) continue;
+        entry.frames.push(frame);
+        entry.bases.push(base);
+        entry.ratios.push(frame / base);
       }
-      const scaled = (own * FULL_HD_ISH) / c.pixels + sync;
-      entry.ms.push(scaled);
-      entry.base.push(base);
-      entry.ratios.push(scaled / base);
     }
   }
-  return [...by].map(([id, { declared, ms, base, ratios, untimed }]) => {
+  return [...by].map(([id, { canvas, frames, bases, ratios }]) => {
+    const declared = canvas.tier;
     const moves = declared === "T0" && restless.includes(id);
-    if (!ratios.length) return { id, declared, ms: null, baselineMs: null, ratio: null, measured: null, samples: 0, untimed, restless: moves };
-    const ratio = median(ratios);
-    return { id, declared, ms: round1(mean(ms)), baselineMs: Math.round(mean(base) * 100) / 100, ratio: round1(ratio), measured: measuredTier(declared, ratio, moves), samples: ratios.length, untimed, restless: moves };
+    const sorted = [...ratios].sort((a, b) => a - b);
+    const ratio = sorted.length ? quantile(sorted, 0.5) : null;
+    if (ratio === null || ratio < NOT_A_DRAW) return { id, declared, ms: null, baselineMs: null, ratio: null, q1: null, q3: null, pairs: 0, ceiling: null, band: null, measured: null, untimed: ratio !== null, restless: moves };
+    const q1 = quantile(sorted, 0.25);
+    const ceiling = ceilingOf(canvas);
+    const band = bandOf(ratio, q1, ceiling);
+    return {
+      id,
+      declared,
+      ms: round1(quantile([...frames].sort((a, b) => a - b), 0.5)),
+      baselineMs: Math.round(quantile([...bases].sort((a, b) => a - b), 0.5) * 100) / 100,
+      ratio: round1(ratio),
+      q1: round1(q1),
+      q3: round1(quantile(sorted, 0.75)),
+      pairs: sorted.length,
+      ceiling,
+      band,
+      measured: measuredTier(declared, ratio, band, moves),
+      untimed: false,
+      restless: moves,
+    };
   });
 }
 
+/**
+ * A warning for a canvas over its ceiling (not for one at the edge: the same canvas must not pass one run and
+ * warn the next), for a T0 canvas that keeps drawing, and for one whose stills were not timed.
+ */
 export function tierFindings(measures: TierMeasure[]): VerifyFinding[] {
   const m = t().verify;
   const out: VerifyFinding[] = [];
@@ -361,7 +385,7 @@ export function tierFindings(measures: TierMeasure[]): VerifyFinding[] {
     if (x.ratio === null || x.measured === null || x.ms === null) {
       if (x.untimed) add(x.id, m.tierUntimed(x.id));
     } else if (x.restless) add(x.id, m.tierMoves(x.id, x.measured, x.ratio));
-    else if (x.declared !== "T0" && RANK[x.declared] !== undefined && RANK[x.declared] < RANK[x.measured]) add(x.id, m.tierLow(x.id, x.declared, x.measured, x.ratio, x.ms));
+    else if (x.declared !== "T0" && x.band === "over" && x.ceiling !== null) add(x.id, m.tierOver(x.id, x.ratio, x.q1!, x.q3!, x.ceiling, x.ms));
   }
   return out;
 }
@@ -681,29 +705,41 @@ export interface FilmstripFrame {
 }
 
 /**
- * What the default row measured, for the canvas with the highest ratio: its frame and the baseline's at
- * 1280×720, each read back, the frame over the baseline (`ratio`), the tier it declares and the one the
- * measurement supports (`measuredTier`), and the slowest first compile.
+ * What the default row measured, for the canvas that stands worst against its ceiling: its median frame and
+ * the baseline pass's at 1280×720, each read back; the median of the frames over the baselines timed beside
+ * them (`ratio`) with its quartiles and how many pairs that is; what its layers allow (`ceiling`) and where
+ * it stands (`band`); the tier it declares and the one the measurement supports; the slowest first compile.
  */
 export interface Measured {
   msPerFrame: number | null;
   baselineMs: number | null;
   ratio: number | null;
+  q1: number | null;
+  q3: number | null;
+  pairs: number;
+  ceiling: number | null;
+  band: Band | null;
   declared: string | null;
   tier: Tier | null;
   compileMs: number | null;
 }
 
-export const NOT_MEASURED: Measured = { msPerFrame: null, baselineMs: null, ratio: null, declared: null, tier: null, compileMs: null };
+export const NOT_MEASURED: Measured = { msPerFrame: null, baselineMs: null, ratio: null, q1: null, q3: null, pairs: 0, ceiling: null, band: null, declared: null, tier: null, compileMs: null };
 
-/** The canvas a story is judged by (the highest ratio; one that was not timed comes last) and the slowest first compile. */
+/** The canvas a story is judged by (the highest share of its ceiling; one that was not timed comes last) and the slowest first compile. */
 export function summarizeMeasures(measures: TierMeasure[], samples: StillSample[]): Measured {
-  const top = [...measures].sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1))[0];
+  const share = (x: TierMeasure) => (x.ratio === null ? -1 : x.ratio / (x.ceiling ?? CANVAS_CEILING));
+  const top = [...measures].sort((a, b) => share(b) - share(a))[0];
   const compiles = samples.flatMap((s) => s.canvases.map((c) => c.compileMs)).filter((ms): ms is number => ms !== null);
   return {
     msPerFrame: top?.ms ?? null,
     baselineMs: top?.baselineMs ?? null,
     ratio: top?.ratio ?? null,
+    q1: top?.q1 ?? null,
+    q3: top?.q3 ?? null,
+    pairs: top?.pairs ?? 0,
+    ceiling: top?.ceiling ?? null,
+    band: top?.band ?? null,
     declared: top?.declared ?? null,
     tier: top?.measured ?? null,
     compileMs: compiles.length ? Math.round(Math.max(...compiles)) : null,
@@ -839,8 +875,6 @@ const hideSources = (anchors: string[]) => `(() => {
 
 export interface Captured {
   probe: Probe | null;
-  /** The baseline timed in this still's page, when asked for. */
-  baseline?: BaselineTiming | null;
   shot: Image;
   under: Image;
   effect: Image;
@@ -856,14 +890,13 @@ export interface Captured {
  * One still: a fresh page with `__POTTERY_STILL__` set before it loads, scrolled to `progress` of the
  * document, waited until every canvas shows its still, then a screenshot, the text over the canvases,
  * a second screenshot without the glyphs (what the text sits on) and a third with only the canvases
- * (what the effect draws). With `measure`, the baseline is timed in the page too, right after the still.
+ * (what the effect draws).
  */
 export async function captureStill(
   context: Pick<PwContext, "newPage">,
   still: StillAt,
   open: (page: PwPage) => Promise<void>,
   settle: string,
-  measure = false,
 ): Promise<Captured> {
   /** A page showing the still, with `before` run ahead of its first script. */
   const show = async (before?: string): Promise<PwPage> => {
@@ -875,6 +908,7 @@ export async function captureStill(
       await page.evaluate(`(async () => { const s = document.scrollingElement || document.documentElement; s.scrollTo({ top: (s.scrollHeight - s.clientHeight) * ${still.progress}, behavior: "instant" }); await ${frames(2)}; })()`);
       await page.evaluate(settle);
       await page.waitForFunction(STILLS_DONE, null, { timeout: 5_000 }).catch(() => undefined);
+      await page.waitForFunction(STILLS_TIMED, null, { timeout: 3_000 }).catch(() => undefined);
       await page.evaluate(frames(2));
       return page;
     } catch (error) {
@@ -885,7 +919,6 @@ export async function captureStill(
   const page = await show();
   try {
     const probe = await readProbe(page);
-    const baseline = measure && probe ? await measureBaseline(page).catch(() => null) : undefined;
     const shot = decodePng(await page.screenshot({}));
     const over = await page.evaluate<Captured["over"]>(TEXT_OVER);
     await page.evaluate(HIDE_TEXT);
@@ -897,7 +930,7 @@ export async function captureStill(
     const effect = decodePng(await page.screenshot({}));
     await page.evaluate(ALL_BACK);
     const texts = probe ? await page.evaluate<LiveText[]>(LIVE_TEXT) : [];
-    if (!texts.length) return { probe, baseline, shot, under, effect, over };
+    if (!texts.length) return { probe, shot, under, effect, over };
     // Text the canvas draws: its coverage from the DOM copy, and the still again without it.
     const glyphs = async (white: boolean) => {
       await page.evaluate(glyphsOnly(white));
@@ -918,7 +951,7 @@ export async function captureStill(
         await bare.close();
       }
     }
-    return { probe, baseline, shot, under, effect, over, drawn: { texts, black, white, without } };
+    return { probe, shot, under, effect, over, drawn: { texts, black, white, without } };
   } finally {
     await page.close();
   }

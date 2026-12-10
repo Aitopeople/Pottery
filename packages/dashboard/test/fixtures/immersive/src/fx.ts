@@ -43,6 +43,8 @@ interface Entry {
   frameMs: number | null;
   idle: boolean;
   pointer: boolean;
+  /** A still's frame timed in turn with the baseline pass and with that pass over one pixel. */
+  timing: { frame: number[]; baseline: number[]; sync: number[] } | null;
   reason: string | null;
   error: { layer: string; effect: string; line: number | null; column: number | null; message: string } | null;
   lose(): void;
@@ -95,7 +97,7 @@ function fragment(variant: Variant): string {
   float v = 0.5 + 0.5 * cos(uv.y * 4.0 - t * 0.7);
   vec3 col = mix(mix(vec3(0.04, 0.06, 0.14), vec3(0.16, 0.12, 0.42), uv.y), vec3(0.30, 0.08, 0.36), w * v * 0.8);
   ${variant.startsWith("pointer") && variant !== "pointer-dead" ? `if (u_pointer.x >= 0.0) col += ${variant === "pointer-glare" ? "0.9 * smoothstep(0.6, 0.0" : "0.18 * smoothstep(0.25, 0.0"}, distance(uv, u_pointer));` : ""}
-  ${variant === "heavy" ? "float acc = 0.0; for (int i = 0; i < 160; i++) { float f = float(i); acc += sin(uv.x * f + t) * cos(uv.y * f - t); } col += acc * 0.0002;" : ""}
+  ${variant === "heavy" ? "float acc = 0.0; for (int i = 0; i < 480; i++) { float f = float(i); acc += sin(uv.x * f + t) * cos(uv.y * f - t); } col += acc * 0.0002;" : ""}
   o = vec4(col, 1.0);`;
   return `#version 300 es
 precision highp float;
@@ -109,6 +111,15 @@ void main() {
   ${body}
 }`;
 }
+
+const BASELINE = `#version 300 es
+precision highp float;
+uniform vec2 u_res;
+out vec4 o;
+void main() {
+  vec2 uv = gl_FragCoord.xy / u_res;
+  o = vec4(vec3(clamp(uv.y + 0.1 * sin(uv.x * 6.0), 0.0, 1.0)), 1.0);
+}`;
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce";
 const pageProgress = () => {
@@ -125,13 +136,14 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
   };
   let gl: WebGL2RenderingContext | null = null;
   let program: WebGLProgram | null = null;
+  let baseline: WebGLProgram | null = null;
   let lose: WEBGL_lose_context | null = null;
   let raf = 0;
   let visible = true;
   let paused = false;
   const times: number[] = [];
   const entry: Entry = {
-    id, state: "poster", tier, passes: 1, cost: tier === "T2" ? 3 : 1, renderScale: 1, pixels: 0, contexts: 0, compileMs: 0, frameMs: null, idle: true, pointer: readsPointer(variant), reason: null, error: null,
+    id, state: "poster", tier, passes: 1, cost: tier === "T2" ? 3 : 1, renderScale: 1, pixels: 0, contexts: 0, compileMs: 0, frameMs: null, idle: true, pointer: readsPointer(variant), timing: null, reason: null, error: null,
     lose: () => lose?.loseContext(),
     restore: () => lose?.restoreContext(),
   };
@@ -174,6 +186,11 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
     gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX));
     gl.attachShader(program, fs);
     gl.linkProgram(program);
+    // The baseline pass: a flat gradient with one sin.
+    baseline = gl.createProgram()!;
+    gl.attachShader(baseline, shader(gl.VERTEX_SHADER, VERTEX));
+    gl.attachShader(baseline, shader(gl.FRAGMENT_SHADER, BASELINE));
+    gl.linkProgram(baseline);
     gl.useProgram(program);
     gl.finish();
     entry.compileMs = performance.now() - start;
@@ -198,6 +215,33 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
     times.push(performance.now() - start);
     if (times.length > 30) times.shift();
     entry.frameMs = times.reduce((a, b) => a + b, 0) / times.length;
+  };
+
+  /** The baseline pass, read back; `onePixel` draws one pixel of it. Returns how long it took. */
+  const drawBaseline = (onePixel: boolean): number => {
+    if (!gl || !program || !baseline) return 0;
+    const start = performance.now();
+    gl.useProgram(baseline);
+    gl.viewport(0, 0, onePixel ? 1 : canvas.width, onePixel ? 1 : canvas.height);
+    gl.uniform2f(gl.getUniformLocation(baseline, "u_res"), canvas.width, canvas.height);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.useProgram(program);
+    return performance.now() - start;
+  };
+  /** Times a still as the runtime does: ten rounds of sync, baseline, frame; the frame is drawn last. */
+  const timeStill = (time: number, progress: number) => {
+    drawBaseline(true);
+    drawBaseline(false);
+    const timing = { frame: [] as number[], baseline: [] as number[], sync: [] as number[] };
+    times.length = 0;
+    for (let i = 0; i < 10; i++) {
+      timing.sync.push(drawBaseline(true));
+      timing.baseline.push(drawBaseline(false));
+      draw(time, progress);
+      timing.frame.push(times[times.length - 1]);
+    }
+    entry.timing = timing;
   };
 
   const stop = () => {
@@ -228,8 +272,7 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
       // SwiftShader (and some drivers) finish compiling on the first draw: a frame before the still keeps
       // that out of frameMs.
       draw(still.frame + 800, still.progress);
-      times.length = 0;
-      draw(still.frame + 800, still.progress);
+      timeStill(still.frame + 800, still.progress);
       set("still");
     } else if (reducedMotion() && variant !== "ignores-reduce") {
       draw(1200 + 800, 1);
