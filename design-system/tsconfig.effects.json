@@ -15,6 +15,7 @@
     "paths": {
       "@/components/ui/button": ["./components/button/button.base-ui.tsx"],
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
+      "@/components/ui/recipes/marquee": ["./recipes/marquee/marquee.tsx"],
       "@/components/ui/recipes/motion-config": ["./recipes/motion-config/motion-config.tsx"],
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
       "@/components/ui/recipes/scroll-reveal": ["./recipes/scroll-reveal/scroll-reveal.tsx"],
