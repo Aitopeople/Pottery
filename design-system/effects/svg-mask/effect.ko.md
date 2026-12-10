@@ -17,8 +17,8 @@
 - B: 커버리지
 
 마크업(또는 이미지 주소), 크기, `pad`마다 한 번 만들고 페이지 전체에서 캐시한다. 캔버스가 이 거리장으로 그리는
-동안 요소에 `data-effect-live`가 붙으므로, 페이지는 그때만 자기 사본을 숨길 수 있다
-(`data-effect-live:opacity-0`).
+동안 요소에 `data-effect-live`가 붙으므로, 페이지는 그때만 자기 사본을 숨길 수 있다. `currentColor`로 칠하는
+마크라면 `data-effect-live:text-transparent`다.
 
 분해: 전처리 단계가 있는 도형 하나. 기법: 거리 변환, 푸아송 엣지 그라디언트.
 
@@ -41,8 +41,10 @@ shape, 티어 T1. 픽셀마다 텍스처를 한 번 읽고, 읽는 레이어의 
 ## 접근성
 
 로고는 DOM에 남는다. 효과가 없을 때처럼 인라인 `<svg>`에는 `role="img"`와 `aria-label`을(`<img>`에는
-`alt`를) 준다. `opacity-0`은 캔버스가 그리는 동안 칠만 숨기고 접근성 트리에는 남긴다. `invisible`이나
-`display: none`은 트리에서 지운다.
+`alt`를) 준다. `text-transparent`는 캔버스가 그리는 동안 `fill-current` 마크의 칠만 없애고 요소와 이름, 포커스 링은
+남긴다. `invisible`이나 `display: none`은 트리에서 지우고 캔버스가 그리는 것도 막는다. 뜻이 있는 마크(로고, 아이콘)는
+둘레에 대해 3:1이 필요하다. `pottery verify`가 그려진 마크를 정지 프레임의 픽셀로 재고(`text-in-effect`), 일부가
+미달하면 직접 보라고 알린다.
 
 ## 쓰는 곳
 

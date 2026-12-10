@@ -20,8 +20,8 @@ side. It is made once per text, font and size, cached page-wide (eight entries),
 loading or the layout resizes the text. Until it is ready the shape is empty, and a still waits for it.
 
 While the canvas draws from it, the element carries `data-effect-live`, so the page hides its own copy only then:
-`data-effect-live:opacity-0`. Without WebGL, on a lost context or under a poster, the attribute is absent
-and the text shows as usual.
+`data-effect-live:text-transparent`. Without WebGL, on a lost context or under a poster, the attribute is
+absent and the text shows as usual.
 
 Split: one shape with a preprocess step. Techniques: distance transform (Felzenszwalb and Huttenlocher), Poisson
 edge gradient.
@@ -45,11 +45,16 @@ spread over slices of about 8 ms so input and frames keep going, off the frame l
 ## Accessibility
 
 The text stays in the DOM with its element and role: screen readers, selection, find in page, translation and
-zoom all work on it. Only its paint is hidden (`opacity-0`, which keeps it in the accessibility tree, unlike `invisible` or
-`display: none`), and only while the canvas draws it. The
-canvas copy follows the page's layout, so it wraps and resizes with the text. Check the drawn letters' contrast
-against the section yourself, in the filmstrip: `pottery verify` measures DOM text, and the DOM copy is hidden
-while the canvas draws it, so `text-over-effect` does not see the drawn letters.
+zoom all work on it. Only its letters are hidden (`text-transparent`: the selection highlight and the focus ring
+still show, which `opacity-0` would hide; `invisible` or `display: none` would also stop the canvas drawing it),
+and only while the canvas draws it. The canvas copy follows the page's layout, so it wraps and resizes with the
+text.
+
+The drawn letters need the contrast of any text: 4.5:1 against what is around them, 3:1 for large text.
+`pottery verify` measures it from the still's pixels (`text-in-effect`): each pixel inside a letter against the
+background next to it. Fill the letters with colors made for text (`--color-fg`, `--color-primary-fg` and the
+other `*-fg` tokens); a field that passes through a light color in the light theme fails for that part of the
+word.
 
 ## Use it
 

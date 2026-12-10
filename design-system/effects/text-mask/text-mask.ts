@@ -7,7 +7,7 @@ const MAX_SIDE = 1024;
  * Page text as a shape: the element marked `data-effect-anchor="<id>"` is drawn once with Canvas2D in its own
  * computed font, where the page lays it out, and turned into a distance field (preprocess, cached). The text stays
  * in the DOM for reading, selecting and assistive technology; while the canvas draws it the element carries
- * `data-effect-live`, so the page can hide its copy with CSS (`data-effect-live:opacity-0`, which keeps it in the accessibility tree).
+ * `data-effect-live`, so the page can hide its copy with CSS (`data-effect-live:text-transparent`: the letters go, the element, its selection and its focus ring stay).
  * Spec: effect.md.
  */
 export const textMask = defineEffect({

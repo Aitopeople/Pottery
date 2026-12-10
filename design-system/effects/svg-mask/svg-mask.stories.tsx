@@ -10,13 +10,14 @@ export default {
   tags: ["immersive"],
 };
 
-// Two token colors sweeping across the logo.
+// Two text colors sweeping across the logo: tokens made for marks on a surface (`*-fg`), so every point of the
+// sweep clears 3:1 on the section in both themes.
 const field = defineEffect({
   name: "svg-mask-story-field",
   kind: "generator",
   tier: "T1",
   description: { en: "A test field for the svg-mask stories", ko: "svg-mask 스토리용 테스트 필드" },
-  props: { colors: { type: "colors", default: ["--color-primary", "--color-graphic-2"], min: 2, max: 2 } },
+  props: { colors: { type: "colors", default: ["--color-primary-fg", "--color-success-fg"], min: 2, max: 2 } },
   uses: ["coord.aspect", "color.oklab"],
   glsl: /* glsl */ `
 vec4 effect(Ctx c) {
@@ -37,7 +38,7 @@ const Logo = (props: { className?: string }) => (
     role="img"
     aria-label={name}
     data-effect-anchor="logo"
-    className={`size-[12rem] fill-current text-fg data-effect-live:opacity-0 ${props.className ?? ""}`}
+    className={`size-[12rem] fill-current text-fg data-effect-live:text-transparent ${props.className ?? ""}`}
   >
     <path fillRule="evenodd" d="M40 10h40v8h-6v10c14 8 26 22 26 44 0 26-18 40-40 40S20 98 20 72c0-22 12-36 26-44V18h-6zM60 58a14 14 0 1 0 0.01 0zM60 64a8 8 0 1 1-0.01 0z" />
   </svg>
