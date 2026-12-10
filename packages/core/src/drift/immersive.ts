@@ -88,8 +88,19 @@ export type Surface = "marketing" | "app";
 /** Effect tiers and recipe and template surfaces from the built registry index. */
 export interface ImmersiveIndex {
   effects: Map<string, Tier>;
+  /**
+   * `effect.budgetWhen`: configurations of an effect that count as a lower tier in the page budget than its
+   * tier (flow-field with one warp level). Absent for an effect without any.
+   */
+  budgets?: Map<string, BudgetWhen[]>;
   recipes: Map<string, Surface>;
   templates: Map<string, Surface>;
+}
+
+/** One `budgetWhen` entry: with these prop values, count the layer as tier `as`. */
+export interface BudgetWhen {
+  props: Record<string, number | boolean | string>;
+  as: Tier;
 }
 
 const TIERS = new Set(["T0", "T1", "T2", "T3"]);
@@ -117,6 +128,11 @@ export function loadImmersiveIndex(systemDir: string): ImmersiveIndex {
       if (typeof item?.name !== "string") continue;
       const tier = pick(item, "effect")?.tier;
       if (TIERS.has(tier)) out.effects.set(item.name, tier);
+      const budgets = pick(item, "effect")?.budgetWhen;
+      if (TIERS.has(tier) && Array.isArray(budgets)) {
+        const entries = budgets.filter((b: Node) => b && typeof b.props === "object" && b.props && TIERS.has(b.as));
+        if (entries.length) (out.budgets ??= new Map()).set(item.name, entries);
+      }
       const recipe = pick(item, "recipe")?.surface;
       if (recipe === "marketing" || recipe === "app") out.recipes.set(item.name, recipe);
       const template = pick(item, "template")?.surface;
@@ -369,11 +385,11 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
       localLayers.set(n.id.name, arg?.type === "Identifier" ? localTiers.get(arg.name) : stringOf(arg?.properties?.find((p: Node) => (p.key?.name ?? p.key?.value) === "tier")?.value) as Tier | undefined);
     }
   });
-  const layerOf = (name: string): { tier?: Tier } | undefined => {
+  const layerOf = (name: string): { tier?: Tier; budgetWhen?: BudgetWhen[] } | undefined => {
     const imp = imports.get(name);
     if (imp && !/(^|\/)lib\/effects/.test(imp.source)) {
       const effect = EFFECT_SOURCE.exec(imp.source)?.[1];
-      if (effect) return { tier: index.effects.get(effect) };
+      if (effect) return { tier: index.effects.get(effect), budgetWhen: index.budgets?.get(effect) };
     }
     if (localLayers.has(name)) return { tier: localLayers.get(name) };
     return undefined;
@@ -419,6 +435,26 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
     visible: boolean;
     children: LayerNode[];
   }
+  /**
+   * The tier a layer counts as: its effect's, or lower when the props written on the element match a
+   * `budgetWhen` entry. Only literals match (`levels={1}`); a prop left out or computed counts as the full tier,
+   * so the budget is never undercounted.
+   */
+  const budgetTier = (open: Node, info: { tier?: Tier; budgetWhen?: BudgetWhen[] }): Tier | undefined => {
+    if (!info.tier || !info.budgetWhen || hasSpread(open)) return info.tier;
+    const literal = (name: string): number | boolean | string | undefined => {
+      const attr = attrOf(open, name);
+      if (!attr) return undefined;
+      if (attr.value === null) return true;
+      const v = valueOf(attr);
+      if (v?.type === "NumericLiteral" || v?.type === "BooleanLiteral") return v.value;
+      if (v?.type === "UnaryExpression" && v.operator === "-" && v.argument.type === "NumericLiteral") return -v.argument.value;
+      return stringOf(v);
+    };
+    for (const entry of info.budgetWhen) if (Object.entries(entry.props).every(([prop, want]) => literal(prop) === want)) return entry.as;
+    return info.tier;
+  };
+
   /** Layer elements among JSX children, as readLayers sees them: fragments flattened, `cond && <X />` kept. */
   const readLayers = (children: Node[]): LayerNode[] => {
     const out: LayerNode[] = [];
@@ -433,7 +469,7 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
         const info = layerOf(name);
         if (!info) return;
         const visible = valueOf(attrOf(c.openingElement, "visible"));
-        out.push({ el: c, name, tier: info.tier, visible: !(visible?.type === "BooleanLiteral" && visible.value === false), children: readLayers(c.children) });
+        out.push({ el: c, name, tier: budgetTier(c.openingElement, info), visible: !(visible?.type === "BooleanLiteral" && visible.value === false), children: readLayers(c.children) });
       }
     };
     for (const c of children) add(c);
