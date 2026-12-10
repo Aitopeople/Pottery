@@ -388,10 +388,10 @@ float n = noise_warp2(coord_aspect(c.uv, c.aspect) * 2.0 + vec2(c.time * 0.04, c
 return vec4(n, 0.5 + 0.4 * r.x, 0.5 + 0.4 * length(q) - 0.2, 1.0);`,
       },
       mistakes: [
-        { en: "Using it in a T1 effect at full resolution: measured at three times the T1 budget on SwiftShader. Declare the effect T2.", ko: "T1 효과에서 전체 해상도로 쓴다. SwiftShader에서 T1 예산의 세 배로 측정됐다. 효과를 T2로 선언한다." },
+        { en: "Using it in a T1 effect at full resolution: on SwiftShader it alone takes several times the T1 budget (see Cost). Declare the effect T2.", ko: "T1 효과에서 전체 해상도로 쓴다. SwiftShader에서 이것 하나만으로 T1 예산의 몇 배가 든다(비용 참고). 효과를 T2로 선언한다." },
         { en: "Adding grain or fine detail inside the field: it is upscaled and blurs. Put grain in a full-resolution pointwise layer above.", ko: "필드 안에 그레인이나 잔디테일을 넣는다. 필드는 확대되어 흐려진다. 그레인은 위에 있는 전체 해상도 pointwise 레이어에 둔다." },
       ],
-      tier: { en: "T2 only: a low-resolution field. The compiler rejects it in a T0/T1 effect.", ko: "T2 전용: 저해상도 필드. T0/T1 효과에서는 컴파일러가 거부한다." },
+      tier: { en: "T2 only: call it in the low-resolution field of an effect declared T2, never at full resolution.", ko: "T2 전용: T2로 선언한 효과의 저해상도 필드에서만 부르고, 전체 해상도에서는 부르지 않는다." },
       credit: "Two-level domain warping after Inigo Quilez, \"Domain Warping\" (iquilezles.org/articles/warp), including the offsets.",
     },
   },

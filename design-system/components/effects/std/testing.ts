@@ -89,6 +89,78 @@ export function allChunksFragment(): string {
   return effectFragment("generator", "return vec4(c.uv, 0.0, 1.0);", chunkOrder(Object.keys(STD)));
 }
 
+/**
+ * One call of each chunk per pixel with typical arguments that vary per pixel (so nothing folds away): what
+ * `costs.ts` measures. Examples show a whole look; these isolate the chunk.
+ */
+export const BENCH: Record<ChunkId, { kind: ExampleKind; body: string }> = {
+  "coord.fit": gen("vec4(coord_fit(c.uv, c.aspect, 1.5, COORD_FIT_COVER), 0.0, 1.0)"),
+  "coord.aspect": gen("vec4(coord_aspect(c.uv, c.aspect), 0.0, 1.0)"),
+  "coord.rotate2": gen("vec4(coord_rotate2(c.uv - 0.5, c.time + c.uv.x), 0.0, 1.0)"),
+  "coord.polar": gen("vec4(coord_polar(c.uv - 0.5), 0.0, 1.0)"),
+  "coord.perspective": gen("vec4(coord_perspective(c.uv - 0.5, 1.1, 1.2), 1.0)"),
+  "noise.hash": gen("vec4(noise_hash22(ivec2(c.px)), 0.0, 1.0)"),
+  "noise.ign": gen("vec4(vec3(noise_ign(gl_FragCoord.xy)), 1.0)"),
+  "noise.value2": gen("vec4(vec3(noise_value2(c.px * 0.05 + c.time)), 1.0)"),
+  "noise.simplex2": gen("vec4(vec3(noise_simplex2(c.px * 0.05 + c.time)), 1.0)"),
+  "noise.perlin3": gen("vec4(vec3(noise_perlin3(vec3(c.px * 0.05, c.time))), 1.0)"),
+  "noise.fbm": gen("vec4(vec3(noise_fbm(c.px * 0.01 + c.time, 5)), 1.0)"),
+  "noise.warp1": gen("vec4(vec3(noise_warp1(c.px * 0.005 + c.time, 1.5, 5)), 1.0)"),
+  "noise.warp2": gen("vec4(vec3(noise_warp2(c.px * 0.005 + c.time, 2.0, 5)), 1.0)"),
+  "noise.voronoi": gen("vec4(noise_voronoi(c.px * 0.03, 1.0, c.time), 1.0)"),
+  "pattern.idwPoints": gen(`vec4(pattern_idwPoints(c.uv,
+    vec2[8](vec2(0.1, 0.2), vec2(0.8, 0.3), vec2(0.5, 0.9), vec2(0.2, 0.7), vec2(0.9, 0.8), vec2(0.4, 0.4), vec2(0.0), vec2(0.0)),
+    vec3[8](vec3(0.6, 0.1, 0.0), vec3(0.7, 0.0, 0.1), vec3(0.5, -0.1, 0.0), vec3(0.8, 0.0, -0.1), vec3(0.4, 0.1, 0.1), vec3(0.9, 0.0, 0.0), vec3(0.0), vec3(0.0)),
+    6, 3.5), 1.0)`),
+  "pattern.ribbon": gen("vec4(vec3(pattern_ribbon(c.uv - 0.5, 0.0, 0.1, 6.0, c.time, 0.05)), 1.0)"),
+  "pattern.polarRays": gen("vec4(vec3(pattern_polarRays(c.uv, vec2(0.5, 1.0), 14.0, 4.0, c.time)), 1.0)"),
+  "pattern.metaball": gen(`vec4(vec3(pattern_metaballs(c.uv, vec3[8](vec3(0.2, 0.3, 0.2), vec3(0.6, 0.4, 0.25), vec3(0.4, 0.7, 0.2),
+    vec3(0.8, 0.8, 0.15), vec3(0.3, 0.5, 0.1), vec3(0.7, 0.2, 0.2), vec3(0.0), vec3(0.0)), 6)), 1.0)`),
+  "pattern.triWarp": gen("vec4(pattern_triWarp(c.uv * 3.0, 6, c.time), 0.0, 1.0)"),
+  "pattern.hashCells": gen("vec4(pattern_hashCells(c.px * 0.03, 0.35, 0.12, c.time), 0.0, 1.0)"),
+  "pattern.curveGlow": gen("vec4(vec3(pattern_curveGlow(pattern_sineDist(c.uv - 0.5, 0.1, 6.0, c.time), 0.006, 0.3)), 1.0)"),
+  "sdf.circle": shape("sdf_circle(c.px - 0.5 * c.res, 200.0)"),
+  "sdf.ring": shape("sdf_ring(c.px - 0.5 * c.res, 200.0, 12.0)"),
+  "sdf.arc": shape("sdf_arc(c.px - 0.5 * c.res, 200.0, 10.0, c.time, 2.0)"),
+  "sdf.box": shape("sdf_box(c.px - 0.5 * c.res, vec2(300.0, 200.0))"),
+  "sdf.roundedBox": shape("sdf_roundedBox(c.px - 0.5 * c.res, vec2(300.0, 200.0), vec4(32.0, 32.0, 8.0, 8.0))"),
+  "sdf.capsule": shape("sdf_capsule(c.px, vec2(300.0, 200.0), vec2(900.0, 500.0), 18.0)"),
+  "sdf.smin": shape("sdf_smin(length(c.px - 500.0) - 100.0, length(c.px - 700.0) - 120.0, 40.0)"),
+  "sdf.aastep": gen("vec4(vec3(sdf_aastep(0.5, c.uv.x * c.uv.y * 2.0)), 1.0)"),
+  "sdf.capsuleTrail": shape(`sdf_capsuleTrail(c.px, vec2[16](vec2(100.0), vec2(150.0, 120.0), vec2(200.0, 160.0), vec2(260.0, 190.0),
+    vec2(330.0, 210.0), vec2(400.0, 220.0), vec2(470.0, 215.0), vec2(540.0, 200.0), vec2(600.0, 180.0), vec2(650.0, 150.0),
+    vec2(690.0, 110.0), vec2(720.0, 70.0), vec2(740.0, 30.0), vec2(750.0, 0.0), vec2(755.0, -20.0), vec2(757.0, -40.0)), 16, 24.0, 2.0)`),
+  "color.oklab": gen("vec4(color_oklabToLinear(color_linearToOklab(vec3(c.uv, 0.5))), 1.0)"),
+  "color.ramp": gen(`vec4(color_ramp(c.uv.x, vec4[8](vec4(0.2, 0.0, 0.0, 0.0), vec4(0.5, 0.1, 0.0, 0.3), vec4(0.7, 0.0, 0.1, 0.6),
+    vec4(0.9, -0.05, 0.0, 1.0), vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0)), 4, false), 1.0)`),
+  "color.cosinePalette": gen("vec4(color_cosinePalette(c.uv.x, vec3(0.5), vec3(0.5), vec3(1.0), vec3(0.0, 0.33, 0.67)), 1.0)"),
+  "color.hueRotate": gen("vec4(color_hueRotateLinear(vec3(c.uv, 0.5), c.time), 1.0)"),
+  "color.blend": gen("color_blend(vec4(c.uv * 0.8, 0.4, 0.8), vec4(0.3, c.uv.yx * 0.5, 0.6), COLOR_BLEND_OVERLAY)"),
+  "finish.tonemap": gen("vec4(finish_aces(vec3(c.uv * 4.0, 1.0)), 1.0)"),
+  "finish.dither": gen("finish_dither(vec4(c.uv, 0.5, 1.0), gl_FragCoord.xy)"),
+  "finish.grain": { kind: "pointwise", body: "return vec4(finish_applyGrain(below.rgb, finish_grain(gl_FragCoord.xy, 1.5, 3.0), 0.06), below.a);" },
+  "finish.bayer": gen("vec4(vec3(finish_bayer(gl_FragCoord.xy, 8)), 1.0)"),
+  "finish.halftoneCell": gen("vec4(vec3(finish_halftoneDot(finish_halftoneCell(c.px, 10.0, 0.26).xy, c.uv.x)), 1.0)"),
+  "finish.vignette": gen("vec4(vec3(finish_vignette(c.uv, 0.6, 0.8)), 1.0)"),
+  "finish.edgeFade": gen("vec4(vec3(finish_edgeFade(c.uv, vec4(0.1, 0.0, 0.3, 0.0))), 1.0)"),
+  "finish.applyReveal": gen("finish_applyReveal(vec4(c.uv, 0.5, 1.0), 0.6, FINISH_REVEAL_RADIUS, c.uv, c.aspect)"),
+  "composite.mipBloom": { kind: "gather", body: "return vec4(composite_mipBloom(below, c.uv), 1.0);" },
+  "composite.bicubicUp": { kind: "gather", body: "return composite_bicubicUp(below, c.uv);" },
+  "composite.encodeHdr8": gen("composite_decodeHdr8(composite_encodeHdr8(vec4(c.uv * 4.0, 1.0, 1.0)))"),
+};
+
+function gen(expr: string): { kind: ExampleKind; body: string } {
+  return { kind: "generator", body: `return ${expr};` };
+}
+function shape(expr: string): { kind: ExampleKind; body: string } {
+  return { kind: "shape", body: `return ${expr};` };
+}
+
+/** The shader `costs.ts` measures for a chunk. */
+export function benchFragment(id: ChunkId): string {
+  return effectFragment(BENCH[id].kind, BENCH[id].body, [id]);
+}
+
 /** A flat gradient with one sin: the unit the costs are relative to (as in `shader_cost_probe.md`). */
 export const BASELINE_BODY = "return vec4(vec3(0.5 + 0.5 * sin(c.uv.x * 6.2831853 + c.time)), 1.0);";
 

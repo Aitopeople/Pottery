@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CHUNK_IDS } from "./index";
 import {
   allChunksFragment,
+  benchFragment,
   effectFragment,
   exampleFragment,
   PAGE_RUNNER,
@@ -97,6 +98,11 @@ return vec4(color_srgbToOklab(s), 1.0);`),
     close(at(known, 3, 0), [1.0, 0.0, 0.0]); // white
     // Exact sRGB curves, not pow 2.2: 0.5 linear is 0.735357 encoded; 0.5 encoded is 0.214041 linear.
     close(at(known, 4, 0), [0.735357, 0.214041, 0.002 * 12.92]);
+  });
+
+  it("compiles and renders every chunk's cost benchmark", async () => {
+    const out = await render(CHUNK_IDS.map(benchFragment));
+    CHUNK_IDS.forEach((id, i) => expect(out[i].every(Number.isFinite), id).toBe(true));
   });
 
   it("puts the aastep edge where it belongs, one pixel wide", async () => {
