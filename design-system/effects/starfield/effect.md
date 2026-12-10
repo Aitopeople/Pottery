@@ -98,3 +98,6 @@ layers at different scales and speeds, a warp boost) was named by watching the s
 `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §2 (React Bits' Galaxy, Hyperspeed); no code
 was taken from them. The integer hash is PCG after Jarzynski and Olano, JCGT 9(3) 2020 (`noise.hash`). OKLab after
 B. Ottosson (2020).
+
+- Mark Jarzynski and Marc Olano, "Hash Functions for GPU Rendering", JCGT 9(3), 2020: https://www.jcgt.org/published/0009/03/02/
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

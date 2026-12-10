@@ -55,3 +55,6 @@ role.
 
 Written for Pottery from Inigo Quilez's articles "2D distance functions" and "Smooth minimum"
 (iquilezles.org); no code was copied.
+
+- Inigo Quilez, "2D distance functions": https://iquilezles.org/articles/distfunctions2d/
+- Inigo Quilez, "smooth minimum": https://iquilezles.org/articles/smin/

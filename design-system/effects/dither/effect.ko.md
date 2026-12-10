@@ -53,3 +53,6 @@ pointwise, 티어 T1(계획서의 등급). 픽셀마다 OKLab 변환 하나, Bay
 
 순서 디더링(Bryce Bayer, "An optimum method for two-level rendition of continuous-tone pictures", 1973)을
 표준 `finish.bayer` 청크로 쓰고 팔레트를 램프로 걷게 해 Pottery를 위해 새로 썼다.
+
+- Bryce Bayer, "An optimum method for two-level rendition of continuous-tone pictures", IEEE ICC 1973(요약): https://en.wikipedia.org/wiki/Ordered_dithering
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

@@ -54,3 +54,6 @@ from them or on a surface of its own, and let `pottery verify` measure it (`text
 ## Sources
 
 Written for Pottery: an elliptical falloff by distance from the center, the common lens-vignette model.
+
+- Vignetting (the lens falloff the effect imitates): https://en.wikipedia.org/wiki/Vignetting
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

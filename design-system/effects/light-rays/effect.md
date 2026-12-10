@@ -73,3 +73,7 @@ light, dark, reduced motion and at 360 px.
 Simplex noise after S. Gustavson, "Simplex noise demystified" (2005); tanh tone mapping. The structure (angular
 noise times light pulsing along the radius, a glow at the source, bloom mixing alpha-over with additive light)
 follows Paper Shaders' god-rays (Apache-2.0), credited in the source; the code is written for Pottery.
+
+- Stefan Gustavson, "Simplex noise demystified" (2005): https://github.com/stegu/perlin-noise/blob/master/simplexnoise.pdf
+- Paper Shaders, `god-rays` (Apache-2.0; its structure was followed, its code was not copied): https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/god-rays.ts
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

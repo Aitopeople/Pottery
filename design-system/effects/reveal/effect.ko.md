@@ -56,3 +56,6 @@ pointwise, 티어 T1. 픽셀마다 거리 하나(`dissolve`는 value noise 두 �
 
 Inigo Quilez의 글에 나오는 부호 거리 함수(원, 둥근 상자)와 The Book of Shaders의 value noise를 바탕으로
 Pottery를 위해 새로 썼다. 덮임 계단은 일반적인 `fwidth` 안티에일리어싱이다.
+
+- Inigo Quilez, "2D distance functions": https://iquilezles.org/articles/distfunctions2d/
+- The Book of Shaders, "Noise": https://thebookofshaders.com/11/

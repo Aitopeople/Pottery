@@ -71,3 +71,8 @@ Inverse-distance weighting after D. Shepard, "A two-dimensional interpolation fu
 data" (1968); OKLab after B. Ottosson (2020). The structure (1/d^3.5 weights, two center-weighted sine warps, a
 swirl proportional to the radius) follows Paper Shaders' mesh-gradient (Apache-2.0), credited in the source;
 the code is written for Pottery.
+
+- Donald Shepard, "A two-dimensional interpolation function for irregularly-spaced data", ACM 1968: https://doi.org/10.1145/800186.810616
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/
+- Paper Shaders, `mesh-gradient` (Apache-2.0; its structure was followed, its code was not copied): https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/mesh-gradient.ts
+- Chris Wellons, "Prospecting for Hash Functions" (2018): the finalizer of the CPU-side integer hash that places the points, public domain; its mixing constants are xxHash's 32-bit primes: https://nullprogram.com/blog/2018/07/31/

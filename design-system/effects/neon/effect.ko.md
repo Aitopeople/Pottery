@@ -59,3 +59,6 @@ generator, 티어 T1. 읽는 도형과 함께 패스 하나다(합쳐지고 자�
 
 Pottery를 위해 새로 썼다. 글로우는 부호 거리장을 지수적으로 줄이는 흔한 처리다(Inigo Quilez의 거리 함수
 글). 코드는 옮기지 않았다.
+
+- Inigo Quilez, "2D distance functions": https://iquilezles.org/articles/distfunctions2d/
+- Mark Jarzynski, Marc Olano, "Hash Functions for GPU Rendering", JCGT 9(3), 2020: https://www.jcgt.org/published/0009/03/02/

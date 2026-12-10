@@ -73,3 +73,7 @@ hero story (copy over the middle of the field) passed `text-over-effect` in ligh
 Domain warping after Inigo Quilez, "Domain Warping" (iquilezles.org/articles/warp), through the standard
 `noise.warp1`/`noise.warp2` chunks; OKLab after B. Ottosson (2020). The coloring by warp vectors follows the
 same article's idea; the code is written for Pottery.
+
+- Inigo Quilez, "Domain Warping": https://iquilezles.org/articles/warp/
+- Inigo Quilez, "fBM": https://iquilezles.org/articles/fbm/
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

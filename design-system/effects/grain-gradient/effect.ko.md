@@ -67,3 +67,8 @@ SwiftShader 1280×720 실측: 기준의 약 13–14배(T1 상한 16배). 이 기
 옥타브마다 회전하는 값 노이즈 fbm은 Inigo Quilez, "fBM"(iquilezles.org), PCG 해시는 Jarzynski, Olano(2020)를
 따랐다. 구조(도형 필드, 경계의 fbm, 계단 램프 전의 그레인)는 Paper Shaders의 grain-gradient(Apache-2.0)를
 따랐고 소스에 밝혔다. 도형과 코드는 Pottery를 위해 새로 썼다.
+
+- Inigo Quilez, "fBM": https://iquilezles.org/articles/fbm/
+- Mark Jarzynski, Marc Olano, "Hash Functions for GPU Rendering", JCGT 9(3), 2020: https://www.jcgt.org/published/0009/03/02/
+- Paper Shaders, `grain-gradient`(Apache-2.0. 구조를 따랐고 코드는 옮기지 않았다): https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/grain-gradient.ts
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

@@ -82,3 +82,7 @@ generator, 티어 **T0**: 패스 하나를 한 번만 그리고 프레임 루프
 `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §1.3에 있는 종이 질감(Paper의 paper-texture.
 구김과 얼룩도 있고 법선으로 빛을 준다)을 보고 이름 붙였다. 그 코드는 가져오지 않았고, 이 효과는 더 단순하다. 법선
 없이 명도만 바꾼다. OKLab은 B. Ottosson(2020)을 따랐다.
+
+- Inigo Quilez, value noise와 그 미분에 관한 글: https://iquilezles.org/articles/morenoise/
+- Inigo Quilez, "Domain Warping": https://iquilezles.org/articles/warp/
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

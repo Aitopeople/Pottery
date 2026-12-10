@@ -60,3 +60,6 @@ surface of its own, not on the dots.
 Written for Pottery from the classic amplitude-modulated halftone screen, via the standard
 `finish.halftoneCell` chunk (dots matched by area). CMYK screen angles are the traditional printing set; the
 separation is the textbook `K = 1 − max(R, G, B)` formula.
+
+- Halftone screens, screen angles and CMYK separation (overview): https://en.wikipedia.org/wiki/Halftone
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

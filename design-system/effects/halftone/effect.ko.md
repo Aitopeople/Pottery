@@ -56,3 +56,6 @@ pointwise, 티어 T1. 픽셀마다 `ink`와 `color`는 망 하나, `cmyk`는 넷
 
 전통적인 진폭 변조 하프톤 망을 표준 `finish.halftoneCell` 청크(면적으로 맞춘 점)로 써서 Pottery를 위해 새로
 썼다. CMYK 망 각도는 인쇄의 전통 각도이고, 분판은 교과서의 `K = 1 − max(R, G, B)` 식이다.
+
+- 하프톤 스크린, 스크린 각도, CMYK 분해(개요): https://en.wikipedia.org/wiki/Halftone
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

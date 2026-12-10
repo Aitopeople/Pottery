@@ -49,3 +49,5 @@ pointwise, 티어 T0. 혼자서는 한 번 그린다. OKLab 변환 하나, 구�
 ## 출처
 
 Pottery를 위해 새로 썼다. 전통적인 그라디언트 맵(밝기 → 색 조회)을 밝기 단계가 고르도록 OKLab에서 했다.
+
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

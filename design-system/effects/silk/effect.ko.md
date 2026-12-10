@@ -81,3 +81,8 @@ rendering"(1994), 이방성 하이라이트는 J. Kajiya와 T. Kay, "Rendering f
 `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §5에 있는 실크·리퀴드 크롬 배경을 보고 이름
 붙였다. 그 코드는 가져오지 않았고 방식도 다르다. 그쪽은 법선을 유한차분으로 구하고 밉맵 블룸 필드를 더하지만, 이
 효과는 법선을 해석적으로 계산하고 블룸이 없다.
+
+- Inigo Quilez, "Domain Warping": https://iquilezles.org/articles/warp/
+- Christophe Schlick, "An Inexpensive BRDF Model for Physically-based Rendering", 1994: https://doi.org/10.1111/1467-8659.1330233
+- James Kajiya, Timothy Kay, "Rendering fur with three dimensional textures", SIGGRAPH 1989: https://doi.org/10.1145/74333.74361
+- Björn Ottosson, "A perceptual color space for image processing"(OKLab, 2020): https://bottosson.github.io/posts/oklab/

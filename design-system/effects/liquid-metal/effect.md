@@ -66,3 +66,7 @@ The idea of reading a smooth edge gradient (a Poisson solve) into a striped, chr
 Paper Shaders' liquid-metal (Apache-2.0); the structure here (phase terms, ramp, OKLab, the bevel fallback) was
 written for Pottery and no code was copied. Simplex noise: Ken Perlin's simplex noise as written in the standard
 chunk `noise.simplex2`.
+
+- Paper Shaders, `liquid-metal` (Apache-2.0; its idea was followed, its code was not copied): https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/liquid-metal.ts
+- Stefan Gustavson, "Simplex noise demystified" (2005): https://github.com/stegu/perlin-noise/blob/master/simplexnoise.pdf
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

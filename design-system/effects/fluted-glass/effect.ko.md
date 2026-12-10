@@ -51,4 +51,9 @@ gather, 티어 T2. 아래 레이어를 텍스처로 그리고(패스 하나), �
 ## 출처
 
 Pottery를 위해 새로 썼다. 높이장 기울기에 따른 굴절은 표준 광학(스넬 법칙, 작은 각 근사)이다. 코드는 옮기지
-않았다.
+않았다. 이름과 룩(세로 홈 유리 너머로 아래를 보는 것)은
+`docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §1.3과 §6에 적힌 fluted-glass 필터(Paper
+Shaders의 fluted-glass, Apache-2.0)에서 왔다. 그 코드와 상수는 가져오지 않았고, 이 효과가 더 단순하다. 홈의
+단면이 하나이고 블러가 없다.
+
+- 스넬의 법칙(굴절): https://en.wikipedia.org/wiki/Snell%27s_law

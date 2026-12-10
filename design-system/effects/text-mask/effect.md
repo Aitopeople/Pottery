@@ -69,3 +69,7 @@ while the canvas draws it, so `text-over-effect` does not see the drawn letters.
 Distance transform: P. Felzenszwalb and D. Huttenlocher, "Distance Transforms of Sampled Functions" (Theory of
 Computing, 2012). The edge gradient solves ∇²u = −1 inside the shape, coarse to fine with Jacobi sweeps, as in
 Paper Shaders' liquid-metal preprocessing (Apache-2.0), whose idea, not code, it follows. Written for Pottery.
+
+- Pedro Felzenszwalb and Daniel Huttenlocher, "Distance Transforms of Sampled Functions", Theory of Computing 8, 2012: https://doi.org/10.4086/toc.2012.v008a019
+- Paper Shaders, `liquid-metal` (Apache-2.0; its idea was followed, its code was not copied): https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/liquid-metal.ts
+- Inigo Quilez, "smooth minimum": https://iquilezles.org/articles/smin/

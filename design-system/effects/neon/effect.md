@@ -60,3 +60,6 @@ never make the whole section flash. The canvas runs for more than 5 seconds, so 
 
 Written for Pottery: the glow is the common "distance to exponential falloff" treatment of signed distance
 fields (Inigo Quilez's articles on distance functions); no code was copied.
+
+- Inigo Quilez, "2D distance functions": https://iquilezles.org/articles/distfunctions2d/
+- Mark Jarzynski and Marc Olano, "Hash Functions for GPU Rendering", JCGT 9(3), 2020: https://www.jcgt.org/published/0009/03/02/

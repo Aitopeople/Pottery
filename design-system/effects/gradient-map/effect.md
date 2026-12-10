@@ -54,3 +54,5 @@ guessed.
 
 Written for Pottery: the classic gradient map (lightness to a color lookup), done in OKLab so the lightness
 steps are even.
+
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/

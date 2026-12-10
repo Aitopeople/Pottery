@@ -51,4 +51,9 @@ it) must meet contrast against the refracted field, which `pottery verify` check
 ## Sources
 
 Written for Pottery: refraction through a height field's slope is standard optics (Snell's law, small-angle
-approximation). No code was copied.
+approximation). No code was copied. The name and the look (what is below seen through a pane of flutes) are
+those of the fluted-glass filters listed in `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md`
+§1.3 and §6 (Paper Shaders' fluted-glass, Apache-2.0); none of their code or constants was taken, and this one
+is simpler: one flute profile, no blur.
+
+- Snell's law (refraction): https://en.wikipedia.org/wiki/Snell%27s_law

@@ -51,3 +51,5 @@ warp, 티어 T1. 옮기는 레이어 위에서 화면 패스에 합쳐지고 자
 
 Inigo Quilez의 "2D distance functions"의 캡슐(선분) 거리와 흔한 "물감 문지르기" 워프를 읽고 Pottery를 위해 새로
 썼다. 코드는 옮기지 않았다.
+
+- Inigo Quilez, "2D distance functions": https://iquilezles.org/articles/distfunctions2d/

@@ -71,3 +71,7 @@ generator, 티어 **T2**. 최대 40스텝의 마칭은 전체 해상도 패스�
 noise는 J. Jimenez(SIGGRAPH 2014), 그리고 tanh 톤맵을 따랐다. Pottery를 위해 새로 썼다. 기법(빛나는 막으로 된
 비틀린 볼륨을 톤맵)은 `docs/research/몰입형 인터랙티브 조사 노트/webgl_effect_techniques.md` §6에 있는 기존
 플라즈마 배경을 보고 이름 붙였고, 그 코드는 가져오지 않았다.
+
+- Alan Schoen, "Infinite periodic minimal surfaces without self-intersections", NASA TN D-5541, 1970: https://ntrs.nasa.gov/citations/19700020472
+- John Hart, "Sphere tracing: a geometric method for the antialiased ray tracing of implicit surfaces", The Visual Computer 1996: https://doi.org/10.1007/s003710050084
+- Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014(인터리브드 그라디언트 노이즈): https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/

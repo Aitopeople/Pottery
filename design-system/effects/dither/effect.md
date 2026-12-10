@@ -57,3 +57,6 @@ below slow, and text off the pattern (on a surface of its own); `pottery verify`
 
 Written for Pottery from ordered dithering (Bryce Bayer, "An optimum method for two-level rendition of
 continuous-tone pictures", 1973), via the standard `finish.bayer` chunk, with the palette walked as a ramp.
+
+- Bryce Bayer, "An optimum method for two-level rendition of continuous-tone pictures", IEEE ICC 1973 (summarized): https://en.wikipedia.org/wiki/Ordered_dithering
+- Björn Ottosson, "A perceptual color space for image processing" (OKLab, 2020): https://bottosson.github.io/posts/oklab/
