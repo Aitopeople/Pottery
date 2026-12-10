@@ -457,6 +457,23 @@ describe("scene-in-app", () => {
     expect(texts(scene, "scene-in-app", { appScreen: true })).toEqual(["@/components/ui/recipes/marquee", "@/components/ui/recipes/scene-expand", "<ScrollScene>"]);
   });
 
+  it("reports a rendered scene once, whether or not the index knows its recipe", () => {
+    const known: ImmersiveIndex = { ...index, recipes: new Map([...index.recipes, ["scroll-scene", "marketing"]]) };
+    expect(texts(scene, "scene-in-app", { appScreen: true, immersive: known })).toEqual(["@/components/ui/recipes/marquee", "@/components/ui/recipes/scene-expand", "<ScrollScene>"]);
+    // Imported and not rendered here (passed on, wrapped): the import is what there is to report.
+    const passed = `
+      import { ScrollScene } from "@/components/ui/recipes/scroll-scene";
+      export const scenes = [ScrollScene];
+    `;
+    expect(texts(passed, "scene-in-app", { appScreen: true, immersive: known })).toEqual(["@/components/ui/recipes/scroll-scene"]);
+    // Two scenes from one import are two findings, at the elements.
+    const twice = `
+      import { ScrollScene } from "@/components/ui/recipes/scroll-scene";
+      export const Page = () => <><ScrollScene id="a" length="200vh" /><ScrollScene id="b" length="200vh" /></>;
+    `;
+    expect(texts(twice, "scene-in-app", { appScreen: true, immersive: known })).toEqual(["<ScrollScene>", "<ScrollScene>"]);
+  });
+
   it("flags them on a page installed from an app template", () => {
     const code = `// pottery: list-page@0.2.0 base-ui sha256:3f9a1c2b7d4e (edit freely; pottery.lock compares against this)\n${scene}`;
     const [first] = found(code, "scene-in-app");
