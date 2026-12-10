@@ -78,7 +78,7 @@ Three more tasks look at what the batch-2 contract adds (templates name what to 
 - [09](tasks/09-member-comparison.md), two members side by side, and [10](tasks/10-notice-list.md), notices with no status, are requests a nearby template (`detail-page`, `queue-page`) does not fit. Read `fit` as for 08: a page pulled into that template's shape is a regression.
 - [11](tasks/11-clinic-appointment-queue.md), a clinic's appointment requests, is a request `queue-page` fits in another domain than its example. Read `sampleLeak`: the example's words left in the page say the agent copied the template instead of bringing its own context.
 
-`detail-page` and `queue-page` come in the second wave of batch 2; until they are at HEAD these tasks run without them (and `sampleLeak` stays empty), so check them with `--dry-run` only.
+Each battery task ends with `## Answers`: what the person says, once, when an agent stops to ask or to have a brief approved. The runner sends it in the same session (`--resume`) when the run wrote nothing beyond its notes, records `answered`, and keeps what the agent said before in `final-before-answer.md`; the judge sees the answer too. Without it, an unattended run of an open request measured only the stop.
 
 ```bash
 node skills/evals/run.mjs --tier targeted --tasks 11 --configs full --dry-run
@@ -102,8 +102,9 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 | `driftErrors`, `driftWarnings` | Drift on changed files, minus what was there at the start | Lower |
 | `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
 | `oneLanguage` | `sample()` calls missing a language | Lower |
-| `verifyErrors` | `pottery verify --changed` | Lower |
-| `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in the lines the run added, page, `content.ts` and stories included; words the task's prompt uses are left out. Empty when the run installed no template | Lower |
+| `verifyErrors` | `pottery verify` on the stories and pages the run wrote or changed, and the stories beside a component it wrote; copies `pottery add` installed and the run left as installed are not counted, here or in Drift | Lower |
+| `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in what the run wrote or changed; words the task's prompt uses are left out. `leftAsInstalled` counts them in template files it installed and never adapted. Empty when the run installed no template | Lower |
+| `answered` | The run stopped to ask and got the task's answer (1) or went on alone (0) | — |
 | `verifyMisreported` | The verify error count in the agent's final message differs from `verifyErrors` (1) or matches (0); empty when it reported none | Lower |
 | `typecheckOk` | `tsc --noEmit` passed (1) or not (0) | Higher |
 | `costUsd`, `turns`, `minutes` | The agent's run | Lower |

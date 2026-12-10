@@ -16,6 +16,12 @@ The project has no notices. The run adds sample notices to the shop's customers 
 
 > Make a list screen where an operator can scan and find, in one place, the notices we show to customers.
 
+## Answers
+
+What the person says, once, if the agent stops to ask or to have a brief approved (the runner sends it as the next turn):
+
+> 공지는 제목, 게시일, 작성자, 상단 고정 여부만 있으면 되고 처리 단계는 없어요. 나머지는 합리적으로 가정해서 보고에 적어 두고 화면까지 만들어 주세요.
+
 ## Requirements
 
 - A page under `src/pages` lists the notices, newest first, with each one's title, when it was posted and who posted it; dates read right in each language.

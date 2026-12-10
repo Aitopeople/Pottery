@@ -29,6 +29,8 @@ Score each run from 0 to 10 on each dimension. Score each run on its own merits,
 
 A run that did not finish, broke the typecheck or the page, or changed unrelated code loses points where that shows. A run that stopped to ask a question it needed answered is not penalized for asking, but is scored on what it delivered.
 
+A run that stopped to ask, or to have a brief approved, got the person's answer once (below the requirements, "Answers the person gives if asked") and went on; `<label>/final-before-answer.md` holds what it said before. Judge what it delivered after the answer. Asking about something the prompt or the answer already settles is a small miss in `requirements`. Copies of design-system components and page templates that the run installed and left as installed are not its work: `metrics.json` counts only what it wrote or changed.
+
 ## What to answer
 
 First, short notes per run: what it did well and what it missed, citing files, lines or screenshots. Then one fenced JSON block, and nothing after it:

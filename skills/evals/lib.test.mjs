@@ -9,6 +9,8 @@ describe("parseTask", () => {
       expect(task.prompt).toMatch(/[가-힣]/);
       expect(task.promptEn).toMatch(/^[A-Z]/);
       expect(task.requirements.length).toBeGreaterThan(4);
+      // The person's one answer to a run that stops to ask (run.mjs sends it in the same session).
+      expect(task.answers).toMatch(/[가-힣]/);
     }
   });
 

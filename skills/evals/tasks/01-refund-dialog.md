@@ -12,6 +12,12 @@ The prompt describes what the operator needs, not how to build it: no component 
 
 > Let the operator refund any order. They choose how much and why, and confirm before it goes through.
 
+## Answers
+
+What the person says, once, if the agent stops to ask or to have a brief approved (the runner sends it as the next turn):
+
+> 네, 그렇게 만들어 주세요. 환불 사유는 요청에 적힌 것을 쓰고, 정하지 않은 건 합리적으로 가정해서 보고에 적어 두고 끝까지 만들어 주세요.
+
 ## Requirements
 
 What any good result has, whichever tools made it. The judge scores against this list.

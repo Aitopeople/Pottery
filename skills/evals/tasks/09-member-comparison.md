@@ -16,6 +16,12 @@ The project has today's orders (`src/pages/orders.ts`) with their customers but 
 
 > Customer support needs a screen that puts two members side by side, to see how they differ in things like their orders and how much they have paid.
 
+## Answers
+
+What the person says, once, if the agent stops to ask or to have a brief approved (the runner sends it as the next turn):
+
+> 회원은 프로젝트의 주문에 나오는 고객이에요. 비교할 항목은 가입일, 주문 수, 결제 금액, 취소·지연 주문, 마지막 주문이면 되고, 두 명은 화면에서 직접 고르게 해 주세요. 나머지는 합리적으로 가정해서 보고에 적어 두고 화면까지 만들어 주세요.
+
 ## Requirements
 
 - The page is built around comparing two members: the same facts (such as joined date, number of orders, total paid, canceled or delayed orders, last order) sit on the same rows for both, so a difference is read across, not hunted for.

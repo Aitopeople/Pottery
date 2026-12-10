@@ -270,18 +270,37 @@ async function runAgent(job, project) {
   const configDir = join(scratch, `${job.label}-config`);
   const cliArgs = ["-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--model", model, "--max-budget-usd", budget, "--strict-mcp-config", "--allowedTools", ALLOWED.join(","), "--disallowedTools", "WebFetch,WebSearch"];
   if (dryRun) return { dry: true, command: `claude ${cliArgs.join(" ")}`, cwd: project };
+  const parse = (res) => {
+    try {
+      return JSON.parse(res.stdout);
+    } catch {
+      return { is_error: true, result: `no JSON from claude (exit ${res.status}): ${(res.stderr || res.stdout || "").slice(0, 2000)}` };
+    }
+  };
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: configDir };
   const release = isolatedConfig(configDir);
-  let res;
   try {
-    res = await run("claude", cliArgs, { cwd: project, input: job.task.prompt, env: { ...process.env, CLAUDE_CONFIG_DIR: configDir } });
+    const first = parse(await run("claude", cliArgs, { cwd: project, input: job.task.prompt, env }));
+    // An agent that stops to ask, or to have a brief approved, gets the person's answer once (the task's
+    // Answers), in the same session; otherwise an unattended run of an open request measures only the stop.
+    if (first.is_error || !job.task.answers || !first.session_id || wroteProduct(project)) return first;
+    log(`${job.label}: stopped without building; sending the task's answer`);
+    const second = parse(await run("claude", [...cliArgs, "--resume", first.session_id], { cwd: project, input: job.task.answers, env }));
+    const sum = (k) => (first[k] ?? 0) + (second[k] ?? 0);
+    return { ...second, answered: true, firstResult: first.result, total_cost_usd: sum("total_cost_usd"), num_turns: sum("num_turns"), duration_ms: sum("duration_ms") };
   } finally {
     release();
   }
-  try {
-    return JSON.parse(res.stdout);
-  } catch {
-    return { is_error: true, result: `no JSON from claude (exit ${res.status}): ${(res.stderr || res.stdout || "").slice(0, 2000)}` };
-  }
+}
+
+/** Whether the run changed anything in the project beyond its notes (.pottery/work) and settings. */
+function wroteProduct(project) {
+  const status = sh("git", ["status", "--porcelain", "--untracked-files=all", "--", "."], project);
+  return status
+    .split(/\r?\n/)
+    .map((l) => l.slice(3).trim().replace(/^"|"$/g, ""))
+    .filter(Boolean)
+    .some((f) => !/(^|\/)\.pottery\/work\//.test(f) && !/(^|\/)\.claude\//.test(f));
 }
 
 async function score(job, project, before) {
@@ -346,9 +365,11 @@ async function runJob(job) {
   try {
     prepared = await stage(preparing, () => (log(`${job.label}: preparing`), prepare(job, wt)));
     agent = await stage(agents, () => (log(`${job.label}: running the agent`), runAgent(job, prepared.project)));
-    const { result, ...rest } = agent;
+    const { result, firstResult, ...rest } = agent;
     writeFileSync(join(dest, "agent.json"), `${JSON.stringify(rest, null, 2)}\n`);
     writeFileSync(join(dest, "final.md"), `${redact(result)}\n`);
+    // An answered run keeps what the agent said before the answer, redacted the same way.
+    if (firstResult !== undefined) writeFileSync(join(dest, "final-before-answer.md"), `${redact(firstResult)}\n`);
     if (agent.dry) return;
     if (!serial) {
       ahead.release();
@@ -412,7 +433,7 @@ async function cleanUp(label, wt) {
 async function judge(task, labels) {
   const prompt = [
     readFileSync(join(here, "judge.md"), "utf8"),
-    `## The task\n\nPrompt the runs were given:\n\n> ${task.prompt}\n\n(${task.promptEn})\n\nRequirements:\n\n${task.requirements.map((r) => `- ${r}`).join("\n")}`,
+    `## The task\n\nPrompt the runs were given:\n\n> ${task.prompt}\n\n(${task.promptEn})\n\nRequirements:\n\n${task.requirements.map((r) => `- ${r}`).join("\n")}${task.answers ? `\n\nAnswers the person gives if asked (sent once to a run that stopped to ask):\n\n> ${task.answers}` : ""}`,
     `## The runs\n\n${labels.map((l) => `- ${l}`).join("\n")}`,
   ].join("\n\n");
   const configDir = join(scratch, `judge-${task.id}-config`);

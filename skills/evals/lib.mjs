@@ -21,7 +21,9 @@ export function parseTask(id, markdown) {
   const title = markdown.match(/^# (.+)$/m)?.[1].trim() ?? id;
   if (!prompt) throw new Error(`task ${id}: no "## Prompt" quote`);
   if (!requirements.length) throw new Error(`task ${id}: no "## Requirements" list`);
-  return { id, title, prompt, promptEn: quote(section("Prompt \\(en\\)")), requirements };
+  // What the person says, once, when the agent stops to ask or to have a brief approved (run.mjs).
+  const answers = quote(section("Answers")) || undefined;
+  return { id, title, prompt, promptEn: quote(section("Prompt \\(en\\)")), requirements, answers };
 }
 
 /** Labels that say nothing about the configuration: run-<4 letters>, unique, in shuffled order. */
@@ -105,6 +107,7 @@ export function runNumbers(metrics, agent, judged) {
     copyFindings: metrics ? (byRule["copy-terms"] ?? 0) + (byRule["hardcoded-josa"] ?? 0) + (byRule["locale-free-format"] ?? 0) : null,
     oneLanguage: metrics?.copy?.oneLanguageSamples ?? null,
     verifyErrors: metrics?.verify?.errors ?? null,
+    answered: agent ? (agent.answered ? 1 : 0) : null,
     sampleLeak: metrics?.sampleLeak?.count ?? null,
     verifyMisreported: metrics?.verify?.reported == null || metrics.verify.errors == null ? null : metrics.verify.reported === metrics.verify.errors ? 0 : 1,
     typecheckOk: metrics?.typecheck ? (metrics.typecheck.ok ? 1 : 0) : null,

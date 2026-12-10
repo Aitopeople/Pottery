@@ -14,6 +14,12 @@ The project has today's orders (`src/pages/orders.ts`) but no payment attempts. 
 
 > We hear payment failures are up. Make a screen where we can dig into which causes are pushing the failure rate up.
 
+## Answers
+
+What the person says, once, if the agent stops to ask or to have a brief approved (the runner sends it as the next turn):
+
+> 네, 실패율을 원인별로 깊게 보는 화면이면 돼요. 기간은 최근 7일과 그 전 7일을 비교하고, 결제 시도 데이터는 프로젝트의 주문으로 만들어 주세요. 나머지는 합리적으로 가정해서 보고에 적어 두고 화면까지 만들어 주세요.
+
 ## Requirements
 
 - The page is built around one measure and its question, which causes drive the payment failure rate; the rate shows once, with its period and what it counts (failed attempts out of all attempts).
