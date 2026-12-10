@@ -437,8 +437,11 @@ export interface FilmstripRow {
 const TEXT_OVER = `(() => {
   const vw = innerWidth, vh = innerHeight;
   const clip = (r) => { const x = Math.max(0, r.left), y = Math.max(0, r.top), x2 = Math.min(vw, r.right), y2 = Math.min(vh, r.bottom); return x2 > x && y2 > y ? { x, y, width: x2 - x, height: y2 - y } : null; };
-  const areas = [...document.querySelectorAll("canvas")].filter((c) => c.checkVisibility()).map((c) => clip((c.closest("[data-effect-id]") || c).getBoundingClientRect())).filter(Boolean);
-  if (!areas.length) return { width: vw, areas, texts: [] };
+  const boxes = [...document.querySelectorAll("canvas")].filter((c) => c.checkVisibility()).map((c) => (c.closest("[data-effect-id]") || c).getBoundingClientRect());
+  // An effect whose element has no size draws nothing anywhere (a layout bug), unlike one scrolled out of view.
+  const empty = boxes.filter((r) => r.width < 1 || r.height < 1).length;
+  const areas = boxes.map(clip).filter(Boolean);
+  if (!areas.length) return { width: vw, areas, empty, texts: [] };
   const meet = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
   const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const rgba = (color) => { paint.clearRect(0, 0, 1, 1); paint.fillStyle = "#000"; paint.fillStyle = color; paint.fillRect(0, 0, 1, 1); const d = paint.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
@@ -461,7 +464,7 @@ const TEXT_OVER = `(() => {
     texts.push({ selector: describe(el), text: el.textContent.trim().slice(0, 40), rect: box, color, min: size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5 });
     if (texts.length === 40) break;
   }
-  return { width: vw, areas, texts };
+  return { width: vw, areas, empty, texts };
 })()`;
 
 /** Hides every glyph (not the boxes behind them), so a second screenshot shows what the text sits on. */
@@ -471,12 +474,12 @@ const SHOW_TEXT = `document.getElementById("pottery-hide-text")?.remove()`;
 const ONLY_CANVAS = `(() => { const s = document.createElement("style"); s.id = "pottery-only-canvas"; s.textContent = "* { visibility: hidden !important; transition: none !important; } canvas { visibility: visible !important; }"; document.head.append(s); })()`;
 const ALL_BACK = `document.getElementById("pottery-only-canvas")?.remove()`;
 
-interface Captured {
+export interface Captured {
   probe: Probe | null;
   shot: Image;
   under: Image;
   effect: Image;
-  over: { width: number; areas: { x: number; y: number; width: number; height: number }[]; texts: { selector: string; text: string; rect: { x: number; y: number; width: number; height: number }; color: [number, number, number, number]; min: number }[] };
+  over: { width: number; areas: { x: number; y: number; width: number; height: number }[]; empty?: number; texts: { selector: string; text: string; rect: { x: number; y: number; width: number; height: number }; color: [number, number, number, number]; min: number }[] };
 }
 
 /**
@@ -533,8 +536,9 @@ export function describeStill(still: { time: number; progress: number }, conditi
     passes: canvases.length ? Math.max(...canvases.map((c) => c.passes)) : null,
     tier: RANK_OF(canvases.map((c) => c.tier)),
     renderScale: canvases.length ? Math.min(...canvases.map((c) => c.renderScale)) : null,
-    // A canvas showing its poster (no GPU, a failed compile) has no still to judge.
-    blank: over.areas.length && (!probe || canvases.some((c) => c.state === "still" || c.state === "live")) ? isBlank(drawn) : null,
+    // A canvas showing its poster (no GPU, a failed compile) has no still to judge. One whose element has no
+    // size is blank wherever it is; one scrolled out of view is not judged.
+    blank: !probe || canvases.some((c) => c.state === "still" || c.state === "live") ? ((over.empty ?? 0) > 0 ? true : over.areas.length ? isBlank(drawn) : null) : null,
     text: over.texts
       .map((x) => ({ selector: x.selector, contrast: textContrast(x.color, pixelsIn(under, px(x.rect))), min: x.min }))
       .filter((x): x is FilmstripText => x.contrast !== null)

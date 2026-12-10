@@ -5,6 +5,7 @@ import {
   budgetFindings,
   compileFindings,
   compileTimeFindings,
+  describeStill,
   filmstripStills,
   isEffectsError,
   measureTiers,
@@ -17,6 +18,25 @@ import {
 } from "./immersive.js";
 
 beforeEach(() => setLocale("en"));
+
+describe("describeStill", () => {
+  const image = { width: 10, height: 10, data: new Uint8Array(400).fill(255) };
+  const capture = (over: { areas?: { x: number; y: number; width: number; height: number }[]; empty?: number }, state = "still") => ({
+    probe: probe([canvas({ state })]),
+    shot: image,
+    under: image,
+    effect: image,
+    over: { width: 10, areas: over.areas ?? [], empty: over.empty, texts: [] },
+  });
+
+  it("calls an effect whose element has no size blank, and does not judge one scrolled out of view", () => {
+    const still = { time: 0, progress: 0 };
+    expect(describeStill(still, "default", capture({ empty: 1 })).blank).toBe(true);
+    expect(describeStill(still, "default", capture({ empty: 0 })).blank).toBeNull();
+    // A canvas on its poster has no still to judge, sized or not.
+    expect(describeStill(still, "default", capture({ empty: 1 }, "poster")).blank).toBeNull();
+  });
+});
 
 const canvas = (over: Partial<ProbeCanvas> = {}): ProbeCanvas => ({
   id: "hero",
