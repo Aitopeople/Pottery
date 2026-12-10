@@ -443,27 +443,43 @@ class EffectMount implements ContextClient, EffectHandle {
   private readonly frame = (tick: FrameTick): boolean => {
     const gl = this.gl;
     if (!gl || gl.isContextLost()) return false;
-    this.readFence(tick.now);
     if (this.pending) this.pollPending(tick.now);
     if (!this.active) return this.pending !== null;
-    if (!tick.draw) return this.pending !== null || this.fence !== null;
+    if (!tick.draw) return this.pending !== null;
     const start = performance.now();
     if (!this.clock.gates.paused) this.introElapsedMs += tick.dt;
     const settling = this.draw(gl, tick);
     if (!this.fence && !this.still) {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      if (sync) this.fence = { sync, start };
+      if (sync) {
+        this.fence = { sync, start };
+        this.fenceTimer = setTimeout(this.pollFence, 0);
+      }
       gl.flush();
     }
     if (this.still || this.clock.gates.paused) return this.pending !== null;
-    return settling || this.pending !== null || this.fence !== null;
+    return settling || this.pending !== null;
   };
 
-  private readFence(now: number): void {
+  private fenceTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * Frame time is CPU + GPU: from the start of the frame to its fence signalling. WebGL cannot wait on a fence,
+   * so it is polled on short timers (a few ms apart) rather than on the next rAF, which would round every frame
+   * up to the display interval.
+   */
+  private readonly pollFence = (): void => {
+    this.fenceTimer = null;
+    if (!this.gl || !this.fence || this.gl.isContextLost()) return;
+    if (!this.readFence(performance.now())) this.fenceTimer = setTimeout(this.pollFence, 1);
+  };
+
+  /** Returns true when the fence signalled (or there is none). */
+  private readFence(now: number): boolean {
     const gl = this.gl!;
     const f = this.fence;
-    if (!f) return;
-    if (gl.getSyncParameter(f.sync, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+    if (!f) return true;
+    if (gl.getSyncParameter(f.sync, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
     gl.deleteSync(f.sync);
     this.fence = null;
     const ms = Math.max(0, now - f.start);
@@ -473,6 +489,7 @@ class EffectMount implements ContextClient, EffectHandle {
       this.sizeDirty = true;
       this.clock.invalidate();
     }
+    return true;
   }
 
   /** Draw every pass; returns true while a binding is still settling. */
@@ -918,6 +935,8 @@ class EffectMount implements ContextClient, EffectHandle {
     this.vao = null;
     this.noiseTexture = null;
     this.fence = null;
+    if (this.fenceTimer !== null) clearTimeout(this.fenceTimer);
+    this.fenceTimer = null;
     this.size = { width: 0, height: 0, pixelRatio: 0 };
     if (this.canvas) this.canvas.style.opacity = "0";
   }
