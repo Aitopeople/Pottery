@@ -131,7 +131,9 @@ export function EffectCanvas({
       data-slot="effect-canvas"
       data-state="poster"
       data-tier={highestTier(nodes)}
-      className={cn("group/effect relative", className)}
+      // The design system avoids conflicting utilities instead of merging them: a position in className
+      // (`absolute inset-0` for a background) replaces the default `relative`.
+      className={cn("group/effect", !hasPosition(className) && "relative", className)}
       {...props}
     >
       <div
@@ -161,6 +163,10 @@ function PosterLayer({ poster, nodes }: { poster: Poster; nodes: LayerNode[] }) 
       style={{ background: tokenGradient(nodes) }}
     />
   );
+}
+
+function hasPosition(className: string | undefined): boolean {
+  return /(?:^|\s)(?:[\w-]+:)*(?:static|fixed|absolute|relative|sticky)(?=\s|$)/.test(className ?? "");
 }
 
 /** Remote posters are not loaded: nothing on an effect is fetched from another origin. */

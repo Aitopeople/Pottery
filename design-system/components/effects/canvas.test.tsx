@@ -78,6 +78,29 @@ describe("EffectCanvas", () => {
     expect(mounts[0].handle.update.mock.calls[0][0][0].props).toEqual({ speed: 2 });
   });
 
+  it("is relative unless its className positions it", () => {
+    const { container, rerender } = render(
+      <EffectCanvas>
+        <MeshGradient />
+      </EffectCanvas>,
+    );
+    const host = () => container.querySelector('[data-slot="effect-canvas"]')!.className.split(" ");
+    expect(host()).toContain("relative");
+    rerender(
+      <EffectCanvas className="absolute inset-0">
+        <MeshGradient />
+      </EffectCanvas>,
+    );
+    expect(host()).not.toContain("relative");
+    expect(host()).toContain("absolute");
+    rerender(
+      <EffectCanvas className="md:fixed inset-0">
+        <MeshGradient />
+      </EffectCanvas>,
+    );
+    expect(host()).not.toContain("relative");
+  });
+
   it("is aria-hidden without a label and an image with one", () => {
     const { container, rerender } = render(
       <EffectCanvas>
