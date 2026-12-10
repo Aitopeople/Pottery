@@ -19,6 +19,7 @@
       "@/components/ui/effects/grain-gradient": ["./effects/grain-gradient/grain-gradient.ts"],
       "@/components/ui/effects/light-rays": ["./effects/light-rays/light-rays.ts"],
       "@/components/ui/effects/mesh-gradient": ["./effects/mesh-gradient/mesh-gradient.ts"],
+      "@/components/ui/effects/plasma-volume": ["./effects/plasma-volume/plasma-volume.ts"],
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
       "@/components/ui/toggle": ["./components/toggle/toggle.base-ui.tsx"],
       "@/lib/effects": ["./components/effects/index.ts"],
