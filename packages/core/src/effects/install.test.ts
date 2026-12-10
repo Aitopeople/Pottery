@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, symlinkSync, unlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -18,13 +18,26 @@ import { copyEffect } from "./copy.js";
 
 const repoSystem = resolve(import.meta.dirname, "../../../../design-system");
 const tsc = join(dirname(createRequire(import.meta.url).resolve("typescript/package.json")), "bin", "tsc");
-const links: string[] = [];
+/**
+ * Where the product is made: inside the design system, so the compiler finds React, Base UI and their types in
+ * design-system/node_modules the ordinary way. A product in the OS temp folder linked to them by a junction
+ * compiled here but not on the Windows runner, whose checkout is on another drive than its temp folder.
+ */
+const productsDir = join(repoSystem, ".test-products");
+const products: string[] = [];
 
 afterEach(() => {
-  // Remove the node_modules link first, so cleaning up never reaches into the design system's packages.
-  for (const l of links.splice(0)) if (existsSync(l)) unlinkSync(l);
+  for (const p of products.splice(0)) rmSync(p, { recursive: true, force: true });
+  if (existsSync(productsDir)) rmSync(productsDir, { recursive: true, force: true });
   removeTemp();
 });
+
+function product(): string {
+  mkdirSync(productsDir, { recursive: true });
+  const dir = mkdtempSync(join(productsDir, "pottery-fx-product-"));
+  products.push(dir);
+  return dir;
+}
 
 function systemCopy(): string {
   const dir = temp("pottery-ds-");
@@ -46,7 +59,7 @@ describe("grain and scroll-progress from the design system", () => {
     });
     expect(index.recipes?.find((r) => r.name === "scroll-progress")).toMatchObject({ exports: ["ScrollProgress"], recipe: { surface: "marketing", weight: "light", loops: false, needs: [] } });
 
-    const root = temp("pottery-fx-product-");
+    const root = product();
     const config = resolveConfig(root, { system: { source: systemDir } });
     const result = installComponents(config, ["grain", "scroll-progress"]);
     expect(result.installed.map((i) => i.name).sort()).toEqual(["effects", "grain", "motion-base", "scroll-progress", "toggle", "utils"]);
@@ -103,10 +116,6 @@ describe("grain and scroll-progress from the design system", () => {
         include: ["src"],
       }),
     );
-    // React, Base UI and their types, as the design system's own tests have them.
-    const link = join(root, "node_modules");
-    symlinkSync(join(repoSystem, "node_modules"), link, "junction");
-    links.push(link);
     // And one value outside a prop's range, which the installed layer component must reject.
     write(join(root, "src/pages/bad.tsx"), 'import { Grain } from "@/components/ui/effects/grain";\nexport const Bad = () => <Grain amount={2} />;\n');
     let output = "";
