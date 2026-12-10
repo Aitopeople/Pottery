@@ -25,6 +25,24 @@ Components ship their own text (Previous/Next, Copy, Close, empty states, screen
 
 A product in one language can instead change the defaults in its installed copy: `pottery add` never overwrites a file the team edited, and keeps the untouched copy in `.pottery/base/` to diff against. Stories pass Korean with `sample({ en: undefined, ko: { … } })`, so English keeps the defaults.
 
+## Starting a one-off from a component
+
+When a screen needs something the design system does not have, and the closest component is a good start, copy it under a new name instead of editing the installed one:
+
+```sh
+pottery add button --as status-button
+```
+
+The copy goes to the components folder as `status-button.tsx` and `status-button.stories.tsx`. What carried the component's name carries the new one: the exports and their types (`Button` → `StatusButton`, `ButtonProps` → `StatusButtonProps`), `data-slot` values and the selectors on them, the stories' title, and the import paths between its files. Names that do not start with the component's (`HStack` in `stack`), comments, and names from other modules stay as they are.
+
+Each file starts with `// pottery: status-button started as a copy of button@<version> …`. From there it is the product's own code:
+
+- It is not recorded in `pottery.lock`, and `pottery add` never touches it, with or without `--overwrite`. The component it came from is neither changed nor installed; the components the copy imports are installed as usual.
+- Drift checks the file as product code (a raw `<button>` in it is reported, as in a page), and where the copy is used the usage rules for design-system components (`layout-only-classname`, `no-reach-in-selectors`) do not apply: it is yours to restyle. Value rules still do.
+- A design-system component that styles its children by slot (`*:data-[slot=button]`) no longer matches the copy.
+
+`--as` takes one component at a time and a kebab-case name no registry item has; it refuses to write over a file unless `--overwrite` is passed. Page templates and recipes are installed, not copied, and library items (`utils`, `effects`, `motion-base`) are shared code with nothing to start a one-off from. Catalog effects have the same command: `pottery add effect grain --as film-grain`.
+
 ## Overriding classes
 
 `cn` joins class strings; it does not merge them. When `className` repeats a property a component already sets (`p-0` on a padded dialog, `text-right` on a left-aligned table head), Tailwind's stylesheet order decides which wins, not the order you wrote. So components expose those choices as props instead: `align` on TableHead and TableCell, `fit` on PopoverContent, `flush` on DialogContent, `shape` on Skeleton, `headingLevel` on headings. Use `className` for what the component leaves open (width, margin, layout around it). The design system's tests render every story and fail on an element that carries two classes for the same property.

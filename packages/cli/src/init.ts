@@ -5,6 +5,7 @@ import { installSessionHook, printSkillsResult, skillSource, SETTINGS_FILE } fro
 import {
   buildRegistry,
   buildTokens,
+  copyComponent,
   copyEffect,
   findConfigFile,
   DEFAULT_SKILLS_DIR,
@@ -147,16 +148,16 @@ export async function runInit(
 }
 
 /**
- * `pottery add <names…>`, and `pottery add effect <name> [--as <new-name>]`: the word `effect` only says what
- * follows; with `--as` the effect is copied under the new name instead of installed (effects/README.md).
+ * `pottery add <names…>`, and `pottery add <name> --as <new-name>`: with `--as` one component or catalog effect
+ * is copied under the new name instead of installed, as the product's own code (registry/copy.ts,
+ * effects/copy.ts). The word `effect` before a name only says what follows.
  */
 export async function runAdd(root: string, names: string[], opts: { system?: string; overwrite?: boolean; as?: string }): Promise<void> {
   if (names.length === 0) throw new Error(t().add.needNames);
   const effectWord = names[0] === "effect";
   if (effectWord) names = names.slice(1);
-  if (opts.as !== undefined && !effectWord) throw new Error(t().add.asNeedsEffect);
   if (effectWord && names.length === 0) throw new Error(t().add.effectNeedsName);
-  if (opts.as !== undefined && names.length !== 1) throw new Error(t().add.asOneEffect);
+  if (opts.as !== undefined && names.length !== 1) throw new Error(effectWord ? t().add.asOneEffect : t().add.asOne);
   let config;
   if (findConfigFile(root)) config = await loadConfig(root);
   else {
@@ -169,13 +170,19 @@ export async function runAdd(root: string, names: string[], opts: { system?: str
   }
   ensureSystemBuilt(config.systemDir);
   if (opts.as !== undefined) {
-    const copy = copyEffect(config, names[0], String(opts.as), { overwrite: opts.overwrite });
+    const [from] = names;
+    const as = String(opts.as);
+    // An effect is copied with or without the word: `pottery add grain --as film-grain` names it just as well.
+    const isEffect = effectWord || !!readRegistryIndex(config.components.registry).effects?.some((e) => e.name === from);
+    const component = isEffect ? undefined : copyComponent(config, from, as, { overwrite: opts.overwrite });
+    const copy = component ?? copyEffect(config, from, as, { overwrite: opts.overwrite });
     for (const c of copy.dependencies.installed) console.log(`  + ${c.name}${c.files.length ? `  (${c.files.join(", ")})` : ""}`);
     for (const s of copy.dependencies.skipped) console.log(`  ! ${s.name}${s.file ? ` ${s.file}` : ""}: ${s.reason}`);
-    console.log(`${t().add.copied(copy.name, copy.from)}\n    ${copy.files.join("\n    ")}`);
+    console.log(`${component ? t().add.copiedComponent(copy.name, copy.from) : t().add.copied(copy.name, copy.from)}\n    ${copy.files.join("\n    ")}`);
     if (copy.dependencies.dependencies.length) console.log(t().add.dependencies(copy.dependencies.dependencies.join(" ")));
     const story = copy.files.find((f) => /\.stories\.[jt]sx$/.test(f));
-    if (story) console.log(t().add.copyHint(copy.name, story));
+    if (component) console.log(t().add.componentCopyHint(component.exports.join(", "), `${config.components.alias}/${copy.name}`, story));
+    else if (story) console.log(t().add.copyHint(copy.name, story));
     return;
   }
   report(root, installComponents(config, names, { overwrite: opts.overwrite }));
