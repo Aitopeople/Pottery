@@ -9,7 +9,7 @@
     }
   },
   "dependencies": ["motion@^15.0.2"],
-  "registryDependencies": ["motion-base"],
+  "registryDependencies": ["button", "motion-base"],
   "files": [
     { "path": "motion-config.tsx", "target": "recipes/motion-config.tsx", "type": "registry:ui" },
     { "path": "motion-config.stories.tsx", "target": "recipes/motion-config.stories.tsx", "type": "registry:example" }

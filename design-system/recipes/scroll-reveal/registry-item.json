@@ -8,7 +8,7 @@
       "description": "블록이 화면에 들어오는 동안 떠오르며 나타난다. CSS 뷰 타임라인으로 움직이고, 화면에 다 들어오면 다 보이며, 미지원 브라우저와 동작 줄이기에서는 늘 보인다"
     }
   },
-  "registryDependencies": ["utils"],
+  "registryDependencies": ["button", "utils"],
   "files": [
     { "path": "scroll-reveal.tsx", "target": "recipes/scroll-reveal.tsx", "type": "registry:ui" },
     { "path": "scroll-reveal.stories.tsx", "target": "recipes/scroll-reveal.stories.tsx", "type": "registry:example" }
