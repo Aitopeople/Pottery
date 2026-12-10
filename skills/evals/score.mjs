@@ -4,6 +4,7 @@
 //                [--request <file>]   the task's prompt (Korean and English): its words are not counted as sampleLeak
 // Prints JSON. Run it after the agent finishes, before anything is committed (or pass --base).
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
@@ -36,9 +37,22 @@ const pottery = (...rest) => {
 };
 const git = (...rest) => execFileSync("git", rest, { cwd: root, encoding: "utf8" });
 
-const changed = [...new Set([...git("diff", "--name-only", "--relative", base).split(/\r?\n/), ...git("ls-files", "--others", "--exclude-standard").split(/\r?\n/)])]
+const touched = [...new Set([...git("diff", "--name-only", "--relative", base).split(/\r?\n/), ...git("ls-files", "--others", "--exclude-standard").split(/\r?\n/)])]
   .map((f) => f.trim())
   .filter((f) => f && !f.startsWith(".pottery/") && !f.startsWith(".claude/"));
+
+// What the run wrote: the files it touched, less copies `pottery add` installed and the run left as
+// installed (their content still matches pottery.lock, as `modified` judges it). Those copies are the
+// design system's own code, verified there; counting them buried a run's work under ~300 stories of
+// installed components and their errors, and an untouched template counted as the run's own words.
+const lock = existsSync(join(root, "pottery.lock")) ? JSON.parse(readFileSync(join(root, "pottery.lock"), "utf8")) : null;
+const installedHashes = new Map(Object.values(lock?.components ?? {}).flatMap((entry) => Object.entries(entry.files ?? {})));
+const templateFiles = new Set(Object.values(lock?.components ?? {}).flatMap((entry) => (entry.kind === "template" ? Object.keys(entry.files ?? {}) : [])));
+const PROVENANCE = /^\/\/ pottery: \S+@\S+ \S+ sha256:[0-9a-f]{12}\b[^\n]*\n/;
+const lockHash = (text) => createHash("sha256").update(text.replace(/\r\n/g, "\n").replace(PROVENANCE, "")).digest("hex");
+const untouchedCopy = (f) => installedHashes.has(f) && existsSync(join(root, f)) && lockHash(readFileSync(join(root, f), "utf8")) === installedHashes.get(f);
+const copies = touched.filter(untouchedCopy);
+const changed = touched.filter((f) => !copies.includes(f));
 const source = changed.filter((f) => /\.(tsx?|jsx?|css)$/.test(f) && existsSync(join(root, f)));
 
 // Drift on the changed files only: what the agent added, not what the project already had.
@@ -85,10 +99,10 @@ function addedText(files) {
   }
   return text;
 }
+// `count` is the leak in what the run wrote or changed. `leftAsInstalled` counts the same words in template
+// files the run installed and never adapted: the example still sitting in the project, a separate signal.
 let sampleLeak = { templates: [], count: null };
-const lockFile = join(root, "pottery.lock");
-if (existsSync(lockFile)) {
-  const lock = JSON.parse(readFileSync(lockFile, "utf8"));
+if (lock) {
   const templates = Object.entries(lock.components ?? {})
     .filter(([, entry]) => entry.kind === "template")
     .map(([name]) => name);
@@ -99,7 +113,9 @@ if (existsSync(lockFile)) {
     const request = requestFile ? readFileSync(requestFile, "utf8") : "";
     const { terms, excluded } = leakTerms(sampleTerms, [request]);
     const { count, byTerm } = countTerms(addedText(source), terms);
-    sampleLeak = { templates, terms, excluded, count, byTerm };
+    const leftFiles = copies.filter((f) => templateFiles.has(f));
+    const left = countTerms(leftFiles.map((f) => readFileSync(join(root, f), "utf8")).join("\n"), terms);
+    sampleLeak = { templates, terms, excluded, count, byTerm, leftAsInstalled: left.count, leftFiles: leftFiles.length };
   }
 }
 
@@ -129,7 +145,21 @@ let verify = null;
 if (withVerify) {
   // A run that touched no story or page has nothing to render: verify says so on stderr and prints no JSON.
   // Any other failure (no browser, a crash) is recorded as an error with no counts, never as a clean 0.
-  const text = pottery("verify", "--changed", "--base", base, "--format", "json");
+  // The stories and pages the run wrote or changed, and the stories next to a component it wrote: not the
+  // stories of components and templates it installed and left as they were.
+  const isStory = (f) => /\.stories\.[jt]sx$/.test(f);
+  const targets = new Set();
+  for (const f of changed) {
+    if (!/\.[jt]sx$/.test(f) || !existsSync(join(root, f))) continue;
+    if (isStory(f) || f.startsWith("src/pages/")) targets.add(f);
+    const dir = dirname(f);
+    for (const sibling of readdirSync(join(root, dir))) {
+      const rel = dir === "." ? sibling : `${dir}/${sibling}`;
+      if (isStory(rel) && !untouchedCopy(rel)) targets.add(rel);
+    }
+  }
+  const text = targets.size ? pottery("verify", ...targets, "--format", "json") : "";
+  if (!targets.size) potteryStderr = "No story or page to check";
   try {
     const result = JSON.parse(text);
     verify = { targets: result.summary.targets, errors: result.summary.errors, warnings: result.summary.warnings, notChecked: result.notChecked };
@@ -146,6 +176,7 @@ console.log(
       project: root,
       base,
       changed,
+      installedCopies: copies.length,
       drift: { errors: findings.filter((f) => f.severity === "error").length, warnings: findings.filter((f) => f.severity === "warn").length, byRule },
       lines: source.reduce((n, f) => n + readFileSync(join(root, f), "utf8").split(String.fromCharCode(10)).length, 0),
       copy: { oneLanguageSamples, bareJsxText },
