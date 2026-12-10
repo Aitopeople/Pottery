@@ -7,7 +7,7 @@ export default defineConfig({
       // Renders components in jsdom, with its own module resolution: see design-system/vitest.config.ts.
       "./design-system/vitest.config.ts",
       // Tests that start a browser or a dev server: `pnpm test:slow`, and CI through `pnpm test:all`.
-      { test: { name: "slow", include: ["packages/**/*.slow.test.ts"] } },
+      { test: { name: "slow", include: ["packages/**/*.slow.test.ts", "design-system/components/**/*.slow.test.ts"] } },
     ],
   },
 });
