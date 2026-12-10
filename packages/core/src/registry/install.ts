@@ -24,7 +24,7 @@ export function readRegistryItem(registryDir: string, version: string, implement
 const normalize = (text: string) => text.replace(/\r\n/g, "\n");
 
 /** Rewrite the registry's own import paths to the project's alias. */
-function rewriteImports(content: string, config: ResolvedConfig): string {
+export function rewriteImports(content: string, config: ResolvedConfig): string {
   return content.replaceAll('"@/components/ui/', `"${config.components.alias}/`);
 }
 
@@ -129,20 +129,26 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
   }
   writeLock(config.root, lock);
 
-  const pkgFile = join(config.root, "package.json");
-  if (existsSync(pkgFile)) {
-    const pkg = readJson<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(pkgFile);
-    const have = new Set([...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})]);
-    // A dependency the project already has is left out, unless the item needs a newer version than
-    // the one installed (DatePicker needs a Base UI that exports internals/labelable-provider).
-    result.dependencies = [...new Set(result.dependencies)].filter((d) => {
-      const { name, range } = splitDependency(d);
-      if (!have.has(name)) return true;
-      const installed = installedVersion(config.root, name);
-      return !!range && !!installed && !satisfiesRange(installed, range);
-    });
-  }
+  result.dependencies = missingDependencies(config.root, result.dependencies);
   return result;
+}
+
+/**
+ * The npm dependencies the project still has to install. One it already has is left out, unless the item
+ * needs a newer version than the one installed (DatePicker needs a Base UI that exports
+ * internals/labelable-provider). Without a package.json every dependency is listed.
+ */
+export function missingDependencies(root: string, dependencies: string[]): string[] {
+  const pkgFile = join(root, "package.json");
+  if (!existsSync(pkgFile)) return dependencies;
+  const pkg = readJson<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(pkgFile);
+  const have = new Set([...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})]);
+  return [...new Set(dependencies)].filter((d) => {
+    const { name, range } = splitDependency(d);
+    if (!have.has(name)) return true;
+    const installed = installedVersion(root, name);
+    return !!range && !!installed && !satisfiesRange(installed, range);
+  });
 }
 
 /** `@scope/name@^1.2.0` → name and range; a bare name has no range. */

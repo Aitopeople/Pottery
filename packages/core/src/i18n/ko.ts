@@ -152,5 +152,17 @@ export const ko: CoreMessages = {
     noImplementation: (impl) => `${impl} 구현 미제공`,
     ownFile: "같은 이름의 직접 만든 파일이 있어 설치하지 않았다 (--overwrite로 덮어쓴다)",
     teamEdited: (base) => `팀이 고친 파일이라 덮어쓰지 않았다. 설치 당시 원본(${base})과 비교하거나, --overwrite로 덮어쓴다`,
+    copyUnknown: (name, components) => `"${name}"은(는) 이 디자인 시스템의 컴포넌트가 아니다. 컴포넌트: ${components}`,
+    copyTemplate: (name) =>
+      `"${name}"은(는) 페이지 템플릿이고, --as는 컴포넌트나 카탈로그 효과를 복사한다. 템플릿은 설치하면 제품의 페이지가 된다. pottery add ${name}으로 설치한 뒤 페이지의 이름을 바꾸고 고친다`,
+    copyRecipe: (name) => `"${name}"은(는) 레시피이고, --as는 컴포넌트나 카탈로그 효과를 복사한다. 레시피는 설치해서 그대로 쓴다: pottery add ${name}`,
+    copyEffect: (name) => `"${name}"은(는) 카탈로그 효과다. 이렇게 복사한다: pottery add effect ${name} --as <새 이름>`,
+    copyLib: (name) => `"${name}"은(는) 컴포넌트들이 함께 쓰는 라이브러리 코드다. 일회성 컴포넌트의 출발점이 아니므로 --as로 복사하지 않는다. 설치: pottery add ${name}`,
+    copyBadName: (name) => `복사본의 이름은 kebab-case로, 하는 일을 말하게 짓는다(예: status-button): ${name}`,
+    copySameName: (from) => `--as에는 새 이름을 준다. ${from} 자체를 설치하려면: pottery add ${from}`,
+    copyNameTaken: (name) => `"${name}"은(는) 이미 레지스트리 항목의 이름이다. 다른 이름을 고른다. 그러지 않으면 \`pottery add ${name}\`이 두 가지를 뜻하게 된다`,
+    copyNameInUse: (id, file, from) => `${file}이(가) ${id}라는 이름을 이미 다른 것에 쓰고 있어 ${from}을(를) ${id}(으)로 바꿀 수 없다. 복사본에 다른 이름을 고른다`,
+    copyKeepsPath: (from, file) => `"${from}"은(는) 새 이름으로 복사할 수 없다: ${file}의 이름이 컴포넌트 이름을 따르지 않아, 복사본이 원본 파일을 덮어쓰게 된다`,
+    copyInTheWay: (files) => `${files}이(가) 이미 있다. 바꾸려면 --overwrite를 준다`,
   },
 };

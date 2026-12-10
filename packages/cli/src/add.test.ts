@@ -1,14 +1,15 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { setLocale } from "@ptry/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { dirname, join } from "node:path";
+import { buildRegistry, setLocale } from "@ptry/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { runAdd } from "./init.js";
 
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   setLocale("en");
+  vi.restoreAllMocks();
 });
 
 const empty = () => {
@@ -17,18 +18,106 @@ const empty = () => {
   return dir;
 };
 
-describe("pottery add effect <name> --as <new-name>", () => {
-  it("takes --as only after the word effect, with exactly one effect", async () => {
+const write = (file: string, content: string) => {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, content);
+};
+
+/** A built design system with `utils` and a `button`, and what `runAdd` prints. */
+function system() {
+  const root = empty();
+  write(join(root, "package.json"), JSON.stringify({ name: "ds", version: "1.0.0" }));
+  write(join(root, "dist/tokens.css"), "");
+  const item = (name: string, type: string, files: Record<string, string>, exports: string[]) => {
+    for (const [file, content] of Object.entries(files)) write(join(root, "components", name, file), content);
+    write(
+      join(root, "components", name, "registry-item.json"),
+      JSON.stringify({
+        name,
+        title: name,
+        description: `The ${name} component`,
+        registryDependencies: name === "utils" ? [] : ["utils"],
+        files: Object.keys(files).map((file) => ({ path: file, target: file, type: file.includes(".stories.") ? "registry:example" : type })),
+        meta: { owner: "@ds", maturity: { "base-ui": "beta" }, exports },
+      }),
+    );
+  };
+  item("utils", "registry:lib", { "utils.ts": "export const cn = (...c: string[]) => c.join(' ');\n" }, []);
+  item(
+    "button",
+    "registry:ui",
+    {
+      "button.tsx": 'import { cn } from "@/lib/utils";\n\nexport const Button = () => <button data-slot="button" className={cn("h-control-md")} />;\n',
+      "button.stories.tsx": 'import { Button } from "@/components/ui/button";\n\nexport default { title: "Actions/Button", component: Button };\nexport const Default = {};\n',
+    },
+    ["Button"],
+  );
+  buildRegistry(root);
+  return root;
+}
+
+function printed() {
+  const lines: string[] = [];
+  vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => void lines.push(args.join(" ")));
+  return lines;
+}
+
+describe("pottery add <name> --as <new-name>", () => {
+  it("takes exactly one name, with or without the word effect", async () => {
     setLocale("en");
-    await expect(runAdd(empty(), ["grain"], { as: "film-grain" })).rejects.toThrow("--as copies a catalog effect: pottery add effect <name> --as <new-name>");
+    await expect(runAdd(empty(), ["button", "table"], { as: "status-button" })).rejects.toThrow("--as copies one component or effect at a time: pottery add <name> --as <new-name>");
     await expect(runAdd(empty(), ["effect"], { as: "film-grain" })).rejects.toThrow("Name the effect");
     await expect(runAdd(empty(), ["effect", "grain", "glow"], { as: "film-grain" })).rejects.toThrow("--as copies one effect at a time");
-    // Without --as, `effect` only says what follows: on to the usual install (which stops here for want of a config).
+    // One name: on to the copy (which stops here for want of a config).
+    await expect(runAdd(empty(), ["button"], { as: "status-button" })).rejects.toThrow("No config file");
+    // Without --as, `effect` only says what follows: on to the usual install.
     await expect(runAdd(empty(), ["effect", "grain"], {})).rejects.toThrow("No config file");
   });
 
   it("says so in Korean", async () => {
     setLocale("ko");
-    await expect(runAdd(empty(), ["grain"], { as: "film-grain" })).rejects.toThrow("--as는 카탈로그 효과를 복사한다");
+    await expect(runAdd(empty(), ["button", "table"], { as: "status-button" })).rejects.toThrow("--as는 컴포넌트나 효과를 하나씩 복사한다");
+  });
+
+  it("copies a component under the new name and says what to do next", async () => {
+    setLocale("en");
+    const root = empty();
+    const lines = printed();
+    await runAdd(root, ["button"], { system: system(), as: "status-button" });
+    expect(lines.slice(1)).toEqual([
+      "  + utils  (src/lib/utils.ts)",
+      "  + status-button  (a copy of button: your own component now; pottery add leaves it alone)\n    src/components/ui/status-button.tsx\n    src/components/ui/status-button.stories.tsx",
+      "\nNext: it exports StatusButton from @/components/ui/status-button. Make it what the screen needs, then run pottery check and pottery verify src/components/ui/status-button.stories.tsx.",
+    ]);
+    const code = readFileSync(join(root, "src/components/ui/status-button.tsx"), "utf8");
+    expect(code).toMatch(/^\/\/ pottery: status-button started as a copy of button@1\.0\.0 base-ui \(your own component now; pottery add leaves it alone\)\n/);
+    expect(code).toContain('export const StatusButton = () => <button data-slot="status-button"');
+    expect(existsSync(join(root, "src/components/ui/button.tsx"))).toBe(false);
+    expect(Object.keys(JSON.parse(readFileSync(join(root, "pottery.lock"), "utf8")).components)).toEqual(["utils"]);
+
+    // A second run finds the copy in the way; --overwrite replaces it.
+    await expect(runAdd(root, ["button"], { as: "status-button" })).rejects.toThrow("src/components/ui/status-button.tsx, src/components/ui/status-button.stories.tsx already exists; pass --overwrite to replace it");
+    await runAdd(root, ["button"], { as: "status-button", overwrite: true });
+  });
+
+  it("reports the copy in Korean", async () => {
+    setLocale("ko");
+    const lines = printed();
+    await runAdd(empty(), ["button"], { system: system(), as: "status-button" });
+    expect(lines[2]).toContain("  + status-button  (button의 복사본: 이제 이 프로젝트의 컴포넌트이고, pottery add는 건드리지 않는다)");
+    expect(lines[3]).toBe(
+      "\n다음: @/components/ui/status-button에서 StatusButton을(를) export한다. 화면에 필요한 모양으로 고친 뒤 pottery check와 pottery verify src/components/ui/status-button.stories.tsx를 실행한다.",
+    );
+  });
+
+  it("refuses library code and names that are not components", async () => {
+    setLocale("en");
+    printed();
+    const root = empty();
+    const systemDir = system();
+    await expect(runAdd(root, ["utils"], { system: systemDir, as: "my-utils" })).rejects.toThrow('"utils" is library code the components share');
+    await expect(runAdd(root, ["sparkles"], { as: "my-sparkles" })).rejects.toThrow('"sparkles" is not a component of this design system. Components: button, utils');
+    // The word effect asks for an effect, and button is not one.
+    await expect(runAdd(root, ["effect", "button"], { as: "status-button" })).rejects.toThrow('"button" is not a catalog effect');
   });
 });

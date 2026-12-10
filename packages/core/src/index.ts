@@ -26,6 +26,7 @@ export * from "./registry/build.js";
 export * from "./registry/lock.js";
 export * from "./registry/install.js";
 export * from "./registry/provenance.js";
+export * from "./registry/copy.js";
 export * from "./source/jsx.js";
 export * from "./maturity/gates.js";
 

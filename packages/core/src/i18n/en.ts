@@ -158,6 +158,19 @@ export const en = {
     noImplementation: (impl: string) => `no ${impl} implementation`,
     ownFile: "a hand-made file with the same name exists, so it was not installed (--overwrite replaces it)",
     teamEdited: (base: string) => `edited by the team, so it was not overwritten. Compare it with the installed original at ${base}, or pass --overwrite to replace it`,
+    copyUnknown: (name: string, components: string) => `"${name}" is not a component of this design system. Components: ${components}`,
+    copyTemplate: (name: string) =>
+      `"${name}" is a page template, and --as copies a component or a catalog effect. A template is installed as the product's own page: run pottery add ${name}, then rename and edit the page`,
+    copyRecipe: (name: string) => `"${name}" is a recipe, and --as copies a component or a catalog effect. A recipe is installed and used as it is: pottery add ${name}`,
+    copyEffect: (name: string) => `"${name}" is a catalog effect: copy it with pottery add effect ${name} --as <new-name>`,
+    copyLib: (name: string) =>
+      `"${name}" is library code the components share, not a component to start a one-off from, so --as does not copy it. pottery add ${name} installs it`,
+    copyBadName: (name: string) => `The copy's name must be kebab-case and say what it does, e.g. status-button: ${name}`,
+    copySameName: (from: string) => `--as needs a new name; to install ${from} itself, run pottery add ${from}`,
+    copyNameTaken: (name: string) => `"${name}" is already the name of a registry item; pick another, or \`pottery add ${name}\` would mean two things`,
+    copyNameInUse: (id: string, file: string, from: string) => `${file} already uses the name ${id} for something else, so ${from} cannot become ${id}; pick another name for the copy`,
+    copyKeepsPath: (from: string, file: string) => `"${from}" cannot be copied under a new name: ${file} is not named after the component, so the copy would overwrite the original's file`,
+    copyInTheWay: (files: string) => `${files} already exists; pass --overwrite to replace it`,
   },
 };
 

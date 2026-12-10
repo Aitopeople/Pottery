@@ -3,6 +3,7 @@ import { loadCopyRules, type CopyRules } from "../copy/copy.js";
 import { dirname, join } from "node:path";
 import { loadConfig, type ResolvedConfig } from "../config.js";
 import { installedFiles, readLock, type Lockfile } from "../registry/lock.js";
+import { readCopyProvenance } from "../registry/provenance.js";
 import { coreMessages } from "../i18n/index.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource, TOKEN_FILES } from "../tokens/source.js";
@@ -107,6 +108,31 @@ function componentFromImport(source: string, config: ResolvedConfig): string | u
   return undefined;
 }
 
+const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
+
+/**
+ * Files under the components folder that started as a copy (`pottery add <name> --as <new-name>`), and the
+ * items they make up. A copy is the product's own code (registry/provenance.ts, `copyLine`): it is checked as
+ * product code, and importing it does not make an element a design-system component, so the usage rules
+ * (layout-only-classname, no-reach-in-selectors, composition) leave it to the product. Only files pottery.lock
+ * does not record are read.
+ */
+function projectCopies(config: ResolvedConfig, installed: Set<string>, session?: CheckSession): { files: Set<string>; items: Set<string> } {
+  const dir = toPosix(config.components.dir).replace(/^\.\//, "");
+  const files = new Set<string>();
+  const items = new Set<string>();
+  for (const file of findFiles(config.root, [`${dir}/**/*.{ts,tsx,js,jsx}`], [])) {
+    if (installed.has(file)) continue;
+    const abs = join(config.root, file);
+    const isCopy = () => readCopyProvenance(readFileSync(abs, "utf8")) !== undefined;
+    if (!(session ? session.copies.get(abs, isCopy) : isCopy())) continue;
+    files.add(file);
+    const item = itemOfPath(file.slice(dir.length + 1));
+    if (item) items.add(item.replace(SOURCE_FILE, ""));
+  }
+  return { files, items };
+}
+
 export async function runCheck(options: CheckOptions): Promise<CheckReport> {
   const env = await loadCheckEnvironment(options.root, options.config);
   return runCheckWith(env, options.files);
@@ -134,6 +160,7 @@ export class CheckSession {
   private readonly results = new Map<string, { stamp: string; env: number; vars: string; analysis: FileAnalysis | undefined }>();
   /** @internal */ readonly cssVars = new StampCache<string[]>();
   /** @internal */ readonly motionConfig = new StampCache<boolean>();
+  /** @internal */ readonly copies = new StampCache<boolean>();
 
   async environment(config: ResolvedConfig): Promise<CheckEnvironment> {
     const key = environmentKey(config.systemDir);
@@ -159,6 +186,7 @@ export class CheckSession {
     for (const abs of this.results.keys()) if (!keep.has(abs)) this.results.delete(abs);
     this.cssVars.prune(keep);
     this.motionConfig.prune(keep);
+    this.copies.prune(keep);
   }
 }
 
@@ -205,11 +233,15 @@ function analyze(code: string, ctx: CheckContext): FileAnalysis | undefined {
 
 export function runCheckWith(env: CheckEnvironment, only?: string[], session?: CheckSession): CheckReport {
   const { config, theme, rules, spec, usage, copy, immersive } = env;
-  const componentOf = (source: string) => componentFromImport(source, config);
   const root = config.root;
   const files = only ?? findFiles(root, config.drift.include, config.drift.exclude);
   const lock = readLock(root);
   const installed = installedFiles(lock);
+  const copies = projectCopies(config, installed, session);
+  const componentOf = (source: string) => {
+    const item = componentFromImport(source, config);
+    return item !== undefined && copies.items.has(item) ? undefined : item;
+  };
 
   const localVars = new Set<string>();
   const cssFiles = findFiles(root, ["**/*.css"], config.drift.exclude).map((f) => join(root, f));
@@ -221,14 +253,15 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     };
     for (const v of session ? session.cssVars.get(abs, declared) : declared()) localVars.add(v);
   }
-  // A new or removed project variable can change verdicts in any file, so it is part of each file's key.
-  const varsKey = session ? [...localVars].sort().join(",") : "";
+  // A new or removed project variable can change verdicts in any file, and so can a new or removed copy
+  // (what it exports stops or starts being a design-system component), so both are part of each file's key.
+  const varsKey = session ? `${[...localVars].sort().join(",")}|${[...copies.items].sort().join(",")}` : "";
 
   const reports: FileReport[] = [];
   const allTokens = new Set<string>();
   for (const file of files) {
     const abs = join(root, file);
-    const inSystem = installed.has(file) || file.startsWith(`${config.components.dir}/`);
+    const inSystem = installed.has(file) || (file.startsWith(`${config.components.dir}/`) && !copies.files.has(file));
     const appScreen = config.drift.appPaths.length > 0 && matchesAny(file, config.drift.appPaths);
     const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen };
     const compute = () => analyze(readFileSync(abs, "utf8"), ctx);
@@ -248,7 +281,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
         // Dynamic class lookups inside installed components are the design system's own code, reviewed upstream.
         report.review = installed.has(file) ? [] : out.review;
         report.tokens = [...out.tokens];
-        report.components = [...new Set(out.imports.map((i) => componentFromImport(i.source, config)).filter((c): c is string => !!c))];
+        report.components = [...new Set(out.imports.map((i) => componentOf(i.source)).filter((c): c is string => !!c))];
         // Product code (not the installed components themselves) importing an immature or retired component.
         if (!installed.has(file)) {
           const maturity = maturityFindings(file, out.imports, config, lock, rules);

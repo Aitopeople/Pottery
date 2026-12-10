@@ -197,6 +197,7 @@ Variants and extending the design system come next, then a Pottery agent that ru
 | --- | --- |
 | `pottery init` | Adopt a design system: config, `global.css`, the chosen components (`--components`), the agent skills |
 | `pottery add <names>` | Install components, or a page template into the pages folder; never overwrites a file you edited |
+| `pottery add <name> --as <new-name>` | Copy one component under a new name as the start of a one-off: your own code, left out of `pottery.lock` |
 | `pottery build "<idea>"` | Pick the page template to start from, with alternatives, what does not fit and the parts it lacks |
 | `pottery find <words>` | Look up components, tokens and templates by words, or a token by value (`--value 16px`) |
 | `pottery info` | The project's design-system facts: versions, components, token names, Drift rules (`--json`) |
