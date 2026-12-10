@@ -1,0 +1,1066 @@
+/**
+ * Mount a layer tree on a container: a canvas, a WebGL2 context when the page's policy grants one, the plan's
+ * programs compiled without blocking and swapped in when ready, and a frame loop that runs only while
+ * something changes. Everything that can fail ends on the poster; the page keeps working.
+ */
+
+import { BindingSet, propOptions, propRange, readScroll, registerScene, revealValue, sceneProgress, type BoundValue } from "./bindings";
+import { FrameClock, type FrameTick, type Scheduler, browserScheduler } from "./clock";
+import {
+  ContextPolicy,
+  LossTracker,
+  ProgramCache,
+  checkOutOfMemory,
+  createContext,
+  markPageFailure,
+  pageFailure,
+  webgl2Available,
+  type ContextClient,
+  type ProgramEntry,
+} from "./context";
+import { Governor } from "./governor";
+import * as peers from "./peers";
+import type { CompileEnv, CtxValues, FrameInfo, LayerNode, Oklab, PassSpec, Plan, Tier } from "./peers";
+import { DEFAULT_TAU_MS, Smoothed2, isFinePointer, pointerSample, subscribePointer } from "./pointer";
+import { registerProbe, stillRequest, type CanvasState, type ProbeCanvas, type StillRequest } from "./probe";
+import { PixelBudget, desiredPixels, dprCap, observeSize, pageBudget, passSize, renderSize, type MeasuredSize, type RenderSize } from "./sizing";
+import { PingPong, createNoiseTexture, createTarget, deleteTarget, enableFloatTargets, updateMipmaps, type Target } from "./textures";
+import { UniformBlock, type ValueSources } from "./uniforms";
+
+/** The compiler runs on canvases near the viewport; IO margins in CSS px. */
+export const NEAR_MARGIN = "200px";
+/** More than a viewport away: the canvas may give its context back. */
+export const FAR_MARGIN = "100% 0px";
+/** `__POTTERY_EFFECTS__.loseContext` restores the context after this long, like a driver reset. */
+export const RESTORE_AFTER_MS = 500;
+const FRAME_SAMPLES = 30;
+const TIER_ORDER: Tier[] = ["T0", "T1", "T2", "T3"];
+
+export interface ColorSource {
+  resolve(token: string, el: Element): Oklab;
+  watch(el: Element, onChange: () => void): () => void;
+  /** Ctx.dark. Without it: the nearest `data-color-scheme`, else `prefers-color-scheme`. */
+  isDark?(el: Element): boolean;
+}
+
+export interface MountInfo {
+  state: CanvasState;
+  /** Time moves on its own (the plan animates and motion is not reduced): the pause control shows. */
+  movesOnItsOwn: boolean;
+  passes: number;
+  tier: Tier;
+}
+
+export interface MountOptions {
+  id?: string;
+  nodes: LayerNode[];
+  /** `planTree` from the compiler; tests pass a hand-written plan. */
+  planner?: (layers: LayerNode[], env: CompileEnv) => Plan;
+  /** The ScrollScene whose progress feeds `scroll` bindings and Ctx.progress. */
+  scene?: string;
+  seed?: number;
+  paused?: boolean;
+  onChange?: (info: MountInfo) => void;
+  /** Token colors; defaults to `resolveColor` / `watchTheme`. */
+  colors?: ColorSource;
+  /** Tests drive frames by hand. */
+  scheduler?: Scheduler;
+  /** The element that carries `data-state`, `data-tier`, `data-passes` and `data-reduced-transparency`; default the container. */
+  host?: HTMLElement;
+}
+
+export interface EffectHandle {
+  readonly id: string;
+  readonly state: CanvasState;
+  update(nodes: LayerNode[], opts?: { scene?: string; seed?: number }): void;
+  setPaused(paused: boolean): void;
+  destroy(): void;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Page-wide state.
+
+const policy = new ContextPolicy();
+const programs = new ProgramCache();
+const budget = new PixelBudget(() => pageBudget(deviceEnv()));
+let nextCanvas = 1;
+
+function deviceEnv(): { coarse: boolean; saveData: boolean } {
+  const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  const saveData = typeof navigator !== "undefined" && Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+  return { coarse, saveData };
+}
+
+/** The page's context policy and program cache, for tests. */
+export const page = { policy, programs, budget };
+
+/** Every layer, depth first, by id. */
+export function flattenLayers(nodes: LayerNode[], out = new Map<string, LayerNode>()): Map<string, LayerNode> {
+  for (const n of nodes) {
+    out.set(n.id, n);
+    if (n.children) flattenLayers(n.children, out);
+  }
+  return out;
+}
+
+/** The canvas's still timing: the largest `still.frame` and `firstFrameOffset` of its layers. */
+export function stillTiming(nodes: LayerNode[]): { frame: number; offset: number } {
+  let frame = 0;
+  let offset = 0;
+  for (const n of flattenLayers(nodes).values()) {
+    frame = Math.max(frame, n.effect.still?.frame ?? 0);
+    offset = Math.max(offset, n.effect.firstFrameOffset ?? 0);
+  }
+  return { frame, offset };
+}
+
+export function highestTier(nodes: LayerNode[]): Tier {
+  let i = 0;
+  for (const n of flattenLayers(nodes).values()) i = Math.max(i, TIER_ORDER.indexOf(n.effect.tier));
+  return TIER_ORDER[i];
+}
+
+function matches(query: string): boolean {
+  return typeof matchMedia === "function" && matchMedia(query).matches;
+}
+
+function readReduced(el: Element): boolean {
+  return matches("(prefers-reduced-motion: reduce)") || el.closest('[data-motion="reduce"]') !== null;
+}
+
+function schemeIsDark(el: Element): boolean {
+  const scheme = el.closest("[data-color-scheme]")?.getAttribute("data-color-scheme");
+  if (scheme) return scheme === "dark";
+  return matches("(prefers-color-scheme: dark)");
+}
+
+// ---------------------------------------------------------------------------------------------------------
+
+interface PassRuntime {
+  spec: PassSpec;
+  entry: ProgramEntry;
+  block: UniformBlock | null;
+  samplers: (WebGLUniformLocation | null)[];
+  noise: WebGLUniformLocation | null;
+  /** Rendered once and reused while nothing it reads changes. */
+  cached: boolean;
+}
+
+interface ActivePlan {
+  plan: Plan;
+  passes: PassRuntime[];
+  /** Pass ids read as `prev:<id>`: they render into ping-pong pairs. */
+  history: Set<string>;
+}
+
+class EffectMount implements ContextClient, EffectHandle {
+  readonly id: string;
+  private readonly host: HTMLElement;
+  near = false;
+  far = true;
+
+  private nodes: LayerNode[];
+  private layers: Map<string, LayerNode>;
+  private planner: (layers: LayerNode[], env: CompileEnv) => Plan;
+  private scene: string | undefined;
+  private seed: number;
+  private colors: ColorSource;
+  private onChange?: (info: MountInfo) => void;
+
+  private canvas: HTMLCanvasElement | null = null;
+  private gl: WebGL2RenderingContext | null = null;
+  private vao: WebGLVertexArrayObject | null = null;
+  private noiseTexture: WebGLTexture | null = null;
+  private floatTargets = false;
+  private active: ActivePlan | null = null;
+  private pending: ActivePlan | null = null;
+  private targets = new Map<string, Target | PingPong>();
+  private cacheDirty = true;
+
+  private readonly clock: FrameClock;
+  private governor = new Governor(false);
+  private readonly bindings: BindingSet;
+  private readonly losses = new LossTracker();
+  private gaveUp = false;
+  /** The last tree did not compile: wait for a new one instead of retrying on every scroll. */
+  private compileFailed = false;
+  private releasing = false;
+  private _state: CanvasState = "poster";
+  private destroyed = false;
+
+  private measured: MeasuredSize | null = null;
+  private size: RenderSize = { width: 0, height: 0, pixelRatio: 0 };
+  private budgetScale = 1;
+  private sizeDirty = true;
+  private rect = { left: 0, top: 0, width: 1, height: 1 };
+
+  private reduced = false;
+  private dark = false;
+  private fine = false;
+  private reducedTransparency = false;
+  private readonly still: StillRequest | null;
+  private stillFrame = 0;
+  private introElapsedMs = 0;
+  private readonly pointer = new Smoothed2(-1, -1);
+  private pointerKnown = false;
+  private colorCache = new Map<string, Oklab>();
+  private extras = new Map<string, Record<string, unknown>>();
+  private bound = new Map<string, Record<string, BoundValue>>();
+
+  private compileMs = 0;
+  private frameTimes: number[] = [];
+  private fence: { sync: WebGLSync; start: number } | null = null;
+  private readonly probeEntry: ProbeCanvas;
+  private cleanups: (() => void)[] = [];
+  private uses = { pointer: false, scroll: false };
+
+  constructor(
+    private readonly container: HTMLElement,
+    options: MountOptions,
+  ) {
+    this.id = options.id ?? `effect-${nextCanvas++}`;
+    this.host = options.host ?? container;
+    this.nodes = options.nodes;
+    this.layers = flattenLayers(this.nodes);
+    this.planner = options.planner ?? peers.planTree;
+    this.scene = options.scene;
+    this.seed = options.seed ?? 0;
+    this.colors = options.colors ?? { resolve: peers.resolveColor, watch: peers.watchTheme, isDark: peers.isDark };
+    this.onChange = options.onChange;
+    this.bindings = new BindingSet(this.nodes);
+    this.still = stillRequest();
+    this.clock = new FrameClock(this.frame, options.scheduler ?? browserScheduler);
+    this.clock.gates.paused = Boolean(options.paused);
+    this.probeEntry = this.makeProbeEntry();
+    this.applyTiming();
+    this.watch();
+    if (!webgl2Available()) markPageFailure("no-webgl2");
+    this.setState(pageFailure() ? "unavailable" : "poster");
+    if (this.still) {
+      // verify: render once, wherever the canvas is.
+      this.near = true;
+      this.far = false;
+      this.clock.set({ still: true, onScreen: true });
+      this.clock.seek(this.still.frame);
+    }
+    if (!pageFailure() && this.near) policy.request(this);
+  }
+
+  get state(): CanvasState {
+    return this._state;
+  }
+
+  // ---- public ----------------------------------------------------------------------------------------
+
+  update(nodes: LayerNode[], opts: { scene?: string; seed?: number } = {}): void {
+    if (this.destroyed) return;
+    this.nodes = nodes;
+    this.layers = flattenLayers(nodes);
+    this.bindings.reset(nodes);
+    if ("scene" in opts) this.scene = opts.scene;
+    if (opts.seed !== undefined) this.seed = opts.seed;
+    this.applyTiming();
+    this.sizeDirty = true;
+    this.cacheDirty = true;
+    if (this.gl && !this.gaveUp) this.replan();
+    else if (this.compileFailed) {
+      // A new tree may compile: try again (an author fixing an effect while the page is open).
+      this.compileFailed = false;
+      this.setState("poster");
+      if (this.near && !pageFailure() && !this.gaveUp) policy.request(this);
+    }
+    this.clock.invalidate();
+  }
+
+  setPaused(paused: boolean): void {
+    this.clock.set({ paused });
+    if (this._state === "live" || this._state === "paused") this.setState(paused ? "paused" : "live");
+  }
+
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.clock.destroy();
+    for (const c of this.cleanups) c();
+    this.cleanups = [];
+    policy.release(this);
+    this.releaseGL(true);
+  }
+
+  // ---- context policy ---------------------------------------------------------------------------------
+
+  grant(): void {
+    if (this.destroyed) return;
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.dataset.slot = "effect-canvas";
+    Object.assign(canvas.style, {
+      position: "absolute",
+      inset: "0",
+      width: "100%",
+      height: "100%",
+      display: "block",
+      borderRadius: "inherit",
+      pointerEvents: "none",
+      contain: "strict",
+      opacity: "0",
+    } satisfies Partial<CSSStyleDeclaration>);
+    const gl = createContext(canvas);
+    if (!gl) {
+      policy.release(this);
+      this.setState("unavailable");
+      return;
+    }
+    canvas.addEventListener("webglcontextlost", this.onLost);
+    canvas.addEventListener("webglcontextrestored", this.onRestored);
+    this.container.prepend(canvas);
+    this.canvas = canvas;
+    this.gl = gl;
+    this.build();
+  }
+
+  revoke(): void {
+    this.releaseGL(true);
+    if (!this.destroyed && this._state !== "unavailable") this.setState("poster");
+  }
+
+  // ---- building ---------------------------------------------------------------------------------------
+
+  private build(): void {
+    const gl = this.gl!;
+    this.floatTargets = enableFloatTargets(gl);
+    this.vao = gl.createVertexArray();
+    this.targets.clear();
+    this.active = null;
+    this.pending = null;
+    this.sizeDirty = true;
+    this.cacheDirty = true;
+    if (checkOutOfMemory(gl)) {
+      this.fail("out of memory");
+      return;
+    }
+    this.replan();
+    this.clock.set({ ready: true });
+  }
+
+  private env(): CompileEnv {
+    const env: CompileEnv & { reducedTransparency: boolean } = {
+      coarse: deviceEnv().coarse,
+      floatTargets: this.floatTargets,
+      reducedTransparency: this.reducedTransparency,
+    };
+    return env;
+  }
+
+  /** Plan the tree and start compiling; the current program keeps drawing until the new one is ready. */
+  private replan(): void {
+    const gl = this.gl!;
+    let plan: Plan;
+    try {
+      plan = this.planner(this.nodes, this.env());
+    } catch (error) {
+      this.reportError(error);
+      if (!this.active) this.fail("compile");
+      return;
+    }
+    // Keep the governor's history across re-plans (a parent re-render is a re-plan); a new tier may switch it.
+    const governed = plan.tier === "T2" || plan.tier === "T3";
+    if (this.governor.enabled !== governed) this.governor = new Governor(governed);
+    this.clock.setContinuous(plan.animated);
+    this.applyRates(plan);
+    if (this.active && this.active.plan.key === plan.key) {
+      this.active.plan = plan;
+      this.active.passes.forEach((p, i) => (p.spec = plan.passes[i]));
+      this.writeAttributes(plan);
+      return;
+    }
+    if (this.pending) this.releasePlan(this.pending);
+    const now = performance.now();
+    const passes = plan.passes.map<PassRuntime>((spec) => ({
+      spec,
+      entry: programs.acquire(gl, `${plan.key}#${spec.id}`, spec.fragment, now),
+      block: null,
+      samplers: [],
+      noise: null,
+      cached: false,
+    }));
+    const history = new Set(plan.passes.flatMap((p) => p.inputs.filter((i) => i.from.startsWith("prev:")).map((i) => i.from.slice(5))));
+    this.pending = { plan, passes, history };
+    this.compileStarted = now;
+    if (!this.active) this.setState("compiling");
+    this.writeAttributes(plan);
+    this.clock.invalidate();
+  }
+
+  private compileStarted = 0;
+
+  /** Poll a pending plan; swap it in when every pass is ready. */
+  private pollPending(now: number): void {
+    const gl = this.gl!;
+    const p = this.pending!;
+    let ready = true;
+    for (const pass of p.passes) {
+      const status = programs.poll(gl, pass.entry, now);
+      if (status === "failed") {
+        this.reportError(new Error(`Effect program "${pass.spec.id}" failed to compile:\n${pass.entry.error}`));
+        this.releasePlan(p);
+        this.pending = null;
+        if (!this.active) this.fail("compile");
+        return;
+      }
+      if (status !== "ready") ready = false;
+    }
+    if (!ready) return;
+    for (const pass of p.passes) {
+      const prog = pass.entry.program;
+      const index = gl.getUniformBlockIndex(prog, "U");
+      if (index !== gl.INVALID_INDEX) gl.uniformBlockBinding(prog, index, 0);
+      pass.block = new UniformBlock(gl, pass.spec.block);
+      pass.samplers = pass.spec.inputs.map((i) => gl.getUniformLocation(prog, i.sampler));
+      pass.noise = gl.getUniformLocation(prog, "u_noise");
+      if (pass.noise && !this.noiseTexture) this.noiseTexture = createNoiseTexture(gl);
+    }
+    if (this.active) this.releasePlan(this.active);
+    this.active = p;
+    this.pending = null;
+    this.compileMs = performance.now() - this.compileStarted;
+    this.disposeTargets();
+    this.sizeDirty = true;
+    this.cacheDirty = true;
+    this.setState(this.still ? "still" : this.clock.gates.paused ? "paused" : "live");
+  }
+
+  private releasePlan(p: ActivePlan): void {
+    const gl = this.gl;
+    for (const pass of p.passes) {
+      pass.block?.dispose();
+      if (gl) programs.release(gl, `${p.plan.key}#${pass.spec.id}`);
+    }
+  }
+
+  // ---- frame ------------------------------------------------------------------------------------------
+
+  private readonly frame = (tick: FrameTick): boolean => {
+    const gl = this.gl;
+    if (!gl || gl.isContextLost()) return false;
+    if (this.pending) this.pollPending(tick.now);
+    if (!this.active) return this.pending !== null;
+    if (!tick.draw) return this.pending !== null;
+    const start = performance.now();
+    if (!this.clock.gates.paused) this.introElapsedMs += tick.dt;
+    const settling = this.draw(gl, tick);
+    if (!this.fence && !this.still) {
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (sync) {
+        this.fence = { sync, start };
+        this.fenceTimer = setTimeout(this.pollFence, 0);
+      }
+      gl.flush();
+    }
+    if (this.still || this.clock.gates.paused) return this.pending !== null;
+    return settling || this.pending !== null;
+  };
+
+  private fenceTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * Frame time is CPU + GPU: from the start of the frame to its fence signalling. WebGL cannot wait on a fence,
+   * so it is polled on short timers (a few ms apart) rather than on the next rAF, which would round every frame
+   * up to the display interval.
+   */
+  private readonly pollFence = (): void => {
+    this.fenceTimer = null;
+    if (!this.gl || !this.fence || this.gl.isContextLost()) return;
+    if (!this.readFence(performance.now())) this.fenceTimer = setTimeout(this.pollFence, 1);
+  };
+
+  /** Returns true when the fence signalled (or there is none). */
+  private readFence(now: number): boolean {
+    const gl = this.gl!;
+    const f = this.fence;
+    if (!f) return true;
+    if (gl.getSyncParameter(f.sync, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+    gl.deleteSync(f.sync);
+    this.fence = null;
+    const ms = Math.max(0, now - f.start);
+    this.frameTimes.push(ms);
+    if (this.frameTimes.length > FRAME_SAMPLES) this.frameTimes.shift();
+    if (this.governor.record(ms)) {
+      this.sizeDirty = true;
+      this.clock.invalidate();
+    }
+    return true;
+  }
+
+  /** Draw every pass; returns true while a binding is still settling. */
+  private draw(gl: WebGL2RenderingContext, tick: FrameTick): boolean {
+    const active = this.active!;
+    if (this.sizeDirty) this.applySize();
+    if (this.size.width === 0) return false;
+
+    const scrollRead = readScroll(tick.now);
+    const progressOf = (scene?: string): number => {
+      if (this.still) return this.still.progress;
+      const id = scene ?? this.scene ?? `canvas:${this.id}`;
+      return sceneProgress(id, scrollRead.y) ?? 0;
+    };
+    const pointerTarget = this.pointerUv();
+    // Paused: the canvas keeps its frame, so nothing eases on.
+    const dt = this.clock.gates.paused ? 0 : tick.dt;
+    let settling = false;
+    if (pointerTarget) {
+      if (!this.pointerKnown) this.pointer.jump(pointerTarget[0], pointerTarget[1]);
+      else if (this.pointer.step(pointerTarget[0], pointerTarget[1], dt, DEFAULT_TAU_MS)) settling = true;
+      this.pointerKnown = true;
+    } else {
+      this.pointer.jump(-1, -1);
+      this.pointerKnown = false;
+    }
+    const held = this.reduced || this.still !== null;
+    const resolved = this.bindings.resolve({
+      dtMs: dt,
+      time: this.clock.time,
+      reduced: held,
+      pointer: pointerTarget ? [clamp01(pointerTarget[0]), clamp01(pointerTarget[1])] : null,
+      scrollY: scrollRead.y,
+      scrollVelocity: scrollRead.velocity,
+      progress: progressOf,
+      introElapsedMs: held ? Infinity : this.introElapsedMs,
+    });
+    this.bound = resolved.values;
+    if (resolved.settling) settling = true;
+
+    const m = this.measured!;
+    const ctx: CtxValues = {
+      res: [m.cssWidth, m.cssHeight],
+      aspect: m.cssWidth / Math.max(1, m.cssHeight),
+      time: this.clock.time,
+      seed: this.seed,
+      reveal: revealValue(this.introElapsedMs, held),
+      progress: this.scene || this.still ? progressOf() : 0,
+      pointer: this.pointerKnown ? [this.pointer.x, this.pointer.y] : [-1, -1],
+      dark: this.dark ? 1 : 0,
+      pixelRatio: this.size.pixelRatio,
+      renderRes: [this.size.width, this.size.height],
+    };
+    if (!held && ctx.reveal < 1) settling = true;
+    this.runCpu(ctx, tick);
+    const sources = this.sources(ctx);
+
+    gl.bindVertexArray(this.vao);
+    gl.disable(gl.BLEND);
+    for (const pass of active.passes) {
+      const spec = pass.spec;
+      const reusable = spec.cacheable && spec.target !== "screen" && !this.cacheDirty && pass.cached && !this.dynamic(spec);
+      if (reusable) continue;
+      const target = spec.target === "screen" ? null : this.target(spec, active.history.has(spec.id));
+      const out = target instanceof PingPong ? target.write : target;
+      const [w, h] = out ? [out.width, out.height] : [this.size.width, this.size.height];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.framebuffer : null);
+      gl.viewport(0, 0, w, h);
+      gl.useProgram(pass.entry.program);
+      pass.block?.upload(sources);
+      let unit = 0;
+      spec.inputs.forEach((input, i) => {
+        const tex = this.inputTexture(input.from);
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        if (pass.samplers[i]) gl.uniform1i(pass.samplers[i], unit);
+        unit++;
+      });
+      if (pass.noise && this.noiseTexture) {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, this.noiseTexture);
+        gl.uniform1i(pass.noise, unit);
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (out) updateMipmaps(gl, out);
+      pass.cached = true;
+    }
+    for (const t of this.targets.values()) if (t instanceof PingPong) t.swap();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.cacheDirty = false;
+    if (this.canvas && this.canvas.style.opacity !== "1") this.canvas.style.opacity = "1";
+    return settling;
+  }
+
+  /** Whether a pass reads something that changes per frame (so caching it would freeze it). */
+  private dynamic(spec: PassSpec): boolean {
+    return spec.block.fields.some((f) => {
+      const s = f.source;
+      if (s.kind === "ctx") return s.field === "time" || s.field === "pointer" || s.field === "progress" || s.field === "reveal";
+      if (s.kind === "extra") return true;
+      if (s.kind === "common") return false;
+      return this.bound.get(s.layer)?.[s.prop] !== undefined;
+    });
+  }
+
+  private target(spec: PassSpec, history: boolean): Target | PingPong {
+    const gl = this.gl!;
+    let t = this.targets.get(spec.id);
+    if (t) return t;
+    const fmt = spec.target === "screen" ? null : spec.target;
+    const format = fmt?.format === "rgba16f" && this.floatTargets ? "rgba16f" : "rgba8";
+    const [w, h] = passSize(this.size, spec.scale);
+    const make = () => createTarget(gl, w, h, format, Boolean(fmt?.mipmaps));
+    t = history ? new PingPong(make(), make()) : make();
+    this.targets.set(spec.id, t);
+    if (checkOutOfMemory(gl)) this.fail("out of memory");
+    return t;
+  }
+
+  private inputTexture(from: string): WebGLTexture | null {
+    if (from.startsWith("prev:")) {
+      const t = this.targets.get(from.slice(5));
+      return t instanceof PingPong ? t.read.texture : (t?.texture ?? null);
+    }
+    const t = this.targets.get(from);
+    return t instanceof PingPong ? t.write.texture : (t?.texture ?? null);
+  }
+
+  private disposeTargets(): void {
+    const gl = this.gl;
+    if (gl && !gl.isContextLost()) {
+      for (const t of this.targets.values()) {
+        if (t instanceof PingPong) {
+          deleteTarget(gl, t.read);
+          deleteTarget(gl, t.write);
+        } else deleteTarget(gl, t);
+      }
+    }
+    this.targets.clear();
+    if (this.active) for (const p of this.active.passes) p.cached = false;
+  }
+
+  private runCpu(ctx: CtxValues, tick: FrameTick): void {
+    this.extras.clear();
+    const frame: FrameInfo = {
+      time: ctx.time,
+      frame: this.clock.elapsedMs,
+      dt: tick.dt,
+      seed: ctx.seed,
+      progress: ctx.progress,
+      reveal: ctx.reveal,
+      pointer: ctx.pointer,
+      res: ctx.res,
+      dark: ctx.dark,
+    };
+    for (const node of this.layers.values()) {
+      if (!node.effect.cpu) continue;
+      const props: Record<string, unknown> = { seed: this.seed };
+      for (const name of Object.keys(node.effect.props)) props[name] = this.propValue(node.id, name);
+      try {
+        this.extras.set(node.id, node.effect.cpu(props, frame) ?? {});
+      } catch (error) {
+        this.reportError(error);
+      }
+    }
+  }
+
+  private propValue(layer: string, prop: string): unknown {
+    const b = this.bound.get(layer)?.[prop];
+    if (b !== undefined) return b;
+    const node = this.layers.get(layer);
+    if (!node) return undefined;
+    const schema = node.effect.props[prop];
+    let v = prop in node.props ? node.props[prop] : schema?.default;
+    const range = propRange(schema);
+    if (typeof v === "number" && range) v = Math.min(range[1], Math.max(range[0], v));
+    if (typeof v === "number" && schema?.type === "int") v = Math.round(v);
+    return v;
+  }
+
+  private sources(ctx: CtxValues): ValueSources {
+    return {
+      ctx,
+      prop: (layer, prop) => this.propValue(layer, prop),
+      extra: (layer, name) => this.extras.get(layer)?.[name],
+      common: (layer, field) => {
+        const c = this.layers.get(layer)?.common;
+        if (!c) return field === "rotate" ? 0 : 1;
+        if (field === "opacity") return Math.min(1, Math.max(0, c.opacity));
+        return field === "rotate" ? (c.transform?.rotate ?? 0) : (c.transform?.scale ?? 1);
+      },
+      options: (layer, prop) => propOptions(this.layers.get(layer)?.effect.props[prop]),
+      color: (token) => {
+        let c = this.colorCache.get(token);
+        if (!c) {
+          try {
+            c = this.colors.resolve(token, this.container);
+          } catch (error) {
+            this.reportError(error);
+            c = { L: 0, a: 0, b: 0, alpha: 0 };
+          }
+          this.colorCache.set(token, c);
+        }
+        return c;
+      },
+    };
+  }
+
+  // ---- sizing -----------------------------------------------------------------------------------------
+
+  private applySize(): void {
+    this.sizeDirty = false;
+    const m = this.measured;
+    if (!m || !this.canvas) return;
+    const cap = dprCap(this.nodes);
+    this.budgetScale = budget.set(this, desiredPixels(m, cap), (scale) => {
+      this.budgetScale = scale;
+      this.sizeDirty = true;
+      this.clock.invalidate();
+    });
+    const next = renderSize(m, { cap, budgetScale: this.budgetScale, governorScale: this.governor.scale });
+    if (next.width !== this.size.width || next.height !== this.size.height) {
+      this.canvas.width = next.width;
+      this.canvas.height = next.height;
+      this.disposeTargets();
+      this.cacheDirty = true;
+    }
+    this.size = next;
+  }
+
+  private onSize = (m: MeasuredSize): void => {
+    this.measured = m;
+    this.measureRect();
+    this.sizeDirty = true;
+    this.clock.invalidate();
+  };
+
+  private measureRect(): void {
+    const r = this.container.getBoundingClientRect();
+    this.rect = { left: r.left, top: r.top, width: Math.max(1, r.width), height: Math.max(1, r.height) };
+  }
+
+  /** The pointer over this canvas in uv (y up), unclamped; null without a fine pointer on the page. */
+  private pointerUv(): [number, number] | null {
+    if (!this.fine || this.reduced || this.still || !this.uses.pointer) return null;
+    const s = pointerSample();
+    if (!s.inside || s.version === 0) return null;
+    return [(s.x - this.rect.left) / this.rect.width, 1 - (s.y - this.rect.top) / this.rect.height];
+  }
+
+  // ---- watching ---------------------------------------------------------------------------------------
+
+  private watch(): void {
+    const el = this.container;
+    const on = (target: EventTarget, type: string, fn: EventListener, opts?: AddEventListenerOptions) => {
+      target.addEventListener(type, fn, opts);
+      this.cleanups.push(() => target.removeEventListener(type, fn, opts));
+    };
+    const io = (margin: string, fn: (hit: boolean) => void) => {
+      if (typeof IntersectionObserver !== "function") return fn(true);
+      const o = new IntersectionObserver((es) => fn(es[es.length - 1].isIntersecting), { rootMargin: margin });
+      o.observe(el);
+      this.cleanups.push(() => o.disconnect());
+    };
+    if (!this.still) {
+      io("0px", (hit) => this.clock.set({ onScreen: hit }));
+      io(NEAR_MARGIN, (hit) => {
+        this.near = hit;
+        if (hit && !this.gl && !this.gaveUp && !this.compileFailed && !pageFailure()) policy.request(this);
+        else policy.changed(this);
+      });
+      io(FAR_MARGIN, (hit) => {
+        this.far = !hit;
+        policy.changed(this);
+      });
+    }
+    if (typeof ResizeObserver === "function") this.cleanups.push(observeSize(el, this.onSize));
+    if (typeof document !== "undefined") {
+      const vis = () => this.clock.set({ pageVisible: document.visibilityState !== "hidden" });
+      on(document, "visibilitychange", vis);
+      vis();
+    }
+    const mq = (query: string, fn: () => void) => {
+      if (typeof matchMedia !== "function") return;
+      const list = matchMedia(query);
+      list.addEventListener?.("change", fn);
+      this.cleanups.push(() => list.removeEventListener?.("change", fn));
+    };
+    const motion = () => {
+      const reduced = readReduced(el);
+      if (reduced === this.reduced && this.clock.gates.reduced === reduced) return;
+      this.reduced = reduced;
+      this.clock.set({ reduced });
+      if (reduced && !this.still) this.clock.seek(this.stillFrame);
+      this.applyRates(this.active?.plan ?? this.pending?.plan ?? null);
+      this.notify();
+    };
+    const theme = () => {
+      this.dark = this.readDark();
+      this.colorCache.clear();
+      this.cacheDirty = true;
+      this.clock.invalidate();
+    };
+    const pointerKind = () => {
+      this.fine = isFinePointer();
+      this.applyRates(this.active?.plan ?? this.pending?.plan ?? null);
+      budget.update();
+    };
+    const transparency = () => {
+      const next = matches("(prefers-reduced-transparency: reduce)");
+      if (next === this.reducedTransparency) return;
+      this.reducedTransparency = next;
+      if (next) this.host.dataset.reducedTransparency = "";
+      else delete this.host.dataset.reducedTransparency;
+      if (this.gl) this.replan();
+    };
+    motion();
+    theme();
+    pointerKind();
+    transparency();
+    mq("(prefers-reduced-motion: reduce)", motion);
+    mq("(prefers-color-scheme: dark)", theme);
+    mq("(pointer: coarse)", pointerKind);
+    mq("(hover: hover) and (pointer: fine)", pointerKind);
+    mq("(prefers-reduced-transparency: reduce)", transparency);
+    if (typeof MutationObserver === "function" && typeof document !== "undefined") {
+      const mo = new MutationObserver((records) => {
+        if (records.some((r) => r.attributeName === "data-motion")) motion();
+        if (records.some((r) => r.attributeName === "data-color-scheme")) theme();
+      });
+      mo.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["data-motion", "data-color-scheme"] });
+      this.cleanups.push(() => mo.disconnect());
+    }
+    try {
+      this.cleanups.push(this.colors.watch(el, theme));
+    } catch {
+      // No theme watcher: the MutationObserver and the color-scheme query above still catch scheme changes.
+    }
+    // Scroll: only invalidates; the frame reads scrollY once. The canvas's own rect is re-measured here,
+    // outside the frame loop, for the pointer's uv.
+    on(window, "scroll", () => {
+      if (this.uses.pointer && this.fine) this.measureRect();
+      if (this.uses.scroll) this.clock.invalidate();
+    }, { passive: true });
+    const entry = this.probeEntry;
+    this.cleanups.push(
+      registerProbe({
+        entry,
+        get contexts() {
+          return entry.contexts;
+        },
+        loseContext: () => this.simulateLoss(),
+      }),
+    );
+  }
+
+  /** Frame rate, pointer and scroll subscriptions from the plan's fields and the live bindings. */
+  private applyRates(plan: Plan | null): void {
+    const fields = plan ? plan.passes.flatMap((p) => p.block.fields) : [];
+    const ctxUses = (name: string) => fields.some((f) => f.source.kind === "ctx" && f.source.field === name);
+    const live = this.bindings.liveKinds({ reduced: this.reduced || this.still !== null, fine: this.fine });
+    const usesPointer = ctxUses("pointer") || this.bindings.kinds.has("pointer");
+    const usesScroll = ctxUses("progress") || this.bindings.kinds.has("scroll") || this.bindings.kinds.has("scroll-velocity");
+    this.setUses(usesPointer, usesScroll);
+    const fast = (live.has("pointer") || (ctxUses("pointer") && this.fine && !this.reduced)) || live.has("scroll") || live.has("scroll-velocity") || (ctxUses("progress") && !this.reduced);
+    this.clock.setFps(fast ? 60 : 30);
+  }
+
+  private pointerOff: (() => void) | null = null;
+  private sceneOff: (() => void) | null = null;
+
+  private setUses(pointer: boolean, scroll: boolean): void {
+    this.uses = { pointer, scroll };
+    if (pointer && !this.pointerOff) {
+      this.pointerOff = subscribePointer(() => {
+        if (!this.clock.gates.paused) this.clock.invalidate();
+      });
+      this.cleanups.push(() => this.pointerOff?.());
+    } else if (!pointer && this.pointerOff) {
+      this.pointerOff();
+      this.pointerOff = null;
+    }
+    // A scroll binding without a scene follows the canvas through the viewport.
+    const needsOwn = scroll && !this.scene && this.bindings.scenes.some((s) => s === undefined);
+    if (needsOwn && !this.sceneOff) {
+      this.sceneOff = registerScene(`canvas:${this.id}`, this.container, "pass");
+      this.cleanups.push(() => this.sceneOff?.());
+    } else if (!needsOwn && this.sceneOff) {
+      this.sceneOff();
+      this.sceneOff = null;
+    }
+  }
+
+  private applyTiming(): void {
+    const t = stillTiming(this.nodes);
+    this.stillFrame = t.frame;
+    this.clock.offsetMs = t.offset;
+    if (this.still) this.clock.seek(this.still.frame);
+    else if (this.reduced) this.clock.seek(this.stillFrame);
+    this.host.dataset.tier = highestTier(this.nodes);
+  }
+
+  // ---- loss and release -------------------------------------------------------------------------------
+
+  private readonly onLost = (e: Event): void => {
+    e.preventDefault();
+    if (this.releasing) return;
+    const gl = this.gl;
+    if (gl) programs.forget(gl);
+    this.dropGLState();
+    this.clock.set({ ready: false });
+    if (this.losses.record(performance.now())) {
+      this.gaveUp = true;
+      this.setState("unavailable");
+      policy.release(this);
+    } else {
+      this.setState("poster");
+    }
+  };
+
+  private readonly onRestored = (): void => {
+    if (this.gaveUp || this.destroyed || !this.gl) return;
+    this.build();
+  };
+
+  private simulateLoss(): void {
+    const gl = this.gl;
+    const ext = gl?.getExtension("WEBGL_lose_context");
+    if (!gl || !ext) return;
+    ext.loseContext();
+    setTimeout(() => {
+      if (this.gl === gl && !this.gaveUp && !this.destroyed) ext.restoreContext();
+    }, RESTORE_AFTER_MS);
+  }
+
+  /** Forget GL objects without calling GL (the context is gone). */
+  private dropGLState(): void {
+    if (this.active) for (const p of this.active.passes) p.block = null;
+    if (this.pending) for (const p of this.pending.passes) p.block = null;
+    this.active = null;
+    this.pending = null;
+    this.targets.clear();
+    this.vao = null;
+    this.noiseTexture = null;
+    this.fence = null;
+    if (this.fenceTimer !== null) clearTimeout(this.fenceTimer);
+    this.fenceTimer = null;
+    this.size = { width: 0, height: 0, pixelRatio: 0 };
+    if (this.canvas) this.canvas.style.opacity = "0";
+  }
+
+  /** Give the context back (to the policy, or on unmount): free GL and remove the canvas. */
+  private releaseGL(lose: boolean): void {
+    const gl = this.gl;
+    const canvas = this.canvas;
+    this.clock.set({ ready: false });
+    budget.remove(this);
+    if (gl && !gl.isContextLost()) {
+      if (this.active) this.releasePlan(this.active);
+      if (this.pending) this.releasePlan(this.pending);
+      this.disposeTargets();
+      if (this.fence) gl.deleteSync(this.fence.sync);
+    }
+    if (gl) programs.forget(gl);
+    this.dropGLState();
+    if (canvas) {
+      canvas.removeEventListener("webglcontextlost", this.onLost);
+      canvas.removeEventListener("webglcontextrestored", this.onRestored);
+      this.releasing = true;
+      if (lose && gl && !gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
+      this.releasing = false;
+      canvas.remove();
+    }
+    this.canvas = null;
+    this.gl = null;
+  }
+
+  private fail(reason: "compile" | "out of memory"): void {
+    if (reason === "out of memory") markPageFailure("out-of-memory");
+    else this.compileFailed = true;
+    policy.release(this);
+    this.releaseGL(true);
+    this.setState("unavailable");
+  }
+
+  private readDark(): boolean {
+    if (this.colors.isDark) {
+      try {
+        return this.colors.isDark(this.container);
+      } catch {
+        // Fall through to the attribute and the media query.
+      }
+    }
+    return schemeIsDark(this.container);
+  }
+
+  private reported = new Set<string>();
+  private reportError(error: unknown): void {
+    const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    if (this.reported.has(text)) return;
+    this.reported.add(text);
+    console.error(`[effects] ${this.id}:`, error);
+  }
+
+  // ---- state ------------------------------------------------------------------------------------------
+
+  private setState(state: CanvasState): void {
+    this._state = state;
+    this.host.dataset.state = state;
+    if (this.canvas && state !== "live" && state !== "still" && state !== "paused") this.canvas.style.opacity = "0";
+    this.notify();
+  }
+
+  private writeAttributes(plan: Plan): void {
+    this.host.dataset.passes = String(plan.passes.length);
+    this.host.dataset.tier = plan.tier;
+    this.notify();
+  }
+
+  private notify(): void {
+    if (this.destroyed) return;
+    const plan = this.active?.plan ?? this.pending?.plan;
+    this.onChange?.({
+      state: this._state,
+      movesOnItsOwn: this.clock.movesOnItsOwn,
+      passes: plan?.passes.length ?? 0,
+      tier: plan?.tier ?? highestTier(this.nodes),
+    });
+  }
+
+  private makeProbeEntry(): ProbeCanvas {
+    const self = this;
+    return {
+      id: this.id,
+      get state() {
+        return self._state;
+      },
+      get tier() {
+        return self.active?.plan.tier ?? highestTier(self.nodes);
+      },
+      get passes() {
+        return self.active?.plan.passes.length ?? 0;
+      },
+      get cost() {
+        return self.active?.plan.cost ?? 0;
+      },
+      get renderScale() {
+        return Math.round(self.budgetScale * self.governor.scale * 1000) / 1000;
+      },
+      get pixels() {
+        return self.canvas ? self.canvas.width * self.canvas.height : 0;
+      },
+      get contexts() {
+        return self.gl && !self.gl.isContextLost() ? 1 : 0;
+      },
+      get compileMs() {
+        return Math.round(self.compileMs * 10) / 10;
+      },
+      get frameMs() {
+        if (self.frameTimes.length === 0) return null;
+        return Math.round((self.frameTimes.reduce((a, b) => a + b, 0) / self.frameTimes.length) * 10) / 10;
+      },
+      get idle() {
+        return self.clock.idle;
+      },
+    };
+  }
+}
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+export function mountEffect(container: HTMLElement, options: MountOptions): EffectHandle {
+  return new EffectMount(container, options);
+}
