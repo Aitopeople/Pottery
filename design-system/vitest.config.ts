@@ -15,7 +15,7 @@ export default defineConfig({
     // One jsdom per worker instead of one per file, each file still in its own VM context. Building
     // jsdom 61 times was half the run: 77 s → 35 s for these tests.
     pool: "vmThreads",
-    include: ["components/**/*.test.tsx", "components/**/*.test.ts", "test/**/*.test.tsx"],
+    include: ["{components,effects,recipes}/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
     // Tests that start a browser run in the root config's `slow` project.
     exclude: [...configDefaults.exclude, "**/*.slow.test.ts"],
     setupFiles: ["./test/setup.ts"],
