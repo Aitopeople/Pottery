@@ -1,0 +1,27 @@
+{
+  "name": "parallax-depth",
+  "title": "Parallax depth",
+  "description": "Three decorative layers move at different rates as a section passes; text and controls never move",
+  "i18n": {
+    "ko": {
+      "title": "시차 깊이",
+      "description": "구획이 지나갈 때 장식 레이어 셋이 서로 다른 속도로 움직인다. 글과 컨트롤은 움직이지 않는다"
+    }
+  },
+  "registryDependencies": ["scroll-scene", "utils"],
+  "files": [
+    { "path": "parallax-depth.tsx", "target": "recipes/parallax-depth.tsx", "type": "registry:ui" },
+    { "path": "parallax-depth.stories.tsx", "target": "recipes/parallax-depth.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "light",
+      "loops": false,
+      "scroll": true,
+      "needs": []
+    }
+  }
+}
