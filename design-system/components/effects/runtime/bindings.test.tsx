@@ -78,10 +78,59 @@ describe("bindings", () => {
     expect(set.resolve(frame({ pointer: [1, 0] })).settling).toBe(false);
   });
 
-  it("pointer: xy gives a vec2; reduced motion gives to[0]", () => {
-    const set = new BindingSet([layer({ shift: { bind: "pointer", axis: "xy", to: [-1, 1] } }, { shift: { type: "vec2", default: [0, 0] } })]);
-    expect(value(set, frame({ pointer: [1, 0.5] }), "shift")).toEqual([1, 0]);
-    expect(value(set, frame({ pointer: [1, 0.5], reduced: true }), "shift")).toEqual([-1, -1]);
+  it("pointer on a vec2: follows on both axes and rests at the prop's default, axis by axis", () => {
+    const origin: Record<string, PropSpec> = { origin: { type: "vec2", default: [0.5, 1.1], range: [-0.5, 1.5] } };
+    const set = new BindingSet([layer({ origin: { bind: "pointer", axis: "xy", to: [0, 1], smoothing: 100 } }, origin)]);
+    const at = (f: BindingFrame) => value(set, f, "origin") as [number, number];
+    // No pointer yet (touch, the first frame): the default, not (to[0], to[0]).
+    expect(at(frame())).toEqual([0.5, 1.1]);
+    // The pointer arrives: ease from rest toward it.
+    const k = smoothingFactor(16, 100);
+    const [x, y] = at(frame({ pointer: [1, 0] }));
+    expect(x).toBeCloseTo(0.5 + 0.5 * k);
+    expect(y).toBeCloseTo(1.1 - 1.1 * k);
+    for (let i = 0; i < 200; i++) set.resolve(frame({ pointer: [1, 0] }));
+    expect(at(frame({ pointer: [1, 0] }))).toEqual([1, 0]);
+    // It leaves: ease back to rest, and settle there.
+    expect(set.resolve(frame()).settling).toBe(true);
+    for (let i = 0; i < 200; i++) set.resolve(frame());
+    expect(at(frame())).toEqual([0.5, 1.1]);
+    expect(set.resolve(frame()).settling).toBe(false);
+    // Reduced motion is the rest value at once.
+    set.resolve(frame({ pointer: [1, 0] }));
+    expect(at(frame({ pointer: [1, 0], reduced: true }))).toEqual([0.5, 1.1]);
+  });
+
+  it("pointer on a vec2: an axis the binding does not name keeps the prop's default", () => {
+    const origin: Record<string, PropSpec> = { origin: { type: "vec2", default: [0.5, 1.1] } };
+    const lean = new BindingSet([layer({ origin: { bind: "pointer", axis: "x", to: [0.35, 0.65] } }, origin)]);
+    const [x, y] = value(lean, frame({ pointer: [1, 0.2] }), "origin") as [number, number];
+    expect(x).toBeCloseTo(0.65);
+    expect(y).toBeCloseTo(1.1);
+    const [rx, ry] = value(new BindingSet([layer({ origin: { bind: "pointer", axis: "y", to: [0, 2] } }, origin)]), frame(), "origin") as [number, number];
+    expect(rx).toBeCloseTo(0.5);
+    expect(ry).toBeCloseTo(1.1);
+  });
+
+  it("pointer on a number: rests at to[0]; xy reads x", () => {
+    const set = new BindingSet([layer({ amount: { bind: "pointer", axis: "xy", to: [-1, 1] } })]);
+    expect(value(set, frame())).toBe(-1);
+    expect(value(set, frame({ pointer: [1, 0.5], reduced: true }))).toBe(-1);
+    const fresh = new BindingSet([layer({ amount: { bind: "pointer", axis: "xy", to: [-1, 1] } })]);
+    expect(value(fresh, frame({ pointer: [1, 0.25] }))).toBe(1);
+  });
+
+  it("one number on a vec2 goes to both axes: scroll, intro, scroll-velocity", () => {
+    const size: Record<string, PropSpec> = { size: { type: "vec2", default: [0.6, 0.5] } };
+    const scroll = new BindingSet([layer({ size: { bind: "scroll", to: [0.2, 0.8] } }, size)]);
+    expect(value(scroll, frame({ progress: () => 0.5 }), "size")).toEqual([0.5, 0.5]);
+    expect(value(scroll, frame({ reduced: true }), "size")).toEqual([0.8, 0.8]);
+    const intro = new BindingSet([layer({ size: { bind: "intro", to: [0, 1], ease: "linear" } }, size)]);
+    expect(value(intro, frame({ introElapsedMs: INTRO_FAST_MS / 2 }), "size")).toEqual([0.5, 0.5]);
+    const velocity = new BindingSet([layer({ size: { bind: "scroll-velocity", to: [0, 1] } }, size)]);
+    expect(value(velocity, frame({ scrollVelocity: VELOCITY_FULL }), "size")).toEqual([1, 1]);
+    const time = new BindingSet([layer({ size: { bind: "time", speed: 2 } }, size)]);
+    expect(value(time, frame({ time: 1 }), "size")).toEqual([2.6, 2.5]);
   });
 
   it("scroll: maps the scene's progress through `from`, `to` and the ease; reduced motion takes the end", () => {

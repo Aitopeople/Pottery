@@ -38,9 +38,9 @@ with a 3 s `firstFrameOffset`.
 
 - `intensity` ← `scroll`: the light grows as the section scrolls into place (story `ScrollBound`).
 - `intensity` / `spread` ← `intro`: the beam opens as the canvas first shows.
-- `origin` ← `pointer` (`axis: "xy"`): the source sits on the pointer. A pointer binding rests at `to[0]` on
-  both axes, so without a pointer (touch, reduced motion, a still) the source is at `(to[0], to[0])`, a corner
-  for `to: [0, 1]`. For a source that rests at the top and only leans toward the pointer, use `follow` instead.
+- `origin` ← `pointer` (`axis: "xy"`): the source sits on the pointer. Without a pointer (touch, reduced motion,
+  a still) it rests at `origin`'s default, above the top edge. With `axis: "x"` it only moves sideways. `follow`
+  gives the same sideways lean without a binding, from any `origin`.
 
 ## Light theme
 
