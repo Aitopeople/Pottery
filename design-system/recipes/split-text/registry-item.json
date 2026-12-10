@@ -1,0 +1,28 @@
+{
+  "name": "split-text",
+  "title": "Split text",
+  "description": "A heading that rises into place word by word (Korean 어절 by 어절) or grapheme by grapheme the first time it scrolls into view. Read as one sentence, never hidden once seen, whole under reduced motion",
+  "i18n": {
+    "ko": {
+      "title": "나눠 등장하는 글",
+      "description": "제목이 처음 화면에 들어올 때 어절이나 글자 단위로 차례로 떠오른다. 한 문장으로 읽히고, 이미 본 글은 숨기지 않으며, 동작 줄이기에서는 처음부터 온전하다"
+    }
+  },
+  "dependencies": ["motion@^15.0.2"],
+  "registryDependencies": ["utils", "motion-base", "motion-config"],
+  "files": [
+    { "path": "split-text.tsx", "target": "recipes/split-text.tsx", "type": "registry:ui" },
+    { "path": "split-text.stories.tsx", "target": "recipes/split-text.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "light",
+      "loops": false,
+      "scroll": true,
+      "needs": ["motion"]
+    }
+  }
+}
