@@ -20,6 +20,7 @@
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
       "@/components/ui/recipes/scroll-reveal": ["./recipes/scroll-reveal/scroll-reveal.tsx"],
       "@/components/ui/recipes/spotlight-card": ["./recipes/spotlight-card/spotlight-card.tsx"],
+      "@/components/ui/recipes/tilt-card": ["./recipes/tilt-card/tilt-card.tsx"],
       "@/components/ui/toggle": ["./components/toggle/toggle.base-ui.tsx"],
       "@/lib/effects": ["./components/effects/index.ts"],
       "@/lib/effects/*": ["./components/effects/*"],
