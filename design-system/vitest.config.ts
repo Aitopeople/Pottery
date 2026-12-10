@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import { designSystemModules } from "./test/modules.ts";
 
 const systemDir = fileURLToPath(new URL(".", import.meta.url));
@@ -15,7 +15,8 @@ export default defineConfig({
     // One jsdom per worker instead of one per file, each file still in its own VM context. Building
     // jsdom 61 times was half the run: 77 s → 35 s for these tests.
     pool: "vmThreads",
-    include: ["components/**/*.test.tsx", "test/**/*.test.tsx"],
+    include: ["components/**/*.test.tsx", "test/**/*.test.tsx", "components/effects/**/*.test.ts"],
+    exclude: [...configDefaults.exclude, "**/*.slow.test.ts"],
     setupFiles: ["./test/setup.ts"],
     testTimeout: 20_000,
   },
