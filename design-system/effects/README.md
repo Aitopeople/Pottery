@@ -287,6 +287,65 @@ scale it back by ×1.1; after three round trips the scale stays.
 - Checks (`docs/plans/…` §7): `effect-compile`, `effect-budget`, `effect-tier`, `effect-compile-time`,
   `effect-idle`, `context-loss`, `effect-not-blank`, `text-over-effect`, `no-third-party`.
 
+## Internal interfaces
+
+The runtime is built by parts that meet only here.
+
+**Compiler → runtime.** `runtime/compile.ts` is pure (no WebGL): it turns a layer tree into a plan.
+
+```ts
+interface LayerNode {
+  id: string;
+  effect: EffectDefinition;              // what defineEffect returned
+  props: Record<string, unknown>;        // values or Binding objects
+  common: { blend: Blend; opacity: number; visible: boolean; mask?: string; maskMode?: "alpha" | "luma" | "invert";
+            transform?: { rotate?: number; scale?: number } };
+  children?: LayerNode[];                // only to scope an effect to some layers
+}
+interface CompileEnv { coarse: boolean; floatTargets: boolean }
+interface Plan {
+  key: string;                           // structure hash: the program cache key
+  tier: "T0" | "T1" | "T2" | "T3";       // the highest layer tier
+  cost: number;                          // T1 = 1, T2 = 3, T3 = 5, summed
+  passes: PassSpec[];                    // in draw order; the last draws to the screen
+  animated: boolean;                     // false: render once, no frame loop
+}
+interface PassSpec {
+  id: string;
+  fragment: string;                      // complete GLSL ES 3.00 source
+  scale: 1 | 0.5 | 0.35;                 // of the canvas's render size
+  target: "screen" | { format: "rgba16f" | "rgba8"; mipmaps: boolean };
+  inputs: { sampler: string; from: string }[];   // from: a pass id, or "prev:<pass id>" for history
+  block: { name: "U"; byteSize: number; fields: UniformField[] };  // std140 layout
+  cacheable: boolean;                    // below every animated layer: render once and reuse
+}
+interface UniformField {
+  name: string; type: "float" | "int" | "vec2" | "vec3" | "vec4"; count?: number; offset: number;
+  source: { kind: "ctx"; field: keyof CtxValues } | { kind: "prop"; layer: string; prop: string } | { kind: "extra"; layer: string; name: string };
+}
+export function planTree(layers: LayerNode[], env: CompileEnv): Plan;   // throws EffectCompileError
+```
+
+`EffectCompileError` carries `{ layer, effect, line, column, message }` with the line in the author's `glsl`.
+
+**Standard chunks.** `std/index.ts` exports `STD: Record<ChunkId, { glsl: string; deps: ChunkId[]; doc: ChunkDoc }>`;
+the compiler includes a chunk and its deps once, in dependency order. `runtime/color.ts` (CPU side of the color
+pipeline) exports `resolveColor(token: string, el: Element): Oklab` and `watchTheme(el, onChange)`.
+
+**Runtime → verify.** Each mounted canvas registers on `window.__POTTERY_EFFECTS__` (created by the first one):
+
+```ts
+interface EffectsProbe {
+  canvases: { id: string; state: CanvasState; tier: Tier; passes: number; cost: number; renderScale: number;
+              pixels: number; contexts: number; compileMs: number; frameMs: number | null; idle: boolean }[];
+  contexts: number;                      // live WebGL contexts on the page
+  loseContext(id: string): void;         // WEBGL_lose_context, for the context-loss check
+}
+```
+
+`frameMs` is the mean of the last 30 frames' CPU+GPU time measured with a fence. `idle` is true when no frame
+loop is scheduled.
+
 ## registry-item.json
 
 ```jsonc
