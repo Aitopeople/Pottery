@@ -4,7 +4,7 @@
 // score script, then a blind judge per task. Method after Astryx's vibe tests: naive prompts, isolated
 // runs, a separate judge, repeated runs, differences claimed only beyond the spread.
 //
-//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full[,full-no-templates]] [--runs n] [--model opus]
+//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full[,full-no-templates,full-no-effects]] [--runs n] [--model opus]
 //                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
 //                             [--use-login] [--finish <key.json>] [--serial]
 //
@@ -17,7 +17,7 @@ import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, summarize, withoutTemplates } from "./lib.mjs";
+import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../..");
@@ -25,12 +25,14 @@ const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
 const flag = (name) => args.includes(`--${name}`);
 
-const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy", "07": "07-ops-dashboard", "08": "08-payment-failure-causes", "09": "09-member-comparison", "10": "10-notice-list", "11": "11-clinic-appointment-queue" };
+const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy", "07": "07-ops-dashboard", "08": "08-payment-failure-causes", "09": "09-member-comparison", "10": "10-notice-list", "11": "11-clinic-appointment-queue", "12": "12-launch-landing", "13": "13-company-story", "14": "14-flashy-admin", "15": "15-ink-background", "16": "16-launch-landing-mobile" };
 /**
  * What the agent gets (README). `full-no-templates` is `full` with the page templates taken out, to
- * measure what the templates add; it runs only when named, so the default battery stays 3 × 3.
+ * measure what the templates add; `full-no-effects` is `full` with the effects, the recipes, their runtime
+ * and their skill taken out (configs/full-no-effects.json), to measure what those add. Both run only when
+ * named, so the default battery stays 3 × 3.
  */
-const CONFIGS = ["none", "thin", "full", "full-no-templates"];
+const CONFIGS = ["none", "thin", "full", "full-no-templates", "full-no-effects"];
 const DEFAULT_CONFIGS = ["none", "thin", "full"];
 /**
  * How much to run, by what the result is for (see README): `targeted` checks one change on the task and
@@ -68,7 +70,8 @@ let scratch = join(tmpdir(), "pottery-evals", stamp);
 
 /** Tools every run may use, the same for every configuration: files, and the project's own commands. */
 const ALLOWED = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pnpm *)", "Bash(npm *)", "Bash(npx *)", "Bash(node *)", "Bash(mkdir *)", "Bash(pottery *)", "Bash(git status*)", "Bash(git diff*)", "Bash(ls *)"];
-const SCREEN_CONDITIONS = ["baseline", "viewport_360_input_touch", "colorScheme_dark", "lang_ko", "lang_pseudo"];
+// The last two exist only for stories tagged `immersive`: reduced motion's still, and the poster with no WebGL.
+const SCREEN_CONDITIONS = ["baseline", "viewport_360_input_touch", "colorScheme_dark", "lang_ko", "lang_pseudo", "motion_reduce", "gpu_none"];
 
 const sh = (cmd, cmdArgs, cwd, extra = {}) => execFileSync(cmd, cmdArgs, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024, shell: process.platform === "win32" && cmd === "pnpm", ...extra });
 /** A child process as a promise, so several runs can work at once. */
@@ -240,6 +243,51 @@ function removeTemplates(wt) {
   return names;
 }
 
+const namedItems = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(dir, e.name, "registry-item.json"))).map((e) => e.name) : []);
+
+/**
+ * `pottery add` installs an effect or a recipe from the built registry, and `find` and `info` list them
+ * from their sources when the built index has none. A committed registry that is behind the sources
+ * (effects and recipes written since it was last built) would let a run find an effect it cannot install,
+ * so the registry is built in the worktree then. Returns whether it was.
+ */
+async function buildRegistryIfBehind(wt) {
+  const system = join(wt, "design-system");
+  const index = JSON.parse(readFileSync(join(system, "registry", "index.json"), "utf8"));
+  const listed = new Set([...(index.effects ?? []), ...(index.recipes ?? [])].map((i) => i.name));
+  const behind = [...namedItems(join(system, "effects")), ...namedItems(join(system, "recipes"))].filter((name) => !listed.has(name));
+  if (!behind.length) return false;
+  await exec(process.execPath, [join(wt, "packages", "cli", "dist", "index.js"), "registry", "build"], system);
+  return true;
+}
+
+/**
+ * `full-no-effects`: takes the immersive work out of a prepared worktree, as configs/full-no-effects.json
+ * lists it: the sources of the effects, the recipes and the effects runtime (so nothing can be read and
+ * copied by hand), their entries and item files in the built registry (so `find`, `info` and `add` see
+ * none), and the skill that governs them. The motion base and the motion tokens stay: they are what
+ * state-change motion is built with. Returns the names taken out.
+ */
+function removeEffects(wt, skills) {
+  const config = JSON.parse(readFileSync(join(here, "configs", "full-no-effects.json"), "utf8"));
+  const system = join(wt, "design-system");
+  const sources = [...namedItems(join(system, "effects")), ...namedItems(join(system, "recipes"))];
+  for (const dir of config.withoutSources) rmSync(join(wt, dir), { recursive: true, force: true });
+  const registry = join(system, "registry");
+  const indexFile = join(registry, "index.json");
+  const { index, removed } = withoutEffects(JSON.parse(readFileSync(indexFile, "utf8")), sources, config.withoutRegistryItems);
+  writeFileSync(indexFile, `${JSON.stringify(index, null, 2)}\n`);
+  const names = [...new Set([...sources, ...removed, ...config.withoutRegistryItems])].sort();
+  for (const file of readdirSync(registry, { recursive: true })) {
+    if (file.endsWith(".json") && names.includes(basename(file, ".json"))) rmSync(join(registry, file), { force: true });
+  }
+  for (const skill of config.withoutSkills) rmSync(join(skills, skill), { recursive: true, force: true });
+  const lock = JSON.parse(readFileSync(join(wt, "examples", "order-table", "pottery.lock"), "utf8"));
+  const installed = Object.keys(lock.components ?? {}).filter((n) => names.includes(n));
+  if (installed.length) throw new Error(`full-no-effects: examples/order-table has ${installed.join(", ")} installed; take it out of the example first`);
+  return names;
+}
+
 /** A worktree at HEAD with dependencies, a build, and the configuration's skills committed as the starting point. */
 // Asynchronous, so a run can be prepared while another run's agent works.
 async function prepare(job, wt) {
@@ -251,10 +299,15 @@ async function prepare(job, wt) {
   const project = join(wt, "examples", "order-table");
   const skills = join(project, ".claude", "skills");
   if (job.config === "thin") cpSync(join(here, "configs", "thin"), skills, { recursive: true });
-  if (job.config === "full" || job.config === "full-no-templates") cpSync(join(wt, "packages", "cli", "skills"), skills, { recursive: true, filter: (src) => !src.endsWith("README.md") });
+  if (await buildRegistryIfBehind(wt)) log(`${job.label}: built the registry in the worktree (the committed one does not list every effect and recipe)`);
+  if (job.config === "full" || job.config.startsWith("full-no-")) cpSync(join(wt, "packages", "cli", "skills"), skills, { recursive: true, filter: (src) => !src.endsWith("README.md") });
   if (job.config === "full-no-templates") {
     const removed = removeTemplates(wt);
     log(`${job.label}: took out ${removed.length ? `the templates (${removed.join(", ")})` : "no templates: there are none at HEAD, so this run is the same as full"}`);
+  }
+  if (job.config === "full-no-effects") {
+    const removed = removeEffects(wt, skills);
+    log(`${job.label}: took out ${removed.length ? `${removed.length} effects, recipes and runtime items (${removed.slice(0, 4).join(", ")}, …) and the skill for them` : "no effects: there are none at HEAD, so this run is the same as full"}`);
   }
   sh("git", ["add", "-A"], wt);
   sh("git", ["-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "-q", "--allow-empty", "-m", `eval setup (${job.label})`], wt);
@@ -332,6 +385,20 @@ function copyScreens(project, dest) {
   }
 }
 
+/**
+ * The filmstrips the score's verify made, one per story tagged `immersive` among those the run wrote or
+ * changed: the picture and what verify recorded for each frame. Only the ones that report lists, so a
+ * filmstrip the agent's own verify left for an installed effect's story is not handed to the judge.
+ */
+function copyFilmstrips(project, dest, filmstrips = []) {
+  for (const strip of filmstrips) {
+    for (const rel of [strip.png, strip.json]) {
+      const file = join(project, rel);
+      if (existsSync(file)) cpSync(file, join(dest, "filmstrips", basename(dirname(rel)), basename(rel)));
+    }
+  }
+}
+
 /*
  * The agent is the slow step (minutes); `parallel` agents run at once (planConcurrency). Preparing the
  * next run and scoring the last one happen while agents work: a pipeline of prepare → agent → score.
@@ -394,6 +461,7 @@ async function scoreRun(job, wt, prepared, finalText, dest) {
   writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);
   writeFileSync(join(dest, "diff.patch"), diff(wt));
   copyScreens(prepared.project, dest);
+  copyFilmstrips(prepared.project, dest, metrics.verify?.filmstrips);
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

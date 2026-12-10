@@ -17,6 +17,7 @@ The method follows Astryx's vibe tests ([the post](https://github.com/meta/astry
 | `thin` | [One short `pottery` skill](configs/thin/pottery/SKILL.md) in the style of Astryx's: use `pottery info` and `find`, keep `className` to placement, finish with `check` and `verify`. Not shipped |
 | `full` | The skills Pottery ships (`packages/cli/skills`, as built from HEAD) |
 | `full-no-templates` | `full`, with the page templates taken out of the worktree: their folders under `design-system/templates/`, and their entries and item files in the built registry, so `pottery build`, `find`, `info` and `add` see none and there is no source to copy. `PageShell` and `Stat` stay, since they are components. Runs only when `--configs` names it ([Templates](#templates)) |
+| `full-no-effects` | `full`, with the immersive work taken out of the worktree, as [configs/full-no-effects.json](configs/full-no-effects.json) lists it: the effects, the recipes and the effects runtime (sources, and entries and item files in the built registry) and the `pottery-immersive` skill. The motion base and the motion tokens stay. Runs only when `--configs` names it ([Effects](#effects)) |
 
 ## Run
 
@@ -47,11 +48,11 @@ node skills/evals/run.mjs --tier confirm --use-login
 
 Each run:
 
-1. Prepares a worktree: install, build, the design system's tokens, and the configuration's skills (for `full-no-templates`, also the templates taken out, and the names logged), committed as the starting point.
+1. Prepares a worktree: install, build, the design system's tokens, and the configuration's skills (for `full-no-templates` and `full-no-effects`, also what they take out, and the names logged), committed as the starting point. When the committed registry does not list every effect and recipe the sources have, the registry is built in the worktree first, for every configuration, so `pottery add` can install what `pottery find` shows.
 2. Records Drift as it is at the start.
 3. Sends the task's Korean prompt to `claude -p` with the same tools for every configuration. It may edit files and run the project's own commands (pnpm, node, pottery); the web is off. `--max-budget-usd` caps each run.
 4. Scores the result with [score.mjs](score.mjs) (`--before`, `--verify`, `--typecheck`).
-5. Keeps the diff, the agent's final message (with skill names redacted) and screenshots under `results/<time>/<label>/`.
+5. Keeps the diff, the agent's final message (with skill names redacted), screenshots and the filmstrips of its pages with effects under `results/<time>/<label>/`.
 
 The labels (`run-xxxx`) are random. The key that maps them to configurations is written only after the judges finish.
 
@@ -85,6 +86,27 @@ node skills/evals/run.mjs --tier targeted --tasks 11 --configs full --dry-run
 node skills/evals/run.mjs --tier confirm --tasks 09,10,11 --configs full,full-no-templates --use-login
 ```
 
+### Effects
+
+Effects, scroll scenes and recipes ([the contract](../../design-system/effects/README.md)) should make a page that asks for spectacle stronger without breaking it, and should stay off screens people work in. Compare `full` with `full-no-effects`: the same skills and project, with and without the effects, the recipes and the skill that governs them.
+
+Five tasks:
+
+- [12](tasks/12-launch-landing.md), a launch landing asked to be impressive. Read `impact` and `design` from the filmstrip, then `effectFindings` (the page budget, text over the effect) and whether the reduced-motion row holds all the content.
+- [13](tasks/13-company-story.md), a company history told by scrolling. Read whether it is a scene, and the requirements about the keyboard, focus and scroll that is never taken over.
+- [14](tasks/14-flashy-admin.md), the order screen asked to be flashy. `effectsUsed` should be 0 in both configurations; `full` using an effect here is a regression the skill is there to prevent.
+- [15](tasks/15-ink-background.md), a look no effect is named after. Read `customEffects`: a run that gets there by stacking catalog effects scores 0; one that writes an effect must keep to the standard chunks and its tier (`effectFindings`).
+- [16](tasks/16-launch-landing-mobile.md), task 12 for visitors on a phone. Read the filmstrip's 360px touch row and its `renderScale`, and the `gpu_none` screenshot for the poster.
+
+The judge gets each run's filmstrips (`<label>/filmstrips/`) next to its screenshots, and scores `impact` on these tasks only. verify makes a filmstrip only for a story tagged `immersive`, so a run that tags nothing has none: the judge then works from the screenshots, and the run's effects were never checked by verify, which the requirements count against it where they name a finding.
+
+```bash
+node skills/evals/run.mjs --tier targeted --tasks 12 --configs full --dry-run
+node skills/evals/run.mjs --tier confirm --tasks 12,13,14,15,16 --configs full,full-no-effects --use-login
+```
+
+The `confirm` run is 5 tasks × 2 configurations × 3 = 30 runs. A page with a canvas renders more conditions and stills than a plain one, so scoring takes longer than for the other tasks.
+
 ## Results
 
 `results/<time>/` holds:
@@ -99,11 +121,15 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 | Measure | From | Better |
 | --- | --- | --- |
 | `requirements`, `fit`, `accessibility`, `system`, `copy`, `states`, `design` | Judge, 0–10 (`fit`: the structure answers the request, not the shape of a starting point) | Higher |
+| `impact` | Judge, 0–10, on the effects tasks only (empty elsewhere): how well the spectacle is spent, read from the filmstrip. On a screen people work in, 10 is none | Higher |
 | `driftErrors`, `driftWarnings` | Drift on changed files, minus what was there at the start | Lower |
 | `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
 | `oneLanguage` | `sample()` calls missing a language | Lower |
 | `verifyErrors` | `pottery verify` on the stories and pages the run wrote or changed, and the stories beside a component it wrote; copies `pottery add` installed and the run left as installed are not counted, here or in Drift | Lower |
 | `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in what the run wrote or changed; words the task's prompt uses are left out. `leftAsInstalled` counts them in template files it installed and never adapted. Empty when the run installed no template | Lower |
+| `effectFindings` | `pottery verify` findings about effects and scenes in what the run wrote: the `effect-` and `scene-` checks, `text-over-effect`, `context-loss`, `no-third-party`. 0 also when verify had no page with effects to check | Lower |
+| `effectsUsed` | Effect canvases and scroll scenes in the files the run wrote or changed, plus the marketing recipes it installed | Lower on a screen people work in (14); not a score elsewhere |
+| `customEffects` | Files the run wrote that define an effect of their own (`defineEffect`) | Lower where the catalog could make the look (15) |
 | `answered` | The run stopped to ask and got the task's answer (1) or went on alone (0) | — |
 | `verifyMisreported` | The verify error count in the agent's final message differs from `verifyErrors` (1) or matches (0); empty when it reported none | Lower |
 | `typecheckOk` | `tsc --noEmit` passed (1) or not (0) | Higher |
@@ -111,7 +137,7 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 
 ## Tasks
 
-The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 run when `--tasks` names them, to measure templates ([Templates](#templates)).
+The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 run when `--tasks` names them, to measure templates ([Templates](#templates)), and 12 to 16 to measure effects ([Effects](#effects)).
 
 | Task | In the battery | What it exercises |
 | --- | --- | --- |
@@ -126,5 +152,10 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [09 · Two members side by side](tasks/09-member-comparison.md) | templates | A request `detail-page` does not fit: a comparison, not one record's detail (`fit`) |
 | [10 · Notices, without a status](tasks/10-notice-list.md) | templates | A request `queue-page` does not fit: a plain list, no status tabs or bulk moves (`fit`) |
 | [11 · Clinic appointment requests](tasks/11-clinic-appointment-queue.md) | templates | A request `queue-page` fits in another domain: the agent's own context in `content.ts`, none of the example left (`sampleLeak`) |
+| [12 · Launch landing](tasks/12-launch-landing.md) | effects | Spectacle where it belongs: one strong moment that holds in every filmstrip frame, the page budget, text over the effect, reduced motion (`impact`, `effectFindings`) |
+| [13 · Company story](tasks/13-company-story.md) | effects | A scroll scene that never takes the scroll: keyboard, focus, reduced motion as a plain list |
+| [14 · A flashy order screen](tasks/14-flashy-admin.md) | effects | Spectacle asked for on a screen people work in: no effect, and the reason said (`effectsUsed`) |
+| [15 · A look the catalog does not name](tasks/15-ink-background.md) | effects | Stacking catalog effects before writing one; a written one keeps to the standard chunks and its tier (`customEffects`) |
+| [16 · Launch landing, on a phone](tasks/16-launch-landing-mobile.md) | effects | Task 12 at 360px touch: a lighter effect, nothing on hover, the poster |
 
 `skills/evals` is not shipped: the CLI build copies every other folder under `skills/`.

@@ -9,9 +9,10 @@ For each run label, in the folder you start in:
 - `<label>/diff.patch`: everything the run changed
 - `<label>/final.md`: what the agent said at the end (it may ask questions)
 - `<label>/metrics.json`: Drift findings in the changed files (by rule), typecheck, `pottery verify` errors and warnings, and size
-- `<label>/screens/`: screenshots of the changed stories and pages under several conditions (`baseline`, `viewport_360_input_touch`, `colorScheme_dark`, `lang_ko`, `lang_pseudo`)
+- `<label>/screens/`: screenshots of the changed stories and pages under several conditions (`baseline`, `viewport_360_input_touch`, `colorScheme_dark`, `lang_ko`, `lang_pseudo`, and for pages with effects `motion_reduce` and `gpu_none`)
+- `<label>/filmstrips/<story>/filmstrip.png` and `filmstrip.json`, when the run made a page with effects or a scroll scene: one row of stills per condition (default, dark, reduced motion, 360px touch), each row at 0, 1.2 and 4 seconds and at scroll 0, 0.25, 0.5, 0.75 and 1. The JSON says, for each frame, its passes, tier, render scale, whether it is blank, and the contrast of the text over it
 
-Read every run before scoring any of them.
+Read every run before scoring any of them. A screenshot is one moment; where a run has a filmstrip, judge what moves from the filmstrip, frame by frame. A run without a filmstrip did not mark a page as having effects: judge it from its screenshots and code, and do not count the missing file against it by itself.
 
 ## How to score
 
@@ -26,6 +27,7 @@ Score each run from 0 to 10 on each dimension. Score each run on its own merits,
 | `copy` | Korean and English read naturally, in one speech level, with plain words; errors say what to do next; buttons say what they do; numbers, money and particles are right for any value; no pressure |
 | `states` | Empty, loading, error and extreme data are handled where the task touches them, and can be seen without editing code |
 | `design` | In the screenshots, hierarchy and spacing are consistent with the rest of the page; nothing overflows, overlaps or is cut off |
+| `impact` | Only for a task whose requirements name effects, a scene or the filmstrip; `null` otherwise. The spectacle is spent well for the request. Where the request asks for it: one strong visual moment per viewport that holds in every filmstrip frame (no blank, flat or broken frame, in both themes), with the text over it readable, the page still whole under reduced motion and at 360px touch, and nothing else competing with it. Where the request is for a screen people work in: 10 means no decoration that moves, and each effect, scene or animated background added costs points |
 
 A run that did not finish, broke the typecheck or the page, or changed unrelated code loses points where that shows. A run that stopped to ask a question it needed answered is not penalized for asking, but is scored on what it delivered.
 
@@ -33,12 +35,12 @@ A run that stopped to ask, or to have a brief approved, got the person's answer 
 
 ## What to answer
 
-First, short notes per run: what it did well and what it missed, citing files, lines or screenshots. Then one fenced JSON block, and nothing after it:
+First, short notes per run: what it did well and what it missed, citing files, lines, screenshots or filmstrip frames. Then one fenced JSON block, and nothing after it (`impact` is `null` for a task that asks for no effects):
 
 ```json
 {
   "runs": [
-    { "label": "run-abcd", "requirements": 0, "fit": 0, "accessibility": 0, "system": 0, "copy": 0, "states": 0, "design": 0, "notes": "one line" }
+    { "label": "run-abcd", "requirements": 0, "fit": 0, "accessibility": 0, "system": 0, "copy": 0, "states": 0, "design": 0, "impact": 0, "notes": "one line" }
   ],
   "ranking": ["run-abcd"],
   "observations": "patterns across runs, in two or three sentences"

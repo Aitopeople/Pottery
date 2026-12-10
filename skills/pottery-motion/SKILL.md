@@ -18,7 +18,7 @@ Design-system components already move the way their spec's Motion section descri
 - **M1** Decide by frequency first. What a person does hundreds of times a day (typing, moving through a list with the keyboard, selecting a row, toggling a filter) gets no motion, or `duration-instant` feedback at most.
 - **M2** Give every motion one job: orient (something enters or leaves), confirm (a press), or keep continuity (something already on screen moves to a new place). Motion with no job is decoration: leave it out.
 - **M3** Durations and easings are the tokens, picked by what moves, as their descriptions say: `duration-instant` for direct feedback, `duration-fast` for small popups, `duration-normal` for panels that resize or move, `duration-slow` for large surfaces and never longer. `ease-out` for entering, leaving and feedback; `ease-in-out` for something moving on screen; `ease-in` almost never. Leaving takes a shorter duration than entering.
-- **M4** Animate opacity, scale and translate. Width, height, top, left and margin move the layout around them. Name the properties, as in `transition-[opacity,scale]` (Drift `transition-all`).
+- **M4** Animate opacity, scale and translate. Width, height, top, left and margin move the layout around them. Name the properties, as in `transition-[opacity,scale]` (Drift `transition-all`). One exception adds a tilt: a decorative card on a marketing surface may tilt toward the pointer (`pottery-immersive` I1 says which surfaces those are), for a fine pointer only and off under reduced motion; text and controls do not tilt.
 - **M5** Enter and leave with Base UI's `data-starting-style` and `data-ending-style` and the motion tokens: `scale-(--motion-scale-enter)` to grow in (never from 0), `translate-y-(--motion-offset-enter)` from the anchor's side, `--motion-slide` for a whole surface sliding, `scale-(--motion-scale-press)` while pressed.
 - **M6** Reduced motion lives in the tokens: under `prefers-reduced-motion`, or `data-motion="reduce"` on an ancestor, the scale, offset and slide tokens stop moving things. Write movement with the tokens and it follows; do not write your own reduced-motion media query.
 - **M7** When `project.packages.motion` in `pottery info` is not null and the code already animates with it, do it the way that code does, with durations and easings that match the tokens (`pottery find --value` turns a number into the token). Do not animate one element with both.
@@ -36,6 +36,7 @@ Watch it at 10% speed (DevTools, Animations panel) from start to end: no jump, n
 | `transition-all` | The properties that change (M4) |
 | `duration-[`, `ease-[`, a number of `ms` or `cubic-bezier(` in a class, style or CSS | The duration or easing token (M3) |
 | A transition on `width`, `height`, `top`, `left` or `margin` | Opacity, scale or translate, or no motion (M4) |
+| A pointer tilt (`rotateX(`, `rotateY(`, `perspective(`) on an app screen, on touch, under reduced motion, or on text and controls | Remove it; only a decorative marketing card tilts, for a fine pointer (M4) |
 | `scale-0` or `scale-[0` | `scale-(--motion-scale-enter)` (M5) |
 | `@media (prefers-reduced-motion` or `motion-reduce:` | Delete it; use the tokens (M6) |
 | `setTimeout` whose delay matches an animation | Base UI state or `transitionend` (M8) |

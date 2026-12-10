@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blindLabels, clearlyDifferent, countTerms, extractJson, JUDGE_DIMENSIONS, leakTerms, parseTask, redact, reportedVerifyErrors, runNumbers, stats, summarize, withoutTemplates } from "./lib.mjs";
+import { blindLabels, clearlyDifferent, countTerms, extractJson, isEffectFinding, JUDGE_DIMENSIONS, leakTerms, parseTask, redact, reportedVerifyErrors, runNumbers, stats, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 describe("parseTask", () => {
   it("reads the Korean prompt and the requirements from the task files the runner sends", () => {
-    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes", "09-member-comparison", "10-notice-list", "11-clinic-appointment-queue"]) {
+    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes", "09-member-comparison", "10-notice-list", "11-clinic-appointment-queue", "12-launch-landing", "13-company-story", "14-flashy-admin", "15-ink-background", "16-launch-landing-mobile"]) {
       const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
       expect(task.prompt).toMatch(/[가-힣]/);
       expect(task.promptEn).toMatch(/^[A-Z]/);
@@ -28,8 +28,8 @@ describe("blinding", () => {
   });
 
   it("takes skill names and skill talk out of the agent's report", () => {
-    const text = "I followed pottery-build and .claude/skills/pottery/SKILL.md; 스킬에 따라 만들었어요. The skills said so.";
-    expect(redact(text)).not.toMatch(/pottery-build|SKILL\.md|스킬|skills/);
+    const text = "I followed pottery-build and pottery-immersive and .claude/skills/pottery/SKILL.md; 스킬에 따라 만들었어요. The skills said so.";
+    expect(redact(text)).not.toMatch(/pottery-build|pottery-immersive|SKILL\.md|스킬|skills/);
   });
 });
 
@@ -86,6 +86,41 @@ describe("numbers", () => {
     expect(kept.templates).toEqual([]);
     expect(kept.items.map((i) => i.name)).toEqual(["page-shell"]);
     expect(removed).toEqual(["list-page", "queue-page"]);
+  });
+
+  it("takes effects, recipes and the effects runtime out of the registry index, and leaves the motion base", () => {
+    const index = {
+      name: "ds",
+      version: "0.3.0",
+      items: [{ name: "button" }, { name: "motion-base" }, { name: "effects" }, { name: "grain", meta: { pottery: { effect: { kind: "pointwise" } } } }],
+      effects: [{ name: "mesh-gradient", kind: "effect" }, { name: "bloom", kind: "effect" }],
+      recipes: [{ name: "scroll-scene", kind: "recipe" }],
+    };
+    const { index: kept, removed } = withoutEffects(index, ["mesh-gradient"]);
+    expect(kept.items.map((i) => i.name)).toEqual(["button", "motion-base"]);
+    // Empty lists, so the CLI does not fall back to reading the sources.
+    expect(kept.effects).toEqual([]);
+    expect(kept.recipes).toEqual([]);
+    expect(removed.sort()).toEqual(["bloom", "effects", "grain", "mesh-gradient", "scroll-scene"]);
+    expect(index.effects).toHaveLength(2);
+  });
+
+  it("leaves an index that lists no effects without the keys", () => {
+    const { index: kept, removed } = withoutEffects({ name: "ds", items: [{ name: "button" }] });
+    expect(kept).toEqual({ name: "ds", items: [{ name: "button" }] });
+    expect(removed).toEqual([]);
+  });
+
+  it("tells verify's effect and scene findings from the rest", () => {
+    for (const kind of ["effect-budget", "effect-tier", "effect-not-blank", "text-over-effect", "context-loss", "no-third-party", "scene-keyboard", "scroll-hijack"]) expect(isEffectFinding(kind), kind).toBe(true);
+    for (const kind of ["axe", "overflow", "clipped", "render", "console", "flow"]) expect(isEffectFinding(kind), kind).toBe(false);
+  });
+
+  it("reports the effects a run used and wrote, and verify's findings about them", () => {
+    const numbers = runNumbers({ verify: { errors: 2, effectFindings: 2 }, immersive: { used: 3, customEffects: 1 } }, undefined, { impact: 7 });
+    expect(numbers).toMatchObject({ effectFindings: 2, effectsUsed: 3, customEffects: 1, impact: 7 });
+    expect(runNumbers({ verify: { errors: 0 } }).effectsUsed).toBeNull();
+    expect(JUDGE_DIMENSIONS).toContain("impact");
   });
 
   it("counts a template's example words left in a run, longest first, as words or camelCase parts", () => {
