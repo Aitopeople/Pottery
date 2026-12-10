@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadConfig, toPosix, type ResolvedConfig } from "@ptry/core";
 import {
@@ -18,17 +18,19 @@ import {
   filmstripStills,
   IMMERSIVE,
   isEffectsError,
+  type Measured,
   MEASURE_TIMES,
-  measureBaseline,
   measureTiers,
   MOTION_ATTR,
   NO_GPU,
   offscreenIdleFindings,
   pausedIdleFindings,
-  type ProbeCanvas,
   readProbe,
   reducedIdleFindings,
+  restlessCanvases,
+  type StillSample,
   stillFindings,
+  summarizeMeasures,
   thirdPartyFindings,
   tierFindings,
   type TierMeasure,
@@ -95,6 +97,7 @@ export interface VerifyFinding {
     | "context-loss"
     | "effect-not-blank"
     | "text-over-effect"
+    | "text-in-effect"
     | "no-third-party";
   severity: "error" | "warn";
   message: string;
@@ -123,8 +126,10 @@ export interface VerifyReport {
   notChecked: string[];
   targets: string[];
   runs: VerifyRun[];
-  /** The filmstrip of each immersive story (README, Stills and verify), relative to the project root. */
-  filmstrips: { target: string; png: string; json: string }[];
+  /** `--effect`: the effect whose stories these are. */
+  effect?: string;
+  /** The filmstrip of each immersive story (README, Stills and verify), relative to the project root, with what its default row measured. */
+  filmstrips: { target: string; png: string; json: string; measured: Measured }[];
   /** Folder with the screenshots and report.json, relative to the project root. */
   output: string;
   summary: { targets: number; runs: number; errors: number; warnings: number };
@@ -134,6 +139,11 @@ export interface VerifyOptions {
   root: string;
   /** Story ids (`file::Export`), page ids (`page:file::Export`), files or folders. Empty: everything. */
   targets?: string[];
+  /**
+   * Only the stories of this effect (`effectTargets`), under the filmstrip's conditions unless `conditions`
+   * says otherwise: the loop of writing an effect, looking at it and fixing it.
+   */
+  effect?: string;
   /** Only targets next to uncommitted changes (and, with `base`, changes since that ref). */
   changed?: boolean;
   base?: string;
@@ -148,7 +158,7 @@ export interface VerifyOptions {
 /** Why verify could not start; the CLI turns it into a message in the user's language. */
 export class VerifySetupError extends Error {
   constructor(
-    readonly reason: "playwright" | "browser" | "git" | "no-targets",
+    readonly reason: "playwright" | "browser" | "git" | "no-targets" | "no-effect",
     readonly detail = "",
   ) {
     super(`${reason}${detail ? `: ${detail}` : ""}`);
@@ -270,6 +280,18 @@ export function selectTargets(entries: StoryEntry[], { targets = [], changed }: 
   });
 }
 
+/** `InkBloom` and `ink-bloom` name the same effect: files are kebab-case, layer components PascalCase. */
+export const effectFileName = (name: string) => name.trim().replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+
+/**
+ * The stories of an effect: `<name>.stories.tsx` under an `effects` folder, where `pottery add` installs
+ * an effect (`…/effects/<name>.stories.tsx`) and where a design system keeps one (`effects/<name>/…`).
+ */
+export function effectTargets(entries: StoryEntry[], name: string): StoryEntry[] {
+  const file = effectFileName(name);
+  return entries.filter((e) => /(^|\/)effects\//.test(e.file) && basename(e.file).replace(/\.stories\.[jt]sx$/, "") === file);
+}
+
 // Playwright is an optional peer: only projects that run verify install it. The few calls used here are
 // typed structurally so the dashboard builds without it.
 export interface PwPage {
@@ -310,7 +332,7 @@ interface PwBrowser {
 }
 interface PwBrowserType {
   executablePath(): string;
-  launch(): Promise<PwBrowser>;
+  launch(options?: { args?: string[] }): Promise<PwBrowser>;
 }
 type Playwright = Record<Condition["engine"], PwBrowserType>;
 
@@ -336,7 +358,12 @@ const AXE_RUN = `(async () => {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     resultTypes: ["violations"],
   });
-  return result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 5).map((n) => n.target.join(" ")) }));
+  // A DOM copy the canvas is drawing (data-effect-live) is transparent on purpose; its letters' contrast is
+  // measured in the canvas (text-in-effect), not from the DOM's colors.
+  const live = (n) => { try { const el = document.querySelector(n.target.join(" ")); return !!el && !!el.closest("[data-effect-live]"); } catch { return false; } };
+  return result.violations
+    .map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: (v.id === "color-contrast" ? v.nodes.filter((n) => !live(n)) : v.nodes).slice(0, 5).map((n) => n.target.join(" ")) }))
+    .filter((v) => v.nodes.length);
 })()`;
 
 /**
@@ -613,11 +640,15 @@ interface RunResult {
   tags: string[];
   filmstrip?: FilmstripRow;
   stillsLater?: boolean;
+  /** T0 canvases that kept drawing on the live page (`restlessCanvases`), for the tier measurement. */
+  restless?: string[];
 }
 
 async function contextFor(browser: PwBrowser, condition: Condition): Promise<PwContext> {
   const context = await browser.newContext({
     viewport: { width: condition.viewport, height: viewportHeight(condition.viewport) },
+    // One device pixel per CSS pixel: pixel measurements (two pixels inside a letter) mean the same everywhere.
+    deviceScaleFactor: 1,
     hasTouch: condition.input === "touch",
     colorScheme: condition.colorScheme,
     reducedMotion: condition.motion === "reduce" ? "reduce" : "no-preference",
@@ -661,6 +692,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   let tags: string[] = [];
   let filmstrip: FilmstripRow | undefined;
   let stillsLater = false;
+  let restless: string[] = [];
   const { open, playFlow } = storyOpener(baseUrl, target, condition);
   const stills = storyOpener(baseUrl, target, condition, true);
   try {
@@ -704,6 +736,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     await page.screenshot({ path: join(root, screenshot), fullPage: true });
     // These change the page (pause, scroll, lose the context), so they run after its screenshot.
     if (probe && condition.label === "baseline") {
+      restless = await restlessCanvases(page, probe);
       findings.push(...(await pausedIdleFindings(page, probe)), ...(await offscreenIdleFindings(page)));
       findings.push(...(await contextLossFindings(page, probe)));
     }
@@ -715,7 +748,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
       // With a probe, the default row also measures frame times: later, alone.
       if (condition.label === "baseline" && probe) stillsLater = true;
       else {
-        filmstrip = await captureFilmstripRow(context, row, false, stills.open, stills.playFlow);
+        filmstrip = await captureFilmstripRow(context, row, null, stills.open, stills.playFlow);
         findings.push(...stillFindings(filmstrip.frames));
       }
     }
@@ -724,7 +757,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   } finally {
     await context.close();
   }
-  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, findings }, tags, filmstrip, stillsLater };
+  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, findings }, tags, filmstrip, stillsLater, restless };
 }
 
 /** The default filmstrip row of one story and its tier measurement, taken with nothing else drawing. */
@@ -732,7 +765,7 @@ async function runStills(browser: PwBrowser, baseUrl: string, target: StoryEntry
   const context = await contextFor(browser, condition);
   try {
     const { open, playFlow } = storyOpener(baseUrl, target, condition, true);
-    const row = await captureFilmstripRow(context, FILMSTRIP_CONDITIONS[condition.label], true, open, playFlow);
+    const row = await captureFilmstripRow(context, FILMSTRIP_CONDITIONS[condition.label], { restless: result.restless ?? [] }, open, playFlow);
     result.filmstrip = row;
     result.run.findings.push(...stillFindings(row.frames), ...tierFindings(row.measures ?? []));
   } catch (error) {
@@ -743,13 +776,13 @@ async function runStills(browser: PwBrowser, baseUrl: string, target: StoryEntry
 }
 
 /**
- * One condition's row of stills. Under the default condition it also measures each canvas's tier from
- * ten stills (the row's seven and three more) and keeps the slowest first compile.
+ * One condition's row of stills. With `measure` (the default condition) each still's page also times the
+ * baseline, and each canvas's tier is measured from ten stills: the row's seven and three more.
  */
 async function captureFilmstripRow(
   context: PwContext,
   condition: string,
-  measure: boolean,
+  measure: { restless: string[] } | null,
   open: (page: PwPage) => Promise<void>,
   playFlow: (page: PwPage) => Promise<unknown>,
 ): Promise<FilmstripRow & { measures?: TierMeasure[] }> {
@@ -759,31 +792,18 @@ async function captureFilmstripRow(
   };
   const tiles: FilmstripRow["tiles"] = [];
   const frames: FilmstripRow["frames"] = [];
-  const samples: ProbeCanvas[][] = [];
+  const samples: StillSample[] = [];
+  const sample = (captured: Awaited<ReturnType<typeof captureStill>>) => void (captured.probe && samples.push({ canvases: captured.probe.canvases, baseline: captured.baseline ?? null }));
   for (const still of filmstripStills()) {
-    const captured = await captureStill(context, still, prepare, SETTLE);
+    const captured = await captureStill(context, still, prepare, SETTLE, !!measure);
     tiles.push(tileOf(captured.shot));
     frames.push(describeStill(still, condition, captured));
-    if (captured.probe) samples.push(captured.probe.canvases);
+    sample(captured);
   }
   if (!measure) return { condition, tiles, frames };
-  for (const time of MEASURE_TIMES) {
-    const captured = await captureStill(context, { time, progress: 0 }, prepare, SETTLE);
-    if (captured.probe) samples.push(captured.probe.canvases);
-  }
-  const basePage = await context.newPage();
-  const baselineMs = (await measureBaseline(basePage).catch(() => null)) ?? 0;
-  await basePage.close();
-  const measures = measureTiers(samples, baselineMs);
-  const slowest = [...measures].sort((a, b) => b.ms - a.ms)[0];
-  const compiles = samples.flat().map((c) => c.compileMs).filter((ms): ms is number => ms !== null);
-  return {
-    condition,
-    tiles,
-    frames,
-    measures,
-    measured: { msPerFrame: slowest?.ms ?? null, tier: slowest?.measured ?? null, compileMs: compiles.length ? Math.round(Math.max(...compiles)) : null },
-  };
+  for (const time of MEASURE_TIMES) sample(await captureStill(context, { time, progress: 0 }, prepare, SETTLE, true));
+  const measures = measureTiers(samples, measure.restless);
+  return { condition, tiles, frames, measures, measured: summarizeMeasures(measures, samples) };
 }
 
 /**
@@ -825,8 +845,12 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
   const set = options.set ?? "pr";
   const all = [...listStories(config.root), ...listPages(config)];
   const changed = options.changed || options.base ? changedFiles(config.root, options.base) : undefined;
-  const targets = selectTargets(all, { targets: options.targets, changed });
+  const own = options.effect === undefined ? all : effectTargets(all, options.effect);
+  if (options.effect !== undefined && !own.length) throw new VerifySetupError("no-effect", effectFileName(options.effect));
+  const targets = selectTargets(own, { targets: options.targets, changed });
   if (!targets.length) throw new VerifySetupError("no-targets", [...(options.targets ?? []), ...(changed ? ["--changed"] : [])].join(" "));
+  // An effect is looked at under the filmstrip's conditions: the default, dark, reduced motion, a phone.
+  const only = options.conditions ?? (options.effect === undefined ? undefined : Object.keys(FILMSTRIP_CONDITIONS));
 
   const { conditions, notChecked } = planConditions(await loadMatrix(config.systemDir), set);
   const playwright = await loadPlaywright(config.root);
@@ -834,14 +858,15 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
   const installed = engines.filter((engine) => existsSync(playwright[engine].executablePath()));
   if (!installed.includes("chromium")) throw new VerifySetupError("browser", "chromium");
   for (const engine of engines) if (!installed.includes(engine)) notChecked.push(`engine:${engine} (not installed)`);
-  const runnable = conditions.filter((c) => installed.includes(c.engine) && (!options.conditions || options.conditions.includes(c.label)));
+  const runnable = conditions.filter((c) => installed.includes(c.engine) && (!only || only.includes(c.label)));
 
   const out = OUTPUT_DIR;
   rmSync(join(config.root, out), { recursive: true, force: true });
   const browsers = new Map<Condition["engine"], PwBrowser>();
   let server: Awaited<ReturnType<typeof startPreviewServer>> | undefined;
   try {
-    for (const engine of installed) browsers.set(engine, await playwright[engine].launch());
+    // Colors are measured from screenshots (contrast, blankness): keep them sRGB whatever the display's profile is.
+    for (const engine of installed) browsers.set(engine, await playwright[engine].launch(engine === "chromium" ? { args: ["--force-color-profile=srgb"] } : {}));
     server = await startPreviewServer(config, options.port ?? 4180, []);
     const port = (server.httpServer?.address() as AddressInfo).port;
     const baseUrl = `http://127.0.0.1:${port}`;
@@ -881,13 +906,13 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
       mkdirSync(join(config.root, dir), { recursive: true });
       const { image, json } = assembleFilmstrip(target.id, rows);
       writeFileSync(join(config.root, dir, "filmstrip.png"), encodePng(image));
-      writeFileSync(join(config.root, dir, "filmstrip.json"), `${JSON.stringify(json, null, 2)}
-`);
-      filmstrips.push({ target: target.id, png: `${dir}/filmstrip.png`, json: `${dir}/filmstrip.json` });
+      writeFileSync(join(config.root, dir, "filmstrip.json"), `${JSON.stringify(json, null, 2)}\n`);
+      filmstrips.push({ target: target.id, png: `${dir}/filmstrip.png`, json: `${dir}/filmstrip.json`, measured: json.measured });
     }
     const report: VerifyReport = {
       root: config.root,
       set,
+      ...(options.effect === undefined ? {} : { effect: effectFileName(options.effect) }),
       conditions: always.map((c) => c.label),
       onlyFor: Object.fromEntries([...new Set(tagged.map((c) => c.only!))].map((tag) => [tag, tagged.filter((c) => c.only === tag).map((c) => c.label)])),
       notChecked,

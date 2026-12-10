@@ -42,8 +42,10 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     expect(report.runs.filter((r) => r.target === plain).map((r) => r.condition)).toEqual(report.conditions);
     for (const run of report.runs) expect(run.findings, `${run.target} ${run.condition}`).toEqual([]);
 
-    expect(report.filmstrips).toEqual([{ target: story("Good"), png: ".pottery/verify/src_fx.stories.tsx_Good/filmstrip.png", json: ".pottery/verify/src_fx.stories.tsx_Good/filmstrip.json" }]);
+    expect(report.filmstrips).toMatchObject([{ target: story("Good"), png: ".pottery/verify/src_fx.stories.tsx_Good/filmstrip.png", json: ".pottery/verify/src_fx.stories.tsx_Good/filmstrip.json" }]);
     const json = JSON.parse(readFileSync(join(fixture, report.filmstrips[0].json), "utf8")) as FilmstripJson;
+    // The report carries what the filmstrip measured, so a reader of the report need not open the file.
+    expect(report.filmstrips[0].measured).toEqual(json.measured);
     expect(json.story).toBe(story("Good"));
     expect(json.frames).toHaveLength(4 * 7);
     expect([...new Set(json.frames.map((f) => f.condition))]).toEqual(["default", "colorScheme:dark", "motion:reduce", "viewport:360 input:touch"]);
@@ -61,15 +63,17 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     expect(json.frames[0].text.find((x) => x.selector === "h1")!.contrast).toBeGreaterThan(7);
     // The last position scrolls the hero away: no canvas on screen, nothing to judge.
     expect(json.frames[6]).toMatchObject({ blank: null, text: [] });
-    expect(json.measured.tier).toBe("T1");
-    expect(json.measured.msPerFrame).toBeLessThanOrEqual(25);
-    expect(json.measured.compileMs).toEqual(expect.any(Number));
+    // Two sines and three mixes against the baseline's one sin and one mix: a few times its cost, well inside T1.
+    expect(json.measured).toMatchObject({ declared: "T1", tier: "T1", compileMs: expect.any(Number), baselineMs: expect.any(Number) });
+    expect(json.measured.ratio).toBeGreaterThan(0.5);
+    expect(json.measured.ratio).toBeLessThan(8);
+    expect(json.measured.msPerFrame! / json.measured.baselineMs!).toBeLessThan(16);
     // Rows of seven 320 px tiles with 8 px gaps; the 360 px row is a phone screen scaled to 320 wide.
     const png = decodePng(readFileSync(join(fixture, report.filmstrips[0].png)));
     expect([png.width, png.height]).toEqual([8 + 7 * (320 + 8), 8 + 3 * (225 + 8) + (711 + 8)]);
   });
 
-  it("fires each check on the scene that breaks it, and only that one", { timeout: 400_000 }, async () => {
+  it("fires each check on the scene that breaks it, and only that one", { timeout: 600_000 }, async () => {
     const expected: Record<string, string[]> = {
       Blank: ["effect-not-blank"],
       ThreeContexts: ["effect-budget"],
@@ -80,6 +84,9 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
       CompileError: ["effect-compile"],
       NeverIdle: ["effect-idle"],
       Heavy: ["effect-tier"],
+      Paper: [],
+      PaperNoPoster: ["context-loss"],
+      MovingT0: ["effect-tier"],
       NoProbe: [],
     };
     const report = await runVerify({ root: fixture, targets: Object.keys(expected).map(story), conditions: ["baseline"] });
@@ -91,11 +98,19 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     expect(message("CompileError", "effect-compile")).toContain("canvas hero did not compile (fixture / base:9): 'undefinedColor' : no matching overloaded function found");
     expect(message("NeverIdle", "effect-idle")).toEqual(["still drawing frames after the pause toggle was pressed: hero", "still drawing frames off screen: hero"]);
     expect(message("LowContrast", "text-over-effect")).toHaveLength(2);
+    expect(message("Heavy", "effect-tier")[0]).toMatch(/^canvas hero is declared T1 but measures T[23]: [\d.]+× the baseline gradient/);
+    // A sheet drawn once stays T0 whatever its one frame costs, and its poster of one flat color is a poster.
+    const measured = (name: string) => report.filmstrips.find((f) => f.target === story(name))!.measured;
+    expect(measured("Paper")).toMatchObject({ declared: "T0", tier: "T0", ratio: expect.any(Number) });
+    expect(message("PaperNoPoster", "context-loss")).toEqual(["after canvas hero lost its WebGL context its area is blank: the poster does not show"]);
+    expect(message("MovingT0", "effect-tier")[0]).toMatch(/^canvas hero is declared T0 \(drawn once\) but keeps drawing frames; a frame measures T1: [\d.]+× the baseline gradient$/);
+    expect(measured("MovingT0")).toMatchObject({ declared: "T0", tier: "T1" });
+    expect(measured("Heavy").ratio).toBeGreaterThan(16);
     // A story without the runtime still gets its filmstrip; there is just no probe to read.
     const noProbe = report.filmstrips.find((f) => f.target === story("NoProbe"))!;
     const json = JSON.parse(readFileSync(join(fixture, noProbe.json), "utf8")) as FilmstripJson;
     expect(json.frames[0]).toMatchObject({ passes: null, tier: null, blank: null });
-    expect(json.measured).toEqual({ msPerFrame: null, tier: null, compileMs: null });
+    expect(json.measured).toEqual({ msPerFrame: null, baselineMs: null, ratio: null, declared: null, tier: null, compileMs: null });
   });
 
   it("checks reduced motion by the media query and by the attribute, and a page without a GPU", { timeout: 300_000 }, async () => {

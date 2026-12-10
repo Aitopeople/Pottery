@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { StoryEntry } from "./preview.js";
-import { DEFAULT_MATRIX, describeStep, pool, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets } from "./verify.js";
+import { DEFAULT_MATRIX, describeStep, effectTargets, pool, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets } from "./verify.js";
 
 // The browser test that renders a story is in verify.slow.test.ts.
 const repo = resolve(import.meta.dirname, "../../..");
@@ -153,5 +153,26 @@ describe("selectTargets", () => {
     expect(ids(["src/components/ui/table.tsx"])).toEqual(["src/components/ui/button.stories.tsx::Primary", "src/components/ui/button.stories.tsx::Danger", "src/components/ui/table.stories.tsx::Default"]);
     expect(ids(["src/pages/orders.tsx"])).toEqual(["page:src/pages/orders.tsx::default"]);
     expect(ids(["README.md"])).toEqual([]);
+  });
+});
+
+describe("effectTargets", () => {
+  const story = (file: string, name = "Default"): StoryEntry => ({ id: `${file}::${name}`, file, title: "x", name });
+  const entries = [
+    story("src/components/ui/effects/ink-bloom.stories.tsx"),
+    story("src/components/ui/effects/ink-bloom.stories.tsx", "ReducedMotion"),
+    story("src/components/ui/effects/bloom.stories.tsx"),
+    story("effects/grain/grain.stories.tsx"),
+    // A component and a recipe that share an effect's name are not its stories.
+    story("src/components/ui/ink-bloom.stories.tsx"),
+    story("src/recipes/grain/grain.stories.tsx"),
+  ];
+
+  it("takes an effect's own stories file under an effects folder, by its file name or its layer's name", () => {
+    expect(effectTargets(entries, "ink-bloom").map((e) => e.id)).toEqual(["src/components/ui/effects/ink-bloom.stories.tsx::Default", "src/components/ui/effects/ink-bloom.stories.tsx::ReducedMotion"]);
+    expect(effectTargets(entries, "InkBloom")).toEqual(effectTargets(entries, "ink-bloom"));
+    expect(effectTargets(entries, "bloom").map((e) => e.file)).toEqual(["src/components/ui/effects/bloom.stories.tsx"]);
+    expect(effectTargets(entries, "grain").map((e) => e.file)).toEqual(["effects/grain/grain.stories.tsx"]);
+    expect(effectTargets(entries, "glow")).toEqual([]);
   });
 });

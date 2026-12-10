@@ -54,7 +54,7 @@ import { allowedHosts, checkRequest, createSessionToken } from "./security.js";
 
 export { changedFiles, DEFAULT_MATRIX, FILMSTRIP_DIR, loadMatrix, OUTPUT_DIR, planConditions, runVerify, selectTargets, VerifySetupError } from "./verify.js";
 export type { Condition, DeviceMatrix, FlowStep, ScrollTarget, VerifyFinding, VerifyOptions, VerifyReport, VerifyRun, VerifySet } from "./verify.js";
-export type { FilmstripJson } from "./immersive.js";
+export type { FilmstripJson, Measured } from "./immersive.js";
 
 export interface DashboardOptions {
   root: string;

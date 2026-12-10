@@ -1,17 +1,25 @@
 import { setLocale } from "@ptry/core";
 import { beforeEach, describe, expect, it } from "vitest";
+import type { DrawnTextMeasure } from "./drawn-text.js";
+import { encodePng, type Image } from "./png.js";
 import {
   assembleFilmstrip,
   budgetFindings,
   compileFindings,
   compileTimeFindings,
+  contextLossFindings,
   describeStill,
+  drawnTextFindings,
   filmstripStills,
   isEffectsError,
+  measuredTier,
   measureTiers,
+  NOT_MEASURED,
   type Probe,
   type ProbeCanvas,
+  type StillSample,
   stillFindings,
+  summarizeMeasures,
   thirdPartyFindings,
   tierFindings,
   tierOf,
@@ -121,16 +129,216 @@ describe("compileTimeFindings", () => {
 });
 
 describe("tiers", () => {
-  it("measures each canvas over its stills, scaled to 1280×720, against the baseline, and reports a declared tier below it", () => {
+  // A baseline of 2 ms a frame, 0.5 ms of it the read-back.
+  const baseline = { ms: 2, syncMs: 0.5 };
+  const still = (canvases: ProbeCanvas[], over = baseline): StillSample => ({ canvases, baseline: over });
+
+  it("measures each canvas over its stills, scaled to 1280×720, against the baseline of the same page, and reports a declared tier below it", () => {
     expect([tierOf(16), tierOf(16.1), tierOf(64), tierOf(90)]).toEqual(["T1", "T2", "T2", "T3"]);
-    // Half the pixels at 20 ms is 40 ms at 1280×720: 20× a 2 ms baseline.
-    const samples = [[canvas({ frameMs: 18, pixels: 460_800 }), canvas({ id: "bg", tier: "T2", frameMs: 30 })], [canvas({ frameMs: 22, pixels: 460_800 }), canvas({ id: "bg", tier: "T2", frameMs: null })]];
-    const measures = measureTiers(samples, 2);
+    // Half the pixels: the drawing doubles at 1280×720, the 0.5 ms read-back does not. 36 and 44 ms, 20× a 2 ms baseline.
+    const samples = [
+      still([canvas({ frameMs: 18.25, pixels: 460_800 }), canvas({ id: "bg", tier: "T2", frameMs: 30 })]),
+      still([canvas({ frameMs: 22.25, pixels: 460_800 }), canvas({ id: "bg", tier: "T2", frameMs: null })]),
+    ];
+    const measures = measureTiers(samples);
     expect(measures).toEqual([
-      { id: "hero", declared: "T1", ms: 40, ratio: 20, measured: "T2", samples: 2 },
-      { id: "bg", declared: "T2", ms: 30, ratio: 15, measured: "T1", samples: 1 },
+      { id: "hero", declared: "T1", ms: 40, baselineMs: 2, ratio: 20, measured: "T2", samples: 2, untimed: 0, restless: false },
+      // 15× is under T1's ceiling, but this canvas was timed with its field at half resolution: still T2.
+      { id: "bg", declared: "T2", ms: 30, baselineMs: 2, ratio: 15, measured: "T2", samples: 1, untimed: 0, restless: false },
     ]);
     expect(tierFindings(measures)).toEqual([{ kind: "effect-tier", severity: "warn", message: "canvas hero is declared T1 but measures T2: 20× the baseline gradient (40 ms a frame at 1280×720 on SwiftShader)", nodes: ["hero"] }]);
+  });
+
+  it("pairs each still with its own page's baseline, so a slow moment moves neither the ratio nor the tier", () => {
+    // The second still was taken while the machine was three times slower: its baseline was, too.
+    const calm = still([canvas({ frameMs: 20 })]);
+    const loaded = still([canvas({ frameMs: 60 })], { ms: 6, syncMs: 0.5 });
+    expect(measureTiers([calm, loaded, calm])[0]).toMatchObject({ ratio: 10, measured: "T1", samples: 3 });
+    // One still caught by a stall the baseline missed: the median leaves it out.
+    const stalled = still([canvas({ frameMs: 200 })]);
+    expect(measureTiers([calm, stalled, calm])[0]).toMatchObject({ ratio: 10, measured: "T1" });
+    // A page that could not time the baseline gives no ratio.
+    expect(measureTiers([{ canvases: [canvas()], baseline: null }])).toEqual([]);
+  });
+
+  it("never lowers a declared tier, and keeps T0 for a canvas that draws once whatever that frame costs", () => {
+    expect([measuredTier("T1", 9, false), measuredTier("T1", 20, false), measuredTier("T2", 9, false), measuredTier("T2", 70, false), measuredTier("T3", 9, false)]).toEqual(["T1", "T2", "T2", "T3", "T3"]);
+    expect([measuredTier("T0", 25, false), measuredTier("T0", 25, true), measuredTier("T0", 9, true)]).toEqual(["T0", "T2", "T1"]);
+    // Paper: one frame at 25× the baseline, drawn once. Not a finding, and not T1.
+    const paper = [still([canvas({ id: "paper", tier: "T0", frameMs: 50 })])];
+    expect(measureTiers(paper)[0]).toMatchObject({ declared: "T0", ratio: 25, measured: "T0", restless: false });
+    expect(tierFindings(measureTiers(paper))).toEqual([]);
+    // The same canvas still looping on the live page is not T0.
+    const looping = measureTiers(paper, ["paper"]);
+    expect(looping[0]).toMatchObject({ measured: "T2", restless: true });
+    expect(tierFindings(looping).map((f) => f.message)).toEqual(["canvas paper is declared T0 (drawn once) but keeps drawing frames; a frame measures T2: 25× the baseline gradient"]);
+    // `restless` is about T0 only: a T1 canvas is expected to loop.
+    expect(measureTiers([still([canvas()])], ["hero"])[0].restless).toBe(false);
+  });
+
+  it("does not call a still that was never timed T1", () => {
+    // 0.6 ms for 921,600 pixels, 0.5 of it the read-back: under a quarter of the 1.5 ms the baseline draws them in.
+    const untimed = measureTiers([still([canvas({ frameMs: 0.6 })]), still([canvas({ frameMs: 0.6 })])]);
+    expect(untimed).toEqual([{ id: "hero", declared: "T1", ms: null, baselineMs: null, ratio: null, measured: null, samples: 0, untimed: 2, restless: false }]);
+    expect(tierFindings(untimed)).toEqual([
+      { kind: "effect-tier", severity: "warn", message: "canvas hero's stills took less time than any draw of that size: the runtime did not time a draw, so its tier is not measured", nodes: ["hero"] },
+    ]);
+    // A small canvas costs less than the probe's 0.1 ms steps can show: it is measured as it is, not doubted.
+    expect(measureTiers([still([canvas({ frameMs: 0.5, pixels: 40_000 })])])[0]).toMatchObject({ ratio: 0.3, measured: "T1", untimed: 0 });
+    // A canvas with some stills timed is judged by those.
+    expect(measureTiers([still([canvas({ frameMs: 0.6 })]), still([canvas({ frameMs: 20 })])])[0]).toMatchObject({ ratio: 10, samples: 1, untimed: 1 });
+  });
+
+  it("sums a story up by its costliest canvas and its slowest compile", () => {
+    const samples = [still([canvas({ frameMs: 20, compileMs: 12.4 }), canvas({ id: "bg", tier: "T2", frameMs: 90, compileMs: 41.6 })])];
+    expect(summarizeMeasures(measureTiers(samples), samples)).toEqual({ msPerFrame: 90, baselineMs: 2, ratio: 45, declared: "T2", tier: "T2", compileMs: 42 });
+    expect(summarizeMeasures([], [])).toEqual(NOT_MEASURED);
+  });
+});
+
+describe("contextLossFindings", () => {
+  const flat = { width: 4, height: 4, data: new Uint8Array(64).fill(200) };
+  const mixed = { width: 4, height: 4, data: Uint8Array.from({ length: 64 }, (_, i) => (i * 37) % 256) };
+  const png = (image: { width: number; height: number; data: Uint8Array }) => encodePng(image);
+
+  /**
+   * A page that answers the check's in-page functions by name: how the context is lost, what the canvas
+   * shows afterwards, whether its element paints a poster, and the screenshots it gives.
+   */
+  function page(over: { how?: "held" | "timed"; poster?: { state: string | null; seen: boolean }; paints?: boolean; restored?: string | null; shots: Uint8Array[]; stateNow?: string }) {
+    const calls: string[] = [];
+    const shots = [...over.shots];
+    return {
+      calls,
+      evaluate: async (fn: unknown) => {
+        const name = typeof fn === "function" ? fn.name : "frames";
+        calls.push(name);
+        if (name === "takeContext") return { how: over.how ?? "held", from: 3 };
+        if (name === "waitForPoster") return over.poster ?? { state: "poster", seen: true };
+        if (name === "paintsPoster") return over.paints ?? false;
+        if (name === "waitForState") return over.restored === undefined ? "live" : over.restored;
+        if (name === "") return over.stateNow ?? "poster";
+        return undefined;
+      },
+      screenshot: async () => shots.shift() ?? png(mixed),
+    };
+  }
+  const check = (p: ReturnType<typeof page>) => contextLossFindings(p as never, probe([canvas({ rect: { x: 0, y: 0, width: 4, height: 4 } })]));
+
+  it("passes a canvas that shows its poster and draws again, and gives the context back itself", async () => {
+    const p = page({ shots: [png(mixed), png(mixed)] });
+    expect(await check(p)).toEqual([]);
+    expect(p.calls.filter((c) => c !== "frames")).toEqual(["takeContext", "waitForPoster", "giveContextBack", "waitForState"]);
+  });
+
+  it("takes a poster of one flat color for a poster when the element paints it, and for nothing when it does not", async () => {
+    expect(await check(page({ paints: true, shots: [png(flat), png(mixed)] }))).toEqual([]);
+    expect((await check(page({ paints: false, shots: [png(flat), png(mixed)] }))).map((f) => f.message)).toEqual(["after canvas hero lost its WebGL context its area is blank: the poster does not show"]);
+  });
+
+  it("takes the poster as shown when the state log saw it, however soon the runtime restored the context", async () => {
+    // Only the probe could lose this context, and it was back before anyone looked: the canvas is drawing again.
+    const p = page({ how: "timed", poster: { state: "live", seen: true }, shots: [png(mixed)] });
+    expect(await check(p)).toEqual([]);
+    expect(p.calls).not.toContain("paintsPoster");
+    // Restored under the screenshot: the flat area was not judged as the poster.
+    expect(await check(page({ how: "timed", stateNow: "live", shots: [png(flat), png(mixed)] }))).toEqual([]);
+  });
+
+  it("reports a canvas that never shows its poster, one that does not come back, and one that comes back blank", async () => {
+    const lost = page({ poster: { state: "live", seen: false }, shots: [] });
+    expect((await check(lost)).map((f) => f.message)).toEqual(['after canvas hero lost its WebGL context it shows "live", not its poster']);
+    // The context it held is given back all the same.
+    expect(lost.calls).toContain("giveContextBack");
+    expect((await check(page({ restored: "poster", shots: [png(mixed)] }))).map((f) => f.message)).toEqual(['after canvas hero\'s context was restored it stays "poster" and does not draw again']);
+    expect((await check(page({ shots: [png(mixed), ...Array.from({ length: 5 }, () => png(flat))] }))).map((f) => f.message)).toEqual(["after canvas hero's context was restored its area is blank"]);
+    // The first frame after a restore may not be on screen at the first look.
+    expect(await check(page({ shots: [png(mixed), png(flat), png(flat), png(mixed)] }))).toEqual([]);
+  });
+});
+
+describe("text the canvas draws", () => {
+  const measure = (over: Partial<DrawnTextMeasure> = {}): DrawnTextMeasure => ({
+    selector: "h1",
+    kind: "text",
+    large: true,
+    needs: 3,
+    contrast: { min: 5.1, p5: 5.4, median: 7.2, max: 9 },
+    below: 0,
+    worst: { text: "#2f6fed", background: "#f4f5f7", x: 412, y: 180 },
+    reason: "ok",
+    ...over,
+  });
+  const frame = (time: number, progress: number, drawnText: DrawnTextMeasure[]) => ({ time, progress, drawnText });
+
+  it("measures the DOM copy's letters in the still, against the still without them", () => {
+    // A 40×20 still: white ground, a black bar where the letters are. The copy alone is the bar, black then white.
+    const image = (color: (x: number, y: number) => number): Image => ({ width: 40, height: 20, data: Uint8Array.from({ length: 40 * 20 * 4 }, (_, i) => (i % 4 === 3 ? 255 : color((i >> 2) % 40, Math.floor((i >> 2) / 40)))) });
+    const bar = (x: number, y: number) => x >= 8 && x < 32 && y >= 6 && y < 14;
+    const shot = image((x, y) => (bar(x, y) ? 0 : 255));
+    const text = { selector: "h1", anchor: "title", source: "text" as const, kind: "text" as const, large: true, needs: 3, rect: { x: 8, y: 6, width: 24, height: 8 } };
+    const captured = {
+      probe: probe([canvas({ state: "still" })]),
+      shot,
+      under: shot,
+      effect: shot,
+      over: { width: 40, areas: [], texts: [] },
+      drawn: { texts: [text], black: image((x, y) => (bar(x, y) ? 0 : 200)), white: image((x, y) => (bar(x, y) ? 255 : 200)), without: image(() => 255) },
+    };
+    expect(describeStill({ time: 0, progress: 0 }, "default", captured).drawnText).toEqual([
+      { selector: "h1", kind: "text", large: true, needs: 3, contrast: { min: 21, p5: 21, median: 21, max: 21 }, below: 0, worst: { text: "#000000", background: "#ffffff", x: 9, y: 7 }, reason: "ok" },
+    ]);
+    // A still with nothing drawn from the page records an empty list.
+    expect(describeStill({ time: 0, progress: 0 }, "default", { ...captured, drawn: undefined }).drawnText).toEqual([]);
+  });
+
+  it("passes text whose low end meets the minimum in every still", () => {
+    expect(drawnTextFindings([frame(0, 0, [measure()]), frame(1200, 0, [measure()])])).toEqual([]);
+  });
+
+  it("fails text that is below the minimum everywhere in some still, and points at that still", () => {
+    const bad = measure({ contrast: { min: 1.2, p5: 1.3, median: 1.8, max: 2.6 }, below: 1, worst: { text: "#8aa0c8", background: "#9fb2d6", x: 300, y: 96 }, reason: "below-everywhere" });
+    const part = measure({ contrast: { min: 2.1, p5: 2.4, median: 5, max: 9 }, below: 0.214, reason: "below-in-part" });
+    expect(drawnTextFindings([frame(0, 0, [measure()]), frame(1200, 0, [part]), frame(1200, 0.5, [bad])])).toEqual([
+      {
+        kind: "text-in-effect",
+        severity: "error",
+        message:
+          "what the effect draws is below 3:1 everywhere at t=1200 p=0.5 (large text): contrast min 1.2, P5 1.3, median 1.8, max 2.6; 100% of the letters' area is below; worst pair #8aa0c8 on #9fb2d6 at (300, 96) [below-everywhere]",
+        nodes: ["h1"],
+      },
+    ]);
+  });
+
+  it("asks for a look when only part is below, when strokes are too thin, or when no background was read", () => {
+    const part = measure({ large: false, needs: 4.5, contrast: { min: 2.1, p5: 2.4, median: 5, max: 9 }, below: 0.2146, reason: "below-in-part" });
+    const worse = measure({ large: false, needs: 4.5, contrast: { min: 1.9, p5: 2.2, median: 5, max: 9 }, below: 0.3, reason: "below-in-part" });
+    expect(drawnTextFindings([frame(0, 0, [part]), frame(4000, 0, [worse])])).toEqual([
+      {
+        kind: "text-in-effect",
+        severity: "warn",
+        message:
+          "what the effect draws is below 4.5:1 in part at t=4000 p=0 (body text); look at that still: contrast min 1.9, P5 2.2, median 5, max 9; 30% of the letters' area is below; worst pair #2f6fed on #f4f5f7 at (412, 180) [below-in-part]",
+        nodes: ["h1"],
+      },
+    ]);
+    const thin = measure({ selector: "p", large: false, needs: 4.5, contrast: null, below: null, worst: null, reason: "thin-strokes" });
+    expect(drawnTextFindings([frame(0, 0, [thin])]).map((f) => [f.severity, f.message])).toEqual([["warn", "what the effect draws has strokes too thin to measure two pixels inside at t=0 p=0 (body text); look at that still [thin-strokes]"]]);
+    const lost = measure({ contrast: null, below: null, worst: null, reason: "no-background" });
+    expect(drawnTextFindings([frame(0, 0, [lost])])[0].message).toBe("no background could be read beside what the effect draws at t=0 p=0 (large text); look at that still [no-background]");
+  });
+
+  it("never makes a graphic more than a warning: a logo is exempt, and verify cannot tell one from an icon", () => {
+    const logo = measure({ selector: "svg", kind: "graphic", large: false, contrast: { min: 1.1, p5: 1.2, median: 1.4, max: 2 }, below: 1, reason: "below-everywhere" });
+    expect(drawnTextFindings([frame(0, 0, [logo])]).map((f) => [f.severity, f.message.split(":")[0] + ":" + f.message.split(":")[1]])).toEqual([["warn", "what the effect draws is below 3:1 everywhere at t=0 p=0 (a graphic, WCAG 1.4.11)"]]);
+  });
+
+  it("speaks Korean", () => {
+    setLocale("ko");
+    const bad = measure({ contrast: { min: 1.2, p5: 1.3, median: 1.8, max: 2.6 }, below: 1, worst: { text: "#8aa0c8", background: "#9fb2d6", x: 300, y: 96 }, reason: "below-everywhere" });
+    expect(drawnTextFindings([frame(1200, 0.5, [bad])])[0].message).toBe(
+      "효과가 그린 것이 전부 3:1에 못 미친다(t=1200 p=0.5, 큰 글자): 대비 최소 1.2, P5 1.3, 중앙 1.8, 최대 2.6. 글자 면적의 100%가 미달. 최악 쌍은 #9fb2d6 위의 #8aa0c8, 좌표 (300, 96) [below-everywhere]",
+    );
   });
 });
 
@@ -143,7 +351,7 @@ describe("thirdPartyFindings", () => {
 });
 
 describe("filmstrip", () => {
-  const frame = (time: number, progress: number, over: object = {}) => ({ condition: "default", time, progress, passes: 1, tier: "T1", renderScale: 1, blank: false, text: [], ...over });
+  const frame = (time: number, progress: number, over: object = {}) => ({ condition: "default", time, progress, passes: 1, tier: "T1", renderScale: 1, blank: false, text: [], drawnText: [], ...over });
 
   it("takes the README's times at progress 0, then its scroll positions", () => {
     expect(filmstripStills()).toEqual([
@@ -173,7 +381,7 @@ describe("filmstrip", () => {
     const tile = { width: 2, height: 1, data: new Uint8Array(8).fill(255) };
     const { image, json } = assembleFilmstrip("fx.stories.tsx::Hero", [
       { condition: "motion:reduce", tiles: [tile], frames: [{ ...frame(0, 0), condition: "motion:reduce" }] },
-      { condition: "default", tiles: [tile, tile], frames: [frame(0, 0), frame(1200, 0)], measured: { msPerFrame: 14.2, tier: "T1", compileMs: 41 } },
+      { condition: "default", tiles: [tile, tile], frames: [frame(0, 0), frame(1200, 0)], measured: { msPerFrame: 14.2, baselineMs: 1.4, ratio: 10.1, declared: "T1", tier: "T1", compileMs: 41 } },
     ]);
     expect(json.story).toBe("fx.stories.tsx::Hero");
     expect(json.frames.map((f) => [f.condition, f.time, f.file])).toEqual([
@@ -181,7 +389,9 @@ describe("filmstrip", () => {
       ["default", 1200, "filmstrip.png#1"],
       ["motion:reduce", 0, "filmstrip.png#2"],
     ]);
-    expect(json.measured).toEqual({ msPerFrame: 14.2, tier: "T1", compileMs: 41 });
+    expect(json.measured).toEqual({ msPerFrame: 14.2, baselineMs: 1.4, ratio: 10.1, declared: "T1", tier: "T1", compileMs: 41 });
+    // A story whose default row measured nothing still says so, key by key.
+    expect(assembleFilmstrip("x", [{ condition: "motion:reduce", tiles: [tile], frames: [frame(0, 0)] }]).json.measured).toEqual(NOT_MEASURED);
     expect([image.width, image.height]).toEqual([8 + 2 + 8 + 2 + 8, 8 + 1 + 8 + 1 + 8]);
   });
 });

@@ -5,7 +5,9 @@
 // breaks one of those on purpose so verify.slow.test.ts can see its check fire.
 import { createElement as h, useEffect, useRef } from "react";
 
-export type Variant = "good" | "blank" | "never-restores" | "compile-error" | "ignores-reduce" | "never-idle" | "needs-gpu" | "heavy";
+export type Variant = "good" | "blank" | "never-restores" | "compile-error" | "ignores-reduce" | "never-idle" | "needs-gpu" | "heavy" | "paper";
+/** What shows while there is no frame: the gradient, one flat color (as a token poster of one color is), or nothing. */
+export type Poster = "gradient" | "flat" | "none";
 
 interface Entry {
   id: string;
@@ -53,12 +55,17 @@ function probe(): ProbeGlobal {
 const VERTEX = `#version 300 es
 void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 
-/** Dark drifting color fields; `time` in ms, `progress` 0–1. */
+/** Dark drifting color fields; `time` in ms, `progress` 0–1. `paper` is a still sheet with grain: nothing in it moves. */
 function fragment(variant: Variant): string {
   const body =
     variant === "blank"
       ? "o = vec4(0.0);"
-      : variant === "compile-error"
+      : variant === "paper"
+        ? `vec2 cell = floor(uv * u_res / 6.0);
+  uint n = uint(cell.x) * 1597334677u ^ uint(cell.y) * 3812015801u;
+  n = (n ^ (n >> 16)) * 2246822519u;
+  o = vec4(vec3(0.93, 0.88, 0.78) - 0.12 * float(n >> 24) / 255.0 + 0.0 * (u_time + u_progress), 1.0);`
+        : variant === "compile-error"
         ? "o = vec4(undefinedColor(uv), 1.0);"
         : `float t = u_time * 0.001;
   float w = 0.5 + 0.5 * sin(uv.x * 6.2831 + t * 1.3 + u_progress * 6.2831);
@@ -168,8 +175,8 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
     raf = 0;
     entry.idle = true;
   };
-  // "never-idle" draws on off screen and through the pause toggle.
-  const running = () => (variant === "never-idle" || (visible && !paused)) && entry.state === "live";
+  // "never-idle" draws on off screen and through the pause toggle; "paper" never loops.
+  const running = () => variant !== "paper" && (variant === "never-idle" || (visible && !paused)) && entry.state === "live";
   const loop = () => {
     if (raf || !running()) return;
     entry.idle = false;
@@ -193,6 +200,10 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
     } else if (reducedMotion() && variant !== "ignores-reduce") {
       draw(1200 + 800, 1);
       set("still");
+    } else if (variant === "paper") {
+      // Drawn once: live, with no frame loop.
+      draw(800, 0);
+      set("live");
     } else {
       set("live");
       loop();
@@ -233,7 +244,7 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
   };
 }
 
-export function Effect({ id, variant = "good", tier = "T1" }: { id: string; variant?: Variant; tier?: string }) {
+export function Effect({ id, variant = "good", tier = "T1", poster = "gradient" }: { id: string; variant?: Variant; tier?: string; poster?: Poster }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pause = useRef<HTMLButtonElement>(null);
@@ -241,9 +252,10 @@ export function Effect({ id, variant = "good", tier = "T1" }: { id: string; vari
   return h(
     "div",
     { ref: box, className: "fx", "data-effect-id": id, "data-state": "poster", "data-tier": tier, "data-passes": 1, style: { position: "absolute", inset: 0 } },
-    h("div", { className: "fx-poster" }),
+    poster !== "none" && h("div", { className: "fx-poster", style: poster === "flat" ? { background: "#ede0c7" } : undefined }),
     h("canvas", { ref: canvas, "aria-hidden": true }),
-    h("button", { ref: pause, type: "button", className: "fx-pause", "aria-pressed": false, "aria-label": "Pause animation" }, "❚❚"),
+    // Nothing to pause in a canvas that draws once.
+    variant !== "paper" && h("button", { ref: pause, type: "button", className: "fx-pause", "aria-pressed": false, "aria-label": "Pause animation" }, "❚❚"),
   );
 }
 
@@ -256,10 +268,15 @@ export interface SceneProps {
   beacon?: boolean;
   /** Takes the wheel: a non-passive listener that prevents the default. */
   hijack?: boolean;
+  /** The tier the canvas declares. */
+  tier?: string;
+  poster?: Poster;
+  /** No heading over the effect: its area shows the effect, or its poster, and nothing else. */
+  bare?: boolean;
 }
 
 /** A hero with an effect behind its heading, and a section below it so the page scrolls. */
-export function Scene({ variant = "good", count = 1, textColor = "#ffffff", beacon = false, hijack = false }: SceneProps) {
+export function Scene({ variant = "good", count = 1, textColor = "#ffffff", beacon = false, hijack = false, tier, poster, bare = false }: SceneProps) {
   useEffect(() => {
     if (beacon) new Image().src = "http://localhost:59999/pixel.png";
     if (!hijack) return;
@@ -273,13 +290,14 @@ export function Scene({ variant = "good", count = 1, textColor = "#ffffff", beac
     h(
       "section",
       { style: { position: "relative", height: "100vh", background: "#0a0f24", display: "flex" } },
-      ...Array.from({ length: count }, (_, i) => h("div", { key: i, style: { position: "relative", flex: 1 } }, h(Effect, { id: count > 1 ? `hero-${i + 1}` : "hero", variant }))),
-      h(
-        "div",
-        { style: { position: "absolute", left: 48, top: 96, maxWidth: 560, color: textColor } },
-        h("h1", { style: { fontSize: 48, margin: 0 } }, "Light from below"),
-        h("p", { style: { fontSize: 18 } }, "Colour drifts behind the heading while the page stays readable."),
-      ),
+      ...Array.from({ length: count }, (_, i) => h("div", { key: i, style: { position: "relative", flex: 1 } }, h(Effect, { id: count > 1 ? `hero-${i + 1}` : "hero", variant, tier, poster }))),
+      !bare &&
+        h(
+          "div",
+          { style: { position: "absolute", left: 48, top: 96, maxWidth: 560, color: textColor } },
+          h("h1", { style: { fontSize: 48, margin: 0 } }, "Light from below"),
+          h("p", { style: { fontSize: 18 } }, "Colour drifts behind the heading while the page stays readable."),
+        ),
     ),
     h("section", { style: { padding: 48, minHeight: "100vh" } }, h("h2", null, "Pricing"), h("p", null, "Plans for teams of every size.")),
   );
