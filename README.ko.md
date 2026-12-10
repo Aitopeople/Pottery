@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.png?v=2" alt="pottery: pnpm pottery dev 출력 위의 블록 워드마크" width="100%" />
+  <img src="docs/assets/hero.webp" alt="pnpm pottery dev로 여는 테마 편집기 위의 Pottery 워드마크" width="100%" />
 </p>
 
 <h1 align="center">Pottery</h1>
