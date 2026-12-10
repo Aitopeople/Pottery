@@ -1,0 +1,27 @@
+{
+  "name": "section-tone-shift",
+  "title": "Section tone shift",
+  "description": "Background tokens and an effect's palette shift to the next section's as the boundary passes",
+  "i18n": {
+    "ko": {
+      "title": "구획 톤 전환",
+      "description": "경계가 지나갈 때 배경 토큰과 이펙트 팔레트가 다음 구획의 것으로 바뀐다"
+    }
+  },
+  "registryDependencies": ["scroll-scene", "effects"],
+  "files": [
+    { "path": "section-tone-shift.tsx", "target": "recipes/section-tone-shift.tsx", "type": "registry:ui" },
+    { "path": "section-tone-shift.stories.tsx", "target": "recipes/section-tone-shift.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "light",
+      "loops": false,
+      "scroll": true,
+      "needs": []
+    }
+  }
+}
