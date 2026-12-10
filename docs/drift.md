@@ -7,7 +7,7 @@ token. The rules below check how the code uses the design system.
 
 ## Usage rules
 
-Besides values, Drift checks how product code uses the design system's components. A component counts as the design system's when it is imported from the configured components alias or folder (`@/components/ui/<name>`); raw elements and the project's own components are not checked by these rules. Change a rule's level in `drift-rules.ts`.
+Besides values, Drift checks how product code uses the design system's components. A component counts as the design system's when it is imported from the configured components alias or folder (`@/components/ui/<name>`); raw elements and the project's own components are not checked by these rules. A copy made with `pottery add <name> --as <new-name>` is the project's own, though it sits in that folder: its files start with `// pottery: <new-name> started as a copy of …`, and Drift checks them as product code. Change a rule's level in `drift-rules.ts`.
 
 | Rule | Level | Flags | Allows |
 | --- | --- | --- | --- |
