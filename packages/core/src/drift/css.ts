@@ -5,7 +5,7 @@ import { isColor } from "../tokens/color.js";
 import { classifyClass, classifyVar, messageFor, referencedVars, swapVar } from "./classes.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { checkImmersiveCss, type ImmersiveIndex } from "./immersive.js";
-import { requiredCategory, severityOf, type DriftRules } from "./rules.js";
+import { isAllowedValue, requiredCategory, severityOf, type DriftRules } from "./rules.js";
 import { suggestForVar, suggestTokens, type SpecRules } from "./suggest.js";
 import type { ThemeIndex } from "./theme.js";
 import type { Finding, RuleId } from "./types.js";
@@ -261,7 +261,7 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
     if (insideTheme(rule as unknown as Declaration)) return;
     for (const cls of rule.params.split(/\s+/).filter(Boolean)) {
       if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) continue;
-      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars);
+      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars, (property, value) => isAllowedValue(ctx.rules, property, value));
       if (!verdict) continue;
       if (verdict.token) tokens.add(verdict.token.path);
       if (!verdict.rule) continue;

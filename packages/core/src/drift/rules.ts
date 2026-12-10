@@ -118,6 +118,16 @@ export const DEFAULT_TOKEN_REQUIRED: Record<string, string> = {
 export const DEFAULT_SEVERITY_BY_CATEGORY: Partial<Record<TokenCategory, Severity>> = { motion: "warn" };
 
 export const DEFAULT_ALLOW = ["0", "auto", "inherit", "initial", "unset", "currentColor", "currentcolor", "transparent", "100%", "none"];
+
+/**
+ * Whether the team accepts `value` as written for `property` (`css.allow`, `css.allowByProperty`): keywords
+ * that name no design value (`inherit`, `transparent`, `0`). One answer for a CSS declaration, an inline
+ * style and a class with an arbitrary value (`rounded-[inherit]` is `border-radius: inherit`).
+ */
+export function isAllowedValue(rules: Pick<DriftRules, "allow" | "allowByProperty">, property: string, value: string): boolean {
+  return rules.allow.has(value) || (rules.allowByProperty[property]?.includes(value) ?? false);
+}
+
 export const DEFAULT_RAW_HTML = ["button", "input", "select", "textarea", "dialog"];
 
 export interface DriftRules {

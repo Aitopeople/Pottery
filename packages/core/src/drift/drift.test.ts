@@ -5,7 +5,7 @@ import { readTokenSource } from "../tokens/source.js";
 import { classifyClass } from "./classes.js";
 import { checkCss } from "./css.js";
 import { applyIgnores, isSuppressed, parseIgnore } from "./exceptions.js";
-import { DEFAULT_TOKEN_REQUIRED, resolveRules } from "./rules.js";
+import { DEFAULT_TOKEN_REQUIRED, isAllowedValue, resolveRules } from "./rules.js";
 import { editDistance, specToken, type SpecRules } from "./suggest.js";
 import { buildThemeIndex } from "./theme.js";
 import { checkTsx } from "./tsx.js";
@@ -17,7 +17,8 @@ const rules = resolveRules();
 const spec: SpecRules = new Map([["TableCell", new Map([["padding", "spacing.md"]])]]);
 
 const ctxFor = (theme = buildThemeIndex(current)) => ({ file: "src/x.tsx", theme, rules, spec, localVars: new Set<string>() });
-const verdict = (cls: string) => classifyClass(cls, buildThemeIndex(current), rules.tokenCategories, new Set())?.rule;
+const allowedBy = (r: typeof rules) => (property: string, value: string) => isAllowedValue(r, property, value);
+const verdict = (cls: string, r = rules) => classifyClass(cls, buildThemeIndex(current), r.tokenCategories, new Set(), allowedBy(r))?.rule;
 
 describe("classifyClass", () => {
   it("accepts on-theme utilities", () => {
@@ -32,6 +33,19 @@ describe("classifyClass", () => {
     expect(verdict("text-[13px]")).toBe("arbitrary-value");
     expect(verdict("w-[37rem]")).toBeUndefined();
     expect(verdict("grid-cols-[200px_1fr]")).toBeUndefined();
+  });
+
+  it("accepts an arbitrary value the allow list accepts for a CSS declaration", () => {
+    // `rounded-[inherit]` is `border-radius: inherit`: a keyword, not a radius someone made up.
+    for (const cls of ["rounded-[inherit]", "rounded-t-[inherit]", "p-[0]", "shadow-[none]", "bg-[transparent]"]) expect(verdict(cls), cls).toBeUndefined();
+    expect(verdict("rounded-[7px]")).toBe("arbitrary-value");
+    // The list is the team's: without `inherit` on it, the class is reported like any other value.
+    expect(verdict("rounded-[inherit]", resolveRules({ css: { allow: ["0"] } }))).toBe("arbitrary-value");
+    expect(verdict("rounded-[2px]", resolveRules({ css: { allowByProperty: { "border-radius": ["2px"] } } }))).toBeUndefined();
+    const tsx = (code: string) => checkTsx(code, ctxFor()).findings.map((f) => `${f.rule}:${f.text}`);
+    expect(tsx(`export const A = () => <div className="absolute inset-0 overflow-hidden rounded-[inherit]" />;`)).toEqual([]);
+    expect(tsx(`export const A = () => <div className="rounded-[7px]" />;`)).toEqual(["arbitrary-value:rounded-[7px]"]);
+    expect(checkCss(`.a { @apply rounded-[inherit]; }`, { ...ctxFor(), file: "src/x.css" }).findings).toEqual([]);
   });
 
   it("flags utilities missing from the team theme", () => {
