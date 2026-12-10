@@ -171,6 +171,8 @@ describe.runIf(chromiumInstalled())("the effects runtime in a browser", () => {
     expect(probe.pixels).toBe(320 * 200);
     expect(await page.evaluate(() => window.__POTTERY_EFFECTS__!.contexts)).toBe(1);
     expect(await page.evaluate(() => document.getElementById("fx")!.dataset.passes)).toBe("2");
+    expect(await page.evaluate(() => document.getElementById("fx")!.dataset.effectId)).toBe("fx");
+    expect(probe.reason).toBeNull();
     await page.close();
   });
 
@@ -182,6 +184,8 @@ describe.runIf(chromiumInstalled())("the effects runtime in a browser", () => {
     await a.waitForTimeout(300);
     const again = await pixels(a);
     expect((await state(a)).idle).toBe(true);
+    // Timed after a warm-up draw, for verify's tier check.
+    expect((await state(a)).frameMs).not.toBeNull();
     await a.close();
     const b = await open(still);
     await waitState(b, "still");
@@ -221,6 +225,7 @@ describe.runIf(chromiumInstalled())("the effects runtime in a browser", () => {
     await waitState(page, "unavailable");
     await page.waitForTimeout(800);
     expect(await page.evaluate(() => document.getElementById("fx")!.dataset.state)).toBe("unavailable");
+    expect((await state(page)).reason).toBe("context-lost");
     await page.close();
   });
 
@@ -231,6 +236,7 @@ describe.runIf(chromiumInstalled())("the effects runtime in a browser", () => {
     await waitState(p, "unavailable");
     expect(await p.evaluate(() => document.querySelector("#fx canvas"))).toBeNull();
     expect(await p.evaluate(() => window.__POTTERY_EFFECTS__!.contexts)).toBe(0);
+    expect((await state(p)).reason).toBe("compile");
     await p.close();
   });
 

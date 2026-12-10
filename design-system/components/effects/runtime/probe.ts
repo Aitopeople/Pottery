@@ -20,14 +20,28 @@ export interface ProbeCanvas {
   compileMs: number;
   frameMs: number | null;
   idle: boolean;
+  /** Why the canvas is `unavailable`: `no-webgl2`, `no-context`, `context-lost`, `compile`, `out-of-memory`; null otherwise. */
+  reason: string | null;
+  /** The compile error at the author's line when `reason` is `compile` and it could be located. */
+  error: ProbeError | null;
+}
+
+export interface ProbeError {
+  layer: string;
+  effect: string;
+  line: number;
+  column: number;
+  message: string;
 }
 
 export interface EffectsProbe {
   canvases: ProbeCanvas[];
   /** Live WebGL contexts on the page. */
   contexts: number;
-  /** `WEBGL_lose_context` on that canvas, for the context-loss check. */
+  /** `WEBGL_lose_context` on that canvas, for the context-loss check. The runtime restores it after 500 ms. */
   loseContext(id: string): void;
+  /** Restore a context `loseContext` took, without waiting. */
+  restoreContext(id: string): void;
 }
 
 export interface StillRequest {
@@ -47,6 +61,7 @@ export interface ProbeSource {
   /** 1 while the canvas holds a context. */
   readonly contexts: number;
   loseContext(): void;
+  restoreContext(): void;
 }
 
 const sources = new Map<string, ProbeSource>();
@@ -63,6 +78,9 @@ function probe(): EffectsProbe | null {
       },
       loseContext(id: string) {
         sources.get(id)?.loseContext();
+      },
+      restoreContext(id: string) {
+        sources.get(id)?.restoreContext();
       },
     };
     window.__POTTERY_EFFECTS__ = p;

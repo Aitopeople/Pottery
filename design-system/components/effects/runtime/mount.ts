@@ -22,7 +22,7 @@ import { Governor } from "./governor";
 import * as peers from "./peers";
 import type { CompileEnv, CtxValues, FrameInfo, LayerNode, Oklab, PassSpec, Plan, Tier } from "./peers";
 import { DEFAULT_TAU_MS, Smoothed2, isFinePointer, pointerSample, subscribePointer } from "./pointer";
-import { registerProbe, stillRequest, type CanvasState, type ProbeCanvas, type StillRequest } from "./probe";
+import { registerProbe, stillRequest, type CanvasState, type ProbeCanvas, type ProbeError, type StillRequest } from "./probe";
 import { PixelBudget, desiredPixels, dprCap, observeSize, pageBudget, passSize, renderSize, type MeasuredSize, type RenderSize } from "./sizing";
 import { PingPong, createNoiseTexture, createTarget, deleteTarget, enableFloatTargets, updateMipmaps, type Target } from "./textures";
 import { UniformBlock, type ValueSources } from "./uniforms";
@@ -184,6 +184,10 @@ class EffectMount implements ContextClient, EffectHandle {
   private gaveUp = false;
   /** The last tree did not compile: wait for a new one instead of retrying on every scroll. */
   private compileFailed = false;
+  /** Why the canvas is unavailable, for the verify probe. */
+  private failure: { reason: string; error: ProbeError | null } | null = null;
+  /** A still is timed once, after a warm-up draw (verify's tier check). */
+  private stillMeasured = false;
   private releasing = false;
   private _state: CanvasState = "poster";
   private destroyed = false;
@@ -220,6 +224,8 @@ class EffectMount implements ContextClient, EffectHandle {
   ) {
     this.id = options.id ?? `effect-${nextCanvas++}`;
     this.host = options.host ?? container;
+    // verify maps a probe entry to its element through this attribute.
+    this.host.dataset.effectId = this.id;
     this.nodes = options.nodes;
     this.layers = flattenLayers(this.nodes);
     this.planner = options.planner ?? peers.planTree;
@@ -266,6 +272,7 @@ class EffectMount implements ContextClient, EffectHandle {
     else if (this.compileFailed) {
       // A new tree may compile: try again (an author fixing an effect while the page is open).
       this.compileFailed = false;
+      this.failure = null;
       this.setState("poster");
       if (this.near && !pageFailure() && !this.gaveUp) policy.request(this);
     }
@@ -308,6 +315,7 @@ class EffectMount implements ContextClient, EffectHandle {
     const gl = createContext(canvas);
     if (!gl) {
       policy.release(this);
+      this.failure = { reason: "no-context", error: null };
       this.setState("unavailable");
       return;
     }
@@ -360,7 +368,7 @@ class EffectMount implements ContextClient, EffectHandle {
       plan = this.planner(this.nodes, this.env());
     } catch (error) {
       this.reportError(error);
-      if (!this.active) this.fail("compile");
+      if (!this.active) this.fail("compile", error instanceof peers.EffectCompileError ? probeError(error) : null);
       return;
     }
     // Keep the governor's history across re-plans (a parent re-render is a re-plan); a new tier may switch it.
@@ -403,9 +411,10 @@ class EffectMount implements ContextClient, EffectHandle {
       const status = programs.poll(gl, pass.entry, now);
       if (status === "failed") {
         this.reportError(new Error(`Effect program "${pass.spec.id}" failed to compile:\n${pass.entry.error}`));
+        const located = peers.locateGlslErrors(String(pass.entry.error ?? ""), this.nodes)[0];
         this.releasePlan(p);
         this.pending = null;
-        if (!this.active) this.fail("compile");
+        if (!this.active) this.fail("compile", located ? probeError(located) : null);
         return;
       }
       if (status !== "ready") ready = false;
@@ -449,6 +458,7 @@ class EffectMount implements ContextClient, EffectHandle {
     const start = performance.now();
     if (!this.clock.gates.paused) this.introElapsedMs += tick.dt;
     const settling = this.draw(gl, tick);
+    if (this.still && !this.stillMeasured) this.measureStill(gl, tick);
     if (!this.fence && !this.still) {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (sync) {
@@ -842,6 +852,7 @@ class EffectMount implements ContextClient, EffectHandle {
           return entry.contexts;
         },
         loseContext: () => this.simulateLoss(),
+        restoreContext: () => this.restoreLoss(),
       }),
     );
   }
@@ -903,6 +914,7 @@ class EffectMount implements ContextClient, EffectHandle {
     this.clock.set({ ready: false });
     if (this.losses.record(performance.now())) {
       this.gaveUp = true;
+      this.failure = { reason: "context-lost", error: null };
       this.setState("unavailable");
       policy.release(this);
     } else {
@@ -915,13 +927,42 @@ class EffectMount implements ContextClient, EffectHandle {
     this.build();
   };
 
+  private restoreLoss(): void {
+    const gl = this.gl;
+    if (gl?.isContextLost()) gl.getExtension("WEBGL_lose_context")?.restoreContext();
+  }
+
+  /**
+   * Time a still for verify: the first draw includes the driver's lazy compile (30 ms against 4.7 ms on
+   * SwiftShader), so draw once more untimed, then time ten draws, each read back so the GPU has finished.
+   */
+  private measureStill(gl: WebGL2RenderingContext, tick: FrameTick): void {
+    if (!this.active) return;
+    this.stillMeasured = true;
+    const pixel = new Uint8Array(4);
+    const settle = () => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    };
+    const held: FrameTick = { ...tick, dt: 0 };
+    this.draw(gl, held);
+    settle();
+    this.frameTimes = [];
+    for (let i = 0; i < STILL_SAMPLES; i++) {
+      const start = performance.now();
+      this.draw(gl, held);
+      settle();
+      this.frameTimes.push(performance.now() - start);
+    }
+  }
+
   private simulateLoss(): void {
     const gl = this.gl;
     const ext = gl?.getExtension("WEBGL_lose_context");
     if (!gl || !ext) return;
     ext.loseContext();
     setTimeout(() => {
-      if (this.gl === gl && !this.gaveUp && !this.destroyed) ext.restoreContext();
+      if (this.gl === gl && gl.isContextLost() && !this.gaveUp && !this.destroyed) ext.restoreContext();
     }, RESTORE_AFTER_MS);
   }
 
@@ -967,9 +1008,10 @@ class EffectMount implements ContextClient, EffectHandle {
     this.gl = null;
   }
 
-  private fail(reason: "compile" | "out of memory"): void {
+  private fail(reason: "compile" | "out of memory", error: ProbeError | null = null): void {
     if (reason === "out of memory") markPageFailure("out-of-memory");
     else this.compileFailed = true;
+    this.failure = { reason: reason === "compile" ? "compile" : "out-of-memory", error };
     policy.release(this);
     this.releaseGL(true);
     this.setState("unavailable");
@@ -1055,11 +1097,25 @@ class EffectMount implements ContextClient, EffectHandle {
       get idle() {
         return self.clock.idle;
       },
+      get reason() {
+        if (self._state !== "unavailable") return null;
+        return self.failure?.reason ?? pageFailure();
+      },
+      get error() {
+        return self._state === "unavailable" ? (self.failure?.error ?? null) : null;
+      },
     };
   }
 }
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/** Timed draws of a still, after one untimed warm-up draw. */
+const STILL_SAMPLES = 10;
+
+function probeError(e: { layer: string; effect: string; line: number; column: number; message: string }): ProbeError {
+  return { layer: e.layer, effect: e.effect, line: e.line, column: e.column, message: e.message };
+}
 
 export function mountEffect(container: HTMLElement, options: MountOptions): EffectHandle {
   return new EffectMount(container, options);
