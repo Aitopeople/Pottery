@@ -16,6 +16,7 @@
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
       "@/components/ui/effects/shape-circle": ["./effects/shape-circle/shape-circle.ts"],
       "@/components/ui/effects/shape-ring": ["./effects/shape-ring/shape-ring.ts"],
+      "@/components/ui/effects/shape-rounded-box": ["./effects/shape-rounded-box/shape-rounded-box.ts"],
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
       "@/components/ui/toggle": ["./components/toggle/toggle.base-ui.tsx"],
       "@/lib/effects": ["./components/effects/index.ts"],
