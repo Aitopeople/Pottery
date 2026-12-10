@@ -49,6 +49,52 @@ export const en = {
       `${component} ${prop} is a formatted string (${shown}): pass the raw number${hint?.value !== undefined ? ` (${prop}={${hint.value}})` : ""}${
         hint ? ` with format="${hint.format}"` : ` and set format ("number", "compact", "currency" or "percent")`
       }. ${component} writes it with @/lib/format in the screen's language`,
+    immersiveImport: (source: string) =>
+      `${source}: a second animation or 3D engine. Pottery draws shaders with @/lib/effects (EffectCanvas, defineEffect) and moves the DOM with CSS or motion recipes, inside the page budgets`,
+    rawWebgl: (kind: string) =>
+      `getContext("${kind}") outside @/lib/effects: a context of its own skips the budgets, the poster, context-loss recovery and reduced motion. Use EffectCanvas with a catalog effect, or defineEffect for a new one`,
+    effectColorLiteral: (element: string, prop: string, value: string) =>
+      `<${element}> ${prop}: "${value}" is a color literal. Effect colors are token variables (--color-…), so they follow the theme and dark mode`,
+    effectRemoteAsset: (element: string, prop: string, url: string) =>
+      `<${element}> ${prop} loads ${url} from another origin: effects fetch nothing at runtime. Put the file in the project and use a local path, or poster="tokens"`,
+    scrollHiddenBase: (hiding: string, marker: string) =>
+      `${hiding} hides an element that ${marker} reveals on scroll: without JS, or where scroll timelines are missing, it stays hidden. Hide it only in the keyframe's from (the scroll-reveal recipe does)`,
+    animationTimelineOrder: () => "The animation shorthand after animation-timeline resets the timeline to auto: write the shorthand first, then animation-timeline",
+    animationTimelineClasses: (shorthand: string, timeline: string) =>
+      `${shorthand} and ${timeline} on one element: Tailwind picks their order, and the animation shorthand resets animation-timeline. Put both in one @utility, shorthand first`,
+    nonPassiveScrollListener: (event: string, why: "passive" | "prevent") =>
+      `${event} ${why === "passive" ? "listener with passive: false" : "handler calls preventDefault()"}: it holds up or cancels native scrolling, which keyboard, touch and assistive tech rely on. Listen passively and never cancel scroll`,
+    splitWithoutSrText: (element: string) =>
+      `<${element}> splits text into aria-hidden pieces with no sr-only original next to them: screen readers read nothing. Add <span className="sr-only">the whole text</span> beside the pieces`,
+    canvasUnlabeled: () =>
+      `<canvas> with neither aria-hidden nor role="img" and a label: assistive tech meets an unnamed graphic. Add aria-hidden when it is decoration, or role="img" with aria-label (EffectCanvas does this from label)`,
+    cursorHidden: (text: string) => `${text} hides the system cursor: people lose the pointer, and screen magnifiers follow it. Keep the cursor; draw an effect beside it if needed`,
+    globalSideEffect: (target: string, kind: "handler" | "style") =>
+      kind === "handler"
+        ? `${target} = …: replaces the page's only ${target.split(".").pop()} handler and outlives the component. Use addEventListener and remove it in the cleanup`
+        : `${target}: a component writes the whole page's style, which outlives it and fights other components. Style the element, or use a design-system overlay (it locks scrolling for dialogs)`,
+    effectHiddenByOpacity: (element: string) => `<${element}> opacity={0} still draws every frame: use visible={false}, which costs nothing and still works as a mask`,
+    effectNesting: (element: string) =>
+      `<${element}> wraps the bottom of its stack: with nothing below it, its children placed before it as siblings give the same picture in a flatter tree that reads as one stack. Move them out`,
+    effectBudgetCost: (cost: number, max: number) =>
+      `Effects in this file cost ${cost} (T1 = 1, T2 = 3, T3 = 5); a page allows ${max}. Drop a layer or pick a lower-tier effect`,
+    effectBudgetT2: (element: string) => `<${element}> is a second T2 layer in one EffectCanvas: a viewport allows one. Use a T1 effect here, or a canvas further down the page`,
+    effectBudgetT3: (element: string) => `<${element}> is a second T3 layer in this file: a page allows one`,
+    sceneInApp: (what: string, why: string) =>
+      `${what} is for marketing surfaces (landing, product, campaign pages), and this is an app screen (${why}). App screens use state-change motion only`,
+    appPathReason: "under drift.appPaths",
+    appTemplateReason: (template: string) => `built from the ${template} template`,
+    scrollStyleRead: (fn: string, where: "raf" | "scroll") =>
+      `${fn}() in a ${where === "raf" ? "requestAnimationFrame callback" : "scroll handler"} forces a layout on every frame. Measure on resize with ResizeObserver or IntersectionObserver, and read only scrollY per frame`,
+    motionConfigReduced: (source: string) =>
+      `${source} is used, but the project renders no <PotteryMotionConfig> (or MotionConfig with reducedMotion): Motion then ignores reduced motion. Wrap the app in PotteryMotionConfig from @/lib/motion`,
+    scrollLinkedMotionValue: (prop: string, value: string) =>
+      `${prop}: ${value} moves with scroll and has no reduced-motion branch, so it still moves under reduced motion. Read useReducedMotionPreference() from @/lib/motion and pass a still value then`,
+    pointerEffectUngated: (event: string) =>
+      `${event} moves things with the pointer without a (pointer: fine) or pointerType check: on touch it jumps on every tap. Gate it with matchMedia("(hover: hover) and (pointer: fine)")`,
+    naiveTextSplit: (expr: string) =>
+      `${expr} cuts text into UTF-16 units: it breaks emoji, flags and combining marks. Use Intl.Segmenter (granularity "grapheme" or "word")`,
+    rafWithoutCleanup: () => "This effect starts a requestAnimationFrame loop and its cleanup never calls cancelAnimationFrame: the loop runs on after unmount. Keep the id and cancel it in the cleanup",
   },
   report: {
     status: { exception: "exception", baseline: "baseline" },

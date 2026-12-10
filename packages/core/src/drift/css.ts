@@ -4,6 +4,7 @@ import { coreMessages } from "../i18n/index.js";
 import { isColor } from "../tokens/color.js";
 import { classifyClass, classifyVar, messageFor, referencedVars, swapVar } from "./classes.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
+import { checkImmersiveCss, type ImmersiveIndex } from "./immersive.js";
 import { requiredCategory, severityOf, type DriftRules } from "./rules.js";
 import { suggestForVar, suggestTokens, type SpecRules } from "./suggest.js";
 import type { ThemeIndex } from "./theme.js";
@@ -27,6 +28,10 @@ export interface CheckContext {
   inSystem?: boolean;
   /** The design system's voice (copy.json with the product's overrides), for the copy rules. */
   copy?: CopyRules;
+  /** Effect tiers and recipe and template surfaces from the registry index, for the effects and scene rules. */
+  immersive?: ImmersiveIndex;
+  /** The file is under one of the project's configured app paths (`drift.appPaths`): an app screen. */
+  appScreen?: boolean;
 }
 
 export interface CheckOutput {
@@ -274,5 +279,6 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
     }
   });
 
+  findings.push(...checkImmersiveCss(root, ctx));
   return { findings, ignores, tokens };
 }

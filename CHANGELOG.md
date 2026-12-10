@@ -4,6 +4,10 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 
 ## Unreleased
 
+**Drift**
+- 21 rules for effects, scroll and motion (`docs/drift.md`, "Effects, scroll and motion rules"). Errors: `immersive-import`, `raw-webgl`, `effect-color-literal`, `effect-remote-asset`, `scroll-hidden-base`, `animation-timeline-order`, `non-passive-scroll-listener`, `split-without-sr-text`, `canvas-unlabeled`, `cursor-hidden`, `global-side-effect`. Warnings: `effect-hidden-by-opacity`, `effect-nesting`, `effect-page-budget`, `scene-in-app`, `scroll-style-read`, `motion-config-reduced`, `scroll-linked-motion-value`, `pointer-effect-ungated`, `naive-text-split`, `raf-without-cleanup`. None runs in the effects runtime or the motion base; recipes skip the three that judge a page.
+- `drift.appPaths` in `pottery.config.ts` names the app screens where `scene-in-app` warns about scroll scenes and marketing recipes; pages installed from an app template count without it.
+
 **CLI**
 - `pottery build` says no template matches the idea's words when none does, instead of "— scored 0, below 8", and leaves PageShell out when it names the closest template. The Korean line no longer glues a particle to the template's name.
 

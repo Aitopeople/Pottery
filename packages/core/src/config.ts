@@ -19,7 +19,12 @@ export interface PotteryConfig {
     registry?: string;
   };
   styles?: { global?: string };
-  drift?: { include?: string[]; exclude?: string[] };
+  /**
+   * `appPaths`: globs for the project's app screens (dashboards, admin, settings). Drift's `scene-in-app`
+   * warns when a scroll scene or a marketing recipe is used there; pages built from an app template count
+   * without being listed.
+   */
+  drift?: { include?: string[]; exclude?: string[]; appPaths?: string[] };
   /**
    * `pages`: globs for page files the dashboard renders directly, no story needed. Their exported
    * components render without props, wrapped in the preview setup's decorators (routers, providers).
@@ -37,7 +42,7 @@ export interface ResolvedConfig {
   systemDir: string;
   components: { dir: string; alias: string; primitives: Primitives; registry: string };
   styles: { global: string };
-  drift: { include: string[]; exclude: string[] };
+  drift: { include: string[]; exclude: string[]; appPaths: string[] };
   preview: { setup?: string; viteConfig?: string; pages: string[] };
   inspect: { url?: string };
   rsc: boolean;
@@ -89,6 +94,7 @@ export function resolveConfig(root: string, raw: PotteryConfig, configFile?: str
     drift: {
       include: raw.drift?.include ?? DEFAULT_DRIFT_INCLUDE,
       exclude: [...DEFAULT_DRIFT_EXCLUDE, ...(raw.drift?.exclude ?? [])],
+      appPaths: raw.drift?.appPaths ?? [],
     },
     preview: { ...raw.preview, pages: raw.preview?.pages ?? DEFAULT_PAGE_GLOBS },
     inspect: raw.inspect ?? {},
