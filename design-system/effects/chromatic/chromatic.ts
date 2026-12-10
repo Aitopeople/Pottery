@@ -22,12 +22,16 @@ export const chromatic = defineEffect({
 vec4 effect(Ctx c, sampler2D below) {
   // Aspect-correct direction from the center; r is 1 at the corners of a centered canvas.
   vec2 d = coord_aspect(c.uv, c.aspect) - coord_aspect(p_center, c.aspect);
-  float r = length(d) / length(vec2(max(c.aspect, 1.0), max(1.0 / c.aspect, 1.0)) * 0.5);
-  vec2 dir = length(d) > 1e-5 ? d / length(d) : vec2(0.0);
-  // amount is in units of the short side; the difference of two inverse maps turns it back into a uv offset.
-  vec2 off = coord_aspectInverse(dir * p_amount * pow(r, p_falloff), c.aspect) - coord_aspectInverse(vec2(0.0), c.aspect);
+  float len = length(d);
+  float r = len / length(vec2(max(c.aspect, 1.0), max(1.0 / c.aspect, 1.0)) * 0.5);
+  // amount * r^falloff along d / len. At the center d is zero and so is the offset; the max only keeps the
+  // division finite. amount is in units of the short side; the difference of two inverse maps turns the
+  // offset back into uv.
+  vec2 shift = d * (p_amount * pow(max(r, 1e-5), p_falloff) / max(len, 1e-5));
+  vec2 off = coord_aspectInverse(shift, c.aspect) - coord_aspectInverse(vec2(0.0), c.aspect);
   vec4 red = texture(below, c.uv + off);
-  vec4 green = texture(below, c.uv);
+  // The middle read is this pixel's own texel (the texture below is the canvas's size): fetched, not filtered.
+  vec4 green = texelFetch(below, ivec2(c.uv * vec2(textureSize(below, 0))), 0);
   vec4 blue = texture(below, c.uv - off);
   return vec4(red.r, green.g, blue.b, max(max(red.a, green.a), blue.a));
 }

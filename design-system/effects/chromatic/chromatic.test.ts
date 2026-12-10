@@ -77,6 +77,15 @@ describe("chromatic", () => {
     expect(above.passes[2].inputs).toEqual([{ sampler: "s0", from: above.passes[1].id }]);
   });
 
+  it("reads what is below three times: two filtered reads and this pixel's own texel", () => {
+    const plan = planTree([node(field), self()], env);
+    const body = plan.passes[1].fragment.slice(plan.passes[1].fragment.indexOf("// layer"));
+    expect(body.match(/pottery_texture\(/g)).toHaveLength(2);
+    expect(body.match(/pottery_texelFetch\(/g)).toHaveLength(1);
+    // No mip chain: the texture below is plain.
+    expect(plan.passes[0].target).toEqual({ format: "rgba16f", mipmaps: false });
+  });
+
   it("never shares a pass with another gather", () => {
     expect(planTree([node(field), node(blur), self()], env).passes).toHaveLength(3);
   });

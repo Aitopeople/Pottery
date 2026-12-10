@@ -10,9 +10,12 @@ inward. The offset points away from `center` in aspect-correct space and grows w
 `amount × r^falloff`, where `r` is 1 at the corners of a centered canvas; at `falloff` 0 it is the same
 everywhere. Coverage is the largest of the three reads, so fringes show over the page too.
 
-This is a gather, not a warp. The plan lists `chromatic` with the warps, but a warp returns one coordinate per
-pixel and moves all three channels together; separating them needs three reads of what is below, which only
-a gather may make. So the layers below render to a texture first, one extra pass.
+This is a gather, not a warp. The plan first listed `chromatic` with the warps, but a warp returns one coordinate
+per pixel and moves all three channels together; separating them needs three reads of what is below, which only a
+gather may make. So the layers below render to a texture first, one extra pass. The other way to split the
+channels in one pass is to draw the layers below three times, once per channel: cheaper than the pass only under
+a field lighter than about 5× the baseline, and three times the work under anything else (a starfield would go
+from 13× to about 35×). The gather's cost is the same whatever is below.
 
 ## Props
 
@@ -24,11 +27,15 @@ a gather may make. So the layers below render to a texture first, one extra pass
 
 ## Budget
 
-Gather, tier T1: three texture reads per pixel plus the pass that renders the layers below to a texture (2 passes
-alone or over a generator). A warp directly above it adds one more pass (README, rule 3). Static unless `amount`
-is bound; bound to `scroll-velocity` it moves only while the page scrolls. On SwiftShader at 1280×720, over a test
-field that costs 2.6–3.2× the baseline alone, the field and this effect measured 11.6–14.0× the baseline in its 2
-passes, within T1's 16× (two runs, each frame read back as for the baseline).
+Gather, tier T1: two filtered texture reads and one fetch per pixel, plus the pass that renders the layers below
+to a texture (2 passes alone or over a generator). A warp directly above it adds one more pass (README, rule 3).
+Static unless `amount` is bound; bound to `scroll-velocity` it moves only while the page scrolls.
+
+Measured on SwiftShader at 1280×720 as the canvas's compiled passes, over a test field that costs 2.9× the
+baseline alone: 10.2× (the median of three runs), so the effect adds about 7×: 3.5× for the pass and its first
+read, 1.6× for each further filtered read. The middle read is this pixel's own texel, so it is fetched rather
+than filtered, and the offset takes one division; before, it measured 11.6×. Tiers are measured per canvas:
+over `starfield` (12.9×) the two measured 19.9×, above T1's 16×, though each layer is T1.
 
 ## Accessibility
 
@@ -45,6 +52,7 @@ take their resting or end value, so nothing moves.
 ## When not to use
 
 - On a canvas that already has a gather: two gathers in one canvas cost a third pass and the 3-pass budget.
+- Over a generator near T1's limit when the canvas has to stay within T1: the pass and its reads add about 7×.
 - Over text or UI drawn into the canvas: color fringes make letters hard to read.
 - As a constant strong effect on a large hero: it reads as broken rather than styled.
 
