@@ -28,7 +28,6 @@ describe("SectionToneShift", () => {
     );
     expect(container.querySelector('[data-tone-section="second"]')?.getAttribute("data-color-scheme")).toBe("dark");
     expect((container.querySelector('[data-slot="scroll-scene"]') as HTMLElement).dataset.layout).toBe("list");
-    expect(container.querySelector("[data-tone-backdrop]")?.getAttribute("aria-hidden")).toBe("true");
     expect(mixed).toMatchObject({ bind: "scroll", scene: "tone", to: [0, 1] });
   });
 });

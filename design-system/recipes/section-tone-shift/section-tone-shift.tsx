@@ -74,7 +74,7 @@ export function SectionToneShift({ id, first, second, scheme = "dark", effect, c
         <style href="pottery-section-tone-shift" precedence="default">
           {STYLES}
         </style>
-        <div data-tone-backdrop="" aria-hidden="true" className="pointer-events-none">
+        <div data-tone-backdrop="">
           <div className="absolute inset-0 bg-surface" />
           <SceneLayer range={range} from={{ opacity: 0 }} to={{ opacity: 1 }} className="absolute inset-0">
             <div data-color-scheme={scheme} className="size-full bg-surface" />

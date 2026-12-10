@@ -18,7 +18,7 @@ const Field = layer(
     tier: "T1",
     description: { en: "A soft field that blends from one palette to another", ko: "한 팔레트에서 다른 팔레트로 섞이는 부드러운 필드" },
     props: {
-      colors: { type: "colors", default: ["--color-surface", "--color-primary-subtle", "--color-surface-inverse", "--color-fg"], min: 4, max: 4 },
+      colors: { type: "colors", default: ["--color-surface", "--color-primary-subtle", "--palette-neutral-90", "--palette-primary-80"], min: 4, max: 4 },
       mix: { type: "number", default: 0, range: [0, 1], bindable: ["scroll"] },
     },
     uses: ["color.oklab", "noise.value2"],
@@ -27,7 +27,7 @@ vec4 effect(Ctx c) {
   vec2 p = c.uv * vec2(c.aspect, 1.0);
   float n = noise_value2(p * 1.5 + vec2(c.seed, 2.0));
   vec3 a = mix(p_colors[0].xyz, p_colors[1].xyz, n);
-  vec3 b = mix(p_colors[2].xyz, p_colors[3].xyz, n * 0.5);
+  vec3 b = mix(p_colors[2].xyz, p_colors[3].xyz, n);
   return vec4(color_oklabToLinear(mix(a, b, p_mix)), 1.0);
 }
 `,
@@ -35,12 +35,15 @@ vec4 effect(Ctx c) {
 );
 
 const Section = (props: { title: string; body: string; link: string }) => (
-  <section className="flex min-h-svh flex-col items-center justify-center gap-sm p-xl text-center">
-    <h2 className="text-display-md text-fg">{props.title}</h2>
-    <p className="text-body-lg text-fg-subtle">{props.body}</p>
-    <a href="#more" className="text-body-md text-primary underline">
-      {props.link}
-    </a>
+  <section className="flex min-h-svh items-center justify-center p-xl">
+    {/* Each section's text on its own surface: the backdrop is between two tones during the shift. */}
+    <div className="flex flex-col items-center gap-sm rounded-lg bg-surface p-xl text-center shadow-md">
+      <h2 className="text-display-md text-fg">{props.title}</h2>
+      <p className="text-body-lg text-fg-subtle">{props.body}</p>
+      <a href="#more" className="text-body-md text-primary underline">
+        {props.link}
+      </a>
+    </div>
   </section>
 );
 

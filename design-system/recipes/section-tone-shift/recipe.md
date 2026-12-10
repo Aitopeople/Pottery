@@ -36,6 +36,7 @@ gets a `scroll` binding over the same range, to mix one palette into the other.
 | --- | --- |
 | Reduced motion, server HTML | No backdrop and no crossfade: each section paints its own surface. The effect is not shown |
 | Keyboard | Nothing is pinned; Tab and focus scrolling are the browser's |
+| Effect colors | Resolved in the page's scheme, where the canvas is: give the next palette tokens that are dark (or light) in both schemes, such as palette steps |
 
 ## Metadata
 
@@ -44,6 +45,6 @@ gets a `scroll` binding over the same range, to mix one palette into the other.
 ## When not to use
 
 - On app screens: a scheme change is a page-level statement.
-- Between sections whose text sits near the boundary: during the crossfade the backdrop is between the two
-  tones. Keep each section's text away from its edges.
+- With text straight on the backdrop: during the crossfade the backdrop is between the two tones, and text in
+  either scheme loses contrast. Put each section's text on a surface of its own (the stories do).
 - To switch the whole page's theme: use the color scheme setting. This changes one section.
