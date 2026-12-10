@@ -211,6 +211,26 @@ The program cache is keyed by the tree's structure (kinds, order, blends, masks,
 not, compile-time values), never by colors or speeds; four programs are kept per page and the same structure
 is shared between canvases.
 
+## Colors
+
+Colors are token variables, and the token says what the color may carry. Pick by what the color is in the
+picture, not by how it looks in one theme.
+
+| The color is | Token | Text on it |
+| --- | --- | --- |
+| A colored area that text may sit on (a gradient's fields, a band) | `--color-decor-1` to `3` | `text-fg` (7:1 or more, held by the token build) |
+| The same, where secondary text sits too | `--color-decor-1-soft` to `3-soft` | `text-fg` and `text-fg-subtle` (4.5:1 or more) |
+| The page showing through | `--color-surface`, `--color-surface-subtle` | any text token |
+| A point of light or ink (a pointer light, a trail, a mark) | `--color-decor-glow` | none: it is not a background |
+| A strong accent with no text on it (a horizon, a panel without copy) | `--color-primary`, `--color-info`, `--color-success` | none |
+| Text or a mark the canvas draws (`text-mask`, `svg-mask`) | `--color-fg`, `--color-primary-fg` and the other `*-fg` | it is the text: 4.5:1 on the section (`text-in-effect`) |
+| A veil under text that sits over an effect | `bg-scrim`, `from-scrim` (`--color-scrim`, the surface at 80 %) | `text-fg` |
+
+Two families are not for areas: `*-line` tokens are borders (secondary text fails on them at 2.8:1), and
+`--color-graphic-1` to `3` are chart series that do not change with the theme, so a field of them is as bright on
+a dark page as on a light one. An effect that is light on dark (`aurora`, `light-rays`) may use them as
+light; it then declares `themes` and draws the light theme itself.
+
 ## Bindings
 
 A number or vector prop that lists the binding in `bindable` takes an object instead of a value:
