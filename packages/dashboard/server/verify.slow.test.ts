@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { runVerify } from "./verify.js";
+import { runVerify, SETTLE } from "./verify.js";
 
 // Slow: starts the example's dev server and Chromium, and renders a story under every condition.
 // `pnpm test:slow` and CI run it; `pnpm test` does not.
@@ -17,6 +17,30 @@ function chromiumInstalled(): boolean {
     return false;
   }
 }
+
+describe.runIf(chromiumInstalled())("SETTLE", () => {
+  it("waits for time-based animations but not for scroll-timeline ones", { timeout: 60_000 }, async () => {
+    const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      // A 300 ms fade, and two reveals on view() timelines below the fold that stay "running" until scrolled.
+      await page.setContent(`<style>
+        @keyframes reveal { from { opacity: 0 } to { opacity: 1 } } @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+        .r { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; height: 200px }
+        h1 { animation: fade 300ms both }
+      </style><h1>Hello</h1><div style="height:1200px"></div><div class="r">a</div><div class="r">b</div>`);
+      const start = performance.now();
+      await page.evaluate(SETTLE);
+      const took = performance.now() - start;
+      expect(await page.evaluate(() => getComputedStyle(document.querySelector("h1")!).opacity)).toBe("1");
+      // Before the filter this ran out the 1.5 s deadline every time.
+      expect(took).toBeLessThan(1_000);
+    } finally {
+      await browser.close();
+    }
+  });
+});
 
 describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
   it("renders a story under every condition, with a screenshot each, and reports what it found", { timeout: 180_000 }, async () => {

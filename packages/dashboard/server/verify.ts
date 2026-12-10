@@ -268,14 +268,17 @@ const AXE_RUN = `(async () => {
  * entrance often starts a frame after its element appears (Base UI removes `data-starting-style` on the next
  * frame), so one look is not enough: it looks again each frame until three frames pass with nothing running.
  * Otherwise axe measures a dialog mid-fade and reports the colours of a half-transparent button.
+ * Only animations on the document timeline are waited for: one on a scroll or view timeline stays
+ * "running" until the page is scrolled to its end, so waiting for it only ran out the deadline (measured:
+ * 1.53 s per settle with two `animation-timeline: view()` elements, 0.38 s with this filter).
  */
-const SETTLE = `(async () => {
+export const SETTLE = `(async () => {
   await document.fonts.ready;
   const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
   const deadline = performance.now() + 1500;
   let quiet = 0;
   while (quiet < 3 && performance.now() < deadline) {
-    const running = document.getAnimations().filter((a) => (a.pending || a.playState === "running") && a.effect && a.effect.getTiming().iterations !== Infinity);
+    const running = document.getAnimations().filter((a) => a.timeline === document.timeline && (a.pending || a.playState === "running") && a.effect && a.effect.getTiming().iterations !== Infinity);
     if (running.length === 0) {
       quiet++;
       await frame();
