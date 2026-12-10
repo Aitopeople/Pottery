@@ -28,6 +28,7 @@ const describe = (f: VerifyFinding) => {
 export function formatVerify(report: VerifyReport): string {
   const m = t().verify;
   const lines = [m.header(report.summary.targets, report.conditions.length, report.summary.runs), `${m.conditions}: ${report.conditions.join(", ")}`];
+  for (const [tag, conditions] of Object.entries(report.onlyFor ?? {})) lines.push(`${m.onlyFor(tag)}: ${conditions.join(", ")}`);
   if (report.notChecked.length) lines.push(`${m.notChecked}: ${report.notChecked.join(", ")}`);
   lines.push("");
 
@@ -56,6 +57,8 @@ export function formatVerify(report: VerifyReport): string {
     }
   }
 
-  lines.push("", m.summary(report.summary.errors, report.summary.warnings), m.screenshots(report.output), m.lookHint);
+  lines.push("", m.summary(report.summary.errors, report.summary.warnings), m.screenshots(report.output));
+  if (report.filmstrips?.length) lines.push(m.filmstrips(report.filmstrips.map((f) => f.png).join(", ")));
+  lines.push(m.lookHint);
   return lines.join("\n");
 }

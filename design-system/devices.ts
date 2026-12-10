@@ -11,6 +11,12 @@ export default {
     { textScale: 2 },
     { input: "keyboard" },
     { network: "slow", only: "data-loading" },
+    // Stories tagged "immersive" (effects, scroll scenes) also run without a GPU (the poster must carry the
+    // page), with the main thread 4× slower, and with reduced motion set by <html data-motion="reduce">
+    // while the media query stays at no-preference.
+    { gpu: "none", only: "immersive" },
+    { cpu: "slow", only: "immersive" },
+    { motion: "attr", only: "immersive" },
   ],
   overlaps: [
     { viewport: 360, input: "touch", textScale: 2 },

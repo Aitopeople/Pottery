@@ -1,0 +1,538 @@
+import { t } from "./messages.js";
+import { decodePng, type Image, isBlank, joinTiles, pixelsIn, scaleToWidth, textContrast } from "./png.js";
+import type { PwContext, PwPage, VerifyFinding } from "./verify.js";
+
+/**
+ * What `pottery verify` adds for stories tagged `immersive` (effects, scroll scenes): the conditions only
+ * they run under, the checks that read the effects runtime's probe (`window.__POTTERY_EFFECTS__`, see
+ * design-system/effects/README.md), and the filmstrip of stills an agent looks at.
+ */
+
+/** The tag that turns the checks in this file on. */
+export const IMMERSIVE = "immersive";
+
+/**
+ * `gpu:none`: canvases cannot get a WebGL, WebGL2 or WebGPU context and `navigator.gpu` is gone, as on a
+ * machine whose GPU is blocklisted. 2D canvases still work (the runtime parses colors through one).
+ */
+export const NO_GPU = `(() => {
+  const blocked = /^(webgl|webgl2|experimental-webgl|webgpu)$/;
+  for (const C of [globalThis.HTMLCanvasElement, globalThis.OffscreenCanvas]) {
+    if (!C) continue;
+    const getContext = C.prototype.getContext;
+    C.prototype.getContext = function (type, ...rest) { return blocked.test(String(type)) ? null : getContext.call(this, type, ...rest); };
+  }
+  try { delete Navigator.prototype.gpu; } catch {}
+  if ("gpu" in navigator) try { Object.defineProperty(navigator, "gpu", { value: undefined, configurable: true }); } catch {}
+})();`;
+
+/** `motion:attr`: reduced motion asked for by the page's own setting, not by the media query. */
+export const MOTION_ATTR = `(() => {
+  const set = () => document.documentElement && document.documentElement.setAttribute("data-motion", "reduce");
+  set();
+  if (!document.documentElement) new MutationObserver((_, o) => { if (document.documentElement) { set(); o.disconnect(); } }).observe(document, { childList: true });
+})();`;
+
+// ---------------------------------------------------------------------------------------------------
+// The probe
+
+export type Tier = "T0" | "T1" | "T2" | "T3";
+
+/** One canvas as the runtime registers it on `window.__POTTERY_EFFECTS__`, plus where its container is. */
+export interface ProbeCanvas {
+  id: string;
+  state: string;
+  tier: string;
+  passes: number;
+  cost: number;
+  renderScale: number;
+  pixels: number;
+  contexts: number;
+  compileMs: number | null;
+  frameMs: number | null;
+  idle: boolean;
+  /** Why a canvas is `unavailable` (`compile`, `no-webgl2`, …), when the runtime says. Not in the README yet. */
+  reason: string | null;
+  /** The EffectCompileError behind an `unavailable` canvas, when the runtime exposes it. Not in the README yet. */
+  error: { layer: string | null; effect: string | null; line: number | null; column: number | null; message: string } | null;
+  /** The container (`[data-effect-id]`) in viewport px, when the runtime marks it. */
+  rect: { x: number; y: number; width: number; height: number } | null;
+  /** The container's top in document px. */
+  top: number | null;
+}
+
+export interface Probe {
+  contexts: number;
+  canvases: ProbeCanvas[];
+  /** Whether the probe can restore a context it lost (`restoreContext(id)`). */
+  restore: boolean;
+}
+
+/** Reads the probe as plain data, or null when the page has no effects runtime. */
+export const READ_PROBE = `(() => {
+  const p = window.__POTTERY_EFFECTS__;
+  if (!p || !Array.isArray(p.canvases)) return null;
+  const num = (v) => (typeof v === "number" && isFinite(v) ? v : null);
+  // The container of a canvas: the one marked with its id, or, on a page with one canvas, the one container.
+  const hosts = document.querySelectorAll('[data-slot="effect-canvas"][data-state], [data-effect-id]');
+  const hostOf = (id) => document.querySelector('[data-effect-id="' + CSS.escape(id) + '"]') || (p.canvases.length === 1 && hosts.length === 1 ? hosts[0] : null);
+  return {
+    contexts: num(p.contexts) ?? 0,
+    restore: typeof p.restoreContext === "function",
+    canvases: p.canvases.map((c) => {
+      const el = hostOf(String(c.id));
+      const r = el ? el.getBoundingClientRect() : null;
+      const e = c.error;
+      return {
+        id: String(c.id), state: String(c.state), tier: String(c.tier), passes: num(c.passes) ?? 0, cost: num(c.cost) ?? 0,
+        renderScale: num(c.renderScale) ?? 1, pixels: num(c.pixels) ?? 0, contexts: num(c.contexts) ?? 0,
+        compileMs: num(c.compileMs), frameMs: num(c.frameMs), idle: !!c.idle,
+        reason: typeof c.reason === "string" ? c.reason : null,
+        error: e ? { layer: e.layer ?? null, effect: e.effect ?? null, line: num(e.line), column: num(e.column), message: String(e.message ?? e) } : null,
+        rect: r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null,
+        top: r ? r.top + scrollY : null,
+      };
+    }),
+  };
+})()`;
+
+/**
+ * Records every state an effect container goes through (`data-state` on an element with `data-tier` or
+ * `data-effect-id`), from before the page's first script, so verify can tell whether the poster showed
+ * before a slow compile finished.
+ */
+export const WATCH_STATES = `(() => {
+  const log = (window.__POTTERY_FX_STATES__ = []);
+  const isFx = (el) => el.nodeType === 1 && el.hasAttribute("data-state") && (el.hasAttribute("data-tier") || el.hasAttribute("data-effect-id"));
+  const note = (el) => log.push({ id: el.getAttribute("data-effect-id"), state: el.getAttribute("data-state"), t: performance.now() });
+  new MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === "attributes") { if (isFx(r.target)) note(r.target); continue; }
+      for (const n of r.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (isFx(n)) note(n);
+        for (const el of n.querySelectorAll("[data-state]")) if (isFx(el)) note(el);
+      }
+    }
+  }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-state"] });
+})();`;
+
+/** Every canvas has rendered its still (or shows its poster): the frame verify should look at. */
+const STILLS_DONE = `(() => { const p = window.__POTTERY_EFFECTS__; return !p || !Array.isArray(p.canvases) || p.canvases.every((c) => ["still", "poster", "unavailable"].includes(c.state)); })()`;
+
+/** Waits in the page until canvas `id` is in one of `states` (or the time runs out) and returns its state. */
+function waitForState([id, states, timeout]: [string, string[], number]): Promise<string | null> {
+  return new Promise((resolve) => {
+    const end = performance.now() + timeout;
+    const tick = () => {
+      const probe = (window as unknown as { __POTTERY_EFFECTS__?: { canvases: { id: string; state: string }[] } }).__POTTERY_EFFECTS__;
+      const state = probe?.canvases.find((c) => String(c.id) === id)?.state ?? null;
+      if ((state !== null && states.includes(state)) || performance.now() > end) resolve(state);
+      else setTimeout(tick, 25);
+    };
+    tick();
+  });
+}
+
+/** Waits in the page until every canvas in `ids` reports idle (or the time runs out); returns the ones that do not. */
+function waitForIdle([ids, timeout]: [string[], number]): Promise<string[]> {
+  return new Promise((resolve) => {
+    const end = performance.now() + timeout;
+    const tick = () => {
+      const probe = (window as unknown as { __POTTERY_EFFECTS__?: { canvases: { id: string; idle: boolean }[] } }).__POTTERY_EFFECTS__;
+      const busy = ids.filter((id) => !probe?.canvases.find((c) => String(c.id) === id)?.idle);
+      if (!busy.length || performance.now() > end) resolve(busy);
+      else setTimeout(tick, 25);
+    };
+    tick();
+  });
+}
+
+const frames = (n: number) => `new Promise((r) => { const step = (k) => (k ? requestAnimationFrame(() => step(k - 1)) : r()); step(${n}); })`;
+
+// ---------------------------------------------------------------------------------------------------
+// Checks on the probe alone
+
+/** Budgets from the README: contexts, passes per canvas, pixels per page, page cost, T3 per page, T2 per viewport. */
+export const BUDGET = { contexts: 2, passes: 3, pixelsFine: 2_400_000, pixelsCoarse: 1_200_000, cost: 8, t3: 1 };
+
+export function budgetFindings(probe: Probe, { coarse, viewportHeight }: { coarse: boolean; viewportHeight: number }): VerifyFinding[] {
+  const m = t().verify;
+  const out: VerifyFinding[] = [];
+  const add = (message: string, nodes?: string[]) => out.push({ kind: "effect-budget", severity: "error", message, ...(nodes?.length ? { nodes } : {}) });
+  if (probe.contexts > BUDGET.contexts) add(m.budgetContexts(probe.contexts, BUDGET.contexts));
+  for (const c of probe.canvases) if (c.passes > BUDGET.passes) add(m.budgetPasses(c.id, c.passes, BUDGET.passes), [c.id]);
+  const pixels = probe.canvases.reduce((sum, c) => sum + c.pixels, 0);
+  const pixelBudget = coarse ? BUDGET.pixelsCoarse : BUDGET.pixelsFine;
+  if (pixels > pixelBudget) add(m.budgetPixels(pixels, pixelBudget));
+  const cost = probe.canvases.reduce((sum, c) => sum + c.cost, 0);
+  if (cost > BUDGET.cost) add(m.budgetCost(cost, BUDGET.cost));
+  const t3 = probe.canvases.filter((c) => c.tier === "T3");
+  if (t3.length > BUDGET.t3) add(m.budgetT3(t3.length), t3.map((c) => c.id));
+  // Two T2 canvases closer than a viewport's height can be on screen together.
+  const t2 = probe.canvases.filter((c) => c.tier === "T2" && c.top !== null && c.rect && c.rect.height > 0).sort((a, b) => a.top! - b.top!);
+  for (let i = 1; i < t2.length; i++) {
+    if (t2[i].top! < t2[i - 1].top! + t2[i - 1].rect!.height + viewportHeight) {
+      add(m.budgetT2(t2[i - 1].id, t2[i].id), [t2[i - 1].id, t2[i].id]);
+      break;
+    }
+  }
+  return out;
+}
+
+/** Console errors from the effects runtime: an EffectCompileError, or a line it prefixes with `[effects]`. */
+export const isEffectsError = (text: string) => /EffectCompileError|^\[effects\]/.test(text);
+
+/** Canvases left `unavailable` by a failed compile, with the author's line when the runtime gives it. */
+export function compileFindings(probe: Probe): VerifyFinding[] {
+  const m = t().verify;
+  const out: VerifyFinding[] = [];
+  for (const c of probe.canvases) {
+    if (c.state !== "unavailable" || (c.reason !== "compile" && !c.error)) continue;
+    const e = c.error;
+    const where = e ? [e.effect, e.layer].filter(Boolean).join(" / ") + (e.line !== null ? `:${e.line}${e.column !== null ? `:${e.column}` : ""}` : "") : "";
+    out.push({ kind: "effect-compile", severity: "error", message: m.compileFailed(c.id, where, e?.message ?? ""), nodes: [c.id] });
+  }
+  return out;
+}
+
+/** A first compile longer than this must not leave the canvas empty: the poster shows until it is done. */
+export const COMPILE_MS = 200;
+
+export function compileTimeFindings(probe: Probe, states: { id: string | null; state: string }[]): VerifyFinding[] {
+  const m = t().verify;
+  const out: VerifyFinding[] = [];
+  for (const c of probe.canvases) {
+    if (c.compileMs === null || c.compileMs <= COMPILE_MS) continue;
+    // Unmarked containers record no id; with one canvas on the page, its states are those.
+    const own = states.filter((s) => s.id === c.id);
+    const seen = (own.length || probe.canvases.length > 1 ? own : states.filter((s) => s.id === null)).map((s) => s.state);
+    // Nothing recorded (no data-effect-id on the container): only the time can be reported.
+    const posterFirst = seen.length ? ["poster", "compiling"].includes(seen[0]) : null;
+    if (posterFirst) continue;
+    out.push({ kind: "effect-compile-time", severity: "warn", message: posterFirst === null ? m.compileSlowUnknown(c.id, Math.round(c.compileMs)) : m.compileSlow(c.id, Math.round(c.compileMs), seen[0]), nodes: [c.id] });
+  }
+  return out;
+}
+
+/** The tier a cost in ms per frame at 1280×720 on SwiftShader falls in (README, Budgets). */
+export const tierOf = (ms: number): Tier => (ms <= 25 ? "T1" : ms <= 100 ? "T2" : "T3");
+const RANK: Record<string, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
+const FULL_HD_ISH = 1280 * 720;
+
+export interface TierMeasure {
+  id: string;
+  declared: string;
+  /** Mean of the stills' frameMs, scaled to a 1280×720 canvas. */
+  ms: number;
+  measured: Tier;
+  samples: number;
+}
+
+/** Each canvas's stills averaged and scaled to 1280×720 by its pixel count. */
+export function measureTiers(samples: ProbeCanvas[][]): TierMeasure[] {
+  const by = new Map<string, { declared: string; sum: number; n: number }>();
+  for (const canvases of samples) {
+    for (const c of canvases) {
+      if (c.frameMs === null || c.pixels <= 0) continue;
+      const entry = by.get(c.id) ?? { declared: c.tier, sum: 0, n: 0 };
+      entry.sum += (c.frameMs * FULL_HD_ISH) / c.pixels;
+      entry.n++;
+      by.set(c.id, entry);
+    }
+  }
+  return [...by].map(([id, { declared, sum, n }]) => ({ id, declared, ms: Math.round((sum / n) * 10) / 10, measured: tierOf(sum / n), samples: n }));
+}
+
+export function tierFindings(measures: TierMeasure[]): VerifyFinding[] {
+  const m = t().verify;
+  return measures
+    .filter((x) => x.declared !== "T0" && RANK[x.declared] !== undefined && RANK[x.declared] < RANK[x.measured])
+    .map((x) => ({ kind: "effect-tier" as const, severity: "warn" as const, message: m.tierLow(x.id, x.declared, x.measured, x.ms), nodes: [x.id] }));
+}
+
+/** Requests that left the preview's origin. A page with effects fetches nothing from elsewhere. */
+export function thirdPartyFindings(urls: string[], origin: string): VerifyFinding[] {
+  // Host, not origin: the dev server's own websocket (ws://, same host and port) is not elsewhere.
+  const host = new URL(origin).host;
+  const foreign = [...new Set(urls.filter((u) => /^(https?|wss?):/.test(u) && new URL(u).host !== host))];
+  return foreign.length ? [{ kind: "no-third-party", severity: "error", message: t().verify.thirdParty(foreign.length), nodes: foreign.slice(0, 5).map((u) => u.slice(0, 120)) }] : [];
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Checks that drive the page
+
+type FxPage = Pick<PwPage, "evaluate" | "screenshot">;
+
+export const readProbe = (page: Pick<PwPage, "evaluate">) => page.evaluate<Probe | null>(READ_PROBE);
+
+const blankIn = async (page: FxPage, rect: ProbeCanvas["rect"]): Promise<boolean | null> => {
+  if (!rect || rect.width < 1 || rect.height < 1) return null;
+  return isBlank(pixelsIn(decodePng(await page.screenshot({})), rect));
+};
+
+/** Under reduced motion (the media query or the attribute) every canvas settles on its still and stops. */
+export async function reducedIdleFindings(page: FxPage, probe: Probe): Promise<VerifyFinding[]> {
+  const busy = await page.evaluate(waitForIdle, [probe.canvases.map((c) => c.id), 1500] as [string[], number]);
+  return busy.length ? [{ kind: "effect-idle", severity: "error", message: t().verify.idleReduced(busy.join(", ")), nodes: busy }] : [];
+}
+
+/** Every pause toggle pressed: no canvas keeps a frame loop. The toggles are released afterwards. */
+export async function pausedIdleFindings(page: FxPage, probe: Probe): Promise<VerifyFinding[]> {
+  const pressed = await page.evaluate<number>(`(() => {
+    const toggles = [...document.querySelectorAll('[aria-pressed="false"]')].filter((el) => el.hasAttribute("data-pottery-pause") || el.getAttribute("data-slot") === "pause-toggle" || /^(pause animation|애니메이션 일시정지)$/i.test((el.getAttribute("aria-label") || el.textContent || "").trim()));
+    for (const el of toggles) { el.setAttribute("data-pottery-paused", ""); el.click(); }
+    return toggles.length;
+  })()`);
+  if (!pressed) return [];
+  const busy = await page.evaluate(waitForIdle, [probe.canvases.map((c) => c.id), 1500] as [string[], number]);
+  await page.evaluate(`(() => { for (const el of document.querySelectorAll("[data-pottery-paused]")) { el.removeAttribute("data-pottery-paused"); el.click(); } })()`);
+  await page.evaluate(frames(2));
+  return busy.length ? [{ kind: "effect-idle", severity: "error", message: t().verify.idlePaused(busy.join(", ")), nodes: busy }] : [];
+}
+
+/**
+ * A canvas moved off screen stops its frame loop. The story is pushed below the fold by a spacer (so a
+ * story one screen tall can be checked too), then put back. A fixed canvas stays on screen and is skipped.
+ */
+export async function offscreenIdleFindings(page: FxPage): Promise<VerifyFinding[]> {
+  await page.evaluate(`(async () => {
+    const spacer = document.createElement("div");
+    spacer.setAttribute("data-pottery-spacer", "");
+    spacer.style.height = "300vh";
+    document.body.prepend(spacer);
+    scrollTo({ top: 0, behavior: "instant" });
+    await ${frames(4)};
+  })()`);
+  try {
+    const probe = await readProbe(page);
+    const height = await page.evaluate<number>("innerHeight");
+    const off = (probe?.canvases ?? []).filter((c) => c.rect && (c.rect.y >= height || c.rect.y + c.rect.height <= 0));
+    const busy = off.length ? await page.evaluate(waitForIdle, [off.map((c) => c.id), 1500] as [string[], number]) : [];
+    return busy.length ? [{ kind: "effect-idle", severity: "error", message: t().verify.idleOffscreen(busy.join(", ")), nodes: busy }] : [];
+  } finally {
+    await page.evaluate(`(async () => { document.querySelector("[data-pottery-spacer]")?.remove(); scrollTo({ top: 0, behavior: "instant" }); await ${frames(4)}; })()`);
+  }
+}
+
+/**
+ * `loseContext(id)` on each drawing canvas: the poster must show (state `poster`, not blank), and once the
+ * context is back the canvas must draw again. The probe restores it with `restoreContext(id)` when it has
+ * one; otherwise the runtime is expected to get it back by itself, as after a driver reset. Run last.
+ */
+export async function contextLossFindings(page: FxPage, probe: Probe): Promise<VerifyFinding[]> {
+  const m = t().verify;
+  const out: VerifyFinding[] = [];
+  const add = (message: string, id: string) => out.push({ kind: "context-loss", severity: "error", message, nodes: [id] });
+  for (const c of probe.canvases.filter((x) => x.state === "live" || x.state === "still")) {
+    await page.evaluate((id: string) => (window as unknown as { __POTTERY_EFFECTS__: { loseContext(id: string): void } }).__POTTERY_EFFECTS__.loseContext(id), c.id);
+    const lost = await page.evaluate(waitForState, [c.id, ["poster"], 2000] as [string, string[], number]);
+    if (lost !== "poster") {
+      add(m.lossNoPoster(c.id, lost ?? "—"), c.id);
+      continue;
+    }
+    await page.evaluate(frames(2));
+    if (await blankIn(page, c.rect)) add(m.lossPosterBlank(c.id), c.id);
+    if (probe.restore) await page.evaluate((id: string) => (window as unknown as { __POTTERY_EFFECTS__: { restoreContext(id: string): void } }).__POTTERY_EFFECTS__.restoreContext(id), c.id);
+    const back = await page.evaluate(waitForState, [c.id, ["live", "still"], 3000] as [string, string[], number]);
+    if (back !== "live" && back !== "still") {
+      add(m.lossNoRestore(c.id, back ?? "—"), c.id);
+      continue;
+    }
+    await page.evaluate(frames(3));
+    if (await blankIn(page, c.rect)) add(m.lossRestoredBlank(c.id), c.id);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Filmstrip
+
+/** README, Stills and verify: the conditions, times and scroll positions of the filmstrip. */
+export const FILMSTRIP_CONDITIONS: Record<string, string> = { baseline: "default", "colorScheme:dark": "colorScheme:dark", "motion:reduce": "motion:reduce", "viewport:360 input:touch": "viewport:360 input:touch" };
+export const FILMSTRIP_TIMES = [0, 1200, 4000];
+export const FILMSTRIP_PROGRESS = [0, 0.25, 0.5, 0.75, 1];
+/** The time the scroll positions are taken at. */
+export const PROGRESS_TIME = 1200;
+/** More stills for the tier measurement (README: ten stills, averaged), taken under the default condition only. */
+export const MEASURE_TIMES = [400, 2400, 3200];
+const TILE_WIDTH = 320;
+
+/** The stills of one condition's row: the times at progress 0, then the scroll positions after 0. */
+export function filmstripStills(): { time: number; progress: number }[] {
+  return [...FILMSTRIP_TIMES.map((time) => ({ time, progress: 0 })), ...FILMSTRIP_PROGRESS.filter((p) => p > 0).map((progress) => ({ time: PROGRESS_TIME, progress }))];
+}
+
+export interface FilmstripText {
+  selector: string;
+  contrast: number;
+  min: number;
+}
+
+export interface FilmstripFrame {
+  condition: string;
+  time: number;
+  progress: number;
+  file: string;
+  passes: number | null;
+  tier: string | null;
+  renderScale: number | null;
+  blank: boolean | null;
+  text: FilmstripText[];
+}
+
+export interface FilmstripJson {
+  story: string;
+  frames: FilmstripFrame[];
+  measured: { msPerFrame: number | null; tier: Tier | null; compileMs: number | null };
+}
+
+/** One condition's row, as a run hands it to the report. */
+export interface FilmstripRow {
+  condition: string;
+  tiles: Image[];
+  frames: Omit<FilmstripFrame, "file">[];
+  measured?: FilmstripJson["measured"];
+}
+
+/** Text drawn over a canvas, with what decides its contrast. Runs in the page. */
+const TEXT_OVER = `(() => {
+  const vw = innerWidth, vh = innerHeight;
+  const clip = (r) => { const x = Math.max(0, r.left), y = Math.max(0, r.top), x2 = Math.min(vw, r.right), y2 = Math.min(vh, r.bottom); return x2 > x && y2 > y ? { x, y, width: x2 - x, height: y2 - y } : null; };
+  const areas = [...document.querySelectorAll("canvas")].filter((c) => c.checkVisibility()).map((c) => clip((c.closest("[data-effect-id]") || c).getBoundingClientRect())).filter(Boolean);
+  if (!areas.length) return { width: vw, areas, texts: [] };
+  const meet = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgba = (color) => { paint.clearRect(0, 0, 1, 1); paint.fillStyle = "#000"; paint.fillStyle = color; paint.fillRect(0, 0, 1, 1); const d = paint.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const describe = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (el.getAttribute("data-pottery-name") ? "[" + el.getAttribute("data-pottery-name") + "]" : "");
+  const texts = [];
+  for (const el of document.body.querySelectorAll("*")) {
+    if (el.closest("canvas, script, style, [data-pottery-error]")) continue;
+    const nodes = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!nodes.length || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = document.createRange();
+    let box = null;
+    for (const n of nodes) { range.selectNodeContents(n); for (const r of range.getClientRects()) { const c = clip(r); if (!c) continue; box = box ? { x: Math.min(box.x, c.x), y: Math.min(box.y, c.y), width: Math.max(box.x + box.width, c.x + c.width) - Math.min(box.x, c.x), height: Math.max(box.y + box.height, c.y + c.height) - Math.min(box.y, c.y) } : c; } }
+    if (!box || !areas.some((a) => meet(a, box))) continue;
+    const style = getComputedStyle(el);
+    let opacity = 1;
+    for (let n = el; n; n = n.parentElement) opacity *= +getComputedStyle(n).opacity;
+    const color = rgba(style.color);
+    color[3] *= opacity;
+    const size = parseFloat(style.fontSize), weight = parseInt(style.fontWeight, 10) || 400;
+    texts.push({ selector: describe(el), text: el.textContent.trim().slice(0, 40), rect: box, color, min: size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5 });
+    if (texts.length === 40) break;
+  }
+  return { width: vw, areas, texts };
+})()`;
+
+/** Hides every glyph (not the boxes behind them), so a second screenshot shows what the text sits on. */
+const HIDE_TEXT = `(() => { const s = document.createElement("style"); s.id = "pottery-hide-text"; s.textContent = "*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; text-decoration-color: transparent !important; caret-color: transparent !important; transition: none !important; }"; document.head.append(s); })()`;
+const SHOW_TEXT = `document.getElementById("pottery-hide-text")?.remove()`;
+/** Only the canvases, on the page's own background: what the effect itself draws, for the blank check. */
+const ONLY_CANVAS = `(() => { const s = document.createElement("style"); s.id = "pottery-only-canvas"; s.textContent = "* { visibility: hidden !important; transition: none !important; } canvas { visibility: visible !important; }"; document.head.append(s); })()`;
+const ALL_BACK = `document.getElementById("pottery-only-canvas")?.remove()`;
+
+interface Captured {
+  probe: Probe | null;
+  shot: Image;
+  under: Image;
+  effect: Image;
+  over: { width: number; areas: { x: number; y: number; width: number; height: number }[]; texts: { selector: string; text: string; rect: { x: number; y: number; width: number; height: number }; color: [number, number, number, number]; min: number }[] };
+}
+
+/**
+ * One still: a fresh page with `__POTTERY_STILL__` set before it loads, scrolled to `progress` of the
+ * document, waited until every canvas shows its still, then a screenshot, the text over the canvases,
+ * a second screenshot without the glyphs (what the text sits on) and a third with only the canvases
+ * (what the effect draws).
+ */
+export async function captureStill(
+  context: Pick<PwContext, "newPage">,
+  still: { time: number; progress: number },
+  open: (page: PwPage) => Promise<void>,
+  settle: string,
+): Promise<Captured> {
+  const page = await context.newPage();
+  try {
+    await page.addInitScript(`window.__POTTERY_STILL__ = ${JSON.stringify({ frame: still.time, progress: still.progress })};`);
+    await open(page);
+    await page.evaluate(`(async () => { const s = document.scrollingElement || document.documentElement; s.scrollTo({ top: (s.scrollHeight - s.clientHeight) * ${still.progress}, behavior: "instant" }); await ${frames(2)}; })()`);
+    await page.evaluate(settle);
+    await page.waitForFunction(STILLS_DONE, null, { timeout: 5_000 }).catch(() => undefined);
+    await page.evaluate(frames(2));
+    const probe = await readProbe(page);
+    const shot = decodePng(await page.screenshot({}));
+    const over = await page.evaluate<Captured["over"]>(TEXT_OVER);
+    await page.evaluate(HIDE_TEXT);
+    await page.evaluate(frames(1));
+    const under = decodePng(await page.screenshot({}));
+    await page.evaluate(SHOW_TEXT);
+    await page.evaluate(ONLY_CANVAS);
+    await page.evaluate(frames(1));
+    const effect = decodePng(await page.screenshot({}));
+    await page.evaluate(ALL_BACK);
+    return { probe, shot, under, effect, over };
+  } finally {
+    await page.close();
+  }
+}
+
+const RANK_OF = (tiers: string[]) => tiers.reduce<string | null>((top, x) => (top === null || (RANK[x] ?? -1) > (RANK[top] ?? -1) ? x : top), null);
+
+/** What the filmstrip records about one still: passes, tier and scale from the probe, blankness and text contrast from the pixels. */
+export function describeStill(still: { time: number; progress: number }, condition: string, captured: Captured): Omit<FilmstripFrame, "file"> {
+  const { probe, shot, under, effect, over } = captured;
+  // CSS px to screenshot px (1:1 unless the context has a device scale factor).
+  const scale = shot.width / Math.max(1, over.width);
+  const px = (r: { x: number; y: number; width: number; height: number }) => ({ x: r.x * scale, y: r.y * scale, width: r.width * scale, height: r.height * scale });
+  const canvases = probe?.canvases ?? [];
+  const drawn = over.areas.flatMap((a) => pixelsIn(effect, px(a)));
+  return {
+    condition,
+    time: still.time,
+    progress: still.progress,
+    passes: canvases.length ? Math.max(...canvases.map((c) => c.passes)) : null,
+    tier: RANK_OF(canvases.map((c) => c.tier)),
+    renderScale: canvases.length ? Math.min(...canvases.map((c) => c.renderScale)) : null,
+    // A canvas showing its poster (no GPU, a failed compile) has no still to judge.
+    blank: over.areas.length && (!probe || canvases.some((c) => c.state === "still" || c.state === "live")) ? isBlank(drawn) : null,
+    text: over.texts
+      .map((x) => ({ selector: x.selector, contrast: textContrast(x.color, pixelsIn(under, px(x.rect))), min: x.min }))
+      .filter((x): x is FilmstripText => x.contrast !== null)
+      .map((x) => ({ ...x, contrast: Math.round(x.contrast * 10) / 10 })),
+  };
+}
+
+const at = (f: { time: number; progress: number }) => `t=${f.time} p=${f.progress}`;
+
+/** Findings over a row of stills: a blank effect, and text over it below its contrast minimum (worst still per text). */
+export function stillFindings(frames: Omit<FilmstripFrame, "file">[]): VerifyFinding[] {
+  const m = t().verify;
+  const out: VerifyFinding[] = [];
+  const blank = frames.filter((f) => f.blank);
+  if (blank.length) out.push({ kind: "effect-not-blank", severity: "error", message: m.blank(blank.map(at).join(", ")) });
+  const worst = new Map<string, { contrast: number; min: number; frame: Omit<FilmstripFrame, "file"> }>();
+  for (const frame of frames) {
+    for (const x of frame.text) {
+      if (x.contrast >= x.min) continue;
+      const prev = worst.get(x.selector);
+      if (!prev || x.contrast < prev.contrast) worst.set(x.selector, { contrast: x.contrast, min: x.min, frame });
+    }
+  }
+  for (const [selector, { contrast, min, frame }] of worst) out.push({ kind: "text-over-effect", severity: "error", message: m.textOver(contrast, min, at(frame)), nodes: [selector] });
+  return out;
+}
+
+export const tileOf = (image: Image) => scaleToWidth(image, TILE_WIDTH);
+
+/** Rows in the README's condition order, tiles numbered left to right, top to bottom from 0. */
+export function assembleFilmstrip(story: string, rows: FilmstripRow[]): { image: Image; json: FilmstripJson } {
+  const order = Object.values(FILMSTRIP_CONDITIONS);
+  const sorted = [...rows].sort((a, b) => order.indexOf(a.condition) - order.indexOf(b.condition));
+  const frames: FilmstripFrame[] = [];
+  let index = 0;
+  for (const row of sorted) for (const frame of row.frames) frames.push({ ...frame, file: `filmstrip.png#${index++}` });
+  const measured = sorted.find((r) => r.measured)?.measured ?? { msPerFrame: null, tier: null, compileMs: null };
+  return { image: joinTiles(sorted.map((r) => r.tiles)), json: { story, frames, measured } };
+}

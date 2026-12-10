@@ -10,6 +10,7 @@ const report: VerifyReport = {
   root: "/project",
   set: "pr",
   conditions: ["baseline", "colorScheme:dark", "lang:ko"],
+  onlyFor: { immersive: ["gpu:none", "cpu:slow"] },
   notChecked: ["input:keyboard"],
   targets: ["a.stories.tsx::Clean", "b.stories.tsx::Dark"],
   runs: [
@@ -25,6 +26,7 @@ const report: VerifyReport = {
       ],
     })),
   ],
+  filmstrips: [{ target: "b.stories.tsx::Dark", png: ".pottery/verify/b.stories.tsx_Dark/filmstrip.png", json: ".pottery/verify/b.stories.tsx_Dark/filmstrip.json" }],
   output: ".pottery/cache/verify",
   summary: { targets: 2, runs: 6, errors: 1, warnings: 3 },
 };
@@ -33,6 +35,7 @@ describe("formatVerify", () => {
   it("prints a finding once with the conditions it appeared under, errors first", () => {
     const text = formatVerify(report);
     expect(text).toContain("2 targets × 3 conditions = 6 runs");
+    expect(text).toContain("Stories tagged immersive also: gpu:none, cpu:slow");
     expect(text).toContain("Not checked: input:keyboard");
     expect(text).toContain("✓ a.stories.tsx::Clean  no findings");
     const lines = text.split("\n");
@@ -44,6 +47,7 @@ describe("formatVerify", () => {
       "         every condition",
     ]);
     expect(text).toContain("1 errors, 3 warnings");
+    expect(text).toContain("Filmstrips of immersive stories (stills over time and scroll, with filmstrip.json beside each): .pottery/verify/b.stories.tsx_Dark/filmstrip.png");
   });
 
   it("speaks Korean", () => {
@@ -51,6 +55,7 @@ describe("formatVerify", () => {
     const text = formatVerify(report);
     expect(text).toContain("대상 2개 × 조건 3개 = 6회");
     expect(text).toContain("모든 조건");
+    expect(text).toContain("immersive 태그가 붙은 스토리는 추가로: gpu:none, cpu:slow");
     expect(text).toContain("확인 안 함: input:keyboard");
   });
 });
