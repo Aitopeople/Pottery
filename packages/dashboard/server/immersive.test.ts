@@ -201,9 +201,9 @@ describe("contextLossFindings", () => {
 
   /**
    * A page that answers the check's in-page functions by name: how the context is lost, what the canvas
-   * shows afterwards and the screenshots it gives.
+   * shows afterwards, whether its element paints a poster, and the screenshots it gives.
    */
-  function page(over: { how?: "held" | "timed"; poster?: { state: string | null; seen: boolean }; restored?: string | null; shots: Uint8Array[]; stateNow?: string }) {
+  function page(over: { how?: "held" | "timed"; poster?: { state: string | null; seen: boolean }; paints?: boolean; restored?: string | null; shots: Uint8Array[]; stateNow?: string }) {
     const calls: string[] = [];
     const shots = [...over.shots];
     return {
@@ -213,6 +213,7 @@ describe("contextLossFindings", () => {
         calls.push(name);
         if (name === "takeContext") return { how: over.how ?? "held", from: 3 };
         if (name === "waitForPoster") return over.poster ?? { state: "poster", seen: true };
+        if (name === "paintsPoster") return over.paints ?? false;
         if (name === "waitForState") return over.restored === undefined ? "live" : over.restored;
         if (name === "") return over.stateNow ?? "poster";
         return undefined;
@@ -228,10 +229,16 @@ describe("contextLossFindings", () => {
     expect(p.calls.filter((c) => c !== "frames")).toEqual(["takeContext", "waitForPoster", "giveContextBack", "waitForState"]);
   });
 
+  it("takes a poster of one flat color for a poster when the element paints it, and for nothing when it does not", async () => {
+    expect(await check(page({ paints: true, shots: [png(flat), png(mixed)] }))).toEqual([]);
+    expect((await check(page({ paints: false, shots: [png(flat), png(mixed)] }))).map((f) => f.message)).toEqual(["after canvas hero lost its WebGL context its area is blank: the poster does not show"]);
+  });
+
   it("takes the poster as shown when the state log saw it, however soon the runtime restored the context", async () => {
     // Only the probe could lose this context, and it was back before anyone looked: the canvas is drawing again.
     const p = page({ how: "timed", poster: { state: "live", seen: true }, shots: [png(mixed)] });
     expect(await check(p)).toEqual([]);
+    expect(p.calls).not.toContain("paintsPoster");
     // Restored under the screenshot: the flat area was not judged as the poster.
     expect(await check(page({ how: "timed", stateNow: "live", shots: [png(flat), png(mixed)] }))).toEqual([]);
   });

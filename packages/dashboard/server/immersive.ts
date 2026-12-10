@@ -497,6 +497,38 @@ function waitForPoster([id, from, timeout]: [string, number, number]): Promise<{
   });
 }
 
+/**
+ * Whether canvas `id`'s element paints something other than its canvas over most of its box: a background
+ * color or image, or a loaded image. A poster of one flat color is a poster; an element that paints nothing
+ * is not. Runs in the page.
+ */
+function paintsPoster(id: string): boolean {
+  const hosts = document.querySelectorAll('[data-effect-id], [data-slot="effect-canvas"][data-state]');
+  const host = document.querySelector(`[data-effect-id="${CSS.escape(id)}"]`) ?? (hosts.length === 1 ? hosts[0] : null);
+  if (!host) return false;
+  const box = host.getBoundingClientRect();
+  const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const alpha = (color: string) => {
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = "#0000";
+    probe.fillStyle = color;
+    probe.fillRect(0, 0, 1, 1);
+    return probe.getImageData(0, 0, 1, 1).data[3];
+  };
+  for (const el of [host, ...host.querySelectorAll("*")]) {
+    if (el.tagName === "CANVAS" || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width * r.height < box.width * box.height * 0.5) continue;
+    if (el instanceof HTMLImageElement) {
+      if (el.complete && el.naturalWidth > 0) return true;
+      continue;
+    }
+    const style = getComputedStyle(el);
+    if (style.backgroundImage !== "none" || alpha(style.backgroundColor) > 0) return true;
+  }
+  return false;
+}
+
 const stateOf = (page: FxPage, id: string) =>
   page.evaluate((canvas: string) => (window as unknown as FxWindow).__POTTERY_EFFECTS__?.canvases.find((c) => String(c.id) === canvas)?.state ?? null, id);
 
@@ -504,7 +536,8 @@ const stateOf = (page: FxPage, id: string) =>
 const LOSS_TIMEOUT = { poster: 5_000, restore: 10_000 };
 
 /**
- * Each drawing canvas loses its context: the poster must show (state `poster`, not blank), and once the context is back the canvas must draw again. The context is held lost until this
+ * Each drawing canvas loses its context: the poster must show (state `poster`, and something painted
+ * there), and once the context is back the canvas must draw again. The context is held lost until this
  * check gives it back, so nothing here depends on looking within the runtime's 500 ms restore. Run last.
  */
 export async function contextLossFindings(page: FxPage, probe: Probe): Promise<VerifyFinding[]> {
@@ -521,7 +554,8 @@ export async function contextLossFindings(page: FxPage, probe: Probe): Promise<V
     }
     if (lost.state === "poster") {
       await page.evaluate(frames(2));
-      const blank = await blankIn(page, c.rect);
+      // A flat area is still a poster when the element paints it (a token poster of one color).
+      const blank = (await blankIn(page, c.rect)) && !(await page.evaluate(paintsPoster, c.id));
       // A context only the runtime can restore may have come back under the screenshot: then it showed the canvas.
       if (blank && (how === "held" || (await stateOf(page, c.id)) === "poster")) add(m.lossPosterBlank(c.id), c.id);
     }

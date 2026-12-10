@@ -17,6 +17,10 @@ export const IgnoresReduce = { render: () => h(Scene, { variant: "ignores-reduce
 export const NeverIdle = { render: () => h(Scene, { variant: "never-idle" }) };
 export const NeedsGpu = { render: () => h(Scene, { variant: "needs-gpu" }) };
 export const Heavy = { render: () => h(Scene, { variant: "heavy" }) };
+/** A sheet drawn once, with nothing over it; when its context is lost, a poster of one flat color shows. */
+export const Paper = { render: () => h(Scene, { variant: "paper", tier: "T0", poster: "flat", bare: true }) };
+/** The same sheet without a poster: its area is empty while the context is lost. */
+export const PaperNoPoster = { render: () => h(Scene, { variant: "paper", tier: "T0", poster: "none", bare: true }) };
 /** Declares T0 (drawn once) and keeps a frame loop. */
 export const MovingT0 = { render: () => h(Scene, { tier: "T0" }) };
 /** Immersive without the effects runtime (a CSS scroll scene): the probe checks skip it. */

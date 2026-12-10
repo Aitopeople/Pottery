@@ -84,6 +84,8 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
       CompileError: ["effect-compile"],
       NeverIdle: ["effect-idle"],
       Heavy: ["effect-tier"],
+      Paper: [],
+      PaperNoPoster: ["context-loss"],
       MovingT0: ["effect-tier"],
       NoProbe: [],
     };
@@ -97,7 +99,10 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     expect(message("NeverIdle", "effect-idle")).toEqual(["still drawing frames after the pause toggle was pressed: hero", "still drawing frames off screen: hero"]);
     expect(message("LowContrast", "text-over-effect")).toHaveLength(2);
     expect(message("Heavy", "effect-tier")[0]).toMatch(/^canvas hero is declared T1 but measures T[23]: [\d.]+× the baseline gradient/);
+    // A sheet drawn once stays T0 whatever its one frame costs, and its poster of one flat color is a poster.
     const measured = (name: string) => report.filmstrips.find((f) => f.target === story(name))!.measured;
+    expect(measured("Paper")).toMatchObject({ declared: "T0", tier: "T0", ratio: expect.any(Number) });
+    expect(message("PaperNoPoster", "context-loss")).toEqual(["after canvas hero lost its WebGL context its area is blank: the poster does not show"]);
     expect(message("MovingT0", "effect-tier")[0]).toMatch(/^canvas hero is declared T0 \(drawn once\) but keeps drawing frames; a frame measures T1: [\d.]+× the baseline gradient$/);
     expect(measured("MovingT0")).toMatchObject({ declared: "T0", tier: "T1" });
     expect(measured("Heavy").ratio).toBeGreaterThan(16);
