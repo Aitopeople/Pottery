@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.effects.json",
+  "compilerOptions": {
+    "paths": {
+      "@/components/ui/toggle": ["./components/toggle/toggle.base-ui.tsx"],
+      "@/lib/effects/*": ["./components/effects/*"],
+      "@/lib/*": ["./components/utils/*"]
+    }
+  },
+  "include": ["components/motion-base/**/*.ts", "components/motion-base/**/*.tsx"]
+}
