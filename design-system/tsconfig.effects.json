@@ -25,6 +25,7 @@
       "@/components/ui/effects/shape-rounded-box": ["./effects/shape-rounded-box/shape-rounded-box.ts"],
       "@/components/ui/effects/svg-mask": ["./effects/svg-mask/svg-mask.ts"],
       "@/components/ui/effects/text-mask": ["./effects/text-mask/text-mask.ts"],
+      "@/components/ui/effects/trail": ["./effects/trail/trail.ts"],
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
       "@/components/ui/toggle": ["./components/toggle/toggle.base-ui.tsx"],
       "@/lib/effects": ["./components/effects/index.ts"],
