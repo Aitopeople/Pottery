@@ -1,6 +1,11 @@
 import { defineEffect, layer } from "@/lib/effects";
 
-/** Integer hash of a ball index, the seed and a salt, as a number in [0, 1). Same input, same paths. */
+/**
+ * Integer hash of a ball index, the seed and a salt, as a number in [0, 1). Same input, same paths. The inputs are
+ * mixed with xxHash's 32-bit primes (Y. Collet, BSD-2-Clause: the constants only); the finalizer is the
+ * xorshift-multiply pair C. Wellons found with hash-prospector ("Prospecting for Hash Functions", 2018; public
+ * domain). The same helper as mesh-gradient's.
+ */
 function rand(i: number, seed: number, salt: number): number {
   let h = Math.imul((i + 1) * 0x9e3779b1 + Math.round(seed) * 0x85ebca77 + salt * 0xc2b2ae3d, 0x27d4eb2f) >>> 0;
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
