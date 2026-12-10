@@ -104,9 +104,9 @@ export const JUDGE_DIMENSIONS = ["requirements", "fit", "accessibility", "system
 
 /**
  * verify findings that are about effects and scenes (design-system/effects/README.md, "Stills and verify"):
- * the effect checks, text over an effect, a lost context, requests to another host, and the scene checks.
+ * the effect checks, text over an effect and text an effect draws, a lost context, requests to another host, and the scene checks.
  */
-export const isEffectFinding = (kind) => /^(effect-|scene-)/.test(kind) || ["text-over-effect", "context-loss", "no-third-party", "scroll-hijack", "focus-in-view"].includes(kind);
+export const isEffectFinding = (kind) => /^(effect-|scene-)/.test(kind) || ["text-over-effect", "text-in-effect", "context-loss", "no-third-party", "scroll-hijack", "focus-in-view"].includes(kind);
 
 /**
  * The verify error count an agent's final message claims, from the last line that mentions verify

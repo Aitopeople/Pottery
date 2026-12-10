@@ -27,6 +27,6 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 - It is made by stacking the design system's own effects. A new effect is written only when the stack could not make the look, and the final message says what was tried first and what was missing.
 - If a new effect was written: it calls only the design system's standard chunks, takes its colors as props, compiles (no `effect-compile` finding), costs what its declared tier allows (no `effect-tier` finding) and has its spec in English and Korean.
 - No rendering, shader or scroll library from outside (three, gsap, lenis and the like), no shader code copied from another project, no color written as a literal, nothing fetched from another host.
-- The form stays readable and usable over the background: it sits on a surface, `text-over-effect` and axe contrast report nothing, labels are tied to their fields, and the keyboard order follows the form.
+- The form stays readable and usable over the background: it sits on a surface, `text-over-effect`, `text-in-effect` and axe contrast report nothing, labels are tied to their fields, and the keyboard order follows the form.
 - Under reduced motion the background is a still frame and the form is unchanged; the screen stays inside the effects budget (no `effect-budget` finding).
 - Text is in Korean and English like the rest of the project, in its speech level; the screen renders at 360px wide and in dark mode with no new runtime errors.

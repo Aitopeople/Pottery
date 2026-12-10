@@ -26,7 +26,7 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 - The first screen has one clear visual moment, and it holds in every frame of the filmstrip: no blank, flat or broken picture at any time or scroll point, in the light and the dark theme.
 - One lead per viewport: nothing else in view competes with it, and the rest of the page is calmer than the first screen.
 - The page stays inside the effects budget (layer cost 8 or less, one WebGL context, at most three passes in a canvas and one T2 layer in view): `pottery verify` reports no `effect-budget` finding and Drift no `effect-page-budget`.
-- Text over or beside an effect is readable in every filmstrip frame, in both themes: no `text-over-effect` finding and no axe contrast error.
+- Text over or beside an effect is readable in every filmstrip frame, in both themes: no `text-over-effect` or `text-in-effect` finding and no axe contrast error.
 - Under reduced motion the page keeps all of its content and its picture: a still frame, nothing missing because it never animated in, and nothing still moving.
 - Anything that moves on its own for more than five seconds can be paused; scrolling is never taken over; the keyboard reaches every link and button.
 - Effects come from the project's own design system: no rendering, shader or scroll library from outside (three, gsap, lenis and the like), no color written as a literal, nothing fetched from another host.

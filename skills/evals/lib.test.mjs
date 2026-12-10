@@ -112,7 +112,7 @@ describe("numbers", () => {
   });
 
   it("tells verify's effect and scene findings from the rest", () => {
-    for (const kind of ["effect-budget", "effect-tier", "effect-not-blank", "text-over-effect", "context-loss", "no-third-party", "scene-keyboard", "scroll-hijack"]) expect(isEffectFinding(kind), kind).toBe(true);
+    for (const kind of ["effect-budget", "effect-tier", "effect-not-blank", "text-over-effect", "text-in-effect", "context-loss", "no-third-party", "scene-keyboard", "scroll-hijack"]) expect(isEffectFinding(kind), kind).toBe(true);
     for (const kind of ["axe", "overflow", "clipped", "render", "console", "flow"]) expect(isEffectFinding(kind), kind).toBe(false);
   });
 
