@@ -1,0 +1,69 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "svg-mask",
+  "type": "registry:ui",
+  "title": "SVG mask",
+  "description": "A same-origin SVG logo as a shape, with an edge gradient for metal and neon",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/svg-mask.ts",
+      "type": "registry:ui",
+      "target": "effects/svg-mask.ts",
+      "content": "import { anchorFrame, defineEffect, fieldLayout, fieldTextureAsync, findAnchor, layer, rasterSvg, svgSourceProblem, type FieldLayout } from \"@/lib/effects\";\n\n/** The field is 512 texels on its longest side (plan §4.4), whatever the logo's size. */\nconst SIDE = 512;\n\n/** A short hash of the SVG's markup or the image's address, for the cache key. */\nfunction sourceKey(el: Element): string {\n  const text = el.tagName.toLowerCase() === \"svg\" ? el.outerHTML : ((el as HTMLImageElement).currentSrc || (el as HTMLImageElement).src);\n  let h = 2166136261;\n  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);\n  return `${text.length}:${(h >>> 0).toString(16)}`;\n}\n\n/**\n * A same-origin SVG as a shape: an inline `<svg>` or a loaded same-origin `<img>` marked\n * `data-effect-anchor=\"<id>\"` becomes a mask, then a 512² field texture once (preprocess, cached): the signed\n * distance and an edge gradient from a Poisson solve, the input `liquid-metal` and `neon` read. Nothing is fetched.\n * Spec: effect.md.\n */\nexport const svgMask = defineEffect({\n  name: \"svg-mask\",\n  kind: \"shape\",\n  tier: \"T1\",\n  description: { en: \"A same-origin SVG logo as a shape, with an edge gradient for metal and neon\", ko: \"같은 출처의 SVG 로고를 도형으로. 금속과 네온이 읽는 엣지 그라디언트를 함께 만든다\" },\n  mood: [\"brand\", \"mask\", \"logo\"],\n  props: {\n    pad: {\n      type: \"number\",\n      default: 32,\n      range: [4, 160],\n      step: 1,\n      description: { en: \"CSS px around the logo that the distance field covers: keep it at least twice a neon glow\", ko: \"거리장이 로고 둘레로 덮는 CSS px. 네온 글로우의 두 배 이상으로 둔다\" },\n    },\n    grow: { type: \"number\", default: 0, range: [-32, 64], step: 0.5, bindable: [\"scroll\", \"intro\", \"pointer\"], description: { en: \"Moves the outline out (positive) or in, in CSS px\", ko: \"윤곽선을 바깥(양수)이나 안으로 옮기는 CSS px\" } },\n    with: { type: \"shape\", description: { en: \"Another shape layer's id to combine with\", ko: \"합칠 다른 shape 레이어의 id\" } },\n    combine: { type: \"enum\", options: [\"union\", \"subtract\", \"intersect\"], default: \"union\" },\n    smooth: { type: \"number\", default: 0, range: [0, 400], step: 1, bindable: [\"scroll\", \"intro\"] },\n  },\n  uses: [\"sdf.smin\"],\n  extra: { frame: { type: \"vec4\" }, range: { type: \"float\" } },\n  preprocess: {\n    textures: [\"field\"],\n    measure({ layer: id, props, container }) {\n      const el = findAnchor(container, id);\n      if (!el) return { extra: { frame: [0, 0, 0, 0], range: 1 } };\n      const problem = svgSourceProblem(el);\n      if (problem) throw new Error(`svg-mask \"${id}\": ${problem}`);\n      const pad = props.pad as number;\n      const layout = fieldLayout(anchorFrame(container, el), pad, SIDE, Infinity);\n      return {\n        key: `svg|${sourceKey(el)}|${layout.width}x${layout.height}|${pad}`,\n        extra: { frame: layout.frame, range: pad },\n        element: el,\n        data: { el, layout },\n      };\n    },\n    async make({ props }, measured) {\n      const { el, layout } = measured.data as { el: Element; layout: FieldLayout };\n      const pad = props.pad as number;\n      const coverage = await rasterSvg(el, layout, pad);\n      if (!coverage) throw new Error(\"no 2D canvas to draw the mask with\");\n      return { field: await fieldTextureAsync(coverage, layout.width, layout.height, layout.texel, pad) };\n    },\n  },\n  glsl: /* glsl */ `\n// Where c sits on the field texture (0–1); the field covers the logo's box grown by pad.\nvec2 onField(Ctx c) {\n  return (c.px - x_frame.xy) / max(x_frame.zw, vec2(1.0));\n}\n\nfloat effect(Ctx c) {\n  if (x_frame.z <= 0.0) return 1e5;\n  vec2 q = onField(c);\n  vec2 inside = clamp(q, 0.0, 1.0);\n  // R holds the distance: 0.5 on the outline, ±range px at 0 and 1.\n  float d = (texture(t_field, inside).r - 0.5) * 2.0 * x_range;\n  vec2 away = (q - inside) * x_frame.zw;\n  if (dot(away, away) > 0.0) d = max(d, x_range) + length(away);\n  d -= p_grow;\n  float o = p_with(c);\n  if (o > 1e4) return d;\n  float k = max(p_smooth, 1e-3);\n  if (p_combine == 0) return sdf_smin(d, o, k);\n  if (p_combine == 1) return -sdf_smin(-d, o, k);\n  return -sdf_smin(-d, -o, k);\n}\n\n// The edge gradient (a Poisson solve): 0 on the outline, rising smoothly to 1 at the logo's deepest point.\nfloat edge(Ctx c) {\n  vec2 q = onField(c);\n  if (x_frame.z <= 0.0 || any(lessThan(q, vec2(0.0))) || any(greaterThan(q, vec2(1.0)))) return 0.0;\n  return texture(t_field, q).g;\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<SvgMask id=\"logo\" visible={false} />` with `<svg data-effect-anchor=\"logo\">…</svg>` in the same section. */\nexport const SvgMask = layer(svgMask);\n"
+    },
+    {
+      "path": "effects/svg-mask.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/svg-mask.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { SvgMask } from \"./svg-mask\";\n\n// A logo filled with a moving color field. The logo stays in the DOM with its name for assistive technology and\n// turns transparent only while the canvas draws it (`data-effect-live`).\nexport default {\n  title: \"Effects/SVG mask\",\n  tags: [\"immersive\"],\n};\n\n// Two text colors sweeping across the logo: tokens made for marks on a surface (`*-fg`), so every point of the\n// sweep clears 3:1 on the section in both themes.\nconst field = defineEffect({\n  name: \"svg-mask-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the svg-mask stories\", ko: \"svg-mask 스토리용 테스트 필드\" },\n  props: { colors: { type: \"colors\", default: [\"--color-primary-fg\", \"--color-success-fg\"], min: 2, max: 2 } },\n  uses: [\"coord.aspect\", \"color.oklab\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = coord_aspect(c.uv, c.aspect);\n  float t = 0.5 + 0.5 * sin(p.x * 2.0 + p.y * 3.0 - c.time * 0.7);\n  return vec4(color_oklabToLinear(mix(p_colors[0].xyz, p_colors[1].xyz, t)), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\nconst name = sample({ en: \"Pottery\", ko: \"포터리\" });\n\n/** A vessel mark drawn for these stories: a body, a neck and a lip, with a ring cut through the body. */\nconst Logo = (props: { className?: string }) => (\n  <svg\n    viewBox=\"0 0 120 120\"\n    role=\"img\"\n    aria-label={name}\n    data-effect-anchor=\"logo\"\n    className={`size-[12rem] fill-current text-fg data-effect-live:text-transparent ${props.className ?? \"\"}`}\n  >\n    <path fillRule=\"evenodd\" d=\"M40 10h40v8h-6v10c14 8 26 22 26 44 0 26-18 40-40 40S20 98 20 72c0-22 12-36 26-44V18h-6zM60 58a14 14 0 1 0 0.01 0zM60 64a8 8 0 1 1-0.01 0z\" />\n  </svg>\n);\n\nconst Stage = (props: { children: ReactNode }) => (\n  <section className=\"relative isolate flex min-h-[18rem] w-full items-center justify-center overflow-hidden rounded-xl bg-surface-subtle p-xl\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">{props.children}</EffectCanvas>\n    <Logo />\n  </section>\n);\n\n/** The logo as a mask: the field shows only inside it. */\nexport const Default = {\n  render: () => (\n    <Stage>\n      <SvgMask id=\"logo\" visible={false} />\n      <Field mask=\"logo\" />\n    </Stage>\n  ),\n};\n\n/** Under reduced motion the field stops on its still; the logo is unchanged. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Stage>\n        <SvgMask id=\"logo\" visible={false} />\n        <Field mask=\"logo\" />\n      </Stage>\n    </div>\n  ),\n};\n\n/** `grow={6}`: the outline moves 6 px out, a rounded halo around the mark. */\nexport const Grown = {\n  render: () => (\n    <Stage>\n      <SvgMask id=\"logo\" visible={false} grow={6} />\n      <Field mask=\"logo\" />\n    </Stage>\n  ),\n};\n\n/** `maskMode=\"invert\"`: the field everywhere but the logo, a knockout. */\nexport const Knockout = {\n  render: () => (\n    <Stage>\n      <SvgMask id=\"logo\" visible={false} />\n      <Field mask=\"logo\" maskMode=\"invert\" />\n    </Stage>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "svgMask",
+        "SvgMask"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "SVG 마스크",
+          "description": "같은 출처의 SVG 로고를 도형으로. 금속과 네온이 읽는 엣지 그라디언트를 함께 만든다"
+        }
+      },
+      "effect": {
+        "kind": "shape",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "brand",
+          "mask",
+          "logo"
+        ],
+        "bindable": {
+          "grow": [
+            "scroll",
+            "intro",
+            "pointer"
+          ],
+          "smooth": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.smin"
+        ]
+      }
+    }
+  }
+}

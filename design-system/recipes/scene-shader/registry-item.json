@@ -1,0 +1,27 @@
+{
+  "name": "scene-shader",
+  "title": "Scene: shader",
+  "description": "A pinned stage whose shader props follow scroll progress directly",
+  "i18n": {
+    "ko": {
+      "title": "장면: 셰이더",
+      "description": "셰이더 값이 스크롤 진행도를 바로 따르는 고정 무대"
+    }
+  },
+  "registryDependencies": ["scroll-scene", "effects", "grain"],
+  "files": [
+    { "path": "scene-shader.tsx", "target": "recipes/scene-shader.tsx", "type": "registry:ui" },
+    { "path": "scene-shader.stories.tsx", "target": "recipes/scene-shader.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "heavy",
+      "loops": false,
+      "scroll": true,
+      "needs": []
+    }
+  }
+}

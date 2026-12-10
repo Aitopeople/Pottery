@@ -1,0 +1,32 @@
+{
+  "name": "chromatic",
+  "title": "Chromatic aberration",
+  "description": "Colored fringes that grow toward the edges, like a lens splitting red and blue",
+  "i18n": {
+    "ko": {
+      "title": "색수차",
+      "description": "가장자리로 갈수록 커지는 색 번짐. 렌즈가 빨강과 파랑을 갈라놓듯"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "chromatic.ts", "target": "effects/chromatic.ts", "type": "registry:ui" },
+    { "path": "chromatic.stories.tsx", "target": "effects/chromatic.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "gather",
+      "tier": "T1",
+      "passes": 2,
+      "mood": ["glitch", "cinematic", "retro", "motion"],
+      "bindable": {
+        "amount": ["scroll", "intro", "pointer", "scroll-velocity"]
+      },
+      "uses": ["coord.aspect"]
+    }
+  }
+}

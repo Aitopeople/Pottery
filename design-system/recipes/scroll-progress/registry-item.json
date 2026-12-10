@@ -1,0 +1,27 @@
+{
+  "name": "scroll-progress",
+  "title": "Scroll progress",
+  "description": "A thin bar across the top that fills as the reader scrolls, on a CSS scroll timeline",
+  "i18n": {
+    "ko": {
+      "title": "스크롤 진행 막대",
+      "description": "읽는 사람이 스크롤하는 만큼 차오르는 위쪽의 가는 막대. CSS 스크롤 타임라인으로 움직인다"
+    }
+  },
+  "registryDependencies": ["utils"],
+  "files": [
+    { "path": "scroll-progress.tsx", "target": "recipes/scroll-progress.tsx", "type": "registry:ui" },
+    { "path": "scroll-progress.stories.tsx", "target": "recipes/scroll-progress.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "light",
+      "loops": false,
+      "scroll": true,
+      "needs": []
+    }
+  }
+}

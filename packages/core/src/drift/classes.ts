@@ -143,8 +143,17 @@ export function classifyVar(theme: ThemeIndex, name: string, localVars: Set<stri
 /**
  * Classify one class against the team theme. Classes that are not Tailwind utilities we know
  * (custom classes, third-party classes) return undefined and are never reported.
+ *
+ * `allowed` answers whether the team accepts a value as written for a property (`isAllowedValue`): an
+ * arbitrary value it accepts (`rounded-[inherit]`) is not a hard-coded one, as in CSS and inline styles.
  */
-export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: Set<TokenCategory>, localVars: Set<string>): ClassVerdict | undefined {
+export function classifyClass(
+  cls: string,
+  theme: ThemeIndex,
+  tokenCategories: Set<TokenCategory>,
+  localVars: Set<string>,
+  allowed?: (property: string, value: string) => boolean,
+): ClassVerdict | undefined {
   let { utility } = splitVariants(cls);
   utility = utility.replace(/^!/, "").replace(/!$/, "").replace(/^-/, "");
 
@@ -173,6 +182,7 @@ export function classifyClass(cls: string, theme: ThemeIndex, tokenCategories: S
     }
     const category = arbitraryCategory(family, prefix, value);
     if (!tokenCategories.has(category)) return undefined;
+    if (allowed?.(base.property, value)) return undefined;
     return { ...base, category, rule: "arbitrary-value", arbitrary: value, message: coreMessages().drift.arbitraryValue(cls, category) };
   }
 

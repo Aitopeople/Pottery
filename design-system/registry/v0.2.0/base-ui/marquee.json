@@ -1,0 +1,51 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "marquee",
+  "type": "registry:ui",
+  "title": "Marquee",
+  "description": "A logo rail that scrolls sideways on its own: the copy is aria-hidden and inert, it pauses on hover, focus, off screen and in a hidden tab, has a pause toggle, and is a static list under reduced motion",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "motion-base"
+  ],
+  "files": [
+    {
+      "path": "recipes/marquee.tsx",
+      "type": "registry:ui",
+      "target": "recipes/marquee.tsx",
+      "content": "import * as React from \"react\";\nimport { PauseToggle, usePlayback, useReducedMotionPreference, type PauseLabels } from \"@/lib/motion\";\nimport { cn } from \"@/lib/utils\";\n\n/**\n * Two identical lists side by side, each moving by its own width (`-100%`, `100%` in right-to-left text) so\n * the second takes the first's place and the loop has no seam. Each list is at least as wide as the rail and\n * ends with the same gap that separates its items.\n *\n * - Paused (`animation-play-state`) unless `data-playing` is set, which `usePlayback` does only while the\n *   rail is on screen, the tab is visible, motion is not reduced and the pause toggle is off; and paused while\n *   a fine pointer is over it or focus is inside it.\n * - Focus inside the rail itself (a logo that is a link) stops it and lays the list out flat, so the focused\n *   item is never clipped out of view.\n * - Reduced motion is the flat layout: one list that wraps, no copy, no fade at the edges.\n * - The fade at the edges is a mask: alpha only, no colour.\n */\nconst CSS = `@keyframes pottery-marquee { to { translate: -100% 0; } }\n@keyframes pottery-marquee-rtl { to { translate: 100% 0; } }\n[data-slot=\"marquee-viewport\"] { display: flex; overflow: clip; mask-image: linear-gradient(to right, transparent, #000 var(--spacing-2xl), #000 calc(100% - var(--spacing-2xl)), transparent); }\n[data-slot=\"marquee-list\"] { display: flex; flex: none; min-width: 100%; align-items: center; justify-content: space-around; gap: var(--spacing-2xl); padding-inline-end: var(--spacing-2xl);\n  animation: pottery-marquee calc(var(--pottery-marquee-seconds, 40) * 1s) linear infinite; animation-play-state: paused; }\n[data-slot=\"marquee-list\"]:dir(rtl) { animation-name: pottery-marquee-rtl; }\n[data-slot=\"marquee\"][data-reverse] [data-slot=\"marquee-list\"] { animation-direction: reverse; }\n[data-slot=\"marquee\"][data-playing] [data-slot=\"marquee-list\"] { animation-play-state: running; }\n@media (hover: hover) { [data-slot=\"marquee\"]:hover [data-slot=\"marquee-list\"] { animation-play-state: paused; } }\n[data-slot=\"marquee\"]:focus-within [data-slot=\"marquee-list\"] { animation-play-state: paused; }\n[data-slot=\"marquee\"][data-reduced] [data-slot=\"marquee-viewport\"], [data-slot=\"marquee-viewport\"]:focus-within { mask-image: none; }\n[data-slot=\"marquee\"][data-reduced] [data-slot=\"marquee-list\"], [data-slot=\"marquee-viewport\"]:focus-within [data-slot=\"marquee-list\"] { animation: none; flex-wrap: wrap; justify-content: center; min-width: 0; flex: 1; padding-inline-end: 0; row-gap: var(--spacing-md); }\n[data-slot=\"marquee-viewport\"]:focus-within [data-slot=\"marquee-list\"][aria-hidden] { display: none; }`;\n\nexport interface MarqueeProps extends Omit<React.ComponentProps<\"div\">, \"children\"> {\n  /** The items, one `<li>` each: logos (an `<img alt>` or an inline SVG with a `<title>`), short names. */\n  children: React.ReactNode;\n  /** Names the list for assistive technology: \"Customers\", \"고객사\". */\n  label: string;\n  /** Seconds for one full loop: higher is slower. Default 40. */\n  seconds?: number;\n  /** Move toward the end of the line instead of its start (right in left-to-right text). */\n  reverse?: boolean;\n  /** Show the pause toggle (WCAG 2.2.2). Default `true`; turn it off only when the page has its own control. */\n  pauseControl?: boolean;\n  /** Labels for the pause toggle; English or Korean by the page's language when not given. */\n  pauseLabels?: Partial<PauseLabels>;\n}\n\n/**\n * A logo rail that scrolls sideways on its own, for a marketing page's \"trusted by\" row. The second copy of\n * the list is `aria-hidden` and `inert`: read once, focused once. It pauses on hover, on focus, off screen and\n * in a hidden tab, has a pause toggle, and under reduced motion is a static list.\n */\nexport function Marquee({ children, label, seconds = 40, reverse = false, pauseControl = true, pauseLabels, className, style, ...props }: MarqueeProps) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  const [paused, setPaused] = React.useState(false);\n  const reduced = useReducedMotionPreference(ref);\n  const playing = usePlayback(ref, { paused });\n  const items = React.Children.toArray(children).map((child, i) => (\n    <li key={(React.isValidElement(child) && child.key) || i} className=\"flex shrink-0 items-center\">\n      {child}\n    </li>\n  ));\n  return (\n    <div\n      ref={ref}\n      data-slot=\"marquee\"\n      data-reduced={reduced || undefined}\n      data-playing={playing || undefined}\n      data-reverse={reverse || undefined}\n      className={cn(\"flex w-full items-center gap-sm\", className)}\n      style={{ ...style, [\"--pottery-marquee-seconds\" as string]: seconds }}\n      {...props}\n    >\n      {/* React 19 hoists this into <head> once, however many rails the page renders. */}\n      <style href=\"pottery-marquee\" precedence=\"default\">\n        {CSS}\n      </style>\n      <div data-slot=\"marquee-viewport\" className=\"min-w-0 flex-1\">\n        <ul data-slot=\"marquee-list\" aria-label={label}>\n          {items}\n        </ul>\n        {!reduced && (\n          <ul data-slot=\"marquee-list\" aria-hidden=\"true\" inert>\n            {items}\n          </ul>\n        )}\n      </div>\n      {pauseControl && !reduced && <PauseToggle pressed={paused} onPressedChange={setPaused} labels={pauseLabels} className=\"shrink-0\" />}\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "recipes/marquee.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/marquee.stories.tsx",
+      "content": "import { sample } from \"@/lib/sample\";\nimport { Marquee } from \"./marquee\";\n\nexport default {\n  title: \"Recipes/Marquee\",\n  tags: [\"immersive\"],\n};\n\n/** Invented company names: a rail in a real page shows the customers' own logos, with their names as `alt`. */\nconst names = () =>\n  sample({\n    en: [\"Lumenfold\", \"Orbitra\", \"Kestrela\", \"Saffrone\", \"Northgale\", \"Briarlane\", \"Quillmoor\", \"Vantorra\"],\n    ko: [\"누리솔\", \"가람테크\", \"다온상회\", \"별하랩스\", \"솔빛에너지\", \"하람물산\", \"온새미로\", \"미리내\"],\n  });\n\nconst label = () => sample({ en: \"Customers\", ko: \"고객사\" });\n\n/** A wordmark: a small token-coloured mark and the name. The mark is decorative; the name is the item. */\nconst Logo = ({ name }: { name: string }) => (\n  <span className=\"flex items-center gap-xs text-heading-sm font-semibold text-fg-subtle\">\n    <svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" aria-hidden=\"true\" className=\"text-primary\">\n      <rect x=\"2\" y=\"2\" width=\"16\" height=\"16\" rx=\"5\" fill=\"currentColor\" />\n    </svg>\n    {name}\n  </span>\n);\n\nconst Rail = (props: { motion?: \"reduce\"; reverse?: boolean; links?: boolean }) => (\n  <section data-motion={props.motion} className=\"flex w-full max-w-(--container-lg) flex-col gap-md\">\n    <h2 className=\"text-center text-body-sm font-medium text-fg-subtle\">{sample({ en: \"Trusted by teams at\", ko: \"이런 팀이 쓰고 있다\" })}</h2>\n    <Marquee label={label()} reverse={props.reverse}>\n      {names().map((name) =>\n        props.links ? (\n          <a key={name} href={`#${name}`} className=\"rounded-sm outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus\">\n            <Logo name={name} />\n          </a>\n        ) : (\n          <Logo key={name} name={name} />\n        ),\n      )}\n    </Marquee>\n  </section>\n);\n\nexport const Default = { render: () => <Rail /> };\n\n/** Moving toward the end of the line: right in left-to-right text, left in right-to-left text. */\nexport const Reverse = { render: () => <Rail reverse /> };\n\n/** Tab reaches the pause toggle; Enter pauses the rail, and the toggle reads as pressed. */\nexport const Keyboard = {\n  render: () => <Rail />,\n  flow: () => [{ press: \"Tab\" }, { press: \"Enter\" }],\n};\n\n/** Logos that are links: focus inside the rail stops it and lays the list out flat, so the focused logo is in view. */\nexport const FocusedLink = {\n  render: () => <Rail links />,\n  flow: () => [{ press: \"Tab\" }, { press: \"Tab\" }],\n};\n\n/** Under `data-motion=\"reduce\"` the rail is one static list that wraps: no copy, no pause toggle. */\nexport const ReducedMotion = { render: () => <Rail motion=\"reduce\" /> };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "Marquee"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "마키",
+          "description": "스스로 옆으로 흐르는 로고 띠. 복제본은 aria-hidden과 inert이고, 호버·포커스·화면 밖·숨은 탭에서 멈추며, 일시정지 토글이 있고, 동작 줄이기에서는 정적인 목록이다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": true,
+        "needs": []
+      }
+    }
+  }
+}

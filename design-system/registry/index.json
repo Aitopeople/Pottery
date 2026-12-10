@@ -750,6 +750,41 @@
       }
     },
     {
+      "name": "effects",
+      "title": "Effects",
+      "description": "WebGL2 runtime for shader effects: defineEffect, layer components, EffectCanvas, the compiler that folds a layer tree into passes, the standard GLSL chunks, budgets, stills and the verify probe",
+      "i18n": {
+        "ko": {
+          "description": "셰이더 효과용 WebGL2 런타임: defineEffect, 레이어 컴포넌트, EffectCanvas, 레이어 트리를 패스로 접는 컴파일러, 표준 GLSL 조각, 예산, 정지 프레임, verify 프로브"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "defineEffect",
+        "layer",
+        "EffectCanvas",
+        "PauseToggle",
+        "pauseLabels",
+        "planTree",
+        "STD",
+        "EffectCompileError"
+      ],
+      "modules": {
+        "@/lib/effects": [
+          "defineEffect",
+          "layer",
+          "EffectCanvas",
+          "PauseToggle",
+          "pauseLabels",
+          "planTree",
+          "STD",
+          "EffectCompileError"
+        ]
+      }
+    },
+    {
       "name": "empty",
       "title": "Empty",
       "description": "Guidance and a next action for when there is no data to show",
@@ -1156,6 +1191,43 @@
       ]
     },
     {
+      "name": "motion-base",
+      "title": "Motion base",
+      "description": "What every motion recipe builds on: the reduced-motion preference (system setting or data-motion=\"reduce\"), usePlayback for things that move on their own, the shared pause toggle, and spring timings that turn instant under reduced motion",
+      "i18n": {
+        "ko": {
+          "description": "모든 모션 레시피의 바탕: 동작 줄이기 설정(시스템 설정 또는 data-motion=\"reduce\"), 스스로 움직이는 요소를 위한 usePlayback, 공용 일시정지 토글, 동작 줄이기에서 즉시 끝나는 스프링 타이밍"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "useReducedMotionPreference",
+        "readReducedMotion",
+        "usePlayback",
+        "PauseToggle",
+        "pauseLabels",
+        "spring",
+        "instant",
+        "springFor",
+        "useSpring"
+      ],
+      "modules": {
+        "@/lib/motion": [
+          "useReducedMotionPreference",
+          "readReducedMotion",
+          "usePlayback",
+          "PauseToggle",
+          "pauseLabels",
+          "spring",
+          "instant",
+          "springFor",
+          "useSpring"
+        ]
+      }
+    },
+    {
       "name": "native-select",
       "title": "Native Select",
       "description": "Native browser select. Suits mobile and long lists",
@@ -1242,6 +1314,22 @@
       },
       "exports": [
         "Pagination"
+      ]
+    },
+    {
+      "name": "password-field",
+      "title": "Password field",
+      "description": "A password input with a button that shows the characters, a notice while Caps Lock is on, and an optional list of the rules a new password has to meet",
+      "i18n": {
+        "ko": {
+          "description": "비밀번호 입력. 글자를 보여 주는 버튼, Caps Lock이 켜져 있을 때의 알림, 새 비밀번호가 지켜야 할 규칙 목록(선택)이 있다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "exports": [
+        "PasswordField"
       ]
     },
     {
@@ -1904,7 +1992,36 @@
         "expansion",
         "pseudoText",
         "isComposing"
-      ]
+      ],
+      "modules": {
+        "@/lib/utils": [
+          "cn",
+          "isComposing"
+        ],
+        "@/lib/sample": [
+          "sample",
+          "sampleLocale",
+          "expansion",
+          "pseudoText"
+        ],
+        "@/lib/format": [
+          "formatLocale",
+          "formatMoney",
+          "formatCompact",
+          "formatDate",
+          "formatDateTime",
+          "formatRelative",
+          "formatRange",
+          "formatCount",
+          "josa"
+        ],
+        "@/lib/table-query": [
+          "useTableQuery",
+          "parseTableQuery",
+          "serializeTableQuery",
+          "mergeTableQuery"
+        ]
+      }
     },
     {
       "name": "wrap",
@@ -2420,6 +2537,8 @@
           "record",
           "entry",
           "input",
+          "submit",
+          "survey",
           "폼",
           "등록",
           "생성",
@@ -2427,6 +2546,11 @@
           "편집",
           "입력",
           "작성",
+          "발급",
+          "발행",
+          "제출",
+          "신청서",
+          "설문",
           "상품 등록"
         ],
         "notFor": [
@@ -2557,7 +2681,9 @@
           "테이블",
           "리스트",
           "검색",
-          "필터"
+          "필터",
+          "내역",
+          "조회"
         ],
         "notFor": [
           {
@@ -3072,6 +3198,2305 @@
           "워크스페이스 관리자",
           "데이터베이스"
         ]
+      }
+    }
+  ],
+  "effects": [
+    {
+      "name": "aurora",
+      "kind": "effect",
+      "title": "Aurora",
+      "description": "Curtains of light that sway across the top of a section",
+      "i18n": {
+        "ko": {
+          "title": "오로라",
+          "description": "구획 위쪽을 흔들리며 가로지르는 빛의 커튼"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "aurora",
+        "Aurora"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "dreamy",
+          "night",
+          "calm",
+          "atmospheric"
+        ],
+        "bindable": {
+          "amplitude": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "height": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "noise.simplex2",
+          "color.oklab",
+          "finish.tonemap"
+        ],
+        "themes": {
+          "light": "ink"
+        }
+      }
+    },
+    {
+      "name": "bloom",
+      "kind": "effect",
+      "title": "Bloom",
+      "description": "A soft glow spilling from the bright parts of the layers below",
+      "i18n": {
+        "ko": {
+          "title": "블룸",
+          "description": "아래 레이어의 밝은 부분에서 번져 나오는 부드러운 빛"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects",
+        "tone"
+      ],
+      "exports": [
+        "bloom",
+        "Bloom"
+      ],
+      "effect": {
+        "kind": "gather",
+        "tier": "T2",
+        "passes": 2,
+        "mood": [
+          "glow",
+          "dreamy",
+          "cinematic",
+          "neon"
+        ],
+        "bindable": {
+          "intensity": [
+            "scroll",
+            "intro",
+            "pointer"
+          ]
+        },
+        "uses": []
+      }
+    },
+    {
+      "name": "chromatic",
+      "kind": "effect",
+      "title": "Chromatic aberration",
+      "description": "Colored fringes that grow toward the edges, like a lens splitting red and blue",
+      "i18n": {
+        "ko": {
+          "title": "색수차",
+          "description": "가장자리로 갈수록 커지는 색 번짐. 렌즈가 빨강과 파랑을 갈라놓듯"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "chromatic",
+        "Chromatic"
+      ],
+      "effect": {
+        "kind": "gather",
+        "tier": "T1",
+        "passes": 2,
+        "mood": [
+          "glitch",
+          "cinematic",
+          "retro",
+          "motion"
+        ],
+        "bindable": {
+          "amount": [
+            "scroll",
+            "intro",
+            "pointer",
+            "scroll-velocity"
+          ]
+        },
+        "uses": [
+          "coord.aspect"
+        ]
+      }
+    },
+    {
+      "name": "cursor-light",
+      "kind": "effect",
+      "title": "Cursor light",
+      "description": "A soft light that follows the pointer over the layers below",
+      "i18n": {
+        "ko": {
+          "title": "커서 조명",
+          "description": "아래 레이어 위에서 포인터를 따라다니는 부드러운 빛"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "cursorLight",
+        "CursorLight"
+      ],
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "premium",
+          "interactive",
+          "calm",
+          "glow"
+        ],
+        "bindable": {
+          "radius": [
+            "scroll",
+            "intro"
+          ],
+          "strength": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "position": [
+            "pointer",
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "color.oklab"
+        ]
+      }
+    },
+    {
+      "name": "dither",
+      "kind": "effect",
+      "title": "Dither",
+      "description": "Ordered Bayer dithering of the layers below to a palette of token colors",
+      "i18n": {
+        "ko": {
+          "title": "디더",
+          "description": "아래 레이어를 토큰 색 팔레트로 Bayer 순서 디더링한다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "dither",
+        "Dither"
+      ],
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "retro",
+          "pixel",
+          "graphic",
+          "bold"
+        ],
+        "bindable": {},
+        "uses": [
+          "color.oklab",
+          "finish.bayer"
+        ]
+      }
+    },
+    {
+      "name": "dot-field",
+      "kind": "effect",
+      "title": "Dot field",
+      "description": "A grid of dots that parts around the pointer",
+      "i18n": {
+        "ko": {
+          "title": "점 격자",
+          "description": "포인터 주위로 비켜나는 점 격자"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "dotField",
+        "DotField"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "technical",
+          "minimal",
+          "playful",
+          "precise"
+        ],
+        "bindable": {
+          "size": [
+            "scroll",
+            "intro"
+          ],
+          "push": [
+            "scroll",
+            "intro"
+          ],
+          "wave": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "color.oklab"
+        ]
+      }
+    },
+    {
+      "name": "flow-field",
+      "kind": "effect",
+      "title": "Flow field",
+      "description": "Ink-like folds of color that flow and curl",
+      "i18n": {
+        "ko": {
+          "title": "플로 필드",
+          "description": "잉크처럼 흐르고 말려 드는 색의 주름"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "flowField",
+        "FlowField"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T2",
+        "passes": 2,
+        "mood": [
+          "fluid",
+          "organic",
+          "dramatic",
+          "premium"
+        ],
+        "bindable": {
+          "warp": [
+            "scroll",
+            "intro",
+            "pointer"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "noise.warp1",
+          "noise.warp2",
+          "color.oklab"
+        ],
+        "budgetWhen": [
+          {
+            "props": {
+              "levels": 1
+            },
+            "as": "T1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fluted-glass",
+      "kind": "effect",
+      "title": "Fluted glass",
+      "description": "Reeded glass over the layers below: refraction per flute, dispersion, highlights",
+      "i18n": {
+        "ko": {
+          "title": "골 유리",
+          "description": "아래 레이어 위에 얹는 골 유리. 골마다 굴절, 분산, 하이라이트"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "flutedGlass",
+        "FlutedGlass"
+      ],
+      "effect": {
+        "kind": "gather",
+        "tier": "T2",
+        "passes": 2,
+        "mood": [
+          "premium",
+          "architectural",
+          "calm",
+          "glass"
+        ],
+        "bindable": {
+          "refraction": [
+            "scroll",
+            "intro",
+            "pointer"
+          ]
+        },
+        "uses": []
+      }
+    },
+    {
+      "name": "gradient-map",
+      "kind": "effect",
+      "title": "Gradient map",
+      "description": "Recolors the layers below by lightness along a ramp of token colors; two stops make a duotone",
+      "i18n": {
+        "ko": {
+          "title": "그라디언트 맵",
+          "description": "아래 레이어를 밝기에 따라 토큰 색 램프로 다시 칠한다. 정지점 두 개면 듀오톤"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "gradientMap",
+        "GradientMap"
+      ],
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T0",
+        "passes": 1,
+        "mood": [
+          "bold",
+          "editorial",
+          "brand",
+          "graphic"
+        ],
+        "bindable": {},
+        "uses": [
+          "color.oklab",
+          "color.ramp"
+        ]
+      }
+    },
+    {
+      "name": "grain",
+      "kind": "effect",
+      "title": "Grain",
+      "description": "Film grain over the layers below, or over the page when nothing is below",
+      "i18n": {
+        "ko": {
+          "title": "그레인",
+          "description": "아래 레이어 위에, 아래가 비어 있으면 페이지 위에 얹는 필름 그레인"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "grain",
+        "Grain"
+      ],
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "analog",
+          "editorial",
+          "warm",
+          "texture"
+        ],
+        "bindable": {
+          "amount": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "noise.hash"
+        ]
+      }
+    },
+    {
+      "name": "grain-gradient",
+      "kind": "effect",
+      "title": "Grain gradient",
+      "description": "Banded color shapes with grainy, printed edges",
+      "i18n": {
+        "ko": {
+          "title": "그레인 그라디언트",
+          "description": "거친 인쇄 질감의 경계로 나뉜 색 띠 도형"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "grainGradient",
+        "GrainGradient"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "editorial",
+          "analog",
+          "bold",
+          "texture"
+        ],
+        "bindable": {
+          "grain": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "noise.fbm",
+          "noise.hash",
+          "color.oklab"
+        ]
+      }
+    },
+    {
+      "name": "halftone",
+      "kind": "effect",
+      "title": "Halftone",
+      "description": "A printed dot screen over the layers below: ink on paper, the colors below, or CMYK",
+      "i18n": {
+        "ko": {
+          "title": "하프톤",
+          "description": "아래 레이어 위에 인쇄 망점을 얹는다. 종이 위 잉크, 아래 색 그대로, 또는 CMYK"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "halftone",
+        "Halftone"
+      ],
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "print",
+          "retro",
+          "editorial",
+          "graphic",
+          "comic"
+        ],
+        "bindable": {
+          "size": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "color.oklab",
+          "finish.halftoneCell"
+        ]
+      }
+    },
+    {
+      "name": "light-rays",
+      "kind": "effect",
+      "title": "Light rays",
+      "description": "Shafts of light fanning out from a source",
+      "i18n": {
+        "ko": {
+          "title": "빛줄기",
+          "description": "광원에서 부채꼴로 퍼지는 빛줄기"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "lightRays",
+        "LightRays"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "dramatic",
+          "cinematic",
+          "hopeful",
+          "atmospheric"
+        ],
+        "bindable": {
+          "origin": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "spread": [
+            "scroll",
+            "intro"
+          ],
+          "intensity": [
+            "scroll",
+            "intro",
+            "pointer"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "noise.simplex2",
+          "color.oklab",
+          "finish.tonemap"
+        ],
+        "themes": {
+          "light": "ink"
+        }
+      }
+    },
+    {
+      "name": "line-waves",
+      "kind": "effect",
+      "title": "Line waves",
+      "description": "Thin lines of light waving across a section",
+      "i18n": {
+        "ko": {
+          "title": "선 물결",
+          "description": "구획을 가로질러 일렁이는 가는 빛의 선"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "lineWaves",
+        "LineWaves"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "calm",
+          "technical",
+          "elegant",
+          "night"
+        ],
+        "bindable": {
+          "amplitude": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "spread": [
+            "scroll",
+            "intro"
+          ],
+          "glow": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "color.oklab",
+          "finish.tonemap"
+        ],
+        "themes": {
+          "light": "ink"
+        }
+      }
+    },
+    {
+      "name": "liquid-metal",
+      "kind": "effect",
+      "title": "Liquid metal",
+      "description": "Chrome bands flowing over a shape, bending around its outline",
+      "i18n": {
+        "ko": {
+          "title": "리퀴드 메탈",
+          "description": "도형 위를 흐르며 윤곽을 따라 휘는 크롬 띠"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects",
+        "shape-circle",
+        "svg-mask",
+        "text-mask"
+      ],
+      "exports": [
+        "liquidMetal",
+        "LiquidMetal"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T2",
+        "passes": 2,
+        "mood": [
+          "premium",
+          "futuristic",
+          "bold",
+          "metal"
+        ],
+        "bindable": {
+          "distortion": [
+            "scroll",
+            "intro",
+            "pointer"
+          ]
+        },
+        "uses": [
+          "sdf.aastep",
+          "color.oklab",
+          "color.ramp",
+          "noise.simplex2",
+          "coord.aspect"
+        ]
+      }
+    },
+    {
+      "name": "mesh-gradient",
+      "kind": "effect",
+      "title": "Mesh gradient",
+      "description": "Soft color fields drifting into each other",
+      "i18n": {
+        "ko": {
+          "title": "메시 그라디언트",
+          "description": "부드러운 색면이 서로 흘러드는 그라디언트"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "meshAnchors",
+        "meshGradient",
+        "MeshGradient"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "calm",
+          "premium",
+          "soft",
+          "airy"
+        ],
+        "bindable": {
+          "swirl": [
+            "pointer",
+            "scroll"
+          ],
+          "distortion": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "coord.rotate2",
+          "color.oklab"
+        ]
+      }
+    },
+    {
+      "name": "metaballs",
+      "kind": "effect",
+      "title": "Metaballs",
+      "description": "Soft blobs that drift and melt into each other",
+      "i18n": {
+        "ko": {
+          "title": "메타볼",
+          "description": "떠다니다 서로 녹아드는 말랑한 방울"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "metaballPaths",
+        "metaballs",
+        "Metaballs"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "playful",
+          "fluid",
+          "friendly",
+          "soft"
+        ],
+        "bindable": {
+          "size": [
+            "scroll",
+            "intro"
+          ],
+          "gooeyness": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "pattern.metaball",
+          "sdf.aastep",
+          "color.oklab"
+        ]
+      }
+    },
+    {
+      "name": "neon",
+      "kind": "effect",
+      "title": "Neon",
+      "description": "A neon tube along a shape's outline: white-hot core, colored halo, optional flicker",
+      "i18n": {
+        "ko": {
+          "title": "네온",
+          "description": "도형 윤곽을 따라 켜진 네온관. 하얗게 달아오른 코어, 색이 있는 헤일로, 선택적 깜빡임"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects",
+        "shape-rounded-box",
+        "text-mask"
+      ],
+      "exports": [
+        "neon",
+        "Neon"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "night",
+          "retro",
+          "bold",
+          "glow"
+        ],
+        "bindable": {
+          "glow": [
+            "scroll",
+            "intro",
+            "pointer"
+          ],
+          "intensity": [
+            "scroll",
+            "intro",
+            "pointer"
+          ]
+        },
+        "uses": [
+          "sdf.aastep",
+          "color.oklab",
+          "noise.hash"
+        ]
+      }
+    },
+    {
+      "name": "paper-texture",
+      "kind": "effect",
+      "title": "Paper texture",
+      "description": "A still sheet of paper with grain, fibers and folds",
+      "i18n": {
+        "ko": {
+          "title": "종이 질감",
+          "description": "결과 섬유와 접힌 자국이 있는 정지된 종이 한 장"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "paperTexture",
+        "PaperTexture"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T0",
+        "passes": 1,
+        "mood": [
+          "warm",
+          "crafted",
+          "editorial",
+          "calm"
+        ],
+        "bindable": {},
+        "uses": [
+          "coord.rotate2",
+          "noise.hash",
+          "noise.value2",
+          "color.oklab"
+        ]
+      }
+    },
+    {
+      "name": "pixelate",
+      "kind": "effect",
+      "title": "Pixelate",
+      "description": "Big square or round pixels of the layers below",
+      "i18n": {
+        "ko": {
+          "title": "픽셀화",
+          "description": "아래 레이어를 큰 네모 또는 둥근 픽셀로 바꾼다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "pixelate",
+        "Pixelate"
+      ],
+      "effect": {
+        "kind": "gather",
+        "tier": "T1",
+        "passes": 2,
+        "mood": [
+          "retro",
+          "pixel",
+          "playful",
+          "glitch"
+        ],
+        "bindable": {
+          "size": [
+            "scroll",
+            "intro",
+            "scroll-velocity"
+          ]
+        },
+        "uses": []
+      }
+    },
+    {
+      "name": "plasma-volume",
+      "kind": "effect",
+      "title": "Plasma volume",
+      "description": "Glowing sheets of plasma twisting through depth",
+      "i18n": {
+        "ko": {
+          "title": "플라즈마 볼륨",
+          "description": "깊이 속에서 비틀리며 빛나는 플라즈마 막"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "plasmaVolume",
+        "PlasmaVolume"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T2",
+        "passes": 2,
+        "mood": [
+          "dramatic",
+          "futuristic",
+          "energetic",
+          "night"
+        ],
+        "bindable": {
+          "density": [
+            "scroll",
+            "intro"
+          ],
+          "twist": [
+            "pointer",
+            "scroll"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "noise.ign",
+          "color.oklab",
+          "finish.tonemap"
+        ],
+        "themes": {
+          "light": "ink"
+        }
+      }
+    },
+    {
+      "name": "pointer-stir",
+      "kind": "effect",
+      "title": "Pointer stir",
+      "description": "The pointer drags the layers below like a finger through paint",
+      "i18n": {
+        "ko": {
+          "title": "포인터 휘젓기",
+          "description": "포인터가 아래 레이어를 손가락으로 물감을 휘젓듯 끌고 간다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "pointerStir",
+        "PointerStir"
+      ],
+      "effect": {
+        "kind": "warp",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "playful",
+          "fluid",
+          "interactive"
+        ],
+        "bindable": {
+          "strength": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.capsule"
+        ]
+      }
+    },
+    {
+      "name": "reveal",
+      "kind": "effect",
+      "title": "Reveal",
+      "description": "A circle, rounded box, wipe or noise dissolve that opens over the layers below as a binding moves",
+      "i18n": {
+        "ko": {
+          "title": "리빌",
+          "description": "바인딩을 따라 아래 레이어 위로 열리는 원, 둥근 상자, 와이프, 노이즈 디졸브 마스크"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "reveal",
+        "Reveal"
+      ],
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "cinematic",
+          "bold",
+          "editorial"
+        ],
+        "bindable": {
+          "open": [
+            "intro",
+            "scroll"
+          ]
+        },
+        "uses": [
+          "sdf.circle",
+          "sdf.roundedBox",
+          "noise.value2"
+        ]
+      }
+    },
+    {
+      "name": "ripple",
+      "kind": "effect",
+      "title": "Ripple",
+      "description": "Concentric waves pushing the layers below out from a point, the pointer or a scroll-driven front",
+      "i18n": {
+        "ko": {
+          "title": "물결",
+          "description": "한 점, 포인터 또는 스크롤이 미는 파면에서 아래 레이어를 밀어내는 동심 물결"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "ripple",
+        "Ripple"
+      ],
+      "effect": {
+        "kind": "warp",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "water",
+          "playful",
+          "calm",
+          "interactive"
+        ],
+        "bindable": {
+          "amplitude": [
+            "scroll",
+            "intro",
+            "scroll-velocity"
+          ],
+          "reach": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "coord.aspect"
+        ]
+      }
+    },
+    {
+      "name": "shape-capsule",
+      "kind": "effect",
+      "title": "Shape: capsule",
+      "description": "A thick segment with round ends as a signed distance: pills, strokes, a bar that grows",
+      "i18n": {
+        "ko": {
+          "title": "도형: 캡슐",
+          "description": "부호 거리로 그린 끝이 둥근 두꺼운 선분. 알약, 획, 자라는 막대"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "shapeCapsule",
+        "ShapeCapsule"
+      ],
+      "effect": {
+        "kind": "shape",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "geometric",
+          "mask"
+        ],
+        "bindable": {
+          "from": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "to": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "radius": [
+            "scroll",
+            "intro"
+          ],
+          "smooth": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.capsule",
+          "sdf.smin"
+        ]
+      }
+    },
+    {
+      "name": "shape-circle",
+      "kind": "effect",
+      "title": "Shape: circle",
+      "description": "A circle as a signed distance: a mask, a material's outline, or a disc",
+      "i18n": {
+        "ko": {
+          "title": "도형: 원",
+          "description": "부호 거리로 그린 원. 마스크, 재질의 윤곽선, 원판"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "shapeCircle",
+        "ShapeCircle"
+      ],
+      "effect": {
+        "kind": "shape",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "geometric",
+          "mask"
+        ],
+        "bindable": {
+          "center": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "radius": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "smooth": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.circle",
+          "sdf.smin"
+        ]
+      }
+    },
+    {
+      "name": "shape-ring",
+      "kind": "effect",
+      "title": "Shape: ring",
+      "description": "A ring or an arc with round caps as a signed distance: progress rings, orbits, outlines",
+      "i18n": {
+        "ko": {
+          "title": "도형: 고리",
+          "description": "부호 거리로 그린 고리, 또는 끝이 둥근 호. 진행 고리, 궤도, 외곽선"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "shapeRing",
+        "ShapeRing"
+      ],
+      "effect": {
+        "kind": "shape",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "geometric",
+          "mask",
+          "progress"
+        ],
+        "bindable": {
+          "center": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "radius": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "thickness": [
+            "scroll",
+            "intro"
+          ],
+          "arc": [
+            "scroll",
+            "intro",
+            "pointer"
+          ],
+          "angle": [
+            "scroll",
+            "time"
+          ],
+          "smooth": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.ring",
+          "sdf.arc",
+          "sdf.smin"
+        ]
+      }
+    },
+    {
+      "name": "shape-rounded-box",
+      "kind": "effect",
+      "title": "Shape: rounded box",
+      "description": "A rectangle with rounded corners as a signed distance: card and window masks, frames",
+      "i18n": {
+        "ko": {
+          "title": "도형: 둥근 상자",
+          "description": "부호 거리로 그린 모서리가 둥근 사각형. 카드·창 마스크, 프레임"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "shapeRoundedBox",
+        "ShapeRoundedBox"
+      ],
+      "effect": {
+        "kind": "shape",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "geometric",
+          "mask"
+        ],
+        "bindable": {
+          "center": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "size": [
+            "scroll",
+            "intro"
+          ],
+          "radius": [
+            "scroll",
+            "intro"
+          ],
+          "smooth": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.roundedBox",
+          "sdf.smin"
+        ]
+      }
+    },
+    {
+      "name": "silk",
+      "kind": "effect",
+      "title": "Silk",
+      "description": "A sheet of satin folding slowly under a studio light",
+      "i18n": {
+        "ko": {
+          "title": "실크",
+          "description": "스튜디오 조명 아래 천천히 접히는 새틴 한 장"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "silk",
+        "Silk"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "luxurious",
+          "calm",
+          "premium",
+          "fluid"
+        ],
+        "bindable": {
+          "sheen": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "light": [
+            "pointer",
+            "scroll"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "coord.rotate2",
+          "color.oklab"
+        ],
+        "themes": {
+          "light": "own"
+        }
+      }
+    },
+    {
+      "name": "starfield",
+      "kind": "effect",
+      "title": "Starfield",
+      "description": "Layers of stars drifting at different depths",
+      "i18n": {
+        "ko": {
+          "title": "별밭",
+          "description": "깊이마다 다르게 흐르는 별의 층"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "starfield",
+        "Starfield"
+      ],
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "night",
+          "dreamy",
+          "calm",
+          "futuristic"
+        ],
+        "bindable": {
+          "density": [
+            "scroll",
+            "intro"
+          ],
+          "warp": [
+            "scroll-velocity",
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "noise.hash",
+          "color.oklab"
+        ],
+        "themes": {
+          "light": "ink"
+        }
+      }
+    },
+    {
+      "name": "svg-mask",
+      "kind": "effect",
+      "title": "SVG mask",
+      "description": "A same-origin SVG logo as a shape, with an edge gradient for metal and neon",
+      "i18n": {
+        "ko": {
+          "title": "SVG 마스크",
+          "description": "같은 출처의 SVG 로고를 도형으로. 금속과 네온이 읽는 엣지 그라디언트를 함께 만든다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "svgMask",
+        "SvgMask"
+      ],
+      "effect": {
+        "kind": "shape",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "brand",
+          "mask",
+          "logo"
+        ],
+        "bindable": {
+          "grow": [
+            "scroll",
+            "intro",
+            "pointer"
+          ],
+          "smooth": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.smin"
+        ]
+      }
+    },
+    {
+      "name": "swirl",
+      "kind": "effect",
+      "title": "Swirl",
+      "description": "Twists the layers below around a center, or wraps them into polar coordinates",
+      "i18n": {
+        "ko": {
+          "title": "소용돌이",
+          "description": "아래 레이어를 한 점을 중심으로 비틀거나 극좌표로 감는다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "swirl",
+        "Swirl"
+      ],
+      "effect": {
+        "kind": "warp",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "psychedelic",
+          "playful",
+          "bold",
+          "motion"
+        ],
+        "bindable": {
+          "amount": [
+            "time",
+            "pointer",
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "coord.rotate2",
+          "coord.polar"
+        ]
+      }
+    },
+    {
+      "name": "text-mask",
+      "kind": "effect",
+      "title": "Text mask",
+      "description": "Page text as a shape: a mask or a material's outline, with the text kept in the DOM",
+      "i18n": {
+        "ko": {
+          "title": "텍스트 마스크",
+          "description": "페이지의 텍스트를 도형으로. 마스크나 재질의 윤곽선이 되고, 텍스트는 DOM에 그대로 남는다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "textMask",
+        "TextMask"
+      ],
+      "effect": {
+        "kind": "shape",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "editorial",
+          "mask",
+          "typographic"
+        ],
+        "bindable": {
+          "grow": [
+            "scroll",
+            "intro",
+            "pointer"
+          ],
+          "smooth": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.smin"
+        ]
+      }
+    },
+    {
+      "name": "tone",
+      "kind": "effect",
+      "title": "Tone",
+      "description": "Exposure, contrast and saturation of the layers below, with an optional tone map",
+      "i18n": {
+        "ko": {
+          "title": "톤",
+          "description": "아래 레이어의 노출, 대비, 채도를 고치고 필요하면 톤맵을 건다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "tone",
+        "Tone"
+      ],
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T0",
+        "passes": 1,
+        "mood": [
+          "cinematic",
+          "muted",
+          "vivid",
+          "finish"
+        ],
+        "bindable": {},
+        "uses": [
+          "color.oklab",
+          "finish.tonemap"
+        ]
+      }
+    },
+    {
+      "name": "trail",
+      "kind": "effect",
+      "title": "Trail",
+      "description": "The pointer paints a fading stroke over the layers below",
+      "i18n": {
+        "ko": {
+          "title": "트레일",
+          "description": "포인터가 아래 레이어 위에 서서히 사라지는 획을 그린다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "trail",
+        "Trail"
+      ],
+      "effect": {
+        "kind": "history",
+        "tier": "T2",
+        "passes": 3,
+        "mood": [
+          "playful",
+          "interactive",
+          "bold"
+        ],
+        "bindable": {
+          "width": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.capsule",
+          "color.oklab"
+        ]
+      }
+    },
+    {
+      "name": "vignette",
+      "kind": "effect",
+      "title": "Vignette",
+      "description": "Darkens, fades or tints the layers below toward the corners",
+      "i18n": {
+        "ko": {
+          "title": "비네트",
+          "description": "아래 레이어를 모서리 쪽으로 어둡게, 투명하게 또는 토큰 색으로 물들인다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "effects"
+      ],
+      "exports": [
+        "vignette",
+        "Vignette"
+      ],
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T0",
+        "passes": 1,
+        "mood": [
+          "cinematic",
+          "focus",
+          "calm",
+          "editorial"
+        ],
+        "bindable": {},
+        "uses": [
+          "finish.vignette",
+          "color.oklab"
+        ]
+      }
+    }
+  ],
+  "recipes": [
+    {
+      "name": "marquee",
+      "kind": "recipe",
+      "title": "Marquee",
+      "description": "A logo rail that scrolls sideways on its own: the copy is aria-hidden and inert, it pauses on hover, focus, off screen and in a hidden tab, has a pause toggle, and is a static list under reduced motion",
+      "i18n": {
+        "ko": {
+          "title": "마키",
+          "description": "스스로 옆으로 흐르는 로고 띠. 복제본은 aria-hidden과 inert이고, 호버·포커스·화면 밖·숨은 탭에서 멈추며, 일시정지 토글이 있고, 동작 줄이기에서는 정적인 목록이다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "utils",
+        "motion-base"
+      ],
+      "exports": [
+        "Marquee"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": true,
+        "needs": []
+      }
+    },
+    {
+      "name": "motion-config",
+      "kind": "recipe",
+      "title": "Motion config",
+      "description": "PotteryMotionConfig: Motion's MotionConfig with reduced motion taken from the motion base (system setting or data-motion=\"reduce\"). Every recipe that uses Motion renders under it",
+      "i18n": {
+        "ko": {
+          "title": "모션 설정",
+          "description": "PotteryMotionConfig: 모션 바탕의 동작 줄이기 설정(시스템 설정 또는 data-motion=\"reduce\")을 Motion의 MotionConfig에 넘긴다. Motion을 쓰는 레시피는 모두 이 아래에서 그린다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "button",
+        "motion-base"
+      ],
+      "exports": [
+        "PotteryMotionConfig"
+      ],
+      "recipe": {
+        "surface": "app",
+        "weight": "light",
+        "loops": false,
+        "needs": [
+          "motion"
+        ]
+      }
+    },
+    {
+      "name": "motion-highlight",
+      "kind": "recipe",
+      "title": "Motion highlight",
+      "description": "A highlight shared by a segmented control, toolbar, menu or nav list that slides to the selected item (or the hovered and keyboard-focused one) with Motion's layoutId. The keyboard gets the same slide; instant under reduced motion",
+      "i18n": {
+        "ko": {
+          "title": "움직이는 하이라이트",
+          "description": "세그먼트, 툴바, 메뉴, 내비게이션 목록이 함께 쓰는 하이라이트가 Motion의 layoutId로 선택한 항목(또는 포인터와 키보드 포커스가 있는 항목)으로 미끄러진다. 키보드도 같은 모션이고, 동작 줄이기에서는 바로 옮겨 간다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "utils",
+        "motion-base",
+        "motion-config"
+      ],
+      "exports": [
+        "MotionHighlight",
+        "MotionHighlightIndicator"
+      ],
+      "recipe": {
+        "surface": "app",
+        "weight": "light",
+        "loops": false,
+        "needs": [
+          "motion"
+        ]
+      }
+    },
+    {
+      "name": "number-roll",
+      "kind": "recipe",
+      "title": "Number roll",
+      "description": "A number whose changed digits roll to the new value, written by @/lib/format (만/억, 원). Still on the first render, read as one value, tabular figures, instant under reduced motion",
+      "i18n": {
+        "ko": {
+          "title": "굴러가는 숫자",
+          "description": "값이 바뀌면 바뀐 자리의 숫자만 새 값으로 굴러가는 숫자. @/lib/format으로 쓰고(만·억, 원), 첫 렌더는 멈춰 있으며, 하나의 값으로 읽히고, 고정폭 숫자를 쓰며, 동작 줄이기에서는 바로 바뀐다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "button",
+        "utils",
+        "motion-base",
+        "motion-config"
+      ],
+      "exports": [
+        "formatRollValue",
+        "NumberRoll"
+      ],
+      "recipe": {
+        "surface": "app",
+        "weight": "light",
+        "loops": false,
+        "needs": [
+          "motion"
+        ]
+      }
+    },
+    {
+      "name": "parallax-depth",
+      "kind": "recipe",
+      "title": "Parallax depth",
+      "description": "Three decorative layers move at different rates as a section passes; text and controls never move",
+      "i18n": {
+        "ko": {
+          "title": "시차 깊이",
+          "description": "구획이 지나갈 때 장식 레이어 셋이 서로 다른 속도로 움직인다. 글과 컨트롤은 움직이지 않는다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "scroll-scene",
+        "utils"
+      ],
+      "exports": [
+        "PARALLAX_TRAVEL",
+        "parallaxOffsets",
+        "ParallaxDepth"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    },
+    {
+      "name": "route-transition",
+      "kind": "recipe",
+      "title": "Route transition",
+      "description": "Pages cross-fade and the new one rises a little on navigation, with React 19.3's <ViewTransition> (routeTransition() for older React), and focus moves to the new page's heading. Cross-fade only under reduced motion",
+      "i18n": {
+        "ko": {
+          "title": "페이지 전환",
+          "description": "페이지를 옮길 때 이전 페이지가 사라지고 새 페이지가 살짝 떠오르며 나타난다. React 19.3의 <ViewTransition>을 쓰고(이전 React는 routeTransition()), 포커스를 새 페이지의 제목으로 옮긴다. 동작 줄이기에서는 교차 페이드만 남는다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "utils"
+      ],
+      "exports": [
+        "RouteTransition",
+        "routeTransition"
+      ],
+      "recipe": {
+        "surface": "app",
+        "weight": "light",
+        "loops": false,
+        "needs": []
+      }
+    },
+    {
+      "name": "scene-expand",
+      "kind": "recipe",
+      "title": "Scene: expand",
+      "description": "A card's media grows to fill the stage as the page scrolls, while the title moves back",
+      "i18n": {
+        "ko": {
+          "title": "장면: 확장",
+          "description": "스크롤하면 카드 속 미디어가 무대 전체로 커지고 제목은 뒤로 물러난다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "scroll-scene",
+        "effects",
+        "reveal"
+      ],
+      "exports": [
+        "SceneExpand"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    },
+    {
+      "name": "scene-horizontal",
+      "kind": "recipe",
+      "title": "Scene: horizontal",
+      "description": "Vertical scrolling moves a track of items sideways; focused items scroll into view",
+      "i18n": {
+        "ko": {
+          "title": "장면: 가로 트랙",
+          "description": "세로 스크롤이 항목 트랙을 옆으로 움직이고, 포커스된 항목은 보이는 곳으로 스크롤된다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "scroll-scene",
+        "utils"
+      ],
+      "exports": [
+        "itemProgress",
+        "SceneHorizontal",
+        "HorizontalItem"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    },
+    {
+      "name": "scene-shader",
+      "kind": "recipe",
+      "title": "Scene: shader",
+      "description": "A pinned stage whose shader props follow scroll progress directly",
+      "i18n": {
+        "ko": {
+          "title": "장면: 셰이더",
+          "description": "셰이더 값이 스크롤 진행도를 바로 따르는 고정 무대"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "scroll-scene",
+        "effects",
+        "grain"
+      ],
+      "exports": [
+        "sceneBinding",
+        "ShaderScene"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    },
+    {
+      "name": "scene-stack",
+      "kind": "recipe",
+      "title": "Scene: stack",
+      "description": "Cards stack as the page scrolls; the ones behind scale down and darken",
+      "i18n": {
+        "ko": {
+          "title": "장면: 쌓이는 카드",
+          "description": "스크롤하면 카드가 차례로 쌓이고 뒤에 깔린 카드는 작아지며 어두워진다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "scroll-scene",
+        "utils"
+      ],
+      "exports": [
+        "cardRange",
+        "SceneStack",
+        "StackCard"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    },
+    {
+      "name": "scene-steps",
+      "kind": "recipe",
+      "title": "Scene: steps",
+      "description": "A sticky visual whose effect props move from one step's preset to the next as step text scrolls past",
+      "i18n": {
+        "ko": {
+          "title": "장면: 단계",
+          "description": "단계 글이 지나가는 동안 고정된 비주얼의 이펙트 값이 단계마다의 프리셋 사이를 오간다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "scroll-scene",
+        "effects",
+        "utils"
+      ],
+      "exports": [
+        "StepScene",
+        "StepCard",
+        "stepBinding",
+        "useStepBinding"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    },
+    {
+      "name": "scene-text-scrub",
+      "kind": "recipe",
+      "title": "Scene: text scrub",
+      "description": "A sentence whose words turn from muted to full text color as the page scrolls; read as written",
+      "i18n": {
+        "ko": {
+          "title": "장면: 글자 스크럽",
+          "description": "스크롤하면 문장의 단어가 흐린 색에서 본문 색으로 바뀐다. 보조 기술은 문장을 쓴 그대로 읽는다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "scroll-scene",
+        "utils"
+      ],
+      "exports": [
+        "splitWords",
+        "wordRange",
+        "TextScrub"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    },
+    {
+      "name": "scroll-progress",
+      "kind": "recipe",
+      "title": "Scroll progress",
+      "description": "A thin bar across the top that fills as the reader scrolls, on a CSS scroll timeline",
+      "i18n": {
+        "ko": {
+          "title": "스크롤 진행 막대",
+          "description": "읽는 사람이 스크롤하는 만큼 차오르는 위쪽의 가는 막대. CSS 스크롤 타임라인으로 움직인다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "utils"
+      ],
+      "exports": [
+        "ScrollProgress"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    },
+    {
+      "name": "scroll-reveal",
+      "kind": "recipe",
+      "title": "Scroll reveal",
+      "description": "Blocks fade and lift into place as they scroll into view, on a CSS view timeline. Fully revealed once fully in view, and always visible without support or under reduced motion",
+      "i18n": {
+        "ko": {
+          "title": "스크롤 등장",
+          "description": "블록이 화면에 들어오는 동안 떠오르며 나타난다. CSS 뷰 타임라인으로 움직이고, 화면에 다 들어오면 다 보이며, 미지원 브라우저와 동작 줄이기에서는 늘 보인다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "exports": [
+        "ScrollReveal"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    },
+    {
+      "name": "scroll-scene",
+      "kind": "recipe",
+      "title": "Scroll scene",
+      "description": "A pinned stage whose layers, steps and effects follow scroll progress, on CSS view timelines and the effects runtime",
+      "i18n": {
+        "ko": {
+          "title": "스크롤 장면",
+          "description": "레이어, 단계, 이펙트가 스크롤 진행도를 따르는 고정 무대. CSS view timeline과 이펙트 런타임으로 움직인다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "motion-base",
+        "effects"
+      ],
+      "exports": [
+        "SceneStyles",
+        "supportsScrollTimelines",
+        "sceneTimelineName",
+        "currentStepIndex",
+        "sceneLayerVars",
+        "sceneSpan",
+        "useScene",
+        "ScrollScene",
+        "scrollToSceneProgress",
+        "isKeyboardFocus",
+        "SceneStage",
+        "SceneLayer",
+        "SceneSteps",
+        "SceneStep"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    },
+    {
+      "name": "section-tone-shift",
+      "kind": "recipe",
+      "title": "Section tone shift",
+      "description": "Background tokens and an effect's palette shift to the next section's as the boundary passes",
+      "i18n": {
+        "ko": {
+          "title": "구획 톤 전환",
+          "description": "경계가 지나갈 때 배경 토큰과 이펙트 팔레트가 다음 구획의 것으로 바뀐다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "scroll-scene",
+        "effects"
+      ],
+      "exports": [
+        "toneRange",
+        "SectionToneShift"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    },
+    {
+      "name": "split-text",
+      "kind": "recipe",
+      "title": "Split text",
+      "description": "A heading that rises into place word by word (Korean 어절 by 어절) or grapheme by grapheme the first time it scrolls into view. Read as one sentence, never hidden once seen, whole under reduced motion",
+      "i18n": {
+        "ko": {
+          "title": "나눠 등장하는 글",
+          "description": "제목이 처음 화면에 들어올 때 어절이나 글자 단위로 차례로 떠오른다. 한 문장으로 읽히고, 이미 본 글은 숨기지 않으며, 동작 줄이기에서는 처음부터 온전하다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "utils",
+        "motion-base",
+        "motion-config"
+      ],
+      "exports": [
+        "segmentText",
+        "SplitText"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": [
+          "motion"
+        ],
+        "scroll": true
+      }
+    },
+    {
+      "name": "spotlight-card",
+      "kind": "recipe",
+      "title": "Spotlight card",
+      "description": "A card whose surface and border light up under a mouse or pen. Static on touch, listeners removed with one AbortController, the light hidden from assistive technology",
+      "i18n": {
+        "ko": {
+          "title": "스포트라이트 카드",
+          "description": "마우스나 펜 아래에서 표면과 테두리가 밝아지는 카드. 터치에서는 정적이고, 리스너는 AbortController 하나로 정리하며, 빛은 보조 기술에서 숨긴다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "exports": [
+        "SpotlightCard"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": []
+      }
+    },
+    {
+      "name": "tilt-card",
+      "kind": "recipe",
+      "title": "Tilt card",
+      "description": "A marketing card whose decorative picture tilts at most --motion-tilt degrees toward a mouse or pen; the card, its text and its controls stay flat. Flat on touch and under reduced motion",
+      "i18n": {
+        "ko": {
+          "title": "기울기 카드",
+          "description": "장식 그림이 마우스나 펜 쪽으로 최대 --motion-tilt도만큼 기우는 마케팅 카드. 카드와 글자, 컨트롤은 평평하게 있다. 터치와 동작 줄이기에서는 평평하다"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "utils",
+        "motion-base"
+      ],
+      "exports": [
+        "TiltCard",
+        "TiltCardMedia"
+      ],
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": []
       }
     }
   ]

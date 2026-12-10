@@ -84,7 +84,8 @@ cli
   .command("add [...names]", m.add.description)
   .option("--system <path>", m.add.system)
   .option("--overwrite", m.add.overwrite)
-  .action(async (names: string[], opts: { system?: string; overwrite?: boolean }) => {
+  .option("--as <name>", m.add.as)
+  .action(async (names: string[], opts: { system?: string; overwrite?: boolean; as?: string }) => {
     await runAdd(process.cwd(), names, opts);
   });
 
@@ -125,7 +126,7 @@ cli.command("registry <action>", m.registry.description).action(async (action: s
   if (action !== "build") throw new Error(m.unknownAction("registry", action));
   const dir = await systemDirFor(process.cwd());
   const { index, written } = buildRegistry(dir);
-  console.log(m.registry.built(index.version, index.items.length, index.templates?.length ?? 0, written.length));
+  console.log(m.registry.built(index.version, index.items.length, index.templates?.length ?? 0, index.effects?.length ?? 0, index.recipes?.length ?? 0, written.length));
 });
 
 cli
@@ -197,7 +198,7 @@ cli
   .option("--value <value>", m.find.value)
   .option("--json", m.find.json)
   .action(async (query: string[], opts: { kind?: string; limit: number; value?: string | number; json?: boolean }) => {
-    if (opts.kind !== undefined && opts.kind !== "token" && opts.kind !== "component" && opts.kind !== "template") throw new Error(m.find.badKind(String(opts.kind)));
+    if (opts.kind !== undefined && !["token", "component", "template", "effect", "recipe"].includes(String(opts.kind))) throw new Error(m.find.badKind(String(opts.kind)));
     const limit = Number(opts.limit);
     if (!Number.isInteger(limit) || limit < 1) throw new Error(m.find.badLimit(opts.limit));
     // cac reads `--value 0.95` as a number; the lookup wants the text as written.
@@ -226,8 +227,9 @@ cli
   .option("--changed", m.verify.changed)
   .option("--base <ref>", m.verify.base)
   .option("--set <set>", m.verify.set, { default: "pr" })
+  .option("--effect <name>", m.verify.effect)
   .option("--format <format>", "text | json", { default: "text" })
-  .action(async (targets: string[], opts: { changed?: boolean; base?: string; set: string; format: string }) => {
+  .action(async (targets: string[], opts: { changed?: boolean; base?: string; set: string; effect?: string; format: string }) => {
     if (opts.set !== "pr" && opts.set !== "full") throw new Error(m.verify.badSet(opts.set));
     if (opts.format !== "text" && opts.format !== "json") throw new Error(m.verify.badFormat(opts.format));
     const { runVerify, VerifySetupError } = await import("@ptry/dashboard");
@@ -236,7 +238,7 @@ cli
     const progress = opts.format === "text" && process.stderr.isTTY ? (done: number, total: number) => process.stderr.write(`\r${m.verify.progress(done, total)}`) : undefined;
     let report;
     try {
-      report = await runVerify({ root, targets, changed: opts.changed, base: opts.base, set: opts.set, onProgress: progress });
+      report = await runVerify({ root, targets, changed: opts.changed, base: opts.base, set: opts.set, effect: opts.effect, onProgress: progress });
     } catch (error) {
       if (!(error instanceof VerifySetupError)) throw error;
       const commands = playwrightCommands(detectPackageManager(root)?.name);
@@ -245,6 +247,7 @@ cli
         browser: () => m.verify.needBrowser(commands.install),
         git: () => m.verify.needGit,
         "no-targets": () => m.verify.noTargets(error.detail),
+        "no-effect": () => m.verify.noEffect(error.detail),
       };
       throw new Error(messages[error.reason]());
     } finally {

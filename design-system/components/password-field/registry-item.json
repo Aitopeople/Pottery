@@ -1,0 +1,48 @@
+{
+  "name": "password-field",
+  "title": "Password field",
+  "description": "A password input with a button that shows the characters, a notice while Caps Lock is on, and an optional list of the rules a new password has to meet",
+  "i18n": {
+    "ko": {
+      "description": "비밀번호 입력. 글자를 보여 주는 버튼, Caps Lock이 켜져 있을 때의 알림, 새 비밀번호가 지켜야 할 규칙 목록(선택)이 있다"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "button",
+    "input-group",
+    "field"
+  ],
+  "files": [
+    {
+      "path": "password-field.tsx",
+      "target": "password-field.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "password-field.stories.tsx",
+      "target": "password-field.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "PasswordField"
+    ],
+    "tokens": [
+      "color.fg.subtle",
+      "color.success.fg",
+      "color.warning.fg",
+      "font-weight.medium",
+      "spacing.2xs",
+      "spacing.3xs",
+      "spacing.xs",
+      "text.label-sm"
+    ],
+    "client": true
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "description": "`full` without pottery-extend, the skill that decides what to do when the design system lacks a part. Measures what that skill adds (README, Variants, extensions and the flow).",
+  "skills": "full",
+  "withoutSkills": ["pottery-extend"]
+}

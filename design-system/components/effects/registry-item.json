@@ -1,0 +1,183 @@
+{
+  "name": "effects",
+  "title": "Effects",
+  "description": "WebGL2 runtime for shader effects: defineEffect, layer components, EffectCanvas, the compiler that folds a layer tree into passes, the standard GLSL chunks, budgets, stills and the verify probe",
+  "i18n": {
+    "ko": {
+      "description": "셰이더 효과용 WebGL2 런타임: defineEffect, 레이어 컴포넌트, EffectCanvas, 레이어 트리를 패스로 접는 컴파일러, 표준 GLSL 조각, 예산, 정지 프레임, verify 프로브"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "toggle",
+    "motion-base"
+  ],
+  "files": [
+    {
+      "path": "index.ts",
+      "target": "effects/index.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "types.ts",
+      "target": "effects/types.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "define.ts",
+      "target": "effects/define.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "canvas.tsx",
+      "target": "effects/canvas.tsx",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/bindings.ts",
+      "target": "effects/runtime/bindings.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/clock.ts",
+      "target": "effects/runtime/clock.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/color.ts",
+      "target": "effects/runtime/color.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/compile-glsl.ts",
+      "target": "effects/runtime/compile-glsl.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/compile.ts",
+      "target": "effects/runtime/compile.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/context.ts",
+      "target": "effects/runtime/context.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/governor.ts",
+      "target": "effects/runtime/governor.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/mount.ts",
+      "target": "effects/runtime/mount.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/peers.ts",
+      "target": "effects/runtime/peers.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/pointer.ts",
+      "target": "effects/runtime/pointer.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/pointer-trail.ts",
+      "target": "effects/runtime/pointer-trail.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/preprocess.ts",
+      "target": "effects/runtime/preprocess.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/probe.ts",
+      "target": "effects/runtime/probe.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/sizing.ts",
+      "target": "effects/runtime/sizing.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/textures.ts",
+      "target": "effects/runtime/textures.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "runtime/uniforms.ts",
+      "target": "effects/runtime/uniforms.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "std/color.ts",
+      "target": "effects/std/color.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "std/composite.ts",
+      "target": "effects/std/composite.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "std/coord.ts",
+      "target": "effects/std/coord.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "std/costs.ts",
+      "target": "effects/std/costs.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "std/finish.ts",
+      "target": "effects/std/finish.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "std/glsl.ts",
+      "target": "effects/std/glsl.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "std/index.ts",
+      "target": "effects/std/index.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "std/noise.ts",
+      "target": "effects/std/noise.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "std/pattern.ts",
+      "target": "effects/std/pattern.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "std/sdf.ts",
+      "target": "effects/std/sdf.ts",
+      "type": "registry:lib"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "defineEffect",
+      "layer",
+      "EffectCanvas",
+      "PauseToggle",
+      "pauseLabels",
+      "planTree",
+      "STD",
+      "EffectCompileError"
+    ]
+  }
+}

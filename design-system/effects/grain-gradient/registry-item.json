@@ -1,0 +1,28 @@
+{
+  "name": "grain-gradient",
+  "title": "Grain gradient",
+  "description": "Banded color shapes with grainy, printed edges",
+  "i18n": {
+    "ko": {
+      "title": "그레인 그라디언트",
+      "description": "거친 인쇄 질감의 경계로 나뉜 색 띠 도형"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "grain-gradient.ts", "target": "effects/grain-gradient.ts", "type": "registry:ui" },
+    { "path": "grain-gradient.stories.tsx", "target": "effects/grain-gradient.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["editorial", "analog", "bold", "texture"],
+      "bindable": { "grain": ["scroll", "intro"] },
+      "uses": ["coord.aspect", "noise.fbm", "noise.hash", "color.oklab"]
+    }
+  }
+}

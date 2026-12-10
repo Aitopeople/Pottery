@@ -61,6 +61,31 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   "invented-metric": "warn",
   // A formatted string where a component takes the raw number and formats it itself (Stat value, previous).
   "formatted-number-prop": "warn",
+  // Effects, scroll and motion (docs/plans/몰입형 인터랙티브 계획.md §8; contracts in design-system/effects and
+  // design-system/recipes). Errors break the page for someone: a second engine, a context outside the budgets,
+  // colours that ignore the theme, remote fetches, content hidden until JS runs, taken input, unnamed graphics.
+  "immersive-import": "error",
+  "raw-webgl": "error",
+  "effect-color-literal": "error",
+  "effect-remote-asset": "error",
+  "scroll-hidden-base": "error",
+  "animation-timeline-order": "error",
+  "non-passive-scroll-listener": "error",
+  "split-without-sr-text": "error",
+  "canvas-unlabeled": "error",
+  "cursor-hidden": "error",
+  "global-side-effect": "error",
+  // Warnings cost frames, battery or comfort, or need a person's judgement (an app screen, a budget).
+  "effect-hidden-by-opacity": "warn",
+  "effect-nesting": "warn",
+  "effect-page-budget": "warn",
+  "scene-in-app": "warn",
+  "scroll-style-read": "warn",
+  "motion-config-reduced": "warn",
+  "scroll-linked-motion-value": "warn",
+  "pointer-effect-ungated": "warn",
+  "naive-text-split": "warn",
+  "raf-without-cleanup": "warn",
   "modified-component": "off",
   "custom-component": "off",
   // A file that does not parse was not checked; passing it silently would hide every finding in it.
@@ -93,6 +118,16 @@ export const DEFAULT_TOKEN_REQUIRED: Record<string, string> = {
 export const DEFAULT_SEVERITY_BY_CATEGORY: Partial<Record<TokenCategory, Severity>> = { motion: "warn" };
 
 export const DEFAULT_ALLOW = ["0", "auto", "inherit", "initial", "unset", "currentColor", "currentcolor", "transparent", "100%", "none"];
+
+/**
+ * Whether the team accepts `value` as written for `property` (`css.allow`, `css.allowByProperty`): keywords
+ * that name no design value (`inherit`, `transparent`, `0`). One answer for a CSS declaration, an inline
+ * style and a class with an arbitrary value (`rounded-[inherit]` is `border-radius: inherit`).
+ */
+export function isAllowedValue(rules: Pick<DriftRules, "allow" | "allowByProperty">, property: string, value: string): boolean {
+  return rules.allow.has(value) || (rules.allowByProperty[property]?.includes(value) ?? false);
+}
+
 export const DEFAULT_RAW_HTML = ["button", "input", "select", "textarea", "dialog"];
 
 export interface DriftRules {

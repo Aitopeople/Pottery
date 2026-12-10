@@ -1,0 +1,27 @@
+{
+  "name": "scene-horizontal",
+  "title": "Scene: horizontal",
+  "description": "Vertical scrolling moves a track of items sideways; focused items scroll into view",
+  "i18n": {
+    "ko": {
+      "title": "장면: 가로 트랙",
+      "description": "세로 스크롤이 항목 트랙을 옆으로 움직이고, 포커스된 항목은 보이는 곳으로 스크롤된다"
+    }
+  },
+  "registryDependencies": ["scroll-scene", "utils"],
+  "files": [
+    { "path": "scene-horizontal.tsx", "target": "recipes/scene-horizontal.tsx", "type": "registry:ui" },
+    { "path": "scene-horizontal.stories.tsx", "target": "recipes/scene-horizontal.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "heavy",
+      "loops": false,
+      "scroll": true,
+      "needs": []
+    }
+  }
+}

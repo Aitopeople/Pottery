@@ -1,0 +1,57 @@
+{
+  "name": "flow-field",
+  "title": "Flow field",
+  "description": "Ink-like folds of color that flow and curl",
+  "i18n": {
+    "ko": {
+      "title": "플로 필드",
+      "description": "잉크처럼 흐르고 말려 드는 색의 주름"
+    }
+  },
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "flow-field.ts",
+      "target": "effects/flow-field.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "flow-field.stories.tsx",
+      "target": "effects/flow-field.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "generator",
+      "tier": "T2",
+      "passes": 2,
+      "mood": [
+        "fluid",
+        "organic",
+        "dramatic",
+        "premium"
+      ],
+      "bindable": {
+        "warp": [
+          "scroll",
+          "intro",
+          "pointer"
+        ]
+      },
+      "uses": [
+        "coord.aspect",
+        "noise.warp1",
+        "noise.warp2",
+        "color.oklab"
+      ],
+      "budgetWhen": [{ "props": { "levels": 1 }, "as": "T1" }]
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { StoryEntry } from "./preview.js";
-import { DEFAULT_MATRIX, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets } from "./verify.js";
+import { DEFAULT_MATRIX, describeStep, effectTargets, pool, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets } from "./verify.js";
 
 // The browser test that renders a story is in verify.slow.test.ts.
 const repo = resolve(import.meta.dirname, "../../..");
@@ -20,7 +20,10 @@ function fakePage(present: Record<string, { tag?: string }>) {
       fill: async (value: string) => (await act("fill")(), calls.push(`  = ${value}`) && undefined),
       selectOption: async (value: string) => (await act("selectOption")(), calls.push(`  = ${value}`)),
       waitFor: act("waitFor"),
-      evaluate: async <T>(fn: (el: Element) => T) => fn({ tagName: present[key]?.tag ?? "BUTTON" } as Element),
+      evaluate: async <T>(fn: (el: Element) => T) => {
+        if (!(key in present)) throw new Error(`locator.evaluate: Timeout 5000ms exceeded.\nCall log: …`);
+        return fn({ tagName: present[key]?.tag ?? "BUTTON", scrollIntoView: () => calls.push(`into view ${key}`), getBoundingClientRect: () => ({ left: 100, top: 200, width: 300, height: 80 }) } as unknown as Element);
+      },
     };
   };
   const name = (n: string | RegExp) => (typeof n === "string" ? n : `/${n.source}/`);
@@ -30,6 +33,9 @@ function fakePage(present: Record<string, { tag?: string }>) {
       getByRole: (role: string, { name: n }: { name: string | RegExp }) => locator(`${role}:${name(n)}`),
       getByLabel: (label: string | RegExp) => locator(`label:${name(label)}`),
       keyboard: { press: async (key: string) => void calls.push(`press ${key}`) },
+      mouse: { move: async (x: number, y: number, options?: { steps?: number }) => void calls.push(`move ${x},${y}${options?.steps ? ` in ${options.steps}` : ""}`), wheel: async () => undefined },
+      // The viewport's size for a pointer step; the frames it then waits for.
+      evaluate: async (fn: () => unknown) => (String(fn).includes("innerWidth") ? [1280, 900] : undefined),
     },
   };
 }
@@ -62,6 +68,42 @@ describe("runFlow", () => {
   });
 });
 
+describe("a flow's pointer step", () => {
+  it("moves the mouse through each point to the last, a point of the viewport or of an element", async () => {
+    const { page, calls } = fakePage({ "article:Pro plan": {} });
+    const steps: FlowStep[] = [
+      { pointer: { to: { x: 0.5, y: 0.25 } } },
+      { pointer: { to: { role: "article", name: "Pro plan", at: [0.9, 0.5] }, via: [{ role: "article", name: "Pro plan", at: [0.1, 0.5] }], steps: 4 } },
+      { pointer: "leave" },
+    ];
+    expect(await runFlow(page as never, steps, false)).toBeNull();
+    expect(calls).toEqual(["move 640,225 in 8", "into view article:Pro plan", "move 130,240 in 4", "into view article:Pro plan", "move 370,240 in 4", "move -1,-1"]);
+  });
+
+  it("is skipped under touch input, and stops the flow when its element is not there", async () => {
+    const { page, calls } = fakePage({});
+    const step: FlowStep = { pointer: { to: { role: "article", name: "Pro plan" } } };
+    expect(await runFlow(page as never, [step, { press: "Tab" }], true)).toBeNull();
+    expect(calls).toEqual(["press Tab"]);
+    expect(await runFlow(page as never, [step], false)).toEqual({ kind: "flow", severity: "error", message: "step 1 (pointer to article “Pro plan”): Timeout 5000ms exceeded." });
+  });
+});
+
+describe("describeStep", () => {
+  it("names a pointer step's target and the points on the way", () => {
+    expect(describeStep({ pointer: "leave" })).toBe("pointer leave");
+    expect(describeStep({ pointer: { to: { x: 0.5, y: 0.25 } } })).toBe("pointer to 50%, 25%");
+    expect(describeStep({ pointer: { to: { role: "article", name: "Pro plan", at: [0.9, 0.5] }, via: [{ x: 0, y: 0 }] } })).toBe("pointer to article “Pro plan” at 90%, 50% via 0%, 0%");
+  });
+
+  it("names a scroll step's target, scroller and input", () => {
+    expect(describeStep({ scroll: { to: "bottom" } })).toBe("scroll to bottom");
+    expect(describeStep({ scroll: { to: { progress: 0.5 }, by: "jump" } })).toBe("scroll to 50%");
+    expect(describeStep({ scroll: { to: { y: 1200 }, by: "keyboard" } })).toBe("scroll to y 1200 (keyboard)");
+    expect(describeStep({ scroll: { to: { role: "heading", name: "가격" }, by: "wheel", within: { role: "dialog", name: "Plans" } } })).toBe("scroll to heading “가격” in dialog “Plans” (wheel)");
+  });
+});
+
 describe("planConditions", () => {
   it("runs the baseline, one axis at a time, Korean and reduced motion, and names what it cannot run", async () => {
     const matrix = await loadMatrix(join(repo, "design-system"));
@@ -73,11 +115,18 @@ describe("planConditions", () => {
       "colorScheme:dark",
       "contrast:high",
       "textScale:2",
+      "gpu:none",
+      "cpu:slow",
+      "motion:attr",
       "lang:ko",
       "lang:pseudo",
       "motion:reduce",
     ]);
-    expect(conditions[0]).toMatchObject({ viewport: 1280, input: "mouse", colorScheme: "light", lang: "en", motion: "full", engine: "chromium" });
+    expect(conditions[0]).toMatchObject({ viewport: 1280, input: "mouse", colorScheme: "light", lang: "en", motion: "full", engine: "chromium", gpu: "auto", cpu: "normal" });
+    expect(conditions[0].only).toBeUndefined();
+    // Immersive stories also run without a GPU, on a slow CPU and with reduced motion set by an attribute.
+    expect(conditions.filter((c) => c.only).map((c) => [c.label, c.only])).toEqual([["gpu:none", "immersive"], ["cpu:slow", "immersive"], ["motion:attr", "immersive"]]);
+    expect(conditions.find((c) => c.label === "motion:attr")).toMatchObject({ motion: "attr", gpu: "auto", viewport: 1280 });
     // One axis changes; the rest stay at the baseline.
     expect(conditions.find((c) => c.label === "lang:ko")).toMatchObject({ viewport: 1280, colorScheme: "light", lang: "ko" });
     // The locked keyboard condition is not dropped silently: it is reported as not checked.
@@ -91,6 +140,23 @@ describe("planConditions", () => {
     expect(labels).toContain("colorScheme:dark contrast:high");
     expect(conditions.find((c) => c.label === "engine:webkit")).toMatchObject({ engine: "webkit", viewport: 1280 });
     expect(labels.filter((l) => l.startsWith("engine:"))).toEqual(["engine:webkit", "engine:firefox"]);
+  });
+});
+
+describe("pool", () => {
+  it("runs jobs a few at a time, takes jobs queued while it runs, and keeps the queue's order", async () => {
+    let active = 0;
+    let most = 0;
+    const results = await pool(["a", "b", "c"], 2, async (item, queue) => {
+      most = Math.max(most, ++active);
+      await new Promise((r) => setTimeout(r, item === "a" ? 20 : 5));
+      if (item === "a") queue("a+");
+      if (item === "a+") queue("a++");
+      active--;
+      return item.toUpperCase();
+    });
+    expect(results).toEqual(["A", "B", "C", "A+", "A++"]);
+    expect(most).toBe(2);
   });
 });
 
@@ -120,5 +186,26 @@ describe("selectTargets", () => {
     expect(ids(["src/components/ui/table.tsx"])).toEqual(["src/components/ui/button.stories.tsx::Primary", "src/components/ui/button.stories.tsx::Danger", "src/components/ui/table.stories.tsx::Default"]);
     expect(ids(["src/pages/orders.tsx"])).toEqual(["page:src/pages/orders.tsx::default"]);
     expect(ids(["README.md"])).toEqual([]);
+  });
+});
+
+describe("effectTargets", () => {
+  const story = (file: string, name = "Default"): StoryEntry => ({ id: `${file}::${name}`, file, title: "x", name });
+  const entries = [
+    story("src/components/ui/effects/ink-bloom.stories.tsx"),
+    story("src/components/ui/effects/ink-bloom.stories.tsx", "ReducedMotion"),
+    story("src/components/ui/effects/bloom.stories.tsx"),
+    story("effects/grain/grain.stories.tsx"),
+    // A component and a recipe that share an effect's name are not its stories.
+    story("src/components/ui/ink-bloom.stories.tsx"),
+    story("src/recipes/grain/grain.stories.tsx"),
+  ];
+
+  it("takes an effect's own stories file under an effects folder, by its file name or its layer's name", () => {
+    expect(effectTargets(entries, "ink-bloom").map((e) => e.id)).toEqual(["src/components/ui/effects/ink-bloom.stories.tsx::Default", "src/components/ui/effects/ink-bloom.stories.tsx::ReducedMotion"]);
+    expect(effectTargets(entries, "InkBloom")).toEqual(effectTargets(entries, "ink-bloom"));
+    expect(effectTargets(entries, "bloom").map((e) => e.file)).toEqual(["src/components/ui/effects/bloom.stories.tsx"]);
+    expect(effectTargets(entries, "grain").map((e) => e.file)).toEqual(["effects/grain/grain.stories.tsx"]);
+    expect(effectTargets(entries, "glow")).toEqual([]);
   });
 });

@@ -45,7 +45,12 @@
       "text.label-sm",
       "text.body-sm",
       "font-weight.medium",
-      "font-weight.semibold"
-    ]
+      "font-weight.semibold",
+      "color.danger.default",
+      "color.danger.fg",
+      "color.focus",
+      "radius.sm"
+    ],
+    "client": true
   }
 }

@@ -1,0 +1,56 @@
+{
+  "name": "svg-mask",
+  "title": "SVG mask",
+  "description": "A same-origin SVG logo as a shape, with an edge gradient for metal and neon",
+  "i18n": {
+    "ko": {
+      "title": "SVG 마스크",
+      "description": "같은 출처의 SVG 로고를 도형으로. 금속과 네온이 읽는 엣지 그라디언트를 함께 만든다"
+    }
+  },
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "svg-mask.ts",
+      "target": "effects/svg-mask.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "svg-mask.stories.tsx",
+      "target": "effects/svg-mask.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "shape",
+      "tier": "T1",
+      "passes": 1,
+      "mood": [
+        "brand",
+        "mask",
+        "logo"
+      ],
+      "bindable": {
+        "grow": [
+          "scroll",
+          "intro",
+          "pointer"
+        ],
+        "smooth": [
+          "scroll",
+          "intro"
+        ]
+      },
+      "uses": [
+        "sdf.smin"
+      ]
+    }
+  }
+}

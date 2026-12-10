@@ -1,0 +1,52 @@
+{
+  "name": "trail",
+  "title": "Trail",
+  "description": "The pointer paints a fading stroke over the layers below",
+  "i18n": {
+    "ko": {
+      "title": "트레일",
+      "description": "포인터가 아래 레이어 위에 서서히 사라지는 획을 그린다"
+    }
+  },
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "trail.ts",
+      "target": "effects/trail.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "trail.stories.tsx",
+      "target": "effects/trail.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "history",
+      "tier": "T2",
+      "passes": 3,
+      "mood": [
+        "playful",
+        "interactive",
+        "bold"
+      ],
+      "bindable": {
+        "width": [
+          "scroll",
+          "intro"
+        ]
+      },
+      "uses": [
+        "sdf.capsule",
+        "color.oklab"
+      ]
+    }
+  }
+}

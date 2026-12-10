@@ -1,0 +1,29 @@
+{
+  "name": "aurora",
+  "title": "Aurora",
+  "description": "Curtains of light that sway across the top of a section",
+  "i18n": {
+    "ko": {
+      "title": "오로라",
+      "description": "구획 위쪽을 흔들리며 가로지르는 빛의 커튼"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "aurora.ts", "target": "effects/aurora.ts", "type": "registry:ui" },
+    { "path": "aurora.stories.tsx", "target": "effects/aurora.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["dreamy", "night", "calm", "atmospheric"],
+      "bindable": { "amplitude": ["pointer", "scroll", "intro"], "height": ["scroll", "intro"] },
+      "uses": ["coord.aspect", "noise.simplex2", "color.oklab", "finish.tonemap"],
+      "themes": { "light": "ink" }
+    }
+  }
+}

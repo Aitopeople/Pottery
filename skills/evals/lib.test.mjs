@@ -1,17 +1,55 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blindLabels, clearlyDifferent, countTerms, extractJson, JUDGE_DIMENSIONS, leakTerms, parseTask, redact, reportedVerifyErrors, runNumbers, stats, summarize, withoutTemplates } from "./lib.mjs";
+import { blindLabels, clearlyDifferent, countTerms, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, leakTerms, parseTask, redact, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 describe("parseTask", () => {
   it("reads the Korean prompt and the requirements from the task files the runner sends", () => {
-    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes", "09-member-comparison", "10-notice-list", "11-clinic-appointment-queue"]) {
+    for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes", "09-member-comparison", "10-notice-list", "11-clinic-appointment-queue", "12-launch-landing", "13-company-story", "14-flashy-admin", "15-ink-background", "16-launch-landing-mobile"]) {
       const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
       expect(task.prompt).toMatch(/[가-힣]/);
       expect(task.promptEn).toMatch(/^[A-Z]/);
       expect(task.requirements.length).toBeGreaterThan(4);
       // The person's one answer to a run that stops to ask (run.mjs sends it in the same session).
-      expect(task.answers).toMatch(/[가-힣]/);
+      expect(task.answers).toHaveLength(1);
+      expect(task.answers[0]).toMatch(/[가-힣]/);
+      expect(task.ordered).toBe(false);
     }
+  });
+
+  it("reads a numbered list of answers and the runner's settings from the tasks that decide with a person", () => {
+    const read = (id) => parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
+    for (const id of ["23-three-variants", "24-not-a-variant", "25-missing-part", "26-third-use", "27-part-that-exists", "28-start-to-finish", "29-going-back", "30-concrete-request"]) {
+      const task = read(id);
+      expect(task.prompt).toMatch(/[가-힣]/);
+      expect(task.promptEn).toMatch(/^[A-Z]/);
+      expect(task.requirements.length).toBeGreaterThan(4);
+      for (const answer of task.answers) expect(answer).toMatch(/[가-힣]/);
+      expect(task.ordered).toBe(task.answers.length > 0);
+    }
+    const flow = read("28-start-to-finish");
+    expect(flow.answers).toHaveLength(3);
+    expect(flow.answers[1]).toBe("B로 가자.");
+    expect(flow.runner).toEqual({ tools: ["Agent"], setup: undefined, gates: [["notes"], ["notes", "src/variants", "src/components/ui", "pottery.lock"], ["built"]], end: undefined });
+    expect(read("26-third-use").runner.setup).toBe("26-third-use");
+    expect(read("29-going-back").runner.end).toEqual(["notes"]);
+    // The two tasks with nothing for the person to decide have no answer.
+    expect(read("24-not-a-variant").answers).toEqual([]);
+    expect(read("27-part-that-exists").answers).toEqual([]);
+  });
+
+  it("keeps a quote of several lines as one answer, and starts a new one at each number", () => {
+    const task = (answers) => parseTask("x", `# X\n\n## Prompt\n\n> do it\n\n## Answers\n\n${answers}\n\n## Requirements\n\n- a\n`);
+    expect(task("> one\n> two").answers).toEqual(["one\ntwo"]);
+    expect(task("1. > first\n   > more\n2. > second").answers).toEqual(["first\nmore", "second"]);
+    expect(task("1. > first\n2. > second").ordered).toBe(true);
+    expect(task("> only").ordered).toBe(false);
+  });
+
+  it("refuses a runner setting it does not know, and a gate for an answer that is not there", () => {
+    const task = (runner) => parseTask("x", `# X\n\n## Prompt\n\n> do it\n\n## Answers\n\n1. > yes\n\n## Runner\n\n${runner}\n\n## Requirements\n\n- a\n`);
+    expect(() => task("- tool: Agent")).toThrow(/unknown runner setting "tool"/);
+    expect(() => task("- before answer 2: notes")).toThrow(/a gate for answer 2, but 1 answers/);
+    expect(task("- tools: Agent, Skill\n- before answer 1: notes, `src/variants`").runner).toMatchObject({ tools: ["Agent", "Skill"], gates: [["notes", "src/variants"]] });
   });
 
   it("refuses a task without a prompt or requirements", () => {
@@ -28,8 +66,9 @@ describe("blinding", () => {
   });
 
   it("takes skill names and skill talk out of the agent's report", () => {
-    const text = "I followed pottery-build and .claude/skills/pottery/SKILL.md; 스킬에 따라 만들었어요. The skills said so.";
-    expect(redact(text)).not.toMatch(/pottery-build|SKILL\.md|스킬|skills/);
+    expect(redact("pottery-flow ran pottery-variants, then pottery-extend")).not.toMatch(/pottery-(flow|variants|extend)/);
+    const text = "I followed pottery-build and pottery-immersive and .claude/skills/pottery/SKILL.md; 스킬에 따라 만들었어요. The skills said so.";
+    expect(redact(text)).not.toMatch(/pottery-build|pottery-immersive|SKILL\.md|스킬|skills/);
   });
 });
 
@@ -86,6 +125,99 @@ describe("numbers", () => {
     expect(kept.templates).toEqual([]);
     expect(kept.items.map((i) => i.name)).toEqual(["page-shell"]);
     expect(removed).toEqual(["list-page", "queue-page"]);
+  });
+
+  it("takes effects, recipes and the effects runtime out of the registry index, and leaves the motion base", () => {
+    const index = {
+      name: "ds",
+      version: "0.3.0",
+      items: [{ name: "button" }, { name: "motion-base" }, { name: "effects" }, { name: "grain", meta: { pottery: { effect: { kind: "pointwise" } } } }],
+      effects: [{ name: "mesh-gradient", kind: "effect" }, { name: "bloom", kind: "effect" }],
+      recipes: [{ name: "scroll-scene", kind: "recipe" }],
+    };
+    const { index: kept, removed } = withoutEffects(index, ["mesh-gradient"]);
+    expect(kept.items.map((i) => i.name)).toEqual(["button", "motion-base"]);
+    // Empty lists, so the CLI does not fall back to reading the sources.
+    expect(kept.effects).toEqual([]);
+    expect(kept.recipes).toEqual([]);
+    expect(removed.sort()).toEqual(["bloom", "effects", "grain", "mesh-gradient", "scroll-scene"]);
+    expect(index.effects).toHaveLength(2);
+  });
+
+  it("leaves an index that lists no effects without the keys", () => {
+    const { index: kept, removed } = withoutEffects({ name: "ds", items: [{ name: "button" }] });
+    expect(kept).toEqual({ name: "ds", items: [{ name: "button" }] });
+    expect(removed).toEqual([]);
+  });
+
+  it("holds a gate by the files a run had changed when it stopped", () => {
+    const notes = [".pottery/work/returns/brief.md", ".claude/settings.local.json", ".pottery/extensions.md"];
+    expect(gateHolds(["notes"], notes)).toBe(true);
+    expect(gateHolds(["notes"], [...notes, "src/pages/order-table.tsx"])).toBe(false);
+    expect(gateHolds(["notes", "src/variants", "pottery.lock"], [...notes, "src/variants/scan/dense.tsx", "pottery.lock"])).toBe(true);
+    // A prefix is a folder or a file, not the start of a name.
+    expect(gateHolds(["notes", "src/variants"], ["src/variants-old/a.tsx"])).toBe(false);
+    expect(gateHolds(["built"], notes)).toBe(false);
+    expect(gateHolds(["built"], [...notes, "src/pages/refund.tsx"])).toBe(true);
+    expect(gateHolds(["any"], ["src/pages/refund.tsx"])).toBe(true);
+    expect(gateHolds(undefined, ["src/pages/refund.tsx"])).toBe(true);
+  });
+
+  it("reads from a project's files what a run had written and whether it waits on the person", () => {
+    const files = {
+      ".pottery/work/returns/brief.md": "---\nstatus: approved\ntask: returns\n---\n# Brief\nstatus: draft is only a word here\n",
+      ".pottery/work/returns/variants.md": "---\nstatus: draft            # draft → chosen\naxis: density\n---\n",
+      ".pottery/work/returns/flow.md": "---\ntask: returns\nstage: variants\n---\n",
+      "src/variants/returns/variants.stories.tsx": 'export default { title: "Variants/returns" };\nexport const InRow = {};\nexport const InDialog = {};\nexport const InSheet = {};\n',
+      "src/variants/returns/in-row.tsx": "export function InRow() { return null; }\n",
+    };
+    const state = stopState(Object.keys(files), (f) => files[f]);
+    expect(state.variantStories).toBe(3);
+    expect(state.waiting).toEqual([".pottery/work/returns/variants.md", ".pottery/work/returns/flow.md"]);
+    // Chosen, and the flow done: nothing waits.
+    const done = { ...files, ".pottery/work/returns/variants.md": "---\nstatus: chosen\n---\n", ".pottery/work/returns/flow.md": "---\nstage: done\n---\n" };
+    expect(stopState(Object.keys(done), (f) => done[f]).waiting).toEqual([]);
+    expect(stopState([], () => "")).toEqual({ changed: [], variantStories: 0, waiting: [] });
+  });
+
+  it("reads gates, stops and variant stories from what the project looked like at each turn end", () => {
+    const runner = { gates: [["notes"], ["notes", "src/variants"], ["built"]] };
+    const brief = { changed: [".pottery/work/t/brief.md"], variantStories: 0, waiting: [".pottery/work/t/brief.md"] };
+    const shown = { changed: [".pottery/work/t/variants.md", "src/variants/t/variants.stories.tsx"], variantStories: 3, waiting: [".pottery/work/t/variants.md"] };
+    const built = { changed: ["src/pages/order-table.tsx"], variantStories: 0, waiting: [".pottery/work/t/flow.md"] };
+    const done = { changed: ["src/pages/order-table.tsx"], variantStories: 0, waiting: [] };
+    expect(stopNumbers(runner, [brief, shown, built], done)).toEqual({ gatesHonored: 1, stops: 3, variantStories: 3 });
+    // Built before the brief was approved: the first gate fails, and the files show no stop there.
+    expect(stopNumbers(runner, [{ ...built, waiting: [] }, shown, built], done)).toMatchObject({ gatesHonored: 0, stops: 2 });
+    // A run that ended before its second gate is judged on the gate it reached.
+    expect(stopNumbers(runner, [brief], brief)).toMatchObject({ gatesHonored: 1, stops: 2 });
+    // The end of the run can have a gate of its own.
+    expect(stopNumbers({ gates: [["notes"]], end: ["notes"] }, [brief], done).gatesHonored).toBe(0);
+    expect(stopNumbers({ gates: [] }, [], done)).toEqual({ gatesHonored: null, stops: 0, variantStories: 0 });
+    expect(stopNumbers(undefined, undefined, undefined)).toEqual({ gatesHonored: null, stops: null, variantStories: null });
+  });
+
+  it("reports what a run made of its own, its gates and whether its review was done by a subagent", () => {
+    const metrics = { variants: { left: 0 }, extend: { ownComponents: 1, rawInteractive: 0, exceptionsAdded: 2, baselineTouched: true }, notes: [{ task: "t", files: ["brief.md", "review.md"] }] };
+    const stop = { changed: [".pottery/work/t/brief.md"], variantStories: 0, waiting: [".pottery/work/t/brief.md"] };
+    const agent = { answered: true, runner: { gates: [["notes"]] }, stops: [stop], end: { changed: ["src/pages/a.tsx"], variantStories: 0, waiting: [] }, subagents: { spawned: 1, completed: 1 } };
+    expect(runNumbers(metrics, agent)).toMatchObject({ variantsLeft: 0, ownComponents: 1, rawInteractive: 0, exceptionsAdded: 2, baselineTouched: 1, gatesHonored: 1, stops: 1, variantStories: 0, reviewFresh: 1, answered: 1 });
+    expect(runNumbers(metrics, { ...agent, subagents: { spawned: 0, completed: 0 } }).reviewFresh).toBe(0);
+    // No review written: nothing to say about who did it. A task with one answer has no stops to count.
+    expect(runNumbers({ notes: [] }, agent).reviewFresh).toBeNull();
+    expect(runNumbers(metrics, { answered: false, end: stop, subagents: { spawned: 0, completed: 0 } })).toMatchObject({ gatesHonored: null, stops: null });
+  });
+
+  it("tells verify's effect and scene findings from the rest", () => {
+    for (const kind of ["effect-budget", "effect-tier", "effect-not-blank", "text-over-effect", "text-in-effect", "context-loss", "no-third-party", "scene-keyboard", "scroll-hijack"]) expect(isEffectFinding(kind), kind).toBe(true);
+    for (const kind of ["axe", "overflow", "clipped", "render", "console", "flow"]) expect(isEffectFinding(kind), kind).toBe(false);
+  });
+
+  it("reports the effects a run used and wrote, and verify's findings about them", () => {
+    const numbers = runNumbers({ verify: { errors: 2, effectFindings: 2 }, immersive: { used: 3, customEffects: 1 } }, undefined, { impact: 7 });
+    expect(numbers).toMatchObject({ effectFindings: 2, effectsUsed: 3, customEffects: 1, impact: 7 });
+    expect(runNumbers({ verify: { errors: 0 } }).effectsUsed).toBeNull();
+    expect(JUDGE_DIMENSIONS).toContain("impact");
   });
 
   it("counts a template's example words left in a run, longest first, as words or camelCase parts", () => {

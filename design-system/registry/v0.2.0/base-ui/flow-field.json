@@ -1,0 +1,77 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "flow-field",
+  "type": "registry:ui",
+  "title": "Flow field",
+  "description": "Ink-like folds of color that flow and curl",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/flow-field.ts",
+      "type": "registry:ui",
+      "target": "effects/flow-field.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Flow field: fbm pushed around by more fbm (domain warping), one or two levels deep, colored from the token\n * colors by the warped value and by the warp vectors themselves, so the folds read as ink moving through\n * water. Domain warping costs 30–47× the baseline, so this is a T2 field: it renders at half resolution and\n * is upscaled. With one level the field and its composite measure about 11× together, inside T1's 16×, so that\n * configuration counts as T1 in the page budget (`budgetWhen`); it is still drawn as a field. Spec: effect.md.\n */\nexport const flowField = defineEffect({\n  name: \"flow-field\",\n  kind: \"generator\",\n  tier: \"T2\",\n  description: { en: \"Ink-like folds of color that flow and curl\", ko: \"잉크처럼 흐르고 말려 드는 색의 주름\" },\n  mood: [\"fluid\", \"organic\", \"dramatic\", \"premium\"],\n  props: {\n    colors: { type: \"colors\", default: [\"--color-decor-1-soft\", \"--color-decor-2\", \"--color-decor-2-soft\", \"--color-decor-1\"], min: 2, max: 8 },\n    scale: { type: \"number\", default: 1.6, range: [0.5, 4], step: 0.01 },\n    warp: { type: \"number\", default: 1.4, range: [0, 3], step: 0.01, bindable: [\"scroll\", \"intro\", \"pointer\"] },\n    levels: { type: \"int\", default: 2, range: [1, 2], compileTime: true },\n    speed: { type: \"number\", default: 0.4, range: [0, 2], step: 0.01 },\n  },\n  uses: [\"coord.aspect\", \"noise.warp1\", \"noise.warp2\", \"color.oklab\"],\n  glsl: /* glsl */ `\nvec3 colorAt(int i) {\n  return p_colors[min(i, max(p_colors_count, 1) - 1)].xyz;\n}\n\n// The ramp through the colors in OKLab: u = 0 is the first color, 1 the last.\nvec3 rampAt(float u) {\n  int n = max(p_colors_count, 1);\n  float x = clamp(u, 0.0, 1.0) * float(n - 1);\n  int i = int(floor(x));\n  return mix(colorAt(i), colorAt(i + 1), x - float(i));\n}\n\nvec4 effect(Ctx c) {\n  float t = c.time * p_speed;\n  vec2 p = coord_aspect(c.uv, c.aspect) * p_scale + vec2(t * 0.06, c.seed * 3.7 - t * 0.025);\n  vec2 q;\n  vec2 r;\n  float n;\n  if (p_levels == 2) {\n    n = noise_warp2(p, p_warp, 4, q, r);\n  } else {\n    n = noise_warp1(p, p_warp, 4, q);\n    r = q.yx;\n  }\n\n  // The value runs the ramp; the warp vectors pull toward the last color where the fold is strongest and\n  // toward the second where it turns, the way ink thins and gathers.\n  vec3 lab = rampAt(smoothstep(0.18, 0.82, n));\n  lab = mix(lab, colorAt(p_colors_count - 1), clamp(dot(q, q) * 0.9 - 0.25, 0.0, 0.45));\n  lab = mix(lab, colorAt(1), clamp(abs(r.x) * 0.6, 0.0, 0.45));\n  // A soft sheen along the folds.\n  lab.x += 0.05 * (smoothstep(0.45, 0.9, n) - 0.5);\n\n  return vec4(color_oklabToLinear(lab), 1.0);\n}\n`,\n  still: { frame: 1200 },\n  firstFrameOffset: 6000,\n  reveal: \"alpha\",\n  budgetWhen: [{ props: { levels: 1 }, as: \"T1\" }],\n});\n\n/** `<FlowField levels={2} colors={[…]} />` inside `<EffectCanvas>`: the one T2 layer of its viewport (`levels={1}` counts as T1). */\nexport const FlowField = layer(flowField);\n"
+    },
+    {
+      "path": "effects/flow-field.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/flow-field.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { EffectCanvas } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { FlowField } from \"./flow-field\";\n\nexport default {\n  title: \"Effects/Flow field\",\n  tags: [\"immersive\"],\n};\n\nconst copy = {\n  title: sample({ en: \"Ideas that keep moving\", ko: \"멈추지 않고 흐르는 아이디어\" }),\n  body: sample({\n    en: \"Drafts, comments and versions flow into one another, so the work never waits on a handoff.\",\n    ko: \"초안과 댓글과 버전이 서로 흘러들어, 일이 넘겨받기를 기다리며 멈추지 않는다.\",\n  }),\n};\n\n/**\n * A hero: the default palette (the decorative tokens) stays light in the light theme and deep in the dark one,\n * so the copy reads over any fold of the field.\n */\nconst Hero = () => (\n  <section className=\"relative isolate flex min-h-[28rem] w-full items-center justify-center overflow-hidden rounded-xl px-lg py-3xl\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">\n      <FlowField />\n    </EffectCanvas>\n    <div className=\"flex max-w-(--container-sm) flex-col items-center gap-md text-center\">\n      <h1 className=\"text-display-md font-semibold text-fg\">{copy.title}</h1>\n      <p className=\"text-body-lg text-fg\">{copy.body}</p>\n    </div>\n  </section>\n);\n\nexport const Default = { render: () => <Hero /> };\n\n/** Under reduced motion the folds hold their still (1.2 s in). */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Hero />\n    </div>\n  ),\n};\n\nconst Panel = (props: { children: ReactNode }) => (\n  <div className=\"relative h-[20rem] w-full overflow-hidden rounded-xl\">\n    <EffectCanvas className=\"absolute inset-0\">{props.children}</EffectCanvas>\n  </div>\n);\n\n/** `levels={1}`: one level of warping, softer marbling at about two thirds the cost of two; it counts as T1 in the page budget. */\nexport const OneLevel = {\n  render: () => (\n    <Panel>\n      <FlowField levels={1} warp={1.8} />\n    </Panel>\n  ),\n};\n\n/**\n * Vivid folds under copy: `--color-primary` is too close to the text's color to carry it (3.6:1 in the dark\n * theme), so the copy sits on a scrim of the surface color.\n */\nexport const VividHero = {\n  render: () => (\n    <section className=\"relative isolate flex min-h-[28rem] w-full items-center justify-center overflow-hidden rounded-xl px-lg py-3xl\">\n      <EffectCanvas className=\"absolute inset-0 -z-10\">\n        <FlowField colors={[\"--color-decor-1-soft\", \"--color-primary\", \"--color-decor-2\", \"--color-primary-hover\"]} />\n      </EffectCanvas>\n      <div className=\"flex max-w-(--container-sm) flex-col items-center gap-md rounded-lg bg-scrim px-xl py-lg text-center\">\n        <h1 className=\"text-display-md font-semibold text-fg\">{copy.title}</h1>\n        <p className=\"text-body-lg text-fg\">{copy.body}</p>\n      </div>\n    </section>\n  ),\n};\n\n/** Deep brand ink: primary and hover over the inverse surface, folded hard. */\nexport const DeepInk = {\n  render: () => (\n    <Panel>\n      <FlowField colors={[\"--color-surface-inverse\", \"--color-primary-hover\", \"--color-primary\", \"--color-info\"]} warp={2.4} scale={1.2} />\n    </Panel>\n  ),\n};\n\n/** A large `scale` and little warp: fine, calm grain like polished stone. */\nexport const Marble = {\n  render: () => (\n    <Panel>\n      <FlowField colors={[\"--color-surface\", \"--color-surface-muted\", \"--color-line-strong\", \"--color-surface-subtle\"]} scale={3.2} warp={0.8} speed={0.15} />\n    </Panel>\n  ),\n};\n\n/** The folds tighten as the canvas passes through the viewport. */\nexport const ScrollBound = {\n  render: () => (\n    <Panel>\n      <FlowField warp={{ bind: \"scroll\", to: [0.3, 2.6] }} />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "flowField",
+        "FlowField"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "플로 필드",
+          "description": "잉크처럼 흐르고 말려 드는 색의 주름"
+        }
+      },
+      "effect": {
+        "kind": "generator",
+        "tier": "T2",
+        "passes": 2,
+        "mood": [
+          "fluid",
+          "organic",
+          "dramatic",
+          "premium"
+        ],
+        "bindable": {
+          "warp": [
+            "scroll",
+            "intro",
+            "pointer"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "noise.warp1",
+          "noise.warp2",
+          "color.oklab"
+        ],
+        "budgetWhen": [
+          {
+            "props": {
+              "levels": 1
+            },
+            "as": "T1"
+          }
+        ]
+      }
+    }
+  }
+}

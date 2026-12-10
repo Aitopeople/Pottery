@@ -42,7 +42,13 @@
       "text.body-sm",
       "color.fg.default",
       "color.fg.subtle",
-      "font-weight.medium"
+      "font-weight.medium",
+      "color.warning.default",
+      "color.warning.fg",
+      "color.danger.default",
+      "color.danger.fg",
+      "spacing.xs",
+      "spacing.sm"
     ],
     "client": true
   }

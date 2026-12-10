@@ -10,3 +10,6 @@ packages/cli/skills/
 design-system/drift-rules.js
 # Eval runs: raw per-run data (diffs, screenshots) stays local; summary, judge notes and the key are kept
 skills/evals/results/*/run-*/
+**/.pottery/verify/
+# A product made by packages/core/src/effects/install.test.ts while it runs
+design-system/.test-products/

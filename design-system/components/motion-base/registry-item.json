@@ -1,0 +1,45 @@
+{
+  "name": "motion-base",
+  "title": "Motion base",
+  "description": "What every motion recipe builds on: the reduced-motion preference (system setting or data-motion=\"reduce\"), usePlayback for things that move on their own, the shared pause toggle, and spring timings that turn instant under reduced motion",
+  "i18n": {
+    "ko": {
+      "description": "모든 모션 레시피의 바탕: 동작 줄이기 설정(시스템 설정 또는 data-motion=\"reduce\"), 스스로 움직이는 요소를 위한 usePlayback, 공용 일시정지 토글, 동작 줄이기에서 즉시 끝나는 스프링 타이밍"
+    }
+  },
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "motion.ts",
+      "target": "motion.ts",
+      "type": "registry:lib"
+    },
+    {
+      "path": "pause-toggle.tsx",
+      "target": "pause-toggle.tsx",
+      "type": "registry:lib"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "exports": [
+      "useReducedMotionPreference",
+      "readReducedMotion",
+      "usePlayback",
+      "PauseToggle",
+      "pauseLabels",
+      "spring",
+      "instant",
+      "springFor",
+      "useSpring"
+    ]
+  }
+}

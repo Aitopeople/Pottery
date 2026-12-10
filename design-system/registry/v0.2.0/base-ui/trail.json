@@ -1,0 +1,65 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "trail",
+  "type": "registry:ui",
+  "title": "Trail",
+  "description": "The pointer paints a fading stroke over the layers below",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/trail.ts",
+      "type": "registry:ui",
+      "target": "effects/trail.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Trail: the pointer paints a stroke of token color that fades with time, over the layers below. A history\n * layer: each frame reads its own previous frame, moves it toward what is below now by `exp(-dt/τ)` (dt from the\n * clock, so the fade takes the same time at any frame rate), and paints the capsule from the last pointer position\n * to this one on top. Where what is below moves, the trail also carries its motion for τ, a short echo. Costs two\n * passes of its own (what is below as a texture, and the trail's own pair of buffers): opt in.\n * Nothing is painted without a fine pointer: on touch and under reduced motion it shows what is below unchanged.\n * Spec: effect.md.\n */\nexport const trail = defineEffect({\n  name: \"trail\",\n  kind: \"history\",\n  tier: \"T2\",\n  description: { en: \"The pointer paints a fading stroke over the layers below\", ko: \"포인터가 아래 레이어 위에 서서히 사라지는 획을 그린다\" },\n  mood: [\"playful\", \"interactive\", \"bold\"],\n  props: {\n    color: { type: \"color\", default: \"--color-primary\" },\n    width: { type: \"number\", default: 28, range: [2, 200], step: 1, bindable: [\"scroll\", \"intro\"], description: { en: \"Stroke width in CSS px\", ko: \"획 굵기(CSS px)\" } },\n    fade: { type: \"number\", default: 700, range: [50, 5000], step: 10, description: { en: \"τ: ms for the stroke to fade to 37 %\", ko: \"τ: 획이 37%로 옅어지는 ms\" } },\n    softness: { type: \"number\", default: 0.6, range: [0, 1], step: 0.05, description: { en: \"How far the stroke's edge feathers inward\", ko: \"획 가장자리가 안쪽으로 번지는 정도\" } },\n  },\n  uses: [\"sdf.capsule\", \"color.oklab\"],\n  extra: { segment: { type: \"vec4\" }, on: { type: \"float\" }, decay: { type: \"float\" } },\n  cpu: (props, frame, state) => {\n    const has = frame.pointer[0] !== -1 || frame.pointer[1] !== -1;\n    const now: [number, number] | null = has ? [frame.pointer[0] * frame.res[0], frame.pointer[1] * frame.res[1]] : null;\n    const last = (state.last as [number, number] | null | undefined) ?? now;\n    state.last = now;\n    const decay = Math.exp(-Math.max(0, frame.dt) / props.fade);\n    if (!now || !last) return { segment: [-1e4, -1e4, -1e4, -1e4], on: 0, decay };\n    return { segment: [last[0], last[1], now[0], now[1]], on: 1, decay };\n  },\n  glsl: /* glsl */ `\nvec4 effect(Ctx c, sampler2D below, sampler2D prev) {\n  vec4 now = texture(below, c.uv);\n  vec4 was = texture(prev, c.uv);\n  // The first frame, and the first after a resize, has no history yet: start from what is below.\n  if (was.a <= 0.0 && now.a > 0.0) was = now;\n  // The difference from what is below fades by exp(-dt/τ).\n  vec4 base = now + (was - now) * x_decay;\n  float r = 0.5 * p_width;\n  float d = sdf_capsule(c.px, x_segment.xy, x_segment.zw, r);\n  float ink = (1.0 - smoothstep(-r * p_softness, 1.0, d)) * x_on;\n  vec4 paint = vec4(color_oklabToLinear(p_color.xyz), 1.0);\n  return mix(base, paint, ink);\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<Trail />` above the layers it paints over. */\nexport const Trail = layer(trail);\n"
+    },
+    {
+      "path": "effects/trail.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/trail.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { Trail } from \"./trail\";\n\n// The pointer paints over what is below: move a mouse over a panel to draw. On touch and under reduced motion\n// nothing is painted and the panel shows what is below unchanged.\nexport default {\n  title: \"Effects/Trail\",\n  tags: [\"immersive\"],\n};\n\nconst field = defineEffect({\n  name: \"trail-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the trail stories\", ko: \"trail 스토리용 테스트 필드\" },\n  props: { colors: { type: \"colors\", default: [\"--color-primary-subtle\", \"--color-surface-subtle\"], min: 2, max: 2 } },\n  uses: [\"coord.aspect\", \"color.oklab\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = coord_aspect(c.uv, c.aspect);\n  float t = 0.5 + 0.5 * sin(p.x * 2.5 + p.y * 1.5 + c.time * 0.4);\n  return vec4(color_oklabToLinear(mix(p_colors[0].xyz, p_colors[1].xyz, t)), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\nconst Panel = (props: { children: ReactNode }) => (\n  <div className=\"relative h-[18rem] w-full overflow-hidden rounded-xl bg-surface-subtle\">\n    <EffectCanvas className=\"absolute inset-0\">{props.children}</EffectCanvas>\n  </div>\n);\n\n/** The default: a 28 px `--color-primary` stroke over a soft field, fading to 37 % in 0.7 s. */\nexport const Default = {\n  render: () => (\n    <Panel>\n      <Field />\n      <Trail />\n    </Panel>\n  ),\n};\n\n/** Under reduced motion there is no pointer: the field shows unchanged. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Panel>\n        <Field />\n        <Trail />\n      </Panel>\n    </div>\n  ),\n};\n\n/** A wide, soft brush that lingers for 2.5 s in a second color. */\nexport const Brush = {\n  render: () => (\n    <Panel>\n      <Field />\n      <Trail width={80} softness={1} fade={2500} color=\"--color-graphic-2\" />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "trail",
+        "Trail"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "트레일",
+          "description": "포인터가 아래 레이어 위에 서서히 사라지는 획을 그린다"
+        }
+      },
+      "effect": {
+        "kind": "history",
+        "tier": "T2",
+        "passes": 3,
+        "mood": [
+          "playful",
+          "interactive",
+          "bold"
+        ],
+        "bindable": {
+          "width": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.capsule",
+          "color.oklab"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "chromatic",
+  "type": "registry:ui",
+  "title": "Chromatic aberration",
+  "description": "Colored fringes that grow toward the edges, like a lens splitting red and blue",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/chromatic.ts",
+      "type": "registry:ui",
+      "target": "effects/chromatic.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Chromatic aberration: red is read a little outward from the center, blue a little inward and green in\n * place, so edges grow colored fringes the way a cheap lens does. The offset grows toward the edges\n * (`falloff`) and is zero at `center`. Three reads of the layers below: a gather, so they render to a texture\n * first (one extra pass). A warp cannot do this: it moves all three channels together. Spec: effect.md.\n */\nexport const chromatic = defineEffect({\n  name: \"chromatic\",\n  kind: \"gather\",\n  tier: \"T1\",\n  description: { en: \"Colored fringes that grow toward the edges, like a lens splitting red and blue\", ko: \"가장자리로 갈수록 커지는 색 번짐. 렌즈가 빨강과 파랑을 갈라놓듯\" },\n  mood: [\"glitch\", \"cinematic\", \"retro\", \"motion\"],\n  props: {\n    amount: { type: \"number\", default: 0.008, range: [0, 0.04], step: 0.001, bindable: [\"scroll\", \"intro\", \"pointer\", \"scroll-velocity\"] },\n    falloff: { type: \"number\", default: 1.5, range: [0, 4], step: 0.1 },\n    center: { type: \"vec2\", default: [0.5, 0.5], range: [0, 1] },\n  },\n  uses: [\"coord.aspect\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c, sampler2D below) {\n  // Aspect-correct direction from the center; r is 1 at the corners of a centered canvas.\n  vec2 d = coord_aspect(c.uv, c.aspect) - coord_aspect(p_center, c.aspect);\n  float len = length(d);\n  float r = len / length(vec2(max(c.aspect, 1.0), max(1.0 / c.aspect, 1.0)) * 0.5);\n  // amount * r^falloff along d / len. At the center d is zero and so is the offset; the max only keeps the\n  // division finite. amount is in units of the short side; the difference of two inverse maps turns the\n  // offset back into uv.\n  vec2 shift = d * (p_amount * pow(max(r, 1e-5), p_falloff) / max(len, 1e-5));\n  vec2 off = coord_aspectInverse(shift, c.aspect) - coord_aspectInverse(vec2(0.0), c.aspect);\n  vec4 red = texture(below, c.uv + off);\n  // The middle read is this pixel's own texel (the texture below is the canvas's size): fetched, not filtered.\n  vec4 green = texelFetch(below, ivec2(c.uv * vec2(textureSize(below, 0))), 0);\n  vec4 blue = texture(below, c.uv - off);\n  return vec4(red.r, green.g, blue.b, max(max(red.a, green.a), blue.a));\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<Chromatic amount={0.008} />` inside `<EffectCanvas>`, above the layers it splits. */\nexport const Chromatic = layer(chromatic);\n"
+    },
+    {
+      "path": "effects/chromatic.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/chromatic.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { Chromatic } from \"./chromatic\";\n\n// Decorative panels: the aberration splits a striped field drawn under a heading on a card.\nexport default {\n  title: \"Effects/Chromatic\",\n  tags: [\"immersive\"],\n};\n\n// Slowly moving diagonal stripes and a soft blob: hard edges, so a warp or a gather shows. A filter changes what is below it, so the stories draw this field first.\nconst field = defineEffect({\n  name: \"chromatic-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the chromatic stories\", ko: \"chromatic 스토리용 테스트 필드\" },\n  props: { colors: { type: \"colors\", default: [\"--color-surface-inverse\", \"--color-primary\", \"--color-graphic-2\"], min: 3, max: 3 } },\n  uses: [\"coord.aspect\", \"color.oklab\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = coord_aspect(c.uv, c.aspect);\n  float s = smoothstep(0.45, 0.55, 0.5 + 0.5 * sin((p.x + p.y) * 28.0 + c.time * 0.6));\n  vec2 b = vec2(0.25 * sin(c.time * 0.3), 0.1 * cos(c.time * 0.4));\n  vec3 lab = mix(p_colors[0].xyz, p_colors[1].xyz, s);\n  lab = mix(lab, p_colors[2].xyz, exp(-9.0 * dot(p - b, p - b)));\n  return vec4(color_oklabToLinear(lab), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\nconst heading = sample({ en: \"Red and blue drift apart\", ko: \"빨강과 파랑이 갈라진다\" });\n\n/** The field and the filter fill a panel; the heading sits on a card in front, as a hero's title would. */\nfunction Stage({ children }: { children: ReactNode }) {\n  return (\n    <section className=\"relative isolate flex aspect-16/9 w-full items-center justify-center overflow-hidden rounded-lg bg-surface-subtle p-lg\">\n      <EffectCanvas className=\"absolute inset-0\">\n        <Field />\n        {children}\n      </EffectCanvas>\n      <h2 className=\"relative rounded-md bg-surface px-md py-sm text-center text-heading-lg text-fg\">{heading}</h2>\n    </section>\n  );\n}\n\n/** The default: fringes that grow toward the edges and vanish at the center. */\nexport const Default = {\n  render: () => (\n    <Stage>\n      <Chromatic />\n    </Stage>\n  ),\n};\n\n/** The top of the range: wide fringes, a glitch look. */\nexport const Strong = {\n  render: () => (\n    <Stage>\n      <Chromatic amount={0.03} />\n    </Stage>\n  ),\n};\n\n/** `falloff` 0: the same offset everywhere, centered nowhere. */\nexport const Uniform = {\n  render: () => (\n    <Stage>\n      <Chromatic falloff={0} amount={0.006} />\n    </Stage>\n  ),\n};\n\n/** Fringes that open while the page scrolls fast and close when it stops. */\nexport const ScrollVelocity = {\n  render: () => (\n    <Stage>\n      <Chromatic amount={{ bind: \"scroll-velocity\", to: [0.002, 0.03] }} />\n    </Stage>\n  ),\n};\n\n/** Under reduced motion the canvas shows its still and never moves on its own. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Stage>\n        <Chromatic />\n      </Stage>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "chromatic",
+        "Chromatic"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "색수차",
+          "description": "가장자리로 갈수록 커지는 색 번짐. 렌즈가 빨강과 파랑을 갈라놓듯"
+        }
+      },
+      "effect": {
+        "kind": "gather",
+        "tier": "T1",
+        "passes": 2,
+        "mood": [
+          "glitch",
+          "cinematic",
+          "retro",
+          "motion"
+        ],
+        "bindable": {
+          "amount": [
+            "scroll",
+            "intro",
+            "pointer",
+            "scroll-velocity"
+          ]
+        },
+        "uses": [
+          "coord.aspect"
+        ]
+      }
+    }
+  }
+}

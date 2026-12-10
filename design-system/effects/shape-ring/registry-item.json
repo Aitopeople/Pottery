@@ -1,0 +1,76 @@
+{
+  "name": "shape-ring",
+  "title": "Shape: ring",
+  "description": "A ring or an arc with round caps as a signed distance: progress rings, orbits, outlines",
+  "i18n": {
+    "ko": {
+      "title": "도형: 고리",
+      "description": "부호 거리로 그린 고리, 또는 끝이 둥근 호. 진행 고리, 궤도, 외곽선"
+    }
+  },
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "shape-ring.ts",
+      "target": "effects/shape-ring.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "shape-ring.stories.tsx",
+      "target": "effects/shape-ring.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "shape",
+      "tier": "T1",
+      "passes": 1,
+      "mood": [
+        "geometric",
+        "mask",
+        "progress"
+      ],
+      "bindable": {
+        "center": [
+          "pointer",
+          "scroll",
+          "intro"
+        ],
+        "radius": [
+          "pointer",
+          "scroll",
+          "intro"
+        ],
+        "thickness": [
+          "scroll",
+          "intro"
+        ],
+        "arc": [
+          "scroll",
+          "intro",
+          "pointer"
+        ],
+        "angle": [
+          "scroll",
+          "time"
+        ],
+        "smooth": [
+          "scroll",
+          "intro"
+        ]
+      },
+      "uses": [
+        "sdf.ring",
+        "sdf.arc",
+        "sdf.smin"
+      ]
+    }
+  }
+}

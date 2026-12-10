@@ -1,0 +1,75 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "cursor-light",
+  "type": "registry:ui",
+  "title": "Cursor light",
+  "description": "A soft light that follows the pointer over the layers below",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/cursor-light.ts",
+      "type": "registry:ui",
+      "target": "effects/cursor-light.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/** Time constant of the light's fade in and out as the pointer enters and leaves, in ms. */\nconst PRESENCE_TAU = 220;\n\n/**\n * Cursor light: a soft light over the layers below that sits on the pointer and fades in while the pointer is over\n * the canvas: the pointer binding, packaged. The light brightens what is below (and glows faintly where nothing\n * is); its position follows the runtime's smoothed pointer, its strength eases in and out. With `follow={false}`\n * it is a still light at `position`, whose props take any binding. Without a fine pointer (touch) or under\n * reduced motion there is no pointer: the light rests at `position` with `idle` × `strength`, 0 by default, so\n * it draws nothing. Spec: effect.md.\n */\nexport const cursorLight = defineEffect({\n  name: \"cursor-light\",\n  kind: \"pointwise\",\n  tier: \"T1\",\n  description: { en: \"A soft light that follows the pointer over the layers below\", ko: \"아래 레이어 위에서 포인터를 따라다니는 부드러운 빛\" },\n  mood: [\"premium\", \"interactive\", \"calm\", \"glow\"],\n  props: {\n    color: { type: \"color\", default: \"--color-decor-glow\", description: { en: \"The light's color; the glow token or another strong one, since a subtle one turns dark in the dark theme\", ko: \"빛의 색. glow 토큰이나 다른 진한 토큰을 쓴다. subtle 토큰은 다크 테마에서 어두워진다\" } },\n    radius: { type: \"number\", default: 240, range: [20, 1200], step: 10, bindable: [\"scroll\", \"intro\"], description: { en: \"Light radius in CSS px\", ko: \"빛의 반지름(CSS px)\" } },\n    strength: { type: \"number\", default: 0.8, range: [0, 2], step: 0.05, bindable: [\"pointer\", \"scroll\", \"intro\"] },\n    follow: { type: \"boolean\", default: true, description: { en: \"Sit on the pointer; false holds the light at position\", ko: \"포인터 위에 놓인다. false면 position에 고정한다\" } },\n    position: { type: \"vec2\", default: [0.5, 0.6], bindable: [\"pointer\", \"scroll\", \"intro\"], description: { en: \"Where the light rests, in uv (y up)\", ko: \"빛이 머무는 위치(uv, y 위쪽)\" } },\n    idle: { type: \"number\", default: 0, range: [0, 1], step: 0.05, description: { en: \"Strength at rest with no pointer, as a fraction\", ko: \"포인터가 없을 때 쉬는 자리의 세기(비율)\" } },\n  },\n  uses: [\"color.oklab\"],\n  extra: { light: { type: \"vec3\" } },\n  cpu: (props, frame, state) => {\n    const rest = props.position;\n    if (!props.follow) return { light: [rest[0], rest[1], props.strength] };\n    const has = frame.pointer[0] !== -1 || frame.pointer[1] !== -1;\n    const k = 1 - Math.exp(-Math.max(0, frame.dt) / PRESENCE_TAU);\n    let presence = (state.presence as number | undefined) ?? 0;\n    presence += ((has ? 1 : 0) - presence) * k;\n    if (presence < 1e-3) presence = 0;\n    state.presence = presence;\n    // While fading out, the light stays where the pointer left.\n    if (has) state.at = [frame.pointer[0], frame.pointer[1]];\n    const at = (state.at as [number, number] | undefined) ?? [rest[0], rest[1]];\n    const x = rest[0] + (at[0] - rest[0]) * presence;\n    const y = rest[1] + (at[1] - rest[1]) * presence;\n    return { light: [x, y, props.strength * (props.idle + (1 - props.idle) * presence)] };\n  },\n  glsl: /* glsl */ `\nvec4 effect(Ctx c, vec4 below) {\n  if (x_light.z <= 0.0) return below;\n  vec2 delta = c.px - x_light.xy * c.res;\n  float f = exp(-dot(delta, delta) / (p_radius * p_radius));\n  vec3 light = color_oklabToLinear(p_color.xyz) * f * x_light.z;\n  // Brightens what is below (a multiply alone would leave a near-black surface black), and glows faintly where\n  // nothing is. Light adds in linear RGB.\n  vec3 rgb = below.rgb * (1.0 + 1.5 * light) + light * (0.25 * below.a + 0.3 * (1.0 - below.a));\n  float glow = dot(light, vec3(0.2126, 0.7152, 0.0722)) * 0.3;\n  return vec4(rgb, clamp(below.a + glow * (1.0 - below.a), 0.0, 1.0));\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<CursorLight />` above the layers it lights. */\nexport const CursorLight = layer(cursorLight);\n"
+    },
+    {
+      "path": "effects/cursor-light.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/cursor-light.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { CursorLight } from \"./cursor-light\";\n\n// A light over a dark, quiet field: move a mouse over a panel to see it follow. On touch and under reduced motion\n// there is no pointer, and the light rests at `position` with `idle` of its strength (0 by default: no light).\nexport default {\n  title: \"Effects/Cursor light\",\n  tags: [\"immersive\"],\n};\n\nconst field = defineEffect({\n  name: \"cursor-light-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the cursor-light stories\", ko: \"cursor-light 스토리용 테스트 필드\" },\n  // A surface that is dark in both themes: the inverse surface in the light theme, the surface in the dark one.\n  props: { colors: { type: \"colors\", default: [\"--color-surface-inverse\", \"--color-surface\", \"--color-primary\"], min: 3, max: 3 } },\n  uses: [\"coord.aspect\", \"color.oklab\"],\n  themes: { light: \"own\" },\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  // A dark surface with a faint grid of dots, so the light has something to fall on.\n  vec2 cell = fract(c.px / 24.0) - 0.5;\n  float dot_ = 1.0 - smoothstep(0.06, 0.1, length(cell));\n  vec3 dark = c.dark > 0.5 ? p_colors[1].xyz : p_colors[0].xyz;\n  vec3 lab = mix(dark, p_colors[2].xyz, 0.35 * dot_);\n  return vec4(color_oklabToLinear(lab), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\nconst copy = {\n  title: sample({ en: \"Look closer\", ko: \"가까이 보기\" }),\n  body: sample({ en: \"The light follows your pointer across the panel.\", ko: \"빛이 패널 위에서 포인터를 따라간다.\" }),\n};\n\nconst Stage = (props: { children: ReactNode }) => (\n  <section className=\"relative isolate flex min-h-[18rem] w-full items-center justify-center overflow-hidden rounded-xl bg-surface-inverse p-lg text-center\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">\n      <Field />\n      {props.children}\n    </EffectCanvas>\n    <div className=\"flex flex-col gap-xs rounded-md bg-surface px-md py-sm\">\n      <h2 className=\"text-heading-lg font-semibold text-fg\">{copy.title}</h2>\n      <p className=\"text-body-md text-fg-subtle\">{copy.body}</p>\n    </div>\n  </section>\n);\n\n/** The default: a 240 px light in `--color-decor-glow` that fades in when a mouse enters and out when it leaves. */\nexport const Default = {\n  render: () => (\n    <Stage>\n      <CursorLight />\n    </Stage>\n  ),\n};\n\n/** Under reduced motion there is no pointer and no light. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Stage>\n        <CursorLight />\n      </Stage>\n    </div>\n  ),\n};\n\n/** `idle={0.5}`: without a pointer the light rests at `position` at half strength, so touch screens see it too. */\nexport const Resting = {\n  render: () => (\n    <Stage>\n      <CursorLight idle={0.5} position={[0.5, 0.75]} radius={320} />\n    </Stage>\n  ),\n};\n\n/** `follow={false}`: a still light at `position` that brightens as the canvas passes through the viewport. */\nexport const ScrollBound = {\n  render: () => (\n    <Stage>\n      <CursorLight follow={false} position={[0.5, 0.8]} strength={{ bind: \"scroll\", to: [0, 1.4] }} radius={300} />\n    </Stage>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "cursorLight",
+        "CursorLight"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "커서 조명",
+          "description": "아래 레이어 위에서 포인터를 따라다니는 부드러운 빛"
+        }
+      },
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "premium",
+          "interactive",
+          "calm",
+          "glow"
+        ],
+        "bindable": {
+          "radius": [
+            "scroll",
+            "intro"
+          ],
+          "strength": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "position": [
+            "pointer",
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "color.oklab"
+        ]
+      }
+    }
+  }
+}

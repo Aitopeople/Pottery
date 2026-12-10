@@ -1,0 +1,32 @@
+{
+  "name": "bloom",
+  "title": "Bloom",
+  "description": "A soft glow spilling from the bright parts of the layers below",
+  "i18n": {
+    "ko": {
+      "title": "블룸",
+      "description": "아래 레이어의 밝은 부분에서 번져 나오는 부드러운 빛"
+    }
+  },
+  "registryDependencies": ["effects", "tone"],
+  "files": [
+    { "path": "bloom.ts", "target": "effects/bloom.ts", "type": "registry:ui" },
+    { "path": "bloom.stories.tsx", "target": "effects/bloom.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "gather",
+      "tier": "T2",
+      "passes": 2,
+      "mood": ["glow", "dreamy", "cinematic", "neon"],
+      "bindable": {
+        "intensity": ["scroll", "intro", "pointer"]
+      },
+      "uses": []
+    }
+  }
+}

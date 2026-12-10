@@ -1,0 +1,63 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "paper-texture",
+  "type": "registry:ui",
+  "title": "Paper texture",
+  "description": "A still sheet of paper with grain, fibers and folds",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/paper-texture.ts",
+      "type": "registry:ui",
+      "target": "effects/paper-texture.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Paper texture: a still sheet of paper in a token color. Fine grain from two scales of value noise, fibers as\n * thin ridges of stretched value noise in three directions, thinned by a mask so they lie scattered, and up to\n * four folds, each a crease with a lit side, a shaded side and a thin bright ridge. Everything is a small change of\n * OKLab lightness around the color, so the sheet keeps its token color. It reads nothing that changes (no time,\n * pointer, scroll or intro), so the canvas renders it once and runs no frame loop: tier T0. Spec: effect.md.\n */\nexport const paperTexture = defineEffect({\n  name: \"paper-texture\",\n  kind: \"generator\",\n  tier: \"T0\",\n  description: { en: \"A still sheet of paper with grain, fibers and folds\", ko: \"결과 섬유와 접힌 자국이 있는 정지된 종이 한 장\" },\n  mood: [\"warm\", \"crafted\", \"editorial\", \"calm\"],\n  props: {\n    color: { type: \"color\", default: \"--color-surface-subtle\" },\n    grain: { type: \"number\", default: 0.5, range: [0, 1], step: 0.01 },\n    fibers: { type: \"number\", default: 0.5, range: [0, 1], step: 0.01 },\n    folds: { type: \"int\", default: 2, range: [0, 4] },\n    crease: { type: \"number\", default: 0.5, range: [0, 1], step: 0.01 },\n    scale: { type: \"number\", default: 1, range: [0.5, 2], step: 0.05 },\n  },\n  uses: [\"coord.rotate2\", \"noise.hash\", \"noise.value2\", \"color.oklab\"],\n  glsl: /* glsl */ `\n// Thin ridges of value noise stretched along one direction: 1 on a ridge, falling fast to 0 between. Short: a\n// ridge runs about three noise cells along and a half across.\nfloat strands(vec2 p, float angle, vec2 offset) {\n  vec2 q = coord_rotate2(p, angle) * vec2(0.35, 2.2) + offset;\n  float n = noise_value2(q);\n  float ridge = 1.0 - abs(2.0 * n - 1.0);\n  ridge *= ridge;\n  return ridge * ridge * ridge;\n}\n\nvec4 effect(Ctx c) {\n  // Texture space in CSS px, so the grain and fibers keep their size on any canvas; scale makes them coarser.\n  vec2 p = c.px / p_scale;\n  float s = c.seed * 17.0;\n\n  // Grain: two scales of value noise, centred on 0.\n  float grain = (noise_value2(p / 1.7 + s) - 0.5) + 0.6 * (noise_value2(p / 5.0 - s) - 0.5);\n\n  // Fibers: ridges in three directions, bent by a slow warp shared by all three so they curl, each kept only where\n  // a mask lets it through, so they lie scattered.\n  vec2 bend = vec2(noise_value2(p / 40.0 + s), noise_value2(p / 40.0 - s + 9.0)) - 0.5;\n  vec2 f = p / 6.0 + 3.0 * bend;\n  float fib = 0.0;\n  for (int i = 0; i < 3; i++) {\n    float k = float(i);\n    float mask = smoothstep(0.45, 0.8, noise_value2(p / 70.0 + vec2(13.1 * k + s, 7.7 * k)));\n    fib += mask * strands(f, 1.1 + 2.1 * k + 0.3 * s, vec2(31.0 * k + s));\n  }\n\n  // Folds: lines across the sheet at seeded places and angles, alternating near vertical and near horizontal.\n  // Across a fold the paper bends: the side facing the light (upper left) is lifted, the other shaded, both fading\n  // with distance; on the crease itself a thin bright ridge with a shadow line beside it.\n  float fold = 0.0;\n  for (int i = 0; i < 4; i++) {\n    if (i >= p_folds) break;\n    vec2 h = noise_hash22(ivec2(int(c.seed) * 5 + i, 911));\n    float a = (i % 2 == 0 ? 1.5708 : 0.0) + (h.x - 0.5) * 0.35;\n    vec2 n = vec2(cos(a), sin(a));\n    vec2 at = c.res * (0.25 + 0.5 * h.yx);\n    float d = dot(c.px - at, n);\n    float side = sign(dot(n, vec2(-0.6, 0.8)));\n    fold += side * sign(d) * exp(-abs(d) / 140.0) * 0.5;\n    fold += exp(-d * d / 1.2) - 0.7 * exp(-(d - 2.0 * side) * (d - 2.0 * side) / 3.0);\n  }\n\n  vec3 lab = p_color.xyz;\n  // Small lightness changes around the token color: the sheet stays its color, the texture only shades it.\n  // Fibers sit a little darker than the sheet, as under a raking light.\n  float dL = 0.05 * p_grain * grain - 0.045 * p_fibers * fib + 0.045 * p_crease * fold;\n  // On a dark sheet the same change reads stronger, so it is scaled down a little.\n  dL *= mix(0.7, 1.0, smoothstep(0.3, 0.8, lab.x));\n  return vec4(color_oklabToLinear(vec3(clamp(lab.x + dL, 0.0, 1.0), lab.yz)), 1.0);\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<PaperTexture />` inside `<EffectCanvas>` as the bottom layer; or `blend=\"multiply\"` over another layer. */\nexport const PaperTexture = layer(paperTexture);\n"
+    },
+    {
+      "path": "effects/paper-texture.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/paper-texture.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { EffectCanvas } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { PaperTexture } from \"./paper-texture\";\n\nexport default {\n  title: \"Effects/Paper texture\",\n  tags: [\"immersive\"],\n};\n\nconst copy = {\n  eyebrow: sample({ en: \"Field notes\", ko: \"현장 노트\" }),\n  title: sample({ en: \"Written by hand, kept for good\", ko: \"손으로 쓰고, 오래 남기는 기록\" }),\n  body: sample({\n    en: \"A notebook for research teams: interviews, sketches and decisions on one page that stays put.\",\n    ko: \"리서치 팀을 위한 노트. 인터뷰, 스케치, 결정을 한 장에 남겨 두세요.\",\n  }),\n};\n\n/**\n * An editorial section printed on a sheet of paper: grain, scattered fibers and two folds. It does not move, so the\n * canvas draws it once. The text sits directly on it; the texture changes the lightness by a few percent.\n */\nconst Sheet = () => (\n  <section className=\"relative isolate flex min-h-[26rem] w-full flex-col justify-center gap-md overflow-hidden rounded-xl px-xl py-2xl\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">\n      <PaperTexture />\n    </EffectCanvas>\n    <p className=\"text-label-sm text-fg-subtle\">{copy.eyebrow}</p>\n    <h1 className=\"max-w-(--container-sm) text-display-md font-semibold text-fg\">{copy.title}</h1>\n    <p className=\"max-w-(--container-sm) text-body-lg text-fg\">{copy.body}</p>\n  </section>\n);\n\nexport const Default = { render: () => <Sheet /> };\n\n/** Paper does not move, so reduced motion changes nothing: the same single frame. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Sheet />\n    </div>\n  ),\n};\n\n/**\n * A sheet with a short note on it: paper is a ground for content, so the variants show it holding a line of text.\n * (verify also counts a single-color area as blank, and this effect's token poster is one flat color: without the\n * note, its context-loss check fails although the poster shows.)\n */\nconst Panel = (props: { children: ReactNode; note: string }) => (\n  <div className=\"relative isolate flex h-[20rem] w-full items-end overflow-hidden rounded-xl p-lg\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">{props.children}</EffectCanvas>\n    <p className=\"text-body-md text-fg\">{props.note}</p>\n  </div>\n);\n\n/** A cream sheet from the warning-subtle token, for a warmer, older paper. */\nexport const Cream = {\n  render: () => (\n    <Panel note={sample({ en: \"Minutes, 12 March\", ko: \"회의록, 3월 12일\" })}>\n      <PaperTexture color=\"--color-warning-subtle\" />\n    </Panel>\n  ),\n};\n\n/** `folds={0}`: a flat sheet, grain and fibers only. */\nexport const Flat = {\n  render: () => (\n    <Panel note={sample({ en: \"Draft 3, not for circulation\", ko: \"초안 3, 배포 금지\" })}>\n      <PaperTexture folds={0} />\n    </Panel>\n  ),\n};\n\n/** `folds={4}` and `crease={1}`: a letter folded in four and opened out. */\nexport const Folded = {\n  render: () => (\n    <Panel note={sample({ en: \"Read and fold along the lines\", ko: \"읽은 뒤 선을 따라 접으세요\" })}>\n      <PaperTexture folds={4} crease={1} />\n    </Panel>\n  ),\n};\n\n/** `scale={2}` and the most fibers: a coarse, handmade sheet. */\nexport const Handmade = {\n  render: () => (\n    <Panel note={sample({ en: \"Printed on cotton rag\", ko: \"면 펄프 종이에 인쇄\" })}>\n      <PaperTexture scale={2} fibers={1} grain={0.8} />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "paperTexture",
+        "PaperTexture"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "종이 질감",
+          "description": "결과 섬유와 접힌 자국이 있는 정지된 종이 한 장"
+        }
+      },
+      "effect": {
+        "kind": "generator",
+        "tier": "T0",
+        "passes": 1,
+        "mood": [
+          "warm",
+          "crafted",
+          "editorial",
+          "calm"
+        ],
+        "bindable": {},
+        "uses": [
+          "coord.rotate2",
+          "noise.hash",
+          "noise.value2",
+          "color.oklab"
+        ]
+      }
+    }
+  }
+}

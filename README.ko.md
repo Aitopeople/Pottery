@@ -187,6 +187,8 @@ pnpm pottery verify --changed
 
 그리고 접근성 위반(axe, 대비 포함), 실행 오류, 가로로 넘친 화면, 칸 안에서 잘린 글자를 알려 줘요. 실행할 때마다 스크린샷을 `.pottery/cache/verify`에 남겨요. `--changed`를 붙이면 바꾼 파일 옆의 스토리와 페이지만 검사해요.
 
+`immersive` 태그가 붙은 스토리(효과, 스크롤 장면)는 GPU 없이, CPU를 4배 느리게, `<html data-motion="reduce">`로 동작을 줄인 상태에서도 그려 봐요. 효과 런타임을 읽어서 컴파일되지 않는 셰이더, 예산(컨텍스트, 패스, 픽셀, 비용) 초과, 선언보다 느린 등급, 동작 줄이기·화면 밖·일시정지에서도 계속 그리는 캔버스, 컨텍스트를 잃었을 때 포스터가 안 보이거나 다시 그리지 않는 캔버스, 비어 있는 효과, 효과 위 글자의 대비 부족(WCAG), 다른 출처로 보낸 요청을 알려 줘요. 이런 스토리마다 네 가지 조건에서 시간과 스크롤에 따른 정지 프레임을 모은 필름스트립을 `.pottery/verify/<스토리>/filmstrip.png`와 `filmstrip.json`으로 남겨요.
+
 확인 단계, 메뉴, 저장 실패처럼 버튼을 눌러야 나오는 상태는 스토리의 `flow`로 검사해요. 그 상태까지 가는 단계를 적어 두면 돼요. 단계마다 역할과 접근 가능한 이름, 또는 레이블로 누를 곳을 찾아요. `verify`는 모든 조건에서 실제로 누르고 입력하면서 그 단계를 따라가요.
 
 ```tsx
@@ -198,7 +200,7 @@ export const RowActions = {
 };
 ```
 
-쓸 수 있는 단계는 `click`, `fill`(`label`, `value`), `select`(`label`, `option`), `press`(키 하나), `waitFor`예요.
+쓸 수 있는 단계는 `click`, `fill`(`label`, `value`), `select`(`label`, `option`), `press`(키 하나), `waitFor`, `scroll`이에요. `{ scroll: { to: "bottom" } }`의 `to`에는 `"top"`, `"bottom"`, `{ y }`, `{ progress }`(스크롤 범위의 0~1), `{ role, name }`을 쓸 수 있어요. `by: "wheel"`이나 `"keyboard"`를 주면 실제 입력으로 스크롤하고, 화면이 움직이지 않으면 알려 줘요. `within: { role, name }`을 주면 페이지 대신 그 요소 안을 스크롤해요.
 
 ### 대시보드에서 고치기
 
@@ -236,6 +238,7 @@ export const RowActions = {
 | --- | --- |
 | `pottery init` | 디자인 시스템을 가져와요: 설정, `global.css`, 고른 컴포넌트(`--components`), 에이전트 스킬 |
 | `pottery add <이름>` | 컴포넌트를 설치하거나, 페이지 템플릿을 페이지 폴더에 설치해요. 직접 고친 파일은 덮어쓰지 않아요 |
+| `pottery add <이름> --as <새 이름>` | 컴포넌트 하나를 새 이름으로 복사해 일회성 컴포넌트의 출발점으로 삼아요. 복사본은 제품의 코드이고 `pottery.lock`에 기록하지 않아요 |
 | `pottery build "<아이디어>"` | 시작할 페이지 템플릿을 골라 줘요. 다음 후보, 맞지 않는 점, 없는 부품도 알려 줘요 |
 | `pottery find <낱말>` | 컴포넌트, 토큰, 템플릿을 낱말로 찾거나, 값으로 토큰을 찾아요(`--value 16px`) |
 | `pottery info` | 프로젝트의 디자인 시스템 정보를 보여 줘요: 버전, 컴포넌트, 토큰 이름, Drift 규칙(`--json`) |

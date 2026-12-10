@@ -1,0 +1,29 @@
+{
+  "name": "light-rays",
+  "title": "Light rays",
+  "description": "Shafts of light fanning out from a source",
+  "i18n": {
+    "ko": {
+      "title": "빛줄기",
+      "description": "광원에서 부채꼴로 퍼지는 빛줄기"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "light-rays.ts", "target": "effects/light-rays.ts", "type": "registry:ui" },
+    { "path": "light-rays.stories.tsx", "target": "effects/light-rays.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["dramatic", "cinematic", "hopeful", "atmospheric"],
+      "bindable": { "origin": ["pointer", "scroll", "intro"], "spread": ["scroll", "intro"], "intensity": ["scroll", "intro", "pointer"] },
+      "uses": ["coord.aspect", "noise.simplex2", "color.oklab", "finish.tonemap"],
+      "themes": { "light": "ink" }
+    }
+  }
+}

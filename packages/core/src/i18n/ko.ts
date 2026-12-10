@@ -46,6 +46,52 @@ export const ko: CoreMessages = {
       `${component}의 ${prop}에 형식을 입힌 문자열(${shown})을 넘겼다. 원시 숫자${hint?.value !== undefined ? `(${prop}={${hint.value}})` : ""}를 넘기고 ${
         hint ? `format="${hint.format}"를 준다` : `format("number", "compact", "currency", "percent" 중 하나)을 준다`
       }. ${component}이(가) @/lib/format으로 화면 언어에 맞게 쓴다`,
+    immersiveImport: (source) =>
+      `${source}: 두 번째 애니메이션·3D 엔진이다. Pottery는 셰이더를 @/lib/effects(EffectCanvas, defineEffect)로 그리고 DOM은 CSS나 motion 레시피로 움직여 페이지 예산 안에 둔다`,
+    rawWebgl: (kind) =>
+      `@/lib/effects 밖의 getContext("${kind}"): 따로 만든 컨텍스트는 예산, 포스터, 컨텍스트 복구, 모션 줄이기를 모두 건너뛴다. 카탈로그 효과를 EffectCanvas에 쓰거나, 새 효과는 defineEffect로 만든다`,
+    effectColorLiteral: (element, prop, value) =>
+      `<${element}> ${prop}: "${value}"은(는) 색 리터럴이다. 효과 색은 토큰 변수(--color-…)로 줘야 테마와 다크 모드를 따른다`,
+    effectRemoteAsset: (element, prop, url) =>
+      `<${element}> ${prop}이(가) 다른 출처의 ${url}을(를) 불러온다. 효과는 실행 중에 아무것도 가져오지 않는다. 파일을 프로젝트에 두고 로컬 경로를 쓰거나 poster="tokens"를 쓴다`,
+    scrollHiddenBase: (hiding, marker) =>
+      `${hiding}이(가) ${marker}로 스크롤 때 드러날 요소를 기본 스타일에서 숨긴다. JS가 없거나 스크롤 타임라인이 없는 브라우저에서는 계속 숨어 있다. 숨김은 keyframe의 from에만 둔다(scroll-reveal 레시피가 그렇게 한다)`,
+    animationTimelineOrder: () => "animation-timeline 뒤의 animation shorthand가 타임라인을 auto로 되돌린다. shorthand를 먼저 쓰고 animation-timeline을 그 뒤에 쓴다",
+    animationTimelineClasses: (shorthand, timeline) =>
+      `${shorthand}와 ${timeline}을(를) 한 요소에 썼다. 둘의 순서는 Tailwind가 정하고, animation shorthand는 animation-timeline을 되돌린다. 둘을 한 @utility에 shorthand부터 쓴다`,
+    nonPassiveScrollListener: (event, why) =>
+      `${event} ${why === "passive" ? "리스너가 passive: false다" : "핸들러가 preventDefault()를 부른다"}. 키보드, 터치, 보조기술이 기대는 기본 스크롤을 붙잡거나 막는다. passive로 듣고 스크롤은 막지 않는다`,
+    splitWithoutSrText: (element) =>
+      `<${element}>: 글자를 aria-hidden 조각으로 나눴는데 옆에 sr-only 원문이 없어 스크린 리더가 아무것도 읽지 않는다. 조각 옆에 <span className="sr-only">전체 문장</span>을 둔다`,
+    canvasUnlabeled: () =>
+      `<canvas>에 aria-hidden도, role="img"와 레이블도 없어 보조기술에 이름 없는 그래픽으로 보인다. 장식이면 aria-hidden을, 의미가 있으면 role="img"와 aria-label을 준다(EffectCanvas는 label로 이렇게 한다)`,
+    cursorHidden: (text) => `${text}이(가) 시스템 커서를 숨긴다. 사용자가 포인터를 잃고, 화면 확대기도 커서를 따라간다. 커서는 두고 필요하면 효과를 그 옆에 그린다`,
+    globalSideEffect: (target, kind) =>
+      kind === "handler"
+        ? `${target} = …: 페이지에 하나뿐인 ${target.split(".").pop()} 핸들러를 덮어쓰고 컴포넌트가 사라진 뒤에도 남는다. addEventListener로 달고 cleanup에서 뗀다`
+        : `${target}: 컴포넌트가 페이지 전체의 스타일을 바꿔, 언마운트 뒤에도 남고 다른 컴포넌트와 부딪친다. 요소에 스타일을 주거나 디자인 시스템 오버레이를 쓴다(다이얼로그는 스크롤 잠금을 스스로 한다)`,
+    effectHiddenByOpacity: (element) => `<${element}> opacity={0}은 매 프레임 그대로 그린다. visible={false}를 쓴다. 비용이 없고 마스크로도 계속 쓸 수 있다`,
+    effectNesting: (element) =>
+      `<${element}>이(가) 쌓기의 맨 아래에서 자식을 감싼다. 아래에 아무것도 없으니 자식을 앞쪽 형제로 꺼내도 그림이 같고 트리가 한 겹으로 읽힌다. 형제로 꺼낸다`,
+    effectBudgetCost: (cost, max) => `이 파일의 효과 비용이 ${cost}이다(T1 = 1, T2 = 3, T3 = 5). 페이지 한도는 ${max}다. 레이어를 빼거나 등급이 낮은 효과를 고른다`,
+    effectBudgetT2: (element) => `<${element}>은(는) 한 EffectCanvas의 두 번째 T2 레이어다. 뷰포트 하나에 T2는 하나다. 여기는 T1 효과를 쓰거나 페이지 아래쪽 다른 캔버스로 옮긴다`,
+    effectBudgetT3: (element) => `<${element}>은(는) 이 파일의 두 번째 T3 레이어다. 페이지에 T3는 하나다`,
+    sceneInApp: (what, why) =>
+      `${what}은(는) 마케팅 화면(랜딩, 제품, 캠페인 페이지)용인데 여기는 앱 화면이다(${why}). 앱 화면에는 상태 변화 모션만 쓴다`,
+    appPathReason: "drift.appPaths 아래",
+    appTemplateReason: (template) => `${template} 템플릿으로 만든 화면`,
+    scrollStyleRead: (fn, where) =>
+      `${where === "raf" ? "requestAnimationFrame 콜백" : "스크롤 핸들러"} 안의 ${fn}()가 매 프레임 레이아웃을 강제한다. 크기는 ResizeObserver나 IntersectionObserver로 바뀔 때만 재고, 프레임마다는 scrollY만 읽는다`,
+    motionConfigReduced: (source) =>
+      `${source}을(를) 쓰는데 프로젝트 어디에도 <PotteryMotionConfig>(또는 reducedMotion을 준 MotionConfig)가 없어 Motion이 모션 줄이기를 무시한다. 앱을 @/lib/motion의 PotteryMotionConfig로 감싼다`,
+    scrollLinkedMotionValue: (prop, value) =>
+      `${prop}: ${value}이(가) 스크롤에 따라 움직이는데 모션 줄이기 분기가 없어 줄이기를 켜도 움직인다. @/lib/motion의 useReducedMotionPreference()를 읽고 그때는 멈춘 값을 준다`,
+    pointerEffectUngated: (event) =>
+      `${event}이(가) (pointer: fine)이나 pointerType 확인 없이 포인터를 따라 무언가를 움직인다. 터치에서는 탭할 때마다 튄다. matchMedia("(hover: hover) and (pointer: fine)")로 막는다`,
+    naiveTextSplit: (expr) =>
+      `${expr}은(는) 글자를 UTF-16 단위로 자른다. 이모지, 국기, 결합 문자가 깨진다. Intl.Segmenter(granularity "grapheme" 또는 "word")를 쓴다`,
+    rafWithoutCleanup: () =>
+      "이 effect가 requestAnimationFrame 루프를 시작하는데 cleanup에서 cancelAnimationFrame을 부르지 않아 언마운트 뒤에도 돈다. id를 두었다가 cleanup에서 취소한다",
   },
   report: {
     status: { exception: "예외", baseline: "기존" },
@@ -86,16 +132,37 @@ export const ko: CoreMessages = {
     missingStory: (story, item) => `\`${item}\`의 스토리 ${story}가 없다`,
     missingKeyboardTest: (file) => `상호작용 컴포넌트인데 ${file}이 없다 (키보드 상호작용 테스트 필요)`,
     noKeyboardInteraction: (file) => `${file}에 키보드 상호작용(user.keyboard / user.tab)이 없다`,
+    missingWhenNot: (file, heading) => `${file}: "## ${heading}" 절이 없다`,
+    notTaggedImmersive: (file) => `${file}: "immersive" 태그가 붙은 스토리가 없다 (기본 내보내기에 tags: ["immersive"])`,
+    missingReducedStory: (file) => `${file}: 동작 줄이기 스토리(ReducedMotion이라는 내보내기)가 없다`,
+    reducedStoryNotReduced: (file) => `${file}: ReducedMotion 스토리가 data-motion="reduce" 아래에서 렌더되지 않는다`,
+    missingScrollStory: (file) => `${file}: 스크롤을 읽는 레시피인데 flow에 { scroll: … } 단계가 있는 스토리가 없다`,
+    badMetaTier: "registry-item.json: meta.effect.tier가 없거나 T0, T1, T2, T3 중 하나가 아니다",
+    noSourceTier: (files) => `${files}: defineEffect가 tier를 선언하지 않는다`,
+    tierMismatch: (file, source, meta) => `${file}은 tier ${source}를 선언하는데 meta.effect.tier는 ${meta}이다`,
     reviewPending: "디자인 리뷰 대기",
     badDesignReview: 'registry-item.json: meta.reviews.design에는 "by"와 YYYY-MM-DD 형식의 "date"가 있어야 한다 (MATURITY.md 참고)',
     notApplicable: "라이브러리 항목이라 컴포넌트 기준을 적용하지 않는다",
     readyForBeta: (names) => `experimental이면서 기계 기준을 모두 통과(디자인 리뷰 후 승격): ${names}`,
     summary: (s) =>
       `컴포넌트 ${s.total}개 · experimental ${s.byMaturity.experimental} · beta ${s.byMaturity.beta} · stable ${s.byMaturity.stable} · deprecated ${s.byMaturity.deprecated} · 기준 모두 통과 ${s.ready} · 기준 미달 beta/stable ${s.blocking} · 디자인 리뷰 대기 ${s.reviewPending}`,
+    immersiveSummary: (s) => `효과·레시피 ${s.total}개 · 기준 모두 통과 ${s.ready} · 자기 단계 기준 미달 ${s.blocking}`,
   },
   install: {
     noImplementation: (impl) => `${impl} 구현 미제공`,
     ownFile: "같은 이름의 직접 만든 파일이 있어 설치하지 않았다 (--overwrite로 덮어쓴다)",
     teamEdited: (base) => `팀이 고친 파일이라 덮어쓰지 않았다. 설치 당시 원본(${base})과 비교하거나, --overwrite로 덮어쓴다`,
+    copyUnknown: (name, components) => `"${name}"은(는) 이 디자인 시스템의 컴포넌트가 아니다. 컴포넌트: ${components}`,
+    copyTemplate: (name) =>
+      `"${name}"은(는) 페이지 템플릿이고, --as는 컴포넌트나 카탈로그 효과를 복사한다. 템플릿은 설치하면 제품의 페이지가 된다. pottery add ${name}으로 설치한 뒤 페이지의 이름을 바꾸고 고친다`,
+    copyRecipe: (name) => `"${name}"은(는) 레시피이고, --as는 컴포넌트나 카탈로그 효과를 복사한다. 레시피는 설치해서 그대로 쓴다: pottery add ${name}`,
+    copyEffect: (name) => `"${name}"은(는) 카탈로그 효과다. 이렇게 복사한다: pottery add effect ${name} --as <새 이름>`,
+    copyLib: (name) => `"${name}"은(는) 컴포넌트들이 함께 쓰는 라이브러리 코드다. 일회성 컴포넌트의 출발점이 아니므로 --as로 복사하지 않는다. 설치: pottery add ${name}`,
+    copyBadName: (name) => `복사본의 이름은 kebab-case로, 하는 일을 말하게 짓는다(예: status-button): ${name}`,
+    copySameName: (from) => `--as에는 새 이름을 준다. ${from} 자체를 설치하려면: pottery add ${from}`,
+    copyNameTaken: (name) => `"${name}"은(는) 이미 레지스트리 항목의 이름이다. 다른 이름을 고른다. 그러지 않으면 \`pottery add ${name}\`이 두 가지를 뜻하게 된다`,
+    copyNameInUse: (id, file, from) => `${file}이(가) ${id}라는 이름을 이미 다른 것에 쓰고 있어 ${from}을(를) ${id}(으)로 바꿀 수 없다. 복사본에 다른 이름을 고른다`,
+    copyKeepsPath: (from, file) => `"${from}"은(는) 새 이름으로 복사할 수 없다: ${file}의 이름이 컴포넌트 이름을 따르지 않아, 복사본이 원본 파일을 덮어쓰게 된다`,
+    copyInTheWay: (files) => `${files}이(가) 이미 있다. 바꾸려면 --overwrite를 준다`,
   },
 };

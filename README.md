@@ -153,6 +153,8 @@ pnpm pottery verify --changed
 
 `verify` renders stories and pages in Chromium at the widths, colour schemes, contrast and text sizes in the design system's `devices.ts`, in Korean, pseudo-translated (English padded to the length a translation may reach) and with reduced motion. It reports axe violations (contrast included), runtime errors, sideways overflow and text cut off in its box, with a screenshot of each run in `.pottery/cache/verify`. `--changed` takes the stories and pages next to what you changed.
 
+Stories tagged `immersive` (effects and scroll scenes) also run without a GPU, with the CPU slowed 4× and with reduced motion set by `<html data-motion="reduce">`. Verify reads the effects runtime and reports shaders that do not compile, budgets (contexts, passes, pixels, cost), a tier slower than declared, canvases that keep drawing under reduced motion, off screen or paused, a lost context that does not show the poster or come back, a blank effect, text over it below WCAG contrast, and requests to other origins. Each such story gets a filmstrip, stills over time and scroll in four conditions, in `.pottery/verify/<story>/filmstrip.png` with `filmstrip.json`.
+
 A state that appears only after a click (a confirm step, a menu, a failed save) is checked through a `flow` on its story: the steps that lead there, each finding its target by role and accessible name or by label. Verify plays them with real input in every condition:
 
 ```tsx
@@ -164,7 +166,7 @@ export const RowActions = {
 };
 ```
 
-Steps are `click`, `fill` (`label`, `value`), `select` (`label`, `option`), `press` (a key) and `waitFor`.
+Steps are `click`, `fill` (`label`, `value`), `select` (`label`, `option`), `press` (a key), `waitFor` and `scroll`: `{ scroll: { to: "bottom" } }` goes to `"top"`, `"bottom"`, `{ y }`, `{ progress }` (0–1 of the scroll range) or `{ role, name }`; `by: "wheel"` or `"keyboard"` scrolls with real input and reports a page that does not move, and `within: { role, name }` scrolls an element instead of the page.
 
 ### Edit in the dashboard
 
@@ -195,6 +197,7 @@ Variants and extending the design system come next, then a Pottery agent that ru
 | --- | --- |
 | `pottery init` | Adopt a design system: config, `global.css`, the chosen components (`--components`), the agent skills |
 | `pottery add <names>` | Install components, or a page template into the pages folder; never overwrites a file you edited |
+| `pottery add <name> --as <new-name>` | Copy one component under a new name as the start of a one-off: your own code, left out of `pottery.lock` |
 | `pottery build "<idea>"` | Pick the page template to start from, with alternatives, what does not fit and the parts it lacks |
 | `pottery find <words>` | Look up components, tokens and templates by words, or a token by value (`--value 16px`) |
 | `pottery info` | The project's design-system facts: versions, components, token names, Drift rules (`--json`) |

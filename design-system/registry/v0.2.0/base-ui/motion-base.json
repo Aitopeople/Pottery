@@ -1,0 +1,53 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "motion-base",
+  "type": "registry:lib",
+  "title": "Motion base",
+  "description": "What every motion recipe builds on: the reduced-motion preference (system setting or data-motion=\"reduce\"), usePlayback for things that move on their own, the shared pause toggle, and spring timings that turn instant under reduced motion",
+  "dependencies": [
+    "@base-ui/react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "motion.ts",
+      "type": "registry:lib",
+      "target": "motion.ts",
+      "content": "import * as React from \"react\";\n\n/**\n * The motion base every recipe builds on, imported as `@/lib/motion`: whether motion is reduced, whether\n * something that moves on its own should play, the pause control, and spring timings. No npm dependency:\n * recipes that use the Motion library bring it themselves. The contract is design-system/recipes/README.md.\n */\n\nexport { PauseToggle, pauseLabels } from \"./pause-toggle\";\nexport type { PauseLabels, PauseToggleProps } from \"./pause-toggle\";\n\nconst QUERY = \"(prefers-reduced-motion: reduce)\";\nconst REDUCE = '[data-motion=\"reduce\"]';\n\n/**\n * Reduced motion right now, for `el` (or the page when there is none): the system setting, or\n * `data-motion=\"reduce\"` on `el`, an ancestor, `<body>` or `<html>`. The same sources the motion tokens\n * and the effects runtime read. Outside a browser it is true: the server renders the final state.\n */\nexport function readReducedMotion(el?: Element | null): boolean {\n  if (typeof document === \"undefined\") return true;\n  if (typeof window.matchMedia === \"function\" && window.matchMedia(QUERY).matches) return true;\n  const start = el ?? document.body ?? document.documentElement;\n  return start.closest(REDUCE) !== null;\n}\n\n// One media query listener and one MutationObserver for every hook on the page, made by the first\n// subscriber and removed with the last.\nconst reducedListeners = new Set<() => void>();\nlet stopReduced: (() => void) | null = null;\n\nfunction subscribeReduced(listener: () => void): () => void {\n  reducedListeners.add(listener);\n  if (reducedListeners.size === 1) stopReduced = watchReduced(() => [...reducedListeners].forEach((l) => l()));\n  return () => {\n    reducedListeners.delete(listener);\n    if (reducedListeners.size === 0) {\n      stopReduced?.();\n      stopReduced = null;\n    }\n  };\n}\n\nfunction watchReduced(notify: () => void): () => void {\n  const mql = typeof window.matchMedia === \"function\" ? window.matchMedia(QUERY) : null;\n  if (mql?.addEventListener) mql.addEventListener(\"change\", notify);\n  else mql?.addListener?.(notify);\n  const observer = typeof MutationObserver === \"function\" ? new MutationObserver(notify) : null;\n  observer?.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: [\"data-motion\"] });\n  return () => {\n    if (mql?.removeEventListener) mql.removeEventListener(\"change\", notify);\n    else mql?.removeListener?.(notify);\n    observer?.disconnect();\n  };\n}\n\nconst onServer = () => true;\n\n/**\n * True under `prefers-reduced-motion: reduce`, or when `data-motion=\"reduce\"` is on the element `ref`\n * points to, an ancestor, or `<html>`. Re-renders when either changes. On the server, and in the\n * hydration render, it is true, so the server HTML is the final state and nothing is hidden before the\n * page is interactive.\n */\nexport function useReducedMotionPreference(ref?: React.RefObject<Element | null>): boolean {\n  const read = React.useCallback(() => readReducedMotion(ref?.current), [ref]);\n  return React.useSyncExternalStore(subscribeReduced, read, onServer);\n}\n\nfunction subscribeVisibility(listener: () => void): () => void {\n  document.addEventListener(\"visibilitychange\", listener);\n  return () => document.removeEventListener(\"visibilitychange\", listener);\n}\nconst tabVisible = () => document.visibilityState !== \"hidden\";\nconst offServer = () => false;\n\nexport interface PlaybackOptions {\n  /** The user paused it, with a `<PauseToggle>` the recipe renders. */\n  paused?: boolean;\n  /** Grows or shrinks the viewport for the in-view test, as IntersectionObserver's `rootMargin`. */\n  rootMargin?: string;\n}\n\n/**\n * Whether something that moves on its own should run now: the element is in view, the tab is visible,\n * motion is not reduced and the user has not paused it. False on the server and until the element is\n * first seen. Stop the loop when it turns false; the element keeps its last frame.\n */\nexport function usePlayback(ref: React.RefObject<Element | null>, options: PlaybackOptions = {}): boolean {\n  const { paused = false, rootMargin = \"0px\" } = options;\n  const reduced = useReducedMotionPreference(ref);\n  const visible = React.useSyncExternalStore(subscribeVisibility, tabVisible, offServer);\n  const [inView, setInView] = React.useState(false);\n  React.useEffect(() => {\n    const el = ref.current;\n    if (!el) return;\n    // Without IntersectionObserver nothing can say it is off screen; the other conditions still apply.\n    if (typeof IntersectionObserver !== \"function\") {\n      setInView(true);\n      return;\n    }\n    const observer = new IntersectionObserver(\n      (entries) => {\n        const last = entries[entries.length - 1];\n        if (last) setInView(last.isIntersecting);\n      },\n      { rootMargin },\n    );\n    observer.observe(el);\n    return () => observer.disconnect();\n  }, [ref, rootMargin]);\n  return inView && visible && !reduced && !paused;\n}\n\n/**\n * Spring timings for recipes that use Motion, in its `transition` shape (`visualDuration` in seconds).\n * `gentle` settles a reveal or a card moving into place; `snappy` answers the pointer (magnet, tilt,\n * a toggle's thumb). Read them through `useSpring`, which makes them instant under reduced motion.\n */\nexport const spring = {\n  gentle: { type: \"spring\", visualDuration: 0.5, bounce: 0.15 },\n  snappy: { type: \"spring\", visualDuration: 0.25, bounce: 0.1 },\n} as const;\n\nexport type SpringName = keyof typeof spring;\n\n/** What a spring becomes under reduced motion: the value is set at once. */\nexport const instant = { duration: 0 } as const;\n\nexport type SpringTransition = (typeof spring)[SpringName] | typeof instant;\n\n/** A spring, or `instant` under reduced motion. */\nexport function springFor(name: SpringName, reduced: boolean): SpringTransition {\n  return reduced ? instant : spring[name];\n}\n\n/** `springFor` with the reduced-motion preference of `ref`'s element (or the page). */\nexport function useSpring(name: SpringName, ref?: React.RefObject<Element | null>): SpringTransition {\n  return springFor(name, useReducedMotionPreference(ref));\n}\n"
+    },
+    {
+      "path": "pause-toggle.tsx",
+      "type": "registry:lib",
+      "target": "pause-toggle.tsx",
+      "content": "import * as React from \"react\";\nimport { Toggle } from \"@base-ui/react/toggle\";\nimport { formatLocale } from \"@/lib/format\";\nimport { cn } from \"@/lib/utils\";\n\n/*\n * The one pause control for anything that moves on its own: effect canvases and motion recipes render it.\n * It lives in the motion base, so a recipe that needs it does not install the WebGL effects runtime.\n */\n\nconst LABELS: Record<\"en\" | \"ko\", PauseLabels> = {\n  en: { pause: \"Pause animation\", play: \"Play animation\" },\n  ko: { pause: \"애니메이션 일시정지\", play: \"애니메이션 재생\" },\n};\n\nexport interface PauseLabels {\n  /** The toggle's name, the same pressed or not (`aria-pressed` carries the state). */\n  pause: string;\n  /** The tooltip while paused. */\n  play: string;\n}\n\nexport function pauseLabels(overrides?: Partial<PauseLabels>): PauseLabels {\n  return { ...LABELS[formatLocale()], ...overrides };\n}\n\nexport interface PauseToggleProps extends Omit<React.ComponentProps<typeof Toggle>, \"children\" | \"aria-label\" | \"className\"> {\n  labels?: Partial<PauseLabels>;\n  /** Placement (`absolute right-sm bottom-sm`, `shrink-0`). Its look is fixed. */\n  className?: string;\n}\n\n/**\n * Pause control for anything that moves on its own for more than 5 s (WCAG 2.2.2): a Base UI Toggle with\n * `aria-pressed`. Pressed means paused. The choice is not stored.\n *\n * Base UI's Toggle with its own whole class list, not the design system's `Toggle`: `cn` joins classes without\n * merging them, so an icon button's `px-0` and `text-fg` on top of `Toggle`'s `px-sm` and `text-fg-subtle`\n * would conflict.\n */\nexport function PauseToggle({ labels, className, pressed, ...props }: PauseToggleProps) {\n  const l = pauseLabels(labels);\n  return (\n    <Toggle\n      data-slot=\"pause-toggle\"\n      aria-label={l.pause}\n      title={pressed ? l.play : l.pause}\n      pressed={pressed}\n      className={cn(\n        \"inline-flex size-control-md items-center justify-center rounded-md bg-surface text-fg shadow-sm transition-[background-color,scale] duration-instant ease-out hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:not-data-disabled:scale-(--motion-scale-press) data-pressed:bg-surface-muted data-disabled:opacity-50\",\n        className,\n      )}\n      {...props}\n    >\n      {pressed ? (\n        <svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" aria-hidden fill=\"currentColor\">\n          <path d=\"M5 3.5v9a.5.5 0 0 0 .77.42l7-4.5a.5.5 0 0 0 0-.84l-7-4.5A.5.5 0 0 0 5 3.5Z\" />\n        </svg>\n      ) : (\n        <svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" aria-hidden fill=\"currentColor\">\n          <rect x=\"4\" y=\"3\" width=\"3\" height=\"10\" rx=\"0.75\" />\n          <rect x=\"9\" y=\"3\" width=\"3\" height=\"10\" rx=\"0.75\" />\n        </svg>\n      )}\n    </Toggle>\n  );\n}\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "useReducedMotionPreference",
+        "readReducedMotion",
+        "usePlayback",
+        "PauseToggle",
+        "pauseLabels",
+        "spring",
+        "instant",
+        "springFor",
+        "useSpring"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "description": "모든 모션 레시피의 바탕: 동작 줄이기 설정(시스템 설정 또는 data-motion=\"reduce\"), 스스로 움직이는 요소를 위한 usePlayback, 공용 일시정지 토글, 동작 줄이기에서 즉시 끝나는 스프링 타이밍"
+        }
+      }
+    }
+  }
+}

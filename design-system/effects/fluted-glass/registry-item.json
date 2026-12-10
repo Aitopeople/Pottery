@@ -1,0 +1,51 @@
+{
+  "name": "fluted-glass",
+  "title": "Fluted glass",
+  "description": "Reeded glass over the layers below: refraction per flute, dispersion, highlights",
+  "i18n": {
+    "ko": {
+      "title": "골 유리",
+      "description": "아래 레이어 위에 얹는 골 유리. 골마다 굴절, 분산, 하이라이트"
+    }
+  },
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "fluted-glass.ts",
+      "target": "effects/fluted-glass.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "fluted-glass.stories.tsx",
+      "target": "effects/fluted-glass.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "gather",
+      "tier": "T2",
+      "passes": 2,
+      "mood": [
+        "premium",
+        "architectural",
+        "calm",
+        "glass"
+      ],
+      "bindable": {
+        "refraction": [
+          "scroll",
+          "intro",
+          "pointer"
+        ]
+      },
+      "uses": []
+    }
+  }
+}

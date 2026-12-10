@@ -1,0 +1,33 @@
+{
+  "name": "ripple",
+  "title": "Ripple",
+  "description": "Concentric waves pushing the layers below out from a point, the pointer or a scroll-driven front",
+  "i18n": {
+    "ko": {
+      "title": "물결",
+      "description": "한 점, 포인터 또는 스크롤이 미는 파면에서 아래 레이어를 밀어내는 동심 물결"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "ripple.ts", "target": "effects/ripple.ts", "type": "registry:ui" },
+    { "path": "ripple.stories.tsx", "target": "effects/ripple.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "warp",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["water", "playful", "calm", "interactive"],
+      "bindable": {
+        "amplitude": ["scroll", "intro", "scroll-velocity"],
+        "reach": ["scroll", "intro"]
+      },
+      "uses": ["coord.aspect"]
+    }
+  }
+}

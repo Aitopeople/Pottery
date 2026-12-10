@@ -205,6 +205,8 @@ async function render(id, nextOverrides) {
   const args = { ...baseArgs, ...overrides };
   const flow = flowOf(story);
   window.__POTTERY_FLOW__ = flow;
+  // The story's and its file's tags: \`pottery verify\` runs its immersive checks on stories tagged "immersive".
+  window.__POTTERY_TAGS__ = [...new Set([...(meta.tags || []), ...(story.tags || [])])];
   post({ type: "pottery:story", id, hasRender: !!story.render, args: describeArgs(mod, meta, args), flowSteps: flow ? flow.length : 0 });
   const decorators = [...(story.decorators || []), ...(meta.decorators || []), ...(setup.decorators || (setup.default && setup.default.decorators) || [])];
   // A story without render draws meta.component itself; tag it so inspect mode can edit its args.
@@ -222,7 +224,7 @@ async function render(id, nextOverrides) {
 function flowOf(story) {
   const raw = typeof story.flow === "function" ? story.flow() : story.flow;
   if (!Array.isArray(raw) || !raw.length) return null;
-  const plain = (v) => (v instanceof RegExp ? { regex: v.source, flags: v.flags } : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v);
+  const plain = (v) => (v instanceof RegExp ? { regex: v.source, flags: v.flags } : Array.isArray(v) ? v.map(plain) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v);
   return raw.map(plain);
 }
 
@@ -244,6 +246,7 @@ async function renderPage(id, seq) {
   if (seq !== renderSeq) return;
   const Page = name === "default" ? mod.default : mod[name];
   window.__POTTERY_FLOW__ = null;
+  window.__POTTERY_TAGS__ = [];
   post({ type: "pottery:story", id, hasRender: true, args: [], flowSteps: 0 });
   if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", { "data-pottery-error": "" }, L.notComponent + id)); return; }
   const decorators = setup.decorators || (setup.default && setup.default.decorators) || [];

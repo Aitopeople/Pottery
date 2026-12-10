@@ -153,6 +153,22 @@ describe("planBuild", () => {
     expect(plan.missing.map((h) => h.id)).toEqual(["date-picker"]);
   });
 
+  it("reads what the page is for from the idea's verb, not from the example domain's nouns", async () => {
+    // The shipped templates, from their sources (so the built registry's age does not matter): their keywords
+    // carry what people call the act, their sampleTerms stay out of the score.
+    const systemDir = resolve(import.meta.dirname, "../../../../design-system");
+    const catalog = loadCatalog({ ...(await loadContext(systemDir))!, registryDir: join(systemDir, "registry-not-built") });
+    const pick = (idea: string) => planBuild(catalog, idea, { locale: "ko" }).recommendation.name;
+    // Issuing and surveying make a record: a form, whatever the record is about.
+    expect(pick("회원 쿠폰 발급")).toBe("form-page");
+    expect(pick("반품 설문")).toBe("form-page");
+    // Looking up what was issued is a list.
+    expect(pick("쿠폰 발급 내역 조회")).toBe("list-page");
+    // "회원" is detail-page's example domain and "반품" is queue-page's: neither pulls the idea to its template.
+    expect(pick("회원 목록")).toBe("list-page");
+    expect(pick("반품")).toBe(PAGE_SHELL);
+  });
+
   it("starts from PageShell when the design system has no templates", async () => {
     const catalog = await systemCatalog(system({ templates: false }));
     const plan = planBuild(catalog, "orders list");

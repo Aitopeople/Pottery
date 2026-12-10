@@ -1,0 +1,28 @@
+{
+  "name": "metaballs",
+  "title": "Metaballs",
+  "description": "Soft blobs that drift and melt into each other",
+  "i18n": {
+    "ko": {
+      "title": "메타볼",
+      "description": "떠다니다 서로 녹아드는 말랑한 방울"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "metaballs.ts", "target": "effects/metaballs.ts", "type": "registry:ui" },
+    { "path": "metaballs.stories.tsx", "target": "effects/metaballs.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["playful", "fluid", "friendly", "soft"],
+      "bindable": { "size": ["scroll", "intro"], "gooeyness": ["scroll", "intro"] },
+      "uses": ["coord.aspect", "pattern.metaball", "sdf.aastep", "color.oklab"]
+    }
+  }
+}

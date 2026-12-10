@@ -1,0 +1,56 @@
+{
+  "name": "text-mask",
+  "title": "Text mask",
+  "description": "Page text as a shape: a mask or a material's outline, with the text kept in the DOM",
+  "i18n": {
+    "ko": {
+      "title": "텍스트 마스크",
+      "description": "페이지의 텍스트를 도형으로. 마스크나 재질의 윤곽선이 되고, 텍스트는 DOM에 그대로 남는다"
+    }
+  },
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "text-mask.ts",
+      "target": "effects/text-mask.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "text-mask.stories.tsx",
+      "target": "effects/text-mask.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "shape",
+      "tier": "T1",
+      "passes": 1,
+      "mood": [
+        "editorial",
+        "mask",
+        "typographic"
+      ],
+      "bindable": {
+        "grow": [
+          "scroll",
+          "intro",
+          "pointer"
+        ],
+        "smooth": [
+          "scroll",
+          "intro"
+        ]
+      },
+      "uses": [
+        "sdf.smin"
+      ]
+    }
+  }
+}

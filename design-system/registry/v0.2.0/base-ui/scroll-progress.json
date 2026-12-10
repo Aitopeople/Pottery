@@ -1,0 +1,51 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "scroll-progress",
+  "type": "registry:ui",
+  "title": "Scroll progress",
+  "description": "A thin bar across the top that fills as the reader scrolls, on a CSS scroll timeline",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "recipes/scroll-progress.tsx",
+      "type": "registry:ui",
+      "target": "recipes/scroll-progress.tsx",
+      "content": "import type * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\n/**\n * The bar grows with a CSS scroll timeline: no script, no listener, nothing read in a frame loop. Only\n * `transform` animates. Where `animation-timeline` is missing the bar stays hidden; the page loses nothing,\n * since the browser's own scrollbar says the same thing. `animation-timeline` comes after the `animation`\n * shorthand, which would reset it.\n */\nconst CSS = `@keyframes pottery-scroll-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }\n[data-slot=\"scroll-progress\"] { display: none; }\n@supports (animation-timeline: scroll()) {\n  [data-slot=\"scroll-progress\"] { display: block; transform-origin: 0 50%; animation: pottery-scroll-progress linear both; }\n  [data-slot=\"scroll-progress\"][data-scroller=\"root\"] { animation-timeline: scroll(root block); }\n  [data-slot=\"scroll-progress\"][data-scroller=\"nearest\"] { animation-timeline: scroll(nearest block); }\n}`;\n\nexport interface ScrollProgressProps extends Omit<React.ComponentProps<\"div\">, \"children\"> {\n  /**\n   * Whose scroll the bar follows. `root` (default): the page's, and the bar is fixed to the top of the\n   * viewport. `nearest`: the closest scrolling ancestor's, and the bar sticks to that container's top.\n   */\n  scroller?: \"root\" | \"nearest\";\n}\n\n/**\n * A thin bar across the top that fills as the reader scrolls. Decorative: it repeats what the scrollbar says,\n * so it is hidden from assistive technology. It follows the scroll directly and never moves on its own, so it\n * stays under reduced motion.\n */\nexport function ScrollProgress({ scroller = \"root\", className, ...props }: ScrollProgressProps) {\n  return (\n    <>\n      {/* React 19 hoists this into <head> once, however many bars the page renders. */}\n      <style href=\"pottery-scroll-progress\" precedence=\"default\">\n        {CSS}\n      </style>\n      <div\n        aria-hidden=\"true\"\n        data-slot=\"scroll-progress\"\n        data-scroller={scroller}\n        className={cn(\"inset-x-0 top-0 z-10 h-[0.25rem] bg-primary\", scroller === \"root\" ? \"fixed\" : \"sticky\", className)}\n        {...props}\n      />\n    </>\n  );\n}\n"
+    },
+    {
+      "path": "recipes/scroll-progress.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/scroll-progress.stories.tsx",
+      "content": "import { sample } from \"@/lib/sample\";\nimport { ScrollProgress } from \"./scroll-progress\";\n\nexport default {\n  title: \"Recipes/Scroll progress\",\n  tags: [\"immersive\"],\n};\n\nconst paragraph = sample({\n  en: \"Scroll this panel: the bar at its top fills as you go, driven by a CSS scroll timeline.\",\n  ko: \"이 패널을 스크롤한다. 위쪽 막대가 CSS 스크롤 타임라인을 따라 차오른다.\",\n});\n\nconst article = () => sample({ en: \"Article\", ko: \"글\" });\n\n/** Inside a scrolling panel (`scroller=\"nearest\"`), so the story shows the bar without scrolling the page. */\nconst Panel = () => (\n  <div role=\"region\" tabIndex={0} aria-label={article()} className=\"h-[16rem] w-full overflow-y-auto rounded-lg bg-surface-subtle\">\n    <ScrollProgress scroller=\"nearest\" />\n    <div className=\"flex flex-col gap-md p-md\">\n      {Array.from({ length: 12 }, (_, i) => (\n        <p key={i} className=\"text-body-md text-fg\">\n          {paragraph}\n        </p>\n      ))}\n    </div>\n  </div>\n);\n\nexport const Default = { render: () => <Panel /> };\n\n/** The panel scrolled halfway, then to its end: the bar is half full, then full. */\nexport const Scroll = {\n  render: () => <Panel />,\n  flow: () => [\n    { scroll: { to: { progress: 0.5 }, within: { role: \"region\", name: article() } } },\n    { scroll: { to: \"bottom\", within: { role: \"region\", name: article() } } },\n  ],\n};\n\n/** Under reduced motion the bar stays: it follows the reader's own scrolling and never moves by itself. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Panel />\n    </div>\n  ),\n  flow: () => [{ scroll: { to: \"bottom\", within: { role: \"region\", name: article() } } }],\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "ScrollProgress"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "스크롤 진행 막대",
+          "description": "읽는 사람이 스크롤하는 만큼 차오르는 위쪽의 가는 막대. CSS 스크롤 타임라인으로 움직인다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "route-transition",
+  "title": "Route transition",
+  "description": "Pages cross-fade and the new one rises a little on navigation, with React 19.3's <ViewTransition> (routeTransition() for older React), and focus moves to the new page's heading. Cross-fade only under reduced motion",
+  "i18n": {
+    "ko": {
+      "title": "페이지 전환",
+      "description": "페이지를 옮길 때 이전 페이지가 사라지고 새 페이지가 살짝 떠오르며 나타난다. React 19.3의 <ViewTransition>을 쓰고(이전 React는 routeTransition()), 포커스를 새 페이지의 제목으로 옮긴다. 동작 줄이기에서는 교차 페이드만 남는다"
+    }
+  },
+  "registryDependencies": ["utils"],
+  "files": [
+    { "path": "route-transition.tsx", "target": "recipes/route-transition.tsx", "type": "registry:ui" },
+    { "path": "route-transition.stories.tsx", "target": "recipes/route-transition.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "app",
+      "weight": "light",
+      "loops": false,
+      "needs": []
+    }
+  }
+}

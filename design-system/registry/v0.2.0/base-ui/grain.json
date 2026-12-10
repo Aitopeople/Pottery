@@ -1,0 +1,65 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "grain",
+  "type": "registry:ui",
+  "title": "Grain",
+  "description": "Film grain over the layers below, or over the page when nothing is below",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/grain.ts",
+      "type": "registry:ui",
+      "target": "effects/grain.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Film grain: a fresh random value per 1.5-device-pixel cell, 24 times a second. Over a layer it lightens or\n * darkens that color in a roughly perceptual space (square root), so grain reads the same in shadows and\n * highlights; where nothing is below, it draws faint black and white specks over the page itself.\n * Spec: effect.md.\n */\nexport const grain = defineEffect({\n  name: \"grain\",\n  kind: \"pointwise\",\n  tier: \"T1\",\n  description: { en: \"Film grain over the layers below, or over the page when nothing is below\", ko: \"아래 레이어 위에, 아래가 비어 있으면 페이지 위에 얹는 필름 그레인\" },\n  mood: [\"analog\", \"editorial\", \"warm\", \"texture\"],\n  props: {\n    amount: { type: \"number\", default: 0.06, range: [0, 0.3], step: 0.01, bindable: [\"scroll\", \"intro\"] },\n  },\n  uses: [\"noise.hash\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c, vec4 below) {\n  // Cells in device pixels, so grain keeps its size at any canvas size. Inputs stay non-negative for the hash.\n  ivec2 cell = ivec2(gl_FragCoord.xy / 1.5);\n  int frame = int(c.time * 24.0);\n  float n = noise_hash21(cell + ivec2(frame, int(abs(c.seed))) * 4096) - 0.5;\n\n  // Over a color: shift its square root, then square it back, keeping the layer's alpha.\n  vec3 straight = below.a > 0.0 ? below.rgb / below.a : vec3(0.0);\n  vec3 s = max(sqrt(max(straight, 0.0)) + n * p_amount * 2.0, 0.0);\n  vec4 over = vec4(s * s * below.a, below.a);\n\n  // Over nothing: a white or black speck whose opacity is the grain's strength.\n  float a = abs(n) * p_amount * 2.0;\n  vec4 speck = vec4(vec3(step(0.0, n)) * a, a);\n  return over + speck * (1.0 - below.a);\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<Grain amount={0.06} />` inside `<EffectCanvas>`, above the layers it covers. */\nexport const Grain = layer(grain);\n"
+    },
+    {
+      "path": "effects/grain.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/grain.stories.tsx",
+      "content": "import { EffectCanvas } from \"@/lib/effects\";\nimport { Grain } from \"./grain\";\n\n// Decorative panels: grain is a texture, seen best with nothing on top of it.\nexport default {\n  title: \"Effects/Grain\",\n  tags: [\"immersive\"],\n};\n\n/** The default amount over a muted surface: the canvas has nothing below, so grain draws over the page. */\nexport const Default = {\n  render: () => (\n    <div className=\"relative h-[16rem] w-full rounded-lg bg-surface-muted\">\n      <EffectCanvas className=\"absolute inset-0\">\n        <Grain />\n      </EffectCanvas>\n    </div>\n  ),\n};\n\n/** The top of the range, on the inverse surface, where grain shows most. */\nexport const Strong = {\n  render: () => (\n    <div className=\"relative h-[16rem] w-full rounded-lg bg-surface-inverse\">\n      <EffectCanvas className=\"absolute inset-0\">\n        <Grain amount={0.3} />\n      </EffectCanvas>\n    </div>\n  ),\n};\n\n/** Grain that builds up as the canvas passes through the viewport: faint as it enters, heavy as it leaves. */\nexport const ScrollBound = {\n  render: () => (\n    <div className=\"relative h-[16rem] w-full rounded-lg bg-surface-muted\">\n      <EffectCanvas className=\"absolute inset-0\">\n        <Grain amount={{ bind: \"scroll\", to: [0.04, 0.24] }} />\n      </EffectCanvas>\n    </div>\n  ),\n};\n\n/** Under reduced motion the grain holds still: the canvas shows its still frame and runs no frame loop. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\" className=\"relative h-[16rem] w-full rounded-lg bg-surface-muted\">\n      <EffectCanvas className=\"absolute inset-0\">\n        <Grain />\n      </EffectCanvas>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "grain",
+        "Grain"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "그레인",
+          "description": "아래 레이어 위에, 아래가 비어 있으면 페이지 위에 얹는 필름 그레인"
+        }
+      },
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "analog",
+          "editorial",
+          "warm",
+          "texture"
+        ],
+        "bindable": {
+          "amount": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "noise.hash"
+        ]
+      }
+    }
+  }
+}

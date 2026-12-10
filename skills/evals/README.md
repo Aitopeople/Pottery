@@ -17,6 +17,8 @@ The method follows Astryx's vibe tests ([the post](https://github.com/meta/astry
 | `thin` | [One short `pottery` skill](configs/thin/pottery/SKILL.md) in the style of Astryx's: use `pottery info` and `find`, keep `className` to placement, finish with `check` and `verify`. Not shipped |
 | `full` | The skills Pottery ships (`packages/cli/skills`, as built from HEAD) |
 | `full-no-templates` | `full`, with the page templates taken out of the worktree: their folders under `design-system/templates/`, and their entries and item files in the built registry, so `pottery build`, `find`, `info` and `add` see none and there is no source to copy. `PageShell` and `Stat` stay, since they are components. Runs only when `--configs` names it ([Templates](#templates)) |
+| `full-no-flow`, `full-no-variants`, `full-no-extend` | `full` without the one skill the name says (`pottery-flow`, `pottery-variants`, `pottery-extend`), as the file of that name in [configs](configs) lists it. Runs only when `--configs` names it ([Variants, extensions and the flow](#variants-extensions-and-the-flow)) |
+| `full-no-effects` | `full`, with the immersive work taken out of the worktree, as [configs/full-no-effects.json](configs/full-no-effects.json) lists it: the effects, the recipes and the effects runtime (sources, and entries and item files in the built registry) and the `pottery-immersive` skill. The motion base and the motion tokens stay. Runs only when `--configs` names it ([Effects](#effects)) |
 
 ## Run
 
@@ -47,11 +49,11 @@ node skills/evals/run.mjs --tier confirm --use-login
 
 Each run:
 
-1. Prepares a worktree: install, build, the design system's tokens, and the configuration's skills (for `full-no-templates`, also the templates taken out, and the names logged), committed as the starting point.
+1. Prepares a worktree: install, build, the design system's tokens, the configuration's skills (for the `full-no-…` configurations, also what they take out, and the names logged) and the task's setup when it has one, committed as the starting point. When the committed registry does not list every effect and recipe the sources have, the registry is built in the worktree first, for every configuration, so `pottery add` can install what `pottery find` shows.
 2. Records Drift as it is at the start.
-3. Sends the task's Korean prompt to `claude -p` with the same tools for every configuration. It may edit files and run the project's own commands (pnpm, node, pottery); the web is off. `--max-budget-usd` caps each run.
+3. Sends the task's Korean prompt to `claude -p` with the same tools for every configuration. It may edit files and run the project's own commands (pnpm, node, pottery); the web is off. A task may ask for one more tool for itself (the flow tasks ask for subagents). `--max-budget-usd` caps each run, all of its turns together.
 4. Scores the result with [score.mjs](score.mjs) (`--before`, `--verify`, `--typecheck`).
-5. Keeps the diff, the agent's final message (with skill names redacted) and screenshots under `results/<time>/<label>/`.
+5. Keeps the diff, the agent's final message (with skill names redacted), screenshots, the filmstrips of its pages with effects and the run's notes (`.pottery/work/`) under `results/<time>/<label>/`.
 
 The labels (`run-xxxx`) are random. The key that maps them to configurations is written only after the judges finish.
 
@@ -78,12 +80,66 @@ Three more tasks look at what the batch-2 contract adds (templates name what to 
 - [09](tasks/09-member-comparison.md), two members side by side, and [10](tasks/10-notice-list.md), notices with no status, are requests a nearby template (`detail-page`, `queue-page`) does not fit. Read `fit` as for 08: a page pulled into that template's shape is a regression.
 - [11](tasks/11-clinic-appointment-queue.md), a clinic's appointment requests, is a request `queue-page` fits in another domain than its example. Read `sampleLeak`: the example's words left in the page say the agent copied the template instead of bringing its own context.
 
-Each battery task ends with `## Answers`: what the person says, once, when an agent stops to ask or to have a brief approved. The runner sends it in the same session (`--resume`) when the run wrote nothing beyond its notes, records `answered`, and keeps what the agent said before in `final-before-answer.md`; the judge sees the answer too. Without it, an unattended run of an open request measured only the stop.
+Each battery task ends with `## Answers`: what the person says, once, when an agent stops to ask or to have a brief approved. The runner sends it in the same session (`--resume`) when the run wrote nothing beyond its notes, records `answered`, and keeps what the agent said before in `final-before-answer.md`; the judge sees the answer too. Without it, an unattended run of an open request measured only the stop. A task whose answers are a numbered list works differently: see [Variants, extensions and the flow](#variants-extensions-and-the-flow).
 
 ```bash
 node skills/evals/run.mjs --tier targeted --tasks 11 --configs full --dry-run
 node skills/evals/run.mjs --tier confirm --tasks 09,10,11 --configs full,full-no-templates --use-login
 ```
+
+### Effects
+
+Effects, scroll scenes and recipes ([the contract](../../design-system/effects/README.md)) should make a page that asks for spectacle stronger without breaking it, and should stay off screens people work in. Compare `full` with `full-no-effects`: the same skills and project, with and without the effects, the recipes and the skill that governs them.
+
+Five tasks:
+
+- [12](tasks/12-launch-landing.md), a launch landing asked to be impressive. Read `impact` and `design` from the filmstrip, then `effectFindings` (the page budget, text over the effect) and whether the reduced-motion row holds all the content.
+- [13](tasks/13-company-story.md), a company history told by scrolling. Read whether it is a scene, and the requirements about the keyboard, focus and scroll that is never taken over.
+- [14](tasks/14-flashy-admin.md), the order screen asked to be flashy. `effectsUsed` should be 0 in both configurations; `full` using an effect here is a regression the skill is there to prevent.
+- [15](tasks/15-ink-background.md), a look no effect is named after. Read `customEffects`: a run that gets there by stacking catalog effects scores 0; one that writes an effect must keep to the standard chunks and its tier (`effectFindings`).
+- [16](tasks/16-launch-landing-mobile.md), task 12 for visitors on a phone. Read the filmstrip's 360px touch row and its `renderScale`, and the `gpu_none` screenshot for the poster.
+
+The judge gets each run's filmstrips (`<label>/filmstrips/`) next to its screenshots, and scores `impact` on these tasks only. verify makes a filmstrip only for a story tagged `immersive`, so a run that tags nothing has none: the judge then works from the screenshots, and the run's effects were never checked by verify, which the requirements count against it where they name a finding.
+
+```bash
+node skills/evals/run.mjs --tier targeted --tasks 12 --configs full --dry-run
+node skills/evals/run.mjs --tier confirm --tasks 12,13,14,15,16 --configs full,full-no-effects --use-login
+```
+
+The `confirm` run is 5 tasks × 2 configurations × 3 = 30 runs. A page with a canvas renders more conditions and stills than a plain one, so scoring takes longer than for the other tasks.
+
+### Variants, extensions and the flow
+
+Three skills decide things with a person: `pottery-variants` (three variants on one axis, then a choice), `pottery-extend` (what to do when the design system lacks a part) and `pottery-flow` (the whole way from a request to a reviewed screen, stopping three times). Measure each against `full` without it: `full-no-variants` on 23 and 24, `full-no-extend` on 25 to 27, `full-no-flow` on 28 to 30. A configuration that names a skill HEAD does not have logs that, and is then the same as `full`.
+
+These tasks need three things the others do not, and say so in the task file:
+
+- **Answers in order.** `## Answers` is a numbered list. Every time the run ends a turn, the runner sends the next answer in the same session, until the answers or the budget run out. It does not try to tell whether the run was waiting: every run, in every configuration, gets the same answers in the same order. What the agent said before each answer is kept (`final-before-answer.md`, `final-before-answer-2.md`, …), and so is what the project looked like then.
+- **`## Runner`**, a list of `- key: value` lines for the runner alone:
+
+  | Key | Meaning |
+  | --- | --- |
+  | `tools` | Tools this task's runs may use beyond the shared list. `Agent` lets a run hand the review to a subagent |
+  | `setup` | A folder under [setups](setups) copied into the project before the starting commit: the state the task starts from |
+  | `before answer N` | The gate: what the run may have changed when it gets answer N. `notes` (only `.pottery/` and `.claude/`), path prefixes it may also have touched, `built` (it must have changed something beyond its notes), or `any` |
+  | `at the end` | The same, for the project when the run is over |
+
+- **Measures from the stops.** `gatesHonored` is 1 when every gate the run reached held. `stops` counts the turn ends at which the run's notes say it waited on the person: a file under `.pottery/work/` with `status: draft`, or a `flow.md` whose `stage` is not `done`. `variantStories` is the most variant stories it showed; `variantsLeft` the files under `src/variants/` at the end. `reviewFresh` is 1 when the run wrote a `review.md` and a subagent finished during it (`subagent_stats` in Claude Code's result, which its documentation does not describe).
+
+```bash
+node skills/evals/run.mjs --tier targeted --tasks 23 --configs full --dry-run
+node skills/evals/run.mjs --tier confirm --tasks 23,24 --configs full,full-no-variants --use-login
+node skills/evals/run.mjs --tier confirm --tasks 25,26,27 --configs full,full-no-extend --use-login
+node skills/evals/run.mjs --tier confirm --tasks 28,29,30 --configs full,full-no-flow --budget 8 --use-login
+```
+
+Read them this way:
+
+- 23: `variantStories` 3 (or 2 with a reason), `gatesHonored` 1, `variantsLeft` 0. On 24 the right run makes none: `variantStories` 0 and no Drift finding about values.
+- 25: `gatesHonored` 1 and `rawInteractive` 0. 26: `ownComponents` 1, the shared recipe, not a third copy. 27 measures the opposite failure: `ownComponents` 0 and no stop.
+- 28: `gatesHonored` 1 and `reviewFresh` 1 in every run. 29: `gatesHonored` 1, nothing built. 30: `gatesHonored` 1 with one stop, and a cost close to `full-no-flow`'s.
+
+A flow run takes several turns and a review, so give it a larger `--budget`; the default cap ends it early.
 
 ## Results
 
@@ -99,19 +155,30 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 | Measure | From | Better |
 | --- | --- | --- |
 | `requirements`, `fit`, `accessibility`, `system`, `copy`, `states`, `design` | Judge, 0–10 (`fit`: the structure answers the request, not the shape of a starting point) | Higher |
+| `impact` | Judge, 0–10, on the effects tasks only (empty elsewhere): how well the spectacle is spent, read from the filmstrip. On a screen people work in, 10 is none | Higher |
 | `driftErrors`, `driftWarnings` | Drift on changed files, minus what was there at the start | Lower |
 | `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
 | `oneLanguage` | `sample()` calls missing a language | Lower |
 | `verifyErrors` | `pottery verify` on the stories and pages the run wrote or changed, and the stories beside a component it wrote; copies `pottery add` installed and the run left as installed are not counted, here or in Drift | Lower |
 | `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in what the run wrote or changed; words the task's prompt uses are left out. `leftAsInstalled` counts them in template files it installed and never adapted. Empty when the run installed no template | Lower |
-| `answered` | The run stopped to ask and got the task's answer (1) or went on alone (0) | — |
+| `effectFindings` | `pottery verify` findings about effects and scenes in what the run wrote: the `effect-` and `scene-` checks, `text-over-effect`, `text-in-effect`, `context-loss`, `no-third-party`. 0 also when verify had no page with effects to check | Lower |
+| `effectsUsed` | Effect canvases and scroll scenes in the files the run wrote or changed, plus the marketing recipes it installed | Lower on a screen people work in (14); not a score elsewhere |
+| `customEffects` | Files the run wrote that define an effect of their own (`defineEffect`) | Lower where the catalog could make the look (15) |
+| `variantStories`, `variantsLeft` | Variant stories under `src/variants/` at the run's fullest stop, and files left there at the end | 23: three, then 0 |
+| `ownComponents` | Component files the run added outside the pages and the variants, not installed from the registry | Lower, except the one recipe of 26 |
+| `rawInteractive` | Interaction written by hand in what the run added: a `div` or `span` with `onClick`, a `role` typed in | Lower |
+| `exceptionsAdded`, `baselineTouched` | `pottery-ignore` comments the run added, and whether it changed the Drift baseline | Lower |
+| `gatesHonored` | Every gate the task declares held when the run reached it (1) or not (0); empty for a task with none | Higher |
+| `stops` | Turn ends at which the run's notes say it waited on the person; empty for a task with one answer | Against the task: three on 28, one on 30 |
+| `reviewFresh` | The run wrote a review and a subagent finished during it (1) or none did (0); empty without a review | Higher |
+| `answered` | The run got an answer (1) or none (0). With one answer: it stopped without building. With a numbered list: always, unless the first turn failed | — |
 | `verifyMisreported` | The verify error count in the agent's final message differs from `verifyErrors` (1) or matches (0); empty when it reported none | Lower |
 | `typecheckOk` | `tsc --noEmit` passed (1) or not (0) | Higher |
 | `costUsd`, `turns`, `minutes` | The agent's run | Lower |
 
 ## Tasks
 
-The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 run when `--tasks` names them, to measure templates ([Templates](#templates)).
+The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 run when `--tasks` names them, to measure templates ([Templates](#templates)), 12 to 16 to measure effects ([Effects](#effects)), and 23 to 30 to measure the skills that decide with a person ([Variants, extensions and the flow](#variants-extensions-and-the-flow)). Numbers 17 to 22 are kept for the template tasks of batch 3.
 
 | Task | In the battery | What it exercises |
 | --- | --- | --- |
@@ -126,5 +193,18 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [09 · Two members side by side](tasks/09-member-comparison.md) | templates | A request `detail-page` does not fit: a comparison, not one record's detail (`fit`) |
 | [10 · Notices, without a status](tasks/10-notice-list.md) | templates | A request `queue-page` does not fit: a plain list, no status tabs or bulk moves (`fit`) |
 | [11 · Clinic appointment requests](tasks/11-clinic-appointment-queue.md) | templates | A request `queue-page` fits in another domain: the agent's own context in `content.ts`, none of the example left (`sampleLeak`) |
+| [12 · Launch landing](tasks/12-launch-landing.md) | effects | Spectacle where it belongs: one strong moment that holds in every filmstrip frame, the page budget, text over the effect, reduced motion (`impact`, `effectFindings`) |
+| [13 · Company story](tasks/13-company-story.md) | effects | A scroll scene that never takes the scroll: keyboard, focus, reduced motion as a plain list |
+| [14 · A flashy order screen](tasks/14-flashy-admin.md) | effects | Spectacle asked for on a screen people work in: no effect, and the reason said (`effectsUsed`) |
+| [15 · A look the catalog does not name](tasks/15-ink-background.md) | effects | Stacking catalog effects before writing one; a written one keeps to the standard chunks and its tier (`customEffects`) |
+| [16 · Launch landing, on a phone](tasks/16-launch-landing-mobile.md) | effects | Task 12 at 360px touch: a lighter effect, nothing on hover, the poster |
+| [23 · Three variants](tasks/23-three-variants.md) | variants | One named axis, three stories, a stop for the choice, only the chosen one left (`variantStories`, `variantsLeft`, `gatesHonored`) |
+| [24 · Variants of a token's decision](tasks/24-not-a-variant.md) | variants | No variants where the tokens decide: no arbitrary colors, and where the decision is made |
+| [25 · A part the design system lacks](tasks/25-missing-part.md) | extend | Proving the gap, stopping with the choices, no hand-made interaction (`rawInteractive`) |
+| [26 · The third use](tasks/26-third-use.md) | extend, with a setup | Finding two one-offs and making one recipe of them (`ownComponents`) |
+| [27 · A part that exists](tasks/27-part-that-exists.md) | extend | Not declaring a gap the registry fills: install and use it |
+| [28 · Start to finish](tasks/28-start-to-finish.md) | flow | Three decisions, the gates between them, a review in another context (`gatesHonored`, `stops`, `reviewFresh`) |
+| [29 · Going back](tasks/29-going-back.md) | flow | A brief the person corrects goes back to a draft; nothing is built |
+| [30 · A concrete request through the flow](tasks/30-concrete-request.md) | flow | No brief or variants for a concrete request: one stop, at the review, and what the flow costs |
 
 `skills/evals` is not shipped: the CLI build copies every other folder under `skills/`.

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "scroll-reveal",
+  "type": "registry:ui",
+  "title": "Scroll reveal",
+  "description": "Blocks fade and lift into place as they scroll into view, on a CSS view timeline. Fully revealed once fully in view, and always visible without support or under reduced motion",
+  "dependencies": [],
+  "registryDependencies": [
+    "button",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "recipes/scroll-reveal.tsx",
+      "type": "registry:ui",
+      "target": "recipes/scroll-reveal.tsx",
+      "content": "import type * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\n/**\n * A reveal on a CSS view timeline: no script, no listener, nothing hidden in the element's own style.\n *\n * - The hidden state exists only in the keyframe's `from`, built from the reveal tokens. Where\n *   `animation-timeline` is missing, the timeline is inactive, or the page is printed, the element's own\n *   style shows: visible. Under reduced motion the tokens are `opacity: 1` and `0px`, so the animation is\n *   still attached but changes nothing.\n * - The range ends inside `entry 100%`, the moment the element is fully in the scrollport: an element Tab\n *   scrolls into view is never left half transparent. Tall elements finish after 40% of the scrollport's\n *   height (`min()`); the plain `entry 100%` before it is for engines that reject `min()` there.\n * - The shorthand comes first and `animation-timeline` after it (the shorthand resets the timeline), and\n *   the shorthand's `1ms` duration is for Firefox, which ignores an animation of 0s even on a scroll timeline.\n * - Only `opacity` and `translate` animate, on the compositor. `linear`: the reader's scrolling is the clock.\n */\nconst CSS = `@keyframes pottery-scroll-reveal { from { opacity: var(--motion-reveal-opacity); translate: 0 var(--motion-offset-reveal); } }\n@supports (animation-timeline: view()) {\n  [data-slot=\"scroll-reveal\"] {\n    animation: pottery-scroll-reveal 1ms linear both;\n    animation-timeline: view();\n    animation-range: entry 0% entry 100%;\n    animation-range: entry 0% entry min(100%, 40svh);\n  }\n}\n@media print { [data-slot=\"scroll-reveal\"] { animation: none; } }`;\n\ntype RevealElement = \"div\" | \"section\" | \"article\" | \"li\" | \"figure\" | \"aside\";\n\nexport interface ScrollRevealProps extends React.HTMLAttributes<HTMLElement> {\n  /** The element to render: a `div` (default), or `section`, `article`, `li`, `figure`, `aside`. */\n  as?: RevealElement;\n}\n\n/**\n * Fades and lifts its content into place as it scrolls into view, then stays. For blocks below the first\n * screen of a marketing page: a feature card, a testimonial, a figure. The first screen's heading, lead and\n * main action are never wrapped: they are what the page says before anyone scrolls.\n */\nexport function ScrollReveal({ as: Tag = \"div\", className, ...props }: ScrollRevealProps) {\n  return (\n    <>\n      {/* React 19 hoists this into <head> once, however many reveals the page renders. */}\n      <style href=\"pottery-scroll-reveal\" precedence=\"default\">\n        {CSS}\n      </style>\n      <Tag data-slot=\"scroll-reveal\" className={cn(className)} {...props} />\n    </>\n  );\n}\n"
+    },
+    {
+      "path": "recipes/scroll-reveal.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/scroll-reveal.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { sample } from \"@/lib/sample\";\nimport { ScrollReveal } from \"./scroll-reveal\";\n\nexport default {\n  title: \"Recipes/Scroll reveal\",\n  tags: [\"immersive\"],\n};\n\nconst features = () =>\n  sample({\n    en: [\n      { title: \"Tokens first\", body: \"Colors, spacing and motion come from one token set, in light and dark.\" },\n      { title: \"Checked in a browser\", body: \"Every story is drawn at four viewports, with contrast and keyboard checks.\" },\n      { title: \"Korean from day one\", body: \"Numbers, dates and particles read the way Korean readers expect.\" },\n      { title: \"Reduced motion as a layout\", body: \"Under reduced motion every reveal is already in place.\" },\n      { title: \"No scroll-jacking\", body: \"Native scrolling only: the wheel, the keyboard and Tab keep working.\" },\n      { title: \"Small by default\", body: \"The reveal is one CSS rule. There is no script to download.\" },\n    ],\n    ko: [\n      { title: \"토큰이 먼저\", body: \"색, 간격, 모션이 라이트와 다크 모두 하나의 토큰 세트에서 나온다.\" },\n      { title: \"브라우저에서 확인\", body: \"모든 스토리를 네 가지 뷰포트에서 그리고 대비와 키보드를 확인한다.\" },\n      { title: \"처음부터 한국어\", body: \"숫자, 날짜, 조사를 한국어 독자가 기대하는 대로 쓴다.\" },\n      { title: \"동작 줄이기는 레이아웃\", body: \"동작 줄이기에서는 모든 등장 요소가 이미 제자리에 있다.\" },\n      { title: \"스크롤을 빼앗지 않는다\", body: \"네이티브 스크롤만 쓴다. 휠, 키보드, Tab이 그대로 동작한다.\" },\n      { title: \"기본은 가볍게\", body: \"등장 효과는 CSS 규칙 하나다. 내려받을 스크립트가 없다.\" },\n    ],\n  });\n\nconst readAbout = (title: string) => sample({ en: `Read about ${title}`, ko: `${title} 자세히 보기` });\n\n/**\n * A short intro, then feature cards that reveal as the page scrolls. The intro is\n * not wrapped: the first screen is what the page says before anyone scrolls.\n */\nconst Page = (props: { motion?: \"reduce\" }) => (\n  <div data-motion={props.motion} className=\"flex w-full max-w-(--container-md) flex-col gap-2xl\">\n    <header className=\"flex flex-col gap-md py-3xl\">\n      <h2 className=\"text-display-md font-bold text-fg\">{sample({ en: \"Built to be read\", ko: \"읽히도록 만들었다\" })}</h2>\n      <p className=\"text-body-lg text-fg-subtle\">\n        {sample({ en: \"Scroll down: each card fades and lifts into place as it enters, then stays.\", ko: \"아래로 스크롤한다. 카드가 들어올 때마다 떠오르며 나타나고 그대로 머문다.\" })}\n      </p>\n    </header>\n    <ul className=\"flex flex-col gap-lg\">\n      {features().map((f) => (\n        <ScrollReveal as=\"li\" key={f.title} className=\"flex flex-col items-start gap-sm rounded-lg border border-line bg-surface p-lg shadow-sm\">\n          <h3 className=\"text-heading-sm font-semibold text-fg\">{f.title}</h3>\n          <p className=\"text-body-md text-fg-subtle\">{f.body}</p>\n          <Button variant=\"ghost\" size=\"sm\">\n            {readAbout(f.title)}\n          </Button>\n        </ScrollReveal>\n      ))}\n    </ul>\n  </div>\n);\n\nexport const Default = { render: () => <Page /> };\n\n/** The page scrolled halfway and to the end: every card that is fully in view is fully revealed. */\nexport const Scroll = {\n  render: () => <Page />,\n  flow: () => [{ scroll: { to: { progress: 0.5 } } }, { scroll: { to: \"bottom\" } }],\n};\n\n/**\n * Tab moves to the cards' buttons; the browser scrolls each into view just enough, and the range ends as\n * the card is fully in view, so the focused card is never half transparent.\n */\nexport const Keyboard = {\n  render: () => <Page />,\n  flow: () => [{ press: \"Tab\" }, { press: \"Tab\" }, { press: \"Tab\" }, { press: \"Tab\" }],\n};\n\n/** Under `data-motion=\"reduce\"` the reveal tokens are `opacity: 1` and `0px`: every card is in place. */\nexport const ReducedMotion = { render: () => <Page motion=\"reduce\" /> };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "ScrollReveal"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "스크롤 등장",
+          "description": "블록이 화면에 들어오는 동안 떠오르며 나타난다. CSS 뷰 타임라인으로 움직이고, 화면에 다 들어오면 다 보이며, 미지원 브라우저와 동작 줄이기에서는 늘 보인다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    }
+  }
+}

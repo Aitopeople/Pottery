@@ -22,40 +22,85 @@ const describe = (f: VerifyFinding) => {
 };
 
 /**
+ * One target's findings (those `keep` lets through), each printed once with the conditions it showed up
+ * under, errors first; a target with none gets `clean`.
+ */
+function targetLines(report: VerifyReport, target: string, keep: (f: VerifyFinding) => boolean, clean: string): string[] {
+  const m = t().verify;
+  const runs = report.runs.filter((r) => r.target === target);
+  const grouped = new Map<string, { finding: VerifyFinding; conditions: string[] }>();
+  for (const run of runs) {
+    for (const finding of run.findings.filter(keep)) {
+      const key = `${finding.severity}|${describe(finding)}`;
+      const entry = grouped.get(key) ?? { finding, conditions: [] };
+      entry.conditions.push(run.condition);
+      grouped.set(key, entry);
+    }
+  }
+  if (!grouped.size) return [`✓ ${target}  ${clean}`];
+  const failed = [...grouped.values()].some((g) => g.finding.severity === "error");
+  const lines = [`${failed ? "✗" : "!"} ${target}`];
+  const ordered = [...grouped.values()].sort((a, b) => (a.finding.severity === b.finding.severity ? 0 : a.finding.severity === "error" ? -1 : 1));
+  for (const { finding, conditions } of ordered) {
+    const where = conditions.length === runs.length ? m.everyCondition : conditions.join(", ");
+    lines.push(`  ${finding.severity === "error" ? "error" : "warn "}  ${describe(finding)}`);
+    lines.push(`         ${where}`);
+  }
+  return lines;
+}
+
+/**
  * `pottery verify` for people. A finding that shows up under several conditions is printed once with
  * all of them, so a contrast problem in dark mode reads as one line, not one per viewport.
  */
 export function formatVerify(report: VerifyReport): string {
+  if (report.effect !== undefined) return formatEffect(report, report.effect);
   const m = t().verify;
   const lines = [m.header(report.summary.targets, report.conditions.length, report.summary.runs), `${m.conditions}: ${report.conditions.join(", ")}`];
+  for (const [tag, conditions] of Object.entries(report.onlyFor ?? {})) lines.push(`${m.onlyFor(tag)}: ${conditions.join(", ")}`);
   if (report.notChecked.length) lines.push(`${m.notChecked}: ${report.notChecked.join(", ")}`);
   lines.push("");
+  for (const target of report.targets) lines.push(...targetLines(report, target, () => true, m.clean));
+  lines.push("", m.summary(report.summary.errors, report.summary.warnings), m.screenshots(report.output));
+  if (report.filmstrips?.length) lines.push(m.filmstrips(report.filmstrips.map((f) => f.png).join(", ")));
+  lines.push(m.lookHint);
+  return lines.join("\n");
+}
 
+/**
+ * `pottery verify --effect <name>`: what the author of an effect looks at, in the plan's order (§5.3, step 5).
+ * Compile errors with the author's line, the measured tier beside the declared one, each story's filmstrip,
+ * then everything else verify found, in the same lines as `pottery verify`.
+ */
+export function formatEffect(report: VerifyReport, effect: string): string {
+  const m = t().verify;
+  const lines = [m.effectHeader(effect, report.summary.targets, report.conditions.length, report.summary.runs), `${m.conditions}: ${report.conditions.join(", ")}`];
+  const section = (title: string, kinds: VerifyFinding["kind"][] | null, clean: string) => {
+    const keep = (f: VerifyFinding) => (kinds ? kinds.includes(f.kind) : f.kind !== "effect-compile" && f.kind !== "effect-tier");
+    lines.push("", title);
+    for (const target of report.targets) lines.push(...targetLines(report, target, keep, clean).map((line) => `  ${line}`));
+  };
+  section(m.effectCompile, ["effect-compile"], m.effectCompiled);
+
+  lines.push("", m.effectTier);
   for (const target of report.targets) {
-    const runs = report.runs.filter((r) => r.target === target);
-    const grouped = new Map<string, { finding: VerifyFinding; conditions: string[] }>();
-    for (const run of runs) {
-      for (const finding of run.findings) {
-        const key = `${finding.severity}|${describe(finding)}`;
-        const entry = grouped.get(key) ?? { finding, conditions: [] };
-        entry.conditions.push(run.condition);
-        grouped.set(key, entry);
-      }
-    }
-    if (!grouped.size) {
-      lines.push(`✓ ${target}  ${m.clean}`);
-      continue;
-    }
-    const failed = [...grouped.values()].some((g) => g.finding.severity === "error");
-    lines.push(`${failed ? "✗" : "!"} ${target}`);
-    const ordered = [...grouped.values()].sort((a, b) => (a.finding.severity === b.finding.severity ? 0 : a.finding.severity === "error" ? -1 : 1));
-    for (const { finding, conditions } of ordered) {
-      const where = conditions.length === runs.length ? m.everyCondition : conditions.join(", ");
-      lines.push(`  ${finding.severity === "error" ? "error" : "warn "}  ${describe(finding)}`);
-      lines.push(`         ${where}`);
-    }
+    const measured = report.filmstrips.find((f) => f.target === target)?.measured;
+    const known = measured && measured.ratio !== null && measured.msPerFrame !== null && measured.tier !== null && measured.declared !== null;
+    const tier = !known
+      ? m.effectNotMeasured
+      : measured.tier === "T0"
+        ? m.effectTierOnce(measured.ratio!, measured.msPerFrame!)
+        : m.effectTierLine(measured.declared!, measured.tier!, measured.ratio!, measured.q1 ?? measured.ratio!, measured.q3 ?? measured.ratio!, measured.ceiling) + (measured.band === "edge" ? m.effectTierEdge : "");
+    // The tier's own findings (declared below the measurement, a T0 that keeps drawing) follow the line they explain.
+    const [head, ...rest] = targetLines(report, target, (f) => f.kind === "effect-tier", tier);
+    // Nothing measured is not a pass: a dash, not a tick.
+    const first = rest.length ? `${head}  ${tier}` : known ? head : head.replace(/^✓/, "–");
+    lines.push(`  ${first}`, ...rest.map((line) => `  ${line}`));
   }
 
-  lines.push("", m.summary(report.summary.errors, report.summary.warnings), m.screenshots(report.output), m.lookHint);
+  lines.push("", m.effectFilmstrip);
+  for (const f of report.filmstrips) lines.push(`  ${f.png}`);
+  section(m.effectOther, null, m.clean);
+  lines.push("", m.summary(report.summary.errors, report.summary.warnings), m.screenshots(report.output), m.effectLookHint);
   return lines.join("\n");
 }

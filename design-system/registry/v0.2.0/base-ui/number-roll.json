@@ -1,0 +1,58 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "number-roll",
+  "type": "registry:ui",
+  "title": "Number roll",
+  "description": "A number whose changed digits roll to the new value, written by @/lib/format (만/억, 원). Still on the first render, read as one value, tabular figures, instant under reduced motion",
+  "dependencies": [
+    "motion@^15.0.2"
+  ],
+  "registryDependencies": [
+    "button",
+    "utils",
+    "motion-base",
+    "motion-config"
+  ],
+  "files": [
+    {
+      "path": "recipes/number-roll.tsx",
+      "type": "registry:ui",
+      "target": "recipes/number-roll.tsx",
+      "content": "import * as React from \"react\";\nimport { motion } from \"motion/react\";\nimport { PotteryMotionConfig } from \"@/components/ui/recipes/motion-config\";\nimport { formatCompact, formatLocale, formatMoney, type FormatLocale } from \"@/lib/format\";\nimport { useSpring, type SpringTransition } from \"@/lib/motion\";\nimport { cn } from \"@/lib/utils\";\n\n/**\n * Each digit is a window one line tall (`1lh`) over a column of 0–9; the column moves by tenths of its height.\n * Other characters (separators, 만, 억, ₩, K, %) sit still.\n */\nconst CSS = `[data-slot=\"number-roll-digit\"] { display: inline-block; height: 1lh; overflow: clip; }\n[data-slot=\"number-roll-column\"] { display: flex; flex-direction: column; }`;\n\nconst DIGITS = [\"0\", \"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\"];\nconst IS_DIGIT = /^[0-9]$/;\n\nexport type NumberRollFormat = \"number\" | \"compact\" | \"money\" | ((value: number, locale: FormatLocale) => string);\n\n/**\n * The value as text, the way `@/lib/format` writes it: grouped digits (\"1,234,567\"), compact (\"1,235만\",\n * \"1.2M\"), money (\"1,234,567원\", \"₩1,234,567\"), or your own function.\n */\nexport function formatRollValue(value: number, format: NumberRollFormat = \"number\", locale?: FormatLocale, currency?: string): string {\n  const l = formatLocale(locale);\n  if (typeof format === \"function\") return format(value, l);\n  if (format === \"compact\") return formatCompact(value, l);\n  if (format === \"money\") return formatMoney(value, { currency, locale: l });\n  return new Intl.NumberFormat(l === \"ko\" ? \"ko-KR\" : \"en-US\").format(value);\n}\n\nexport interface NumberRollProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, \"children\"> {\n  /** The number. A change rolls the digits that changed; the first render does not move. */\n  value: number;\n  /** How to write it: `number` (default), `compact` (만/억 in Korean), `money`, or a function. */\n  format?: NumberRollFormat;\n  /** `en` or `ko`; the page's language when not given. */\n  locale?: FormatLocale;\n  /** The currency for `format=\"money\"`. Default `KRW`. */\n  currency?: string;\n  /** Announce changes to screen readers (`polite`). Default `off`: a number that changes often is noise. */\n  live?: \"off\" | \"polite\";\n}\n\nfunction Digit({ digit, transition }: { digit: number; transition: SpringTransition }) {\n  return (\n    <span data-slot=\"number-roll-digit\">\n      <motion.span data-slot=\"number-roll-column\" initial={false} animate={{ y: `${-digit * 10}%` }} transition={transition}>\n        {DIGITS.map((d) => (\n          <span key={d}>{d}</span>\n        ))}\n      </motion.span>\n    </span>\n  );\n}\n\n/**\n * A number whose digits roll to the new value when it changes: a KPI that updates, a price as a plan is\n * picked, a counter. The first render is still; only digits that changed move.\n * Screen readers get the value as one sr-only string; the rolling digits are `aria-hidden`. Digits are\n * tabular, so the width does not jitter. Under reduced motion the new value is there at once.\n */\nexport function NumberRoll({ value, format = \"number\", locale, currency, live = \"off\", className, ...props }: NumberRollProps) {\n  const ref = React.useRef<HTMLSpanElement>(null);\n  const transition = useSpring(\"gentle\", ref);\n  const text = formatRollValue(value, format, locale, currency);\n  // By code point: formatted numbers have no character made of several (no emoji, no combining marks).\n  const chars = Array.from(text, (c) => c);\n  return (\n    <PotteryMotionConfig scope={ref}>\n      <span ref={ref} data-slot=\"number-roll\" className={cn(\"inline-flex tabular-nums\", className)} {...props}>\n        {/* React 19 hoists this into <head> once, however many numbers the page renders. */}\n        <style href=\"pottery-number-roll\" precedence=\"default\">\n          {CSS}\n        </style>\n        <span className=\"sr-only\" aria-live={live === \"polite\" ? \"polite\" : undefined}>\n          {text}\n        </span>\n        <span aria-hidden=\"true\" className=\"inline-flex\">\n          {chars.map((c, i) => {\n            // Keyed from the right, so the ones stay the ones when the number grows a digit.\n            const key = chars.length - i;\n            return IS_DIGIT.test(c) ? <Digit key={`d${key}`} digit={Number(c)} transition={transition} /> : <span key={`c${key}`}>{c}</span>;\n          })}\n        </span>\n      </span>\n    </PotteryMotionConfig>\n  );\n}\n"
+    },
+    {
+      "path": "recipes/number-roll.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/number-roll.stories.tsx",
+      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { sample } from \"@/lib/sample\";\nimport { NumberRoll } from \"./number-roll\";\n\nexport default {\n  title: \"Recipes/Number roll\",\n  tags: [\"immersive\"],\n};\n\nconst STEPS = [1284500, 1312900, 1290400, 1377250];\n\nconst next = () => sample({ en: \"Next month\", ko: \"다음 달\" });\n\n/**\n * Monthly revenue in a dashboard card. The first render is still; \"Next month\" changes the value and only\n * the digits that changed roll. Compact (만/억 in Korean) and money formats beside it.\n */\nfunction Kpi(props: { motion?: \"reduce\" }) {\n  const [step, setStep] = React.useState(0);\n  const value = STEPS[step % STEPS.length];\n  return (\n    <div data-motion={props.motion} className=\"flex w-full max-w-(--container-sm) flex-col gap-md rounded-lg border border-line bg-surface p-lg\">\n      <dl className=\"grid gap-md sm:grid-cols-2\">\n        <div className=\"flex flex-col gap-2xs\">\n          <dt className=\"text-body-sm text-fg-subtle\">{sample({ en: \"Revenue\", ko: \"매출\" })}</dt>\n          <dd className=\"text-heading-lg font-bold text-fg\">\n            <NumberRoll value={value} format=\"money\" />\n          </dd>\n        </div>\n        <div className=\"flex flex-col gap-2xs\">\n          <dt className=\"text-body-sm text-fg-subtle\">{sample({ en: \"Visitors\", ko: \"방문자\" })}</dt>\n          <dd className=\"text-heading-lg font-bold text-fg\">\n            <NumberRoll value={value * 37} format=\"compact\" />\n          </dd>\n        </div>\n      </dl>\n      <Button variant=\"secondary\" className=\"self-start\" onClick={() => setStep((s) => s + 1)}>\n        {next()}\n      </Button>\n    </div>\n  );\n}\n\nexport const Default = { render: () => <Kpi /> };\n\n/** After \"Next month\", the changed digits have rolled to the new value. */\nexport const Changed = {\n  render: () => <Kpi />,\n  flow: () => [{ click: { role: \"button\", name: next() } }],\n};\n\n/** The same change from the keyboard: Tab to the button, Enter. */\nexport const Keyboard = {\n  render: () => <Kpi />,\n  flow: () => [{ press: \"Tab\" }, { press: \"Enter\" }],\n};\n\n/** Under `data-motion=\"reduce\"` the new value is there at once. */\nexport const ReducedMotion = {\n  render: () => <Kpi motion=\"reduce\" />,\n  flow: () => [{ click: { role: \"button\", name: next() } }],\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "formatRollValue",
+        "NumberRoll"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "굴러가는 숫자",
+          "description": "값이 바뀌면 바뀐 자리의 숫자만 새 값으로 굴러가는 숫자. @/lib/format으로 쓰고(만·억, 원), 첫 렌더는 멈춰 있으며, 하나의 값으로 읽히고, 고정폭 숫자를 쓰며, 동작 줄이기에서는 바로 바뀐다"
+        }
+      },
+      "recipe": {
+        "surface": "app",
+        "weight": "light",
+        "loops": false,
+        "needs": [
+          "motion"
+        ]
+      }
+    }
+  }
+}

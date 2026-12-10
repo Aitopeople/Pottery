@@ -26,6 +26,7 @@ export * from "./registry/build.js";
 export * from "./registry/lock.js";
 export * from "./registry/install.js";
 export * from "./registry/provenance.js";
+export * from "./registry/copy.js";
 export * from "./source/jsx.js";
 export * from "./maturity/gates.js";
 
@@ -38,5 +39,7 @@ export * from "./skills/lint.js";
 export * from "./templates/source.js";
 export * from "./templates/recommend.js";
 export * from "./templates/lint.js";
+export * from "./effects/source.js";
+export * from "./effects/copy.js";
 export * from "./skills/install.js";
 export * from "./copy/copy.js";

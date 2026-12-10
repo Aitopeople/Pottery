@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "e37996e3ea294cd10bcde03717752930d2c345513b039cc242aa25bc1e984311"
+    "sha256": "4ab7f2e23c75b12cf8f80f8732694845b848c310e649969b063c1d3cc0a432f8"
   },
   "color": {
     "surface": {
@@ -608,6 +608,127 @@
         }
       }
     },
+    "decor": {
+      "1": {
+        "$type": "color",
+        "$value": "#abc9ff",
+        "$description": "Decorative fill, first hue: the colored areas of a gradient, an effect or an illustration. Body text reads on it; secondary text needs the soft step",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#003baa"
+            },
+            "i18n": {
+              "ko": {
+                "description": "장식 면, 첫째 색상. 그라디언트, 효과, 일러스트의 색 면에 쓴다. 본문 글자는 읽히고, 보조 글자는 soft 단계가 필요하다"
+              }
+            }
+          }
+        }
+      },
+      "2": {
+        "$type": "color",
+        "$value": "#98cdff",
+        "$description": "Decorative fill, second hue: the colored areas of a gradient, an effect or an illustration. Body text reads on it; secondary text needs the soft step",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#004879"
+            },
+            "i18n": {
+              "ko": {
+                "description": "장식 면, 둘째 색상. 그라디언트, 효과, 일러스트의 색 면에 쓴다. 본문 글자는 읽히고, 보조 글자는 soft 단계가 필요하다"
+              }
+            }
+          }
+        }
+      },
+      "3": {
+        "$type": "color",
+        "$value": "#95d6a7",
+        "$description": "Decorative fill, third hue: the colored areas of a gradient, an effect or an illustration. Body text reads on it; secondary text needs the soft step",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#005127"
+            },
+            "i18n": {
+              "ko": {
+                "description": "장식 면, 셋째 색상. 그라디언트, 효과, 일러스트의 색 면에 쓴다. 본문 글자는 읽히고, 보조 글자는 soft 단계가 필요하다"
+              }
+            }
+          }
+        }
+      },
+      "1-soft": {
+        "$type": "color",
+        "$value": "#d8e6ff",
+        "$description": "Soft decorative fill, first hue: a tinted area that body and secondary text both read on",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#00287c"
+            },
+            "i18n": {
+              "ko": {
+                "description": "옅은 장식 면, 첫째 색상. 본문 글자와 보조 글자가 모두 읽히는 색 면"
+              }
+            }
+          }
+        }
+      },
+      "2-soft": {
+        "$type": "color",
+        "$value": "#d0e8ff",
+        "$description": "Soft decorative fill, second hue: a tinted area that body and secondary text both read on",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#003257"
+            },
+            "i18n": {
+              "ko": {
+                "description": "옅은 장식 면, 둘째 색상. 본문 글자와 보조 글자가 모두 읽히는 색 면"
+              }
+            }
+          }
+        }
+      },
+      "3-soft": {
+        "$type": "color",
+        "$value": "#caeed3",
+        "$description": "Soft decorative fill, third hue: a tinted area that body and secondary text both read on",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#00391a"
+            },
+            "i18n": {
+              "ko": {
+                "description": "옅은 장식 면, 셋째 색상. 본문 글자와 보조 글자가 모두 읽히는 색 면"
+              }
+            }
+          }
+        }
+      },
+      "glow": {
+        "$type": "color",
+        "$value": "#1555d1",
+        "$description": "A point of decorative light or ink that stands out from the page in both themes: a pointer light, a trail, a mark. Not a background: text does not read on it",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#7ba9ff"
+            },
+            "i18n": {
+              "ko": {
+                "description": "두 테마 모두에서 페이지 위로 도드라지는 장식용 빛이나 잉크 한 점. 포인터 빛, 자취, 표시에 쓴다. 배경이 아니다. 이 색 위의 글자는 읽히지 않는다"
+              }
+            }
+          }
+        }
+      }
+    },
     "overlay": {
       "$type": "color",
       "$value": "rgb(0 0 0 / 0.4)",
@@ -620,6 +741,23 @@
           "i18n": {
             "ko": {
               "description": "모달 뒤 배경"
+            }
+          }
+        }
+      }
+    },
+    "scrim": {
+      "$type": "color",
+      "$value": "rgb(255 255 255 / 0.8)",
+      "$description": "Veil of the surface color under text that sits over an effect, an image or a gradient, so the text keeps its contrast",
+      "$extensions": {
+        "pottery": {
+          "modes": {
+            "dark": "rgb(12 13 15 / 0.8)"
+          },
+          "i18n": {
+            "ko": {
+              "description": "효과, 이미지, 그라디언트 위에 놓인 글자 아래에 까는 표면색 막. 글자의 대비를 지킨다"
             }
           }
         }
@@ -1406,6 +1544,76 @@
           "i18n": {
             "ko": {
               "description": "드로어·시트처럼 화면 전체가 미끄러지는 이동의 배율. 0이면 페이드만 남음"
+            }
+          }
+        }
+      }
+    },
+    "offset-reveal": {
+      "$type": "dimension",
+      "$value": "24px",
+      "$description": "Distance a scroll reveal travels up into place; recipes only",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "스크롤 등장 요소가 제자리로 올라오는 거리. 레시피 전용"
+            }
+          }
+        }
+      }
+    },
+    "reveal-opacity": {
+      "$type": "number",
+      "$value": "0",
+      "$description": "Opacity a scroll reveal starts from; 1 under reduced motion, so content is never hidden",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "스크롤 등장 요소의 시작 불투명도. 동작 줄이기에서는 1이라 내용이 가려지지 않음"
+            }
+          }
+        }
+      }
+    },
+    "parallax": {
+      "$type": "number",
+      "$value": "1",
+      "$description": "Multiplier for how far decorative parallax layers travel; 0 keeps them still",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "장식용 패럴랙스 레이어가 움직이는 거리의 배율. 0이면 멈춤"
+            }
+          }
+        }
+      }
+    },
+    "magnet": {
+      "$type": "dimension",
+      "$value": "6px",
+      "$description": "Farthest a magnetic element follows the pointer",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "자석 효과 요소가 포인터를 따라가는 최대 거리"
+            }
+          }
+        }
+      }
+    },
+    "tilt": {
+      "$type": "number",
+      "$value": "6",
+      "$description": "Most a tilt card rotates, in degrees (use with calc(var(--motion-tilt) * 1deg))",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "틸트 카드가 기우는 최대 각도(도). calc(var(--motion-tilt) * 1deg)로 씀"
             }
           }
         }

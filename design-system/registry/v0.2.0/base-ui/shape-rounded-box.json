@@ -1,0 +1,77 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "shape-rounded-box",
+  "type": "registry:ui",
+  "title": "Shape: rounded box",
+  "description": "A rectangle with rounded corners as a signed distance: card and window masks, frames",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/shape-rounded-box.ts",
+      "type": "registry:ui",
+      "target": "effects/shape-rounded-box.ts",
+      "content": "import { anchorPreprocess, defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * A rectangle with rounded corners as a signed distance: card and window masks, frames. A shape layer returns the signed distance in CSS px (negative inside); the canvas turns it into a\n * one-device-pixel antialiased edge. Drawn on its own it is white coverage: use it as another layer's `mask`, as a\n * material's `shape`, or combine it with another shape through `with` (smooth union, subtraction, intersection).\n * Spec: effect.md.\n */\nexport const shapeRoundedBox = defineEffect({\n  name: \"shape-rounded-box\",\n  kind: \"shape\",\n  tier: \"T1\",\n  description: { en: \"A rectangle with rounded corners as a signed distance: card and window masks, frames\", ko: \"부호 거리로 그린 모서리가 둥근 사각형. 카드·창 마스크, 프레임\" },\n  mood: [\"geometric\", \"mask\"],\n  props: {\n    center: { type: \"vec2\", default: [0.5, 0.5], bindable: [\"pointer\", \"scroll\", \"intro\"] },\n    size: { type: \"vec2\", default: [0.6, 0.5], bindable: [\"scroll\", \"intro\"], description: { en: \"Width and height; in uv and anchor units, fractions of the frame's width and height\", ko: \"너비와 높이. uv·anchor 단위에서는 프레임 너비·높이에 대한 비율\" } },\n    radius: { type: \"number\", default: 0.06, range: [0, 2048], step: 0.01, bindable: [\"scroll\", \"intro\"], description: { en: \"Corner radius, at most half the shorter side\", ko: \"모서리 반지름. 짧은 변의 절반까지\" } },\n    units: {\n      type: \"enum\",\n      options: [\"uv\", \"px\", \"anchor\"],\n      default: \"uv\",\n      description: {\n        en: \"uv: positions 0–1 over the canvas (y up), sizes as fractions of its shorter side. px: CSS px from the canvas's bottom-left. anchor: the same as uv over the box of the element marked data-effect-anchor=\\\"<id>\\\"\",\n        ko: \"uv: 캔버스 위 0–1 위치(y 위쪽), 크기는 짧은 변에 대한 비율. px: 캔버스 왼쪽 아래 기준 CSS px. anchor: data-effect-anchor=\\\"<id>\\\"가 붙은 요소의 상자 위에서 uv와 같다\",\n      },\n    },\n    with: { type: \"shape\", description: { en: \"Another shape layer's id to combine with\", ko: \"합칠 다른 shape 레이어의 id\" } },\n    combine: { type: \"enum\", options: [\"union\", \"subtract\", \"intersect\"], default: \"union\" },\n    smooth: { type: \"number\", default: 0, range: [0, 400], step: 1, bindable: [\"scroll\", \"intro\"], description: { en: \"Blend width of the combination in CSS px (smin); 0 is a hard edge\", ko: \"합치는 경계의 폭(CSS px, smin). 0이면 딱 떨어진다\" } },\n  },\n  uses: [\"sdf.roundedBox\", \"sdf.smin\"],\n  extra: { frame: { type: \"vec4\" } },\n  preprocess: anchorPreprocess,\n  glsl: /* glsl */ `\n// Positions and sizes are read in a frame: the canvas (uv), canvas px, or the anchored element's box.\nvec4 frame(Ctx c) {\n  return p_units == 2 && x_frame.z > 0.0 ? x_frame : vec4(0.0, 0.0, c.res);\n}\nvec2 place(Ctx c, vec2 v) {\n  vec4 f = frame(c);\n  return p_units == 1 ? v : f.xy + v * f.zw;\n}\nvec2 extent(Ctx c, vec2 v) {\n  vec4 f = frame(c);\n  return p_units == 1 ? v : v * f.zw;\n}\nfloat measure(Ctx c, float v) {\n  vec4 f = frame(c);\n  return p_units == 1 ? v : v * min(f.z, f.w);\n}\n// With another shape: union, subtraction or intersection, smoothed over p_smooth px.\nfloat combine(Ctx c, float d) {\n  float o = p_with(c);\n  if (o > 1e4) return d;\n  float k = max(p_smooth, 1e-3);\n  if (p_combine == 0) return sdf_smin(d, o, k);\n  if (p_combine == 1) return -sdf_smin(-d, o, k);\n  return -sdf_smin(-d, -o, k);\n}\n\nfloat effect(Ctx c) {\n  vec2 hs = 0.5 * extent(c, p_size);\n  float r = min(measure(c, p_radius), min(hs.x, hs.y));\n  return combine(c, sdf_roundedBox(c.px - place(c, p_center), hs, r));\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<ShapeRoundedBox id=\"…\" visible={false} />` inside `<EffectCanvas>`, named by another layer's `mask` or `shape`. */\nexport const ShapeRoundedBox = layer(shapeRoundedBox);\n"
+    },
+    {
+      "path": "effects/shape-rounded-box.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/shape-rounded-box.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { ShapeRoundedBox } from \"./shape-rounded-box\";\n\n// A shape draws nothing worth seeing on its own: these stories cut a slow color field with it (`mask`).\nexport default {\n  title: \"Effects/Shape: rounded box\",\n  tags: [\"immersive\"],\n};\n\n// Two token colors drifting diagonally, so the masked area shows motion and the corners show their antialiasing.\nconst field = defineEffect({\n  name: \"shape-rounded-box-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the shape-rounded-box stories\", ko: \"shape-rounded-box 스토리용 테스트 필드\" },\n  props: { colors: { type: \"colors\", default: [\"--color-primary\", \"--color-graphic-2\"], min: 2, max: 2 } },\n  uses: [\"coord.aspect\", \"color.oklab\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = coord_aspect(c.uv, c.aspect);\n  float t = 0.5 + 0.5 * sin(p.x * 3.0 - p.y * 2.0 + c.time * 0.6);\n  return vec4(color_oklabToLinear(mix(p_colors[0].xyz, p_colors[1].xyz, t)), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\n/** `children` are the canvas's layers; `content` is page content in front of it. */\nconst Panel = (props: { children: ReactNode; content?: ReactNode; className?: string }) => (\n  <div className={`relative h-[18rem] w-full overflow-hidden rounded-xl bg-surface-subtle ${props.className ?? \"\"}`}>\n    <EffectCanvas className=\"absolute inset-0\">{props.children}</EffectCanvas>\n    {props.content}\n  </div>\n);\n\n/** The default box: 0.6 × 0.5 of the canvas, corner radius 0.06 of the shorter side, centred. */\nexport const Default = {\n  render: () => (\n    <Panel>\n      <ShapeRoundedBox id=\"box\" visible={false} />\n      <Field mask=\"box\" />\n    </Panel>\n  ),\n};\n\n/** Under reduced motion the field stops on its still; the box is unchanged. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Panel>\n        <ShapeRoundedBox id=\"box\" visible={false} />\n        <Field mask=\"box\" />\n      </Panel>\n    </div>\n  ),\n};\n\n/** A frame: the field everywhere but a window in the middle (`maskMode=\"invert\"`). */\nexport const Frame = {\n  render: () => (\n    <Panel>\n      <ShapeRoundedBox id=\"frame\" visible={false} size={[0.86, 0.76]} radius={0.08} />\n      <Field mask=\"frame\" maskMode=\"invert\" />\n    </Panel>\n  ),\n};\n\nconst card = {\n  title: sample({ en: \"Quarterly report\", ko: \"분기 보고서\" }),\n  body: sample({ en: \"The field fills the card's own box, corners included.\", ko: \"필드가 카드의 상자를 모서리까지 그대로 채운다.\" }),\n};\n\n/**\n * `units=\"anchor\"`: the box covers the card marked `data-effect-anchor=\"card\"`, wherever the layout puts it. The\n * field here is the primary pair, so `text-on-primary` reads on it.\n */\nexport const Anchored = {\n  render: () => (\n    <Panel\n      className=\"flex items-center justify-center p-xl\"\n      content={\n        <div data-effect-anchor=\"card\" className=\"relative flex max-w-(--container-sm) flex-col gap-xs rounded-lg p-lg text-on-primary\">\n          <p className=\"text-heading-sm font-semibold\">{card.title}</p>\n          <p className=\"text-body-md\">{card.body}</p>\n        </div>\n      }\n    >\n      <ShapeRoundedBox id=\"card\" visible={false} units=\"anchor\" size={[1, 1]} radius={0.12} />\n      <Field mask=\"card\" colors={[\"--color-primary\", \"--color-primary-hover\"]} />\n    </Panel>\n  ),\n};\n\n/** The corners round from square into a pill as the canvas passes through the viewport (the radius stops at half the shorter side). */\nexport const ScrollBound = {\n  render: () => (\n    <Panel>\n      <ShapeRoundedBox id=\"open\" visible={false} size={[0.8, 0.4]} radius={{ bind: \"scroll\", to: [0, 0.4] }} />\n      <Field mask=\"open\" />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "shapeRoundedBox",
+        "ShapeRoundedBox"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "도형: 둥근 상자",
+          "description": "부호 거리로 그린 모서리가 둥근 사각형. 카드·창 마스크, 프레임"
+        }
+      },
+      "effect": {
+        "kind": "shape",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "geometric",
+          "mask"
+        ],
+        "bindable": {
+          "center": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "size": [
+            "scroll",
+            "intro"
+          ],
+          "radius": [
+            "scroll",
+            "intro"
+          ],
+          "smooth": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.roundedBox",
+          "sdf.smin"
+        ]
+      }
+    }
+  }
+}

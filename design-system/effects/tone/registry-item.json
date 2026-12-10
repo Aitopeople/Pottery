@@ -1,0 +1,30 @@
+{
+  "name": "tone",
+  "title": "Tone",
+  "description": "Exposure, contrast and saturation of the layers below, with an optional tone map",
+  "i18n": {
+    "ko": {
+      "title": "톤",
+      "description": "아래 레이어의 노출, 대비, 채도를 고치고 필요하면 톤맵을 건다"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "tone.ts", "target": "effects/tone.ts", "type": "registry:ui" },
+    { "path": "tone.stories.tsx", "target": "effects/tone.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "pointwise",
+      "tier": "T0",
+      "passes": 1,
+      "mood": ["cinematic", "muted", "vivid", "finish"],
+      "bindable": {},
+      "uses": ["color.oklab", "finish.tonemap"]
+    }
+  }
+}

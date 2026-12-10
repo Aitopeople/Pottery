@@ -3,14 +3,16 @@ import { loadCopyRules, type CopyRules } from "../copy/copy.js";
 import { dirname, join } from "node:path";
 import { loadConfig, type ResolvedConfig } from "../config.js";
 import { installedFiles, readLock, type Lockfile } from "../registry/lock.js";
+import { readCopyProvenance } from "../registry/provenance.js";
 import { coreMessages } from "../i18n/index.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource, TOKEN_FILES } from "../tokens/source.js";
 import type { DefinitionGroup, Overrides, Seeds, TokenSet } from "../tokens/types.js";
 import { fileStamp, gitHeadId, StampCache } from "../cache.js";
-import { findFiles, gitShowHead, parseJson, toPosix, writeFileAtomic } from "../util.js";
+import { findFiles, gitShowHead, matchesAny, parseJson, toPosix, writeFileAtomic } from "../util.js";
 import { checkCss, collectDeclaredVars, type CheckContext } from "./css.js";
 import { applyIgnores, isSuppressed, type IgnoreComment } from "./exceptions.js";
+import { immersiveScope, loadImmersiveIndex, MOTION_CONFIG, type ImmersiveIndex } from "./immersive.js";
 import { loadDriftRules, type DriftRules } from "./rules.js";
 import { parseSpecRules, type SpecRules } from "./suggest.js";
 import { buildThemeIndex, type ThemeIndex } from "./theme.js";
@@ -71,6 +73,7 @@ export interface CheckEnvironment {
   spec: SpecRules;
   usage: UsageIndex;
   copy: CopyRules;
+  immersive: ImmersiveIndex;
 }
 
 export async function loadCheckEnvironment(root: string, config?: ResolvedConfig): Promise<CheckEnvironment> {
@@ -84,7 +87,15 @@ export async function loadCheckEnvironment(root: string, config?: ResolvedConfig
     spec: loadSpecRules(cfg.systemDir),
     usage: loadUsageIndex(cfg.systemDir),
     copy: loadCopyRules(cfg.systemDir, cfg.raw.copy),
+    immersive: loadImmersiveIndex(cfg.systemDir),
   };
+}
+
+/** The item a path under the components folder belongs to: `button`, or `grain` for `effects/grain` and `recipes/<name>`. */
+export function itemOfPath(path: string): string | undefined {
+  const [first, second] = path.split("/");
+  if ((first === "effects" || first === "recipes") && second) return second.replace(/\.[cm]?[jt]sx?$/, "");
+  return first || undefined;
 }
 
 function componentFromImport(source: string, config: ResolvedConfig): string | undefined {
@@ -92,9 +103,34 @@ function componentFromImport(source: string, config: ResolvedConfig): string | u
   const prefixes = [config.components.alias, dir, dir.replace(/^src\//, "@/")];
   for (const prefix of prefixes) {
     const idx = source.indexOf(prefix);
-    if (idx >= 0) return source.slice(idx + prefix.length).replace(/^\//, "").split("/")[0] || undefined;
+    if (idx >= 0) return itemOfPath(source.slice(idx + prefix.length).replace(/^\//, ""));
   }
   return undefined;
+}
+
+const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
+
+/**
+ * Files under the components folder that started as a copy (`pottery add <name> --as <new-name>`), and the
+ * items they make up. A copy is the product's own code (registry/provenance.ts, `copyLine`): it is checked as
+ * product code, and importing it does not make an element a design-system component, so the usage rules
+ * (layout-only-classname, no-reach-in-selectors, composition) leave it to the product. Only files pottery.lock
+ * does not record are read.
+ */
+function projectCopies(config: ResolvedConfig, installed: Set<string>, session?: CheckSession): { files: Set<string>; items: Set<string> } {
+  const dir = toPosix(config.components.dir).replace(/^\.\//, "");
+  const files = new Set<string>();
+  const items = new Set<string>();
+  for (const file of findFiles(config.root, [`${dir}/**/*.{ts,tsx,js,jsx}`], [])) {
+    if (installed.has(file)) continue;
+    const abs = join(config.root, file);
+    const isCopy = () => readCopyProvenance(readFileSync(abs, "utf8")) !== undefined;
+    if (!(session ? session.copies.get(abs, isCopy) : isCopy())) continue;
+    files.add(file);
+    const item = itemOfPath(file.slice(dir.length + 1));
+    if (item) items.add(item.replace(SOURCE_FILE, ""));
+  }
+  return { files, items };
 }
 
 export async function runCheck(options: CheckOptions): Promise<CheckReport> {
@@ -123,6 +159,8 @@ export class CheckSession {
   private envVersion = 0;
   private readonly results = new Map<string, { stamp: string; env: number; vars: string; analysis: FileAnalysis | undefined }>();
   /** @internal */ readonly cssVars = new StampCache<string[]>();
+  /** @internal */ readonly motionConfig = new StampCache<boolean>();
+  /** @internal */ readonly copies = new StampCache<boolean>();
 
   async environment(config: ResolvedConfig): Promise<CheckEnvironment> {
     const key = environmentKey(config.systemDir);
@@ -147,6 +185,8 @@ export class CheckSession {
   prune(keep: Set<string>): void {
     for (const abs of this.results.keys()) if (!keep.has(abs)) this.results.delete(abs);
     this.cssVars.prune(keep);
+    this.motionConfig.prune(keep);
+    this.copies.prune(keep);
   }
 }
 
@@ -192,12 +232,16 @@ function analyze(code: string, ctx: CheckContext): FileAnalysis | undefined {
 }
 
 export function runCheckWith(env: CheckEnvironment, only?: string[], session?: CheckSession): CheckReport {
-  const { config, theme, rules, spec, usage, copy } = env;
-  const componentOf = (source: string) => componentFromImport(source, config);
+  const { config, theme, rules, spec, usage, copy, immersive } = env;
   const root = config.root;
   const files = only ?? findFiles(root, config.drift.include, config.drift.exclude);
   const lock = readLock(root);
   const installed = installedFiles(lock);
+  const copies = projectCopies(config, installed, session);
+  const componentOf = (source: string) => {
+    const item = componentFromImport(source, config);
+    return item !== undefined && copies.items.has(item) ? undefined : item;
+  };
 
   const localVars = new Set<string>();
   const cssFiles = findFiles(root, ["**/*.css"], config.drift.exclude).map((f) => join(root, f));
@@ -209,15 +253,17 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     };
     for (const v of session ? session.cssVars.get(abs, declared) : declared()) localVars.add(v);
   }
-  // A new or removed project variable can change verdicts in any file, so it is part of each file's key.
-  const varsKey = session ? [...localVars].sort().join(",") : "";
+  // A new or removed project variable can change verdicts in any file, and so can a new or removed copy
+  // (what it exports stops or starts being a design-system component), so both are part of each file's key.
+  const varsKey = session ? `${[...localVars].sort().join(",")}|${[...copies.items].sort().join(",")}` : "";
 
   const reports: FileReport[] = [];
   const allTokens = new Set<string>();
   for (const file of files) {
     const abs = join(root, file);
-    const inSystem = installed.has(file) || file.startsWith(`${config.components.dir}/`);
-    const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage, inSystem, copy };
+    const inSystem = installed.has(file) || (file.startsWith(`${config.components.dir}/`) && !copies.files.has(file));
+    const appScreen = config.drift.appPaths.length > 0 && matchesAny(file, config.drift.appPaths);
+    const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen };
     const compute = () => analyze(readFileSync(abs, "utf8"), ctx);
     const cached = session ? session.analysis(abs, varsKey, compute) : compute();
     const report: FileReport = { file, findings: [], review: [], components: [], tokens: [] };
@@ -235,7 +281,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
         // Dynamic class lookups inside installed components are the design system's own code, reviewed upstream.
         report.review = installed.has(file) ? [] : out.review;
         report.tokens = [...out.tokens];
-        report.components = [...new Set(out.imports.map((i) => componentFromImport(i.source, config)).filter((c): c is string => !!c))];
+        report.components = [...new Set(out.imports.map((i) => componentOf(i.source)).filter((c): c is string => !!c))];
         // Product code (not the installed components themselves) importing an immature or retired component.
         if (!installed.has(file)) {
           const maturity = maturityFindings(file, out.imports, config, lock, rules);
@@ -247,6 +293,10 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     }
     for (const t of report.tokens) allTokens.add(t);
     reports.push(report);
+  }
+  // motion-config-reduced is about the project: drop it everywhere when any file renders the config.
+  if (reports.some((r) => r.findings.some((f) => f.rule === "motion-config-reduced")) && projectRendersMotionConfig(root, config, session)) {
+    for (const r of reports) r.findings = r.findings.filter((f) => f.rule !== "motion-config-reduced");
   }
   // A full run knows every file in scope: forget the rest (deleted or excluded files).
   if (session && !only) session.prune(new Set([...files.map((f) => join(root, f)), ...cssFiles]));
@@ -274,6 +324,20 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
       review: reports.reduce((n, r) => n + r.review.length, 0),
     },
   };
+}
+
+/**
+ * Whether any source file renders `<PotteryMotionConfig>` or `<MotionConfig reducedMotion=…>`. Every source
+ * file is read, not only the ones being checked, since the provider usually sits in the app's root. The
+ * motion base, which defines PotteryMotionConfig, and recipes, which wrap only themselves, do not count.
+ */
+function projectRendersMotionConfig(root: string, config: ResolvedConfig, session?: CheckSession): boolean {
+  const sources = findFiles(root, config.drift.include, config.drift.exclude).filter((f) => /\.(tsx|jsx|ts|js)$/.test(f) && !immersiveScope(f));
+  return sources.some((f) => {
+    const abs = join(root, f);
+    const test = () => MOTION_CONFIG.test(readFileSync(abs, "utf8"));
+    return session ? session.motionConfig.get(abs, test) : test();
+  });
 }
 
 // --- Baseline --------------------------------------------------------------------------------

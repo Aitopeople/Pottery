@@ -2,20 +2,22 @@ import { toMs, toPx } from "../drift/suggest.js";
 import { localized } from "../i18n/index.js";
 import { colorDistance, colorKey } from "../tokens/color.js";
 import type { ResolvedToken } from "../tokens/types.js";
-import type { CatalogComponent, CatalogTemplate, FindCatalog } from "./catalog.js";
+import type { CatalogComponent, CatalogEffect, CatalogRecipe, CatalogTemplate, FindCatalog } from "./catalog.js";
 import { EN_SYNONYMS, KO_GLOSSARY, stripParticle } from "./glossary.js";
 import { HIDDEN_NAMESPACES, NAMESPACE_USAGE, tokenForms, tokenWrite } from "./usage.js";
 
-export type FindKind = "token" | "component" | "template";
+export type FindKind = "token" | "component" | "template" | "effect" | "recipe";
 
 export interface FindHit {
   kind: FindKind;
-  /** Token path, component name or template name. */
+  /** Token path, or the name of a component, template, effect or recipe. */
   id: string;
   /** What to write: a utility, a variable form, an import line, or for a template the command that installs it. */
   write: string;
-  /** Other forms of the same token (`text-primary` next to `bg-primary`). */
+  /** Other forms of the same token (`text-primary` next to `bg-primary`); for a component, what else the same file exports. */
   also?: string[];
+  /** Components that ship several lib files: every file's import path and its exports (`@/lib/format` → `formatMoney`, …). */
+  modules?: Record<string, string[]>;
   /** In the current language, falling back to English. */
   description?: string;
   /** Text search: the sum of each query word's best match. Value lookup: 1 when equal, falling to 0.5 at the tolerance. */
@@ -36,6 +38,10 @@ export interface FindHit {
   maturity?: string;
   /** Templates: the question the page answers, in the current language. */
   question?: string;
+  /** Effects: the layer kind, the tier, mood tags and the props that take bindings. */
+  effect?: { kind: string; tier: string; mood: string[]; bindable: Record<string, string[]> };
+  /** Recipes: the surface it is for, its weight and whether it moves on its own. */
+  recipe?: { surface: string; weight: string; loops: boolean };
 }
 
 export interface FindResult {
@@ -115,6 +121,8 @@ export interface Doc {
   token?: ResolvedToken;
   component?: CatalogComponent;
   template?: CatalogTemplate;
+  effect?: CatalogEffect;
+  recipe?: CatalogRecipe;
 }
 
 const words = (...texts: (string | undefined)[]) => new Set(texts.flatMap((t) => (t ? tokenize(t).map(singular) : [])));
@@ -158,6 +166,33 @@ function componentDoc(component: CatalogComponent): Doc {
 }
 
 const koText = (...texts: (string | undefined)[]) => korean(texts.filter(Boolean).join("\n") || undefined);
+
+/**
+ * An effect's or a recipe's searchable fields: like a component's, plus what the agent filters by (an
+ * effect's mood tags and kind, a recipe's surface) at a keyword's weight.
+ */
+function catalogItemDoc(kind: "effect" | "recipe", item: CatalogEffect | CatalogRecipe, tags: string[]): Doc {
+  const ko = item.i18n?.ko;
+  return {
+    kind,
+    id: item.name,
+    nameWords: tokenize(item.name).map(singular),
+    fields: [
+      { words: words(item.name), weight: WEIGHT.name },
+      { words: words(item.title, ko?.title), weight: WEIGHT.title, ...koText(ko?.title) },
+      { words: words(...item.exports), weight: WEIGHT.exports },
+      { words: words(...tags), weight: WEIGHT.keywords },
+      { words: words(item.description, ko?.description), weight: WEIGHT.description, ...koText(ko?.description) },
+      { words: words(item.spec.en, item.spec.ko), weight: WEIGHT.spec, ...korean(item.spec.ko) },
+    ],
+    exact: new Set([item.name, item.title, ...item.exports].map((f) => f.toLowerCase())),
+    deprecated: item.maturity === "deprecated",
+    ...(kind === "effect" ? { effect: item as CatalogEffect } : { recipe: item as CatalogRecipe }),
+  };
+}
+
+const effectDoc = (effect: CatalogEffect) => catalogItemDoc("effect", effect, [...effect.effect.mood, effect.effect.kind, "effect", "shader"]);
+const recipeDoc = (recipe: CatalogRecipe) => catalogItemDoc("recipe", recipe, [recipe.recipe.surface, "recipe"]);
 
 /**
  * A template's searchable fields. `notFor: false` leaves out what the template is not for: `pottery
@@ -258,13 +293,30 @@ function tokenHit(token: ResolvedToken, score: number, hints: string[], locale?:
   };
 }
 
-function componentHit(component: CatalogComponent, alias: string, score: number, locale?: "en" | "ko"): FindHit {
-  const names = component.exports.length ? component.exports.slice(0, 1).join(", ") : component.title;
+/**
+ * The import line of a component. A component file is `<alias>/<name>`. An export of a lib file is imported
+ * from that file under `@/lib` (`cn` from `@/lib/utils`, `formatMoney` from `@/lib/format`), and since one
+ * item can ship several lib files, the line names the export the query asked for.
+ */
+function componentHit(component: CatalogComponent, alias: string, score: number, locale?: "en" | "ko", hints: string[] = []): FindHit {
+  const modules = Object.entries(component.modules ?? {});
+  const inLib = new Set(modules.flatMap(([, names]) => names));
+  const asked = new Set(hints);
+  // How many of the name's words the query has: "money format" is `formatMoney` (2), not `formatLocale` (1).
+  const matched = (name: string) => (asked.has(name.toLowerCase()) ? Infinity : tokenize(name).filter((w) => asked.has(w) || asked.has(singular(w))).length);
+  // A lib item has no one main export: `utils` is `cn`, but a search for money wants `formatMoney`. Ties keep the declared order.
+  const best = component.exports.filter((e) => inLib.has(e)).reduce<{ name?: string; n: number }>((b, e) => (matched(e) > b.n ? { name: e, n: matched(e) } : b), { n: 0 });
+  const first = best.name ?? component.exports[0];
+  const home = first === undefined ? undefined : modules.find(([, names]) => names.includes(first));
+  const from = home ? home[0] : `${alias}/${component.name}`;
+  // From a lib file: what else that file gives. Otherwise the component's other exports, without the lib ones.
+  const also = (home ? home[1] : component.exports.filter((e) => !inLib.has(e))).filter((e) => e !== first);
   return {
     kind: "component",
     id: component.name,
-    write: `import { ${names} } from "${alias}/${component.name}"`,
-    ...(component.exports.length > 1 ? { also: component.exports.slice(1) } : {}),
+    write: `import { ${first ?? component.title} } from "${from}"`,
+    ...(also.length ? { also } : {}),
+    ...(modules.length > 1 ? { modules: component.modules } : {}),
     description: localized(component.description, component.i18n, "description", locale),
     score,
     installed: component.installed,
@@ -288,6 +340,26 @@ function templateHit(template: CatalogTemplate, score: number, locale?: "en" | "
   };
 }
 
+/** An effect or a recipe: the import line of its component (the PascalCase export), from its folder under the alias. */
+function catalogItemHit(kind: "effect" | "recipe", item: CatalogEffect | CatalogRecipe, alias: string, score: number, locale?: "en" | "ko"): FindHit {
+  const main = item.exports.find((e) => /^[A-Z]/.test(e)) ?? item.exports[0];
+  const folder = kind === "effect" ? "effects" : "recipes";
+  const effect = kind === "effect" ? (item as CatalogEffect).effect : undefined;
+  const recipe = kind === "recipe" ? (item as CatalogRecipe).recipe : undefined;
+  return {
+    kind,
+    id: item.name,
+    write: main ? `import { ${main} } from "${alias}/${folder}/${item.name}"` : `pottery add ${item.name}`,
+    description: localized(item.description, item.i18n, "description", locale),
+    score,
+    installed: item.installed,
+    ...(item.maturity ? { maturity: item.maturity } : {}),
+    ...(item.maturity === "deprecated" ? { deprecated: true } : {}),
+    ...(effect ? { effect: { kind: effect.kind, tier: effect.tier, mood: effect.mood, bindable: effect.bindable } } : {}),
+    ...(recipe ? { recipe: { surface: recipe.surface, weight: recipe.weight, loops: recipe.loops } } : {}),
+  };
+}
+
 function ambiguity(hits: { id: string; score: number }[]): Pick<FindResult, "ambiguous" | "alternatives"> {
   if (hits.length < 2 || hits[0].score <= 0) return { ambiguous: false, alternatives: [] };
   const floor = hits[0].score * AMBIGUITY_RATIO;
@@ -295,7 +367,7 @@ function ambiguity(hits: { id: string; score: number }[]): Pick<FindResult, "amb
   return { ambiguous: true, alternatives: hits.filter((h) => h.score >= floor).map((h) => h.id) };
 }
 
-/** Search tokens, components and page templates by words, in English or Korean. */
+/** Search tokens, components, page templates, effects and recipes by words, in English or Korean. */
 export function find(catalog: FindCatalog, query: string, options: FindOptions = {}): FindResult {
   if (options.value !== undefined) return findByValue(catalog, options.value, { ...options, query });
   const limit = options.limit ?? 8;
@@ -307,9 +379,11 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
     ...(wants("token") ? catalog.tokens.filter((t) => !HIDDEN_NAMESPACES.has(t.namespace)).map(tokenDoc) : []),
     ...(wants("component") ? catalog.components.map(componentDoc) : []),
     ...(wants("template") ? (catalog.templates ?? []).map((t) => templateDoc(t)) : []),
+    ...(wants("effect") ? (catalog.effects ?? []).map(effectDoc) : []),
+    ...(wants("recipe") ? (catalog.recipes ?? []).map(recipeDoc) : []),
   ];
   // Ties keep catalog order (the sort is stable): tokens as the design system defines them, then
-  // components, then templates.
+  // components, templates, effects and recipes.
   const ranked = docs
     .map((doc) => ({ id: doc.id, doc, score: scoreDoc(doc, parsed, whole) }))
     .filter((x) => x.score > 0)
@@ -321,7 +395,11 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
         ? tokenHit(doc.token, score, hints, options.locale)
         : doc.template
           ? templateHit(doc.template, score, options.locale)
-          : componentHit(doc.component!, catalog.alias, score, options.locale),
+          : doc.effect
+            ? catalogItemHit("effect", doc.effect, catalog.alias, score, options.locale)
+            : doc.recipe
+              ? catalogItemHit("recipe", doc.recipe, catalog.alias, score, options.locale)
+              : componentHit(doc.component!, catalog.alias, score, options.locale, hints),
     );
   // Judged on the full ranking, so --limit 1 still says when the pick was a coin toss.
   return { query, ...(options.kind ? { kind: options.kind } : {}), ...ambiguity(ranked), hits };

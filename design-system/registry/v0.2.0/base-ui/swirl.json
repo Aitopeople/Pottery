@@ -1,0 +1,69 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "swirl",
+  "type": "registry:ui",
+  "title": "Swirl",
+  "description": "Twists the layers below around a center, or wraps them into polar coordinates",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/swirl.ts",
+      "type": "registry:ui",
+      "target": "effects/swirl.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Swirl: turns the layers below around a center by an angle that is largest at the center and falls to zero\n * at `radius`, like stirred paint. `polar` mode instead wraps the layers below around the center: their\n * horizontal axis becomes the angle and their vertical axis the distance, with `amount` twisting the result.\n * A warp, folded into the shader of the layers below. Static unless `amount` is bound. Spec: effect.md.\n */\nexport const swirl = defineEffect({\n  name: \"swirl\",\n  kind: \"warp\",\n  tier: \"T1\",\n  description: { en: \"Twists the layers below around a center, or wraps them into polar coordinates\", ko: \"아래 레이어를 한 점을 중심으로 비틀거나 극좌표로 감는다\" },\n  mood: [\"psychedelic\", \"playful\", \"bold\", \"motion\"],\n  props: {\n    mode: { type: \"enum\", options: [\"swirl\", \"polar\"], default: \"swirl\", compileTime: true },\n    amount: { type: \"number\", default: 1.5, range: [-6, 6], step: 0.05, bindable: [\"time\", \"pointer\", \"scroll\", \"intro\"] },\n    radius: { type: \"number\", default: 0.6, range: [0.05, 1.5], step: 0.01 },\n    center: { type: \"vec2\", default: [0.5, 0.5], range: [0, 1] },\n  },\n  uses: [\"coord.aspect\", \"coord.rotate2\", \"coord.polar\"],\n  glsl: /* glsl */ `\nconst int SWIRL = 0;\nconst float TAU = 6.2831853;\n\nvec2 effect(Ctx c, vec2 uv) {\n  vec2 o = coord_aspect(p_center, c.aspect);\n  vec2 d = coord_aspect(uv, c.aspect) - o;\n  if (p_mode == SWIRL) {\n    // A smooth falloff (1 - r/R)², so the edge of the swirl leaves the image untouched without a seam.\n    float f = 1.0 - clamp(length(d) / p_radius, 0.0, 1.0);\n    return coord_aspectInverse(o + coord_rotate2(d, p_amount * f * f), c.aspect);\n  }\n  // Polar: angle → x, distance / radius → y, twisted by amount. Around one turn x runs 0 → 1 → 0, a\n  // mirror, so the layers below meet themselves without a seam.\n  vec2 ra = coord_polar(d);\n  float turn = fract(ra.y / TAU + 0.5 + p_amount * 0.1 * ra.x / p_radius);\n  float x = 1.0 - abs(2.0 * turn - 1.0);\n  return vec2(x, clamp(ra.x / p_radius, 0.0, 1.0));\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<Swirl amount={1.5} />` inside `<EffectCanvas>`, above the layers it twists. */\nexport const Swirl = layer(swirl);\n"
+    },
+    {
+      "path": "effects/swirl.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/swirl.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { Swirl } from \"./swirl\";\n\n// Decorative panels: the swirl twists a striped field drawn under a heading on a card.\nexport default {\n  title: \"Effects/Swirl\",\n  tags: [\"immersive\"],\n};\n\n// Slowly moving diagonal stripes and a soft blob: hard edges, so a warp or a gather shows. A filter changes what is below it, so the stories draw this field first.\nconst field = defineEffect({\n  name: \"swirl-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the swirl stories\", ko: \"swirl 스토리용 테스트 필드\" },\n  props: { colors: { type: \"colors\", default: [\"--color-surface-inverse\", \"--color-primary\", \"--color-graphic-2\"], min: 3, max: 3 } },\n  uses: [\"coord.aspect\", \"color.oklab\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = coord_aspect(c.uv, c.aspect);\n  float s = smoothstep(0.45, 0.55, 0.5 + 0.5 * sin((p.x + p.y) * 28.0 + c.time * 0.6));\n  vec2 b = vec2(0.25 * sin(c.time * 0.3), 0.1 * cos(c.time * 0.4));\n  vec3 lab = mix(p_colors[0].xyz, p_colors[1].xyz, s);\n  lab = mix(lab, p_colors[2].xyz, exp(-9.0 * dot(p - b, p - b)));\n  return vec4(color_oklabToLinear(lab), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\nconst heading = sample({ en: \"Stirred around the center\", ko: \"가운데를 중심으로 휘저었다\" });\n\n/** The field and the filter fill a panel; the heading sits on a card in front, as a hero's title would. */\nfunction Stage({ children }: { children: ReactNode }) {\n  return (\n    <section className=\"relative isolate flex aspect-16/9 w-full items-center justify-center overflow-hidden rounded-lg bg-surface-subtle p-lg\">\n      <EffectCanvas className=\"absolute inset-0\">\n        <Field />\n        {children}\n      </EffectCanvas>\n      <h2 className=\"relative rounded-md bg-surface px-md py-sm text-center text-heading-lg text-fg\">{heading}</h2>\n    </section>\n  );\n}\n\n/** The default: a turn of 1.5 radians at the center, falling to none at 0.6 of the short side. */\nexport const Default = {\n  render: () => (\n    <Stage>\n      <Swirl />\n    </Stage>\n  ),\n};\n\n/** `polar`: the field wrapped around the center, mirrored once so it meets itself without a seam. */\nexport const Polar = {\n  render: () => (\n    <Stage>\n      <Swirl mode=\"polar\" radius={0.7} amount={2} />\n    </Stage>\n  ),\n};\n\n/** A stronger turn over the whole canvas, the other way. */\nexport const Wide = {\n  render: () => (\n    <Stage>\n      <Swirl amount={-4} radius={1.2} />\n    </Stage>\n  ),\n};\n\n/** `amount` bound to time: the swirl keeps winding up, slowly. */\nexport const Spinning = {\n  render: () => (\n    <Stage>\n      <Swirl amount={{ bind: \"time\", speed: 0.4 }} />\n    </Stage>\n  ),\n};\n\n/** The twist builds as the canvas passes through the viewport. */\nexport const ScrollTwist = {\n  render: () => (\n    <Stage>\n      <Swirl amount={{ bind: \"scroll\", to: [0, 4] }} />\n    </Stage>\n  ),\n};\n\n/** Under reduced motion the canvas shows its still and never moves on its own. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Stage>\n        <Swirl />\n      </Stage>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "swirl",
+        "Swirl"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "소용돌이",
+          "description": "아래 레이어를 한 점을 중심으로 비틀거나 극좌표로 감는다"
+        }
+      },
+      "effect": {
+        "kind": "warp",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "psychedelic",
+          "playful",
+          "bold",
+          "motion"
+        ],
+        "bindable": {
+          "amount": [
+            "time",
+            "pointer",
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "coord.rotate2",
+          "coord.polar"
+        ]
+      }
+    }
+  }
+}

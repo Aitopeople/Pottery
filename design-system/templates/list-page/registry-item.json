@@ -42,7 +42,7 @@
     "maturity": { "base-ui": "experimental" },
     "template": {
       "question": "Which records are there, and what can I do with them?",
-      "keywords": ["list", "table", "records", "index", "search", "filter", "목록", "테이블", "리스트", "검색", "필터"],
+      "keywords": ["list", "table", "records", "index", "search", "filter", "목록", "테이블", "리스트", "검색", "필터", "내역", "조회"],
       "notFor": [
         { "when": "one record's detail and what happens to it next", "instead": "detail-page" },
         { "when": "creating or editing one record", "instead": "form-page" },

@@ -7,7 +7,8 @@ import { resolveRules } from "./rules.js";
 import { buildThemeIndex } from "./theme.js";
 import { checkTsx } from "./tsx.js";
 import type { RuleId } from "./types.js";
-import { isReachIn, loadUsageIndex, restyleGroup, type UsageIndex } from "./usage.js";
+import { defaultComponentOf, isReachIn, loadUsageIndex, restyleGroup, type UsageIndex } from "./usage.js";
+import { itemOfPath } from "./engine.js";
 
 const systemDir = resolve(import.meta.dirname, "../../../../design-system");
 const theme = buildThemeIndex(generateTokens(readTokenSource(systemDir)));
@@ -254,5 +255,17 @@ describe("removal before a token swap on a design-system component", () => {
     const raw = `export const A = () => <td className="p-[16px]">x</td>;\n`;
     const hit = checkTsx(raw, ctx({ spec: new Map([["td", new Map([["padding", "spacing.md"]])]]) })).findings.find((f) => f.rule === "arbitrary-value")!;
     expect(hit.candidates![0]).toMatchObject({ replacement: "p-md", recommended: true });
+  });
+});
+
+describe("the item an import belongs to", () => {
+  it("is the component, or the effect or recipe one folder down", () => {
+    expect(defaultComponentOf("@/components/ui/button")).toBe("button");
+    expect(defaultComponentOf("@/components/ui/effects/grain")).toBe("grain");
+    expect(defaultComponentOf("@/components/ui/recipes/scroll-progress")).toBe("scroll-progress");
+    expect(defaultComponentOf("@/lib/effects")).toBeUndefined();
+    expect(itemOfPath("effects/grain.ts")).toBe("grain");
+    expect(itemOfPath("recipes/scene-expand")).toBe("scene-expand");
+    expect(itemOfPath("card/card")).toBe("card");
   });
 });

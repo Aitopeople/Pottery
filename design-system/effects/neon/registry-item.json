@@ -1,0 +1,62 @@
+{
+  "name": "neon",
+  "title": "Neon",
+  "description": "A neon tube along a shape's outline: white-hot core, colored halo, optional flicker",
+  "i18n": {
+    "ko": {
+      "title": "네온",
+      "description": "도형 윤곽을 따라 켜진 네온관. 하얗게 달아오른 코어, 색이 있는 헤일로, 선택적 깜빡임"
+    }
+  },
+  "registryDependencies": [
+    "effects",
+    "shape-rounded-box",
+    "text-mask"
+  ],
+  "files": [
+    {
+      "path": "neon.ts",
+      "target": "effects/neon.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "neon.stories.tsx",
+      "target": "effects/neon.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": [
+        "night",
+        "retro",
+        "bold",
+        "glow"
+      ],
+      "bindable": {
+        "glow": [
+          "scroll",
+          "intro",
+          "pointer"
+        ],
+        "intensity": [
+          "scroll",
+          "intro",
+          "pointer"
+        ]
+      },
+      "uses": [
+        "sdf.aastep",
+        "color.oklab",
+        "noise.hash"
+      ]
+    }
+  }
+}

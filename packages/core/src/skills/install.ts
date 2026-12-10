@@ -55,10 +55,21 @@ function emptyLock(): Lockfile {
   return { registry: { source: "", version: "" }, components: {} };
 }
 
+/** The folder a skill's file was installed into: `.agents/skills/pottery/SKILL.md` → `.agents/skills`. */
+const skillDirOf = (rel: string, name: string) => rel.slice(0, rel.lastIndexOf(`/${name}/`));
+
+/** Every folder a skill is installed in, from its files in pottery.lock. */
+function skillDirs(files: Record<string, string>, name: string): string[] {
+  return [...new Set(Object.keys(files).map((rel) => skillDirOf(rel, name)))];
+}
+
 /**
  * Copy skills into the project, the way `pottery add` copies components: each file is recorded in
  * pottery.lock with its hash and the untouched copy goes to .pottery/base/, so a later update replaces
  * only files nobody edited. `names` defaults to every shipped skill.
+ *
+ * `dir` adds a copy for another agent: a skill already in `.claude/skills` stays there when it is also
+ * installed into `.agents/skills`, and pottery.lock lists the files of both.
  */
 export function installSkills(root: string, source: SkillSource, options: { names?: string[]; dir?: string; overwrite?: boolean } = {}): SkillsResult {
   const available = availableSkills(source);
@@ -71,7 +82,9 @@ export function installSkills(root: string, source: SkillSource, options: { name
 
   for (const name of names) {
     const previous = skills[name];
-    const files: Record<string, string> = {};
+    const here = (rel: string) => rel.startsWith(`${target}/${name}/`);
+    // Copies in other folders are not this call's to touch: they stay on disk and in the lock.
+    const files: Record<string, string> = Object.fromEntries(Object.entries(previous?.files ?? {}).filter(([rel]) => !here(rel)));
     const written: string[] = [];
     for (const file of listFiles(join(source.dir, name))) {
       const rel = `${target}/${name}/${file}`;
@@ -97,7 +110,7 @@ export function installSkills(root: string, source: SkillSource, options: { name
       files[rel] = sha256(content);
       if (lockedHash !== files[rel]) written.push(rel);
     }
-    // A file the new version dropped goes too, unless someone edited it.
+    // A file the new version dropped from this folder goes too, unless someone edited it.
     for (const [rel, hash] of Object.entries(previous?.files ?? {})) {
       if (rel in files) continue;
       const abs = join(root, rel);
@@ -131,12 +144,11 @@ export function updateSkills(root: string, source: SkillSource, options: { names
   const names = options.names?.length ? options.names : installed;
   const result: SkillsResult = { installed: [], skipped: [], removed: [] };
   if (!names.length) return result;
-  // Each skill keeps the folder it was installed into.
+  // Each skill is updated in every folder it was installed into.
   const byDir = new Map<string, string[]>();
   for (const name of names) {
-    const first = Object.keys(lock?.skills?.[name]?.files ?? {})[0];
-    const dir = first ? first.slice(0, first.lastIndexOf(`/${name}/`)) : DEFAULT_SKILLS_DIR;
-    byDir.set(dir, [...(byDir.get(dir) ?? []), name]);
+    const dirs = skillDirs(lock?.skills?.[name]?.files ?? {}, name);
+    for (const dir of dirs.length ? dirs : [DEFAULT_SKILLS_DIR]) byDir.set(dir, [...(byDir.get(dir) ?? []), name]);
   }
   for (const [dir, group] of byDir) {
     const r = installSkills(root, source, { names: group, dir, overwrite: options.overwrite });
@@ -166,7 +178,8 @@ export function skillStatus(root: string, source: SkillSource): SkillStatus[] {
       const ship = join(source.dir, name, file);
       if (!existsSync(ship) || sha256(normalize(readFileSync(ship, "utf8"))) !== hash) outdated = true;
     }
-    if (shipped.length !== Object.keys(entry.files).length) outdated = true;
+    // Every folder it is installed in holds one copy of what ships.
+    if (shipped.length * skillDirs(entry.files, name).length !== Object.keys(entry.files).length) outdated = true;
     return { name, version: entry.version, modified, missing, outdated };
   });
 }

@@ -234,6 +234,19 @@ describe("specSummary", () => {
 });
 
 describe("the default design system", () => {
+  it("imports a lib export from its own file under @/lib, picking the export the query asks for", () => {
+    const modules = { "@/lib/utils": ["cn"], "@/lib/format": ["formatLocale", "formatMoney", "josa"] };
+    const lib: FindCatalog = { ...catalog, components: [component("utils", "Class merging and Korean and English formatting", { exports: ["cn", "formatLocale", "formatMoney", "josa"], modules })] };
+    // The component alias is where component files go; a lib file installs to src/lib.
+    expect(find(lib, "utils").hits[0]).toMatchObject({ write: 'import { cn } from "@/lib/utils"', modules });
+    expect(find(lib, "utils").hits[0].also).toBeUndefined();
+    // Two words of formatMoney beat one of formatLocale, which is declared first.
+    expect(find(lib, "money format").hits[0]).toMatchObject({ write: 'import { formatMoney } from "@/lib/format"', also: ["formatLocale", "josa"] });
+    expect(find(lib, "josa").hits[0].write).toBe('import { josa } from "@/lib/format"');
+    // A word no export has: the first export, from the file that holds it.
+    expect(find(lib, "korean").hits[0].write).toBe('import { cn } from "@/lib/utils"');
+  });
+
   it("answers the lookups a design-engineering agent makes", async () => {
     const context = (await loadContext(systemDir))!;
     expect(context.inSystem).toBe(true);
@@ -247,5 +260,17 @@ describe("the default design system", () => {
     expect(primary.ambiguous).toBe(true);
     expect(find(real, "primary background", { kind: "token" }).hits[0]).toMatchObject({ id: "color.primary.default", write: "bg-primary" });
     expect(findByValue(real, "16px").hits[0]).toMatchObject({ id: "spacing.md", write: "p-md", match: "exact" });
+  });
+
+  it("sends the shipped lib items to src/lib, not to the component alias", async () => {
+    // From the sources, so the answer does not depend on when the registry was last built.
+    const context = { ...(await loadContext(systemDir))!, registryDir: resolve(systemDir, "registry-not-built") };
+    const real = loadCatalog(context);
+    const write = (query: string) => find(real, query, { kind: "component" }).hits[0].write;
+    // utils ships four lib files; none of them is under the component alias.
+    expect(write("utils")).toBe('import { cn } from "@/lib/utils"');
+    expect(write("format money")).toBe('import { formatMoney } from "@/lib/format"');
+    expect(write("table query")).toBe('import { useTableQuery } from "@/lib/table-query"');
+    expect(write("define effect")).toBe('import { defineEffect } from "@/lib/effects"');
   });
 });

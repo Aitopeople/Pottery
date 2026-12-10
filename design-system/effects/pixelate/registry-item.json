@@ -1,0 +1,32 @@
+{
+  "name": "pixelate",
+  "title": "Pixelate",
+  "description": "Big square or round pixels of the layers below",
+  "i18n": {
+    "ko": {
+      "title": "픽셀화",
+      "description": "아래 레이어를 큰 네모 또는 둥근 픽셀로 바꾼다"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "pixelate.ts", "target": "effects/pixelate.ts", "type": "registry:ui" },
+    { "path": "pixelate.stories.tsx", "target": "effects/pixelate.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "gather",
+      "tier": "T1",
+      "passes": 2,
+      "mood": ["retro", "pixel", "playful", "glitch"],
+      "bindable": {
+        "size": ["scroll", "intro", "scroll-velocity"]
+      },
+      "uses": []
+    }
+  }
+}

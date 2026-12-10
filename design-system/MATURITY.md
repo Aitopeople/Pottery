@@ -29,7 +29,7 @@ Machine-checkable (M) unless marked as human (H):
 
 ### Checking it
 
-`pottery maturity [names…]` (run in the design system) reports, per component, which machine gates fail. It exits 1 only when a component marked beta or stable fails, and CI runs it. Library items with no UI file (`utils`) are exempt.
+`pottery maturity [names…]` (run in the design system) reports, per component, which machine gates fail. It exits 1 only when a component marked beta or stable fails, or an effect or recipe fails the gates of its own level ([below](#effects-and-recipes)), and CI runs it. Library items with no UI file (`utils`, `effects`, `motion-base`) are exempt.
 
 - **Spec sections** are `##` headings: `Usage`, `Variants`, `States`, `Accessibility`, `Spacing` in `spec.md`; `사용`, `변형`, `상태`, `접근성`, `간격` in `spec.ko.md`. The `pottery-rules` block sits in the spacing section.
 - **Listed variants and states** are bullets that start with a name in backticks: ``- `disabled` — …``. Each needs a story export named in PascalCase (`focus-visible` → `FocusVisible`), or the story the bullet points to with ``→ `Sizes` ``. Both languages must list the same names. Hover and pressed are pointer interactions a static story cannot show, so specs describe them in a prose line instead.
@@ -66,6 +66,25 @@ The reviewer records the design review in the component's `registry-item.json`, 
 - **H** API review.
 
 A stable component whose audit expired, or whose accessibility check fails, goes back to beta.
+
+## Effects and recipes
+
+Catalog effects (`design-system/effects/<name>/`) and recipes (`design-system/recipes/<name>/`) have the same levels and their own gates. They move on their own, so unlike a component, one cannot even be experimental without its experimental gates: an experimental effect or recipe that fails one fails `pottery maturity`. The component gates above do not apply to them. All gates are machine-checkable; a design review is recorded the same way.
+
+### To be experimental
+
+- **M** A spec pair: `effect.md` and `effect.ko.md`, or `recipe.md` and `recipe.ko.md`.
+- **M** A stories file (the item's `registry:example`, else `<name>.stories.tsx`) with a story tagged `immersive` (`tags: ["immersive"]` on the default export or on a story). verify runs its effect checks, the immersive conditions and the filmstrip on these stories.
+- **M** A reduced-motion story: an export named `ReducedMotion` (or ending in it) that renders under `data-motion="reduce"`. The file must set `data-motion` to `reduce` (as a JSX attribute, in a decorator or in a spread object).
+
+### experimental → beta
+
+- **M** Both specs have a "when not to use" section: `## When not to use` (or `## When not to use it`) and `## 쓰지 않을 때` (or `사용하지 않을 때`, `쓰지 말아야 할 때`), not empty.
+- **M** Recipes that read scroll have a story whose `flow` has a `{ scroll: … }` step. A recipe reads scroll when its own source uses `ScrollScene` or `SceneLayer`, a scroll or view timeline (`animation-timeline`, `view-timeline`, `scroll-timeline`), Motion's `useScroll`, `useInView` or `whileInView`, a `scroll` event, `scrollY`, or an effect `scroll` binding. Imports from the motion base do not count: `usePlayback` only pauses.
+- **M** Effects declare a tier: `meta.effect.tier` in `registry-item.json` is one of `T0`–`T3`, and every `tier:` that `defineEffect` declares in the effect's source equals it. Whether the effect really fits that tier is measured by `pottery verify` (`effect-tier`), not here.
+- **H** Design review, recorded in `meta.reviews.design` as for components.
+
+`pottery maturity --format json` lists them under `immersive`, each gate with the `level` it is required for; `summary.immersive` counts them, and `summary.blocking` includes them.
 
 ## Where the default set stands (2026-12-08)
 

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "scene-horizontal",
+  "type": "registry:ui",
+  "title": "Scene: horizontal",
+  "description": "Vertical scrolling moves a track of items sideways; focused items scroll into view",
+  "dependencies": [],
+  "registryDependencies": [
+    "scroll-scene",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "recipes/scene-horizontal.tsx",
+      "type": "registry:ui",
+      "target": "recipes/scene-horizontal.tsx",
+      "content": "import * as React from \"react\";\nimport { isKeyboardFocus, SceneLayer, SceneStage, ScrollScene, scrollToSceneProgress } from \"@/components/ui/recipes/scroll-scene\";\nimport { cn } from \"@/lib/utils\";\n\n/**\n * Under reduced motion the track wraps into rows: nothing scrolls sideways. The stage is a size container,\n * so the track's travel (`-100% + 100cqw`) is the stage's width, not the viewport's with its scrollbar.\n */\nconst STYLES = `[data-slot=\"scroll-scene\"] [data-horizontal-stage] { container-type: inline-size; }\n[data-slot=\"scroll-scene\"][data-layout=\"list\"] [data-horizontal-track] { width: auto; }\n[data-slot=\"scroll-scene\"][data-layout=\"list\"] [data-horizontal-track] > ul { flex-wrap: wrap; }\n[data-horizontal-item] { width: min(80cqw, 20rem); }`;\n\nexport interface SceneHorizontalProps extends Omit<React.ComponentProps<\"div\">, \"id\" | \"children\" | \"title\"> {\n  /** The scene's id. */\n  id: string;\n  /** Shown above the track, on the stage. It does not move. */\n  title?: React.ReactNode;\n  /** `HorizontalItem`s. */\n  children: React.ReactNode;\n  /** How far the page scrolls through the scene. Default `\"300vh\"`. */\n  length?: string;\n}\n\n/**\n * The progress at which an item is centered on the stage: its center minus half the stage, over the track's\n * travel, clamped to 0–1. `left` and `width` are the item's layout box in the track (untransformed).\n */\nexport function itemProgress(left: number, width: number, trackWidth: number, stageWidth: number): number {\n  const travel = trackWidth - stageWidth;\n  if (travel <= 0) return 0;\n  return Math.min(1, Math.max(0, (left + width / 2 - stageWidth / 2) / travel));\n}\n\n/**\n * Vertical scrolling drives a track sideways: the page scrolls down, the items pass from right to left.\n * The track is a `SceneLayer` on `translateX`; the items stay in the tab order and a keyboard focus scrolls\n * the page to where that item is centered. Under reduced motion the items wrap into rows.\n */\nexport function SceneHorizontal({ id, title, children, length = \"300vh\", className, onFocus, ...props }: SceneHorizontalProps) {\n  const handleFocus = (e: React.FocusEvent<HTMLDivElement>) => {\n    onFocus?.(e);\n    const item = e.target.closest<HTMLElement>('[data-horizontal-item]');\n    const track = item?.parentElement;\n    const stage = track?.closest<HTMLElement>('[data-horizontal-stage]');\n    if (!item || !track || !stage || e.currentTarget.dataset.layout !== \"scene\" || !isKeyboardFocus(e.target)) return;\n    // Layout read in the focus event, once: the item's box in the track, the track's and the stage's widths.\n    scrollToSceneProgress(e.currentTarget, itemProgress(item.offsetLeft, item.offsetWidth, track.scrollWidth, stage.clientWidth));\n  };\n  return (\n    <ScrollScene id={id} length={length} onFocus={handleFocus} className={className} {...props}>\n      <style href=\"pottery-scene-horizontal\" precedence=\"default\">\n        {STYLES}\n      </style>\n      <SceneStage data-horizontal-stage=\"\" className=\"flex flex-col justify-center gap-lg\">\n        {title && <div className=\"px-lg\">{title}</div>}\n        <SceneLayer data-horizontal-track=\"\" rest=\"from\" from={{ x: 0 }} to={{ x: \"calc(-100% + 100cqw)\" }} className=\"w-max\">\n          <ul className=\"relative flex gap-lg px-lg\">{children}</ul>\n        </SceneLayer>\n      </SceneStage>\n    </ScrollScene>\n  );\n}\n\n/** One item on the track: a list item that keeps its width. */\nexport function HorizontalItem({ className, ...props }: React.ComponentProps<\"li\">) {\n  return <li data-horizontal-item=\"\" className={cn(\"flex shrink-0 flex-col gap-sm rounded-lg bg-surface p-lg shadow-md\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "recipes/scene-horizontal.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/scene-horizontal.stories.tsx",
+      "content": "import { sample } from \"@/lib/sample\";\nimport { HorizontalItem, SceneHorizontal } from \"./scene-horizontal\";\n\nexport default {\n  title: \"Recipes/Scene: horizontal\",\n  tags: [\"immersive\"],\n};\n\nconst items = () => [\n  { id: \"ceramics\", title: sample({ en: \"Ceramics\", ko: \"도자기\" }), body: sample({ en: \"Hand-thrown bowls and cups.\", ko: \"손으로 빚은 그릇과 잔.\" }) },\n  { id: \"textiles\", title: sample({ en: \"Textiles\", ko: \"직물\" }), body: sample({ en: \"Linen woven on old looms.\", ko: \"오래된 베틀로 짠 리넨.\" }) },\n  { id: \"glass\", title: sample({ en: \"Glass\", ko: \"유리\" }), body: sample({ en: \"Blown, cut and polished.\", ko: \"불고, 자르고, 다듬은 유리.\" }) },\n  { id: \"wood\", title: sample({ en: \"Wood\", ko: \"목공\" }), body: sample({ en: \"Stools from fallen oak.\", ko: \"쓰러진 참나무로 만든 의자.\" }) },\n  { id: \"paper\", title: sample({ en: \"Paper\", ko: \"종이\" }), body: sample({ en: \"Pressed from cotton rag.\", ko: \"면 조각을 눌러 만든 종이.\" }) },\n];\n\nconst Scene = () => (\n  <div className=\"bg-surface-muted\">\n    <SceneHorizontal id=\"crafts\" title={<h2 className=\"text-display-md text-fg\">{sample({ en: \"Five crafts\", ko: \"다섯 가지 공예\" })}</h2>}>\n      {items().map((it) => (\n        <HorizontalItem key={it.id}>\n          <h3 className=\"text-heading-md text-fg\">{it.title}</h3>\n          <p className=\"text-body-md text-fg-subtle\">{it.body}</p>\n          <a href={`#${it.id}`} className=\"text-body-md text-primary underline\">\n            {sample({ en: \"See the makers\", ko: \"만든 사람 보기\" })}\n          </a>\n        </HorizontalItem>\n      ))}\n    </SceneHorizontal>\n  </div>\n);\n\nexport const Default = { render: () => <Scene /> };\n\n/** Scrolled through: the track passes from right to left as the page scrolls down. */\nexport const Scrolled = {\n  render: () => <Scene />,\n  flow: () => [\n    { scroll: { to: { progress: 0 } } },\n    { scroll: { to: { progress: 0.25 } } },\n    { scroll: { to: { progress: 0.5 } } },\n    { scroll: { to: { progress: 0.75 } } },\n    { scroll: { to: { progress: 1 } } },\n  ],\n};\n\n/** Tab along the track: each focused item is scrolled to the stage's center. */\nexport const Keyboard = {\n  render: () => <Scene />,\n  flow: () => [{ press: \"Tab\" }, { press: \"Tab\" }, { press: \"Tab\" }, { press: \"Tab\" }, { press: \"Tab\" }],\n};\n\n/** Reduced motion: the items wrap into rows; nothing moves sideways. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Scene />\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "itemProgress",
+        "SceneHorizontal",
+        "HorizontalItem"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "장면: 가로 트랙",
+          "description": "세로 스크롤이 항목 트랙을 옆으로 움직이고, 포커스된 항목은 보이는 곳으로 스크롤된다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    }
+  }
+}
