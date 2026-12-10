@@ -1,0 +1,27 @@
+{
+  "name": "scroll-scene",
+  "title": "Scroll scene",
+  "description": "A pinned stage whose layers, steps and effects follow scroll progress, on CSS view timelines and the effects runtime",
+  "i18n": {
+    "ko": {
+      "title": "스크롤 장면",
+      "description": "레이어, 단계, 이펙트가 스크롤 진행도를 따르는 고정 무대. CSS view timeline과 이펙트 런타임으로 움직인다"
+    }
+  },
+  "registryDependencies": ["motion-base", "effects"],
+  "files": [
+    { "path": "scroll-scene.tsx", "target": "recipes/scroll-scene.tsx", "type": "registry:ui" },
+    { "path": "scroll-scene.stories.tsx", "target": "recipes/scroll-scene.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "heavy",
+      "loops": false,
+      "scroll": true,
+      "needs": []
+    }
+  }
+}

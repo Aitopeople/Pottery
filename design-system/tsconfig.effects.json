@@ -14,7 +14,17 @@
     // test/tsconfig-paths.test.ts fails with the line to add when one is missing.
     "paths": {
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
+      "@/components/ui/effects/reveal": ["./effects/reveal/reveal.ts"],
+      "@/components/ui/recipes/parallax-depth": ["./recipes/parallax-depth/parallax-depth.tsx"],
+      "@/components/ui/recipes/scene-expand": ["./recipes/scene-expand/scene-expand.tsx"],
+      "@/components/ui/recipes/scene-horizontal": ["./recipes/scene-horizontal/scene-horizontal.tsx"],
+      "@/components/ui/recipes/scene-shader": ["./recipes/scene-shader/scene-shader.tsx"],
+      "@/components/ui/recipes/scene-stack": ["./recipes/scene-stack/scene-stack.tsx"],
+      "@/components/ui/recipes/scene-steps": ["./recipes/scene-steps/scene-steps.tsx"],
+      "@/components/ui/recipes/scene-text-scrub": ["./recipes/scene-text-scrub/scene-text-scrub.tsx"],
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
+      "@/components/ui/recipes/scroll-scene": ["./recipes/scroll-scene/scroll-scene.tsx"],
+      "@/components/ui/recipes/section-tone-shift": ["./recipes/section-tone-shift/section-tone-shift.tsx"],
       "@/components/ui/toggle": ["./components/toggle/toggle.base-ui.tsx"],
       "@/lib/effects": ["./components/effects/index.ts"],
       "@/lib/effects/*": ["./components/effects/*"],
