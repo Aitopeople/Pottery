@@ -1,0 +1,51 @@
+{
+  "name": "pointer-stir",
+  "title": "Pointer stir",
+  "description": "The pointer drags the layers below like a finger through paint",
+  "i18n": {
+    "ko": {
+      "title": "포인터 휘젓기",
+      "description": "포인터가 아래 레이어를 손가락으로 물감을 휘젓듯 끌고 간다"
+    }
+  },
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "pointer-stir.ts",
+      "target": "effects/pointer-stir.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "pointer-stir.stories.tsx",
+      "target": "effects/pointer-stir.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "warp",
+      "tier": "T1",
+      "passes": 1,
+      "mood": [
+        "playful",
+        "fluid",
+        "interactive"
+      ],
+      "bindable": {
+        "strength": [
+          "scroll",
+          "intro"
+        ]
+      },
+      "uses": [
+        "sdf.capsule"
+      ]
+    }
+  }
+}

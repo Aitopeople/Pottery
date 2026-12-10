@@ -17,6 +17,7 @@
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
       "@/components/ui/effects/liquid-metal": ["./effects/liquid-metal/liquid-metal.ts"],
       "@/components/ui/effects/neon": ["./effects/neon/neon.ts"],
+      "@/components/ui/effects/pointer-stir": ["./effects/pointer-stir/pointer-stir.ts"],
       "@/components/ui/effects/shape-capsule": ["./effects/shape-capsule/shape-capsule.ts"],
       "@/components/ui/effects/shape-circle": ["./effects/shape-circle/shape-circle.ts"],
       "@/components/ui/effects/shape-ring": ["./effects/shape-ring/shape-ring.ts"],
