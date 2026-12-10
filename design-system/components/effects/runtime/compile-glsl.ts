@@ -331,6 +331,8 @@ export interface AuthorCode {
   readsChanging: boolean;
   /** Calls textureLod: its input gets mipmaps. */
   usesLod: boolean;
+  /** Defines `float edge(Ctx c)`: a shape's edge gradient, read through another layer's shape prop. */
+  hasEdge: boolean;
   loops: LoopInfo[];
   warnings: Omit<EffectCompileWarning, "layer">[];
 }
@@ -418,6 +420,10 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   for (const f of effects)
     if (f.ret !== sig.ret || f.params.length !== sig.params.length || f.params.some((p, k) => p.type !== sig.params[k]))
       throw fail(def, f.nameTok, `a ${def.kind} writes ${sig.text}`);
+  const edges = g.functions.filter((f) => f.name === "edge");
+  for (const f of edges)
+    if (def.kind !== "shape" || f.ret !== "float" || f.params.length !== 1 || f.params[0].type !== "Ctx")
+      throw fail(def, f.nameTok, "edge is a shape's edge gradient: float edge(Ctx c), in a shape only");
 
   const samplerParams = new Set<string>();
   for (const f of g.functions) for (const p of f.params) if (p.type === "sampler2D" && p.name) samplerParams.add(p.name);
@@ -446,12 +452,14 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
     }
     if (t.text.includes("__") || t.text.startsWith("_")) throw fail(def, t, `"${t.text}": names may not start with _ or contain __`);
     if (t.text === "while" || t.text === "do") throw fail(def, t, "use a for loop with a constant bound: for (int i = 0; i < 8; i++)");
-    const pm = /^p_([A-Za-z0-9]+)(?:_(count|on))?$/.exec(t.text);
+    const pm = /^p_([A-Za-z0-9]+)(?:_(count|on|edge))?$/.exec(t.text);
     if (t.text.startsWith("p_") && !g.names.has(t.text)) {
       const spec: PropSpec | undefined = pm ? def.props[pm[1]] : undefined;
       if (!pm || !spec) throw fail(def, t, `${t.text}: no prop named "${pm?.[1] ?? t.text.slice(2)}"`);
       if (pm[2] === "count" && spec.type !== "colors" && spec.type !== "ramp") throw fail(def, t, `${t.text}: only colors and ramp props have a count`);
       if (pm[2] === "on" && !("recompile" in spec && spec.recompile)) throw fail(def, t, `${t.text}: only a prop with recompile: { crosses } has _on`);
+      if (pm[2] === "edge" && spec.type !== "shape") throw fail(def, t, `${t.text}: only shape props have _edge`);
+      if (spec.type === "shape" && next?.text !== "(") throw fail(def, t, `${t.text} is a function: ${t.text}(c)`);
       props.add(pm[1]);
       rename.add(t.text);
       continue;
@@ -504,7 +512,7 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   }
 
   const loops = readLoops(def, tokens.filter((t) => !t.pp));
-  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, usesLod, loops, warnings };
+  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, usesLod, hasEdge: edges.length > 0, loops, warnings };
 }
 
 function readBound(toks: Token[]): Bound | undefined {

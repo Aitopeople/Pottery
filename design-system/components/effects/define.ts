@@ -127,7 +127,9 @@ type CheckMax<V extends readonly unknown[], S> = S extends { max: infer Max exte
     : V;
 
 /** What a prop accepts before the literal checks. */
-export type PropInput<S> = S extends { type: "number" | "int" }
+export type PropInput<S> = S extends { type: "shape" }
+  ? string
+  : S extends { type: "number" | "int" }
   ? number | AllowedBinding<S>
   : S extends { type: "boolean" }
     ? boolean
@@ -144,7 +146,9 @@ export type PropInput<S> = S extends { type: "number" | "int" }
               : never;
 
 /** The value a prop has once bindings are resolved, as `cpu` sees it. */
-export type PropValue<S> = S extends { type: "number" | "int" }
+export type PropValue<S> = S extends { type: "shape" }
+  ? string | undefined
+  : S extends { type: "number" | "int" }
   ? number
   : S extends { type: "boolean" }
     ? boolean
@@ -269,6 +273,9 @@ function checkProp(name: string, prop: string, spec: PropSpec): void {
       break;
     case "vec2":
       if (!Array.isArray(spec.default) || spec.default.length !== 2) throw specError(name, `prop "${prop}": default must be [x, y]`);
+      break;
+    case "shape":
+      if (spec.default !== undefined) throw specError(name, `prop "${prop}": a shape prop has no default; it names a shape layer`);
       break;
     case "color":
       if (!TOKEN.test(spec.default)) throw specError(name, `prop "${prop}": colors are token variables like --color-primary`);

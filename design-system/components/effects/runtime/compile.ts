@@ -141,6 +141,8 @@ interface Info {
   tier: Tier;
   code: AuthorCode;
   children?: Info[];
+  /** Shape props: the shape layer each one names, or null when it names none. */
+  refs: Map<string, Info | null>;
   /** Changes over time or input: reads c.time/pointer/progress/reveal, has a binding, or a cpu step. */
   changes: boolean;
 }
@@ -252,7 +254,7 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
         throw err(e instanceof Error ? e.message : String(e));
       }
       const index = ordered.length;
-      const info: Info = { node, index, prefix: `l${index}_`, kind: effect.kind, tier: effect.tier, code, changes: false };
+      const info: Info = { node, index, prefix: `l${index}_`, kind: effect.kind, tier: effect.tier, code, refs: new Map(), changes: false };
       byId.set(node.id, info);
       ordered.push(info);
       for (const w of code.warnings) warnings.push({ ...w, layer: node.id });
@@ -271,6 +273,10 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
         const spec = effect.props[name] as (PropSpec & { bindable?: readonly string[]; compileTime?: boolean; recompile?: unknown }) | undefined;
         if (!spec) {
           if (value !== undefined) warnings.push({ layer: node.id, effect: effect.name, line: 0, column: 0, message: `"${name}" is not a prop of ${effect.name}; it is ignored` });
+          continue;
+        }
+        if (spec.type === "shape") {
+          if (typeof value !== "string") throw err(`prop "${name}" names a shape layer by its id`);
           continue;
         }
         if (isBinding(value)) {
@@ -296,6 +302,36 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
     if (!S) throw err(`mask "${id}" names no layer`);
     if (S === L) throw err("a layer cannot mask itself");
     if ((S.kind !== "generator" && S.kind !== "shape") || S.children) throw err(`mask "${id}" must be a generator or a shape`);
+  }
+
+  // Shape props: the layer each names must be a shape without a transform, and no chain of them may loop.
+  for (const L of ordered) {
+    for (const [name, spec] of Object.entries(L.node.effect.props)) {
+      if (spec.type !== "shape" || !L.code.props.has(name)) continue;
+      const id = L.node.props[name] as string | undefined;
+      const err = (message: string) => new EffectCompileError({ layer: L.node.id, effect: L.node.effect.name, line: 0, column: 0, message });
+      if (id === undefined) {
+        L.refs.set(name, null);
+        continue;
+      }
+      const S = byId.get(id);
+      if (!S) throw err(`prop "${name}" names no layer "${id}"`);
+      if (S === L) throw err(`prop "${name}" names the layer itself`);
+      if (S.kind !== "shape") throw err(`prop "${name}" names "${id}", a ${S.kind}; it takes a shape`);
+      if (hasTransform(S)) throw err(`prop "${name}" names "${id}", which has a transform; read the shape without one`);
+      L.refs.set(name, S);
+    }
+  }
+  const refsOf = (L: Info): Info[] => [...L.refs.values()].filter((S): S is Info => S !== null);
+  for (const L of ordered) {
+    const walk = (X: Info, path: Info[]): void => {
+      for (const S of refsOf(X)) {
+        if (S === L || path.includes(S))
+          throw new EffectCompileError({ layer: L.node.id, effect: L.node.effect.name, line: 0, column: 0, message: `shape props loop: ${[L, ...path, S].map((i) => i.node.id).join(" → ")}` });
+        walk(S, [...path, S]);
+      }
+    };
+    walk(L, []);
   }
 
   // Emission ------------------------------------------------------------------------------------------------
@@ -506,6 +542,17 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
   // Ids in draw order; the last pass draws to the screen.
   passes.forEach((p, i) => (p.id = i === passes.length - 1 ? "screen" : `p${i}`));
 
+  // A layer that reads a shape's distance brings that shape's code into its pass.
+  for (const p of passes) {
+    const todo = [...p.code];
+    while (todo.length)
+      for (const S of refsOf(todo.pop()!))
+        if (!p.code.has(S)) {
+          p.code.add(S);
+          todo.push(S);
+        }
+  }
+
   const used = new Set<Info>();
   for (const p of passes) for (const L of p.code) used.add(L);
   const cacheable = new Map<PassBuilder, boolean>();
@@ -614,6 +661,11 @@ function writePass(p: PassBuilder, env: CompileEnv, std: StdRegistry): { fragmen
         fieldsIn.push({ name: fieldName, type, ...(count ? { count } : {}), source: src, decl: `${type} ${fieldName}${count ? `[${count}]` : ""};` });
         owner.push(L);
       };
+      if (spec.type === "shape") {
+        // Defined after every layer's code, once the shape it names is in.
+        decls.push(`float ${ident}(Ctx c);`, `float ${ident}_edge(Ctx c);`);
+        continue;
+      }
       if ("compileTime" in spec && spec.compileTime) {
         if (spec.type === "number") decls.push(`const float ${ident} = ${glslFloat(clampTo(value as number, spec.range))};`);
         else if (spec.type === "int") decls.push(`const int ${ident} = ${Math.round(clampTo(value as number, spec.range))};`);
@@ -709,6 +761,13 @@ function writePass(p: PassBuilder, env: CompileEnv, std: StdRegistry): { fragmen
     lines.push(`#line 1 ${L.index + 1}`, ...renderAuthor(L.code, L.prefix, wrap(L)).split("\n"));
     lines.push(`#line ${lines.length + 2} 0`);
   }
+  // Shape props: the named shape's distance and edge gradient (1e5 and -1 when none is named).
+  for (const L of layers)
+    for (const [name, S] of L.refs) {
+      const ident = `${L.prefix}p_${name}`;
+      lines.push(`float ${ident}(Ctx c) { return ${S ? `${S.prefix}effect(c)` : "1e5"}; }`);
+      lines.push(`float ${ident}_edge(Ctx c) { return ${S?.code.hasEdge ? `${S.prefix}edge(c)` : "-1.0"}; }`);
+    }
   lines.push("void main() {", "  vec2 pottery_uv = gl_FragCoord.xy / max(u_renderRes * POTTERY_PASS_SCALE, vec2(1.0));", ...p.lines);
   if (p.kind === "screen") {
     lines.push(

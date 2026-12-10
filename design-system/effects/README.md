@@ -94,7 +94,7 @@ export const MeshGradient = layer(meshGradient);
 
 | Field | Rule |
 | --- | --- |
-| `props` types | `number`, `int`, `boolean`, `enum` (`options`), `vec2`, `color` (one token variable), `colors` (token variables, `min`/`max`), `ramp` (stops of `{ color, at }`) |
+| `props` types | `number`, `int`, `boolean`, `enum` (`options`), `vec2`, `color` (one token variable), `colors` (token variables, `min`/`max`), `ramp` (stops of `{ color, at }`), `shape` (another shape layer's id, below) |
 | `range` | Required on `number` and `int`. Values outside it are type errors in the layer component and clamped at runtime |
 | `compileTime: true` | The value is part of the shader's source (a style choice, a count that changes the loop's shape). Changing it recompiles |
 | `recompile: { crosses: x }` | Recompile only when the value crosses `x` (a feature that is off at 0). Not allowed on a prop that has a binding |
@@ -109,6 +109,17 @@ multiply), `noise.warp1` or `noise.warp2` in a T0 or T1 effect, a `fract(sin(...
 anything but the kind's declared inputs, and more than 16 KB of uniforms. A color literal other than black,
 white and transparent is a warning in `Plan.warnings`. A still that renders differently twice is caught by
 verify, which renders.
+
+### Shape props
+
+A prop of `type: "shape"` takes the id of a shape layer in the same canvas (it has no default). The GLSL calls
+`p_<name>(c)` for that shape's signed distance in CSS px (1e5 when none is named) and `p_<name>_edge(c)` for its
+edge gradient, 0 on the outline rising to 1 deep inside (−1 when the shape has none). A shape gives an edge
+gradient by defining `float edge(Ctx c)` beside `effect`. The compiler brings the named shape's code into every
+pass that reads it, even when the shape is hidden, and rejects a name that is not a shape, a shape with a
+transform, a layer naming itself and a loop of names. The name is part of the shader's structure: changing it
+recompiles. Materials read their outline this way (`<Neon shape="title" />`); shapes combine through one
+(`<ShapeCircle with="other" smooth={40} />`).
 
 ## Layer kinds
 

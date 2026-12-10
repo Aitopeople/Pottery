@@ -94,7 +94,16 @@ export type RampPropSpec = PropBase & {
   max?: number;
 };
 
+/**
+ * The id of a shape layer in the same canvas (README: Shape props). The effect's GLSL calls `p_<name>(c)` for that
+ * shape's signed distance in px (1e5 when none is named) and `p_<name>_edge(c)` for its edge gradient, 0 on
+ * the outline to 1 deep inside (-1 when the shape has no `edge` function). A material reads a shape with it;
+ * a shape unions with another through it. Part of the shader's structure: changing it recompiles.
+ */
+export type ShapePropSpec = PropBase & { type: "shape"; default?: undefined };
+
 export type PropSpec =
+  | ShapePropSpec
   | NumberPropSpec
   | IntPropSpec
   | BooleanPropSpec
