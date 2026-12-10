@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { Stepper } from "@/components/ui/stepper";
 
 describe("Stepper semantics", () => {
@@ -10,5 +11,70 @@ describe("Stepper semantics", () => {
     expect(done.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     expect(current.getAttribute("aria-current")).toBe("step");
     expect(current.textContent).toBe("2Packed");
+  });
+});
+
+describe("Stepper step that needs another look", () => {
+  const steps = [{ label: "Business details", state: "error" as const }, "Payout account", "Review"];
+
+  it("shows an exclamation mark for the check and says so in visible words", () => {
+    render(<Stepper steps={steps} current={2} />);
+    const [flagged, done] = screen.getAllByRole("listitem");
+    expect(flagged.textContent).toBe("Business details, Needs attention");
+    expect(flagged.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    // Visible text, not a screen-reader-only word like "Completed,".
+    expect(screen.getByText("Needs attention").className).not.toContain("sr-only");
+    expect(done.textContent).toBe("Completed,Payout account");
+  });
+
+  it("takes the words from labels.error", () => {
+    render(<Stepper steps={steps} current={2} labels={{ error: "확인 필요" }} />);
+    expect(screen.getAllByRole("listitem")[0].textContent).toBe("Business details, 확인 필요");
+  });
+
+  it("ignores the state on the current step and on later ones", () => {
+    const { rerender } = render(<Stepper steps={steps} current={0} />);
+    expect(screen.getAllByRole("listitem")[0].textContent).toBe("1Business details");
+    rerender(<Stepper steps={["Start", ...steps]} current={0} />);
+    expect(screen.getAllByRole("listitem")[1].textContent).toBe("2Business details");
+    expect(screen.queryByText("Needs attention")).toBeNull();
+  });
+});
+
+describe("Stepper keyboard", () => {
+  const steps = ["Business details", { label: "Payout account", state: "error" as const }, "Schedule", "Review"];
+
+  it("holds nothing to focus without onStepSelect", async () => {
+    const user = userEvent.setup();
+    render(<Stepper steps={steps} current={2} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    await user.tab();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("reaches the finished steps with Tab, and never the current or a later one", async () => {
+    const user = userEvent.setup();
+    render(<Stepper steps={steps} current={2} onStepSelect={vi.fn()} />);
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Completed,\s*Business details$/ }));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Payout account\s*,\s*Needs attention$/ }));
+    await user.tab();
+    expect(document.activeElement).toBe(document.body);
+    expect(screen.getAllByRole("listitem")[2].getAttribute("aria-current")).toBe("step");
+  });
+
+  it("calls onStepSelect with the step's index on Enter and on Space", async () => {
+    const user = userEvent.setup();
+    const onStepSelect = vi.fn();
+    render(<Stepper steps={steps} current={2} onStepSelect={onStepSelect} />);
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(onStepSelect).toHaveBeenLastCalledWith(0);
+    await user.tab();
+    await user.keyboard(" ");
+    expect(onStepSelect).toHaveBeenLastCalledWith(1);
+    expect(onStepSelect).toHaveBeenCalledTimes(2);
   });
 });
