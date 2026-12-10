@@ -235,6 +235,10 @@ class EffectMount implements ContextClient, EffectHandle {
 
   private compileMs = 0;
   private frameTimes: number[] = [];
+  /** A still's timed draws beside the baseline pass (the probe's `timing`). */
+  private stillTiming: { frame: number[]; baseline: number[]; sync: number[] } | null = null;
+  private baselinePass: BaselinePass | null = null;
+  private baselineWaits = 0;
   private fence: { sync: WebGLSync; start: number } | null = null;
   private readonly probeEntry: ProbeCanvas;
   private cleanups: (() => void)[] = [];
@@ -1165,22 +1169,108 @@ class EffectMount implements ContextClient, EffectHandle {
    */
   private measureStill(gl: WebGL2RenderingContext, tick: FrameTick): void {
     if (!this.active) return;
+    const base = this.baselineFor(gl, tick.now);
+    // The baseline is still compiling (a driver that compiles in parallel): time the still a frame later.
+    if (base === "pending" && this.baselineWaits++ < BASELINE_WAIT_FRAMES) {
+      this.clock.invalidate();
+      return;
+    }
     this.stillMeasured = true;
+    const pass = base === "pending" ? null : base;
     const pixel = new Uint8Array(4);
-    const settle = () => {
+    const timed = (draw: () => void): number => {
+      const start = performance.now();
+      draw();
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      return performance.now() - start;
     };
     const held: FrameTick = { ...tick, dt: 0 };
-    this.draw(gl, held);
-    settle();
-    this.frameTimes = [];
-    for (let i = 0; i < STILL_SAMPLES; i++) {
-      const start = performance.now();
-      this.draw(gl, held);
-      settle();
-      this.frameTimes.push(performance.now() - start);
+    const frame = () => void this.draw(gl, held);
+    // Untimed first: each program once more, and the baseline's two sizes.
+    timed(frame);
+    if (pass) {
+      timed(() => this.drawBaseline(gl, pass, true));
+      timed(() => this.drawBaseline(gl, pass, false));
     }
+    const timing = { frame: [] as number[], baseline: [] as number[], sync: [] as number[] };
+    // In turn, so each frame has a baseline timed next to it under the same load. The frame goes last: it is what stays on screen.
+    for (let i = 0; i < STILL_SAMPLES; i++) {
+      if (pass) {
+        timing.sync.push(timed(() => this.drawBaseline(gl, pass, true)));
+        timing.baseline.push(timed(() => this.drawBaseline(gl, pass, false)));
+      }
+      timing.frame.push(timed(frame));
+    }
+    this.frameTimes = timing.frame;
+    this.stillTiming = pass ? timing : null;
+  }
+
+  /**
+   * The baseline pass verify's tier ratio divides by (README, Tiers): a flat gradient with one sin, compiled by
+   * the same compiler as any layer, so it carries the same tail (the uniform block, sRGB, premultiplied alpha,
+   * the dither). Null when it cannot be had; "pending" while its program compiles.
+   */
+  private baselineFor(gl: WebGL2RenderingContext, now: number): BaselinePass | "pending" | null {
+    if (this.baselinePass) {
+      const status = programs.poll(gl, this.baselinePass.entry, now);
+      return status === "ready" ? this.baselinePass : status === "failed" ? null : "pending";
+    }
+    try {
+      const plan = peers.planTree([baselineLayer()], this.env());
+      const spec = plan.passes[0];
+      if (plan.passes.length !== 1 || spec.target !== "screen" || spec.inputs.length) return null;
+      const key = `${plan.key}#${spec.id}`;
+      const entry = programs.acquire(gl, key, spec.fragment, now);
+      const status = programs.poll(gl, entry, now);
+      if (status === "failed") {
+        programs.release(gl, key);
+        return null;
+      }
+      const pass: BaselinePass = { key, entry, spec, block: null, noise: null };
+      this.baselinePass = pass;
+      return status === "ready" ? pass : "pending";
+    } catch {
+      return null;
+    }
+  }
+
+  /** One draw of the baseline pass to the canvas; `onePixel` draws a single pixel of it. */
+  private drawBaseline(gl: WebGL2RenderingContext, pass: BaselinePass, onePixel: boolean): void {
+    const m = this.measured;
+    if (!m) return;
+    const prog = pass.entry.program;
+    if (!pass.block) {
+      const index = gl.getUniformBlockIndex(prog, "U");
+      if (index !== gl.INVALID_INDEX) gl.uniformBlockBinding(prog, index, 0);
+      pass.block = new UniformBlock(gl, pass.spec.block);
+      pass.noise = gl.getUniformLocation(prog, "u_noise");
+      if (pass.noise && !this.noiseTexture) this.noiseTexture = createNoiseTexture(gl);
+    }
+    const ctx: CtxValues = {
+      res: [m.cssWidth, m.cssHeight],
+      aspect: m.cssWidth / Math.max(1, m.cssHeight),
+      time: this.clock.time,
+      seed: this.seed,
+      reveal: 1,
+      progress: 0,
+      pointer: [-1, -1],
+      dark: this.dark ? 1 : 0,
+      pixelRatio: this.size.pixelRatio,
+      renderRes: [this.size.width, this.size.height],
+    };
+    gl.bindVertexArray(this.vao);
+    gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, onePixel ? 1 : this.size.width, onePixel ? 1 : this.size.height);
+    gl.useProgram(prog);
+    pass.block.upload(this.sources(ctx));
+    if (pass.noise && this.noiseTexture) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.noiseTexture);
+      gl.uniform1i(pass.noise, 0);
+    }
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   private simulateLoss(): void {
@@ -1195,6 +1285,7 @@ class EffectMount implements ContextClient, EffectHandle {
 
   /** Forget GL objects without calling GL (the context is gone). */
   private dropGLState(): void {
+    this.baselinePass = null;
     if (this.active) for (const p of this.active.passes) p.block = null;
     if (this.pending) for (const p of this.pending.passes) p.block = null;
     this.active = null;
@@ -1220,6 +1311,10 @@ class EffectMount implements ContextClient, EffectHandle {
     if (gl && !gl.isContextLost()) {
       if (this.active) this.releasePlan(this.active);
       if (this.pending) this.releasePlan(this.pending);
+      if (this.baselinePass) {
+        this.baselinePass.block?.dispose();
+        programs.release(gl, this.baselinePass.key);
+      }
       this.disposeTargets();
       if (this.fence) gl.deleteSync(this.fence.sync);
       for (const tex of this.preGl.values()) gl.deleteTexture(tex);
@@ -1326,6 +1421,9 @@ class EffectMount implements ContextClient, EffectHandle {
         if (self.frameTimes.length === 0) return null;
         return Math.round((self.frameTimes.reduce((a, b) => a + b, 0) / self.frameTimes.length) * 10) / 10;
       },
+      get timing() {
+        return self.stillTiming;
+      },
       get idle() {
         return self.clock.idle;
       },
@@ -1358,6 +1456,36 @@ const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 /** Timed draws of a still, after one untimed warm-up draw. */
 const STILL_SAMPLES = 10;
+/** Frames a still's timing waits for the baseline's program before it goes without one. */
+const BASELINE_WAIT_FRAMES = 120;
+
+interface BaselinePass {
+  key: string;
+  entry: ProgramEntry;
+  spec: PassSpec;
+  block: UniformBlock | null;
+  noise: WebGLUniformLocation | null;
+}
+
+/**
+ * The baseline of every cost in the README: a flat gradient with one sin and nothing else an effect would add.
+ * Black to white, so it needs no token; what it draws is never shown.
+ */
+let baselineEffect: ReturnType<typeof peers.defineEffect> | null = null;
+function baselineLayer(): LayerNode {
+  baselineEffect ??= peers.defineEffect({
+    name: "pottery-baseline",
+    kind: "generator",
+    tier: "T1",
+    description: { en: "The pass verify measures every effect against", ko: "verify가 모든 효과의 비용을 견주는 기준 패스" },
+    glsl: /* glsl */ `
+vec4 effect(Ctx c) {
+  return vec4(vec3(clamp(c.uv.y + 0.1 * sin(c.uv.x * 6.0 + c.time), 0.0, 1.0)), 1.0);
+}
+`,
+  });
+  return { id: "pottery-baseline", effect: baselineEffect, props: {}, common: { blend: "normal", opacity: 1, visible: true } };
+}
 
 function probeError(e: { layer: string; effect: string; line: number; column: number; message: string }): ProbeError {
   return { layer: e.layer, effect: e.effect, line: e.line, column: e.column, message: e.message };

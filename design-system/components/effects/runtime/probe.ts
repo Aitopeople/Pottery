@@ -19,6 +19,14 @@ export interface ProbeCanvas {
   contexts: number;
   compileMs: number;
   frameMs: number | null;
+  /**
+   * A still's timed draws, in ms, for verify's tier ratio: the canvas's frame (`frame`) beside the baseline pass
+   * (`baseline`, a flat gradient with one sin through the same compiler tail, on the same canvas) and that pass
+   * over one pixel (`sync`: what the read-back costs by itself), taken in turn, sync, baseline, frame, so the
+   * i-th of each were timed together. Null on a live canvas, before the still is timed, and when the baseline
+   * pass could not be compiled.
+   */
+  timing: { frame: number[]; baseline: number[]; sync: number[] } | null;
   idle: boolean;
   /**
    * The canvas responds to the pointer: a layer's GLSL reads `c.pointer`, a layer's cpu step has read
