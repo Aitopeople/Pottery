@@ -60,7 +60,7 @@ export const Default = {
   ),
 };
 
-/** `radius` 1: the glow reaches about twice as far. */
+/** `radius` 1: the glow reaches almost three times as far as at 0. */
 export const Wide = {
   render: () => (
     <Stage>

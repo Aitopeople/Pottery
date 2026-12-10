@@ -18,8 +18,8 @@
     "maturity": { "base-ui": "experimental" },
     "effect": {
       "kind": "generator",
-      "tier": "T2",
-      "passes": 2,
+      "tier": "T1",
+      "passes": 1,
       "mood": ["luxurious", "calm", "premium", "fluid"],
       "bindable": { "sheen": ["pointer", "scroll", "intro"], "light": ["pointer", "scroll"] },
       "uses": ["coord.aspect", "coord.rotate2", "color.oklab"],

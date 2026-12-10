@@ -155,8 +155,8 @@ B coverage) and `anchorPreprocess` (a shape placed on an element's box).
 | `generator` | `vec4 effect(Ctx c)` | nothing | yes | gradients, noise fields, rays |
 | `shape` | `float effect(Ctx c)` (signed distance in px) | nothing | yes | circle, rounded box, text mask |
 | `pointwise` | `vec4 effect(Ctx c, vec4 below)` | the color below, at this pixel | yes | grain, vignette, duotone, tone, halftone, reveal |
-| `warp` | `vec2 effect(Ctx c, vec2 uv)` | coordinates | yes; consecutive warps fold into one | swirl, ripple, chromatic, polar |
-| `gather` | `vec4 effect(Ctx c, sampler2D below)` | neighbours below | no: what is below renders to a texture first | pixelate, bloom, fluted glass |
+| `warp` | `vec2 effect(Ctx c, vec2 uv)` | coordinates | yes; consecutive warps fold into one | swirl, ripple, polar |
+| `gather` | `vec4 effect(Ctx c, sampler2D below)` | neighbours below | no: what is below renders to a texture first | pixelate, chromatic, bloom, fluted glass |
 | `history` | `vec4 effect(Ctx c, sampler2D below, sampler2D prev)` | the previous frame | no: ping-pong buffers | trail, simulations (later) |
 
 Colors between layers are premultiplied linear RGB. `Ctx` gives every layer:
@@ -309,7 +309,7 @@ scaled to 1280×720, divided by the baseline) and reports a declared tier lower 
 | Ray marching | 64 steps (T3: 128), with an early exit |
 | Texture reads per pass | 8 |
 | Loops | constant bounds; at most 24 steps in T0/T1, 64 in T2, 128 in T3, nested loops multiplied. A count set by a prop loops to a constant ≤ 8 and is gated at runtime, so changing it does not recompile. Trails keep 16 points (15 segments) |
-| Blur and bloom | bloom samples LOD 2–5 of a mipmapped half-resolution field; large blurs use a dual filter of 4 + 4 passes. No wide separable gaussian |
+| Blur and bloom | bloom reads the mip chain of the texture below it: levels 3–6 at full resolution (2–5 of a half-resolution field) in two trilinear reads. A gather's input is full resolution today; a half-resolution field for bloom needs the runtime. Large blurs use a dual filter of 4 + 4 passes. No wide separable gaussian |
 | Uniforms | one uniform block per program, ≤ 16 KB (the WebGL2 minimum; desktops report 64 KB). Over it, a compile error that says to use fewer layers |
 
 ### Governor

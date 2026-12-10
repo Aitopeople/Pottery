@@ -25,6 +25,13 @@ describe("starfield", () => {
     expect(bound.key).toBe(a);
   });
 
+  it("looks at four cells a layer without a loop, one hash each", () => {
+    // A loop costs the CPU renderer more than the cells it visits, and 3x3 cells on three layers do not fit T1.
+    expect(effect.glsl).not.toMatch(/\bfor\s*\(/);
+    expect(effect.glsl.match(/best = pick\(/g)).toHaveLength(4);
+    expect(effect.glsl.match(/noise_hash\d\d\(/g)).toHaveLength(1);
+  });
+
   it("reads the scroll progress for parallax and declares the ink theme", () => {
     expect(effect.glsl).toMatch(/c\.progress/);
     expect(effect.themes).toEqual({ light: "ink" });

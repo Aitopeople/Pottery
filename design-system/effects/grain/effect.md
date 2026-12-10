@@ -26,11 +26,13 @@ It reads `time`, so the canvas runs its frame loop at 30 fps; under reduced moti
 - Last in the stack, above the generators it covers: grain belongs at full resolution.
 - Over a gradient or a soft field that would otherwise band or look flat.
 
-## Do not use it
+## When not to use
 
 - Inside a T2 field: upscaled grain turns into blotches.
 - To hide banding: the runtime already dithers every output. Grain is a visible texture.
 - Behind body text on an app screen: it lowers the text's contrast and moves on its own.
+- Twice in one canvas, or above a layer that already has its own grain: the two textures beat against each
+  other.
 
 ## Sources
 

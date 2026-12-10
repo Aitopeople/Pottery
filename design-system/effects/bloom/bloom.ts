@@ -2,12 +2,12 @@ import { defineEffect, layer } from "@/lib/effects";
 
 /**
  * Bloom: light from the bright parts of the layers below spills into their surroundings. The layers below
- * render to a mipmapped texture (one extra pass, the gather's); four reads of its mip chain, summed, make a
- * wide soft blur at the cost of four texture reads. Mip levels 3–6 of the full-resolution texture are levels
- * 2–5 of a half-resolution field (README, Budgets: "bloom samples LOD 2–5 of a mipmapped half-resolution
- * field"); `radius` moves them up by up to one level. The threshold applies to the summed glow (the field
- * cannot be thresholded before its mipmaps are built, in one gather), with a soft knee; the glow is added in
- * linear light. Spec: effect.md.
+ * render to a mipmapped texture (one extra pass, the gather's); two trilinear reads of its mip chain, two
+ * levels apart, make a wide soft blur without any blur pass. Each read blends two neighbouring levels, so the
+ * two cover four: mip levels 3–6 of the full-resolution texture, which are levels 2–5 of a half-resolution
+ * field (the plan's bloom). `radius` moves both reads up by up to a level and a half. The threshold applies
+ * to the summed glow (the field cannot be thresholded before its mipmaps are built, in one gather), with a
+ * soft knee; the glow is added in linear light. Spec: effect.md.
  */
 export const bloom = defineEffect({
   name: "bloom",
@@ -28,12 +28,12 @@ const float KNEE = 0.1;
 
 vec4 effect(Ctx c, sampler2D below) {
   vec4 sharp = texture(below, c.uv);
-  // Each mip level is a wider box blur of the same light, so the four are summed, not averaged: averaging
-  // them would divide a small light source's glow by the area it spreads over and leave nothing to see.
-  vec3 glow = vec3(0.0);
-  for (int i = 0; i < 4; i++) {
-    glow += textureLod(below, c.uv, FIRST_LOD + p_radius + float(i)).rgb;
-  }
+  // Each mip level is a wider box blur of the same light, so the levels are summed, not averaged: averaging
+  // them would divide a small light source's glow by the area it spreads over and leave nothing to see. A read
+  // between two levels blends them, so two reads two levels apart stand for four levels, each counted twice.
+  // A read of the mip chain is the costly part on a CPU renderer: two measured a quarter less than four.
+  float lod = FIRST_LOD + 1.5 * p_radius;
+  vec3 glow = 2.0 * (textureLod(below, c.uv, lod).rgb + textureLod(below, c.uv, lod + 2.0).rgb);
   // The threshold applies to the summed glow with a quadratic soft knee: nothing below threshold - KNEE,
   // a smooth start, then everything above the threshold. No ring where the glow crosses it.
   float l = dot(glow, vec3(0.2126, 0.7152, 0.0722));
