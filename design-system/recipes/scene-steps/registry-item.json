@@ -1,0 +1,27 @@
+{
+  "name": "scene-steps",
+  "title": "Scene: steps",
+  "description": "A sticky visual whose effect props move from one step's preset to the next as step text scrolls past",
+  "i18n": {
+    "ko": {
+      "title": "장면: 단계",
+      "description": "단계 글이 지나가는 동안 고정된 비주얼의 이펙트 값이 단계마다의 프리셋 사이를 오간다"
+    }
+  },
+  "registryDependencies": ["scroll-scene", "effects", "utils"],
+  "files": [
+    { "path": "scene-steps.tsx", "target": "recipes/scene-steps.tsx", "type": "registry:ui" },
+    { "path": "scene-steps.stories.tsx", "target": "recipes/scene-steps.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "heavy",
+      "loops": false,
+      "scroll": true,
+      "needs": []
+    }
+  }
+}
