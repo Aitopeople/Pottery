@@ -8,6 +8,8 @@ How to read it:
 
 - **Kind** says what a layer reads, and so what it costs. `generator`, `shape`, `pointwise` and `warp` fold into one shader. A `gather` renders the layers below to a texture first (one more pass); a `history` keeps the previous frame (two more).
 - **Tier**: T0 does not move, T1 is one pass at full resolution, T2 is a half-resolution field, T3 is an explicit opt-in. Page cost adds T1 = 1, T2 = 3, T3 = 5 per layer (T0 = 0).
+- A mark such as "T1 with `levels={1}`" beside a tier means the layer counts as that lower tier in the page budget in that configuration (its cost, and the one-T2-layer-per-viewport rule). It still renders as its own tier.
+- **Light theme**: `ink` draws ink on paper in a light theme instead of light on dark; `own` has another treatment of its own; `—` is one picture in both themes. An effect that fills with token colors follows the theme through its tokens, but one that draws light (a glow, a beam, neon) belongs on a surface that is dark in both themes.
 - **Passes** is the effect alone in a canvas. For a stack, `data-passes` and the filmstrip say the count.
 - A prop reads `name` range (default). **Binds** lists the bindings the prop takes in place of a value (`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`); without it, the prop takes values only.
 - A **compile-time** prop is part of the shader's source: changing it recompiles, so do not bind it or change it every frame.
@@ -17,44 +19,44 @@ How to read it:
 
 ## Effects
 
-| Effect | Kind | Tier | Passes | Mood | What it draws |
-| --- | --- | --- | ---: | --- | --- |
-| `aurora` | generator | T1 | 1 | dreamy, night, calm, atmospheric | Curtains of light that sway across the top of a section |
-| `dot-field` | generator | T1 | 1 | technical, minimal, playful, precise | A grid of dots that parts around the pointer |
-| `flow-field` | generator | T2 | 2 | fluid, organic, dramatic, premium | Ink-like folds of color that flow and curl |
-| `grain-gradient` | generator | T1 | 1 | editorial, analog, bold, texture | Banded color shapes with grainy, printed edges |
-| `light-rays` | generator | T1 | 1 | dramatic, cinematic, hopeful, atmospheric | Shafts of light fanning out from a source |
-| `line-waves` | generator | T1 | 1 | calm, technical, elegant, night | Thin lines of light waving across a section |
-| `liquid-metal` | generator | T2 | 2 | premium, futuristic, bold, metal | Chrome bands flowing over a shape, bending around its outline |
-| `mesh-gradient` | generator | T1 | 1 | calm, premium, soft, airy | Soft color fields drifting into each other |
-| `metaballs` | generator | T1 | 1 | playful, fluid, friendly, soft | Soft blobs that drift and melt into each other |
-| `neon` | generator | T1 | 1 | night, retro, bold, glow | A neon tube along a shape's outline: white-hot core, colored halo, optional flicker |
-| `paper-texture` | generator | T0 | 1 | warm, crafted, editorial, calm | A still sheet of paper with grain, fibers and folds |
-| `plasma-volume` | generator | T2 | 2 | dramatic, futuristic, energetic, night | Glowing sheets of plasma twisting through depth |
-| `silk` | generator | T1 | 1 | luxurious, calm, premium, fluid | A sheet of satin folding slowly under a studio light |
-| `starfield` | generator | T1 | 1 | night, dreamy, calm, futuristic | Layers of stars drifting at different depths |
-| `shape-capsule` | shape | T1 | 1 | geometric, mask | A thick segment with round ends as a signed distance: pills, strokes, a bar that grows |
-| `shape-circle` | shape | T1 | 1 | geometric, mask | A circle as a signed distance: a mask, a material's outline, or a disc |
-| `shape-ring` | shape | T1 | 1 | geometric, mask, progress | A ring or an arc with round caps as a signed distance: progress rings, orbits, outlines |
-| `shape-rounded-box` | shape | T1 | 1 | geometric, mask | A rectangle with rounded corners as a signed distance: card and window masks, frames |
-| `svg-mask` | shape | T1 | 1 | brand, mask, logo | A same-origin SVG logo as a shape, with an edge gradient for metal and neon |
-| `text-mask` | shape | T1 | 1 | editorial, mask, typographic | Page text as a shape: a mask or a material's outline, with the text kept in the DOM |
-| `cursor-light` | pointwise | T1 | 1 | premium, interactive, calm, glow | A soft light that follows the pointer over the layers below |
-| `dither` | pointwise | T1 | 1 | retro, pixel, graphic, bold | Ordered Bayer dithering of the layers below to a palette of token colors |
-| `gradient-map` | pointwise | T0 | 1 | bold, editorial, brand, graphic | Recolors the layers below by lightness along a ramp of token colors; two stops make a duotone |
-| `grain` | pointwise | T1 | 1 | analog, editorial, warm, texture | Film grain over the layers below, or over the page when nothing is below |
-| `halftone` | pointwise | T1 | 1 | print, retro, editorial, graphic, comic | A printed dot screen over the layers below: ink on paper, the colors below, or CMYK |
-| `reveal` | pointwise | T1 | 1 | cinematic, bold, editorial | A circle, rounded box, wipe or noise dissolve that opens over the layers below as a binding moves |
-| `tone` | pointwise | T0 | 1 | cinematic, muted, vivid, finish | Exposure, contrast and saturation of the layers below, with an optional tone map |
-| `vignette` | pointwise | T0 | 1 | cinematic, focus, calm, editorial | Darkens, fades or tints the layers below toward the corners |
-| `pointer-stir` | warp | T1 | 1 | playful, fluid, interactive | The pointer drags the layers below like a finger through paint |
-| `ripple` | warp | T1 | 1 | water, playful, calm, interactive | Concentric waves pushing the layers below out from a point, the pointer or a scroll-driven front |
-| `swirl` | warp | T1 | 1 | psychedelic, playful, bold, motion | Twists the layers below around a center, or wraps them into polar coordinates |
-| `bloom` | gather | T2 | 2 | glow, dreamy, cinematic, neon | A soft glow spilling from the bright parts of the layers below |
-| `chromatic` | gather | T1 | 2 | glitch, cinematic, retro, motion | Colored fringes that grow toward the edges, like a lens splitting red and blue |
-| `fluted-glass` | gather | T2 | 2 | premium, architectural, calm, glass | Reeded glass over the layers below: refraction per flute, dispersion, highlights |
-| `pixelate` | gather | T1 | 2 | retro, pixel, playful, glitch | Big square or round pixels of the layers below |
-| `trail` | history | T2 | 3 | playful, interactive, bold | The pointer paints a fading stroke over the layers below |
+| Effect | Kind | Tier | Passes | Light theme | Mood | What it draws |
+| --- | --- | --- | ---: | --- | --- | --- |
+| `aurora` | generator | T1 | 1 | `ink` | dreamy, night, calm, atmospheric | Curtains of light that sway across the top of a section |
+| `dot-field` | generator | T1 | 1 | — | technical, minimal, playful, precise | A grid of dots that parts around the pointer |
+| `flow-field` | generator | T2; T1 with `levels={1}` | 2 | — | fluid, organic, dramatic, premium | Ink-like folds of color that flow and curl |
+| `grain-gradient` | generator | T1 | 1 | — | editorial, analog, bold, texture | Banded color shapes with grainy, printed edges |
+| `light-rays` | generator | T1 | 1 | `ink` | dramatic, cinematic, hopeful, atmospheric | Shafts of light fanning out from a source |
+| `line-waves` | generator | T1 | 1 | `ink` | calm, technical, elegant, night | Thin lines of light waving across a section |
+| `liquid-metal` | generator | T2 | 2 | — | premium, futuristic, bold, metal | Chrome bands flowing over a shape, bending around its outline |
+| `mesh-gradient` | generator | T1 | 1 | — | calm, premium, soft, airy | Soft color fields drifting into each other |
+| `metaballs` | generator | T1 | 1 | — | playful, fluid, friendly, soft | Soft blobs that drift and melt into each other |
+| `neon` | generator | T1 | 1 | — | night, retro, bold, glow | A neon tube along a shape's outline: white-hot core, colored halo, optional flicker |
+| `paper-texture` | generator | T0 | 1 | — | warm, crafted, editorial, calm | A still sheet of paper with grain, fibers and folds |
+| `plasma-volume` | generator | T2 | 2 | `ink` | dramatic, futuristic, energetic, night | Glowing sheets of plasma twisting through depth |
+| `silk` | generator | T1 | 1 | `own` | luxurious, calm, premium, fluid | A sheet of satin folding slowly under a studio light |
+| `starfield` | generator | T1 | 1 | `ink` | night, dreamy, calm, futuristic | Layers of stars drifting at different depths |
+| `shape-capsule` | shape | T1 | 1 | — | geometric, mask | A thick segment with round ends as a signed distance: pills, strokes, a bar that grows |
+| `shape-circle` | shape | T1 | 1 | — | geometric, mask | A circle as a signed distance: a mask, a material's outline, or a disc |
+| `shape-ring` | shape | T1 | 1 | — | geometric, mask, progress | A ring or an arc with round caps as a signed distance: progress rings, orbits, outlines |
+| `shape-rounded-box` | shape | T1 | 1 | — | geometric, mask | A rectangle with rounded corners as a signed distance: card and window masks, frames |
+| `svg-mask` | shape | T1 | 1 | — | brand, mask, logo | A same-origin SVG logo as a shape, with an edge gradient for metal and neon |
+| `text-mask` | shape | T1 | 1 | — | editorial, mask, typographic | Page text as a shape: a mask or a material's outline, with the text kept in the DOM |
+| `cursor-light` | pointwise | T1 | 1 | — | premium, interactive, calm, glow | A soft light that follows the pointer over the layers below |
+| `dither` | pointwise | T1 | 1 | — | retro, pixel, graphic, bold | Ordered Bayer dithering of the layers below to a palette of token colors |
+| `gradient-map` | pointwise | T0 | 1 | — | bold, editorial, brand, graphic | Recolors the layers below by lightness along a ramp of token colors; two stops make a duotone |
+| `grain` | pointwise | T1 | 1 | — | analog, editorial, warm, texture | Film grain over the layers below, or over the page when nothing is below |
+| `halftone` | pointwise | T1 | 1 | — | print, retro, editorial, graphic, comic | A printed dot screen over the layers below: ink on paper, the colors below, or CMYK |
+| `reveal` | pointwise | T1 | 1 | — | cinematic, bold, editorial | A circle, rounded box, wipe or noise dissolve that opens over the layers below as a binding moves |
+| `tone` | pointwise | T0 | 1 | — | cinematic, muted, vivid, finish | Exposure, contrast and saturation of the layers below, with an optional tone map |
+| `vignette` | pointwise | T0 | 1 | — | cinematic, focus, calm, editorial | Darkens, fades or tints the layers below toward the corners |
+| `pointer-stir` | warp | T1 | 1 | — | playful, fluid, interactive | The pointer drags the layers below like a finger through paint |
+| `ripple` | warp | T1 | 1 | — | water, playful, calm, interactive | Concentric waves pushing the layers below out from a point, the pointer or a scroll-driven front |
+| `swirl` | warp | T1 | 1 | — | psychedelic, playful, bold, motion | Twists the layers below around a center, or wraps them into polar coordinates |
+| `bloom` | gather | T2 | 2 | — | glow, dreamy, cinematic, neon | A soft glow spilling from the bright parts of the layers below |
+| `chromatic` | gather | T1 | 2 | — | glitch, cinematic, retro, motion | Colored fringes that grow toward the edges, like a lens splitting red and blue |
+| `fluted-glass` | gather | T2 | 2 | — | premium, architectural, calm, glass | Reeded glass over the layers below: refraction per flute, dispersion, highlights |
+| `pixelate` | gather | T1 | 2 | — | retro, pixel, playful, glitch | Big square or round pixels of the layers below |
+| `trail` | history | T2 | 3 | — | playful, interactive, bold | The pointer paints a fading stroke over the layers below |
 
 ## Props
 
@@ -71,7 +73,7 @@ How to read it:
 - `reach`: 0–1 (0.5)
 - `speed`: 0–2 (0.5)
 
-- In a light theme it draws ink instead of light.
+- In a light theme it draws ink on paper instead of light on dark, so it works on a page in either theme.
 
 #### `dot-field`
 
@@ -87,13 +89,15 @@ How to read it:
 
 #### `flow-field`
 
-`<FlowField>` · generator · T2 · passes 2. Ink-like folds of color that flow and curl.
+`<FlowField>` · generator · T2; T1 with `levels={1}` · passes 2. Ink-like folds of color that flow and curl.
 
 - `colors`: 2–8 color tokens (`--color-primary-subtle`, `--color-info-line`, `--color-info-subtle`, `--color-info-line`)
 - `scale`: 0.5–4 (1.6)
 - `warp`: 0–3 (1.4). binds: `scroll`, `intro`, `pointer`
 - `levels`: 1–2, whole (2). compile-time
 - `speed`: 0–2 (0.4)
+
+- With `levels={1}` it counts as T1 in the page budget (its cost and the one-T2-layer-per-viewport rule); it still renders as T2.
 
 #### `grain-gradient`
 
@@ -119,7 +123,7 @@ How to read it:
 - `follow`: 0–1 (0.3)
 - `speed`: 0–2 (0.5)
 
-- In a light theme it draws ink instead of light.
+- In a light theme it draws ink on paper instead of light on dark, so it works on a page in either theme.
 
 #### `line-waves`
 
@@ -134,7 +138,7 @@ How to read it:
 - `pull`: 0–1 (0.5)
 - `speed`: 0–2 (0.4)
 
-- In a light theme it draws ink instead of light.
+- In a light theme it draws ink on paper instead of light on dark, so it works on a page in either theme.
 
 #### `liquid-metal`
 
@@ -209,7 +213,7 @@ How to read it:
 - `center`: [x, y] -0.5–1.5 ([0.5, 0.7])
 - `speed`: 0–2 (0.5)
 
-- In a light theme it draws ink instead of light.
+- In a light theme it draws ink on paper instead of light on dark, so it works on a page in either theme.
 
 #### `silk`
 
@@ -221,6 +225,8 @@ How to read it:
 - `sheen`: 0–1 (0.6). binds: `pointer`, `scroll`, `intro`
 - `light`: -1–1 (-0.5). binds: `pointer`, `scroll`
 - `speed`: 0–1.5 (0.3)
+
+- In a light theme it draws another picture of its own, so it works on a page in either theme.
 
 #### `starfield`
 
@@ -235,7 +241,7 @@ How to read it:
 - `warp`: 0–1 (0). binds: `scroll-velocity`, `scroll`, `intro`
 - `speed`: 0–2 (0.3)
 
-- In a light theme it draws ink instead of light.
+- In a light theme it draws ink on paper instead of light on dark, so it works on a page in either theme.
 
 ### Shapes and masks
 

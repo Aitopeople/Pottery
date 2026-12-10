@@ -1,8 +1,8 @@
 /**
  * Renders the catalog the `pottery-immersive` skill ships (`skills/pottery-immersive/references/catalog.md`
  * and `catalog.ko.md`) from what the effects and recipes themselves declare: each effect's `defineEffect`
- * (kind, tier, mood, props with ranges, defaults and bindings) and `registry-item.json` (passes, what it
- * installs with), and each recipe's `registry-item.json`. Nothing here is written by hand per effect, so the
+ * (kind, tier, mood, props with ranges, defaults and bindings, its light-theme treatment and the
+ * configurations that count as a lower tier) and `registry-item.json` (passes, what it installs with), and each recipe's `registry-item.json`. Nothing here is written by hand per effect, so the
  * list an agent reads cannot drift from the code. `effects-catalog.test.ts` fails when the files on disk
  * differ; `node design-system/scripts/effects-catalog.mjs` writes them.
  */
@@ -20,7 +20,7 @@ export interface EffectItem {
   i18n?: { ko?: { title?: string; description?: string } };
   registryDependencies?: string[];
   files: { path: string; type: string }[];
-  meta: { effect: { kind: string; tier: string; passes: number } };
+  meta: { effect: { kind: string; tier: string; passes: number; themes?: { light?: string }; budgetWhen?: { props: Record<string, number | boolean | string>; as: string }[] } };
 }
 
 export interface RecipeItem {
@@ -82,6 +82,7 @@ const L = {
   kind: { en: "Kind", ko: "종류" },
   tier: { en: "Tier", ko: "등급" },
   passes: { en: "Passes", ko: "패스" },
+  theme: { en: "Light theme", ko: "라이트 테마" },
   mood: { en: "Mood", ko: "분위기" },
   what: { en: "What it draws", ko: "그리는 것" },
   whatRecipe: { en: "What it does", ko: "하는 일" },
@@ -114,6 +115,8 @@ function intro(lang: Lang, effects: number, recipes: number): string {
       "",
       "- **종류**는 레이어가 무엇을 읽는지, 그래서 비용이 얼마인지를 말한다. `generator`, `shape`, `pointwise`, `warp`는 셰이더 하나로 접힌다. `gather`는 아래 레이어를 먼저 텍스처로 그리고(패스 하나 추가), `history`는 이전 프레임을 유지한다(패스 둘 추가).",
       "- **등급**: T0은 움직이지 않고, T1은 전체 해상도 패스 하나, T2는 절반 해상도 필드, T3는 명시적 opt-in이다. 페이지 비용은 레이어마다 T1 = 1, T2 = 3, T3 = 5로 더한다(T0 = 0).",
+      "- 등급 옆의 \"`levels={1}`일 때 T1\" 같은 표시는 그 설정일 때 페이지 예산에서 낮은 등급으로 센다는 뜻이다(비용, 그리고 뷰포트당 T2 하나 규칙). 그릴 때는 여전히 원래 등급으로 그린다.",
+      "- **라이트 테마**: `ink`는 라이트 테마에서 어둠 위의 빛 대신 종이 위의 잉크로 그린다. `own`은 그 효과만의 다른 처리가 있다. `—`는 두 테마에서 같은 그림이라는 뜻이다. 토큰 색으로 면을 채우는 효과는 토큰을 따라 테마가 바뀌지만, 빛을 그리는 효과(글로우, 광선, 네온)는 두 테마 모두에서 어두운 면 위에 둔다.",
       "- **패스**는 그 효과 하나만 캔버스에 있을 때의 수다. 쌓은 결과의 패스 수는 `data-passes`와 필름스트립이 말한다.",
       "- prop은 `이름` 범위(기본값) 순으로 적는다. **바인딩**은 그 prop이 값 대신 받을 수 있는 바인딩이다(`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`). 적혀 있지 않으면 값만 받는다.",
       "- **컴파일 시점** prop은 셰이더 소스의 일부다. 바꾸면 다시 컴파일하므로 바인딩하거나 프레임마다 바꾸지 않는다.",
@@ -129,6 +132,8 @@ function intro(lang: Lang, effects: number, recipes: number): string {
     "",
     "- **Kind** says what a layer reads, and so what it costs. `generator`, `shape`, `pointwise` and `warp` fold into one shader. A `gather` renders the layers below to a texture first (one more pass); a `history` keeps the previous frame (two more).",
     "- **Tier**: T0 does not move, T1 is one pass at full resolution, T2 is a half-resolution field, T3 is an explicit opt-in. Page cost adds T1 = 1, T2 = 3, T3 = 5 per layer (T0 = 0).",
+    "- A mark such as \"T1 with `levels={1}`\" beside a tier means the layer counts as that lower tier in the page budget in that configuration (its cost, and the one-T2-layer-per-viewport rule). It still renders as its own tier.",
+    "- **Light theme**: `ink` draws ink on paper in a light theme instead of light on dark; `own` has another treatment of its own; `—` is one picture in both themes. An effect that fills with token colors follows the theme through its tokens, but one that draws light (a glow, a beam, neon) belongs on a surface that is dark in both themes.",
     "- **Passes** is the effect alone in a canvas. For a stack, `data-passes` and the filmstrip say the count.",
     "- A prop reads `name` range (default). **Binds** lists the bindings the prop takes in place of a value (`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`); without it, the prop takes values only.",
     "- A **compile-time** prop is part of the shader's source: changing it recompiles, so do not bind it or change it every frame.",
@@ -189,7 +194,19 @@ function propNotes(spec: PropSpec, lang: Lang): string[] {
   return notes;
 }
 
-/** What an effect's schema says it depends on: a shape to read, items it installs with, the theme, a one-time CPU step. */
+/** `levels={1}`, `shape="circle"`: a configuration as it is written on the layer. */
+const config = (props: Readonly<Record<string, number | boolean | string>>) =>
+  Object.entries(props)
+    .map(([name, value]) => (typeof value === "string" ? `${name}="${value}"` : `${name}={${String(value)}}`))
+    .join(" ");
+
+/** The tier cell: the effect's tier, then each configuration that counts as a lower one in the page budget. */
+function tierCell(def: EffectDefinition, lang: Lang): string {
+  const lower = (def.budgetWhen ?? []).map((b) => (lang === "ko" ? `${code(config(b.props))}일 때 ${b.as}` : `${b.as} with ${code(config(b.props))}`));
+  return [def.tier, ...lower].join("; ");
+}
+
+/** What an effect's schema says it depends on: a shape to read, items it installs with, the theme, the budget, a one-time CPU step. */
 function dependencies(def: EffectDefinition, item: EffectItem, lang: Lang): string[] {
   const ko = lang === "ko";
   const lines: string[] = [];
@@ -202,7 +219,16 @@ function dependencies(def: EffectDefinition, item: EffectItem, lang: Lang): stri
     lines.push(ko ? "CPU에서 필드 텍스처를 한 번 만들고 캐시한다(프레임마다가 아니다). 원본이 바뀌면 다시 만든다." : "Builds a field texture on the CPU once and caches it (not per frame); a changed source builds it again.");
   }
   if (def.themes?.light === "ink") {
-    lines.push(ko ? "라이트 테마에서는 빛 대신 잉크로 그린다." : "In a light theme it draws ink instead of light.");
+    lines.push(ko ? "라이트 테마에서는 어둠 위의 빛 대신 종이 위의 잉크로 그린다. 두 테마의 페이지 모두에 쓸 수 있다." : "In a light theme it draws ink on paper instead of light on dark, so it works on a page in either theme.");
+  } else if (def.themes?.light === "own") {
+    lines.push(ko ? "라이트 테마에서는 이 효과만의 다른 그림을 그린다. 두 테마의 페이지 모두에 쓸 수 있다." : "In a light theme it draws another picture of its own, so it works on a page in either theme.");
+  }
+  for (const b of def.budgetWhen ?? []) {
+    lines.push(
+      ko
+        ? `설정이 ${code(config(b.props))}일 때는 페이지 예산에서 ${b.as}로 센다(비용과 뷰포트당 T2 하나 규칙). 그릴 때는 ${def.tier} 그대로다.`
+        : `With ${code(config(b.props))} it counts as ${b.as} in the page budget (its cost and the one-T2-layer-per-viewport rule); it still renders as ${def.tier}.`,
+    );
   }
   if (withItems.length) lines.push(ko ? `함께 설치된다: ${list(withItems)}.` : `Installs with: ${list(withItems)}.`);
   return lines;
@@ -226,9 +252,9 @@ export function renderCatalog(lang: Lang, source: CatalogSource): string {
   const out: string[] = [`# ${t("title")}`, "", `<!-- ${t("generated")} -->`, "", intro(lang, effects.length, recipes.length), ""];
 
   out.push(`## ${t("effects")}`, "");
-  out.push(`| ${t("effect")} | ${t("kind")} | ${t("tier")} | ${t("passes")} | ${t("mood")} | ${t("what")} |`, "| --- | --- | --- | ---: | --- | --- |");
+  out.push(`| ${t("effect")} | ${t("kind")} | ${t("tier")} | ${t("passes")} | ${t("theme")} | ${t("mood")} | ${t("what")} |`, "| --- | --- | --- | ---: | --- | --- | --- |");
   for (const { def, item } of effects) {
-    out.push(`| ${code(def.name)} | ${def.kind} | ${def.tier} | ${item.meta.effect.passes} | ${def.mood.join(", ") || t("none")} | ${describe(item, def, lang)} |`);
+    out.push(`| ${code(def.name)} | ${def.kind} | ${tierCell(def, lang)} | ${item.meta.effect.passes} | ${def.themes?.light ? code(def.themes.light) : t("none")} | ${def.mood.join(", ") || t("none")} | ${describe(item, def, lang)} |`);
   }
   out.push("");
 
@@ -239,7 +265,7 @@ export function renderCatalog(lang: Lang, source: CatalogSource): string {
     out.push(`### ${KIND_HEADINGS[kind][lang]}`, "");
     for (const { def, item } of group) {
       out.push(`#### ${code(def.name)}`, "");
-      out.push(`${code(`<${pascal(def.name)}>`)} · ${def.kind} · ${def.tier} · ${t("passes").toLowerCase()} ${item.meta.effect.passes}. ${describe(item, def, lang).replace(/\.$/, "")}.`, "");
+      out.push(`${code(`<${pascal(def.name)}>`)} · ${def.kind} · ${tierCell(def, lang)} · ${t("passes").toLowerCase()} ${item.meta.effect.passes}. ${describe(item, def, lang).replace(/\.$/, "")}.`, "");
       const props = Object.entries(def.props);
       if (!props.length) out.push(t("noProps"));
       for (const [name, spec] of props) {

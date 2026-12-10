@@ -8,6 +8,8 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 
 - **종류**는 레이어가 무엇을 읽는지, 그래서 비용이 얼마인지를 말한다. `generator`, `shape`, `pointwise`, `warp`는 셰이더 하나로 접힌다. `gather`는 아래 레이어를 먼저 텍스처로 그리고(패스 하나 추가), `history`는 이전 프레임을 유지한다(패스 둘 추가).
 - **등급**: T0은 움직이지 않고, T1은 전체 해상도 패스 하나, T2는 절반 해상도 필드, T3는 명시적 opt-in이다. 페이지 비용은 레이어마다 T1 = 1, T2 = 3, T3 = 5로 더한다(T0 = 0).
+- 등급 옆의 "`levels={1}`일 때 T1" 같은 표시는 그 설정일 때 페이지 예산에서 낮은 등급으로 센다는 뜻이다(비용, 그리고 뷰포트당 T2 하나 규칙). 그릴 때는 여전히 원래 등급으로 그린다.
+- **라이트 테마**: `ink`는 라이트 테마에서 어둠 위의 빛 대신 종이 위의 잉크로 그린다. `own`은 그 효과만의 다른 처리가 있다. `—`는 두 테마에서 같은 그림이라는 뜻이다. 토큰 색으로 면을 채우는 효과는 토큰을 따라 테마가 바뀌지만, 빛을 그리는 효과(글로우, 광선, 네온)는 두 테마 모두에서 어두운 면 위에 둔다.
 - **패스**는 그 효과 하나만 캔버스에 있을 때의 수다. 쌓은 결과의 패스 수는 `data-passes`와 필름스트립이 말한다.
 - prop은 `이름` 범위(기본값) 순으로 적는다. **바인딩**은 그 prop이 값 대신 받을 수 있는 바인딩이다(`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`). 적혀 있지 않으면 값만 받는다.
 - **컴파일 시점** prop은 셰이더 소스의 일부다. 바꾸면 다시 컴파일하므로 바인딩하거나 프레임마다 바꾸지 않는다.
@@ -17,44 +19,44 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 
 ## 효과
 
-| 효과 | 종류 | 등급 | 패스 | 분위기 | 그리는 것 |
-| --- | --- | --- | ---: | --- | --- |
-| `aurora` | generator | T1 | 1 | dreamy, night, calm, atmospheric | 구획 위쪽을 흔들리며 가로지르는 빛의 커튼 |
-| `dot-field` | generator | T1 | 1 | technical, minimal, playful, precise | 포인터 주위로 비켜나는 점 격자 |
-| `flow-field` | generator | T2 | 2 | fluid, organic, dramatic, premium | 잉크처럼 흐르고 말려 드는 색의 주름 |
-| `grain-gradient` | generator | T1 | 1 | editorial, analog, bold, texture | 거친 인쇄 질감의 경계로 나뉜 색 띠 도형 |
-| `light-rays` | generator | T1 | 1 | dramatic, cinematic, hopeful, atmospheric | 광원에서 부채꼴로 퍼지는 빛줄기 |
-| `line-waves` | generator | T1 | 1 | calm, technical, elegant, night | 구획을 가로질러 일렁이는 가는 빛의 선 |
-| `liquid-metal` | generator | T2 | 2 | premium, futuristic, bold, metal | 도형 위를 흐르며 윤곽을 따라 휘는 크롬 띠 |
-| `mesh-gradient` | generator | T1 | 1 | calm, premium, soft, airy | 부드러운 색면이 서로 흘러드는 그라디언트 |
-| `metaballs` | generator | T1 | 1 | playful, fluid, friendly, soft | 떠다니다 서로 녹아드는 말랑한 방울 |
-| `neon` | generator | T1 | 1 | night, retro, bold, glow | 도형 윤곽을 따라 켜진 네온관. 하얗게 달아오른 코어, 색이 있는 헤일로, 선택적 깜빡임 |
-| `paper-texture` | generator | T0 | 1 | warm, crafted, editorial, calm | 결과 섬유와 접힌 자국이 있는 정지된 종이 한 장 |
-| `plasma-volume` | generator | T2 | 2 | dramatic, futuristic, energetic, night | 깊이 속에서 비틀리며 빛나는 플라즈마 막 |
-| `silk` | generator | T1 | 1 | luxurious, calm, premium, fluid | 스튜디오 조명 아래 천천히 접히는 새틴 한 장 |
-| `starfield` | generator | T1 | 1 | night, dreamy, calm, futuristic | 깊이마다 다르게 흐르는 별의 층 |
-| `shape-capsule` | shape | T1 | 1 | geometric, mask | 부호 거리로 그린 끝이 둥근 두꺼운 선분. 알약, 획, 자라는 막대 |
-| `shape-circle` | shape | T1 | 1 | geometric, mask | 부호 거리로 그린 원. 마스크, 재질의 윤곽선, 원판 |
-| `shape-ring` | shape | T1 | 1 | geometric, mask, progress | 부호 거리로 그린 고리, 또는 끝이 둥근 호. 진행 고리, 궤도, 외곽선 |
-| `shape-rounded-box` | shape | T1 | 1 | geometric, mask | 부호 거리로 그린 모서리가 둥근 사각형. 카드·창 마스크, 프레임 |
-| `svg-mask` | shape | T1 | 1 | brand, mask, logo | 같은 출처의 SVG 로고를 도형으로. 금속과 네온이 읽는 엣지 그라디언트를 함께 만든다 |
-| `text-mask` | shape | T1 | 1 | editorial, mask, typographic | 페이지의 텍스트를 도형으로. 마스크나 재질의 윤곽선이 되고, 텍스트는 DOM에 그대로 남는다 |
-| `cursor-light` | pointwise | T1 | 1 | premium, interactive, calm, glow | 아래 레이어 위에서 포인터를 따라다니는 부드러운 빛 |
-| `dither` | pointwise | T1 | 1 | retro, pixel, graphic, bold | 아래 레이어를 토큰 색 팔레트로 Bayer 순서 디더링한다 |
-| `gradient-map` | pointwise | T0 | 1 | bold, editorial, brand, graphic | 아래 레이어를 밝기에 따라 토큰 색 램프로 다시 칠한다. 정지점 두 개면 듀오톤 |
-| `grain` | pointwise | T1 | 1 | analog, editorial, warm, texture | 아래 레이어 위에, 아래가 비어 있으면 페이지 위에 얹는 필름 그레인 |
-| `halftone` | pointwise | T1 | 1 | print, retro, editorial, graphic, comic | 아래 레이어 위에 인쇄 망점을 얹는다. 종이 위 잉크, 아래 색 그대로, 또는 CMYK |
-| `reveal` | pointwise | T1 | 1 | cinematic, bold, editorial | 바인딩을 따라 아래 레이어 위로 열리는 원, 둥근 상자, 와이프, 노이즈 디졸브 마스크 |
-| `tone` | pointwise | T0 | 1 | cinematic, muted, vivid, finish | 아래 레이어의 노출, 대비, 채도를 고치고 필요하면 톤맵을 건다 |
-| `vignette` | pointwise | T0 | 1 | cinematic, focus, calm, editorial | 아래 레이어를 모서리 쪽으로 어둡게, 투명하게 또는 토큰 색으로 물들인다 |
-| `pointer-stir` | warp | T1 | 1 | playful, fluid, interactive | 포인터가 아래 레이어를 손가락으로 물감을 휘젓듯 끌고 간다 |
-| `ripple` | warp | T1 | 1 | water, playful, calm, interactive | 한 점, 포인터 또는 스크롤이 미는 파면에서 아래 레이어를 밀어내는 동심 물결 |
-| `swirl` | warp | T1 | 1 | psychedelic, playful, bold, motion | 아래 레이어를 한 점을 중심으로 비틀거나 극좌표로 감는다 |
-| `bloom` | gather | T2 | 2 | glow, dreamy, cinematic, neon | 아래 레이어의 밝은 부분에서 번져 나오는 부드러운 빛 |
-| `chromatic` | gather | T1 | 2 | glitch, cinematic, retro, motion | 가장자리로 갈수록 커지는 색 번짐. 렌즈가 빨강과 파랑을 갈라놓듯 |
-| `fluted-glass` | gather | T2 | 2 | premium, architectural, calm, glass | 아래 레이어 위에 얹는 골 유리. 골마다 굴절, 분산, 하이라이트 |
-| `pixelate` | gather | T1 | 2 | retro, pixel, playful, glitch | 아래 레이어를 큰 네모 또는 둥근 픽셀로 바꾼다 |
-| `trail` | history | T2 | 3 | playful, interactive, bold | 포인터가 아래 레이어 위에 서서히 사라지는 획을 그린다 |
+| 효과 | 종류 | 등급 | 패스 | 라이트 테마 | 분위기 | 그리는 것 |
+| --- | --- | --- | ---: | --- | --- | --- |
+| `aurora` | generator | T1 | 1 | `ink` | dreamy, night, calm, atmospheric | 구획 위쪽을 흔들리며 가로지르는 빛의 커튼 |
+| `dot-field` | generator | T1 | 1 | — | technical, minimal, playful, precise | 포인터 주위로 비켜나는 점 격자 |
+| `flow-field` | generator | T2; `levels={1}`일 때 T1 | 2 | — | fluid, organic, dramatic, premium | 잉크처럼 흐르고 말려 드는 색의 주름 |
+| `grain-gradient` | generator | T1 | 1 | — | editorial, analog, bold, texture | 거친 인쇄 질감의 경계로 나뉜 색 띠 도형 |
+| `light-rays` | generator | T1 | 1 | `ink` | dramatic, cinematic, hopeful, atmospheric | 광원에서 부채꼴로 퍼지는 빛줄기 |
+| `line-waves` | generator | T1 | 1 | `ink` | calm, technical, elegant, night | 구획을 가로질러 일렁이는 가는 빛의 선 |
+| `liquid-metal` | generator | T2 | 2 | — | premium, futuristic, bold, metal | 도형 위를 흐르며 윤곽을 따라 휘는 크롬 띠 |
+| `mesh-gradient` | generator | T1 | 1 | — | calm, premium, soft, airy | 부드러운 색면이 서로 흘러드는 그라디언트 |
+| `metaballs` | generator | T1 | 1 | — | playful, fluid, friendly, soft | 떠다니다 서로 녹아드는 말랑한 방울 |
+| `neon` | generator | T1 | 1 | — | night, retro, bold, glow | 도형 윤곽을 따라 켜진 네온관. 하얗게 달아오른 코어, 색이 있는 헤일로, 선택적 깜빡임 |
+| `paper-texture` | generator | T0 | 1 | — | warm, crafted, editorial, calm | 결과 섬유와 접힌 자국이 있는 정지된 종이 한 장 |
+| `plasma-volume` | generator | T2 | 2 | `ink` | dramatic, futuristic, energetic, night | 깊이 속에서 비틀리며 빛나는 플라즈마 막 |
+| `silk` | generator | T1 | 1 | `own` | luxurious, calm, premium, fluid | 스튜디오 조명 아래 천천히 접히는 새틴 한 장 |
+| `starfield` | generator | T1 | 1 | `ink` | night, dreamy, calm, futuristic | 깊이마다 다르게 흐르는 별의 층 |
+| `shape-capsule` | shape | T1 | 1 | — | geometric, mask | 부호 거리로 그린 끝이 둥근 두꺼운 선분. 알약, 획, 자라는 막대 |
+| `shape-circle` | shape | T1 | 1 | — | geometric, mask | 부호 거리로 그린 원. 마스크, 재질의 윤곽선, 원판 |
+| `shape-ring` | shape | T1 | 1 | — | geometric, mask, progress | 부호 거리로 그린 고리, 또는 끝이 둥근 호. 진행 고리, 궤도, 외곽선 |
+| `shape-rounded-box` | shape | T1 | 1 | — | geometric, mask | 부호 거리로 그린 모서리가 둥근 사각형. 카드·창 마스크, 프레임 |
+| `svg-mask` | shape | T1 | 1 | — | brand, mask, logo | 같은 출처의 SVG 로고를 도형으로. 금속과 네온이 읽는 엣지 그라디언트를 함께 만든다 |
+| `text-mask` | shape | T1 | 1 | — | editorial, mask, typographic | 페이지의 텍스트를 도형으로. 마스크나 재질의 윤곽선이 되고, 텍스트는 DOM에 그대로 남는다 |
+| `cursor-light` | pointwise | T1 | 1 | — | premium, interactive, calm, glow | 아래 레이어 위에서 포인터를 따라다니는 부드러운 빛 |
+| `dither` | pointwise | T1 | 1 | — | retro, pixel, graphic, bold | 아래 레이어를 토큰 색 팔레트로 Bayer 순서 디더링한다 |
+| `gradient-map` | pointwise | T0 | 1 | — | bold, editorial, brand, graphic | 아래 레이어를 밝기에 따라 토큰 색 램프로 다시 칠한다. 정지점 두 개면 듀오톤 |
+| `grain` | pointwise | T1 | 1 | — | analog, editorial, warm, texture | 아래 레이어 위에, 아래가 비어 있으면 페이지 위에 얹는 필름 그레인 |
+| `halftone` | pointwise | T1 | 1 | — | print, retro, editorial, graphic, comic | 아래 레이어 위에 인쇄 망점을 얹는다. 종이 위 잉크, 아래 색 그대로, 또는 CMYK |
+| `reveal` | pointwise | T1 | 1 | — | cinematic, bold, editorial | 바인딩을 따라 아래 레이어 위로 열리는 원, 둥근 상자, 와이프, 노이즈 디졸브 마스크 |
+| `tone` | pointwise | T0 | 1 | — | cinematic, muted, vivid, finish | 아래 레이어의 노출, 대비, 채도를 고치고 필요하면 톤맵을 건다 |
+| `vignette` | pointwise | T0 | 1 | — | cinematic, focus, calm, editorial | 아래 레이어를 모서리 쪽으로 어둡게, 투명하게 또는 토큰 색으로 물들인다 |
+| `pointer-stir` | warp | T1 | 1 | — | playful, fluid, interactive | 포인터가 아래 레이어를 손가락으로 물감을 휘젓듯 끌고 간다 |
+| `ripple` | warp | T1 | 1 | — | water, playful, calm, interactive | 한 점, 포인터 또는 스크롤이 미는 파면에서 아래 레이어를 밀어내는 동심 물결 |
+| `swirl` | warp | T1 | 1 | — | psychedelic, playful, bold, motion | 아래 레이어를 한 점을 중심으로 비틀거나 극좌표로 감는다 |
+| `bloom` | gather | T2 | 2 | — | glow, dreamy, cinematic, neon | 아래 레이어의 밝은 부분에서 번져 나오는 부드러운 빛 |
+| `chromatic` | gather | T1 | 2 | — | glitch, cinematic, retro, motion | 가장자리로 갈수록 커지는 색 번짐. 렌즈가 빨강과 파랑을 갈라놓듯 |
+| `fluted-glass` | gather | T2 | 2 | — | premium, architectural, calm, glass | 아래 레이어 위에 얹는 골 유리. 골마다 굴절, 분산, 하이라이트 |
+| `pixelate` | gather | T1 | 2 | — | retro, pixel, playful, glitch | 아래 레이어를 큰 네모 또는 둥근 픽셀로 바꾼다 |
+| `trail` | history | T2 | 3 | — | playful, interactive, bold | 포인터가 아래 레이어 위에 서서히 사라지는 획을 그린다 |
 
 ## Props
 
@@ -71,7 +73,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 - `reach`: 0–1 (0.5)
 - `speed`: 0–2 (0.5)
 
-- 라이트 테마에서는 빛 대신 잉크로 그린다.
+- 라이트 테마에서는 어둠 위의 빛 대신 종이 위의 잉크로 그린다. 두 테마의 페이지 모두에 쓸 수 있다.
 
 #### `dot-field`
 
@@ -87,13 +89,15 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 
 #### `flow-field`
 
-`<FlowField>` · generator · T2 · 패스 2. 잉크처럼 흐르고 말려 드는 색의 주름.
+`<FlowField>` · generator · T2; `levels={1}`일 때 T1 · 패스 2. 잉크처럼 흐르고 말려 드는 색의 주름.
 
 - `colors`: 색 토큰 2–8개 (`--color-primary-subtle`, `--color-info-line`, `--color-info-subtle`, `--color-info-line`)
 - `scale`: 0.5–4 (1.6)
 - `warp`: 0–3 (1.4). 바인딩: `scroll`, `intro`, `pointer`
 - `levels`: 1–2, 정수 (2). 컴파일 시점
 - `speed`: 0–2 (0.4)
+
+- 설정이 `levels={1}`일 때는 페이지 예산에서 T1로 센다(비용과 뷰포트당 T2 하나 규칙). 그릴 때는 T2 그대로다.
 
 #### `grain-gradient`
 
@@ -119,7 +123,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 - `follow`: 0–1 (0.3)
 - `speed`: 0–2 (0.5)
 
-- 라이트 테마에서는 빛 대신 잉크로 그린다.
+- 라이트 테마에서는 어둠 위의 빛 대신 종이 위의 잉크로 그린다. 두 테마의 페이지 모두에 쓸 수 있다.
 
 #### `line-waves`
 
@@ -134,7 +138,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 - `pull`: 0–1 (0.5)
 - `speed`: 0–2 (0.4)
 
-- 라이트 테마에서는 빛 대신 잉크로 그린다.
+- 라이트 테마에서는 어둠 위의 빛 대신 종이 위의 잉크로 그린다. 두 테마의 페이지 모두에 쓸 수 있다.
 
 #### `liquid-metal`
 
@@ -209,7 +213,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 - `center`: [x, y] -0.5–1.5 ([0.5, 0.7])
 - `speed`: 0–2 (0.5)
 
-- 라이트 테마에서는 빛 대신 잉크로 그린다.
+- 라이트 테마에서는 어둠 위의 빛 대신 종이 위의 잉크로 그린다. 두 테마의 페이지 모두에 쓸 수 있다.
 
 #### `silk`
 
@@ -221,6 +225,8 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 - `sheen`: 0–1 (0.6). 바인딩: `pointer`, `scroll`, `intro`
 - `light`: -1–1 (-0.5). 바인딩: `pointer`, `scroll`
 - `speed`: 0–1.5 (0.3)
+
+- 라이트 테마에서는 이 효과만의 다른 그림을 그린다. 두 테마의 페이지 모두에 쓸 수 있다.
 
 #### `starfield`
 
@@ -235,7 +241,7 @@ Pottery 기본 디자인 시스템의 효과 36개와 레시피 19개다. 이 �
 - `warp`: 0–1 (0). 바인딩: `scroll-velocity`, `scroll`, `intro`
 - `speed`: 0–2 (0.3)
 
-- 라이트 테마에서는 빛 대신 잉크로 그린다.
+- 라이트 테마에서는 어둠 위의 빛 대신 종이 위의 잉크로 그린다. 두 테마의 페이지 모두에 쓸 수 있다.
 
 ### 도형과 마스크
 
