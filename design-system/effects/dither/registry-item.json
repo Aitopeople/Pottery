@@ -1,0 +1,30 @@
+{
+  "name": "dither",
+  "title": "Dither",
+  "description": "Ordered Bayer dithering of the layers below to a palette of token colors",
+  "i18n": {
+    "ko": {
+      "title": "디더",
+      "description": "아래 레이어를 토큰 색 팔레트로 Bayer 순서 디더링한다"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "dither.ts", "target": "effects/dither.ts", "type": "registry:ui" },
+    { "path": "dither.stories.tsx", "target": "effects/dither.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "pointwise",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["retro", "pixel", "graphic", "bold"],
+      "bindable": {},
+      "uses": ["color.oklab", "finish.bayer"]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "swirl",
+  "title": "Swirl",
+  "description": "Twists the layers below around a center, or wraps them into polar coordinates",
+  "i18n": {
+    "ko": {
+      "title": "소용돌이",
+      "description": "아래 레이어를 한 점을 중심으로 비틀거나 극좌표로 감는다"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "swirl.ts", "target": "effects/swirl.ts", "type": "registry:ui" },
+    { "path": "swirl.stories.tsx", "target": "effects/swirl.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "warp",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["psychedelic", "playful", "bold", "motion"],
+      "bindable": {
+        "amount": ["time", "pointer", "scroll", "intro"]
+      },
+      "uses": ["coord.aspect", "coord.rotate2", "coord.polar"]
+    }
+  }
+}

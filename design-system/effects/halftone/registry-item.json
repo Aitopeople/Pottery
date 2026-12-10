@@ -1,0 +1,32 @@
+{
+  "name": "halftone",
+  "title": "Halftone",
+  "description": "A printed dot screen over the layers below: ink on paper, the colors below, or CMYK",
+  "i18n": {
+    "ko": {
+      "title": "하프톤",
+      "description": "아래 레이어 위에 인쇄 망점을 얹는다. 종이 위 잉크, 아래 색 그대로, 또는 CMYK"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "halftone.ts", "target": "effects/halftone.ts", "type": "registry:ui" },
+    { "path": "halftone.stories.tsx", "target": "effects/halftone.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "pointwise",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["print", "retro", "editorial", "graphic", "comic"],
+      "bindable": {
+        "size": ["scroll", "intro"]
+      },
+      "uses": ["color.oklab", "finish.halftoneCell"]
+    }
+  }
+}
