@@ -75,7 +75,7 @@ export const en = {
         : `${target}: a component writes the whole page's style, which outlives it and fights other components. Style the element, or use a design-system overlay (it locks scrolling for dialogs)`,
     effectHiddenByOpacity: (element: string) => `<${element}> opacity={0} still draws every frame: use visible={false}, which costs nothing and still works as a mask`,
     effectNesting: (element: string) =>
-      `<${element}> wraps the bottom of its stack: with nothing below it, its children placed before it as siblings give the same picture in a flatter tree, which folds into fewer passes`,
+      `<${element}> wraps the bottom of its stack: with nothing below it, its children placed before it as siblings give the same picture in a flatter tree that reads as one stack. Move them out`,
     effectBudgetCost: (cost: number, max: number) =>
       `Effects in this file cost ${cost} (T1 = 1, T2 = 3, T3 = 5); a page allows ${max}. Drop a layer or pick a lower-tier effect`,
     effectBudgetT2: (element: string) => `<${element}> is a second T2 layer in one EffectCanvas: a viewport allows one. Use a T1 effect here, or a canvas further down the page`,

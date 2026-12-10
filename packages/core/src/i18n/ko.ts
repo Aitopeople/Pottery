@@ -72,7 +72,7 @@ export const ko: CoreMessages = {
         : `${target}: 컴포넌트가 페이지 전체의 스타일을 바꿔, 언마운트 뒤에도 남고 다른 컴포넌트와 부딪친다. 요소에 스타일을 주거나 디자인 시스템 오버레이를 쓴다(다이얼로그는 스크롤 잠금을 스스로 한다)`,
     effectHiddenByOpacity: (element) => `<${element}> opacity={0}은 매 프레임 그대로 그린다. visible={false}를 쓴다. 비용이 없고 마스크로도 계속 쓸 수 있다`,
     effectNesting: (element) =>
-      `<${element}>이(가) 쌓기의 맨 아래에서 자식을 감싼다. 아래에 아무것도 없으니 자식을 앞쪽 형제로 꺼내도 그림이 같고, 트리가 얕아져 패스로 접기 쉽다`,
+      `<${element}>이(가) 쌓기의 맨 아래에서 자식을 감싼다. 아래에 아무것도 없으니 자식을 앞쪽 형제로 꺼내도 그림이 같고 트리가 한 겹으로 읽힌다. 형제로 꺼낸다`,
     effectBudgetCost: (cost, max) => `이 파일의 효과 비용이 ${cost}이다(T1 = 1, T2 = 3, T3 = 5). 페이지 한도는 ${max}다. 레이어를 빼거나 등급이 낮은 효과를 고른다`,
     effectBudgetT2: (element) => `<${element}>은(는) 한 EffectCanvas의 두 번째 T2 레이어다. 뷰포트 하나에 T2는 하나다. 여기는 T1 효과를 쓰거나 페이지 아래쪽 다른 캔버스로 옮긴다`,
     effectBudgetT3: (element) => `<${element}>은(는) 이 파일의 두 번째 T3 레이어다. 페이지에 T3는 하나다`,
