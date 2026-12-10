@@ -15,7 +15,7 @@
   ],
   "meta": {
     "owner": "@design-system",
-    "maturity": { "base-ui": "beta" },
+    "maturity": { "base-ui": "experimental" },
     "recipe": {
       "surface": "marketing",
       "weight": "light",
