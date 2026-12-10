@@ -26,6 +26,7 @@ const report: VerifyReport = {
       ],
     })),
   ],
+  filmstrips: [{ target: "b.stories.tsx::Dark", png: ".pottery/verify/b.stories.tsx_Dark/filmstrip.png", json: ".pottery/verify/b.stories.tsx_Dark/filmstrip.json" }],
   output: ".pottery/cache/verify",
   summary: { targets: 2, runs: 6, errors: 1, warnings: 3 },
 };
@@ -46,6 +47,7 @@ describe("formatVerify", () => {
       "         every condition",
     ]);
     expect(text).toContain("1 errors, 3 warnings");
+    expect(text).toContain("Filmstrips of immersive stories (stills over time and scroll, with filmstrip.json beside each): .pottery/verify/b.stories.tsx_Dark/filmstrip.png");
   });
 
   it("speaks Korean", () => {

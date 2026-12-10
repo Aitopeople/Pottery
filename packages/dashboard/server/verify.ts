@@ -5,7 +5,36 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadConfig, toPosix, type ResolvedConfig } from "@ptry/core";
-import { MOTION_ATTR, NO_GPU } from "./immersive.js";
+import {
+  assembleFilmstrip,
+  budgetFindings,
+  captureStill,
+  compileFindings,
+  compileTimeFindings,
+  contextLossFindings,
+  describeStill,
+  FILMSTRIP_CONDITIONS,
+  type FilmstripRow,
+  filmstripStills,
+  IMMERSIVE,
+  isEffectsError,
+  MEASURE_TIMES,
+  measureTiers,
+  MOTION_ATTR,
+  NO_GPU,
+  offscreenIdleFindings,
+  pausedIdleFindings,
+  type ProbeCanvas,
+  readProbe,
+  reducedIdleFindings,
+  stillFindings,
+  thirdPartyFindings,
+  tierFindings,
+  type TierMeasure,
+  tileOf,
+  WATCH_STATES,
+} from "./immersive.js";
+import { encodePng } from "./png.js";
 import { t } from "./messages.js";
 import { listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
 
@@ -48,7 +77,24 @@ export interface Condition {
 }
 
 export interface VerifyFinding {
-  kind: "render" | "exception" | "console" | "axe" | "overflow" | "clipped" | "flow";
+  kind:
+    | "render"
+    | "exception"
+    | "console"
+    | "axe"
+    | "overflow"
+    | "clipped"
+    | "flow"
+    // Immersive stories (design-system/effects/README.md, Stills and verify):
+    | "effect-compile"
+    | "effect-budget"
+    | "effect-tier"
+    | "effect-compile-time"
+    | "effect-idle"
+    | "context-loss"
+    | "effect-not-blank"
+    | "text-over-effect"
+    | "no-third-party";
   severity: "error" | "warn";
   message: string;
   /** axe rule id. */
@@ -76,6 +122,8 @@ export interface VerifyReport {
   notChecked: string[];
   targets: string[];
   runs: VerifyRun[];
+  /** The filmstrip of each immersive story (README, Stills and verify), relative to the project root. */
+  filmstrips: { target: string; png: string; json: string }[];
   /** Folder with the screenshots and report.json, relative to the project root. */
   output: string;
   summary: { targets: number; runs: number; errors: number; warnings: number };
@@ -91,6 +139,8 @@ export interface VerifyOptions {
   set?: VerifySet;
   /** Preview server port to start from; it moves to a free one when taken. */
   port?: number;
+  /** Only the conditions with these labels (`baseline`, `motion:reduce`, …). A tag's conditions are found from the first one. */
+  conditions?: string[];
   onProgress?: (done: number, total: number) => void;
 }
 
@@ -105,6 +155,8 @@ export class VerifySetupError extends Error {
 }
 
 export const OUTPUT_DIR = ".pottery/cache/verify";
+/** Where filmstrips go: `<dir>/<story>/filmstrip.png` and `filmstrip.json`, as the effects README says. */
+export const FILMSTRIP_DIR = ".pottery/verify";
 
 /** Used when the design system has no devices.ts. Same shape and the same locked conditions. */
 export const DEFAULT_MATRIX: DeviceMatrix = {
@@ -550,13 +602,19 @@ export async function runFlow(page: FlowPage, steps: FlowStep[], touch: boolean)
 const viewportHeight = (width: number) => (width <= 480 ? 800 : width <= 1024 ? 1024 : 900);
 const safe =(text: string) => text.replace(/[^a-zA-Z0-9.-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 120) || "_";
 
-/** A run and the tags its story carries, which decide the conditions limited to a tag. */
+/**
+ * A run, the tags its story carries (which decide the conditions limited to a tag) and its filmstrip
+ * row. The default row is left for later (`stillsLater`): it measures frame times, which other runs
+ * drawing at the same time would skew, so it is taken once every run is done.
+ */
 interface RunResult {
   run: VerifyRun;
   tags: string[];
+  filmstrip?: FilmstripRow;
+  stillsLater?: boolean;
 }
 
-async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, out: string, root: string): Promise<RunResult> {
+async function contextFor(browser: PwBrowser, condition: Condition): Promise<PwContext> {
   const context = await browser.newContext({
     viewport: { width: condition.viewport, height: viewportHeight(condition.viewport) },
     hasTouch: condition.input === "touch",
@@ -565,32 +623,62 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     contrast: condition.contrast === "high" ? "more" : "no-preference",
     locale: condition.lang === "ko" ? "ko-KR" : "en-US",
   });
-  const findings: VerifyFinding[] = [];
-  const screenshot = `${out}/${safe(target.id)}/${safe(condition.label)}.png`;
-  let tags: string[] = [];
-  try {
-    if (condition.gpu === "none") await context.addInitScript(NO_GPU);
-    if (condition.motion === "attr") await context.addInitScript(MOTION_ATTR);
-    const page = await context.newPage();
-    if (condition.cpu === "slow") await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
-    page.on("console", (msg) => {
-      if (msg.type() === "error") findings.push({ kind: "console", severity: "warn", message: msg.text().split("\n")[0].slice(0, 300) });
-    });
-    page.on("pageerror", (error) => findings.push({ kind: "exception", severity: "error", message: error.message.split("\n")[0].slice(0, 300) }));
+  if (condition.gpu === "none") await context.addInitScript(NO_GPU);
+  if (condition.motion === "attr") await context.addInitScript(MOTION_ATTR);
+  await context.addInitScript(WATCH_STATES);
+  return context;
+}
+
+/**
+ * Opens a target in a page as verify sees it, and plays its flow. A still (`quick`) does not wait for the
+ * network to go quiet: it waits for fonts, animations and every canvas's still instead.
+ */
+function storyOpener(baseUrl: string, target: StoryEntry, condition: Condition, quick = false) {
+  const open = async (page: PwPage) => {
     await page.goto(`${baseUrl}${PREVIEW_PATH}?story=${encodeURIComponent(target.id)}&lang=${condition.lang}`, { waitUntil: "load", timeout: 60_000 });
     await page.waitForFunction("document.getElementById('root') && document.getElementById('root').childElementCount > 0", null, { timeout: 30_000 });
     // Browser text size: rem-based tokens scale with the root font size.
     if (condition.textScale !== 1) await page.evaluate(`document.documentElement.style.fontSize = "${condition.textScale * 100}%"`);
-    await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
-    tags = await page.evaluate<string[]>("Array.isArray(window.__POTTERY_TAGS__) ? window.__POTTERY_TAGS__ : []");
-    // A story with a flow is checked where its steps lead, not where it starts.
+    if (!quick) await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
+  };
+  const playFlow = async (page: PwPage) => {
     const flow = await page.evaluate<FlowStep[] | null>("window.__POTTERY_FLOW__ || null");
-    if (flow) {
-      await page.evaluate(SETTLE);
-      const stuck = await runFlow(page, flow, condition.input === "touch");
-      if (stuck) findings.push(stuck);
-      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
-    }
+    if (!flow) return null;
+    await page.evaluate(SETTLE);
+    const stuck = await runFlow(page, flow, condition.input === "touch");
+    if (!quick) await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
+    return stuck;
+  };
+  return { open, playFlow };
+}
+
+async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, out: string, root: string): Promise<RunResult> {
+  const context = await contextFor(browser, condition);
+  const findings: VerifyFinding[] = [];
+  const screenshot = `${out}/${safe(target.id)}/${safe(condition.label)}.png`;
+  const requests: string[] = [];
+  let tags: string[] = [];
+  let filmstrip: FilmstripRow | undefined;
+  let stillsLater = false;
+  const { open, playFlow } = storyOpener(baseUrl, target, condition);
+  const stills = storyOpener(baseUrl, target, condition, true);
+  try {
+    const page = await context.newPage();
+    if (condition.cpu === "slow") await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    page.on("console", (msg) => {
+      if (msg.type() !== "error") return;
+      const text = msg.text().split("\n")[0].slice(0, 300);
+      // The effects runtime's own errors are compile failures, not stray console noise.
+      findings.push(isEffectsError(text) ? { kind: "effect-compile", severity: "error", message: text } : { kind: "console", severity: "warn", message: text });
+    });
+    page.on("pageerror", (error) => findings.push({ kind: "exception", severity: "error", message: error.message.split("\n")[0].slice(0, 300) }));
+    page.on("request", (request) => void requests.push(request.url()));
+    await open(page);
+    tags = await page.evaluate<string[]>("Array.isArray(window.__POTTERY_TAGS__) ? window.__POTTERY_TAGS__ : []");
+    const immersive = tags.includes(IMMERSIVE);
+    // A story with a flow is checked where its steps lead, not where it starts.
+    const stuck = await playFlow(page);
+    if (stuck) findings.push(stuck);
     await page.evaluate(SETTLE);
     const failed = await page.evaluate<string | null>(`(() => { const el = document.querySelector("[data-pottery-error]"); return el ? el.textContent.split("\\n")[0].slice(0, 300) : null; })()`);
     if (failed) findings.push({ kind: "render", severity: "error", message: failed });
@@ -603,14 +691,95 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
       const violations = await page.evaluate<{ id: string; impact: string | null; help: string; nodes: string[] }[]>(AXE_RUN);
       for (const v of violations) findings.push({ kind: "axe", severity: v.impact === "critical" || v.impact === "serious" ? "error" : "warn", rule: v.id, message: v.help, nodes: v.nodes });
     }
+    // The effects runtime's probe, on immersive stories; a page without one skips these checks.
+    const probe = immersive && !failed ? await readProbe(page) : null;
+    const plain = condition.gpu === "auto" && condition.cpu === "normal";
+    if (probe) {
+      findings.push(...compileFindings(probe), ...budgetFindings(probe, { coarse: condition.input === "touch", viewportHeight: viewportHeight(condition.viewport) }));
+      if (condition.label === "baseline") findings.push(...compileTimeFindings(probe, await page.evaluate<{ id: string | null; state: string }[]>("window.__POTTERY_FX_STATES__ || []")));
+      if (condition.motion !== "full") findings.push(...(await reducedIdleFindings(page, probe)));
+    }
     mkdirSync(join(root, dirname(screenshot)), { recursive: true });
     await page.screenshot({ path: join(root, screenshot), fullPage: true });
+    // These change the page (pause, scroll, lose the context), so they run after its screenshot.
+    if (probe && condition.label === "baseline") {
+      findings.push(...(await pausedIdleFindings(page, probe)), ...(await offscreenIdleFindings(page)));
+      findings.push(...(await contextLossFindings(page, probe)));
+    }
+    if (immersive) findings.push(...thirdPartyFindings(requests, new URL(baseUrl).origin));
+    // The live page would keep drawing while the stills are taken.
+    await page.close();
+    const row = FILMSTRIP_CONDITIONS[condition.label];
+    if (immersive && !failed && row && plain) {
+      // With a probe, the default row also measures frame times: later, alone.
+      if (condition.label === "baseline" && probe) stillsLater = true;
+      else {
+        filmstrip = await captureFilmstripRow(context, row, false, stills.open, stills.playFlow);
+        findings.push(...stillFindings(filmstrip.frames));
+      }
+    }
   } catch (error) {
     findings.push({ kind: "render", severity: "error", message: (error instanceof Error ? error.message : String(error)).split("\n")[0].slice(0, 300) });
   } finally {
     await context.close();
   }
-  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, findings }, tags };
+  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, findings }, tags, filmstrip, stillsLater };
+}
+
+/** The default filmstrip row of one story and its tier measurement, taken with nothing else drawing. */
+async function runStills(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, result: RunResult): Promise<void> {
+  const context = await contextFor(browser, condition);
+  try {
+    const { open, playFlow } = storyOpener(baseUrl, target, condition, true);
+    const row = await captureFilmstripRow(context, FILMSTRIP_CONDITIONS[condition.label], true, open, playFlow);
+    result.filmstrip = row;
+    result.run.findings.push(...stillFindings(row.frames), ...tierFindings(row.measures ?? []));
+  } catch (error) {
+    result.run.findings.push({ kind: "render", severity: "error", message: (error instanceof Error ? error.message : String(error)).split("\n")[0].slice(0, 300) });
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * One condition's row of stills. Under the default condition it also measures each canvas's tier from
+ * ten stills (the row's seven and three more) and keeps the slowest first compile.
+ */
+async function captureFilmstripRow(
+  context: PwContext,
+  condition: string,
+  measure: boolean,
+  open: (page: PwPage) => Promise<void>,
+  playFlow: (page: PwPage) => Promise<unknown>,
+): Promise<FilmstripRow & { measures?: TierMeasure[] }> {
+  const prepare = async (page: PwPage) => {
+    await open(page);
+    await playFlow(page);
+  };
+  const tiles: FilmstripRow["tiles"] = [];
+  const frames: FilmstripRow["frames"] = [];
+  const samples: ProbeCanvas[][] = [];
+  for (const still of filmstripStills()) {
+    const captured = await captureStill(context, still, prepare, SETTLE);
+    tiles.push(tileOf(captured.shot));
+    frames.push(describeStill(still, condition, captured));
+    if (captured.probe) samples.push(captured.probe.canvases);
+  }
+  if (!measure) return { condition, tiles, frames };
+  for (const time of MEASURE_TIMES) {
+    const captured = await captureStill(context, { time, progress: 0 }, prepare, SETTLE);
+    if (captured.probe) samples.push(captured.probe.canvases);
+  }
+  const measures = measureTiers(samples);
+  const slowest = [...measures].sort((a, b) => b.ms - a.ms)[0];
+  const compiles = samples.flat().map((c) => c.compileMs).filter((ms): ms is number => ms !== null);
+  return {
+    condition,
+    tiles,
+    frames,
+    measures,
+    measured: { msPerFrame: slowest?.ms ?? null, tier: slowest?.measured ?? null, compileMs: compiles.length ? Math.round(Math.max(...compiles)) : null },
+  };
 }
 
 /**
@@ -661,7 +830,7 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
   const installed = engines.filter((engine) => existsSync(playwright[engine].executablePath()));
   if (!installed.includes("chromium")) throw new VerifySetupError("browser", "chromium");
   for (const engine of engines) if (!installed.includes(engine)) notChecked.push(`engine:${engine} (not installed)`);
-  const runnable = conditions.filter((c) => installed.includes(c.engine));
+  const runnable = conditions.filter((c) => installed.includes(c.engine) && (!options.conditions || options.conditions.includes(c.label)));
 
   const out = OUTPUT_DIR;
   rmSync(join(config.root, out), { recursive: true, force: true });
@@ -689,8 +858,29 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
       options.onProgress?.(++done, total);
       return { ...result, order: [targets.indexOf(target), runnable.indexOf(condition)] };
     });
-    const runs = results.sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1]).map((r) => r.run);
+    results.sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1]);
+    // One story at a time: the default row measures frame times.
+    for (const result of results.filter((r) => r.stillsLater)) {
+      const target = targets.find((t) => t.id === result.run.target)!;
+      const condition = runnable.find((c) => c.label === result.run.condition)!;
+      await runStills(browsers.get(condition.engine)!, baseUrl, target, condition, result);
+    }
+    const runs = results.map((r) => r.run);
     const findings = runs.flatMap((r) => r.findings);
+    // One filmstrip per immersive story, from the rows its runs captured.
+    const filmstrips: VerifyReport["filmstrips"] = [];
+    for (const target of targets) {
+      const rows = results.filter((r) => r.run.target === target.id && r.filmstrip).map((r) => r.filmstrip!);
+      if (!rows.length) continue;
+      const dir = `${FILMSTRIP_DIR}/${safe(target.id)}`;
+      rmSync(join(config.root, dir), { recursive: true, force: true });
+      mkdirSync(join(config.root, dir), { recursive: true });
+      const { image, json } = assembleFilmstrip(target.id, rows);
+      writeFileSync(join(config.root, dir, "filmstrip.png"), encodePng(image));
+      writeFileSync(join(config.root, dir, "filmstrip.json"), `${JSON.stringify(json, null, 2)}
+`);
+      filmstrips.push({ target: target.id, png: `${dir}/filmstrip.png`, json: `${dir}/filmstrip.json` });
+    }
     const report: VerifyReport = {
       root: config.root,
       set,
@@ -699,6 +889,7 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
       notChecked,
       targets: targets.map((t) => t.id),
       runs,
+      filmstrips,
       output: out,
       summary: {
         targets: targets.length,
