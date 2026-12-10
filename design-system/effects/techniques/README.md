@@ -49,8 +49,10 @@ The looks are the rows of the plan's [look table](../../../docs/plans/몰입형%
 ## Cost at a glance
 
 Measured for each whole sketch on SwiftShader at 1280×720 (`techniques.slow.test.ts` prints the table), as a
-multiple of the flat baseline: the median of three runs, which differ by about 10%. T1 allows 16×; T2 allows 64×, and
-its field renders at half resolution.
+multiple of the flat baseline: the median of three runs, which differ by about 10%. That baseline is a bare
+gradient with no tail, the scale `std/costs.ts` uses, on which T1 allows about 16× and T2 about 64× (its field
+renders at half resolution). verify measures against the baseline pass with the tail, where the caps are 8× and
+32× (the effects README, Budgets).
 
 | Card | Kind | Tier | Passes | Cost |
 | --- | --- | --- | ---: | ---: |

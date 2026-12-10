@@ -334,28 +334,38 @@ Measured on SwiftShader (the CPU renderer verify uses) and an Intel Iris Xe at 1
 
 ### Tiers
 
-Costs are multiples of the **baseline**: a flat gradient with one `sin`, at 1280×720, timed in the same
-browser in the same run. Absolute milliseconds on SwiftShader swing two-fold with the machine's load (the
-baseline measured 4.5–11.9 ms on one machine); the ratio does not. `std/costs.ts` holds each chunk's ratio.
+Costs are multiples of the **baseline pass**: a flat gradient with one `sin` that the runtime compiles like any
+layer, so it carries the tail every effect carries (the uniform block, sRGB, premultiplied alpha, the dither),
+drawn on the same canvas in turn with the frame. On SwiftShader at 1280×720 the tail is about half of that pass.
+These numbers rank effects against each other and catch a regression; they are not frame times on a person's
+device.
 
 | Tier | What | Cost at full resolution | Applied automatically |
 | --- | --- | --- | --- |
 | T0 | Does not move | — (drawn once, whatever that one frame costs) | Renders once; no frame loop |
-| T1 | One pass at full resolution | ≤ 16× | Full resolution |
-| T2 | A low-resolution field plus a composite | ≤ 64× | The field renders at 0.5× (0.35× allowed), upscaled; grain and dither at full resolution; governor on |
-| T3 | Simulation, 3D marching, more than one gather | > 64× or several passes | Explicit opt-in; on a coarse pointer the poster |
+| T1 | One pass at full resolution | ≤ 8× | Full resolution |
+| T2 | A low-resolution field plus a composite | ≤ 32× | The field renders at 0.5× (0.35× allowed), upscaled; grain and dither at full resolution; governor on |
+| T3 | Simulation, 3D marching, more than one gather | > 32× or several passes | Explicit opt-in; on a coarse pointer the poster |
 
-For scale (`std/costs.ts`): 5-octave fbm 10.6×, six inverse-distance points 3.3×, voronoi 13.6×, one-level domain
-warp 29.9×, two-level 47.2×.
+8× and 32× hold effects where the plan's 16× and 64× did when they were measured against a bare gradient with
+no tail (decided 2026-12-10). `std/costs.ts`, the cost lines in `std/REFERENCE.md` and the technique cards are
+still on that bare scale, a chunk against a flat gradient alone: compare them with each other, and read the caps
+there as about 16× and 64×. For scale on it: 5-octave fbm 10.6×, six inverse-distance points 3.3×, voronoi
+13.6×, one-level domain warp 29.9×, two-level 47.2×.
 
-`pottery verify` measures each canvas in the stills of the default row. A still is timed by the runtime (one
-untimed draw, then ten draws each read back), and the baseline is timed the same way in the same page right after
-it, so both see the same load. The read-back's own time is set aside, the drawing is scaled to 1280×720, and the
-still's ratio is its frame over the baseline's; the canvas's ratio is the median of its stills'. What verify
-reports (`effect-tier`, a warning):
+`pottery verify` measures each canvas in the stills of the default row. For each still the runtime times ten
+rounds of the baseline over one pixel (what a read-back costs), the baseline pass and the frame, in turn; the
+read-back is set aside and the drawing scaled to 1280×720. The canvas's ratio is the median of the hundred
+frame-to-baseline ratios of ten stills, with their quartiles, so a load that slows both leaves it where it was.
 
-- a declared tier lower than the measurement. A measurement only raises a tier: a T2 canvas is timed as it runs,
-  its field at half resolution, so a ratio under 16 does not make it T1;
+A canvas is held to the sum of the caps of the budget tiers of the layers it draws (`budgetWhen` counts), less
+one baseline for each layer folded into a pass with another (a pass pays the tail once), and to 32× at most. A
+T3 layer leaves it unbounded. What verify reports (`effect-tier`, a warning):
+
+- a canvas over that ceiling by more than a quarter, or whose lower quartile is over it too. Up to a quarter
+  over it is **at the edge**: recorded in `filmstrip.json` and in `--effect`'s output, not warned about, so the
+  same canvas does not pass one run and warn the next. A measurement only raises a tier: a T2 canvas is timed as
+  it runs, its field at half resolution, so a ratio under 8 does not make it T1;
 - a canvas declared T0 that keeps a frame loop on the live page. T0 is not a cost: a T0 canvas is T0 while it
   draws once, and its one frame may cost anything;
 - a still the runtime did not time, in which case no tier is measured rather than a low one.
@@ -415,7 +425,8 @@ scale it back by ×1.1; after three round trips the scale stays.
 - verify sets `window.__POTTERY_STILL__ = { frame, progress, pointer? }` before the page loads and scrolls the
   document to `progress × (scrollHeight − innerHeight)`. The runtime then renders once, with no frame loop, uses
   `progress` for every scroll binding and `Ctx.progress`, holds `intro` at 1, and sets `data-state="still"`.
-  It then times the still (one untimed warm-up draw, then ten draws each read back) for `frameMs`.
+  It then times the still in turn with the baseline pass (Budgets, Tiers): `frameMs` is the frames' mean, and
+  the probe's `timing` holds the rounds.
 - **A still's pointer.** Without `pointer` a still has no pointer: bindings rest, `Ctx.pointer` is (−1, −1).
   With it, the pointer is exactly where the still says, in the canvas's uv with y up (as `Ctx.pointer`):
 
@@ -446,13 +457,22 @@ pointer?: [u, v]                                  // the pointer has rested here
                       "contrast": { "min": 3.4, "p5": 3.9, "median": 5.2, "max": 6.1 }, "below": 0,
                       "worst": { "text": "#7ba9ff", "background": "#23355c", "x": 640, "y": 170 }, "reason": "ok" }] }
   ],
-  "measured": { "msPerFrame": 14.2, "baselineMs": 1.31, "ratio": 10.8, "declared": "T1", "tier": "T1", "compileMs": 41 }
+  "measured": { "msPerFrame": 13.2, "baselineMs": 2.5, "ratio": 5.3, "q1": 5, "q3": 5.9, "pairs": 100,
+                "ceiling": 8, "band": "within", "declared": "T1", "tier": "T1", "compileMs": 41 }
 }
 ```
 
-- `measured` is the canvas with the highest ratio: its frame and the baseline's at 1280×720 (ms), the frame over
-  the baseline (`ratio`), the tier the effect declares and the tier the measurement supports (`tier`; `null` when
-  no still could be timed).
+- `measured` is the canvas that stands worst against its ceiling: its median frame and baseline pass at
+  1280×720 (ms), the median of the paired ratios (`ratio`) with its quartiles and how many pairs that is, what its
+  layers allow (`ceiling`; `null` with a T3 layer) and where the ratio stands against it (`band`: `within`,
+  `edge` or `over`), the tier the effect declares and the tier the measurement supports (`tier`; the declared one
+  unless the canvas is over; `null` when no still could be timed).
+- A canvas that reads the pointer gets three more stills per row, with the pointer at (0.25, 0.5), (0.5, 0.5)
+  and (0.75, 0.65) of the canvas, each reached by a 12-point stroke; `frames[].pointer` and `frames[].changed`
+  record where it was and how much of the canvas differs from the still without it. `pointer-responds` warns when
+  none of them differs; `pointer-gated` is an error when the stills under `motion:reduce` or
+  `viewport:360 input:touch` differ. A story whose flow starts a view transition gets a last row, `transition`,
+  at 25, 50 and 75 % of it, and the `view-transition` check.
 - `drawnText` is text or a graphic the canvas draws in place of a DOM copy (an element with
   `data-effect-live`: `text-mask`, `svg-mask`). verify takes the letters' coverage from the DOM copy, compares
   every pixel inside a letter with the background next to it (the still as drawn, and the same still with the
@@ -467,7 +487,8 @@ pointer?: [u, v]                                  // the pointer has rested here
   report.
 
 - Checks (`docs/plans/…` §7): `effect-compile`, `effect-budget`, `effect-tier`, `effect-compile-time`,
-  `effect-idle`, `context-loss`, `effect-not-blank`, `text-over-effect`, `text-in-effect`, `no-third-party`.
+  `effect-idle`, `context-loss`, `effect-not-blank`, `text-over-effect`, `text-in-effect`, `pointer-responds`,
+  `pointer-gated`, `view-transition`, `no-third-party`.
 
 ## Internal interfaces
 
@@ -526,6 +547,7 @@ pipeline) exports `resolveColor(token: string, el: Element): Oklab` and `watchTh
 interface EffectsProbe {
   canvases: { id: string; state: CanvasState; tier: Tier; passes: number; cost: number; renderScale: number;
               pixels: number; contexts: number; compileMs: number; frameMs: number | null; idle: boolean;
+              timing: { frame: number[]; baseline: number[]; sync: number[] } | null; // a still's timed rounds (ms)
               pointer: boolean;          // the canvas responds to the pointer
               layers: { id: string; effect: string; tier: Tier; budget: Tier; visible: boolean }[];
               reason: string | null;     // when unavailable: no-webgl2, no-context, context-lost, compile, out-of-memory
@@ -538,7 +560,8 @@ interface EffectsProbe {
 ```
 
 `frameMs` is the mean of the last 30 frames' CPU+GPU time measured with a fence, or of the timed draws of a
-still. `idle` is true when no frame loop is scheduled. An entry's element is the one with
+still. `timing` is a still's rounds: the i-th frame, baseline pass and one-pixel baseline (`sync`) were timed
+together; it is null on a live canvas and before the still is timed. `idle` is true when no frame loop is scheduled. An entry's element is the one with
 `data-effect-id="<id>"`.
 
 `pointer` is true when a layer's GLSL reads `c.pointer`, a layer's cpu step has read `frame.pointer`, or a prop
