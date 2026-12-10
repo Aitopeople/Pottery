@@ -39,3 +39,14 @@ export const ScrollBound = {
     </div>
   ),
 };
+
+/** Under reduced motion the grain holds still: the canvas shows its still frame and runs no frame loop. */
+export const ReducedMotion = {
+  render: () => (
+    <div data-motion="reduce" className="relative h-64 w-full rounded-lg bg-surface-muted">
+      <EffectCanvas className="absolute inset-0">
+        <Grain />
+      </EffectCanvas>
+    </div>
+  ),
+};
