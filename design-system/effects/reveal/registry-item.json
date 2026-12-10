@@ -15,7 +15,7 @@
   ],
   "meta": {
     "owner": "@design-system",
-    "maturity": { "base-ui": "experimental" },
+    "maturity": { "base-ui": "beta" },
     "effect": {
       "kind": "pointwise",
       "tier": "T1",
