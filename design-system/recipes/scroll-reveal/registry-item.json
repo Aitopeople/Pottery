@@ -1,0 +1,27 @@
+{
+  "name": "scroll-reveal",
+  "title": "Scroll reveal",
+  "description": "Blocks fade and lift into place as they scroll into view, on a CSS view timeline. Fully revealed once fully in view, and always visible without support or under reduced motion",
+  "i18n": {
+    "ko": {
+      "title": "스크롤 등장",
+      "description": "블록이 화면에 들어오는 동안 떠오르며 나타난다. CSS 뷰 타임라인으로 움직이고, 화면에 다 들어오면 다 보이며, 미지원 브라우저와 동작 줄이기에서는 늘 보인다"
+    }
+  },
+  "registryDependencies": ["utils"],
+  "files": [
+    { "path": "scroll-reveal.tsx", "target": "recipes/scroll-reveal.tsx", "type": "registry:ui" },
+    { "path": "scroll-reveal.stories.tsx", "target": "recipes/scroll-reveal.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "light",
+      "loops": false,
+      "scroll": true,
+      "needs": []
+    }
+  }
+}
