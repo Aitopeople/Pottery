@@ -18,17 +18,19 @@ import {
   filmstripStills,
   IMMERSIVE,
   isEffectsError,
+  type Measured,
   MEASURE_TIMES,
-  measureBaseline,
   measureTiers,
   MOTION_ATTR,
   NO_GPU,
   offscreenIdleFindings,
   pausedIdleFindings,
-  type ProbeCanvas,
   readProbe,
   reducedIdleFindings,
+  restlessCanvases,
+  type StillSample,
   stillFindings,
+  summarizeMeasures,
   thirdPartyFindings,
   tierFindings,
   type TierMeasure,
@@ -123,8 +125,8 @@ export interface VerifyReport {
   notChecked: string[];
   targets: string[];
   runs: VerifyRun[];
-  /** The filmstrip of each immersive story (README, Stills and verify), relative to the project root. */
-  filmstrips: { target: string; png: string; json: string }[];
+  /** The filmstrip of each immersive story (README, Stills and verify), relative to the project root, with what its default row measured. */
+  filmstrips: { target: string; png: string; json: string; measured: Measured }[];
   /** Folder with the screenshots and report.json, relative to the project root. */
   output: string;
   summary: { targets: number; runs: number; errors: number; warnings: number };
@@ -613,6 +615,8 @@ interface RunResult {
   tags: string[];
   filmstrip?: FilmstripRow;
   stillsLater?: boolean;
+  /** T0 canvases that kept drawing on the live page (`restlessCanvases`), for the tier measurement. */
+  restless?: string[];
 }
 
 async function contextFor(browser: PwBrowser, condition: Condition): Promise<PwContext> {
@@ -661,6 +665,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   let tags: string[] = [];
   let filmstrip: FilmstripRow | undefined;
   let stillsLater = false;
+  let restless: string[] = [];
   const { open, playFlow } = storyOpener(baseUrl, target, condition);
   const stills = storyOpener(baseUrl, target, condition, true);
   try {
@@ -704,6 +709,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     await page.screenshot({ path: join(root, screenshot), fullPage: true });
     // These change the page (pause, scroll, lose the context), so they run after its screenshot.
     if (probe && condition.label === "baseline") {
+      restless = await restlessCanvases(page, probe);
       findings.push(...(await pausedIdleFindings(page, probe)), ...(await offscreenIdleFindings(page)));
       findings.push(...(await contextLossFindings(page, probe)));
     }
@@ -715,7 +721,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
       // With a probe, the default row also measures frame times: later, alone.
       if (condition.label === "baseline" && probe) stillsLater = true;
       else {
-        filmstrip = await captureFilmstripRow(context, row, false, stills.open, stills.playFlow);
+        filmstrip = await captureFilmstripRow(context, row, null, stills.open, stills.playFlow);
         findings.push(...stillFindings(filmstrip.frames));
       }
     }
@@ -724,7 +730,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   } finally {
     await context.close();
   }
-  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, findings }, tags, filmstrip, stillsLater };
+  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, findings }, tags, filmstrip, stillsLater, restless };
 }
 
 /** The default filmstrip row of one story and its tier measurement, taken with nothing else drawing. */
@@ -732,7 +738,7 @@ async function runStills(browser: PwBrowser, baseUrl: string, target: StoryEntry
   const context = await contextFor(browser, condition);
   try {
     const { open, playFlow } = storyOpener(baseUrl, target, condition, true);
-    const row = await captureFilmstripRow(context, FILMSTRIP_CONDITIONS[condition.label], true, open, playFlow);
+    const row = await captureFilmstripRow(context, FILMSTRIP_CONDITIONS[condition.label], { restless: result.restless ?? [] }, open, playFlow);
     result.filmstrip = row;
     result.run.findings.push(...stillFindings(row.frames), ...tierFindings(row.measures ?? []));
   } catch (error) {
@@ -743,13 +749,13 @@ async function runStills(browser: PwBrowser, baseUrl: string, target: StoryEntry
 }
 
 /**
- * One condition's row of stills. Under the default condition it also measures each canvas's tier from
- * ten stills (the row's seven and three more) and keeps the slowest first compile.
+ * One condition's row of stills. With `measure` (the default condition) each still's page also times the
+ * baseline, and each canvas's tier is measured from ten stills: the row's seven and three more.
  */
 async function captureFilmstripRow(
   context: PwContext,
   condition: string,
-  measure: boolean,
+  measure: { restless: string[] } | null,
   open: (page: PwPage) => Promise<void>,
   playFlow: (page: PwPage) => Promise<unknown>,
 ): Promise<FilmstripRow & { measures?: TierMeasure[] }> {
@@ -759,31 +765,18 @@ async function captureFilmstripRow(
   };
   const tiles: FilmstripRow["tiles"] = [];
   const frames: FilmstripRow["frames"] = [];
-  const samples: ProbeCanvas[][] = [];
+  const samples: StillSample[] = [];
+  const sample = (captured: Awaited<ReturnType<typeof captureStill>>) => void (captured.probe && samples.push({ canvases: captured.probe.canvases, baseline: captured.baseline ?? null }));
   for (const still of filmstripStills()) {
-    const captured = await captureStill(context, still, prepare, SETTLE);
+    const captured = await captureStill(context, still, prepare, SETTLE, !!measure);
     tiles.push(tileOf(captured.shot));
     frames.push(describeStill(still, condition, captured));
-    if (captured.probe) samples.push(captured.probe.canvases);
+    sample(captured);
   }
   if (!measure) return { condition, tiles, frames };
-  for (const time of MEASURE_TIMES) {
-    const captured = await captureStill(context, { time, progress: 0 }, prepare, SETTLE);
-    if (captured.probe) samples.push(captured.probe.canvases);
-  }
-  const basePage = await context.newPage();
-  const baselineMs = (await measureBaseline(basePage).catch(() => null)) ?? 0;
-  await basePage.close();
-  const measures = measureTiers(samples, baselineMs);
-  const slowest = [...measures].sort((a, b) => b.ms - a.ms)[0];
-  const compiles = samples.flat().map((c) => c.compileMs).filter((ms): ms is number => ms !== null);
-  return {
-    condition,
-    tiles,
-    frames,
-    measures,
-    measured: { msPerFrame: slowest?.ms ?? null, tier: slowest?.measured ?? null, compileMs: compiles.length ? Math.round(Math.max(...compiles)) : null },
-  };
+  for (const time of MEASURE_TIMES) sample(await captureStill(context, { time, progress: 0 }, prepare, SETTLE, true));
+  const measures = measureTiers(samples, measure.restless);
+  return { condition, tiles, frames, measures, measured: summarizeMeasures(measures, samples) };
 }
 
 /**
@@ -881,9 +874,8 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
       mkdirSync(join(config.root, dir), { recursive: true });
       const { image, json } = assembleFilmstrip(target.id, rows);
       writeFileSync(join(config.root, dir, "filmstrip.png"), encodePng(image));
-      writeFileSync(join(config.root, dir, "filmstrip.json"), `${JSON.stringify(json, null, 2)}
-`);
-      filmstrips.push({ target: target.id, png: `${dir}/filmstrip.png`, json: `${dir}/filmstrip.json` });
+      writeFileSync(join(config.root, dir, "filmstrip.json"), `${JSON.stringify(json, null, 2)}\n`);
+      filmstrips.push({ target: target.id, png: `${dir}/filmstrip.png`, json: `${dir}/filmstrip.json`, measured: json.measured });
     }
     const report: VerifyReport = {
       root: config.root,

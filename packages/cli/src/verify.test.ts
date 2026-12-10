@@ -26,7 +26,14 @@ const report: VerifyReport = {
       ],
     })),
   ],
-  filmstrips: [{ target: "b.stories.tsx::Dark", png: ".pottery/verify/b.stories.tsx_Dark/filmstrip.png", json: ".pottery/verify/b.stories.tsx_Dark/filmstrip.json" }],
+  filmstrips: [
+    {
+      target: "b.stories.tsx::Dark",
+      png: ".pottery/verify/b.stories.tsx_Dark/filmstrip.png",
+      json: ".pottery/verify/b.stories.tsx_Dark/filmstrip.json",
+      measured: { msPerFrame: 14.2, baselineMs: 1.4, ratio: 10.1, declared: "T1", tier: "T1", compileMs: 41 },
+    },
+  ],
   output: ".pottery/cache/verify",
   summary: { targets: 2, runs: 6, errors: 1, warnings: 3 },
 };

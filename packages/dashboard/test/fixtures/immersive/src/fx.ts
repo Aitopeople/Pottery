@@ -256,10 +256,12 @@ export interface SceneProps {
   beacon?: boolean;
   /** Takes the wheel: a non-passive listener that prevents the default. */
   hijack?: boolean;
+  /** The tier the canvas declares. */
+  tier?: string;
 }
 
 /** A hero with an effect behind its heading, and a section below it so the page scrolls. */
-export function Scene({ variant = "good", count = 1, textColor = "#ffffff", beacon = false, hijack = false }: SceneProps) {
+export function Scene({ variant = "good", count = 1, textColor = "#ffffff", beacon = false, hijack = false, tier }: SceneProps) {
   useEffect(() => {
     if (beacon) new Image().src = "http://localhost:59999/pixel.png";
     if (!hijack) return;
@@ -273,7 +275,7 @@ export function Scene({ variant = "good", count = 1, textColor = "#ffffff", beac
     h(
       "section",
       { style: { position: "relative", height: "100vh", background: "#0a0f24", display: "flex" } },
-      ...Array.from({ length: count }, (_, i) => h("div", { key: i, style: { position: "relative", flex: 1 } }, h(Effect, { id: count > 1 ? `hero-${i + 1}` : "hero", variant }))),
+      ...Array.from({ length: count }, (_, i) => h("div", { key: i, style: { position: "relative", flex: 1 } }, h(Effect, { id: count > 1 ? `hero-${i + 1}` : "hero", variant, tier }))),
       h(
         "div",
         { style: { position: "absolute", left: 48, top: 96, maxWidth: 560, color: textColor } },

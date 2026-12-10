@@ -8,10 +8,14 @@ import {
   describeStill,
   filmstripStills,
   isEffectsError,
+  measuredTier,
   measureTiers,
+  NOT_MEASURED,
   type Probe,
   type ProbeCanvas,
+  type StillSample,
   stillFindings,
+  summarizeMeasures,
   thirdPartyFindings,
   tierFindings,
   tierOf,
@@ -121,16 +125,70 @@ describe("compileTimeFindings", () => {
 });
 
 describe("tiers", () => {
-  it("measures each canvas over its stills, scaled to 1280×720, against the baseline, and reports a declared tier below it", () => {
+  // A baseline of 2 ms a frame, 0.5 ms of it the read-back.
+  const baseline = { ms: 2, syncMs: 0.5 };
+  const still = (canvases: ProbeCanvas[], over = baseline): StillSample => ({ canvases, baseline: over });
+
+  it("measures each canvas over its stills, scaled to 1280×720, against the baseline of the same page, and reports a declared tier below it", () => {
     expect([tierOf(16), tierOf(16.1), tierOf(64), tierOf(90)]).toEqual(["T1", "T2", "T2", "T3"]);
-    // Half the pixels at 20 ms is 40 ms at 1280×720: 20× a 2 ms baseline.
-    const samples = [[canvas({ frameMs: 18, pixels: 460_800 }), canvas({ id: "bg", tier: "T2", frameMs: 30 })], [canvas({ frameMs: 22, pixels: 460_800 }), canvas({ id: "bg", tier: "T2", frameMs: null })]];
-    const measures = measureTiers(samples, 2);
+    // Half the pixels: the drawing doubles at 1280×720, the 0.5 ms read-back does not. 36 and 44 ms, 20× a 2 ms baseline.
+    const samples = [
+      still([canvas({ frameMs: 18.25, pixels: 460_800 }), canvas({ id: "bg", tier: "T2", frameMs: 30 })]),
+      still([canvas({ frameMs: 22.25, pixels: 460_800 }), canvas({ id: "bg", tier: "T2", frameMs: null })]),
+    ];
+    const measures = measureTiers(samples);
     expect(measures).toEqual([
-      { id: "hero", declared: "T1", ms: 40, ratio: 20, measured: "T2", samples: 2 },
-      { id: "bg", declared: "T2", ms: 30, ratio: 15, measured: "T1", samples: 1 },
+      { id: "hero", declared: "T1", ms: 40, baselineMs: 2, ratio: 20, measured: "T2", samples: 2, untimed: 0, restless: false },
+      // 15× is under T1's ceiling, but this canvas was timed with its field at half resolution: still T2.
+      { id: "bg", declared: "T2", ms: 30, baselineMs: 2, ratio: 15, measured: "T2", samples: 1, untimed: 0, restless: false },
     ]);
     expect(tierFindings(measures)).toEqual([{ kind: "effect-tier", severity: "warn", message: "canvas hero is declared T1 but measures T2: 20× the baseline gradient (40 ms a frame at 1280×720 on SwiftShader)", nodes: ["hero"] }]);
+  });
+
+  it("pairs each still with its own page's baseline, so a slow moment moves neither the ratio nor the tier", () => {
+    // The second still was taken while the machine was three times slower: its baseline was, too.
+    const calm = still([canvas({ frameMs: 20 })]);
+    const loaded = still([canvas({ frameMs: 60 })], { ms: 6, syncMs: 0.5 });
+    expect(measureTiers([calm, loaded, calm])[0]).toMatchObject({ ratio: 10, measured: "T1", samples: 3 });
+    // One still caught by a stall the baseline missed: the median leaves it out.
+    const stalled = still([canvas({ frameMs: 200 })]);
+    expect(measureTiers([calm, stalled, calm])[0]).toMatchObject({ ratio: 10, measured: "T1" });
+    // A page that could not time the baseline gives no ratio.
+    expect(measureTiers([{ canvases: [canvas()], baseline: null }])).toEqual([]);
+  });
+
+  it("never lowers a declared tier, and keeps T0 for a canvas that draws once whatever that frame costs", () => {
+    expect([measuredTier("T1", 9, false), measuredTier("T1", 20, false), measuredTier("T2", 9, false), measuredTier("T2", 70, false), measuredTier("T3", 9, false)]).toEqual(["T1", "T2", "T2", "T3", "T3"]);
+    expect([measuredTier("T0", 25, false), measuredTier("T0", 25, true), measuredTier("T0", 9, true)]).toEqual(["T0", "T2", "T1"]);
+    // Paper: one frame at 25× the baseline, drawn once. Not a finding, and not T1.
+    const paper = [still([canvas({ id: "paper", tier: "T0", frameMs: 50 })])];
+    expect(measureTiers(paper)[0]).toMatchObject({ declared: "T0", ratio: 25, measured: "T0", restless: false });
+    expect(tierFindings(measureTiers(paper))).toEqual([]);
+    // The same canvas still looping on the live page is not T0.
+    const looping = measureTiers(paper, ["paper"]);
+    expect(looping[0]).toMatchObject({ measured: "T2", restless: true });
+    expect(tierFindings(looping).map((f) => f.message)).toEqual(["canvas paper is declared T0 (drawn once) but keeps drawing frames; a frame measures T2: 25× the baseline gradient"]);
+    // `restless` is about T0 only: a T1 canvas is expected to loop.
+    expect(measureTiers([still([canvas()])], ["hero"])[0].restless).toBe(false);
+  });
+
+  it("does not call a still that was never timed T1", () => {
+    // 0.6 ms for 921,600 pixels, 0.5 of it the read-back: under a quarter of the 1.5 ms the baseline draws them in.
+    const untimed = measureTiers([still([canvas({ frameMs: 0.6 })]), still([canvas({ frameMs: 0.6 })])]);
+    expect(untimed).toEqual([{ id: "hero", declared: "T1", ms: null, baselineMs: null, ratio: null, measured: null, samples: 0, untimed: 2, restless: false }]);
+    expect(tierFindings(untimed)).toEqual([
+      { kind: "effect-tier", severity: "warn", message: "canvas hero's stills took less time than any draw of that size: the runtime did not time a draw, so its tier is not measured", nodes: ["hero"] },
+    ]);
+    // A small canvas costs less than the probe's 0.1 ms steps can show: it is measured as it is, not doubted.
+    expect(measureTiers([still([canvas({ frameMs: 0.5, pixels: 40_000 })])])[0]).toMatchObject({ ratio: 0.3, measured: "T1", untimed: 0 });
+    // A canvas with some stills timed is judged by those.
+    expect(measureTiers([still([canvas({ frameMs: 0.6 })]), still([canvas({ frameMs: 20 })])])[0]).toMatchObject({ ratio: 10, samples: 1, untimed: 1 });
+  });
+
+  it("sums a story up by its costliest canvas and its slowest compile", () => {
+    const samples = [still([canvas({ frameMs: 20, compileMs: 12.4 }), canvas({ id: "bg", tier: "T2", frameMs: 90, compileMs: 41.6 })])];
+    expect(summarizeMeasures(measureTiers(samples), samples)).toEqual({ msPerFrame: 90, baselineMs: 2, ratio: 45, declared: "T2", tier: "T2", compileMs: 42 });
+    expect(summarizeMeasures([], [])).toEqual(NOT_MEASURED);
   });
 });
 
@@ -173,7 +231,7 @@ describe("filmstrip", () => {
     const tile = { width: 2, height: 1, data: new Uint8Array(8).fill(255) };
     const { image, json } = assembleFilmstrip("fx.stories.tsx::Hero", [
       { condition: "motion:reduce", tiles: [tile], frames: [{ ...frame(0, 0), condition: "motion:reduce" }] },
-      { condition: "default", tiles: [tile, tile], frames: [frame(0, 0), frame(1200, 0)], measured: { msPerFrame: 14.2, tier: "T1", compileMs: 41 } },
+      { condition: "default", tiles: [tile, tile], frames: [frame(0, 0), frame(1200, 0)], measured: { msPerFrame: 14.2, baselineMs: 1.4, ratio: 10.1, declared: "T1", tier: "T1", compileMs: 41 } },
     ]);
     expect(json.story).toBe("fx.stories.tsx::Hero");
     expect(json.frames.map((f) => [f.condition, f.time, f.file])).toEqual([
@@ -181,7 +239,9 @@ describe("filmstrip", () => {
       ["default", 1200, "filmstrip.png#1"],
       ["motion:reduce", 0, "filmstrip.png#2"],
     ]);
-    expect(json.measured).toEqual({ msPerFrame: 14.2, tier: "T1", compileMs: 41 });
+    expect(json.measured).toEqual({ msPerFrame: 14.2, baselineMs: 1.4, ratio: 10.1, declared: "T1", tier: "T1", compileMs: 41 });
+    // A story whose default row measured nothing still says so, key by key.
+    expect(assembleFilmstrip("x", [{ condition: "motion:reduce", tiles: [tile], frames: [frame(0, 0)] }]).json.measured).toEqual(NOT_MEASURED);
     expect([image.width, image.height]).toEqual([8 + 2 + 8 + 2 + 8, 8 + 1 + 8 + 1 + 8]);
   });
 });

@@ -17,5 +17,7 @@ export const IgnoresReduce = { render: () => h(Scene, { variant: "ignores-reduce
 export const NeverIdle = { render: () => h(Scene, { variant: "never-idle" }) };
 export const NeedsGpu = { render: () => h(Scene, { variant: "needs-gpu" }) };
 export const Heavy = { render: () => h(Scene, { variant: "heavy" }) };
+/** Declares T0 (drawn once) and keeps a frame loop. */
+export const MovingT0 = { render: () => h(Scene, { tier: "T0" }) };
 /** Immersive without the effects runtime (a CSS scroll scene): the probe checks skip it. */
 export const NoProbe = { render: () => h("main", { style: { minHeight: "200vh", padding: 48 } }, h("h1", null, "Scroll down")) };
