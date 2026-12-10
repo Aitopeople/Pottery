@@ -8,9 +8,10 @@ import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource, TOKEN_FILES } from "../tokens/source.js";
 import type { DefinitionGroup, Overrides, Seeds, TokenSet } from "../tokens/types.js";
 import { fileStamp, gitHeadId, StampCache } from "../cache.js";
-import { findFiles, gitShowHead, parseJson, toPosix, writeFileAtomic } from "../util.js";
+import { findFiles, gitShowHead, matchesAny, parseJson, toPosix, writeFileAtomic } from "../util.js";
 import { checkCss, collectDeclaredVars, type CheckContext } from "./css.js";
 import { applyIgnores, isSuppressed, type IgnoreComment } from "./exceptions.js";
+import { immersiveScope, loadImmersiveIndex, MOTION_CONFIG, type ImmersiveIndex } from "./immersive.js";
 import { loadDriftRules, type DriftRules } from "./rules.js";
 import { parseSpecRules, type SpecRules } from "./suggest.js";
 import { buildThemeIndex, type ThemeIndex } from "./theme.js";
@@ -71,6 +72,7 @@ export interface CheckEnvironment {
   spec: SpecRules;
   usage: UsageIndex;
   copy: CopyRules;
+  immersive: ImmersiveIndex;
 }
 
 export async function loadCheckEnvironment(root: string, config?: ResolvedConfig): Promise<CheckEnvironment> {
@@ -84,6 +86,7 @@ export async function loadCheckEnvironment(root: string, config?: ResolvedConfig
     spec: loadSpecRules(cfg.systemDir),
     usage: loadUsageIndex(cfg.systemDir),
     copy: loadCopyRules(cfg.systemDir, cfg.raw.copy),
+    immersive: loadImmersiveIndex(cfg.systemDir),
   };
 }
 
@@ -123,6 +126,7 @@ export class CheckSession {
   private envVersion = 0;
   private readonly results = new Map<string, { stamp: string; env: number; vars: string; analysis: FileAnalysis | undefined }>();
   /** @internal */ readonly cssVars = new StampCache<string[]>();
+  /** @internal */ readonly motionConfig = new StampCache<boolean>();
 
   async environment(config: ResolvedConfig): Promise<CheckEnvironment> {
     const key = environmentKey(config.systemDir);
@@ -147,6 +151,7 @@ export class CheckSession {
   prune(keep: Set<string>): void {
     for (const abs of this.results.keys()) if (!keep.has(abs)) this.results.delete(abs);
     this.cssVars.prune(keep);
+    this.motionConfig.prune(keep);
   }
 }
 
@@ -192,7 +197,7 @@ function analyze(code: string, ctx: CheckContext): FileAnalysis | undefined {
 }
 
 export function runCheckWith(env: CheckEnvironment, only?: string[], session?: CheckSession): CheckReport {
-  const { config, theme, rules, spec, usage, copy } = env;
+  const { config, theme, rules, spec, usage, copy, immersive } = env;
   const componentOf = (source: string) => componentFromImport(source, config);
   const root = config.root;
   const files = only ?? findFiles(root, config.drift.include, config.drift.exclude);
@@ -217,7 +222,8 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
   for (const file of files) {
     const abs = join(root, file);
     const inSystem = installed.has(file) || file.startsWith(`${config.components.dir}/`);
-    const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage, inSystem, copy };
+    const appScreen = config.drift.appPaths.length > 0 && matchesAny(file, config.drift.appPaths);
+    const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen };
     const compute = () => analyze(readFileSync(abs, "utf8"), ctx);
     const cached = session ? session.analysis(abs, varsKey, compute) : compute();
     const report: FileReport = { file, findings: [], review: [], components: [], tokens: [] };
@@ -248,6 +254,10 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     for (const t of report.tokens) allTokens.add(t);
     reports.push(report);
   }
+  // motion-config-reduced is about the project: drop it everywhere when any file renders the config.
+  if (reports.some((r) => r.findings.some((f) => f.rule === "motion-config-reduced")) && projectRendersMotionConfig(root, config, session)) {
+    for (const r of reports) r.findings = r.findings.filter((f) => f.rule !== "motion-config-reduced");
+  }
   // A full run knows every file in scope: forget the rest (deleted or excluded files).
   if (session && !only) session.prune(new Set([...files.map((f) => join(root, f)), ...cssFiles]));
 
@@ -274,6 +284,20 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
       review: reports.reduce((n, r) => n + r.review.length, 0),
     },
   };
+}
+
+/**
+ * Whether any source file renders `<PotteryMotionConfig>` or `<MotionConfig reducedMotion=…>`. Every source
+ * file is read, not only the ones being checked, since the provider usually sits in the app's root. The
+ * motion base, which defines PotteryMotionConfig, and recipes, which wrap only themselves, do not count.
+ */
+function projectRendersMotionConfig(root: string, config: ResolvedConfig, session?: CheckSession): boolean {
+  const sources = findFiles(root, config.drift.include, config.drift.exclude).filter((f) => /\.(tsx|jsx|ts|js)$/.test(f) && !immersiveScope(f));
+  return sources.some((f) => {
+    const abs = join(root, f);
+    const test = () => MOTION_CONFIG.test(readFileSync(abs, "utf8"));
+    return session ? session.motionConfig.get(abs, test) : test();
+  });
 }
 
 // --- Baseline --------------------------------------------------------------------------------

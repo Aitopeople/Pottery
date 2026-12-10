@@ -2,10 +2,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { setLocale } from "../i18n/index.js";
+import { resolveConfig } from "../config.js";
+import { setLocale, withLocale } from "../i18n/index.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
 import { checkCss, type CheckContext } from "./css.js";
+import { loadCheckEnvironment, runCheckWith } from "./engine.js";
 import { emptyImmersiveIndex, immersiveScope, loadImmersiveIndex, type ImmersiveIndex } from "./immersive.js";
 import { RECOMMENDED, resolveRules } from "./rules.js";
 import { buildThemeIndex } from "./theme.js";
@@ -692,5 +694,45 @@ describe("registry index", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("drift: immersive rules in a product", () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  async function check(files: Record<string, string>, drift: { appPaths?: string[] } = {}) {
+    const root = mkdtempSync(join(tmpdir(), "pottery-immersive-"));
+    dirs.push(root);
+    for (const [rel, text] of Object.entries(files)) {
+      mkdirSync(join(root, rel, ".."), { recursive: true });
+      writeFileSync(join(root, rel), text);
+    }
+    const config = resolveConfig(root, { system: { source: systemDir }, drift: { include: ["src/**/*.{ts,tsx,css}"], ...drift } });
+    return withLocale("en", async () => runCheckWith(await loadCheckEnvironment(root, config)));
+  }
+  const rulesOf = (report: Awaited<ReturnType<typeof check>>) => report.findings.map((f) => `${f.file} ${f.rule}`);
+
+  it("reports motion-config-reduced only while no file renders the config", async () => {
+    const page = `import { motion } from "motion/react";\nexport const Hero = () => <motion.h1 animate={{ y: 0 }}>Hi</motion.h1>;\n`;
+    expect(rulesOf(await check({ "src/pages/home.tsx": page }))).toEqual(["src/pages/home.tsx motion-config-reduced"]);
+    const app = `import { PotteryMotionConfig } from "@/lib/motion";\nexport const App = ({ children }) => <PotteryMotionConfig>{children}</PotteryMotionConfig>;\n`;
+    expect(rulesOf(await check({ "src/pages/home.tsx": page, "src/app.tsx": app }))).toEqual([]);
+    // The motion base defines the provider; defining it is not rendering it around the app.
+    const base = `import { MotionConfig } from "motion/react";\nexport const PotteryMotionConfig = ({ children }) => <MotionConfig reducedMotion="user">{children}</MotionConfig>;\n`;
+    expect(rulesOf(await check({ "src/pages/home.tsx": page, "src/lib/motion/config.tsx": base }))).toEqual(["src/pages/home.tsx motion-config-reduced"]);
+  });
+
+  it("treats drift.appPaths as app screens for scene-in-app", async () => {
+    const page = `import { ScrollScene } from "@/components/ui/recipes/scroll-scene";\nexport const P = () => <ScrollScene id="x" length="200vh" />;\n`;
+    expect(rulesOf(await check({ "src/admin/report.tsx": page, "src/pages/launch.tsx": page }, { appPaths: ["src/admin/**"] }))).toEqual(["src/admin/report.tsx scene-in-app"]);
+  });
+
+  it("honours a pottery-ignore comment with a reason", async () => {
+    const code = `// pottery-ignore drift non-passive-scroll-listener: map canvas zooms on ctrl+wheel\nel.addEventListener("wheel", zoom, { passive: false });\n`;
+    const report = await check({ "src/map.ts": code });
+    expect(report.findings.map((f) => [f.rule, f.exception?.valid])).toEqual([["non-passive-scroll-listener", true]]);
+    expect(report.summary.errors).toBe(0);
   });
 });
