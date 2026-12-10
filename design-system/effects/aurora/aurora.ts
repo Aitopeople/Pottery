@@ -22,9 +22,10 @@ export const aurora = defineEffect({
   },
   uses: ["coord.aspect", "noise.simplex2", "color.oklab", "finish.tonemap"],
   glsl: /* glsl */ `
-float smoother(float x) {
-  x = clamp(x, 0.0, 1.0);
-  return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
+// Perlin's quintic fade 6t^5 - 15t^4 + 10t^3 ("Improving Noise", 2002), held to 0–1.
+float fadeQuintic(float t) {
+  float u = clamp(t, 0.0, 1.0);
+  return u * u * u * (u * (u * 6.0 - 15.0) + 10.0);
 }
 
 // The ramp through the colors in OKLab: u = 0 is the first color, 1 the last.
@@ -81,7 +82,7 @@ vec4 effect(Ctx c) {
     // A soft lower edge (the softness), a bright band just above the hem, then the body fading upward.
     float below = smoothstep(-softEdge, 0.0, v * h);
     below *= step(v, 1.0);
-    float body = below * (1.0 - smoother(v)) * (0.3 + 0.7 / (1.0 + 9.0 * max(v, 0.0)));
+    float body = below * (1.0 - fadeQuintic(v)) * (0.3 + 0.7 / (1.0 + 9.0 * max(v, 0.0)));
     // The shared ray field, with a fine sine of the curtain's own laid over it.
     float streak = smoothstep(-0.55, 0.85, rayField + 0.3 * sin(x * (47.0 + 13.0 * fk) + bend * 2.5 + fk * 7.0 - t * 0.4));
     // Bright and dim stretches along the curtain, as real auroras flare in patches.

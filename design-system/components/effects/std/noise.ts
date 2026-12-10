@@ -124,15 +124,16 @@ return vec4(vec3(step(t, c.uv.x)), 1.0);`,
     deps: ["noise.hash"],
     glsl: glsl`
 float noise_value2(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = p - i;
-  ivec2 c = ivec2(i);
-  float a = noise_hash21(c);
-  float b = noise_hash21(c + ivec2(1, 0));
-  float d = noise_hash21(c + ivec2(0, 1));
-  float e = noise_hash21(c + ivec2(1, 1));
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  return mix(mix(a, b, u.x), mix(d, e, u.x), u.y);
+  vec2 cell = floor(p);
+  vec2 t = p - cell;
+  ivec2 corner = ivec2(cell);
+  // The lattice values on the cell's left and right sides, each as (bottom, top).
+  vec2 left = vec2(noise_hash21(corner), noise_hash21(corner + ivec2(0, 1)));
+  vec2 right = vec2(noise_hash21(corner + ivec2(1, 0)), noise_hash21(corner + ivec2(1, 1)));
+  // Perlin's quintic fade 6t^5 - 15t^4 + 10t^3: its first two derivatives are zero on the lattice.
+  vec2 fade = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+  vec2 across = mix(left, right, fade.x);
+  return mix(across.x, across.y, fade.y);
 }
 `,
     doc: {
@@ -153,6 +154,7 @@ return vec4(vec3(n), 1.0);`,
         { en: "Expecting −1…1: value noise is 0–1. Center it with `n * 2.0 - 1.0` before using it as an offset.", ko: "−1…1이라고 생각한다. value noise는 0–1이다. 오프셋으로 쓰려면 `n * 2.0 - 1.0`으로 가운데를 맞춘다." },
         { en: "Feeding `c.uv` without a scale: the whole canvas is less than one cell and looks flat.", ko: "`c.uv`를 배율 없이 넣으면 캔버스 전체가 한 칸보다 작아 밋밋해 보인다." },
       ],
+      credit: "Value noise (random values on an integer lattice, interpolated) with the quintic fade of Ken Perlin, \"Improving Noise\", SIGGRAPH 2002; the construction is the textbook one, as in The Book of Shaders, ch. 11.",
     },
   },
 

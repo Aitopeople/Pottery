@@ -7,16 +7,19 @@ export const composite = {
     deps: [],
     glsl: glsl`
 vec3 composite_mipBloom(sampler2D field, vec2 uv) {
-  return 0.15 * textureLod(field, uv, 2.0).rgb
-       + 0.20 * textureLod(field, uv, 3.0).rgb
-       + 0.30 * textureLod(field, uv, 4.0).rgb
-       + 0.35 * textureLod(field, uv, 5.0).rgb;
+  // LOD 2 to 5. Each level is twice as wide as the one before and weighs sqrt(2) times as much: between equal
+  // weights (a flat halo) and doubling (nearly all of the glow in the widest level). Normalized: 1, sqrt(2), 2 and
+  // 2 sqrt(2) over their sum, 3 + 3 sqrt(2).
+  return 0.13807 * textureLod(field, uv, 2.0).rgb
+       + 0.19526 * textureLod(field, uv, 3.0).rgb
+       + 0.27614 * textureLod(field, uv, 4.0).rgb
+       + 0.39053 * textureLod(field, uv, 5.0).rgb;
 }
 `,
     doc: {
       summary: {
-        en: "Cheap bloom: four reads of a mipmapped field at LOD 2–5, weighted toward the widest. No blur passes; the field needs `generateMipmap` after it renders.",
-        ko: "싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고 넓은 쪽에 무게를 준다. 블러 패스가 없다. 필드는 그린 뒤 `generateMipmap`이 필요하다.",
+        en: "Cheap bloom: four reads of a mipmapped field at LOD 2–5, each level weighing √2 times the one before it (0.14, 0.20, 0.28, 0.39). No blur passes; the field needs `generateMipmap` after it renders.",
+        ko: "싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고, 단계마다 앞 단계의 √2배로 무게를 준다(0.14, 0.20, 0.28, 0.39). 블러 패스가 없다. 필드는 그린 뒤 `generateMipmap`이 필요하다.",
       },
       signatures: ["vec3 composite_mipBloom(sampler2D field, vec2 uv)"],
       params: [
@@ -36,6 +39,7 @@ return vec4(finish_reinhard(sharp + 1.5 * glow), 1.0);`,
         { en: "Blooming the whole image: everything glows and contrast drops. Threshold the field (keep only light above ~1) first.", ko: "이미지 전체를 블룸한다. 모든 것이 빛나고 대비가 떨어진다. 먼저 필드에 임곗값을 건다(약 1을 넘는 빛만 남긴다)." },
       ],
       tier: { en: "T2: a mipmapped field is an extra pass, measured at about twice the generator's cost on a GPU.", ko: "T2: 밉맵 필드는 패스가 하나 더 들고, GPU에서 생성기의 약 두 배 비용으로 측정됐다." },
+      credit: "Bloom from a chain of downsampled levels after Jorge Jimenez, \"Next Generation Post Processing in Call of Duty: Advanced Warfare\", SIGGRAPH 2014. The weights are Pottery's own rule (a factor of √2 per level, normalized).",
     },
   },
 

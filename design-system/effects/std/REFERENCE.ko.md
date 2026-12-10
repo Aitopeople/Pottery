@@ -56,7 +56,7 @@
 | [`finish.vignette`](#finishvignette) | 캔버스 모양을 따르는 타원 비네트. 모서리 쪽으로 어둡게(또는 흐리게) 하는 곱셈 계수. | 1.2× |
 | [`finish.edgeFade`](#finishedgefade) | 정한 가장자리 쪽으로 효과를 흐리게 사라지게 해, 캔버스가 딱 잘린 선 대신 페이지에 녹아들게 한다. | 1.1× |
 | [`finish.applyReveal`](#finishapplyreveal) | 인트로 reveal(`c.reveal`, 0→1)을 적용한다. | 1.5× |
-| [`composite.mipBloom`](#compositemipbloom) | 싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고 넓은 쪽에 무게를 준다. | 7.1× |
+| [`composite.mipBloom`](#compositemipbloom) | 싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고, 단계마다 앞 단계의 √2배로 무게를 준다(0.14, 0.20, 0.28, 0.39). | 7.1× |
 | [`composite.bicubicUp`](#compositebicubicup) | 저해상도 필드를 3차 B-spline으로 부드럽게 확대한다. | 6.9× |
 | [`composite.encodeHdr8`](#compositeencodehdr8) | 1을 넘는 빛을 8비트 버퍼에 x/(1+x)로 저장하고 다시 읽는다. | 1.1× |
 
@@ -362,6 +362,8 @@ vec4 effect(Ctx c) {
 
 - −1…1이라고 생각한다. value noise는 0–1이다. 오프셋으로 쓰려면 `n * 2.0 - 1.0`으로 가운데를 맞춘다.
 - `c.uv`를 배율 없이 넣으면 캔버스 전체가 한 칸보다 작아 밋밋해 보인다.
+
+**출처**: Value noise (random values on an integer lattice, interpolated) with the quintic fade of Ken Perlin, "Improving Noise", SIGGRAPH 2002; the construction is the textbook one, as in The Book of Shaders, ch. 11.
 
 ### `noise.simplex2`
 
@@ -1747,7 +1749,7 @@ vec4 effect(Ctx c, vec4 below) {
 
 ### `composite.mipBloom`
 
-싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고 넓은 쪽에 무게를 준다. 블러 패스가 없다. 필드는 그린 뒤 `generateMipmap`이 필요하다.
+싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고, 단계마다 앞 단계의 √2배로 무게를 준다(0.14, 0.20, 0.28, 0.39). 블러 패스가 없다. 필드는 그린 뒤 `generateMipmap`이 필요하다.
 
 **선언**
 
@@ -1782,6 +1784,8 @@ vec4 effect(Ctx c, sampler2D below) {
 
 - 밉맵을 빼먹는다. 모든 LOD가 0레벨을 읽어 블룸이 그냥 밝은 복사본이 된다.
 - 이미지 전체를 블룸한다. 모든 것이 빛나고 대비가 떨어진다. 먼저 필드에 임곗값을 건다(약 1을 넘는 빛만 남긴다).
+
+**출처**: Bloom from a chain of downsampled levels after Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014. The weights are Pottery's own rule (a factor of √2 per level, normalized).
 
 ### `composite.bicubicUp`
 

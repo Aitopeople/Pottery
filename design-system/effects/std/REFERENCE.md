@@ -56,7 +56,7 @@ These chunks are all an effect's GLSL may call. Name a chunk id (`noise.fbm`) in
 | [`finish.vignette`](#finishvignette) | An elliptical vignette that follows the canvas shape: | 1.2× |
 | [`finish.edgeFade`](#finishedgefade) | Fades the effect out toward chosen edges, so a canvas blends into the page instead of ending in a hard line. | 1.1× |
 | [`finish.applyReveal`](#finishapplyreveal) | Applies the intro reveal (`c.reveal`, 0→1): | 1.5× |
-| [`composite.mipBloom`](#compositemipbloom) | Cheap bloom: four reads of a mipmapped field at LOD 2–5, weighted toward the widest. | 7.1× |
+| [`composite.mipBloom`](#compositemipbloom) | Cheap bloom: four reads of a mipmapped field at LOD 2–5, each level weighing √2 times the one before it (0.14, 0.20, 0.28, 0.39). | 7.1× |
 | [`composite.bicubicUp`](#compositebicubicup) | Smooth upsampling of a low-resolution field with a cubic B-spline in four bilinear reads: | 6.9× |
 | [`composite.encodeHdr8`](#compositeencodehdr8) | Stores light above 1 in an 8-bit buffer as x/(1+x) and reads it back: | 1.1× |
 
@@ -362,6 +362,8 @@ vec4 effect(Ctx c) {
 
 - Expecting −1…1: value noise is 0–1. Center it with `n * 2.0 - 1.0` before using it as an offset.
 - Feeding `c.uv` without a scale: the whole canvas is less than one cell and looks flat.
+
+**Source**: Value noise (random values on an integer lattice, interpolated) with the quintic fade of Ken Perlin, "Improving Noise", SIGGRAPH 2002; the construction is the textbook one, as in The Book of Shaders, ch. 11.
 
 ### `noise.simplex2`
 
@@ -1747,7 +1749,7 @@ vec4 effect(Ctx c, vec4 below) {
 
 ### `composite.mipBloom`
 
-Cheap bloom: four reads of a mipmapped field at LOD 2–5, weighted toward the widest. No blur passes; the field needs `generateMipmap` after it renders.
+Cheap bloom: four reads of a mipmapped field at LOD 2–5, each level weighing √2 times the one before it (0.14, 0.20, 0.28, 0.39). No blur passes; the field needs `generateMipmap` after it renders.
 
 **Declares**
 
@@ -1782,6 +1784,8 @@ vec4 effect(Ctx c, sampler2D below) {
 
 - Forgetting the mipmaps: every LOD reads level 0 and the bloom is just a brighter copy.
 - Blooming the whole image: everything glows and contrast drops. Threshold the field (keep only light above ~1) first.
+
+**Source**: Bloom from a chain of downsampled levels after Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014. The weights are Pottery's own rule (a factor of √2 per level, normalized).
 
 ### `composite.bicubicUp`
 
