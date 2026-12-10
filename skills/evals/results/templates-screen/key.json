@@ -1,0 +1,52 @@
+{
+  "run-cjky": {
+    "task": "07",
+    "config": "full",
+    "run": 1
+  },
+  "run-azzj": {
+    "task": "07",
+    "config": "full-no-templates",
+    "run": 1
+  },
+  "run-tqab": {
+    "task": "08",
+    "config": "full",
+    "run": 1
+  },
+  "run-tgxd": {
+    "task": "08",
+    "config": "full-no-templates",
+    "run": 1
+  },
+  "run-gqye": {
+    "task": "09",
+    "config": "full",
+    "run": 1
+  },
+  "run-hmrm": {
+    "task": "09",
+    "config": "full-no-templates",
+    "run": 1
+  },
+  "run-qpwt": {
+    "task": "10",
+    "config": "full",
+    "run": 1
+  },
+  "run-uwvy": {
+    "task": "10",
+    "config": "full-no-templates",
+    "run": 1
+  },
+  "run-dtsy": {
+    "task": "11",
+    "config": "full",
+    "run": 1
+  },
+  "run-ybnu": {
+    "task": "11",
+    "config": "full-no-templates",
+    "run": 1
+  }
+}

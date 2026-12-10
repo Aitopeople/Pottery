@@ -51,6 +51,8 @@ const runs = Number(opt("runs", String(TIERS[tier])));
 const model = opt("model", "opus");
 const budget = opt("budget", "3");
 const concurrency = Number(opt("concurrency", "2"));
+// Runs scored at a time; 0 means as many as agents run at once.
+const scoreConcurrency = Number(opt("score-concurrency", "0"));
 const dryRun = flag("dry-run");
 const useLogin = flag("use-login");
 // A run refreshes the login token only when it has expired, and a refresh rotates it: two runs refreshing
@@ -61,7 +63,8 @@ let parallel = useLogin ? 1 : concurrency;
 const LOGIN_FILE = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), ".credentials.json");
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 const out = resolve(opt("out", join(here, "results", stamp)));
-const scratch = join(tmpdir(), "pottery-evals", stamp);
+// A --finish run works in the stopped battery's scratch folder (where its key file is), to score what was left.
+let scratch = join(tmpdir(), "pottery-evals", stamp);
 
 /** Tools every run may use, the same for every configuration: files, and the project's own commands. */
 const ALLOWED = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pnpm *)", "Bash(npm *)", "Bash(npx *)", "Bash(node *)", "Bash(mkdir *)", "Bash(pottery *)", "Bash(git status*)", "Bash(git diff*)", "Bash(ls *)"];
@@ -321,7 +324,7 @@ const serial = flag("serial");
 let ahead;
 let agents;
 const preparing = semaphore(1);
-const scoring = semaphore(1);
+let scoring;
 
 async function stage(gate, fn) {
   await gate.acquire();
@@ -351,15 +354,7 @@ async function runJob(job) {
       ahead.release();
       held = false;
     }
-    await stage(scoring, async () => {
-      log(`${job.label}: scoring`);
-      const metrics = await score(job, prepared.project, prepared.before);
-      // What the agent told the person about verify, next to what verify found.
-      if (metrics.verify) metrics.verify.reported = reportedVerifyErrors(result);
-      writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);
-      writeFileSync(join(dest, "diff.patch"), diff(wt));
-      copyScreens(prepared.project, dest);
-    });
+    await stage(scoring, () => scoreRun(job, wt, prepared, result, dest));
   } catch (error) {
     // One run that fails to prepare or score is logged and left out; the others go on.
     log(`${job.label}: failed (${error.message.split("\n")[0]})`);
@@ -367,6 +362,17 @@ async function runJob(job) {
     if (held) ahead.release();
     if (!flag("keep")) await cleanUp(job.label, wt);
   }
+}
+
+/** Scores a run whose agent has finished: metrics (with what it reported about verify), its diff and screenshots. */
+async function scoreRun(job, wt, prepared, finalText, dest) {
+  log(`${job.label}: scoring`);
+  const metrics = await score(job, prepared.project, prepared.before);
+  // What the agent told the person about verify, next to what verify found.
+  if (metrics.verify) metrics.verify.reported = reportedVerifyErrors(finalText);
+  writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);
+  writeFileSync(join(dest, "diff.patch"), diff(wt));
+  copyScreens(prepared.project, dest);
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -424,8 +430,9 @@ async function judge(task, labels) {
   return extractJson(result);
 }
 
-// --finish <key.json>: a battery stopped early. Judge and summarize the runs in --out that finished
-// (agent report and metrics present), using the key the stopped run kept in its scratch folder.
+// --finish <key.json>: a battery stopped early. Scores the runs whose agent finished but were not scored
+// yet (their worktrees are still in the stopped battery's scratch folder, next to the key), then judges
+// and summarizes every run that has an agent report and metrics.
 const finishKey = opt("finish", undefined);
 let plan;
 let keyFile;
@@ -433,11 +440,32 @@ await preflight();
 mkdirSync(scratch, { recursive: true });
 if (finishKey) {
   keyFile = resolve(finishKey);
+  scratch = dirname(keyFile);
   const entries = Object.entries(JSON.parse(readFileSync(keyFile, "utf8")));
-  plan = entries
-    .filter(([label]) => existsSync(join(out, label, "agent.json")) && existsSync(join(out, label, "metrics.json")))
+  const withAgent = entries
+    .filter(([label]) => existsSync(join(out, label, "agent.json")))
     .map(([label, k]) => ({ label, task: tasks.find((t) => t.id === k.task), config: k.config, run: k.run }))
     .filter((j) => j.task);
+  parallel = await planConcurrency(withAgent.length);
+  scoring = semaphore(scoreConcurrency || parallel);
+  const unscored = withAgent.filter((j) => !existsSync(join(out, j.label, "metrics.json")) && existsSync(join(scratch, j.label)));
+  if (unscored.length) log(`scoring ${unscored.length} runs left unscored, ${scoreConcurrency || parallel} at a time`);
+  await Promise.all(
+    unscored.map((job) =>
+      stage(scoring, async () => {
+        const wt = join(scratch, job.label);
+        const dest = join(out, job.label);
+        try {
+          await scoreRun(job, wt, { project: join(wt, "examples", "order-table"), before: join(scratch, `${job.label}-before.json`) }, readFileSync(join(dest, "final.md"), "utf8"), dest);
+        } catch (error) {
+          log(`${job.label}: failed (${error.message.split("\n")[0]})`);
+        } finally {
+          if (!flag("keep")) await cleanUp(job.label, wt);
+        }
+      }),
+    ),
+  );
+  plan = withAgent.filter((j) => existsSync(join(out, j.label, "metrics.json")));
   log(`finishing ${plan.length} of ${entries.length} runs in ${out}`);
 } else {
   plan = tasks.flatMap((task) => configs.flatMap((config) => Array.from({ length: runs }, (_, i) => ({ task, config, run: i + 1 }))));
@@ -451,6 +479,9 @@ if (finishKey) {
   parallel = await planConcurrency(plan.length);
   ahead = semaphore(serial ? 1 : parallel + 1);
   agents = semaphore(parallel);
+  // Scoring renders every story a run touched under the device matrix; a run that installs a page
+  // template can take many minutes, so scoring keeps pace with the agents unless told otherwise.
+  scoring = semaphore(scoreConcurrency || parallel);
 
   // Run jobs in a shuffled order so time of day or API load does not line up with a configuration.
   const shuffled = [...plan].sort(() => Math.random() - 0.5);
