@@ -1,0 +1,60 @@
+{
+  "name": "liquid-metal",
+  "title": "Liquid metal",
+  "description": "Chrome bands flowing over a shape, bending around its outline",
+  "i18n": {
+    "ko": {
+      "title": "리퀴드 메탈",
+      "description": "도형 위를 흐르며 윤곽을 따라 휘는 크롬 띠"
+    }
+  },
+  "registryDependencies": [
+    "effects",
+    "shape-circle",
+    "svg-mask",
+    "text-mask"
+  ],
+  "files": [
+    {
+      "path": "liquid-metal.ts",
+      "target": "effects/liquid-metal.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "liquid-metal.stories.tsx",
+      "target": "effects/liquid-metal.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "generator",
+      "tier": "T2",
+      "passes": 2,
+      "mood": [
+        "premium",
+        "futuristic",
+        "bold",
+        "metal"
+      ],
+      "bindable": {
+        "distortion": [
+          "scroll",
+          "intro",
+          "pointer"
+        ]
+      },
+      "uses": [
+        "sdf.aastep",
+        "color.oklab",
+        "color.ramp",
+        "noise.simplex2",
+        "coord.aspect"
+      ]
+    }
+  }
+}

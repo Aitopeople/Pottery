@@ -14,6 +14,7 @@
     // test/tsconfig-paths.test.ts fails with the line to add when one is missing.
     "paths": {
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
+      "@/components/ui/effects/liquid-metal": ["./effects/liquid-metal/liquid-metal.ts"],
       "@/components/ui/effects/neon": ["./effects/neon/neon.ts"],
       "@/components/ui/effects/shape-capsule": ["./effects/shape-capsule/shape-capsule.ts"],
       "@/components/ui/effects/shape-circle": ["./effects/shape-circle/shape-circle.ts"],
