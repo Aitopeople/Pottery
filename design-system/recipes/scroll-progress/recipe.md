@@ -28,11 +28,15 @@ React hoists into `<head>` once, however many bars the page renders.
 
 - On marketing, article and documentation pages long enough that the reader wonders how much is left.
 
-## Do not use it
+## When not to use
 
 - On app screens and short pages: the scrollbar already answers.
 - As a loading or task progress indicator: that is `Progress`, with a value and a label.
+- As the only sign of where the reader is: assistive technology does not see it, and it is hidden where
+  `animation-timeline` is missing.
+- Under a sticky header of the same color: the bar disappears into it. Move it below the header with
+  `className`, or leave it out.
 
 ## Metadata
 
-`surface: marketing`, `weight: light`, `loops: false`, `needs: []`.
+`surface: marketing`, `weight: light`, `loops: false`, `scroll: true`, `needs: []`.
