@@ -1,0 +1,28 @@
+{
+  "name": "starfield",
+  "title": "Starfield",
+  "description": "Layers of stars drifting at different depths",
+  "i18n": {
+    "ko": {
+      "title": "별밭",
+      "description": "깊이마다 다르게 흐르는 별의 층"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "starfield.ts", "target": "effects/starfield.ts", "type": "registry:ui" },
+    { "path": "starfield.stories.tsx", "target": "effects/starfield.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["night", "dreamy", "calm", "futuristic"],
+      "bindable": { "density": ["scroll", "intro"], "warp": ["scroll-velocity", "scroll", "intro"] },
+      "uses": ["noise.hash", "color.oklab", "finish.applyReveal"]
+    }
+  }
+}
