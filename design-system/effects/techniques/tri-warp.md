@@ -77,8 +77,8 @@ is 4.6× at 6 steps (a sin and a cos per step); the derivative normal costs almo
 
 - Fewer steps cost linearly less; 4 is usually enough.
 - A finite-difference normal (three warp evaluations) would triple the cost: the derivative trick avoids it.
-- The catalog's `silk` adds a studio ramp and a bloom pass and is T2; the bloom is where the cost goes, not the
-  warp.
+- The catalog's `silk` adds a studio ramp and stays T1 (about 10× at full resolution). It has no bloom of its
+  own: a `bloom` layer on top is where a T2 cost comes from, not the warp.
 
 ## Common mistakes
 

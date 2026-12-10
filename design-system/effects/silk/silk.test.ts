@@ -29,6 +29,7 @@ describe("silk", () => {
     expect(effect.themes).toEqual({ light: "own" });
     expect(effect.reveal).toBe("alpha");
     expect(effect.glsl).not.toMatch(/c\.reveal/);
-    expect(planTree([node()], env).passes.at(-2)!.fragment).toMatch(/\* u_reveal/);
+    // T1 now: silk draws in the screen pass, and the compiler's reveal wraps it there.
+    expect(planTree([node()], env).passes.at(-1)!.fragment).toMatch(/\* u_reveal/);
   });
 });

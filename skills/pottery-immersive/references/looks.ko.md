@@ -21,7 +21,7 @@
 | 오로라 커튼 | `aurora`, `grain`, `vignette` | T1 | 1 | 2 | ok | `reach`는 바인딩 없이 fine 포인터 아래에서 자락을 들어 올린다. `height`를 `intro`에, `amplitude`를 `pointer`나 `scroll`에 |
 | 신의 빛줄기 히어로 | `mesh-gradient`, `light-rays` (`blend="screen"`), `grain` | T1 | 1 | 3 | ok | `follow`는 광원을 포인터 쪽으로 기울인다. `origin`을 `pointer`에, `intensity`를 `scroll`이나 `intro`에 |
 | 흐르는 잉크 | `flow-field` (`levels={2}`), `gradient-map`, `grain` | T2 | 2 | 4 | ok | `warp`를 `scroll`, `intro`, `pointer`에 |
-| 실크·크롬 | `silk`, `bloom`, `tone` (`tonemap="aces"`) | T2 | 3 | 6 | 초과: T2 레이어 둘(`silk`, `bloom`) | `light`를 `pointer`에, `sheen`을 `intro`나 `scroll`에 |
+| 실크·크롬 | `silk`, `bloom`, `tone` (`tonemap="aces"`) | T2 | 2 | 4 | ok | `light`를 `pointer`에, `sheen`을 `intro`나 `scroll`에 |
 | 볼류메트릭 빛 | `plasma-volume`, `bloom` | T2 | 3 | 6 | 초과: T2 레이어 둘(`plasma-volume`, `bloom`) | `twist`를 `pointer`나 `scroll`에, `density`를 `scroll`이나 `intro`에 |
 | 메타볼 | `metaballs`, `gradient-map` | T1 | 1 | 1 | ok | 포인터는 바인딩 없이 공 하나가 된다(`reach`). `size`를 `intro`에, `gooeyness`를 `scroll`에 |
 | 리퀴드 메탈 로고 | `svg-mask` (`id="logo" visible={false}`), `liquid-metal` (`shape="logo" mask="logo"`), `tone` | T2 | 2 | 4 | ok | `distortion`을 `pointer`, `scroll`, `intro`에 |

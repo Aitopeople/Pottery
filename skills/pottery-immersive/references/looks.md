@@ -19,7 +19,7 @@ A test compiles every row (`design-system/test/immersive-skill.test.ts`), so a n
 | Aurora curtain | `aurora`, `grain`, `vignette` | T1 | 1 | 2 | ok | `reach` lifts the hems under a fine pointer with no binding; `height` to `intro`; `amplitude` to `pointer` or `scroll` |
 | God rays hero | `mesh-gradient`, `light-rays` (`blend="screen"`), `grain` | T1 | 1 | 3 | ok | `follow` leans the source toward the pointer; `origin` to `pointer`; `intensity` to `scroll` or `intro` |
 | Flowing ink | `flow-field` (`levels={2}`), `gradient-map`, `grain` | T2 | 2 | 4 | ok | `warp` to `scroll`, `intro` or `pointer` |
-| Silk and chrome | `silk`, `bloom`, `tone` (`tonemap="aces"`) | T2 | 3 | 6 | over: two T2 layers (`silk`, `bloom`) | `light` to `pointer`; `sheen` to `intro` or `scroll` |
+| Silk and chrome | `silk`, `bloom`, `tone` (`tonemap="aces"`) | T2 | 2 | 4 | ok | `light` to `pointer`; `sheen` to `intro` or `scroll` |
 | Volumetric light | `plasma-volume`, `bloom` | T2 | 3 | 6 | over: two T2 layers (`plasma-volume`, `bloom`) | `twist` to `pointer` or `scroll`; `density` to `scroll` or `intro` |
 | Metaballs | `metaballs`, `gradient-map` | T1 | 1 | 1 | ok | The pointer is one more ball with no binding (`reach`); `size` to `intro`; `gooeyness` to `scroll` |
 | Liquid metal logo | `svg-mask` (`id="logo" visible={false}`), `liquid-metal` (`shape="logo" mask="logo"`), `tone` | T2 | 2 | 4 | ok | `distortion` to `pointer`, `scroll` or `intro` |
