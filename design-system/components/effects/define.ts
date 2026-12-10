@@ -11,6 +11,7 @@ import {
   type Binding,
   type BindingKind,
   type Blend,
+  type BudgetWhen,
   type ColorToken,
   type EffectDefinition,
   type EffectSpec,
@@ -21,6 +22,7 @@ import {
   type MaskMode,
   type PropSpec,
   type RampStop,
+  type Tier,
 } from "./types";
 
 // ---------------------------------------------------------------------------------------------------------
@@ -233,6 +235,9 @@ const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const IDENT = /^[a-z][a-zA-Z0-9]*$/;
 const KINDS = new Set(["generator", "shape", "pointwise", "warp", "gather", "history"]);
 const TIERS = new Set(["T0", "T1", "T2", "T3"]);
+const TIER_ORDER: readonly Tier[] = ["T0", "T1", "T2", "T3"];
+const REVEALS = new Set(["alpha", "radius", "height", "none"]);
+const THEME_LOOKS = new Set(["ink", "own"]);
 const EXTRA_TYPES = new Set(["float", "int", "vec2", "vec3", "vec4", "float[]", "int[]", "vec2[]", "vec3[]", "vec4[]"]);
 const TOKEN = /^--[A-Za-z0-9-_]+$/;
 /** The uniform arrays for `colors` and `ramp` are this long. */
@@ -299,6 +304,31 @@ function checkProp(name: string, prop: string, spec: PropSpec): void {
   }
 }
 
+/** `budgetWhen`: entries over compile-time props only (they are already part of the program's structure), each lower than the tier. */
+function checkBudgetWhen(name: string, tier: Tier, props: PropsSpec, entries: readonly BudgetWhen[] | undefined): void {
+  if (entries === undefined) return;
+  if (!Array.isArray(entries)) throw specError(name, "budgetWhen is a list of { props, as }");
+  for (const entry of entries) {
+    const keys = Object.keys(entry?.props ?? {});
+    if (!keys.length) throw specError(name, "budgetWhen: an entry names at least one prop");
+    if (!TIERS.has(entry.as)) throw specError(name, `budgetWhen: unknown tier "${entry.as}"`);
+    if (TIER_ORDER.indexOf(entry.as) >= TIER_ORDER.indexOf(tier)) throw specError(name, `budgetWhen: "${entry.as}" is not lower than the effect's tier ${tier}`);
+    for (const key of keys) {
+      const spec = props[key] as (PropSpec & { compileTime?: boolean }) | undefined;
+      if (!spec) throw specError(name, `budgetWhen: no prop named "${key}"`);
+      if (!spec.compileTime) throw specError(name, `budgetWhen: prop "${key}" is not compileTime; only a value that is part of the shader's source can change the budget`);
+      const value = entry.props[key];
+      const ok =
+        spec.type === "boolean"
+          ? typeof value === "boolean"
+          : spec.type === "enum"
+            ? spec.options.includes(value as string)
+            : typeof value === "number" && (spec.type === "number" || spec.type === "int") && value >= spec.range[0] && value <= spec.range[1];
+      if (!ok) throw specError(name, `budgetWhen: ${JSON.stringify(value)} is not a value of prop "${key}"`);
+    }
+  }
+}
+
 /**
  * Describe an effect. Checks the spec (names, ranges, defaults, bindings) and returns it frozen with its
  * collections filled in. The GLSL is checked by the compiler, which knows the standard chunks.
@@ -327,6 +357,11 @@ export function defineEffect<const P extends PropsSpec = {}, const X extends Rea
     if (spec.preprocess.textures.length && typeof spec.preprocess.make !== "function") throw specError(name, "preprocess textures need a make function");
   }
 
+  if (spec.reveal !== undefined && !REVEALS.has(spec.reveal)) throw specError(name, `unknown reveal "${spec.reveal}"`);
+  if (spec.reveal !== undefined && spec.reveal !== "none" && spec.kind !== "generator")
+    throw specError(name, `reveal "${spec.reveal}": the runtime reveals generators only; a ${spec.kind} declares "none" and reads c.reveal itself if it needs the intro`);
+  if (spec.themes?.light !== undefined && !THEME_LOOKS.has(spec.themes.light)) throw specError(name, `unknown themes.light "${spec.themes.light}"`);
+  checkBudgetWhen(name, spec.tier, props, spec.budgetWhen);
   if (spec.firstFrameOffset !== undefined && !(spec.firstFrameOffset >= 0)) throw specError(name, "firstFrameOffset must be ≥ 0");
   if (spec.still && !(spec.still.frame >= 0)) throw specError(name, "still.frame must be ≥ 0 (ms)");
   const def = {

@@ -22,6 +22,7 @@ const wall = defineEffect({
   description: { en: "A dark wall for the neon stories", ko: "neon 스토리용 어두운 벽" },
   props: { colors: { type: "colors", default: ["--color-surface-inverse", "--color-surface"], min: 2, max: 2 } },
   uses: ["color.oklab"],
+  themes: { light: "own" },
   glsl: /* glsl */ `
 vec4 effect(Ctx c) {
   return vec4(color_oklabToLinear(c.dark > 0.5 ? p_colors[1].xyz : p_colors[0].xyz), 1.0);

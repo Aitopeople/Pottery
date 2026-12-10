@@ -38,6 +38,7 @@ defineEffect({
   uses: ["coord.aspect", "pattern.curveGlow", "finish.tonemap", "color.oklab"],
   glsl: SKETCH,
   still: { frame: 1200 },
+  themes: { light: "ink" },
 })
 ```
 
@@ -85,7 +86,7 @@ glow is 1.6×; the cost is linear in the count (two `pattern_curveGlow` calls pe
 
 - **Clamping each line before adding.** The halos then cannot build up at crossings. Sum first, tone-map once.
 - **Additive glow on a light theme.** White plus light is white: the lines vanish. Branch on `c.dark` (a uniform,
-  so `fwidth` stays valid) or set `themes: { light: "ink" }`.
+  so `fwidth` stays valid) and declare `themes: { light: "ink" }`: the compiler asks for the two together.
 - **A fixed pixel width.** `smoothstep(0.0, 0.003, d)` is blurry on a large canvas and aliased on a small one. The
   chunk measures the pixel with `fwidth`.
 - **`fwidth` after a non-uniform branch.** Compute the glow for every pixel, then choose.

@@ -30,7 +30,7 @@ defineEffect({
   description: { en: "Smooth union, onion ring and a repeated dot grid", ko: "부드러운 합집합, 양파 고리, 반복 점 격자" },
   props: {
     colors: { type: "colors", default: ["--color-primary", "--color-line-strong"], min: 2, max: 2 },
-    melt: { type: "number", default: 0.08, range: [0, 0.2] },
+    melt: { type: "number", default: 0.04, range: [0, 0.2] },
     spacing: { type: "number", default: 0.08, range: [0.03, 0.3] },
   },
   uses: ["coord.aspect", "sdf.circle", "sdf.roundedBox", "sdf.smin", "sdf.aastep", "color.oklab"],
@@ -91,7 +91,7 @@ vec4 effect(Ctx c) {
 - **차집합을 정확한 거리로 여긴다.** `max(a, −b)`는 안팎 판정은 맞지만 바깥 거리를 작게 잡는다. 채우기에는 괜찮고,
   폭이 일정한 글로에는 틀리다.
 - **라이트 테마.** 밝은 페이지에서 밝은 토큰으로 채운 도형은 사라진다. 두 테마 모두에서 대비가 있는
-  토큰(`--color-primary`, `--color-line-strong`)을 고르거나 `c.dark`를 쓴다.
+  토큰(`--color-primary`, `--color-line-strong`)을 고르거나 `c.dark`로 분기하고 `themes: { light: "own" }`을 선언한다.
 
 ## 조합
 

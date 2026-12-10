@@ -7,16 +7,19 @@ export const composite = {
     deps: [],
     glsl: glsl`
 vec3 composite_mipBloom(sampler2D field, vec2 uv) {
-  return 0.15 * textureLod(field, uv, 2.0).rgb
-       + 0.20 * textureLod(field, uv, 3.0).rgb
-       + 0.30 * textureLod(field, uv, 4.0).rgb
-       + 0.35 * textureLod(field, uv, 5.0).rgb;
+  // LOD 2 to 5. Each level is twice as wide as the one before and weighs sqrt(2) times as much: between equal
+  // weights (a flat halo) and doubling (nearly all of the glow in the widest level). Normalized: 1, sqrt(2), 2 and
+  // 2 sqrt(2) over their sum, 3 + 3 sqrt(2).
+  return 0.13807 * textureLod(field, uv, 2.0).rgb
+       + 0.19526 * textureLod(field, uv, 3.0).rgb
+       + 0.27614 * textureLod(field, uv, 4.0).rgb
+       + 0.39053 * textureLod(field, uv, 5.0).rgb;
 }
 `,
     doc: {
       summary: {
-        en: "Cheap bloom: four reads of a mipmapped field at LOD 2–5, weighted toward the widest. No blur passes; the field needs `generateMipmap` after it renders.",
-        ko: "싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고 넓은 쪽에 무게를 준다. 블러 패스가 없다. 필드는 그린 뒤 `generateMipmap`이 필요하다.",
+        en: "Cheap bloom: four reads of a mipmapped field at LOD 2–5, each level weighing √2 times the one before it (0.14, 0.20, 0.28, 0.39). No blur passes; the field needs `generateMipmap` after it renders.",
+        ko: "싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고, 단계마다 앞 단계의 √2배로 무게를 준다(0.14, 0.20, 0.28, 0.39). 블러 패스가 없다. 필드는 그린 뒤 `generateMipmap`이 필요하다.",
       },
       signatures: ["vec3 composite_mipBloom(sampler2D field, vec2 uv)"],
       params: [
@@ -36,34 +39,32 @@ return vec4(finish_reinhard(sharp + 1.5 * glow), 1.0);`,
         { en: "Blooming the whole image: everything glows and contrast drops. Threshold the field (keep only light above ~1) first.", ko: "이미지 전체를 블룸한다. 모든 것이 빛나고 대비가 떨어진다. 먼저 필드에 임곗값을 건다(약 1을 넘는 빛만 남긴다)." },
       ],
       tier: { en: "T2: a mipmapped field is an extra pass, measured at about twice the generator's cost on a GPU.", ko: "T2: 밉맵 필드는 패스가 하나 더 들고, GPU에서 생성기의 약 두 배 비용으로 측정됐다." },
+      credit: "Bloom from a chain of downsampled levels after Jorge Jimenez, \"Next Generation Post Processing in Call of Duty: Advanced Warfare\", SIGGRAPH 2014. The weights are Pottery's own rule (a factor of √2 per level, normalized).",
     },
   },
 
   "composite.bicubicUp": {
     deps: [],
     glsl: glsl`
+// The cubic B-spline with evenly spaced knots over the 4 x 4 texels around the sample, on both axes at once. At fraction t between
+// two texel centres the four texels of an axis weigh (1-t)^3/6, 2/3 - t^2(2-t)/2, 2/3 - (1-t)^2(1+t)/2 and
+// t^3/6. A bilinear read between two neighbouring texels returns their weighted mean, so each pair of texels
+// needs one read: placed between the two in proportion to their weights, and weighted by their sum.
 vec4 composite_bicubicUp(sampler2D tex, vec2 uv) {
-  vec2 size = vec2(textureSize(tex, 0));
-  vec2 st = uv * size - 0.5;
-  vec2 i = floor(st);
-  vec2 f = st - i;
-  // Cubic B-spline weights, folded into two linear reads per axis. Level 0 explicitly: the read
-  // positions jump between pixel quads, so derivative-based LOD would pick blurry mip levels.
-  vec2 f2 = f * f;
-  vec2 f3 = f2 * f;
-  vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
-  vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
-  vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
-  vec2 w3 = f3 / 6.0;
-  vec2 g0 = w0 + w1;
-  vec2 g1 = w2 + w3;
-  vec2 h0 = (i - 0.5 + w1 / g0) / size;
-  vec2 h1 = (i + 1.5 + w3 / g1) / size;
-  vec4 a = textureLod(tex, vec2(h0.x, h0.y), 0.0);
-  vec4 b = textureLod(tex, vec2(h1.x, h0.y), 0.0);
-  vec4 c = textureLod(tex, vec2(h0.x, h1.y), 0.0);
-  vec4 d = textureLod(tex, vec2(h1.x, h1.y), 0.0);
-  return g0.y * (g0.x * a + g1.x * b) + g1.y * (g0.x * c + g1.x * d);
+  vec2 texels = vec2(textureSize(tex, 0));
+  vec2 at = uv * texels - 0.5;
+  vec2 below = floor(at);
+  vec2 t = at - below;
+  vec2 s = 1.0 - t;
+  vec2 nearOuter = s * s * s / 6.0;
+  vec2 farOuter = t * t * t / 6.0;
+  // The far pair's share of each axis; the near pair has the rest.
+  vec2 farShare = farOuter + 2.0 / 3.0 - 0.5 * s * s * (1.0 + t);
+  vec2 near = (below + 0.5 - nearOuter / (1.0 - farShare)) / texels;
+  vec2 far = (below + 1.5 + farOuter / farShare) / texels;
+  vec4 lower = mix(textureLod(tex, near, 0.0), textureLod(tex, vec2(far.x, near.y), 0.0), farShare.x);
+  vec4 upper = mix(textureLod(tex, vec2(near.x, far.y), 0.0), textureLod(tex, far, 0.0), farShare.x);
+  return mix(lower, upper, farShare.y);
 }
 `,
     doc: {
@@ -86,7 +87,8 @@ vec4 composite_bicubicUp(sampler2D tex, vec2 uv) {
         { en: "Sampling a NEAREST texture: the four reads collapse to texels and the result is blocky.", ko: "NEAREST 텍스처를 샘플한다. 네 번의 읽기가 텍셀 하나로 뭉쳐 계단이 진다." },
         { en: "Using it for full-resolution input: it only blurs; plain `texture` is right at 1×.", ko: "전체 해상도 입력에 쓴다. 흐려지기만 한다. 1배에서는 그냥 `texture`가 맞다." },
       ],
-      credit: "Fast B-spline filtering with linear reads after Sigg & Hadwiger, \"Fast Third-Order Texture Filtering\", GPU Gems 2, ch. 20 (2005).",
+      credit:
+        "Written from the published method: cubic B-spline filtering in four bilinear reads, Sigg & Hadwiger, \"Fast Third-Order Texture Filtering\", GPU Gems 2, ch. 20 (2005); the same pairing of weights is described by Ruijters, ter Haar Romeny & Suetens, \"Efficient GPU-Based Texture Interpolation using Uniform B-Splines\", Journal of Graphics Tools 13(4), 2008. The weights are the uniform cubic B-spline's basis functions; no code was taken from either.",
     },
   },
 

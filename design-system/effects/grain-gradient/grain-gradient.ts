@@ -22,7 +22,7 @@ export const grainGradient = defineEffect({
     grain: { type: "number", default: 0.5, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },
     speed: { type: "number", default: 0.5, range: [0, 2], step: 0.01 },
   },
-  uses: ["coord.aspect", "noise.fbm", "noise.hash", "color.oklab", "finish.applyReveal"],
+  uses: ["coord.aspect", "noise.fbm", "noise.hash", "color.oklab"],
   glsl: /* glsl */ `
 // The field, 0 at the first color and 1 at the last, before banding.
 float field(vec2 p, float t) {
@@ -80,7 +80,7 @@ vec4 effect(Ctx c) {
   float u = (k + smoothstep(0.5 - edge, 0.5 + edge, s - k)) / max(steps - 1.0, 1.0);
 
   vec3 rgb = color_oklabToLinear(rampAt(u));
-  return finish_applyReveal(vec4(rgb, 1.0), c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return vec4(rgb, 1.0);
 }
 `,
   still: { frame: 1200 },

@@ -47,6 +47,19 @@ describe("registry build with effects and recipes", () => {
     expect(builtItem(root, "scroll-progress").meta.pottery.recipe).toMatchObject({ surface: "marketing" });
   });
 
+  it("carries themes and budgetWhen into the built item and the index when the effect declares them", () => {
+    const root = effectsSystem();
+    const file = join(root, "effects/glow/glow.ts");
+    writeFileSync(file, readFileSync(file, "utf8").replace("  glsl:", '  themes: { light: "own" },\n  budgetWhen: [{ props: { levels: 1 }, as: "T0" }],\n  glsl:'));
+    editJson(join(root, "effects/glow/registry-item.json"), (j) => Object.assign(j.meta.effect, { themes: { light: "own" }, budgetWhen: [{ props: { levels: 1 }, as: "T0" }] }));
+    const { index } = buildRegistry(root);
+    const want = { themes: { light: "own" }, budgetWhen: [{ props: { levels: 1 }, as: "T0" }] };
+    expect(index.effects!.find((e) => e.name === "glow")!.effect).toMatchObject(want);
+    expect(builtItem(root, "glow").meta.pottery.effect).toMatchObject(want);
+    // An effect without them has neither key.
+    expect(Object.keys(index.effects!.find((e) => e.name === "soft-light")!.effect)).toEqual(["kind", "tier", "passes", "mood", "bindable", "uses"]);
+  });
+
   it("builds a design system without effects or recipes", () => {
     const { index } = buildRegistry(system());
     expect(index.effects).toEqual([]);
@@ -67,6 +80,10 @@ describe("registry build with effects and recipes", () => {
     ["no runtime dependency", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.registryDependencies = [])), /registryDependencies must include "effects"/],
     ["an unknown kind", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.meta.effect.kind = "blur")), /meta\.effect\.kind must be one of/],
     ["metadata that disagrees with defineEffect", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.meta.effect.tier = "T2")), /defineEffect's tier is "T1", meta\.effect\.tier "T2"/],
+    ["themes the source does not declare", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.meta.effect.themes = { light: "ink" })), /defineEffect's themes\.light is not set, meta\.effect\.themes\.light "ink"/],
+    ["an unknown theme look", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.meta.effect.themes = { light: "paper" })), /meta\.effect\.themes\.light must be one of ink, own/],
+    ["a budget the source does not declare", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.meta.effect.budgetWhen = [{ props: { levels: 1 }, as: "T0" }])), /must both have budgetWhen, or neither/],
+    ["a budget that is not lower than its tier", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.meta.effect.budgetWhen = [{ props: { levels: 1 }, as: "T1" }])), /"as" must be a tier lower than T1/],
     ["an unknown binding", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.meta.effect.bindable = { amount: ["wind"] })), /unknown binding "wind"/],
     ["a target outside effects/", (r: string) => editJson(join(r, "effects/glow/registry-item.json"), (j) => (j.files[0].target = "glow.ts")), /the target must be under effects\//],
     ["a missing layer component", (r: string) => writeFileSync(join(r, "effects/glow/glow.ts"), readFileSync(join(r, "effects/glow/glow.ts"), "utf8").replace("export const Glow", "const Glow")), /must export the layer component Glow/],

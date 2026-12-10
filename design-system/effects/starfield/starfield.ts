@@ -25,7 +25,7 @@ export const starfield = defineEffect({
     warp: { type: "number", default: 0, range: [0, 1], step: 0.01, bindable: ["scroll-velocity", "scroll", "intro"] },
     speed: { type: "number", default: 0.3, range: [0, 2], step: 0.01 },
   },
-  uses: ["noise.hash", "color.oklab", "finish.applyReveal"],
+  uses: ["noise.hash", "color.oklab"],
   glsl: /* glsl */ `
 // A smooth-enough periodic wave, 0-1, without a sin: a parabola per period.
 float hump(float x) {
@@ -120,7 +120,7 @@ vec4 effect(Ctx c) {
     float ia = min(light, 1.0) * 0.85;
     col = vec4(color_oklabToLinear(vec3(lab.x * 0.8, lab.yz)) * ia, ia);
   }
-  return finish_applyReveal(col, c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return col;
 }
 `,
   still: { frame: 1500 },

@@ -26,7 +26,7 @@ export const lightRays = defineEffect({
     follow: { type: "number", default: 0.3, range: [0, 1], step: 0.01 },
     speed: { type: "number", default: 0.5, range: [0, 2], step: 0.01 },
   },
-  uses: ["coord.aspect", "noise.simplex2", "color.oklab", "finish.tonemap", "finish.applyReveal"],
+  uses: ["coord.aspect", "noise.simplex2", "color.oklab", "finish.tonemap"],
   glsl: /* glsl */ `
 vec3 rampAt(float u) {
   int n = max(p_colors_count, 1);
@@ -80,7 +80,7 @@ vec4 effect(Ctx c) {
     float ia = clamp(light * mix(0.55, 0.38, p_bloom), 0.0, 0.75);
     col = vec4(color_oklabToLinear(vec3(lab.x * 0.78, lab.yz * 1.2)) * ia, ia);
   }
-  return finish_applyReveal(col, c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return col;
 }
 `,
   still: { frame: 1200 },

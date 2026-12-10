@@ -614,7 +614,8 @@ class EffectMount implements ContextClient, EffectHandle {
     const start = performance.now();
     if (!this.clock.gates.paused) this.introElapsedMs += tick.dt;
     const settling = this.draw(gl, tick);
-    if (this.still && !this.stillMeasured) this.measureStill(gl, tick);
+    // Not before the canvas has a size: draw() returns at once then, and the timing would be of nothing drawn.
+    if (this.still && !this.stillMeasured && this.size.width > 0) this.measureStill(gl, tick);
     if (!this.fence && !this.still) {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (sync) {

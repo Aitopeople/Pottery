@@ -22,7 +22,7 @@
       "passes": 1,
       "mood": ["calm", "premium", "soft", "airy"],
       "bindable": { "swirl": ["pointer", "scroll"], "distortion": ["scroll", "intro"] },
-      "uses": ["coord.aspect", "coord.rotate2", "color.oklab", "finish.applyReveal"]
+      "uses": ["coord.aspect", "coord.rotate2", "color.oklab"]
     }
   }
 }

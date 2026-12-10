@@ -27,7 +27,7 @@ export const silk = defineEffect({
     light: { type: "number", default: -0.5, range: [-1, 1], step: 0.01, bindable: ["pointer", "scroll"] },
     speed: { type: "number", default: 0.3, range: [0, 1.5], step: 0.01 },
   },
-  uses: ["coord.aspect", "coord.rotate2", "color.oklab", "finish.applyReveal"],
+  uses: ["coord.aspect", "coord.rotate2", "color.oklab"],
   glsl: /* glsl */ `
 // The warped point q(p) and the gradients of its two components, carried through every step (chain rule).
 vec2 fold(vec2 p, float t, out vec2 gx, out vec2 gy) {
@@ -113,12 +113,13 @@ vec4 effect(Ctx c) {
     vec3 base = color_oklabToLinear(vec3(Lk, hue * min(chroma, 0.14) * 0.75));
     rgb = base + vec3(1.0) * p_sheen * occlusion * (0.45 * box + 0.12 * fresnel * ramp);
   }
-  return finish_applyReveal(vec4(min(rgb, vec3(1.0)), 1.0), c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return vec4(min(rgb, vec3(1.0)), 1.0);
 }
 `,
   still: { frame: 0 },
   firstFrameOffset: 6000,
   reveal: "alpha",
+  themes: { light: "own" },
 });
 
 /** `<Silk colors={["--color-primary", "--color-info"]} sheen={0.6} />` inside `<EffectCanvas>`, as the bottom layer. */

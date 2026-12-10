@@ -273,6 +273,24 @@ describe("effect-page-budget", () => {
     expect(texts(code, "effect-page-budget")).toEqual([]);
   });
 
+  it("counts a configuration in budgetWhen as its lower tier, when the props are written as literals", () => {
+    const withBudgets: ImmersiveIndex = { ...index, budgets: new Map([["liquid", [{ props: { levels: 1 }, as: "T1" }]]]) };
+    const two = (props: string) => `${EFFECTS} const a = <EffectCanvas><LightRays /><Liquid ${props} /></EffectCanvas>;`;
+    expect(texts(two("levels={1}"), "effect-page-budget", { immersive: withBudgets })).toEqual([]);
+    // The full configuration, a computed value and a spread still count as T2.
+    expect(texts(two("levels={2}"), "effect-page-budget", { immersive: withBudgets })).toEqual(["<Liquid>"]);
+    expect(texts(two(""), "effect-page-budget", { immersive: withBudgets })).toEqual(["<Liquid>"]);
+    expect(texts(two("levels={n}"), "effect-page-budget", { immersive: withBudgets })).toEqual(["<Liquid>"]);
+    expect(texts(two("{...rest} levels={1}"), "effect-page-budget", { immersive: withBudgets })).toEqual(["<Liquid>"]);
+    // The cost follows too: T3 + T2 + T1 is 9, over the page's 8; with the T2 counted as T1 it is 7.
+    const page = (props: string) => `${EFFECTS}
+      const a = <EffectCanvas><Fluid /></EffectCanvas>;
+      const b = <EffectCanvas><Liquid ${props} /></EffectCanvas>;
+      const c = <EffectCanvas><Grain /></EffectCanvas>;`;
+    expect(found(page("levels={2}"), "effect-page-budget", { immersive: withBudgets }).map((f) => f.message)).toEqual([expect.stringContaining("cost 9")]);
+    expect(texts(page("levels={1}"), "effect-page-budget", { immersive: withBudgets })).toEqual([]);
+  });
+
   it("is quiet without tiers in the registry index", () => {
     const code = `${EFFECTS} const a = <EffectCanvas><LightRays /><Liquid /></EffectCanvas>;`;
     expect(texts(code, "effect-page-budget", { immersive: emptyImmersiveIndex() })).toEqual([]);
@@ -714,6 +732,12 @@ describe("registry index", () => {
       );
       const built = loadImmersiveIndex(dir);
       expect([...built.effects]).toEqual([["grain", "T1"]]);
+      expect(built.budgets).toBeUndefined();
+      writeFileSync(
+        join(dir, "registry", "index.json"),
+        JSON.stringify({ items: [], effects: [{ name: "flow-field", kind: "effect", effect: { kind: "generator", tier: "T2", budgetWhen: [{ props: { levels: 1 }, as: "T1" }, { props: {}, as: "T9" }] } }] }),
+      );
+      expect([...loadImmersiveIndex(dir).budgets!]).toEqual([["flow-field", [{ props: { levels: 1 }, as: "T1" }]]]);
       expect([...built.recipes]).toEqual([["scroll-progress", "marketing"]]);
       expect(loadImmersiveIndex(systemDir).effects.size).toBeGreaterThanOrEqual(0);
     } finally {

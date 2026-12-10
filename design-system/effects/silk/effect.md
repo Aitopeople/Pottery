@@ -53,8 +53,8 @@ at 30 fps. The still is at frame 0 with a 6 s `firstFrameOffset`, where the fold
 
 It draws for both themes from `c.dark` with no recompile. In a dark theme the cloth is deep: shadows near black,
 the dye showing in the lit folds (OKLab L 0.05–0.6) and a cool white sheen on top. In a light theme it is pale:
-the dye as a tint (L 0.64–0.99), highlights to white. It does not use `themes: { light: "ink" }`: the cloth is
-opaque in both themes, so there is nothing to turn into ink.
+the dye as a tint (L 0.64–0.99), highlights to white. It declares `themes: { light: "own" }`, not `"ink"`: the
+cloth is opaque in both themes, so there is nothing to turn into ink.
 
 ## Accessibility
 

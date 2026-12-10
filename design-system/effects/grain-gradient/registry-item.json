@@ -22,7 +22,7 @@
       "passes": 1,
       "mood": ["editorial", "analog", "bold", "texture"],
       "bindable": { "grain": ["scroll", "intro"] },
-      "uses": ["coord.aspect", "noise.fbm", "noise.hash", "color.oklab", "finish.applyReveal"]
+      "uses": ["coord.aspect", "noise.fbm", "noise.hash", "color.oklab"]
     }
   }
 }

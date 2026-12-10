@@ -18,6 +18,7 @@ const field = defineEffect({
   // A surface that is dark in both themes: the inverse surface in the light theme, the surface in the dark one.
   props: { colors: { type: "colors", default: ["--color-surface-inverse", "--color-surface", "--color-primary"], min: 3, max: 3 } },
   uses: ["coord.aspect", "color.oklab"],
+  themes: { light: "own" },
   glsl: /* glsl */ `
 vec4 effect(Ctx c) {
   // A dark surface with a faint grid of dots, so the light has something to fall on.

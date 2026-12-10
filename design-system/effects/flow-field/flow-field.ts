@@ -4,7 +4,8 @@ import { defineEffect, layer } from "@/lib/effects";
  * Flow field: fbm pushed around by more fbm (domain warping), one or two levels deep, colored from the token
  * colors by the warped value and by the warp vectors themselves, so the folds read as ink moving through
  * water. Domain warping costs 30–47× the baseline, so this is a T2 field: it renders at half resolution and
- * is upscaled. Spec: effect.md.
+ * is upscaled. With one level the field and its composite measure about 11× together, inside T1's 16×, so that
+ * configuration counts as T1 in the page budget (`budgetWhen`); it is still drawn as a field. Spec: effect.md.
  */
 export const flowField = defineEffect({
   name: "flow-field",
@@ -19,7 +20,7 @@ export const flowField = defineEffect({
     levels: { type: "int", default: 2, range: [1, 2], compileTime: true },
     speed: { type: "number", default: 0.4, range: [0, 2], step: 0.01 },
   },
-  uses: ["coord.aspect", "noise.warp1", "noise.warp2", "color.oklab", "finish.applyReveal"],
+  uses: ["coord.aspect", "noise.warp1", "noise.warp2", "color.oklab"],
   glsl: /* glsl */ `
 vec3 colorAt(int i) {
   return p_colors[min(i, max(p_colors_count, 1) - 1)].xyz;
@@ -54,13 +55,14 @@ vec4 effect(Ctx c) {
   // A soft sheen along the folds.
   lab.x += 0.05 * (smoothstep(0.45, 0.9, n) - 0.5);
 
-  return finish_applyReveal(vec4(color_oklabToLinear(lab), 1.0), c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return vec4(color_oklabToLinear(lab), 1.0);
 }
 `,
   still: { frame: 1200 },
   firstFrameOffset: 6000,
   reveal: "alpha",
+  budgetWhen: [{ props: { levels: 1 }, as: "T1" }],
 });
 
-/** `<FlowField levels={2} colors={[…]} />` inside `<EffectCanvas>`: the one T2 layer of its viewport. */
+/** `<FlowField levels={2} colors={[…]} />` inside `<EffectCanvas>`: the one T2 layer of its viewport (`levels={1}` counts as T1). */
 export const FlowField = layer(flowField);

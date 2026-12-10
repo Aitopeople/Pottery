@@ -202,10 +202,35 @@ export interface EffectSpec {
   still?: { frame: number; seed?: number };
   /** Added to every frame, so frame 0 already looks finished. */
   firstFrameOffset?: number;
-  /** Where `u_reveal` applies. */
-  reveal?: "alpha" | "radius" | "height" | "none";
-  /** The light theme draws "ink on paper" instead of "light on dark". */
-  themes?: { light?: "ink" };
+  /**
+   * How a generator appears with the canvas's intro (`Ctx.reveal`, 0→1). The compiler applies it to the layer's
+   * result: "alpha" fades it in, "radius" opens it from the centre, "height" raises it from the bottom. Only a
+   * generator takes one, and an effect that declares one does not read `c.reveal` itself (that would apply it
+   * twice); to place the intro by hand, declare "none" and read `c.reveal`.
+   */
+  reveal?: Reveal;
+  /**
+   * The effect draws a different picture in a light theme, in its own GLSL, by reading `c.dark`. "ink": light
+   * on dark becomes ink on paper. "own": any other treatment of its own. A declaration the compiler checks
+   * against the GLSL (declared without reading `c.dark`, or the other way round, is an error) and the registry
+   * item repeats; the runtime changes nothing.
+   */
+  themes?: { light?: ThemeLook };
+  /**
+   * Configurations that weigh less in the page budget than `tier` says. `tier` is how the effect renders and
+   * what its most expensive configuration costs; an entry says "with these compile-time props, count the layer
+   * as this lower tier" (cost and the one-T2-per-viewport rule). It still renders as its `tier`.
+   */
+  budgetWhen?: readonly BudgetWhen[];
+}
+
+export type Reveal = "alpha" | "radius" | "height" | "none";
+export type ThemeLook = "ink" | "own";
+
+/** One entry of `budgetWhen`: every prop named must be a compile-time prop, and `as` lower than the effect's tier. */
+export interface BudgetWhen {
+  props: Readonly<Record<string, number | boolean | string>>;
+  as: Tier;
 }
 
 /** What `defineEffect` returns: the spec with its collections filled in, frozen. */

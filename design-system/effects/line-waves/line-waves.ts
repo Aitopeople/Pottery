@@ -26,7 +26,7 @@ export const lineWaves = defineEffect({
     pull: { type: "number", default: 0.5, range: [0, 1], step: 0.01 },
     speed: { type: "number", default: 0.4, range: [0, 2], step: 0.01 },
   },
-  uses: ["coord.aspect", "color.oklab", "finish.tonemap", "finish.applyReveal"],
+  uses: ["coord.aspect", "color.oklab", "finish.tonemap"],
   glsl: /* glsl */ `
 // The ramp through the colors in OKLab: u = 0 is the first line's color, 1 the last's.
 vec3 rampAt(float u) {
@@ -105,7 +105,7 @@ vec4 effect(Ctx c) {
     float ia = 1.0 - exp(-2.0 * total * total);
     col = vec4(color_oklabToLinear(vec3(lab.x * 0.78, lab.yz * 1.15)) * ia, ia);
   }
-  return finish_applyReveal(col, c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return col;
 }
 `,
   still: { frame: 1200 },

@@ -76,8 +76,8 @@ its field renders at half resolution.
 - Randomness comes from `noise.hash` (integer PCG). `fract(sin(…))` is rejected.
 - Motion follows `c.time` or `frame.time`, never a per-frame step; smoothing uses `1 − exp(−dt/τ)`.
 - Edges use `fwidth` (`sdf_aastep`, `sdf_fill`), computed before any branch that differs between pixels.
-- Added light vanishes on a light page: return premultiplied coverage, branch on `c.dark`, or declare
-  `themes: { light: "ink" }`.
+- Added light vanishes on a light page: return premultiplied coverage, or branch on `c.dark` and declare
+  `themes: { light: "ink" }` (the compiler asks for the two together).
 - Over budget: fewer octaves, then fewer warp levels, then a smaller loop; then declare T2.
 
 ## Licensing

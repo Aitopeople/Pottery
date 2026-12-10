@@ -67,12 +67,12 @@ export const Cutout = {
   ),
 };
 
-/** Two circles joined by `with` and a 60 px `smooth`: a soft union, like two drops touching. */
+/** Two circles joined by `with` and a 30 px `smooth`: a soft union, like two drops touching. */
 export const SmoothUnion = {
   render: () => (
     <Panel>
       <ShapeCircle id="left" visible={false} center={[0.38, 0.5]} radius={0.22} />
-      <ShapeCircle id="pair" visible={false} center={[0.62, 0.5]} radius={0.18} with="left" smooth={60} />
+      <ShapeCircle id="pair" visible={false} center={[0.62, 0.5]} radius={0.18} with="left" smooth={30} />
       <Field mask="pair" />
     </Panel>
   ),

@@ -33,7 +33,7 @@ defineEffect({
   description: { en: "Smooth union, onion ring and a repeated dot grid", ko: "부드러운 합집합, 양파 고리, 반복 점 격자" },
   props: {
     colors: { type: "colors", default: ["--color-primary", "--color-line-strong"], min: 2, max: 2 },
-    melt: { type: "number", default: 0.08, range: [0, 0.2] },
+    melt: { type: "number", default: 0.04, range: [0, 0.2] },
     spacing: { type: "number", default: 0.08, range: [0.03, 0.3] },
   },
   uses: ["coord.aspect", "sdf.circle", "sdf.roundedBox", "sdf.smin", "sdf.aastep", "color.oklab"],
@@ -95,7 +95,7 @@ operation here is about 1× (a length, a few min/max), so a dozen shapes still f
 - **Subtraction as an exact distance.** `max(a, −b)` is a correct inside/outside test but underestimates the
   distance outside; fine for fills, wrong for constant-width glows.
 - **Light theme.** A shape filled with a light token on a light page disappears. Pick tokens with contrast in both
-  themes (`--color-primary`, `--color-line-strong`) or use `c.dark`.
+  themes (`--color-primary`, `--color-line-strong`) or branch on `c.dark` and declare `themes: { light: "own" }`.
 
 ## Combining
 

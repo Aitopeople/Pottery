@@ -297,8 +297,8 @@ vec4 finish_applyReveal(vec4 premultiplied, float reveal, int mode, vec2 uv, flo
 `,
     doc: {
       summary: {
-        en: "Applies the intro reveal (`c.reveal`, 0→1) the way the effect declares: fading in, growing from the center, or rising from the bottom, with a soft edge.",
-        ko: "인트로 reveal(`c.reveal`, 0→1)을 효과가 선언한 방식으로 적용한다. 서서히 나타나기, 가운데서 커지기, 아래에서 차오르기 중 하나이고 경계는 부드럽다.",
+        en: "Applies the intro reveal (`c.reveal`, 0→1): fading in, growing from the center, or rising from the bottom, with a soft edge. The compiler calls it for a generator that declares `reveal`; call it yourself in the other kinds, or in a generator that declares `reveal: \"none\"`.",
+        ko: "인트로 reveal(`c.reveal`, 0→1)을 적용한다. 서서히 나타나기, 가운데서 커지기, 아래에서 차오르기 중 하나이고 경계는 부드럽다. `reveal`을 선언한 generator에는 컴파일러가 부른다. 다른 종류나 `reveal: \"none\"`인 generator에서는 직접 부른다.",
       },
       signatures: [
         "const int FINISH_REVEAL_NONE = 0, ALPHA = 1, RADIUS = 2, HEIGHT = 3",
@@ -318,6 +318,7 @@ vec4 finish_applyReveal(vec4 premultiplied, float reveal, int mode, vec2 uv, flo
 return finish_applyReveal(below, r, FINISH_REVEAL_RADIUS, c.uv, c.aspect);`,
       },
       mistakes: [
+        { en: "Calling it in a generator that declares `reveal`: the compiler already applies that reveal, and reading `c.reveal` there is a compile error.", ko: "`reveal`을 선언한 generator에서 부른다. 컴파일러가 이미 적용하므로, 거기서 `c.reveal`을 읽으면 컴파일 오류다." },
         { en: "Easing `c.reveal` again: the runtime eases it already; a second ease makes the start sluggish.", ko: "`c.reveal`에 이징을 또 건다. 런타임이 이미 했으므로 두 번 하면 시작이 굼떠진다." },
         { en: "Revealing only rgb: the hidden part still blocks the page behind; multiply all four channels (this chunk does).", ko: "rgb만 드러낸다. 숨은 부분이 여전히 뒤의 페이지를 가린다. 네 채널을 모두 곱한다(이 조각은 그렇게 한다)." },
       ],

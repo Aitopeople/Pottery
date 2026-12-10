@@ -22,7 +22,8 @@
       "passes": 1,
       "mood": ["dreamy", "night", "calm", "atmospheric"],
       "bindable": { "amplitude": ["pointer", "scroll", "intro"], "height": ["scroll", "intro"] },
-      "uses": ["coord.aspect", "noise.simplex2", "color.oklab", "finish.tonemap", "finish.applyReveal"]
+      "uses": ["coord.aspect", "noise.simplex2", "color.oklab", "finish.tonemap"],
+      "themes": { "light": "ink" }
     }
   }
 }

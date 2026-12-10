@@ -24,8 +24,11 @@ describe("silk", () => {
     expect(bound.key).toBe(a);
   });
 
-  it("draws for both themes from c.dark and applies the intro reveal", () => {
+  it("draws for both themes from c.dark and leaves the intro reveal to the runtime", () => {
     expect(effect.glsl).toMatch(/c\.dark/);
-    expect(effect.glsl).toMatch(/finish_applyReveal\([^;]*FINISH_REVEAL_ALPHA/);
+    expect(effect.themes).toEqual({ light: "own" });
+    expect(effect.reveal).toBe("alpha");
+    expect(effect.glsl).not.toMatch(/c\.reveal/);
+    expect(planTree([node()], env).passes.at(-2)!.fragment).toMatch(/\* u_reveal/);
   });
 });

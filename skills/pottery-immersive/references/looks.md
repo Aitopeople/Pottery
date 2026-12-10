@@ -23,7 +23,7 @@ A test compiles every row (`design-system/test/immersive-skill.test.ts`), so a n
 | Volumetric light | `plasma-volume`, `bloom` | T2 | 3 | 6 | over: two T2 layers (`plasma-volume`, `bloom`) | `twist` to `pointer` or `scroll`; `density` to `scroll` or `intro` |
 | Metaballs | `metaballs`, `gradient-map` | T1 | 1 | 1 | ok | The pointer is one more ball with no binding (`reach`); `size` to `intro`; `gooeyness` to `scroll` |
 | Liquid metal logo | `svg-mask` (`id="logo" visible={false}`), `liquid-metal` (`shape="logo" mask="logo"`), `tone` | T2 | 2 | 4 | ok | `distortion` to `pointer`, `scroll` or `intro` |
-| Retro dither | `flow-field` (`levels={1}`), `dither` (`matrix="4"`) | T2 | 2 | 4 | ok | `warp` to `scroll` or `intro`; give `dither` two color tokens |
+| Retro dither | `flow-field` (`levels={1}`), `dither` (`matrix="4"`) | T2 | 2 | 2 | ok | `warp` to `scroll` or `intro`; give `dither` two color tokens |
 | Halftone print | `mesh-gradient`, `halftone`, `paper-texture` (`blend="multiply"`) | T1 | 1 | 2 | ok | `size` (halftone) to `scroll` or `intro` |
 | Starfield warp | `starfield`, `chromatic` | T1 | 2 | 2 | ok | `warp` (starfield) and `amount` (chromatic) to `scroll-velocity`; `density` to `intro` |
 | Behind glass | `mesh-gradient`, `fluted-glass` | T2 | 2 | 4 | ok | `refraction` to `scroll`, `intro` or `pointer` |

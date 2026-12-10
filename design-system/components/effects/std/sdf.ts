@@ -207,10 +207,12 @@ return sdf_capsule(c.px, a, b, 18.0);`,
     deps: [],
     glsl: glsl`
 vec2 sdf_smin2(float a, float b, float k) {
-  k *= 4.0;
-  float h = max(k - abs(a - b), 0.0) / max(k, 1e-12);
-  float m = 0.5 * h * h;
-  return vec2(min(a, b) - m * 0.25 * k, a < b ? m : 1.0 - m);
+  // The two distances blend where they differ by less than 4k.
+  float reach = 4.0 * k;
+  float h = max(reach - abs(a - b), 0.0) / max(reach, 1e-12);
+  float w = h * h;
+  // Lowered by w·k: by k where a = b. Half of that would leave a crease there (slopes 0.75 and 0.25).
+  return vec2(min(a, b) - w * k, a < b ? 0.5 * w : 1.0 - 0.5 * w);
 }
 
 float sdf_smin(float a, float b, float k) {
@@ -225,7 +227,7 @@ float sdf_smin(float a, float b, float k) {
       signatures: ["float sdf_smin(float a, float b, float k)", "vec2 sdf_smin2(float a, float b, float k)"],
       params: [
         { name: "a, b", range: "distances", text: { en: "Two signed distances in the same units.", ko: "같은 단위의 두 부호 거리." } },
-        { name: "k", range: "≥ 0, units of a and b", text: { en: "Blend width; 0 is a plain `min`.", ko: "섞는 폭. 0이면 그냥 `min`." } },
+        { name: "k", range: "≥ 0, units of a and b", text: { en: "How far the join is rounded: the union grows by k where the two distances are equal, and they blend wherever they differ by less than 4k. 0 is a plain `min`.", ko: "이음매를 둥글리는 정도. 두 거리가 같은 곳에서 합집합이 k만큼 자라고, 두 거리의 차가 4k보다 작은 곳에서 섞인다. 0이면 그냥 `min`." } },
       ],
       returns: { range: "≤ min(a, b)", text: { en: "smin: the blended distance. smin2.y: 0 = a's color, 1 = b's.", ko: "smin: 섞인 거리. smin2.y: 0이면 a의 색, 1이면 b의 색." } },
       ops: { en: "A few multiply-adds", ko: "곱셈·덧셈 몇 회" },

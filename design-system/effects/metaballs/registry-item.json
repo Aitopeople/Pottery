@@ -22,7 +22,7 @@
       "passes": 1,
       "mood": ["playful", "fluid", "friendly", "soft"],
       "bindable": { "size": ["scroll", "intro"], "gooeyness": ["scroll", "intro"] },
-      "uses": ["coord.aspect", "pattern.metaball", "sdf.aastep", "color.oklab", "finish.applyReveal"]
+      "uses": ["coord.aspect", "pattern.metaball", "sdf.aastep", "color.oklab"]
     }
   }
 }

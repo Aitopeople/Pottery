@@ -22,7 +22,8 @@
       "passes": 1,
       "mood": ["dramatic", "cinematic", "hopeful", "atmospheric"],
       "bindable": { "origin": ["pointer", "scroll", "intro"], "spread": ["scroll", "intro"], "intensity": ["scroll", "intro", "pointer"] },
-      "uses": ["coord.aspect", "noise.simplex2", "color.oklab", "finish.tonemap", "finish.applyReveal"]
+      "uses": ["coord.aspect", "noise.simplex2", "color.oklab", "finish.tonemap"],
+      "themes": { "light": "ink" }
     }
   }
 }

@@ -35,6 +35,28 @@ const spec = (more: Record<string, unknown>) => ({
 });
 
 describe("defineEffect", () => {
+
+  it("takes a reveal on generators only, and known reveal and theme values", () => {
+    expect(() => defineEffect(spec({ reveal: "radius" }))).not.toThrow();
+    expect(() => defineEffect(spec({ kind: "pointwise", glsl: "vec4 effect(Ctx c, vec4 below) { return below; }", reveal: "none" }))).not.toThrow();
+    expect(() => defineEffect(spec({ kind: "pointwise", glsl: "vec4 effect(Ctx c, vec4 below) { return below; }", reveal: "alpha" }))).toThrow(/reveals generators only/);
+    expect(() => defineEffect(spec({ reveal: "fade" }))).toThrow(/unknown reveal/);
+    expect(() => defineEffect(spec({ themes: { light: "own" } }))).not.toThrow();
+    expect(() => defineEffect(spec({ themes: { light: "paper" } }))).toThrow(/unknown themes.light/);
+  });
+
+  it("checks budgetWhen: compile-time props, their values, and a tier below the effect's", () => {
+    const props = { levels: { type: "int", default: 2, range: [1, 2], compileTime: true }, warp: { type: "number", default: 1, range: [0, 3] }, style: { type: "enum", options: ["soft", "hard"], default: "soft", compileTime: true } };
+    const t2 = (budgetWhen: unknown) => spec({ tier: "T2", props, budgetWhen });
+    expect(() => defineEffect(t2([{ props: { levels: 1 }, as: "T1" }, { props: { style: "hard", levels: 1 }, as: "T0" }]))).not.toThrow();
+    expect(() => defineEffect(t2([{ props: { levels: 1 }, as: "T2" }]))).toThrow(/not lower than the effect's tier T2/);
+    expect(() => defineEffect(t2([{ props: { warp: 0 }, as: "T1" }]))).toThrow(/not compileTime/);
+    expect(() => defineEffect(t2([{ props: { depth: 1 }, as: "T1" }]))).toThrow(/no prop named "depth"/);
+    expect(() => defineEffect(t2([{ props: { levels: 3 }, as: "T1" }]))).toThrow(/not a value of prop "levels"/);
+    expect(() => defineEffect(t2([{ props: { style: "sharp" }, as: "T1" }]))).toThrow(/not a value of prop "style"/);
+    expect(() => defineEffect(t2([{ props: {}, as: "T1" }]))).toThrow(/at least one prop/);
+  });
+
   it("returns the spec frozen, with its collections filled in", () => {
     expect(Object.isFrozen(fx)).toBe(true);
     expect(fx).toMatchObject({ name: "mesh-gradient", kind: "generator", tier: "T1", uses: ["color.oklab"], mood: ["calm", "premium"], extra: {} });

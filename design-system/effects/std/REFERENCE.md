@@ -55,8 +55,8 @@ These chunks are all an effect's GLSL may call. Name a chunk id (`noise.fbm`) in
 | [`finish.halftoneCell`](#finishhalftonecell) | Halftone screens: a rotated grid of cells, each with its center (to sample the tone there) and a dot whose area matches a coverage. | 1.3× |
 | [`finish.vignette`](#finishvignette) | An elliptical vignette that follows the canvas shape: | 1.2× |
 | [`finish.edgeFade`](#finishedgefade) | Fades the effect out toward chosen edges, so a canvas blends into the page instead of ending in a hard line. | 1.1× |
-| [`finish.applyReveal`](#finishapplyreveal) | Applies the intro reveal (`c.reveal`, 0→1) the way the effect declares: | 1.5× |
-| [`composite.mipBloom`](#compositemipbloom) | Cheap bloom: four reads of a mipmapped field at LOD 2–5, weighted toward the widest. | 7.1× |
+| [`finish.applyReveal`](#finishapplyreveal) | Applies the intro reveal (`c.reveal`, 0→1): | 1.5× |
+| [`composite.mipBloom`](#compositemipbloom) | Cheap bloom: four reads of a mipmapped field at LOD 2–5, each level weighing √2 times the one before it (0.14, 0.20, 0.28, 0.39). | 7.1× |
 | [`composite.bicubicUp`](#compositebicubicup) | Smooth upsampling of a low-resolution field with a cubic B-spline in four bilinear reads: | 6.9× |
 | [`composite.encodeHdr8`](#compositeencodehdr8) | Stores light above 1 in an 8-bit buffer as x/(1+x) and reads it back: | 1.1× |
 
@@ -362,6 +362,8 @@ vec4 effect(Ctx c) {
 
 - Expecting −1…1: value noise is 0–1. Center it with `n * 2.0 - 1.0` before using it as an offset.
 - Feeding `c.uv` without a scale: the whole canvas is less than one cell and looks flat.
+
+**Source**: Value noise (random values on an integer lattice, interpolated) with the quintic fade of Ken Perlin, "Improving Noise", SIGGRAPH 2002; the construction is the textbook one, as in The Book of Shaders, ch. 11.
 
 ### `noise.simplex2`
 
@@ -1124,7 +1126,7 @@ vec2 sdf_smin2(float a, float b, float k)
 | Parameter | Range | Meaning |
 | --- | --- | --- |
 | `a, b` | distances | Two signed distances in the same units. |
-| `k` | ≥ 0, units of a and b | Blend width; 0 is a plain `min`. |
+| `k` | ≥ 0, units of a and b | How far the join is rounded: the union grows by k where the two distances are equal, and they blend wherever they differ by less than 4k. 0 is a plain `min`. |
 
 **Returns** (≤ min(a, b)): smin: the blended distance. smin2.y: 0 = a's color, 1 = b's.
 
@@ -1706,7 +1708,7 @@ vec4 effect(Ctx c, vec4 below) {
 
 ### `finish.applyReveal`
 
-Applies the intro reveal (`c.reveal`, 0→1) the way the effect declares: fading in, growing from the center, or rising from the bottom, with a soft edge.
+Applies the intro reveal (`c.reveal`, 0→1): fading in, growing from the center, or rising from the bottom, with a soft edge. The compiler calls it for a generator that declares `reveal`; call it yourself in the other kinds, or in a generator that declares `reveal: "none"`.
 
 **Declares**
 
@@ -1739,6 +1741,7 @@ vec4 effect(Ctx c, vec4 below) {
 
 **Common mistakes**
 
+- Calling it in a generator that declares `reveal`: the compiler already applies that reveal, and reading `c.reveal` there is a compile error.
 - Easing `c.reveal` again: the runtime eases it already; a second ease makes the start sluggish.
 - Revealing only rgb: the hidden part still blocks the page behind; multiply all four channels (this chunk does).
 
@@ -1746,7 +1749,7 @@ vec4 effect(Ctx c, vec4 below) {
 
 ### `composite.mipBloom`
 
-Cheap bloom: four reads of a mipmapped field at LOD 2–5, weighted toward the widest. No blur passes; the field needs `generateMipmap` after it renders.
+Cheap bloom: four reads of a mipmapped field at LOD 2–5, each level weighing √2 times the one before it (0.14, 0.20, 0.28, 0.39). No blur passes; the field needs `generateMipmap` after it renders.
 
 **Declares**
 
@@ -1782,6 +1785,8 @@ vec4 effect(Ctx c, sampler2D below) {
 - Forgetting the mipmaps: every LOD reads level 0 and the bloom is just a brighter copy.
 - Blooming the whole image: everything glows and contrast drops. Threshold the field (keep only light above ~1) first.
 
+**Source**: Bloom from a chain of downsampled levels after Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014. The weights are Pottery's own rule (a factor of √2 per level, normalized).
+
 ### `composite.bicubicUp`
 
 Smooth upsampling of a low-resolution field with a cubic B-spline in four bilinear reads: no blocky pixels and no ringing when a 0.5× or 0.35× field is stretched to the canvas.
@@ -1816,7 +1821,7 @@ vec4 effect(Ctx c, sampler2D below) {
 - Sampling a NEAREST texture: the four reads collapse to texels and the result is blocky.
 - Using it for full-resolution input: it only blurs; plain `texture` is right at 1×.
 
-**Source**: Fast B-spline filtering with linear reads after Sigg & Hadwiger, "Fast Third-Order Texture Filtering", GPU Gems 2, ch. 20 (2005).
+**Source**: Written from the published method: cubic B-spline filtering in four bilinear reads, Sigg & Hadwiger, "Fast Third-Order Texture Filtering", GPU Gems 2, ch. 20 (2005); the same pairing of weights is described by Ruijters, ter Haar Romeny & Suetens, "Efficient GPU-Based Texture Interpolation using Uniform B-Splines", Journal of Graphics Tools 13(4), 2008. The weights are the uniform cubic B-spline's basis functions; no code was taken from either.
 
 ### `composite.encodeHdr8`
 

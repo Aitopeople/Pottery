@@ -182,12 +182,55 @@ return vec4(color_ramp(t, stops, 3, false).x, color_ramp(t, stops, 3, true).x, c
     expect(at(ramp, 9, 0)[2]).toBeCloseTo(0.6, 6); // count 2: the third stop is ignored
     for (let x = 0; x < 64; x++) for (const v of at(hdr, x, 0)) expect(v).toBeLessThan(1e-3 * Math.max(1, x));
 
+    // Smooth minimum against the published quadratic, min(a, b) − h²k with h = max(4k − |a − b|, 0) / 4k
+    // (Quilez, "smooth minimum"), on a = x − 32, b = y − 32 in px with k = 6. Across a = b the surface must not
+    // crease: its slope along x is ½ on both sides of the diagonal.
+    const K = 6;
+    const [smin] = await render([generator("return vec4(sdf_smin2(c.px.x - 32.0, c.px.y - 32.0, 6.0), sdf_smin(c.px.x - 32.0, c.px.y - 32.0, 6.0), 1.0);")]);
+    const quadratic = (a: number, b: number) => Math.min(a, b) - (Math.max(4 * K - Math.abs(a - b), 0) / (4 * K)) ** 2 * K;
+    for (const [x, y] of [[10, 10], [20, 21], [40, 31], [8, 50], [50, 8], [33, 60], [5, 28]]) {
+      const [d, mixB, alone] = at(smin, x, y);
+      expect(d, `smin at ${x}, ${y}`).toBeCloseTo(quadratic(x + 0.5 - 32, y + 0.5 - 32), 4);
+      expect(alone).toBe(d);
+      expect(mixB).toBeGreaterThanOrEqual(0);
+      expect(mixB).toBeLessThanOrEqual(1);
+    }
+    expect(at(smin, 20, 20)[0]).toBeCloseTo(-11.5 - K, 4); // a = b: lowered by k
+    expect(at(smin, 20, 20)[1]).toBeCloseTo(0.5, 4); // and the colors mix half and half
+    expect(at(smin, 5, 60)[1]).toBe(0); // far apart: a's color, and the plain min
+    expect(at(smin, 5, 60)[0]).toBeCloseTo(-26.5, 5);
+    const slope = (x: number, y: number) => at(smin, x + 1, y)[0] - at(smin, x - 1, y)[0];
+    expect(slope(19, 20) / 2).toBeCloseTo(slope(21, 20) / 2, 1);
+    expect(Math.abs(slope(19, 20) - slope(21, 20))).toBeLessThan(0.2);
+
     // A cubic B-spline reproduces a linear ramp exactly: the pattern's red channel is x / 255 per texel.
     const [up] = await render([effectFragment("gather", "return composite_bicubicUp(below, c.uv);")], { size: [512, 8] });
     for (const x of [40, 101, 256, 333, 470]) {
       const u = (x + 0.5) / 512;
       expect(at(up, x, 4, 512)[0]).toBeCloseTo((u * 256 - 0.5) / 255, 3);
     }
+
+    // Against the definition: each pixel is the 4 × 4 texels around it weighted by the uniform cubic B-spline's
+    // basis functions. The pattern's blue channel is a disc (1 inside 20 texels of (96, 160), 0 outside), so its
+    // edge is where a wrong weight or a misplaced read shows. Bilinear reads carry 8 bits of fraction: 2 decimals.
+    const SIZE = 300;
+    const [disc] = await render([effectFragment("gather", "return composite_bicubicUp(below, c.uv);")], { size: [SIZE, SIZE] });
+    const texel = (x: number, y: number) => ((Math.min(255, Math.max(0, x)) - 96) ** 2 + (Math.min(255, Math.max(0, y)) - 160) ** 2 < 400 ? 1 : 0);
+    const basis = (t: number) => [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t ** 2 + 4) / 6, (-3 * t ** 3 + 3 * t ** 2 + 3 * t + 1) / 6, t ** 3 / 6];
+    let edge = 0;
+    for (let y = 150; y < 225; y += 3)
+      for (let x = 80; x < 145; x += 3) {
+        const px = ((x + 0.5) / SIZE) * 256 - 0.5;
+        const py = ((y + 0.5) / SIZE) * 256 - 0.5;
+        const wx = basis(px - Math.floor(px));
+        const wy = basis(py - Math.floor(py));
+        let want = 0;
+        for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) want += wx[i] * wy[j] * texel(Math.floor(px) - 1 + i, Math.floor(py) - 1 + j);
+        if (want > 0.05 && want < 0.95) edge++;
+        expect(at(disc, x, y, SIZE)[2], `pixel ${x}, ${y}`).toBeCloseTo(want, 2);
+      }
+    // The sample crosses the disc's edge often enough to mean something.
+    expect(edge).toBeGreaterThan(20);
   });
 });
 

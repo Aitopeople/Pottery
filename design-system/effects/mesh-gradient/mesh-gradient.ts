@@ -56,7 +56,7 @@ export const meshGradient = defineEffect({
     distortion: { type: "number", default: 0.6, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },
     speed: { type: "number", default: 0.4, range: [0, 2], step: 0.01 },
   },
-  uses: ["coord.aspect", "coord.rotate2", "color.oklab", "finish.applyReveal"],
+  uses: ["coord.aspect", "coord.rotate2", "color.oklab"],
   cpu: (props, frame) => ({
     anchors: meshAnchors(frame.seed, frame.time * Number(props.speed ?? 0.4), frame.res[0] / Math.max(1, frame.res[1])),
   }),
@@ -91,7 +91,7 @@ vec4 effect(Ctx c) {
   }
   lab /= wsum;
 
-  return finish_applyReveal(vec4(color_oklabToLinear(lab), 1.0), c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return vec4(color_oklabToLinear(lab), 1.0);
 }
 `,
   still: { frame: 1200 },

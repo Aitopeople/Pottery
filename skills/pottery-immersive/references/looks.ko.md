@@ -25,7 +25,7 @@
 | 볼류메트릭 빛 | `plasma-volume`, `bloom` | T2 | 3 | 6 | 초과: T2 레이어 둘(`plasma-volume`, `bloom`) | `twist`를 `pointer`나 `scroll`에, `density`를 `scroll`이나 `intro`에 |
 | 메타볼 | `metaballs`, `gradient-map` | T1 | 1 | 1 | ok | 포인터는 바인딩 없이 공 하나가 된다(`reach`). `size`를 `intro`에, `gooeyness`를 `scroll`에 |
 | 리퀴드 메탈 로고 | `svg-mask` (`id="logo" visible={false}`), `liquid-metal` (`shape="logo" mask="logo"`), `tone` | T2 | 2 | 4 | ok | `distortion`을 `pointer`, `scroll`, `intro`에 |
-| 레트로 디더 | `flow-field` (`levels={1}`), `dither` (`matrix="4"`) | T2 | 2 | 4 | ok | `warp`를 `scroll`이나 `intro`에. `dither`에는 색 토큰 둘을 준다 |
+| 레트로 디더 | `flow-field` (`levels={1}`), `dither` (`matrix="4"`) | T2 | 2 | 2 | ok | `warp`를 `scroll`이나 `intro`에. `dither`에는 색 토큰 둘을 준다 |
 | 하프톤 인쇄 | `mesh-gradient`, `halftone`, `paper-texture` (`blend="multiply"`) | T1 | 1 | 2 | ok | `size`(halftone)를 `scroll`이나 `intro`에 |
 | 별밭 워프 | `starfield`, `chromatic` | T1 | 2 | 2 | ok | `warp`(starfield)와 `amount`(chromatic)를 `scroll-velocity`에, `density`를 `intro`에 |
 | 유리 너머 | `mesh-gradient`, `fluted-glass` | T2 | 2 | 4 | ok | `refraction`을 `scroll`, `intro`, `pointer`에 |
