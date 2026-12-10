@@ -84,7 +84,8 @@ cli
   .command("add [...names]", m.add.description)
   .option("--system <path>", m.add.system)
   .option("--overwrite", m.add.overwrite)
-  .action(async (names: string[], opts: { system?: string; overwrite?: boolean }) => {
+  .option("--as <name>", m.add.as)
+  .action(async (names: string[], opts: { system?: string; overwrite?: boolean; as?: string }) => {
     await runAdd(process.cwd(), names, opts);
   });
 
