@@ -20,7 +20,7 @@ import {
   type UniformField,
 } from "../types";
 import { chunkOrder, LOOP_BOUND, loopSteps, readAuthor, renderAuthor, type AuthorCode, type Bound, type StdRegistry } from "./compile-glsl";
-import { STD } from "./std-peer";
+import { STD } from "../std/index";
 
 export type { StdRegistry };
 

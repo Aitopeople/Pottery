@@ -44,7 +44,8 @@
     "build": "pottery tokens build && pottery registry build",
     "prepack": "node scripts/prepack.mjs",
     "test": "vitest run",
-    "maturity": "pottery maturity"
+    "maturity": "pottery maturity",
+    "typecheck": "tsc -p tsconfig.effects.json"
   },
   "devDependencies": {
     "@base-ui/react": "^1.9.0",

@@ -63,7 +63,7 @@ describe("EffectCanvas", () => {
     expect(mounts).toHaveLength(1);
     const nodes = mounts[0].options.nodes;
     expect(nodes.map((n) => [n.id, n.effect.name])).toEqual([
-      ["0", "mesh-gradient"],
+      ["#0", "mesh-gradient"],
       ["glow", "glow"],
     ]);
     expect(nodes[0].props).toEqual({ speed: 1 });

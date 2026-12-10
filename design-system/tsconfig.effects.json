@@ -1,0 +1,18 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "noEmit": true,
+    "declaration": false,
+    "sourceMap": false,
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@/components/ui/toggle": ["./components/toggle/toggle.base-ui.tsx"],
+      "@/lib/*": ["./components/utils/*"]
+    }
+  },
+  "include": ["components/effects/**/*.ts", "components/effects/**/*.tsx"]
+}
