@@ -260,10 +260,17 @@ describe("the default design system", () => {
     expect(primary.ambiguous).toBe(true);
     expect(find(real, "primary background", { kind: "token" }).hits[0]).toMatchObject({ id: "color.primary.default", write: "bg-primary" });
     expect(findByValue(real, "16px").hits[0]).toMatchObject({ id: "spacing.md", write: "p-md", match: "exact" });
+  });
+
+  it("sends the shipped lib items to src/lib, not to the component alias", async () => {
+    // From the sources, so the answer does not depend on when the registry was last built.
+    const context = { ...(await loadContext(systemDir))!, registryDir: resolve(systemDir, "registry-not-built") };
+    const real = loadCatalog(context);
+    const write = (query: string) => find(real, query, { kind: "component" }).hits[0].write;
     // utils ships four lib files; none of them is under the component alias.
-    expect(find(real, "utils", { kind: "component" }).hits[0].write).toBe('import { cn } from "@/lib/utils"');
-    expect(find(real, "format money", { kind: "component" }).hits[0].write).toBe('import { formatMoney } from "@/lib/format"');
-    expect(find(real, "table query", { kind: "component" }).hits[0].write).toBe('import { useTableQuery } from "@/lib/table-query"');
-    expect(find(real, "define effect", { kind: "component" }).hits[0].write).toBe('import { defineEffect } from "@/lib/effects"');
+    expect(write("utils")).toBe('import { cn } from "@/lib/utils"');
+    expect(write("format money")).toBe('import { formatMoney } from "@/lib/format"');
+    expect(write("table query")).toBe('import { useTableQuery } from "@/lib/table-query"');
+    expect(write("define effect")).toBe('import { defineEffect } from "@/lib/effects"');
   });
 });
