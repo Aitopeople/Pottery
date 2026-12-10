@@ -39,7 +39,7 @@ vec4 effect(Ctx c) {
 
 const Scene = (props: { grain?: number }) => (
   <ShaderScene id="glow" grain={props.grain} layers={<Rays intensity={sceneBinding("glow", [0.1, 1], [0, 0.8], "out")} offset={sceneBinding("glow", [0, 1])} />}>
-    <SceneLayer range={[0, 0.6]} from={{ y: "6vh" }} to={{ y: 0 }} className="absolute inset-x-0 bottom-0 flex justify-center p-lg">
+    <SceneLayer range={[0, 0.6]} from={{ y: 0 }} to={{ y: "-6vh" }} className="absolute inset-x-0 bottom-0 flex justify-center p-lg">
       <div className="flex flex-col items-center gap-xs rounded-lg bg-surface p-lg text-center shadow-md">
         <h2 className="text-display-md text-fg">{sample({ en: "Morning light", ko: "아침 햇살" })}</h2>
         <p className="text-body-lg text-fg-subtle">{sample({ en: "The rays strengthen as you scroll.", ko: "스크롤할수록 빛줄기가 강해진다." })}</p>

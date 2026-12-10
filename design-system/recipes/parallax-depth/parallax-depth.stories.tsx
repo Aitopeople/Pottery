@@ -8,9 +8,9 @@ export default {
 
 /** Decorative shapes in token colors: they mean nothing, so they are hidden from assistive technology. */
 const Shapes = (props: { tone: "back" | "middle" | "front" }) => {
-  if (props.tone === "back") return <div className="absolute top-1/4 left-1/4 size-1/2 rounded-full bg-primary-subtle" />;
-  if (props.tone === "middle") return <div className="absolute top-1/2 right-1/6 size-1/4 rounded-full bg-info-subtle" />;
-  return <div className="absolute bottom-1/6 left-1/6 size-1/6 rounded-full bg-success-subtle" />;
+  if (props.tone === "back") return <div className="absolute top-1/6 left-1/6 aspect-square w-2/5 rounded-full bg-primary-subtle" />;
+  if (props.tone === "middle") return <div className="absolute top-1/2 right-1/6 aspect-square w-1/4 rounded-full bg-info-subtle" />;
+  return <div className="absolute bottom-1/6 left-1/3 aspect-square w-1/6 rounded-full bg-success-subtle" />;
 };
 
 const Section = () => (
@@ -28,9 +28,9 @@ const Section = () => (
 /** With room above and below, so the section passes through the viewport. */
 const Page = () => (
   <div className="flex flex-col bg-surface">
-    <div className="h-svh" />
+    <div className="h-64" />
     <Section />
-    <div className="h-svh" />
+    <div className="h-64" />
   </div>
 );
 

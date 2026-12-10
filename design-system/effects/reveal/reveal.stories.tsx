@@ -85,11 +85,11 @@ export const Dissolve = {
 export const ScrollBound = {
   render: () => (
     <div className="flex flex-col">
-      <div className="h-svh" />
+      <div className="h-64" />
       <Panel tall>
         <Reveal shape="rounded-box" radius={32} start={[0.5, 0.4]} open={{ bind: "scroll", from: [0.1, 0.5], to: [0, 1], ease: "out" }} />
       </Panel>
-      <div className="h-svh" />
+      <div className="h-64" />
     </div>
   ),
   flow: () => [{ scroll: { to: { progress: 0 } } }, { scroll: { to: { progress: 0.3 } } }, { scroll: { to: { progress: 0.5 } } }, { scroll: { to: { progress: 1 } } }],
