@@ -13,6 +13,7 @@
     // effects/<name>/<name>.ts (one `*` per substitution), so each effect and recipe has its own line;
     // test/tsconfig-paths.test.ts fails with the line to add when one is missing.
     "paths": {
+      "@/components/ui/effects/cursor-light": ["./effects/cursor-light/cursor-light.ts"],
       "@/components/ui/effects/fluted-glass": ["./effects/fluted-glass/fluted-glass.ts"],
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
       "@/components/ui/effects/liquid-metal": ["./effects/liquid-metal/liquid-metal.ts"],
