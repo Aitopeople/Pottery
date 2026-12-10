@@ -227,8 +227,9 @@ cli
   .option("--changed", m.verify.changed)
   .option("--base <ref>", m.verify.base)
   .option("--set <set>", m.verify.set, { default: "pr" })
+  .option("--effect <name>", m.verify.effect)
   .option("--format <format>", "text | json", { default: "text" })
-  .action(async (targets: string[], opts: { changed?: boolean; base?: string; set: string; format: string }) => {
+  .action(async (targets: string[], opts: { changed?: boolean; base?: string; set: string; effect?: string; format: string }) => {
     if (opts.set !== "pr" && opts.set !== "full") throw new Error(m.verify.badSet(opts.set));
     if (opts.format !== "text" && opts.format !== "json") throw new Error(m.verify.badFormat(opts.format));
     const { runVerify, VerifySetupError } = await import("@ptry/dashboard");
@@ -237,7 +238,7 @@ cli
     const progress = opts.format === "text" && process.stderr.isTTY ? (done: number, total: number) => process.stderr.write(`\r${m.verify.progress(done, total)}`) : undefined;
     let report;
     try {
-      report = await runVerify({ root, targets, changed: opts.changed, base: opts.base, set: opts.set, onProgress: progress });
+      report = await runVerify({ root, targets, changed: opts.changed, base: opts.base, set: opts.set, effect: opts.effect, onProgress: progress });
     } catch (error) {
       if (!(error instanceof VerifySetupError)) throw error;
       const commands = playwrightCommands(detectPackageManager(root)?.name);
@@ -246,6 +247,7 @@ cli
         browser: () => m.verify.needBrowser(commands.install),
         git: () => m.verify.needGit,
         "no-targets": () => m.verify.noTargets(error.detail),
+        "no-effect": () => m.verify.noEffect(error.detail),
       };
       throw new Error(messages[error.reason]());
     } finally {

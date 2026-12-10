@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadConfig, toPosix, type ResolvedConfig } from "@ptry/core";
 import {
@@ -125,6 +125,8 @@ export interface VerifyReport {
   notChecked: string[];
   targets: string[];
   runs: VerifyRun[];
+  /** `--effect`: the effect whose stories these are. */
+  effect?: string;
   /** The filmstrip of each immersive story (README, Stills and verify), relative to the project root, with what its default row measured. */
   filmstrips: { target: string; png: string; json: string; measured: Measured }[];
   /** Folder with the screenshots and report.json, relative to the project root. */
@@ -136,6 +138,11 @@ export interface VerifyOptions {
   root: string;
   /** Story ids (`file::Export`), page ids (`page:file::Export`), files or folders. Empty: everything. */
   targets?: string[];
+  /**
+   * Only the stories of this effect (`effectTargets`), under the filmstrip's conditions unless `conditions`
+   * says otherwise: the loop of writing an effect, looking at it and fixing it.
+   */
+  effect?: string;
   /** Only targets next to uncommitted changes (and, with `base`, changes since that ref). */
   changed?: boolean;
   base?: string;
@@ -150,7 +157,7 @@ export interface VerifyOptions {
 /** Why verify could not start; the CLI turns it into a message in the user's language. */
 export class VerifySetupError extends Error {
   constructor(
-    readonly reason: "playwright" | "browser" | "git" | "no-targets",
+    readonly reason: "playwright" | "browser" | "git" | "no-targets" | "no-effect",
     readonly detail = "",
   ) {
     super(`${reason}${detail ? `: ${detail}` : ""}`);
@@ -270,6 +277,18 @@ export function selectTargets(entries: StoryEntry[], { targets = [], changed }: 
     if (changed && !(changedFiles.has(e.file) || changedDirs.has(dirname(e.file)))) return false;
     return true;
   });
+}
+
+/** `InkBloom` and `ink-bloom` name the same effect: files are kebab-case, layer components PascalCase. */
+export const effectFileName = (name: string) => name.trim().replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+
+/**
+ * The stories of an effect: `<name>.stories.tsx` under an `effects` folder, where `pottery add` installs
+ * an effect (`…/effects/<name>.stories.tsx`) and where a design system keeps one (`effects/<name>/…`).
+ */
+export function effectTargets(entries: StoryEntry[], name: string): StoryEntry[] {
+  const file = effectFileName(name);
+  return entries.filter((e) => /(^|\/)effects\//.test(e.file) && basename(e.file).replace(/\.stories\.[jt]sx$/, "") === file);
 }
 
 // Playwright is an optional peer: only projects that run verify install it. The few calls used here are
@@ -818,8 +837,12 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
   const set = options.set ?? "pr";
   const all = [...listStories(config.root), ...listPages(config)];
   const changed = options.changed || options.base ? changedFiles(config.root, options.base) : undefined;
-  const targets = selectTargets(all, { targets: options.targets, changed });
+  const own = options.effect === undefined ? all : effectTargets(all, options.effect);
+  if (options.effect !== undefined && !own.length) throw new VerifySetupError("no-effect", effectFileName(options.effect));
+  const targets = selectTargets(own, { targets: options.targets, changed });
   if (!targets.length) throw new VerifySetupError("no-targets", [...(options.targets ?? []), ...(changed ? ["--changed"] : [])].join(" "));
+  // An effect is looked at under the filmstrip's conditions: the default, dark, reduced motion, a phone.
+  const only = options.conditions ?? (options.effect === undefined ? undefined : Object.keys(FILMSTRIP_CONDITIONS));
 
   const { conditions, notChecked } = planConditions(await loadMatrix(config.systemDir), set);
   const playwright = await loadPlaywright(config.root);
@@ -827,7 +850,7 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
   const installed = engines.filter((engine) => existsSync(playwright[engine].executablePath()));
   if (!installed.includes("chromium")) throw new VerifySetupError("browser", "chromium");
   for (const engine of engines) if (!installed.includes(engine)) notChecked.push(`engine:${engine} (not installed)`);
-  const runnable = conditions.filter((c) => installed.includes(c.engine) && (!options.conditions || options.conditions.includes(c.label)));
+  const runnable = conditions.filter((c) => installed.includes(c.engine) && (!only || only.includes(c.label)));
 
   const out = OUTPUT_DIR;
   rmSync(join(config.root, out), { recursive: true, force: true });
@@ -880,6 +903,7 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
     const report: VerifyReport = {
       root: config.root,
       set,
+      ...(options.effect === undefined ? {} : { effect: effectFileName(options.effect) }),
       conditions: always.map((c) => c.label),
       onlyFor: Object.fromEntries([...new Set(tagged.map((c) => c.only!))].map((tag) => [tag, tagged.filter((c) => c.only === tag).map((c) => c.label)])),
       notChecked,
