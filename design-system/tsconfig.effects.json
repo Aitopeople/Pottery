@@ -14,6 +14,7 @@
     // test/tsconfig-paths.test.ts fails with the line to add when one is missing.
     "paths": {
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
+      "@/components/ui/effects/shape-capsule": ["./effects/shape-capsule/shape-capsule.ts"],
       "@/components/ui/effects/shape-circle": ["./effects/shape-circle/shape-circle.ts"],
       "@/components/ui/effects/shape-ring": ["./effects/shape-ring/shape-ring.ts"],
       "@/components/ui/effects/shape-rounded-box": ["./effects/shape-rounded-box/shape-rounded-box.ts"],
