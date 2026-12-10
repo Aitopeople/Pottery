@@ -1,0 +1,55 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "motion-config",
+  "type": "registry:ui",
+  "title": "Motion config",
+  "description": "PotteryMotionConfig: Motion's MotionConfig with reduced motion taken from the motion base (system setting or data-motion=\"reduce\"). Every recipe that uses Motion renders under it",
+  "dependencies": [
+    "motion@^15.0.2"
+  ],
+  "registryDependencies": [
+    "button",
+    "motion-base"
+  ],
+  "files": [
+    {
+      "path": "recipes/motion-config.tsx",
+      "type": "registry:ui",
+      "target": "recipes/motion-config.tsx",
+      "content": "import type * as React from \"react\";\nimport { MotionConfig, type MotionConfigProps } from \"motion/react\";\nimport { useReducedMotionPreference } from \"@/lib/motion\";\n\nexport interface PotteryMotionConfigProps extends Omit<MotionConfigProps, \"reducedMotion\"> {\n  /**\n   * The element whose `data-motion` counts, besides the system setting and `<html>`: pass the recipe's own\n   * root so a `data-motion=\"reduce\"` section around it turns Motion's animations off too. Without it, the\n   * page's preference is read.\n   */\n  scope?: React.RefObject<Element | null>;\n}\n\n/**\n * Motion's `MotionConfig` with `reducedMotion` taken from the motion base: `\"always\"` under\n * `prefers-reduced-motion: reduce` or a `data-motion=\"reduce\"` ancestor, `\"never\"` otherwise (the hook has\n * already read the system setting, so Motion must not read it a second time and miss `data-motion`). Motion\n * then skips transform and layout animations by itself; opacity and colour still change. Every recipe that\n * uses Motion renders under it.\n *\n * On the server and in the hydration render the preference is \"reduced\", so the first HTML is the final\n * state and nothing is animated before the page is interactive.\n */\nexport function PotteryMotionConfig({ scope, children, ...props }: PotteryMotionConfigProps) {\n  const reduced = useReducedMotionPreference(scope);\n  return (\n    <MotionConfig reducedMotion={reduced ? \"always\" : \"never\"} {...props}>\n      {children}\n    </MotionConfig>\n  );\n}\n"
+    },
+    {
+      "path": "recipes/motion-config.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/motion-config.stories.tsx",
+      "content": "import * as React from \"react\";\nimport { motion } from \"motion/react\";\nimport { Button } from \"@/components/ui/button\";\nimport { spring } from \"@/lib/motion\";\nimport { sample } from \"@/lib/sample\";\nimport { PotteryMotionConfig } from \"./motion-config\";\n\nexport default {\n  title: \"Recipes/Motion config\",\n  tags: [\"immersive\"],\n};\n\nconst move = () => sample({ en: \"Move the card\", ko: \"카드 옮기기\" });\n\n/**\n * A card that slides to the other end of its track when the button is pressed. Under reduced motion the\n * config turns Motion's transform animations off: the card is at its new place at once.\n */\nfunction Demo(props: { motion?: \"reduce\" }) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  const [end, setEnd] = React.useState(false);\n  return (\n    <div ref={ref} data-motion={props.motion} className=\"flex w-full max-w-md flex-col gap-md\">\n      <PotteryMotionConfig scope={ref} transition={spring.gentle}>\n        <div className=\"flex rounded-lg bg-surface-subtle p-xs\" style={{ justifyContent: end ? \"flex-end\" : \"flex-start\" }}>\n          <motion.div layout className=\"rounded-md bg-primary px-md py-sm text-body-sm font-medium text-on-primary\">\n            {sample({ en: \"Card\", ko: \"카드\" })}\n          </motion.div>\n        </div>\n      </PotteryMotionConfig>\n      <Button variant=\"secondary\" onClick={() => setEnd((v) => !v)}>\n        {move()}\n      </Button>\n    </div>\n  );\n}\n\nexport const Default = { render: () => <Demo /> };\n\n/** Pressing the button moves the card; with the keyboard, Tab to the button and press Enter. */\nexport const Keyboard = {\n  render: () => <Demo />,\n  flow: () => [{ press: \"Tab\" }, { press: \"Enter\" }],\n};\n\n/** Under `data-motion=\"reduce\"` the card jumps to its new place: Motion's layout animation is off. */\nexport const ReducedMotion = {\n  render: () => <Demo motion=\"reduce\" />,\n  flow: () => [{ click: { role: \"button\", name: move() } }],\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "PotteryMotionConfig"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "모션 설정",
+          "description": "PotteryMotionConfig: 모션 바탕의 동작 줄이기 설정(시스템 설정 또는 data-motion=\"reduce\")을 Motion의 MotionConfig에 넘긴다. Motion을 쓰는 레시피는 모두 이 아래에서 그린다"
+        }
+      },
+      "recipe": {
+        "surface": "app",
+        "weight": "light",
+        "loops": false,
+        "needs": [
+          "motion"
+        ]
+      }
+    }
+  }
+}

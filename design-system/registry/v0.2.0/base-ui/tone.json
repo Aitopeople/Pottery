@@ -1,0 +1,61 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tone",
+  "type": "registry:ui",
+  "title": "Tone",
+  "description": "Exposure, contrast and saturation of the layers below, with an optional tone map",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/tone.ts",
+      "type": "registry:ui",
+      "target": "effects/tone.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Tone: exposure in linear light (stops), an optional tone map that brings light above 1 back into range, then\n * contrast on OKLab lightness around a mid grey and saturation as OKLab chroma. Working in OKLab keeps hues\n * where they are while contrast and saturation change. Static (T0). Spec: effect.md.\n */\nexport const tone = defineEffect({\n  name: \"tone\",\n  kind: \"pointwise\",\n  tier: \"T0\",\n  description: { en: \"Exposure, contrast and saturation of the layers below, with an optional tone map\", ko: \"아래 레이어의 노출, 대비, 채도를 고치고 필요하면 톤맵을 건다\" },\n  mood: [\"cinematic\", \"muted\", \"vivid\", \"finish\"],\n  props: {\n    exposure: { type: \"number\", default: 0, range: [-3, 3], step: 0.05 },\n    contrast: { type: \"number\", default: 1, range: [0, 2], step: 0.01 },\n    saturation: { type: \"number\", default: 1, range: [0, 2], step: 0.01 },\n    tonemap: { type: \"enum\", options: [\"none\", \"reinhard\", \"tanh\", \"aces\"], default: \"none\", compileTime: true },\n  },\n  uses: [\"color.oklab\", \"finish.tonemap\"],\n  glsl: /* glsl */ `\nconst int REINHARD = 1;\nconst int TANH = 2;\nconst int ACES = 3;\n// OKLab lightness of a mid grey (sRGB 0.5): contrast pivots here, so mid tones keep their place.\nconst float PIVOT = 0.6;\n\nvec4 effect(Ctx c, vec4 below) {\n  if (below.a <= 0.0) return vec4(0.0);\n  vec3 rgb = max(below.rgb / below.a, 0.0) * exp2(p_exposure);\n  if (p_tonemap == REINHARD) rgb = finish_reinhard(rgb);\n  else if (p_tonemap == TANH) rgb = finish_tanh(rgb);\n  else if (p_tonemap == ACES) rgb = finish_aces(rgb);\n  vec3 lab = color_linearToOklab(rgb);\n  lab.x = max((lab.x - PIVOT) * p_contrast + PIVOT, 0.0);\n  lab.yz *= p_saturation;\n  return vec4(max(color_oklabToLinear(lab), 0.0) * below.a, below.a);\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<Tone exposure={0.3} contrast={1.1} />` inside `<EffectCanvas>`, above the layers it corrects. */\nexport const Tone = layer(tone);\n"
+    },
+    {
+      "path": "effects/tone.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/tone.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { Tone } from \"./tone\";\n\n// Decorative panels: tone corrects a field drawn under a heading on a card.\nexport default {\n  title: \"Effects/Tone\",\n  tags: [\"immersive\"],\n};\n\n// Two soft color blobs drifting over a base color, spanning dark to light, so tone changes show. A filter changes what is below it, so the stories draw this field first.\nconst field = defineEffect({\n  name: \"tone-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the tone stories\", ko: \"tone 스토리용 테스트 필드\" },\n  props: { colors: { type: \"colors\", default: [\"--color-surface-inverse\", \"--color-primary\", \"--color-graphic-2\"], min: 3, max: 3 } },\n  uses: [\"coord.aspect\", \"color.oklab\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = coord_aspect(c.uv, c.aspect);\n  vec2 a = vec2(-0.35 + 0.12 * sin(c.time * 0.5), 0.12 * cos(c.time * 0.4));\n  vec2 b = vec2(0.35 + 0.12 * cos(c.time * 0.3), -0.1 + 0.12 * sin(c.time * 0.6));\n  vec3 lab = mix(p_colors[0].xyz, p_colors[1].xyz, exp(-5.0 * dot(p - a, p - a)));\n  lab = mix(lab, p_colors[2].xyz, exp(-7.0 * dot(p - b, p - b)));\n  return vec4(color_oklabToLinear(lab), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\nconst heading = sample({ en: \"Exposure, contrast, saturation\", ko: \"노출, 대비, 채도\" });\n\n/** The field and the filter fill a panel; the heading sits on a card in front, as a hero's title would. */\nfunction Stage({ children }: { children: ReactNode }) {\n  return (\n    <section className=\"relative isolate flex aspect-16/9 w-full items-center justify-center overflow-hidden rounded-lg bg-surface-subtle p-lg\">\n      <EffectCanvas className=\"absolute inset-0\">\n        <Field />\n        {children}\n      </EffectCanvas>\n      <h2 className=\"relative rounded-md bg-surface px-md py-sm text-center text-heading-lg text-fg\">{heading}</h2>\n    </section>\n  );\n}\n\n/** A gentle grade: a little brighter, more contrast and more color. */\nexport const Graded = {\n  render: () => (\n    <Stage>\n      <Tone exposure={0.2} contrast={1.15} saturation={1.25} />\n    </Stage>\n  ),\n};\n\n/** One stop brighter: twice the light, as a camera would. */\nexport const Exposure = {\n  render: () => (\n    <Stage>\n      <Tone exposure={1} />\n    </Stage>\n  ),\n};\n\n/** Contrast 1.6 around a mid grey: shadows deepen and highlights brighten, hues stay. */\nexport const Contrast = {\n  render: () => (\n    <Stage>\n      <Tone contrast={1.6} />\n    </Stage>\n  ),\n};\n\n/** Saturation 0: OKLab chroma removed, leaving perceptual lightness only. */\nexport const Desaturated = {\n  render: () => (\n    <Stage>\n      <Tone saturation={0} />\n    </Stage>\n  ),\n};\n\n/** Two stops over, brought back with the ACES curve instead of clipping. */\nexport const ToneMapped = {\n  render: () => (\n    <Stage>\n      <Tone exposure={2} tonemap=\"aces\" />\n    </Stage>\n  ),\n};\n\n/** Under reduced motion the canvas shows its still and never moves on its own. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Stage>\n        <Tone exposure={0.2} contrast={1.15} saturation={1.25} />\n      </Stage>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "tone",
+        "Tone"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "톤",
+          "description": "아래 레이어의 노출, 대비, 채도를 고치고 필요하면 톤맵을 건다"
+        }
+      },
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T0",
+        "passes": 1,
+        "mood": [
+          "cinematic",
+          "muted",
+          "vivid",
+          "finish"
+        ],
+        "bindable": {},
+        "uses": [
+          "color.oklab",
+          "finish.tonemap"
+        ]
+      }
+    }
+  }
+}

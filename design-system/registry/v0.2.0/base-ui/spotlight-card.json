@@ -1,0 +1,51 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "spotlight-card",
+  "type": "registry:ui",
+  "title": "Spotlight card",
+  "description": "A card whose surface and border light up under a mouse or pen. Static on touch, listeners removed with one AbortController, the light hidden from assistive technology",
+  "dependencies": [],
+  "registryDependencies": [
+    "button",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "recipes/spotlight-card.tsx",
+      "type": "registry:ui",
+      "target": "recipes/spotlight-card.tsx",
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\n/** Only a pointer that hovers and aims finely gets the light: on touch the card is static. */\nconst FINE_POINTER = \"(hover: hover) and (pointer: fine)\";\n\n/**\n * Two decorative layers under the content (`z-index: -1` inside the card's own stacking context, so the\n * light never sits on top of text): a soft glow over the surface and a lit band on the border, both radial\n * gradients centred on `--spotlight-x` / `--spotlight-y`. The border band is the same gradient masked down to\n * a 1px ring. Colours are tokens mixed with transparency, so they follow light and dark.\n *\n * Keyboard focus inside the card lights the border from its centre, so focus is not a lesser state than hover.\n */\nconst CSS = `[data-slot=\"spotlight-card\"] { --spotlight-x: 50%; --spotlight-y: 50%; }\n[data-slot=\"spotlight-glow\"], [data-slot=\"spotlight-ring\"] { position: absolute; inset: -1px; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0;\n  transition: opacity var(--transition-duration-normal) var(--ease-out); }\n[data-slot=\"spotlight-glow\"] { background: radial-gradient(20rem circle at var(--spotlight-x) var(--spotlight-y), color-mix(in oklab, var(--color-primary) 10%, transparent), transparent 70%); }\n[data-slot=\"spotlight-ring\"] { padding: 1px; background: radial-gradient(14rem circle at var(--spotlight-x) var(--spotlight-y), var(--color-primary), transparent 70%);\n  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }\n[data-slot=\"spotlight-card\"][data-lit] > [data-slot=\"spotlight-glow\"], [data-slot=\"spotlight-card\"][data-lit] > [data-slot=\"spotlight-ring\"],\n[data-slot=\"spotlight-card\"]:has(:focus-visible) > [data-slot=\"spotlight-ring\"] { opacity: 1; }`;\n\nexport type SpotlightCardProps = React.ComponentProps<\"div\">;\n\n/**\n * A card with a soft light that follows a mouse or pen across it and lights its border. For marketing feature\n * grids and pricing cards. On touch screens, and wherever the pointer cannot hover, it is a plain card.\n * The light is decoration: it carries no information and is hidden from assistive technology.\n */\nexport function SpotlightCard({ className, children, ...props }: SpotlightCardProps) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  React.useEffect(() => {\n    const card = ref.current;\n    if (!card || typeof window.matchMedia !== \"function\") return;\n    const query = window.matchMedia(FINE_POINTER);\n    const lifetime = new AbortController();\n    let pointer: AbortController | null = null;\n\n    // Listeners exist only while the device has a fine pointer, and go with one abort.\n    const listen = () => {\n      pointer?.abort();\n      pointer = null;\n      delete card.dataset.lit;\n      if (!query.matches) return;\n      pointer = new AbortController();\n      const { signal } = pointer;\n      let x = 0;\n      let y = 0;\n      let frame = 0;\n      // One style write per frame, however many events arrive. Layout is read in the event, never in the frame.\n      const write = () => {\n        frame = 0;\n        card.style.setProperty(\"--spotlight-x\", `${x}px`);\n        card.style.setProperty(\"--spotlight-y\", `${y}px`);\n      };\n      card.addEventListener(\n        \"pointermove\",\n        (event) => {\n          if (event.pointerType === \"touch\") return;\n          const box = card.getBoundingClientRect();\n          x = event.clientX - box.left;\n          y = event.clientY - box.top;\n          card.dataset.lit = \"\";\n          if (!frame) frame = requestAnimationFrame(write);\n        },\n        { signal, passive: true },\n      );\n      card.addEventListener(\"pointerleave\", () => delete card.dataset.lit, { signal, passive: true });\n      signal.addEventListener(\"abort\", () => cancelAnimationFrame(frame));\n    };\n\n    listen();\n    query.addEventListener?.(\"change\", listen, { signal: lifetime.signal });\n    return () => {\n      lifetime.abort();\n      pointer?.abort();\n    };\n  }, []);\n\n  return (\n    <div ref={ref} data-slot=\"spotlight-card\" className={cn(\"relative isolate rounded-lg border border-line bg-surface p-lg\", className)} {...props}>\n      {/* React 19 hoists this into <head> once, however many cards the page renders. */}\n      <style href=\"pottery-spotlight-card\" precedence=\"default\">\n        {CSS}\n      </style>\n      <span aria-hidden=\"true\" data-slot=\"spotlight-glow\" />\n      <span aria-hidden=\"true\" data-slot=\"spotlight-ring\" />\n      {children}\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "recipes/spotlight-card.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/spotlight-card.stories.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { sample } from \"@/lib/sample\";\nimport { SpotlightCard } from \"./spotlight-card\";\n\nexport default {\n  title: \"Recipes/Spotlight card\",\n  tags: [\"immersive\"],\n};\n\nconst plans = () =>\n  sample({\n    en: [\n      { name: \"Starter\", price: \"Free\", body: \"One project, the default design system and Drift in your editor.\" },\n      { name: \"Team\", price: \"$12 / seat\", body: \"Shared design systems, verify in CI and review records.\" },\n      { name: \"Company\", price: \"Talk to us\", body: \"Single sign-on, audit logs and a design system per brand.\" },\n    ],\n    ko: [\n      { name: \"스타터\", price: \"무료\", body: \"프로젝트 하나, 기본 디자인 시스템, 편집기 안의 Drift.\" },\n      { name: \"팀\", price: \"좌석당 12,000원\", body: \"공유 디자인 시스템, CI의 verify, 리뷰 기록.\" },\n      { name: \"기업\", price: \"문의\", body: \"통합 로그인, 감사 로그, 브랜드마다 디자인 시스템.\" },\n    ],\n  });\n\nconst choose = (name: string) => sample({ en: `Choose ${name}`, ko: `${name} 선택` });\n\n/** Pricing cards: move a mouse across one and its surface and border light up under the pointer. */\nconst Grid = (props: { motion?: \"reduce\" }) => (\n  <div data-motion={props.motion} className=\"grid w-full max-w-(--container-lg) gap-lg md:grid-cols-3\">\n    {plans().map((p) => (\n      <SpotlightCard key={p.name} className=\"flex flex-col gap-md\">\n        <h3 className=\"text-heading-sm font-semibold text-fg\">{p.name}</h3>\n        <p className=\"text-heading-md font-bold text-fg\">{p.price}</p>\n        <p className=\"text-body-md text-fg-subtle\">{p.body}</p>\n        <Button variant=\"secondary\" className=\"mt-auto\">\n          {choose(p.name)}\n        </Button>\n      </SpotlightCard>\n    ))}\n  </div>\n);\n\nexport const Default = { render: () => <Grid /> };\n\n/** Moving the pointer to a card's button lights that card around the pointer. */\nexport const Pointer = {\n  render: () => <Grid />,\n  flow: () => [{ click: { role: \"button\", name: choose(plans()[1].name) } }],\n};\n\n/** Keyboard focus inside a card lights its border from the centre, as hover does. */\nexport const Keyboard = {\n  render: () => <Grid />,\n  flow: () => [{ press: \"Tab\" }, { press: \"Tab\" }],\n};\n\n/**\n * Under `data-motion=\"reduce\"` the light still follows the pointer: nothing moves on its own or changes\n * place, it only brightens where the pointer already is.\n */\nexport const ReducedMotion = { render: () => <Grid motion=\"reduce\" /> };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "SpotlightCard"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "스포트라이트 카드",
+          "description": "마우스나 펜 아래에서 표면과 테두리가 밝아지는 카드. 터치에서는 정적이고, 리스너는 AbortController 하나로 정리하며, 빛은 보조 기술에서 숨긴다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": []
+      }
+    }
+  }
+}

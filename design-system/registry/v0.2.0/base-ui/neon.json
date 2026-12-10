@@ -1,0 +1,75 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "neon",
+  "type": "registry:ui",
+  "title": "Neon",
+  "description": "A neon tube along a shape's outline: white-hot core, colored halo, optional flicker",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects",
+    "shape-rounded-box",
+    "text-mask"
+  ],
+  "files": [
+    {
+      "path": "effects/neon.ts",
+      "type": "registry:ui",
+      "target": "effects/neon.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Neon: a lit glass tube along a shape's outline (or filling it), drawn from the shape's signed distance as a\n * white-hot core and a colored halo that falls off in two exponentials, with an optional buzz that dims the\n * tube for a few frames at random. Reads any shape layer through `shape`: text-mask, svg-mask, a circle, a ring.\n * Spec: effect.md.\n */\nexport const neon = defineEffect({\n  name: \"neon\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A neon tube along a shape's outline: white-hot core, colored halo, optional flicker\", ko: \"도형 윤곽을 따라 켜진 네온관. 하얗게 달아오른 코어, 색이 있는 헤일로, 선택적 깜빡임\" },\n  mood: [\"night\", \"retro\", \"bold\", \"glow\"],\n  props: {\n    shape: { type: \"shape\", description: { en: \"The shape layer the tube follows\", ko: \"네온관이 따라가는 shape 레이어\" } },\n    color: { type: \"color\", default: \"--color-primary\" },\n    width: { type: \"number\", default: 3, range: [0, 48], step: 0.5, description: { en: \"Tube width in CSS px; 0 lights the whole shape\", ko: \"관의 굵기(CSS px). 0이면 도형 전체가 켜진다\" } },\n    glow: { type: \"number\", default: 22, range: [2, 80], step: 1, bindable: [\"scroll\", \"intro\", \"pointer\"], description: { en: \"Halo radius in CSS px; it reaches nothing at twice this\", ko: \"헤일로 반지름(CSS px). 이 값의 두 배에서 0이 된다\" } },\n    intensity: { type: \"number\", default: 1, range: [0, 3], step: 0.05, bindable: [\"scroll\", \"intro\", \"pointer\"] },\n    flicker: { type: \"number\", default: 0.15, range: [0, 1], step: 0.05, description: { en: \"How often and how deep the tube dims\", ko: \"관이 어두워지는 빈도와 깊이\" } },\n  },\n  uses: [\"sdf.aastep\", \"color.oklab\", \"noise.hash\"],\n  glsl: /* glsl */ `\n// A buzz: in a few of every fifteen steps a second, the tube dims; deterministic for a given time and seed.\nfloat buzz(Ctx c) {\n  if (p_flicker <= 0.0) return 1.0;\n  int step15 = int(c.time * 15.0);\n  float h = noise_hash11(step15 + int(abs(c.seed)) * 7919);\n  float dip = step(1.0 - 0.18 * p_flicker, h) * (0.35 + 0.5 * p_flicker);\n  float hum = 0.04 * p_flicker * noise_hash11(step15 * 3 + 1);\n  return 1.0 - dip - hum;\n}\n\nvec4 effect(Ctx c) {\n  float d = p_shape(c);\n  // Along the outline (a tube of p_width), or the whole shape when the width is 0.\n  float t = p_width > 0.0 ? abs(d) - 0.5 * p_width : d;\n  float core = 1.0 - sdf_aastep(0.0, t);\n  float g = max(p_glow, 1e-3);\n  float o = max(t, 0.0);\n  float halo = 0.65 * exp(-o / (0.3 * g)) + 0.35 * exp(-o / g);\n  halo *= 1.0 - smoothstep(g, 2.0 * g, o);\n  float on = p_intensity * buzz(c);\n  vec3 tint = color_oklabToLinear(p_color.xyz);\n  // The core burns toward white; the halo keeps the color.\n  vec3 light = (core * mix(tint, vec3(1.0), 0.6) + halo * (1.0 - core) * tint) * on;\n  float a = clamp(max(core, halo) * min(on, 1.0), 0.0, 1.0);\n  return vec4(light, a);\n}\n`,\n  still: { frame: 0 },\n  reveal: \"alpha\",\n});\n\n/** `<Neon shape=\"title\" color=\"--color-primary\" />` above a `<TextMask id=\"title\" visible={false} />`. */\nexport const Neon = layer(neon);\n"
+    },
+    {
+      "path": "effects/neon.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/neon.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { ShapeRoundedBox } from \"@/components/ui/effects/shape-rounded-box\";\nimport { TextMask } from \"@/components/ui/effects/text-mask\";\nimport { sample } from \"@/lib/sample\";\nimport { Neon } from \"./neon\";\n\n// A sign: neon reads a shape layer (`shape`), here a heading's letters (text-mask) and a rounded frame.\nexport default {\n  title: \"Effects/Neon\",\n  tags: [\"immersive\"],\n};\n\nconst title = sample({ en: \"Open late\", ko: \"늦게까지 영업\" });\n\n// Neon needs darkness around it: a wall that is the inverse surface in the light theme and the surface in the dark\n// one, so the sign is dark in both. Without the canvas the section's own inverse colors keep the heading readable.\nconst wall = defineEffect({\n  name: \"neon-story-wall\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A dark wall for the neon stories\", ko: \"neon 스토리용 어두운 벽\" },\n  props: { colors: { type: \"colors\", default: [\"--color-surface-inverse\", \"--color-surface\"], min: 2, max: 2 } },\n  uses: [\"color.oklab\"],\n  themes: { light: \"own\" },\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  return vec4(color_oklabToLinear(c.dark > 0.5 ? p_colors[1].xyz : p_colors[0].xyz), 1.0);\n}\n`,\n});\nconst Wall = layer(wall);\n\n/** A dark panel with a heading the tube follows; the heading's own text is hidden while the canvas draws it. */\nconst Sign = (props: { children: ReactNode }) => (\n  <section className=\"relative isolate flex min-h-[18rem] w-full items-center justify-center overflow-hidden rounded-xl bg-surface-inverse px-lg py-2xl\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">\n      <Wall />\n      {props.children}\n    </EffectCanvas>\n    <h2 data-effect-anchor=\"title\" className=\"text-display-md font-bold text-fg-inverse data-effect-live:opacity-0\">\n      {title}\n    </h2>\n  </section>\n);\n\n/** The default tube: 3 px along the letters' outline in `--color-primary`, a 22 px halo, a light buzz. */\nexport const Default = {\n  render: () => (\n    <Sign>\n      <TextMask id=\"title\" visible={false} />\n      <Neon shape=\"title\" />\n    </Sign>\n  ),\n};\n\n/** Under reduced motion the tube holds its still: lit, no flicker. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Sign>\n        <TextMask id=\"title\" visible={false} />\n        <Neon shape=\"title\" />\n      </Sign>\n    </div>\n  ),\n};\n\n/** `width={0}`: the whole letter lights, not only its outline, with no flicker. */\nexport const Filled = {\n  render: () => (\n    <Sign>\n      <TextMask id=\"title\" visible={false} />\n      <Neon shape=\"title\" width={0} glow={16} flicker={0} color=\"--color-graphic-2\" />\n    </Sign>\n  ),\n};\n\n/** Two tubes: the letters, and a rounded frame around them in a second color. */\nexport const Framed = {\n  render: () => (\n    <Sign>\n      <TextMask id=\"title\" visible={false} />\n      <ShapeRoundedBox id=\"frame\" visible={false} size={[0.86, 0.72]} radius={0.1} />\n      <Neon shape=\"frame\" color=\"--color-graphic-2\" width={4} glow={28} flicker={0} />\n      <Neon shape=\"title\" />\n    </Sign>\n  ),\n};\n\n/** The sign switches on as the canvas first shows: `intensity` bound to intro. */\nexport const Intro = {\n  render: () => (\n    <Sign>\n      <TextMask id=\"title\" visible={false} />\n      <Neon shape=\"title\" intensity={{ bind: \"intro\", duration: \"slow\", to: [0, 1] }} flicker={0} />\n    </Sign>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "neon",
+        "Neon"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "네온",
+          "description": "도형 윤곽을 따라 켜진 네온관. 하얗게 달아오른 코어, 색이 있는 헤일로, 선택적 깜빡임"
+        }
+      },
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "night",
+          "retro",
+          "bold",
+          "glow"
+        ],
+        "bindable": {
+          "glow": [
+            "scroll",
+            "intro",
+            "pointer"
+          ],
+          "intensity": [
+            "scroll",
+            "intro",
+            "pointer"
+          ]
+        },
+        "uses": [
+          "sdf.aastep",
+          "color.oklab",
+          "noise.hash"
+        ]
+      }
+    }
+  }
+}

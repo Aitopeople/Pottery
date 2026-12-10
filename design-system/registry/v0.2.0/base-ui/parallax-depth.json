@@ -1,0 +1,54 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "parallax-depth",
+  "type": "registry:ui",
+  "title": "Parallax depth",
+  "description": "Three decorative layers move at different rates as a section passes; text and controls never move",
+  "dependencies": [],
+  "registryDependencies": [
+    "scroll-scene",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "recipes/parallax-depth.tsx",
+      "type": "registry:ui",
+      "target": "recipes/parallax-depth.tsx",
+      "content": "import type * as React from \"react\";\nimport { SceneLayer, ScrollScene } from \"@/components/ui/recipes/scroll-scene\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface ParallaxDepthProps extends Omit<React.ComponentProps<\"div\">, \"id\"> {\n  /** The scene's id. */\n  id: string;\n  /** Decorative layers, farthest first: shapes and images that carry no information. Hidden from assistive technology. */\n  back?: React.ReactNode;\n  middle?: React.ReactNode;\n  front?: React.ReactNode;\n  /** The content: text and controls. It never moves. */\n  children: React.ReactNode;\n}\n\n/**\n * How far each depth travels while the section passes through the viewport, in `vh`, before\n * `--motion-parallax` (1, or 0 under reduced motion). Nearer layers travel farther.\n */\nexport const PARALLAX_TRAVEL = { back: 6, middle: 14, front: 24 } as const;\n\n/** A layer's `from`/`to` offsets: centered on its resting place, scaled by the parallax token. */\nexport function parallaxOffsets(travel: number): { from: { y: string }; to: { y: string } } {\n  const half = travel / 2;\n  return {\n    from: { y: `calc(var(--motion-parallax) * ${half}vh)` },\n    to: { y: `calc(var(--motion-parallax) * ${-half}vh)` },\n  };\n}\n\n/**\n * A section with three decorative DOM layers that move at different rates as it passes through the viewport,\n * on the scene's view timeline. Text and controls never move. The offsets scale with `--motion-parallax`,\n * which is 0 under reduced motion: everything then sits still at its resting place.\n */\nexport function ParallaxDepth({ id, back, middle, front, children, className, ...props }: ParallaxDepthProps) {\n  const depth = (name: keyof typeof PARALLAX_TRAVEL, node: React.ReactNode, z: string) => {\n    if (!node) return null;\n    const { from, to } = parallaxOffsets(PARALLAX_TRAVEL[name]);\n    return (\n      <SceneLayer aria-hidden=\"true\" data-depth={name} from={from} to={to} className={cn(\"pointer-events-none absolute inset-0\", z)}>\n        {node}\n      </SceneLayer>\n    );\n  };\n  return (\n    <ScrollScene id={id} mode=\"pass\" className={cn(\"overflow-clip\", className)} {...props}>\n      {depth(\"back\", back, \"z-0\")}\n      {depth(\"middle\", middle, \"z-0\")}\n      <div className=\"relative z-10\">{children}</div>\n      {depth(\"front\", front, \"z-20\")}\n    </ScrollScene>\n  );\n}\n"
+    },
+    {
+      "path": "recipes/parallax-depth.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/parallax-depth.stories.tsx",
+      "content": "import { sample } from \"@/lib/sample\";\nimport { ParallaxDepth } from \"./parallax-depth\";\n\nexport default {\n  title: \"Recipes/Parallax depth\",\n  tags: [\"immersive\"],\n};\n\n/** Decorative shapes in token colors: they mean nothing, so they are hidden from assistive technology. */\nconst Shapes = (props: { tone: \"back\" | \"middle\" | \"front\" }) => {\n  if (props.tone === \"back\") return <div className=\"absolute top-1/6 left-1/6 aspect-square w-2/5 rounded-full bg-primary-subtle\" />;\n  if (props.tone === \"middle\") return <div className=\"absolute top-1/2 right-1/6 aspect-square w-1/4 rounded-full bg-info-subtle\" />;\n  return <div className=\"absolute bottom-1/6 left-1/3 aspect-square w-1/6 rounded-full bg-success-subtle\" />;\n};\n\nconst Section = () => (\n  <ParallaxDepth id=\"depth\" back={<Shapes tone=\"back\" />} middle={<Shapes tone=\"middle\" />} front={<Shapes tone=\"front\" />}>\n    <div className=\"flex min-h-svh flex-col items-center justify-center gap-sm p-xl text-center\">\n      <h2 className=\"text-display-md text-fg\">{sample({ en: \"Depth without distraction\", ko: \"산만하지 않은 깊이\" })}</h2>\n      <p className=\"text-body-lg text-fg-subtle\">{sample({ en: \"Shapes drift at their own pace; the words stay put.\", ko: \"도형은 저마다의 속도로 흐르고, 글은 제자리에 있다.\" })}</p>\n      <a href=\"#depth\" className=\"text-body-md text-primary underline\">\n        {sample({ en: \"Read more\", ko: \"더 읽기\" })}\n      </a>\n    </div>\n  </ParallaxDepth>\n);\n\n/** With room above and below, so the section passes through the viewport. */\nconst Page = () => (\n  <div className=\"flex flex-col bg-surface\">\n    <div className=\"h-64\" />\n    <Section />\n    <div className=\"h-64\" />\n  </div>\n);\n\nexport const Default = { render: () => <Page /> };\n\n/** Scrolled through: the far shape moves least, the near one most; the text does not move. */\nexport const Scrolled = {\n  render: () => <Page />,\n  flow: () => [\n    { scroll: { to: { progress: 0 } } },\n    { scroll: { to: { progress: 0.25 } } },\n    { scroll: { to: { progress: 0.5 } } },\n    { scroll: { to: { progress: 0.75 } } },\n    { scroll: { to: { progress: 1 } } },\n  ],\n};\n\n/** Tab reaches the link; the page scrolls it into view natively, since the content never moves. */\nexport const Keyboard = {\n  render: () => <Page />,\n  flow: () => [{ press: \"Tab\" }],\n};\n\n/** Reduced motion: `--motion-parallax` is 0, so every shape rests where it is drawn. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Page />\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "PARALLAX_TRAVEL",
+        "parallaxOffsets",
+        "ParallaxDepth"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "시차 깊이",
+          "description": "구획이 지나갈 때 장식 레이어 셋이 서로 다른 속도로 움직인다. 글과 컨트롤은 움직이지 않는다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    }
+  }
+}

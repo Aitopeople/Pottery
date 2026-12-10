@@ -1,0 +1,75 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "silk",
+  "type": "registry:ui",
+  "title": "Silk",
+  "description": "A sheet of satin folding slowly under a studio light",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/silk.ts",
+      "type": "registry:ui",
+      "target": "effects/silk.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Silk: a sheet of satin folding slowly under a studio light. A repeated trigonometric warp makes the folds;\n * its Jacobian is carried through the loop, so the surface normal is exact (no finite differences); the normal\n * lights the cloth with a wrapped diffuse term, a soft-box reflection, a top-to-bottom studio ramp and a\n * Schlick Fresnel rim. The colors are the dye; the light sets the lightness, deep in a dark theme and pale in a\n * light one. Tier T1: one pass at full resolution, so the thin highlights along the folds stay sharp. Spec: effect.md.\n *\n * Techniques, all public: a repeated sine warp (the \"iterated trigonometric warp\" of domain-warping write-ups,\n * after I. Quilez, \"Domain warping\", iquilezles.org/articles/warp), its Jacobian by the chain rule, a Schlick\n * (1994) Fresnel term and a one-dimensional Kajiya-Kay (1989) anisotropic highlight. The look (satin under a\n * studio light) was named from the silk backgrounds in the research notes (webgl_effect_techniques.md §5); none\n * of their code was read into this file, and the approach differs (analytic normal, no bloom field).\n */\nexport const silk = defineEffect({\n  name: \"silk\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A sheet of satin folding slowly under a studio light\", ko: \"스튜디오 조명 아래 천천히 접히는 새틴 한 장\" },\n  mood: [\"luxurious\", \"calm\", \"premium\", \"fluid\"],\n  props: {\n    colors: { type: \"colors\", default: [\"--color-primary\", \"--color-info\"], min: 1, max: 8 },\n    detail: { type: \"int\", default: 5, range: [1, 8] },\n    scale: { type: \"number\", default: 1, range: [0.5, 2.5], step: 0.05 },\n    sheen: { type: \"number\", default: 0.6, range: [0, 1], step: 0.01, bindable: [\"pointer\", \"scroll\", \"intro\"] },\n    light: { type: \"number\", default: -0.5, range: [-1, 1], step: 0.01, bindable: [\"pointer\", \"scroll\"] },\n    speed: { type: \"number\", default: 0.3, range: [0, 1.5], step: 0.01 },\n  },\n  uses: [\"coord.aspect\", \"coord.rotate2\", \"color.oklab\"],\n  glsl: /* glsl */ `\n// The warped point q(p) and the gradients of its two components, carried through every step (chain rule).\nvec2 fold(vec2 p, float t, out vec2 gx, out vec2 gy) {\n  gx = vec2(1.0, 0.0);\n  gy = vec2(0.0, 1.0);\n  float f = 1.0;\n  for (int i = 0; i < 8; i++) {\n    if (i >= p_detail) break;\n    float k = float(i);\n    float a = 0.62 / f;\n    float sx = f * p.y + t + k * 1.7;\n    p.x += a * sin(sx);\n    gx += a * f * cos(sx) * gy;\n    float sy = f * p.x - 0.7 * t + k * 2.3;\n    p.y += a * cos(sy);\n    gy -= a * f * sin(sy) * gx;\n    f *= 1.55;\n  }\n  return p;\n}\n\nvec3 dye(float t) {\n  float n = float(max(p_colors_count, 1));\n  float x = clamp(t, 0.0, 1.0) * (n - 1.0);\n  int i = int(floor(x));\n  int j = min(i + 1, p_colors_count - 1);\n  return mix(p_colors[i].xyz, p_colors[j].xyz, smoothstep(0.0, 1.0, fract(x)));\n}\n\nvec4 effect(Ctx c) {\n  float t = c.time * p_speed + c.seed * 3.1;\n  // Long folds running on a diagonal: rotate, then stretch across the folds.\n  vec2 s = coord_aspect(c.uv, c.aspect);\n  vec2 r = coord_rotate2(s, 0.55);\n  vec2 stretch = vec2(1.9, 4.6) * p_scale;\n  vec2 gx, gy;\n  vec2 q = fold(r * stretch, t, gx, gy);\n\n  // Height: broad swells plus a crease at a little over twice their frequency, and its exact gradient, taken\n  // back from the stretched space to the screen.\n  float ph = q.y + 0.35 * q.x;\n  vec2 gph = gy + 0.35 * gx;\n  float pc = 2.3 * ph + 0.8 * q.x;\n  float h = sin(ph) + 0.3 * sin(pc);\n  vec2 gh = cos(ph) * gph + 0.3 * cos(pc) * (2.3 * gph + 0.8 * gx);\n  vec2 gs = coord_rotate2(gh * stretch, -0.55);\n  vec3 n = normalize(vec3(-0.1 * gs, 1.0));\n\n  // Studio light: a soft box above, moved sideways by p_light.\n  vec3 L = normalize(vec3(p_light * 0.9, 0.75, 0.9));\n  float diffuse = clamp((dot(n, L) + 0.35) / 1.35, 0.0, 1.0);\n  diffuse *= diffuse;\n  // Satin reflects anisotropically: the sheen reads only the slope across the folds, so a highlight is a streak\n  // along a fold where that slope faces the light (Kajiya-Kay style, in one dimension).\n  vec2 across = coord_rotate2(vec2(0.0, 1.0), -0.55);\n  float slope = dot(n.xy, across) / n.z;\n  float facing = 0.35 * dot(L.xy, across) + 0.08;\n  // Two Gaussians of the same distance, one three times as narrow: the narrow one is the broad one to the\n  // ninth power, so one exp serves both (exp and pow are the costly calls here).\n  float off = (slope - facing) / 0.3;\n  float broad = exp(-off * off);\n  float broad2 = broad * broad;\n  float broad4 = broad2 * broad2;\n  float box = broad4 * broad4 * broad;\n  // The view ray (0, 0, -1) reflected about n, written out, for the studio ramp.\n  vec3 R = vec3(2.0 * n.z * n.xy, 2.0 * n.z * n.z - 1.0);\n  float ramp = smoothstep(-0.7, 0.9, R.y);\n  float grazing = 1.0 - clamp(n.z, 0.0, 1.0);\n  float grazing2 = grazing * grazing;\n  float fresnel = 0.04 + 0.96 * grazing2 * grazing2 * grazing;\n  // Valleys between the swells get less light: a cheap occlusion from the height itself.\n  float occlusion = mix(0.45, 1.0, smoothstep(-1.3, 1.1, h));\n\n  // The dye drifts along the folds, not across them.\n  vec3 lab = dye(0.5 + 0.5 * sin(0.45 * q.x - 0.3 * q.y + 0.6));\n  float chroma = length(lab.yz);\n  vec2 hue = chroma > 1e-4 ? lab.yz / chroma : vec2(0.0);\n\n  float light = (0.66 * diffuse + 0.22 * ramp + 0.12 * broad) * occlusion;\n  vec3 rgb;\n  if (c.dark > 0.5) {\n    // Deep satin: shadows nearly black, the dye showing in the lit folds, a cool white sheen on top.\n    float Lk = mix(0.05, 0.6, light);\n    vec3 base = color_oklabToLinear(vec3(Lk, hue * min(chroma, 0.18) * smoothstep(0.04, 0.4, Lk)));\n    vec3 tint = color_oklabToLinear(vec3(0.94, hue * 0.025));\n    rgb = base + tint * p_sheen * occlusion * (0.75 * box + 0.15 * broad + 0.45 * fresnel * ramp);\n  } else {\n    // Pale satin: the dye as a tint, shadows mid-light, highlights to white.\n    float Lk = mix(0.64, 0.99, light);\n    vec3 base = color_oklabToLinear(vec3(Lk, hue * min(chroma, 0.14) * 0.75));\n    rgb = base + vec3(1.0) * p_sheen * occlusion * (0.45 * box + 0.12 * fresnel * ramp);\n  }\n  return vec4(min(rgb, vec3(1.0)), 1.0);\n}\n`,\n  still: { frame: 0 },\n  firstFrameOffset: 6000,\n  reveal: \"alpha\",\n  themes: { light: \"own\" },\n});\n\n/** `<Silk colors={[\"--color-primary\", \"--color-info\"]} sheen={0.6} />` inside `<EffectCanvas>`, as the bottom layer. */\nexport const Silk = layer(silk);\n"
+    },
+    {
+      "path": "effects/silk.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/silk.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { EffectCanvas } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { Silk } from \"./silk\";\n\nexport default {\n  title: \"Effects/Silk\",\n  tags: [\"immersive\"],\n};\n\n/**\n * A hero: the silk fills the section behind its heading. The folds' highlights are the brightest part of the\n * page in the dark theme, so a scrim of the page's surface color rises behind the copy; without it the text\n * measured 2.3:1 over a highlight.\n */\nconst Hero = ({ children }: { children: ReactNode }) => (\n  <section className=\"relative isolate flex min-h-svh w-full flex-col justify-end gap-sm overflow-hidden rounded-lg bg-surface p-xl\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">{children}</EffectCanvas>\n    <div aria-hidden className=\"pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-surface via-surface/70 to-transparent\" />\n    <h1 className=\"text-display-md text-fg\">{sample({ en: \"Made to be touched\", ko: \"손끝에 닿는 결\" })}</h1>\n    <p className=\"text-body-lg text-fg\">\n      {sample({ en: \"A sheet of satin, folding slowly under a studio light.\", ko: \"스튜디오 조명 아래 천천히 접히는 새틴 한 장.\" })}\n    </p>\n  </section>\n);\n\n/** The defaults: two dyes from the primary and info colors, folds on a diagonal, light from the upper left. */\nexport const Default = { render: () => <Hero><Silk /></Hero> };\n\n/** Under reduced motion the cloth holds its still frame. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Hero>\n        <Silk />\n      </Hero>\n    </div>\n  ),\n};\n\n/** `detail={8}` and a larger scale: finer, crushed folds, like charmeuse. */\nexport const Crushed = { render: () => <Hero><Silk detail={8} scale={1.6} /></Hero> };\n\n/** `detail={2}`: a few broad, calm swells. */\nexport const Calm = { render: () => <Hero><Silk detail={2} scale={0.8} speed={0.15} /></Hero> };\n\n/** The light follows the pointer across the cloth (on a fine pointer; elsewhere it rests upper left). */\nexport const PointerLight = {\n  render: () => (\n    <Hero>\n      <Silk light={{ bind: \"pointer\", axis: \"x\", to: [-0.8, 0.8] }} sheen={0.8} />\n    </Hero>\n  ),\n};\n\n/** One dye: a single token color, the cloth reads as one material. */\nexport const OneColor = { render: () => <Hero><Silk colors={[\"--color-graphic-3\"]} /></Hero> };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "silk",
+        "Silk"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "실크",
+          "description": "스튜디오 조명 아래 천천히 접히는 새틴 한 장"
+        }
+      },
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "luxurious",
+          "calm",
+          "premium",
+          "fluid"
+        ],
+        "bindable": {
+          "sheen": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "light": [
+            "pointer",
+            "scroll"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "coord.rotate2",
+          "color.oklab"
+        ],
+        "themes": {
+          "light": "own"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "fluted-glass",
+  "type": "registry:ui",
+  "title": "Fluted glass",
+  "description": "Reeded glass over the layers below: refraction per flute, dispersion, highlights",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/fluted-glass.ts",
+      "type": "registry:ui",
+      "target": "effects/fluted-glass.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Fluted glass: what is below seen through a pane of parallel half-cylinders. Each flute bends the view toward\n * its own centre line, most at its edges (the slope of a half-cylinder, refracted by a set amount); red and blue\n * bend a little more and less than green (dispersion); each flute catches a soft highlight on one side and a\n * dark seam where it meets the next. A gather: what is below renders to a texture first (two passes).\n * Spec: effect.md.\n */\nexport const flutedGlass = defineEffect({\n  name: \"fluted-glass\",\n  kind: \"gather\",\n  tier: \"T2\",\n  description: { en: \"Reeded glass over the layers below: refraction per flute, dispersion, highlights\", ko: \"아래 레이어 위에 얹는 골 유리. 골마다 굴절, 분산, 하이라이트\" },\n  mood: [\"premium\", \"architectural\", \"calm\", \"glass\"],\n  props: {\n    size: { type: \"number\", default: 36, range: [6, 400], step: 1, description: { en: \"Flute width in CSS px\", ko: \"골 하나의 너비(CSS px)\" } },\n    angle: { type: \"number\", default: 0, range: [-90, 90], step: 1, description: { en: \"0: vertical flutes; 90: horizontal\", ko: \"0이면 세로 골, 90이면 가로 골\" } },\n    refraction: { type: \"number\", default: 0.5, range: [0, 2], step: 0.05, bindable: [\"scroll\", \"intro\", \"pointer\"] },\n    dispersion: { type: \"number\", default: 0.12, range: [0, 0.5], step: 0.01 },\n    highlight: { type: \"number\", default: 0.3, range: [0, 1], step: 0.05 },\n  },\n  uses: [],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c, sampler2D below) {\n  float a = radians(p_angle);\n  vec2 across = vec2(cos(a), sin(a));\n  // -0.5..0.5 across one flute.\n  float x = fract(dot(c.px, across) / p_size) - 0.5;\n  // A half-cylinder's slope, x / sqrt(r² - x²), kept finite at the seam.\n  float slope = x / sqrt(max(0.3 - x * x, 0.02));\n  vec2 shift = across * slope * p_refraction * p_size / c.res;\n  vec2 uv = c.uv - shift;\n  vec4 g = texture(below, uv);\n  float r = texture(below, uv - shift * p_dispersion).r;\n  float b = texture(below, uv + shift * p_dispersion).b;\n  vec4 col = vec4(r, g.g, b, g.a);\n  // A highlight on each flute's lit side and a dark seam where flutes meet.\n  float spec = exp(-pow((x + 0.2) / 0.09, 2.0)) * p_highlight;\n  float seam = smoothstep(0.4, 0.5, abs(x)) * 0.3 * p_highlight;\n  col.rgb *= 1.0 - seam;\n  col.rgb += vec3(spec) * max(col.a, 0.2);\n  col.a = max(col.a, spec * 0.2);\n  return col;\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<FlutedGlass size={36} />` above the layers it covers; put `mask` on it to glaze only a shape. */\nexport const FlutedGlass = layer(flutedGlass);\n"
+    },
+    {
+      "path": "effects/fluted-glass.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/fluted-glass.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { FlutedGlass } from \"./fluted-glass\";\n\n// Glass changes what is below it, so the stories draw a field first: soft color blobs with a sharp ring, so both\n// the blur of the flutes and the bending of an edge show.\nexport default {\n  title: \"Effects/Fluted glass\",\n  tags: [\"immersive\"],\n};\n\nconst field = defineEffect({\n  name: \"fluted-glass-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the fluted-glass stories\", ko: \"fluted-glass 스토리용 테스트 필드\" },\n  props: { colors: { type: \"colors\", default: [\"--color-primary-subtle\", \"--color-primary\", \"--color-graphic-2\"], min: 3, max: 3 } },\n  uses: [\"coord.aspect\", \"color.oklab\", \"sdf.ring\", \"sdf.aastep\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = coord_aspect(c.uv, c.aspect);\n  vec2 a = vec2(-0.3 + 0.15 * sin(c.time * 0.5), 0.1 * cos(c.time * 0.4));\n  vec2 b = vec2(0.3 + 0.12 * cos(c.time * 0.3), -0.08 + 0.1 * sin(c.time * 0.6));\n  vec3 lab = mix(p_colors[0].xyz, p_colors[1].xyz, exp(-6.0 * dot(p - a, p - a)));\n  lab = mix(lab, p_colors[2].xyz, exp(-8.0 * dot(p - b, p - b)));\n  // A ring with a crisp edge in the middle, in px.\n  float ring = 1.0 - sdf_aastep(0.0, sdf_ring(c.px - 0.5 * c.res, 0.28 * min(c.res.x, c.res.y), 6.0));\n  lab = mix(lab, p_colors[1].xyz, ring);\n  return vec4(color_oklabToLinear(lab), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\nconst heading = sample({ en: \"Light through reeded glass\", ko: \"골 유리를 지나는 빛\" });\n\n/** The field and the glass fill a panel; the heading sits on a card in front, as on a hero. */\nconst Stage = (props: { children: ReactNode }) => (\n  <section className=\"relative isolate flex min-h-[18rem] w-full items-center justify-center overflow-hidden rounded-xl bg-surface-subtle p-lg\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">\n      <Field />\n      {props.children}\n    </EffectCanvas>\n    <h2 className=\"rounded-md bg-surface px-md py-sm text-center text-heading-lg text-fg\">{heading}</h2>\n  </section>\n);\n\n/** The default: vertical flutes 36 px wide, refraction 0.5, a little dispersion and a soft highlight. */\nexport const Default = {\n  render: () => (\n    <Stage>\n      <FlutedGlass />\n    </Stage>\n  ),\n};\n\n/** Under reduced motion the field below stops on its still; the glass does not move on its own. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Stage>\n        <FlutedGlass />\n      </Stage>\n    </div>\n  ),\n};\n\n/** `angle={90}` and 18 px flutes: fine horizontal reeds. */\nexport const Horizontal = {\n  render: () => (\n    <Stage>\n      <FlutedGlass angle={90} size={18} />\n    </Stage>\n  ),\n};\n\n/** Wide flutes with strong refraction and dispersion: the colors split at each flute's edge. */\nexport const Strong = {\n  render: () => (\n    <Stage>\n      <FlutedGlass size={80} refraction={1.4} dispersion={0.35} highlight={0.6} />\n    </Stage>\n  ),\n};\n\n/** The glass clears as the canvas passes through the viewport: `refraction` bound to scroll, down to 0. */\nexport const ScrollBound = {\n  render: () => (\n    <Stage>\n      <FlutedGlass refraction={{ bind: \"scroll\", to: [1, 0] }} />\n    </Stage>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "flutedGlass",
+        "FlutedGlass"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "골 유리",
+          "description": "아래 레이어 위에 얹는 골 유리. 골마다 굴절, 분산, 하이라이트"
+        }
+      },
+      "effect": {
+        "kind": "gather",
+        "tier": "T2",
+        "passes": 2,
+        "mood": [
+          "premium",
+          "architectural",
+          "calm",
+          "glass"
+        ],
+        "bindable": {
+          "refraction": [
+            "scroll",
+            "intro",
+            "pointer"
+          ]
+        },
+        "uses": []
+      }
+    }
+  }
+}

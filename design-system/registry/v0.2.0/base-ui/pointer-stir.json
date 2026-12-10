@@ -1,0 +1,64 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "pointer-stir",
+  "type": "registry:ui",
+  "title": "Pointer stir",
+  "description": "The pointer drags the layers below like a finger through paint",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/pointer-stir.ts",
+      "type": "registry:ui",
+      "target": "effects/pointer-stir.ts",
+      "content": "import { defineEffect, layer, trailIn } from \"@/lib/effects\";\n\n/**\n * Pointer stir: the pointer drags the layers below it like a finger through paint. The runtime's pointer trail\n * (16 points, newest first, recorded by distance moved) is a chain of capsules; each pixel near a segment is\n * pushed along that segment's direction of motion and turned a little around it, by a weight that falls off with\n * distance (gaussian over `radius`) and with the segment's age. Nothing happens without a fine pointer: on touch\n * and under reduced motion the trail is empty and the warp is the identity. Spec: effect.md.\n */\nexport const pointerStir = defineEffect({\n  name: \"pointer-stir\",\n  kind: \"warp\",\n  tier: \"T1\",\n  description: { en: \"The pointer drags the layers below like a finger through paint\", ko: \"포인터가 아래 레이어를 손가락으로 물감을 휘젓듯 끌고 간다\" },\n  mood: [\"playful\", \"fluid\", \"interactive\"],\n  props: {\n    radius: { type: \"number\", default: 90, range: [8, 400], step: 1, description: { en: \"Reach of the stir around the path, in CSS px\", ko: \"경로 둘레로 휘젓는 범위(CSS px)\" } },\n    strength: { type: \"number\", default: 0.6, range: [0, 2], step: 0.05, bindable: [\"scroll\", \"intro\"] },\n    swirl: { type: \"number\", default: 0.35, range: [-1, 1], step: 0.05, description: { en: \"Turn around the path; the sign picks the direction\", ko: \"경로 둘레로 도는 정도. 부호가 방향을 정한다\" } },\n    life: { type: \"number\", default: 900, range: [100, 4000], step: 50, description: { en: \"ms before a point of the path stops stirring\", ko: \"경로의 점이 휘젓기를 멈추기까지의 ms\" } },\n  },\n  uses: [\"sdf.capsule\"],\n  extra: { points: { type: \"vec4[]\", size: 16 }, count: { type: \"int\" } },\n  cpu: (props, frame, state) => {\n    const trail = trailIn(state);\n    trail.step(frame.pointer, frame.res, frame.dt, 12, props.life);\n    return { points: trail.uniform(), count: trail.count };\n  },\n  glsl: /* glsl */ `\nvec2 effect(Ctx c, vec2 uv) {\n  vec2 push = vec2(0.0);\n  for (int i = 0; i < 15; i++) {\n    if (i + 1 >= x_count) break;\n    vec4 a = x_points[i];\n    vec4 b = x_points[i + 1];\n    vec2 motion = a.xy - b.xy;\n    float len = length(motion);\n    if (len < 0.5) continue;\n    vec2 s = sdf_segment(c.px, b.xy, a.xy);\n    float age = mix(b.z, a.z, s.y);\n    float w = exp(-(s.x * s.x) / (p_radius * p_radius)) * (1.0 - age) * (1.0 - age);\n    vec2 dir = motion / len;\n    vec2 across = vec2(-dir.y, dir.x);\n    // The swirl pushes each side of the path away from it, by how far the pixel is to that side; it goes to 0 on the\n    // path itself, so the two sides never tear apart along it.\n    float side = clamp(dot(c.px - mix(b.xy, a.xy, s.y), across) / (0.35 * p_radius), -1.0, 1.0);\n    push += (dir + across * side * p_swirl) * w;\n  }\n  // Sample from behind the motion: what was there is carried forward.\n  return uv - push * p_strength * 0.35 * p_radius / c.res;\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<PointerStir />` above the layers it stirs. */\nexport const PointerStir = layer(pointerStir);\n"
+    },
+    {
+      "path": "effects/pointer-stir.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/pointer-stir.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { PointerStir } from \"./pointer-stir\";\n\n// The stir moves what is below it, so the stories draw striped color first: stripes show where they were dragged.\n// Move a mouse over a panel to see it; on touch and under reduced motion the stripes stay straight.\nexport default {\n  title: \"Effects/Pointer stir\",\n  tags: [\"immersive\"],\n};\n\nconst field = defineEffect({\n  name: \"pointer-stir-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the pointer-stir stories\", ko: \"pointer-stir 스토리용 테스트 필드\" },\n  props: { colors: { type: \"colors\", default: [\"--color-primary\", \"--color-primary-subtle\", \"--color-graphic-2\"], min: 3, max: 3 } },\n  uses: [\"color.oklab\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  // Diagonal bands, 40 px wide, three colors in turn.\n  float k = fract((c.px.x + c.px.y) / 120.0) * 3.0;\n  vec3 lab = k < 1.0 ? p_colors[0].xyz : k < 2.0 ? p_colors[1].xyz : p_colors[2].xyz;\n  return vec4(color_oklabToLinear(lab), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\nconst Panel = (props: { children: ReactNode }) => (\n  <div className=\"relative h-[18rem] w-full overflow-hidden rounded-xl bg-surface-subtle\">\n    <EffectCanvas className=\"absolute inset-0\">{props.children}</EffectCanvas>\n  </div>\n);\n\n/** The default stir: a 90 px reach, strength 0.6, a slight swirl; a path stops stirring after 0.9 s. The warp sits above the layers it moves. */\nexport const Default = {\n  render: () => (\n    <Panel>\n      <Field />\n      <PointerStir />\n    </Panel>\n  ),\n};\n\n/** Under reduced motion there is no pointer: the stripes stay as they are. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Panel>\n        <Field />\n        <PointerStir />\n      </Panel>\n    </div>\n  ),\n};\n\n/** A wide, strong stir that turns hard around the path and lingers for 2 s. */\nexport const Swirling = {\n  render: () => (\n    <Panel>\n      <Field />\n      <PointerStir radius={160} strength={1.2} swirl={0.9} life={2000} />\n    </Panel>\n  ),\n};\n\n/** A tight, quick stir: 40 px reach, gone in 0.4 s, like a fingertip. */\nexport const Fingertip = {\n  render: () => (\n    <Panel>\n      <Field />\n      <PointerStir radius={40} strength={0.9} swirl={0} life={400} />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "pointerStir",
+        "PointerStir"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "포인터 휘젓기",
+          "description": "포인터가 아래 레이어를 손가락으로 물감을 휘젓듯 끌고 간다"
+        }
+      },
+      "effect": {
+        "kind": "warp",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "playful",
+          "fluid",
+          "interactive"
+        ],
+        "bindable": {
+          "strength": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.capsule"
+        ]
+      }
+    }
+  }
+}

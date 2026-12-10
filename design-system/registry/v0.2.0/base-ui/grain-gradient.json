@@ -1,0 +1,68 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "grain-gradient",
+  "type": "registry:ui",
+  "title": "Grain gradient",
+  "description": "Banded color shapes with grainy, printed edges",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/grain-gradient.ts",
+      "type": "registry:ui",
+      "target": "effects/grain-gradient.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Grain gradient: a shape field (a wave, ripples, a blob or a lit sphere) whose edges a 3-octave fbm wobbles,\n * cut into flat bands of the token colors, with grain mixed into the field before the cut so every band edge\n * breaks up into a fine, printed-looking dither. Spec: effect.md.\n *\n * Structure after Paper Shaders' grain-gradient (Apache-2.0, paper.design): shape fields, a 3-octave fbm on the\n * edges, grain added before a stepped ramp. The shapes and the code are written for Pottery.\n */\nexport const grainGradient = defineEffect({\n  name: \"grain-gradient\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"Banded color shapes with grainy, printed edges\", ko: \"거친 인쇄 질감의 경계로 나뉜 색 띠 도형\" },\n  mood: [\"editorial\", \"analog\", \"bold\", \"texture\"],\n  props: {\n    shape: { type: \"enum\", options: [\"wave\", \"ripple\", \"blob\", \"sphere\"], default: \"wave\", compileTime: true },\n    colors: { type: \"colors\", default: [\"--color-surface\", \"--color-primary-subtle\", \"--color-info-line\", \"--color-primary\"], min: 2, max: 8 },\n    steps: { type: \"int\", default: 7, range: [2, 16] },\n    softness: { type: \"number\", default: 0.3, range: [0, 1], step: 0.01 },\n    grain: { type: \"number\", default: 0.5, range: [0, 1], step: 0.01, bindable: [\"scroll\", \"intro\"] },\n    speed: { type: \"number\", default: 0.5, range: [0, 2], step: 0.01 },\n  },\n  uses: [\"coord.aspect\", \"noise.fbm\", \"noise.hash\", \"color.oklab\"],\n  glsl: /* glsl */ `\n// The field, 0 at the first color and 1 at the last, before banding.\nfloat field(vec2 p, float t) {\n  if (p_shape == 0) {\n    // A hem that rolls across the canvas: the first color on top, the last at the bottom.\n    float y = p.y + 0.13 * sin(p.x * 2.1 + t * 0.7) + 0.06 * sin(p.x * 4.3 - t * 1.1 + 1.7);\n    return 0.56 - y * 1.05;\n  }\n  if (p_shape == 1) {\n    // Rings spreading out from below the middle, the last color where they start.\n    float r = length(p - vec2(0.0, -0.42));\n    return 0.5 + 0.5 * cos(r * 11.0 - t * 1.4);\n  }\n  if (p_shape == 2) {\n    // A soft blob whose outline breathes with two angular waves; the last color at its heart.\n    float a = atan(p.y, p.x);\n    float rad = 0.34 + 0.05 * sin(a * 3.0 + t * 0.9) + 0.035 * sin(a * 5.0 - t * 1.3 + 2.0);\n    return clamp(1.2 - length(p) / (rad * 1.45), 0.0, 1.0);\n  }\n  // A sphere lit by a light that circles it: darker bands round the terminator, the first color outside.\n  float r = length(p) / 0.36;\n  vec3 light = normalize(vec3(0.65 * cos(t * 0.5), 0.55 + 0.2 * sin(t * 0.37), 0.75));\n  vec3 n = vec3(p / 0.36, sqrt(max(1.0 - r * r, 0.0)));\n  float lit = 0.18 + 0.82 * max(dot(n, light), 0.0);\n  float inside = 1.0 - smoothstep(1.0 - fwidth(r), 1.0, r);\n  return mix(0.08 * (1.0 - smoothstep(1.0, 1.9, r)), lit, inside);\n}\n\n// The ramp through the colors, mixed in OKLab.\nvec3 rampAt(float u) {\n  int n = max(p_colors_count, 1);\n  float x = clamp(u, 0.0, 1.0) * float(n - 1);\n  int i = int(floor(x));\n  int j = min(i + 1, n - 1);\n  return mix(p_colors[i].xyz, p_colors[j].xyz, x - float(i));\n}\n\nvec4 effect(Ctx c) {\n  float t = c.time * p_speed;\n  vec2 p = coord_aspect(c.uv, c.aspect);\n\n  // A slow fbm pushes the shape's edges around so no band is a clean curve.\n  float wobble = noise_fbm(p * 2.4 + vec2(t * 0.06 + c.seed * 1.7, -t * 0.04), 3) - 0.5;\n  float f = field(p + wobble * 0.12, t) + wobble * 0.22;\n\n  // Grain is per device pixel and fixed in place, mixed in before the cut so band edges dither.\n  ivec2 px = ivec2(gl_FragCoord.xy) + ivec2(int(abs(c.seed)) * 7919, 0);\n  float g = noise_hash21(px) - 0.5;\n\n  float steps = float(p_steps);\n  float s = clamp(f, 0.0, 1.0) * steps - 0.5;\n  float edge = clamp(0.5 * fwidth(s) + 0.5 * p_softness, 0.002, 0.5);\n  s += g * p_grain * 0.9;\n  float k = floor(s);\n  float u = (k + smoothstep(0.5 - edge, 0.5 + edge, s - k)) / max(steps - 1.0, 1.0);\n\n  vec3 rgb = color_oklabToLinear(rampAt(u));\n  return vec4(rgb, 1.0);\n}\n`,\n  still: { frame: 1200 },\n  firstFrameOffset: 2500,\n  reveal: \"alpha\",\n});\n\n/** `<GrainGradient shape=\"wave\" colors={[…]} />` inside `<EffectCanvas>`. */\nexport const GrainGradient = layer(grainGradient);\n"
+    },
+    {
+      "path": "effects/grain-gradient.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/grain-gradient.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { EffectCanvas } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { GrainGradient } from \"./grain-gradient\";\n\nexport default {\n  title: \"Effects/Grain gradient\",\n  tags: [\"immersive\"],\n};\n\nconst copy = {\n  title: sample({ en: \"Print-grade color, on screen\", ko: \"인쇄물 같은 색을 화면에\" }),\n  body: sample({\n    en: \"Flat bands of your brand colors, broken up by a fine grain at every edge.\",\n    ko: \"브랜드 색의 평평한 띠를, 경계마다 고운 그레인이 흩뜨린다.\",\n  }),\n};\n\n/**\n * A hero with its copy in the upper half: the wave puts the first colors (the page surface, then subtle) at the\n * top, where the text sits, and rolls the strongest color along the bottom like a horizon.\n */\nconst Hero = () => (\n  <section className=\"relative isolate flex min-h-[28rem] w-full flex-col items-center overflow-hidden rounded-xl px-lg pt-3xl pb-3xl\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">\n      <GrainGradient />\n    </EffectCanvas>\n    <div className=\"flex max-w-(--container-sm) flex-col items-center gap-md text-center\">\n      <h1 className=\"text-display-md font-semibold text-fg\">{copy.title}</h1>\n      <p className=\"text-body-lg text-fg\">{copy.body}</p>\n    </div>\n  </section>\n);\n\nexport const Default = { render: () => <Hero /> };\n\n/** Under reduced motion the bands hold their still (1.2 s in); the grain never moves anyway. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Hero />\n    </div>\n  ),\n};\n\nconst Panel = (props: { children: ReactNode }) => (\n  <div className=\"relative h-[20rem] w-full overflow-hidden rounded-xl\">\n    <EffectCanvas className=\"absolute inset-0\">{props.children}</EffectCanvas>\n  </div>\n);\n\n/** `shape=\"ripple\"`: rings spreading from below the middle. */\nexport const Ripple = {\n  render: () => (\n    <Panel>\n      <GrainGradient shape=\"ripple\" colors={[\"--color-primary-subtle\", \"--color-info-line\", \"--color-primary\"]} steps={5} />\n    </Panel>\n  ),\n};\n\n/** `shape=\"blob\"`: a breathing blob, its strongest color at the heart. */\nexport const Blob = {\n  render: () => (\n    <Panel>\n      <GrainGradient shape=\"blob\" colors={[\"--color-surface-subtle\", \"--color-info-subtle\", \"--color-info-line\", \"--color-primary\", \"--color-primary-hover\"]} steps={8} />\n    </Panel>\n  ),\n};\n\n/** `shape=\"sphere\"`: a posterized sphere lit from a light that circles it. */\nexport const Sphere = {\n  render: () => (\n    <Panel>\n      <GrainGradient shape=\"sphere\" colors={[\"--color-surface-inverse\", \"--color-primary-hover\", \"--color-primary\", \"--color-info-line\", \"--color-primary-subtle\"]} steps={6} softness={0.1} grain={0.8} />\n    </Panel>\n  ),\n};\n\n/** Few hard bands and the most grain: a screen-printed poster. */\nexport const Posterized = {\n  render: () => (\n    <Panel>\n      <GrainGradient steps={4} softness={0} grain={1} />\n    </Panel>\n  ),\n};\n\n/** Many soft bands and little grain: close to a smooth gradient with a printed texture. */\nexport const Smooth = {\n  render: () => (\n    <Panel>\n      <GrainGradient steps={16} softness={1} grain={0.25} />\n    </Panel>\n  ),\n};\n\n/** The grain builds up as the canvas passes through the viewport. */\nexport const ScrollBound = {\n  render: () => (\n    <Panel>\n      <GrainGradient grain={{ bind: \"scroll\", to: [0.1, 1] }} />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "grainGradient",
+        "GrainGradient"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "그레인 그라디언트",
+          "description": "거친 인쇄 질감의 경계로 나뉜 색 띠 도형"
+        }
+      },
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "editorial",
+          "analog",
+          "bold",
+          "texture"
+        ],
+        "bindable": {
+          "grain": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "noise.fbm",
+          "noise.hash",
+          "color.oklab"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "scene-steps",
+  "type": "registry:ui",
+  "title": "Scene: steps",
+  "description": "A sticky visual whose effect props move from one step's preset to the next as step text scrolls past",
+  "dependencies": [],
+  "registryDependencies": [
+    "scroll-scene",
+    "effects",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "recipes/scene-steps.tsx",
+      "type": "registry:ui",
+      "target": "recipes/scene-steps.tsx",
+      "content": "import type * as React from \"react\";\nimport { SceneStage, SceneSteps, ScrollScene, useScene } from \"@/components/ui/recipes/scroll-scene\";\nimport type { Binding } from \"@/lib/effects\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface StepSceneProps extends Omit<React.ComponentProps<\"div\">, \"id\"> {\n  /** The scene's id. */\n  id: string;\n  /**\n   * The sticky visual: usually an `<EffectCanvas scene={id}>` whose props come from `useStepBinding`. On wide\n   * screens it fills the stage's right three fifths, on narrow ones the whole stage behind the steps.\n   */\n  visual: React.ReactNode;\n  /** `SceneStep`s, each a block of text (and links) that scrolls past the visual. */\n  children: React.ReactNode;\n  /** Called when the current step changes. */\n  onStep?: (id: string, index: number) => void;\n}\n\n/**\n * A sticky visual and step text that scrolls past it. Each step selects a preset of the visual's effect\n * props (`useStepBinding`), interpolated between steps by scroll, so the visual changes as the reader moves\n * from one step to the next. Under reduced motion the visual shows the last step's preset and the steps\n * follow as a list.\n */\nexport function StepScene({ id, visual, children, onStep, className, ...props }: StepSceneProps) {\n  return (\n    <ScrollScene id={id} onStep={onStep} className={className} {...props}>\n      <SceneStage>\n        <div className=\"absolute inset-0 md:left-2/5\">{visual}</div>\n      </SceneStage>\n      <SceneSteps className=\"md:w-2/5\">{children}</SceneSteps>\n    </ScrollScene>\n  );\n}\n\n/** A step's text block: a surface card, so the text never lies on the visual. */\nexport function StepCard({ className, ...props }: React.ComponentProps<\"article\">) {\n  return <article data-slot=\"step-card\" className={cn(\"mx-lg flex flex-col gap-sm rounded-lg bg-surface p-lg shadow-md\", className)} {...props} />;\n}\n\ntype ScrollBinding = Extract<Binding, { bind: \"scroll\" }>;\n\n/**\n * The scroll binding that takes a prop from step `index`'s value to the next step's, over the progress\n * between the two steps becoming current. On the last step (and under reduced motion) it holds the last\n * value. `progress[k]` is where step k becomes current, from `useScene().stepProgress`.\n */\nexport function stepBinding(scene: string, values: readonly number[], index: number, progress: readonly number[]): ScrollBinding {\n  const n = values.length;\n  const k = Math.min(Math.max(0, index), Math.max(0, n - 1));\n  const v = values[k] ?? 0;\n  const p = progress[k] ?? 0;\n  const nextV = values[k + 1];\n  const nextP = progress[k + 1];\n  if (nextV === undefined || nextP === undefined || nextP <= p) return { bind: \"scroll\", scene, from: [p, p], to: [v, v] };\n  return { bind: \"scroll\", scene, from: [p, nextP], to: [v, nextV], ease: \"in-out\" };\n}\n\n/**\n * A scroll binding for an effect prop from one value per step: `<Waves swirl={useStepBinding([0, 0.8, 0.2])} />`.\n * Render it inside a `StepScene`'s visual (or any `ScrollScene`). The prop must list `scroll` in `bindable`.\n */\nexport function useStepBinding(values: readonly number[]): ScrollBinding {\n  const { id, stepIndex, stepProgress } = useScene();\n  return stepBinding(id, values, stepIndex, stepProgress);\n}\n"
+    },
+    {
+      "path": "recipes/scene-steps.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/scene-steps.stories.tsx",
+      "content": "import { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { SceneStep } from \"@/components/ui/recipes/scroll-scene\";\nimport { sample } from \"@/lib/sample\";\nimport { StepCard, StepScene, useStepBinding } from \"./scene-steps\";\n\nexport default {\n  title: \"Recipes/Scene: steps\",\n  tags: [\"immersive\"],\n};\n\n/**\n * The visual for these stories: rings of three token colors whose spacing (`rings`) and blend (`mix`) take\n * scroll bindings. Written for this file only.\n */\nconst Rings = layer(\n  defineEffect({\n    name: \"scene-steps-story-rings\",\n    kind: \"generator\",\n    tier: \"T1\",\n    description: { en: \"Rings of token colors with a bindable spacing and blend\", ko: \"간격과 섞임을 바인딩할 수 있는 토큰 색 고리\" },\n    props: {\n      colors: { type: \"colors\", default: [\"--color-surface-inverse\", \"--color-primary\", \"--color-info\"], min: 3, max: 3 },\n      rings: { type: \"number\", default: 4, range: [1, 12], bindable: [\"scroll\"] },\n      mix: { type: \"number\", default: 0, range: [0, 1], bindable: [\"scroll\"] },\n    },\n    uses: [\"color.oklab\"],\n    glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = (c.uv - 0.5) * vec2(c.aspect, 1.0);\n  float r = length(p);\n  float band = 0.5 + 0.5 * cos(r * p_rings * 6.2831853);\n  vec3 accent = mix(p_colors[1].xyz, p_colors[2].xyz, p_mix);\n  vec3 lab = mix(p_colors[0].xyz, accent, band * (1.0 - 0.6 * r));\n  return vec4(color_oklabToLinear(lab), 1.0);\n}\n`,\n  }),\n);\n\n/** The visual reads its presets inside the scene: one value per step, interpolated by scroll. */\nfunction Visual() {\n  return (\n    <EffectCanvas scene=\"how\" className=\"absolute inset-0\">\n      <Rings rings={useStepBinding([2, 6, 10])} mix={useStepBinding([0, 1, 0.3])} />\n    </EffectCanvas>\n  );\n}\n\nconst steps = () => [\n  { id: \"connect\", title: sample({ en: \"Connect\", ko: \"연결\" }), body: sample({ en: \"Link the accounts you already use.\", ko: \"이미 쓰는 계정을 연결한다.\" }) },\n  { id: \"sort\", title: sample({ en: \"Sort\", ko: \"정리\" }), body: sample({ en: \"Rules file every receipt where it belongs.\", ko: \"규칙이 영수증을 제자리에 넣는다.\" }) },\n  { id: \"close\", title: sample({ en: \"Close\", ko: \"마감\" }), body: sample({ en: \"The month closes itself; you sign.\", ko: \"월말은 저절로 마감되고, 서명만 한다.\" }) },\n];\n\nconst Scene = () => (\n  <StepScene id=\"how\" visual={<Visual />}>\n    {steps().map((s) => (\n      <SceneStep key={s.id} id={s.id}>\n        <StepCard>\n          <h3 className=\"text-heading-lg text-fg\">{s.title}</h3>\n          <p className=\"text-body-lg text-fg-subtle\">{s.body}</p>\n          <a href={`#${s.id}`} className=\"text-body-md text-primary underline\">\n            {sample({ en: \"How it works\", ko: \"작동 방식\" })}\n          </a>\n        </StepCard>\n      </SceneStep>\n    ))}\n  </StepScene>\n);\n\nexport const Default = { render: () => <Scene /> };\n\n/** Scrolled through: the rings tighten and change color from one step's preset to the next. */\nexport const Scrolled = {\n  render: () => <Scene />,\n  flow: () => [\n    { scroll: { to: { progress: 0 } } },\n    { scroll: { to: { progress: 0.25 } } },\n    { scroll: { to: { progress: 0.5 } } },\n    { scroll: { to: { progress: 0.75 } } },\n    { scroll: { to: { progress: 1 } } },\n  ],\n};\n\n/** Tab through the steps' links: each focused step is brought to the stage's center and selects its preset. */\nexport const Keyboard = {\n  render: () => <Scene />,\n  flow: () => [{ press: \"Tab\" }, { press: \"Tab\" }, { press: \"Tab\" }],\n};\n\n/** Reduced motion: the visual on the last step's preset, the steps as a list after it. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Scene />\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "StepScene",
+        "StepCard",
+        "stepBinding",
+        "useStepBinding"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "장면: 단계",
+          "description": "단계 글이 지나가는 동안 고정된 비주얼의 이펙트 값이 단계마다의 프리셋 사이를 오간다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    }
+  }
+}

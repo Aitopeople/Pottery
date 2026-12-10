@@ -1,0 +1,75 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "plasma-volume",
+  "type": "registry:ui",
+  "title": "Plasma volume",
+  "description": "Glowing sheets of plasma twisting through depth",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/plasma-volume.ts",
+      "type": "registry:ui",
+      "target": "effects/plasma-volume.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Plasma volume: a ray per pixel takes up to 40 steps through a twisted gyroid, short near the thin sheets where\n * the gyroid is near zero and long between them, gathering their glow inside a soft tube around `center`; the\n * light is tone mapped with tanh. The twist turns the ray's frame with depth (a second-order rotation per step,\n * no trig in the loop), and each ray's start is jittered by interleaved gradient noise so the steps do not band. In a light theme\n * the same light is drawn as ink. Marching costs too much at full resolution, so this is a T2 field.\n * Spec: effect.md.\n */\nexport const plasmaVolume = defineEffect({\n  name: \"plasma-volume\",\n  kind: \"generator\",\n  tier: \"T2\",\n  description: { en: \"Glowing sheets of plasma twisting through depth\", ko: \"깊이 속에서 비틀리며 빛나는 플라즈마 막\" },\n  mood: [\"dramatic\", \"futuristic\", \"energetic\", \"night\"],\n  props: {\n    colors: { type: \"colors\", default: [\"--color-graphic-1\", \"--color-graphic-2\", \"--color-graphic-3\"], min: 1, max: 3 },\n    density: { type: \"number\", default: 0.5, range: [0, 1], step: 0.01, bindable: [\"scroll\", \"intro\"] },\n    twist: { type: \"number\", default: 0.4, range: [-1, 1], step: 0.01, bindable: [\"pointer\", \"scroll\"] },\n    center: { type: \"vec2\", default: [0.5, 0.7], range: [-0.5, 1.5] },\n    speed: { type: \"number\", default: 0.5, range: [0, 2], step: 0.01 },\n  },\n  uses: [\"coord.aspect\", \"noise.ign\", \"color.oklab\", \"finish.tonemap\"],\n  glsl: /* glsl */ `\nconst int STEPS = 40;\nconst float SCALE = 3.2;\n\nvec3 colorAt(int i) {\n  return color_oklabToLinear(p_colors[min(i, max(p_colors_count, 1) - 1)].xyz);\n}\n\nvec4 effect(Ctx c) {\n  float t = c.time * p_speed + c.seed * 7.0;\n  vec2 p = coord_aspect(c.uv, c.aspect) - coord_aspect(p_center, c.aspect);\n  vec3 rd = normalize(vec3(p * 1.3, 1.0));\n\n  // The frame turns with depth (the twist): keep the ray's direction in that turning frame and rotate it by\n  // the angle of each step, with a second-order rotation (no trig inside the loop).\n  float turn = p_twist * 1.2;\n  float z = 0.4 + 0.03 * noise_ign(gl_FragCoord.xy);\n  float a0 = t * 0.12 + turn * z;\n  vec2 v = mat2(cos(a0), sin(a0), -sin(a0), cos(a0)) * rd.xy;\n\n  // Sheet half-thickness in field units, and the gain that makes one crossing about as bright as density asks.\n  float k = mix(0.05, 0.16, p_density);\n  float gain = mix(7.0, 16.0, p_density) / k;\n  vec3 c0 = colorAt(0);\n  vec3 c1 = colorAt(1);\n  vec3 c2 = colorAt(2);\n  vec3 light = vec3(0.0);\n  for (int i = 0; i < STEPS; i++) {\n    vec2 xy = v * z;\n    vec3 q = vec3(xy, z + t * 0.35) * SCALE;\n    vec3 s = sin(q);\n    vec3 co = cos(q.yzx + vec3(0.0, t * 0.2, 0.0));\n    float d = abs(dot(s, co));\n    // Steps shrink near a sheet and stretch between sheets, so thin sheets are never stepped over.\n    float h = clamp(d * 0.17, 0.025, 0.25);\n    float glow = k * k / (k * k + d * d);\n    glow *= glow;\n    float w = glow / (1.0 + 1.4 * dot(xy, xy)) * smoothstep(5.2, 2.2, z);\n    vec3 col = mix(mix(c0, c1, 0.5 + 0.5 * s.x), c2, smoothstep(1.2, 3.8, z) * (0.6 + 0.4 * co.z));\n    light += col * (w * h);\n    z += h;\n    if (z > 5.2) break;\n    float th = turn * h;\n    v = vec2(v.x - v.y * th, v.y + v.x * th) * (1.0 - 0.5 * th * th);\n  }\n  // A soft orb around the center: the volume glows there and fades out well before the canvas edges.\n  light *= gain * 0.07 * smoothstep(0.62, 0.06, length(p));\n\n  vec4 col;\n  if (c.dark > 0.5) {\n    vec3 rgb = finish_tanh(light);\n    col = vec4(rgb, max(rgb.r, max(rgb.g, rgb.b)) * 0.85);\n  } else {\n    // Ink: the light's own color, deepened, with how much light there is as coverage.\n    float lum = dot(light, vec3(0.2126, 0.7152, 0.0722));\n    float ia = clamp(1.0 - exp(-lum * 2.2), 0.0, 0.85);\n    vec3 hue = light / max(lum, 1e-4) * 0.3;\n    col = vec4(min(hue, vec3(1.0)) * ia, ia);\n  }\n  return col;\n}\n`,\n  still: { frame: 1200 },\n  firstFrameOffset: 4000,\n  reveal: \"alpha\",\n  themes: { light: \"ink\" },\n});\n\n/** `<PlasmaVolume colors={[…]} />` inside `<EffectCanvas>`: the one T2 layer of its viewport. */\nexport const PlasmaVolume = layer(plasmaVolume);\n"
+    },
+    {
+      "path": "effects/plasma-volume.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/plasma-volume.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { EffectCanvas } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { PlasmaVolume } from \"./plasma-volume\";\n\nexport default {\n  title: \"Effects/Plasma volume\",\n  tags: [\"immersive\"],\n};\n\nconst copy = {\n  title: sample({ en: \"Power you can see\", ko: \"눈에 보이는 성능\" }),\n  body: sample({\n    en: \"A build pipeline fast enough to feel instant, with every step visible as it runs.\",\n    ko: \"즉시처럼 느껴질 만큼 빠른 빌드 파이프라인. 단계마다 돌아가는 모습이 보인다.\",\n  }),\n};\n\n/**\n * A hero on the page's own background: the volume sits above the middle (`center`) and the copy below it. In\n * the dark theme the sheets glow; in the light theme they are drawn as ink.\n */\nconst Hero = () => (\n  <section className=\"relative isolate flex min-h-[28rem] w-full flex-col items-center justify-end overflow-hidden rounded-xl bg-surface px-lg pt-3xl pb-2xl\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">\n      <PlasmaVolume />\n    </EffectCanvas>\n    <div className=\"flex max-w-(--container-sm) flex-col items-center gap-md text-center\">\n      <h1 className=\"text-display-md font-semibold text-fg\">{copy.title}</h1>\n      <p className=\"text-body-lg text-fg\">{copy.body}</p>\n    </div>\n  </section>\n);\n\nexport const Default = { render: () => <Hero /> };\n\n/** Under reduced motion the volume holds its still (1.2 s in) and the pointer does not twist it. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Hero />\n    </div>\n  ),\n};\n\nconst Panel = (props: { children: ReactNode }) => (\n  <div className=\"relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface\">\n    <EffectCanvas className=\"absolute inset-0\">{props.children}</EffectCanvas>\n  </div>\n);\n\n/** `density={1}`: thick, bright sheets that fill the tube. */\nexport const Dense = {\n  render: () => (\n    <Panel>\n      <PlasmaVolume density={1} center={[0.5, 0.5]} />\n    </Panel>\n  ),\n};\n\n/** `density={0}` and no twist: a few thin filaments drifting toward the viewer. */\nexport const Filaments = {\n  render: () => (\n    <Panel>\n      <PlasmaVolume density={0} twist={0} center={[0.5, 0.5]} />\n    </Panel>\n  ),\n};\n\n/** The most twist: the sheets corkscrew into the distance. */\nexport const Corkscrew = {\n  render: () => (\n    <Panel>\n      <PlasmaVolume twist={1} center={[0.5, 0.5]} colors={[\"--color-primary\", \"--color-info\", \"--color-graphic-2\"]} />\n    </Panel>\n  ),\n};\n\n/** The twist follows a fine pointer across the canvas; under reduced motion it rests at -0.6. */\nexport const PointerTwist = {\n  render: () => (\n    <Panel>\n      <PlasmaVolume twist={{ bind: \"pointer\", axis: \"x\", to: [-0.6, 0.6] }} center={[0.5, 0.5]} />\n    </Panel>\n  ),\n};\n\n/** The volume thickens as the canvas passes through the viewport. */\nexport const ScrollBound = {\n  render: () => (\n    <Panel>\n      <PlasmaVolume density={{ bind: \"scroll\", to: [0.1, 0.9] }} center={[0.5, 0.5]} />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "plasmaVolume",
+        "PlasmaVolume"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "플라즈마 볼륨",
+          "description": "깊이 속에서 비틀리며 빛나는 플라즈마 막"
+        }
+      },
+      "effect": {
+        "kind": "generator",
+        "tier": "T2",
+        "passes": 2,
+        "mood": [
+          "dramatic",
+          "futuristic",
+          "energetic",
+          "night"
+        ],
+        "bindable": {
+          "density": [
+            "scroll",
+            "intro"
+          ],
+          "twist": [
+            "pointer",
+            "scroll"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "noise.ign",
+          "color.oklab",
+          "finish.tonemap"
+        ],
+        "themes": {
+          "light": "ink"
+        }
+      }
+    }
+  }
+}

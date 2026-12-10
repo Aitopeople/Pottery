@@ -1,0 +1,73 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "dot-field",
+  "type": "registry:ui",
+  "title": "Dot field",
+  "description": "A grid of dots that parts around the pointer",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/dot-field.ts",
+      "type": "registry:ui",
+      "target": "effects/dot-field.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Dot field: a grid of dots, one per cell, that parts around a fine pointer and swells as a slow wave runs\n * through it. Each dot is pushed from its home along the line from the pointer by `u·exp(−u²)` (u the distance\n * over the falloff radius), so the push is smooth everywhere and largest a little way out from the pointer; the\n * dots under the pointer shrink and those on the falloff radius swell and shift along the color ramp, opening a\n * clearing with a raised rim. A pixel looks at the dots of its own cell and the eight\n * around it, which is enough because a dot never moves or grows past half a cell. Spec: effect.md.\n */\nexport const dotField = defineEffect({\n  name: \"dot-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A grid of dots that parts around the pointer\", ko: \"포인터 주위로 비켜나는 점 격자\" },\n  mood: [\"technical\", \"minimal\", \"playful\", \"precise\"],\n  props: {\n    colors: { type: \"colors\", default: [\"--color-line-strong\", \"--color-primary\"], min: 1, max: 8 },\n    spacing: { type: \"number\", default: 24, range: [8, 64], step: 1 },\n    size: { type: \"number\", default: 0.12, range: [0.04, 0.4], step: 0.01, bindable: [\"scroll\", \"intro\"] },\n    falloff: { type: \"number\", default: 0.3, range: [0.05, 1], step: 0.01 },\n    push: { type: \"number\", default: 0.6, range: [0, 1], step: 0.01, bindable: [\"scroll\", \"intro\"] },\n    wave: { type: \"number\", default: 0.35, range: [0, 1], step: 0.01, bindable: [\"scroll\", \"intro\"] },\n    speed: { type: \"number\", default: 0.5, range: [0, 2], step: 0.01 },\n  },\n  uses: [\"color.oklab\"],\n  glsl: /* glsl */ `\n// A smooth-enough periodic wave, 0–1, without a sin: a parabola per period. Its trough is a cusp, which a dot's\n// size cannot show; nine sines per pixel cost more than the dots themselves.\nfloat hump(float x) {\n  float f = fract(x);\n  return 4.0 * f * (1.0 - f);\n}\n\n// The ramp through the colors in OKLab: e = 0 is the first color (a dot at rest), 1 the last.\nvec3 tint(float e) {\n  int n = max(p_colors_count, 1);\n  float x = clamp(e, 0.0, 1.0) * float(n - 1);\n  int i = int(floor(x));\n  int j = min(i + 1, n - 1);\n  return mix(p_colors[i].xyz, p_colors[j].xyz, x - float(i));\n}\n\nvec4 effect(Ctx c) {\n  float t = c.time * p_speed + c.seed * 7.0;\n  float s = p_spacing;\n  // Centre the grid on the canvas, so partial cells are the same at opposite edges.\n  vec2 px = c.px - 0.5 * mod(c.res, s);\n  vec2 cell = floor(px / s);\n  // Falloff radius in px, and whether there is a pointer: uniform for the whole canvas, so the branch is too.\n  float R = p_falloff * min(c.res.x, c.res.y);\n  bool here = c.pointer.x >= 0.0;\n  vec2 P = c.pointer * c.res - 0.5 * mod(c.res, s);\n  // Half a device pixel in CSS px, for the antialiased edge; taken before the loop.\n  float aa = 0.75 * max(fwidth(c.px.x), 1e-3);\n  vec2 dir = vec2(0.8, 0.6);\n\n  float best = 0.0;\n  float energy = 0.0;\n  for (int k = 0; k < 9; k++) {\n    vec2 home = (cell + vec2(float(k % 3 - 1), float(k / 3 - 1)) + 0.5) * s;\n    // The wave: two humps across the grid at different angles and speeds, 0–1.\n    float x = dot(home, dir) / (9.0 * s);\n    float y = (home.y - home.x) / (13.0 * s);\n    float w = 0.5 * (hump(x - 0.16 * t) + hump(0.65 * x + 0.37 * y + 0.1 * t));\n    float core = 0.0;\n    float ring = 0.0;\n    vec2 q = home;\n    if (here) {\n      vec2 d = (home - P) / R;\n      float u2 = dot(d, d);\n      float g = exp(-u2);\n      // |d|·exp(−|d|²) peaks at 0.4289: normalise so the largest push is push × 0.45 of a cell.\n      q += d * g * (p_push * 0.45 * s / 0.4289);\n      // The dots under the pointer shrink and the ones around it swell, so the grid opens a clearing with a\n      // raised rim rather than bulging like a lens. The ring u²·e^(1−u²) is 1 at the falloff radius.\n      float g2 = g * g;\n      core = g2 * g2 * p_push;\n      ring = u2 * g * 2.7183 * p_push;\n    }\n    float grow = 1.0 + 1.3 * ring - 0.8 * core + 1.2 * p_wave * w;\n    float r = min(s * p_size * max(grow, 0.0), 0.48 * s);\n    float a = 1.0 - smoothstep(-aa, aa, length(px - q) - r);\n    if (a > best) {\n      best = a;\n      energy = clamp(max(ring, core) + 0.5 * p_wave * w, 0.0, 1.0);\n    }\n  }\n  vec3 rgb = color_oklabToLinear(tint(energy));\n  return vec4(rgb * best, best);\n}\n`,\n  still: { frame: 1500 },\n  firstFrameOffset: 2000,\n  reveal: \"alpha\",\n});\n\n/** `<DotField spacing={24} />` inside `<EffectCanvas>`; the dots part around a fine pointer. */\nexport const DotField = layer(dotField);\n"
+    },
+    {
+      "path": "effects/dot-field.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/dot-field.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { EffectCanvas } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { DotField } from \"./dot-field\";\n\nexport default {\n  title: \"Effects/Dot field\",\n  tags: [\"immersive\"],\n};\n\nconst copy = {\n  title: sample({ en: \"Every request, accounted for\", ko: \"모든 요청을 빠짐없이\" }),\n  body: sample({\n    en: \"Traces, logs and metrics on one grid, so the odd one out stands out.\",\n    ko: \"트레이스, 로그, 지표를 한 격자에. 튀는 하나가 바로 보인다.\",\n  }),\n};\n\n/**\n * A hero on the page's own background: the dots fill the section and part around a fine pointer. Behind the copy\n * a radial scrim of the surface color fades the dots out: without it, light dots under the body text measured\n * 4.3:1 in the dark theme.\n */\nconst Hero = () => (\n  <section className=\"relative isolate flex min-h-[28rem] w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-surface px-lg py-2xl\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">\n      <DotField />\n    </EffectCanvas>\n    <div className=\"flex max-w-(--container-sm) flex-col items-center gap-md bg-radial from-surface from-40% to-transparent to-75% px-2xl py-xl text-center\">\n      <h1 className=\"text-display-md font-semibold text-fg\">{copy.title}</h1>\n      <p className=\"text-body-lg text-fg\">{copy.body}</p>\n    </div>\n  </section>\n);\n\nexport const Default = { render: () => <Hero /> };\n\n/** Under reduced motion the wave holds its still and the dots do not move for the pointer. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Hero />\n    </div>\n  ),\n};\n\nconst Panel = (props: { children: ReactNode }) => (\n  <div className=\"relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface\">\n    <EffectCanvas className=\"absolute inset-0\">{props.children}</EffectCanvas>\n  </div>\n);\n\n/** `spacing={12}`: a fine screen of small dots, like a halftone. */\nexport const Fine = {\n  render: () => (\n    <Panel>\n      <DotField spacing={12} size={0.16} />\n    </Panel>\n  ),\n};\n\n/** `spacing={44}` and larger dots: a coarse, graphic grid with a wide pointer clearing. */\nexport const Coarse = {\n  render: () => (\n    <Panel>\n      <DotField spacing={44} size={0.18} falloff={0.45} push={1} />\n    </Panel>\n  ),\n};\n\n/** `wave={1}`: the swell runs strongly through the grid, the dots nearest the crest take the accent. */\nexport const Breathing = {\n  render: () => (\n    <Panel>\n      <DotField wave={1} speed={0.8} />\n    </Panel>\n  ),\n};\n\n/** Three colors: resting dots in the line color, the wave and the pointer's rim through info to primary. */\nexport const ThreeColors = {\n  render: () => (\n    <Panel>\n      <DotField colors={[\"--color-line-strong\", \"--color-info\", \"--color-primary\"]} wave={0.7} />\n    </Panel>\n  ),\n};\n\n/** The dots grow in as the canvas first shows. */\nexport const GrowOnIntro = {\n  render: () => (\n    <Panel>\n      <DotField size={{ bind: \"intro\", duration: \"slow\", to: [0.04, 0.12] }} />\n    </Panel>\n  ),\n};\n\n/** The wave rises as the canvas passes through the viewport. */\nexport const ScrollBound = {\n  render: () => (\n    <Panel>\n      <DotField wave={{ bind: \"scroll\", to: [0, 1] }} />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "dotField",
+        "DotField"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "점 격자",
+          "description": "포인터 주위로 비켜나는 점 격자"
+        }
+      },
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "technical",
+          "minimal",
+          "playful",
+          "precise"
+        ],
+        "bindable": {
+          "size": [
+            "scroll",
+            "intro"
+          ],
+          "push": [
+            "scroll",
+            "intro"
+          ],
+          "wave": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "color.oklab"
+        ]
+      }
+    }
+  }
+}

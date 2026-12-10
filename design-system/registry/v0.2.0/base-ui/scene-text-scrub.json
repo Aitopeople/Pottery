@@ -1,0 +1,54 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "scene-text-scrub",
+  "type": "registry:ui",
+  "title": "Scene: text scrub",
+  "description": "A sentence whose words turn from muted to full text color as the page scrolls; read as written",
+  "dependencies": [],
+  "registryDependencies": [
+    "scroll-scene",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "recipes/scene-text-scrub.tsx",
+      "type": "registry:ui",
+      "target": "recipes/scene-text-scrub.tsx",
+      "content": "import type * as React from \"react\";\nimport { SceneLayer, SceneStage, ScrollScene } from \"@/components/ui/recipes/scroll-scene\";\nimport { cn } from \"@/lib/utils\";\n\ntype Heading = \"h1\" | \"h2\" | \"h3\" | \"p\";\n\nexport interface TextScrubProps extends Omit<React.ComponentProps<\"div\">, \"id\" | \"children\"> {\n  /** The scene's id. */\n  id: string;\n  /** The sentence, as plain text. Assistive technology reads it as written. */\n  text: string;\n  /** The element the sentence is. Default `h2`. */\n  as?: Heading;\n  /** How far the page scrolls through the scene. Default `\"250vh\"`. */\n  length?: string;\n  /** Classes for the sentence (size, width). */\n  textClassName?: string;\n}\n\n/** Words and the spaces between them, in order; spaces stay as they were written. */\nexport function splitWords(text: string): { word: string; space: boolean }[] {\n  return text\n    .split(/(\\s+)/)\n    .filter((part) => part.length > 0)\n    .map((part) => ({ word: part, space: /^\\s+$/.test(part) }));\n}\n\n/**\n * Word `i` of `n`: when it turns from the muted token to the text token, within 10–85 % of the scene's\n * progress, each word overlapping the next a little.\n */\nexport function wordRange(i: number, n: number): [number, number] {\n  const span = 0.75 / Math.max(1, n);\n  const start = 0.1 + i * span;\n  return [start, Math.min(0.85, start + span * 1.5)];\n}\n\n/**\n * A sentence on a pinned stage whose words go from a muted token to the text token as the page scrolls. The\n * color change is an opacity crossfade between two copies of each word (CSS scroll timelines move only\n * `transform`, `opacity` and `filter`). The words are hidden from assistive technology; a visually hidden\n * copy of the sentence is its accessible text, as written. Under reduced motion every word is in the text\n * token.\n */\nexport function TextScrub({ id, text, as: Tag = \"h2\", length = \"250vh\", textClassName, className, ...props }: TextScrubProps) {\n  const parts = splitWords(text);\n  const words = parts.filter((p) => !p.space).length;\n  let index = 0;\n  return (\n    <ScrollScene id={id} length={length} className={className} {...props}>\n      <SceneStage className=\"flex items-center justify-center\">\n        <div className=\"p-lg\">\n        <Tag className={cn(\"text-display-md text-fg\", textClassName)}>\n          <span className=\"sr-only\">{text}</span>\n          <span aria-hidden=\"true\">\n            {parts.map((part, k) => {\n              if (part.space) return part.word;\n              const range = wordRange(index++, words);\n              return (\n                <span key={k} className=\"relative text-fg-subtle\">\n                  {part.word}\n                  <SceneLayer as=\"span\" range={range} from={{ opacity: 0 }} to={{ opacity: 1 }} className=\"absolute inset-0\">\n                    <span className=\"text-fg\">{part.word}</span>\n                  </SceneLayer>\n                </span>\n              );\n            })}\n          </span>\n        </Tag>\n        </div>\n      </SceneStage>\n    </ScrollScene>\n  );\n}\n"
+    },
+    {
+      "path": "recipes/scene-text-scrub.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/scene-text-scrub.stories.tsx",
+      "content": "import { sample } from \"@/lib/sample\";\nimport { TextScrub } from \"./scene-text-scrub\";\n\nexport default {\n  title: \"Recipes/Scene: text scrub\",\n  tags: [\"immersive\"],\n};\n\nconst sentence = () =>\n  sample({\n    en: \"We make tools for people who make things, and we make them to last.\",\n    ko: \"우리는 무언가를 만드는 사람들을 위한 도구를 만들고, 오래 쓰도록 만든다.\",\n  });\n\nconst Scene = () => (\n  <div className=\"bg-surface\">\n    <TextScrub id=\"manifesto\" text={sentence()} textClassName=\"md:w-3/5\" />\n    <div className=\"flex justify-center p-lg\">\n      <a href=\"#about\" className=\"text-body-lg text-primary underline\">\n        {sample({ en: \"About us\", ko: \"회사 소개\" })}\n      </a>\n    </div>\n  </div>\n);\n\nexport const Default = { render: () => <Scene /> };\n\n/** Scrolled through: the words turn from the muted token to the text token, one after another. */\nexport const Scrolled = {\n  render: () => <Scene />,\n  flow: () => [\n    { scroll: { to: { progress: 0 } } },\n    { scroll: { to: { progress: 0.25 } } },\n    { scroll: { to: { progress: 0.5 } } },\n    { scroll: { to: { progress: 0.75 } } },\n    { scroll: { to: { progress: 1 } } },\n  ],\n};\n\n/** Keyboard scrolling drives the scene (Page Down, Space, End); Tab then reaches the link after it. */\nexport const Keyboard = {\n  render: () => <Scene />,\n  flow: () => [{ scroll: { to: { progress: 0.5 }, by: \"keyboard\" } }, { press: \"Tab\" }],\n};\n\n/** Reduced motion: the whole sentence in the text token at once. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Scene />\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "splitWords",
+        "wordRange",
+        "TextScrub"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "장면: 글자 스크럽",
+          "description": "스크롤하면 문장의 단어가 흐린 색에서 본문 색으로 바뀐다. 보조 기술은 문장을 쓴 그대로 읽는다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    }
+  }
+}

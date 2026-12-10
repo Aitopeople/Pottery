@@ -1,0 +1,54 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "scene-stack",
+  "type": "registry:ui",
+  "title": "Scene: stack",
+  "description": "Cards stack as the page scrolls; the ones behind scale down and darken",
+  "dependencies": [],
+  "registryDependencies": [
+    "scroll-scene",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "recipes/scene-stack.tsx",
+      "type": "registry:ui",
+      "target": "recipes/scene-stack.tsx",
+      "content": "import * as React from \"react\";\nimport { isKeyboardFocus, SceneLayer, SceneStage, ScrollScene, scrollToSceneProgress } from \"@/components/ui/recipes/scroll-scene\";\nimport { cn } from \"@/lib/utils\";\n\nexport interface SceneStackProps extends Omit<React.ComponentProps<\"div\">, \"id\" | \"children\"> {\n  /** The scene's id. */\n  id: string;\n  /** The cards, in order: `StackCard`s (or any element). The first is on the stage when the scene starts. */\n  children: React.ReactNode;\n  /** How far the page scrolls through the scene. Default: one viewport per card. */\n  length?: string;\n}\n\n/** One card's progress range: card `i` of `n` slides in over `[(i-1)/(n-1), i/(n-1)]`. */\nexport function cardRange(i: number, n: number): [number, number] {\n  if (n < 2) return [0, 1];\n  return [Math.max(0, (i - 1) / (n - 1)), Math.min(1, i / (n - 1))];\n}\n\n/**\n * Cards that stack as the page scrolls: each slides up over the one before, which scales down and darkens\n * behind it (a token overlay's opacity). All of it is `SceneLayer` transform and opacity. Focusing a card's\n * content from the keyboard scrolls to the point where that card is on top. Under reduced motion the cards\n * are a plain list at rest.\n */\nexport function SceneStack({ id, children, length, className, onFocus, ...props }: SceneStackProps) {\n  const cards = React.Children.toArray(children);\n  const n = cards.length;\n  const handleFocus = (e: React.FocusEvent<HTMLDivElement>) => {\n    onFocus?.(e);\n    const card = e.target.closest<HTMLElement>(\"[data-stack-index]\");\n    if (!card || e.currentTarget.dataset.layout !== \"scene\" || !isKeyboardFocus(e.target)) return;\n    scrollToSceneProgress(e.currentTarget, cardRange(Number(card.dataset.stackIndex), n)[1]);\n  };\n  return (\n    <ScrollScene id={id} length={length ?? `${Math.max(2, n) * 100}vh`} onFocus={handleFocus} className={className} {...props}>\n      <SceneStage>\n        {cards.map((card, i) => {\n          const behind = i < n - 1;\n          const next = cardRange(i + 1, n);\n          return (\n            // Slides in from below the stage; the first card is there from the start.\n            <SceneLayer\n              key={i}\n              data-stack-index={i}\n              range={cardRange(i, n)}\n              from={i === 0 ? {} : { y: \"100svh\" }}\n              to={i === 0 ? {} : { y: 0 }}\n              className=\"absolute inset-0\"\n            >\n              <div className=\"flex size-full items-center justify-center p-lg\">\n                {/* Pushed back while the next card slides over it; at rest under reduced motion. */}\n                <SceneLayer range={next} rest=\"from\" from={behind ? { scale: 1 } : {}} to={behind ? { scale: 0.9 } : {}} className=\"relative w-full md:w-3/5\">\n                  {card}\n                  {behind && (\n                    <SceneLayer aria-hidden=\"true\" range={next} rest=\"from\" from={{ opacity: 0 }} to={{ opacity: 1 }} className=\"pointer-events-none absolute inset-0\">\n                      <div className=\"size-full rounded-lg bg-overlay\" />\n                    </SceneLayer>\n                  )}\n                </SceneLayer>\n              </div>\n            </SceneLayer>\n          );\n        })}\n      </SceneStage>\n    </ScrollScene>\n  );\n}\n\n/** A card on the stack: a surface with the design system's radius and shadow. */\nexport function StackCard({ className, ...props }: React.ComponentProps<\"article\">) {\n  return <article data-slot=\"stack-card\" className={cn(\"flex flex-col gap-sm rounded-lg bg-surface p-xl shadow-lg\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "recipes/scene-stack.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/scene-stack.stories.tsx",
+      "content": "import { sample } from \"@/lib/sample\";\nimport { SceneStack, StackCard } from \"./scene-stack\";\n\nexport default {\n  title: \"Recipes/Scene: stack\",\n  tags: [\"immersive\"],\n};\n\nconst cards = () => [\n  { id: \"draft\", title: sample({ en: \"Draft together\", ko: \"함께 초안 쓰기\" }), body: sample({ en: \"Everyone edits the same page, live.\", ko: \"모두가 같은 페이지를 실시간으로 고친다.\" }) },\n  { id: \"review\", title: sample({ en: \"Review in place\", ko: \"제자리에서 검토\" }), body: sample({ en: \"Comments sit next to the line they are about.\", ko: \"댓글이 해당 줄 옆에 붙는다.\" }) },\n  { id: \"publish\", title: sample({ en: \"Publish when ready\", ko: \"준비되면 게시\" }), body: sample({ en: \"One click, and the page is live for readers.\", ko: \"한 번 누르면 독자에게 공개된다.\" }) },\n];\n\nconst Stack = () => (\n  <div className=\"bg-surface-muted\">\n    <SceneStack id=\"features\">\n      {cards().map((c) => (\n        <StackCard key={c.id}>\n          <h3 className=\"text-heading-lg text-fg\">{c.title}</h3>\n          <p className=\"text-body-lg text-fg-subtle\">{c.body}</p>\n          <a href={`#${c.id}`} className=\"text-body-md text-primary underline\">\n            {sample({ en: \"Learn more\", ko: \"더 알아보기\" })}\n          </a>\n        </StackCard>\n      ))}\n    </SceneStack>\n  </div>\n);\n\nexport const Default = { render: () => <Stack /> };\n\n/** Scrolled through: each card slides over the last, which scales down and darkens behind it. */\nexport const Scrolled = {\n  render: () => <Stack />,\n  flow: () => [\n    { scroll: { to: { progress: 0 } } },\n    { scroll: { to: { progress: 0.25 } } },\n    { scroll: { to: { progress: 0.5 } } },\n    { scroll: { to: { progress: 0.75 } } },\n    { scroll: { to: { progress: 1 } } },\n  ],\n};\n\n/** Tab through the cards' links: each focused card is brought to the top of the stack. */\nexport const Keyboard = {\n  render: () => <Stack />,\n  flow: () => [{ press: \"Tab\" }, { press: \"Tab\" }, { press: \"Tab\" }],\n};\n\n/** Reduced motion: the cards as a plain list, none scaled or darkened. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Stack />\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "cardRange",
+        "SceneStack",
+        "StackCard"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "장면: 쌓이는 카드",
+          "description": "스크롤하면 카드가 차례로 쌓이고 뒤에 깔린 카드는 작아지며 어두워진다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    }
+  }
+}

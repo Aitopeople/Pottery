@@ -1,0 +1,65 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "bloom",
+  "type": "registry:ui",
+  "title": "Bloom",
+  "description": "A soft glow spilling from the bright parts of the layers below",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects",
+    "tone"
+  ],
+  "files": [
+    {
+      "path": "effects/bloom.ts",
+      "type": "registry:ui",
+      "target": "effects/bloom.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Bloom: light from the bright parts of the layers below spills into their surroundings. The layers below\n * render to a mipmapped texture (one extra pass, the gather's); two trilinear reads of its mip chain, two\n * levels apart, make a wide soft blur without any blur pass. Each read blends two neighbouring levels, so the\n * two cover four: mip levels 3–6 of the full-resolution texture, which are levels 2–5 of a half-resolution\n * field (the plan's bloom). `radius` moves both reads up by up to a level and a half. The threshold applies\n * to the summed glow (the field cannot be thresholded before its mipmaps are built, in one gather), with a\n * soft knee; the glow is added in linear light. Spec: effect.md.\n */\nexport const bloom = defineEffect({\n  name: \"bloom\",\n  kind: \"gather\",\n  tier: \"T2\",\n  description: { en: \"A soft glow spilling from the bright parts of the layers below\", ko: \"아래 레이어의 밝은 부분에서 번져 나오는 부드러운 빛\" },\n  mood: [\"glow\", \"dreamy\", \"cinematic\", \"neon\"],\n  props: {\n    intensity: { type: \"number\", default: 1, range: [0, 3], step: 0.05, bindable: [\"scroll\", \"intro\", \"pointer\"] },\n    threshold: { type: \"number\", default: 0.1, range: [0, 1], step: 0.01 },\n    radius: { type: \"number\", default: 0.5, range: [0, 1], step: 0.05 },\n  },\n  uses: [],\n  glsl: /* glsl */ `\n// Mip level 3 of the full-resolution input is level 2 of a half-resolution field.\nconst float FIRST_LOD = 3.0;\nconst float KNEE = 0.1;\n\nvec4 effect(Ctx c, sampler2D below) {\n  vec4 sharp = texture(below, c.uv);\n  // Each mip level is a wider box blur of the same light, so the levels are summed, not averaged: averaging\n  // them would divide a small light source's glow by the area it spreads over and leave nothing to see. A read\n  // between two levels blends them, so two reads two levels apart stand for four levels, each counted twice.\n  // A read of the mip chain is the costly part on a CPU renderer: two measured a quarter less than four.\n  float lod = FIRST_LOD + 1.5 * p_radius;\n  vec3 glow = 2.0 * (textureLod(below, c.uv, lod).rgb + textureLod(below, c.uv, lod + 2.0).rgb);\n  // The threshold applies to the summed glow with a quadratic soft knee: nothing below threshold - KNEE,\n  // a smooth start, then everything above the threshold. No ring where the glow crosses it.\n  float l = dot(glow, vec3(0.2126, 0.7152, 0.0722));\n  float soft = clamp(l - p_threshold + KNEE, 0.0, 2.0 * KNEE);\n  float keep = max(soft * soft / (4.0 * KNEE), l - p_threshold) / max(l, 1e-4);\n  glow *= keep * p_intensity * 0.5;\n  // Light adds. Where the layers below are transparent, the glow still shows, as light over the page.\n  float a = clamp(sharp.a + max(max(glow.r, glow.g), glow.b) * (1.0 - sharp.a), 0.0, 1.0);\n  return vec4(sharp.rgb + glow, a);\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<Bloom intensity={1} />` inside `<EffectCanvas>`, above the layers that glow. */\nexport const Bloom = layer(bloom);\n"
+    },
+    {
+      "path": "effects/bloom.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/bloom.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { Tone } from \"@/components/ui/effects/tone\";\nimport { Bloom } from \"./bloom\";\n\n// Decorative panels: the bloom spreads light from bright dots drawn under a heading on a card.\nexport default {\n  title: \"Effects/Bloom\",\n  tags: [\"immersive\"],\n};\n\n// Small bright dots on a base that is dark in both themes (the darker of two surface tokens), so only the dots glow. A filter changes what is below it, so the stories draw this field first.\nconst field = defineEffect({\n  name: \"bloom-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the bloom stories\", ko: \"bloom 스토리용 테스트 필드\" },\n  props: { colors: { type: \"colors\", default: [\"--color-surface-inverse\", \"--color-graphic-2\", \"--color-graphic-3\", \"--color-surface\"], min: 4, max: 4 } },\n  uses: [\"coord.aspect\", \"color.oklab\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = coord_aspect(c.uv, c.aspect);\n  // The darker of surface-inverse and surface is the base in either theme.\n  vec3 lab = p_colors[0].x < p_colors[3].x ? p_colors[0].xyz : p_colors[3].xyz;\n  // Eight dots above and below the middle, where the heading's card does not cover them.\n  for (int i = 0; i < 8; i++) {\n    float k = float(i);\n    vec2 o = vec2(-0.75 + 0.214 * k, (i % 2 == 0 ? 0.3 : -0.3) + 0.05 * sin(k * 2.1 + c.time * 0.5));\n    float d = length(p - o);\n    lab = mix(lab, p_colors[1 + i % 2].xyz, 1.0 - smoothstep(0.04, 0.05, d));\n  }\n  return vec4(color_oklabToLinear(lab), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\nconst heading = sample({ en: \"Light spills from the bright parts\", ko: \"밝은 곳에서 빛이 번진다\" });\n\n/** The field and the filter fill a panel; the heading sits on a card in front, as a hero's title would. */\nfunction Stage({ children }: { children: ReactNode }) {\n  return (\n    <section className=\"relative isolate flex aspect-16/9 w-full items-center justify-center overflow-hidden rounded-lg bg-surface-subtle p-lg\">\n      <EffectCanvas className=\"absolute inset-0\">\n        <Field />\n        {children}\n      </EffectCanvas>\n      <h2 className=\"relative rounded-md bg-surface px-md py-sm text-center text-heading-lg text-fg\">{heading}</h2>\n    </section>\n  );\n}\n\n/** The default: a soft glow around the dots, threshold 0.1, intensity 1. */\nexport const Default = {\n  render: () => (\n    <Stage>\n      <Bloom />\n    </Stage>\n  ),\n};\n\n/** `radius` 1: the glow reaches almost three times as far as at 0. */\nexport const Wide = {\n  render: () => (\n    <Stage>\n      <Bloom radius={1} intensity={1.4} />\n    </Stage>\n  ),\n};\n\n/** A low threshold and high intensity: everything bright glows hard. */\nexport const Strong = {\n  render: () => (\n    <Stage>\n      <Bloom threshold={0.02} intensity={2.5} />\n    </Stage>\n  ),\n};\n\n/** Bloom with `tone` above it: the added light is brought back with ACES instead of clipping. */\nexport const ToneMapped = {\n  render: () => (\n    <Stage>\n      <Bloom intensity={2} />\n      <Tone tonemap=\"aces\" exposure={0.3} />\n    </Stage>\n  ),\n};\n\n/** The glow rises over the canvas's first 2.4 s on screen. */\nexport const IntroGlow = {\n  render: () => (\n    <Stage>\n      <Bloom intensity={{ bind: \"intro\", duration: \"slow\", to: [0, 1.5] }} />\n    </Stage>\n  ),\n};\n\n/** Under reduced motion the canvas shows its still and never moves on its own. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Stage>\n        <Bloom />\n      </Stage>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "bloom",
+        "Bloom"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "블룸",
+          "description": "아래 레이어의 밝은 부분에서 번져 나오는 부드러운 빛"
+        }
+      },
+      "effect": {
+        "kind": "gather",
+        "tier": "T2",
+        "passes": 2,
+        "mood": [
+          "glow",
+          "dreamy",
+          "cinematic",
+          "neon"
+        ],
+        "bindable": {
+          "intensity": [
+            "scroll",
+            "intro",
+            "pointer"
+          ]
+        },
+        "uses": []
+      }
+    }
+  }
+}

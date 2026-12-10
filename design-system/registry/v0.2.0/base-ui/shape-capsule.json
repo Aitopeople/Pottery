@@ -1,0 +1,78 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "shape-capsule",
+  "type": "registry:ui",
+  "title": "Shape: capsule",
+  "description": "A thick segment with round ends as a signed distance: pills, strokes, a bar that grows",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/shape-capsule.ts",
+      "type": "registry:ui",
+      "target": "effects/shape-capsule.ts",
+      "content": "import { anchorPreprocess, defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * A thick segment with round ends as a signed distance: pills, strokes, a bar that grows. A shape layer returns the signed distance in CSS px (negative inside); the canvas turns it into a\n * one-device-pixel antialiased edge. Drawn on its own it is white coverage: use it as another layer's `mask`, as a\n * material's `shape`, or combine it with another shape through `with` (smooth union, subtraction, intersection).\n * Spec: effect.md.\n */\nexport const shapeCapsule = defineEffect({\n  name: \"shape-capsule\",\n  kind: \"shape\",\n  tier: \"T1\",\n  description: { en: \"A thick segment with round ends as a signed distance: pills, strokes, a bar that grows\", ko: \"부호 거리로 그린 끝이 둥근 두꺼운 선분. 알약, 획, 자라는 막대\" },\n  mood: [\"geometric\", \"mask\"],\n  props: {\n    from: { type: \"vec2\", default: [0.3, 0.5], bindable: [\"pointer\", \"scroll\", \"intro\"] },\n    to: { type: \"vec2\", default: [0.7, 0.5], bindable: [\"pointer\", \"scroll\", \"intro\"] },\n    radius: { type: \"number\", default: 0.08, range: [0, 2048], step: 0.01, bindable: [\"scroll\", \"intro\"] },\n    units: {\n      type: \"enum\",\n      options: [\"uv\", \"px\", \"anchor\"],\n      default: \"uv\",\n      description: {\n        en: \"uv: positions 0–1 over the canvas (y up), sizes as fractions of its shorter side. px: CSS px from the canvas's bottom-left. anchor: the same as uv over the box of the element marked data-effect-anchor=\\\"<id>\\\"\",\n        ko: \"uv: 캔버스 위 0–1 위치(y 위쪽), 크기는 짧은 변에 대한 비율. px: 캔버스 왼쪽 아래 기준 CSS px. anchor: data-effect-anchor=\\\"<id>\\\"가 붙은 요소의 상자 위에서 uv와 같다\",\n      },\n    },\n    with: { type: \"shape\", description: { en: \"Another shape layer's id to combine with\", ko: \"합칠 다른 shape 레이어의 id\" } },\n    combine: { type: \"enum\", options: [\"union\", \"subtract\", \"intersect\"], default: \"union\" },\n    smooth: { type: \"number\", default: 0, range: [0, 400], step: 1, bindable: [\"scroll\", \"intro\"], description: { en: \"Blend width of the combination in CSS px (smin); 0 is a hard edge\", ko: \"합치는 경계의 폭(CSS px, smin). 0이면 딱 떨어진다\" } },\n  },\n  uses: [\"sdf.capsule\", \"sdf.smin\"],\n  extra: { frame: { type: \"vec4\" } },\n  preprocess: anchorPreprocess,\n  glsl: /* glsl */ `\n// Positions and sizes are read in a frame: the canvas (uv), canvas px, or the anchored element's box.\nvec4 frame(Ctx c) {\n  return p_units == 2 && x_frame.z > 0.0 ? x_frame : vec4(0.0, 0.0, c.res);\n}\nvec2 place(Ctx c, vec2 v) {\n  vec4 f = frame(c);\n  return p_units == 1 ? v : f.xy + v * f.zw;\n}\nvec2 extent(Ctx c, vec2 v) {\n  vec4 f = frame(c);\n  return p_units == 1 ? v : v * f.zw;\n}\nfloat measure(Ctx c, float v) {\n  vec4 f = frame(c);\n  return p_units == 1 ? v : v * min(f.z, f.w);\n}\n// With another shape: union, subtraction or intersection, smoothed over p_smooth px.\nfloat combine(Ctx c, float d) {\n  float o = p_with(c);\n  if (o > 1e4) return d;\n  float k = max(p_smooth, 1e-3);\n  if (p_combine == 0) return sdf_smin(d, o, k);\n  if (p_combine == 1) return -sdf_smin(-d, o, k);\n  return -sdf_smin(-d, -o, k);\n}\n\nfloat effect(Ctx c) {\n  return combine(c, sdf_capsule(c.px, place(c, p_from), place(c, p_to), measure(c, p_radius)));\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<ShapeCapsule id=\"…\" visible={false} />` inside `<EffectCanvas>`, named by another layer's `mask` or `shape`. */\nexport const ShapeCapsule = layer(shapeCapsule);\n"
+    },
+    {
+      "path": "effects/shape-capsule.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/shape-capsule.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { ShapeCapsule } from \"./shape-capsule\";\n\n// A shape draws nothing worth seeing on its own: these stories cut a slow color field with it (`mask`).\nexport default {\n  title: \"Effects/Shape: capsule\",\n  tags: [\"immersive\"],\n};\n\n// Two token colors sliding along x, so a stroke shows its length.\nconst field = defineEffect({\n  name: \"shape-capsule-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the shape-capsule stories\", ko: \"shape-capsule 스토리용 테스트 필드\" },\n  props: { colors: { type: \"colors\", default: [\"--color-primary\", \"--color-graphic-2\"], min: 2, max: 2 } },\n  uses: [\"coord.aspect\", \"color.oklab\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = coord_aspect(c.uv, c.aspect);\n  float t = 0.5 + 0.5 * sin(p.x * 4.0 - c.time * 0.8);\n  return vec4(color_oklabToLinear(mix(p_colors[0].xyz, p_colors[1].xyz, t)), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\nconst Panel = (props: { children: ReactNode }) => (\n  <div className=\"relative h-[18rem] w-full overflow-hidden rounded-xl bg-surface-subtle\">\n    <EffectCanvas className=\"absolute inset-0\">{props.children}</EffectCanvas>\n  </div>\n);\n\n/** The default pill: from 0.3 to 0.7 across the middle, radius 0.08 of the shorter side. */\nexport const Default = {\n  render: () => (\n    <Panel>\n      <ShapeCapsule id=\"pill\" visible={false} />\n      <Field mask=\"pill\" />\n    </Panel>\n  ),\n};\n\n/** Under reduced motion the field stops on its still; the pill is unchanged. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Panel>\n        <ShapeCapsule id=\"pill\" visible={false} />\n        <Field mask=\"pill\" />\n      </Panel>\n    </div>\n  ),\n};\n\n/** A diagonal stroke: any two points, so a capsule draws a line segment of any angle. */\nexport const Stroke = {\n  render: () => (\n    <Panel>\n      <ShapeCapsule id=\"stroke\" visible={false} from={[0.2, 0.2]} to={[0.8, 0.8]} radius={0.03} />\n      <Field mask=\"stroke\" />\n    </Panel>\n  ),\n};\n\n/** A thin line that swells into a wide band as the canvas passes through the viewport: `radius` bound to scroll. */\nexport const ScrollBound = {\n  render: () => (\n    <Panel>\n      <ShapeCapsule id=\"bar\" visible={false} from={[0.15, 0.5]} to={[0.85, 0.5]} radius={{ bind: \"scroll\", to: [0.01, 0.3] }} />\n      <Field mask=\"bar\" />\n    </Panel>\n  ),\n};\n\n/** Two crossed capsules joined with a 15 px `smooth` union: a soft plus. */\nexport const Plus = {\n  render: () => (\n    <Panel>\n      <ShapeCapsule id=\"v\" visible={false} from={[0.5, 0.25]} to={[0.5, 0.75]} radius={0.06} />\n      <ShapeCapsule id=\"plus\" visible={false} from={[0.36, 0.5]} to={[0.64, 0.5]} radius={0.06} with=\"v\" smooth={15} />\n      <Field mask=\"plus\" />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "shapeCapsule",
+        "ShapeCapsule"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "도형: 캡슐",
+          "description": "부호 거리로 그린 끝이 둥근 두꺼운 선분. 알약, 획, 자라는 막대"
+        }
+      },
+      "effect": {
+        "kind": "shape",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "geometric",
+          "mask"
+        ],
+        "bindable": {
+          "from": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "to": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "radius": [
+            "scroll",
+            "intro"
+          ],
+          "smooth": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "sdf.capsule",
+          "sdf.smin"
+        ]
+      }
+    }
+  }
+}

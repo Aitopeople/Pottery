@@ -1,0 +1,53 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "section-tone-shift",
+  "type": "registry:ui",
+  "title": "Section tone shift",
+  "description": "Background tokens and an effect's palette shift to the next section's as the boundary passes",
+  "dependencies": [],
+  "registryDependencies": [
+    "scroll-scene",
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "recipes/section-tone-shift.tsx",
+      "type": "registry:ui",
+      "target": "recipes/section-tone-shift.tsx",
+      "content": "import * as React from \"react\";\nimport { SceneLayer, ScrollScene } from \"@/components/ui/recipes/scroll-scene\";\nimport type { Binding } from \"@/lib/effects\";\n\ntype ScrollBinding = Extract<Binding, { bind: \"scroll\" }>;\n\n/**\n * The backdrop sticks behind both sections (a sticky viewport-high block that takes no room), so the tone\n * change happens where the reader is looking. Under reduced motion, and in the server's HTML, there is no\n * backdrop: each section paints its own surface.\n */\nconst STYLES = `[data-tone-backdrop] { position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; overflow: clip; }\n[data-tone-section] { position: relative; }\n[data-slot=\"scroll-scene\"][data-layout=\"list\"] [data-tone-backdrop] { display: none; }\n[data-slot=\"scroll-scene\"][data-layout=\"list\"] [data-tone-section] { background: var(--color-surface); }`;\n\nexport interface SectionToneShiftProps extends Omit<React.ComponentProps<\"div\">, \"id\" | \"children\"> {\n  /** The scene's id. */\n  id: string;\n  /** The first section, in the page's color scheme. */\n  first: React.ReactNode;\n  /** The next section, in `scheme`: its tokens (text, surface, effect colors) are that scheme's. */\n  second: React.ReactNode;\n  /** The next section's color scheme. Default `dark`. */\n  scheme?: \"light\" | \"dark\";\n  /**\n   * An effect behind both sections, given a scroll binding that goes 0→1 across the boundary: bind a mix\n   * between the first and the second palette to it. Its text contrast is checked over every frame.\n   */\n  effect?: (mix: ScrollBinding) => React.ReactNode;\n}\n\n/**\n * The progress range (of a passing scene) over which the boundary between the sections moves from 65 % to\n * 35 % of the viewport's height: the tone change, centered on the boundary crossing the middle.\n */\nexport function toneRange(firstHeight: number, totalHeight: number, viewport: number): [number, number] {\n  const span = Math.max(1, totalHeight + viewport);\n  const at = (f: number) => Math.min(1, Math.max(0, (firstHeight + (1 - f) * viewport) / span));\n  return [at(0.65), at(0.35)];\n}\n\n/**\n * Two sections whose background tokens, and an optional effect's palette, interpolate from the first's to\n * the next's as the boundary crosses the viewport. The surface crossfades (opacity) under a sticky backdrop;\n * the next section switches color scheme, so its text tokens are right from the start. Under reduced motion\n * each section shows its own surface with no crossfade.\n */\nexport function SectionToneShift({ id, first, second, scheme = \"dark\", effect, className, ...props }: SectionToneShiftProps) {\n  const root = React.useRef<HTMLDivElement>(null);\n  const [range, setRange] = React.useState<[number, number]>([0.4, 0.6]);\n  // Measured on mount and on resize, never in a frame.\n  React.useEffect(() => {\n    const el = root.current?.querySelector<HTMLElement>('[data-slot=\"scroll-scene\"]');\n    const firstEl = el?.querySelector<HTMLElement>('[data-tone-section=\"first\"]');\n    if (!el || !firstEl) return;\n    const measure = () => {\n      const next = toneRange(firstEl.offsetHeight, el.offsetHeight, window.innerHeight);\n      setRange((prev) => (prev[0] === next[0] && prev[1] === next[1] ? prev : next));\n    };\n    measure();\n    const ro = typeof ResizeObserver === \"function\" ? new ResizeObserver(measure) : null;\n    ro?.observe(el);\n    window.addEventListener(\"resize\", measure, { passive: true });\n    return () => {\n      ro?.disconnect();\n      window.removeEventListener(\"resize\", measure);\n    };\n  }, []);\n  const mix: ScrollBinding = { bind: \"scroll\", scene: id, from: range, to: [0, 1], ease: \"in-out\" };\n  return (\n    <div ref={root} className={className} {...props}>\n      <ScrollScene id={id} mode=\"pass\">\n        <style href=\"pottery-section-tone-shift\" precedence=\"default\">\n          {STYLES}\n        </style>\n        <div data-tone-backdrop=\"\">\n          <div className=\"absolute inset-0 bg-surface\" />\n          <SceneLayer range={range} from={{ opacity: 0 }} to={{ opacity: 1 }} className=\"absolute inset-0\">\n            <div data-color-scheme={scheme} className=\"size-full bg-surface\" />\n          </SceneLayer>\n          {effect?.(mix)}\n        </div>\n        <div data-tone-section=\"first\">{first}</div>\n        <div data-tone-section=\"second\" data-color-scheme={scheme}>\n          {second}\n        </div>\n      </ScrollScene>\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "recipes/section-tone-shift.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/section-tone-shift.stories.tsx",
+      "content": "import { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { SectionToneShift } from \"./section-tone-shift\";\n\nexport default {\n  title: \"Recipes/Section tone shift\",\n  tags: [\"immersive\"],\n};\n\n/**\n * A soft field for these stories: two colors of the first palette and two of the next, mixed by `mix`, which\n * takes the tone shift's scroll binding. Written for this file only.\n */\nconst Field = layer(\n  defineEffect({\n    name: \"section-tone-shift-story-field\",\n    kind: \"generator\",\n    tier: \"T1\",\n    description: { en: \"A soft field that blends from one palette to another\", ko: \"한 팔레트에서 다른 팔레트로 섞이는 부드러운 필드\" },\n    props: {\n      colors: { type: \"colors\", default: [\"--color-surface\", \"--color-primary-subtle\", \"--palette-neutral-90\", \"--palette-primary-80\"], min: 4, max: 4 },\n      mix: { type: \"number\", default: 0, range: [0, 1], bindable: [\"scroll\"] },\n    },\n    uses: [\"color.oklab\", \"noise.value2\"],\n    glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = c.uv * vec2(c.aspect, 1.0);\n  float n = noise_value2(p * 1.5 + vec2(c.seed, 2.0));\n  vec3 a = mix(p_colors[0].xyz, p_colors[1].xyz, n);\n  vec3 b = mix(p_colors[2].xyz, p_colors[3].xyz, n);\n  return vec4(color_oklabToLinear(mix(a, b, p_mix)), 1.0);\n}\n`,\n  }),\n);\n\nconst Section = (props: { title: string; body: string; link: string }) => (\n  <section className=\"flex min-h-svh items-center justify-center p-xl\">\n    {/* Each section's text on its own surface: the backdrop is between two tones during the shift. */}\n    <div className=\"flex flex-col items-center gap-sm rounded-lg bg-surface p-xl text-center shadow-md\">\n      <h2 className=\"text-display-md text-fg\">{props.title}</h2>\n      <p className=\"text-body-lg text-fg-subtle\">{props.body}</p>\n      <a href=\"#more\" className=\"text-body-md text-primary underline\">\n        {props.link}\n      </a>\n    </div>\n  </section>\n);\n\nconst Scene = (props: { effect?: boolean }) => (\n  <SectionToneShift\n    id=\"tones\"\n    effect={\n      props.effect\n        ? (mix) => (\n            <EffectCanvas scene=\"tones\" className=\"absolute inset-0\">\n              <Field mix={mix} />\n            </EffectCanvas>\n          )\n        : undefined\n    }\n    first={<Section title={sample({ en: \"By day\", ko: \"낮에는\" })} body={sample({ en: \"Bright rooms, open doors.\", ko: \"밝은 방, 열린 문.\" })} link={sample({ en: \"Day plans\", ko: \"낮 요금제\" })} />}\n    second={<Section title={sample({ en: \"By night\", ko: \"밤에는\" })} body={sample({ en: \"The same place, lit low.\", ko: \"같은 곳, 낮은 조명.\" })} link={sample({ en: \"Night plans\", ko: \"밤 요금제\" })} />}\n  />\n);\n\nexport const Default = { render: () => <Scene /> };\n\n/** With an effect behind both sections: its palette blends to the next section's at the boundary. */\nexport const WithEffect = { render: () => <Scene effect /> };\n\n/** Scrolled through: the surface (and the effect's palette) shifts to the dark section's as the boundary passes. */\nexport const Scrolled = {\n  render: () => <Scene effect />,\n  flow: () => [\n    { scroll: { to: { progress: 0 } } },\n    { scroll: { to: { progress: 0.25 } } },\n    { scroll: { to: { progress: 0.5 } } },\n    { scroll: { to: { progress: 0.75 } } },\n    { scroll: { to: { progress: 1 } } },\n  ],\n};\n\n/** Tab from the first section's link to the next: native focus scrolling, nothing in the way. */\nexport const Keyboard = {\n  render: () => <Scene effect />,\n  flow: () => [{ press: \"Tab\" }, { press: \"Tab\" }],\n};\n\n/** Reduced motion: each section on its own surface, no crossfade and no backdrop. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Scene effect />\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "toneRange",
+        "SectionToneShift"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "구획 톤 전환",
+          "description": "경계가 지나갈 때 배경 토큰과 이펙트 팔레트가 다음 구획의 것으로 바뀐다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    }
+  }
+}

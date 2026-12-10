@@ -1,0 +1,67 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "halftone",
+  "type": "registry:ui",
+  "title": "Halftone",
+  "description": "A printed dot screen over the layers below: ink on paper, the colors below, or CMYK",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/halftone.ts",
+      "type": "registry:ui",
+      "target": "effects/halftone.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Halftone: a rotated screen of cells, each with a round dot whose area matches the tone below. `ink` prints\n * dots of the ink color on the paper color, scaled between the two tokens' lightness so the image reads the\n * same in light and dark themes; `color` keeps the color below inside the dots and leaves the page showing\n * between them; `cmyk` separates the color into cyan, magenta, yellow and black screens at the classic angles\n * (15°, 75°, 0°, 45°, turned by `angle`) and prints them on white. Spec: effect.md.\n */\nexport const halftone = defineEffect({\n  name: \"halftone\",\n  kind: \"pointwise\",\n  tier: \"T1\",\n  description: { en: \"A printed dot screen over the layers below: ink on paper, the colors below, or CMYK\", ko: \"아래 레이어 위에 인쇄 망점을 얹는다. 종이 위 잉크, 아래 색 그대로, 또는 CMYK\" },\n  mood: [\"print\", \"retro\", \"editorial\", \"graphic\", \"comic\"],\n  props: {\n    mode: { type: \"enum\", options: [\"ink\", \"color\", \"cmyk\"], default: \"ink\", compileTime: true },\n    size: { type: \"number\", default: 8, range: [4, 40], step: 0.5, bindable: [\"scroll\", \"intro\"] },\n    angle: { type: \"number\", default: 45, range: [0, 90], step: 1 },\n    ink: { type: \"color\", default: \"--color-fg\" },\n    paper: { type: \"color\", default: \"--color-surface\" },\n  },\n  uses: [\"color.oklab\", \"finish.halftoneCell\"],\n  glsl: /* glsl */ `\nconst int INK = 0;\nconst int COLOR = 1;\n\n// The ink coverage of one screen at this pixel: a dot centered in its cell whose area is the coverage.\nfloat screen(Ctx c, float coverage, float degrees) {\n  vec4 cell = finish_halftoneCell(c.px, p_size, radians(degrees));\n  return finish_halftoneDot(cell.xy, clamp(coverage, 0.0, 1.0));\n}\n\nvec4 effect(Ctx c, vec4 below) {\n  if (below.a <= 0.0) return vec4(0.0);\n  vec3 straight = max(below.rgb / below.a, 0.0);\n  if (p_mode == INK) {\n    // Coverage runs from the paper's lightness (no ink) to the ink's (full ink), so the image keeps its\n    // light and dark parts whichever token is the darker one.\n    float l = color_linearToOklab(straight).x;\n    float lp = p_paper.x;\n    float li = p_ink.x;\n    float coverage = (l - lp) / (abs(li - lp) > 1e-3 ? li - lp : 1e-3);\n    float cover = screen(c, coverage, p_angle);\n    vec3 rgb = mix(color_oklabToLinear(p_paper.xyz), color_oklabToLinear(p_ink.xyz), cover);\n    return vec4(rgb * below.a, below.a);\n  }\n  if (p_mode == COLOR) {\n    // Dots of the color below; their area follows its lightness, so light areas get large dots.\n    float l = color_linearToOklab(straight).x;\n    float cover = screen(c, l, p_angle);\n    return below * cover;\n  }\n  // CMYK on white: separate in display (sRGB) terms, as print does, then multiply the inks.\n  vec3 s = clamp(color_linearToSrgb(straight), 0.0, 1.0);\n  float k = 1.0 - max(max(s.r, s.g), s.b);\n  vec3 cmy = k < 1.0 ? (1.0 - s - k) / (1.0 - k) : vec3(0.0);\n  float dc = screen(c, cmy.x, p_angle - 30.0);\n  float dm = screen(c, cmy.y, p_angle + 30.0);\n  float dy = screen(c, cmy.z, p_angle - 45.0);\n  float dk = screen(c, k, p_angle);\n  vec3 printed = vec3(1.0 - dc, 1.0 - dm, 1.0 - dy) * (1.0 - dk);\n  return vec4(color_srgbToLinear(printed) * below.a, below.a);\n}\n`,\n  still: { frame: 0 },\n  reveal: \"none\",\n});\n\n/** `<Halftone size={8} angle={45} />` inside `<EffectCanvas>`, above the layers it screens. */\nexport const Halftone = layer(halftone);\n"
+    },
+    {
+      "path": "effects/halftone.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/halftone.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { defineEffect, EffectCanvas, layer } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { Halftone } from \"./halftone\";\n\n// Decorative panels: the halftone screens a field drawn under a heading on a card.\nexport default {\n  title: \"Effects/Halftone\",\n  tags: [\"immersive\"],\n};\n\n// Two soft color blobs drifting over a base color, spanning dark to light, so tone changes show. A filter changes what is below it, so the stories draw this field first.\nconst field = defineEffect({\n  name: \"halftone-story-field\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"A test field for the halftone stories\", ko: \"halftone 스토리용 테스트 필드\" },\n  props: { colors: { type: \"colors\", default: [\"--color-surface-inverse\", \"--color-primary\", \"--color-graphic-2\"], min: 3, max: 3 } },\n  uses: [\"coord.aspect\", \"color.oklab\"],\n  glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = coord_aspect(c.uv, c.aspect);\n  vec2 a = vec2(-0.35 + 0.12 * sin(c.time * 0.5), 0.12 * cos(c.time * 0.4));\n  vec2 b = vec2(0.35 + 0.12 * cos(c.time * 0.3), -0.1 + 0.12 * sin(c.time * 0.6));\n  vec3 lab = mix(p_colors[0].xyz, p_colors[1].xyz, exp(-5.0 * dot(p - a, p - a)));\n  lab = mix(lab, p_colors[2].xyz, exp(-7.0 * dot(p - b, p - b)));\n  return vec4(color_oklabToLinear(lab), 1.0);\n}\n`,\n});\nconst Field = layer(field);\n\nconst heading = sample({ en: \"Printed with a dot screen\", ko: \"망점으로 찍은 인쇄\" });\n\n/** The field and the filter fill a panel; the heading sits on a card in front, as a hero's title would. */\nfunction Stage({ children }: { children: ReactNode }) {\n  return (\n    <section className=\"relative isolate flex aspect-16/9 w-full items-center justify-center overflow-hidden rounded-lg bg-surface-subtle p-lg\">\n      <EffectCanvas className=\"absolute inset-0\">\n        <Field />\n        {children}\n      </EffectCanvas>\n      <h2 className=\"relative rounded-md bg-surface px-md py-sm text-center text-heading-lg text-fg\">{heading}</h2>\n    </section>\n  );\n}\n\n/** The default: ink dots on paper (the foreground and surface tokens), 8 px cells at 45°. */\nexport const Default = {\n  render: () => (\n    <Stage>\n      <Halftone />\n    </Stage>\n  ),\n};\n\n/** `color`: dots keep the color below; the panel shows between them. */\nexport const ColorDots = {\n  render: () => (\n    <Stage>\n      <Halftone mode=\"color\" size={10} />\n    </Stage>\n  ),\n};\n\n/** `cmyk`: four screens at 15°, 75°, 0° and 45°, printed on white. */\nexport const Cmyk = {\n  render: () => (\n    <Stage>\n      <Halftone mode=\"cmyk\" size={7} />\n    </Stage>\n  ),\n};\n\n/** Large 18 px cells at 15°: a poster screen. */\nexport const Coarse = {\n  render: () => (\n    <Stage>\n      <Halftone size={18} angle={15} />\n    </Stage>\n  ),\n};\n\n/** Cells shrink from 24 px to 6 px as the canvas passes through the viewport. */\nexport const ScrollBound = {\n  render: () => (\n    <Stage>\n      <Halftone size={{ bind: \"scroll\", to: [24, 6] }} />\n    </Stage>\n  ),\n};\n\n/** Under reduced motion the canvas shows its still and never moves on its own. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Stage>\n        <Halftone />\n      </Stage>\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "halftone",
+        "Halftone"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "하프톤",
+          "description": "아래 레이어 위에 인쇄 망점을 얹는다. 종이 위 잉크, 아래 색 그대로, 또는 CMYK"
+        }
+      },
+      "effect": {
+        "kind": "pointwise",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "print",
+          "retro",
+          "editorial",
+          "graphic",
+          "comic"
+        ],
+        "bindable": {
+          "size": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "color.oklab",
+          "finish.halftoneCell"
+        ]
+      }
+    }
+  }
+}

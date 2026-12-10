@@ -1,0 +1,54 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "scene-shader",
+  "type": "registry:ui",
+  "title": "Scene: shader",
+  "description": "A pinned stage whose shader props follow scroll progress directly",
+  "dependencies": [],
+  "registryDependencies": [
+    "scroll-scene",
+    "effects",
+    "grain"
+  ],
+  "files": [
+    {
+      "path": "recipes/scene-shader.tsx",
+      "type": "registry:ui",
+      "target": "recipes/scene-shader.tsx",
+      "content": "import type * as React from \"react\";\nimport { Grain } from \"@/components/ui/effects/grain\";\nimport { SceneStage, ScrollScene } from \"@/components/ui/recipes/scroll-scene\";\nimport { EffectCanvas, type Binding, type Ease } from \"@/lib/effects\";\n\ntype ScrollBinding = Extract<Binding, { bind: \"scroll\" }>;\n\n/**\n * A prop bound to a scene's progress: `to` at the ends of `from` (default the whole scene), eased. For\n * `<ShaderScene layers>`: `<LightRays intensity={sceneBinding(\"glow\", [0.2, 1])} />`.\n */\nexport function sceneBinding(scene: string, to: [number, number], from: [number, number] = [0, 1], ease: Ease = \"linear\"): ScrollBinding {\n  return { bind: \"scroll\", scene, from, to, ease };\n}\n\nexport interface ShaderSceneProps extends Omit<React.ComponentProps<\"div\">, \"id\"> {\n  /** The scene's id: `sceneBinding(id, …)` and the canvas follow it. */\n  id: string;\n  /** Effect layers whose props take `sceneBinding(id, …)`: ray intensity, a ripple, a ramp's offset. */\n  layers: React.ReactNode;\n  /** Names the effect for assistive technology; leave out when it is decorative. */\n  label?: string;\n  /** Film grain over the effect, 0–0.3; 0 (default) adds none. Grain moves on its own and shows a pause control. */\n  grain?: number;\n  /** How far the page scrolls through the scene. Default `\"250vh\"`. */\n  length?: string;\n  /** What sits on the stage over the effect: put text on a surface, or check its contrast over every frame. */\n  children?: React.ReactNode;\n}\n\n/**\n * A pinned stage whose shader is driven directly by the scene's progress: the effect's props take scroll\n * bindings on this scene. The runtime reads `scrollY` once per frame and draws only while the page\n * scrolls. Under reduced motion the stage unpins and the canvas shows its end still.\n */\nexport function ShaderScene({ id, layers, label, grain = 0, length = \"250vh\", children, className, ...props }: ShaderSceneProps) {\n  return (\n    <ScrollScene id={id} length={length} className={className} {...props}>\n      <SceneStage>\n        <EffectCanvas scene={id} label={label} className=\"absolute inset-0\">\n          {layers}\n          {grain > 0 && <Grain amount={grain} />}\n        </EffectCanvas>\n        {children}\n      </SceneStage>\n    </ScrollScene>\n  );\n}\n"
+    },
+    {
+      "path": "recipes/scene-shader.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/scene-shader.stories.tsx",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\nimport { SceneLayer } from \"@/components/ui/recipes/scroll-scene\";\nimport { sample } from \"@/lib/sample\";\nimport { sceneBinding, ShaderScene } from \"./scene-shader\";\n\nexport default {\n  title: \"Recipes/Scene: shader\",\n  tags: [\"immersive\"],\n};\n\n/**\n * Rays for these stories: light fanning from above the stage over a two-color ramp. `intensity` and the\n * ramp's `offset` take scroll bindings. Written for this file only.\n */\nconst Rays = layer(\n  defineEffect({\n    name: \"scene-shader-story-rays\",\n    kind: \"generator\",\n    tier: \"T1\",\n    description: { en: \"Rays from above over a two-color ramp\", ko: \"두 색 램프 위로 위에서 퍼지는 빛줄기\" },\n    props: {\n      colors: { type: \"colors\", default: [\"--color-surface-inverse\", \"--color-primary\", \"--color-info\"], min: 3, max: 3 },\n      intensity: { type: \"number\", default: 1, range: [0, 1], bindable: [\"scroll\"] },\n      offset: { type: \"number\", default: 0, range: [0, 1], bindable: [\"scroll\"] },\n    },\n    uses: [\"color.oklab\"],\n    glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = (c.uv - vec2(0.5, 1.15)) * vec2(c.aspect, 1.0);\n  float a = atan(p.x, -p.y);\n  float rays = 0.5 + 0.5 * cos(a * 14.0 + p_offset * 3.1415927);\n  float light = clamp(rays * exp(-length(p) * 1.2) * p_intensity * 1.4, 0.0, 1.0);\n  vec3 base = mix(p_colors[0].xyz, p_colors[1].xyz, clamp(0.25 + 0.5 * p_offset - 0.3 * c.uv.y, 0.0, 1.0));\n  return vec4(color_oklabToLinear(mix(base, p_colors[2].xyz, light)), 1.0);\n}\n`,\n  }),\n);\n\nconst Scene = (props: { grain?: number }) => (\n  <ShaderScene id=\"glow\" grain={props.grain} layers={<Rays intensity={sceneBinding(\"glow\", [0.1, 1], [0, 0.8], \"out\")} offset={sceneBinding(\"glow\", [0, 1])} />}>\n    <SceneLayer range={[0, 0.6]} from={{ y: 0 }} to={{ y: \"-6vh\" }} className=\"absolute inset-x-0 bottom-0 flex justify-center p-lg\">\n      <div className=\"flex flex-col items-center gap-xs rounded-lg bg-surface p-lg text-center shadow-md\">\n        <h2 className=\"text-display-md text-fg\">{sample({ en: \"Morning light\", ko: \"아침 햇살\" })}</h2>\n        <p className=\"text-body-lg text-fg-subtle\">{sample({ en: \"The rays strengthen as you scroll.\", ko: \"스크롤할수록 빛줄기가 강해진다.\" })}</p>\n        <a href=\"#light\" className=\"text-body-md text-primary underline\">\n          {sample({ en: \"See the series\", ko: \"연작 보기\" })}\n        </a>\n      </div>\n    </SceneLayer>\n  </ShaderScene>\n);\n\nexport const Default = { render: () => <Scene /> };\n\n/** Scrolled through: the rays strengthen and the ramp shifts with the scene's progress. */\nexport const Scrolled = {\n  render: () => <Scene />,\n  flow: () => [\n    { scroll: { to: { progress: 0 } } },\n    { scroll: { to: { progress: 0.25 } } },\n    { scroll: { to: { progress: 0.5 } } },\n    { scroll: { to: { progress: 0.75 } } },\n    { scroll: { to: { progress: 1 } } },\n  ],\n};\n\n/** With grain over the rays: it moves on its own, so the canvas shows a pause control. */\nexport const WithGrain = { render: () => <Scene grain={0.05} /> };\n\n/** Keyboard scrolling drives the shader; Tab reaches the link and the pause control. */\nexport const Keyboard = {\n  render: () => <Scene grain={0.05} />,\n  flow: () => [{ scroll: { to: { progress: 0.5 }, by: \"keyboard\" } }, { press: \"Tab\" }, { press: \"Tab\" }],\n};\n\n/** Reduced motion: no pinned stage; the canvas on its end still. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Scene grain={0.05} />\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "sceneBinding",
+        "ShaderScene"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "장면: 셰이더",
+          "description": "셰이더 값이 스크롤 진행도를 바로 따르는 고정 무대"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    }
+  }
+}

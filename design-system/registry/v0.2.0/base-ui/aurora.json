@@ -1,0 +1,76 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "aurora",
+  "type": "registry:ui",
+  "title": "Aurora",
+  "description": "Curtains of light that sway across the top of a section",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/aurora.ts",
+      "type": "registry:ui",
+      "target": "effects/aurora.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Aurora: three curtains of light hang from swooping hems, swayed by low-frequency simplex noise, streaked by a\n * shared, stretched simplex ray field and tinted along a ramp of the token colors that climbs toward the last\n * color at the top. In a dark theme they glow, combined like screen; in a light theme they are translucent ink\n * veils over the page instead. Spec: effect.md.\n */\nexport const aurora = defineEffect({\n  name: \"aurora\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"Curtains of light that sway across the top of a section\", ko: \"구획 위쪽을 흔들리며 가로지르는 빛의 커튼\" },\n  mood: [\"dreamy\", \"night\", \"calm\", \"atmospheric\"],\n  props: {\n    colors: { type: \"colors\", default: [\"--color-graphic-3\", \"--color-graphic-2\", \"--color-graphic-1\"], min: 2, max: 8 },\n    amplitude: { type: \"number\", default: 0.5, range: [0, 1], step: 0.01, bindable: [\"pointer\", \"scroll\", \"intro\"] },\n    softness: { type: \"number\", default: 0.35, range: [0, 1], step: 0.01 },\n    height: { type: \"number\", default: 0.6, range: [0.1, 1], step: 0.01, bindable: [\"scroll\", \"intro\"] },\n    reach: { type: \"number\", default: 0.5, range: [0, 1], step: 0.01 },\n    speed: { type: \"number\", default: 0.5, range: [0, 2], step: 0.01 },\n  },\n  uses: [\"coord.aspect\", \"noise.simplex2\", \"color.oklab\", \"finish.tonemap\"],\n  glsl: /* glsl */ `\n// Perlin's quintic fade 6t^5 - 15t^4 + 10t^3 (\"Improving Noise\", 2002), held to 0–1.\nfloat fadeQuintic(float t) {\n  float u = clamp(t, 0.0, 1.0);\n  return u * u * u * (u * (u * 6.0 - 15.0) + 10.0);\n}\n\n// The ramp through the colors in OKLab: u = 0 is the first color, 1 the last.\nvec3 rampAt(float u) {\n  int n = max(p_colors_count, 1);\n  float x = clamp(u, 0.0, 1.0) * float(n - 1);\n  int i = int(floor(x));\n  int j = min(i + 1, n - 1);\n  return mix(p_colors[i].xyz, p_colors[j].xyz, x - float(i));\n}\n\nvec4 effect(Ctx c) {\n  float t = c.time * p_speed + c.seed * 13.0;\n  vec2 p = coord_aspect(c.uv, c.aspect);\n\n  // Below the lowest a hem can reach (drift and sway at their extremes, the steepest slope, the soft edge) no\n  // curtain covers anything: return before any noise, so the empty part of a hero costs almost nothing.\n  float softEdge = mix(0.015, 0.3, p_softness);\n  if (p.y < -0.06 - 0.05 * abs(p.x) - 0.4 * p_amplitude - softEdge) return vec4(0.0);\n\n  // Low-frequency sway shared by the curtains, and the hem's slow drift: one simplex for both.\n  float sway = noise_simplex2(vec2(p.x * 0.5, t * 0.08));\n  float drift = 0.7 * sway + 0.3 * sin(p.x * 1.7 + t * 0.13 + 3.1);\n\n  // A fine pointer lifts the hems nearby, as if reaching up into the light.\n  float lift = 0.0;\n  if (c.pointer.x >= 0.0) {\n    float dx = (p.x - coord_aspect(c.pointer, c.aspect).x) / 0.24;\n    lift = p_reach * 0.16 * exp(-dx * dx);\n  }\n\n  // Each curtain adds its coverage and where it sits on the ramp; the ramp is read and converted once, at the\n  // coverage-weighted mean, so three curtains cost one color conversion.\n  float uSum = 0.0;\n  float aSum = 0.0;\n  float clear = 1.0;\n  float hue = sin(p.x * 1.1 + t * 0.09);\n  float bend = 2.0 * sin(p.x * 3.7 + t * 0.2);\n  // Rays: one simplex field stretched tall and shared by the curtains, so the rays are irregular and line up\n  // where curtains overlap.\n  float rayField = noise_simplex2(vec2(p.x * 13.0 + sway * 1.5, p.y * 0.9 - t * 0.12));\n  // Bright and dim stretches: one sine and its cosine, phase-shifted per curtain below (sin(a + b) expanded).\n  float flareS = sin(p.x * 1.0 + t * 0.15 + drift * 2.0);\n  float flareC = cos(p.x * 1.0 + t * 0.15 + drift * 2.0);\n  for (int k = 0; k < 3; k++) {\n    float fk = float(k);\n    float x = p.x + 0.6 * p_amplitude * sway + 0.06 * fk;\n    // The hem swoops: a broad noise drift, a slow wave of its own and a slope per curtain.\n    float hem = -0.04 + 0.08 * fk + lift + 0.05 * (fk - 1.0) * p.x\n      + p_amplitude * (0.3 * drift + 0.1 * sin(x * (1.1 + 0.4 * fk) + t * (0.3 - 0.22 * fk) + fk * 2.4));\n    float h = p_height * (0.66 - 0.14 * fk) * (0.8 + 0.2 * drift * (1.0 - fk));\n    float v = (p.y - hem) / h;\n\n    // A soft lower edge (the softness), a bright band just above the hem, then the body fading upward.\n    float below = smoothstep(-softEdge, 0.0, v * h);\n    below *= step(v, 1.0);\n    float body = below * (1.0 - fadeQuintic(v)) * (0.3 + 0.7 / (1.0 + 9.0 * max(v, 0.0)));\n    // The shared ray field, with a fine sine of the curtain's own laid over it.\n    float streak = smoothstep(-0.55, 0.85, rayField + 0.3 * sin(x * (47.0 + 13.0 * fk) + bend * 2.5 + fk * 7.0 - t * 0.4));\n    // Bright and dim stretches along the curtain, as real auroras flare in patches.\n    float patch_ = 0.3 + 0.7 * smoothstep(-0.4, 0.8, flareS * cos(fk * 2.0) + flareC * sin(fk * 2.0));\n    float a = clamp(body * patch_ * (0.2 + 0.8 * streak) * (1.0 - 0.2 * fk), 0.0, 1.0);\n\n    // Hue along the curtain, climbing to the last color toward the top.\n    uSum += a * (0.32 + 0.32 * hue + 0.12 * fk + 0.6 * clamp(v, 0.0, 1.0));\n    aSum += a;\n    clear *= 1.0 - a;\n  }\n  float cover = 1.0 - clear;\n  vec3 lab = rampAt(uSum / max(aSum, 1e-4));\n\n  vec4 col;\n  if (c.dark > 0.5) {\n    // Light on dark: the token color pushed past 1 and tone mapped, so the hems burn bright and the body glows;\n    // alpha stays under the light so it adds to the page rather than covering it.\n    vec3 rgb = finish_tanh(color_oklabToLinear(lab) * cover * 3.2);\n    col = vec4(rgb, max(rgb.r, max(rgb.g, rgb.b)) * 0.75);\n  } else {\n    // Ink on paper: a deeper, slightly richer version of the same color, with coverage as alpha.\n    float ia = cover * 0.62;\n    col = vec4(color_oklabToLinear(vec3(lab.x * 0.82, lab.yz * 1.15)) * ia, ia);\n  }\n  return col;\n}\n`,\n  still: { frame: 1200 },\n  firstFrameOffset: 3000,\n  reveal: \"alpha\",\n  themes: { light: \"ink\" },\n});\n\n/** `<Aurora colors={[…]} />` inside `<EffectCanvas>` over a section; it draws nothing below its hems. */\nexport const Aurora = layer(aurora);\n"
+    },
+    {
+      "path": "effects/aurora.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/aurora.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { EffectCanvas } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { Aurora } from \"./aurora\";\n\nexport default {\n  title: \"Effects/Aurora\",\n  tags: [\"immersive\"],\n};\n\nconst copy = {\n  title: sample({ en: \"Ship after dark\", ko: \"밤에도 배포는 계속된다\" }),\n  body: sample({\n    en: \"Release notes, previews and rollbacks that keep working while your team sleeps.\",\n    ko: \"팀이 잠든 사이에도 돌아가는 릴리스 노트, 미리보기, 롤백.\",\n  }),\n};\n\n/**\n * A hero on the page's own background: the curtains hang across the top and the copy sits below their hems.\n * In the dark theme they glow; in the light theme they are ink veils, and the text color is the page's in both.\n */\nconst Hero = () => (\n  <section className=\"relative isolate flex min-h-[28rem] w-full flex-col items-center justify-end overflow-hidden rounded-xl bg-surface px-lg pt-3xl pb-2xl\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">\n      <Aurora />\n    </EffectCanvas>\n    <div className=\"flex max-w-(--container-sm) flex-col items-center gap-md text-center\">\n      <h1 className=\"text-display-md font-semibold text-fg\">{copy.title}</h1>\n      <p className=\"text-body-lg text-fg\">{copy.body}</p>\n    </div>\n  </section>\n);\n\nexport const Default = { render: () => <Hero /> };\n\n/** Under reduced motion the curtains hold their still (1.2 s in) and the pointer does not lift them. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Hero />\n    </div>\n  ),\n};\n\nconst Panel = (props: { children: ReactNode }) => (\n  <div className=\"relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface\">\n    <EffectCanvas className=\"absolute inset-0\">{props.children}</EffectCanvas>\n  </div>\n);\n\n/** `height={1}` and the most amplitude: curtains that fill the panel and swing widely. */\nexport const Towering = {\n  render: () => (\n    <Panel>\n      <Aurora height={1} amplitude={1} />\n    </Panel>\n  ),\n};\n\n/** Little amplitude and the softest hems: a faint, still glow behind a section title. */\nexport const Calm = {\n  render: () => (\n    <Panel>\n      <Aurora amplitude={0.15} softness={1} speed={0.25} />\n    </Panel>\n  ),\n};\n\n/** `softness={0}`: hard hems with sharp lower edges, closer to a real aurora's corona. */\nexport const SharpHems = {\n  render: () => (\n    <Panel>\n      <Aurora softness={0} />\n    </Panel>\n  ),\n};\n\n/** Brand colors instead of the graphic ones: blue to sky to green, last color at the top. */\nexport const BrandColors = {\n  render: () => (\n    <Panel>\n      <Aurora colors={[\"--color-primary\", \"--color-info\", \"--color-graphic-2\", \"--color-graphic-3\"]} />\n    </Panel>\n  ),\n};\n\n/** The curtains rise as the canvas first shows. */\nexport const RiseOnIntro = {\n  render: () => (\n    <Panel>\n      <Aurora height={{ bind: \"intro\", duration: \"slow\", to: [0.1, 0.7] }} />\n    </Panel>\n  ),\n};\n\n/** The curtains swing harder as the canvas passes through the viewport. */\nexport const ScrollBound = {\n  render: () => (\n    <Panel>\n      <Aurora amplitude={{ bind: \"scroll\", to: [0.1, 1] }} />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "aurora",
+        "Aurora"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "오로라",
+          "description": "구획 위쪽을 흔들리며 가로지르는 빛의 커튼"
+        }
+      },
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "dreamy",
+          "night",
+          "calm",
+          "atmospheric"
+        ],
+        "bindable": {
+          "amplitude": [
+            "pointer",
+            "scroll",
+            "intro"
+          ],
+          "height": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "noise.simplex2",
+          "color.oklab",
+          "finish.tonemap"
+        ],
+        "themes": {
+          "light": "ink"
+        }
+      }
+    }
+  }
+}

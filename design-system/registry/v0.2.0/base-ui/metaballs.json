@@ -1,0 +1,73 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "metaballs",
+  "type": "registry:ui",
+  "title": "Metaballs",
+  "description": "Soft blobs that drift and melt into each other",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/metaballs.ts",
+      "type": "registry:ui",
+      "target": "effects/metaballs.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Integer hash of a ball index, the seed and a salt, as a number in [0, 1). Same input, same paths. The inputs are\n * mixed with xxHash's 32-bit primes (Y. Collet, BSD-2-Clause: the constants only); the finalizer is the\n * xorshift-multiply pair C. Wellons found with hash-prospector (\"Prospecting for Hash Functions\", 2018; public\n * domain). The same helper as mesh-gradient's.\n */\nfunction rand(i: number, seed: number, salt: number): number {\n  let h = Math.imul((i + 1) * 0x9e3779b1 + Math.round(seed) * 0x85ebca77 + salt * 0xc2b2ae3d, 0x27d4eb2f) >>> 0;\n  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;\n  h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0;\n  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;\n}\n\n/**\n * Where the eight balls are at `time` (seconds, already scaled by speed), in the centered, aspect-correct space\n * of `coord_aspect` (the short side spans −0.5…0.5), and each ball's size relative to the others (z, 0.75–1.25).\n * Each ball circles the middle on a slow Lissajous path of its own, so they keep meeting and parting.\n */\nexport function metaballPaths(seed: number, time: number, aspect: number): [number, number, number][] {\n  const out: [number, number, number][] = [];\n  const width = Math.max(1, aspect);\n  for (let i = 0; i < 8; i++) {\n    const wx = 0.23 + 0.3 * rand(i, seed, 1);\n    const wy = 0.19 + 0.3 * rand(i, seed, 2);\n    const px = rand(i, seed, 3) * 6.2832;\n    const py = rand(i, seed, 4) * 6.2832;\n    const rx = (0.2 + 0.22 * rand(i, seed, 5)) * width;\n    const ry = 0.16 + 0.2 * rand(i, seed, 6);\n    out.push([rx * Math.sin(time * wx + px), ry * Math.cos(time * wy + py), 0.75 + 0.5 * rand(i, seed, 7)]);\n  }\n  return out;\n}\n\n/**\n * Metaballs: up to eight soft blobs drifting on their own paths, melting into each other where they meet. Each\n * ball adds a kernel (1 − d²/r²)³ to a field; the shape is where the field passes a threshold, cut with `fwidth`\n * so the edge stays one pixel soft at any size. `gooeyness` raises the threshold and widens the kernels to match,\n * so a lone ball keeps its size while neighbours reach for each other from further away. The colors are a ramp\n * in OKLab; each ball takes a stop, and where balls meet the color runs between their stops, weighted by their\n * kernels. A fine pointer is one more ball. Spec: effect.md.\n */\nexport const metaballs = defineEffect({\n  name: \"metaballs\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"Soft blobs that drift and melt into each other\", ko: \"떠다니다 서로 녹아드는 말랑한 방울\" },\n  mood: [\"playful\", \"fluid\", \"friendly\", \"soft\"],\n  props: {\n    colors: { type: \"colors\", default: [\"--color-primary\", \"--color-info\", \"--color-graphic-2\"], min: 1, max: 8 },\n    count: { type: \"int\", default: 6, range: [1, 8] },\n    size: { type: \"number\", default: 0.1, range: [0.04, 0.3], step: 0.01, bindable: [\"scroll\", \"intro\"] },\n    gooeyness: { type: \"number\", default: 0.5, range: [0, 1], step: 0.01, bindable: [\"scroll\", \"intro\"] },\n    reach: { type: \"number\", default: 0.6, range: [0, 1], step: 0.01 },\n    speed: { type: \"number\", default: 0.4, range: [0, 2], step: 0.01 },\n  },\n  uses: [\"coord.aspect\", \"pattern.metaball\", \"sdf.aastep\", \"color.oklab\"],\n  cpu: (props, frame) => ({\n    balls: metaballPaths(frame.seed, frame.time * Number(props.speed ?? 0.4), frame.res[0] / Math.max(1, frame.res[1])),\n  }),\n  extra: { balls: { type: \"vec3[]\", size: 8 } },\n  glsl: /* glsl */ `\n// The ramp through the colors in OKLab: u = 0 is the first color, 1 the last.\nvec3 rampAt(float u) {\n  int n = max(p_colors_count, 1);\n  float x = clamp(u, 0.0, 1.0) * float(n - 1);\n  int i = int(floor(x));\n  int j = min(i + 1, n - 1);\n  return mix(p_colors[i].xyz, p_colors[j].xyz, x - float(i));\n}\n\nvec4 effect(Ctx c) {\n  vec2 p = coord_aspect(c.uv, c.aspect);\n  // The threshold rises with gooeyness; the kernel radius follows so a lone ball's edge stays at size:\n  // (1 - d^2/r^2)^3 = T at d = size, so r = size / sqrt(1 - cbrt(T)).\n  float T = mix(0.15, 0.6, p_gooeyness);\n  float r = p_size * inversesqrt(1.0 - pow(T, 1.0 / 3.0));\n\n  // Ball i takes stop i mod n of the ramp. The balls' ramp positions are averaged by their kernels and the color\n  // read once, and balls past count weigh nothing instead of ending the loop: indexing the color array per ball\n  // and breaking out at count together measured twice the cost on SwiftShader.\n  float n1 = float(max(p_colors_count, 1) - 1);\n  float last = float(p_count) - 0.5;\n  float field = 0.0;\n  float uSum = 0.0;\n  for (int i = 0; i < 8; i++) {\n    float w = pattern_metaball(p, x_balls[i].xy, r * x_balls[i].z) * step(float(i), last);\n    field += w;\n    uSum += w * mod(float(i), n1 + 1.0);\n  }\n  // A fine pointer is one more ball, in the last color.\n  if (c.pointer.x >= 0.0) {\n    float w = pattern_metaball(p, coord_aspect(c.pointer, c.aspect), r * p_reach);\n    field += w;\n    uSum += w * n1;\n  }\n  vec3 lab = rampAt(n1 > 0.0 ? uSum / max(field, 1e-4) / n1 : 0.0);\n\n  // The edge: a one-pixel antialiased step of the field at the threshold (fwidth of the field, so it is as sharp\n  // where the field is flat between two balls as at a lone ball's rim).\n  float inside = sdf_aastep(T, field);\n  // A little lift toward the thick middles, so the blobs read as soft volumes rather than flat cut-outs.\n  lab.x += 0.06 * smoothstep(T, T + 0.8, field);\n  vec3 rgb = color_oklabToLinear(lab);\n  return vec4(rgb * inside, inside);\n}\n`,\n  still: { frame: 1200 },\n  firstFrameOffset: 5000,\n  reveal: \"alpha\",\n});\n\n/** `<Metaballs count={6} />` inside `<EffectCanvas>`; a fine pointer joins in as one more ball. */\nexport const Metaballs = layer(metaballs);\n"
+    },
+    {
+      "path": "effects/metaballs.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/metaballs.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { EffectCanvas } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { Metaballs } from \"./metaballs\";\n\nexport default {\n  title: \"Effects/Metaballs\",\n  tags: [\"immersive\"],\n};\n\nconst copy = {\n  title: sample({ en: \"Plans that bend with you\", ko: \"당신에게 맞춰 휘는 요금제\" }),\n  body: sample({\n    en: \"Add seats, drop them, merge teams. Billing follows without a ticket.\",\n    ko: \"자리를 늘리고 줄이고 팀을 합치세요. 청구는 문의 없이 따라옵니다.\",\n  }),\n};\n\n/**\n * A split hero: the copy on one side, the blobs in their own panel on the other (below the copy on a phone), so\n * no text sits on the saturated blobs. A fine pointer over the panel is one more blob.\n */\nconst Hero = () => (\n  <section className=\"grid w-full items-center gap-xl overflow-hidden rounded-xl bg-surface p-xl md:grid-cols-2\">\n    <div className=\"flex flex-col gap-md\">\n      <h1 className=\"text-display-md font-semibold text-fg\">{copy.title}</h1>\n      <p className=\"text-body-lg text-fg\">{copy.body}</p>\n    </div>\n    <div className=\"relative aspect-square w-full overflow-hidden rounded-lg bg-surface-subtle\">\n      <EffectCanvas className=\"absolute inset-0\">\n        <Metaballs />\n      </EffectCanvas>\n    </div>\n  </section>\n);\n\nexport const Default = { render: () => <Hero /> };\n\n/** Under reduced motion the blobs hold their still (1.2 s in) and the pointer does not join in. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Hero />\n    </div>\n  ),\n};\n\nconst Panel = (props: { children: ReactNode }) => (\n  <div className=\"relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface\">\n    <EffectCanvas className=\"absolute inset-0\">{props.children}</EffectCanvas>\n  </div>\n);\n\n/** `gooeyness={1}` with eight larger blobs: they reach for each other from far away and melt into long bridges. */\nexport const Gooey = {\n  render: () => (\n    <Panel>\n      <Metaballs gooeyness={1} count={8} size={0.16} />\n    </Panel>\n  ),\n};\n\n/** `gooeyness={0}`, the same blobs: firm drops that only join when they nearly overlap. */\nexport const Firm = {\n  render: () => (\n    <Panel>\n      <Metaballs gooeyness={0} count={8} size={0.16} />\n    </Panel>\n  ),\n};\n\n/** `count={3}` and larger: a few big, slow blobs. */\nexport const FewLarge = {\n  render: () => (\n    <Panel>\n      <Metaballs count={3} size={0.2} speed={0.25} />\n    </Panel>\n  ),\n};\n\n/** One color: a single material, the shape alone carries the motion. */\nexport const OneColor = {\n  render: () => (\n    <Panel>\n      <Metaballs colors={[\"--color-graphic-1\"]} count={8} />\n    </Panel>\n  ),\n};\n\n/** The blobs swell from drops as the canvas first shows. */\nexport const GrowOnIntro = {\n  render: () => (\n    <Panel>\n      <Metaballs size={{ bind: \"intro\", duration: \"slow\", to: [0.04, 0.1] }} />\n    </Panel>\n  ),\n};\n\n/** The blobs grow gooier as the canvas passes through the viewport. */\nexport const ScrollBound = {\n  render: () => (\n    <Panel>\n      <Metaballs count={8} size={0.16} gooeyness={{ bind: \"scroll\", to: [0, 1] }} />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "metaballPaths",
+        "metaballs",
+        "Metaballs"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "메타볼",
+          "description": "떠다니다 서로 녹아드는 말랑한 방울"
+        }
+      },
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "playful",
+          "fluid",
+          "friendly",
+          "soft"
+        ],
+        "bindable": {
+          "size": [
+            "scroll",
+            "intro"
+          ],
+          "gooeyness": [
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "coord.aspect",
+          "pattern.metaball",
+          "sdf.aastep",
+          "color.oklab"
+        ]
+      }
+    }
+  }
+}

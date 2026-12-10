@@ -1,0 +1,52 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tilt-card",
+  "type": "registry:ui",
+  "title": "Tilt card",
+  "description": "A marketing card whose decorative picture tilts at most --motion-tilt degrees toward a mouse or pen; the card, its text and its controls stay flat. Flat on touch and under reduced motion",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils",
+    "motion-base"
+  ],
+  "files": [
+    {
+      "path": "recipes/tilt-card.tsx",
+      "type": "registry:ui",
+      "target": "recipes/tilt-card.tsx",
+      "content": "import * as React from \"react\";\nimport { useReducedMotionPreference } from \"@/lib/motion\";\nimport { cn } from \"@/lib/utils\";\n\n/** Only a pointer that hovers and aims finely tilts the card: on touch it stays flat. */\nconst FINE_POINTER = \"(hover: hover) and (pointer: fine)\";\n\n/**\n * Only the picture turns, at most `--motion-tilt` degrees on each axis: the side under the pointer recedes.\n * The card measures the pointer and holds `--tilt-x` / `--tilt-y` (-1 to 1); `TiltCardMedia` inherits them and\n * is the one element with a transform. The card's frame, its text and its controls stay flat (pottery-motion\n * M4: text and controls do not tilt). Under reduced motion the token is 0, so even a stale value turns nothing.\n * Following the pointer uses `duration-instant`; returning flat when it leaves uses `duration-slow`.\n */\nconst CSS = `[data-slot=\"tilt-card\"] { --tilt-x: 0; --tilt-y: 0; }\n[data-slot=\"tilt-card-media\"] {\n  transform: perspective(60rem) rotateX(calc(var(--tilt-y) * var(--motion-tilt) * -1deg)) rotateY(calc(var(--tilt-x) * var(--motion-tilt) * 1deg));\n  transition: transform var(--transition-duration-slow) var(--ease-out); }\n[data-slot=\"tilt-card\"][data-tilting] [data-slot=\"tilt-card-media\"] { transition-duration: var(--transition-duration-instant); }`;\n\nexport type TiltCardProps = React.ComponentProps<\"div\">;\n\n/**\n * A marketing card whose picture tilts a few degrees toward a mouse or pen: a product shot, a showcase tile.\n * Put the picture in `TiltCardMedia` and the title, caption and any link beside it: the pointer anywhere over\n * the card turns the picture, and nothing else moves. The one place Pottery rotates anything (pottery-motion\n * M4's exception): marketing surfaces only, fine pointer only, off under reduced motion, and never more than\n * `--motion-tilt` degrees.\n */\nexport function TiltCard({ className, ...props }: TiltCardProps) {\n  const ref = React.useRef<HTMLDivElement>(null);\n  const reduced = useReducedMotionPreference(ref);\n  React.useEffect(() => {\n    const card = ref.current;\n    if (!card || reduced || typeof window.matchMedia !== \"function\") return;\n    const query = window.matchMedia(FINE_POINTER);\n    const lifetime = new AbortController();\n    let pointer: AbortController | null = null;\n\n    const flatten = () => {\n      delete card.dataset.tilting;\n      card.style.removeProperty(\"--tilt-x\");\n      card.style.removeProperty(\"--tilt-y\");\n    };\n    // Listeners exist only while the device has a fine pointer and motion is not reduced; one abort removes them.\n    const listen = () => {\n      pointer?.abort();\n      pointer = null;\n      flatten();\n      if (!query.matches) return;\n      pointer = new AbortController();\n      const { signal } = pointer;\n      let box: DOMRect | null = null;\n      let x = 0;\n      let y = 0;\n      let frame = 0;\n      const write = () => {\n        frame = 0;\n        card.style.setProperty(\"--tilt-x\", x.toFixed(3));\n        card.style.setProperty(\"--tilt-y\", y.toFixed(3));\n      };\n      // The box is measured as the pointer enters, before the card turns, and reused while it moves.\n      card.addEventListener(\"pointerenter\", () => (box = card.getBoundingClientRect()), { signal, passive: true });\n      card.addEventListener(\n        \"pointermove\",\n        (event) => {\n          if (event.pointerType === \"touch\") return;\n          box ??= card.getBoundingClientRect();\n          if (!box.width || !box.height) return;\n          x = Math.max(-1, Math.min(1, ((event.clientX - box.left) / box.width) * 2 - 1));\n          y = Math.max(-1, Math.min(1, ((event.clientY - box.top) / box.height) * 2 - 1));\n          card.dataset.tilting = \"\";\n          if (!frame) frame = requestAnimationFrame(write);\n        },\n        { signal, passive: true },\n      );\n      card.addEventListener(\n        \"pointerleave\",\n        () => {\n          box = null;\n          cancelAnimationFrame(frame);\n          frame = 0;\n          flatten();\n        },\n        { signal, passive: true },\n      );\n      signal.addEventListener(\"abort\", () => cancelAnimationFrame(frame));\n    };\n\n    listen();\n    query.addEventListener?.(\"change\", listen, { signal: lifetime.signal });\n    return () => {\n      lifetime.abort();\n      pointer?.abort();\n      flatten();\n    };\n  }, [reduced]);\n\n  return (\n    <>\n      {/* React 19 hoists this into <head> once, however many cards the page renders. */}\n      <style href=\"pottery-tilt-card\" precedence=\"default\">\n        {CSS}\n      </style>\n      <div ref={ref} data-slot=\"tilt-card\" className={cn(\"rounded-xl border border-line bg-surface p-lg shadow-md\", className)} {...props} />\n    </>\n  );\n}\n\nexport type TiltCardMediaProps = React.ComponentProps<\"div\">;\n\n/**\n * The part of a `TiltCard` that tilts: a decorative picture, an illustration, an effect canvas. Not text and\n * not controls: a heading read at an angle and a button that moves under the pointer are what M4 rules out.\n */\nexport function TiltCardMedia({ className, ...props }: TiltCardMediaProps) {\n  return <div data-slot=\"tilt-card-media\" className={cn(\"overflow-hidden rounded-lg\", className)} {...props} />;\n}\n"
+    },
+    {
+      "path": "recipes/tilt-card.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/tilt-card.stories.tsx",
+      "content": "import { sample } from \"@/lib/sample\";\nimport { TiltCard, TiltCardMedia } from \"./tilt-card\";\n\nexport default {\n  title: \"Recipes/Tilt card\",\n  tags: [\"immersive\"],\n};\n\nconst tiles = () =>\n  sample({\n    en: [\n      { title: \"Tokens\", caption: \"One source for colour, type and motion.\" },\n      { title: \"Stories\", caption: \"Every state drawn in a real browser.\" },\n      { title: \"Drift\", caption: \"Mistakes caught in the editor.\" },\n    ],\n    ko: [\n      { title: \"토큰\", caption: \"색, 글꼴, 모션의 원본이 하나다.\" },\n      { title: \"스토리\", caption: \"모든 상태를 실제 브라우저에서 그린다.\" },\n      { title: \"Drift\", caption: \"편집기에서 실수를 잡는다.\" },\n    ],\n  });\n\n/**\n * Showcase tiles: a decorative picture and a caption. The picture turns a few degrees toward a mouse or pen\n * anywhere over the card; the card's frame and the caption stay flat.\n */\nconst Showcase = (props: { motion?: \"reduce\" }) => (\n  <div data-motion={props.motion} className=\"grid w-full max-w-(--container-lg) gap-lg md:grid-cols-3\">\n    {tiles().map((t) => (\n      <TiltCard key={t.title} className=\"flex flex-col gap-md\">\n        <TiltCardMedia>\n          <svg viewBox=\"0 0 160 96\" aria-hidden=\"true\" className=\"w-full bg-primary-subtle text-primary\">\n            <circle cx=\"44\" cy=\"48\" r=\"24\" fill=\"currentColor\" opacity=\"0.9\" />\n            <rect x=\"80\" y=\"28\" width=\"56\" height=\"12\" rx=\"6\" fill=\"currentColor\" opacity=\"0.6\" />\n            <rect x=\"80\" y=\"52\" width=\"40\" height=\"12\" rx=\"6\" fill=\"currentColor\" opacity=\"0.35\" />\n          </svg>\n        </TiltCardMedia>\n        <div className=\"flex flex-col gap-2xs\">\n          <h3 className=\"text-heading-sm font-semibold text-fg\">{t.title}</h3>\n          <p className=\"text-body-md text-fg-subtle\">{t.caption}</p>\n        </div>\n      </TiltCard>\n    ))}\n  </div>\n);\n\nexport const Default = { render: () => <Showcase /> };\n\n/** Under `data-motion=\"reduce\"` the pictures stay flat: no listeners, and `--motion-tilt` is 0. */\nexport const ReducedMotion = { render: () => <Showcase motion=\"reduce\" /> };\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "TiltCard",
+        "TiltCardMedia"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "기울기 카드",
+          "description": "장식 그림이 마우스나 펜 쪽으로 최대 --motion-tilt도만큼 기우는 마케팅 카드. 카드와 글자, 컨트롤은 평평하게 있다. 터치와 동작 줄이기에서는 평평하다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "light",
+        "loops": false,
+        "needs": []
+      }
+    }
+  }
+}

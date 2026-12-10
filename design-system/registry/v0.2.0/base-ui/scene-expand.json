@@ -1,0 +1,53 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "scene-expand",
+  "type": "registry:ui",
+  "title": "Scene: expand",
+  "description": "A card's media grows to fill the stage as the page scrolls, while the title moves back",
+  "dependencies": [],
+  "registryDependencies": [
+    "scroll-scene",
+    "effects",
+    "reveal"
+  ],
+  "files": [
+    {
+      "path": "recipes/scene-expand.tsx",
+      "type": "registry:ui",
+      "target": "recipes/scene-expand.tsx",
+      "content": "import type * as React from \"react\";\nimport { Reveal } from \"@/components/ui/effects/reveal\";\nimport { SceneLayer, SceneStage, ScrollScene } from \"@/components/ui/recipes/scroll-scene\";\nimport { EffectCanvas } from \"@/lib/effects\";\n\nexport interface SceneExpandProps extends Omit<React.ComponentProps<\"div\">, \"id\" | \"title\" | \"children\"> {\n  /** The scene's id: the canvas and the reveal follow it. */\n  id: string;\n  /** The heading block. It sits on a surface plate, so it never lies on the media. */\n  title: React.ReactNode;\n  /** The media: effect layers (generators, `grain`…), drawn inside the growing box. */\n  children: React.ReactNode;\n  /** Names the media for assistive technology (the canvas becomes `role=\"img\"`); leave out if decorative. */\n  label?: string;\n  /** How far the page scrolls through the scene. Default `\"250vh\"`. */\n  length?: string;\n  /** The box at the start, as shares of the stage. Default `[0.72, 0.46]`. */\n  start?: readonly [number, number];\n  /** The box's corner radius at the start, in CSS px. Default 24. */\n  radius?: number;\n}\n\n/**\n * A card's media grows to fill the stage as the page scrolls, while the title moves back. The growth is the\n * `reveal` effect (a rounded box opening to the whole canvas), drawn in the shader: nothing animates\n * `clip-path`. Under reduced motion the media shows full-stage and the title sits above it.\n */\nexport function SceneExpand({ id, title, children, label, length = \"250vh\", start = [0.72, 0.46], radius = 24, className, ...props }: SceneExpandProps) {\n  return (\n    <ScrollScene id={id} length={length} className={className} {...props}>\n      <SceneStage>\n        <EffectCanvas scene={id} label={label} className=\"absolute inset-0\">\n          {children}\n          <Reveal shape=\"rounded-box\" center={[0.5, 0.42]} start={start} radius={radius} open={{ bind: \"scroll\", scene: id, from: [0.15, 0.85], to: [0, 1], ease: \"in-out\" }} />\n        </EffectCanvas>\n        <SceneLayer range={[0.1, 0.7]} from={{ y: 0, scale: 1 }} to={{ y: \"-4vh\", scale: 0.86 }} className=\"absolute inset-x-0 top-0\">\n          <div className=\"flex justify-center p-lg\">\n            <div className=\"flex flex-col items-center gap-xs rounded-lg bg-surface p-lg text-center shadow-md\">{title}</div>\n          </div>\n        </SceneLayer>\n      </SceneStage>\n    </ScrollScene>\n  );\n}\n"
+    },
+    {
+      "path": "recipes/scene-expand.stories.tsx",
+      "type": "registry:example",
+      "target": "recipes/scene-expand.stories.tsx",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { SceneExpand } from \"./scene-expand\";\n\nexport default {\n  title: \"Recipes/Scene: expand\",\n  tags: [\"immersive\"],\n};\n\n/** The media for these stories: a still field of three token colors, written for this file only. */\nconst Media = layer(\n  defineEffect({\n    name: \"scene-expand-story-media\",\n    kind: \"generator\",\n    tier: \"T1\",\n    description: { en: \"A still field of three token colors\", ko: \"세 토큰 색의 멈춘 필드\" },\n    props: {\n      colors: { type: \"colors\", default: [\"--color-primary\", \"--color-info\", \"--color-surface-inverse\"], min: 3, max: 3 },\n    },\n    uses: [\"color.oklab\", \"noise.value2\"],\n    glsl: /* glsl */ `\nvec4 effect(Ctx c) {\n  vec2 p = c.uv * vec2(c.aspect, 1.0);\n  float n = noise_value2(p * 2.0 + vec2(3.0, c.seed));\n  float t = clamp(0.7 * c.uv.x + 0.5 * n - 0.15, 0.0, 1.0);\n  vec3 lab = t < 0.5 ? mix(p_colors[0].xyz, p_colors[1].xyz, t * 2.0) : mix(p_colors[1].xyz, p_colors[2].xyz, t * 2.0 - 1.0);\n  return vec4(color_oklabToLinear(lab), 1.0);\n}\n`,\n  }),\n);\n\nconst Title = () => (\n  <>\n    <h2 className=\"text-display-md text-fg\">{sample({ en: \"Studio, full screen\", ko: \"스튜디오, 전체 화면으로\" })}</h2>\n    <p className=\"text-body-lg text-fg-subtle\">{sample({ en: \"Scroll to open the canvas.\", ko: \"스크롤하면 캔버스가 열린다.\" })}</p>\n    <a href=\"#studio\" className=\"text-body-md text-primary underline\">\n      {sample({ en: \"Open the studio\", ko: \"스튜디오 열기\" })}\n    </a>\n  </>\n);\n\nconst Scene = () => (\n  <SceneExpand id=\"studio\" title={<Title />} label={sample({ en: \"Studio preview\", ko: \"스튜디오 미리보기\" })}>\n    <Media />\n  </SceneExpand>\n);\n\nexport const Default = { render: () => <Scene /> };\n\n/** Scrolled through: the card grows to the whole stage while the title moves back. */\nexport const Scrolled = {\n  render: () => <Scene />,\n  flow: () => [\n    { scroll: { to: { progress: 0 } } },\n    { scroll: { to: { progress: 0.25 } } },\n    { scroll: { to: { progress: 0.5 } } },\n    { scroll: { to: { progress: 0.75 } } },\n    { scroll: { to: { progress: 1 } } },\n  ],\n};\n\n/** Tab reaches the title's link at once: it never leaves the stage. Keyboard scrolling moves the scene. */\nexport const Keyboard = {\n  render: () => <Scene />,\n  flow: () => [{ press: \"Tab\" }, { scroll: { to: \"bottom\", by: \"keyboard\" } }],\n};\n\n/** Reduced motion: no pinned stage; the media full-stage and the title above it. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Scene />\n    </div>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "SceneExpand"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "장면: 확장",
+          "description": "스크롤하면 카드 속 미디어가 무대 전체로 커지고 제목은 뒤로 물러난다"
+        }
+      },
+      "recipe": {
+        "surface": "marketing",
+        "weight": "heavy",
+        "loops": false,
+        "needs": [],
+        "scroll": true
+      }
+    }
+  }
+}

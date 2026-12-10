@@ -1,0 +1,74 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "starfield",
+  "type": "registry:ui",
+  "title": "Starfield",
+  "description": "Layers of stars drifting at different depths",
+  "dependencies": [],
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "effects/starfield.ts",
+      "type": "registry:ui",
+      "target": "effects/starfield.ts",
+      "content": "import { defineEffect, layer } from \"@/lib/effects\";\n\n/**\n * Starfield: up to three layers of stars at different depths. Each layer is a grid of hashed cells; some cells\n * hold a star, anywhere in the cell. A pixel looks at the 2×2 cells around its nearest cell corner and keeps the\n * nearest star; a star's light ends within half a cell, so those four cells hold every star that can reach the\n * pixel and nothing is cut at a cell border (the plan's 3×3 on three layers measured 23–28× on SwiftShader, over\n * T1). Nearer layers have larger cells, larger and brighter stars, and move faster: they drift with time and\n * shift with the canvas's scroll progress, so the depth reads as parallax. Each star twinkles on a phase of its\n * own. `warp` stretches every star into a streak behind its motion; bound to scroll velocity, the field rushes\n * while the page scrolls fast and settles when it stops. Spec: effect.md.\n */\nexport const starfield = defineEffect({\n  name: \"starfield\",\n  kind: \"generator\",\n  tier: \"T1\",\n  description: { en: \"Layers of stars drifting at different depths\", ko: \"깊이마다 다르게 흐르는 별의 층\" },\n  mood: [\"night\", \"dreamy\", \"calm\", \"futuristic\"],\n  props: {\n    colors: { type: \"colors\", default: [\"--color-fg\", \"--color-info\", \"--color-warning\"], min: 1, max: 8 },\n    density: { type: \"number\", default: 0.45, range: [0.05, 1], step: 0.01, bindable: [\"scroll\", \"intro\"] },\n    depth: { type: \"int\", default: 3, range: [1, 3] },\n    size: { type: \"number\", default: 1, range: [0.5, 3], step: 0.05 },\n    twinkle: { type: \"number\", default: 0.5, range: [0, 1], step: 0.01 },\n    parallax: { type: \"number\", default: 0.5, range: [0, 1], step: 0.01 },\n    warp: { type: \"number\", default: 0, range: [0, 1], step: 0.01, bindable: [\"scroll-velocity\", \"scroll\", \"intro\"] },\n    speed: { type: \"number\", default: 0.3, range: [0, 2], step: 0.01 },\n  },\n  uses: [\"noise.hash\", \"color.oklab\"],\n  glsl: /* glsl */ `\n// A smooth-enough periodic wave, 0-1, without a sin: a parabola per period.\nfloat hump(float x) {\n  float f = fract(x);\n  return 4.0 * f * (1.0 - f);\n}\n\n// One candidate star, in the cell at offset o from the block's first cell. Lengths are in cells: f is the\n// pixel's offset from the first cell's corner, streak the streak's length. A cell holds a star when its third\n// random number is under the density, anywhere in the cell. Keeps the star whose (distance / radius)^2 is\n// smallest, with its two random numbers. The streak runs from the star back along its motion (the field is\n// sampled at px + offset * dir, so on screen the stars move along -dir and the trail lies along +dir).\nvec3 pick(vec3 best, ivec2 ci, vec2 f, ivec2 o, float streak, vec2 dir) {\n  // One hash per cell, split into two numbers: all 24 bits and the low 12. The cell's two coordinates go in as\n  // one integer; two cells share one only 7919 cells apart.\n  ivec2 cc = ci + o;\n  float n = noise_hash11(cc.x + 7919 * cc.y);\n  vec2 h = vec2(n, fract(n * 4096.0));\n  vec2 e = f - vec2(o) - h;\n  e -= dir * clamp(dot(e, dir), 0.0, streak);\n  // Radii differ per star: 1 / (0.7 to 1.6) of the layer's.\n  float s = 0.7 + 0.9 * h.x;\n  float k = dot(e, e) * s * s + 1e6 * step(p_density, fract(h.x * 11.31 + h.y * 5.17));\n  return k < best.x ? vec3(k, h) : best;\n}\n\n// The nearest star of one layer: the 2x2 cells around the cell corner nearest to the pixel, taken half a streak\n// back, so the block is centered on where a star that reaches the pixel can sit. Every star within half a cell\n// of that point is in the block, and no star's light reaches farther (see lit), so nothing is cut at a cell\n// border. Written out, not looped: a loop of four costs SwiftShader more than the four stars.\nvec3 nearest(vec2 px, float cell, float streak, vec2 dir, int layer) {\n  vec2 q = px / cell;\n  vec2 first = floor(q - 0.5 * streak * dir - 0.5);\n  vec2 f = q - first;\n  ivec2 ci = ivec2(first) + ivec2(layer * 7919, layer * 104729);\n  // No star yet: a distance no star has. (Set by component: a vec3 of literals reads as a color literal.)\n  vec3 best = vec3(0.0);\n  best.x = 1e6;\n  best = pick(best, ci, f, ivec2(0, 0), streak, dir);\n  best = pick(best, ci, f, ivec2(1, 0), streak, dir);\n  best = pick(best, ci, f, ivec2(0, 1), streak, dir);\n  best = pick(best, ci, f, ivec2(1, 1), streak, dir);\n  return best;\n}\n\n// The light of a layer's nearest star and that light times the star's id. s.x is (distance / radius)^2 in\n// cells; norm, (cell / the layer's radius)^2, turns it into k = (d / r)^2. A soft point: 1 / (k + 0.3), 3.3 at\n// the center, 0.77 at r, a faint halo beyond, with no sqrt and no fwidth (a star is a pixel or two wide, so the\n// profile itself is the antialiasing). A window brings the halo to zero at reach cells for the largest star,\n// which is what lets nearest look at four cells only: half a cell less half the streak.\nvec2 lit(vec3 s, float norm, float reach, float gain, float t) {\n  float win = max(1.0 - s.x / (0.49 * reach * reach), 0.0);\n  // Twinkle: each star on its own phase and rate.\n  float tw = mix(1.0, 0.25 + 0.75 * hump(t * (0.15 + 0.35 * s.z) + s.y * 7.0), p_twinkle);\n  float light = gain * (0.45 + 0.55 * s.z) * tw * win * win / (s.x * norm + 0.3);\n  return vec2(light, light * s.z);\n}\n\n// The ramp through the colors in OKLab; ids are pushed toward the first color, so most stars take it.\nvec3 tintAt(float id) {\n  int n = max(p_colors_count, 1);\n  float x = id * id * id * float(n - 1);\n  int i = int(floor(x));\n  int j = min(i + 1, n - 1);\n  return mix(p_colors[i].xyz, p_colors[j].xyz, x - float(i));\n}\n\nvec4 effect(Ctx c) {\n  float t = c.time;\n  vec2 dir = normalize(vec2(-0.94, -0.34));\n  vec2 seed = vec2(97.0, 61.0) * c.seed;\n  // Each layer moves by its own factor: with time (drift), with the scroll progress (parallax).\n  vec2 drift = dir * (t * p_speed * 14.0);\n  vec2 lift = vec2(0.0, c.progress * p_parallax * 90.0);\n  // Streaks grow with warp, up to 0.6 of a cell in every layer: 67 px near, 38 px in the middle, 23 px far,\n  // close to the layers' speeds. The halo's reach gives way to the streak.\n  float w = p_warp;\n  float streak = 0.6 * w;\n  float reach = 0.5 - 0.5 * streak;\n  float inv = 1.0 / (p_size * p_size);\n\n  // The near layer always; depth 2 adds the farthest, depth 3 the middle one. Each gives its nearest star's\n  // light and that light times the star's id, so the tint is the ids' mean, read once.\n  vec2 acc = lit(nearest(c.px + seed + 3.5 * (drift + lift), 112.0, streak, dir, 3), 7422.5 * inv, reach, 1.0, t);\n  if (p_depth >= 2) acc += lit(nearest(c.px + seed + drift + lift, 38.0, streak, dir, 1), 4773.6 * inv, reach, 0.55, t);\n  if (p_depth >= 3) acc += lit(nearest(c.px + seed + 2.0 * (drift + lift), 64.0, streak, dir, 2), 5669.2 * inv, reach, 0.8, t);\n  // A streak spreads a star's light over its length, so the field dims as the warp grows.\n  float light = acc.x / (1.0 + 3.0 * w);\n  float id = acc.y / max(acc.x, 1e-4);\n  vec3 lab = tintAt(id);\n\n  vec4 col;\n  if (c.dark > 0.5) {\n    // Light on dark: the tint scaled by the light, alpha under it so it adds to the page.\n    vec3 rgb = min(color_oklabToLinear(lab) * light, vec3(1.0));\n    col = vec4(rgb, max(rgb.r, max(rgb.g, rgb.b)));\n  } else {\n    // Ink on paper: specks of a deeper tint, with the light as coverage.\n    float ia = min(light, 1.0) * 0.85;\n    col = vec4(color_oklabToLinear(vec3(lab.x * 0.8, lab.yz)) * ia, ia);\n  }\n  return col;\n}\n`,\n  still: { frame: 1500 },\n  firstFrameOffset: 2000,\n  reveal: \"alpha\",\n  themes: { light: \"ink\" },\n});\n\n/** `<Starfield />` inside `<EffectCanvas>` over a dark section; bind `warp` to scroll velocity for a rush. */\nexport const Starfield = layer(starfield);\n"
+    },
+    {
+      "path": "effects/starfield.stories.tsx",
+      "type": "registry:example",
+      "target": "effects/starfield.stories.tsx",
+      "content": "import type { ReactNode } from \"react\";\nimport { EffectCanvas } from \"@/lib/effects\";\nimport { sample } from \"@/lib/sample\";\nimport { Starfield } from \"./starfield\";\n\nexport default {\n  title: \"Effects/Starfield\",\n  tags: [\"immersive\"],\n};\n\nconst copy = {\n  title: sample({ en: \"Your data, light-years ahead\", ko: \"몇 광년 앞선 데이터\" }),\n  body: sample({\n    en: \"Query billions of rows in the time it takes to read this sentence.\",\n    ko: \"이 문장을 읽는 동안 수십억 행을 조회하세요.\",\n  }),\n};\n\n/**\n * A hero on the page's own background: stars drift behind the copy. In the dark theme they are light; in the light\n * theme they are fine ink specks. They shift with the canvas's pass through the viewport, nearer layers further.\n */\nconst Hero = () => (\n  <section className=\"relative isolate flex min-h-[28rem] w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-surface px-lg py-2xl\">\n    <EffectCanvas className=\"absolute inset-0 -z-10\">\n      <Starfield />\n    </EffectCanvas>\n    <div className=\"flex max-w-(--container-sm) flex-col items-center gap-md text-center\">\n      <h1 className=\"text-display-md font-semibold text-fg\">{copy.title}</h1>\n      <p className=\"text-body-lg text-fg\">{copy.body}</p>\n    </div>\n  </section>\n);\n\nexport const Default = { render: () => <Hero /> };\n\n/** Under reduced motion the stars hold their still: no drift, no twinkle, no parallax. */\nexport const ReducedMotion = {\n  render: () => (\n    <div data-motion=\"reduce\">\n      <Hero />\n    </div>\n  ),\n};\n\nconst Panel = (props: { children: ReactNode }) => (\n  <div className=\"relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface\">\n    <EffectCanvas className=\"absolute inset-0\">{props.children}</EffectCanvas>\n  </div>\n);\n\n/** `density={1}` and larger stars: a crowded sky, like the band of a galaxy. */\nexport const Dense = {\n  render: () => (\n    <Panel>\n      <Starfield density={1} size={1.4} />\n    </Panel>\n  ),\n};\n\n/** `size={3}`: the largest stars, each with a soft halo that fades out before its neighbours' cells end. */\nexport const Large = {\n  render: () => (\n    <Panel>\n      <Starfield size={3} density={0.6} twinkle={0.3} />\n    </Panel>\n  ),\n};\n\n/** `depth={1}`: one layer of stars, no parallax, the cheapest. */\nexport const OneLayer = {\n  render: () => (\n    <Panel>\n      <Starfield depth={1} density={0.7} />\n    </Panel>\n  ),\n};\n\n/** `warp={1}`: every star in every layer stretched into a streak behind its motion, the nearer the longer. */\nexport const Warp = {\n  render: () => (\n    <Panel>\n      <Starfield warp={1} speed={1} />\n    </Panel>\n  ),\n};\n\n/** The field rushes while the page scrolls fast and settles when it stops. */\nexport const ScrollRush = {\n  render: () => (\n    <Panel>\n      <Starfield warp={{ bind: \"scroll-velocity\", to: [0, 1] }} />\n    </Panel>\n  ),\n};\n\n/** Stars appear as the canvas first shows. */\nexport const FillOnIntro = {\n  render: () => (\n    <Panel>\n      <Starfield density={{ bind: \"intro\", duration: \"slow\", to: [0.05, 0.45] }} />\n    </Panel>\n  ),\n};\n\n/** `parallax={1}`: the layers part strongly as the canvas passes through the viewport. */\nexport const DeepParallax = {\n  render: () => (\n    <Panel>\n      <Starfield parallax={1} speed={0.1} />\n    </Panel>\n  ),\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [
+        "starfield",
+        "Starfield"
+      ],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "별밭",
+          "description": "깊이마다 다르게 흐르는 별의 층"
+        }
+      },
+      "effect": {
+        "kind": "generator",
+        "tier": "T1",
+        "passes": 1,
+        "mood": [
+          "night",
+          "dreamy",
+          "calm",
+          "futuristic"
+        ],
+        "bindable": {
+          "density": [
+            "scroll",
+            "intro"
+          ],
+          "warp": [
+            "scroll-velocity",
+            "scroll",
+            "intro"
+          ]
+        },
+        "uses": [
+          "noise.hash",
+          "color.oklab"
+        ],
+        "themes": {
+          "light": "ink"
+        }
+      }
+    }
+  }
+}
