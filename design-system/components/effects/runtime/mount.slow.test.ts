@@ -54,6 +54,7 @@ const PLAN: Plan = {
   tier: "T1",
   cost: 1,
   animated: true,
+  warnings: [],
   passes: [
     {
       id: "p0",

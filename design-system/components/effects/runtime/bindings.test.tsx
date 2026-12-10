@@ -15,9 +15,13 @@ import {
 import type { LayerNode, PropSpec } from "./peers";
 import { smoothingFactor } from "./pointer";
 
+/** The fields a definition has that these tests do not read. */
+const blank = { description: { en: "", ko: "" }, glsl: "", uses: [], mood: [], extra: {} };
+
 const layer = (props: Record<string, unknown>, schema: Record<string, PropSpec> = {}): LayerNode => ({
   id: "0",
   effect: {
+    ...blank,
     name: "test",
     kind: "generator",
     tier: "T1",

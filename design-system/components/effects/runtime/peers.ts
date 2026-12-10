@@ -27,14 +27,18 @@ export type Binding =
   | { bind: "scroll-velocity"; to: readonly [number, number]; decay?: number };
 export type BindingKind = Binding["bind"];
 
-/** The fields of a prop spec the runtime reads (part (a)'s `PropSpec` is a union with these). */
-export interface PropSpec {
-  type: "number" | "int" | "boolean" | "enum" | "vec2" | "color" | "colors" | "ramp";
-  default: unknown;
-  range?: readonly [number, number];
-  options?: readonly string[];
-  bindable?: readonly BindingKind[];
-}
+/**
+ * The prop spec, reduced to what the runtime reads. Part (a)'s `PropSpec` is a union in which only some
+ * members have `range` or `options`, so the runtime reads those through `propRange` / `propOptions`.
+ */
+export type PropSpec =
+  | { type: "number" | "int"; default: number; range: readonly [number, number]; bindable?: readonly BindingKind[] }
+  | { type: "vec2"; default: readonly [number, number]; range?: readonly [number, number]; bindable?: readonly BindingKind[] }
+  | { type: "enum"; default: string; options: readonly [string, ...string[]] }
+  | { type: "boolean"; default: boolean }
+  | { type: "color"; default: `--${string}` }
+  | { type: "colors"; default: readonly `--${string}`[]; min?: number; max?: number }
+  | { type: "ramp"; default: readonly { color: `--${string}`; at: number }[]; min?: number; max?: number };
 
 export interface FrameInfo {
   time: number;
@@ -52,7 +56,12 @@ export interface EffectDefinition {
   name: string;
   kind: Kind;
   tier: Tier;
+  description: { en: string; ko: string };
+  glsl: string;
   readonly props: Readonly<Record<string, PropSpec>>;
+  readonly uses: readonly string[];
+  readonly mood: readonly string[];
+  readonly extra: Readonly<Record<string, { type: string; size?: number }>>;
   cpu?: (props: Record<string, unknown>, frame: FrameInfo) => Record<string, unknown>;
   still?: { frame: number; seed?: number };
   firstFrameOffset?: number;
@@ -115,12 +124,21 @@ export interface PassSpec {
   cacheable: boolean;
 }
 
+export interface EffectCompileWarning {
+  layer: string;
+  effect: string;
+  line: number;
+  column: number;
+  message: string;
+}
+
 export interface Plan {
   key: string;
   tier: Tier;
   cost: number;
   passes: PassSpec[];
   animated: boolean;
+  warnings: EffectCompileWarning[];
 }
 
 export class EffectCompileError extends Error {

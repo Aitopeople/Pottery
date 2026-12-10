@@ -13,9 +13,12 @@ import {
   renderSize,
 } from "./sizing";
 
+/** The fields a definition has that these tests do not read. */
+const blank = { description: { en: "", ko: "" }, glsl: "", uses: [], mood: [], extra: {} };
+
 const node = (kind: EffectDefinition["kind"], children?: LayerNode[]): LayerNode => ({
   id: kind,
-  effect: { name: kind, kind, tier: "T1", props: {} },
+  effect: { ...blank, name: kind, kind, tier: "T1", props: {} },
   props: {},
   common: { blend: "normal", opacity: 1, visible: true },
   children,

@@ -21,7 +21,11 @@ vi.mock("./runtime/mount", async (original) => {
 
 const { EffectCanvas, PauseToggle, tokenGradient } = await import("./canvas");
 
+/** The fields a definition has that these tests do not read. */
+const blank = { description: { en: "", ko: "" }, glsl: "", uses: [], mood: [], extra: {} };
+
 const gradient: EffectDefinition = {
+  ...blank,
   name: "mesh-gradient",
   kind: "generator",
   tier: "T1",
@@ -30,7 +34,7 @@ const gradient: EffectDefinition = {
     speed: { type: "number", default: 0.4, range: [0, 2] },
   },
 };
-const glow: EffectDefinition = { name: "glow", kind: "pointwise", tier: "T2", props: { tint: { type: "color", default: "--color-warning-500" } } };
+const glow: EffectDefinition = { ...blank, name: "glow", kind: "pointwise", tier: "T2", props: { tint: { type: "color", default: "--color-warning-500" } } };
 
 /** What layer() makes: a component that renders nothing and carries its definition as `effect`. */
 const asLayer = (effect: EffectDefinition) => Object.assign((_props: Record<string, unknown>) => null, { effect });

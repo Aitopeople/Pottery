@@ -46,6 +46,16 @@ export function introDurationMs(d: "fast" | "slow" | number | undefined): number
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** A prop's range, when its type has one. */
+export function propRange(spec: PropSpec | undefined): readonly [number, number] | undefined {
+  return spec && "range" in spec ? spec.range : undefined;
+}
+
+/** An enum prop's options. */
+export function propOptions(spec: PropSpec | undefined): readonly string[] | undefined {
+  return spec && "options" in spec ? spec.options : undefined;
+}
+
 // ---------------------------------------------------------------------------------------------------------
 // Scroll: one read per frame, shared by every canvas.
 
@@ -216,7 +226,7 @@ export class BindingSet {
           if (!isBinding(value)) continue;
           const schema: PropSpec | undefined = n.effect.props[prop];
           const prev = old.get(`${n.id}\u0000${prop}\u0000${value.bind}`);
-          next.push({ layer: n.id, prop, binding: value, base: schema?.default, range: schema?.range, smooth: prev?.smooth, velocity: prev?.velocity });
+          next.push({ layer: n.id, prop, binding: value, base: schema?.default, range: propRange(schema), smooth: prev?.smooth, velocity: prev?.velocity });
         }
         if (n.children) walk(n.children);
       }

@@ -4,7 +4,7 @@
  * something changes. Everything that can fail ends on the poster; the page keeps working.
  */
 
-import { BindingSet, readScroll, registerScene, revealValue, sceneProgress, type BoundValue } from "./bindings";
+import { BindingSet, propOptions, propRange, readScroll, registerScene, revealValue, sceneProgress, type BoundValue } from "./bindings";
 import { FrameClock, type FrameTick, type Scheduler, browserScheduler } from "./clock";
 import {
   ContextPolicy,
@@ -647,7 +647,8 @@ class EffectMount implements ContextClient, EffectHandle {
     if (!node) return undefined;
     const schema = node.effect.props[prop];
     let v = prop in node.props ? node.props[prop] : schema?.default;
-    if (typeof v === "number" && schema?.range) v = Math.min(schema.range[1], Math.max(schema.range[0], v));
+    const range = propRange(schema);
+    if (typeof v === "number" && range) v = Math.min(range[1], Math.max(range[0], v));
     if (typeof v === "number" && schema?.type === "int") v = Math.round(v);
     return v;
   }
@@ -663,7 +664,7 @@ class EffectMount implements ContextClient, EffectHandle {
         if (field === "opacity") return Math.min(1, Math.max(0, c.opacity));
         return field === "rotate" ? (c.transform?.rotate ?? 0) : (c.transform?.scale ?? 1);
       },
-      options: (layer, prop) => this.layers.get(layer)?.effect.props[prop]?.options,
+      options: (layer, prop) => propOptions(this.layers.get(layer)?.effect.props[prop]),
       color: (token) => {
         let c = this.colorCache.get(token);
         if (!c) {
