@@ -27,7 +27,15 @@ describe("the skill's catalog", () => {
     const text = renderCatalog("en", catalog);
     for (const name of [...catalog.effects.map((e) => e.def.name), ...catalog.recipes.map((r) => r.name)]) expect(text.split(`| \`${name}\` |`).length - 1, name).toBe(1);
     for (const { def, item } of catalog.effects) {
-      expect(text).toContain(`| \`${def.name}\` | ${def.kind} | ${def.tier} | ${item.meta.effect.passes} |`);
+      const row = text.split("\n").find((l) => l.startsWith(`| \`${def.name}\` | ${def.kind} | ${def.tier}`));
+      expect(row, def.name).toBeDefined();
+      const cells = row!.split("|").map((c) => c.trim());
+      expect(cells[4]).toBe(String(item.meta.effect.passes));
+      // The light-theme treatment and the lower budget tiers, as the effect and its item both declare them.
+      expect(cells[5]).toBe(def.themes?.light ? `\`${def.themes.light}\`` : "—");
+      expect(item.meta.effect.themes?.light).toBe(def.themes?.light);
+      expect(item.meta.effect.budgetWhen ?? []).toEqual((def.budgetWhen ?? []).map((b) => ({ props: { ...b.props }, as: b.as })));
+      for (const b of def.budgetWhen ?? []) expect(cells[3]).toContain(`${b.as} with`);
       for (const prop of Object.keys(def.props)) expect(text.split(`#### \`${def.name}\``)[1].split("####")[0], `${def.name}.${prop}`).toContain(`- \`${prop}\`:`);
     }
   });

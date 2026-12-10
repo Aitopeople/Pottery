@@ -1,0 +1,5 @@
+{
+  "description": "`full` without pottery-variants, the skill that shows three variants on one axis and stops for a choice. Measures what that skill adds (README, Variants, extensions and the flow).",
+  "skills": "full",
+  "withoutSkills": ["pottery-variants"]
+}

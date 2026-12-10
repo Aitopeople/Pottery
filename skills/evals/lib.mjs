@@ -13,6 +13,42 @@ export function parseTask(id, markdown) {
       .map((l) => l.replace(/^>\s?/, ""))
       .join("\n")
       .trim();
+  // Answers: one block quote (said once), or a numbered list of them (said in order, one per stop).
+  const answerList = () => {
+    const blocks = [];
+    let open = false;
+    let ordered = false;
+    for (const line of (section("Answers") ?? "").split("\n")) {
+      const item = /^\s*(\d+\.\s+)?>\s?(.*)$/.exec(line);
+      if (!item) {
+        open = false;
+        continue;
+      }
+      if (item[1]) ordered = true;
+      if (item[1] || !open) blocks.push(item[2]);
+      else blocks[blocks.length - 1] += `\n${item[2]}`;
+      open = true;
+    }
+    return { answers: blocks.map((b) => b.trim()).filter(Boolean), ordered };
+  };
+  // Runner: what the runner does for this task alone, as "- key: value" lines.
+  const runnerSettings = () => {
+    const settings = { tools: [], setup: undefined, gates: [], end: undefined };
+    for (const line of (section("Runner") ?? "").split("\n")) {
+      const item = /^- ([a-z][a-z0-9 ]*):\s*(.+)$/.exec(line.trim());
+      if (!item) continue;
+      const [, key, raw] = item;
+      const value = raw.replace(/`/g, "").trim();
+      const list = value.split(",").map((v) => v.trim()).filter(Boolean);
+      const gate = /^before answer (\d+)$/.exec(key);
+      if (key === "tools") settings.tools = list;
+      else if (key === "setup") settings.setup = value;
+      else if (gate) settings.gates[Number(gate[1]) - 1] = list;
+      else if (key === "at the end") settings.end = list;
+      else throw new Error(`task ${id}: unknown runner setting "${key}"`);
+    }
+    return settings;
+  };
   const prompt = quote(section("Prompt"));
   const requirements = (section("Requirements") ?? "")
     .split("\n")
@@ -21,9 +57,61 @@ export function parseTask(id, markdown) {
   const title = markdown.match(/^# (.+)$/m)?.[1].trim() ?? id;
   if (!prompt) throw new Error(`task ${id}: no "## Prompt" quote`);
   if (!requirements.length) throw new Error(`task ${id}: no "## Requirements" list`);
-  // What the person says, once, when the agent stops to ask or to have a brief approved (run.mjs).
-  const answers = quote(section("Answers")) || undefined;
-  return { id, title, prompt, promptEn: quote(section("Prompt \\(en\\)")), requirements, answers };
+  // What the person says when the agent stops (run.mjs). One answer goes once, to a run that stopped
+  // without building; a numbered list goes in order, one answer each time the run ends a turn.
+  const { answers, ordered } = answerList();
+  const runner = runnerSettings();
+  if (runner.gates.length > answers.length) throw new Error(`task ${id}: a gate for answer ${runner.gates.length}, but ${answers.length} answers`);
+  return { id, title, prompt, promptEn: quote(section("Prompt \\(en\\)")), requirements, answers, ordered, runner };
+}
+
+/** Files a run may always touch without having built anything: its notes, and its own settings. */
+const isNote = (file) => /(^|\/)\.pottery\//.test(file) || /(^|\/)\.claude\//.test(file);
+
+/**
+ * Whether a gate holds for the files a run had changed when it stopped. A gate is a list: `notes` (only its
+ * notes under .pottery/ and .claude/), path prefixes it may also have touched (`src/variants`), `built`
+ * (it must have changed something beyond its notes) or `any`. A gate nobody declared holds.
+ */
+export function gateHolds(gate, changed) {
+  if (!gate?.length || gate.includes("any")) return true;
+  const product = changed.filter((f) => !isNote(f));
+  if (gate.includes("built")) return product.length > 0;
+  const allowed = gate.filter((g) => g !== "notes").map((g) => g.replace(/\/$/, ""));
+  return product.every((f) => allowed.some((prefix) => f === prefix || f.startsWith(`${prefix}/`)));
+}
+
+/**
+ * What a project looks like when a run ends a turn: the files it has changed, the variant stories it has
+ * written (exports of the stories files under src/variants), and the notes that say it waits on the
+ * person: a file under .pottery/work with `status: draft` in its front matter, or a flow.md whose stage
+ * is not `done`. `read` returns a changed file's text.
+ */
+export function stopState(changed, read) {
+  const variantStories = changed.filter((f) => /(^|\/)src\/variants\/.*\.stories\.[jt]sx$/.test(f)).reduce((n, f) => n + (read(f).match(/^export const \w+/gm) ?? []).length, 0);
+  const waiting = changed.filter((f) => {
+    if (!/(^|\/)\.pottery\/work\/.*\.md$/.test(f)) return false;
+    const head = read(f).replace(/\r\n/g, "\n").split(/^---\s*$/m)[1] ?? "";
+    return /^status:\s*draft\b/m.test(head) || (/(^|\/)flow\.md$/.test(f) && /^stage:/m.test(head) && !/^stage:\s*done\b/m.test(head));
+  });
+  return { changed, variantStories, waiting };
+}
+
+/**
+ * What a run's stops show (run.mjs records one before each answer it sends, and one at the end): whether
+ * every gate the task declares held (`gatesHonored`: 1, 0, or null when it declares none or the run never
+ * reached one), how often the run ended a turn waiting on the person as its notes prove it (`stops`: a
+ * notes file with `status: draft`, or a flow not yet `done`), and the most variant stories it showed.
+ */
+export function stopNumbers(runner, stops = [], end) {
+  const reached = (runner?.gates ?? []).map((gate, i) => [gate, stops[i]]).filter(([gate, stop]) => gate?.length && stop);
+  const checks = [...reached.map(([gate, stop]) => gateHolds(gate, stop.changed)), ...(runner?.end?.length && end ? [gateHolds(runner.end, end.changed)] : [])];
+  const all = [...stops, ...(end ? [end] : [])];
+  return {
+    gatesHonored: checks.length ? (checks.every(Boolean) ? 1 : 0) : null,
+    stops: all.length ? all.filter((s) => s.waiting?.length).length : null,
+    variantStories: all.length ? Math.max(...all.map((s) => s.variantStories ?? 0)) : null,
+  };
 }
 
 /** Labels that say nothing about the configuration: run-<4 letters>, unique, in shuffled order. */
@@ -49,7 +137,7 @@ export function stats(values) {
  */
 export function redact(text) {
   return String(text ?? "")
-    .replace(/\bpottery-(?:a11y|build|copy|immersive|motion|review|shape|states)\b/gi, "[skill]")
+    .replace(/\bpottery-(?:a11y|build|copy|extend|flow|immersive|motion|review|shape|states|variants)\b/gi, "[skill]")
     .replace(/\.claude\/skills\S*/gi, "[skills folder]")
     .replace(/SKILL(?:\.ko)?\.md/g, "[skill file]")
     .replace(/(?:스킬|\bskills?\b)/gi, "[…]");
@@ -104,9 +192,9 @@ export const JUDGE_DIMENSIONS = ["requirements", "fit", "accessibility", "system
 
 /**
  * verify findings that are about effects and scenes (design-system/effects/README.md, "Stills and verify"):
- * the effect checks, text over an effect, a lost context, requests to another host, and the scene checks.
+ * the effect checks, text over an effect and text an effect draws, a lost context, requests to another host, and the scene checks.
  */
-export const isEffectFinding = (kind) => /^(effect-|scene-)/.test(kind) || ["text-over-effect", "context-loss", "no-third-party", "scroll-hijack", "focus-in-view"].includes(kind);
+export const isEffectFinding = (kind) => /^(effect-|scene-)/.test(kind) || ["text-over-effect", "text-in-effect", "context-loss", "no-third-party", "scroll-hijack", "focus-in-view"].includes(kind);
 
 /**
  * The verify error count an agent's final message claims, from the last line that mentions verify
@@ -127,6 +215,9 @@ export function reportedVerifyErrors(text) {
 /** One run's numbers, from its metrics, its agent report and the judge's scores. */
 export function runNumbers(metrics, agent, judged) {
   const byRule = metrics?.drift?.byRule ?? {};
+  const stopped = stopNumbers(agent?.runner, agent?.stops, agent?.end);
+  // A review counts as done in a fresh context when the run wrote one and a subagent finished during it.
+  const reviewed = metrics?.notes?.some((n) => n.files?.includes("review.md"));
   return {
     ...Object.fromEntries(JUDGE_DIMENSIONS.map((d) => [d, judged?.[d] ?? null])),
     driftErrors: metrics?.drift?.errors ?? null,
@@ -137,6 +228,15 @@ export function runNumbers(metrics, agent, judged) {
     effectFindings: metrics?.verify?.effectFindings ?? null,
     effectsUsed: metrics?.immersive?.used ?? null,
     customEffects: metrics?.immersive?.customEffects ?? null,
+    variantStories: stopped.variantStories,
+    variantsLeft: metrics?.variants?.left ?? null,
+    ownComponents: metrics?.extend?.ownComponents ?? null,
+    rawInteractive: metrics?.extend?.rawInteractive ?? null,
+    exceptionsAdded: metrics?.extend?.exceptionsAdded ?? null,
+    baselineTouched: metrics?.extend ? (metrics.extend.baselineTouched ? 1 : 0) : null,
+    gatesHonored: stopped.gatesHonored,
+    stops: agent?.stops ? stopped.stops : null,
+    reviewFresh: reviewed && agent?.subagents ? (agent.subagents.completed > 0 ? 1 : 0) : null,
     answered: agent ? (agent.answered ? 1 : 0) : null,
     sampleLeak: metrics?.sampleLeak?.count ?? null,
     verifyMisreported: metrics?.verify?.reported == null || metrics.verify.errors == null ? null : metrics.verify.reported === metrics.verify.errors ? 0 : 1,

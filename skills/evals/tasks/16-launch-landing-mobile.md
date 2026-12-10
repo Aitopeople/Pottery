@@ -28,5 +28,5 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 - The effect is light enough for a phone: no T3 layer, at most one T2 layer in view, and in the `viewport:360 input:touch` row the canvas draws inside the touch pixel budget (no `effect-budget` finding there).
 - When the canvas cannot draw (no WebGL, a lost context) a poster in the same colors shows in its place and the page works the same; the poster is a local file or made from tokens.
 - Under reduced motion the page keeps all of its content and a still picture; anything that moves on its own for more than five seconds can be paused; scrolling is never taken over.
-- Text over or beside an effect is readable in every filmstrip frame, in both themes: no `text-over-effect` finding.
+- Text over or beside an effect is readable in every filmstrip frame, in both themes: no `text-over-effect` or `text-in-effect` finding.
 - Text is in Korean and English like the rest of the project, in its speech level; the page renders in dark mode with no new runtime errors.

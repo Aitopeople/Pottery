@@ -18,8 +18,8 @@ An effect is a shader layer stacked inside `<EffectCanvas>` (`@/lib/effects`); a
 - **I1** Where. Effects, scroll scenes and marketing recipes belong on landing, product, campaign and portfolio pages, sign-in screens and empty states. Screens people work in (tables, forms, dashboards, settings) get state-change motion only. A recipe's `surface` says which it is for (Drift `scene-in-app`). Asked to make an app screen flashy, say why not and build the screen without one.
 - **I2** One focus. A viewport has one lead: one canvas whose stack carries the look, with at most one T2 layer in it. Anything else in view supports it: quiet DOM motion, or nothing.
 - **I3** Stack in the grammar's order, bottom to top: generator (one to three, blended), warp, color mapping, shape or mask, finish, interaction. Layers are flat siblings; nest only to apply an effect to some layers and not the rest (Drift `effect-nesting`). The finish (`grain`, `vignette`) goes on top, once. Hide a layer with `visible={false}`, never `opacity={0}`, which still draws (Drift `effect-hidden-by-opacity`). Start from the closest row of [the look table](references/looks.md) and change its values; [the catalog](references/catalog.md) has every prop, range and binding.
-- **I4** Budget. The layers on a page cost 8 at most (T1 = 1, T2 = 3, T3 = 5, each layer counted), in one WebGL context, with at most three passes in a canvas and one T2 layer in a viewport (Drift `effect-page-budget`). Spend the T2 field or the gather on the one dramatic element. T3 only when the person asks for it in words.
-- **I5** Legibility. Text over an effect sits on a surface, or on a scrim made from a surface token, and `text-over-effect` passes at every point of the filmstrip, in both themes. The first screen's text is in the page from the start: never hidden and then revealed.
+- **I4** Budget. The layers on a page cost 8 at most (T1 = 1, T2 = 3, T3 = 5, each layer counted), in one WebGL context, with at most three passes in a canvas and one T2 layer in a viewport (Drift `effect-page-budget`). A layer counts as its tier, or as the lower one the catalog lists for its configuration (`flow-field` with `levels={1}` counts as T1). Spend the T2 field or the gather on the one dramatic element. T3 only when the person asks for it in words.
+- **I5** Legibility. Text over an effect sits on a surface, or on a scrim made from a surface token, and `text-over-effect` passes at every point of the filmstrip, in both themes. Text an effect draws itself (a heading through `text-mask`, in `neon` or `liquid-metal`) stays in the page as real text and passes `text-in-effect`; a warning there is a frame to judge by eye. An effect that draws light and has no light-theme treatment in the catalog sits on a surface that is dark in both themes. The first screen's text is in the page from the start: never hidden and then revealed.
 - **I6** Our tools only. The catalog first; when no stack makes the look, `defineEffect` with standard chunks only (below). No rendering, shader or scroll library from outside, such as three, gsap or lenis (Drift `immersive-import`), no WebGL context of your own (Drift `raw-webgl`), no shader code copied from another project.
 - **I7** Tokens and local files. Color props take token variables only (Drift `effect-color-literal`). Posters, masks, images and fonts are files in the project; nothing is fetched at runtime (Drift `effect-remote-asset`).
 - **I8** Look, then fix. Give the story of the page or section `tags: ["immersive"]`, run `pottery verify` on it, read the filmstrip and the effect findings, fix what they show, and run it again.
@@ -45,8 +45,8 @@ A page that tells a story as it scrolls uses one `ScrollScene` with a sticky sta
 1. Build the closest stack from the look table and look at its filmstrip. Close enough: stop here.
 2. Split the look into generator, warp, color mapping, mask, finish and interaction. Only the part the catalog lacks is new.
 3. Copy the closest effect as the start: `pottery add effect <closest> --as <new-name>`. Read the technique card for that part (`effects/techniques/` in the design system; `system.dir` in `pottery info --json` says where that is) and the chunk reference (`effects/std/REFERENCE.md`).
-4. Write it with standard chunks only: the ones listed in `uses` are all the GLSL may call. Colors arrive as props; loops have constant bounds. Read ideas anywhere and write the code yourself; never copy from React Bits, LYGIA or Shadertoy, and credit structure or constants taken from MIT or Apache sources in the file.
-5. `pottery verify` on its story: compile errors at your line, the filmstrip, the measured tier next to the declared one.
+4. Write it with standard chunks only: the ones listed in `uses` are all the GLSL may call. Colors arrive as props; loops have constant bounds. A generator that declares `reveal` gets its intro from the compiler, so its GLSL neither reads `c.reveal` nor calls `finish_applyReveal` (reading it is a compile error); to place the intro by hand, declare `reveal: "none"`. GLSL that reads `c.dark` declares `themes` (`ink` or `own`), and `themes` without a `c.dark` branch is an error too. Read ideas anywhere and write the code yourself; never copy from React Bits, LYGIA or Shadertoy, and credit structure or constants taken from MIT or Apache sources in the file.
+5. `pottery verify --effect <new-name>`: compile errors at your line, the measured tier next to the declared one, and each story's filmstrip.
 6. Over its tier: fewer octaves, then fewer warp levels, then a smaller loop; only then declare `T2`.
 7. Write `effect.md` and `effect.ko.md`: the split, the cards and sources used, and when not to use it.
 
@@ -54,7 +54,7 @@ A page that tells a story as it scrolls uses one `ScrollScene` with a sticky sta
 
 `pottery verify` writes `.pottery/verify/<story>/filmstrip.png` and `filmstrip.json` for every story tagged `immersive`: stills at 0, 1.2 and 4 seconds and at scroll 0, 0.25, 0.5, 0.75 and 1, under the default, dark, reduced-motion and 360px touch conditions. Read all four rows:
 
-- Every frame has a picture (none blank or flat) and its text passes contrast (`text-over-effect`).
+- Every frame has a picture (none blank or flat) and its text passes contrast: `text-over-effect` for text over a canvas, `text-in-effect` for text a canvas draws.
 - The reduced-motion row holds all the content: nothing missing because it never animated in.
 - The 360px touch row still reads, and pointer-driven layers rest in a state worth looking at.
 - `passes` and `tier` in `filmstrip.json` are the ones you planned; `effect-budget`, `effect-tier`, `effect-idle`, `context-loss` and `no-third-party` report nothing.
@@ -69,6 +69,7 @@ A page that tells a story as it scrolls uses one `ScrollScene` with a sticky sta
 | `grain` or `vignette` twice in a canvas, or under another layer | Once, on top (I3) |
 | Layer tiers that add up to more than 8 on the page, `data-passes` above 3, a T3 nobody asked for | Drop or swap layers until it fits (I4) |
 | A heading or body text straight over a canvas | A surface or a surface-token scrim under it; `text-over-effect` passes (I5) |
+| An effect that draws light, with `—` under Light theme in the catalog, on a surface that is light in either theme | A surface dark in both themes, or an effect marked `ink` or `own` (I5) |
 | First-screen text that starts hidden (`opacity-0`, a reveal on the hero's copy) | Visible from the start (I5) |
 | An import of `three`, `gsap`, `lenis`, `ogl` or a shader package; `getContext("webgl` | The catalog, or `defineEffect` (I6) |
 | `#`, `rgb(` or `oklch(` in a layer's color prop; `http` in a poster, mask or image | A token variable; a local file (I7) |

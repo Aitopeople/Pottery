@@ -95,7 +95,13 @@ describe("the look table", () => {
   it.each(made.map((row) => [row.look, row] as const))("%s: names catalog effects and states what the compiler plans", (_, row) => {
     expectKnown(row.layers, row.look);
     const plan = planTree(tree(row.layers), { coarse: false, floatTargets: true });
-    const t2 = row.layers.filter((l) => byName.get(l.name)!.tier === "T2" && l.props.visible !== false).length;
+    // A layer counts as its tier, or as the lower one a budgetWhen entry names for its configuration.
+    const budgetTier = (l: LookLayer) => {
+      const def = byName.get(l.name)!;
+      const value = (prop: string) => l.props[prop] ?? (def.props[prop] as { default?: unknown }).default;
+      return def.budgetWhen?.find((b) => Object.entries(b.props).every(([prop, v]) => value(prop) === v))?.as ?? def.tier;
+    };
+    const t2 = row.layers.filter((l) => budgetTier(l) === "T2" && l.props.visible !== false).length;
     const [, , tier, passes, cost, budget] = row.cells;
     expect({ tier, passes, cost }).toEqual({ tier: plan.tier, passes: String(plan.passes.length), cost: String(plan.cost) });
     // README, Budgets: 3 passes per canvas, one T2 layer per viewport. A row over either says so.
