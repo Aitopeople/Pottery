@@ -53,10 +53,10 @@ const budget = opt("budget", "3");
 const concurrency = Number(opt("concurrency", "2"));
 const dryRun = flag("dry-run");
 const useLogin = flag("use-login");
-// Each run refreshes the login token and rotates it. Two runs refreshing the same token at once would
-// leave one of them, and possibly your login, with a revoked token, so with --use-login runs go one at a time.
-const parallel = useLogin ? 1 : concurrency;
-if (useLogin && concurrency > 1) console.warn("--use-login runs one at a time: parallel runs would refresh the same login token.");
+// A run refreshes the login token only when it has expired, and a refresh rotates it: two runs refreshing
+// the same token at once would leave one of them, and possibly your login, with a revoked token. So with
+// --use-login, runs go in parallel only while the token stays valid for the whole battery (planConcurrency).
+let parallel = useLogin ? 1 : concurrency;
 /** Claude Code's login on Windows and Linux; on macOS it lives in the Keychain, so use ANTHROPIC_API_KEY there. */
 const LOGIN_FILE = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), ".credentials.json");
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
@@ -153,9 +153,59 @@ function isolatedConfig(dir) {
   return () => {
     if (!existsSync(copy)) return;
     const after = readFileSync(copy);
-    if (!after.equals(copied) && readFileSync(LOGIN_FILE).equals(original)) writeFileSync(LOGIN_FILE, after);
+    if (!after.equals(copied)) {
+      if (parallel > 1) log(`warning: a run refreshed the login while ${parallel} ran at once; if later runs fail to sign in, rerun with --concurrency 1`);
+      if (readFileSync(LOGIN_FILE).equals(original)) writeFileSync(LOGIN_FILE, after);
+    }
     rmSync(copy, { force: true });
   };
+}
+
+/** How long the login's access token stays valid, in ms; 0 when it cannot be read. Reads the expiry only. */
+function loginValidFor() {
+  try {
+    const expiresAt = JSON.parse(readFileSync(LOGIN_FILE, "utf8")).claudeAiOauth?.expiresAt;
+    return typeof expiresAt === "number" ? expiresAt - Date.now() : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** One tiny request, alone, so the login is refreshed before any parallel run could need to refresh it. */
+async function refreshLogin() {
+  const dir = join(scratch, "login-refresh-config");
+  const release = isolatedConfig(dir);
+  try {
+    await run("claude", ["-p", "--output-format", "json", "--model", "haiku", "--max-budget-usd", "0.05", "--strict-mcp-config"], { cwd: scratch, input: "Reply with OK.", env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, timeout: 2 * 60 * 1000 });
+  } finally {
+    release();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Minutes a battery of `jobs` runs is planned to take at `n` agents at a time: a round, then judges and margin. */
+const PLANNED_MINUTES = (jobs, n) => Math.ceil(jobs / n) * 12 + 30;
+
+/**
+ * Agents at a time. With an API key, --concurrency. With --use-login, --concurrency (at most 4) only when the
+ * login stays valid for the planned length of the battery, refreshing it once first if needed; else one.
+ */
+async function planConcurrency(jobs) {
+  if (!useLogin) return concurrency;
+  const want = Math.min(Math.max(concurrency, 1), 4);
+  if (dryRun || want === 1) return 1;
+  const needed = PLANNED_MINUTES(jobs, want) * 60_000;
+  if (loginValidFor() < needed) {
+    log("refreshing the login once, so runs in parallel never need to");
+    await refreshLogin();
+  }
+  const left = Math.round(loginValidFor() / 60_000);
+  if (left * 60_000 >= needed) {
+    log(`login valid for ${left} min (battery planned at ${needed / 60_000}): ${want} agents at a time`);
+    return want;
+  }
+  log(`login valid for ${left} min, under the ${needed / 60_000} the battery is planned to take: one agent at a time`);
+  return 1;
 }
 
 /**
@@ -261,16 +311,16 @@ function copyScreens(project, dest) {
 }
 
 /*
- * The agent is the slow step (minutes), and with --use-login only one may run at a time. Preparing the
- * next run and scoring the last one need no login, so they happen while an agent works: a pipeline of
- * prepare → agent → score. `ahead` bounds the runs between the start of preparing and the end of their
- * agent, so worktrees do not pile up; scoring runs one at a time, since verify starts a browser and a
- * dev server and two at once slow each other down. --serial turns the overlap off.
+ * The agent is the slow step (minutes); `parallel` agents run at once (planConcurrency). Preparing the
+ * next run and scoring the last one happen while agents work: a pipeline of prepare → agent → score.
+ * `ahead` bounds the runs between the start of preparing and the end of their agent, so worktrees do not
+ * pile up; scoring runs one at a time, since verify starts a browser and a dev server and two at once
+ * slow each other down. --serial turns the overlap off. The gates are set once `parallel` is known.
  */
 const serial = flag("serial");
-const ahead = semaphore(serial ? 1 : parallel + 1);
+let ahead;
+let agents;
 const preparing = semaphore(1);
-const agents = semaphore(parallel);
 const scoring = semaphore(1);
 
 async function stage(gate, fn) {
@@ -398,6 +448,9 @@ if (finishKey) {
   keyFile = join(scratch, "key.json");
   writeFileSync(keyFile, JSON.stringify(Object.fromEntries(plan.map((j) => [j.label, { task: j.task.id, config: j.config, run: j.run }])), null, 2));
   log(`${tier}: ${plan.length} runs (${tasks.length} tasks × ${configs.length} configurations × ${runs}), model ${model}, up to $${budget} each → ${out}`);
+  parallel = await planConcurrency(plan.length);
+  ahead = semaphore(serial ? 1 : parallel + 1);
+  agents = semaphore(parallel);
 
   // Run jobs in a shuffled order so time of day or API load does not line up with a configuration.
   const shuffled = [...plan].sort(() => Math.random() - 0.5);
@@ -407,15 +460,23 @@ if (finishKey) {
 
 const judged = {};
 if (!dryRun && !flag("no-judge")) {
-  for (const task of tasks.filter((t) => plan.some((j) => j.task.id === t.id))) {
-    log(`judging ${task.id}`);
-    try {
-      const verdict = await judge(task, plan.filter((j) => j.task.id === task.id).map((j) => j.label).sort());
-      for (const r of verdict.runs ?? []) judged[r.label] = r;
-    } catch (error) {
-      console.error(`judge ${task.id} failed: ${error.message}`);
-    }
-  }
+  // Judges run as many at a time as agents did: the same login rule applies.
+  const judges = semaphore(parallel);
+  await Promise.all(
+    tasks
+      .filter((t) => plan.some((j) => j.task.id === t.id))
+      .map((task) =>
+        stage(judges, async () => {
+          log(`judging ${task.id}`);
+          try {
+            const verdict = await judge(task, plan.filter((j) => j.task.id === task.id).map((j) => j.label).sort());
+            for (const r of verdict.runs ?? []) judged[r.label] = r;
+          } catch (error) {
+            console.error(`judge ${task.id} failed: ${error.message}`);
+          }
+        }),
+      ),
+  );
 }
 
 const key = JSON.parse(readFileSync(keyFile, "utf8"));

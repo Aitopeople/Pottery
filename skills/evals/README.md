@@ -22,14 +22,14 @@ The method follows Astryx's vibe tests ([the post](https://github.com/meta/astry
 
 You need:
 
-- A way to sign in, since an empty config folder has no login: `ANTHROPIC_API_KEY` in the environment, or `--use-login`, which copies your Claude Code login file (`~/.claude/.credentials.json`, and nothing else) into each run's config folder for the run's length and deletes it after. With `--use-login`, usage counts against your plan, runs go one at a time (each run refreshes the login token, and two at once could revoke it), and a refreshed token is written back to your login. macOS keeps the login in the Keychain, so use the key there
+- A way to sign in, since an empty config folder has no login: `ANTHROPIC_API_KEY` in the environment, or `--use-login`, which copies your Claude Code login file (`~/.claude/.credentials.json`, and nothing else) into each run's config folder for the run's length and deletes it after. With `--use-login`, usage counts against your plan and a refreshed token is written back to your login. A run refreshes the token only once it has expired, and two refreshes at once could revoke it, so runs go in parallel (`--concurrency`, at most 4) only while the token stays valid for the battery's planned length: the runner refreshes it once with a tiny request first if needed, and falls back to one at a time when the token would not last. macOS keeps the login in the Keychain, so use the key there
 - Chromium for Playwright (`pnpm exec playwright install chromium`)
 - `claude` on the PATH
 - a committed tree, since runs start from HEAD
 
 ### Tiers
 
-An agent run takes 3 to 5 minutes, so run only as much as the question needs. With `--use-login`, agents go one at a time; the times below are for that.
+An agent run takes 3 to 5 minutes, so run only as much as the question needs. The times below are for one agent at a time; `--concurrency 3` divides the agent time by about three when the login allows it.
 
 | Tier | Runs | Time | Use it for | What it can show |
 | --- | --- | --- | --- | --- |
