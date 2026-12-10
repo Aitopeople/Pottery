@@ -100,7 +100,7 @@ export const MeshGradient = layer(meshGradient);
 | `recompile: { crosses: x }` | Recompile only when the value crosses `x` (a feature that is off at 0). Not allowed on a prop that has a binding |
 | `bindable` | Which bindings the prop accepts (`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`). Default: none |
 | `uses` | The standard chunks the GLSL may call. Nothing else is included |
-| `cpu` / `extra` | Values that are the same for every pixel are computed on the CPU once per frame and sent as `x_<name>` |
+| `cpu` / `extra` | Values that are the same for every pixel are computed on the CPU once per frame and sent as `x_<name>`. `cpu(props, frame, state)`: `state` is an object kept for the layer while it is mounted (a pointer trail keeps its points there) |
 | `glsl` | One function named `effect` with the kind's signature, plus helpers. The compiler prefixes every name with the layer's position (`l3_`), so two layers of the same effect never clash and canvases of the same structure share a program. Standard chunk names are not prefixed; they are unique across the chunks |
 
 The compiler rejects: an include outside `uses`, a call to a standard function its `uses` do not list, a loop

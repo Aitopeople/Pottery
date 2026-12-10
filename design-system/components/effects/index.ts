@@ -12,3 +12,4 @@ export { STD } from "./std/index";
 export type { ChunkId } from "./std/index";
 export { EffectCompileError } from "./types";
 export type * from "./types";
+export { PointerTrail, TRAIL_POINTS, trailIn } from "./runtime/pointer-trail";

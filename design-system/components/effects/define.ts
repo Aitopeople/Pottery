@@ -218,7 +218,7 @@ export type EffectSpecFor<P extends PropsSpec, X extends Readonly<Record<string,
 > & {
   props?: P;
   extra?: X;
-  cpu?: (props: { [K in keyof P]: PropValue<P[K]> }, frame: FrameInfo) => { [K in keyof X]?: unknown };
+  cpu?: (props: { [K in keyof P]: PropValue<P[K]> }, frame: FrameInfo, state: Record<string, unknown>) => { [K in keyof X]?: unknown };
 };
 
 // ---------------------------------------------------------------------------------------------------------

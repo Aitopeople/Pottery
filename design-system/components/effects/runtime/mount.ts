@@ -209,6 +209,8 @@ class EffectMount implements ContextClient, EffectHandle {
   private pointerKnown = false;
   private colorCache = new Map<string, Oklab>();
   private extras = new Map<string, Record<string, unknown>>();
+  /** Each layer's cpu state, kept while the layer is mounted. */
+  private cpuState = new Map<string, Record<string, unknown>>();
   private bound = new Map<string, Record<string, BoundValue>>();
 
   private compileMs = 0;
@@ -268,6 +270,7 @@ class EffectMount implements ContextClient, EffectHandle {
     this.applyTiming();
     this.sizeDirty = true;
     this.cacheDirty = true;
+    for (const id of this.cpuState.keys()) if (!this.layers.has(id)) this.cpuState.delete(id);
     if (this.gl && !this.gaveUp) this.replan();
     else if (this.compileFailed) {
       // A new tree may compile: try again (an author fixing an effect while the page is open).
@@ -659,8 +662,10 @@ class EffectMount implements ContextClient, EffectHandle {
       if (!node.effect.cpu) continue;
       const props: Record<string, unknown> = { seed: this.seed };
       for (const name of Object.keys(node.effect.props)) props[name] = this.propValue(node.id, name);
+      let state = this.cpuState.get(node.id);
+      if (!state) this.cpuState.set(node.id, (state = {}));
       try {
-        this.extras.set(node.id, node.effect.cpu(props, frame) ?? {});
+        this.extras.set(node.id, node.effect.cpu(props, frame, state) ?? {});
       } catch (error) {
         this.reportError(error);
       }

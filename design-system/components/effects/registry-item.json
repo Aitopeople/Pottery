@@ -84,6 +84,11 @@
       "type": "registry:lib"
     },
     {
+      "path": "runtime/pointer-trail.ts",
+      "target": "effects/runtime/pointer-trail.ts",
+      "type": "registry:lib"
+    },
+    {
       "path": "runtime/probe.ts",
       "target": "effects/runtime/probe.ts",
       "type": "registry:lib"

@@ -140,8 +140,12 @@ export interface EffectSpec {
   props?: Readonly<Record<string, PropSpec>>;
   /** Standard chunk ids the GLSL may call. Nothing else is included. */
   uses?: readonly string[];
-  /** Values that are the same for every pixel, computed once per frame and sent as `x_<name>`. */
-  cpu?: (props: Record<string, unknown>, frame: FrameInfo) => Record<string, unknown>;
+  /**
+   * Values that are the same for every pixel, computed once per frame and sent as `x_<name>`. `state` is an
+   * object that persists for the layer while it is mounted: a pointer trail keeps its points
+   * there.
+   */
+  cpu?: (props: Record<string, unknown>, frame: FrameInfo, state: Record<string, unknown>) => Record<string, unknown>;
   extra?: Readonly<Record<string, ExtraSpec>>;
   /** One function named `effect` with the kind's signature, plus helpers. */
   glsl: string;
