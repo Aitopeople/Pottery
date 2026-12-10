@@ -12,6 +12,7 @@ import { applyClassMap, classNameAccepts, type ComponentSource, type ReviewRecor
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
 import { readJson } from "../util.js";
+import { checkImmersive, loadImmersive, type ImmersiveGates } from "./immersive.js";
 
 /**
  * The machine-checkable experimental → beta gates from MATURITY.md. The axe check runs in the
@@ -50,7 +51,18 @@ export interface ComponentGates {
 
 export interface MaturityReport {
   components: ComponentGates[];
-  summary: { total: number; ready: number; blocking: number; reviewPending: number; byMaturity: Record<Maturity, number> };
+  /** Catalog effects and recipes, with their own gates (immersive.ts). */
+  immersive: ImmersiveGates[];
+  summary: {
+    /** Components only, as are `ready`, `reviewPending` and `byMaturity`. */
+    total: number;
+    ready: number;
+    /** Everything CI fails on: beta or stable components failing a gate, and effects or recipes failing their level's gates. */
+    blocking: number;
+    reviewPending: number;
+    byMaturity: Record<Maturity, number>;
+    immersive: { total: number; ready: number; blocking: number };
+  };
 }
 
 /** Section headings a spec needs, per language. Order is the order specs are written in. */
@@ -205,7 +217,8 @@ export async function checkMaturity(systemDir: string, options: MaturityOptions 
     .filter((d) => d.isDirectory() && existsSync(join(componentsDir, d.name, "registry-item.json")))
     .map((d) => ({ dir: join(componentsDir, d.name), src: readJson<ComponentSource>(join(componentsDir, d.name, "registry-item.json")) }))
     .sort((a, b) => a.src.name.localeCompare(b.src.name));
-  const folders = all.map((c) => basename(c.dir));
+  const immersiveItems = loadImmersive(systemDir);
+  const folders = [...all, ...immersiveItems].map((c) => basename(c.dir));
   const unknown = options.only?.filter((n) => !folders.includes(n)) ?? [];
   if (unknown.length) throw new Error(coreMessages().maturity.unknownComponent(unknown.join(", ")));
   const env = await shared(systemDir, all, options.implementation);
@@ -218,16 +231,27 @@ export async function checkMaturity(systemDir: string, options: MaturityOptions 
       components.push(checkComponent(dir, src, impl, env));
     }
   }
+  const immersive: ImmersiveGates[] = [];
+  for (const { kind, dir, src } of immersiveItems) {
+    if (options.only?.length && !options.only.includes(basename(dir))) continue;
+    for (const impl of Object.keys(src.meta.maturity)) {
+      if (options.implementation && impl !== options.implementation) continue;
+      immersive.push(checkImmersive(kind, dir, src, impl));
+    }
+  }
   const byMaturity: Record<Maturity, number> = { experimental: 0, beta: 0, stable: 0, deprecated: 0 };
   for (const c of components) byMaturity[c.maturity]++;
+  const immersiveBlocking = immersive.filter((i) => i.blocking).length;
   return {
     components,
+    immersive,
     summary: {
       total: components.length,
       ready: components.filter((c) => c.applicable && c.ready).length,
-      blocking: components.filter((c) => c.blocking).length,
+      blocking: components.filter((c) => c.blocking).length + immersiveBlocking,
       reviewPending: components.filter((c) => c.reviewPending).length,
       byMaturity,
+      immersive: { total: immersive.length, ready: immersive.filter((i) => i.ready).length, blocking: immersiveBlocking },
     },
   };
 }
@@ -391,8 +415,24 @@ export function formatMaturityReport(report: MaturityReport, opts: { all?: boole
     lines.push(`${c.blocking ? "✗" : "·"} ${c.name} (${c.maturity}) — ${[failed.map((g) => g.gate).join(", "), ...pending].join(" · ")}`);
     for (const g of failed) for (const p of g.problems) lines.push(`    ${g.gate}: ${p}`);
   }
-  const ready = report.components.filter((c) => c.applicable && c.ready && c.maturity === "experimental").map((c) => c.name);
+  for (const i of report.immersive) {
+    const label = `${i.kind} ${i.name} (${i.maturity})`;
+    if (i.ready) {
+      if (opts.all) lines.push(`✓ ${label}`);
+      continue;
+    }
+    const failed = i.gates.filter((g) => !g.ok);
+    lines.push(`${i.blocking ? "✗" : "·"} ${label} — ${failed.map((g) => g.gate).join(", ")}`);
+    for (const g of failed) for (const p of g.problems) lines.push(`    ${g.gate} (${g.level}): ${p}`);
+  }
+  const ready = [
+    ...report.components.filter((c) => c.applicable && c.ready && c.maturity === "experimental").map((c) => c.name),
+    ...report.immersive.filter((i) => i.ready && i.maturity === "experimental").map((i) => i.name),
+  ];
   if (ready.length) lines.push("", m.readyForBeta(ready.join(", ")));
-  lines.push("", m.summary(report.summary));
+  const s = report.summary;
+  // The component line counts components; effects and recipes get their own line.
+  lines.push("", m.summary({ ...s, blocking: s.blocking - s.immersive.blocking }));
+  if (s.immersive.total) lines.push(m.immersiveSummary(s.immersive));
   return lines.join("\n");
 }
