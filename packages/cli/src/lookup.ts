@@ -54,6 +54,17 @@ export function formatInfo(info: PotteryInfo): string {
     const modified = info.templates.installed.filter((c) => c.modified?.length).map((c) => c.name);
     if (modified.length) lines.push(row("", m.modified(modified.join(", "))));
   }
+  // Effects as "grain (pointwise T1)", recipes as "scroll-progress (marketing, light)".
+  const groups = [
+    { label: m.effects, installed: info.effects.installed, names: info.effects.available.map((e) => `${e.name} (${e.kind} ${e.tier})`) },
+    { label: m.recipes, installed: info.recipes.installed, names: info.recipes.available.map((r) => `${r.name} (${r.surface}, ${r.weight})`) },
+  ];
+  for (const group of groups) {
+    if (!group.names.length) continue;
+    lines.push(row(group.label, m.catalogSummary(group.names.join(", "), group.installed.length)));
+    const modified = group.installed.filter((c) => c.modified?.length).map((c) => c.name);
+    if (modified.length) lines.push(row("", m.modified(modified.join(", "))));
+  }
 
   lines.push(row(m.tokens, tokens.namespaces.map((n) => `${n.namespace} ${n.names.length}`).join(" · ")));
   lines.push(row(m.deprecated, tokens.deprecated.length ? tokens.deprecated.map((d) => (d.replacement ? `${d.path} → ${d.replacement}` : d.path)).join(", ") : m.none));
@@ -88,6 +99,19 @@ export function formatFind(result: FindResult): string {
       // `write` already is the add command, so only say when it is installed.
       if (hit.question) notes.push(hit.question);
       if (hit.installed) notes.push(m.installed);
+      if (hit.maturity) notes.push(hit.maturity);
+    } else if (hit.kind === "effect" || hit.kind === "recipe") {
+      if (hit.effect) {
+        notes.push(`${hit.effect.kind} ${hit.effect.tier}`);
+        if (hit.effect.mood.length) notes.push(`${m.mood} ${hit.effect.mood.join(", ")}`);
+        const bindable = Object.entries(hit.effect.bindable).map(([prop, bindings]) => `${prop} (${bindings.join(", ")})`);
+        if (bindable.length) notes.push(`${m.bindable} ${bindable.join(", ")}`);
+      }
+      if (hit.recipe) {
+        notes.push(m.surface(hit.recipe.surface), m.weight(hit.recipe.weight));
+        if (hit.recipe.loops) notes.push(m.loops);
+      }
+      if (hit.installed !== undefined) notes.push(hit.installed ? m.installed : m.notInstalled(hit.id));
       if (hit.maturity) notes.push(hit.maturity);
     } else {
       if (hit.match === "exact") notes.push(m.exact);

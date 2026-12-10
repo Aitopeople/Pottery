@@ -72,6 +72,21 @@ export interface PotteryInfo {
     /** With `brief`, only name, maturity and question. */
     available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; question: string; questionKo?: string | null; parts?: Record<string, string>; context?: TemplateContextField[] }[];
   };
+  /**
+   * Catalog effects: shader layers for `<EffectCanvas>` (`pottery add <name>` installs one to
+   * `<components.dir>/effects/`; `pottery add effect <name> --as <new-name>` copies one to start a custom effect).
+   */
+  effects: {
+    installed: { name: string; version?: string; maturity?: string | null; modified?: string[]; missing?: string[] }[];
+    /** With `brief`, only name, maturity, kind and tier. */
+    available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; kind: string; tier: string; mood?: string[]; bindable?: Record<string, string[]> }[];
+  };
+  /** Recipes: motion and interaction pieces that are not components (`pottery add <name>` installs one to `<components.dir>/recipes/`). */
+  recipes: {
+    installed: { name: string; version?: string; maturity?: string | null; modified?: string[]; missing?: string[] }[];
+    /** With `brief`, only name, maturity, surface and weight. */
+    available: { name: string; title?: string; description?: string; ko?: string | null; maturity: string | null; surface: string; weight: string; loops?: boolean }[];
+  };
   tokens: {
     namespaces: {
       namespace: string;
@@ -251,7 +266,7 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
       implementation: context.implementation,
     },
     components: {
-      installed: statuses.filter((s) => s.entry.kind !== "template").map(installedEntry),
+      installed: statuses.filter((s) => !s.entry.kind).map(installedEntry),
       available: catalog.components.map((c) =>
         options.brief
           ? { name: c.name, maturity: c.maturity ?? null, exports: c.exports }
@@ -273,6 +288,41 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
               questionKo: t.i18n?.ko?.question ?? null,
               parts: t.parts,
               context: t.context,
+            },
+      ),
+    },
+    effects: {
+      installed: statuses.filter((s) => s.entry.kind === "effect").map(installedEntry),
+      available: (catalog.effects ?? []).map((e) =>
+        options.brief
+          ? { name: e.name, maturity: e.maturity ?? null, kind: e.effect.kind, tier: e.effect.tier }
+          : {
+              name: e.name,
+              title: e.title,
+              description: e.description,
+              ko: e.i18n?.ko?.description ?? null,
+              maturity: e.maturity ?? null,
+              kind: e.effect.kind,
+              tier: e.effect.tier,
+              mood: e.effect.mood,
+              bindable: e.effect.bindable,
+            },
+      ),
+    },
+    recipes: {
+      installed: statuses.filter((s) => s.entry.kind === "recipe").map(installedEntry),
+      available: (catalog.recipes ?? []).map((r) =>
+        options.brief
+          ? { name: r.name, maturity: r.maturity ?? null, surface: r.recipe.surface, weight: r.recipe.weight }
+          : {
+              name: r.name,
+              title: r.title,
+              description: r.description,
+              ko: r.i18n?.ko?.description ?? null,
+              maturity: r.maturity ?? null,
+              surface: r.recipe.surface,
+              weight: r.recipe.weight,
+              loops: r.recipe.loops,
             },
       ),
     },
