@@ -31,7 +31,9 @@ afterAll(async () => {
   await server?.close();
 });
 
-describe("dashboard server", () => {
+// Every test here waits on the real servers, whose answers slow down with the machine: 0.2 s alone, 1 s with a
+// second full run beside it, and past the default 5 s when several sessions ran their suites at once.
+describe("dashboard server", { timeout: 30_000 }, () => {
   it("serves the app with a session token, and refuses API calls without it", async () => {
     expect(token).toMatch(/^[\w-]{20,}$/);
     expect((await fetch(`${server.url}/api/state`)).status).toBe(401);
