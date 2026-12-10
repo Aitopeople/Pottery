@@ -265,7 +265,7 @@ function blockBytes(block: PassSpec["block"], layers: LayerNode[]): ArrayBuffer 
   fillBlock(data, block.fields, {
     ctx: { res: [1280, 720], aspect: 1280 / 720, time: 1.2, seed: 3, reveal: 1, progress: 0, pointer: [-1, -1], dark: 1, pixelRatio: 1, renderRes: [1280, 720] },
     prop: (id, prop) => defaults(id)[prop],
-    extra: (id, name) => byId.get(id)!.cpu?.(defaults(id) as never, frame)?.[name],
+    extra: (id, name) => byId.get(id)!.cpu?.(defaults(id) as never, frame, {})?.[name],
     common: (_, field) => (field === "opacity" || field === "scale" ? 1 : 0),
     options: (id, prop) => (byId.get(id)!.props[prop] as { options?: readonly string[] }).options,
     color: (token) => {
