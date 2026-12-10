@@ -23,9 +23,12 @@ import {
   MEASURE_TIMES,
   measureTiers,
   MOTION_ATTR,
+  PROGRESS_TIME,
   NO_GPU,
   offscreenIdleFindings,
   pausedIdleFindings,
+  pointerIdleFindings,
+  pointerStills,
   readProbe,
   reducedIdleFindings,
   restlessCanvases,
@@ -100,6 +103,8 @@ export interface VerifyFinding {
     | "effect-not-blank"
     | "text-over-effect"
     | "text-in-effect"
+    | "pointer-responds"
+    | "pointer-gated"
     | "no-third-party"
     // A flow that starts a view transition (view-transition.ts):
     | "view-transition";
@@ -801,6 +806,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     // These change the page (pause, scroll, lose the context), so they run after its screenshot.
     if (probe && condition.label === "baseline") {
       restless = await restlessCanvases(page, probe);
+      if (condition.input !== "touch") findings.push(...(await pointerIdleFindings(page, probe)));
       findings.push(...(await pausedIdleFindings(page, probe)), ...(await offscreenIdleFindings(page)));
       findings.push(...(await contextLossFindings(page, probe)));
     }
@@ -859,11 +865,21 @@ async function captureFilmstripRow(
   const frames: FilmstripRow["frames"] = [];
   const samples: StillSample[] = [];
   const sample = (captured: Awaited<ReturnType<typeof captureStill>>) => void (captured.probe && samples.push({ canvases: captured.probe.canvases, baseline: captured.baseline ?? null }));
+  let rest: Awaited<ReturnType<typeof captureStill>> | undefined;
   for (const still of filmstripStills()) {
     const captured = await captureStill(context, still, prepare, SETTLE, !!measure);
     tiles.push(tileOf(captured.shot));
     frames.push(describeStill(still, condition, captured));
     sample(captured);
+    if (still.time === PROGRESS_TIME && still.progress === 0) rest = captured;
+  }
+  // A canvas that reads the pointer gets three more tiles with the pointer put somewhere, beside the one without.
+  if (rest?.probe?.canvases.some((c) => c.pointer)) {
+    for (const still of pointerStills()) {
+      const captured = await captureStill(context, still, prepare, SETTLE);
+      tiles.push(tileOf(captured.shot));
+      frames.push(describeStill(still, condition, captured, rest));
+    }
   }
   if (!measure) return { condition, tiles, frames };
   for (const time of MEASURE_TIMES) sample(await captureStill(context, { time, progress: 0 }, prepare, SETTLE, true));

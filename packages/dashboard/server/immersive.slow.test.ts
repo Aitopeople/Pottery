@@ -113,6 +113,29 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     expect(json.measured).toEqual({ msPerFrame: null, baselineMs: null, ratio: null, declared: null, tier: null, compileMs: null });
   });
 
+  it("puts the pointer in three more stills of a canvas that reads it, and checks that it shows, sleeps and is off where it should be", { timeout: 600_000 }, async () => {
+    const names = ["PointerLight", "PointerDead", "PointerUngated", "PointerRestless", "PointerGlare"];
+    const report = await runVerify({ root: fixture, targets: names.map(story), conditions: ["baseline", "motion:reduce", "viewport:360 input:touch"] });
+    const quiet = { baseline: [], "motion:reduce": [], "viewport:360 input:touch": [] };
+    expect(kinds(report, story("PointerLight"))).toEqual(quiet);
+    expect(kinds(report, story("PointerDead"))).toEqual({ ...quiet, baseline: ["pointer-responds"] });
+    expect(kinds(report, story("PointerUngated"))).toEqual({ ...quiet, "motion:reduce": ["pointer-gated"], "viewport:360 input:touch": ["pointer-gated"] });
+    expect(kinds(report, story("PointerRestless"))).toEqual({ ...quiet, baseline: ["effect-idle"] });
+    expect(report.runs.find((r) => r.target === story("PointerRestless") && r.condition === "baseline")!.findings.map((f) => f.message)).toEqual(["still drawing frames 4 s after the pointer stopped: hero"]);
+
+    // Ten tiles a row: the seven every story has, then the pointer at three places, each with how much it changed.
+    const json = JSON.parse(readFileSync(join(fixture, report.filmstrips.find((f) => f.target === story("PointerLight"))!.json), "utf8")) as FilmstripJson;
+    expect(json.frames).toHaveLength(3 * 10);
+    const row = (condition: string) => json.frames.filter((f) => f.condition === condition);
+    expect(row("default").map((f) => f.pointer)).toEqual([null, null, null, null, null, null, null, [0.25, 0.5], [0.5, 0.5], [0.75, 0.65]]);
+    for (const f of row("default").slice(7)) expect(f.changed).toBeGreaterThan(0.02);
+    // The text over the effect is checked in the pointer's stills too: a glare is found there and nowhere else.
+    expect(kinds(report, story("PointerGlare"))).toEqual({ ...quiet, baseline: ["text-over-effect"] });
+    for (const f of report.runs.find((r) => r.target === story("PointerGlare") && r.condition === "baseline")!.findings) expect(f.message).toMatch(/at t=1200 p=0 pointer=0\.\d+,0\.\d+;/);
+    for (const f of [...row("motion:reduce"), ...row("viewport:360 input:touch")].filter((x) => x.pointer)) expect(f.changed).toBe(0);
+    expect(row("default")[0].changed).toBeUndefined();
+  });
+
   it("checks reduced motion by the media query and by the attribute, and a page without a GPU", { timeout: 300_000 }, async () => {
     const report = await runVerify({ root: fixture, targets: [story("IgnoresReduce"), story("NeedsGpu")], conditions: ["baseline", "motion:reduce", "motion:attr", "gpu:none"] });
     expect(kinds(report, story("IgnoresReduce"))).toEqual({ baseline: [], "gpu:none": [], "motion:attr": ["effect-idle"], "motion:reduce": ["effect-idle"] });

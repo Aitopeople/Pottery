@@ -52,6 +52,10 @@ export interface ProbeCanvas {
   compileMs: number | null;
   frameMs: number | null;
   idle: boolean;
+  /** The canvas reads the pointer (a pointer binding, `Ctx.pointer`, a trail). False on a runtime that does not say. */
+  pointer: boolean;
+  /** Every layer, depth first: its effect, the tier it renders as and the tier it counts as in the page budget. Empty on a runtime that does not say. */
+  layers: { id: string; effect: string; tier: string; budget: string; visible: boolean }[];
   /** Why a canvas is `unavailable` (`compile`, `no-webgl2`, …), when the runtime says. Not in the README yet. */
   reason: string | null;
   /** The EffectCompileError behind an `unavailable` canvas, when the runtime exposes it. Not in the README yet. */
@@ -87,7 +91,8 @@ export const READ_PROBE = `(() => {
       return {
         id: String(c.id), state: String(c.state), tier: String(c.tier), passes: num(c.passes) ?? 0, cost: num(c.cost) ?? 0,
         renderScale: num(c.renderScale) ?? 1, pixels: num(c.pixels) ?? 0, contexts: num(c.contexts) ?? 0,
-        compileMs: num(c.compileMs), frameMs: num(c.frameMs), idle: !!c.idle,
+        compileMs: num(c.compileMs), frameMs: num(c.frameMs), idle: !!c.idle, pointer: c.pointer === true,
+        layers: Array.isArray(c.layers) ? c.layers.map((l) => ({ id: String(l.id), effect: String(l.effect), tier: String(l.tier), budget: String(l.budget ?? l.tier), visible: l.visible !== false })) : [],
         reason: typeof c.reason === "string" ? c.reason : null,
         error: e ? { layer: e.layer ?? null, effect: e.effect ?? null, line: num(e.line), column: num(e.column), message: String(e.message ?? e) } : null,
         rect: r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null,
@@ -380,6 +385,29 @@ export function thirdPartyFindings(urls: string[], origin: string): VerifyFindin
 
 type FxPage = Pick<PwPage, "evaluate" | "screenshot">;
 
+/** How long a canvas may keep drawing after the pointer has stopped: its smoothing and a trail's fade, with room. */
+export const POINTER_REST_MS = 4_000;
+
+/**
+ * A canvas that sleeps at rest must sleep again once the pointer has stopped: the real mouse is moved across
+ * each such canvas that reads the pointer, then left where it is. A canvas that draws all the time anyway
+ * (a time binding) is not judged, nor is anything under touch input, where there is no pointer to follow.
+ */
+export async function pointerIdleFindings(page: FxPage & Pick<PwPage, "mouse">, probe: Probe): Promise<VerifyFinding[]> {
+  const asleep = probe.canvases.filter((c) => c.pointer && c.idle && (c.state === "live" || c.state === "paused") && c.rect && c.rect.width > 4 && c.rect.height > 4);
+  if (!asleep.length) return [];
+  for (const c of asleep) {
+    const r = c.rect!;
+    await page.mouse.move(r.x + r.width * 0.25, r.y + r.height * 0.5);
+    await page.mouse.move(r.x + r.width * 0.75, r.y + r.height * 0.35, { steps: 12 });
+  }
+  await page.evaluate(frames(2));
+  const busy = await page.evaluate(waitForIdle, [asleep.map((c) => c.id), POINTER_REST_MS] as [string[], number]);
+  await page.mouse.move(-1, -1);
+  await page.evaluate(frames(2));
+  return busy.length ? [{ kind: "effect-idle", severity: "warn", message: t().verify.idlePointer(busy.join(", "), POINTER_REST_MS / 1000), nodes: busy }] : [];
+}
+
 export const readProbe = (page: Pick<PwPage, "evaluate">) => page.evaluate<Probe | null>(READ_PROBE);
 
 const blankIn = async (page: FxPage, rect: ProbeCanvas["rect"]): Promise<boolean | null> => {
@@ -590,6 +618,37 @@ export const PROGRESS_TIME = 1200;
 export const MEASURE_TIMES = [400, 2400, 3200];
 const TILE_WIDTH = 320;
 
+/**
+ * Where the pointer is put for a row's pointer tiles, in each canvas's uv with y up, as `Ctx.pointer` and
+ * `__POTTERY_STILL__.pointer` have it: taken at `PROGRESS_TIME`, progress 0, the still the row already has
+ * without a pointer.
+ */
+export const POINTER_TILES: [number, number][] = [
+  [0.25, 0.5],
+  [0.5, 0.5],
+  [0.75, 0.65],
+];
+/** The stroke a pointer tile's pointer arrives by, for what keeps a path (a trail): from this far away, in this many points, this far apart in time. */
+export const POINTER_STROKE = { from: [-0.2, -0.12] as [number, number], points: 12, stepMs: 16 };
+
+/** A still asked for with the pointer somewhere (README, Stills and verify: `__POTTERY_STILL__.pointer`). */
+export interface StillAt {
+  time: number;
+  progress: number;
+  pointer?: [number, number];
+}
+
+export function pointerStills(): Required<StillAt>[] {
+  return POINTER_TILES.map((pointer) => ({ time: PROGRESS_TIME, progress: 0, pointer }));
+}
+
+/** The straight stroke that ends at `to`, as the still's `pointer.path`. */
+export function pointerStroke([u, v]: [number, number]): { path: [number, number][]; stepMs: number } {
+  const n = POINTER_STROKE.points;
+  const round = (x: number) => Math.round(x * 10_000) / 10_000;
+  return { path: Array.from({ length: n }, (_, i) => [round(u + (POINTER_STROKE.from[0] * (n - 1 - i)) / (n - 1)), round(v + (POINTER_STROKE.from[1] * (n - 1 - i)) / (n - 1))] as [number, number]), stepMs: POINTER_STROKE.stepMs };
+}
+
 /** The stills of one condition's row: the times at progress 0, then the scroll positions after 0. */
 export function filmstripStills(): { time: number; progress: number }[] {
   return [...FILMSTRIP_TIMES.map((time) => ({ time, progress: 0 })), ...FILMSTRIP_PROGRESS.filter((p) => p > 0).map((progress) => ({ time: PROGRESS_TIME, progress }))];
@@ -615,6 +674,10 @@ export interface FilmstripFrame {
   drawnText: DrawnTextMeasure[];
   /** On the `transition` row: how far into the view transition the tile is, 0–1. */
   transition?: number;
+  /** Where the pointer was put for this still (the canvas's uv, y up), or null: a still has no pointer unless asked. */
+  pointer: [number, number] | null;
+  /** On a pointer tile: the share of the canvases' area that differs from the same still without the pointer. */
+  changed?: number;
 }
 
 /**
@@ -797,7 +860,7 @@ export interface Captured {
  */
 export async function captureStill(
   context: Pick<PwContext, "newPage">,
-  still: { time: number; progress: number },
+  still: StillAt,
   open: (page: PwPage) => Promise<void>,
   settle: string,
   measure = false,
@@ -806,7 +869,7 @@ export async function captureStill(
   const show = async (before?: string): Promise<PwPage> => {
     const page = await context.newPage();
     try {
-      await page.addInitScript(`window.__POTTERY_STILL__ = ${JSON.stringify({ frame: still.time, progress: still.progress })};`);
+      await page.addInitScript(`window.__POTTERY_STILL__ = ${JSON.stringify({ frame: still.time, progress: still.progress, ...(still.pointer ? { pointer: pointerStroke(still.pointer) } : {}) })};`);
       if (before) await page.addInitScript(before);
       await open(page);
       await page.evaluate(`(async () => { const s = document.scrollingElement || document.documentElement; s.scrollTo({ top: (s.scrollHeight - s.clientHeight) * ${still.progress}, behavior: "instant" }); await ${frames(2)}; })()`);
@@ -864,7 +927,7 @@ export async function captureStill(
 const RANK_OF = (tiers: string[]) => tiers.reduce<string | null>((top, x) => (top === null || (RANK[x] ?? -1) > (RANK[top] ?? -1) ? x : top), null);
 
 /** What the filmstrip records about one still: passes, tier and scale from the probe, blankness and text contrast from the pixels. */
-export function describeStill(still: { time: number; progress: number }, condition: string, captured: Captured): Omit<FilmstripFrame, "file"> {
+export function describeStill(still: StillAt, condition: string, captured: Captured, rest?: Captured): Omit<FilmstripFrame, "file"> {
   const { probe, shot, under, effect, over, drawn: copies } = captured;
   // CSS px to screenshot px (1:1 unless the context has a device scale factor).
   const scale = shot.width / Math.max(1, over.width);
@@ -875,6 +938,8 @@ export function describeStill(still: { time: number; progress: number }, conditi
     condition,
     time: still.time,
     progress: still.progress,
+    pointer: still.pointer ?? null,
+    ...(still.pointer && rest ? { changed: changedShare(effect, rest.effect, over.areas.map(px)) } : {}),
     passes: canvases.length ? Math.max(...canvases.map((c) => c.passes)) : null,
     tier: RANK_OF(canvases.map((c) => c.tier)),
     renderScale: canvases.length ? Math.min(...canvases.map((c) => c.renderScale)) : null,
@@ -902,7 +967,50 @@ export function describeStill(still: { time: number; progress: number }, conditi
   };
 }
 
-const at = (f: { time: number; progress: number }) => `t=${f.time} p=${f.progress}`;
+/** Channels may differ by this much between two renders of one still before a pixel counts as changed. */
+const SAME_PIXEL = 6;
+/** A still has changed when this share of the canvases' area has. */
+export const CHANGED_SHARE = 0.001;
+/** The filmstrip rows under which pointer input is off (README, Bindings: reduced motion; only on a fine pointer that hovers). */
+const POINTER_OFF = ["motion:reduce", "viewport:360 input:touch"];
+
+/** The share of the pixels in `areas` that differ between two screenshots of the canvases alone. */
+export function changedShare(a: Image, b: Image, areas: { x: number; y: number; width: number; height: number }[]): number {
+  if (a.width !== b.width || a.height !== b.height) return 1;
+  let total = 0;
+  let changed = 0;
+  for (const r of areas) {
+    const x1 = Math.min(a.width, Math.ceil(r.x + r.width));
+    const y1 = Math.min(a.height, Math.ceil(r.y + r.height));
+    for (let y = Math.max(0, Math.floor(r.y)); y < y1; y++) {
+      for (let x = Math.max(0, Math.floor(r.x)); x < x1; x++) {
+        const i = (y * a.width + x) * 4;
+        total++;
+        if (Math.abs(a.data[i] - b.data[i]) > SAME_PIXEL || Math.abs(a.data[i + 1] - b.data[i + 1]) > SAME_PIXEL || Math.abs(a.data[i + 2] - b.data[i + 2]) > SAME_PIXEL) changed++;
+      }
+    }
+  }
+  return total ? Math.round((changed / total) * 10_000) / 10_000 : 0;
+}
+
+const at = (f: { time: number; progress: number; pointer?: [number, number] | null }) => `t=${f.time} p=${f.progress}${f.pointer ? ` pointer=${f.pointer[0]},${f.pointer[1]}` : ""}`;
+
+/**
+ * Findings over a row's pointer tiles. Under the default condition the pointer has to show: tiles that all
+ * equal the still without it mean a binding that does nothing. Under reduced motion and on a touch screen it
+ * must not: the README turns pointer input off there, so a tile that differs is a missing gate.
+ */
+export function pointerFindings(frames: Pick<FilmstripFrame, "condition" | "time" | "progress" | "pointer" | "changed">[]): VerifyFinding[] {
+  const m = t().verify;
+  const tiles = frames.filter((f): f is typeof f & { pointer: [number, number]; changed: number } => !!f.pointer && f.changed !== undefined);
+  if (!tiles.length) return [];
+  const moved = tiles.filter((f) => f.changed >= CHANGED_SHARE);
+  const condition = tiles[0].condition;
+  if (POINTER_OFF.includes(condition)) return moved.length ? [{ kind: "pointer-gated", severity: "error", message: m.pointerUngated(moved.map((f) => `${at(f)} (${Math.round(f.changed * 1000) / 10}%)`).join(", ")) }] : [];
+  // Dark mode is for looking at: the default row has already said whether the pointer does anything.
+  if (condition !== FILMSTRIP_CONDITIONS.baseline) return [];
+  return moved.length ? [] : [{ kind: "pointer-responds", severity: "warn", message: m.pointerDead(tiles.map(at).join(", ")) }];
+}
 
 /** Findings over a row of stills: a blank effect, and text over it below its contrast minimum (worst still per text). */
 export function stillFindings(frames: Omit<FilmstripFrame, "file">[]): VerifyFinding[] {
@@ -919,7 +1027,7 @@ export function stillFindings(frames: Omit<FilmstripFrame, "file">[]): VerifyFin
     }
   }
   for (const [selector, { contrast, min, frame }] of worst) out.push({ kind: "text-over-effect", severity: "error", message: m.textOver(contrast, min, at(frame)), nodes: [selector] });
-  out.push(...drawnTextFindings(frames));
+  out.push(...drawnTextFindings(frames), ...pointerFindings(frames));
   return out;
 }
 
@@ -986,7 +1094,7 @@ export async function captureTransitionRow(context: Pick<PwContext, "newPage">, 
       await page.evaluate(`window.__POTTERY_VT_HELD__.seek(${share})`);
       await page.evaluate(frames(2));
       row.tiles.push(tileOf(decodePng(await page.screenshot({}))));
-      row.frames.push({ condition: TRANSITION_ROW, time: 0, progress: 0, transition: share, passes: null, tier: null, renderScale: null, blank: null, text: [], drawnText: [] });
+      row.frames.push({ condition: TRANSITION_ROW, time: 0, progress: 0, pointer: null, transition: share, passes: null, tier: null, renderScale: null, blank: null, text: [], drawnText: [] });
     }
     await page.evaluate("window.__POTTERY_VT_HELD__.release()");
     return row;

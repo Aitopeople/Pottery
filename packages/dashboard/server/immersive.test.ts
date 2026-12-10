@@ -5,6 +5,7 @@ import { encodePng, type Image } from "./png.js";
 import {
   assembleFilmstrip,
   budgetFindings,
+  changedShare,
   compileFindings,
   compileTimeFindings,
   contextLossFindings,
@@ -15,6 +16,10 @@ import {
   measuredTier,
   measureTiers,
   NOT_MEASURED,
+  pointerFindings,
+  pointerIdleFindings,
+  pointerStills,
+  pointerStroke,
   type Probe,
   type ProbeCanvas,
   type StillSample,
@@ -58,6 +63,8 @@ const canvas = (over: Partial<ProbeCanvas> = {}): ProbeCanvas => ({
   compileMs: 40,
   frameMs: 10,
   idle: false,
+  pointer: false,
+  layers: [],
   reason: null,
   error: null,
   rect: { x: 0, y: 0, width: 1280, height: 720 },
@@ -342,6 +349,75 @@ describe("text the canvas draws", () => {
   });
 });
 
+describe("pointer tiles", () => {
+  const tile = (condition: string, pointer: [number, number], changed: number) => ({ condition, time: 1200, progress: 0, pointer, changed });
+  const row = (condition: string, changed: number[]) => [{ condition, time: 1200, progress: 0, pointer: null }, ...pointerStills().map((s, i) => tile(condition, s.pointer, changed[i]))];
+
+  it("puts the pointer at three places of the canvas, each reached by a short straight stroke", () => {
+    expect(pointerStills()).toEqual([
+      { time: 1200, progress: 0, pointer: [0.25, 0.5] },
+      { time: 1200, progress: 0, pointer: [0.5, 0.5] },
+      { time: 1200, progress: 0, pointer: [0.75, 0.65] },
+    ]);
+    const stroke = pointerStroke([0.5, 0.5]);
+    expect(stroke.stepMs).toBe(16);
+    expect(stroke.path).toHaveLength(12);
+    expect([stroke.path[0], stroke.path[11]]).toEqual([[0.3, 0.38], [0.5, 0.5]]);
+    // Evenly spaced along one line.
+    expect(stroke.path[1][0] - stroke.path[0][0]).toBeCloseTo(0.2 / 11, 3);
+  });
+
+  it("counts the share of the canvases' area two stills differ in, and nothing outside it", () => {
+    const image = (paint: (x: number, y: number) => number): Image => ({ width: 20, height: 10, data: Uint8Array.from({ length: 800 }, (_, i) => (i % 4 === 3 ? 255 : paint((i >> 2) % 20, Math.floor((i >> 2) / 20)))) });
+    const rest = image(() => 100);
+    const lit = image((x) => (x < 5 ? 200 : 103));
+    // A quarter of the canvas changed; a difference of 3 a channel is the same pixel.
+    expect(changedShare(lit, rest, [{ x: 0, y: 0, width: 20, height: 10 }])).toBe(0.25);
+    expect(changedShare(lit, rest, [{ x: 10, y: 0, width: 10, height: 10 }])).toBe(0);
+    expect(changedShare(lit, rest, [])).toBe(0);
+    expect(changedShare(lit, { ...rest, width: 10, height: 20 }, [{ x: 0, y: 0, width: 5, height: 5 }])).toBe(1);
+  });
+
+  it("warns when a canvas that reads the pointer shows nothing of it, under the default condition only", () => {
+    expect(pointerFindings(row("default", [0.153, 0.148, 0.12]))).toEqual([]);
+    // One tile is enough: an effect may ignore the pointer over part of its area.
+    expect(pointerFindings(row("default", [0, 0.02, 0]))).toEqual([]);
+    expect(pointerFindings(row("default", [0, 0.0004, 0]))).toEqual([
+      { kind: "pointer-responds", severity: "warn", message: "the effect reads the pointer, yet its stills with the pointer are the same as the one without (t=1200 p=0 pointer=0.25,0.5, t=1200 p=0 pointer=0.5,0.5, t=1200 p=0 pointer=0.75,0.65): the binding does nothing" },
+    ]);
+    expect(pointerFindings(row("colorScheme:dark", [0, 0, 0]))).toEqual([]);
+    // A row without pointer tiles has nothing to compare.
+    expect(pointerFindings([{ condition: "default", time: 1200, progress: 0, pointer: null }])).toEqual([]);
+  });
+
+  it("fails a canvas that follows the pointer under reduced motion or on a touch screen", () => {
+    expect(pointerFindings(row("motion:reduce", [0, 0, 0]))).toEqual([]);
+    expect(pointerFindings(row("viewport:360 input:touch", [0.0003, 0, 0]))).toEqual([]);
+    expect(pointerFindings(row("motion:reduce", [0.153, 0, 0.12]))).toEqual([
+      { kind: "pointer-gated", severity: "error", message: "the effect follows the pointer where pointer input is off (reduced motion, a touch screen): t=1200 p=0 pointer=0.25,0.5 (15.3%), t=1200 p=0 pointer=0.75,0.65 (12%)" },
+    ]);
+    expect(pointerFindings(row("viewport:360 input:touch", [0, 0.2, 0]))[0]).toMatchObject({ kind: "pointer-gated", severity: "error" });
+    setLocale("ko");
+    expect(pointerFindings(row("motion:reduce", [0.2, 0, 0]))[0].message).toBe("포인터 입력이 꺼져야 하는 조건(모션 줄이기, 터치 화면)에서 효과가 포인터를 따라간다: t=1200 p=0 pointer=0.25,0.5 (20%)");
+  });
+
+  it("moves the mouse over a canvas that sleeps at rest and reads the pointer, and warns when it does not sleep again", async () => {
+    const page = (busy: string[]) => {
+      const moves: string[] = [];
+      return { moves, evaluate: async (fn: unknown) => (typeof fn === "function" && fn.name === "waitForIdle" ? busy : undefined), screenshot: async () => new Uint8Array(), mouse: { move: async (x: number, y: number) => void moves.push(`${x},${y}`), wheel: async () => undefined } };
+    };
+    const sleeper = canvas({ id: "light", pointer: true, idle: true, rect: { x: 100, y: 200, width: 400, height: 200 } });
+    const calm = page([]);
+    expect(await pointerIdleFindings(calm as never, probe([sleeper]))).toEqual([]);
+    expect(calm.moves).toEqual(["200,300", "400,270", "-1,-1"]);
+    expect(await pointerIdleFindings(page(["light"]) as never, probe([sleeper]))).toEqual([{ kind: "effect-idle", severity: "warn", message: "still drawing frames 4 s after the pointer stopped: light", nodes: ["light"] }]);
+    // A canvas that draws all the time anyway, and one that does not read the pointer, are left alone.
+    const others = page(["x"]);
+    expect(await pointerIdleFindings(others as never, probe([canvas({ pointer: true, idle: false }), canvas({ id: "bg", pointer: false, idle: true })]))).toEqual([]);
+    expect(others.moves).toEqual([]);
+  });
+});
+
 describe("thirdPartyFindings", () => {
   it("reports requests that left the preview's origin, once each", () => {
     const urls = ["http://127.0.0.1:4180/src/a.tsx", "data:image/png;base64,AA", "https://fonts.example.com/a.woff2", "https://fonts.example.com/a.woff2", "ws://127.0.0.1:4180/"];
@@ -351,7 +427,7 @@ describe("thirdPartyFindings", () => {
 });
 
 describe("filmstrip", () => {
-  const frame = (time: number, progress: number, over: object = {}) => ({ condition: "default", time, progress, passes: 1, tier: "T1", renderScale: 1, blank: false, text: [], drawnText: [], ...over });
+  const frame = (time: number, progress: number, over: object = {}) => ({ condition: "default", time, progress, pointer: null, passes: 1, tier: "T1", renderScale: 1, blank: false, text: [], drawnText: [], ...over });
 
   it("takes the README's times at progress 0, then its scroll positions", () => {
     expect(filmstripStills()).toEqual([

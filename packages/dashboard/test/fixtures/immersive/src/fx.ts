@@ -5,7 +5,28 @@
 // breaks one of those on purpose so verify.slow.test.ts can see its check fire.
 import { createElement as h, useEffect, useRef } from "react";
 
-export type Variant = "good" | "blank" | "never-restores" | "compile-error" | "ignores-reduce" | "never-idle" | "needs-gpu" | "heavy" | "paper";
+export type Variant =
+  | "good"
+  | "blank"
+  | "never-restores"
+  | "compile-error"
+  | "ignores-reduce"
+  | "never-idle"
+  | "needs-gpu"
+  | "heavy"
+  | "paper"
+  // A light that follows the pointer, drawn only when it moves: as it should be, declared but never drawn,
+  // followed even where pointer input is off, and never asleep again after the first move.
+  | "pointer"
+  | "pointer-dead"
+  | "pointer-ungated"
+  | "pointer-restless"
+  // A light strong enough to wash out the heading it passes under.
+  | "pointer-glare";
+
+/** Variants that draw a frame when something changes and keep no frame loop. */
+const drawnOnce = (v: Variant) => v === "paper" || v.startsWith("pointer");
+const readsPointer = (v: Variant) => v.startsWith("pointer");
 /** What shows while there is no frame: the gradient, one flat color (as a token poster of one color is), or nothing. */
 export type Poster = "gradient" | "flat" | "none";
 
@@ -21,6 +42,7 @@ interface Entry {
   compileMs: number;
   frameMs: number | null;
   idle: boolean;
+  pointer: boolean;
   reason: string | null;
   error: { layer: string; effect: string; line: number | null; column: number | null; message: string } | null;
   lose(): void;
@@ -34,7 +56,8 @@ interface ProbeGlobal {
   restoreContext(id: string): void;
 }
 
-type Win = Window & { __POTTERY_EFFECTS__?: ProbeGlobal; __POTTERY_STILL__?: { frame: number; progress: number } };
+type Point = [number, number];
+type Win = Window & { __POTTERY_EFFECTS__?: ProbeGlobal; __POTTERY_STILL__?: { frame: number; progress: number; pointer?: Point | { path: Point[]; stepMs: number } } };
 
 function probe(): ProbeGlobal {
   const w = window as Win;
@@ -71,6 +94,7 @@ function fragment(variant: Variant): string {
   float w = 0.5 + 0.5 * sin(uv.x * 6.2831 + t * 1.3 + u_progress * 6.2831);
   float v = 0.5 + 0.5 * cos(uv.y * 4.0 - t * 0.7);
   vec3 col = mix(mix(vec3(0.04, 0.06, 0.14), vec3(0.16, 0.12, 0.42), uv.y), vec3(0.30, 0.08, 0.36), w * v * 0.8);
+  ${variant.startsWith("pointer") && variant !== "pointer-dead" ? `if (u_pointer.x >= 0.0) col += ${variant === "pointer-glare" ? "0.9 * smoothstep(0.6, 0.0" : "0.18 * smoothstep(0.25, 0.0"}, distance(uv, u_pointer));` : ""}
   ${variant === "heavy" ? "float acc = 0.0; for (int i = 0; i < 160; i++) { float f = float(i); acc += sin(uv.x * f + t) * cos(uv.y * f - t); } col += acc * 0.0002;" : ""}
   o = vec4(col, 1.0);`;
   return `#version 300 es
@@ -78,6 +102,7 @@ precision highp float;
 uniform vec2 u_res;
 uniform float u_time;
 uniform float u_progress;
+uniform vec2 u_pointer;
 out vec4 o;
 void main() {
   vec2 uv = gl_FragCoord.xy / u_res;
@@ -106,7 +131,7 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
   let paused = false;
   const times: number[] = [];
   const entry: Entry = {
-    id, state: "poster", tier, passes: 1, cost: tier === "T2" ? 3 : 1, renderScale: 1, pixels: 0, contexts: 0, compileMs: 0, frameMs: null, idle: true, reason: null, error: null,
+    id, state: "poster", tier, passes: 1, cost: tier === "T2" ? 3 : 1, renderScale: 1, pixels: 0, contexts: 0, compileMs: 0, frameMs: null, idle: true, pointer: readsPointer(variant), reason: null, error: null,
     lose: () => lose?.loseContext(),
     restore: () => lose?.restoreContext(),
   };
@@ -156,6 +181,10 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
   };
 
   /** One frame; a 1-pixel read waits for the GPU, so frameMs is the frame's whole cost. */
+  // The pointer in the canvas's uv, y up; (-1, -1) when there is none.
+  let pointer: Point = [-1, -1];
+  const fine = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const pointerOn = () => readsPointer(variant) && (variant === "pointer-ungated" || (fine() && !reducedMotion()));
   const draw = (time: number, progress: number) => {
     if (!gl || !program) return;
     const start = performance.now();
@@ -163,6 +192,7 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
     gl.uniform2f(gl.getUniformLocation(program, "u_res"), canvas.width, canvas.height);
     gl.uniform1f(gl.getUniformLocation(program, "u_time"), time % 1_000_000);
     gl.uniform1f(gl.getUniformLocation(program, "u_progress"), progress);
+    gl.uniform2f(gl.getUniformLocation(program, "u_pointer"), pointer[0], pointer[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     times.push(performance.now() - start);
@@ -175,8 +205,8 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
     raf = 0;
     entry.idle = true;
   };
-  // "never-idle" draws on off screen and through the pause toggle; "paper" never loops.
-  const running = () => variant !== "paper" && (variant === "never-idle" || (visible && !paused)) && entry.state === "live";
+  // "never-idle" draws on off screen and through the pause toggle; what is drawn once never loops.
+  const running = () => !drawnOnce(variant) && (variant === "never-idle" || (visible && !paused)) && entry.state === "live";
   const loop = () => {
     if (raf || !running()) return;
     entry.idle = false;
@@ -191,6 +221,10 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
   const begin = () => {
     if (!build()) return;
     if (still) {
+      // A still's pointer: where its path ends, unless pointer input is off here.
+      const asked = still.pointer;
+      const last = Array.isArray(asked) ? asked : asked?.path[asked.path.length - 1];
+      pointer = last && pointerOn() ? last : [-1, -1];
       // SwiftShader (and some drivers) finish compiling on the first draw: a frame before the still keeps
       // that out of frameMs.
       draw(still.frame + 800, still.progress);
@@ -200,7 +234,7 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
     } else if (reducedMotion() && variant !== "ignores-reduce") {
       draw(1200 + 800, 1);
       set("still");
-    } else if (variant === "paper") {
+    } else if (drawnOnce(variant)) {
       // Drawn once: live, with no frame loop.
       draw(800, 0);
       set("live");
@@ -221,6 +255,18 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
   canvas.addEventListener("webglcontextrestored", () => {
     if (variant !== "never-restores") begin();
   });
+  // A pointer variant draws a frame for each move and is asleep again a moment later ("pointer-restless" never is).
+  let rest = 0;
+  const onMove = (event: PointerEvent) => {
+    if (!pointerOn() || entry.state !== "live") return;
+    const r = box.getBoundingClientRect();
+    pointer = [(event.clientX - r.left) / r.width, 1 - (event.clientY - r.top) / r.height];
+    draw(800, 0);
+    entry.idle = false;
+    clearTimeout(rest);
+    if (variant !== "pointer-restless") rest = window.setTimeout(() => (entry.idle = true), 200);
+  };
+  if (readsPointer(variant)) window.addEventListener("pointermove", onMove, { passive: true });
   const io = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
     if (running()) loop();
@@ -239,6 +285,8 @@ function mount(box: HTMLDivElement, canvas: HTMLCanvasElement, pause: HTMLButton
     stop();
     io.disconnect();
     pause?.removeEventListener("click", onPause);
+    window.removeEventListener("pointermove", onMove);
+    clearTimeout(rest);
     const list = probe().canvases;
     list.splice(list.indexOf(entry), 1);
   };
@@ -255,7 +303,7 @@ export function Effect({ id, variant = "good", tier = "T1", poster = "gradient" 
     poster !== "none" && h("div", { className: "fx-poster", style: poster === "flat" ? { background: "#ede0c7" } : undefined }),
     h("canvas", { ref: canvas, "aria-hidden": true }),
     // Nothing to pause in a canvas that draws once.
-    variant !== "paper" && h("button", { ref: pause, type: "button", className: "fx-pause", "aria-pressed": false, "aria-label": "Pause animation" }, "❚❚"),
+    !drawnOnce(variant) && h("button", { ref: pause, type: "button", className: "fx-pause", "aria-pressed": false, "aria-label": "Pause animation" }, "❚❚"),
   );
 }
 
