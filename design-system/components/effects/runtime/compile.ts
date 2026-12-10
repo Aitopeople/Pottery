@@ -45,6 +45,15 @@ export function budgetTier(effect: Pick<EffectDefinition, "tier" | "props" | "bu
   return effect.tier;
 }
 
+/** Whether an effect's GLSL reads `c.pointer`. False for code the compiler cannot read (its error is planTree's to report). */
+export function readsPointer(effect: EffectDefinition, std: StdRegistry = STD): boolean {
+  try {
+    return readAuthor(effect, std).readsPointer;
+  } catch {
+    return false;
+  }
+}
+
 /** The standard chunk the compiler calls for a "radius" or "height" reveal, and the mode constant of each. */
 const REVEAL_CHUNK = "finish.applyReveal";
 const REVEAL_MODE = { radius: "FINISH_REVEAL_RADIUS", height: "FINISH_REVEAL_HEIGHT" } as const;
