@@ -54,11 +54,14 @@ vec4 effect(Ctx c) {
   vec2 p = coord_aspect(c.uv, c.aspect);
   // A gentle sine warp before weighting: round blobs become flowing shapes.
   p += p_warp * sin(p.yx * 3.0 + c.time * 0.5);
-  vec3 cols[8];
-  for (int i = 0; i < 8; i++) cols[i] = p_colors[i].xyz;
-  // Token colors arrive as OKLab, so the average is taken in OKLab.
-  vec3 lab = pattern_idwPoints(p, x_points, cols, p_colors_count, p_power);
-  return vec4(color_oklabToLinear(lab), 1.0);
+  // Token colors arrive as OKLab, so the average is taken in OKLab. The loop reads the uniform arrays in place:
+  // an array copied to a local or passed to a function is copied again for every pixel.
+  vec4 sum = vec4(0.0);
+  for (int i = 0; i < 8; i++) {
+    if (i >= p_colors_count) break;
+    sum += pattern_idwPoint(p, x_points[i], p_colors[i].xyz, p_power);
+  }
+  return vec4(color_oklabToLinear(pattern_idwBlend(sum)), 1.0);
 }
 ```
 
@@ -74,20 +77,23 @@ vec4 effect(Ctx c) {
 
 ## Cost
 
-Measured (whole sketch, 1280×720, SwiftShader, multiple of the flat baseline): **15.8×**, at T1's limit (runs
-vary between 15× and 16.5×). `pattern.idwPoints` alone is 9× at 6 points; the warp, the OKLab conversion and the
-output stage add about 2×, and the rest is SwiftShader copying the two 8-element arrays the chunk takes by value.
-It is T1, with no room for anything stacked on top in the same shader.
+Measured (whole sketch, 1280×720, SwiftShader, multiple of the flat baseline): **9.4×** with its four colors
+(runs vary between 9× and 12×), 12.6× with six and 14.9× with eight, which is close to T1's limit of 16×. Without
+the points the sketch is 2.4× (the warp, the OKLab conversion and the output stage); each point read from the
+uniform arrays adds about 1.6×. `pattern.idwPoints` alone is 3.3× for six constant points. It is T1, with room for
+a light layer on top at four points and almost none at eight.
 
-- The cost grows with the number of points (one `pow` and one division each). Four points cost about two thirds
-  of six.
+- The cost grows with the number of points (one `pow` and one division each). Four points cost about three
+  quarters of six.
+- Read the uniform arrays inside the loop. Copying them into local arrays or passing them to a helper function
+  makes a copy for every pixel: the same four points measured 16.8× that way.
 - Do not move points with noise in the shader: that is per-pixel work for a per-frame value. Move them in `cpu`.
 - The field is very smooth, so a T2 half-resolution field would not show; it is not worth the extra pass unless
   something expensive is stacked on top.
 
 ## Common mistakes
 
-- **Averaging RGB.** Midpoints between complementary tokens go grey or muddy. Average OKLab (as `pattern_idwPoints`
+- **Averaging RGB.** Midpoints between complementary tokens go grey or muddy. Average OKLab (as `pattern_idwPoint`
   does with OKLab values) and convert once.
 - **Banding in dark washes.** A slow dark gradient over a large area bands in 8 bits. The output dither handles it;
   do not add your own, and do not write the field to an 8-bit buffer without `finish_dither`.

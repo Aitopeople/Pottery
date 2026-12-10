@@ -88,6 +88,7 @@ export const RANGE_KO: Record<string, string> = {
   "mipmapped, linear filtering": "밉맵, linear 필터링",
   "radians per unit, radians": "단위당 라디안, 라디안",
   "xyz color, w position": "xyz 색, w 위치",
+  "xyz weighted values, w weights": "xyz 가중한 값, w 가중치",
   "xy center, z radius": "xy 중심, z 반지름",
   "xy any; z > 0 in front, −1 above the horizon": "xy 제한 없음; z는 앞쪽에서 > 0, 지평선 위에서 −1",
   "x ≥ 0; y in −π…π": "x ≥ 0; y는 −π…π",

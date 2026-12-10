@@ -223,7 +223,7 @@ type Ease = "linear" | "in" | "out" | "in-out";
 | Binding | Source | Under reduced motion |
 | --- | --- | --- |
 | `time` | the canvas clock | the still frame |
-| `pointer` | one passive window listener, exponential smoothing `1-exp(-dt/τ)`, only on `(hover: hover) and (pointer: fine)` | off (the `to[0]` value) |
+| `pointer` | one passive window listener, exponential smoothing `1-exp(-dt/τ)`, only on `(hover: hover) and (pointer: fine)` | off (the `to[0]` value; on a `vec2` prop, its default) |
 | `scroll` | `scrollY` read once per frame; scene offsets measured only on resize and when a scene enters | the end value |
 | `intro` | 0→1 when the canvas first shows, ease-out by default, 1.2 s (`fast`) or 2.4 s (`slow`) | 1 at once |
 | `scroll-velocity` | scroll speed with decay | off |
@@ -232,6 +232,11 @@ Units: `smoothing` and `decay` are time constants in ms; a numeric `duration` is
 2400); `scroll-velocity` maps 0–3000 px/s to `to`. A `scroll` binding without a scene, and `Ctx.progress` on
 a canvas without one, follow the canvas's own pass through the viewport: 0 when its top meets the viewport's
 bottom, 1 when its bottom leaves the top.
+
+On a `vec2` prop every binding gives a vec2. `time`, `scroll`, `intro` and `scroll-velocity` have one number and
+give it to both axes. `pointer` drives the axis it names (`xy`: both), and each axis rests at the prop's default
+for that axis instead of `to[0]`: with no pointer, under reduced motion, in a still, and on an axis the binding
+does not name.
 
 Bindings never read styles in the frame loop: no `getComputedStyle`, no `getBoundingClientRect`.
 
@@ -279,7 +284,7 @@ baseline measured 4.5–11.9 ms on one machine); the ratio does not. `std/costs.
 | T2 | A low-resolution field plus a composite | ≤ 64× | The field renders at 0.5× (0.35× allowed), upscaled; grain and dither at full resolution; governor on |
 | T3 | Simulation, 3D marching, more than one gather | > 64× or several passes | Explicit opt-in; on a coarse pointer the poster |
 
-For scale (`std/costs.ts`): 5-octave fbm 10.6×, 6-point mesh gradient 9×, voronoi 13.6×, one-level domain
+For scale (`std/costs.ts`): 5-octave fbm 10.6×, six inverse-distance points 3.3×, voronoi 13.6×, one-level domain
 warp 29.9×, two-level 47.2×. `pottery verify` measures each canvas (ten stills after a warm-up, averaged,
 scaled to 1280×720, divided by the baseline) and reports a declared tier lower than the measurement.
 

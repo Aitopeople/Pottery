@@ -27,7 +27,7 @@
 | [`noise.warp1`](#noisewarp1) | 1단 도메인 워프 f(p + amount·q(p)). | 29.9× |
 | [`noise.warp2`](#noisewarp2) | 2단 도메인 워프. 물속 잉크처럼 깊게 접힌 형태. | 47.2× |
 | [`noise.voronoi`](#noisevoronoi) | 주변 3×3 칸을 보는 셀룰러(Worley) 노이즈. | 13.6× |
-| [`pattern.idwPoints`](#patternidwpoints) | 역거리 가중 색점. 픽셀마다 최대 8개 색의 가중 평균을 내고, 점이 가까울수록 무겁게 친다. | 9× |
+| [`pattern.idwPoints`](#patternidwpoints) | 역거리 가중 색점. 픽셀마다 최대 8개 색의 가중 평균을 내고, 점이 가까울수록 무겁게 친다. | 3.3× |
 | [`pattern.ribbon`](#patternribbon) | 사인 리본과 커튼. y = y0 + amp·sin(freq·x + phase)를 따라가는 부드러운 띠, 또는 그 선을 밑단으로 위로 사라지는 커튼. | 1.4× |
 | [`pattern.polarRays`](#patternpolarrays) | 한 점에서 뻗는 빛줄기. 각도 방향의 두 물결이 서로 어긋나 빛줄기가 고르지 않아 보인다. | 2.2× |
 | [`pattern.metaball`](#patternmetaball) | 메타볼 커널 (1 − d²/r²)³. 합한 뒤 임곗값을 걸면 가까운 덩어리끼리 녹아 붙는다. | 5.2× |
@@ -604,25 +604,26 @@ vec4 effect(Ctx c) {
 
 ### `pattern.idwPoints`
 
-역거리 가중 색점. 픽셀마다 최대 8개 색의 가중 평균을 내고, 점이 가까울수록 무겁게 친다. 메시 그라디언트의 핵심.
+역거리 가중 색점. 픽셀마다 최대 8개 색의 가중 평균을 내고, 점이 가까울수록 무겁게 친다. 메시 그라디언트의 핵심. 효과가 점마다 루프를 돌며 `pattern_idwPoint`를 더하고, `pattern_idwBlend`가 그 합을 나눈다.
 
 **선언**
 
 ```glsl
-vec3 pattern_idwPoints(vec2 p, vec2 points[8], vec3 values[8], int count, float power)
+vec4 pattern_idwPoint(vec2 p, vec2 point, vec3 value, float power)
+vec3 pattern_idwBlend(vec4 sum)
 ```
 
 | 매개변수 | 범위 | 뜻 |
 | --- | --- | --- |
 | `p` | 제한 없음 | 픽셀. 점과 같은 공간(보통 `coord_aspect`). |
-| `points` | 제한 없음 | 점 위치. 보통 CPU(`cpu` 단계)에서 프레임마다 한 번 움직인다. |
-| `values` | OKLab | 색. 섞인 색이 탁해지지 않도록 OKLab으로 넘기고, 결과를 `color_oklabToLinear`로 바꾼다. |
-| `count` | 1–8 | 쓰는 점의 수. 루프 상한은 8. |
+| `point` | 제한 없음 | 점 하나의 위치. 보통 CPU(`cpu` 단계)에서 프레임마다 한 번 움직이고 uniform 배열에서 읽는다. |
+| `value` | OKLab | 그 점의 색. 섞인 색이 탁해지지 않도록 OKLab으로 넘기고, 결과를 `color_oklabToLinear`로 바꾼다. |
 | `power` | 1–6 | 감쇠. 2는 부드럽고, 3.5가 흔한 메시 룩, 6이면 거의 딱딱한 칸이다. |
+| `sum` | xyz 가중한 값, w 가중치 | 모든 점의 `pattern_idwPoint` 결과를 더한 값. |
 
-**반환** (values 범위 안): 가중 평균. `values`와 같은 공간.
+**반환** (values 범위 안): `pattern_idwPoint`: 점 하나의 (가중치 × 값, 가중치). `pattern_idwBlend`: 가중 평균. 값과 같은 공간.
 
-**비용**: 9× (41.9ms). `count` × (pow 1회, 나눗셈 1회).
+**비용**: 3.3× (15.5ms). 점마다 pow 1회, 나눗셈 1회. 섞을 때 나눗셈 1회.
 
 **의존**: 없음
 
@@ -630,15 +631,15 @@ vec3 pattern_idwPoints(vec2 p, vec2 points[8], vec3 values[8], int count, float 
 
 ```glsl
 vec4 effect(Ctx c) {
-  vec2 pts[8];
-  vec3 cols[8];
-  for (int i = 0; i < 8; i++) {
+  vec2 p = coord_aspect(c.uv, c.aspect);
+  vec4 sum = vec4(0.0);
+  for (int i = 0; i < 6; i++) {
     float a = float(i) * 2.399 + c.time * 0.2;
-    pts[i] = 0.35 * vec2(cos(a), sin(a * 1.3));
-    cols[i] = vec3(0.7, 0.15 * cos(float(i) * 1.7), 0.15 * sin(float(i) * 1.7));
+    vec2 point = 0.35 * vec2(cos(a), sin(a * 1.3));
+    vec3 color = vec3(0.7, 0.15 * cos(float(i) * 1.7), 0.15 * sin(float(i) * 1.7));
+    sum += pattern_idwPoint(p, point, color, 3.5);
   }
-  vec3 lab = pattern_idwPoints(coord_aspect(c.uv, c.aspect), pts, cols, 6, 3.5);
-  return vec4(color_oklabToLinear(lab), 1.0);
+  return vec4(color_oklabToLinear(pattern_idwBlend(sum)), 1.0);
 }
 ```
 
@@ -646,6 +647,7 @@ vec4 effect(Ctx c) {
 
 - sRGB나 linear 색을 평균한다. 중간색이 회색이나 탁한 색이 된다. OKLab으로 평균한다.
 - 셰이더 안에서 노이즈로 점을 움직인다. 프레임마다 한 번이면 될 값을 픽셀마다 계산한다. `cpu`에서 움직인다.
+- 점이나 색을 지역 배열로 옮기거나 배열을 보조 함수에 넘긴다. GLSL은 배열 인자를 호출할 때마다, 픽셀마다 복사한다(SwiftShader 실측, 점 4개: 같은 그림이 기준의 9배가 아니라 17배). 루프 안에서 uniform 배열을 바로 인덱싱한다.
 
 ### `pattern.ribbon`
 
@@ -1938,7 +1940,8 @@ vec4 effect(Ctx c, sampler2D below) {
 | `pattern_curtain` | [`pattern.ribbon`](#patternribbon) |
 | `pattern_curveGlow` | [`pattern.curveGlow`](#patterncurveglow) |
 | `pattern_hashCells` | [`pattern.hashCells`](#patternhashcells) |
-| `pattern_idwPoints` | [`pattern.idwPoints`](#patternidwpoints) |
+| `pattern_idwBlend` | [`pattern.idwPoints`](#patternidwpoints) |
+| `pattern_idwPoint` | [`pattern.idwPoints`](#patternidwpoints) |
 | `pattern_metaball` | [`pattern.metaball`](#patternmetaball) |
 | `pattern_metaballs` | [`pattern.metaball`](#patternmetaball) |
 | `pattern_polarRays` | [`pattern.polarRays`](#patternpolarrays) |

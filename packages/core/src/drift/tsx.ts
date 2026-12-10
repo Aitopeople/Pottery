@@ -6,7 +6,7 @@ import { checkCopy } from "./copy.js";
 import { motionLiterals, swapMotion, transitionsAll, type CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { checkImmersive } from "./immersive.js";
-import { requiredCategory, severityOf } from "./rules.js";
+import { isAllowedValue, requiredCategory, severityOf } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
 import type { Candidate, Finding, ReviewCandidate } from "./types.js";
 import { defaultComponentOf, isReachIn, isThemeOverride, restyleGroup } from "./usage.js";
@@ -430,7 +430,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           element,
         });
       }
-      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars);
+      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars, (property, value) => isAllowedValue(ctx.rules, property, value));
       if (!verdict) return;
       if (verdict.token) tokens.add(verdict.token.path);
       if (!verdict.rule) return;

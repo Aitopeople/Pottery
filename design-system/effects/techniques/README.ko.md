@@ -52,7 +52,7 @@ GLSL이 있다. `techniques.test.ts`는 카드에서 바로 스케치를 만들�
 
 | 카드 | 종류 | 등급 | 패스 | 비용 |
 | --- | --- | --- | ---: | ---: |
-| [idw-points](idw-points.ko.md) | generator | T1 | 1 | 15.8× |
+| [idw-points](idw-points.ko.md) | generator | T1 | 1 | 9.4× |
 | [fbm](fbm.ko.md) | generator | T1 | 1 | 11.7× |
 | [domain-warp](domain-warp.ko.md) | generator | T2 | 2 | 15.8× |
 | [ribbons](ribbons.ko.md) | generator | T1 | 1 | 7.7× |

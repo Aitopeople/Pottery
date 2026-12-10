@@ -386,6 +386,17 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
   const appTemplate = provenance && templateSurface(provenance.name, index) === "app" ? provenance.name : undefined;
   const appScreen = ctx.appScreen ? m.appPathReason : appTemplate ? m.appTemplateReason(appTemplate) : undefined;
 
+  // A <ScrollScene> the file renders is reported where it is rendered. Once the index says its recipe is a
+  // marketing one, the import would report the same scene a second time, so the element's finding stands for it.
+  const renderedScenes = new Set<string>();
+  if (appScreen) {
+    visit(ast, (n) => {
+      if (n.type !== "JSXOpeningElement") return;
+      const name = elementName(n.name);
+      if (isScrollScene(name)) renderedScenes.add(imports.get(name.split(".")[0])!.source);
+    });
+  }
+
   // --- Imports: immersive-import, scene-in-app (recipes), motion-config-reduced ---
   const providesMotionConfig = MOTION_CONFIG.test(code);
   for (const stmt of body) {
@@ -396,7 +407,8 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
     if (IMMERSIVE_PACKAGE.test(source)) push("immersive-import", stmt, m.immersiveImport(source), source);
     if (stmt.type === "ImportDeclaration" && MOTION_PACKAGE.test(source) && !providesMotionConfig) push("motion-config-reduced", stmt, m.motionConfigReduced(source), source);
     const recipe = /(?:^|\/)recipes\/([a-z][a-z0-9-]*)$/.exec(source)?.[1];
-    if (appScreen && recipe && recipeSurface(recipe, index) === "marketing") push("scene-in-app", stmt, m.sceneInApp(recipe, appScreen), source);
+    const reportedAtElement = stmt.type === "ImportDeclaration" && renderedScenes.has(source);
+    if (appScreen && recipe && recipeSurface(recipe, index) === "marketing" && !reportedAtElement) push("scene-in-app", stmt, m.sceneInApp(recipe, appScreen), source);
   }
 
   // --- Effect canvases: layer props, nesting and the page budget ---

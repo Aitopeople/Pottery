@@ -27,7 +27,7 @@ These chunks are all an effect's GLSL may call. Name a chunk id (`noise.fbm`) in
 | [`noise.warp1`](#noisewarp1) | One level of domain warping, f(p + amount·q(p)): | 29.9× |
 | [`noise.warp2`](#noisewarp2) | Two levels of domain warping: | 47.2× |
 | [`noise.voronoi`](#noisevoronoi) | Cellular (Worley) noise over the 3×3 neighbouring cells: | 13.6× |
-| [`pattern.idwPoints`](#patternidwpoints) | Inverse-distance-weighted color points: | 9× |
+| [`pattern.idwPoints`](#patternidwpoints) | Inverse-distance-weighted color points: | 3.3× |
 | [`pattern.ribbon`](#patternribbon) | Sine ribbons and curtains: | 1.4× |
 | [`pattern.polarRays`](#patternpolarrays) | Light rays from a point: | 2.2× |
 | [`pattern.metaball`](#patternmetaball) | Metaball kernels (1 − d²/r²)³: | 5.2× |
@@ -604,25 +604,26 @@ vec4 effect(Ctx c) {
 
 ### `pattern.idwPoints`
 
-Inverse-distance-weighted color points: every pixel is a weighted average of up to 8 colors, heavier the closer their point. The core of a mesh gradient.
+Inverse-distance-weighted color points: every pixel is a weighted average of up to 8 colors, heavier the closer their point. The core of a mesh gradient. The effect loops over its points and adds `pattern_idwPoint` for each; `pattern_idwBlend` divides the sum.
 
 **Declares**
 
 ```glsl
-vec3 pattern_idwPoints(vec2 p, vec2 points[8], vec3 values[8], int count, float power)
+vec4 pattern_idwPoint(vec2 p, vec2 point, vec3 value, float power)
+vec3 pattern_idwBlend(vec4 sum)
 ```
 
 | Parameter | Range | Meaning |
 | --- | --- | --- |
 | `p` | any | The pixel, in the same space as the points (usually `coord_aspect`). |
-| `points` | any | Point positions; usually moved on the CPU (`cpu` step) once per frame. |
-| `values` | OKLab | The colors, in OKLab so the blends stay vivid; convert the result with `color_oklabToLinear`. |
-| `count` | 1–8 | Points in use; the loop is bounded at 8. |
+| `point` | any | One point's position; usually moved on the CPU (`cpu` step) once per frame and read from a uniform array. |
+| `value` | OKLab | That point's color, in OKLab so the blends stay vivid; convert the result with `color_oklabToLinear`. |
 | `power` | 1–6 | Falloff; 2 is soft, 3.5 is the usual mesh look, 6 nearly hard cells. |
+| `sum` | xyz weighted values, w weights | The `pattern_idwPoint` results of every point, added up. |
 
-**Returns** (within the values): The weighted average, in the space of `values`.
+**Returns** (within the values): `pattern_idwPoint`: (weight × value, weight) for one point. `pattern_idwBlend`: the weighted average, in the space of the values.
 
-**Cost**: 9× (41.9 ms). `count` × (one pow, one division).
+**Cost**: 3.3× (15.5 ms). Per point: one pow and one division. One division to blend.
 
 **Depends on**: nothing
 
@@ -630,15 +631,15 @@ vec3 pattern_idwPoints(vec2 p, vec2 points[8], vec3 values[8], int count, float 
 
 ```glsl
 vec4 effect(Ctx c) {
-  vec2 pts[8];
-  vec3 cols[8];
-  for (int i = 0; i < 8; i++) {
+  vec2 p = coord_aspect(c.uv, c.aspect);
+  vec4 sum = vec4(0.0);
+  for (int i = 0; i < 6; i++) {
     float a = float(i) * 2.399 + c.time * 0.2;
-    pts[i] = 0.35 * vec2(cos(a), sin(a * 1.3));
-    cols[i] = vec3(0.7, 0.15 * cos(float(i) * 1.7), 0.15 * sin(float(i) * 1.7));
+    vec2 point = 0.35 * vec2(cos(a), sin(a * 1.3));
+    vec3 color = vec3(0.7, 0.15 * cos(float(i) * 1.7), 0.15 * sin(float(i) * 1.7));
+    sum += pattern_idwPoint(p, point, color, 3.5);
   }
-  vec3 lab = pattern_idwPoints(coord_aspect(c.uv, c.aspect), pts, cols, 6, 3.5);
-  return vec4(color_oklabToLinear(lab), 1.0);
+  return vec4(color_oklabToLinear(pattern_idwBlend(sum)), 1.0);
 }
 ```
 
@@ -646,6 +647,7 @@ vec4 effect(Ctx c) {
 
 - Averaging sRGB or linear colors: the midpoints turn grey or muddy. Average OKLab.
 - Moving the points in the shader with noise: that is per-pixel work for a per-frame value. Move them in `cpu`.
+- Copying the points or colors into local arrays, or passing an array to a helper function: GLSL copies an array argument at every call, per pixel (measured on SwiftShader with four points: 17× the baseline instead of 9× for the same picture). Index the uniform arrays inside the loop.
 
 ### `pattern.ribbon`
 
@@ -1938,7 +1940,8 @@ vec4 effect(Ctx c, sampler2D below) {
 | `pattern_curtain` | [`pattern.ribbon`](#patternribbon) |
 | `pattern_curveGlow` | [`pattern.curveGlow`](#patterncurveglow) |
 | `pattern_hashCells` | [`pattern.hashCells`](#patternhashcells) |
-| `pattern_idwPoints` | [`pattern.idwPoints`](#patternidwpoints) |
+| `pattern_idwBlend` | [`pattern.idwPoints`](#patternidwpoints) |
+| `pattern_idwPoint` | [`pattern.idwPoints`](#patternidwpoints) |
 | `pattern_metaball` | [`pattern.metaball`](#patternmetaball) |
 | `pattern_metaballs` | [`pattern.metaball`](#patternmetaball) |
 | `pattern_polarRays` | [`pattern.polarRays`](#patternpolarrays) |

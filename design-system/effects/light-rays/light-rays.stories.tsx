@@ -86,8 +86,8 @@ export const FollowsPointer = {
 };
 
 /**
- * `origin` bound to the pointer on both axes. A pointer binding rests at `to[0]` on both axes, so without a
- * pointer (touch, reduced motion, this still) the light comes from the lower left corner.
+ * `origin` bound to the pointer on both axes. Without a pointer (touch, reduced motion, this still) the source
+ * rests at `origin`'s default, above the top edge.
  */
 export const SourceOnPointer = {
   render: () => (

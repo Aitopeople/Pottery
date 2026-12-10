@@ -5,6 +5,11 @@
  *
  * Under reduced motion: `time` stops on the still (the clock does that), `intro` is 1, `pointer` and
  * `scroll-velocity` are off (their `to[0]`), `scroll` takes its end value.
+ *
+ * On a `vec2` prop every binding gives a vec2. `time`, `scroll`, `intro` and `scroll-velocity` have one number
+ * and give it to both axes. `pointer` drives the axis it names (`xy`: both) and each axis has its own rest
+ * value, the prop's default for that axis: where the pointer does not reach (an axis the binding does not name,
+ * no pointer, reduced motion, a still) the prop reads as if it were not bound.
  */
 
 import { DEFAULT_TAU_MS, SETTLED, Smoothed2 } from "./pointer";
@@ -197,6 +202,8 @@ interface Bound {
   prop: string;
   binding: Binding;
   base: unknown;
+  /** The prop is a vec2: the binding gives [x, y]. */
+  vec2: boolean;
   range?: readonly [number, number];
   smooth?: Smoothed2;
   velocity?: number;
@@ -226,7 +233,7 @@ export class BindingSet {
           if (!isBinding(value)) continue;
           const schema: PropSpec | undefined = n.effect.props[prop];
           const prev = old.get(`${n.id}\u0000${prop}\u0000${value.bind}`);
-          next.push({ layer: n.id, prop, binding: value, base: schema?.default, range: propRange(schema), smooth: prev?.smooth, velocity: prev?.velocity });
+          next.push({ layer: n.id, prop, binding: value, base: schema?.default, vec2: schema?.type === "vec2", range: propRange(schema), smooth: prev?.smooth, velocity: prev?.velocity });
         }
         if (n.children) walk(n.children);
       }
@@ -270,6 +277,13 @@ export class BindingSet {
   }
 
   private value(b: Bound, f: BindingFrame): { value: BoundValue; settling: boolean } {
+    const out = this.scalarOrPointer(b, f);
+    // One number on a vec2 prop goes to both axes (a uniform would otherwise leave y at 0).
+    if (b.vec2 && typeof out.value === "number") return { value: [out.value, out.value], settling: out.settling };
+    return out;
+  }
+
+  private scalarOrPointer(b: Bound, f: BindingFrame): { value: BoundValue; settling: boolean } {
     const bind = b.binding;
     switch (bind.bind) {
       case "time": {
@@ -279,17 +293,31 @@ export class BindingSet {
       }
       case "pointer": {
         const [lo, hi] = bind.to;
-        const off: BoundValue = bind.axis === "xy" ? [lo, lo] : lo;
-        if (f.reduced) return { value: off, settling: false };
-        const target = f.pointer;
-        // No pointer: ease back to the rest value (to[0]), so leaving the canvas does not snap.
-        const tx = target ? target[0] : 0;
-        const ty = target ? target[1] : 0;
-        if (!b.smooth) b.smooth = new Smoothed2(tx, ty);
-        const settling = b.smooth.step(tx, ty, f.dtMs, bind.smoothing ?? DEFAULT_TAU_MS);
-        const x = mix(lo, hi, b.smooth.x);
-        const y = mix(lo, hi, b.smooth.y);
-        return { value: bind.axis === "xy" ? [x, y] : bind.axis === "x" ? x : y, settling };
+        // Where each axis rests, as a position along `to` (0 is to[0]). A number prop rests at to[0]. A vec2
+        // prop rests at its default, axis by axis: one `to` cannot name a rest point in two dimensions, and
+        // to[0] on both axes is a corner. A flat `to` has nowhere else to go.
+        const restAt = (axis: 0 | 1): number => {
+          const d = b.vec2 && Array.isArray(b.base) ? Number(b.base[axis]) : NaN;
+          return Number.isFinite(d) && hi !== lo ? (d - lo) / (hi - lo) : 0;
+        };
+        const drivesX = bind.axis !== "y";
+        const drivesY = bind.axis !== "x";
+        const target = f.reduced ? null : f.pointer;
+        // No pointer: ease back to the rest value, so leaving the canvas does not snap. On a vec2 prop an axis
+        // the binding does not name stays at rest.
+        const tx = target && (drivesX || !b.vec2) ? target[0] : restAt(0);
+        const ty = target && (drivesY || !b.vec2) ? target[1] : restAt(1);
+        let settling = false;
+        if (f.reduced) b.smooth = undefined;
+        else {
+          if (!b.smooth) b.smooth = new Smoothed2(tx, ty);
+          settling = b.smooth.step(tx, ty, f.dtMs, bind.smoothing ?? DEFAULT_TAU_MS);
+        }
+        const x = mix(lo, hi, b.smooth ? b.smooth.x : tx);
+        const y = mix(lo, hi, b.smooth ? b.smooth.y : ty);
+        if (b.vec2) return { value: [x, y], settling };
+        // A number prop takes one axis; `xy` on it reads x.
+        return { value: bind.axis === "y" ? y : x, settling };
       }
       case "scroll": {
         const [lo, hi] = bind.to;

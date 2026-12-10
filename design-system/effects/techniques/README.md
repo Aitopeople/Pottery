@@ -54,7 +54,7 @@ its field renders at half resolution.
 
 | Card | Kind | Tier | Passes | Cost |
 | --- | --- | --- | ---: | ---: |
-| [idw-points](idw-points.md) | generator | T1 | 1 | 15.8× |
+| [idw-points](idw-points.md) | generator | T1 | 1 | 9.4× |
 | [fbm](fbm.md) | generator | T1 | 1 | 11.7× |
 | [domain-warp](domain-warp.md) | generator | T2 | 2 | 15.8× |
 | [ribbons](ribbons.md) | generator | T1 | 1 | 7.7× |
