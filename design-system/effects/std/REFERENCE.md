@@ -55,7 +55,7 @@ These chunks are all an effect's GLSL may call. Name a chunk id (`noise.fbm`) in
 | [`finish.halftoneCell`](#finishhalftonecell) | Halftone screens: a rotated grid of cells, each with its center (to sample the tone there) and a dot whose area matches a coverage. | 1.3× |
 | [`finish.vignette`](#finishvignette) | An elliptical vignette that follows the canvas shape: | 1.2× |
 | [`finish.edgeFade`](#finishedgefade) | Fades the effect out toward chosen edges, so a canvas blends into the page instead of ending in a hard line. | 1.1× |
-| [`finish.applyReveal`](#finishapplyreveal) | Applies the intro reveal (`c.reveal`, 0→1) the way the effect declares: | 1.5× |
+| [`finish.applyReveal`](#finishapplyreveal) | Applies the intro reveal (`c.reveal`, 0→1): | 1.5× |
 | [`composite.mipBloom`](#compositemipbloom) | Cheap bloom: four reads of a mipmapped field at LOD 2–5, weighted toward the widest. | 7.1× |
 | [`composite.bicubicUp`](#compositebicubicup) | Smooth upsampling of a low-resolution field with a cubic B-spline in four bilinear reads: | 6.9× |
 | [`composite.encodeHdr8`](#compositeencodehdr8) | Stores light above 1 in an 8-bit buffer as x/(1+x) and reads it back: | 1.1× |
@@ -1706,7 +1706,7 @@ vec4 effect(Ctx c, vec4 below) {
 
 ### `finish.applyReveal`
 
-Applies the intro reveal (`c.reveal`, 0→1) the way the effect declares: fading in, growing from the center, or rising from the bottom, with a soft edge.
+Applies the intro reveal (`c.reveal`, 0→1): fading in, growing from the center, or rising from the bottom, with a soft edge. The compiler calls it for a generator that declares `reveal`; call it yourself in the other kinds, or in a generator that declares `reveal: "none"`.
 
 **Declares**
 
@@ -1739,6 +1739,7 @@ vec4 effect(Ctx c, vec4 below) {
 
 **Common mistakes**
 
+- Calling it in a generator that declares `reveal`: the compiler already applies that reveal, and reading `c.reveal` there is a compile error.
 - Easing `c.reveal` again: the runtime eases it already; a second ease makes the start sluggish.
 - Revealing only rgb: the hidden part still blocks the page behind; multiply all four channels (this chunk does).
 

@@ -20,7 +20,7 @@ export const aurora = defineEffect({
     reach: { type: "number", default: 0.5, range: [0, 1], step: 0.01 },
     speed: { type: "number", default: 0.5, range: [0, 2], step: 0.01 },
   },
-  uses: ["coord.aspect", "noise.simplex2", "color.oklab", "finish.tonemap", "finish.applyReveal"],
+  uses: ["coord.aspect", "noise.simplex2", "color.oklab", "finish.tonemap"],
   glsl: /* glsl */ `
 float smoother(float x) {
   x = clamp(x, 0.0, 1.0);
@@ -107,7 +107,7 @@ vec4 effect(Ctx c) {
     float ia = cover * 0.62;
     col = vec4(color_oklabToLinear(vec3(lab.x * 0.82, lab.yz * 1.15)) * ia, ia);
   }
-  return finish_applyReveal(col, c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return col;
 }
 `,
   still: { frame: 1200 },

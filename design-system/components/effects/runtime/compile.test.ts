@@ -589,3 +589,62 @@ describe("preprocess textures", () => {
     expect(compileError(() => plan([L(masked(`float effect(Ctx c) { return textureLod(t_field, c.uv, 1.0).r; }`))])).message).toContain("read with texture or texelFetch");
   });
 });
+
+describe("reveal: the canvas's intro, applied by the compiler", () => {
+  const flat = "vec4 effect(Ctx c) { return vec4(c.uv, 0.0, 1.0); }";
+
+  it("scales a generator's result by u_reveal for alpha, and leaves a layer without one alone", () => {
+    const main = body(screen(plan([L(effectWith(flat, { reveal: "alpha" }))])).fragment);
+    expect(main).toMatch(/vec4 v0 = l0_effect\(pottery_ctx\(pottery_uv\)\);\s+vec4 v1 = v0 \* u_reveal;/);
+    expect(body(screen(plan([L(effectWith(flat))])).fragment)).not.toContain("u_reveal");
+    expect(body(screen(plan([L(effectWith(flat, { reveal: "none" }))])).fragment)).not.toContain("u_reveal");
+  });
+
+  it("calls finish_applyReveal for radius and height, bringing the chunk in without `uses`", () => {
+    const p = planTree([L(effectWith(flat, { reveal: "radius" }))], env);
+    expect(screen(p).fragment).toContain("// std: finish.applyReveal");
+    expect(body(screen(p).fragment)).toContain("finish_applyReveal(v0, u_reveal, FINISH_REVEAL_RADIUS, pottery_uv, u_aspect)");
+    expect(body(screen(planTree([L(effectWith(flat, { reveal: "height" }))], env)).fragment)).toContain("FINISH_REVEAL_HEIGHT");
+    // A registry without the chunk cannot reveal that way.
+    expect(compileError(() => plan([L(effectWith(flat, { reveal: "radius" }))])).message).toContain("finish.applyReveal");
+  });
+
+  it("reveals a T2 field in its own pass, and a revealed layer keeps the canvas animated", () => {
+    const p = plan([L(effectWith(flat, { tier: "T2", reveal: "alpha" }))]);
+    expect(p.passes).toHaveLength(2);
+    expect(body(p.passes[0].fragment)).toContain("* u_reveal");
+    expect(body(screen(p).fragment)).not.toContain("u_reveal");
+    expect(p.animated).toBe(true);
+    expect(p.passes[0].cacheable).toBe(false);
+    expect(plan([L(effectWith(flat))]).animated).toBe(false);
+  });
+
+  it("rejects reading c.reveal in an effect whose reveal the runtime applies", () => {
+    const twice = effectWith("vec4 effect(Ctx c) {\n  return vec4(1.0) * c.reveal;\n}", { reveal: "alpha" });
+    const e = compileError(() => plan([L(twice)]));
+    expect(e.message).toContain("applies it twice");
+    expect(e.line).toBe(2);
+    // By hand: declare none.
+    expect(() => plan([L(effectWith("vec4 effect(Ctx c) { return vec4(1.0) * c.reveal; }", { reveal: "none" }))])).not.toThrow();
+    expect(() => plan([L(effectWith("vec4 effect(Ctx c, vec4 below) { return below * c.reveal; }", { kind: "pointwise" }))])).not.toThrow();
+  });
+});
+
+describe("themes: a declaration checked against the GLSL", () => {
+  const branches = "vec4 effect(Ctx c) {\n  return c.dark > 0.5 ? vec4(1.0) : vec4(0.0, 0.0, 0.0, 1.0);\n}";
+
+  it("accepts c.dark with themes, in any kind", () => {
+    expect(() => plan([L(effectWith(branches, { themes: { light: "ink" } }))])).not.toThrow();
+    expect(() => plan([L(effectWith("vec4 effect(Ctx c, vec4 below) { return below * (1.0 - 0.2 * c.dark); }", { kind: "pointwise", themes: { light: "own" } }))])).not.toThrow();
+  });
+
+  it("rejects c.dark without themes, at the line that reads it", () => {
+    const e = compileError(() => plan([L(effectWith(branches))]));
+    expect(e.message).toContain('declare themes: { light: "ink" }');
+    expect(e.line).toBe(2);
+  });
+
+  it("rejects themes when the GLSL never reads c.dark", () => {
+    expect(compileError(() => plan([L(effectWith("vec4 effect(Ctx c) { return vec4(1.0); }", { themes: { light: "ink" } }))])).message).toContain("never reads c.dark");
+  });
+});

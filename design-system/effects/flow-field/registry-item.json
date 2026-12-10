@@ -49,8 +49,7 @@
         "coord.aspect",
         "noise.warp1",
         "noise.warp2",
-        "color.oklab",
-        "finish.applyReveal"
+        "color.oklab"
       ]
     }
   }

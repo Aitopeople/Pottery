@@ -22,7 +22,7 @@
       "passes": 1,
       "mood": ["technical", "minimal", "playful", "precise"],
       "bindable": { "size": ["scroll", "intro"], "push": ["scroll", "intro"], "wave": ["scroll", "intro"] },
-      "uses": ["color.oklab", "finish.applyReveal"]
+      "uses": ["color.oklab"]
     }
   }
 }

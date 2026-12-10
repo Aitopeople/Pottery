@@ -19,7 +19,7 @@ export const flowField = defineEffect({
     levels: { type: "int", default: 2, range: [1, 2], compileTime: true },
     speed: { type: "number", default: 0.4, range: [0, 2], step: 0.01 },
   },
-  uses: ["coord.aspect", "noise.warp1", "noise.warp2", "color.oklab", "finish.applyReveal"],
+  uses: ["coord.aspect", "noise.warp1", "noise.warp2", "color.oklab"],
   glsl: /* glsl */ `
 vec3 colorAt(int i) {
   return p_colors[min(i, max(p_colors_count, 1) - 1)].xyz;
@@ -54,7 +54,7 @@ vec4 effect(Ctx c) {
   // A soft sheen along the folds.
   lab.x += 0.05 * (smoothstep(0.45, 0.9, n) - 0.5);
 
-  return finish_applyReveal(vec4(color_oklabToLinear(lab), 1.0), c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return vec4(color_oklabToLinear(lab), 1.0);
 }
 `,
   still: { frame: 1200 },

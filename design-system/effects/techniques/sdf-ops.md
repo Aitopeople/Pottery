@@ -95,7 +95,7 @@ operation here is about 1× (a length, a few min/max), so a dozen shapes still f
 - **Subtraction as an exact distance.** `max(a, −b)` is a correct inside/outside test but underestimates the
   distance outside; fine for fills, wrong for constant-width glows.
 - **Light theme.** A shape filled with a light token on a light page disappears. Pick tokens with contrast in both
-  themes (`--color-primary`, `--color-line-strong`) or use `c.dark`.
+  themes (`--color-primary`, `--color-line-strong`) or branch on `c.dark` and declare `themes: { light: "own" }`.
 
 ## Combining
 

@@ -440,7 +440,10 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   const rename = new Set<string>(g.names);
   const warnings: AuthorCode["warnings"] = [];
   let readsChanging = false;
+  let readsDark: Token | undefined;
   let usesLod = false;
+  // A generator's declared reveal is applied by the compiler; reading c.reveal too would apply it twice.
+  const revealed = def.kind === "generator" && def.reveal !== undefined && def.reveal !== "none";
   const callStack: string[] = [];
   const readsTexture = def.kind === "gather" || def.kind === "history";
 
@@ -454,6 +457,9 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
     const member = prev?.text === ".";
     if (member) {
       if (CHANGING.has(t.text)) readsChanging = true;
+      if (t.text === "reveal" && revealed)
+        throw fail(def, t, `the runtime applies reveal "${def.reveal}" to this layer, so reading c.reveal applies it twice: remove it, or declare reveal: "none" to place the intro by hand`);
+      if (t.text === "dark") readsDark ??= t;
       continue;
     }
     if (t.text.includes("__") || t.text.startsWith("_")) throw fail(def, t, `"${t.text}": names may not start with _ or contain __`);
@@ -527,6 +533,11 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
         warnings.push({ effect: def.name, line: t.line, column: t.col, message: `color literal ${src.slice(t.start, tokens[close].end)}: colors come from token props (black, white and transparent are fine)` });
     }
   }
+
+  // `themes` says the light theme draws a different picture; the picture is this code's c.dark branch.
+  if (readsDark && !def.themes?.light)
+    throw fail(def, readsDark, `reads c.dark, so the light theme draws differently: declare themes: { light: "ink" } (light on dark becomes ink on paper) or { light: "own" }`);
+  if (def.themes?.light && !readsDark) throw fail(def, null, `themes.light is "${def.themes.light}", but the GLSL never reads c.dark: draw the light theme's picture, or remove themes`);
 
   const loops = readLoops(def, tokens.filter((t) => !t.pp));
   return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, usesLod, textures, hasEdge: edges.length > 0, loops, warnings };

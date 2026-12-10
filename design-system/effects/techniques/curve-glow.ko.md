@@ -37,6 +37,7 @@ defineEffect({
   uses: ["coord.aspect", "pattern.curveGlow", "finish.tonemap", "color.oklab"],
   glsl: SKETCH,
   still: { frame: 1200 },
+  themes: { light: "ink" },
 })
 ```
 
@@ -83,8 +84,8 @@ vec4 effect(Ctx c) {
 ## 흔한 실수
 
 - **선마다 더하기 전에 클램프한다.** 그러면 교차점에 후광이 쌓이지 못한다. 먼저 합하고 톤 매핑은 한 번 한다.
-- **라이트 테마에서 더하는 글로우.** 흰색에 빛을 더해도 흰색이라 선이 사라진다. `c.dark`로 분기하거나(유니폼이라
-  `fwidth`가 유효하다) `themes: { light: "ink" }`를 둔다.
+- **라이트 테마에서 더하는 글로우.** 흰색에 빛을 더해도 흰색이라 선이 사라진다. `c.dark`로 분기하고(유니폼이라
+  `fwidth`가 유효하다) `themes: { light: "ink" }`를 선언한다. 컴파일러가 둘을 함께 요구한다.
 - **고정된 픽셀 너비.** `smoothstep(0.0, 0.003, d)`는 큰 캔버스에서 흐리고 작은 캔버스에서 계단이 진다. 조각은
   `fwidth`로 픽셀을 잰다.
 - **비균일 분기 뒤의 `fwidth`.** 모든 픽셀에서 글로우를 계산한 뒤에 고른다.

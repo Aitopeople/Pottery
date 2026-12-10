@@ -55,7 +55,7 @@
 | [`finish.halftoneCell`](#finishhalftonecell) | 하프톤 스크린. 회전한 칸 격자에서 칸마다 중심(그곳의 톤을 샘플한다)과, 면적이 덮임 정도와 같은 점을 준다. | 1.3× |
 | [`finish.vignette`](#finishvignette) | 캔버스 모양을 따르는 타원 비네트. 모서리 쪽으로 어둡게(또는 흐리게) 하는 곱셈 계수. | 1.2× |
 | [`finish.edgeFade`](#finishedgefade) | 정한 가장자리 쪽으로 효과를 흐리게 사라지게 해, 캔버스가 딱 잘린 선 대신 페이지에 녹아들게 한다. | 1.1× |
-| [`finish.applyReveal`](#finishapplyreveal) | 인트로 reveal(`c.reveal`, 0→1)을 효과가 선언한 방식으로 적용한다. | 1.5× |
+| [`finish.applyReveal`](#finishapplyreveal) | 인트로 reveal(`c.reveal`, 0→1)을 적용한다. | 1.5× |
 | [`composite.mipBloom`](#compositemipbloom) | 싼 블룸. 밉맵이 있는 필드를 LOD 2–5에서 네 번 읽고 넓은 쪽에 무게를 준다. | 7.1× |
 | [`composite.bicubicUp`](#compositebicubicup) | 저해상도 필드를 3차 B-spline으로 부드럽게 확대한다. | 6.9× |
 | [`composite.encodeHdr8`](#compositeencodehdr8) | 1을 넘는 빛을 8비트 버퍼에 x/(1+x)로 저장하고 다시 읽는다. | 1.1× |
@@ -1706,7 +1706,7 @@ vec4 effect(Ctx c, vec4 below) {
 
 ### `finish.applyReveal`
 
-인트로 reveal(`c.reveal`, 0→1)을 효과가 선언한 방식으로 적용한다. 서서히 나타나기, 가운데서 커지기, 아래에서 차오르기 중 하나이고 경계는 부드럽다.
+인트로 reveal(`c.reveal`, 0→1)을 적용한다. 서서히 나타나기, 가운데서 커지기, 아래에서 차오르기 중 하나이고 경계는 부드럽다. `reveal`을 선언한 generator에는 컴파일러가 부른다. 다른 종류나 `reveal: "none"`인 generator에서는 직접 부른다.
 
 **선언**
 
@@ -1739,6 +1739,7 @@ vec4 effect(Ctx c, vec4 below) {
 
 **흔한 실수**
 
+- `reveal`을 선언한 generator에서 부른다. 컴파일러가 이미 적용하므로, 거기서 `c.reveal`을 읽으면 컴파일 오류다.
 - `c.reveal`에 이징을 또 건다. 런타임이 이미 했으므로 두 번 하면 시작이 굼떠진다.
 - rgb만 드러낸다. 숨은 부분이 여전히 뒤의 페이지를 가린다. 네 채널을 모두 곱한다(이 조각은 그렇게 한다).
 

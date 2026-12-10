@@ -21,7 +21,7 @@ export const plasmaVolume = defineEffect({
     center: { type: "vec2", default: [0.5, 0.7], range: [-0.5, 1.5] },
     speed: { type: "number", default: 0.5, range: [0, 2], step: 0.01 },
   },
-  uses: ["coord.aspect", "noise.ign", "color.oklab", "finish.tonemap", "finish.applyReveal"],
+  uses: ["coord.aspect", "noise.ign", "color.oklab", "finish.tonemap"],
   glsl: /* glsl */ `
 const int STEPS = 40;
 const float SCALE = 3.2;
@@ -81,7 +81,7 @@ vec4 effect(Ctx c) {
     vec3 hue = light / max(lum, 1e-4) * 0.3;
     col = vec4(min(hue, vec3(1.0)) * ia, ia);
   }
-  return finish_applyReveal(col, c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return col;
 }
 `,
   still: { frame: 1200 },

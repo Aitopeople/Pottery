@@ -233,6 +233,8 @@ const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const IDENT = /^[a-z][a-zA-Z0-9]*$/;
 const KINDS = new Set(["generator", "shape", "pointwise", "warp", "gather", "history"]);
 const TIERS = new Set(["T0", "T1", "T2", "T3"]);
+const REVEALS = new Set(["alpha", "radius", "height", "none"]);
+const THEME_LOOKS = new Set(["ink", "own"]);
 const EXTRA_TYPES = new Set(["float", "int", "vec2", "vec3", "vec4", "float[]", "int[]", "vec2[]", "vec3[]", "vec4[]"]);
 const TOKEN = /^--[A-Za-z0-9-_]+$/;
 /** The uniform arrays for `colors` and `ramp` are this long. */
@@ -327,6 +329,10 @@ export function defineEffect<const P extends PropsSpec = {}, const X extends Rea
     if (spec.preprocess.textures.length && typeof spec.preprocess.make !== "function") throw specError(name, "preprocess textures need a make function");
   }
 
+  if (spec.reveal !== undefined && !REVEALS.has(spec.reveal)) throw specError(name, `unknown reveal "${spec.reveal}"`);
+  if (spec.reveal !== undefined && spec.reveal !== "none" && spec.kind !== "generator")
+    throw specError(name, `reveal "${spec.reveal}": the runtime reveals generators only; a ${spec.kind} declares "none" and reads c.reveal itself if it needs the intro`);
+  if (spec.themes?.light !== undefined && !THEME_LOOKS.has(spec.themes.light)) throw specError(name, `unknown themes.light "${spec.themes.light}"`);
   if (spec.firstFrameOffset !== undefined && !(spec.firstFrameOffset >= 0)) throw specError(name, "firstFrameOffset must be ≥ 0");
   if (spec.still && !(spec.still.frame >= 0)) throw specError(name, "still.frame must be ≥ 0 (ms)");
   const def = {

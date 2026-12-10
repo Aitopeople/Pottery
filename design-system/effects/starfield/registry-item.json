@@ -22,7 +22,8 @@
       "passes": 1,
       "mood": ["night", "dreamy", "calm", "futuristic"],
       "bindable": { "density": ["scroll", "intro"], "warp": ["scroll-velocity", "scroll", "intro"] },
-      "uses": ["noise.hash", "color.oklab", "finish.applyReveal"]
+      "uses": ["noise.hash", "color.oklab"],
+      "themes": { "light": "ink" }
     }
   }
 }

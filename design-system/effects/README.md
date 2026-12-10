@@ -86,8 +86,8 @@ export const meshGradient = defineEffect({
   `,
   still: { frame: 1200 },            // the default still (ms)
   firstFrameOffset: 800,             // so frame 0 already looks finished
-  reveal: "alpha",                   // where u_reveal applies: "alpha" | "radius" | "height" | "none"
-  themes: { light: "ink" },          // light theme draws "ink on paper" instead of "light on dark"
+  reveal: "alpha",                   // how the layer appears with the canvas's intro: "alpha" | "radius" | "height" | "none"
+  themes: { light: "ink" },          // the GLSL draws "ink on paper" in a light theme (it reads c.dark)
 });
 export const MeshGradient = layer(meshGradient);
 ```
@@ -102,12 +102,15 @@ export const MeshGradient = layer(meshGradient);
 | `uses` | The standard chunks the GLSL may call. Nothing else is included |
 | `cpu` / `extra` | Values that are the same for every pixel are computed on the CPU once per frame and sent as `x_<name>`. `cpu(props, frame, state)`: `state` is an object kept for the layer while it is mounted (a pointer trail keeps its points there) |
 | `preprocess` | CPU work done once, outside the frame loop, and cached page-wide: text or an SVG turned into a field texture (below) |
+| `reveal` | Generators only. The compiler applies it to the layer's result, so it holds wherever the layer is used (drawn, as a mask, through a transform): `alpha` multiplies by `Ctx.reveal`, `radius` opens from the centre and `height` rises from the bottom (`finish_applyReveal`, brought in without `uses`). An effect that declares one may not read `c.reveal`: that would apply it twice. To place the intro by hand, declare `none` and read `c.reveal`; every other kind does that |
+| `themes` | A declaration, not something the runtime applies: `{ light: "ink" }` says the GLSL turns light on dark into ink on paper in a light theme, `{ light: "own" }` that it has another treatment of its own. The picture is the code's `c.dark` branch. The compiler checks both ways (declared without reading `c.dark`, or `c.dark` read without declaring, is an error) and the registry item repeats it, so `find`, `info` and the skill can tell an effect that adapts from one that belongs on a surface dark in both themes |
 | `glsl` | One function named `effect` with the kind's signature, plus helpers. The compiler prefixes every name with the layer's position (`l3_`), so two layers of the same effect never clash and canvases of the same structure share a program. Standard chunk names are not prefixed; they are unique across the chunks |
 
 The compiler rejects: an include outside `uses`, a call to a standard function its `uses` do not list, a loop
 without a constant bound, loop steps above the tier's bound (T0 and T1: 24, T2: 64, T3: 128; nested loops
 multiply), `noise.warp1` or `noise.warp2` in a T0 or T1 effect, a `fract(sin(...))` hash, `texture()` on
-anything but the kind's declared inputs, and more than 16 KB of uniforms. A color literal other than black,
+anything but the kind's declared inputs, `c.reveal` in an effect whose `reveal` the compiler applies, `c.dark`
+without `themes` (and `themes` without `c.dark`), and more than 16 KB of uniforms. A color literal other than black,
 white and transparent is a warning in `Plan.warnings`. A still that renders differently twice is caught by
 verify, which renders.
 
@@ -454,7 +457,8 @@ still. `idle` is true when no frame loop is scheduled. An entry's element is the
       "passes": 1,
       "mood": ["calm", "premium"],
       "bindable": { "swirl": ["pointer", "scroll"] },
-      "uses": ["color.oklab", "color.ramp", "noise.hash"]
+      "uses": ["color.oklab", "color.ramp", "noise.hash"],
+      "themes": { "light": "ink" }       // only when defineEffect has themes
     }
   }
 }

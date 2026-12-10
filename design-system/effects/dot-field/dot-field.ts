@@ -23,7 +23,7 @@ export const dotField = defineEffect({
     wave: { type: "number", default: 0.35, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },
     speed: { type: "number", default: 0.5, range: [0, 2], step: 0.01 },
   },
-  uses: ["color.oklab", "finish.applyReveal"],
+  uses: ["color.oklab"],
   glsl: /* glsl */ `
 // A smooth-enough periodic wave, 0–1, without a sin: a parabola per period. Its trough is a cusp, which a dot's
 // size cannot show; nine sines per pixel cost more than the dots themselves.
@@ -87,7 +87,7 @@ vec4 effect(Ctx c) {
     }
   }
   vec3 rgb = color_oklabToLinear(tint(energy));
-  return finish_applyReveal(vec4(rgb * best, best), c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return vec4(rgb * best, best);
 }
 `,
   still: { frame: 1500 },

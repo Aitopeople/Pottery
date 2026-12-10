@@ -22,7 +22,8 @@
       "passes": 2,
       "mood": ["luxurious", "calm", "premium", "fluid"],
       "bindable": { "sheen": ["pointer", "scroll", "intro"], "light": ["pointer", "scroll"] },
-      "uses": ["coord.aspect", "coord.rotate2", "color.oklab", "finish.applyReveal"]
+      "uses": ["coord.aspect", "coord.rotate2", "color.oklab"],
+      "themes": { "light": "own" }
     }
   }
 }

@@ -26,6 +26,9 @@ export type { StdRegistry };
 
 const TIER_COST: Record<Tier, number> = { T0: 0, T1: 1, T2: 3, T3: 5 };
 const TIER_RANK: Record<Tier, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
+/** The standard chunk the compiler calls for a "radius" or "height" reveal, and the mode constant of each. */
+const REVEAL_CHUNK = "finish.applyReveal";
+const REVEAL_MODE = { radius: "FINISH_REVEAL_RADIUS", height: "FINISH_REVEAL_HEIGHT" } as const;
 /** The WebGL2 minimum for MAX_UNIFORM_BLOCK_SIZE. */
 export const MAX_BLOCK_BYTES = 16384;
 /** The length of every `colors` / `ramp` uniform array. */
@@ -139,11 +142,13 @@ interface Info {
   prefix: string;
   kind: Kind;
   tier: Tier;
+  /** The intro the compiler applies to its result; "none" for everything but a generator that declares one. */
+  reveal: "alpha" | "radius" | "height" | "none";
   code: AuthorCode;
   children?: Info[];
   /** Shape props: the shape layer each one names, or null when it names none. */
   refs: Map<string, Info | null>;
-  /** Changes over time or input: reads c.time/pointer/progress/reveal, has a binding, or a cpu step. */
+  /** Changes over time or input: reads c.time/pointer/progress/reveal, is revealed, has a binding, or a cpu step. */
   changes: boolean;
 }
 
@@ -197,6 +202,8 @@ class PassBuilder {
   readonly inputs: { pass: PassBuilder; prev: boolean; sampler: string }[] = [];
   readonly lines: string[] = [];
   readonly blends = new Set<Blend>();
+  /** Standard chunks the compiler's own lines call, beside the layers' `uses`. */
+  readonly chunks = new Set<string>();
   out = "vec4(0.0)";
   id = "";
   private n = 0;
@@ -254,7 +261,9 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
         throw err(e instanceof Error ? e.message : String(e));
       }
       const index = ordered.length;
-      const info: Info = { node, index, prefix: `l${index}_`, kind: effect.kind, tier: effect.tier, code, refs: new Map(), changes: false };
+      const reveal = effect.kind === "generator" ? (effect.reveal ?? "none") : "none";
+      if (reveal !== "none" && reveal !== "alpha" && !std[REVEAL_CHUNK]) throw err(`reveal "${reveal}" needs the standard chunk ${REVEAL_CHUNK}`);
+      const info: Info = { node, index, prefix: `l${index}_`, kind: effect.kind, tier: effect.tier, reveal, code, refs: new Map(), changes: false };
       byId.set(node.id, info);
       ordered.push(info);
       for (const w of code.warnings) warnings.push({ ...w, layer: node.id });
@@ -287,7 +296,7 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
           if (!ok) throw err(`prop "${name}" is part of the shader's source and needs a ${spec.type === "enum" ? `value from ${spec.options.join(", ")}` : spec.type}`);
         }
       }
-      info.changes = code.readsChanging || bound || (!!effect.cpu && effect.tier !== "T0");
+      info.changes = code.readsChanging || reveal !== "none" || bound || (!!effect.cpu && effect.tier !== "T0");
       checkLoops(info);
       return info;
     });
@@ -440,9 +449,16 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
   const imageInline = (p: PassBuilder, L: Info, uv: UV): string => {
     const kids = L.children ?? [];
     switch (L.kind) {
-      case "generator":
+      case "generator": {
         p.code.add(L);
-        return p.v("vec4", `${L.prefix}effect(${ctx(uv)})`);
+        const img = p.v("vec4", `${L.prefix}effect(${ctx(uv)})`);
+        // The canvas's intro, applied here so every use of the layer (drawn, as a mask, through a transform)
+        // appears with it. Premultiplied, so all four channels are scaled.
+        if (L.reveal === "none") return img;
+        if (L.reveal === "alpha") return p.v("vec4", `${img} * u_reveal`);
+        p.chunks.add(REVEAL_CHUNK);
+        return p.v("vec4", `finish_applyReveal(${img}, u_reveal, ${REVEAL_MODE[L.reveal]}, ${uv.expr}, u_aspect)`);
+      }
       case "shape":
         p.code.add(L);
         return p.v("vec4", `vec4(pottery_coverage(${L.prefix}effect(${ctx(uv)})))`);
@@ -759,7 +775,7 @@ function writePass(p: PassBuilder, env: CompileEnv, std: StdRegistry): { fragmen
     if (modes.includes("color")) lines.push(...COLOR_HELPERS.split("\n"));
     for (const m of modes) lines.push(...blendSource(m).split("\n"));
   }
-  const chunkIds: string[] = [];
+  const chunkIds: string[] = [...p.chunks];
   for (const L of layers) for (const id of L.node.effect.uses) chunkIds.push(id);
   for (const id of chunkOrder(chunkIds, std)) lines.push(`// std: ${id}`, ...std[id].glsl.split("\n"));
   const wrap = (L: Info) => L.kind === "gather" || L.kind === "history";

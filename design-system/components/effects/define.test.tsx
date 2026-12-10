@@ -35,6 +35,16 @@ const spec = (more: Record<string, unknown>) => ({
 });
 
 describe("defineEffect", () => {
+
+  it("takes a reveal on generators only, and known reveal and theme values", () => {
+    expect(() => defineEffect(spec({ reveal: "radius" }))).not.toThrow();
+    expect(() => defineEffect(spec({ kind: "pointwise", glsl: "vec4 effect(Ctx c, vec4 below) { return below; }", reveal: "none" }))).not.toThrow();
+    expect(() => defineEffect(spec({ kind: "pointwise", glsl: "vec4 effect(Ctx c, vec4 below) { return below; }", reveal: "alpha" }))).toThrow(/reveals generators only/);
+    expect(() => defineEffect(spec({ reveal: "fade" }))).toThrow(/unknown reveal/);
+    expect(() => defineEffect(spec({ themes: { light: "own" } }))).not.toThrow();
+    expect(() => defineEffect(spec({ themes: { light: "paper" } }))).toThrow(/unknown themes.light/);
+  });
+
   it("returns the spec frozen, with its collections filled in", () => {
     expect(Object.isFrozen(fx)).toBe(true);
     expect(fx).toMatchObject({ name: "mesh-gradient", kind: "generator", tier: "T1", uses: ["color.oklab"], mood: ["calm", "premium"], extra: {} });

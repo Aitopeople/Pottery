@@ -50,7 +50,7 @@ export const metaballs = defineEffect({
     reach: { type: "number", default: 0.6, range: [0, 1], step: 0.01 },
     speed: { type: "number", default: 0.4, range: [0, 2], step: 0.01 },
   },
-  uses: ["coord.aspect", "pattern.metaball", "sdf.aastep", "color.oklab", "finish.applyReveal"],
+  uses: ["coord.aspect", "pattern.metaball", "sdf.aastep", "color.oklab"],
   cpu: (props, frame) => ({
     balls: metaballPaths(frame.seed, frame.time * Number(props.speed ?? 0.4), frame.res[0] / Math.max(1, frame.res[1])),
   }),
@@ -98,7 +98,7 @@ vec4 effect(Ctx c) {
   // A little lift toward the thick middles, so the blobs read as soft volumes rather than flat cut-outs.
   lab.x += 0.06 * smoothstep(T, T + 0.8, field);
   vec3 rgb = color_oklabToLinear(lab);
-  return finish_applyReveal(vec4(rgb * inside, inside), c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+  return vec4(rgb * inside, inside);
 }
 `,
   still: { frame: 1200 },
