@@ -357,6 +357,13 @@ export function defineEffect<const P extends PropsSpec = {}, const X extends Rea
     if (spec.preprocess.textures.length && typeof spec.preprocess.make !== "function") throw specError(name, "preprocess textures need a make function");
   }
 
+  if (spec.input !== undefined) {
+    if (spec.kind !== "gather") throw specError(name, `input describes what a gather reads; a ${spec.kind} takes none`);
+    const { scale, mipmaps, sharp } = spec.input;
+    if (scale !== undefined && scale !== 1 && scale !== 0.5 && scale !== 0.35) throw specError(name, `input.scale must be 1, 0.5 or 0.35, not ${scale}`);
+    if (mipmaps !== undefined && mipmaps !== false && mipmaps !== "linear" && mipmaps !== "nearest") throw specError(name, `input.mipmaps must be false, "linear" or "nearest"`);
+    if (sharp !== undefined && sharp !== "texture" && sharp !== "inline") throw specError(name, `input.sharp must be "texture" or "inline"`);
+  }
   if (spec.reveal !== undefined && !REVEALS.has(spec.reveal)) throw specError(name, `unknown reveal "${spec.reveal}"`);
   if (spec.reveal !== undefined && spec.reveal !== "none" && spec.kind !== "generator")
     throw specError(name, `reveal "${spec.reveal}": the runtime reveals generators only; a ${spec.kind} declares "none" and reads c.reveal itself if it needs the intro`);

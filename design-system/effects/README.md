@@ -105,6 +105,7 @@ export const MeshGradient = layer(meshGradient);
 | `reveal` | Generators only. The compiler applies it to the layer's result, so it holds wherever the layer is used (drawn, as a mask, through a transform): `alpha` multiplies by `Ctx.reveal`, `radius` opens from the centre and `height` rises from the bottom (`finish_applyReveal`, brought in without `uses`). An effect that declares one may not read `c.reveal`: that would apply it twice. To place the intro by hand, declare `none` and read `c.reveal`; every other kind does that |
 | `themes` | A declaration, not something the runtime applies: `{ light: "ink" }` says the GLSL turns light on dark into ink on paper in a light theme, `{ light: "own" }` that it has another treatment of its own. The picture is the code's `c.dark` branch. The compiler checks both ways (declared without reading `c.dark`, or `c.dark` read without declaring, is an error) and the registry item repeats it, so `find`, `info` and the skill can tell an effect that adapts from one that belongs on a surface dark in both themes |
 | `budgetWhen` | `tier` is how the effect renders and what its most expensive configuration costs. An entry `{ props, as }` (flow-field: `budgetWhen: [{ props: { levels: 1 }, as: "T1" }]`) says that with these compile-time prop values the layer counts as the lower tier `as` in the page budget (its cost and the one-T2-per-viewport rule). It still renders as its `tier`. Declare one only with a measurement of that configuration's story inside the lower tier's limit |
+| `input` | Gathers only: a smaller texture, its mip filter, and the color below as a value beside it (Layer kinds, "A gather's input") |
 | `glsl` | One function named `effect` with the kind's signature, plus helpers. The compiler prefixes every name with the layer's position (`l3_`), so two layers of the same effect never clash and canvases of the same structure share a program. Standard chunk names are not prefixed; they are unique across the chunks |
 
 The compiler rejects: an include outside `uses`, a call to a standard function its `uses` do not list, a loop
@@ -156,8 +157,41 @@ B coverage) and `anchorPreprocess` (a shape placed on an element's box).
 | `shape` | `float effect(Ctx c)` (signed distance in px) | nothing | yes | circle, rounded box, text mask |
 | `pointwise` | `vec4 effect(Ctx c, vec4 below)` | the color below, at this pixel | yes | grain, vignette, duotone, tone, halftone, reveal |
 | `warp` | `vec2 effect(Ctx c, vec2 uv)` | coordinates | yes; consecutive warps fold into one | swirl, ripple, polar |
-| `gather` | `vec4 effect(Ctx c, sampler2D below)` | neighbours below | no: what is below renders to a texture first | pixelate, chromatic, bloom, fluted glass |
+| `gather` | `vec4 effect(Ctx c, sampler2D below)`; with `input.sharp: "inline"`, `vec4 effect(Ctx c, vec4 below, sampler2D field)` | neighbours below | no: what is below renders to a texture first | pixelate, chromatic, bloom, fluted glass |
 | `history` | `vec4 effect(Ctx c, sampler2D below, sampler2D prev)` | the previous frame | no: ping-pong buffers | trail, simulations (later) |
+
+### A gather's input
+
+A gather reads one texture of the layers below, the canvas's size, with mipmaps when its GLSL calls `textureLod`.
+`input` changes what it is given:
+
+```ts
+kind: "gather",
+input: {
+  scale: 0.5,          // 1 (default) | 0.5 | 0.35: the texture's size, of the canvas
+  mipmaps: "nearest",  // false | "linear" | "nearest"; default "linear" when the GLSL calls textureLod, else false
+  sharp: "inline",     // "texture" (default) | "inline"
+},
+```
+
+- `sharp: "inline"`: the effect is `vec4 effect(Ctx c, vec4 below, sampler2D field)`. `below` is this pixel's color
+  under the layer, computed in the effect's own pass, so the image stays sharp whatever the texture's size;
+  `field` is the texture. The layers below are drawn twice, once folded into the effect's pass and once into the
+  texture (1 + scale² of their work: 1.25 at 0.5). The pass count is a plain gather's.
+- `vec4 prefilter(Ctx c, vec4 below)`, beside `effect` in a gather with `sharp: "inline"`: the compiler applies it
+  to every pixel as the texture is written, before its mipmaps are built. A bloom keeps only the light above its
+  threshold there, so wide dim areas do not glow.
+- `mipmaps: "linear"` blends two neighbouring levels on every read (`LINEAR_MIPMAP_LINEAR`); `"nearest"` reads
+  one level (`LINEAR_MIPMAP_NEAREST`; a fractional LOD rounds, and the compiler warns about a level that is not
+  a whole number). Measured on SwiftShader: building the chain costs about 14× the baseline at the canvas's size
+  and a quarter of that at 0.5; a read that blends two levels costs about 4.5×, one that does not 1–2×.
+- Without `sharp: "inline"`, `scale` and `mipmaps` apply to the one texture the effect reads: a soft copy, with
+  nothing sharp beside it (and the layer's opacity and mask mix against that copy).
+- When the layers below hold a gather they cannot fold into the effect's pass (rule 3 below). They render to a
+  full-size texture first, and both `below` and the field read it: one pass more, reported in `Plan.warnings`.
+  The picture is nearly the same; the field then averages that texture's texels, where a folded field samples the
+  layers at its own pixel centres, so a light a pixel or two wide weighs differently.
+- A smaller texture is not the canvas's size: take texel coordinates from `textureSize(field, 0)`, not `c.res`.
 
 Colors between layers are premultiplied linear RGB. `Ctx` gives every layer:
 
@@ -193,9 +227,11 @@ struct Ctx {
 2. A **pass boundary** is made only by: a `gather` or `history` layer; a tier-T2 field (rendered smaller,
    then composited); a layer transform (rotate or scale); a mask read through warped coordinates. An identity
    transform makes nothing.
-3. One pass holds at most one `gather`, and never a `gather` together with a `warp`.
+3. One pass holds at most one `gather`, and never a `gather` together with a `warp` above it. (A warp among
+   the layers a gather with `input.sharp: "inline"` folds in is part of what it reads, and stays with them.)
 4. **Passes = 1 + gathers + 2 × histories + T2 fields + transforms + masks read through warped coordinates +
-   warps placed directly above a gather.** A history layer needs what is below it as a texture and its own
+   warps placed directly above a gather + gathers with `input.sharp: "inline"` over layers that hold a
+   gather.** A history layer needs what is below it as a texture and its own
    ping-pong pass. The compiler reports the exact count (`plan.passes.length`) before compiling, so the agent,
    Drift and verify know it from the source.
 5. A pass below every animated layer is marked `cacheable`: it renders once and is reused. This adds no pass.
@@ -309,7 +345,7 @@ scaled to 1280×720, divided by the baseline) and reports a declared tier lower 
 | Ray marching | 64 steps (T3: 128), with an early exit |
 | Texture reads per pass | 8 |
 | Loops | constant bounds; at most 24 steps in T0/T1, 64 in T2, 128 in T3, nested loops multiplied. A count set by a prop loops to a constant ≤ 8 and is gated at runtime, so changing it does not recompile. Trails keep 16 points (15 segments) |
-| Blur and bloom | bloom reads the mip chain of the texture below it: levels 3–6 at full resolution (2–5 of a half-resolution field) in two trilinear reads. A gather's input is full resolution today; a half-resolution field for bloom needs the runtime. Large blurs use a dual filter of 4 + 4 passes. No wide separable gaussian |
+| Blur and bloom | bloom reads the mip chain of the texture below it: levels 3–6 at full resolution (2–5 of a half-resolution field) in two trilinear reads. A gather can ask for a half-resolution, prefiltered, mipmapped field beside the sharp image (`input`, under Layer kinds): measured with bloom's reads moved to it, 28.9× falls to 9–13×; the catalog's bloom does not use it yet. Large blurs use a dual filter of 4 + 4 passes. No wide separable gaussian |
 | Uniforms | one uniform block per program, ≤ 16 KB (the WebGL2 minimum; desktops report 64 KB). Over it, a compile error that says to use fewer layers |
 
 ### Governor
@@ -344,10 +380,25 @@ scale it back by ×1.1; after three round trips the scale stays.
 ## Stills and verify
 
 - `frame` (ms) and `seed` decide a still. `firstFrameOffset` is added, so frame 0 already looks finished.
-- verify sets `window.__POTTERY_STILL__ = { frame, progress }` before the page loads and scrolls the document to
-  `progress × (scrollHeight − innerHeight)`. The runtime then renders once, with no frame loop, uses
+- verify sets `window.__POTTERY_STILL__ = { frame, progress, pointer? }` before the page loads and scrolls the
+  document to `progress × (scrollHeight − innerHeight)`. The runtime then renders once, with no frame loop, uses
   `progress` for every scroll binding and `Ctx.progress`, holds `intro` at 1, and sets `data-state="still"`.
   It then times the still (one untimed warm-up draw, then ten draws each read back) for `frameMs`.
+- **A still's pointer.** Without `pointer` a still has no pointer: bindings rest, `Ctx.pointer` is (−1, −1).
+  With it, the pointer is exactly where the still says, in the canvas's uv with y up (as `Ctx.pointer`):
+
+```ts
+pointer?: [u, v]                                  // the pointer has rested here for 1 s
+        | { path: [u, v][]; stepMs: number }      // it has just traced this path, a point every stepMs (≤ 64 points)
+```
+
+  The runtime starts from empty state (each layer's cpu state, every history buffer) and draws one frame per
+  point, `stepMs` apart, with the clock held on `frame`; the last frame is the still. `Ctx.pointer`,
+  `frame.pointer` and pointer bindings take each point's value with no smoothing, so only state that an effect
+  keeps itself (a trail, an eased presence, a history layer) depends on the path. `[u, v]` is a path of one
+  point with a step of 1000 ms: state that eases toward the pointer has arrived. Same request, same pixels,
+  however often the still is drawn. On a coarse pointer and under reduced motion the request's pointer is
+  ignored, as the real one is: the still is the one without it.
 - **Filmstrip**: for each story tagged `immersive`, stills at times 0, 1.2 s and 4 s and scroll progress 0,
   0.25, 0.5, 0.75 and 1, under `default`, `colorScheme:dark`, `motion:reduce` and `viewport:360 input:touch`,
   joined into `.pottery/verify/<story>/filmstrip.png`, with `filmstrip.json`:
@@ -395,7 +446,7 @@ interface PassSpec {
   id: string;
   fragment: string;                      // complete GLSL ES 3.00 source
   scale: 1 | 0.5 | 0.35;                 // of the canvas's render size
-  target: "screen" | { format: "rgba16f" | "rgba8"; mipmaps: boolean };
+  target: "screen" | { format: "rgba16f" | "rgba8"; mipmaps: false | "linear" | "nearest" };   // "nearest": one level per read
   inputs: { sampler: string; from: string }[];   // from: a pass id, "prev:<pass id>" (history), "pre:<layer>:<texture>"
   block: { name: "U"; byteSize: number; fields: UniformField[] };  // std140 layout
   cacheable: boolean;                    // below every animated layer: render once and reuse
@@ -424,6 +475,8 @@ pipeline) exports `resolveColor(token: string, el: Element): Oklab` and `watchTh
 interface EffectsProbe {
   canvases: { id: string; state: CanvasState; tier: Tier; passes: number; cost: number; renderScale: number;
               pixels: number; contexts: number; compileMs: number; frameMs: number | null; idle: boolean;
+              pointer: boolean;          // the canvas responds to the pointer
+              layers: { id: string; effect: string; tier: Tier; budget: Tier; visible: boolean }[];
               reason: string | null;     // when unavailable: no-webgl2, no-context, context-lost, compile, out-of-memory
               error: { layer: string; effect: string; line: number; column: number; message: string } | null }[];
   contexts: number;                      // live WebGL contexts on the page
@@ -435,6 +488,14 @@ interface EffectsProbe {
 `frameMs` is the mean of the last 30 frames' CPU+GPU time measured with a fence, or of the timed draws of a
 still. `idle` is true when no frame loop is scheduled. An entry's element is the one with
 `data-effect-id="<id>"`.
+
+`pointer` is true when a layer's GLSL reads `c.pointer`, a layer's cpu step has read `frame.pointer`, or a prop
+is bound to the pointer. A cpu step is known only once it has run, so read it after the first frame (for a
+still, once `frameMs` is set). It says the canvas reads the pointer, not that the pointer is on: a coarse
+pointer or reduced motion turns it off without changing this. `layers` lists every layer depth first, with the
+tier it renders as and the tier it counts as in the page budget (`budget`, lower than `tier` for a configuration
+in the effect's `budgetWhen`); `visible` is false for a layer that is only read as a mask or a shape. `cost`
+sums the budget tiers of the layers the plan draws.
 
 ## registry-item.json
 

@@ -112,6 +112,19 @@ describe("bindings", () => {
     expect(ry).toBeCloseTo(1.1);
   });
 
+  it("pointer: a still places it, and the binding takes that position's value with no smoothing", () => {
+    const set = new BindingSet([layer({ amount: { bind: "pointer", axis: "x", to: [0, 2], smoothing: 100 } })]);
+    expect(value(set, frame({ pointer: [0, 0] }))).toBe(0);
+    // Live, the next frame has only begun to move toward the pointer.
+    expect(value(set, frame({ pointer: [1, 0] }))).toBeLessThan(1);
+    // In a still it is there at once, at each point of a path.
+    expect(value(set, frame({ pointer: [1, 0], snapPointer: true }))).toBe(2);
+    expect(set.resolve(frame({ pointer: [1, 0], snapPointer: true })).settling).toBe(false);
+    expect(value(set, frame({ pointer: [0.25, 0], snapPointer: true }))).toBe(0.5);
+    // Reduced motion still wins.
+    expect(value(set, frame({ pointer: [1, 0], snapPointer: true, reduced: true }))).toBe(0);
+  });
+
   it("pointer on a number: rests at to[0]; xy reads x", () => {
     const set = new BindingSet([layer({ amount: { bind: "pointer", axis: "xy", to: [-1, 1] } })]);
     expect(value(set, frame())).toBe(-1);

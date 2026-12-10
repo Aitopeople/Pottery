@@ -329,8 +329,12 @@ export interface AuthorCode {
   extras: Set<string>;
   /** Reads c.time, c.pointer, c.progress or c.reveal. */
   readsChanging: boolean;
+  /** Reads c.pointer. */
+  readsPointer: boolean;
   /** Calls textureLod: its input gets mipmaps. */
   usesLod: boolean;
+  /** A gather with `input.sharp: "inline"` defines `vec4 prefilter(Ctx c, vec4 below)`: applied as its texture is written. */
+  hasPrefilter: boolean;
   /** Preprocess textures the code samples (t_<name>). */
   textures: Set<string>;
   /** Defines `float edge(Ctx c)`: a shape's edge gradient, read through another layer's shape prop. */
@@ -348,6 +352,9 @@ export const SIGNATURES: Record<Kind, { ret: string; params: string[]; text: str
   gather: { ret: "vec4", params: ["Ctx", "sampler2D"], text: "vec4 effect(Ctx c, sampler2D below)" },
   history: { ret: "vec4", params: ["Ctx", "sampler2D", "sampler2D"], text: "vec4 effect(Ctx c, sampler2D below, sampler2D prev)" },
 };
+
+/** A gather that declares `input.sharp: "inline"`: the color below at this pixel, and the texture beside it. */
+export const GATHER_INLINE = { ret: "vec4", params: ["Ctx", "vec4", "sampler2D"], text: "vec4 effect(Ctx c, vec4 below, sampler2D field)" };
 
 /** Loop steps allowed in one effect, nested loops multiplied (README, Budgets). */
 export const LOOP_BOUND: Record<Tier, number> = { T0: 24, T1: 24, T2: 64, T3: 128 };
@@ -418,7 +425,8 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   if (g.structs.has("Ctx")) throw fail(def, g.functions[0]?.nameTok ?? null, "Ctx is declared by the compiler");
   const main = g.functions.find((f) => f.name === "main");
   if (main) throw fail(def, main.nameTok, "main is written by the compiler; write effect()");
-  const sig = SIGNATURES[def.kind];
+  const inline = def.kind === "gather" && def.input?.sharp === "inline";
+  const sig = inline ? GATHER_INLINE : SIGNATURES[def.kind];
   const effects = g.functions.filter((f) => f.name === "effect");
   if (!effects.length) throw fail(def, { line: 1, col: 1 }, `no effect function; a ${def.kind} writes ${sig.text}`);
   for (const f of effects)
@@ -428,6 +436,13 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   for (const f of edges)
     if (def.kind !== "shape" || f.ret !== "float" || f.params.length !== 1 || f.params[0].type !== "Ctx")
       throw fail(def, f.nameTok, "edge is a shape's edge gradient: float edge(Ctx c), in a shape only");
+  // In a gather, `prefilter` is the function the compiler calls as the texture is written; elsewhere it is any helper.
+  const prefilters = def.kind === "gather" ? g.functions.filter((f) => f.name === "prefilter") : [];
+  for (const f of prefilters) {
+    if (!inline) throw fail(def, f.nameTok, `prefilter changes the texture a gather reads, so the effect needs the unfiltered color too: declare input: { sharp: "inline" }`);
+    if (f.ret !== "vec4" || f.params.length !== 2 || f.params[0].type !== "Ctx" || f.params[1].type !== "vec4")
+      throw fail(def, f.nameTok, "prefilter runs on what is below as the texture is written: vec4 prefilter(Ctx c, vec4 below)");
+  }
   const preTextures = new Set(def.preprocess?.textures ?? []);
   const textures = new Set<string>();
 
@@ -440,6 +455,7 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   const rename = new Set<string>(g.names);
   const warnings: AuthorCode["warnings"] = [];
   let readsChanging = false;
+  let readsPointer = false;
   let readsDark: Token | undefined;
   let usesLod = false;
   // A generator's declared reveal is applied by the compiler; reading c.reveal too would apply it twice.
@@ -457,6 +473,7 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
     const member = prev?.text === ".";
     if (member) {
       if (CHANGING.has(t.text)) readsChanging = true;
+      if (t.text === "pointer") readsPointer = true;
       if (t.text === "reveal" && revealed)
         throw fail(def, t, `the runtime applies reveal "${def.reveal}" to this layer, so reading c.reveal applies it twice: remove it, or declare reveal: "none" to place the intro by hand`);
       if (t.text === "dark") readsDark ??= t;
@@ -501,7 +518,25 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
       const arg = tokens[k + 2];
       if (arg?.kind !== "id" || !samplerParams.has(arg.text) || tokens[k + 3]?.text !== ",")
         throw fail(def, arg ?? t, `${t.text}() reads only the kind's inputs (${def.kind === "history" ? "below, prev" : "below"}) or a sampler2D parameter`);
-      if (t.text === "textureLod") usesLod = true;
+      if (t.text === "textureLod") {
+        usesLod = true;
+        // With one level per read, a fractional LOD rounds: the picture jumps as the value crosses a half.
+        if (def.input?.mipmaps === "nearest") {
+          const close = matching(tokens, k + 1);
+          const args: Token[][] = [[]];
+          let depth = 0;
+          for (let q = k + 2; q < close; q++) {
+            const x = tokens[q];
+            if (x.text === "(" || x.text === "[") depth++;
+            else if (x.text === ")" || x.text === "]") depth--;
+            if (x.text === "," && depth === 0) args.push([]);
+            else args[args.length - 1].push(x);
+          }
+          const lod = args[2] ? literalValue(args[2]) : undefined;
+          if (lod === undefined || !Number.isInteger(lod))
+            warnings.push({ effect: def.name, line: t.line, column: t.col, message: `textureLod's level is not a whole number, and input.mipmaps "nearest" reads one level: a fractional level rounds. Read whole levels and weigh them, or declare "linear"` });
+        }
+      }
       continue;
     }
     if (t.text === "fract" && next?.text === "(") {
@@ -540,7 +575,7 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   if (def.themes?.light && !readsDark) throw fail(def, null, `themes.light is "${def.themes.light}", but the GLSL never reads c.dark: draw the light theme's picture, or remove themes`);
 
   const loops = readLoops(def, tokens.filter((t) => !t.pp));
-  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, usesLod, textures, hasEdge: edges.length > 0, loops, warnings };
+  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, readsPointer, usesLod, hasPrefilter: prefilters.length > 0, textures, hasEdge: edges.length > 0, loops, warnings };
 }
 
 function readBound(toks: Token[]): Bound | undefined {

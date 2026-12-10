@@ -45,6 +45,17 @@ describe("defineEffect", () => {
     expect(() => defineEffect(spec({ themes: { light: "paper" } }))).toThrow(/unknown themes.light/);
   });
 
+  it("takes input on a gather only, with known values", () => {
+    const gather = (input: unknown) => spec({ kind: "gather", glsl: "vec4 effect(Ctx c, sampler2D below) { return texture(below, c.uv); }", input });
+    expect(() => defineEffect(gather({ scale: 0.5, mipmaps: "nearest", sharp: "inline" }))).not.toThrow();
+    expect(() => defineEffect(gather({}))).not.toThrow();
+    expect(() => defineEffect(gather({ mipmaps: false }))).not.toThrow();
+    expect(() => defineEffect(gather({ scale: 0.25 }))).toThrow(/input.scale must be 1, 0.5 or 0.35/);
+    expect(() => defineEffect(gather({ mipmaps: "trilinear" }))).toThrow(/input.mipmaps must be false, "linear" or "nearest"/);
+    expect(() => defineEffect(gather({ sharp: "both" }))).toThrow(/input.sharp must be "texture" or "inline"/);
+    expect(() => defineEffect(spec({ input: { scale: 0.5 } }))).toThrow(/a generator takes none/);
+  });
+
   it("checks budgetWhen: compile-time props, their values, and a tier below the effect's", () => {
     const props = { levels: { type: "int", default: 2, range: [1, 2], compileTime: true }, warp: { type: "number", default: 1, range: [0, 3] }, style: { type: "enum", options: ["soft", "hard"], default: "soft", compileTime: true } };
     const t2 = (budgetWhen: unknown) => spec({ tier: "T2", props, budgetWhen });

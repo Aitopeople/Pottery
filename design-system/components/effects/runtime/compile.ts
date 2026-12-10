@@ -14,6 +14,7 @@ import {
   type EffectDefinition,
   type Kind,
   type LayerNode,
+  type MipFilter,
   type PassSpec,
   type Plan,
   type PropSpec,
@@ -43,6 +44,15 @@ export function budgetTier(effect: Pick<EffectDefinition, "tier" | "props" | "bu
     if (matches) return entry.as;
   }
   return effect.tier;
+}
+
+/** Whether an effect's GLSL reads `c.pointer`. False for code the compiler cannot read (its error is planTree's to report). */
+export function readsPointer(effect: EffectDefinition, std: StdRegistry = STD): boolean {
+  try {
+    return readAuthor(effect, std).readsPointer;
+  } catch {
+    return false;
+  }
 }
 
 /** The standard chunk the compiler calls for a "radius" or "height" reveal, and the mode constant of each. */
@@ -233,7 +243,7 @@ class PassBuilder {
   constructor(
     readonly kind: "screen" | "texture" | "history",
     readonly scale: 1 | 0.5 | 0.35,
-    public mipmaps: boolean,
+    public mipmaps: MipFilter | false,
   ) {}
 
   v(type: string, expr: string): string {
@@ -378,9 +388,52 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
     return p;
   };
 
-  const texturePass = (list: Info[], k: number, mipmaps: boolean): PassBuilder => {
-    const p = new PassBuilder("texture", 1, mipmaps);
+  const texturePass = (list: Info[], k: number, mipmaps: MipFilter | boolean, scale: 1 | 0.5 | 0.35 = 1): PassBuilder => {
+    const p = new PassBuilder("texture", scale, mipmaps === true ? "linear" : mipmaps);
     return finish(p, stack(p, list, k, ROOT));
+  };
+
+  /**
+   * A gather over the layers list[0..k): its result, and the color below it for its opacity, mask and blend.
+   * Without `input.sharp: "inline"` the layers below render to one texture (the canvas's size unless `input.scale`
+   * says less) and the effect reads it. With it, they are drawn twice: folded into this pass for the color at
+   * this pixel, and again into a texture of `input.scale` that goes through the effect's `prefilter`. When they
+   * cannot be folded in (a gather among them: one pass holds one gather), they render to a full-size texture
+   * first and both read that: the same picture for one more pass.
+   */
+  const gather = (p: PassBuilder, L: Info, list: Info[], k: number, uv: UV): { out: string; below: () => string } => {
+    const input = L.node.effect.input;
+    const scale = input?.scale ?? 1;
+    const mip: MipFilter | false = input?.mipmaps ?? (L.code.usesLod ? "linear" : false);
+    p.code.add(L);
+    if (input?.sharp !== "inline") {
+      const s = p.input(texturePass(list, k, mip, scale));
+      return { out: p.v("vec4", `${L.prefix}effect(${ctx(uv)}, ${s})`), below: () => p.v("vec4", `pottery_texture(${s}, ${uv.expr})`) };
+    }
+    const field = new PassBuilder("texture", scale, mip);
+    let below: string;
+    let stored: string;
+    if (!inlineGather(list, k)) {
+      below = stack(p, list, k, uv);
+      stored = stack(field, list, k, ROOT);
+    } else {
+      const full = texturePass(list, k, false);
+      below = p.v("vec4", `pottery_texture(${p.input(full)}, ${uv.expr})`);
+      stored = field.v("vec4", `pottery_texture(${field.input(full)}, ${ROOT.expr})`);
+      warnings.push({
+        layer: L.node.id,
+        effect: L.node.effect.name,
+        line: 0,
+        column: 0,
+        message: `the layers below hold a gather, so they render to a texture before ${L.node.effect.name} can read them: one pass more than over layers that fold into its own`,
+      });
+    }
+    if (L.code.hasPrefilter) {
+      field.code.add(L);
+      stored = field.v("vec4", `${L.prefix}prefilter(${ctx(ROOT)}, ${stored})`);
+    }
+    finish(field, stored);
+    return { out: p.v("vec4", `${L.prefix}effect(${ctx(uv)}, ${below}, ${p.input(field)})`), below: () => below };
   };
 
   const historyPass = (L: Info, below: PassBuilder): PassBuilder => {
@@ -494,11 +547,8 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
         if (inlineGather(kids, kids.length)) return p.v("vec4", `pottery_texture(${p.input(texturePass(kids, kids.length, false))}, ${wuv.expr})`);
         return stack(p, kids, kids.length, wuv);
       }
-      case "gather": {
-        const s = p.input(texturePass(kids, kids.length, L.code.usesLod));
-        p.code.add(L);
-        return p.v("vec4", `${L.prefix}effect(${ctx(uv)}, ${s})`);
-      }
+      case "gather":
+        return gather(p, L, kids, kids.length, uv).out;
       case "history": {
         const H = historyPass(L, texturePass(kids, kids.length, L.code.usesLod));
         return p.v("vec4", `pottery_texture(${p.input(H)}, ${uv.expr})`);
@@ -559,10 +609,8 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
         return replace(p, L, () => below, out, uv);
       }
       case "gather": {
-        const s = p.input(texturePass(list, j, L.code.usesLod));
-        p.code.add(L);
-        const out = p.v("vec4", `${L.prefix}effect(${ctx(uv)}, ${s})`);
-        return replace(p, L, () => p.v("vec4", `pottery_texture(${s}, ${uv.expr})`), out, uv);
+        const g = gather(p, L, list, j, uv);
+        return replace(p, L, g.below, g.out, uv);
       }
       case "history": {
         const T = texturePass(list, j, L.code.usesLod);
