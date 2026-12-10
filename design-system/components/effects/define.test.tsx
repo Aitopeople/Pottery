@@ -92,10 +92,10 @@ describe("layer()", () => {
       common: { blend: "normal", opacity: 1, visible: true },
     });
     expect(nodes[1]).toMatchObject({
-      id: "1",
+      id: "#1",
       props: {},
       common: { blend: "screen", opacity: 0.5, visible: true, mask: "bg", maskMode: "luma", transform: { rotate: 10 } },
-      children: [{ id: "1.0", common: { visible: false } }],
+      children: [{ id: "#1.0", common: { visible: false } }],
     });
   });
 });

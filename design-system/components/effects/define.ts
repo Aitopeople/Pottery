@@ -350,7 +350,7 @@ const COMMON_KEYS = new Set(["id", "blend", "opacity", "visible", "mask", "maskM
 
 /**
  * Read `<EffectCanvas>`'s children into layer nodes, bottom (first child) to top. Fragments are flattened;
- * anything that is not a layer is skipped. Layers without an `id` get one from their position (`0`, `2.1`).
+ * anything that is not a layer is skipped. Layers without an `id` get one from their position (`#0`, `#2.1`).
  */
 export function readLayers(children: ReactNode, path = ""): LayerNode[] {
   const out: LayerNode[] = [];
@@ -366,7 +366,7 @@ export function readLayers(children: ReactNode, path = ""): LayerNode[] {
     const effect = effectOf(el);
     if (!effect) return;
     const all = el.props as Record<string, unknown> & CommonLayerProps;
-    const pos = path ? `${path}.${out.length}` : String(out.length);
+    const pos = path ? `${path}.${out.length}` : `#${out.length}`;
     const props: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(all)) if (!COMMON_KEYS.has(k) && v !== undefined) props[k] = v;
     const common: LayerCommon = { blend: all.blend ?? "normal", opacity: all.opacity ?? 1, visible: all.visible ?? true };
