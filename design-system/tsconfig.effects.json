@@ -14,6 +14,7 @@
     // test/tsconfig-paths.test.ts fails with the line to add when one is missing.
     "paths": {
       "@/components/ui/effects/aurora": ["./effects/aurora/aurora.ts"],
+      "@/components/ui/effects/flow-field": ["./effects/flow-field/flow-field.ts"],
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
       "@/components/ui/effects/grain-gradient": ["./effects/grain-gradient/grain-gradient.ts"],
       "@/components/ui/effects/light-rays": ["./effects/light-rays/light-rays.ts"],

@@ -1,0 +1,86 @@
+import type { ReactNode } from "react";
+import { EffectCanvas } from "@/lib/effects";
+import { sample } from "@/lib/sample";
+import { FlowField } from "./flow-field";
+
+export default {
+  title: "Effects/Flow field",
+  tags: ["immersive"],
+};
+
+const copy = {
+  title: sample({ en: "Ideas that keep moving", ko: "멈추지 않고 흐르는 아이디어" }),
+  body: sample({
+    en: "Drafts, comments and versions flow into one another, so the work never waits on a handoff.",
+    ko: "초안과 댓글과 버전이 서로 흘러들어, 일이 넘겨받기를 기다리며 멈추지 않는다.",
+  }),
+};
+
+/**
+ * A hero: the default palette (subtle and line tokens) stays light in the light theme and deep in the dark one,
+ * so the copy reads over any fold of the field.
+ */
+const Hero = () => (
+  <section className="relative isolate flex min-h-[28rem] w-full items-center justify-center overflow-hidden rounded-xl px-lg py-3xl">
+    <EffectCanvas className="absolute inset-0 -z-10">
+      <FlowField />
+    </EffectCanvas>
+    <div className="flex max-w-(--container-sm) flex-col items-center gap-md text-center">
+      <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
+      <p className="text-body-lg text-fg">{copy.body}</p>
+    </div>
+  </section>
+);
+
+export const Default = { render: () => <Hero /> };
+
+/** Under reduced motion the folds hold their still (1.2 s in). */
+export const ReducedMotion = {
+  render: () => (
+    <div data-motion="reduce">
+      <Hero />
+    </div>
+  ),
+};
+
+const Panel = (props: { children: ReactNode }) => (
+  <div className="relative h-[20rem] w-full overflow-hidden rounded-xl">
+    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+  </div>
+);
+
+/** `levels={1}`: one level of warping, softer marbling at a little more than half the cost of two. */
+export const OneLevel = {
+  render: () => (
+    <Panel>
+      <FlowField levels={1} warp={1.8} />
+    </Panel>
+  ),
+};
+
+/** Deep brand ink: primary and hover over the inverse surface, folded hard. */
+export const DeepInk = {
+  render: () => (
+    <Panel>
+      <FlowField colors={["--color-surface-inverse", "--color-primary-hover", "--color-primary", "--color-graphic-2"]} warp={2.4} scale={1.2} />
+    </Panel>
+  ),
+};
+
+/** A large `scale` and little warp: fine, calm grain like polished stone. */
+export const Marble = {
+  render: () => (
+    <Panel>
+      <FlowField colors={["--color-surface", "--color-surface-muted", "--color-line-strong", "--color-surface-subtle"]} scale={3.2} warp={0.8} speed={0.15} />
+    </Panel>
+  ),
+};
+
+/** The folds tighten as the canvas passes through the viewport. */
+export const ScrollBound = {
+  render: () => (
+    <Panel>
+      <FlowField warp={{ bind: "scroll", to: [0.3, 2.6] }} />
+    </Panel>
+  ),
+};
