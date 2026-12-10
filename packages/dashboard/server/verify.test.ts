@@ -20,7 +20,10 @@ function fakePage(present: Record<string, { tag?: string }>) {
       fill: async (value: string) => (await act("fill")(), calls.push(`  = ${value}`) && undefined),
       selectOption: async (value: string) => (await act("selectOption")(), calls.push(`  = ${value}`)),
       waitFor: act("waitFor"),
-      evaluate: async <T>(fn: (el: Element) => T) => fn({ tagName: present[key]?.tag ?? "BUTTON" } as Element),
+      evaluate: async <T>(fn: (el: Element) => T) => {
+        if (!(key in present)) throw new Error(`locator.evaluate: Timeout 5000ms exceeded.\nCall log: …`);
+        return fn({ tagName: present[key]?.tag ?? "BUTTON", scrollIntoView: () => calls.push(`into view ${key}`), getBoundingClientRect: () => ({ left: 100, top: 200, width: 300, height: 80 }) } as unknown as Element);
+      },
     };
   };
   const name = (n: string | RegExp) => (typeof n === "string" ? n : `/${n.source}/`);
@@ -30,6 +33,9 @@ function fakePage(present: Record<string, { tag?: string }>) {
       getByRole: (role: string, { name: n }: { name: string | RegExp }) => locator(`${role}:${name(n)}`),
       getByLabel: (label: string | RegExp) => locator(`label:${name(label)}`),
       keyboard: { press: async (key: string) => void calls.push(`press ${key}`) },
+      mouse: { move: async (x: number, y: number, options?: { steps?: number }) => void calls.push(`move ${x},${y}${options?.steps ? ` in ${options.steps}` : ""}`), wheel: async () => undefined },
+      // The viewport's size for a pointer step; the frames it then waits for.
+      evaluate: async (fn: () => unknown) => (String(fn).includes("innerWidth") ? [1280, 900] : undefined),
     },
   };
 }
@@ -62,7 +68,34 @@ describe("runFlow", () => {
   });
 });
 
+describe("a flow's pointer step", () => {
+  it("moves the mouse through each point to the last, a point of the viewport or of an element", async () => {
+    const { page, calls } = fakePage({ "article:Pro plan": {} });
+    const steps: FlowStep[] = [
+      { pointer: { to: { x: 0.5, y: 0.25 } } },
+      { pointer: { to: { role: "article", name: "Pro plan", at: [0.9, 0.5] }, via: [{ role: "article", name: "Pro plan", at: [0.1, 0.5] }], steps: 4 } },
+      { pointer: "leave" },
+    ];
+    expect(await runFlow(page as never, steps, false)).toBeNull();
+    expect(calls).toEqual(["move 640,225 in 8", "into view article:Pro plan", "move 130,240 in 4", "into view article:Pro plan", "move 370,240 in 4", "move -1,-1"]);
+  });
+
+  it("is skipped under touch input, and stops the flow when its element is not there", async () => {
+    const { page, calls } = fakePage({});
+    const step: FlowStep = { pointer: { to: { role: "article", name: "Pro plan" } } };
+    expect(await runFlow(page as never, [step, { press: "Tab" }], true)).toBeNull();
+    expect(calls).toEqual(["press Tab"]);
+    expect(await runFlow(page as never, [step], false)).toEqual({ kind: "flow", severity: "error", message: "step 1 (pointer to article “Pro plan”): Timeout 5000ms exceeded." });
+  });
+});
+
 describe("describeStep", () => {
+  it("names a pointer step's target and the points on the way", () => {
+    expect(describeStep({ pointer: "leave" })).toBe("pointer leave");
+    expect(describeStep({ pointer: { to: { x: 0.5, y: 0.25 } } })).toBe("pointer to 50%, 25%");
+    expect(describeStep({ pointer: { to: { role: "article", name: "Pro plan", at: [0.9, 0.5] }, via: [{ x: 0, y: 0 }] } })).toBe("pointer to article “Pro plan” at 90%, 50% via 0%, 0%");
+  });
+
   it("names a scroll step's target, scroller and input", () => {
     expect(describeStep({ scroll: { to: "bottom" } })).toBe("scroll to bottom");
     expect(describeStep({ scroll: { to: { progress: 0.5 }, by: "jump" } })).toBe("scroll to 50%");

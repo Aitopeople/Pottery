@@ -186,6 +186,12 @@ describe.runIf(chromiumInstalled())("the effects runtime in a browser", () => {
     expect((await state(a)).idle).toBe(true);
     // Timed after a warm-up draw, for verify's tier check.
     expect((await state(a)).frameMs).not.toBeNull();
+    // Ten frames, each with the baseline pass and its one-pixel draw timed beside it; the picture left is the frame's.
+    const timing = (await state(a)).timing!;
+    expect([timing.frame.length, timing.baseline.length, timing.sync.length]).toEqual([10, 10, 10]);
+    const sum = (xs: number[]) => xs.reduce((x, y) => x + y, 0);
+    expect(sum(timing.baseline)).toBeGreaterThan(sum(timing.sync));
+    expect(sum(timing.frame)).toBeGreaterThan(sum(timing.sync));
     await a.close();
     const b = await open(still);
     await waitState(b, "still");

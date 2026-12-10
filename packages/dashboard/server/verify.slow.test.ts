@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { setLocale } from "@ptry/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runFlow, runVerify, SETTLE } from "./verify.js";
+import { readTransitions, transitionContext, type TransitionRecord, WATCH_TRANSITIONS } from "./view-transition.js";
 
 // Slow: starts the example's dev server and Chromium, and renders a story under every condition.
 // `pnpm test:slow` and CI run it; `pnpm test` does not.
@@ -102,6 +103,145 @@ describe.runIf(chromiumInstalled())("a flow's scroll step", () => {
     expect(finding!.message).toMatch(/^step 1 \(scroll to bottom \(wheel\)\): the page did not move under the wheel at 0px of \d+px/);
     // A jump still gets there: the state can be checked even when the input is taken.
     expect(await runFlow(page, [{ scroll: { to: "bottom" } }], false)).toBeNull();
+  });
+});
+
+describe.runIf(chromiumInstalled())("a flow's pointer step", () => {
+  // A card that counts the pointer's moves over it and remembers where the last one was, and a page that notes the pointer leaving.
+  const PAGE = `<style>article:hover { color: rgb(255, 0, 0) }</style><body style="margin:0"><div style="height:1400px"></div>
+    <article aria-label="Pro plan" style="width:400px;height:200px;margin-left:100px;background:#eee"></article><div style="height:1400px"></div>
+    <script>{
+      // In a block: setContent writes into the same window, where a second top-level const would not parse.
+      window.seen = { moves: 0, last: null, left: 0, type: null };
+      const card = document.querySelector("article");
+      card.addEventListener("pointermove", (e) => { const r = card.getBoundingClientRect(); seen.moves++; seen.type = e.pointerType; seen.last = [Math.round(((e.clientX - r.left) / r.width) * 100), Math.round(((e.clientY - r.top) / r.height) * 100)]; });
+      document.documentElement.addEventListener("pointerleave", () => seen.left++);
+    }</script></body>`;
+  let browser: import("playwright").Browser;
+  let page: import("playwright").Page;
+  beforeAll(async () => {
+    setLocale("en");
+    const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
+    browser = await chromium.launch();
+  });
+  afterAll(() => browser?.close());
+  const seen = () => page.evaluate(() => (window as unknown as { seen: { moves: number; last: [number, number] | null; left: number; type: string | null } }).seen);
+  // The style a hovered card gets (`matches(":hover")` does not answer from an evaluate).
+  const hovered = () => page.evaluate(() => getComputedStyle(document.querySelector("article")!).color === "rgb(255, 0, 0)");
+  // A page of its own for each test: a mouse moved before setContent replaces the document gets pointermove
+  // afterwards but no pointerout or pointerleave (seen in Chromium; verify loads pages by navigation).
+  const load = async () => {
+    page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    await page.setContent(PAGE);
+  };
+
+  it("brings an element into view and moves the real mouse across it, then off the page", { timeout: 30_000 }, async () => {
+    await load();
+    const across = { pointer: { to: { role: "article", name: "Pro plan", at: [0.9, 0.5] as [number, number] }, via: [{ role: "article", name: "Pro plan", at: [0.1, 0.5] as [number, number] }] } };
+    expect(await runFlow(page, [across], false)).toBeNull();
+    const after = await seen();
+    // Below the fold at first: the step scrolled it into view. Eight moves across it, ending at 90% of its width.
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(500);
+    expect(after.type).toBe("mouse");
+    expect(after.moves).toBeGreaterThanOrEqual(8);
+    expect(after.last).toEqual([90, 50]);
+    expect(await hovered()).toBe(true);
+    expect(await runFlow(page, [{ pointer: "leave" }], false)).toBeNull();
+    expect((await seen()).left).toBe(1);
+    expect(await hovered()).toBe(false);
+    // A point of the viewport: the middle of an 800×600 window is over the card once it is centred.
+    expect(await runFlow(page, [{ pointer: { to: { x: 0.5, y: 0.5 } } }], false)).toBeNull();
+    expect(await hovered()).toBe(true);
+  });
+
+  it("does nothing under touch input", { timeout: 30_000 }, async () => {
+    await load();
+    expect(await runFlow(page, [{ pointer: { to: { role: "article", name: "Pro plan" } } }], true)).toBeNull();
+    expect((await seen()).moves).toBe(0);
+  });
+});
+
+describe.runIf(chromiumInstalled())("view transitions", () => {
+  // Two "pages" swapped by a button, which goes with the old one. The new page fades in and rises; a named card stays put.
+  const PAGE = (o: { rise?: string; focus?: boolean; clash?: boolean } = {}) => `<style>
+      :root { --transition-duration-slow: 300ms; }
+      @keyframes rise { from { opacity: 0; translate: 0 ${o.rise ?? "24px"}; } }
+      ::view-transition-new(root) { animation: 200ms ease-out both rise; }
+      .card { view-transition-name: card; position: absolute; left: 20px; top: 120px; width: 100px; height: 60px; background: teal; }
+      ${o.clash ? ".twin { view-transition-name: card; }" : ""}
+    </style><body><h1 tabindex="-1">Overview</h1><button>Orders</button><div class="card"></div><div class="twin"></div>
+    <script>{
+      document.querySelector("button").addEventListener("click", (e) => {
+        const button = e.currentTarget;
+        document.startViewTransition(() => { document.querySelector("h1").textContent = "Orders"; button.remove(); ${o.focus === false ? "" : 'document.querySelector("h1").focus();'} });
+      });
+    }</script></body>`;
+  let browser: import("playwright").Browser;
+  beforeAll(async () => {
+    const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
+    browser = await chromium.launch();
+  });
+  afterAll(() => browser?.close());
+  const open = async (html: string, options: { reducedMotion?: "reduce"; hold?: boolean } = {}) => {
+    const context = await browser.newContext({ viewport: { width: 800, height: 600 }, reducedMotion: options.reducedMotion ?? "no-preference" });
+    await context.addInitScript(WATCH_TRANSITIONS);
+    if (options.hold) await context.addInitScript("window.__POTTERY_VT_HOLD__ = true;");
+    const page = await context.newPage();
+    // By navigation, as verify opens a page: init scripts run before the page's own.
+    await page.route("http://fixture.test/", (route) => route.fulfill({ contentType: "text/html", body: html }));
+    await page.goto("http://fixture.test/");
+    return page;
+  };
+  const pseudos = (records: TransitionRecord[], pick: (a: TransitionRecord["animations"][number]) => boolean) => [...new Set(records.flatMap((r) => r.animations.filter(pick).map((a) => a.pseudo)))].sort();
+
+  it("records each transition's animations, which of them move, how long they run, and where focus ends up", { timeout: 60_000 }, async () => {
+    const page = await open(PAGE());
+    expect(await readTransitions(page)).toEqual([]);
+    await page.getByRole("button", { name: "Orders" }).click();
+    const records = await readTransitions(page);
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ ready: true, done: true, error: null });
+    // The new page rises (translate), the groups stay where they are, the old page only fades.
+    expect(pseudos(records, (a) => a.moves)).toEqual(["::view-transition-new(root)"]);
+    expect(pseudos(records, () => true)).toEqual(expect.arrayContaining(["::view-transition-group(card)", "::view-transition-group(root)", "::view-transition-new(root)", "::view-transition-old(root)"]));
+    expect(Math.max(...records[0].animations.map((a) => a.endMs))).toBe(250);
+    expect(records[0].animations.find((a) => a.pseudo === "::view-transition-new(root)")!.endMs).toBe(200);
+    expect(await transitionContext(page)).toEqual({ reduced: false, slowMs: 300, focus: null });
+  });
+
+  it("sees an offset of 0 as no movement, reduced motion from the system or the page, and focus left on the body", { timeout: 60_000 }, async () => {
+    const still = await open(PAGE({ rise: "0px", focus: false }), { reducedMotion: "reduce" });
+    await still.getByRole("button", { name: "Orders" }).click();
+    expect(pseudos(await readTransitions(still), (a) => a.moves)).toEqual([]);
+    expect(await transitionContext(still)).toEqual({ reduced: true, slowMs: 300, focus: "body" });
+    const attr = await open(PAGE());
+    await attr.evaluate(() => document.documentElement.setAttribute("data-motion", "reduce"));
+    expect((await transitionContext(attr)).reduced).toBe(true);
+  });
+
+  it("records a transition the browser refuses for a name used twice", { timeout: 60_000 }, async () => {
+    const page = await open(PAGE({ clash: true }));
+    await page.getByRole("button", { name: "Orders" }).click();
+    const [record] = await readTransitions(page);
+    expect(record).toMatchObject({ ready: false, done: true });
+    expect(record.error!.name).toBe("InvalidStateError");
+  });
+
+  it("holds a transition part-way for a still, and lets it go", { timeout: 60_000 }, async () => {
+    const page = await open(PAGE(), { hold: true });
+    await page.getByRole("button", { name: "Orders" }).click();
+    await page.waitForFunction("!!window.__POTTERY_VT_HELD__");
+    await page.evaluate("window.__POTTERY_VT_HELD__.seek(0.5)");
+    const opacity = () => page.evaluate(() => Number(getComputedStyle(document.documentElement, "::view-transition-new(root)").opacity));
+    const half = await opacity();
+    expect(half).toBeGreaterThan(0.2);
+    expect(half).toBeLessThan(1);
+    // Held: a quarter of a second later it has not moved on.
+    await page.waitForTimeout(250);
+    expect(await opacity()).toBe(half);
+    expect((await page.evaluate<TransitionRecord[]>("window.__POTTERY_VT__"))[0].done).toBe(false);
+    await page.evaluate("window.__POTTERY_VT_HELD__.release()");
+    expect((await readTransitions(page))[0].done).toBe(true);
   });
 });
 

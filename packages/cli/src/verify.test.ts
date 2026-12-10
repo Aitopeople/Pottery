@@ -31,7 +31,7 @@ const report: VerifyReport = {
       target: "b.stories.tsx::Dark",
       png: ".pottery/verify/b.stories.tsx_Dark/filmstrip.png",
       json: ".pottery/verify/b.stories.tsx_Dark/filmstrip.json",
-      measured: { msPerFrame: 14.2, baselineMs: 1.4, ratio: 10.1, declared: "T1", tier: "T1", compileMs: 41 },
+      measured: { msPerFrame: 14.2, baselineMs: 1.4, ratio: 10.1, q1: 9.8, q3: 10.5, pairs: 100, ceiling: 16, band: "within", declared: "T1", tier: "T1", compileMs: 41 },
     },
   ],
   output: ".pottery/cache/verify",
@@ -96,50 +96,55 @@ describe("formatVerify for --effect", () => {
       summary: { targets: targets.length, runs: runs.length, errors: all.filter((f) => f.severity === "error").length, warnings: all.filter((f) => f.severity === "warn").length },
     };
   };
-  const measured = { msPerFrame: 15.7, baselineMs: 1.2, ratio: 13.1, declared: "T1", tier: "T1" as const, compileMs: 4 };
+  const measured = { msPerFrame: 15.7, baselineMs: 1.2, ratio: 13.1, q1: 12.4, q3: 13.9, pairs: 100, ceiling: 16 as number | null, band: "within" as "within" | "edge" | "over", declared: "T1", tier: "T1" as const, compileMs: 4 };
 
   it("shows compile errors, the measured tier beside the declared one, the filmstrips, then everything else", () => {
     const report = effect(
       {
         Default: [],
         Heavy: [
-          { kind: "effect-tier", severity: "warn", message: "canvas effect-1 is declared T1 but measures T2: 41.3× the baseline gradient (49.6 ms a frame at 1280×720 on SwiftShader)", nodes: ["effect-1"] },
+          { kind: "effect-tier", severity: "warn", message: "canvas effect-1 costs 41.3× the baseline pass (quartiles 40.2–42.8; 49.6 ms a frame at 1280×720 on SwiftShader); its layers' budget allows 16×", nodes: ["effect-1"] },
           { kind: "axe", severity: "error", rule: "color-contrast", message: "Low contrast", nodes: ["h1"] },
         ],
         Paper: [],
+        Edge: [],
         Broken: [{ kind: "effect-compile", severity: "error", message: "canvas effect-1 did not compile (ink-bloom / base:9): 'undefinedColor' : no matching overloaded function found", nodes: ["effect-1"] }],
       },
       [
         strip("Default", measured),
-        strip("Heavy", { ...measured, msPerFrame: 49.6, ratio: 41.3, tier: "T2" }),
+        strip("Heavy", { ...measured, msPerFrame: 49.6, ratio: 41.3, q1: 40.2, q3: 42.8, band: "over", tier: "T2" }),
         strip("Paper", { ...measured, msPerFrame: 30.2, ratio: 25.8, declared: "T0", tier: "T0" }),
-        strip("Broken", { msPerFrame: null, baselineMs: null, ratio: null, declared: null, tier: null, compileMs: null }),
+        strip("Edge", { ...measured, ratio: 17.2, q1: 15.6, q3: 18.4, band: "edge" }),
+        strip("Broken", { msPerFrame: null, baselineMs: null, ratio: null, q1: null, q3: null, pairs: 0, ceiling: null, band: null, declared: null, tier: null, compileMs: null }),
       ],
     );
     expect(formatVerify(report).split("\n")).toEqual([
-      "pottery verify --effect ink-bloom: 4 stories × 4 conditions = 16 runs",
+      "pottery verify --effect ink-bloom: 5 stories × 4 conditions = 20 runs",
       "Conditions: baseline, viewport:360 input:touch, colorScheme:dark, motion:reduce",
       "",
       "Compile",
       `  ✓ ${file}::Default  every program compiled`,
       `  ✓ ${file}::Heavy  every program compiled`,
       `  ✓ ${file}::Paper  every program compiled`,
+      `  ✓ ${file}::Edge  every program compiled`,
       `  ✗ ${file}::Broken`,
       "    error  effect-compile  canvas effect-1 did not compile (ink-bloom / base:9): 'undefinedColor' : no matching overloaded function found  effect-1",
       "           every condition",
       "",
       "Tier",
-      `  ✓ ${file}::Default  declared T1, measured T1: 13.1× the baseline gradient (15.7 ms a frame at 1280×720)`,
-      `  ! ${file}::Heavy  declared T1, measured T2: 41.3× the baseline gradient (49.6 ms a frame at 1280×720)`,
-      "    warn   effect-tier  canvas effect-1 is declared T1 but measures T2: 41.3× the baseline gradient (49.6 ms a frame at 1280×720 on SwiftShader)  effect-1",
+      `  ✓ ${file}::Default  declared T1, measured T1: 13.1× the baseline pass (quartiles 12.4–13.9); its budget allows 16×`,
+      `  ! ${file}::Heavy  declared T1, measured T2: 41.3× the baseline pass (quartiles 40.2–42.8); its budget allows 16×`,
+      "    warn   effect-tier  canvas effect-1 costs 41.3× the baseline pass (quartiles 40.2–42.8; 49.6 ms a frame at 1280×720 on SwiftShader); its layers' budget allows 16×  effect-1",
       "           baseline",
-      `  ✓ ${file}::Paper  declared T0, drawn once: that frame is 25.8× the baseline gradient (30.2 ms at 1280×720)`,
+      `  ✓ ${file}::Paper  declared T0, drawn once: that frame is 25.8× the baseline pass (30.2 ms at 1280×720)`,
+      `  ✓ ${file}::Edge  declared T1, measured T1: 17.2× the baseline pass (quartiles 15.6–18.4); its budget allows 16× (at the edge: no more than a quarter over, not a warning)`,
       `  – ${file}::Broken  not measured`,
       "",
       "Filmstrip",
       "  .pottery/verify/ink-bloom_Default/filmstrip.png",
       "  .pottery/verify/ink-bloom_Heavy/filmstrip.png",
       "  .pottery/verify/ink-bloom_Paper/filmstrip.png",
+      "  .pottery/verify/ink-bloom_Edge/filmstrip.png",
       "  .pottery/verify/ink-bloom_Broken/filmstrip.png",
       "",
       "Other findings",
@@ -148,6 +153,7 @@ describe("formatVerify for --effect", () => {
       "    error  axe color-contrast  Low contrast  h1",
       "           baseline",
       `  ✓ ${file}::Paper  no findings`,
+      `  ✓ ${file}::Edge  no findings`,
       `  ✓ ${file}::Broken  no findings`,
       "",
       "5 errors, 1 warnings",
@@ -161,8 +167,8 @@ describe("formatVerify for --effect", () => {
     const text = formatVerify(effect({ Default: [], Paper: [] }, [strip("Default", measured), strip("Paper", { ...measured, msPerFrame: 30.2, ratio: 25.8, declared: "T0", tier: "T0" })]));
     expect(text).toContain("pottery verify --effect ink-bloom: 스토리 2개 × 조건 4개 = 8회");
     expect(text).toContain(`  ✓ ${file}::Default  모든 프로그램이 컴파일됐다`);
-    expect(text).toContain(`  ✓ ${file}::Default  선언 T1, 실측 T1: 기준 그라디언트의 13.1배(1280×720에서 프레임당 15.7ms)`);
-    expect(text).toContain(`  ✓ ${file}::Paper  선언 T0, 한 번만 그린다: 그 한 프레임이 기준 그라디언트의 25.8배(1280×720에서 30.2ms)`);
+    expect(text).toContain(`  ✓ ${file}::Default  선언 T1, 실측 T1: 기준 패스의 13.1배(사분위 12.4–13.9). 예산이 허용하는 것은 16배`);
+    expect(text).toContain(`  ✓ ${file}::Paper  선언 T0, 한 번만 그린다: 그 한 프레임이 기준 패스의 25.8배(1280×720에서 30.2ms)`);
     expect(text).toContain("효과가 맞다고 말하기 전에 필름스트립을 하나씩 본다.");
   });
 });

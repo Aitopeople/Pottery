@@ -52,6 +52,12 @@ export interface ProbeCanvas {
   compileMs: number | null;
   frameMs: number | null;
   idle: boolean;
+  /** The canvas reads the pointer (a pointer binding, `Ctx.pointer`, a trail). False on a runtime that does not say. */
+  pointer: boolean;
+  /** A still's timed draws, in ms: the frame beside the baseline pass and that pass over one pixel, in turn (README, Runtime → verify). */
+  timing: { frame: number[]; baseline: number[]; sync: number[] } | null;
+  /** Every layer, depth first: its effect, the tier it renders as and the tier it counts as in the page budget. Empty on a runtime that does not say. */
+  layers: { id: string; effect: string; tier: string; budget: string; visible: boolean }[];
   /** Why a canvas is `unavailable` (`compile`, `no-webgl2`, …), when the runtime says. Not in the README yet. */
   reason: string | null;
   /** The EffectCompileError behind an `unavailable` canvas, when the runtime exposes it. Not in the README yet. */
@@ -87,7 +93,9 @@ export const READ_PROBE = `(() => {
       return {
         id: String(c.id), state: String(c.state), tier: String(c.tier), passes: num(c.passes) ?? 0, cost: num(c.cost) ?? 0,
         renderScale: num(c.renderScale) ?? 1, pixels: num(c.pixels) ?? 0, contexts: num(c.contexts) ?? 0,
-        compileMs: num(c.compileMs), frameMs: num(c.frameMs), idle: !!c.idle,
+        compileMs: num(c.compileMs), frameMs: num(c.frameMs), idle: !!c.idle, pointer: c.pointer === true,
+        timing: c.timing && [c.timing.frame, c.timing.baseline, c.timing.sync].every((x) => Array.isArray(x) && x.length && x.every((n) => typeof n === "number" && isFinite(n))) ? { frame: [...c.timing.frame], baseline: [...c.timing.baseline], sync: [...c.timing.sync] } : null,
+        layers: Array.isArray(c.layers) ? c.layers.map((l) => ({ id: String(l.id), effect: String(l.effect), tier: String(l.tier), budget: String(l.budget ?? l.tier), visible: l.visible !== false })) : [],
         reason: typeof c.reason === "string" ? c.reason : null,
         error: e ? { layer: e.layer ?? null, effect: e.effect ?? null, line: num(e.line), column: num(e.column), message: String(e.message ?? e) } : null,
         rect: r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null,
@@ -120,6 +128,8 @@ export const WATCH_STATES = `(() => {
 
 /** Every canvas has rendered its still (or shows its poster): the frame verify should look at. */
 const STILLS_DONE = `(() => { const p = window.__POTTERY_EFFECTS__; return !p || !Array.isArray(p.canvases) || p.canvases.every((c) => ["still", "poster", "unavailable"].includes(c.state)); })()`;
+/** Every still has been timed too: the runtime times it with the first frame that has a size. */
+const STILLS_TIMED = `(() => { const p = window.__POTTERY_EFFECTS__; return !p || !Array.isArray(p.canvases) || p.canvases.every((c) => c.state !== "still" || c.frameMs !== null); })()`;
 
 /** Waits in the page until canvas `id` is in one of `states` (or the time runs out) and returns its state. */
 function waitForState([id, states, timeout]: [string, string[], number]): Promise<string | null> {
@@ -217,137 +227,156 @@ export function compileTimeFindings(probe: Probe, states: { id: string | null; s
 }
 
 /**
- * The tier a cost falls in, as a multiple of the baseline (a flat one-sin gradient at 1280×720, timed in the
- * same browser in the same run; README, Budgets). Absolute milliseconds on SwiftShader swing two-fold with
- * the machine's load, the ratio does not.
+ * The tiers' ceilings, as multiples of the baseline pass: a flat gradient with one sin that the runtime
+ * compiles like any layer, so it carries the same tail (the uniform block, sRGB, premultiplied alpha, the
+ * dither), drawn on the same canvas in turn with the frame (README, Budgets). On SwiftShader at 1280×720.
+ * The numbers rank effects against each other and catch a regression; they are not frame times on a
+ * person's device.
  */
 export const TIER_RATIO = { T1: 16, T2: 64 } as const;
 export const tierOf = (ratio: number): Tier => (ratio <= TIER_RATIO.T1 ? "T1" : ratio <= TIER_RATIO.T2 ? "T2" : "T3");
+/** What a canvas may cost at most, whatever is stacked in it: T2's ceiling. */
+export const CANVAS_CEILING = TIER_RATIO.T2;
+/** Up to this much over its ceiling a canvas is at the edge, not over it: said, not warned about. */
+export const EDGE = 1.25;
+/** A frame under this share of the baseline pass was not a draw: the baseline is the least a pass can cost. */
+const NOT_A_DRAW = 0.25;
 
-/** What a still's page times beside its canvases, so a still is compared with a baseline taken under the same load. */
-export interface BaselineTiming {
-  /** A frame of the baseline, read back. */
-  ms: number;
-  /** The same loop drawing one pixel: what the read-back costs by itself. It is in every timed frame, the runtime's too. */
-  syncMs: number;
-}
-
-/**
- * The baseline: a flat gradient with one sin, drawn at 1280×720 on a canvas of its own, one untimed draw,
- * then the mean of ten draws each read back, the way the runtime times a still. Runs in the still's own
- * page, right after the still, so both are timed in the same browser under the same load.
- */
-export async function measureBaseline(page: Pick<PwPage, "evaluate">): Promise<BaselineTiming | null> {
-  return (await page.evaluate(`(() => {
-    const c = document.createElement("canvas"); c.width = 1280; c.height = 720;
-    const gl = c.getContext("webgl2", { antialias: false });
-    if (!gl) return null;
-    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-    const p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, "#version 300 es\\nvoid main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}"));
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "#version 300 es\\nprecision highp float; uniform float t; out vec4 o; void main(){ vec2 uv=gl_FragCoord.xy/vec2(1280.,720.); o=vec4(mix(vec3(.1,.2,.5),vec3(.9,.4,.2),uv.y+.1*sin(uv.x*6.+t)),1.); }"));
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
-    gl.useProgram(p);
-    const t = gl.getUniformLocation(p, "t"), px = new Uint8Array(4);
-    const draw = (i) => { gl.uniform1f(t, i * 0.1); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
-    const time = () => { const start = performance.now(); for (let i = 1; i <= 10; i++) draw(i); return (performance.now() - start) / 10; };
-    draw(0);
-    const ms = time();
-    gl.viewport(0, 0, 1, 1);
-    const syncMs = time();
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return { ms, syncMs };
-  })()`)) as BaselineTiming | null;
-}
 const RANK: Record<string, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
 const FULL_HD_ISH = 1280 * 720;
 
-/** One still's page: its canvases as the probe reports them, and the baseline timed in that page. */
+/** One still's page: its canvases as the probe reports them, each with the runtime's timing of it. */
 export interface StillSample {
   canvases: ProbeCanvas[];
-  baseline: BaselineTiming | null;
 }
+
+/** Where a canvas's cost stands against its ceiling. */
+export type Band = "within" | "edge" | "over";
 
 export interface TierMeasure {
   id: string;
   declared: string;
-  /** Mean of the stills' frame times as they would be on a 1280×720 canvas, read back. Null when no still was timed. */
+  /** The median frame as it would be on a 1280×720 canvas, read back, in ms. Null when no still was timed. */
   ms: number | null;
-  /** Mean of the baselines those stills were compared with. */
+  /** The median baseline pass on the same terms. */
   baselineMs: number | null;
-  /** The median of each still's frame over the baseline timed in its page. */
+  /** The median of the frames over the baselines timed beside them, pair by pair. */
   ratio: number | null;
+  /** The quartiles of those ratios. */
+  q1: number | null;
+  q3: number | null;
+  pairs: number;
+  /** What the canvas's layers allow (`ceilingOf`); null when nothing bounds it (a T3 layer). */
+  ceiling: number | null;
+  band: Band | null;
   /** The tier the canvas runs in, as far as a measurement can say (`measuredTier`). */
   measured: Tier | null;
-  samples: number;
-  /** Stills whose time was below anything a draw of that size costs: the runtime did not time a draw. */
-  untimed: number;
+  /** Its frames took less than any draw can: the runtime did not time a draw. */
+  untimed: boolean;
   /** Declared T0, yet the live canvas keeps a frame loop. */
   restless: boolean;
 }
 
-/**
- * A still's time is not a draw's when it is under a quarter of what the baseline costs at that size; judged
- * only where that floor is well above the probe's 0.1 ms steps.
- */
-const UNTIMED = { share: 0.25, floorMs: 0.3 };
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+const quantile = (sorted: number[], share: number) => {
+  const at = (sorted.length - 1) * share;
+  const low = Math.floor(at);
+  return sorted[low] + (sorted[Math.min(sorted.length - 1, low + 1)] - sorted[low]) * (at - low);
 };
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /**
- * The tier a measurement supports. It can only raise the declared tier: a T2 canvas is timed as it runs, its
- * field at half resolution, so a ratio under 16 does not say it would fit T1 at full resolution (the
- * README's tiers are costs at full resolution). T0 is not a cost at all: it means drawn once, so a T0
- * canvas is T0 while it keeps no frame loop, whatever its one frame costs.
+ * What a canvas's layers allow it to cost: the sum of the ceilings of the budget tiers of the layers it
+ * draws (T0 and T1 16×, T2 64×; `budget` is lower than `tier` for a configuration in the effect's
+ * `budgetWhen`), less one baseline for every layer folded into a pass with another (each ceiling includes
+ * the tail, and a pass pays it once), and never more than `CANVAS_CEILING`. A T3 layer is not bounded. A
+ * runtime that does not list its layers is held to the canvas's own tier.
  */
-export function measuredTier(declared: string, ratio: number, restless: boolean): Tier {
+export function ceilingOf(canvas: Pick<ProbeCanvas, "tier" | "passes" | "layers">): number | null {
+  const of = (tier: string) => (tier === "T2" ? TIER_RATIO.T2 : TIER_RATIO.T1);
+  const drawn = canvas.layers.filter((l) => l.visible);
+  if (!drawn.length) return canvas.tier === "T3" ? null : of(canvas.tier);
+  if (drawn.some((l) => l.budget === "T3")) return null;
+  const folded = Math.max(0, drawn.length - Math.max(1, canvas.passes));
+  return Math.min(CANVAS_CEILING, drawn.reduce((sum, l) => sum + of(l.budget), 0) - folded);
+}
+
+/** Within the ceiling; at the edge up to a quarter over it; over beyond that, or when even the lower quartile is over. */
+export function bandOf(ratio: number, q1: number, ceiling: number | null): Band {
+  if (ceiling === null || ratio <= ceiling) return "within";
+  return ratio > ceiling * EDGE || q1 > ceiling ? "over" : "edge";
+}
+
+/**
+ * The tier a measurement supports. A canvas within its ceiling, or at its edge, runs in the tier it declares:
+ * a T2 canvas is timed with its field at half resolution, so a low ratio does not say it would fit T1. Over
+ * the ceiling it is the tier its cost falls in, never below the declared one. T0 is not a cost at all: it
+ * means drawn once, so a T0 canvas is T0 while it keeps no frame loop, whatever its one frame costs.
+ */
+export function measuredTier(declared: string, ratio: number, band: Band, restless: boolean): Tier {
   const byCost = tierOf(ratio);
   if (declared === "T0") return restless ? byCost : "T0";
+  if (band !== "over") return (RANK[declared] !== undefined ? declared : byCost) as Tier;
   return (RANK[declared] ?? 0) > RANK[byCost] ? (declared as Tier) : byCost;
 }
 
 /**
- * Each canvas over its stills. A still's frame is put on the baseline's terms, a 1280×720 canvas read back
- * once a frame (the way `std/costs.ts` and the tiers' ceilings were measured): its drawing is scaled by its
- * pixel count, the read-back is not, since that costs the same at any size. Each is divided by the baseline
- * timed in the same page; the median of those ratios is the canvas's, which one still caught by a stall does
- * not move. `restless` names the T0 canvases that keep drawing on the live page.
+ * Each canvas over its stills. The runtime times a still's frame in turn with the baseline pass and with that
+ * pass over one pixel (`timing`), so every frame has a baseline taken next to it under the same load. Each of
+ * the pair is put on the terms the ceilings are in, a 1280×720 canvas read back once a frame: the drawing
+ * scales with the pixels, the read-back does not. The canvas's ratio is the median of those pairs over all
+ * its stills, with their quartiles. `restless` names the T0 canvases that keep drawing on the live page.
  */
 export function measureTiers(samples: StillSample[], restless: string[] = []): TierMeasure[] {
-  const by = new Map<string, { declared: string; ms: number[]; base: number[]; ratios: number[]; untimed: number }>();
-  for (const { canvases, baseline } of samples) {
-    if (!baseline) continue;
-    const base = Math.max(0.01, baseline.ms);
-    const sync = Math.min(baseline.syncMs, base);
+  const by = new Map<string, { canvas: ProbeCanvas; frames: number[]; bases: number[]; ratios: number[] }>();
+  for (const { canvases } of samples) {
     for (const c of canvases) {
-      if (c.frameMs === null || c.pixels <= 0) continue;
-      const entry = by.get(c.id) ?? { declared: c.tier, ms: [], base: [], ratios: [], untimed: 0 };
+      const timing = c.timing;
+      if (!timing || c.pixels <= 0) continue;
+      const entry = by.get(c.id) ?? { canvas: c, frames: [], bases: [], ratios: [] };
       by.set(c.id, entry);
-      const own = Math.max(0, c.frameMs - sync);
-      const least = ((base - sync) * c.pixels) / FULL_HD_ISH;
-      if (least >= UNTIMED.floorMs && own < least * UNTIMED.share) {
-        entry.untimed++;
-        continue;
+      const scale = FULL_HD_ISH / c.pixels;
+      for (let i = 0; i < Math.min(timing.frame.length, timing.baseline.length, timing.sync.length); i++) {
+        const sync = Math.min(timing.sync[i], timing.baseline[i], timing.frame[i]);
+        const frame = (timing.frame[i] - sync) * scale + sync;
+        const base = (timing.baseline[i] - sync) * scale + sync;
+        if (!(base > 0)) continue;
+        entry.frames.push(frame);
+        entry.bases.push(base);
+        entry.ratios.push(frame / base);
       }
-      const scaled = (own * FULL_HD_ISH) / c.pixels + sync;
-      entry.ms.push(scaled);
-      entry.base.push(base);
-      entry.ratios.push(scaled / base);
     }
   }
-  return [...by].map(([id, { declared, ms, base, ratios, untimed }]) => {
+  return [...by].map(([id, { canvas, frames, bases, ratios }]) => {
+    const declared = canvas.tier;
     const moves = declared === "T0" && restless.includes(id);
-    if (!ratios.length) return { id, declared, ms: null, baselineMs: null, ratio: null, measured: null, samples: 0, untimed, restless: moves };
-    const ratio = median(ratios);
-    return { id, declared, ms: round1(mean(ms)), baselineMs: Math.round(mean(base) * 100) / 100, ratio: round1(ratio), measured: measuredTier(declared, ratio, moves), samples: ratios.length, untimed, restless: moves };
+    const sorted = [...ratios].sort((a, b) => a - b);
+    const ratio = sorted.length ? quantile(sorted, 0.5) : null;
+    if (ratio === null || ratio < NOT_A_DRAW) return { id, declared, ms: null, baselineMs: null, ratio: null, q1: null, q3: null, pairs: 0, ceiling: null, band: null, measured: null, untimed: ratio !== null, restless: moves };
+    const q1 = quantile(sorted, 0.25);
+    const ceiling = ceilingOf(canvas);
+    const band = bandOf(ratio, q1, ceiling);
+    return {
+      id,
+      declared,
+      ms: round1(quantile([...frames].sort((a, b) => a - b), 0.5)),
+      baselineMs: Math.round(quantile([...bases].sort((a, b) => a - b), 0.5) * 100) / 100,
+      ratio: round1(ratio),
+      q1: round1(q1),
+      q3: round1(quantile(sorted, 0.75)),
+      pairs: sorted.length,
+      ceiling,
+      band,
+      measured: measuredTier(declared, ratio, band, moves),
+      untimed: false,
+      restless: moves,
+    };
   });
 }
 
+/**
+ * A warning for a canvas over its ceiling (not for one at the edge: the same canvas must not pass one run and
+ * warn the next), for a T0 canvas that keeps drawing, and for one whose stills were not timed.
+ */
 export function tierFindings(measures: TierMeasure[]): VerifyFinding[] {
   const m = t().verify;
   const out: VerifyFinding[] = [];
@@ -356,7 +385,7 @@ export function tierFindings(measures: TierMeasure[]): VerifyFinding[] {
     if (x.ratio === null || x.measured === null || x.ms === null) {
       if (x.untimed) add(x.id, m.tierUntimed(x.id));
     } else if (x.restless) add(x.id, m.tierMoves(x.id, x.measured, x.ratio));
-    else if (x.declared !== "T0" && RANK[x.declared] !== undefined && RANK[x.declared] < RANK[x.measured]) add(x.id, m.tierLow(x.id, x.declared, x.measured, x.ratio, x.ms));
+    else if (x.declared !== "T0" && x.band === "over" && x.ceiling !== null) add(x.id, m.tierOver(x.id, x.ratio, x.q1!, x.q3!, x.ceiling, x.ms));
   }
   return out;
 }
@@ -379,6 +408,29 @@ export function thirdPartyFindings(urls: string[], origin: string): VerifyFindin
 // Checks that drive the page
 
 type FxPage = Pick<PwPage, "evaluate" | "screenshot">;
+
+/** How long a canvas may keep drawing after the pointer has stopped: its smoothing and a trail's fade, with room. */
+export const POINTER_REST_MS = 4_000;
+
+/**
+ * A canvas that sleeps at rest must sleep again once the pointer has stopped: the real mouse is moved across
+ * each such canvas that reads the pointer, then left where it is. A canvas that draws all the time anyway
+ * (a time binding) is not judged, nor is anything under touch input, where there is no pointer to follow.
+ */
+export async function pointerIdleFindings(page: FxPage & Pick<PwPage, "mouse">, probe: Probe): Promise<VerifyFinding[]> {
+  const asleep = probe.canvases.filter((c) => c.pointer && c.idle && (c.state === "live" || c.state === "paused") && c.rect && c.rect.width > 4 && c.rect.height > 4);
+  if (!asleep.length) return [];
+  for (const c of asleep) {
+    const r = c.rect!;
+    await page.mouse.move(r.x + r.width * 0.25, r.y + r.height * 0.5);
+    await page.mouse.move(r.x + r.width * 0.75, r.y + r.height * 0.35, { steps: 12 });
+  }
+  await page.evaluate(frames(2));
+  const busy = await page.evaluate(waitForIdle, [asleep.map((c) => c.id), POINTER_REST_MS] as [string[], number]);
+  await page.mouse.move(-1, -1);
+  await page.evaluate(frames(2));
+  return busy.length ? [{ kind: "effect-idle", severity: "warn", message: t().verify.idlePointer(busy.join(", "), POINTER_REST_MS / 1000), nodes: busy }] : [];
+}
 
 export const readProbe = (page: Pick<PwPage, "evaluate">) => page.evaluate<Probe | null>(READ_PROBE);
 
@@ -590,6 +642,37 @@ export const PROGRESS_TIME = 1200;
 export const MEASURE_TIMES = [400, 2400, 3200];
 const TILE_WIDTH = 320;
 
+/**
+ * Where the pointer is put for a row's pointer tiles, in each canvas's uv with y up, as `Ctx.pointer` and
+ * `__POTTERY_STILL__.pointer` have it: taken at `PROGRESS_TIME`, progress 0, the still the row already has
+ * without a pointer.
+ */
+export const POINTER_TILES: [number, number][] = [
+  [0.25, 0.5],
+  [0.5, 0.5],
+  [0.75, 0.65],
+];
+/** The stroke a pointer tile's pointer arrives by, for what keeps a path (a trail): from this far away, in this many points, this far apart in time. */
+export const POINTER_STROKE = { from: [-0.2, -0.12] as [number, number], points: 12, stepMs: 16 };
+
+/** A still asked for with the pointer somewhere (README, Stills and verify: `__POTTERY_STILL__.pointer`). */
+export interface StillAt {
+  time: number;
+  progress: number;
+  pointer?: [number, number];
+}
+
+export function pointerStills(): Required<StillAt>[] {
+  return POINTER_TILES.map((pointer) => ({ time: PROGRESS_TIME, progress: 0, pointer }));
+}
+
+/** The straight stroke that ends at `to`, as the still's `pointer.path`. */
+export function pointerStroke([u, v]: [number, number]): { path: [number, number][]; stepMs: number } {
+  const n = POINTER_STROKE.points;
+  const round = (x: number) => Math.round(x * 10_000) / 10_000;
+  return { path: Array.from({ length: n }, (_, i) => [round(u + (POINTER_STROKE.from[0] * (n - 1 - i)) / (n - 1)), round(v + (POINTER_STROKE.from[1] * (n - 1 - i)) / (n - 1))] as [number, number]), stepMs: POINTER_STROKE.stepMs };
+}
+
 /** The stills of one condition's row: the times at progress 0, then the scroll positions after 0. */
 export function filmstripStills(): { time: number; progress: number }[] {
   return [...FILMSTRIP_TIMES.map((time) => ({ time, progress: 0 })), ...FILMSTRIP_PROGRESS.filter((p) => p > 0).map((progress) => ({ time: PROGRESS_TIME, progress }))];
@@ -613,32 +696,50 @@ export interface FilmstripFrame {
   text: FilmstripText[];
   /** Text the canvas draws in place of its transparent DOM copy (`data-effect-live`), measured from the still's pixels. */
   drawnText: DrawnTextMeasure[];
+  /** On the `transition` row: how far into the view transition the tile is, 0–1. */
+  transition?: number;
+  /** Where the pointer was put for this still (the canvas's uv, y up), or null: a still has no pointer unless asked. */
+  pointer: [number, number] | null;
+  /** On a pointer tile: the share of the canvases' area that differs from the same still without the pointer. */
+  changed?: number;
 }
 
 /**
- * What the default row measured, for the canvas with the highest ratio: its frame and the baseline's at
- * 1280×720, each read back, the frame over the baseline (`ratio`), the tier it declares and the one the
- * measurement supports (`measuredTier`), and the slowest first compile.
+ * What the default row measured, for the canvas that stands worst against its ceiling: its median frame and
+ * the baseline pass's at 1280×720, each read back; the median of the frames over the baselines timed beside
+ * them (`ratio`) with its quartiles and how many pairs that is; what its layers allow (`ceiling`) and where
+ * it stands (`band`); the tier it declares and the one the measurement supports; the slowest first compile.
  */
 export interface Measured {
   msPerFrame: number | null;
   baselineMs: number | null;
   ratio: number | null;
+  q1: number | null;
+  q3: number | null;
+  pairs: number;
+  ceiling: number | null;
+  band: Band | null;
   declared: string | null;
   tier: Tier | null;
   compileMs: number | null;
 }
 
-export const NOT_MEASURED: Measured = { msPerFrame: null, baselineMs: null, ratio: null, declared: null, tier: null, compileMs: null };
+export const NOT_MEASURED: Measured = { msPerFrame: null, baselineMs: null, ratio: null, q1: null, q3: null, pairs: 0, ceiling: null, band: null, declared: null, tier: null, compileMs: null };
 
-/** The canvas a story is judged by (the highest ratio; one that was not timed comes last) and the slowest first compile. */
+/** The canvas a story is judged by (the highest share of its ceiling; one that was not timed comes last) and the slowest first compile. */
 export function summarizeMeasures(measures: TierMeasure[], samples: StillSample[]): Measured {
-  const top = [...measures].sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1))[0];
+  const share = (x: TierMeasure) => (x.ratio === null ? -1 : x.ratio / (x.ceiling ?? CANVAS_CEILING));
+  const top = [...measures].sort((a, b) => share(b) - share(a))[0];
   const compiles = samples.flatMap((s) => s.canvases.map((c) => c.compileMs)).filter((ms): ms is number => ms !== null);
   return {
     msPerFrame: top?.ms ?? null,
     baselineMs: top?.baselineMs ?? null,
     ratio: top?.ratio ?? null,
+    q1: top?.q1 ?? null,
+    q3: top?.q3 ?? null,
+    pairs: top?.pairs ?? 0,
+    ceiling: top?.ceiling ?? null,
+    band: top?.band ?? null,
     declared: top?.declared ?? null,
     tier: top?.measured ?? null,
     compileMs: compiles.length ? Math.round(Math.max(...compiles)) : null,
@@ -774,8 +875,6 @@ const hideSources = (anchors: string[]) => `(() => {
 
 export interface Captured {
   probe: Probe | null;
-  /** The baseline timed in this still's page, when asked for. */
-  baseline?: BaselineTiming | null;
   shot: Image;
   under: Image;
   effect: Image;
@@ -791,25 +890,25 @@ export interface Captured {
  * One still: a fresh page with `__POTTERY_STILL__` set before it loads, scrolled to `progress` of the
  * document, waited until every canvas shows its still, then a screenshot, the text over the canvases,
  * a second screenshot without the glyphs (what the text sits on) and a third with only the canvases
- * (what the effect draws). With `measure`, the baseline is timed in the page too, right after the still.
+ * (what the effect draws).
  */
 export async function captureStill(
   context: Pick<PwContext, "newPage">,
-  still: { time: number; progress: number },
+  still: StillAt,
   open: (page: PwPage) => Promise<void>,
   settle: string,
-  measure = false,
 ): Promise<Captured> {
   /** A page showing the still, with `before` run ahead of its first script. */
   const show = async (before?: string): Promise<PwPage> => {
     const page = await context.newPage();
     try {
-      await page.addInitScript(`window.__POTTERY_STILL__ = ${JSON.stringify({ frame: still.time, progress: still.progress })};`);
+      await page.addInitScript(`window.__POTTERY_STILL__ = ${JSON.stringify({ frame: still.time, progress: still.progress, ...(still.pointer ? { pointer: pointerStroke(still.pointer) } : {}) })};`);
       if (before) await page.addInitScript(before);
       await open(page);
       await page.evaluate(`(async () => { const s = document.scrollingElement || document.documentElement; s.scrollTo({ top: (s.scrollHeight - s.clientHeight) * ${still.progress}, behavior: "instant" }); await ${frames(2)}; })()`);
       await page.evaluate(settle);
       await page.waitForFunction(STILLS_DONE, null, { timeout: 5_000 }).catch(() => undefined);
+      await page.waitForFunction(STILLS_TIMED, null, { timeout: 3_000 }).catch(() => undefined);
       await page.evaluate(frames(2));
       return page;
     } catch (error) {
@@ -820,7 +919,6 @@ export async function captureStill(
   const page = await show();
   try {
     const probe = await readProbe(page);
-    const baseline = measure && probe ? await measureBaseline(page).catch(() => null) : undefined;
     const shot = decodePng(await page.screenshot({}));
     const over = await page.evaluate<Captured["over"]>(TEXT_OVER);
     await page.evaluate(HIDE_TEXT);
@@ -832,7 +930,7 @@ export async function captureStill(
     const effect = decodePng(await page.screenshot({}));
     await page.evaluate(ALL_BACK);
     const texts = probe ? await page.evaluate<LiveText[]>(LIVE_TEXT) : [];
-    if (!texts.length) return { probe, baseline, shot, under, effect, over };
+    if (!texts.length) return { probe, shot, under, effect, over };
     // Text the canvas draws: its coverage from the DOM copy, and the still again without it.
     const glyphs = async (white: boolean) => {
       await page.evaluate(glyphsOnly(white));
@@ -853,7 +951,7 @@ export async function captureStill(
         await bare.close();
       }
     }
-    return { probe, baseline, shot, under, effect, over, drawn: { texts, black, white, without } };
+    return { probe, shot, under, effect, over, drawn: { texts, black, white, without } };
   } finally {
     await page.close();
   }
@@ -862,7 +960,7 @@ export async function captureStill(
 const RANK_OF = (tiers: string[]) => tiers.reduce<string | null>((top, x) => (top === null || (RANK[x] ?? -1) > (RANK[top] ?? -1) ? x : top), null);
 
 /** What the filmstrip records about one still: passes, tier and scale from the probe, blankness and text contrast from the pixels. */
-export function describeStill(still: { time: number; progress: number }, condition: string, captured: Captured): Omit<FilmstripFrame, "file"> {
+export function describeStill(still: StillAt, condition: string, captured: Captured, rest?: Captured): Omit<FilmstripFrame, "file"> {
   const { probe, shot, under, effect, over, drawn: copies } = captured;
   // CSS px to screenshot px (1:1 unless the context has a device scale factor).
   const scale = shot.width / Math.max(1, over.width);
@@ -873,6 +971,8 @@ export function describeStill(still: { time: number; progress: number }, conditi
     condition,
     time: still.time,
     progress: still.progress,
+    pointer: still.pointer ?? null,
+    ...(still.pointer && rest ? { changed: changedShare(effect, rest.effect, over.areas.map(px)) } : {}),
     passes: canvases.length ? Math.max(...canvases.map((c) => c.passes)) : null,
     tier: RANK_OF(canvases.map((c) => c.tier)),
     renderScale: canvases.length ? Math.min(...canvases.map((c) => c.renderScale)) : null,
@@ -900,7 +1000,50 @@ export function describeStill(still: { time: number; progress: number }, conditi
   };
 }
 
-const at = (f: { time: number; progress: number }) => `t=${f.time} p=${f.progress}`;
+/** Channels may differ by this much between two renders of one still before a pixel counts as changed. */
+const SAME_PIXEL = 6;
+/** A still has changed when this share of the canvases' area has. */
+export const CHANGED_SHARE = 0.001;
+/** The filmstrip rows under which pointer input is off (README, Bindings: reduced motion; only on a fine pointer that hovers). */
+const POINTER_OFF = ["motion:reduce", "viewport:360 input:touch"];
+
+/** The share of the pixels in `areas` that differ between two screenshots of the canvases alone. */
+export function changedShare(a: Image, b: Image, areas: { x: number; y: number; width: number; height: number }[]): number {
+  if (a.width !== b.width || a.height !== b.height) return 1;
+  let total = 0;
+  let changed = 0;
+  for (const r of areas) {
+    const x1 = Math.min(a.width, Math.ceil(r.x + r.width));
+    const y1 = Math.min(a.height, Math.ceil(r.y + r.height));
+    for (let y = Math.max(0, Math.floor(r.y)); y < y1; y++) {
+      for (let x = Math.max(0, Math.floor(r.x)); x < x1; x++) {
+        const i = (y * a.width + x) * 4;
+        total++;
+        if (Math.abs(a.data[i] - b.data[i]) > SAME_PIXEL || Math.abs(a.data[i + 1] - b.data[i + 1]) > SAME_PIXEL || Math.abs(a.data[i + 2] - b.data[i + 2]) > SAME_PIXEL) changed++;
+      }
+    }
+  }
+  return total ? Math.round((changed / total) * 10_000) / 10_000 : 0;
+}
+
+const at = (f: { time: number; progress: number; pointer?: [number, number] | null }) => `t=${f.time} p=${f.progress}${f.pointer ? ` pointer=${f.pointer[0]},${f.pointer[1]}` : ""}`;
+
+/**
+ * Findings over a row's pointer tiles. Under the default condition the pointer has to show: tiles that all
+ * equal the still without it mean a binding that does nothing. Under reduced motion and on a touch screen it
+ * must not: the README turns pointer input off there, so a tile that differs is a missing gate.
+ */
+export function pointerFindings(frames: Pick<FilmstripFrame, "condition" | "time" | "progress" | "pointer" | "changed">[]): VerifyFinding[] {
+  const m = t().verify;
+  const tiles = frames.filter((f): f is typeof f & { pointer: [number, number]; changed: number } => !!f.pointer && f.changed !== undefined);
+  if (!tiles.length) return [];
+  const moved = tiles.filter((f) => f.changed >= CHANGED_SHARE);
+  const condition = tiles[0].condition;
+  if (POINTER_OFF.includes(condition)) return moved.length ? [{ kind: "pointer-gated", severity: "error", message: m.pointerUngated(moved.map((f) => `${at(f)} (${Math.round(f.changed * 1000) / 10}%)`).join(", ")) }] : [];
+  // Dark mode is for looking at: the default row has already said whether the pointer does anything.
+  if (condition !== FILMSTRIP_CONDITIONS.baseline) return [];
+  return moved.length ? [] : [{ kind: "pointer-responds", severity: "warn", message: m.pointerDead(tiles.map(at).join(", ")) }];
+}
 
 /** Findings over a row of stills: a blank effect, and text over it below its contrast minimum (worst still per text). */
 export function stillFindings(frames: Omit<FilmstripFrame, "file">[]): VerifyFinding[] {
@@ -917,7 +1060,7 @@ export function stillFindings(frames: Omit<FilmstripFrame, "file">[]): VerifyFin
     }
   }
   for (const [selector, { contrast, min, frame }] of worst) out.push({ kind: "text-over-effect", severity: "error", message: m.textOver(contrast, min, at(frame)), nodes: [selector] });
-  out.push(...drawnTextFindings(frames));
+  out.push(...drawnTextFindings(frames), ...pointerFindings(frames));
   return out;
 }
 
@@ -959,9 +1102,43 @@ export function drawnTextFindings(frames: Pick<FilmstripFrame, "time" | "progres
 
 export const tileOf = (image: Image) => scaleToWidth(image, TILE_WIDTH);
 
+/** The filmstrip's last row, for a story whose flow starts a view transition: the transition part-way through. */
+export const TRANSITION_ROW = "transition";
+export const TRANSITION_SHARES = [0.25, 0.5, 0.75];
+
+/**
+ * Stills of a story's view transition: the page is opened with the transition held the moment it is ready
+ * (`WATCH_TRANSITIONS`), its animations are set to each share of their length, and each is photographed.
+ * Null when the flow started no transition (or the browser has none).
+ */
+export async function captureTransitionRow(context: Pick<PwContext, "newPage">, open: (page: PwPage) => Promise<void>, playFlow: (page: PwPage) => Promise<unknown>): Promise<FilmstripRow | null> {
+  const page = await context.newPage();
+  try {
+    await page.addInitScript("window.__POTTERY_VT_HOLD__ = true;");
+    await open(page);
+    await playFlow(page);
+    const held = await page.waitForFunction("!!window.__POTTERY_VT_HELD__", null, { timeout: 3_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (!held) return null;
+    const row: FilmstripRow = { condition: TRANSITION_ROW, tiles: [], frames: [] };
+    for (const share of TRANSITION_SHARES) {
+      await page.evaluate(`window.__POTTERY_VT_HELD__.seek(${share})`);
+      await page.evaluate(frames(2));
+      row.tiles.push(tileOf(decodePng(await page.screenshot({}))));
+      row.frames.push({ condition: TRANSITION_ROW, time: 0, progress: 0, pointer: null, transition: share, passes: null, tier: null, renderScale: null, blank: null, text: [], drawnText: [] });
+    }
+    await page.evaluate("window.__POTTERY_VT_HELD__.release()");
+    return row;
+  } finally {
+    await page.close();
+  }
+}
+
 /** Rows in the README's condition order, tiles numbered left to right, top to bottom from 0. */
 export function assembleFilmstrip(story: string, rows: FilmstripRow[]): { image: Image; json: FilmstripJson } {
-  const order = Object.values(FILMSTRIP_CONDITIONS);
+  const order = [...Object.values(FILMSTRIP_CONDITIONS), TRANSITION_ROW];
   const sorted = [...rows].sort((a, b) => order.indexOf(a.condition) - order.indexOf(b.condition));
   const frames: FilmstripFrame[] = [];
   let index = 0;

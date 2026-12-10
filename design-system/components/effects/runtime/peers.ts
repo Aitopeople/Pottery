@@ -26,6 +26,6 @@ export type {
   UniformField,
 } from "../types";
 export { EffectCompileError } from "../types";
-export { readLayers } from "../define";
+export { defineEffect, readLayers } from "../define";
 export { budgetTier, locateGlslErrors, planTree, readsPointer } from "./compile";
 export { isDark, resolveColor, watchTheme, type Oklab } from "./color";
