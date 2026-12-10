@@ -1,0 +1,30 @@
+{
+  "name": "vignette",
+  "title": "Vignette",
+  "description": "Darkens, fades or tints the layers below toward the corners",
+  "i18n": {
+    "ko": {
+      "title": "비네트",
+      "description": "아래 레이어를 모서리 쪽으로 어둡게, 투명하게 또는 토큰 색으로 물들인다"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "vignette.ts", "target": "effects/vignette.ts", "type": "registry:ui" },
+    { "path": "vignette.stories.tsx", "target": "effects/vignette.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "pointwise",
+      "tier": "T0",
+      "passes": 1,
+      "mood": ["cinematic", "focus", "calm", "editorial"],
+      "bindable": {},
+      "uses": ["finish.vignette", "color.oklab"]
+    }
+  }
+}
