@@ -1,0 +1,28 @@
+{
+  "name": "paper-texture",
+  "title": "Paper texture",
+  "description": "A still sheet of paper with grain, fibers and folds",
+  "i18n": {
+    "ko": {
+      "title": "종이 질감",
+      "description": "결과 섬유와 접힌 자국이 있는 정지된 종이 한 장"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "paper-texture.ts", "target": "effects/paper-texture.ts", "type": "registry:ui" },
+    { "path": "paper-texture.stories.tsx", "target": "effects/paper-texture.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T0",
+      "passes": 1,
+      "mood": ["warm", "crafted", "editorial", "calm"],
+      "bindable": {},
+      "uses": ["coord.rotate2", "noise.hash", "noise.value2", "color.oklab"]
+    }
+  }
+}

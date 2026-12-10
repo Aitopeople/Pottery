@@ -17,6 +17,7 @@
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
       "@/components/ui/effects/line-waves": ["./effects/line-waves/line-waves.ts"],
       "@/components/ui/effects/metaballs": ["./effects/metaballs/metaballs.ts"],
+      "@/components/ui/effects/paper-texture": ["./effects/paper-texture/paper-texture.ts"],
       "@/components/ui/effects/silk": ["./effects/silk/silk.ts"],
       "@/components/ui/effects/starfield": ["./effects/starfield/starfield.ts"],
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
