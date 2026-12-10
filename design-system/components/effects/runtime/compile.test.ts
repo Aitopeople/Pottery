@@ -1,0 +1,501 @@
+import { describe, expect, it } from "vitest";
+import { defineEffect } from "../define";
+import { EffectCompileError, type CompileEnv, type EffectDefinition, type LayerNode, type Plan } from "../types";
+import { DITHER_LINE, layerSources, locateGlslErrors, planTree } from "./compile";
+import { anchors, bloom, blur, circle, domainWarp, fakeStd, gradient, grain, L, mesh, ripple, rays, stepped, swirl, trail, vignette } from "./compile.fixtures";
+
+const env: CompileEnv = { coarse: false, floatTargets: true };
+const plan = (layers: LayerNode[], e: CompileEnv = env) => planTree(layers, e, fakeStd);
+const screen = (p: Plan) => p.passes[p.passes.length - 1];
+/** main()'s statements, without the compiler's prologue and output lines. */
+const body = (fragment: string) => fragment.slice(fragment.indexOf("void main()"));
+
+/** README rule 4: passes = gathers + histories + low-resolution fields + transforms + 1. */
+function formula(layers: LayerNode[]): number {
+  let n = 0;
+  const walk = (list: LayerNode[]) =>
+    list.forEach((l) => {
+      if (l.common.visible !== false) {
+        const { kind, tier } = l.effect;
+        if (kind === "gather" || kind === "history") n++;
+        if (tier === "T2" && kind === "generator") n++;
+        const t = l.common.transform;
+        if (t && ((t.rotate ?? 0) !== 0 || (t.scale ?? 1) !== 1)) n++;
+      }
+      if (l.children) walk(l.children);
+    });
+  walk(layers);
+  return n + 1;
+}
+
+function effectWith(glsl: string, more: Partial<Parameters<typeof defineEffect>[0]> = {}): EffectDefinition {
+  return defineEffect({ name: "custom", kind: "generator", tier: "T1", description: { en: "x", ko: "x" }, glsl, ...more } as Parameters<typeof defineEffect>[0]);
+}
+
+function compileError(fn: () => unknown): EffectCompileError {
+  try {
+    fn();
+  } catch (e) {
+    if (e instanceof EffectCompileError) return e;
+    throw e;
+  }
+  throw new Error("expected an EffectCompileError");
+}
+
+describe("how a tree becomes passes", () => {
+  it("folds a flat stack of generators and pointwise layers into the screen pass", () => {
+    const layers = [L(mesh), L(rays, {}, { blend: "screen", opacity: 0.4 }), L(grain), L(vignette)];
+    const p = plan(layers);
+    expect(p.passes).toHaveLength(1);
+    expect(p.passes).toHaveLength(formula(layers));
+    expect(screen(p)).toMatchObject({ id: "screen", target: "screen", scale: 1, inputs: [] });
+    const main = body(screen(p).fragment);
+    expect(main).toContain("l0_effect(pottery_ctx(pottery_uv))");
+    expect(main).toContain("pottery_blend_screen(");
+    expect(main).toContain("l2_effect(pottery_ctx(pottery_uv), ");
+    expect(main).toContain("l3_effect(pottery_ctx(pottery_uv), ");
+  });
+
+  it("folds a run of warps into one coordinate function and draws the layers below at its result", () => {
+    const layers = [L(mesh), L(grain), L(swirl), L(ripple)];
+    const p = plan(layers);
+    expect(p.passes).toHaveLength(1);
+    expect(p.passes).toHaveLength(formula(layers));
+    const main = body(screen(p).fragment);
+    // ripple (top) first, then swirl at ripple's result, then everything below at swirl's result.
+    const top = /vec2 (v\d+) = l3_effect\(pottery_ctx\(pottery_uv\), pottery_uv\);/.exec(main)!;
+    const next = new RegExp(`vec2 (v\\d+) = l2_effect\\(pottery_ctx\\(${top[1]}\\), ${top[1]}\\);`).exec(main)!;
+    expect(next).not.toBeNull();
+    expect(main).toContain(`l0_effect(pottery_ctx(${next[1]}))`);
+    expect(main).toContain(`l1_effect(pottery_ctx(${next[1]}), `);
+  });
+
+  it("cuts a pass below a gather: what is below renders to a texture first", () => {
+    const layers = [L(mesh), L(blur), L(grain)];
+    const p = plan(layers);
+    expect(p.passes).toHaveLength(2);
+    expect(p.passes).toHaveLength(formula(layers));
+    const [below, top] = p.passes;
+    expect(below).toMatchObject({ id: "p0", scale: 1, target: { format: "rgba16f", mipmaps: false } });
+    expect(body(below.fragment)).toContain("l0_effect(");
+    expect(body(below.fragment)).not.toContain("l1_effect(");
+    expect(top.inputs).toEqual([{ sampler: "s0", from: "p0" }]);
+    expect(body(top.fragment)).toContain("l1_effect(pottery_ctx(pottery_uv), s0)");
+    expect(body(top.fragment)).toContain("l2_effect(");
+  });
+
+  it("renders a T2 field at half resolution and puts grain and dither on top at full resolution", () => {
+    const layers = [L(domainWarp), L(grain)];
+    const p = plan(layers);
+    expect(p.passes).toHaveLength(2);
+    expect(p.passes).toHaveLength(formula(layers));
+    expect(p.passes[0]).toMatchObject({ scale: 0.5, target: { format: "rgba16f", mipmaps: false } });
+    expect(p.passes[0].fragment).toContain("#define POTTERY_PASS_SCALE 0.5");
+    const top = screen(p);
+    expect(top.scale).toBe(1);
+    expect(body(top.fragment)).toContain("pottery_texture(s0, pottery_uv)");
+    expect(body(top.fragment)).toContain("l1_effect(");
+    expect(p.tier).toBe("T2");
+    expect(p.cost).toBe(4);
+  });
+
+  it("gives a history layer the stack below as a texture and its own previous frame", () => {
+    const layers = [L(mesh), L(trail)];
+    const p = plan(layers);
+    // The history layer renders into its own ping-pong target: one pass more than the README's formula.
+    expect(p.passes).toHaveLength(3);
+    expect(p.passes).toHaveLength(formula(layers) + 1);
+    const [below, history, top] = p.passes;
+    expect(body(below.fragment)).toContain("l0_effect(");
+    expect(history.inputs).toEqual([
+      { sampler: "s0", from: "p0" },
+      { sampler: "s1", from: "prev:p1" },
+    ]);
+    expect(body(history.fragment)).toContain("l1_effect(pottery_ctx(pottery_uv), s0, s1)");
+    expect(history.cacheable).toBe(false);
+    expect(top.inputs).toEqual([{ sampler: "s0", from: "p1" }]);
+    expect(p.tier).toBe("T3");
+  });
+
+  it("renders a transformed layer to a texture and resamples it; an identity transform makes nothing", () => {
+    const turned = [L(mesh), L(rays, {}, { transform: { rotate: 15 } })];
+    const p = plan(turned);
+    expect(p.passes).toHaveLength(2);
+    expect(p.passes).toHaveLength(formula(turned));
+    expect(body(screen(p).fragment)).toContain("pottery_transformed(s0, pottery_uv, l1_c_rotate, l1_c_scale)");
+    const fields = screen(p).block.fields.filter((f) => f.source.kind === "common");
+    expect(fields.map((f) => f.source)).toEqual([
+      { kind: "common", layer: turned[1].id, field: "rotate" },
+      { kind: "common", layer: turned[1].id, field: "scale" },
+    ]);
+    const identity = [L(mesh), L(rays, {}, { transform: { rotate: 0, scale: 1 } })];
+    expect(plan(identity).passes).toHaveLength(1);
+    expect(plan(identity).passes).toHaveLength(formula(identity));
+  });
+
+  it("evaluates a mask in the same shader, and renders it to a texture when it is read through warped coordinates", () => {
+    const inline = [L(circle, {}, { id: "dot", visible: false }), L(mesh, {}, { mask: "dot" })];
+    const p1 = plan(inline);
+    expect(p1.passes).toHaveLength(1);
+    expect(body(screen(p1).fragment)).toContain("vec4(pottery_coverage(l0_effect(pottery_ctx(pottery_uv))))");
+    // The hidden mask source still costs what it draws.
+    expect(p1.cost).toBe(2);
+
+    const warped = [L(circle, {}, { id: "dot", visible: false }), L(mesh, {}, { mask: "dot" }), L(swirl)];
+    const p2 = plan(warped);
+    expect(p2.passes).toHaveLength(2);
+    expect(p2.passes).toHaveLength(formula(warped) + 1);
+    expect(body(p2.passes[0].fragment)).toContain("pottery_coverage(l0_effect(pottery_ctx(pottery_uv)))");
+    const main = body(screen(p2).fragment);
+    expect(main).toMatch(/pottery_texture\(s0, v\d+\)/);
+    expect(main).not.toContain("l0_effect(");
+  });
+
+  it("scopes an effect to its children: inline for pointwise and warp, a texture for a gather", () => {
+    const pointwise = [L(mesh), L(vignette, {}, {}, [L(rays), L(grain)])];
+    expect(plan(pointwise).passes).toHaveLength(1);
+    expect(plan(pointwise).passes).toHaveLength(formula(pointwise));
+    const main = body(screen(plan(pointwise)).fragment);
+    // The vignette reads only its children; the result goes over the mesh.
+    expect(main).toMatch(/l1_effect\(pottery_ctx\(pottery_uv\), v\d+\)/);
+    expect(main).toContain("pottery_over(");
+
+    const warp = [L(mesh), L(swirl, {}, {}, [L(rays)])];
+    expect(plan(warp).passes).toHaveLength(1);
+    expect(body(screen(plan(warp)).fragment)).toMatch(/l2_effect\(pottery_ctx\(v\d+\)\)/);
+
+    const gather = [L(mesh), L(blur, {}, {}, [L(rays), L(grain)])];
+    const p = plan(gather);
+    expect(p.passes).toHaveLength(2);
+    expect(p.passes).toHaveLength(formula(gather));
+    expect(body(p.passes[0].fragment)).not.toContain("l0_effect(");
+    expect(body(screen(p).fragment)).toContain("l0_effect(");
+  });
+
+  it("never puts a gather and a warp in one pass", () => {
+    const layers = [L(mesh), L(blur), L(swirl)];
+    const p = plan(layers);
+    expect(p.passes).toHaveLength(3);
+    const main = body(screen(p).fragment);
+    expect(main).toContain("l2_effect(");
+    expect(main).not.toContain("l1_effect(");
+    expect(body(p.passes[1].fragment)).toContain("l1_effect(");
+  });
+
+  it("skips hidden layers and draws an empty tree as one transparent pass", () => {
+    const p = plan([L(mesh, {}, { visible: false }), L(blur, {}, { visible: false })]);
+    expect(p.passes).toHaveLength(1);
+    expect(p).toMatchObject({ tier: "T0", cost: 0, animated: false });
+    expect(plan([]).passes).toHaveLength(1);
+  });
+
+  it("asks for mipmaps on a gather's input when the gather reads textureLod", () => {
+    const p = plan([L(mesh), L(bloom)]);
+    expect(p.passes[0].target).toEqual({ format: "rgba16f", mipmaps: true });
+    expect(plan([L(mesh), L(blur)]).passes[0].target).toEqual({ format: "rgba16f", mipmaps: false });
+  });
+});
+
+describe("caching and animation", () => {
+  it("marks passes below every animated layer cacheable", () => {
+    const p = plan([L(gradient), L(blur), L(grain)]);
+    expect(p.passes.map((x) => x.cacheable)).toEqual([true, false]);
+    expect(p.animated).toBe(true);
+    expect(plan([L(mesh), L(blur)]).passes[0].cacheable).toBe(false);
+  });
+
+  it("is not animated when nothing reads time or input", () => {
+    expect(plan([L(gradient), L(vignette)]).animated).toBe(false);
+    expect(plan([L(gradient), L(swirl, { amount: { bind: "pointer", axis: "x", to: [0, 2] } })]).animated).toBe(true);
+    expect(plan([L(anchors)]).animated).toBe(true);
+  });
+
+  it("keeps the key when colors, speeds or ids change and changes it with the structure", () => {
+    const base = plan([L(mesh, { speed: 0.4, colors: ["--a", "--b"] }, { id: "x" }), L(grain, {}, { opacity: 0.5 })]);
+    const same = plan([L(mesh, { speed: 1.7, colors: ["--c", "--d", "--e"] }, { id: "y" }), L(grain, { amount: 0.3 }, { opacity: 0.8 })]);
+    expect(same.key).toBe(base.key);
+    expect(same.passes.map((p) => p.fragment)).toEqual(base.passes.map((p) => p.fragment));
+
+    const blended = plan([L(mesh), L(grain, {}, { opacity: 0.5, blend: "multiply" })]);
+    expect(blended.key).not.toBe(base.key);
+    const opaque = plan([L(mesh), L(grain)]);
+    expect(opaque.key).not.toBe(base.key);
+    const hidden = plan([L(mesh), L(grain, {}, { opacity: 0.5, visible: false })]);
+    expect(hidden.key).not.toBe(base.key);
+    expect(plan([L(mesh), L(grain, {}, { opacity: 0.5 })], { coarse: true, floatTargets: true }).key).not.toBe(base.key);
+  });
+
+  it("puts compile-time values in the key, and recompile props only when they cross", () => {
+    const k = (props: Record<string, unknown>) => plan([L(stepped, props)]).key;
+    expect(k({ bands: 4 })).not.toBe(k({ bands: 5 }));
+    expect(k({ style: "soft" })).not.toBe(k({ style: "hard" }));
+    expect(k({ invert: true })).toBe(k({ invert: false }));
+    expect(k({ distortion: 0.2 })).toBe(k({ distortion: 0.9 }));
+    expect(k({ distortion: 0 })).not.toBe(k({ distortion: 0.2 }));
+    const frag = screen(plan([L(stepped, { bands: 6, style: "hard", distortion: 0.5 })])).fragment;
+    expect(frag).toContain("const int l0_p_bands = 6;");
+    expect(frag).toContain("const int l0_p_style = 1;");
+    expect(frag).toContain("const bool l0_p_distortion_on = true;");
+    expect(frag).toContain("#define l0_p_invert (l0_pb_invert != 0)");
+  });
+});
+
+describe("names", () => {
+  it("prefixes every author identifier with the layer's position, so two layers of one effect never clash", () => {
+    const a = L(mesh, {}, { id: "back" });
+    const b = L(mesh, {}, { id: "front", blend: "screen" });
+    const frag = screen(plan([a, b])).fragment;
+    for (const i of [0, 1]) {
+      expect(frag).toContain(`float l${i}_wave(vec2 p) {`);
+      expect(frag).toContain(`vec4 l${i}_effect(Ctx c) {`);
+      expect(frag).toContain(`fbm(p * 2.0 + l${i}_p_swirl)`);
+      expect(frag).toContain(`l${i}_wave(p + float(i))`);
+    }
+    expect(frag).not.toMatch(/vec4 effect\(/);
+    // Ctx members and std functions are not renamed.
+    expect(frag).toContain("c.time * l0_p_speed");
+    expect(frag.match(/^float fbm\(vec2 p\) \{$/gm)).toHaveLength(1);
+    const fields = screen(plan([a, b])).block.fields.filter((f) => f.source.kind === "prop");
+    expect(fields.map((f) => [f.name, f.source])).toEqual([
+      ["l0_p_colors", { kind: "prop", layer: "back", prop: "colors" }],
+      ["l0_p_colors_count", { kind: "prop", layer: "back", prop: "colors" }],
+      ["l0_p_speed", { kind: "prop", layer: "back", prop: "speed" }],
+      ["l0_p_swirl", { kind: "prop", layer: "back", prop: "swirl" }],
+      ["l1_p_colors", { kind: "prop", layer: "front", prop: "colors" }],
+      ["l1_p_colors_count", { kind: "prop", layer: "front", prop: "colors" }],
+      ["l1_p_speed", { kind: "prop", layer: "front", prop: "speed" }],
+      ["l1_p_swirl", { kind: "prop", layer: "front", prop: "swirl" }],
+    ]);
+  });
+
+  it("numbers the layers for #line so a GL error points at the author's line", () => {
+    const layers = [L(mesh, {}, { id: "m" }), L(grain, {}, { id: "g" })];
+    const frag = screen(plan(layers)).fragment;
+    expect(frag).toContain("#line 1 1\n");
+    expect(frag).toContain("#line 1 2\n");
+    expect(layerSources(layers)).toEqual([
+      { layer: "m", effect: "mesh" },
+      { layer: "g", effect: "grain" },
+    ]);
+    const [e] = locateGlslErrors("ERROR: 2:4: 'n' : undeclared identifier\n", layers);
+    expect(e).toMatchObject({ layer: "g", effect: "grain", line: 4, message: "'n' : undeclared identifier" });
+  });
+
+  it("resets #line after each layer to the fragment's own numbering", () => {
+    const frag = screen(plan([L(mesh), L(grain)])).fragment;
+    const lines = frag.split("\n");
+    lines.forEach((line, i) => {
+      const m = /^#line (\d+) 0$/.exec(line);
+      if (m) expect(Number(m[1])).toBe(i + 2);
+    });
+  });
+});
+
+describe("standard chunks", () => {
+  it("includes the chunks from uses and their deps once, deps first", () => {
+    const frag = screen(plan([L(mesh), L(grain), L(stepped)])).fragment;
+    const order = [...frag.matchAll(/^\/\/ std: (\S+)$/gm)].map((m) => m[1]);
+    expect(order).toEqual(["noise.hash", "noise.value2", "noise.fbm", "color.oklab", "color.ramp"]);
+  });
+
+  it("includes nothing a pass does not use", () => {
+    const p = plan([L(mesh), L(blur), L(vignette)]);
+    expect(p.passes[0].fragment).toContain("// std: noise.fbm");
+    expect(screen(p).fragment).not.toContain("// std:");
+  });
+
+  it("puts POTTERY_COARSE in every pass", () => {
+    expect(screen(plan([L(mesh)], { coarse: true, floatTargets: true })).fragment).toContain("#define POTTERY_COARSE 1");
+    expect(screen(plan([L(mesh)])).fragment).toContain("#define POTTERY_COARSE 0");
+  });
+});
+
+describe("what the compiler rejects", () => {
+  const at = (e: EffectCompileError) => [e.line, e.column];
+
+  it("an include outside uses", () => {
+    const fx = effectWith(`\n#include "noise.hash"\n#include "noise.fbm"\nvec4 effect(Ctx c) { return vec4(fbm(c.uv)); }\n`, { uses: ["noise.hash"] });
+    const e = compileError(() => plan([L(fx, {}, { id: "bad" })]));
+    expect(e).toMatchObject({ layer: "bad", effect: "custom" });
+    expect(e.message).toContain('"noise.fbm" is not in uses');
+    expect(at(e)).toEqual([3, 1]);
+  });
+
+  it("a call to a standard function its uses do not list", () => {
+    const fx = effectWith(`vec4 effect(Ctx c) {\n  return vec4(hash21(c.px));\n}`);
+    const e = compileError(() => plan([L(fx)]));
+    expect(e.message).toContain('hash21 is in noise.hash; add "noise.hash" to uses');
+    expect(at(e)).toEqual([2, 15]);
+  });
+
+  it("an include from uses is fine and leaves no #include in the shader", () => {
+    const fx = effectWith(`#include "noise.hash"\nvec4 effect(Ctx c) { return vec4(hash21(c.px)); }`, { uses: ["noise.hash"] });
+    const frag = screen(plan([L(fx)])).fragment;
+    expect(frag).not.toContain("#include");
+  });
+
+  it("a loop without a constant bound", () => {
+    const fx = effectWith(`vec4 effect(Ctx c) {\n  float s = 0.0;\n  for (int i = 0; i < p_count; i++) s += 1.0;\n  return vec4(s);\n}`, {
+      props: { count: { type: "int", default: 4, range: [1, 8] } },
+    });
+    const e = compileError(() => plan([L(fx)]));
+    expect(e.message).toContain("not a constant");
+    expect(at(e)).toEqual([3, 3]);
+    const w = compileError(() => plan([L(effectWith(`vec4 effect(Ctx c) {\n  int i = 0;\n  while (i < 4) i++;\n  return vec4(0.0);\n}`))]));
+    expect(at(w)).toEqual([3, 3]);
+  });
+
+  it("loops above the tier's bound, nested loops multiplied", () => {
+    const glsl = `const int N = 6;\nvec4 effect(Ctx c) {\n  float s = 0.0;\n  for (int i = 0; i < 5; i++) {\n    for (int j = 0; j < N; j++) s += 1.0;\n  }\n  return vec4(s);\n}`;
+    const e = compileError(() => plan([L(effectWith(glsl))]));
+    expect(e.message).toContain("30 steps (5 × 6); a T1 effect may run 24");
+    expect(at(e)).toEqual([5, 5]);
+    expect(() => plan([L(effectWith(glsl, { tier: "T2" }))])).not.toThrow();
+  });
+
+  it("allows a loop over a compile-time prop, and counts it with the layer's value", () => {
+    expect(() => plan([L(stepped, { bands: 8 })])).not.toThrow();
+  });
+
+  it("a fract(sin(…)) hash", () => {
+    const fx = effectWith(`vec4 effect(Ctx c) {\n  float h = fract(sin(dot(c.uv, vec2(12.9898, 78.233))) * 43758.5453);\n  return vec4(h);\n}`);
+    const e = compileError(() => plan([L(fx)]));
+    expect(e.message).toContain("fract(sin");
+    expect(at(e)).toEqual([2, 13]);
+  });
+
+  it("texture() outside a gather or history, or on anything but its inputs", () => {
+    const gen = compileError(() => plan([L(effectWith(`vec4 effect(Ctx c) {\n  return texture(s0, c.uv);\n}`))]));
+    expect(gen.message).toContain("reads no texture");
+    expect(at(gen)).toEqual([2, 10]);
+    const g = defineEffect({ name: "peek", kind: "gather", tier: "T1", description: { en: "x", ko: "x" }, glsl: `vec4 effect(Ctx c, sampler2D below) {\n  return texture(s0, c.uv);\n}` });
+    const e = compileError(() => plan([L(mesh), L(g)]));
+    expect(e.message).toContain("reads only the kind's inputs");
+    expect(at(e)).toEqual([2, 18]);
+  });
+
+  it("more than 16 KB of uniforms in one pass", () => {
+    const big = defineEffect({
+      name: "big",
+      kind: "generator",
+      tier: "T1",
+      description: { en: "x", ko: "x" },
+      extra: { data: { type: "vec4[]", size: 200 } },
+      cpu: () => ({}),
+      glsl: `vec4 effect(Ctx c) { return x_data[0]; }`,
+    });
+    expect(() => plan(Array.from({ length: 5 }, () => L(big, {}, { blend: "add" })))).not.toThrow();
+    const e = compileError(() => plan(Array.from({ length: 6 }, (_, i) => L(big, {}, { id: `big-${i}`, blend: "add" }))));
+    expect(e.message).toContain("WebGL2 guarantees 16384");
+    expect(e.message).toContain("fewer layers");
+    expect(e.layer).toBe("big-5");
+  });
+
+  it("a prop or extra the effect does not have, at its line", () => {
+    const e = compileError(() => plan([L(effectWith(`vec4 effect(Ctx c) {\n  return vec4(p_missing);\n}`))]));
+    expect(e.message).toContain('no prop named "missing"');
+    expect(at(e)).toEqual([2, 15]);
+  });
+
+  it("an effect function with the wrong signature", () => {
+    const e = compileError(() => plan([L(effectWith(`\nvec3 effect(Ctx c) { return vec3(0.0); }`))]));
+    expect(e.message).toContain("vec4 effect(Ctx c)");
+    expect(at(e)).toEqual([2, 6]);
+  });
+
+  it("uniform declarations and compiler directives", () => {
+    expect(at(compileError(() => plan([L(effectWith(`uniform float t;\nvec4 effect(Ctx c) { return vec4(t); }`))])))).toEqual([1, 1]);
+    expect(at(compileError(() => plan([L(effectWith(`\n#version 300 es\nvec4 effect(Ctx c) { return vec4(0.0); }`))])))).toEqual([2, 1]);
+  });
+
+  it("a binding the prop does not list, or one on a compile-time prop", () => {
+    expect(compileError(() => plan([L(mesh, { speed: { bind: "pointer", axis: "x", to: [0, 1] } })])).message).toContain('takes no "pointer" binding');
+    expect(compileError(() => plan([L(stepped, { bands: { bind: "scroll", to: [1, 8] } })])).message).toContain('takes no "scroll" binding');
+    expect(() => plan([L(mesh, { swirl: { bind: "pointer", axis: "x", to: [-1, 1] } })])).not.toThrow();
+  });
+
+  it("tree mistakes: duplicate ids, unknown or unfit masks, children on a generator, a transform on a pointwise layer", () => {
+    expect(compileError(() => plan([L(mesh, {}, { id: "a" }), L(grain, {}, { id: "a" })])).message).toContain('two layers have the id "a"');
+    expect(compileError(() => plan([L(mesh, {}, { mask: "nope" })])).message).toContain('mask "nope" names no layer');
+    expect(compileError(() => plan([L(grain, {}, { id: "g" }), L(mesh, {}, { mask: "g" })])).message).toContain("must be a generator or a shape");
+    expect(compileError(() => plan([L(mesh, {}, {}, [L(rays)])])).message).toContain("takes no children");
+    expect(compileError(() => plan([L(mesh), L(grain, {}, { transform: { rotate: 10 } })])).message).toContain("a transform needs");
+    expect(compileError(() => plan([L(mesh), L(swirl, {}, { blend: "multiply" })])).message).toContain("a warp moves what is below it");
+  });
+});
+
+describe("warnings", () => {
+  it("warns on color literals other than black, white and transparent", () => {
+    const fx = effectWith(
+      `vec4 effect(Ctx c) {\n  vec3 k = vec3(1.0, 0.5, 0.2);\n  float l = dot(k, vec3(0.2126, 0.7152, 0.0722));\n  return vec4(0.0) + vec4(1.0) + vec4(k * l, 1.0);\n}`,
+    );
+    const p = plan([L(fx, {}, { id: "w" })]);
+    expect(p.warnings).toHaveLength(1);
+    expect(p.warnings[0]).toMatchObject({ layer: "w", effect: "custom", line: 2, column: 12 });
+    expect(p.warnings[0].message).toContain("vec3(1.0, 0.5, 0.2)");
+  });
+
+  it("warns on a prop the effect does not have", () => {
+    const p = plan([L(mesh, { sped: 1 })]);
+    expect(p.warnings.map((w) => w.message)).toEqual(['"sped" is not a prop of mesh; it is ignored']);
+  });
+});
+
+describe("the uniform block", () => {
+  it("lays fields out by std140: ctx first, then each layer's props, extras and common values", () => {
+    const p = plan([L(anchors, {}, { id: "a" }), L(stepped, {}, { id: "s", opacity: 0.5 })]);
+    const fields = screen(p).block.fields.map((f) => [f.name, f.type, f.count ?? 0, f.offset]);
+    expect(fields).toEqual([
+      ["u_res", "vec2", 0, 0],
+      ["u_aspect", "float", 0, 8],
+      ["u_time", "float", 0, 12],
+      ["u_seed", "float", 0, 16],
+      ["u_reveal", "float", 0, 20],
+      ["u_progress", "float", 0, 24],
+      ["u_pointer", "vec2", 0, 32],
+      ["u_dark", "float", 0, 40],
+      ["u_pixelRatio", "float", 0, 44],
+      ["u_renderRes", "vec2", 0, 48],
+      ["l0_p_count", "int", 0, 56],
+      ["l0_x_points", "vec2", 8, 64],
+      // stepped: bands and style are compile-time constants; distortion is a uniform with an _on constant.
+      ["l1_p_distortion", "float", 0, 192],
+      ["l1_pb_invert", "int", 0, 196],
+      ["l1_p_stops", "vec4", 8, 208],
+      ["l1_p_stops_count", "int", 0, 336],
+      ["l1_c_opacity", "float", 0, 340],
+    ]);
+    expect(screen(p).block).toMatchObject({ name: "U", byteSize: 352 });
+    expect(screen(p).block.fields.find((f) => f.name === "l0_x_points")!.source).toEqual({ kind: "extra", layer: "a", name: "points" });
+    expect(screen(p).block.fields.find((f) => f.name === "l1_c_opacity")!.source).toEqual({ kind: "common", layer: "s", field: "opacity" });
+    expect(screen(p).fragment).toContain("  vec2 l0_x_points[8];\n");
+  });
+});
+
+describe("output", () => {
+  it("ends the screen pass with the dither line", () => {
+    for (const p of [plan([L(mesh)]), plan([L(mesh), L(blur)]), plan([])]) {
+      const main = screen(p).fragment.trimEnd().split("\n");
+      expect(main[main.length - 2].trim()).toBe(DITHER_LINE);
+      expect(main[main.length - 1]).toBe("}");
+    }
+  });
+
+  it("encodes intermediate targets as x/(1+x) without float targets and decodes every read", () => {
+    const p = plan([L(mesh), L(blur)], { coarse: false, floatTargets: false });
+    expect(p.passes[0].target).toEqual({ format: "rgba8", mipmaps: false });
+    expect(p.passes[0].fragment).toContain("pottery_e / (1.0 + pottery_e)");
+    expect(screen(p).fragment).toContain("vec4 pottery_decode(vec4 c) { return vec4(c.rgb / max(1.0 - c.rgb, vec3(1.0 / 255.0)), c.a); }");
+    // The author's texture() goes through the decoding wrapper.
+    expect(screen(p).fragment).toContain("return pottery_texture(s, uv);");
+  });
+
+  it("writes a complete GLSL ES 3.00 fragment per pass", () => {
+    for (const pass of plan([L(domainWarp), L(mesh, {}, { blend: "soft-light" }), L(bloom), L(trail), L(vignette)]).passes) {
+      expect(pass.fragment.startsWith("#version 300 es\nprecision highp float;")).toBe(true);
+      expect(pass.fragment).toContain("struct Ctx {");
+      expect(pass.fragment).toContain("layout(std140) uniform U {");
+      for (const i of pass.inputs) expect(pass.fragment).toContain(`uniform sampler2D ${i.sampler};`);
+    }
+  });
+});
