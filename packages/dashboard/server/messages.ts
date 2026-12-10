@@ -66,6 +66,16 @@ const en = {
     lossRestoredBlank: (id: string) => `after canvas ${id}'s context was restored its area is blank`,
     blank: (where: string) => `the effect draws one flat color or nothing at ${where}`,
     textOver: (contrast: number, min: number, where: string) => `text over the effect has contrast ${contrast}:1 at ${where}; it needs ${min}:1 (WCAG 1.4.3)`,
+    drawnBody: "body text",
+    drawnLarge: "large text",
+    drawnGraphic: "a graphic, WCAG 1.4.11",
+    drawnDetail: (c: { min: number; p5: number; median: number; max: number }, belowPercent: number, worst: { text: string; background: string; x: number; y: number }) =>
+      `contrast min ${c.min}, P5 ${c.p5}, median ${c.median}, max ${c.max}; ${belowPercent}% of the letters' area is below; worst pair ${worst.text} on ${worst.background} at (${worst.x}, ${worst.y})`,
+    drawnFail: (needs: number, size: string, where: string, detail: string) => `what the effect draws is below ${needs}:1 everywhere at ${where} (${size}): ${detail}`,
+    drawnPart: (needs: number, size: string, where: string, detail: string) => `what the effect draws is below ${needs}:1 in part at ${where} (${size}); look at that still: ${detail}`,
+    drawnOutline: (size: string, where: string, detail: string) => `what the effect draws is a line along the letters' outline at ${where} (${size}), so the line was measured, not the letters' inside; look at that still: ${detail}`,
+    drawnThin: (size: string, where: string) => `what the effect draws has strokes too thin to measure two pixels inside at ${where} (${size}); look at that still`,
+    drawnNoBackground: (size: string, where: string) => `no background could be read beside what the effect draws at ${where} (${size}); look at that still`,
     thirdParty: (n: number) => `${n} requests to other origins; an immersive page loads nothing from elsewhere`,
   },
 };
@@ -135,6 +145,16 @@ const ko: ServerMessages = {
     lossRestoredBlank: (id) => `캔버스 ${id}의 컨텍스트를 복구한 뒤 그 자리가 비어 있다`,
     blank: (where) => `효과가 단색이거나 아무것도 그리지 않는다: ${where}`,
     textOver: (contrast, min, where) => `효과 위 글자의 대비가 ${contrast}:1이다(${where}). ${min}:1 이상이어야 한다(WCAG 1.4.3)`,
+    drawnBody: "본문 글자",
+    drawnLarge: "큰 글자",
+    drawnGraphic: "그래픽, WCAG 1.4.11",
+    drawnDetail: (c, belowPercent, worst) =>
+      `대비 최소 ${c.min}, P5 ${c.p5}, 중앙 ${c.median}, 최대 ${c.max}. 글자 면적의 ${belowPercent}%가 미달. 최악 쌍은 ${worst.background} 위의 ${worst.text}, 좌표 (${worst.x}, ${worst.y})`,
+    drawnFail: (needs, size, where, detail) => `효과가 그린 것이 전부 ${needs}:1에 못 미친다(${where}, ${size}): ${detail}`,
+    drawnPart: (needs, size, where, detail) => `효과가 그린 것이 일부에서 ${needs}:1에 못 미친다(${where}, ${size}). 그 정지 프레임을 직접 본다: ${detail}`,
+    drawnOutline: (size, where, detail) => `효과가 글자의 윤곽선을 따라 선을 그린다(${where}, ${size}). 글자 안쪽이 아니라 그 선을 쟀다. 그 정지 프레임을 직접 본다: ${detail}`,
+    drawnThin: (size, where) => `효과가 그린 것의 획이 얇아 2픽셀 안쪽을 잴 수 없다(${where}, ${size}). 그 정지 프레임을 직접 본다`,
+    drawnNoBackground: (size, where) => `효과가 그린 것 둘레에서 배경을 읽지 못했다(${where}, ${size}). 그 정지 프레임을 직접 본다`,
     thirdParty: (n) => `다른 출처로 요청을 ${n}번 보냈다. 몰입형 페이지는 외부에서 아무것도 불러오지 않는다`,
   },
 };

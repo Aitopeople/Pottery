@@ -97,6 +97,7 @@ export interface VerifyFinding {
     | "context-loss"
     | "effect-not-blank"
     | "text-over-effect"
+    | "text-in-effect"
     | "no-third-party";
   severity: "error" | "warn";
   message: string;
@@ -331,7 +332,7 @@ interface PwBrowser {
 }
 interface PwBrowserType {
   executablePath(): string;
-  launch(): Promise<PwBrowser>;
+  launch(options?: { args?: string[] }): Promise<PwBrowser>;
 }
 type Playwright = Record<Condition["engine"], PwBrowserType>;
 
@@ -357,7 +358,12 @@ const AXE_RUN = `(async () => {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     resultTypes: ["violations"],
   });
-  return result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 5).map((n) => n.target.join(" ")) }));
+  // A DOM copy the canvas is drawing (data-effect-live) is transparent on purpose; its letters' contrast is
+  // measured in the canvas (text-in-effect), not from the DOM's colors.
+  const live = (n) => { try { const el = document.querySelector(n.target.join(" ")); return !!el && !!el.closest("[data-effect-live]"); } catch { return false; } };
+  return result.violations
+    .map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: (v.id === "color-contrast" ? v.nodes.filter((n) => !live(n)) : v.nodes).slice(0, 5).map((n) => n.target.join(" ")) }))
+    .filter((v) => v.nodes.length);
 })()`;
 
 /**
@@ -641,6 +647,8 @@ interface RunResult {
 async function contextFor(browser: PwBrowser, condition: Condition): Promise<PwContext> {
   const context = await browser.newContext({
     viewport: { width: condition.viewport, height: viewportHeight(condition.viewport) },
+    // One device pixel per CSS pixel: pixel measurements (two pixels inside a letter) mean the same everywhere.
+    deviceScaleFactor: 1,
     hasTouch: condition.input === "touch",
     colorScheme: condition.colorScheme,
     reducedMotion: condition.motion === "reduce" ? "reduce" : "no-preference",
@@ -857,7 +865,8 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
   const browsers = new Map<Condition["engine"], PwBrowser>();
   let server: Awaited<ReturnType<typeof startPreviewServer>> | undefined;
   try {
-    for (const engine of installed) browsers.set(engine, await playwright[engine].launch());
+    // Colors are measured from screenshots (contrast, blankness): keep them sRGB whatever the display's profile is.
+    for (const engine of installed) browsers.set(engine, await playwright[engine].launch(engine === "chromium" ? { args: ["--force-color-profile=srgb"] } : {}));
     server = await startPreviewServer(config, options.port ?? 4180, []);
     const port = (server.httpServer?.address() as AddressInfo).port;
     const baseUrl = `http://127.0.0.1:${port}`;

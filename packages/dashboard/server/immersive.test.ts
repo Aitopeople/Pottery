@@ -1,6 +1,7 @@
 import { setLocale } from "@ptry/core";
 import { beforeEach, describe, expect, it } from "vitest";
-import { encodePng } from "./png.js";
+import type { DrawnTextMeasure } from "./drawn-text.js";
+import { encodePng, type Image } from "./png.js";
 import {
   assembleFilmstrip,
   budgetFindings,
@@ -8,6 +9,7 @@ import {
   compileTimeFindings,
   contextLossFindings,
   describeStill,
+  drawnTextFindings,
   filmstripStills,
   isEffectsError,
   measuredTier,
@@ -255,6 +257,91 @@ describe("contextLossFindings", () => {
   });
 });
 
+describe("text the canvas draws", () => {
+  const measure = (over: Partial<DrawnTextMeasure> = {}): DrawnTextMeasure => ({
+    selector: "h1",
+    kind: "text",
+    large: true,
+    needs: 3,
+    contrast: { min: 5.1, p5: 5.4, median: 7.2, max: 9 },
+    below: 0,
+    worst: { text: "#2f6fed", background: "#f4f5f7", x: 412, y: 180 },
+    reason: "ok",
+    ...over,
+  });
+  const frame = (time: number, progress: number, drawnText: DrawnTextMeasure[]) => ({ time, progress, drawnText });
+
+  it("measures the DOM copy's letters in the still, against the still without them", () => {
+    // A 40×20 still: white ground, a black bar where the letters are. The copy alone is the bar, black then white.
+    const image = (color: (x: number, y: number) => number): Image => ({ width: 40, height: 20, data: Uint8Array.from({ length: 40 * 20 * 4 }, (_, i) => (i % 4 === 3 ? 255 : color((i >> 2) % 40, Math.floor((i >> 2) / 40)))) });
+    const bar = (x: number, y: number) => x >= 8 && x < 32 && y >= 6 && y < 14;
+    const shot = image((x, y) => (bar(x, y) ? 0 : 255));
+    const text = { selector: "h1", anchor: "title", source: "text" as const, kind: "text" as const, large: true, needs: 3, rect: { x: 8, y: 6, width: 24, height: 8 } };
+    const captured = {
+      probe: probe([canvas({ state: "still" })]),
+      shot,
+      under: shot,
+      effect: shot,
+      over: { width: 40, areas: [], texts: [] },
+      drawn: { texts: [text], black: image((x, y) => (bar(x, y) ? 0 : 200)), white: image((x, y) => (bar(x, y) ? 255 : 200)), without: image(() => 255) },
+    };
+    expect(describeStill({ time: 0, progress: 0 }, "default", captured).drawnText).toEqual([
+      { selector: "h1", kind: "text", large: true, needs: 3, contrast: { min: 21, p5: 21, median: 21, max: 21 }, below: 0, worst: { text: "#000000", background: "#ffffff", x: 9, y: 7 }, reason: "ok" },
+    ]);
+    // A still with nothing drawn from the page records an empty list.
+    expect(describeStill({ time: 0, progress: 0 }, "default", { ...captured, drawn: undefined }).drawnText).toEqual([]);
+  });
+
+  it("passes text whose low end meets the minimum in every still", () => {
+    expect(drawnTextFindings([frame(0, 0, [measure()]), frame(1200, 0, [measure()])])).toEqual([]);
+  });
+
+  it("fails text that is below the minimum everywhere in some still, and points at that still", () => {
+    const bad = measure({ contrast: { min: 1.2, p5: 1.3, median: 1.8, max: 2.6 }, below: 1, worst: { text: "#8aa0c8", background: "#9fb2d6", x: 300, y: 96 }, reason: "below-everywhere" });
+    const part = measure({ contrast: { min: 2.1, p5: 2.4, median: 5, max: 9 }, below: 0.214, reason: "below-in-part" });
+    expect(drawnTextFindings([frame(0, 0, [measure()]), frame(1200, 0, [part]), frame(1200, 0.5, [bad])])).toEqual([
+      {
+        kind: "text-in-effect",
+        severity: "error",
+        message:
+          "what the effect draws is below 3:1 everywhere at t=1200 p=0.5 (large text): contrast min 1.2, P5 1.3, median 1.8, max 2.6; 100% of the letters' area is below; worst pair #8aa0c8 on #9fb2d6 at (300, 96) [below-everywhere]",
+        nodes: ["h1"],
+      },
+    ]);
+  });
+
+  it("asks for a look when only part is below, when strokes are too thin, or when no background was read", () => {
+    const part = measure({ large: false, needs: 4.5, contrast: { min: 2.1, p5: 2.4, median: 5, max: 9 }, below: 0.2146, reason: "below-in-part" });
+    const worse = measure({ large: false, needs: 4.5, contrast: { min: 1.9, p5: 2.2, median: 5, max: 9 }, below: 0.3, reason: "below-in-part" });
+    expect(drawnTextFindings([frame(0, 0, [part]), frame(4000, 0, [worse])])).toEqual([
+      {
+        kind: "text-in-effect",
+        severity: "warn",
+        message:
+          "what the effect draws is below 4.5:1 in part at t=4000 p=0 (body text); look at that still: contrast min 1.9, P5 2.2, median 5, max 9; 30% of the letters' area is below; worst pair #2f6fed on #f4f5f7 at (412, 180) [below-in-part]",
+        nodes: ["h1"],
+      },
+    ]);
+    const thin = measure({ selector: "p", large: false, needs: 4.5, contrast: null, below: null, worst: null, reason: "thin-strokes" });
+    expect(drawnTextFindings([frame(0, 0, [thin])]).map((f) => [f.severity, f.message])).toEqual([["warn", "what the effect draws has strokes too thin to measure two pixels inside at t=0 p=0 (body text); look at that still [thin-strokes]"]]);
+    const lost = measure({ contrast: null, below: null, worst: null, reason: "no-background" });
+    expect(drawnTextFindings([frame(0, 0, [lost])])[0].message).toBe("no background could be read beside what the effect draws at t=0 p=0 (large text); look at that still [no-background]");
+  });
+
+  it("never makes a graphic more than a warning: a logo is exempt, and verify cannot tell one from an icon", () => {
+    const logo = measure({ selector: "svg", kind: "graphic", large: false, contrast: { min: 1.1, p5: 1.2, median: 1.4, max: 2 }, below: 1, reason: "below-everywhere" });
+    expect(drawnTextFindings([frame(0, 0, [logo])]).map((f) => [f.severity, f.message.split(":")[0] + ":" + f.message.split(":")[1]])).toEqual([["warn", "what the effect draws is below 3:1 everywhere at t=0 p=0 (a graphic, WCAG 1.4.11)"]]);
+  });
+
+  it("speaks Korean", () => {
+    setLocale("ko");
+    const bad = measure({ contrast: { min: 1.2, p5: 1.3, median: 1.8, max: 2.6 }, below: 1, worst: { text: "#8aa0c8", background: "#9fb2d6", x: 300, y: 96 }, reason: "below-everywhere" });
+    expect(drawnTextFindings([frame(1200, 0.5, [bad])])[0].message).toBe(
+      "효과가 그린 것이 전부 3:1에 못 미친다(t=1200 p=0.5, 큰 글자): 대비 최소 1.2, P5 1.3, 중앙 1.8, 최대 2.6. 글자 면적의 100%가 미달. 최악 쌍은 #9fb2d6 위의 #8aa0c8, 좌표 (300, 96) [below-everywhere]",
+    );
+  });
+});
+
 describe("thirdPartyFindings", () => {
   it("reports requests that left the preview's origin, once each", () => {
     const urls = ["http://127.0.0.1:4180/src/a.tsx", "data:image/png;base64,AA", "https://fonts.example.com/a.woff2", "https://fonts.example.com/a.woff2", "ws://127.0.0.1:4180/"];
@@ -264,7 +351,7 @@ describe("thirdPartyFindings", () => {
 });
 
 describe("filmstrip", () => {
-  const frame = (time: number, progress: number, over: object = {}) => ({ condition: "default", time, progress, passes: 1, tier: "T1", renderScale: 1, blank: false, text: [], ...over });
+  const frame = (time: number, progress: number, over: object = {}) => ({ condition: "default", time, progress, passes: 1, tier: "T1", renderScale: 1, blank: false, text: [], drawnText: [], ...over });
 
   it("takes the README's times at progress 0, then its scroll positions", () => {
     expect(filmstripStills()).toEqual([

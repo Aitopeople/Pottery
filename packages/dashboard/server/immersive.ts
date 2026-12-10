@@ -1,3 +1,4 @@
+import { type DrawnReason, type DrawnTextMeasure, drawnVerdict, measureDrawnText } from "./drawn-text.js";
 import { t } from "./messages.js";
 import { decodePng, type Image, isBlank, joinTiles, pixelsIn, scaleToWidth, textContrast } from "./png.js";
 import type { PwContext, PwPage, VerifyFinding } from "./verify.js";
@@ -610,6 +611,8 @@ export interface FilmstripFrame {
   renderScale: number | null;
   blank: boolean | null;
   text: FilmstripText[];
+  /** Text the canvas draws in place of its transparent DOM copy (`data-effect-live`), measured from the still's pixels. */
+  drawnText: DrawnTextMeasure[];
 }
 
 /**
@@ -671,7 +674,8 @@ const TEXT_OVER = `(() => {
   const describe = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (el.getAttribute("data-pottery-name") ? "[" + el.getAttribute("data-pottery-name") + "]" : "");
   const texts = [];
   for (const el of document.body.querySelectorAll("*")) {
-    if (el.closest("canvas, script, style, [data-pottery-error]")) continue;
+    // A copy the canvas is drawing (data-effect-live) is transparent on purpose: its letters are measured in the canvas (LIVE_TEXT).
+    if (el.closest("canvas, script, style, [data-pottery-error], [data-effect-live]")) continue;
     const nodes = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
     if (!nodes.length || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const range = document.createRange();
@@ -697,6 +701,77 @@ const SHOW_TEXT = `document.getElementById("pottery-hide-text")?.remove()`;
 const ONLY_CANVAS = `(() => { const s = document.createElement("style"); s.id = "pottery-only-canvas"; s.textContent = "* { visibility: hidden !important; transition: none !important; } canvas { visibility: visible !important; }"; document.head.append(s); })()`;
 const ALL_BACK = `document.getElementById("pottery-only-canvas")?.remove()`;
 
+/** A source the canvas draws in place of its DOM copy, as the page marks it (`data-effect-live`). */
+export interface LiveText {
+  selector: string;
+  /** The layer that reads it (`data-effect-anchor`). */
+  anchor: string | null;
+  source: "text" | "svg" | "img";
+  kind: "text" | "graphic";
+  large: boolean;
+  /** 4.5:1; 3:1 for large text (WCAG 1.4.3) and for graphics (1.4.11). */
+  needs: number;
+  rect: { x: number; y: number; width: number; height: number };
+}
+
+/** The DOM copies a canvas is drawing, where they are on screen. Runs in the page. */
+const LIVE_TEXT = `(() => {
+  const vw = innerWidth, vh = innerHeight;
+  const clip = (r) => { const x = Math.max(0, r.left), y = Math.max(0, r.top), x2 = Math.min(vw, r.right), y2 = Math.min(vh, r.bottom); return x2 > x && y2 > y ? { x, y, width: x2 - x, height: y2 - y } : null; };
+  const describe = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (el.getAttribute("data-pottery-name") ? "[" + el.getAttribute("data-pottery-name") + "]" : "");
+  const out = [];
+  for (const el of document.querySelectorAll("[data-effect-live]")) {
+    const tag = el.tagName.toLowerCase();
+    const source = tag === "svg" ? "svg" : tag === "img" ? "img" : "text";
+    let box = null;
+    if (source !== "text") box = clip(el.getBoundingClientRect());
+    else {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim()) continue;
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) { const c = clip(r); if (!c) continue; box = box ? { x: Math.min(box.x, c.x), y: Math.min(box.y, c.y), width: Math.max(box.x + box.width, c.x + c.width) - Math.min(box.x, c.x), height: Math.max(box.y + box.height, c.y + c.height) - Math.min(box.y, c.y) } : c; }
+      }
+    }
+    if (!box) continue;
+    const style = getComputedStyle(el);
+    const size = parseFloat(style.fontSize), weight = parseInt(style.fontWeight, 10) || 400;
+    const large = source === "text" && (size >= 24 || (size >= 18.66 && weight >= 700));
+    out.push({ selector: describe(el), anchor: el.getAttribute("data-effect-anchor"), source, kind: source === "text" ? "text" : "graphic", large, needs: source !== "text" || large ? 3 : 4.5, rect: box });
+    if (out.length === 20) break;
+  }
+  return out;
+})()`;
+
+/**
+ * Only the DOM copies the canvas is drawing, opaque and all black (or all white): the two screenshots differ
+ * by exactly the letters' coverage, whatever is behind them.
+ */
+const glyphsOnly = (white: boolean) =>
+  `(() => { const s = document.createElement("style"); s.id = "pottery-glyphs"; s.textContent = "* { visibility: hidden !important; transition: none !important; } [data-effect-live], [data-effect-live] * { visibility: visible !important; color: #000 !important; -webkit-text-fill-color: #000 !important; text-shadow: none !important; } [data-effect-live] { opacity: 1 !important; filter: brightness(0)${white ? " invert(1)" : ""} !important; }"; document.head.append(s); })()`;
+const GLYPHS_BACK = `document.getElementById("pottery-glyphs")?.remove()`;
+
+/**
+ * Takes sources out of the canvas, before the page's first script: the runtime skips text that is not visible
+ * when it rasterises a source, and an inline SVG is serialised with its attributes, so hiding the element
+ * (its box stays, nothing moves) leaves the layers that read it with nothing to draw. An `<img>` source is
+ * drawn whatever its style says and cannot be taken out this way.
+ */
+const hideSources = (anchors: string[]) => `(() => {
+  const names = ${JSON.stringify(anchors)};
+  const hide = () => {
+    for (const el of document.querySelectorAll("[data-effect-anchor]")) {
+      if (!names.includes(el.getAttribute("data-effect-anchor")) || el.hasAttribute("data-pottery-hidden-source")) continue;
+      el.setAttribute("data-pottery-hidden-source", "");
+      el.style.setProperty("visibility", "hidden", "important");
+      if (el.tagName.toLowerCase() === "svg") el.setAttribute("visibility", "hidden");
+    }
+  };
+  new MutationObserver(hide).observe(document, { subtree: true, childList: true });
+  hide();
+})();`;
+
 export interface Captured {
   probe: Probe | null;
   /** The baseline timed in this still's page, when asked for. */
@@ -705,6 +780,11 @@ export interface Captured {
   under: Image;
   effect: Image;
   over: { width: number; areas: { x: number; y: number; width: number; height: number }[]; empty?: number; texts: { selector: string; text: string; rect: { x: number; y: number; width: number; height: number }; color: [number, number, number, number]; min: number }[] };
+  /**
+   * When the canvas draws text or a graphic from the page: those sources, the DOM copies alone painted black
+   * and white, and the same still with the sources taken out of the canvas (null when none could be).
+   */
+  drawn?: { texts: LiveText[]; black: Image; white: Image; without: Image | null };
 }
 
 /**
@@ -720,14 +800,25 @@ export async function captureStill(
   settle: string,
   measure = false,
 ): Promise<Captured> {
-  const page = await context.newPage();
+  /** A page showing the still, with `before` run ahead of its first script. */
+  const show = async (before?: string): Promise<PwPage> => {
+    const page = await context.newPage();
+    try {
+      await page.addInitScript(`window.__POTTERY_STILL__ = ${JSON.stringify({ frame: still.time, progress: still.progress })};`);
+      if (before) await page.addInitScript(before);
+      await open(page);
+      await page.evaluate(`(async () => { const s = document.scrollingElement || document.documentElement; s.scrollTo({ top: (s.scrollHeight - s.clientHeight) * ${still.progress}, behavior: "instant" }); await ${frames(2)}; })()`);
+      await page.evaluate(settle);
+      await page.waitForFunction(STILLS_DONE, null, { timeout: 5_000 }).catch(() => undefined);
+      await page.evaluate(frames(2));
+      return page;
+    } catch (error) {
+      await page.close();
+      throw error;
+    }
+  };
+  const page = await show();
   try {
-    await page.addInitScript(`window.__POTTERY_STILL__ = ${JSON.stringify({ frame: still.time, progress: still.progress })};`);
-    await open(page);
-    await page.evaluate(`(async () => { const s = document.scrollingElement || document.documentElement; s.scrollTo({ top: (s.scrollHeight - s.clientHeight) * ${still.progress}, behavior: "instant" }); await ${frames(2)}; })()`);
-    await page.evaluate(settle);
-    await page.waitForFunction(STILLS_DONE, null, { timeout: 5_000 }).catch(() => undefined);
-    await page.evaluate(frames(2));
     const probe = await readProbe(page);
     const baseline = measure && probe ? await measureBaseline(page).catch(() => null) : undefined;
     const shot = decodePng(await page.screenshot({}));
@@ -740,7 +831,29 @@ export async function captureStill(
     await page.evaluate(frames(1));
     const effect = decodePng(await page.screenshot({}));
     await page.evaluate(ALL_BACK);
-    return { probe, baseline, shot, under, effect, over };
+    const texts = probe ? await page.evaluate<LiveText[]>(LIVE_TEXT) : [];
+    if (!texts.length) return { probe, baseline, shot, under, effect, over };
+    // Text the canvas draws: its coverage from the DOM copy, and the still again without it.
+    const glyphs = async (white: boolean) => {
+      await page.evaluate(glyphsOnly(white));
+      await page.evaluate(frames(1));
+      const image = decodePng(await page.screenshot({}));
+      await page.evaluate(GLYPHS_BACK);
+      return image;
+    };
+    const black = await glyphs(false);
+    const white = await glyphs(true);
+    const anchors = [...new Set(texts.filter((x) => x.source !== "img" && x.anchor !== null).map((x) => x.anchor!))];
+    let without: Image | null = null;
+    if (anchors.length) {
+      const bare = await show(hideSources(anchors));
+      try {
+        without = decodePng(await bare.screenshot({}));
+      } finally {
+        await bare.close();
+      }
+    }
+    return { probe, baseline, shot, under, effect, over, drawn: { texts, black, white, without } };
   } finally {
     await page.close();
   }
@@ -750,7 +863,7 @@ const RANK_OF = (tiers: string[]) => tiers.reduce<string | null>((top, x) => (to
 
 /** What the filmstrip records about one still: passes, tier and scale from the probe, blankness and text contrast from the pixels. */
 export function describeStill(still: { time: number; progress: number }, condition: string, captured: Captured): Omit<FilmstripFrame, "file"> {
-  const { probe, shot, under, effect, over } = captured;
+  const { probe, shot, under, effect, over, drawn: copies } = captured;
   // CSS px to screenshot px (1:1 unless the context has a device scale factor).
   const scale = shot.width / Math.max(1, over.width);
   const px = (r: { x: number; y: number; width: number; height: number }) => ({ x: r.x * scale, y: r.y * scale, width: r.width * scale, height: r.height * scale });
@@ -770,6 +883,20 @@ export function describeStill(still: { time: number; progress: number }, conditi
       .map((x) => ({ selector: x.selector, contrast: textContrast(x.color, pixelsIn(under, px(x.rect))), min: x.min }))
       .filter((x): x is FilmstripText => x.contrast !== null)
       .map((x) => ({ ...x, contrast: Math.round(x.contrast * 10) / 10 })),
+    drawnText: (copies?.texts ?? []).map((x) =>
+      measureDrawnText({
+        selector: x.selector,
+        kind: x.kind,
+        large: x.large,
+        needs: x.needs,
+        rect: px(x.rect),
+        frame: shot,
+        // An <img> source stays in the canvas: that frame is not what is under it.
+        without: x.source === "img" || x.anchor === null ? null : copies!.without,
+        black: copies!.black,
+        white: copies!.white,
+      }),
+    ),
   };
 }
 
@@ -790,6 +917,43 @@ export function stillFindings(frames: Omit<FilmstripFrame, "file">[]): VerifyFin
     }
   }
   for (const [selector, { contrast, min, frame }] of worst) out.push({ kind: "text-over-effect", severity: "error", message: m.textOver(contrast, min, at(frame)), nodes: [selector] });
+  out.push(...drawnTextFindings(frames));
+  return out;
+}
+
+/** How bad a reason is, for choosing the still a finding points at. */
+const REASON_RANK: Record<DrawnReason, number> = { ok: 0, "no-background": 1, "thin-strokes": 1, outline: 1, "below-in-part": 2, "below-everywhere": 3 };
+
+/**
+ * Text the canvas draws, over a row of stills: an error when in some still even its best pixel is below the
+ * minimum, a warning (someone has to look) when part of it is, when it is drawn as an outline, when its
+ * strokes are too thin to measure or when no background could be read. A graphic (an SVG or image source) is never more than a warning: a logo
+ * is exempt from the contrast minimum, and verify cannot tell a logo from an icon. The finding points at the
+ * worst still: the worst reason, then the lowest P5.
+ */
+export function drawnTextFindings(frames: Pick<FilmstripFrame, "time" | "progress" | "drawnText">[]): VerifyFinding[] {
+  const m = t().verify;
+  const by = new Map<string, { measure: DrawnTextMeasure; frame: { time: number; progress: number } }[]>();
+  for (const frame of frames) for (const measure of frame.drawnText ?? []) by.set(measure.selector, [...(by.get(measure.selector) ?? []), { measure, frame }]);
+  const out: VerifyFinding[] = [];
+  for (const [selector, stills] of by) {
+    const verdict = drawnVerdict(stills.map((s) => s.measure.reason));
+    if (verdict === "pass") continue;
+    const { measure: x, frame } = [...stills].sort((a, b) => REASON_RANK[b.measure.reason] - REASON_RANK[a.measure.reason] || (a.measure.contrast?.p5 ?? 0) - (b.measure.contrast?.p5 ?? 0))[0];
+    const size = x.kind === "graphic" ? m.drawnGraphic : x.large ? m.drawnLarge : m.drawnBody;
+    const detail = x.contrast && x.worst && x.below !== null ? m.drawnDetail(x.contrast, Math.round(x.below * 1000) / 10, x.worst) : "";
+    const message =
+      x.reason === "below-everywhere"
+        ? m.drawnFail(x.needs, size, at(frame), detail)
+        : x.reason === "below-in-part"
+          ? m.drawnPart(x.needs, size, at(frame), detail)
+          : x.reason === "outline"
+            ? m.drawnOutline(size, at(frame), detail)
+            : x.reason === "thin-strokes"
+              ? m.drawnThin(size, at(frame))
+              : m.drawnNoBackground(size, at(frame));
+    out.push({ kind: "text-in-effect", severity: verdict === "fail" && x.kind === "text" ? "error" : "warn", message: `${message} [${x.reason}]`, nodes: [selector] });
+  }
   return out;
 }
 
