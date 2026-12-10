@@ -16,7 +16,7 @@ export const grainGradient = defineEffect({
   mood: ["editorial", "analog", "bold", "texture"],
   props: {
     shape: { type: "enum", options: ["wave", "ripple", "blob", "sphere"], default: "wave", compileTime: true },
-    colors: { type: "colors", default: ["--color-surface", "--color-primary-subtle", "--color-info-line", "--color-primary"], min: 2, max: 8 },
+    colors: { type: "colors", default: ["--color-surface", "--color-decor-1-soft", "--color-decor-2", "--color-primary"], min: 2, max: 8 },
     steps: { type: "int", default: 7, range: [2, 16] },
     softness: { type: "number", default: 0.3, range: [0, 1], step: 0.01 },
     grain: { type: "number", default: 0.5, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },

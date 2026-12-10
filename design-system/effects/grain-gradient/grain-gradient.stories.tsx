@@ -17,7 +17,7 @@ const copy = {
 };
 
 /**
- * A hero with its copy in the upper half: the wave puts the first colors (the page surface, then subtle) at the
+ * A hero with its copy in the upper half: the wave puts the first colors (the page surface, then soft decor) at the
  * top, where the text sits, and rolls the strongest color along the bottom like a horizon.
  */
 const Hero = () => (
@@ -53,7 +53,7 @@ const Panel = (props: { children: ReactNode }) => (
 export const Ripple = {
   render: () => (
     <Panel>
-      <GrainGradient shape="ripple" colors={["--color-primary-subtle", "--color-info-line", "--color-primary"]} steps={5} />
+      <GrainGradient shape="ripple" colors={["--color-decor-1-soft", "--color-decor-2", "--color-primary"]} steps={5} />
     </Panel>
   ),
 };
@@ -62,7 +62,7 @@ export const Ripple = {
 export const Blob = {
   render: () => (
     <Panel>
-      <GrainGradient shape="blob" colors={["--color-surface-subtle", "--color-info-subtle", "--color-info-line", "--color-primary", "--color-primary-hover"]} steps={8} />
+      <GrainGradient shape="blob" colors={["--color-surface-subtle", "--color-decor-2-soft", "--color-decor-2", "--color-primary", "--color-primary-hover"]} steps={8} />
     </Panel>
   ),
 };
@@ -71,7 +71,7 @@ export const Blob = {
 export const Sphere = {
   render: () => (
     <Panel>
-      <GrainGradient shape="sphere" colors={["--color-surface-inverse", "--color-primary-hover", "--color-primary", "--color-info-line", "--color-primary-subtle"]} steps={6} softness={0.1} grain={0.8} />
+      <GrainGradient shape="sphere" colors={["--color-surface-inverse", "--color-primary-hover", "--color-primary", "--color-decor-2", "--color-decor-1-soft"]} steps={6} softness={0.1} grain={0.8} />
     </Panel>
   ),
 };

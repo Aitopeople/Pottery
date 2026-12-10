@@ -17,7 +17,7 @@ const copy = {
 };
 
 /**
- * A hero: the default palette (subtle and line tokens) stays light in the light theme and deep in the dark one,
+ * A hero: the default palette (the decorative tokens) stays light in the light theme and deep in the dark one,
  * so the copy reads over any fold of the field.
  */
 const Hero = () => (
@@ -58,11 +58,29 @@ export const OneLevel = {
   ),
 };
 
+/**
+ * Vivid folds under copy: `--color-primary` is too close to the text's color to carry it (3.6:1 in the dark
+ * theme), so the copy sits on a scrim of the surface color.
+ */
+export const VividHero = {
+  render: () => (
+    <section className="relative isolate flex min-h-[28rem] w-full items-center justify-center overflow-hidden rounded-xl px-lg py-3xl">
+      <EffectCanvas className="absolute inset-0 -z-10">
+        <FlowField colors={["--color-decor-1-soft", "--color-primary", "--color-decor-2", "--color-primary-hover"]} />
+      </EffectCanvas>
+      <div className="flex max-w-(--container-sm) flex-col items-center gap-md rounded-lg bg-scrim px-xl py-lg text-center">
+        <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
+        <p className="text-body-lg text-fg">{copy.body}</p>
+      </div>
+    </section>
+  ),
+};
+
 /** Deep brand ink: primary and hover over the inverse surface, folded hard. */
 export const DeepInk = {
   render: () => (
     <Panel>
-      <FlowField colors={["--color-surface-inverse", "--color-primary-hover", "--color-primary", "--color-graphic-2"]} warp={2.4} scale={1.2} />
+      <FlowField colors={["--color-surface-inverse", "--color-primary-hover", "--color-primary", "--color-info"]} warp={2.4} scale={1.2} />
     </Panel>
   ),
 };

@@ -22,7 +22,7 @@ Split: a pointwise layer with a cpu step. Techniques: gaussian falloff, exponent
 
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
-| `color` | a token variable | `--color-primary` | — | The light's color. A `*-subtle` token turns dark in the dark theme, and a dark light adds nothing |
+| `color` | a token variable | `--color-decor-glow` | — | The light's color. The glow token is made for a point of light: deep in the light theme, bright in the dark one. A `*-subtle` or `*-soft` token turns dark in the dark theme, and a dark light adds nothing |
 | `radius` | 20–1200 | 240 | `scroll`, `intro` | Light radius in CSS px |
 | `strength` | 0–2 | 0.8 | `pointer`, `scroll`, `intro` | Brightness |
 | `follow` | boolean | `true` | — | Sit on the pointer; `false` holds the light at `position` |

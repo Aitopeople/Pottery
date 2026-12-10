@@ -16,16 +16,17 @@ Split: generator only. Technique: domain warping.
 
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
-| `colors` | 2–8 token variables | `--color-primary-subtle`, `--color-info-line`, `--color-info-subtle`, `--color-info-line` | — | The ramp; the second color traces the turns, the last fills the strongest folds |
+| `colors` | 2–8 token variables | `--color-decor-1-soft`, `--color-decor-2`, `--color-decor-2-soft`, `--color-decor-1` | — | The ramp; the second color traces the turns, the last fills the strongest folds |
 | `scale` | 0.5–4 | 1.6 | — | Size of the folds: larger is finer |
 | `warp` | 0–3 | 1.4 | `scroll`, `intro`, `pointer` | How far the field is pushed; above 2 the folds tighten into knots |
 | `levels` | 1–2 | 2 | — | Warp levels. Compile time: changing it recompiles |
 | `speed` | 0–2 | 0.4 | — | How fast it drifts |
 
-The default palette stays in a band where `text-fg` reads at 4.5:1 in both themes: pale blues with sky folds in
-the light theme, navy with deep blue folds in the dark one. `--color-primary`
-folds look more vivid but failed body-text contrast in the dark theme (3.6:1); use them without text on top
-(story `DeepInk`).
+The default palette is the decorative tokens, made for colored areas that carry text: pale blues with sky folds
+in the light theme, navy with deep blue folds in the dark one, and `text-fg` at 8.5:1 or more on every fold.
+`--color-primary` folds look more vivid but fail body text in the dark theme (3.6:1): no token can change
+that, since the color itself is too close to the text's. Put the copy on a scrim (`bg-scrim`, story
+`VividHero`), or use them without text on top (story `DeepInk`).
 
 ## Budget
 
