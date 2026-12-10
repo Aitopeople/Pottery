@@ -507,3 +507,85 @@ describe("output", () => {
     }
   });
 });
+
+describe("shape props", () => {
+  // A material reading a shape's distance and edge gradient, and a shape with its own edge.
+  const lit = effectWith(
+    `vec4 effect(Ctx c) {
+  float d = p_shape(c);
+  float e = p_shape_edge(c);
+  return vec4(vec3(max(e, 0.0)), 1.0) * clamp(0.5 - d, 0.0, 1.0);
+}`,
+    { name: "lit", props: { shape: { type: "shape" } } },
+  );
+  const edged = effectWith(
+    `float effect(Ctx c) { return length(c.px - c.res * 0.5) - 80.0; }
+float edge(Ctx c) { return clamp((80.0 - length(c.px - c.res * 0.5)) / 80.0, 0.0, 1.0); }`,
+    { name: "edged", kind: "shape" },
+  );
+
+  it("brings the named shape's code into the pass, even when the shape is hidden", () => {
+    const p = plan([L(circle, {}, { id: "c", visible: false }), L(lit, { shape: "c" }, { id: "m" })]);
+    expect(p.passes).toHaveLength(1);
+    const f = screen(p).fragment;
+    expect(f).toContain("float l1_p_shape(Ctx c) { return l0_effect(c); }");
+    // The circle has no edge function: its edge gradient reads -1.
+    expect(f).toContain("float l1_p_shape_edge(Ctx c) { return -1.0; }");
+  });
+
+  it("reads a shape's edge function when it has one, and 1e5 and -1 when no shape is named", () => {
+    expect(screen(plan([L(edged, {}, { id: "e", visible: false }), L(lit, { shape: "e" })])).fragment).toContain("float l1_p_shape_edge(Ctx c) { return l0_edge(c); }");
+    const none = screen(plan([L(lit)])).fragment;
+    expect(none).toContain("float l0_p_shape(Ctx c) { return 1e5; }");
+    expect(none).toContain("float l0_p_shape_edge(Ctx c) { return -1.0; }");
+  });
+
+  it("is part of the structure: naming another shape changes the key", () => {
+    const a = plan([L(circle, {}, { id: "c", visible: false }), L(edged, {}, { id: "e", visible: false }), L(lit, { shape: "c" })]).key;
+    const b = plan([L(circle, {}, { id: "c", visible: false }), L(edged, {}, { id: "e", visible: false }), L(lit, { shape: "e" })]).key;
+    expect(a).not.toBe(b);
+  });
+
+  it("rejects a name that is not a shape without a transform, a layer naming itself, and loops", () => {
+    const joined = effectWith(`float effect(Ctx c) { return min(length(c.px) - 10.0, p_with(c)); }`, { name: "joined", kind: "shape", props: { with: { type: "shape" } } });
+    expect(compileError(() => plan([L(lit, { shape: "nope" })])).message).toContain('names no layer "nope"');
+    expect(compileError(() => plan([L(mesh, {}, { id: "g" }), L(lit, { shape: "g" })])).message).toContain("it takes a shape");
+    expect(compileError(() => plan([L(circle, {}, { id: "c", transform: { scale: 2 } }), L(lit, { shape: "c" })])).message).toContain("has a transform");
+    expect(compileError(() => plan([L(joined, { with: "j" }, { id: "j" })])).message).toContain("names the layer itself");
+    expect(compileError(() => plan([L(joined, { with: "b" }, { id: "a" }), L(joined, { with: "a" }, { id: "b" })])).message).toContain("shape props loop");
+    expect(compileError(() => plan([L(lit, { shape: 3 })])).message).toContain("names a shape layer by its id");
+  });
+
+  it("rejects an edge function outside a shape, and _edge on a prop that is not a shape", () => {
+    const stray = effectWith(`vec4 effect(Ctx c) { return vec4(0.0); }
+float edge(Ctx c) { return 0.0; }`);
+    expect(compileError(() => plan([L(stray)])).message).toContain("in a shape only");
+    const wrong = effectWith(`vec4 effect(Ctx c) { return vec4(p_size_edge(c)); }`, { props: { size: { type: "number", default: 1, range: [0, 2] } } });
+    expect(compileError(() => plan([L(wrong)])).message).toContain("only shape props have _edge");
+  });
+});
+
+describe("preprocess textures", () => {
+  const masked = (glsl: string) =>
+    effectWith(glsl, {
+      name: "masked",
+      kind: "shape",
+      extra: { frame: { type: "vec4" } },
+      preprocess: { textures: ["field"], measure: () => null, make: async () => ({}) },
+    });
+
+  it("declares t_<name> as a sampler fed from pre:<layer>:<name>, and keys it without the layer id", () => {
+    const fx = masked(`float effect(Ctx c) { return (texture(t_field, c.uv).r - 0.5) * 64.0 + x_frame.x * 0.0; }`);
+    const p = plan([L(fx, {}, { id: "title" })]);
+    expect(screen(p).inputs).toEqual([{ sampler: "l0_t_field", from: "pre:title:field" }]);
+    expect(screen(p).fragment).toContain("uniform sampler2D l0_t_field;");
+    // A preprocess texture holds plain RGBA8: the read is not decoded.
+    expect(screen(p).fragment).toContain("texture(l0_t_field, c.uv)");
+    expect(plan([L(fx, {}, { id: "other" })]).key).toBe(p.key);
+  });
+
+  it("rejects an unknown texture and textureLod on one", () => {
+    expect(compileError(() => plan([L(masked(`float effect(Ctx c) { return texture(t_other, c.uv).r; }`))])).message).toContain('no preprocess texture named "other"');
+    expect(compileError(() => plan([L(masked(`float effect(Ctx c) { return textureLod(t_field, c.uv, 1.0).r; }`))])).message).toContain("read with texture or texelFetch");
+  });
+});

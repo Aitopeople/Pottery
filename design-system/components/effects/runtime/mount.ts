@@ -25,6 +25,8 @@ import { DEFAULT_TAU_MS, Smoothed2, isFinePointer, pointerSample, subscribePoint
 import { registerProbe, stillRequest, type CanvasState, type ProbeCanvas, type ProbeError, type StillRequest } from "./probe";
 import { PixelBudget, desiredPixels, dprCap, observeSize, pageBudget, passSize, renderSize, type MeasuredSize, type RenderSize } from "./sizing";
 import { PingPong, createNoiseTexture, createTarget, deleteTarget, enableFloatTargets, updateMipmaps, type Target } from "./textures";
+import { cached as cachedPreprocess } from "./preprocess";
+import type { PreprocessTexture } from "../types";
 import { UniformBlock, type ValueSources } from "./uniforms";
 
 /** The compiler runs on canvases near the viewport; IO margins in CSS px. */
@@ -136,6 +138,15 @@ function schemeIsDark(el: Element): boolean {
 
 // ---------------------------------------------------------------------------------------------------------
 
+interface PreState {
+  key: string | undefined;
+  extra: Record<string, unknown> | undefined;
+  element: Element | null;
+  textures: Record<string, PreprocessTexture> | null;
+  /** A key's textures are being made. */
+  waiting: boolean;
+}
+
 interface PassRuntime {
   spec: PassSpec;
   entry: ProgramEntry;
@@ -209,6 +220,13 @@ class EffectMount implements ContextClient, EffectHandle {
   private pointerKnown = false;
   private colorCache = new Map<string, Oklab>();
   private extras = new Map<string, Record<string, unknown>>();
+  /** Each layer's cpu state, kept while the layer is mounted. */
+  private cpuState = new Map<string, Record<string, unknown>>();
+  /** Each preprocessing layer's measurement and textures (CPU side, kept across context loss). */
+  private pre = new Map<string, PreState>();
+  /** Uploaded preprocess textures by "<layer>:<name>", and the (1, 0, 0, 0) texture read until they arrive (far outside, for a distance). */
+  private preGl = new Map<string, WebGLTexture>();
+  private emptyTexture: WebGLTexture | null = null;
   private bound = new Map<string, Record<string, BoundValue>>();
 
   private compileMs = 0;
@@ -268,6 +286,7 @@ class EffectMount implements ContextClient, EffectHandle {
     this.applyTiming();
     this.sizeDirty = true;
     this.cacheDirty = true;
+    for (const id of this.cpuState.keys()) if (!this.layers.has(id)) this.cpuState.delete(id);
     if (this.gl && !this.gaveUp) this.replan();
     else if (this.compileFailed) {
       // A new tree may compile: try again (an author fixing an effect while the page is open).
@@ -276,6 +295,8 @@ class EffectMount implements ContextClient, EffectHandle {
       this.setState("poster");
       if (this.near && !pageFailure() && !this.gaveUp) policy.request(this);
     }
+    // New props may move or change a preprocessed source (a new pad, a new anchor).
+    if (this.active) this.runPreprocess();
     this.clock.invalidate();
   }
 
@@ -287,6 +308,7 @@ class EffectMount implements ContextClient, EffectHandle {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.markLive();
     this.clock.destroy();
     for (const c of this.cleanups) c();
     this.cleanups = [];
@@ -436,7 +458,139 @@ class EffectMount implements ContextClient, EffectHandle {
     this.disposeTargets();
     this.sizeDirty = true;
     this.cacheDirty = true;
-    this.setState(this.still ? "still" : this.clock.gates.paused ? "paused" : "live");
+    this.runPreprocess();
+    this.settleState();
+  }
+
+  /** live, still or paused once a plan is active; a still waits for its preprocess textures ("compiling"). */
+  private settleState(): void {
+    if (!this.active) return;
+    if (this.still && this.preWaiting()) this.setState("compiling");
+    else this.setState(this.still ? "still" : this.clock.gates.paused ? "paused" : "live");
+  }
+
+  // ---- preprocess -------------------------------------------------------------------------------------
+
+  private preWaiting(): boolean {
+    for (const s of this.pre.values()) if (s.waiting) return true;
+    return false;
+  }
+
+  /**
+   * Measure every preprocessing layer (cheap: where its source sits, which key it needs) and start making the
+   * textures a new key needs. Runs when a plan becomes active, on resize, when fonts load and on a new tree;
+   * never in the frame loop.
+   */
+  private runPreprocess(): void {
+    if (this.destroyed) return;
+    for (const id of this.pre.keys()) if (!this.layers.get(id)?.effect.preprocess) this.dropPre(id);
+    for (const node of this.layers.values()) {
+      const spec = node.effect.preprocess;
+      if (!spec) continue;
+      const props: Record<string, unknown> = {};
+      for (const name of Object.keys(node.effect.props)) props[name] = this.propValue(node.id, name);
+      const input = { layer: node.id, props, container: this.container };
+      let state = this.pre.get(node.id);
+      if (!state) this.pre.set(node.id, (state = { key: undefined, extra: undefined, element: null, textures: null, waiting: false }));
+      let m: ReturnType<typeof spec.measure>;
+      try {
+        m = spec.measure(input);
+      } catch (error) {
+        this.reportError(error);
+        m = null;
+      }
+      state.extra = m?.extra;
+      state.element = m?.element ?? null;
+      const key = spec.textures.length && spec.make ? m?.key : undefined;
+      if (key === state.key) {
+        if (state.textures && !this.preGl.has(`${node.id}:${spec.textures[0]}`)) this.uploadPre(node.id, state.textures);
+        continue;
+      }
+      state.key = key;
+      state.textures = null;
+      this.deletePreGl(node.id);
+      if (!key || !m) {
+        state.waiting = false;
+        continue;
+      }
+      state.waiting = true;
+      const s = state;
+      cachedPreprocess(key, () => spec.make!(input, m!))
+        .then((textures) => {
+          if (this.destroyed || s.key !== key) return;
+          s.textures = textures;
+          s.waiting = false;
+          this.uploadPre(node.id, textures);
+          this.cacheDirty = true;
+          if (this._state === "compiling") this.settleState();
+          this.markLive();
+          this.clock.invalidate();
+        })
+        .catch((error: unknown) => {
+          if (s.key !== key) return;
+          s.waiting = false;
+          this.reportError(error);
+          if (this._state === "compiling") this.settleState();
+          this.clock.invalidate();
+        });
+    }
+    this.markLive();
+    this.cacheDirty = true;
+    this.clock.invalidate();
+  }
+
+  private uploadPre(layer: string, textures: Record<string, PreprocessTexture>): void {
+    const gl = this.gl;
+    if (!gl || gl.isContextLost()) return;
+    for (const [name, t] of Object.entries(textures)) {
+      const key = `${layer}:${name}`;
+      let tex = this.preGl.get(key);
+      if (!tex) this.preGl.set(key, (tex = gl.createTexture()!));
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, t.width, t.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, t.data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+  }
+
+  private deletePreGl(layer: string): void {
+    const gl = this.gl;
+    for (const [key, tex] of this.preGl)
+      if (key.startsWith(`${layer}:`)) {
+        if (gl && !gl.isContextLost()) gl.deleteTexture(tex);
+        this.preGl.delete(key);
+      }
+  }
+
+  private dropPre(layer: string): void {
+    this.deletePreGl(layer);
+    const s = this.pre.get(layer);
+    s?.element?.removeAttribute("data-effect-live");
+    this.pre.delete(layer);
+  }
+
+  /** `data-effect-live` on each source element while the canvas draws it, so a page may hide the DOM copy. */
+  private markLive(): void {
+    const drawing = !this.destroyed && (this._state === "live" || this._state === "still" || this._state === "paused");
+    for (const s of this.pre.values()) {
+      if (!s.element) continue;
+      if (drawing && s.textures) s.element.setAttribute("data-effect-live", "");
+      else s.element.removeAttribute("data-effect-live");
+    }
+  }
+
+  private emptyInput(): WebGLTexture | null {
+    const gl = this.gl;
+    if (!gl) return null;
+    if (!this.emptyTexture) {
+      this.emptyTexture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.emptyTexture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 0, 0, 0]));
+    }
+    return this.emptyTexture;
   }
 
   private releasePlan(p: ActivePlan): void {
@@ -455,6 +609,8 @@ class EffectMount implements ContextClient, EffectHandle {
     if (this.pending) this.pollPending(tick.now);
     if (!this.active) return this.pending !== null;
     if (!tick.draw) return this.pending !== null;
+    // A still is drawn once its preprocess textures are in; their arrival asks for the frame.
+    if (this.still && this.preWaiting()) return this.pending !== null;
     const start = performance.now();
     if (!this.clock.gates.paused) this.introElapsedMs += tick.dt;
     const settling = this.draw(gl, tick);
@@ -624,6 +780,7 @@ class EffectMount implements ContextClient, EffectHandle {
   }
 
   private inputTexture(from: string): WebGLTexture | null {
+    if (from.startsWith("pre:")) return this.preGl.get(from.slice(4)) ?? this.emptyInput();
     if (from.startsWith("prev:")) {
       const t = this.targets.get(from.slice(5));
       return t instanceof PingPong ? t.read.texture : (t?.texture ?? null);
@@ -660,11 +817,17 @@ class EffectMount implements ContextClient, EffectHandle {
       dark: ctx.dark,
     };
     for (const node of this.layers.values()) {
-      if (!node.effect.cpu) continue;
+      const pre = this.pre.get(node.id)?.extra;
+      if (!node.effect.cpu) {
+        if (pre) this.extras.set(node.id, pre);
+        continue;
+      }
       const props: Record<string, unknown> = { seed: this.seed };
       for (const name of Object.keys(node.effect.props)) props[name] = this.propValue(node.id, name);
+      let state = this.cpuState.get(node.id);
+      if (!state) this.cpuState.set(node.id, (state = {}));
       try {
-        this.extras.set(node.id, node.effect.cpu(props, frame) ?? {});
+        this.extras.set(node.id, { ...pre, ...(node.effect.cpu(props, frame, state) ?? {}) });
       } catch (error) {
         this.reportError(error);
       }
@@ -738,6 +901,8 @@ class EffectMount implements ContextClient, EffectHandle {
     this.measured = m;
     this.measureRect();
     this.sizeDirty = true;
+    // Where a preprocessed source sits in the canvas moves with the layout.
+    if (this.active && this.pre.size) this.runPreprocess();
     this.clock.invalidate();
   };
 
@@ -841,6 +1006,12 @@ class EffectMount implements ContextClient, EffectHandle {
       this.cleanups.push(this.colors.watch(el, theme));
     } catch {
       // No theme watcher: the MutationObserver and the color-scheme query above still catch scheme changes.
+    }
+    // A font that finishes loading moves text: preprocessed text is measured again (and redrawn when its key changes).
+    if (typeof document !== "undefined" && "fonts" in document) {
+      on(document.fonts as unknown as EventTarget, "loadingdone", () => {
+        if (this.active && this.pre.size) this.runPreprocess();
+      });
     }
     // Scroll: only invalidates; the frame reads scrollY once. The canvas's own rect is re-measured here,
     // outside the frame loop, for the pointer's uv.
@@ -979,6 +1150,8 @@ class EffectMount implements ContextClient, EffectHandle {
     this.targets.clear();
     this.vao = null;
     this.noiseTexture = null;
+    this.emptyTexture = null;
+    this.preGl.clear();
     this.fence = null;
     if (this.fenceTimer !== null) clearTimeout(this.fenceTimer);
     this.fenceTimer = null;
@@ -997,6 +1170,8 @@ class EffectMount implements ContextClient, EffectHandle {
       if (this.pending) this.releasePlan(this.pending);
       this.disposeTargets();
       if (this.fence) gl.deleteSync(this.fence.sync);
+      for (const tex of this.preGl.values()) gl.deleteTexture(tex);
+      if (this.emptyTexture) gl.deleteTexture(this.emptyTexture);
     }
     if (gl) programs.forget(gl);
     this.dropGLState();
@@ -1045,6 +1220,7 @@ class EffectMount implements ContextClient, EffectHandle {
   private setState(state: CanvasState): void {
     this._state = state;
     this.host.dataset.state = state;
+    this.markLive();
     if (this.canvas && state !== "live" && state !== "still" && state !== "paused") this.canvas.style.opacity = "0";
     this.notify();
   }

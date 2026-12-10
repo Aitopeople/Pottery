@@ -1,0 +1,65 @@
+{
+  "name": "shape-capsule",
+  "title": "Shape: capsule",
+  "description": "A thick segment with round ends as a signed distance: pills, strokes, a bar that grows",
+  "i18n": {
+    "ko": {
+      "title": "도형: 캡슐",
+      "description": "부호 거리로 그린 끝이 둥근 두꺼운 선분. 알약, 획, 자라는 막대"
+    }
+  },
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "shape-capsule.ts",
+      "target": "effects/shape-capsule.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "shape-capsule.stories.tsx",
+      "target": "effects/shape-capsule.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "shape",
+      "tier": "T1",
+      "passes": 1,
+      "mood": [
+        "geometric",
+        "mask"
+      ],
+      "bindable": {
+        "from": [
+          "pointer",
+          "scroll",
+          "intro"
+        ],
+        "to": [
+          "pointer",
+          "scroll",
+          "intro"
+        ],
+        "radius": [
+          "scroll",
+          "intro"
+        ],
+        "smooth": [
+          "scroll",
+          "intro"
+        ]
+      },
+      "uses": [
+        "sdf.capsule",
+        "sdf.smin"
+      ]
+    }
+  }
+}

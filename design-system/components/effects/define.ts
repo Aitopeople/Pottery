@@ -127,7 +127,9 @@ type CheckMax<V extends readonly unknown[], S> = S extends { max: infer Max exte
     : V;
 
 /** What a prop accepts before the literal checks. */
-export type PropInput<S> = S extends { type: "number" | "int" }
+export type PropInput<S> = S extends { type: "shape" }
+  ? string
+  : S extends { type: "number" | "int" }
   ? number | AllowedBinding<S>
   : S extends { type: "boolean" }
     ? boolean
@@ -144,7 +146,9 @@ export type PropInput<S> = S extends { type: "number" | "int" }
               : never;
 
 /** The value a prop has once bindings are resolved, as `cpu` sees it. */
-export type PropValue<S> = S extends { type: "number" | "int" }
+export type PropValue<S> = S extends { type: "shape" }
+  ? string | undefined
+  : S extends { type: "number" | "int" }
   ? number
   : S extends { type: "boolean" }
     ? boolean
@@ -218,7 +222,7 @@ export type EffectSpecFor<P extends PropsSpec, X extends Readonly<Record<string,
 > & {
   props?: P;
   extra?: X;
-  cpu?: (props: { [K in keyof P]: PropValue<P[K]> }, frame: FrameInfo) => { [K in keyof X]?: unknown };
+  cpu?: (props: { [K in keyof P]: PropValue<P[K]> }, frame: FrameInfo, state: Record<string, unknown>) => { [K in keyof X]?: unknown };
 };
 
 // ---------------------------------------------------------------------------------------------------------
@@ -270,6 +274,9 @@ function checkProp(name: string, prop: string, spec: PropSpec): void {
     case "vec2":
       if (!Array.isArray(spec.default) || spec.default.length !== 2) throw specError(name, `prop "${prop}": default must be [x, y]`);
       break;
+    case "shape":
+      if (spec.default !== undefined) throw specError(name, `prop "${prop}": a shape prop has no default; it names a shape layer`);
+      break;
     case "color":
       if (!TOKEN.test(spec.default)) throw specError(name, `prop "${prop}": colors are token variables like --color-primary`);
       break;
@@ -313,7 +320,13 @@ export function defineEffect<const P extends PropsSpec = {}, const X extends Rea
     if (!EXTRA_TYPES.has(xs.type)) throw specError(name, `extra "${x}": unknown type "${xs.type}"`);
     if (xs.type.endsWith("[]") && !(Number.isInteger(xs.size) && xs.size! >= 1)) throw specError(name, `extra "${x}": an array needs a size`);
   }
-  if (Object.keys(extra).length && !spec.cpu) throw specError(name, "extra uniforms need a cpu step to fill them");
+  if (Object.keys(extra).length && !spec.cpu && !spec.preprocess) throw specError(name, "extra uniforms need a cpu or preprocess step to fill them");
+  if (spec.preprocess) {
+    if (typeof spec.preprocess.measure !== "function") throw specError(name, "preprocess needs a measure function");
+    for (const t of spec.preprocess.textures) if (!IDENT.test(t)) throw specError(name, `preprocess texture "${t}": names are camelCase letters and digits`);
+    if (spec.preprocess.textures.length && typeof spec.preprocess.make !== "function") throw specError(name, "preprocess textures need a make function");
+  }
+
   if (spec.firstFrameOffset !== undefined && !(spec.firstFrameOffset >= 0)) throw specError(name, "firstFrameOffset must be ≥ 0");
   if (spec.still && !(spec.still.frame >= 0)) throw specError(name, "still.frame must be ≥ 0 (ms)");
   const def = {

@@ -94,13 +94,14 @@ export const MeshGradient = layer(meshGradient);
 
 | Field | Rule |
 | --- | --- |
-| `props` types | `number`, `int`, `boolean`, `enum` (`options`), `vec2`, `color` (one token variable), `colors` (token variables, `min`/`max`), `ramp` (stops of `{ color, at }`) |
+| `props` types | `number`, `int`, `boolean`, `enum` (`options`), `vec2`, `color` (one token variable), `colors` (token variables, `min`/`max`), `ramp` (stops of `{ color, at }`), `shape` (another shape layer's id, below) |
 | `range` | Required on `number` and `int`. Values outside it are type errors in the layer component and clamped at runtime |
 | `compileTime: true` | The value is part of the shader's source (a style choice, a count that changes the loop's shape). Changing it recompiles |
 | `recompile: { crosses: x }` | Recompile only when the value crosses `x` (a feature that is off at 0). Not allowed on a prop that has a binding |
 | `bindable` | Which bindings the prop accepts (`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`). Default: none |
 | `uses` | The standard chunks the GLSL may call. Nothing else is included |
-| `cpu` / `extra` | Values that are the same for every pixel are computed on the CPU once per frame and sent as `x_<name>` |
+| `cpu` / `extra` | Values that are the same for every pixel are computed on the CPU once per frame and sent as `x_<name>`. `cpu(props, frame, state)`: `state` is an object kept for the layer while it is mounted (a pointer trail keeps its points there) |
+| `preprocess` | CPU work done once, outside the frame loop, and cached page-wide: text or an SVG turned into a field texture (below) |
 | `glsl` | One function named `effect` with the kind's signature, plus helpers. The compiler prefixes every name with the layer's position (`l3_`), so two layers of the same effect never clash and canvases of the same structure share a program. Standard chunk names are not prefixed; they are unique across the chunks |
 
 The compiler rejects: an include outside `uses`, a call to a standard function its `uses` do not list, a loop
@@ -109,6 +110,39 @@ multiply), `noise.warp1` or `noise.warp2` in a T0 or T1 effect, a `fract(sin(...
 anything but the kind's declared inputs, and more than 16 KB of uniforms. A color literal other than black,
 white and transparent is a warning in `Plan.warnings`. A still that renders differently twice is caught by
 verify, which renders.
+
+### Shape props
+
+A prop of `type: "shape"` takes the id of a shape layer in the same canvas (it has no default). The GLSL calls
+`p_<name>(c)` for that shape's signed distance in CSS px (1e5 when none is named) and `p_<name>_edge(c)` for its
+edge gradient, 0 on the outline rising to 1 deep inside (−1 when the shape has none). A shape gives an edge
+gradient by defining `float edge(Ctx c)` beside `effect`. The compiler brings the named shape's code into every
+pass that reads it, even when the shape is hidden, and rejects a name that is not a shape, a shape with a
+transform, a layer naming itself and a loop of names. The name is part of the shader's structure: changing it
+recompiles. Materials read their outline this way (`<Neon shape="title" />`); shapes combine through one
+(`<ShapeCircle with="other" smooth={40} />`).
+
+### Preprocess
+
+```ts
+preprocess: {
+  textures: ["field"],                                  // sampled as t_field with texture or texelFetch
+  measure({ layer, props, container }) {                // cheap: at mount, on resize, when fonts load
+    return { key, extra: { frame }, element, data };    // extra → x_<name>; element gets data-effect-live
+  },
+  async make({ layer, props, container }, measured) {   // once per key, cached page-wide (8 keys)
+    return { field: { width, height, data } };          // RGBA8, bottom row first
+  },
+}
+```
+
+A preprocess texture is plain RGBA8 without mipmaps; until `make` resolves it reads as `(1, 0, 0, 0)` (far
+outside, for a distance in R), and a still waits for it. While the canvas draws from a texture, `measure`'s
+`element` carries `data-effect-live`, so the page can hide its own copy of the text or logo only then
+(`data-effect-live:opacity-0`, which keeps it selectable and in the accessibility tree). `runtime/preprocess.ts` holds the helpers: `findAnchor` (the element marked
+`data-effect-anchor="<layer id>"`), `rasterText`, `rasterSvg` (inline or same-origin only, nothing fetched),
+`fieldTexture` / `fieldTextureAsync` (R signed distance ±range px with 0.5 on the edge, G a Poisson edge gradient,
+B coverage) and `anchorPreprocess` (a shape placed on an element's box).
 
 ## Layer kinds
 
@@ -353,7 +387,7 @@ interface PassSpec {
   fragment: string;                      // complete GLSL ES 3.00 source
   scale: 1 | 0.5 | 0.35;                 // of the canvas's render size
   target: "screen" | { format: "rgba16f" | "rgba8"; mipmaps: boolean };
-  inputs: { sampler: string; from: string }[];   // from: a pass id, or "prev:<pass id>" for history
+  inputs: { sampler: string; from: string }[];   // from: a pass id, "prev:<pass id>" (history), "pre:<layer>:<texture>"
   block: { name: "U"; byteSize: number; fields: UniformField[] };  // std140 layout
   cacheable: boolean;                    // below every animated layer: render once and reuse
 }

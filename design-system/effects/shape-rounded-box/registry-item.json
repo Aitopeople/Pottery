@@ -1,0 +1,64 @@
+{
+  "name": "shape-rounded-box",
+  "title": "Shape: rounded box",
+  "description": "A rectangle with rounded corners as a signed distance: card and window masks, frames",
+  "i18n": {
+    "ko": {
+      "title": "도형: 둥근 상자",
+      "description": "부호 거리로 그린 모서리가 둥근 사각형. 카드·창 마스크, 프레임"
+    }
+  },
+  "registryDependencies": [
+    "effects"
+  ],
+  "files": [
+    {
+      "path": "shape-rounded-box.ts",
+      "target": "effects/shape-rounded-box.ts",
+      "type": "registry:ui"
+    },
+    {
+      "path": "shape-rounded-box.stories.tsx",
+      "target": "effects/shape-rounded-box.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "effect": {
+      "kind": "shape",
+      "tier": "T1",
+      "passes": 1,
+      "mood": [
+        "geometric",
+        "mask"
+      ],
+      "bindable": {
+        "center": [
+          "pointer",
+          "scroll",
+          "intro"
+        ],
+        "size": [
+          "scroll",
+          "intro"
+        ],
+        "radius": [
+          "scroll",
+          "intro"
+        ],
+        "smooth": [
+          "scroll",
+          "intro"
+        ]
+      },
+      "uses": [
+        "sdf.roundedBox",
+        "sdf.smin"
+      ]
+    }
+  }
+}
