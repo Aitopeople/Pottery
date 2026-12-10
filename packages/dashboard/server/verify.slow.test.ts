@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { setLocale } from "@ptry/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runFlow, runVerify, SETTLE } from "./verify.js";
+import { readTransitions, transitionContext, type TransitionRecord, WATCH_TRANSITIONS } from "./view-transition.js";
 
 // Slow: starts the example's dev server and Chromium, and renders a story under every condition.
 // `pnpm test:slow` and CI run it; `pnpm test` does not.
@@ -157,6 +158,90 @@ describe.runIf(chromiumInstalled())("a flow's pointer step", () => {
     await load();
     expect(await runFlow(page, [{ pointer: { to: { role: "article", name: "Pro plan" } } }], true)).toBeNull();
     expect((await seen()).moves).toBe(0);
+  });
+});
+
+describe.runIf(chromiumInstalled())("view transitions", () => {
+  // Two "pages" swapped by a button, which goes with the old one. The new page fades in and rises; a named card stays put.
+  const PAGE = (o: { rise?: string; focus?: boolean; clash?: boolean } = {}) => `<style>
+      :root { --transition-duration-slow: 300ms; }
+      @keyframes rise { from { opacity: 0; translate: 0 ${o.rise ?? "24px"}; } }
+      ::view-transition-new(root) { animation: 200ms ease-out both rise; }
+      .card { view-transition-name: card; position: absolute; left: 20px; top: 120px; width: 100px; height: 60px; background: teal; }
+      ${o.clash ? ".twin { view-transition-name: card; }" : ""}
+    </style><body><h1 tabindex="-1">Overview</h1><button>Orders</button><div class="card"></div><div class="twin"></div>
+    <script>{
+      document.querySelector("button").addEventListener("click", (e) => {
+        const button = e.currentTarget;
+        document.startViewTransition(() => { document.querySelector("h1").textContent = "Orders"; button.remove(); ${o.focus === false ? "" : 'document.querySelector("h1").focus();'} });
+      });
+    }</script></body>`;
+  let browser: import("playwright").Browser;
+  beforeAll(async () => {
+    const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
+    browser = await chromium.launch();
+  });
+  afterAll(() => browser?.close());
+  const open = async (html: string, options: { reducedMotion?: "reduce"; hold?: boolean } = {}) => {
+    const context = await browser.newContext({ viewport: { width: 800, height: 600 }, reducedMotion: options.reducedMotion ?? "no-preference" });
+    await context.addInitScript(WATCH_TRANSITIONS);
+    if (options.hold) await context.addInitScript("window.__POTTERY_VT_HOLD__ = true;");
+    const page = await context.newPage();
+    // By navigation, as verify opens a page: init scripts run before the page's own.
+    await page.route("http://fixture.test/", (route) => route.fulfill({ contentType: "text/html", body: html }));
+    await page.goto("http://fixture.test/");
+    return page;
+  };
+  const pseudos = (records: TransitionRecord[], pick: (a: TransitionRecord["animations"][number]) => boolean) => [...new Set(records.flatMap((r) => r.animations.filter(pick).map((a) => a.pseudo)))].sort();
+
+  it("records each transition's animations, which of them move, how long they run, and where focus ends up", { timeout: 60_000 }, async () => {
+    const page = await open(PAGE());
+    expect(await readTransitions(page)).toEqual([]);
+    await page.getByRole("button", { name: "Orders" }).click();
+    const records = await readTransitions(page);
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ ready: true, done: true, error: null });
+    // The new page rises (translate), the groups stay where they are, the old page only fades.
+    expect(pseudos(records, (a) => a.moves)).toEqual(["::view-transition-new(root)"]);
+    expect(pseudos(records, () => true)).toEqual(expect.arrayContaining(["::view-transition-group(card)", "::view-transition-group(root)", "::view-transition-new(root)", "::view-transition-old(root)"]));
+    expect(Math.max(...records[0].animations.map((a) => a.endMs))).toBe(250);
+    expect(records[0].animations.find((a) => a.pseudo === "::view-transition-new(root)")!.endMs).toBe(200);
+    expect(await transitionContext(page)).toEqual({ reduced: false, slowMs: 300, focus: null });
+  });
+
+  it("sees an offset of 0 as no movement, reduced motion from the system or the page, and focus left on the body", { timeout: 60_000 }, async () => {
+    const still = await open(PAGE({ rise: "0px", focus: false }), { reducedMotion: "reduce" });
+    await still.getByRole("button", { name: "Orders" }).click();
+    expect(pseudos(await readTransitions(still), (a) => a.moves)).toEqual([]);
+    expect(await transitionContext(still)).toEqual({ reduced: true, slowMs: 300, focus: "body" });
+    const attr = await open(PAGE());
+    await attr.evaluate(() => document.documentElement.setAttribute("data-motion", "reduce"));
+    expect((await transitionContext(attr)).reduced).toBe(true);
+  });
+
+  it("records a transition the browser refuses for a name used twice", { timeout: 60_000 }, async () => {
+    const page = await open(PAGE({ clash: true }));
+    await page.getByRole("button", { name: "Orders" }).click();
+    const [record] = await readTransitions(page);
+    expect(record).toMatchObject({ ready: false, done: true });
+    expect(record.error!.name).toBe("InvalidStateError");
+  });
+
+  it("holds a transition part-way for a still, and lets it go", { timeout: 60_000 }, async () => {
+    const page = await open(PAGE(), { hold: true });
+    await page.getByRole("button", { name: "Orders" }).click();
+    await page.waitForFunction("!!window.__POTTERY_VT_HELD__");
+    await page.evaluate("window.__POTTERY_VT_HELD__.seek(0.5)");
+    const opacity = () => page.evaluate(() => Number(getComputedStyle(document.documentElement, "::view-transition-new(root)").opacity));
+    const half = await opacity();
+    expect(half).toBeGreaterThan(0.2);
+    expect(half).toBeLessThan(1);
+    // Held: a quarter of a second later it has not moved on.
+    await page.waitForTimeout(250);
+    expect(await opacity()).toBe(half);
+    expect((await page.evaluate<TransitionRecord[]>("window.__POTTERY_VT__"))[0].done).toBe(false);
+    await page.evaluate("window.__POTTERY_VT_HELD__.release()");
+    expect((await readTransitions(page))[0].done).toBe(true);
   });
 });
 

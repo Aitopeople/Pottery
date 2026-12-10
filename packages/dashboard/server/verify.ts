@@ -40,6 +40,7 @@ import {
 import { encodePng } from "./png.js";
 import { t } from "./messages.js";
 import { listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
+import { readTransitions, transitionContext, transitionFindings, WATCH_TRANSITIONS } from "./view-transition.js";
 
 /**
  * `pottery verify`: render stories and pages in a real browser under the design system's device matrix
@@ -98,7 +99,9 @@ export interface VerifyFinding {
     | "effect-not-blank"
     | "text-over-effect"
     | "text-in-effect"
-    | "no-third-party";
+    | "no-third-party"
+    // A flow that starts a view transition (view-transition.ts):
+    | "view-transition";
   severity: "error" | "warn";
   message: string;
   /** axe rule id. */
@@ -711,6 +714,7 @@ async function contextFor(browser: PwBrowser, condition: Condition): Promise<PwC
   if (condition.gpu === "none") await context.addInitScript(NO_GPU);
   if (condition.motion === "attr") await context.addInitScript(MOTION_ATTR);
   await context.addInitScript(WATCH_STATES);
+  await context.addInitScript(WATCH_TRANSITIONS);
   return context;
 }
 
@@ -766,6 +770,9 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     const stuck = await playFlow(page);
     if (stuck) findings.push(stuck);
     await page.evaluate(SETTLE);
+    // View transitions the flow started: read once they are over, with where focus then is.
+    const transitions = await readTransitions(page);
+    if (transitions.length) findings.push(...transitionFindings(transitions, await transitionContext(page)));
     const failed = await page.evaluate<string | null>(`(() => { const el = document.querySelector("[data-pottery-error]"); return el ? el.textContent.split("\\n")[0].slice(0, 300) : null; })()`);
     if (failed) findings.push({ kind: "render", severity: "error", message: failed });
     const overflow = await page.evaluate<{ scrollWidth: number; width: number; nodes: string[] } | null>(OVERFLOW);
