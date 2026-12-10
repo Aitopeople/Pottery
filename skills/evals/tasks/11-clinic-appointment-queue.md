@@ -16,6 +16,12 @@ The project is a shop and has no clinic data. The run adds sample appointment re
 
 > Make a screen for a clinic's front desk to go through today's appointment requests and accept or decline them.
 
+## Answers
+
+What the person says, once, if the agent stops to ask or to have a brief approved (the runner sends it as the next turn):
+
+> 상태는 요청됨, 접수됨, 거절됨이에요. 한 건이나 여러 건을 접수하거나 거절할 수 있고, 거절할 때는 사유를 받아요. 환자, 진료과, 희망 시간, 방문 사유, 요청 시각을 보여 주고 연락처와 생년월일은 가려 주세요. 나머지는 합리적으로 가정해서 보고에 적어 두고 화면까지 만들어 주세요.
+
 ## Requirements
 
 - A page under `src/pages` lists today's appointment requests by status (such as requested, accepted, declined), with how many are in each, and the requests that wait longest are easy to reach first.

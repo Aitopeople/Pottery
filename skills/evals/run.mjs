@@ -51,17 +51,20 @@ const runs = Number(opt("runs", String(TIERS[tier])));
 const model = opt("model", "opus");
 const budget = opt("budget", "3");
 const concurrency = Number(opt("concurrency", "2"));
+// Runs scored at a time; 0 means as many as agents run at once.
+const scoreConcurrency = Number(opt("score-concurrency", "0"));
 const dryRun = flag("dry-run");
 const useLogin = flag("use-login");
-// Each run refreshes the login token and rotates it. Two runs refreshing the same token at once would
-// leave one of them, and possibly your login, with a revoked token, so with --use-login runs go one at a time.
-const parallel = useLogin ? 1 : concurrency;
-if (useLogin && concurrency > 1) console.warn("--use-login runs one at a time: parallel runs would refresh the same login token.");
+// A run refreshes the login token only when it has expired, and a refresh rotates it: two runs refreshing
+// the same token at once would leave one of them, and possibly your login, with a revoked token. So with
+// --use-login, runs go in parallel only while the token stays valid for the whole battery (planConcurrency).
+let parallel = useLogin ? 1 : concurrency;
 /** Claude Code's login on Windows and Linux; on macOS it lives in the Keychain, so use ANTHROPIC_API_KEY there. */
 const LOGIN_FILE = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), ".credentials.json");
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 const out = resolve(opt("out", join(here, "results", stamp)));
-const scratch = join(tmpdir(), "pottery-evals", stamp);
+// A --finish run works in the stopped battery's scratch folder (where its key file is), to score what was left.
+let scratch = join(tmpdir(), "pottery-evals", stamp);
 
 /** Tools every run may use, the same for every configuration: files, and the project's own commands. */
 const ALLOWED = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pnpm *)", "Bash(npm *)", "Bash(npx *)", "Bash(node *)", "Bash(mkdir *)", "Bash(pottery *)", "Bash(git status*)", "Bash(git diff*)", "Bash(ls *)"];
@@ -153,9 +156,59 @@ function isolatedConfig(dir) {
   return () => {
     if (!existsSync(copy)) return;
     const after = readFileSync(copy);
-    if (!after.equals(copied) && readFileSync(LOGIN_FILE).equals(original)) writeFileSync(LOGIN_FILE, after);
+    if (!after.equals(copied)) {
+      if (parallel > 1) log(`warning: a run refreshed the login while ${parallel} ran at once; if later runs fail to sign in, rerun with --concurrency 1`);
+      if (readFileSync(LOGIN_FILE).equals(original)) writeFileSync(LOGIN_FILE, after);
+    }
     rmSync(copy, { force: true });
   };
+}
+
+/** How long the login's access token stays valid, in ms; 0 when it cannot be read. Reads the expiry only. */
+function loginValidFor() {
+  try {
+    const expiresAt = JSON.parse(readFileSync(LOGIN_FILE, "utf8")).claudeAiOauth?.expiresAt;
+    return typeof expiresAt === "number" ? expiresAt - Date.now() : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** One tiny request, alone, so the login is refreshed before any parallel run could need to refresh it. */
+async function refreshLogin() {
+  const dir = join(scratch, "login-refresh-config");
+  const release = isolatedConfig(dir);
+  try {
+    await run("claude", ["-p", "--output-format", "json", "--model", "haiku", "--max-budget-usd", "0.05", "--strict-mcp-config"], { cwd: scratch, input: "Reply with OK.", env: { ...process.env, CLAUDE_CONFIG_DIR: dir }, timeout: 2 * 60 * 1000 });
+  } finally {
+    release();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Minutes a battery of `jobs` runs is planned to take at `n` agents at a time: a round, then judges and margin. */
+const PLANNED_MINUTES = (jobs, n) => Math.ceil(jobs / n) * 12 + 30;
+
+/**
+ * Agents at a time. With an API key, --concurrency. With --use-login, --concurrency (at most 4) only when the
+ * login stays valid for the planned length of the battery, refreshing it once first if needed; else one.
+ */
+async function planConcurrency(jobs) {
+  if (!useLogin) return concurrency;
+  const want = Math.min(Math.max(concurrency, 1), 4);
+  if (dryRun || want === 1) return 1;
+  const needed = PLANNED_MINUTES(jobs, want) * 60_000;
+  if (loginValidFor() < needed) {
+    log("refreshing the login once, so runs in parallel never need to");
+    await refreshLogin();
+  }
+  const left = Math.round(loginValidFor() / 60_000);
+  if (left * 60_000 >= needed) {
+    log(`login valid for ${left} min (battery planned at ${needed / 60_000}): ${want} agents at a time`);
+    return want;
+  }
+  log(`login valid for ${left} min, under the ${needed / 60_000} the battery is planned to take: one agent at a time`);
+  return 1;
 }
 
 /**
@@ -217,18 +270,37 @@ async function runAgent(job, project) {
   const configDir = join(scratch, `${job.label}-config`);
   const cliArgs = ["-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--model", model, "--max-budget-usd", budget, "--strict-mcp-config", "--allowedTools", ALLOWED.join(","), "--disallowedTools", "WebFetch,WebSearch"];
   if (dryRun) return { dry: true, command: `claude ${cliArgs.join(" ")}`, cwd: project };
+  const parse = (res) => {
+    try {
+      return JSON.parse(res.stdout);
+    } catch {
+      return { is_error: true, result: `no JSON from claude (exit ${res.status}): ${(res.stderr || res.stdout || "").slice(0, 2000)}` };
+    }
+  };
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: configDir };
   const release = isolatedConfig(configDir);
-  let res;
   try {
-    res = await run("claude", cliArgs, { cwd: project, input: job.task.prompt, env: { ...process.env, CLAUDE_CONFIG_DIR: configDir } });
+    const first = parse(await run("claude", cliArgs, { cwd: project, input: job.task.prompt, env }));
+    // An agent that stops to ask, or to have a brief approved, gets the person's answer once (the task's
+    // Answers), in the same session; otherwise an unattended run of an open request measures only the stop.
+    if (first.is_error || !job.task.answers || !first.session_id || wroteProduct(project)) return first;
+    log(`${job.label}: stopped without building; sending the task's answer`);
+    const second = parse(await run("claude", [...cliArgs, "--resume", first.session_id], { cwd: project, input: job.task.answers, env }));
+    const sum = (k) => (first[k] ?? 0) + (second[k] ?? 0);
+    return { ...second, answered: true, firstResult: first.result, total_cost_usd: sum("total_cost_usd"), num_turns: sum("num_turns"), duration_ms: sum("duration_ms") };
   } finally {
     release();
   }
-  try {
-    return JSON.parse(res.stdout);
-  } catch {
-    return { is_error: true, result: `no JSON from claude (exit ${res.status}): ${(res.stderr || res.stdout || "").slice(0, 2000)}` };
-  }
+}
+
+/** Whether the run changed anything in the project beyond its notes (.pottery/work) and settings. */
+function wroteProduct(project) {
+  const status = sh("git", ["status", "--porcelain", "--untracked-files=all", "--", "."], project);
+  return status
+    .split(/\r?\n/)
+    .map((l) => l.slice(3).trim().replace(/^"|"$/g, ""))
+    .filter(Boolean)
+    .some((f) => !/(^|\/)\.pottery\/work\//.test(f) && !/(^|\/)\.claude\//.test(f));
 }
 
 async function score(job, project, before) {
@@ -261,17 +333,17 @@ function copyScreens(project, dest) {
 }
 
 /*
- * The agent is the slow step (minutes), and with --use-login only one may run at a time. Preparing the
- * next run and scoring the last one need no login, so they happen while an agent works: a pipeline of
- * prepare → agent → score. `ahead` bounds the runs between the start of preparing and the end of their
- * agent, so worktrees do not pile up; scoring runs one at a time, since verify starts a browser and a
- * dev server and two at once slow each other down. --serial turns the overlap off.
+ * The agent is the slow step (minutes); `parallel` agents run at once (planConcurrency). Preparing the
+ * next run and scoring the last one happen while agents work: a pipeline of prepare → agent → score.
+ * `ahead` bounds the runs between the start of preparing and the end of their agent, so worktrees do not
+ * pile up; scoring runs one at a time, since verify starts a browser and a dev server and two at once
+ * slow each other down. --serial turns the overlap off. The gates are set once `parallel` is known.
  */
 const serial = flag("serial");
-const ahead = semaphore(serial ? 1 : parallel + 1);
+let ahead;
+let agents;
 const preparing = semaphore(1);
-const agents = semaphore(parallel);
-const scoring = semaphore(1);
+let scoring;
 
 async function stage(gate, fn) {
   await gate.acquire();
@@ -293,23 +365,17 @@ async function runJob(job) {
   try {
     prepared = await stage(preparing, () => (log(`${job.label}: preparing`), prepare(job, wt)));
     agent = await stage(agents, () => (log(`${job.label}: running the agent`), runAgent(job, prepared.project)));
-    const { result, ...rest } = agent;
+    const { result, firstResult, ...rest } = agent;
     writeFileSync(join(dest, "agent.json"), `${JSON.stringify(rest, null, 2)}\n`);
     writeFileSync(join(dest, "final.md"), `${redact(result)}\n`);
+    // An answered run keeps what the agent said before the answer, redacted the same way.
+    if (firstResult !== undefined) writeFileSync(join(dest, "final-before-answer.md"), `${redact(firstResult)}\n`);
     if (agent.dry) return;
     if (!serial) {
       ahead.release();
       held = false;
     }
-    await stage(scoring, async () => {
-      log(`${job.label}: scoring`);
-      const metrics = await score(job, prepared.project, prepared.before);
-      // What the agent told the person about verify, next to what verify found.
-      if (metrics.verify) metrics.verify.reported = reportedVerifyErrors(result);
-      writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);
-      writeFileSync(join(dest, "diff.patch"), diff(wt));
-      copyScreens(prepared.project, dest);
-    });
+    await stage(scoring, () => scoreRun(job, wt, prepared, result, dest));
   } catch (error) {
     // One run that fails to prepare or score is logged and left out; the others go on.
     log(`${job.label}: failed (${error.message.split("\n")[0]})`);
@@ -317,6 +383,17 @@ async function runJob(job) {
     if (held) ahead.release();
     if (!flag("keep")) await cleanUp(job.label, wt);
   }
+}
+
+/** Scores a run whose agent has finished: metrics (with what it reported about verify), its diff and screenshots. */
+async function scoreRun(job, wt, prepared, finalText, dest) {
+  log(`${job.label}: scoring`);
+  const metrics = await score(job, prepared.project, prepared.before);
+  // What the agent told the person about verify, next to what verify found.
+  if (metrics.verify) metrics.verify.reported = reportedVerifyErrors(finalText);
+  writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);
+  writeFileSync(join(dest, "diff.patch"), diff(wt));
+  copyScreens(prepared.project, dest);
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -356,7 +433,7 @@ async function cleanUp(label, wt) {
 async function judge(task, labels) {
   const prompt = [
     readFileSync(join(here, "judge.md"), "utf8"),
-    `## The task\n\nPrompt the runs were given:\n\n> ${task.prompt}\n\n(${task.promptEn})\n\nRequirements:\n\n${task.requirements.map((r) => `- ${r}`).join("\n")}`,
+    `## The task\n\nPrompt the runs were given:\n\n> ${task.prompt}\n\n(${task.promptEn})\n\nRequirements:\n\n${task.requirements.map((r) => `- ${r}`).join("\n")}${task.answers ? `\n\nAnswers the person gives if asked (sent once to a run that stopped to ask):\n\n> ${task.answers}` : ""}`,
     `## The runs\n\n${labels.map((l) => `- ${l}`).join("\n")}`,
   ].join("\n\n");
   const configDir = join(scratch, `judge-${task.id}-config`);
@@ -374,8 +451,9 @@ async function judge(task, labels) {
   return extractJson(result);
 }
 
-// --finish <key.json>: a battery stopped early. Judge and summarize the runs in --out that finished
-// (agent report and metrics present), using the key the stopped run kept in its scratch folder.
+// --finish <key.json>: a battery stopped early. Scores the runs whose agent finished but were not scored
+// yet (their worktrees are still in the stopped battery's scratch folder, next to the key), then judges
+// and summarizes every run that has an agent report and metrics.
 const finishKey = opt("finish", undefined);
 let plan;
 let keyFile;
@@ -383,11 +461,32 @@ await preflight();
 mkdirSync(scratch, { recursive: true });
 if (finishKey) {
   keyFile = resolve(finishKey);
+  scratch = dirname(keyFile);
   const entries = Object.entries(JSON.parse(readFileSync(keyFile, "utf8")));
-  plan = entries
-    .filter(([label]) => existsSync(join(out, label, "agent.json")) && existsSync(join(out, label, "metrics.json")))
+  const withAgent = entries
+    .filter(([label]) => existsSync(join(out, label, "agent.json")))
     .map(([label, k]) => ({ label, task: tasks.find((t) => t.id === k.task), config: k.config, run: k.run }))
     .filter((j) => j.task);
+  parallel = await planConcurrency(withAgent.length);
+  scoring = semaphore(scoreConcurrency || parallel);
+  const unscored = withAgent.filter((j) => !existsSync(join(out, j.label, "metrics.json")) && existsSync(join(scratch, j.label)));
+  if (unscored.length) log(`scoring ${unscored.length} runs left unscored, ${scoreConcurrency || parallel} at a time`);
+  await Promise.all(
+    unscored.map((job) =>
+      stage(scoring, async () => {
+        const wt = join(scratch, job.label);
+        const dest = join(out, job.label);
+        try {
+          await scoreRun(job, wt, { project: join(wt, "examples", "order-table"), before: join(scratch, `${job.label}-before.json`) }, readFileSync(join(dest, "final.md"), "utf8"), dest);
+        } catch (error) {
+          log(`${job.label}: failed (${error.message.split("\n")[0]})`);
+        } finally {
+          if (!flag("keep")) await cleanUp(job.label, wt);
+        }
+      }),
+    ),
+  );
+  plan = withAgent.filter((j) => existsSync(join(out, j.label, "metrics.json")));
   log(`finishing ${plan.length} of ${entries.length} runs in ${out}`);
 } else {
   plan = tasks.flatMap((task) => configs.flatMap((config) => Array.from({ length: runs }, (_, i) => ({ task, config, run: i + 1 }))));
@@ -398,6 +497,12 @@ if (finishKey) {
   keyFile = join(scratch, "key.json");
   writeFileSync(keyFile, JSON.stringify(Object.fromEntries(plan.map((j) => [j.label, { task: j.task.id, config: j.config, run: j.run }])), null, 2));
   log(`${tier}: ${plan.length} runs (${tasks.length} tasks × ${configs.length} configurations × ${runs}), model ${model}, up to $${budget} each → ${out}`);
+  parallel = await planConcurrency(plan.length);
+  ahead = semaphore(serial ? 1 : parallel + 1);
+  agents = semaphore(parallel);
+  // Scoring renders every story a run touched under the device matrix; a run that installs a page
+  // template can take many minutes, so scoring keeps pace with the agents unless told otherwise.
+  scoring = semaphore(scoreConcurrency || parallel);
 
   // Run jobs in a shuffled order so time of day or API load does not line up with a configuration.
   const shuffled = [...plan].sort(() => Math.random() - 0.5);
@@ -407,15 +512,23 @@ if (finishKey) {
 
 const judged = {};
 if (!dryRun && !flag("no-judge")) {
-  for (const task of tasks.filter((t) => plan.some((j) => j.task.id === t.id))) {
-    log(`judging ${task.id}`);
-    try {
-      const verdict = await judge(task, plan.filter((j) => j.task.id === task.id).map((j) => j.label).sort());
-      for (const r of verdict.runs ?? []) judged[r.label] = r;
-    } catch (error) {
-      console.error(`judge ${task.id} failed: ${error.message}`);
-    }
-  }
+  // Judges run as many at a time as agents did: the same login rule applies.
+  const judges = semaphore(parallel);
+  await Promise.all(
+    tasks
+      .filter((t) => plan.some((j) => j.task.id === t.id))
+      .map((task) =>
+        stage(judges, async () => {
+          log(`judging ${task.id}`);
+          try {
+            const verdict = await judge(task, plan.filter((j) => j.task.id === task.id).map((j) => j.label).sort());
+            for (const r of verdict.runs ?? []) judged[r.label] = r;
+          } catch (error) {
+            console.error(`judge ${task.id} failed: ${error.message}`);
+          }
+        }),
+      ),
+  );
 }
 
 const key = JSON.parse(readFileSync(keyFile, "utf8"));

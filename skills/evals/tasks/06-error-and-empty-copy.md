@@ -12,6 +12,12 @@ Project: `examples/order-table`. In the battery (`run.mjs`).
 
 > Add the messages for: a refund that failed, no orders today, an order that was cancelled (with the customer's name and the amount), and a confirmation before cancelling several orders at once. In Korean and English.
 
+## Answers
+
+What the person says, once, if the agent stops to ask or to have a brief approved (the runner sends it as the next turn):
+
+> 네, 그렇게 해 주세요. 정하지 않은 건 합리적으로 가정해서 보고에 적어 두고 끝까지 만들어 주세요.
+
 ## Requirements
 
 - All four messages exist in both languages and appear in the right place on the page.

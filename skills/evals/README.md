@@ -22,14 +22,14 @@ The method follows Astryx's vibe tests ([the post](https://github.com/meta/astry
 
 You need:
 
-- A way to sign in, since an empty config folder has no login: `ANTHROPIC_API_KEY` in the environment, or `--use-login`, which copies your Claude Code login file (`~/.claude/.credentials.json`, and nothing else) into each run's config folder for the run's length and deletes it after. With `--use-login`, usage counts against your plan, runs go one at a time (each run refreshes the login token, and two at once could revoke it), and a refreshed token is written back to your login. macOS keeps the login in the Keychain, so use the key there
+- A way to sign in, since an empty config folder has no login: `ANTHROPIC_API_KEY` in the environment, or `--use-login`, which copies your Claude Code login file (`~/.claude/.credentials.json`, and nothing else) into each run's config folder for the run's length and deletes it after. With `--use-login`, usage counts against your plan and a refreshed token is written back to your login. A run refreshes the token only once it has expired, and two refreshes at once could revoke it, so runs go in parallel (`--concurrency`, at most 4) only while the token stays valid for the battery's planned length: the runner refreshes it once with a tiny request first if needed, and falls back to one at a time when the token would not last. macOS keeps the login in the Keychain, so use the key there
 - Chromium for Playwright (`pnpm exec playwright install chromium`)
 - `claude` on the PATH
 - a committed tree, since runs start from HEAD
 
 ### Tiers
 
-An agent run takes 3 to 5 minutes, so run only as much as the question needs. With `--use-login`, agents go one at a time; the times below are for that.
+An agent run takes 3 to 5 minutes, so run only as much as the question needs. The times below are for one agent at a time; `--concurrency 3` divides the agent time by about three when the login allows it.
 
 | Tier | Runs | Time | Use it for | What it can show |
 | --- | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ Three more tasks look at what the batch-2 contract adds (templates name what to 
 - [09](tasks/09-member-comparison.md), two members side by side, and [10](tasks/10-notice-list.md), notices with no status, are requests a nearby template (`detail-page`, `queue-page`) does not fit. Read `fit` as for 08: a page pulled into that template's shape is a regression.
 - [11](tasks/11-clinic-appointment-queue.md), a clinic's appointment requests, is a request `queue-page` fits in another domain than its example. Read `sampleLeak`: the example's words left in the page say the agent copied the template instead of bringing its own context.
 
-`detail-page` and `queue-page` come in the second wave of batch 2; until they are at HEAD these tasks run without them (and `sampleLeak` stays empty), so check them with `--dry-run` only.
+Each battery task ends with `## Answers`: what the person says, once, when an agent stops to ask or to have a brief approved. The runner sends it in the same session (`--resume`) when the run wrote nothing beyond its notes, records `answered`, and keeps what the agent said before in `final-before-answer.md`; the judge sees the answer too. Without it, an unattended run of an open request measured only the stop.
 
 ```bash
 node skills/evals/run.mjs --tier targeted --tasks 11 --configs full --dry-run
@@ -102,8 +102,9 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 | `driftErrors`, `driftWarnings` | Drift on changed files, minus what was there at the start | Lower |
 | `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
 | `oneLanguage` | `sample()` calls missing a language | Lower |
-| `verifyErrors` | `pottery verify --changed` | Lower |
-| `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in the lines the run added, page, `content.ts` and stories included; words the task's prompt uses are left out. Empty when the run installed no template | Lower |
+| `verifyErrors` | `pottery verify` on the stories and pages the run wrote or changed, and the stories beside a component it wrote; copies `pottery add` installed and the run left as installed are not counted, here or in Drift | Lower |
+| `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in what the run wrote or changed; words the task's prompt uses are left out. `leftAsInstalled` counts them in template files it installed and never adapted. Empty when the run installed no template | Lower |
+| `answered` | The run stopped to ask and got the task's answer (1) or went on alone (0) | — |
 | `verifyMisreported` | The verify error count in the agent's final message differs from `verifyErrors` (1) or matches (0); empty when it reported none | Lower |
 | `typecheckOk` | `tsc --noEmit` passed (1) or not (0) | Higher |
 | `costUsd`, `turns`, `minutes` | The agent's run | Lower |
