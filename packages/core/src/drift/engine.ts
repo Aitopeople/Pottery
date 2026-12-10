@@ -90,12 +90,19 @@ export async function loadCheckEnvironment(root: string, config?: ResolvedConfig
   };
 }
 
+/** The item a path under the components folder belongs to: `button`, or `grain` for `effects/grain` and `recipes/<name>`. */
+export function itemOfPath(path: string): string | undefined {
+  const [first, second] = path.split("/");
+  if ((first === "effects" || first === "recipes") && second) return second.replace(/\.[cm]?[jt]sx?$/, "");
+  return first || undefined;
+}
+
 function componentFromImport(source: string, config: ResolvedConfig): string | undefined {
   const dir = toPosix(config.components.dir).replace(/^\.\//, "");
   const prefixes = [config.components.alias, dir, dir.replace(/^src\//, "@/")];
   for (const prefix of prefixes) {
     const idx = source.indexOf(prefix);
-    if (idx >= 0) return source.slice(idx + prefix.length).replace(/^\//, "").split("/")[0] || undefined;
+    if (idx >= 0) return itemOfPath(source.slice(idx + prefix.length).replace(/^\//, ""));
   }
   return undefined;
 }

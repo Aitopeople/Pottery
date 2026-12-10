@@ -51,7 +51,11 @@ export function loadUsageIndex(systemDir: string): UsageIndex {
 
 /** `@/components/ui/<name>`, the alias the design system's own sources import each other with. */
 export function defaultComponentOf(source: string): string | undefined {
-  return /^@\/components\/ui\/([^/]+)/.exec(source)?.[1];
+  const m = /^@\/components\/ui\/(.+)$/.exec(source);
+  if (!m) return undefined;
+  // Catalog effects and recipes live one folder down: `effects/grain` is the item `grain`.
+  const [first, second] = m[1].split("/");
+  return (first === "effects" || first === "recipes") && second ? second : first;
 }
 
 const bareUtility = (cls: string) => splitVariants(cls).utility.replace(/^!/, "").replace(/!$/, "").replace(/^-/, "");

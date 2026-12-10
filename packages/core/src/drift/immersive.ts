@@ -110,9 +110,10 @@ export function loadImmersiveIndex(systemDir: string): ImmersiveIndex {
   const file = join(systemDir, "registry", "index.json");
   if (!existsSync(file)) return out;
   try {
-    const index = JSON.parse(readFileSync(file, "utf8")) as { items?: Node[]; templates?: Node[] };
+    const index = JSON.parse(readFileSync(file, "utf8")) as { items?: Node[]; templates?: Node[]; effects?: Node[]; recipes?: Node[] };
     const pick = (item: Node, key: string): Node => item?.meta?.pottery?.[key] ?? item?.meta?.[key] ?? item?.pottery?.[key] ?? item?.[key];
-    for (const item of [...(index.items ?? []), ...(index.templates ?? [])]) {
+    // Effects and recipes have their own lists in the index (`effects`, `recipes`), beside `items`.
+    for (const item of [...(index.items ?? []), ...(index.templates ?? []), ...(index.effects ?? []), ...(index.recipes ?? [])]) {
       if (typeof item?.name !== "string") continue;
       const tier = pick(item, "effect")?.tier;
       if (TIERS.has(tier)) out.effects.set(item.name, tier);

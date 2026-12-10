@@ -690,6 +690,14 @@ describe("registry index", () => {
       ]);
       expect([...loaded.recipes]).toEqual([["scene-expand", "marketing"]]);
       expect([...loaded.templates]).toEqual([["launch-page", "marketing"]]);
+      // The shape the registry build writes: effects and recipes in their own lists.
+      writeFileSync(
+        join(dir, "registry", "index.json"),
+        JSON.stringify({ items: [], effects: [{ name: "grain", kind: "effect", effect: { kind: "pointwise", tier: "T1" } }], recipes: [{ name: "scroll-progress", kind: "recipe", recipe: { surface: "marketing" } }] }),
+      );
+      const built = loadImmersiveIndex(dir);
+      expect([...built.effects]).toEqual([["grain", "T1"]]);
+      expect([...built.recipes]).toEqual([["scroll-progress", "marketing"]]);
       expect(loadImmersiveIndex(systemDir).effects.size).toBeGreaterThanOrEqual(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
