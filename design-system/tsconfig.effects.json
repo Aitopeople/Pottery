@@ -14,6 +14,7 @@
     // test/tsconfig-paths.test.ts fails with the line to add when one is missing.
     "paths": {
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
+      "@/components/ui/effects/mesh-gradient": ["./effects/mesh-gradient/mesh-gradient.ts"],
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
       "@/components/ui/toggle": ["./components/toggle/toggle.base-ui.tsx"],
       "@/lib/effects": ["./components/effects/index.ts"],
