@@ -56,7 +56,7 @@ describe("defineEffect", () => {
     [{ props: { colors: { type: "colors", default: ["--a"], max: 9 } } }, "within 1–8"],
     [{ props: { my_speed: { type: "number", default: 1, range: [0, 2] } } }, "camelCase"],
     [{ extra: { anchors: { type: "vec2[]" } }, cpu: () => ({}) }, "an array needs a size"],
-    [{ extra: { anchors: { type: "vec2" } } }, "need a cpu step"],
+    [{ extra: { anchors: { type: "vec2" } } }, "need a cpu or preprocess step"],
   ])("rejects %j", (more, message) => {
     expect(() => defineEffect(spec(more) as never)).toThrow(EffectCompileError);
     expect(() => defineEffect(spec(more) as never)).toThrow(message);

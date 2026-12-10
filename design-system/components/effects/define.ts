@@ -320,7 +320,13 @@ export function defineEffect<const P extends PropsSpec = {}, const X extends Rea
     if (!EXTRA_TYPES.has(xs.type)) throw specError(name, `extra "${x}": unknown type "${xs.type}"`);
     if (xs.type.endsWith("[]") && !(Number.isInteger(xs.size) && xs.size! >= 1)) throw specError(name, `extra "${x}": an array needs a size`);
   }
-  if (Object.keys(extra).length && !spec.cpu) throw specError(name, "extra uniforms need a cpu step to fill them");
+  if (Object.keys(extra).length && !spec.cpu && !spec.preprocess) throw specError(name, "extra uniforms need a cpu or preprocess step to fill them");
+  if (spec.preprocess) {
+    if (typeof spec.preprocess.measure !== "function") throw specError(name, "preprocess needs a measure function");
+    for (const t of spec.preprocess.textures) if (!IDENT.test(t)) throw specError(name, `preprocess texture "${t}": names are camelCase letters and digits`);
+    if (spec.preprocess.textures.length && typeof spec.preprocess.make !== "function") throw specError(name, "preprocess textures need a make function");
+  }
+
   if (spec.firstFrameOffset !== undefined && !(spec.firstFrameOffset >= 0)) throw specError(name, "firstFrameOffset must be ≥ 0");
   if (spec.still && !(spec.still.frame >= 0)) throw specError(name, "still.frame must be ≥ 0 (ms)");
   const def = {

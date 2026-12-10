@@ -12,4 +12,6 @@ export { STD } from "./std/index";
 export type { ChunkId } from "./std/index";
 export { EffectCompileError } from "./types";
 export type * from "./types";
+export { anchorFrame, anchorPreprocess, cached, coverageOf, edgeGradient, fieldLayout, fieldTexture, fieldTextureAsync, findAnchor, rasterSvg, rasterText, signedDistance, svgSourceProblem, textKey } from "./runtime/preprocess";
+export type { FieldLayout } from "./runtime/preprocess";
 export { PointerTrail, TRAIL_POINTS, trailIn } from "./runtime/pointer-trail";

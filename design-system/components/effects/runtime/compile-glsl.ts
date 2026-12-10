@@ -331,6 +331,8 @@ export interface AuthorCode {
   readsChanging: boolean;
   /** Calls textureLod: its input gets mipmaps. */
   usesLod: boolean;
+  /** Preprocess textures the code samples (t_<name>). */
+  textures: Set<string>;
   /** Defines `float edge(Ctx c)`: a shape's edge gradient, read through another layer's shape prop. */
   hasEdge: boolean;
   loops: LoopInfo[];
@@ -356,6 +358,8 @@ export const FIELD_ONLY = new Set(["noise.warp1", "noise.warp2"]);
 /** Texture functions authors may call on `below` / `prev`; the compiler wraps the ones that return colors. */
 const TEXTURE_ALLOWED = new Set(["texture", "textureLod", "texelFetch", "textureSize"]);
 export const TEXTURE_WRAPPED = new Set(["texture", "textureLod", "texelFetch"]);
+/** A preprocess texture (`t_<name>`) has no mipmaps and holds plain RGBA8. */
+const PRE_TEXTURE_ALLOWED = new Set(["texture", "texelFetch", "textureSize"]);
 const TEXTURE_ALL = new Set([...TEXTURE_ALLOWED, "textureGrad", "textureOffset", "textureLodOffset", "textureGradOffset", "texelFetchOffset", "textureProj", "textureProjLod", "textureProjOffset", "textureProjLodOffset", "textureProjGrad", "textureProjGradOffset", "texture2D", "texture2DLod"]);
 const CHANGING = new Set(["time", "pointer", "progress", "reveal"]);
 const FORBIDDEN_DIRECTIVES = new Set(["version", "extension", "pragma", "line"]);
@@ -424,6 +428,8 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   for (const f of edges)
     if (def.kind !== "shape" || f.ret !== "float" || f.params.length !== 1 || f.params[0].type !== "Ctx")
       throw fail(def, f.nameTok, "edge is a shape's edge gradient: float edge(Ctx c), in a shape only");
+  const preTextures = new Set(def.preprocess?.textures ?? []);
+  const textures = new Set<string>();
 
   const samplerParams = new Set<string>();
   for (const f of g.functions) for (const p of f.params) if (p.type === "sampler2D" && p.name) samplerParams.add(p.name);
@@ -471,7 +477,18 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
       rename.add(t.text);
       continue;
     }
+    if (t.text.startsWith("t_") && !g.names.has(t.text)) {
+      const name = t.text.slice(2);
+      if (!preTextures.has(name)) throw fail(def, t, `${t.text}: no preprocess texture named "${name}"`);
+      textures.add(name);
+      rename.add(t.text);
+      continue;
+    }
     if (g.names.has(t.text)) continue;
+    if (TEXTURE_ALL.has(t.text) && next?.text === "(" && tokens[k + 2]?.text.startsWith("t_") && !g.names.has(tokens[k + 2].text)) {
+      if (!PRE_TEXTURE_ALLOWED.has(t.text)) throw fail(def, t, `${t.text}: a preprocess texture is read with texture or texelFetch`);
+      continue;
+    }
     if (TEXTURE_ALL.has(t.text) && next?.text === "(") {
       if (!readsTexture) throw fail(def, t, `a ${def.kind} reads no texture; only gather (below) and history (below, prev) do`);
       if (!TEXTURE_ALLOWED.has(t.text)) throw fail(def, t, `${t.text}: use texture, textureLod or texelFetch`);
@@ -512,7 +529,7 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   }
 
   const loops = readLoops(def, tokens.filter((t) => !t.pp));
-  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, usesLod, hasEdge: edges.length > 0, loops, warnings };
+  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, usesLod, textures, hasEdge: edges.length > 0, loops, warnings };
 }
 
 function readBound(toks: Token[]): Bound | undefined {
@@ -646,6 +663,7 @@ function renderToken(code: AuthorCode, tokens: Token[], i: number, prefix: strin
   const t = tokens[i];
   if (t.kind !== "id" || tokens[i - 1]?.text === ".") return t.text;
   if (code.rename.has(t.text)) return prefix + t.text;
-  if (wrapTextures && TEXTURE_WRAPPED.has(t.text) && tokens[i + 1]?.text === "(") return `pottery_${t.text}`;
+  // A preprocess texture holds plain RGBA8: its reads are never decoded.
+  if (wrapTextures && TEXTURE_WRAPPED.has(t.text) && tokens[i + 1]?.text === "(" && !tokens[i + 2]?.text.startsWith("t_")) return `pottery_${t.text}`;
   return t.text;
 }

@@ -137,6 +137,44 @@ export interface FrameInfo {
   dark: number;
 }
 
+/** What a preprocess step sees: the layer, its props (bindings resolved to their rest value) and the canvas's container. */
+export interface PreprocessInput {
+  layer: string;
+  props: Record<string, unknown>;
+  container: HTMLElement;
+}
+
+/** One RGBA8 image for a `t_<name>` sampler, bottom row first (as GL reads it). */
+export interface PreprocessTexture {
+  width: number;
+  height: number;
+  data: Uint8Array;
+}
+
+/**
+ * The `preprocess` runtime slot (plan §3.2; README: Preprocess). Work that runs on the CPU once, outside the frame
+ * loop, and is cached page-wide: text or an SVG rasterised into a distance field. `measure` is cheap and runs at
+ * mount, on resize and when fonts load: it finds the source and says where it sits (`extra`, merged into the
+ * layer's `x_<name>` uniforms) and what to make (`key`). `make` runs once per key. Until it resolves the textures
+ * read as (1, 0, 0, 0): far outside, for a distance in R.
+ */
+export interface PreprocessSpec {
+  /** Sampled in the GLSL as `t_<name>` with `texture` or `texelFetch`. */
+  textures: readonly string[];
+  measure(input: PreprocessInput): PreprocessMeasure | null;
+  make?(input: PreprocessInput, measured: PreprocessMeasure): Promise<Record<string, PreprocessTexture>>;
+}
+
+export interface PreprocessMeasure {
+  /** Same key, same textures: the cached result is reused. Omitted: nothing to make (only `extra`). */
+  key?: string;
+  extra?: Record<string, unknown>;
+  /** Gets `data-effect-live` while the canvas draws from it, so a page can hide the DOM copy with CSS. */
+  element?: Element;
+  /** Anything `make` needs from the measurement (an element, a rect). */
+  data?: unknown;
+}
+
 /** What `defineEffect` takes. */
 export interface EffectSpec {
   /** kebab-case, says what is drawn: `mesh-gradient`. */
@@ -155,6 +193,8 @@ export interface EffectSpec {
    * there.
    */
   cpu?: (props: Record<string, unknown>, frame: FrameInfo, state: Record<string, unknown>) => Record<string, unknown>;
+  /** CPU work done once and cached, read as `t_<name>` textures and `x_<name>` extras. */
+  preprocess?: PreprocessSpec;
   extra?: Readonly<Record<string, ExtraSpec>>;
   /** One function named `effect` with the kind's signature, plus helpers. */
   glsl: string;

@@ -570,7 +570,13 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
     fragment: "",
     scale: p.scale,
     target: p.kind === "screen" ? "screen" : { format: env.floatTargets ? "rgba16f" : "rgba8", mipmaps: p.mipmaps },
-    inputs: p.inputs.map((i) => ({ sampler: i.sampler, from: i.prev ? `prev:${i.pass.id}` : i.pass.id })),
+    inputs: [
+      ...p.inputs.map((i) => ({ sampler: i.sampler, from: i.prev ? `prev:${i.pass.id}` : i.pass.id })),
+      // Preprocess textures, "pre:<layer id>:<name>": made on the CPU by the layer's preprocess step.
+      ...[...p.code]
+        .sort((a, b) => a.index - b.index)
+        .flatMap((L) => [...L.code.textures].map((t) => ({ sampler: `${L.prefix}t_${t}`, from: `pre:${L.node.id}:${t}` }))),
+    ],
     block: { name: "U", byteSize: 0, fields: [] },
     cacheable: isCacheable(p),
   }));
@@ -586,7 +592,9 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
     cost += TIER_COST[L.tier];
     if (TIER_RANK[L.tier] > TIER_RANK[tier]) tier = L.tier;
   }
-  const key = hash(specs.map((s) => `${s.id}|${s.scale}|${JSON.stringify(s.target)}|${s.inputs.map((i) => `${i.sampler}<${i.from}`).join(",")}|${s.fragment}`).join("\n"));
+  // A preprocess input is keyed without its layer id: its sampler name already says where it goes.
+  const inputKey = (i: { sampler: string; from: string }) => `${i.sampler}<${i.from.startsWith("pre:") ? "pre" : i.from}`;
+  const key = hash(specs.map((s) => `${s.id}|${s.scale}|${JSON.stringify(s.target)}|${s.inputs.map(inputKey).join(",")}|${s.fragment}`).join("\n"));
   return { key, tier, cost, passes: specs, animated: [...used].some((L) => L.changes), warnings };
 }
 
@@ -757,6 +765,7 @@ function writePass(p: PassBuilder, env: CompileEnv, std: StdRegistry): { fragmen
   const wrap = (L: Info) => L.kind === "gather" || L.kind === "history";
   for (const L of layers) {
     lines.push(`// layer ${L.index}: ${L.node.effect.name}`, ...consts.get(L)!);
+    for (const t of L.code.textures) lines.push(`uniform sampler2D ${L.prefix}t_${t};`);
     // Compile errors in the author's code report their own line, with source number index + 1.
     lines.push(`#line 1 ${L.index + 1}`, ...renderAuthor(L.code, L.prefix, wrap(L)).split("\n"));
     lines.push(`#line ${lines.length + 2} 0`);

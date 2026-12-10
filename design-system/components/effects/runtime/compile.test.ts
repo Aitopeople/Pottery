@@ -565,3 +565,27 @@ float edge(Ctx c) { return 0.0; }`);
   });
 });
 
+describe("preprocess textures", () => {
+  const masked = (glsl: string) =>
+    effectWith(glsl, {
+      name: "masked",
+      kind: "shape",
+      extra: { frame: { type: "vec4" } },
+      preprocess: { textures: ["field"], measure: () => null, make: async () => ({}) },
+    });
+
+  it("declares t_<name> as a sampler fed from pre:<layer>:<name>, and keys it without the layer id", () => {
+    const fx = masked(`float effect(Ctx c) { return (texture(t_field, c.uv).r - 0.5) * 64.0 + x_frame.x * 0.0; }`);
+    const p = plan([L(fx, {}, { id: "title" })]);
+    expect(screen(p).inputs).toEqual([{ sampler: "l0_t_field", from: "pre:title:field" }]);
+    expect(screen(p).fragment).toContain("uniform sampler2D l0_t_field;");
+    // A preprocess texture holds plain RGBA8: the read is not decoded.
+    expect(screen(p).fragment).toContain("texture(l0_t_field, c.uv)");
+    expect(plan([L(fx, {}, { id: "other" })]).key).toBe(p.key);
+  });
+
+  it("rejects an unknown texture and textureLod on one", () => {
+    expect(compileError(() => plan([L(masked(`float effect(Ctx c) { return texture(t_other, c.uv).r; }`))])).message).toContain('no preprocess texture named "other"');
+    expect(compileError(() => plan([L(masked(`float effect(Ctx c) { return textureLod(t_field, c.uv, 1.0).r; }`))])).message).toContain("read with texture or texelFetch");
+  });
+});

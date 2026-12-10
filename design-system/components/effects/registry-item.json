@@ -89,6 +89,11 @@
       "type": "registry:lib"
     },
     {
+      "path": "runtime/preprocess.ts",
+      "target": "effects/runtime/preprocess.ts",
+      "type": "registry:lib"
+    },
+    {
       "path": "runtime/probe.ts",
       "target": "effects/runtime/probe.ts",
       "type": "registry:lib"
