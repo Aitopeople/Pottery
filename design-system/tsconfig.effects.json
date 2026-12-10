@@ -13,7 +13,9 @@
     // effects/<name>/<name>.ts (one `*` per substitution), so each effect and recipe has its own line;
     // test/tsconfig-paths.test.ts fails with the line to add when one is missing.
     "paths": {
+      "@/components/ui/button": ["./components/button/button.base-ui.tsx"],
       "@/components/ui/effects/grain": ["./effects/grain/grain.ts"],
+      "@/components/ui/recipes/motion-config": ["./recipes/motion-config/motion-config.tsx"],
       "@/components/ui/recipes/scroll-progress": ["./recipes/scroll-progress/scroll-progress.tsx"],
       "@/components/ui/toggle": ["./components/toggle/toggle.base-ui.tsx"],
       "@/lib/effects": ["./components/effects/index.ts"],

@@ -1,0 +1,27 @@
+{
+  "name": "motion-config",
+  "title": "Motion config",
+  "description": "PotteryMotionConfig: Motion's MotionConfig with reduced motion taken from the motion base (system setting or data-motion=\"reduce\"). Every recipe that uses Motion renders under it",
+  "i18n": {
+    "ko": {
+      "title": "모션 설정",
+      "description": "PotteryMotionConfig: 모션 바탕의 동작 줄이기 설정(시스템 설정 또는 data-motion=\"reduce\")을 Motion의 MotionConfig에 넘긴다. Motion을 쓰는 레시피는 모두 이 아래에서 그린다"
+    }
+  },
+  "dependencies": ["motion@^15.0.2"],
+  "registryDependencies": ["motion-base"],
+  "files": [
+    { "path": "motion-config.tsx", "target": "recipes/motion-config.tsx", "type": "registry:ui" },
+    { "path": "motion-config.stories.tsx", "target": "recipes/motion-config.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "app",
+      "weight": "light",
+      "loops": false,
+      "needs": ["motion"]
+    }
+  }
+}
