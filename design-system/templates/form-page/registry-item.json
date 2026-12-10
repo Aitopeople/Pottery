@@ -48,7 +48,7 @@
     "maturity": { "base-ui": "experimental" },
     "template": {
       "question": "What do I enter to create or change a record?",
-      "keywords": ["form", "create", "new", "edit", "add", "register", "record", "entry", "input", "폼", "등록", "생성", "수정", "편집", "입력", "작성", "상품 등록"],
+      "keywords": ["form", "create", "new", "edit", "add", "register", "record", "entry", "input", "submit", "survey", "폼", "등록", "생성", "수정", "편집", "입력", "작성", "발급", "발행", "제출", "신청서", "설문", "상품 등록"],
       "notFor": [
         { "when": "settings saved in place, with no record to go to afterwards", "instead": "settings-page" },
         { "when": "a flow of several steps, such as onboarding or checkout", "instead": "page-shell" },
