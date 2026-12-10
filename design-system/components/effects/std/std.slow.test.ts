@@ -188,6 +188,28 @@ return vec4(color_ramp(t, stops, 3, false).x, color_ramp(t, stops, 3, true).x, c
       const u = (x + 0.5) / 512;
       expect(at(up, x, 4, 512)[0]).toBeCloseTo((u * 256 - 0.5) / 255, 3);
     }
+
+    // Against the definition: each pixel is the 4 × 4 texels around it weighted by the uniform cubic B-spline's
+    // basis functions. The pattern's blue channel is a disc (1 inside 20 texels of (96, 160), 0 outside), so its
+    // edge is where a wrong weight or a misplaced read shows. Bilinear reads carry 8 bits of fraction: 2 decimals.
+    const SIZE = 300;
+    const [disc] = await render([effectFragment("gather", "return composite_bicubicUp(below, c.uv);")], { size: [SIZE, SIZE] });
+    const texel = (x: number, y: number) => ((Math.min(255, Math.max(0, x)) - 96) ** 2 + (Math.min(255, Math.max(0, y)) - 160) ** 2 < 400 ? 1 : 0);
+    const basis = (t: number) => [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t ** 2 + 4) / 6, (-3 * t ** 3 + 3 * t ** 2 + 3 * t + 1) / 6, t ** 3 / 6];
+    let edge = 0;
+    for (let y = 150; y < 225; y += 3)
+      for (let x = 80; x < 145; x += 3) {
+        const px = ((x + 0.5) / SIZE) * 256 - 0.5;
+        const py = ((y + 0.5) / SIZE) * 256 - 0.5;
+        const wx = basis(px - Math.floor(px));
+        const wy = basis(py - Math.floor(py));
+        let want = 0;
+        for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) want += wx[i] * wy[j] * texel(Math.floor(px) - 1 + i, Math.floor(py) - 1 + j);
+        if (want > 0.05 && want < 0.95) edge++;
+        expect(at(disc, x, y, SIZE)[2], `pixel ${x}, ${y}`).toBeCloseTo(want, 2);
+      }
+    // The sample crosses the disc's edge often enough to mean something.
+    expect(edge).toBeGreaterThan(20);
   });
 });
 

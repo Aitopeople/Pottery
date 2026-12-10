@@ -1817,7 +1817,7 @@ vec4 effect(Ctx c, sampler2D below) {
 - Sampling a NEAREST texture: the four reads collapse to texels and the result is blocky.
 - Using it for full-resolution input: it only blurs; plain `texture` is right at 1×.
 
-**Source**: Fast B-spline filtering with linear reads after Sigg & Hadwiger, "Fast Third-Order Texture Filtering", GPU Gems 2, ch. 20 (2005).
+**Source**: Written from the published method: cubic B-spline filtering in four bilinear reads, Sigg & Hadwiger, "Fast Third-Order Texture Filtering", GPU Gems 2, ch. 20 (2005); the same pairing of weights is described by Ruijters, ter Haar Romeny & Suetens, "Efficient GPU-Based Texture Interpolation using Uniform B-Splines", Journal of Graphics Tools 13(4), 2008. The weights are the uniform cubic B-spline's basis functions; no code was taken from either.
 
 ### `composite.encodeHdr8`
 

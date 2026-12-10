@@ -1817,7 +1817,7 @@ vec4 effect(Ctx c, sampler2D below) {
 - NEAREST 텍스처를 샘플한다. 네 번의 읽기가 텍셀 하나로 뭉쳐 계단이 진다.
 - 전체 해상도 입력에 쓴다. 흐려지기만 한다. 1배에서는 그냥 `texture`가 맞다.
 
-**출처**: Fast B-spline filtering with linear reads after Sigg & Hadwiger, "Fast Third-Order Texture Filtering", GPU Gems 2, ch. 20 (2005).
+**출처**: Written from the published method: cubic B-spline filtering in four bilinear reads, Sigg & Hadwiger, "Fast Third-Order Texture Filtering", GPU Gems 2, ch. 20 (2005); the same pairing of weights is described by Ruijters, ter Haar Romeny & Suetens, "Efficient GPU-Based Texture Interpolation using Uniform B-Splines", Journal of Graphics Tools 13(4), 2008. The weights are the uniform cubic B-spline's basis functions; no code was taken from either.
 
 ### `composite.encodeHdr8`
 
