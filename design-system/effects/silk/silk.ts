@@ -5,7 +5,7 @@ import { defineEffect, layer } from "@/lib/effects";
  * its Jacobian is carried through the loop, so the surface normal is exact (no finite differences); the normal
  * lights the cloth with a wrapped diffuse term, a soft-box reflection, a top-to-bottom studio ramp and a
  * Schlick Fresnel rim. The colors are the dye; the light sets the lightness, deep in a dark theme and pale in a
- * light one. Tier T2: the runtime renders it at half resolution and upsamples. Spec: effect.md.
+ * light one. Tier T1: one pass at full resolution, so the thin highlights along the folds stay sharp. Spec: effect.md.
  *
  * Techniques, all public: a repeated sine warp (the "iterated trigonometric warp" of domain-warping write-ups,
  * after I. Quilez, "Domain warping", iquilezles.org/articles/warp), its Jacobian by the chain rule, a Schlick
@@ -16,7 +16,7 @@ import { defineEffect, layer } from "@/lib/effects";
 export const silk = defineEffect({
   name: "silk",
   kind: "generator",
-  tier: "T2",
+  tier: "T1",
   description: { en: "A sheet of satin folding slowly under a studio light", ko: "스튜디오 조명 아래 천천히 접히는 새틴 한 장" },
   mood: ["luxurious", "calm", "premium", "fluid"],
   props: {
@@ -85,12 +85,19 @@ vec4 effect(Ctx c) {
   vec2 across = coord_rotate2(vec2(0.0, 1.0), -0.55);
   float slope = dot(n.xy, across) / n.z;
   float facing = 0.35 * dot(L.xy, across) + 0.08;
-  float box = exp(-pow((slope - facing) / 0.1, 2.0));
-  float broad = exp(-pow((slope - facing) / 0.3, 2.0));
+  // Two Gaussians of the same distance, one three times as narrow: the narrow one is the broad one to the
+  // ninth power, so one exp serves both (exp and pow are the costly calls here).
+  float off = (slope - facing) / 0.3;
+  float broad = exp(-off * off);
+  float broad2 = broad * broad;
+  float broad4 = broad2 * broad2;
+  float box = broad4 * broad4 * broad;
   // The view ray (0, 0, -1) reflected about n, written out, for the studio ramp.
   vec3 R = vec3(2.0 * n.z * n.xy, 2.0 * n.z * n.z - 1.0);
   float ramp = smoothstep(-0.7, 0.9, R.y);
-  float fresnel = 0.04 + 0.96 * pow(1.0 - clamp(n.z, 0.0, 1.0), 5.0);
+  float grazing = 1.0 - clamp(n.z, 0.0, 1.0);
+  float grazing2 = grazing * grazing;
+  float fresnel = 0.04 + 0.96 * grazing2 * grazing2 * grazing;
   // Valleys between the swells get less light: a cheap occlusion from the height itself.
   float occlusion = mix(0.45, 1.0, smoothstep(-1.3, 1.1, h));
 

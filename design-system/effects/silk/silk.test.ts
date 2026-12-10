@@ -7,10 +7,10 @@ const node = (props: Record<string, unknown> = {}): LayerNode => ({ id: "s", eff
 const env = { coarse: false, floatTargets: true };
 
 describe("silk", () => {
-  it("compiles with the real standard chunks as a half-resolution T2 field and a composite", () => {
+  it("compiles with the real standard chunks into one full-resolution T1 pass", () => {
     const plan = planTree([node()], env);
-    expect(plan).toMatchObject({ tier: "T2", animated: true, warnings: [] });
-    expect(plan.passes.map((p) => p.scale)).toEqual([0.5, 1]);
+    expect(plan).toMatchObject({ tier: "T1", cost: 1, animated: true, warnings: [] });
+    expect(plan.passes.map((p) => p.scale)).toEqual([1]);
   });
 
   it("changes detail, colors and speed without recompiling", () => {

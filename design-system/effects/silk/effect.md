@@ -18,7 +18,7 @@ highlight is a streak along a fold), a top-to-bottom studio ramp read with the r
 Fresnel rim and a cheap occlusion from the height itself. The dye drifts along the folds through a ramp of
 `colors` in OKLab; only its hue and chroma are used, and the light sets the lightness.
 
-Split: generator only, rendered as a T2 field. Techniques: repeated trigonometric warp with an analytic
+Split: generator only, one full-resolution pass. Techniques: repeated trigonometric warp with an analytic
 Jacobian, anisotropic (Kajiya-Kay) highlight, Schlick Fresnel, OKLab hue.
 
 ## Props
@@ -34,13 +34,17 @@ Jacobian, anisotropic (Kajiya-Kay) highlight, Schlick Fresnel, OKLab hue.
 
 ## Budget
 
-Generator, tier **T2**: the field renders at half resolution into its own pass and is upscaled: two passes. The
-cloth has no detail finer than a few pixels, so the upscale does not show. Measured on SwiftShader at 1280×720 at
-full resolution, the shader alone is about 8× the baseline at `detail` 5 and 10× at 8, which T1 (16×) would
-allow; it is T2 as the plan sets it, which makes it about four times cheaper on a phone at the price of a pass
-and the one-T2-per-viewport limit. Whether to move it to T1 is open. At most one T2 layer per viewport. In `pottery verify` on this machine's GPU it measured T1, below the
-declared T2 (the GPU measurement is known to read low; see the phase 2 handoff note). It reads `time`, so it runs
-at 30 fps. The still is at frame 0 with a 6 s `firstFrameOffset`, where the folds already cross the canvas.
+Generator, tier **T1**: one pass at full resolution. Measured on SwiftShader at 1280×720 as the canvas's compiled
+pass: about 10× the baseline at `detail` 5 (9.7× and 10.1× in two sets of three runs) and 11.8× at 8; T1 allows
+16×. Each warp step is four sines and cosines, about 0.7×. The two highlights share one `exp` and the Fresnel
+term is multiplied out; without that the same shader measured 10.6× and 14.2× at full resolution.
+
+The plan lists silk as T2, a half-resolution field and a composite: 6.7× on SwiftShader, at the price of a second
+pass, the viewport's one T2 slot and three of the page's eight cost points, and the highlights along the folds,
+a pixel or two wide, go soft when upscaled. At T1 it stays sharp, costs one point, and leaves the T2 slot to
+`bloom`, so the plan's own "silk and chrome" look (`silk` + `bloom` + `tone`) fits the budget in two passes. It
+reads `time`, so it runs at 30 fps. The still is at frame 0 with a 6 s `firstFrameOffset`, where the folds already
+cross the canvas.
 
 ## Bindings
 
@@ -72,7 +76,8 @@ light, dark, reduced motion and at 360 px.
 ## When not to use
 
 - With text directly over the cloth and no scrim: the moving highlights cross any line of text.
-- Next to another T2 layer in the same viewport (plasma, flow-field's two-level warp): only one fits the budget.
+- Stacked with another heavy T1 generator (`aurora`, `starfield`) on a canvas that has to stay within T1: tiers
+  are measured per canvas, and two such layers pass 16×.
 - On app screens or dashboards: it is a mood, not information, and it keeps moving.
 - When the brand is flat and graphic: the cloth is photographic in feel and clashes with flat illustration.
 
