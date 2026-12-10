@@ -126,7 +126,9 @@ export function checkImmersive(kind: ImmersiveKind, dir: string, src: ImmersiveS
   // stories
   const storyFile = src.files.find((f) => f.type === "registry:example")?.path ?? `${src.name}.stories.tsx`;
   const stories = existsSync(join(dir, storyFile)) ? read(storyFile) : undefined;
-  const readsScroll = kind === "recipe" ? sources.some((s) => READS_SCROLL.test(s.code)) : undefined;
+  // `meta.recipe.scroll` decides when the item says; otherwise the source does.
+  const declared = (src.meta as { recipe?: { scroll?: unknown } } | undefined)?.recipe?.scroll;
+  const readsScroll = kind === "recipe" ? (typeof declared === "boolean" ? declared : sources.some((s) => READS_SCROLL.test(s.code))) : undefined;
   if (stories === undefined) {
     problems["immersive-story"].push(m.missingStories);
     problems["reduced-motion-story"].push(m.missingStories);

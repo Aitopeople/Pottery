@@ -42,6 +42,8 @@ export interface RecipeMeta {
   loops: boolean;
   /** npm packages it needs: none, or `motion`. */
   needs: (typeof RECIPE_NEEDS)[number][];
+  /** Reads scroll (its beta gate then wants a story with a `scroll` flow step). Absent: decided from the source. */
+  scroll?: boolean;
 }
 
 /** Authoring metadata: design-system/effects/<name>/registry-item.json or design-system/recipes/<name>/registry-item.json. */
@@ -114,7 +116,7 @@ export function normalizeEffectMeta(meta: Partial<EffectMeta>): EffectMeta {
 }
 
 export function normalizeRecipeMeta(meta: Partial<RecipeMeta>): RecipeMeta {
-  return { surface: meta.surface!, weight: meta.weight!, loops: meta.loops ?? false, needs: meta.needs ?? [] };
+  return { surface: meta.surface!, weight: meta.weight!, loops: meta.loops ?? false, needs: meta.needs ?? [], ...(typeof meta.scroll === "boolean" ? { scroll: meta.scroll } : {}) };
 }
 
 /** `motion@^12.0.0` → `motion`. */
@@ -173,6 +175,7 @@ export function checkCatalogItem(kind: CatalogItemKind, dir: string, src: Catalo
     if (!oneOf(RECIPE_SURFACES, meta.surface)) problems.push(`meta.recipe.surface must be one of ${RECIPE_SURFACES.join(", ")}`);
     if (!oneOf(RECIPE_WEIGHTS, meta.weight)) problems.push(`meta.recipe.weight must be one of ${RECIPE_WEIGHTS.join(", ")}`);
     if (typeof meta.loops !== "boolean") problems.push("meta.recipe.loops must be true or false");
+    if (meta.scroll !== undefined && typeof meta.scroll !== "boolean") problems.push("meta.recipe.scroll must be true or false when present");
     const needs = meta.needs ?? [];
     if (!Array.isArray(needs) || needs.some((n) => !oneOf(RECIPE_NEEDS, n))) problems.push(`meta.recipe.needs allows only [] or ["motion"] (it is ${JSON.stringify(meta.needs)})`);
     const outside = (src.dependencies ?? []).map(packageName).filter((d) => !(needs as string[]).includes(d));

@@ -51,6 +51,8 @@ interface Parts {
   stories?: string | null;
   source?: string;
   tier?: unknown;
+  /** `meta.recipe.scroll`. */
+  scroll?: boolean;
 }
 
 /** A design system with no components and one effect and/or one recipe built from the given parts. */
@@ -69,7 +71,7 @@ function system(items: { effect?: Parts; recipe?: Parts }) {
     const meta =
       kind === "effect"
         ? { effect: { kind: "generator", ...(parts.tier === undefined ? { tier: "T1" } : parts.tier === null ? {} : { tier: parts.tier }), passes: 1 } }
-        : { recipe: { surface: "marketing", weight: "light", loops: false, needs: [] } };
+        : { recipe: { surface: "marketing", weight: "light", loops: false, needs: [], ...(parts.scroll === undefined ? {} : { scroll: parts.scroll }) } };
     writeFileSync(
       join(dir, "registry-item.json"),
       JSON.stringify({
@@ -186,6 +188,11 @@ describe("effect and recipe gates", () => {
     }
     const plain = `import { usePlayback } from "@/lib/motion";\nexport const Marquee = () => null;\n`;
     expect((await check(system({ recipe: { source: plain } }))).recipe!.readsScroll).toBe(false);
+  });
+
+  it("takes meta.recipe.scroll over the source when the item declares it", async () => {
+    expect((await check(system({ recipe: { source: "export const Marquee = () => null;\n", scroll: true } }))).recipe!.readsScroll).toBe(true);
+    expect((await check(system({ recipe: { source: "const { scrollYProgress } = useScroll();\n", scroll: false } }))).recipe!.readsScroll).toBe(false);
   });
 
   it("asks a beta effect for a tier in its source that matches the metadata", async () => {
