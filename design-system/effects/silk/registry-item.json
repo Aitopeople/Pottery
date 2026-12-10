@@ -1,0 +1,28 @@
+{
+  "name": "silk",
+  "title": "Silk",
+  "description": "A sheet of satin folding slowly under a studio light",
+  "i18n": {
+    "ko": {
+      "title": "실크",
+      "description": "스튜디오 조명 아래 천천히 접히는 새틴 한 장"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "silk.ts", "target": "effects/silk.ts", "type": "registry:ui" },
+    { "path": "silk.stories.tsx", "target": "effects/silk.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T2",
+      "passes": 2,
+      "mood": ["luxurious", "calm", "premium", "fluid"],
+      "bindable": { "sheen": ["pointer", "scroll", "intro"], "light": ["pointer", "scroll"] },
+      "uses": ["coord.aspect", "coord.rotate2", "color.oklab", "finish.applyReveal"]
+    }
+  }
+}

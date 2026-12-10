@@ -1,0 +1,99 @@
+import { defineEffect, layer } from "@/lib/effects";
+
+/**
+ * Dot field: a grid of dots, one per cell, that parts around a fine pointer and swells as a slow wave runs
+ * through it. Each dot is pushed from its home along the line from the pointer by `u·exp(−u²)` (u the distance
+ * over the falloff radius), so the push is smooth everywhere and largest a little way out from the pointer; the
+ * dots under the pointer shrink and those on the falloff radius swell and shift along the color ramp, opening a
+ * clearing with a raised rim. A pixel looks at the dots of its own cell and the eight
+ * around it, which is enough because a dot never moves or grows past half a cell. Spec: effect.md.
+ */
+export const dotField = defineEffect({
+  name: "dot-field",
+  kind: "generator",
+  tier: "T1",
+  description: { en: "A grid of dots that parts around the pointer", ko: "포인터 주위로 비켜나는 점 격자" },
+  mood: ["technical", "minimal", "playful", "precise"],
+  props: {
+    colors: { type: "colors", default: ["--color-line-strong", "--color-primary"], min: 1, max: 8 },
+    spacing: { type: "number", default: 24, range: [8, 64], step: 1 },
+    size: { type: "number", default: 0.12, range: [0.04, 0.4], step: 0.01, bindable: ["scroll", "intro"] },
+    falloff: { type: "number", default: 0.3, range: [0.05, 1], step: 0.01 },
+    push: { type: "number", default: 0.6, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },
+    wave: { type: "number", default: 0.35, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },
+    speed: { type: "number", default: 0.5, range: [0, 2], step: 0.01 },
+  },
+  uses: ["color.oklab", "finish.applyReveal"],
+  glsl: /* glsl */ `
+// A smooth-enough periodic wave, 0–1, without a sin: a parabola per period. Its trough is a cusp, which a dot's
+// size cannot show; nine sines per pixel cost more than the dots themselves.
+float hump(float x) {
+  float f = fract(x);
+  return 4.0 * f * (1.0 - f);
+}
+
+// The ramp through the colors in OKLab: e = 0 is the first color (a dot at rest), 1 the last.
+vec3 tint(float e) {
+  int n = max(p_colors_count, 1);
+  float x = clamp(e, 0.0, 1.0) * float(n - 1);
+  int i = int(floor(x));
+  int j = min(i + 1, n - 1);
+  return mix(p_colors[i].xyz, p_colors[j].xyz, x - float(i));
+}
+
+vec4 effect(Ctx c) {
+  float t = c.time * p_speed + c.seed * 7.0;
+  float s = p_spacing;
+  // Centre the grid on the canvas, so partial cells are the same at opposite edges.
+  vec2 px = c.px - 0.5 * mod(c.res, s);
+  vec2 cell = floor(px / s);
+  // Falloff radius in px, and whether there is a pointer: uniform for the whole canvas, so the branch is too.
+  float R = p_falloff * min(c.res.x, c.res.y);
+  bool here = c.pointer.x >= 0.0;
+  vec2 P = c.pointer * c.res - 0.5 * mod(c.res, s);
+  // Half a device pixel in CSS px, for the antialiased edge; taken before the loop.
+  float aa = 0.75 * max(fwidth(c.px.x), 1e-3);
+  vec2 dir = vec2(0.8, 0.6);
+
+  float best = 0.0;
+  float energy = 0.0;
+  for (int k = 0; k < 9; k++) {
+    vec2 home = (cell + vec2(float(k % 3 - 1), float(k / 3 - 1)) + 0.5) * s;
+    // The wave: two humps across the grid at different angles and speeds, 0–1.
+    float x = dot(home, dir) / (9.0 * s);
+    float y = (home.y - home.x) / (13.0 * s);
+    float w = 0.5 * (hump(x - 0.16 * t) + hump(0.65 * x + 0.37 * y + 0.1 * t));
+    float core = 0.0;
+    float ring = 0.0;
+    vec2 q = home;
+    if (here) {
+      vec2 d = (home - P) / R;
+      float u2 = dot(d, d);
+      float g = exp(-u2);
+      // |d|·exp(−|d|²) peaks at 0.4289: normalise so the largest push is push × 0.45 of a cell.
+      q += d * g * (p_push * 0.45 * s / 0.4289);
+      // The dots under the pointer shrink and the ones around it swell, so the grid opens a clearing with a
+      // raised rim rather than bulging like a lens. The ring u²·e^(1−u²) is 1 at the falloff radius.
+      float g2 = g * g;
+      core = g2 * g2 * p_push;
+      ring = u2 * g * 2.7183 * p_push;
+    }
+    float grow = 1.0 + 1.3 * ring - 0.8 * core + 1.2 * p_wave * w;
+    float r = min(s * p_size * max(grow, 0.0), 0.48 * s);
+    float a = 1.0 - smoothstep(-aa, aa, length(px - q) - r);
+    if (a > best) {
+      best = a;
+      energy = clamp(max(ring, core) + 0.5 * p_wave * w, 0.0, 1.0);
+    }
+  }
+  vec3 rgb = color_oklabToLinear(tint(energy));
+  return finish_applyReveal(vec4(rgb * best, best), c.reveal, FINISH_REVEAL_ALPHA, c.uv, c.aspect);
+}
+`,
+  still: { frame: 1500 },
+  firstFrameOffset: 2000,
+  reveal: "alpha",
+});
+
+/** `<DotField spacing={24} />` inside `<EffectCanvas>`; the dots part around a fine pointer. */
+export const DotField = layer(dotField);

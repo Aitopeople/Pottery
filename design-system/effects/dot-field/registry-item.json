@@ -1,0 +1,28 @@
+{
+  "name": "dot-field",
+  "title": "Dot field",
+  "description": "A grid of dots that parts around the pointer",
+  "i18n": {
+    "ko": {
+      "title": "점 격자",
+      "description": "포인터 주위로 비켜나는 점 격자"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "dot-field.ts", "target": "effects/dot-field.ts", "type": "registry:ui" },
+    { "path": "dot-field.stories.tsx", "target": "effects/dot-field.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["technical", "minimal", "playful", "precise"],
+      "bindable": { "size": ["scroll", "intro"], "push": ["scroll", "intro"], "wave": ["scroll", "intro"] },
+      "uses": ["color.oklab", "finish.applyReveal"]
+    }
+  }
+}
