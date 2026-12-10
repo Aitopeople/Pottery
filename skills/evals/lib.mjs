@@ -49,7 +49,7 @@ export function stats(values) {
  */
 export function redact(text) {
   return String(text ?? "")
-    .replace(/\bpottery-(?:a11y|build|copy|motion|review|shape|states)\b/gi, "[skill]")
+    .replace(/\bpottery-(?:a11y|build|copy|immersive|motion|review|shape|states)\b/gi, "[skill]")
     .replace(/\.claude\/skills\S*/gi, "[skills folder]")
     .replace(/SKILL(?:\.ko)?\.md/g, "[skill file]")
     .replace(/(?:스킬|\bskills?\b)/gi, "[…]");
@@ -71,6 +71,23 @@ export function withoutTemplates(index, templateNames = []) {
   return { index: { ...index, items: items.filter((i) => !isTemplate(i)), ...(index.templates ? { templates: [] } : {}) }, removed };
 }
 
+/**
+ * The registry index without effects, recipes and the effects runtime, for the `full-no-effects`
+ * configuration. The built registry lists effects and recipes apart from the components, in
+ * `index.effects` and `index.recipes`, which are emptied; the runtime is a component item (`effects`).
+ * Items named after a folder in design-system/effects/ or recipes/, or marked with `effect` or `recipe`
+ * metadata, go too, so the filter holds whichever way the index lists them. Returns the index and the
+ * names it dropped.
+ */
+export function withoutEffects(index, names = [], runtimeItems = ["effects"]) {
+  const drop = new Set([...names, ...runtimeItems]);
+  const isEffect = (item) => drop.has(item.name) || item.kind === "effect" || item.kind === "recipe" || item.effect != null || item.recipe != null || item.meta?.pottery?.effect != null || item.meta?.pottery?.recipe != null;
+  const items = index.items ?? [];
+  const removed = [...new Set([...items.filter(isEffect).map((i) => i.name), ...(index.effects ?? []).map((e) => e.name), ...(index.recipes ?? []).map((r) => r.name)])];
+  // Empty lists, not missing ones: without the keys the CLI reads design-system/effects/ and recipes/ instead.
+  return { index: { ...index, items: items.filter((i) => !isEffect(i)), ...(index.effects ? { effects: [] } : {}), ...(index.recipes ? { recipes: [] } : {}) }, removed };
+}
+
 /** The last fenced JSON block in a reply, parsed. */
 export function extractJson(text) {
   const blocks = [...String(text).matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)];
@@ -78,8 +95,18 @@ export function extractJson(text) {
   return JSON.parse(raw);
 }
 
-/** The judge's scores, 0–10 (judge.md). `fit` is whether the structure answers the request, not a starting point's shape. */
-export const JUDGE_DIMENSIONS = ["requirements", "fit", "accessibility", "system", "copy", "states", "design"];
+/**
+ * The judge's scores, 0–10 (judge.md). `fit` is whether the structure answers the request, not a starting
+ * point's shape. `impact` is how well the page's spectacle is spent, read from the filmstrip; the judge
+ * leaves it null for a task that asks for none.
+ */
+export const JUDGE_DIMENSIONS = ["requirements", "fit", "accessibility", "system", "copy", "states", "design", "impact"];
+
+/**
+ * verify findings that are about effects and scenes (design-system/effects/README.md, "Stills and verify"):
+ * the effect checks, text over an effect, a lost context, requests to another host, and the scene checks.
+ */
+export const isEffectFinding = (kind) => /^(effect-|scene-)/.test(kind) || ["text-over-effect", "context-loss", "no-third-party", "scroll-hijack", "focus-in-view"].includes(kind);
 
 /**
  * The verify error count an agent's final message claims, from the last line that mentions verify
@@ -107,6 +134,9 @@ export function runNumbers(metrics, agent, judged) {
     copyFindings: metrics ? (byRule["copy-terms"] ?? 0) + (byRule["hardcoded-josa"] ?? 0) + (byRule["locale-free-format"] ?? 0) : null,
     oneLanguage: metrics?.copy?.oneLanguageSamples ?? null,
     verifyErrors: metrics?.verify?.errors ?? null,
+    effectFindings: metrics?.verify?.effectFindings ?? null,
+    effectsUsed: metrics?.immersive?.used ?? null,
+    customEffects: metrics?.immersive?.customEffects ?? null,
     answered: agent ? (agent.answered ? 1 : 0) : null,
     sampleLeak: metrics?.sampleLeak?.count ?? null,
     verifyMisreported: metrics?.verify?.reported == null || metrics.verify.errors == null ? null : metrics.verify.reported === metrics.verify.errors ? 0 : 1,
