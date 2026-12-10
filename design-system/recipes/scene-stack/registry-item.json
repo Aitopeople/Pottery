@@ -1,0 +1,27 @@
+{
+  "name": "scene-stack",
+  "title": "Scene: stack",
+  "description": "Cards stack as the page scrolls; the ones behind scale down and darken",
+  "i18n": {
+    "ko": {
+      "title": "장면: 쌓이는 카드",
+      "description": "스크롤하면 카드가 차례로 쌓이고 뒤에 깔린 카드는 작아지며 어두워진다"
+    }
+  },
+  "registryDependencies": ["scroll-scene", "utils"],
+  "files": [
+    { "path": "scene-stack.tsx", "target": "recipes/scene-stack.tsx", "type": "registry:ui" },
+    { "path": "scene-stack.stories.tsx", "target": "recipes/scene-stack.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "heavy",
+      "loops": false,
+      "scroll": true,
+      "needs": []
+    }
+  }
+}
