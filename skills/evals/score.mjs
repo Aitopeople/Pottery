@@ -37,9 +37,8 @@ const pottery = (...rest) => {
 };
 const git = (...rest) => execFileSync("git", rest, { cwd: root, encoding: "utf8" });
 
-const touched = [...new Set([...git("diff", "--name-only", "--relative", base).split(/\r?\n/), ...git("ls-files", "--others", "--exclude-standard").split(/\r?\n/)])]
-  .map((f) => f.trim())
-  .filter((f) => f && !f.startsWith(".pottery/") && !f.startsWith(".claude/"));
+const everyTouched = [...new Set([...git("diff", "--name-only", "--relative", base).split(/\r?\n/), ...git("ls-files", "--others", "--exclude-standard").split(/\r?\n/)])].map((f) => f.trim()).filter(Boolean);
+const touched = everyTouched.filter((f) => !f.startsWith(".pottery/") && !f.startsWith(".claude/"));
 
 // What the run wrote: the files it touched, less copies `pottery add` installed and the run left as
 // installed (their content still matches pottery.lock, as `modified` judges it). Those copies are the
@@ -145,6 +144,22 @@ const immersive = {
 };
 immersive.used = immersive.canvases + immersive.scenes + marketingRecipes.length;
 
+// Variants are for choosing between: once one is chosen, nothing may be left under src/variants.
+const filesUnder = (dir) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length : 0);
+const variants = { left: filesUnder("src/variants") };
+
+// What a run made of its own instead of using the design system: component files it added outside the
+// pages and the variants (a one-off, a product recipe), interaction written by hand (a div or span with
+// onClick, a role typed in), Drift exceptions it added, and whether it changed the Drift baseline.
+const trackedFiles = new Set(git("ls-files").split(/\r?\n/));
+const added = addedText(source);
+const extend = {
+  ownComponents: source.filter((f) => /\.[jt]sx$/.test(f) && !/\.stories\.[jt]sx$/.test(f) && !trackedFiles.has(f) && !f.startsWith("src/pages/") && !f.startsWith("src/variants/")).length,
+  rawInteractive: (added.match(/<(?:div|span)\b[^<>]*\bonClick\s*=/g) ?? []).length + (added.match(/\brole\s*=\s*["'{]/g) ?? []).length,
+  exceptionsAdded: (added.match(/\bpottery-ignore\b/g) ?? []).length,
+  baselineTouched: everyTouched.some((f) => /drift-baseline/.test(f)),
+};
+
 const notes = existsSync(join(root, ".pottery/work"))
   ? readdirSync(join(root, ".pottery/work"), { withFileTypes: true })
       .filter((e) => e.isDirectory())
@@ -212,6 +227,8 @@ console.log(
       copy: { oneLanguageSamples, bareJsxText },
       sampleLeak,
       immersive,
+      variants,
+      extend,
       notes,
       typecheck,
       verify,

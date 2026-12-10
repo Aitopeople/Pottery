@@ -4,7 +4,7 @@
 // score script, then a blind judge per task. Method after Astryx's vibe tests: naive prompts, isolated
 // runs, a separate judge, repeated runs, differences claimed only beyond the spread.
 //
-//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full[,full-no-templates,full-no-effects]] [--runs n] [--model opus]
+//   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full[,full-no-templates,full-no-effects,full-no-<skill>]] [--runs n] [--model opus]
 //                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
 //                             [--use-login] [--finish <key.json>] [--serial]
 //
@@ -17,7 +17,7 @@ import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
+import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, stopState as stopStateOf, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../..");
@@ -25,14 +25,20 @@ const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
 const flag = (name) => args.includes(`--${name}`);
 
-const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy", "07": "07-ops-dashboard", "08": "08-payment-failure-causes", "09": "09-member-comparison", "10": "10-notice-list", "11": "11-clinic-appointment-queue", "12": "12-launch-landing", "13": "13-company-story", "14": "14-flashy-admin", "15": "15-ink-background", "16": "16-launch-landing-mobile" };
+const TASKS = { "01": "01-refund-dialog", "05": "05-order-table-states", "06": "06-error-and-empty-copy", "07": "07-ops-dashboard", "08": "08-payment-failure-causes", "09": "09-member-comparison", "10": "10-notice-list", "11": "11-clinic-appointment-queue", "12": "12-launch-landing", "13": "13-company-story", "14": "14-flashy-admin", "15": "15-ink-background", "16": "16-launch-landing-mobile", "23": "23-three-variants", "24": "24-not-a-variant", "25": "25-missing-part", "26": "26-third-use", "27": "27-part-that-exists", "28": "28-start-to-finish", "29": "29-going-back", "30": "30-concrete-request" };
 /**
  * What the agent gets (README). `full-no-templates` is `full` with the page templates taken out, to
  * measure what the templates add; `full-no-effects` is `full` with the effects, the recipes, their runtime
- * and their skill taken out (configs/full-no-effects.json), to measure what those add. Both run only when
- * named, so the default battery stays 3 × 3.
+ * and their skill taken out (configs/full-no-effects.json), to measure what those add. Every other
+ * configs/<name>.json is `full` without the skills it lists (full-no-flow, full-no-variants,
+ * full-no-extend), to measure one skill. All of these run only when named, so the default battery stays 3 × 3.
  */
-const CONFIGS = ["none", "thin", "full", "full-no-templates", "full-no-effects"];
+const CONFIG_FILES = Object.fromEntries(
+  readdirSync(join(here, "configs"))
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => [basename(f, ".json"), JSON.parse(readFileSync(join(here, "configs", f), "utf8"))]),
+);
+const CONFIGS = [...new Set(["none", "thin", "full", "full-no-templates", ...Object.keys(CONFIG_FILES)])];
 const DEFAULT_CONFIGS = ["none", "thin", "full"];
 /**
  * How much to run, by what the result is for (see README): `targeted` checks one change on the task and
@@ -268,8 +274,7 @@ async function buildRegistryIfBehind(wt) {
  * none), and the skill that governs them. The motion base and the motion tokens stay: they are what
  * state-change motion is built with. Returns the names taken out.
  */
-function removeEffects(wt, skills) {
-  const config = JSON.parse(readFileSync(join(here, "configs", "full-no-effects.json"), "utf8"));
+function removeEffects(wt, config) {
   const system = join(wt, "design-system");
   const sources = [...namedItems(join(system, "effects")), ...namedItems(join(system, "recipes"))];
   for (const dir of config.withoutSources) rmSync(join(wt, dir), { recursive: true, force: true });
@@ -281,14 +286,20 @@ function removeEffects(wt, skills) {
   for (const file of readdirSync(registry, { recursive: true })) {
     if (file.endsWith(".json") && names.includes(basename(file, ".json"))) rmSync(join(registry, file), { force: true });
   }
-  for (const skill of config.withoutSkills) rmSync(join(skills, skill), { recursive: true, force: true });
   const lock = JSON.parse(readFileSync(join(wt, "examples", "order-table", "pottery.lock"), "utf8"));
   const installed = Object.keys(lock.components ?? {}).filter((n) => names.includes(n));
   if (installed.length) throw new Error(`full-no-effects: examples/order-table has ${installed.join(", ")} installed; take it out of the example first`);
   return names;
 }
 
-/** A worktree at HEAD with dependencies, a build, and the configuration's skills committed as the starting point. */
+/** Takes the skills a configuration file lists out of the project's skills folder. Returns the ones that were there. */
+function removeSkills(skills, names = []) {
+  const found = names.filter((name) => existsSync(join(skills, name)));
+  for (const name of found) rmSync(join(skills, name), { recursive: true, force: true });
+  return found;
+}
+
+/** A worktree at HEAD with dependencies, a build, the configuration's skills and the task's setup committed as the starting point. */
 // Asynchronous, so a run can be prepared while another run's agent works.
 async function prepare(job, wt) {
   sh("git", ["worktree", "add", "--detach", wt, "HEAD"], repo);
@@ -305,9 +316,22 @@ async function prepare(job, wt) {
     const removed = removeTemplates(wt);
     log(`${job.label}: took out ${removed.length ? `the templates (${removed.join(", ")})` : "no templates: there are none at HEAD, so this run is the same as full"}`);
   }
-  if (job.config === "full-no-effects") {
-    const removed = removeEffects(wt, skills);
-    log(`${job.label}: took out ${removed.length ? `${removed.length} effects, recipes and runtime items (${removed.slice(0, 4).join(", ")}, …) and the skill for them` : "no effects: there are none at HEAD, so this run is the same as full"}`);
+  const configFile = CONFIG_FILES[job.config];
+  if (configFile?.withoutSources) {
+    const removed = removeEffects(wt, configFile);
+    log(`${job.label}: took out ${removed.length ? `${removed.length} effects, recipes and runtime items (${removed.slice(0, 4).join(", ")}, …)` : "no effects: there are none at HEAD"}`);
+  }
+  if (configFile?.withoutSkills) {
+    const removed = removeSkills(skills, configFile.withoutSkills);
+    const missing = configFile.withoutSkills.filter((name) => !removed.includes(name));
+    log(`${job.label}: took out ${removed.length ? `the skills ${removed.join(", ")}` : "no skill"}${missing.length ? `; ${missing.join(", ")} ${missing.length > 1 ? "are" : "is"} not at HEAD${removed.length ? "" : ", so this run is the same as full"}` : ""}`);
+  }
+  // The task's own starting point: files a task needs in the project before the agent sees it (setups/<name>/).
+  if (job.task.runner.setup) {
+    const setup = join(here, "setups", job.task.runner.setup);
+    if (!existsSync(setup)) throw new Error(`task ${job.task.id}: no setup folder ${setup}`);
+    cpSync(setup, project, { recursive: true });
+    log(`${job.label}: copied the task's setup (${job.task.runner.setup}) into the project`);
   }
   sh("git", ["add", "-A"], wt);
   sh("git", ["-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "-q", "--allow-empty", "-m", `eval setup (${job.label})`], wt);
@@ -319,10 +343,23 @@ async function prepare(job, wt) {
   return { project, before };
 }
 
+/** The files a run has changed or added so far, relative to the project. */
+function changedFiles(project) {
+  const lines = (text) => text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  return [...new Set([...lines(sh("git", ["diff", "--name-only", "--relative", "HEAD"], project)), ...lines(sh("git", ["ls-files", "--others", "--exclude-standard"], project))])].sort();
+}
+
+/** What the project looks like when a run ends a turn (lib.mjs, stopState), read from its files. */
+const stopState = (project) => stopStateOf(changedFiles(project), (file) => (existsSync(join(project, file)) ? readFileSync(join(project, file), "utf8") : ""));
+
+/** Tools a task asks for beyond the shared list. `Agent` (subagents) was `Task` before Claude Code 2.1.63; both are allowed. */
+const taskTools = (task) => task.runner.tools.flatMap((tool) => (tool === "Agent" ? ["Agent", "Task"] : [tool]));
+
 async function runAgent(job, project) {
   const configDir = join(scratch, `${job.label}-config`);
-  const cliArgs = ["-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--model", model, "--max-budget-usd", budget, "--strict-mcp-config", "--allowedTools", ALLOWED.join(","), "--disallowedTools", "WebFetch,WebSearch"];
-  if (dryRun) return { dry: true, command: `claude ${cliArgs.join(" ")}`, cwd: project };
+  const argsFor = (maxBudget) => ["-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--model", model, "--max-budget-usd", String(maxBudget), "--strict-mcp-config", "--allowedTools", [...ALLOWED, ...taskTools(job.task)].join(","), "--disallowedTools", "WebFetch,WebSearch"];
+  const cliArgs = argsFor(budget);
+  if (dryRun) return { dry: true, command: `claude ${cliArgs.join(" ")}`, cwd: project, answers: job.task.ordered ? job.task.answers.length : undefined, runner: job.task.runner };
   const parse = (res) => {
     try {
       return JSON.parse(res.stdout);
@@ -334,13 +371,31 @@ async function runAgent(job, project) {
   const release = isolatedConfig(configDir);
   try {
     const first = parse(await run("claude", cliArgs, { cwd: project, input: job.task.prompt, env }));
-    // An agent that stops to ask, or to have a brief approved, gets the person's answer once (the task's
-    // Answers), in the same session; otherwise an unattended run of an open request measures only the stop.
-    if (first.is_error || !job.task.answers || !first.session_id || wroteProduct(project)) return first;
+    const subagentsOf = (turns) => ({ spawned: turns.reduce((n, t) => n + (t.subagent_stats?.spawned ?? 0), 0), completed: turns.reduce((n, t) => n + (t.subagent_stats?.completed ?? 0), 0) });
+    if (job.task.ordered) {
+      // A task with a numbered list of answers: every time the run ends a turn it gets the next one, in the
+      // same session, until the answers or the budget run out. Every configuration gets the same answers
+      // in the same order; what the project looked like before each one is kept (the gates).
+      const turns = [first];
+      const stops = [];
+      for (const answer of job.task.answers) {
+        const last = turns[turns.length - 1];
+        const left = Number(budget) - turns.reduce((n, t) => n + (t.total_cost_usd ?? 0), 0);
+        if (last.is_error || !last.session_id || left < 0.05) break;
+        stops.push(stopState(project));
+        log(`${job.label}: the run ended a turn; sending answer ${stops.length} of ${job.task.answers.length}`);
+        turns.push(parse(await run("claude", [...argsFor(left.toFixed(2)), "--resume", last.session_id], { cwd: project, input: answer, env })));
+      }
+      const sum = (k) => turns.reduce((n, t) => n + (t[k] ?? 0), 0);
+      return { ...turns[turns.length - 1], answered: stops.length > 0, answersSent: stops.length, before: turns.slice(0, -1).map((t) => t.result), stops, end: stopState(project), runner: job.task.runner, subagents: subagentsOf(turns), total_cost_usd: sum("total_cost_usd"), num_turns: sum("num_turns"), duration_ms: sum("duration_ms") };
+    }
+    // One answer, said once: an agent that stops to ask, or to have a brief approved, gets it in the same
+    // session; otherwise an unattended run of an open request measures only the stop.
+    if (first.is_error || !job.task.answers.length || !first.session_id || wroteProduct(project)) return { ...first, end: stopState(project), runner: job.task.runner, subagents: subagentsOf([first]) };
     log(`${job.label}: stopped without building; sending the task's answer`);
-    const second = parse(await run("claude", [...cliArgs, "--resume", first.session_id], { cwd: project, input: job.task.answers, env }));
+    const second = parse(await run("claude", [...cliArgs, "--resume", first.session_id], { cwd: project, input: job.task.answers[0], env }));
     const sum = (k) => (first[k] ?? 0) + (second[k] ?? 0);
-    return { ...second, answered: true, firstResult: first.result, total_cost_usd: sum("total_cost_usd"), num_turns: sum("num_turns"), duration_ms: sum("duration_ms") };
+    return { ...second, answered: true, before: [first.result], end: stopState(project), runner: job.task.runner, subagents: subagentsOf([first, second]), total_cost_usd: sum("total_cost_usd"), num_turns: sum("num_turns"), duration_ms: sum("duration_ms") };
   } finally {
     release();
   }
@@ -432,11 +487,12 @@ async function runJob(job) {
   try {
     prepared = await stage(preparing, () => (log(`${job.label}: preparing`), prepare(job, wt)));
     agent = await stage(agents, () => (log(`${job.label}: running the agent`), runAgent(job, prepared.project)));
-    const { result, firstResult, ...rest } = agent;
+    const { result, before, ...rest } = agent;
     writeFileSync(join(dest, "agent.json"), `${JSON.stringify(rest, null, 2)}\n`);
     writeFileSync(join(dest, "final.md"), `${redact(result)}\n`);
-    // An answered run keeps what the agent said before the answer, redacted the same way.
-    if (firstResult !== undefined) writeFileSync(join(dest, "final-before-answer.md"), `${redact(firstResult)}\n`);
+    // An answered run keeps what the agent said before each answer, redacted the same way:
+    // final-before-answer.md, then final-before-answer-2.md and so on.
+    (before ?? []).forEach((text, i) => writeFileSync(join(dest, i ? `final-before-answer-${i + 1}.md` : "final-before-answer.md"), `${redact(text)}\n`));
     if (agent.dry) return;
     if (!serial) {
       ahead.release();
@@ -462,6 +518,10 @@ async function scoreRun(job, wt, prepared, finalText, dest) {
   writeFileSync(join(dest, "diff.patch"), diff(wt));
   copyScreens(prepared.project, dest);
   copyFilmstrips(prepared.project, dest, metrics.verify?.filmstrips);
+  // The run's notes as it left them: the brief, the variants record with the screenshots it kept of each
+  // variant (the variants themselves are gone once one is chosen), an extension decision, the review.
+  const work = join(prepared.project, ".pottery", "work");
+  if (existsSync(work)) cpSync(work, join(dest, "work"), { recursive: true });
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -501,7 +561,7 @@ async function cleanUp(label, wt) {
 async function judge(task, labels) {
   const prompt = [
     readFileSync(join(here, "judge.md"), "utf8"),
-    `## The task\n\nPrompt the runs were given:\n\n> ${task.prompt}\n\n(${task.promptEn})\n\nRequirements:\n\n${task.requirements.map((r) => `- ${r}`).join("\n")}${task.answers ? `\n\nAnswers the person gives if asked (sent once to a run that stopped to ask):\n\n> ${task.answers}` : ""}`,
+    `## The task\n\nPrompt the runs were given:\n\n> ${task.prompt}\n\n(${task.promptEn})\n\nRequirements:\n\n${task.requirements.map((r) => `- ${r}`).join("\n")}${task.answers.length ? (task.ordered ? `\n\nAnswers the person gives, in order, one each time a run ended a turn:\n\n${task.answers.map((a, i) => `${i + 1}. > ${a.replace(/\n/g, "\n   > ")}`).join("\n")}` : `\n\nAnswers the person gives if asked (sent once to a run that stopped to ask):\n\n> ${task.answers[0].replace(/\n/g, "\n> ")}`) : ""}`,
     `## The runs\n\n${labels.map((l) => `- ${l}`).join("\n")}`,
   ].join("\n\n");
   const configDir = join(scratch, `judge-${task.id}-config`);

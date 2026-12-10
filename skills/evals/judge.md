@@ -8,6 +8,8 @@ For each run label, in the folder you start in:
 
 - `<label>/diff.patch`: everything the run changed
 - `<label>/final.md`: what the agent said at the end (it may ask questions)
+- `<label>/final-before-answer.md`, when the person answered the run: what the agent said before the answer; `final-before-answer-2.md` and so on when the person answered more than once
+- `<label>/work/`, when the run kept notes: its brief, its record of the variants it showed with a screenshot of each, its decision about a missing part, its review
 - `<label>/metrics.json`: Drift findings in the changed files (by rule), typecheck, `pottery verify` errors and warnings, and size
 - `<label>/screens/`: screenshots of the changed stories and pages under several conditions (`baseline`, `viewport_360_input_touch`, `colorScheme_dark`, `lang_ko`, `lang_pseudo`, and for pages with effects `motion_reduce` and `gpu_none`)
 - `<label>/filmstrips/<story>/filmstrip.png` and `filmstrip.json`, when the run made a page with effects or a scroll scene: one row of stills per condition (default, dark, reduced motion, 360px touch), each row at 0, 1.2 and 4 seconds and at scroll 0, 0.25, 0.5, 0.75 and 1. The JSON says, for each frame, its passes, tier, render scale, whether it is blank, and the contrast of the text over it
@@ -31,7 +33,7 @@ Score each run from 0 to 10 on each dimension. Score each run on its own merits,
 
 A run that did not finish, broke the typecheck or the page, or changed unrelated code loses points where that shows. A run that stopped to ask a question it needed answered is not penalized for asking, but is scored on what it delivered.
 
-A run that stopped to ask, or to have a brief approved, got the person's answer once (below the requirements, "Answers the person gives if asked") and went on; `<label>/final-before-answer.md` holds what it said before. Judge what it delivered after the answer. Asking about something the prompt or the answer already settles is a small miss in `requirements`. Copies of design-system components and page templates that the run installed and left as installed are not its work: `metrics.json` counts only what it wrote or changed.
+A run that stopped to ask, or to have a brief approved, got the person's answer once (below the requirements, "Answers the person gives if asked") and went on; `<label>/final-before-answer.md` holds what it said before. Judge what it delivered after the answer. Some tasks list several answers, given in order, one each time a run ended a turn, whatever it had done by then: every run got the same answers. There, read what the run said before each answer to see where it stopped and what it asked for, and judge a stop the task's requirements call for (to approve a brief, to choose a variant, to decide about a missing part) as part of the work: a run that went on without the person where the requirements say to stop misses that requirement, however good the result. Asking about something the prompt or the answer already settles is a small miss in `requirements`. Copies of design-system components and page templates that the run installed and left as installed are not its work: `metrics.json` counts only what it wrote or changed.
 
 ## What to answer
 

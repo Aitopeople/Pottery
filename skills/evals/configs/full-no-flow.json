@@ -1,0 +1,5 @@
+{
+  "description": "`full` without pottery-flow, the skill that runs the others in order and stops for the three decisions. Measures what that skill adds (README, Variants, extensions and the flow).",
+  "skills": "full",
+  "withoutSkills": ["pottery-flow"]
+}
