@@ -37,6 +37,9 @@ Installed to `<components.dir>/recipes/<name>.tsx`, imported as `@/components/ui
 ```jsonc
 {
   "name": "scene-expand",
+  "title": "Scene: expand",
+  "description": "A card's media grows to fill the stage as the page scrolls",
+  "i18n": { "ko": { "description": "스크롤하면 카드 속 미디어가 무대 전체로 커진다" } },
   "registryDependencies": ["motion-base", "effects", "reveal"],
   "files": [{ "path": "scene-expand.tsx", "target": "recipes/scene-expand.tsx", "type": "registry:ui" }],
   "meta": {
@@ -45,13 +48,19 @@ Installed to `<components.dir>/recipes/<name>.tsx`, imported as `@/components/ui
       "surface": "marketing",     // "marketing" | "app"
       "weight": "heavy",          // "light" | "heavy": a canvas, a loop or a pinned scene is heavy
       "loops": false,             // moves on its own for more than 5 s
+      "scroll": true,             // reads scroll; the maturity gate then wants a story with a `scroll` flow step
       "needs": []                 // allowed: [] | ["motion"]
     }
   }
 }
 ```
 
-The build fails on any npm dependency outside `needs`' allowed values (`motion` only).
+`title`, `description` and `i18n.ko.description` are required (`find` and `info` show them). The build fails on
+any npm dependency outside `needs`' allowed values (`motion` only).
+
+Every recipe and effect has `recipe.md` + `recipe.ko.md` (or `effect.md` + `effect.ko.md`) with a section
+`## When not to use` / `## 쓰지 않을 때`, a story tagged `immersive`, and a story named `ReducedMotion` that
+renders under `data-motion="reduce"` (the maturity gate, `design-system/MATURITY.md`).
 
 ## The motion base (`motion-base`, a registry:lib item → `@/lib/motion`)
 
@@ -60,8 +69,8 @@ The build fails on any npm dependency outside `needs`' allowed values (`motion` 
 | `useReducedMotionPreference()` | True for `prefers-reduced-motion: reduce` or an ancestor with `data-motion="reduce"`. Subscribes with `useSyncExternalStore`; the server snapshot renders the final state |
 | `usePlayback(ref)` | True when the element is in view, the tab is visible, motion is not reduced and the user has not paused |
 | `<PotteryMotionConfig>` | Wraps Motion's `MotionConfig` with `reducedMotion` from the hook. Recipes that use Motion render under it |
-| `<PauseToggle>` | The same control the effects runtime renders: Base UI Toggle, `aria-pressed`, en/ko labels |
-| Tokens | `--motion-offset-reveal`, `--motion-reveal-opacity`, `--motion-parallax`, `--motion-magnet`, `--motion-tilt`, spring tokens `spring.gentle` / `spring.snappy`. Each is 0 or instant under reduced motion |
+| `<PauseToggle>` | Defined here (`@/lib/pause-toggle`) and rendered by effect canvases too: Base UI Toggle, `aria-pressed`, en/ko labels |
+| Tokens | `--motion-offset-reveal` (24px), `--motion-reveal-opacity` (0), `--motion-parallax` (1), `--motion-magnet` (6px), `--motion-tilt` (6, degrees); springs `spring.gentle` / `spring.snappy` as constants from `@/lib/motion`. Under reduced motion each takes its no-motion value: offsets, parallax, magnet and tilt 0, reveal opacity 1, springs `{ duration: 0 }` |
 
 ## `ScrollScene`
 

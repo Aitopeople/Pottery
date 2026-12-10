@@ -29,7 +29,7 @@ design-system/components/effects/        the runtime, a registry:lib item named 
   runtime/*.ts                            mount, compile, clock, sizing, uniforms, bindings, pointer,
                                           governor, context, textures, preprocess
   std/*.ts                                standard GLSL chunks (below), each a tagged template with JSDoc
-  canvas.tsx                              <EffectCanvas>, <PauseToggle>
+  canvas.tsx                              <EffectCanvas> (its <PauseToggle> comes from the motion base)
   define.ts                               defineEffect, layer()
   registry-item.json
 design-system/effects/<name>/            one catalog effect
@@ -52,8 +52,15 @@ component is the PascalCase name: `<MeshGradient>`, `<LightRays>`, `<Reveal>`.
 | an effect | `<components.dir>/effects/<name>.ts` | `@/components/ui/effects/<name>` |
 | a recipe | `<components.dir>/recipes/<name>.tsx` | `@/components/ui/recipes/<name>` |
 
-Every effect depends on `effects`. `pottery add effect <name> --as <new-name>` copies a catalog effect under a
-new name, with the provenance header, as the start of a custom effect.
+Every effect depends on `effects`, which depends on `motion-base`. `pottery add effect <name> --as <new-name>`
+copies a catalog effect under a new name as the start of a custom effect: the files, the `defineEffect` name and
+the layer component are renamed (`grain` → `film-grain`, `Grain` → `FilmGrain`), the first line says
+`// pottery: film-grain started as a copy of grain@<version> …`, and the copy is the product's own code, so it is
+not recorded in `pottery.lock` and `add` or `update` never overwrite it.
+
+The tsconfig a product or this design system typechecks with needs one `paths` line per effect and recipe
+(`@/components/ui/effects/<name>` → its file): a wildcard cannot express `effects/<name>/<name>.ts`.
+`design-system/test/tsconfig-paths.test.ts` fails with the line to add.
 
 ## `defineEffect`
 
@@ -440,8 +447,9 @@ mistakes) that generates `std/REFERENCE.md`.
    part.
 3. `pottery add effect <closest> --as <new-name>`; read the technique card for that part.
 4. Write it with standard chunks only.
-5. `pottery verify --effect <new-name>`: compile errors at your line, the filmstrip, the measured tier; with
-   a reference image, a side-by-side.
+5. `pottery verify <the effect's story>` (for example `effects/film-grain/film-grain.stories.tsx::Default`):
+   compile errors at your line, the filmstrip, the measured tier. A side-by-side with a reference image is
+   not built yet.
 6. Over budget: fewer octaves, then fewer warp levels, then a smaller loop; then declare `T2`.
 7. In `effect.md` / `effect.ko.md`: the split, the technique cards used, outside sources, when not to use it.
 
