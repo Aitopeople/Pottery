@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { play, type Step } from "../../test/play.ts";
 import { renderStory, storyNames, type StoryModule } from "../../test/stories.tsx";
 import { ToastProvider } from "@/components/ui/toast";
 import { content, sampleNow } from "./content";
@@ -282,35 +283,7 @@ describe("billing-page: the other conditions", () => {
  * content.ts swapped for another product's (a CI service billed in dollars); every story is rendered and its flow
  * played the way `pottery verify` plays it (targets by role and accessible name, a string matching as a
  * case-insensitive substring), and none of the example's sample terms may show on the page.
- * The play helper is copied from members-page's test; the merge can move it to a shared place.
  */
-type FlowName = string | RegExp;
-type Step =
-  | { click: { role: string; name: FlowName } }
-  | { fill: { label: FlowName; value: string } }
-  | { select: { label: FlowName; option: FlowName } }
-  | { press: string }
-  | { waitFor: { role: string; name: FlowName } };
-const matcher = (name: FlowName) => (typeof name === "string" ? new RegExp(escape(name), "i") : name);
-const found = { timeout: 3000 };
-
-async function play(steps: Step[]) {
-  const user = userEvent.setup();
-  for (const step of steps) {
-    if ("click" in step) await user.click(await screen.findByRole(step.click.role, { name: matcher(step.click.name) }, found));
-    else if ("fill" in step) {
-      const field = await screen.findByLabelText(matcher(step.fill.label), undefined, found);
-      await user.clear(field);
-      await user.click(field);
-      await user.paste(step.fill.value);
-    } else if ("select" in step) {
-      await user.click(await screen.findByLabelText(matcher(step.select.label), undefined, found));
-      await user.click(await screen.findByRole("option", { name: matcher(step.select.option) }, found));
-    } else if ("press" in step) await user.keyboard(`{${step.press}}`);
-    else await screen.findByRole(step.waitFor.role, { name: matcher(step.waitFor.name) }, found);
-  }
-}
-
 describe("billing-page: the flows find their targets in another product's content", async () => {
   vi.resetModules();
   vi.doMock("./content", () => import("./test/build-minutes-content"));

@@ -1,6 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { play, type Step } from "../../test/play.ts";
 import { renderStory, storyNames, type StoryModule } from "../../test/stories.tsx";
 import { content, samples } from "./content";
 import * as stories from "./page.stories";
@@ -108,26 +109,6 @@ describe("auth-page: recovery", () => {
 
 // All shipped flows must also work for a product with operator IDs, a different password rule,
 // four-digit codes, and its own recovery links. Match roles and labels as the preview does.
-type Step =
-  | { fill: { label: RegExp; value: string } }
-  | { click: { role: string; name: RegExp } }
-  | { press: string }
-  | { waitFor: { role: string; name: RegExp } };
-
-async function play(steps: Step[]) {
-  const user = userEvent.setup();
-  for (const step of steps) {
-    if ("click" in step) await user.click(await screen.findByRole(step.click.role, { name: step.click.name }));
-    else if ("press" in step) await user.keyboard(step.press);
-    else if ("waitFor" in step) await screen.findByRole(step.waitFor.role, { name: step.waitFor.name });
-    else {
-      const field = await screen.findByLabelText(step.fill.label);
-      await user.clear(field);
-      await user.type(field, step.fill.value);
-    }
-  }
-}
-
 describe("auth-page: the stories work after replacing content", async () => {
   vi.resetModules();
   vi.doMock("./content", () => import("./test/print-desk-content"));
