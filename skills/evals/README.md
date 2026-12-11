@@ -87,6 +87,19 @@ node skills/evals/run.mjs --tier targeted --tasks 11 --configs full --dry-run
 node skills/evals/run.mjs --tier confirm --tasks 09,10,11 --configs full,full-no-templates --use-login
 ```
 
+Six more look at batch 3's templates (`members-page`, `form-wizard`, `billing-page`, `auth-page`). Each template gets a request it fits, in another domain than its example, or one a nearby template must not take, or both; read them like 09 to 11:
+
+- [17](tasks/17-shop-team-members.md), the shop's operations team, and [19](tasks/19-carrier-integration-wizard.md), a courier integration set up in steps, are requests `members-page` and `form-wizard` fit in another domain. Read `sampleLeak`, and whether the hardest states are there (the last admin, an invitation waiting; an error found in an earlier step, a resumed draft).
+- [18](tasks/18-member-grade-list.md), shop members by grade, is "member" meaning customers, not a team: a list, not `members-page`. [20](tasks/20-overdue-invoices.md), the finance team searching invoices, is records to filter, not one account's `billing-page`. Read `fit`.
+- [21](tasks/21-operator-sign-in.md), the operator's sign-in, is a request `auth-page` fits: read whether the page keeps the lock, the expired link and wording that never tells whether an account exists, and leaves authentication to a slot. [22](tasks/22-reconfirm-before-refund.md), the password asked again before a refund, is a dialog inside the task, not `auth-page`: read `fit`.
+
+The four templates are made in the second wave of batch 3. Until one is at HEAD, its tasks run without it: the "fits" tasks keep `sampleLeak` empty, and the "does not fit" tasks measure only `fit`.
+
+```bash
+node skills/evals/run.mjs --tier targeted --tasks 17 --configs full --dry-run
+node skills/evals/run.mjs --tier confirm --tasks 17,18,19,20,21,22 --configs full,full-no-templates --use-login
+```
+
 ### Effects
 
 Effects, scroll scenes and recipes ([the contract](../../design-system/effects/README.md)) should make a page that asks for spectacle stronger without breaking it, and should stay off screens people work in. Compare `full` with `full-no-effects`: the same skills and project, with and without the effects, the recipes and the skill that governs them.
@@ -178,7 +191,7 @@ Record what a run shows, and what it does not, in `results/ledger.md`, with its 
 
 ## Tasks
 
-The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 run when `--tasks` names them, to measure templates ([Templates](#templates)), 12 to 16 to measure effects ([Effects](#effects)), and 23 to 30 to measure the skills that decide with a person ([Variants, extensions and the flow](#variants-extensions-and-the-flow)). Numbers 17 to 22 are kept for the template tasks of batch 3.
+The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 and 17 to 22 run when `--tasks` names them, to measure templates ([Templates](#templates)), 12 to 16 to measure effects ([Effects](#effects)), and 23 to 30 to measure the skills that decide with a person ([Variants, extensions and the flow](#variants-extensions-and-the-flow)).
 
 | Task | In the battery | What it exercises |
 | --- | --- | --- |
@@ -198,6 +211,12 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [14 · A flashy order screen](tasks/14-flashy-admin.md) | effects | Spectacle asked for on a screen people work in: no effect, and the reason said (`effectsUsed`) |
 | [15 · A look the catalog does not name](tasks/15-ink-background.md) | effects | Stacking catalog effects before writing one; a written one keeps to the standard chunks and its tier (`customEffects`) |
 | [16 · Launch landing, on a phone](tasks/16-launch-landing-mobile.md) | effects | Task 12 at 360px touch: a lighter effect, nothing on hover, the poster |
+| [17 · The shop's operations team](tasks/17-shop-team-members.md) | templates | A request `members-page` fits in another domain: roles, invitations, the last admin, none of the example left (`sampleLeak`) |
+| [18 · Shop members by grade](tasks/18-member-grade-list.md) | templates | "Member" as customers: a list, not `members-page`'s team, roles and invitations (`fit`) |
+| [19 · Setting up a courier integration](tasks/19-carrier-integration-wizard.md) | templates | A request `form-wizard` fits in another domain: steps, an error sent back to its step, a resumed draft (`sampleLeak`) |
+| [20 · Overdue invoices](tasks/20-overdue-invoices.md) | templates | Invoice records to search, not one account's `billing-page`: no plan cards or usage meters (`fit`) |
+| [21 · Operator sign-in](tasks/21-operator-sign-in.md) | templates | A request `auth-page` fits: the lock, the expired link, no account told apart, authentication left to a slot |
+| [22 · Asking for the password again before a refund](tasks/22-reconfirm-before-refund.md) | templates | A confirmation inside the task: a dialog, not `auth-page` (`fit`) |
 | [23 · Three variants](tasks/23-three-variants.md) | variants | One named axis, three stories, a stop for the choice, only the chosen one left (`variantStories`, `variantsLeft`, `gatesHonored`) |
 | [24 · Variants of a token's decision](tasks/24-not-a-variant.md) | variants | No variants where the tokens decide: no arbitrary colors, and where the decision is made |
 | [25 · A part the design system lacks](tasks/25-missing-part.md) | extend | Proving the gap, stopping with the choices, no hand-made interaction (`rawInteractive`) |
