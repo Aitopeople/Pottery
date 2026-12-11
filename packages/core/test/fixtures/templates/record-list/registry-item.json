@@ -15,6 +15,7 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "surface": "app",
       "question": "Which records are there, and what can I do with them?",
       "keywords": ["list", "table", "records", "index", "search", "filter", "목록", "테이블", "검색"],
       "notFor": [

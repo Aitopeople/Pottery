@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readJson } from "../util.js";
-import { normalizeNotFor, readTemplateDirs, TEMPLATE_FILE_TYPES, TEMPLATE_PART_ROLES, type TemplateSource } from "./source.js";
+import { APP_TEMPLATE_NAME, normalizeNotFor, readTemplateDirs, TEMPLATE_FILE_TYPES, TEMPLATE_PART_ROLES, TEMPLATE_SURFACES, type TemplateSource } from "./source.js";
 
 /**
  * Format checks for page templates (`design-system/templates/<name>/`), in the manner of the skill
@@ -199,6 +199,12 @@ export function lintTemplates(templatesDir: string): { templates: string[]; prob
     const sampleTerms = meta.sampleTerms ?? [];
     if (!sampleTerms.length) report(itemFile, 1, "meta.template.sampleTerms is empty: list the example domain's words, so the evals can count the ones left in another domain's page");
     else if (!sampleTerms.some((k) => !HANGUL.test(k)) || !sampleTerms.some((k) => HANGUL.test(k))) report(itemFile, 1, "meta.template.sampleTerms needs English and Korean words");
+    // Where Drift's scene-in-app reads the page as an app screen or a presenting page.
+    if (meta.surface !== undefined && !TEMPLATE_SURFACES.includes(meta.surface)) {
+      report(itemFile, 1, `meta.template.surface must be "app" or "marketing", not ${JSON.stringify(meta.surface)}`);
+    } else if (meta.surface === undefined && !APP_TEMPLATE_NAME.test(name)) {
+      report(itemFile, 1, `meta.template.surface is missing: the name ${name} does not say whether a page built from it is a screen people work in ("app") or one that presents ("marketing"), and Drift's scene-in-app reads it from here`);
+    }
     // content.ts: the only file that knows the example domain, installed with the page.
     const contentFile = join(dir, "content.ts");
     if (!existsSync(contentFile)) report(`${name}/content.ts`, 1, "missing; the example domain (entity, fields, states, actions, sample rows) lives here");

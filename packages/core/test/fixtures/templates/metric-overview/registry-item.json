@@ -15,6 +15,7 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "surface": "app",
       "question": "How are we doing this period?",
       "keywords": ["dashboard", "overview", "metrics", "kpi", "numbers", "revenue", "대시보드", "현황", "지표", "매출"],
       "notFor": [

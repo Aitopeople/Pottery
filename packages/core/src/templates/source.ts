@@ -47,7 +47,21 @@ export interface TemplateMeta {
   context: TemplateContextField[];
   /** Words of the example domain (en and ko) that must not survive in a page built for another domain. */
   sampleTerms: string[];
+  /**
+   * Whether a page built from it is a screen people work in (`app`) or a page that presents (`marketing`), for
+   * Drift's `scene-in-app`. Required when the name does not say it (`APP_TEMPLATE_NAME`).
+   */
+  surface?: TemplateSurface;
 }
+
+export type TemplateSurface = "app" | "marketing";
+export const TEMPLATE_SURFACES: readonly TemplateSurface[] = ["app", "marketing"];
+
+/**
+ * Template names that say "a screen people work in" by themselves. Drift reads a template's surface from the
+ * registry index and falls back to this; a template whose name does not match declares `meta.template.surface`.
+ */
+export const APP_TEMPLATE_NAME = /^(list|detail|form|settings|dashboard|queue|status)(-|$)/;
 
 /** `meta.template` as written in registry-item.json: a `notFor` entry may still be a plain string. */
 export interface TemplateMetaSource extends Omit<TemplateMeta, "notFor" | "context" | "sampleTerms"> {

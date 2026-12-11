@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Declaration, Root, Rule as CssRule, AtRule, ChildNode, Container } from "postcss";
 import { coreMessages } from "../i18n/index.js";
 import { readProvenance } from "../registry/provenance.js";
+import { APP_TEMPLATE_NAME } from "../templates/source.js";
 import { isColor } from "../tokens/color.js";
 import { splitVariants } from "./classes.js";
 import type { CheckContext } from "./css.js";
@@ -144,8 +145,8 @@ export function loadImmersiveIndex(systemDir: string): ImmersiveIndex {
   return out;
 }
 
-/** The templates Pottery ships are app screens; an index entry with `template.surface` decides for others. */
-const APP_TEMPLATE = /^(list|detail|form|settings|dashboard|queue|status)(-|$)/;
+/** An index entry with `template.surface` decides; otherwise the name (templates/source.ts, also the lint's rule). */
+const APP_TEMPLATE = APP_TEMPLATE_NAME;
 /** Scene recipes are marketing by contract (recipes/README.md) even before the index says so. */
 const MARKETING_RECIPE = /^(scene-|parallax-)|^section-tone-shift$/;
 

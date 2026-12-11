@@ -15,6 +15,21 @@ describe("template.md format check", () => {
   const edit = (file: string, from: string | RegExp, to: string) => writeFileSync(file, readFileSync(file, "utf8").replace(from, to));
   const messages = (dir: string) => lintTemplates(dir).problems.map((p) => `${p.file}:${p.line} ${p.message}`);
 
+  it("asks a template whose name does not say it to declare its surface, as app or marketing", () => {
+    const root = fixtureCopy();
+    const item = join(root, "record-list", "registry-item.json");
+    edit(item, '"surface": "app",\n', "");
+    expect(messages(root).join("\n")).toMatch(/record-list\/registry-item\.json:1 meta\.template\.surface is missing: the name record-list/);
+    edit(item, '"template": {\n', '"template": {\n      "surface": "landing",\n');
+    expect(messages(root).join("\n")).toMatch(/meta\.template\.surface must be "app" or "marketing", not "landing"/);
+    edit(item, '"surface": "landing"', '"surface": "marketing"');
+    expect(messages(root)).toEqual([]);
+  });
+
+  it("does not ask the shipped templates for a surface their names already say", () => {
+    expect(lintTemplates(REPO_TEMPLATES).problems.filter((p) => p.message.includes("surface"))).toEqual([]);
+  });
+
   it("passes the fixture templates", () => {
     const { templates, problems } = lintTemplates(FIXTURES);
     expect(problems).toEqual([]);
