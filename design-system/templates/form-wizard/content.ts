@@ -89,16 +89,11 @@ export const content: WizardContent<PayoutSetup> = {
               label: sample({ en: "Business type", ko: "사업자 유형" }),
               placeholder: sample({ en: "Choose a type", ko: "유형 선택" }),
               required: true,
-              options: sample({
-                en: [
-                  { value: "sole", label: "Sole proprietor" },
-                  { value: "company", label: "Company" },
-                ],
-                ko: [
-                  { value: "sole", label: "개인사업자" },
-                  { value: "company", label: "법인사업자" },
-                ],
-              }),
+              // Only the labels are text: a value is a key, and must not be pseudo-translated.
+              options: [
+                { value: "sole", label: sample({ en: "Sole proprietor", ko: "개인사업자" }) },
+                { value: "company", label: sample({ en: "Company", ko: "법인사업자" }) },
+              ],
               errors: { valueMissing: sample({ en: "Choose the business type", ko: "사업자 유형을 골라 주세요" }) },
             },
             {
@@ -134,20 +129,12 @@ export const content: WizardContent<PayoutSetup> = {
               label: sample({ en: "Bank", ko: "은행" }),
               placeholder: sample({ en: "Choose a bank", ko: "은행 선택" }),
               required: true,
-              options: sample({
-                en: [
-                  { value: "alder", label: "Alder Bank" },
-                  { value: "birch", label: "Birch Savings" },
-                  { value: "cedar", label: "Cedar Trust" },
-                  { value: "linden", label: "Linden Credit Union" },
-                ],
-                ko: [
-                  { value: "alder", label: "가람은행" },
-                  { value: "birch", label: "나래은행" },
-                  { value: "cedar", label: "다온은행" },
-                  { value: "linden", label: "새벽저축은행" },
-                ],
-              }),
+              options: [
+                { value: "alder", label: sample({ en: "Alder Bank", ko: "가람은행" }) },
+                { value: "birch", label: sample({ en: "Birch Savings", ko: "나래은행" }) },
+                { value: "cedar", label: sample({ en: "Cedar Trust", ko: "다온은행" }) },
+                { value: "linden", label: sample({ en: "Linden Credit Union", ko: "새벽저축은행" }) },
+              ],
               errors: { valueMissing: sample({ en: "Choose the bank", ko: "은행을 골라 주세요" }) },
             },
             {
@@ -192,18 +179,11 @@ export const content: WizardContent<PayoutSetup> = {
               description: sample({ en: "Sales up to the day before are paid on each payout day.", ko: "지급일 전날까지의 판매 금액을 지급일마다 보내 드려요." }),
               placeholder: sample({ en: "Choose how often", ko: "주기 선택" }),
               required: true,
-              options: sample({
-                en: [
-                  { value: "weekly", label: "Every week, on Wednesday" },
-                  { value: "twice-monthly", label: "Twice a month, on the 1st and the 16th" },
-                  { value: "monthly", label: "Once a month, on the 1st" },
-                ],
-                ko: [
-                  { value: "weekly", label: "매주 수요일" },
-                  { value: "twice-monthly", label: "매월 1일과 16일" },
-                  { value: "monthly", label: "매월 1일" },
-                ],
-              }),
+              options: [
+                { value: "weekly", label: sample({ en: "Every week, on Wednesday", ko: "매주 수요일" }) },
+                { value: "twice-monthly", label: sample({ en: "Twice a month, on the 1st and the 16th", ko: "매월 1일과 16일" }) },
+                { value: "monthly", label: sample({ en: "Once a month, on the 1st", ko: "매월 1일" }) },
+              ],
               errors: { valueMissing: sample({ en: "Choose how often you're paid", ko: "지급 주기를 골라 주세요" }) },
             },
             {

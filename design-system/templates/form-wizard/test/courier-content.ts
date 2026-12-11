@@ -42,16 +42,10 @@ export const content: WizardContent<CourierSetup> = {
               label: sample({ en: "Courier", ko: "택배사" }),
               placeholder: sample({ en: "Choose a courier", ko: "택배사 선택" }),
               required: true,
-              options: sample({
-                en: [
-                  { value: "swift", label: "Swiftline Parcel" },
-                  { value: "harbor", label: "Harbor Express" },
-                ],
-                ko: [
-                  { value: "swift", label: "빠른선 택배" },
-                  { value: "harbor", label: "항구 특송" },
-                ],
-              }),
+              options: [
+                { value: "swift", label: sample({ en: "Swiftline Parcel", ko: "빠른선 택배" }) },
+                { value: "harbor", label: sample({ en: "Harbor Express", ko: "항구 특송" }) },
+              ],
               errors: { valueMissing: sample({ en: "Choose a courier", ko: "택배사를 골라 주세요" }) },
             },
             {
@@ -123,16 +117,10 @@ export const content: WizardContent<CourierSetup> = {
               label: sample({ en: "Default box", ko: "기본 상자" }),
               placeholder: sample({ en: "Choose a box", ko: "상자 선택" }),
               required: true,
-              options: sample({
-                en: [
-                  { value: "s", label: "Small" },
-                  { value: "m", label: "Medium" },
-                ],
-                ko: [
-                  { value: "s", label: "소형" },
-                  { value: "m", label: "중형" },
-                ],
-              }),
+              options: [
+                { value: "s", label: sample({ en: "Small", ko: "소형" }) },
+                { value: "m", label: sample({ en: "Medium", ko: "중형" }) },
+              ],
               errors: { valueMissing: sample({ en: "Choose a default box", ko: "기본 상자를 골라 주세요" }) },
             },
           ],
