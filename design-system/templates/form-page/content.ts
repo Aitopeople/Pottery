@@ -91,24 +91,14 @@ export const content: FormContent<Product> = {
           label: sample({ en: "Category", ko: "카테고리" }),
           placeholder: sample({ en: "Choose a category", ko: "카테고리 선택" }),
           required: true,
-          options: sample({
-            en: [
-              { value: "clothing", label: "Clothing" },
-              { value: "accessories", label: "Bags and accessories" },
-              { value: "beauty", label: "Beauty" },
-              { value: "home", label: "Home and living" },
-              { value: "food", label: "Food" },
-              { value: "digital", label: "Digital" },
-            ],
-            ko: [
-              { value: "clothing", label: "의류" },
-              { value: "accessories", label: "가방·잡화" },
-              { value: "beauty", label: "뷰티" },
-              { value: "home", label: "홈·리빙" },
-              { value: "food", label: "식품" },
-              { value: "digital", label: "디지털" },
-            ],
-          }),
+          options: [
+            { value: "clothing", label: sample({ en: "Clothing", ko: "의류" }) },
+            { value: "accessories", label: sample({ en: "Bags and accessories", ko: "가방·잡화" }) },
+            { value: "beauty", label: sample({ en: "Beauty", ko: "뷰티" }) },
+            { value: "home", label: sample({ en: "Home and living", ko: "홈·리빙" }) },
+            { value: "food", label: sample({ en: "Food", ko: "식품" }) },
+            { value: "digital", label: sample({ en: "Digital", ko: "디지털" }) },
+          ],
           errors: { valueMissing: sample({ en: "Choose a category", ko: "카테고리를 골라 주세요" }) },
         },
         {
