@@ -8,11 +8,11 @@ Shows where the user is in a task split into steps. Added with MUI and Ant Desig
 - By default Stepper only shows progress and holds nothing to press. With `onStepSelect`, people can go back to a finished step: every step before `current` becomes a button. The current step and later ones are never buttons, so put the Back and Next actions in the page.
 - A step is its name, or `{ label, state: "error" }` for a finished step that holds a value to look at again, e.g. one a later check rejected. Say what is wrong in the page; Stepper only points at the step.
 - Don't use it for views the user switches between freely (use Tabs) or for the path to the current page (use Breadcrumb). For a single percentage, use Progress.
-- Keep step names short: in wide containers they truncate to one line.
+- Keep names short enough to scan. Longer names wrap in full.
 
 ## Variants
 
-None. The layout follows the width of the container Stepper sits in, not the screen. In narrow containers (below container sm), step names move below the circles; from sm up, they sit beside the circles on one line. So it doesn't overflow in cards or side panels.
+Steps form a vertical list below the sm container width, with each name beside its circle. From sm up the list runs horizontally and names wrap within their step.
 
 ## States
 
@@ -37,10 +37,9 @@ None. The layout follows the width of the container Stepper sits in, not the scr
 
 ## Spacing
 
-- Wide: `spacing.xs` between steps and between each circle, name and connecting line; lines are at least `spacing.lg` long.
-- Narrow: `spacing.2xs` between the circle row and the name; names have `spacing.2xs` horizontal padding.
+- Circles and names are separated by `spacing.xs`. Vertical connectors span `spacing.sm`; horizontal connectors take the remaining space (at least `spacing.xs`).
 - Circles are `spacing.xl` across with `radius.max` corners.
-- An `error` step's words sit directly under its name, in `text.label-sm`. A selectable step's button is the circle and the name: in narrow containers it is the whole column, at least `spacing.xl` tall.
+- An `error` step's words sit directly under its name, in `text.label-sm`. A selectable step's button is the circle and the name: it is at least `spacing.xl` tall.
 
 ```pottery-rules
 {
