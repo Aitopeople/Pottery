@@ -1,0 +1,55 @@
+import { type ReactNode, useId } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+/** One thing that needs doing: what happened or will happen, when, and the buttons that act on it. */
+export interface Notice {
+  id: string;
+  /** `danger` for money not taken, `warning` for a limit passed or a plan ending, `info` for what is coming. */
+  tone: "danger" | "warning" | "info";
+  title: string;
+  description: string;
+  /** Buttons; none for someone who may not act, whom the page tells whom to ask. */
+  actions?: ReactNode;
+}
+
+export interface BillingNoticeProps {
+  /** Most urgent first. An empty list renders nothing. */
+  notices: Notice[];
+}
+
+/*
+ * The buttons' labels can be longer than a button's line on a narrow screen with large text: they grow in height
+ * and wrap instead of running off the screen. `cn` joins classes rather than merging them, so a class on Button
+ * cannot undo its own height and no-wrap; the row sets them on the buttons it holds.
+ */
+export const actionRow =
+  "flex flex-wrap items-center gap-xs [&>button]:h-auto [&>button]:min-h-(--spacing-control-sm) [&>button]:max-w-full [&>button]:py-2xs [&>button]:whitespace-normal";
+
+function NoticeAlert({ notice }: { notice: Notice }) {
+  const titleId = useId();
+  return (
+    <Alert tone={notice.tone} aria-labelledby={titleId}>
+      <AlertTitle id={titleId} className="break-keep">
+        {notice.title}
+      </AlertTitle>
+      <AlertDescription className="break-keep">{notice.description}</AlertDescription>
+      {notice.actions && <div className={`mt-xs ${actionRow}`}>{notice.actions}</div>}
+    </Alert>
+  );
+}
+
+/**
+ * What needs doing, above everything else: a payment that failed, a limit passed, a trial or a plan about to
+ * end. Each says what happens and when, in words, with the buttons that act on it. Only shown when there is
+ * something to do; the numbers below never hide it.
+ */
+export function BillingNotice({ notices }: BillingNoticeProps) {
+  if (notices.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-sm">
+      {notices.map((n) => (
+        <NoticeAlert key={n.id} notice={n} />
+      ))}
+    </div>
+  );
+}
