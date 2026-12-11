@@ -22,6 +22,11 @@ Brief: `.pottery/work/<task>/brief.md` (if there is one)
 | Confirm | <a destructive or costly action asked for> | <what will happen, in numbers; a way back> | AlertDialog | `Confirm` (flow) | |
 | Pending | <the action is running> | <the control busy, the rest still readable> | <…> | `Pending` (flow, a stand-in that never answers) | |
 | Action failed | <the action did not go through> | <what happened, and Retry> | Alert | `ActionFailed` (flow, a stand-in that fails) | |
+| Blocked by a rule | <an action a rule forbids: removing or demoting the last admin> | <that it cannot be done and why, in words; what would make it possible; the control disabled with its reason in reach> | Alert | `BlockedByRule` (flow) | |
+| Locked, too many attempts | <too many tries; requests sent too often> | <that it is locked or slowed, until when, and what to do meanwhile; never which part was wrong> | Alert | `Locked` (flow, a stand-in that refuses) | |
+| Expired | <a link, code or invitation past its time or already used> | <that it expired or was used, and how to get a new one> | Alert | `Expired` | |
+| Near or over a limit | <usage close to a plan's limit; past it> | <how much of how much, in numbers and words, not colour alone; what happens at the limit and how to raise it> | Meter, Alert | `NearLimit`, `OverLimit` | |
+| Resumed | <coming back to a draft saved earlier> | <that this is a draft and from when; carry on or start over> | Alert | `Resumed` | |
 | Success | <after the action> | <what changed, what next> | Toast | `Success` (flow) | |
 
 Not applicable here: <states removed, and why>
