@@ -174,7 +174,7 @@ Steps are `click`, `fill` (`label`, `value`), `select` (`label`, `option`), `pre
 
 ### Give your agent the skills
 
-The skills ship with the CLI, so they always match the commands they call. `init` installs them into `.claude/skills`.
+The table lists the skills in this repository. `pottery init` installs the skills bundled with your CLI version into `.claude/skills`.
 
 | Skill | Kind | What it does |
 | --- | --- | --- |
@@ -182,14 +182,18 @@ The skills ship with the CLI, so they always match the commands they call. `init
 | `pottery-a11y` | knowledge | The accessibility floor, and which check proves each part: Drift, the token build, `pottery verify`, or a person |
 | `pottery-motion` | knowledge | Whether something should move at all, then the motion tokens and Base UI's starting and ending styles, checked slowed down and with reduced motion |
 | `pottery-copy` | knowledge | How every string is worded in Korean and English, in the design system's voice (`copy.json`); values through `@/lib/format` and `josa()` |
+| `pottery-immersive` | knowledge | Chooses catalog effects and scroll or pointer interactions for a page, checks their cost against the page budget, and inspects the rendered filmstrip |
 | `pottery-shape` | procedure | A request → a brief in words (the job, a fixed time budget, a breadboard, the states, what is not being done); stops for your approval |
+| `pottery-variants` | procedure | Compares views that differ on one design question, shows each with screenshots, and waits for you to choose |
+| `pottery-extend` | procedure | Documents a missing part and its uses, then asks you to choose among reusing what exists, a one-off, a product recipe or a design-system change |
 | `pottery-build` | procedure | Approved brief, Figma frame, image or description → a screen from a template or registry components; every design value maps to a token or becomes a question |
 | `pottery-states` | procedure | Every state off the normal path as its own story with realistic worst-case data, checked with `pottery verify` |
 | `pottery-review` | procedure | Drift, the floor, a copy pass, then the rendered screens; fixes the cheapest way first and reports Fixed, Blocking, Recommended and Not verified |
+| `pottery-flow` | procedure | Takes a UI request from brief to independent review, records decisions under `.pottery/work/<task>/`, and resumes from those files |
 
 Knowledge skills load when the agent's task matches them; procedure skills are steps you or an agent call. `pottery skills update` updates them and leaves files you edited alone. For another agent, `pottery skills add --dir <its skills folder>` or `npx skills add Aitopeople/Pottery`.
 
-Variants and extending the design system come next, then a Pottery agent that runs shape → build → states → review with you deciding at the brief, the variant and the final review.
+In the end-to-end flow, you approve the brief, choose a variant and respond to the final review. A concrete request can skip the brief, and a settled design can skip variants. For 0.3.0, `pottery-variants` and `pottery-extend` await targeted evaluations. Including `pottery-flow` also requires confirm runs on tasks 28 and 30.
 
 ## Commands
 

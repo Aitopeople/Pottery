@@ -2,11 +2,25 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
-## Unreleased
+## Unreleased — 0.3.0 preparation
+
+**Agent skills**
+
+- `pottery-immersive` helps choose shader layers and interaction recipes within a page's budget and check the result in a filmstrip.
+- `pottery-variants` compares alternatives on one design question and waits for the user's choice. `pottery-extend` records gaps and asks how to fill them, including how to start a one-off with `pottery add button --as status-button` and move the component and story beside its screen.
+- `pottery-flow` connects shape → variants → build → states → independent review. It records approvals and skip reasons under `.pottery/work/<task>/` so a new session can resume. The user approves the brief when needed, chooses among open design alternatives, and decides what to do with the final review.
+- Release inclusion is pending for `pottery-variants` and `pottery-extend` until their `targeted` evaluations, and for `pottery-flow` until the `confirm` runs on tasks 28 and 30.
+
+**Effects, recipes and rendering checks**
+
+- The experimental catalog has 36 shader effects composed inside `EffectCanvas` and 19 installable motion and interaction recipes, including scroll scenes and pointer-lit cards. Look them up with `pottery find --kind effect` or `pottery find --kind recipe`. The design-system package includes the effects reference, 14 technique cards in English and Korean, and source acknowledgments.
+- `pottery verify` produces time and scroll filmstrips for stories tagged `immersive`. It checks rendering cost against the declared tier, text contrast, and behavior under reduced motion and context loss. `pottery verify --effect <name>` targets the stories for one effect.
 
 **Page templates**
 - Four experimental templates cover workspace membership and invitations (`members-page`), resumable setup (`form-wizard`), the account’s plan, usage and invoices (`billing-page`), and sign-in and recovery (`auth-page`). The existing templates link to these alternatives. Public plan comparisons start with PageShell and finance-wide invoice searches start with `list-page`.
 - A wizard can explain a return to an earlier step inside `ErrorSummary` and give a failed submission its own `SaveError` title. Category values survive language changes and pseudo-localization.
+- The experimental `PasswordField` supports password managers, shows Caps Lock, and can display the rules for a new password before typing. In narrow layouts with enlarged text, long Select values wrap, the business-number lookup button moves below the number, and long dialogs scroll to their actions.
+- Templates can declare an app or marketing surface for Drift, and `pottery maturity` checks template metadata and specs.
 
 **Drift**
 - 21 rules for effects, scroll and motion (`docs/drift.md`, "Effects, scroll and motion rules"). Errors: `immersive-import`, `raw-webgl`, `effect-color-literal`, `effect-remote-asset`, `scroll-hidden-base`, `animation-timeline-order`, `non-passive-scroll-listener`, `split-without-sr-text`, `canvas-unlabeled`, `cursor-hidden`, `global-side-effect`. Warnings: `effect-hidden-by-opacity`, `effect-nesting`, `effect-page-budget`, `scene-in-app`, `scroll-style-read`, `motion-config-reduced`, `scroll-linked-motion-value`, `pointer-effect-ungated`, `naive-text-split`, `raf-without-cleanup`. None runs in the effects runtime or the motion base; recipes skip the three that judge a page.
