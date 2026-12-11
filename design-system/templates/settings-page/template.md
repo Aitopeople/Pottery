@@ -10,8 +10,11 @@ How do I change these settings and save them?
 
 ## Not for
 
+- A setup task with several steps and a final review: `form-wizard`.
+- The workspace's plan, usage and invoices: `billing-page`.
+- Who belongs to the workspace and what each role permits: `members-page`.
 - A setting that applies the moment it is flipped, with nothing to save: `PageShell` with a Section of Switches, each with its own result (`switch` spec).
-- A flow of several steps, such as onboarding or checkout: `PageShell` alone with a Stepper; one save at the end of many screens hides where it failed.
+- Onboarding or checkout: `PageShell` alone with a Stepper; one save at the end of many screens hides where it failed.
 - Creating a new record, or editing one record's fields: `form-page`; its success leads to the record, not back to the same values.
 - A list of records to search and act on: `list-page`.
 - Settings so many that people navigate them (dozens of groups): `PageShell` with a `sidebar` of groups, one settings page per group.

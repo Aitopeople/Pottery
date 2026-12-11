@@ -452,6 +452,9 @@ revokeInvite(inviteId: string): Promise<void>;
 
 `content.guard` names the role that must keep at least one member. The page works out from the rows who is the
 last one and blocks changing or removing them, saying why and what to do first; the service may still refuse.
+`onRevealContact(memberId)` authorizes a contact reveal and lets the product log access.
+`onManageSeats()` opens the product’s billing screen. Pass `now` to anchor activity and invitation expiry to a fixed time.
+
 Must ship: `PendingInvites`, `InvitePartial`, `LastAdminBlocked`.
 
 **`form-wizard`** (`FormWizard`). `PageShell`, default width, the form no wider than `container.md` as in
@@ -472,6 +475,10 @@ saveStep?(step: string, values: Values): Promise<void | { errors: Record<string,
 submit(values: Values): Promise<void | { errors: Record<string, string> }>;                    // errors by field name; the page finds each field's step
 draft?: { values: Partial<Values>; step: string; savedAt: Date };
 ```
+
+Use `status` and `onRetry` while loading a saved draft. The product handles navigation with `onCancel`,
+`onSaveLater` after saving a draft, and `onDone(values)` after submission. Pass `searchAddress` for an address
+field and `verifyBusiness` for the Korean example’s business lookup.
 
 Must ship: `EarlierStepError`, `Resumed`, `SaveDraft`.
 

@@ -39,8 +39,11 @@
       "question": "How do I change these settings and save them?",
       "keywords": ["settings", "preferences", "form", "profile", "account", "notifications", "설정", "환경설정", "프로필", "알림 설정", "계정"],
       "notFor": [
+        { "when": "a setup flow with several steps and a final review", "instead": "form-wizard" },
+        { "when": "plan, usage and invoices", "instead": "billing-page" },
+        { "when": "who is in the workspace and their roles", "instead": "members-page" },
         { "when": "a toggle that applies at once with no save button", "instead": "page-shell" },
-        { "when": "a flow of several steps, such as onboarding", "instead": "page-shell" },
+        { "when": "an onboarding or checkout flow", "instead": "page-shell" },
         { "when": "creating a new record or editing one record's fields", "instead": "form-page" },
         { "when": "a list of records", "instead": "list-page" },
         { "when": "settings so many that people navigate them by group", "instead": "page-shell" }

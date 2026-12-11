@@ -4,6 +4,10 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 
 ## Unreleased
 
+**Page templates**
+- Four experimental templates cover workspace membership and invitations (`members-page`), resumable setup (`form-wizard`), the account’s plan, usage and invoices (`billing-page`), and sign-in and recovery (`auth-page`). The existing templates link to these alternatives. Public plan comparisons start with PageShell and finance-wide invoice searches start with `list-page`.
+- A wizard can explain a return to an earlier step inside `ErrorSummary` and give a failed submission its own `SaveError` title. Category values survive language changes and pseudo-localization.
+
 **Drift**
 - 21 rules for effects, scroll and motion (`docs/drift.md`, "Effects, scroll and motion rules"). Errors: `immersive-import`, `raw-webgl`, `effect-color-literal`, `effect-remote-asset`, `scroll-hidden-base`, `animation-timeline-order`, `non-passive-scroll-listener`, `split-without-sr-text`, `canvas-unlabeled`, `cursor-hidden`, `global-side-effect`. Warnings: `effect-hidden-by-opacity`, `effect-nesting`, `effect-page-budget`, `scene-in-app`, `scroll-style-read`, `motion-config-reduced`, `scroll-linked-motion-value`, `pointer-effect-ungated`, `naive-text-split`, `raf-without-cleanup`. None runs in the effects runtime or the motion base; recipes skip the three that judge a page.
 - A file that starts as a copy (`pottery add <name> --as <new-name>`) is the product's own code to Drift, though it sits in the components folder: usage rules (`layout-only-classname`, `no-reach-in-selectors`, required parts) do not apply where it is used, and the file is checked like a page, so `raw-html` and `no-theme-overrides` hold in it.

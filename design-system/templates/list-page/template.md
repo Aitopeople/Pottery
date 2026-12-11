@@ -10,6 +10,7 @@ Which records are there, and what can I do with them?
 
 ## Not for
 
+- A workspace roster with roles and pending invitations: `members-page`.
 - One record's detail, its state and what happens next: `detail-page`.
 - Creating or editing one record: `form-page`.
 - Requests waiting to be moved on, stage by stage (returns to approve, tickets to answer): `queue-page`, the list's variant with a tab per stage.

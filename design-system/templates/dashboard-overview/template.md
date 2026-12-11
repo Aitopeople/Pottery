@@ -10,6 +10,7 @@ Answers "how are we doing right now?": the headline numbers first, then the tren
 
 ## Not for
 
+- The account's plan, usage against its limits and invoices: `billing-page`.
 | Request | Start from instead |
 | --- | --- |
 | How two segments or periods differ ("app vs web", "this November vs last") | `dashboard-comparison` |

@@ -28,7 +28,7 @@
         { "when": "one section that failed to load while the rest of the page loaded", "instead": "page-shell" },
         { "when": "an empty list, with nothing made yet or nothing matching", "instead": "list-page" },
         { "when": "a save or a submit that failed", "instead": "form-page" },
-        { "when": "signing in, or a session that expired", "instead": "page-shell" },
+        { "when": "signing in, or a session that expired", "instead": "auth-page" },
         { "when": "a public page of service uptime and incident history", "instead": "page-shell" }
       ],
       "parts": {

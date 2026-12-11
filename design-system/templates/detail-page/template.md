@@ -10,6 +10,7 @@ What state is this record in, and what happens next?
 
 ## Not for
 
+- The people of a workspace and their roles: `members-page`.
 - A list of records to search and act on: `list-page`; its rows lead here.
 - Creating a record, or editing one record's fields: `form-page`; this page links to it for an edit.
 - Requests waiting to be moved on, many at a time: `queue-page`; a detail page moves one record.

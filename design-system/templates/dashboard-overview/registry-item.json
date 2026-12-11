@@ -45,6 +45,7 @@
       "question": "How are we doing right now?",
       "keywords": ["dashboard", "overview", "kpi", "metrics", "summary", "status", "trend", "대시보드", "현황", "지표", "요약", "추세"],
       "notFor": [
+        { "when": "our own plan, usage against its limits and invoices", "instead": "billing-page" },
         { "when": "comparing two segments or periods", "instead": "dashboard-comparison" },
         { "when": "one metric explored in depth", "instead": "page-shell" },
         { "when": "one record's detail", "instead": "detail-page" },

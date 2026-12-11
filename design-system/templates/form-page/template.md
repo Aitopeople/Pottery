@@ -10,8 +10,9 @@ What do I enter to create or change a record?
 
 ## Not for
 
+- A setup task with several steps and a final review: `form-wizard`.
 - Settings kept in place, where saving leaves people on the same values: `settings-page`.
-- A flow of several steps, such as onboarding or checkout: `PageShell` alone with a Stepper; each step is its own small form with its own send.
+- Onboarding or checkout: `PageShell` alone with a Stepper; each step is its own small form with its own send.
 - Reading one record's state and what happens next: `detail-page`; it links to this page for "Edit".
 - Changing many records at once (a price change for a whole category): `list-page` with bulk actions.
 - One or two fields, such as a rename: `PageShell` with a Dialog, or an inline edit on the record's page.

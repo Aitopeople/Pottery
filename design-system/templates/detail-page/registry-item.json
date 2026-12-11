@@ -46,6 +46,7 @@
       "question": "What state is this record in, and what happens next?",
       "keywords": ["detail", "details", "record", "show", "view", "profile", "status", "history", "activity", "timeline", "상세", "상세 페이지", "상세 정보", "레코드", "상태", "상태 변경", "이력", "활동 기록"],
       "notFor": [
+        { "when": "the people of a workspace and their roles", "instead": "members-page" },
         { "when": "a list of records to search and act on", "instead": "list-page" },
         { "when": "creating a record, or editing one record's fields", "instead": "form-page" },
         { "when": "requests waiting to be moved on, many at a time", "instead": "queue-page" },
