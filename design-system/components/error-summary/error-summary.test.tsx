@@ -50,6 +50,13 @@ describe("ErrorSummary", () => {
     expect(screen.getByRole("heading", { name: "문제가 있어요" })).toBeTruthy();
   });
 
+  it("places the explanation before the field links inside the alert", () => {
+    render(<ErrorSummary errors={errors} description="Check the earlier step" />);
+    const description = screen.getByText("Check the earlier step");
+    expect(screen.getByRole("alert").contains(description)).toBe(true);
+    expect(description.nextElementSibling).toBe(screen.getByRole("list"));
+  });
+
   it("links each message to its field by id", () => {
     render(<Form list={errors} />);
     expect(screen.getByRole("link", { name: "Enter a product name" }).getAttribute("href")).toBe("#name");

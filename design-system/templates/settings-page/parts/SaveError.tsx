@@ -3,6 +3,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { sample } from "@/lib/sample";
 
 export interface SaveErrorProps {
+  /** The failed action, if this form was submitting instead of saving changes. */
+  title?: string;
   /** Why it failed, when it is known, and what to do. The default covers a lost connection. */
   description?: string;
 }
@@ -11,11 +13,11 @@ export interface SaveErrorProps {
  * Shown above the save button when saving failed. It says that nothing was lost: every value the person
  * typed is still in the form, and the same button tries again. It is announced as it appears (role alert).
  */
-export function SaveError({ description }: SaveErrorProps) {
+export function SaveError({ title, description }: SaveErrorProps) {
   const titleId = useId();
   return (
     <Alert tone="danger" aria-labelledby={titleId}>
-      <AlertTitle id={titleId}>{sample({ en: "Couldn't save your changes", ko: "변경 사항을 저장하지 못했어요" })}</AlertTitle>
+      <AlertTitle id={titleId}>{title ?? sample({ en: "Couldn't save your changes", ko: "변경 사항을 저장하지 못했어요" })}</AlertTitle>
       <AlertDescription>
         {description ??
           sample({

@@ -15,6 +15,8 @@ export interface ErrorSummaryProps extends Omit<React.ComponentProps<"div">, "ti
   errors: ErrorSummaryError[];
   /** The heading. Defaults to `labels.title`, "There is a problem". */
   title?: React.ReactNode;
+  /** Context for this list, such as why the user has been taken back to an earlier step. */
+  description?: React.ReactNode;
   /** The heading's level, to fit the page's outline. */
   headingLevel?: 2 | 3;
   /**
@@ -36,7 +38,7 @@ function focusTarget(target: HTMLElement): HTMLElement {
  * The errors of a submitted form, above the form: it takes focus when it appears, and each message links to
  * its field. Follows the GOV.UK error summary pattern.
  */
-export function ErrorSummary({ errors, title, headingLevel = 2, focusKey, labels, className, ...props }: ErrorSummaryProps) {
+export function ErrorSummary({ errors, title, description, headingLevel = 2, focusKey, labels, className, ...props }: ErrorSummaryProps) {
   const l = { ...defaultLabels, ...labels };
   const ref = React.useRef<HTMLDivElement>(null);
   const shown = errors.length > 0;
@@ -64,6 +66,7 @@ export function ErrorSummary({ errors, title, headingLevel = 2, focusKey, labels
         <Heading data-slot="error-summary-title" className="text-body-md font-semibold">
           {title ?? l.title}
         </Heading>
+        {description && <div className="text-body-sm">{description}</div>}
         <ul data-slot="error-summary-list" className="flex flex-col gap-2xs">
           {errors.map((error) => (
             <li key={error.id}>

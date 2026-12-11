@@ -6,7 +6,7 @@ import { content, samples, type Values } from "./content";
 import { FormWizard, type SaveStep, type SubmitValues } from "./page";
 import { fieldsOf } from "./parts/steps";
 import type { WizardContent } from "./parts/types";
-import { backLabel, backToReviewLabel, cancelLabel, editLabel, nextLabel, saveLaterLabel, savedForLaterToast, savingLabel } from "./parts/words";
+import { backLabel, backToReviewLabel, cancelLabel, editLabel, nextLabel, refusedTitle, saveLaterLabel, savedForLaterToast, savingLabel } from "./parts/words";
 
 /** The app's ToastProvider, which the notices need. A product wraps the app in it once. */
 const withToasts = (Story: ComponentType) => (
@@ -196,7 +196,7 @@ export const Submitting = {
 /** Sending failed: nothing was sent, the page says so on the review, and the same button tries again (flow). */
 export const SubmitFailed = {
   args: { content: filled, submit: submits.fails },
-  flow: () => [...toReview(filled), send, { waitFor: { role: "alert", name: saveErrorTitle() } }],
+  flow: () => [...toReview(filled), send, { waitFor: { role: "alert", name: refusedTitle() } }],
 };
 
 /** Sent: in place of the steps, what happens now, what to do meanwhile, and the way out (flow). */

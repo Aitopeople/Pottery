@@ -28,6 +28,7 @@ import {
   loadingStatus,
   nextLabel,
   refusedNote,
+  refusedTitle,
   savedForLaterToast,
   savingLabel,
   startedOverToast,
@@ -336,10 +337,7 @@ function Wizard({
           {(step ? step.description : content.review.description) && <p className="text-body-sm text-fg-subtle">{step ? step.description : content.review.description}</p>}
         </div>
         {summary.length > 0 && (
-          <div className="flex flex-col gap-xs">
-            <ErrorSummary key={index} errors={summary} focusKey={presses} title={checkTitle()} />
-            {refused && <p className="text-body-sm text-fg">{refusedNote()}</p>}
-          </div>
+          <ErrorSummary key={index} errors={summary} focusKey={presses} title={checkTitle()} description={refused ? refusedNote() : undefined} />
         )}
         {step ? (
           <StepForm
@@ -356,7 +354,7 @@ function Wizard({
         ) : (
           <ReviewStep sections={reviewSections} onEdit={(i) => goTo(i, { fromReview: true })} outcome={content.task.outcome} unplaced={unplaced} disabled={pending !== null} />
         )}
-        {failed && <SaveError description={failed === "save" ? stepSaveFailed() : submitFailed()} />}
+        {failed && <SaveError title={failed === "submit" ? refusedTitle() : undefined} description={failed === "save" ? stepSaveFailed() : submitFailed()} />}
         <StepBar
           label={label}
           pendingLabel={pendingLabel}
