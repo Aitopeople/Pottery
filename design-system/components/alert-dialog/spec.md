@@ -33,6 +33,7 @@ None. Put a Button in each AlertDialogClose; the destructive one takes `variant=
 
 ## Spacing
 
+- The popup scrolls within the available height. Its title and actions stay in view as the body scrolls. Very short viewports scroll the whole popup. The actions wrap in their document order as space runs out.
 - AlertDialogContent has `spacing.lg` padding, `radius.lg` corners and `shadow.lg`, and is at most 32rem wide. `spacing.md` keeps it off the screen edges.
 - AlertDialogDescription sits `spacing.xs` below the title.
 - AlertDialogFooter sits `spacing.lg` below the content and spaces its buttons `spacing.sm` apart, aligned right.

@@ -125,7 +125,6 @@ export function ImportDialog({
       </DialogTrigger>
       <DialogContent
         data-slot="import-dialog"
-        className="max-h-full overflow-y-auto"
       >
         <ImportFlow {...props} l={l} />
       </DialogContent>
@@ -263,7 +262,7 @@ function ImportFlow({
             {l.downloadFailuresFailed}
           </p>
         )}
-        <DialogFooter className="flex-wrap">
+        <DialogFooter>
           {failed === 0 ? (
             <DialogClose ref={resultRef} render={<Button />}>
               {l.close}

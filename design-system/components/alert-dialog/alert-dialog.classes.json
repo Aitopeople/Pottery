@@ -1,8 +1,8 @@
 {
   "backdrop": "fixed inset-0 bg-overlay transition-opacity duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal",
   "viewport": "fixed inset-0 flex items-center justify-center p-md",
-  "popup": "w-full max-w-[32rem] rounded-lg bg-surface p-lg text-fg shadow-lg outline-hidden transition-[opacity,scale] duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal data-starting-style:scale-(--motion-scale-enter) data-ending-style:scale-(--motion-scale-enter)",
-  "title": "text-heading-sm font-semibold",
+  "popup": "max-h-full w-full overflow-y-auto overscroll-contain wrap-anywhere max-w-[32rem] rounded-lg bg-surface p-lg text-fg shadow-lg outline-hidden transition-[opacity,scale] duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal data-starting-style:scale-(--motion-scale-enter) data-ending-style:scale-(--motion-scale-enter)",
+  "title": "[@media(min-height:28rem)]:sticky top-0 z-1 bg-surface text-heading-sm font-semibold",
   "description": "mt-xs text-body-sm text-fg-subtle",
-  "footer": "mt-lg flex justify-end gap-sm"
+  "footer": "[@media(min-height:28rem)]:sticky bottom-0 z-1 mt-lg flex flex-wrap justify-end gap-sm bg-surface"
 }

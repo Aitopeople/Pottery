@@ -166,7 +166,6 @@ export function ExportDialog({
       </DialogTrigger>
       <DialogContent
         data-slot="export-dialog"
-        className="max-h-full overflow-y-auto"
       >
         <ExportForm {...props} l={l} />
       </DialogContent>

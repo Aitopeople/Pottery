@@ -34,6 +34,7 @@
 
 ## 간격
 
+- 팝업은 화면 안에서 세로로 스크롤한다. 본문을 스크롤하는 동안 제목과 작업 버튼을 볼 수 있다. 화면 높이가 매우 낮으면 팝업 전체를 스크롤한다. 작업 버튼은 너비가 부족하면 문서 순서대로 다음 줄에 놓인다.
 - DialogContent는 패딩 `spacing.lg`, 모서리 `radius.lg`, 그림자 `shadow.lg`, 너비는 최대 32rem이다. 화면 가장자리와는 `spacing.md`만큼 띄운다.
 - DialogDescription은 제목 아래 `spacing.xs`에 둔다.
 - DialogFooter는 본문 아래 `spacing.lg`에 두고, 버튼 사이는 `spacing.sm`, 오른쪽 정렬이다.

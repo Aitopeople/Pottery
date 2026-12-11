@@ -22,14 +22,6 @@ export interface PlanOptionsProps {
   onClose: () => void;
 }
 
-/*
- * AlertDialog's popup neither scrolls nor wraps its footer, so at 360px with text at twice its size its buttons
- * left the screen. Until AlertDialog does it (a note for the merge), this dialog stays within the viewport and
- * scrolls inside, and its footer wraps and lets its buttons grow in height.
- */
-const fits = "max-h-full overflow-y-auto";
-const footer = "flex-wrap [&>button]:h-auto [&>button]:min-h-(--spacing-control-md) [&>button]:max-w-full [&>button]:py-2xs [&>button]:whitespace-normal";
-
 /**
  * The plans to change to, two to four cards side by side: the name, the price, who it is for and what it
  * includes. The plan the workspace is on says so and has no button. Choosing one asks first, saying what
@@ -129,7 +121,7 @@ export const PlanOptions = forwardRef<HTMLHeadingElement, PlanOptionsProps>(func
           if (!open && !running) setTarget(null);
         }}
       >
-        <AlertDialogContent className={fits}>
+        <AlertDialogContent>
           <AlertDialogTitle>{shown ? switchTitle(shown.name) : ""}</AlertDialogTitle>
           <AlertDialogDescription className="break-keep">{shown ? what(shown) : ""}</AlertDialogDescription>
           {/* An alert, so the failure is read out while focus stays on the button that tries again. */}
@@ -139,7 +131,7 @@ export const PlanOptions = forwardRef<HTMLHeadingElement, PlanOptionsProps>(func
               <AlertDescription>{tryAgain()}</AlertDescription>
             </Alert>
           )}
-          <AlertDialogFooter className={footer}>
+          <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="secondary" disabled={running} focusableWhenDisabled />}>{sample({ en: "Go back", ko: "돌아가기" })}</AlertDialogClose>
             <Button disabled={running} focusableWhenDisabled onClick={confirm}>
               {running ? switchingLabel() : shown ? switchLabel(shown.name) : ""}

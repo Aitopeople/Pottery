@@ -34,6 +34,7 @@ None. Width and layout come from what you put in DialogContent.
 
 ## Spacing
 
+- The popup scrolls within the available height. Its title and actions stay in view as the body scrolls. Very short viewports scroll the whole popup. The actions wrap in their document order as space runs out.
 - DialogContent has `spacing.lg` padding, `radius.lg` corners and `shadow.lg`, and is at most 32rem wide. `spacing.md` keeps it off the screen edges.
 - DialogDescription sits `spacing.xs` below the title.
 - DialogFooter sits `spacing.lg` below the content and spaces its buttons `spacing.sm` apart, aligned right.
