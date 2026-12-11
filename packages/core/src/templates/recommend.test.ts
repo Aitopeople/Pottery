@@ -1,4 +1,4 @@
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { NO_TOKENS, removeTemp, system, temp, write } from "../../test/template-system.js";
@@ -168,6 +168,31 @@ describe("planBuild", () => {
     expect(pick("회원 목록")).toBe("list-page");
     expect(pick("반품")).toBe(PAGE_SHELL);
   });
+
+  // Template batch 3's confusion cases (its design, §7.1). Each turns on a template the batch adds: until that
+  // template is in the design system the case is a todo; once it is, the pick must be the one written here.
+  // "회원 목록" → list-page is above, and must keep passing.
+  const shipped = resolve(import.meta.dirname, "../../../../design-system");
+  const batch3 = [
+    { idea: "팀원 초대하고 권한 바꾸기", want: "members-page", when: "members-page" },
+    { idea: "재무팀 인보이스 검색", want: "list-page", when: "billing-page" },
+    { idea: "요금제 비교 페이지", want: PAGE_SHELL, when: "billing-page" },
+    { idea: "택배사 연동을 단계별로 설정", want: "form-wizard", when: "form-wizard" },
+    { idea: "쿠폰 만들기", want: "form-page", when: "form-wizard" },
+    { idea: "로그인 화면", want: "auth-page", when: "auth-page" },
+    { idea: "권한 없음 페이지", want: "status-page", when: "auth-page" },
+  ];
+  for (const { idea, want, when } of batch3) {
+    const title = `picks ${want} for "${idea}" once ${when} exists (template batch 3)`;
+    if (!existsSync(join(shipped, "templates", when))) {
+      it.todo(title);
+      continue;
+    }
+    it(title, async () => {
+      const catalog = loadCatalog({ ...(await loadContext(shipped))!, registryDir: join(shipped, "registry-not-built") });
+      expect(planBuild(catalog, idea, { locale: "ko" }).recommendation.name).toBe(want);
+    });
+  }
 
   it("starts from PageShell when the design system has no templates", async () => {
     const catalog = await systemCatalog(system({ templates: false }));
