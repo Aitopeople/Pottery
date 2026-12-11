@@ -1,0 +1,127 @@
+{
+  "name": "members-page",
+  "title": "Members page",
+  "description": "The people of a workspace and their roles: a member table with roles changed in the row, invitations sent to several addresses with a result per address, pending and expired invitations, seats, and the last admin kept from being removed",
+  "i18n": {
+    "ko": {
+      "description": "워크스페이스의 구성원과 역할: 행에서 바로 바꾸는 역할, 여러 주소로 보내고 주소마다 결과를 알려 주는 초대, 대기 중이거나 만료된 초대, 좌석, 내보낼 수 없는 마지막 관리자"
+    }
+  },
+  "dependencies": ["lucide-react"],
+  "registryDependencies": [
+    "page-shell",
+    "tabs",
+    "data-table",
+    "table",
+    "select",
+    "input",
+    "dialog",
+    "alert-dialog",
+    "search-panel",
+    "avatar",
+    "badge",
+    "meter",
+    "masked-value",
+    "button",
+    "stack",
+    "pagination",
+    "empty",
+    "alert",
+    "toast",
+    "utils"
+  ],
+  "files": [
+    { "path": "page.tsx", "target": "members-page.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "members-page/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "members-page/parts/types.ts", "type": "registry:component" },
+    { "path": "parts/words.ts", "target": "members-page/parts/words.ts", "type": "registry:component" },
+    { "path": "parts/rules.ts", "target": "members-page/parts/rules.ts", "type": "registry:component" },
+    { "path": "parts/MemberTable.tsx", "target": "members-page/parts/MemberTable.tsx", "type": "registry:component" },
+    { "path": "parts/RoleControl.tsx", "target": "members-page/parts/RoleControl.tsx", "type": "registry:component" },
+    { "path": "parts/InviteDialog.tsx", "target": "members-page/parts/InviteDialog.tsx", "type": "registry:component" },
+    { "path": "parts/PendingInvites.tsx", "target": "members-page/parts/PendingInvites.tsx", "type": "registry:component" },
+    { "path": "parts/RemoveMember.tsx", "target": "members-page/parts/RemoveMember.tsx", "type": "registry:component" },
+    { "path": "parts/RoleTable.tsx", "target": "members-page/parts/RoleTable.tsx", "type": "registry:component" },
+    { "path": "parts/SeatUsage.tsx", "target": "members-page/parts/SeatUsage.tsx", "type": "registry:component" },
+    { "path": "parts/MemberContact.tsx", "target": "members-page/parts/MemberContact.tsx", "type": "registry:component" },
+    { "path": "../list-page/parts/types.ts", "target": "list-page/parts/types.ts", "type": "registry:component" },
+    { "path": "../list-page/parts/ListEmpty.tsx", "target": "list-page/parts/ListEmpty.tsx", "type": "registry:component" },
+    { "path": "../list-page/parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
+    { "path": "../list-page/parts/ListToolbar.tsx", "target": "list-page/parts/ListToolbar.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "members-page.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "Who is in this workspace, and what can each of them do?",
+      "surface": "app",
+      "keywords": [
+        "members",
+        "team",
+        "people",
+        "user management",
+        "roles",
+        "permissions",
+        "invite",
+        "access",
+        "구성원",
+        "팀원",
+        "멤버",
+        "역할",
+        "권한",
+        "초대",
+        "사용자 관리"
+      ],
+      "notFor": [
+        { "when": "customers or shop members as records to search and act on", "instead": "list-page" },
+        { "when": "one person's profile, activity and state", "instead": "detail-page" },
+        { "when": "editing my own profile or account", "instead": "settings-page" },
+        { "when": "creating or editing a role, permission by permission", "instead": "form-page" },
+        { "when": "access requests waiting to be approved or declined", "instead": "queue-page" },
+        { "when": "a staff directory or org chart with no roles to manage", "instead": "page-shell" },
+        { "when": "plans, seats to buy and invoices", "instead": "billing-page" }
+      ],
+      "parts": {
+        "MemberTable": "required",
+        "RoleControl": "required",
+        "InviteDialog": "required",
+        "PendingInvites": "required",
+        "RemoveMember": "required",
+        "ListEmpty": "required",
+        "ListError": "required",
+        "ListToolbar": "optional",
+        "RoleTable": "optional",
+        "SeatUsage": "optional",
+        "MemberContact": "example"
+      },
+      "context": [
+        { "key": "entity", "required": true, "en": "What the people and the place they belong to are called", "ko": "구성원과 이들이 속한 곳을 뭐라고 부르나" },
+        { "key": "roles", "required": true, "en": "The roles, and in one line what each can do", "ko": "역할 목록과 각 역할이 한 줄로 무엇을 할 수 있나" },
+        { "key": "guard", "required": true, "en": "The role that must always keep at least one person", "ko": "최소 한 명은 남아야 하는 역할" },
+        { "key": "can", "required": false, "en": "What the person looking can do: invite, change roles, remove", "ko": "보는 사람이 할 수 있는 일(초대, 역할 변경, 내보내기)" },
+        { "key": "fields", "required": false, "en": "More columns to show for each person", "ko": "사람마다 더 보여 줄 열" },
+        { "key": "permissions", "required": false, "en": "The permissions to list in the roles table", "ko": "역할별 권한 표에 쓸 권한 묶음" },
+        { "key": "invite", "required": false, "en": "What an invitation asks for, and when it expires", "ko": "초대가 묻는 것과 만료 기간" },
+        { "key": "seats", "required": false, "en": "The plan's seat limit", "ko": "좌석 한도" }
+      ],
+      "sampleTerms": [
+        "academy",
+        "Maple Hill",
+        "instructor",
+        "front desk",
+        "tuition",
+        "class schedule",
+        "parents",
+        "학원",
+        "단풍언덕",
+        "원장",
+        "강사",
+        "상담 데스크",
+        "수강료",
+        "시간표",
+        "학부모"
+      ]
+    }
+  }
+}
