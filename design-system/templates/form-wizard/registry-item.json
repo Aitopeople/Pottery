@@ -1,0 +1,125 @@
+{
+  "name": "form-wizard",
+  "title": "Form wizard",
+  "description": "A setup task done once in a while, one step at a time: a Stepper that shows where you are and goes back to finished steps, checks per step with an error summary, a review before sending, a refused value sent back to its step, steps saved as you go with a draft to resume, and leaving that asks before throwing input away",
+  "i18n": {
+    "ko": {
+      "description": "가끔 하는 설정 작업을 한 단계씩 끝낸다. 지금 위치를 보여 주고 끝낸 단계로 돌아가는 Stepper, 단계마다 검사와 오류 요약, 보내기 전 확인 단계, 거절된 값을 그 단계로 돌려보내기, 단계마다 저장하고 이어 하는 초안, 입력을 버리기 전에 묻는 나가기까지"
+    }
+  },
+  "registryDependencies": [
+    "page-shell",
+    "stepper",
+    "error-summary",
+    "description-list",
+    "business-number-field",
+    "fieldset",
+    "field",
+    "input",
+    "textarea",
+    "select",
+    "checkbox",
+    "date-picker",
+    "time-field",
+    "address-field",
+    "alert-dialog",
+    "button",
+    "alert",
+    "toast",
+    "skeleton",
+    "stack",
+    "utils"
+  ],
+  "files": [
+    { "path": "page.tsx", "target": "form-wizard.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "form-wizard/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "form-wizard/parts/types.ts", "type": "registry:component" },
+    { "path": "parts/words.ts", "target": "form-wizard/parts/words.ts", "type": "registry:component" },
+    { "path": "parts/steps.ts", "target": "form-wizard/parts/steps.ts", "type": "registry:component" },
+    { "path": "parts/WizardSteps.tsx", "target": "form-wizard/parts/WizardSteps.tsx", "type": "registry:component" },
+    { "path": "parts/StepForm.tsx", "target": "form-wizard/parts/StepForm.tsx", "type": "registry:component" },
+    { "path": "parts/StepBar.tsx", "target": "form-wizard/parts/StepBar.tsx", "type": "registry:component" },
+    { "path": "parts/ReviewStep.tsx", "target": "form-wizard/parts/ReviewStep.tsx", "type": "registry:component" },
+    { "path": "parts/ResumeNotice.tsx", "target": "form-wizard/parts/ResumeNotice.tsx", "type": "registry:component" },
+    { "path": "parts/WizardDone.tsx", "target": "form-wizard/parts/WizardDone.tsx", "type": "registry:component" },
+    { "path": "parts/BusinessIdentity.tsx", "target": "form-wizard/parts/BusinessIdentity.tsx", "type": "registry:component" },
+    { "path": "../form-page/parts/types.ts", "target": "form-page/parts/types.ts", "type": "registry:component" },
+    { "path": "../form-page/parts/validate.ts", "target": "form-page/parts/validate.ts", "type": "registry:component" },
+    { "path": "../form-page/parts/FormSection.tsx", "target": "form-page/parts/FormSection.tsx", "type": "registry:component" },
+    { "path": "../form-page/parts/FormFields.tsx", "target": "form-page/parts/FormFields.tsx", "type": "registry:component" },
+    { "path": "../form-page/parts/PostalAddress.tsx", "target": "form-page/parts/PostalAddress.tsx", "type": "registry:component" },
+    { "path": "../form-page/parts/DiscardChanges.tsx", "target": "form-page/parts/DiscardChanges.tsx", "type": "registry:component" },
+    { "path": "../settings-page/parts/SaveError.tsx", "target": "settings-page/parts/SaveError.tsx", "type": "registry:component" },
+    { "path": "../settings-page/parts/SettingsLoading.tsx", "target": "settings-page/parts/SettingsLoading.tsx", "type": "registry:component" },
+    { "path": "../list-page/parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "form-wizard.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "question": "How do I get through this setup, one step at a time?",
+      "surface": "app",
+      "keywords": [
+        "wizard",
+        "steps",
+        "step by step",
+        "multi-step",
+        "setup",
+        "stepper",
+        "guided",
+        "마법사",
+        "단계",
+        "단계별",
+        "설정 마법사",
+        "초기 설정",
+        "연동 설정",
+        "신청"
+      ],
+      "notFor": [
+        { "when": "one record made or changed in a single form", "instead": "form-page" },
+        { "when": "settings saved in place with one button", "instead": "settings-page" },
+        { "when": "a task people repeat many times a day", "instead": "form-page" },
+        { "when": "a first-run checklist or tour across the product", "instead": "page-shell" },
+        { "when": "checkout with payment", "instead": "page-shell" },
+        { "when": "a survey answered one question at a time", "instead": "page-shell" },
+        { "when": "more than five steps, or steps that branch", "instead": "page-shell" },
+        { "when": "uploading a file of many records and reading the result", "instead": "queue-page" }
+      ],
+      "parts": {
+        "WizardSteps": "required",
+        "StepForm": "required",
+        "StepBar": "required",
+        "ReviewStep": "required",
+        "SaveError": "required",
+        "DiscardChanges": "required",
+        "ResumeNotice": "optional",
+        "WizardDone": "optional",
+        "SettingsLoading": "optional",
+        "ListError": "optional",
+        "BusinessIdentity": "example"
+      },
+      "context": [
+        { "key": "task", "required": true, "en": "What the task sets up, and what happens once it is sent", "ko": "무엇을 설정하는 작업이고, 끝나면 무엇이 되나" },
+        { "key": "steps", "required": true, "en": "The steps, and in each its sections with their fields, rules and error messages", "ko": "단계와 각 단계의 섹션·필드·규칙·오류 문구" },
+        { "key": "initialValues", "required": true, "en": "What the values start with the first time", "ko": "처음 시작할 때의 값" },
+        { "key": "draft", "required": false, "en": "Whether progress is saved, and where a resumed draft starts", "ko": "진행을 저장하는지, 이어 할 때 어디서 시작하나" },
+        { "key": "review", "required": false, "en": "How values read on the review step", "ko": "확인 단계에서 값을 어떻게 보여 주나" },
+        { "key": "submit", "required": false, "en": "What the last button says, and what happens after it (done)", "ko": "마지막 버튼의 말과 제출 뒤에 일어나는 일(done)" }
+      ],
+      "sampleTerms": [
+        "payout",
+        "payouts",
+        "payout account",
+        "account holder",
+        "payout schedule",
+        "settlement",
+        "정산",
+        "정산 계좌",
+        "예금주",
+        "정산 주기",
+        "통장 사본"
+      ]
+    }
+  }
+}
