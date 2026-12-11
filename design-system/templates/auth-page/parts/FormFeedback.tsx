@@ -15,9 +15,14 @@ export const formClass = "flex min-w-0 flex-col gap-md [&>[data-slot=button]]:h-
 
 export function FormFeedback({ message }: { message: Feedback | null }) {
   return message && (
-    <Alert tone={message.success ? "success" : "danger"} aria-label={message.title} className="wrap-anywhere">
-      <AlertTitle>{message.title}</AlertTitle>
-      {message.description && <AlertDescription>{message.description}</AlertDescription>}
+    <Alert
+      tone={message.success ? "success" : "danger"}
+      aria-label={message.title}
+      data-with-description={message.description ? "" : undefined}
+      className="wrap-anywhere data-with-description:grid data-with-description:grid-cols-[minmax(0,1fr)_auto] data-with-description:gap-y-xs data-with-description:[&>div]:contents data-with-description:[&>span]:col-start-2 data-with-description:[&>span]:row-start-1"
+    >
+      <AlertTitle className="col-start-1 row-start-1">{message.title}</AlertTitle>
+      {message.description && <AlertDescription className="col-span-full row-start-2">{message.description}</AlertDescription>}
     </Alert>
   );
 }
