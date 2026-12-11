@@ -31,7 +31,7 @@ export const actionRow =
  * ran out of its box. The wrapper lets both shrink and wrap (a note for the merge).
  */
 export const errorFits =
-  "[&_[data-slot=alert]>div]:min-w-0 [&_button]:h-auto [&_button]:min-h-(--spacing-control-sm) [&_button]:max-w-full [&_button]:py-2xs [&_button]:whitespace-normal";
+  "wrap-anywhere [&_[data-slot=alert]]:flex-wrap [&_[data-slot=alert]>div]:min-w-0 [&_[data-slot=alert]>div]:flex-[1_1_12rem] [&_button]:h-auto [&_button]:min-h-(--spacing-control-sm) [&_button]:max-w-full [&_button]:px-2xs [&_button]:py-2xs [&_button]:whitespace-normal";
 
 function NoticeAlert({ notice }: { notice: Notice }) {
   const titleId = useId();
