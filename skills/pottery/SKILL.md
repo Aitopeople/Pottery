@@ -25,7 +25,7 @@ Look one thing up with `pottery find <words>`, in English or Korean. Map a desig
 
 ## Rules
 
-- **P1** Look before you write. Search `pottery find <what it does>` before writing a component. Installed: import it through `config.components.alias`. Available but not installed: `pottery add <name>`. Not in the registry: stop and ask, because a one-off component is a decision for the user, not a default.
+- **P1** Look before you write. Search `pottery find <what it does>` before writing a component. Installed: import it through `config.components.alias`. Available but not installed: `pottery add <name>`. If the registry has no match, stop and use `pottery-extend` to show the options and ask the user to choose.
 - **P2** Read the component's spec before using it, and choose the variant, size and props it names for the job. When no variant fits, say so instead of restyling one.
 - **P3** `className` on a design-system component places it (margin, width, flex and grid item, position) and does nothing else (Drift `layout-only-classname`). Its look comes from props and variants, and its insides belong to it (Drift `no-reach-in-selectors`).
 - **P4** Colors, spacing, radii, font sizes, shadows and durations are tokens. Turn a design value into one with `pottery find --value`. Never write an arbitrary value such as `p-[13px]`, `#2f6fed` or `duration-[250ms]`, or a primitive such as `var(--palette-neutral-90)`.

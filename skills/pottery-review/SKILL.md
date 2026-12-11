@@ -15,12 +15,13 @@ What correct code looks like is in `pottery`, the floor in `pottery-a11y`, words
 ## Inputs
 
 - The scope: the files changed against a base (`git diff --name-only <base>...HEAD` plus uncommitted changes), or named pages and stories.
-- The brief at `.pottery/work/<task>/brief.md` and values at `.pottery/work/<task>/values.md`, when they exist, to review against.
+- Read `brief.md`, `values.md` and `states.md` from `.pottery/work/<task>/` when present. Compare the change with the approved brief, recorded values and state coverage.
+- If variants were explored, read `.pottery/work/<task>/variants.md` for the chosen view and the user's reason.
 - Who built it. When an agent built the change in this session, hand the review to a separate agent or a new session that reads the diff, not the builder's reasoning (R5).
 
 ## Rules
 
-- **R1** Fix in this order and stop at the first that works: delete (a class, a wrapper, an override); use what the component or the platform already does (a prop, a variant, a native attribute); use an existing token; change a value; add something. Adding a token, a variant or a component is a decision for the user: list it, do not do it.
+- **R1** Fix in this order and stop at the first that works: delete (a class, a wrapper, an override); use what the component or the platform already does (a prop, a variant, a native attribute); use an existing token; change a value; add something. When an addition is needed, list the proposed token, variant or component under Recommended. Pass that item to `pottery-extend` for the user's decision.
 - **R2** Do not silence a finding. Add a `pottery-ignore drift <rule>: <reason>` comment or a baseline entry only when the user agreed, with the reason they gave.
 - **R3** Never mark a design-system component as design-reviewed. `meta.reviews.design` in its registry-item.json is set by a person who reviewed it.
 - **R4** Every finding in the report points at evidence: a file and line, a Drift or axe rule, or a screenshot path. Without one it is an impression; leave it out or say it is one.
@@ -31,7 +32,7 @@ What correct code looks like is in `pottery`, the floor in `pottery-a11y`, words
 ## Steps
 
 1. **Scope.** List the changed files and the stories and pages next to them.
-2. **Fit.** For a page built from a template, read "Template" in values.md, the brief, and the template's spec (`pottery info <template>`). Check three things: the template answers the brief's job (its Use when, not its Not for); the frame was kept (`PageShell` unchanged, which Drift `modified-component` reports, and no layout classes passed to it); and no example section or sample data the job does not use is left. Delete leftovers (R1). A template that does not fit the job, or a changed frame, is a finding with the brief's job and the template's Not for line as evidence (R4); rebuilding the page on another template or on `PageShell` alone is the user's call.
+2. **Fit.** If variants.md exists, check `status: chosen`, compare the shipped view with that choice, and check that `src/variants/<task>/` is gone. Report a missing choice, a mismatch or leftover variant files. For a page built from a template, read "Template" in values.md, the brief, and the template's spec (`pottery info <template>`). Check three things: the template answers the brief's job (its Use when, not its Not for); the frame was kept (`PageShell` unchanged, which Drift `modified-component` reports, and no layout classes passed to it); and no example section or sample data the job does not use is left. Delete leftovers (R1). A template that does not fit the job, or a changed frame, is a finding with the brief's job and the template's Not for line as evidence (R4); rebuilding the page on another template or on `PageShell` alone is the user's call.
 3. **Drift.** Run `pottery check --format json` and keep the findings in scope. For each: rule, file and line, and the recommended replacement when Drift gives one.
 4. **Floor.** Go through `pottery-a11y` for each changed screen. Read the code for what no tool checks: keyboard order, focus return, names in every shipped language, announcements, error text.
 5. **Copy.** List every string the change adds or edits in a table (screen, place, text). Check each against `pottery-copy` and propose changes as before, after and a one-line reason (R7).

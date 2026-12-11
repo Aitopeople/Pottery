@@ -20,7 +20,7 @@
 
 ## 규칙
 
-- **P1** 쓰기 전에 찾는다. 컴포넌트를 만들기 전에 `pottery find <하는 일>`로 찾는다. 설치돼 있으면 `config.components.alias`로 가져온다. 있지만 설치되지 않았으면 `pottery add <이름>`. 레지스트리에 없으면 멈추고 묻는다. 일회성 컴포넌트는 기본값이 아니라 사용자가 내릴 결정이다.
+- **P1** 쓰기 전에 찾는다. 컴포넌트를 만들기 전에 `pottery find <하는 일>`로 찾는다. 설치돼 있으면 `config.components.alias`로 가져온다. 있지만 설치되지 않았으면 `pottery add <이름>`. 레지스트리에 맞는 부품이 없으면 멈춘다. `pottery-extend`에 따라 선택지를 보여 주고 사용자에게 묻는다.
 - **P2** 컴포넌트를 쓰기 전에 스펙을 읽고, 스펙이 그 일에 맞다고 한 변형, 크기, prop을 고른다. 맞는 변형이 없으면 하나를 다시 꾸미지 말고 그렇다고 말한다.
 - **P3** 디자인 시스템 컴포넌트의 `className`은 배치(margin, 너비, flex·grid 항목, 위치)만 한다(Drift `layout-only-classname`). 모양은 prop과 변형이 정하고, 내부는 컴포넌트의 것이다(Drift `no-reach-in-selectors`).
 - **P4** 색, 간격, 모서리, 글자 크기, 그림자, 시간은 토큰이다. 디자인 값은 `pottery find --value`로 토큰을 찾는다. `p-[13px]`, `#2f6fed`, `duration-[250ms]` 같은 임의값이나 `var(--palette-neutral-90)` 같은 프리미티브를 쓰지 않는다.

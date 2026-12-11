@@ -48,4 +48,6 @@ Places, what can be done in each, and where it leads. Words only.
 
 ## Open questions
 
+Mark each open design choice as a possible axis for `pottery-variants` after brief approval.
+
 - <Question for the user, with the options if there are any>

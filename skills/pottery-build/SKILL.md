@@ -15,6 +15,7 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 ## Inputs
 
 - What to build, one of: an approved brief at `.pottery/work/<task>/brief.md` (`status: approved`; a draft goes back to the user, see `pottery-shape`); a Figma frame (with Figma's tools connected, read its design context, variables and a screenshot); an image; or a written description.
+- If variants were made, read `.pottery/work/<task>/variants.md` and build on the view the user chose (`status: chosen`). If the record is still `draft`, return to `pottery-variants` for the choice.
 - Where it goes: a page in one of the `preview.pages` folders (`src/pages` by default, so it shows on the dashboard's Pages screen), or a component. Ask when it is not clear.
 - A short task name in kebab case. Notes go to `.pottery/work/<task>/`, which is committed with the change.
 
@@ -29,7 +30,7 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 
 ## Steps
 
-1. **Parts.** For a page, start per B5 and write under "Template" in `.pottery/work/<task>/values.md` the template you picked (or `PageShell` alone), why it fits the job, and each section you dropped. Under "Context", write each context field with its value and where it came from (the brief, the user's answer, or an assumption), per B6. Then name the parts the screen is made of (a toolbar with search and a status filter, an orders table, a pagination row). For each, run `pottery find <what it does>` and pick the component. Write the list to values.md under "Parts": part, component, installed or to add. A part no component covers: stop and ask whether it is a one-off, a recipe, or a new design-system component.
+1. **Parts.** For a page, start per B5 and write under "Template" in `.pottery/work/<task>/values.md` the template you picked (or `PageShell` alone), why it fits the job, and each section you dropped. Under "Context", write each context field with its value and where it came from (the brief, the user's answer, or an assumption), per B6. Then name the parts the screen is made of (a toolbar with search and a status filter, an orders table, a pagination row). For each, run `pottery find <what it does>` and pick the component. Write the list to values.md under "Parts": part, component, installed or to add. If no component covers a part, use `pottery-extend` and wait for the user's choice before building that part.
 2. **Values.** For every spacing, size, color, radius, type size, shadow and duration in the source, run `pottery find --value <value>`. Add a word for what it styles when the answer is ambiguous (`pottery find padding --value 16px`). Write each under "Values" in values.md: source value, token, difference. Apply B1 and ask.
 3. **Install.** `pottery add` the components the list needs, then install the packages it prints.
 4. **Assemble.** Write the screen from the components with the variants and props their specs name, laid out per B3, with data per B4 and text in every shipped language, worded per `pottery-copy`. Anything that enters, leaves or moves: `pottery-motion`. Anything that opens or changes after an action (a dialog, a confirm step, pending, an error) gets a story whose `flow` leads there, per `pottery-states` ST6.
@@ -50,6 +51,7 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 | Look for | Fix |
 | --- | --- |
 | A `div` tree doing what a registry component does (a table, tabs, a menu, a dialog) | The component (`pottery` P1) |
+| A part with no registry match and no recorded decision | Follow `pottery-extend` and record the user's choice under Parts in values.md (step 1) |
 | A source value written straight into a class: `p-[`, `gap-[`, `w-[`, `text-[`, `rounded-[` | Its token from values.md (B1) |
 | `div`s with `flex`, `grid` and `gap-*` classes for page layout | Stack, Flex, Grid or Container (B3) |
 | Lorem ipsum, "Item 1", "Test", `example@example.com`, `1000` without formatting | Realistic data and `@/lib/format` (B4) |
