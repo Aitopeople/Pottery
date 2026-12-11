@@ -224,6 +224,12 @@ export interface EffectSpec {
    * as this lower tier" (cost and the one-T2-per-viewport rule). It still renders as its `tier`.
    */
   budgetWhen?: readonly BudgetWhen[];
+  /**
+   * The configurations in which the effect follows the pointer, when its GLSL reads `c.pointer` only behind a
+   * prop (ripple's `follow`). Without it, an effect whose GLSL reads `c.pointer` follows the pointer in every
+   * configuration. The probe's `pointer` and verify's `pointer-responds` read it.
+   */
+  pointerWhen?: readonly PointerWhen[];
 }
 
 /**
@@ -256,6 +262,11 @@ export type ThemeLook = "ink" | "own";
 export interface BudgetWhen {
   props: Readonly<Record<string, number | boolean | string>>;
   as: Tier;
+}
+
+/** One entry of `pointerWhen`: the props whose values together make the effect follow the pointer. */
+export interface PointerWhen {
+  props: Readonly<Record<string, number | boolean | string>>;
 }
 
 /** What `defineEffect` returns: the spec with its collections filled in, frozen. */

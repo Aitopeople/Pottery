@@ -1428,8 +1428,11 @@ class EffectMount implements ContextClient, EffectHandle {
         return self.clock.idle;
       },
       get pointer() {
+        // On a coarse pointer and under reduced motion there is no pointer (a still's too is ignored): the pointer
+        // cannot change this canvas, whatever its layers read.
+        if (!self.fine || self.reduced) return false;
         if (self.cpuReadPointer || self.bindings.kinds.has("pointer")) return true;
-        for (const node of self.layers.values()) if (peers.readsPointer(node.effect)) return true;
+        for (const node of self.layers.values()) if (peers.readsPointer(node.effect) && peers.pointerApplies(node.effect, node.props)) return true;
         return false;
       },
       get layers() {

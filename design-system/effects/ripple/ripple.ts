@@ -41,6 +41,8 @@ vec2 effect(Ctx c, vec2 uv) {
   return coord_aspectInverse(p + d / r * wave * p_amplitude * envelope, c.aspect);
 }
 `,
+  // The GLSL reads c.pointer only behind `follow`: without it the probe would say every ripple follows the pointer.
+  pointerWhen: [{ props: { follow: true } }],
   still: { frame: 1200 },
   reveal: "none",
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defineEffect } from "../define";
 import { EffectCompileError, type CompileEnv, type EffectDefinition, type LayerNode, type Plan } from "../types";
-import { DITHER_LINE, layerSources, locateGlslErrors, planTree } from "./compile";
+import { DITHER_LINE, layerSources, locateGlslErrors, planTree, pointerApplies } from "./compile";
 import { STD } from "../std/index";
 import { anchors, bloom, blur, circle, domainWarp, fakeStd, gradient, grain, L, mesh, ripple, rays, stepped, swirl, trail, vignette } from "./compile.fixtures";
 
@@ -308,6 +308,23 @@ describe("standard chunks", () => {
   it("puts POTTERY_COARSE in every pass", () => {
     expect(screen(plan([L(mesh)], { coarse: true, floatTargets: true })).fragment).toContain("#define POTTERY_COARSE 1");
     expect(screen(plan([L(mesh)])).fragment).toContain("#define POTTERY_COARSE 0");
+  });
+});
+
+describe("pointerApplies", () => {
+  const props = { follow: { type: "boolean", default: false }, strength: { type: "number", default: 0.5, range: [0, 1] } } as const;
+  const gated = { props, pointerWhen: [{ props: { follow: true } }] } as unknown as EffectDefinition;
+  const always = { props } as unknown as EffectDefinition;
+
+  it("is true without pointerWhen, and in a configuration it names", () => {
+    expect(pointerApplies(always, {})).toBe(true);
+    expect(pointerApplies(gated, { follow: true })).toBe(true);
+  });
+
+  it("is false for the default or another value, and true while the gating prop is bound", () => {
+    expect(pointerApplies(gated, {})).toBe(false);
+    expect(pointerApplies(gated, { follow: false, strength: 1 })).toBe(false);
+    expect(pointerApplies(gated, { follow: { bind: "scroll", to: [0, 1] } })).toBe(true);
   });
 });
 

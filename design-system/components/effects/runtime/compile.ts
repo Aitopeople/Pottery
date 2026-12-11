@@ -33,17 +33,30 @@ const TIER_RANK: Record<Tier, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
  * layer's (defaults filled in, numbers clamped to the range as the compiler does), else the effect's tier.
  */
 export function budgetTier(effect: Pick<EffectDefinition, "tier" | "props" | "budgetWhen">, layerProps: Record<string, unknown>): Tier {
-  for (const entry of effect.budgetWhen ?? []) {
-    const matches = Object.entries(entry.props).every(([key, want]) => {
-      const spec = effect.props[key];
-      let value = layerProps[key] ?? spec?.default;
-      if (typeof value === "number" && spec && "range" in spec && spec.range) value = Math.min(spec.range[1], Math.max(spec.range[0], value));
-      if (typeof value === "number" && spec?.type === "int") value = Math.round(value);
-      return value === want;
-    });
-    if (matches) return entry.as;
-  }
+  for (const entry of effect.budgetWhen ?? []) if (propsMatch(effect, layerProps, entry.props)) return entry.as;
   return effect.tier;
+}
+
+/**
+ * Whether a layer of this effect follows the pointer in its configuration: always without `pointerWhen`, else
+ * when one entry's props all match the layer's. A prop bound to anything (its value moves) counts as matching.
+ * Says nothing about the GLSL: pair it with `readsPointer`.
+ */
+export function pointerApplies(effect: Pick<EffectDefinition, "props" | "pointerWhen">, layerProps: Record<string, unknown>): boolean {
+  if (!effect.pointerWhen?.length) return true;
+  return effect.pointerWhen.some((entry) => propsMatch(effect, layerProps, entry.props, true));
+}
+
+/** A layer's prop values against wanted ones: defaults filled in, numbers clamped and rounded as the compiler does. */
+function propsMatch(effect: Pick<EffectDefinition, "props">, layerProps: Record<string, unknown>, wanted: Readonly<Record<string, unknown>>, boundMatches = false): boolean {
+  return Object.entries(wanted).every(([key, want]) => {
+    const spec = effect.props[key];
+    let value = layerProps[key] ?? spec?.default;
+    if (boundMatches && value !== null && typeof value === "object" && "bind" in (value as object)) return true;
+    if (typeof value === "number" && spec && "range" in spec && spec.range) value = Math.min(spec.range[1], Math.max(spec.range[0], value));
+    if (typeof value === "number" && spec?.type === "int") value = Math.round(value);
+    return value === want;
+  });
 }
 
 /** Whether an effect's GLSL reads `c.pointer`. False for code the compiler cannot read (its error is planTree's to report). */

@@ -12,6 +12,7 @@ import {
   type BindingKind,
   type Blend,
   type BudgetWhen,
+  type PointerWhen,
   type ColorToken,
   type EffectDefinition,
   type EffectSpec,
@@ -329,6 +330,28 @@ function checkBudgetWhen(name: string, tier: Tier, props: PropsSpec, entries: re
   }
 }
 
+/** `pointerWhen`: entries over the effect's own props, with values those props can take. */
+function checkPointerWhen(name: string, props: PropsSpec, entries: readonly PointerWhen[] | undefined): void {
+  if (entries === undefined) return;
+  if (!Array.isArray(entries)) throw specError(name, "pointerWhen is a list of { props }");
+  for (const entry of entries) {
+    const keys = Object.keys(entry?.props ?? {});
+    if (!keys.length) throw specError(name, "pointerWhen: an entry names at least one prop");
+    for (const key of keys) {
+      const spec = props[key] as PropSpec | undefined;
+      if (!spec) throw specError(name, `pointerWhen: no prop named "${key}"`);
+      const value = entry.props[key];
+      const ok =
+        spec.type === "boolean"
+          ? typeof value === "boolean"
+          : spec.type === "enum"
+            ? spec.options.includes(value as string)
+            : typeof value === "number" && (spec.type === "number" || spec.type === "int") && value >= spec.range[0] && value <= spec.range[1];
+      if (!ok) throw specError(name, `pointerWhen: ${JSON.stringify(value)} is not a value of prop "${key}"`);
+    }
+  }
+}
+
 /**
  * Describe an effect. Checks the spec (names, ranges, defaults, bindings) and returns it frozen with its
  * collections filled in. The GLSL is checked by the compiler, which knows the standard chunks.
@@ -369,6 +392,7 @@ export function defineEffect<const P extends PropsSpec = {}, const X extends Rea
     throw specError(name, `reveal "${spec.reveal}": the runtime reveals generators only; a ${spec.kind} declares "none" and reads c.reveal itself if it needs the intro`);
   if (spec.themes?.light !== undefined && !THEME_LOOKS.has(spec.themes.light)) throw specError(name, `unknown themes.light "${spec.themes.light}"`);
   checkBudgetWhen(name, spec.tier, props, spec.budgetWhen);
+  checkPointerWhen(name, props, spec.pointerWhen);
   if (spec.firstFrameOffset !== undefined && !(spec.firstFrameOffset >= 0)) throw specError(name, "firstFrameOffset must be ≥ 0");
   if (spec.still && !(spec.still.frame >= 0)) throw specError(name, "still.frame must be ≥ 0 (ms)");
   const def = {

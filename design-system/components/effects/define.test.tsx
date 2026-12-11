@@ -68,6 +68,18 @@ describe("defineEffect", () => {
     expect(() => defineEffect(t2([{ props: {}, as: "T1" }]))).toThrow(/at least one prop/);
   });
 
+  it("checks pointerWhen: the effect's own props and values they can take", () => {
+    const props = { follow: { type: "boolean", default: false }, mode: { type: "enum", options: ["point", "front"], default: "point" }, amount: { type: "number", default: 0.5, range: [0, 1] } };
+    const fx = (pointerWhen: unknown) => spec({ props, pointerWhen });
+    expect(() => defineEffect(fx([{ props: { follow: true } }, { props: { mode: "front", amount: 1 } }]))).not.toThrow();
+    expect(() => defineEffect(fx([{ props: { track: true } }]))).toThrow(/pointerWhen: no prop named "track"/);
+    expect(() => defineEffect(fx([{ props: { follow: "yes" } }]))).toThrow(/not a value of prop "follow"/);
+    expect(() => defineEffect(fx([{ props: { mode: "edge" } }]))).toThrow(/not a value of prop "mode"/);
+    expect(() => defineEffect(fx([{ props: { amount: 2 } }]))).toThrow(/not a value of prop "amount"/);
+    expect(() => defineEffect(fx([{ props: {} }]))).toThrow(/at least one prop/);
+    expect(() => defineEffect(fx({ props: { follow: true } }))).toThrow(/pointerWhen is a list/);
+  });
+
   it("returns the spec frozen, with its collections filled in", () => {
     expect(Object.isFrozen(fx)).toBe(true);
     expect(fx).toMatchObject({ name: "mesh-gradient", kind: "generator", tier: "T1", uses: ["color.oklab"], mood: ["calm", "premium"], extra: {} });

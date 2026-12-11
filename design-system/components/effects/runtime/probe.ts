@@ -30,7 +30,8 @@ export interface ProbeCanvas {
   idle: boolean;
   /**
    * The canvas responds to the pointer: a layer's GLSL reads `c.pointer`, a layer's cpu step has read
-   * `frame.pointer`, or a prop is bound to the pointer. False for a canvas the pointer cannot change. A cpu step
+   * `frame.pointer`, or a prop is bound to the pointer, in a configuration its `pointerWhen` names. False for a
+   * canvas the pointer cannot change: on a coarse pointer, under reduced motion, or with no such layer. A cpu step
    * is known only once it has run: read this after the first frame (a still: once `frameMs` is set).
    */
   pointer: boolean;
