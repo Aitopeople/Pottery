@@ -177,6 +177,9 @@ describe("planBuild", () => {
     { idea: "팀원 초대하고 권한 바꾸기", want: "members-page", when: "members-page" },
     { idea: "재무팀 인보이스 검색", want: "list-page", when: "billing-page" },
     { idea: "요금제 비교 페이지", want: PAGE_SHELL, when: "billing-page" },
+    { idea: "compare pricing plans", want: PAGE_SHELL, when: "billing-page" },
+    { idea: "구독 사용량과 결제 수단", want: "billing-page", when: "billing-page" },
+    { idea: "기간 비교", want: "dashboard-comparison", when: "billing-page" },
     { idea: "택배사 연동을 단계별로 설정", want: "form-wizard", when: "form-wizard" },
     // Not "쿠폰 만들기": "만들기" is in GENERIC (nearly every idea ends with it), so with no word for the kind of
     // page that idea has nothing to score and rightly falls back to PageShell.

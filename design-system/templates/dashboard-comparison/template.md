@@ -12,6 +12,7 @@ Answers "how do A and B differ?" for two segments or two periods: both side by s
 
 | Request | Start from instead |
 | --- | --- |
+| A public pricing page that compares plans | `PageShell` with the product's marketing layout |
 | How things stand overall, with changes from the period before | `dashboard-overview` |
 | One metric explored in depth (its drivers, its distribution, cohorts) | `PageShell` alone: that metric's chart at full width, then its breakdowns as sections |
 | One record's detail (an order, a customer, a campaign) | `detail-page` |

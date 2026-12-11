@@ -66,7 +66,7 @@
         "결제 수단"
       ],
       "notFor": [
-        { "when": "a public pricing page that compares plans", "instead": "page-shell" },
+        { "when": "a public pricing page that compares plans (공개 요금제 비교)", "instead": "page-shell" },
         { "when": "checkout, or entering card details", "instead": "page-shell" },
         { "when": "one invoice's line items", "instead": "detail-page" },
         { "when": "invoices or payments as records to search, filter and export", "instead": "list-page" },

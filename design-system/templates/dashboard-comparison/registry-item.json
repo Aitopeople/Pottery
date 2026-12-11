@@ -45,6 +45,7 @@
       "question": "How do A and B differ?",
       "keywords": ["dashboard", "compare", "comparison", "versus", "segments", "a/b", "period over period", "비교", "대비", "차이", "세그먼트", "기간 비교"],
       "notFor": [
+        { "when": "a public pricing page that compares plans (공개 요금제 비교)", "instead": "page-shell" },
         { "when": "how things stand overall", "instead": "dashboard-overview" },
         { "when": "one metric explored in depth", "instead": "page-shell" },
         { "when": "one record's detail", "instead": "detail-page" },
