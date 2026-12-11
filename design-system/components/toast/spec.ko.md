@@ -33,7 +33,7 @@
 
 ## 간격
 
-- 뷰포트는 아래쪽과 오른쪽 가장자리에서 `spacing.md` 떨어지고, 너비 22rem, 토스트 사이는 `spacing.xs`다.
+- 뷰포트는 아래쪽과 글줄 끝 가장자리에서 `spacing.md` 떨어지고 최대 너비는 22rem이다. 좁은 화면에서는 양쪽 여백을 유지하고 닫기 버튼 옆에서 글을 줄바꿈한다. 토스트 사이는 `spacing.xs`다.
 - 토스트마다 패딩 `spacing.md`, 모서리 `radius.md`, 그림자 `shadow.lg`이고, `color.surface.inverse` 배경에 `color.fg.inverse` 글자다.
 - 글과 닫기 버튼 사이는 `spacing.sm`, 설명은 제목 아래 `spacing.3xs`에 둔다.
 
