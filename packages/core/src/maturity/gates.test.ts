@@ -1,8 +1,9 @@
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { withLocale } from "../i18n/index.js";
+import { FIXTURES } from "../../test/template-system.js";
 import { checkMaturity, formatMaturityReport, isInteractiveSource, listedItems, specSections } from "./gates.js";
 
 const realSystem = resolve(import.meta.dirname, "../../../../design-system");
@@ -106,6 +107,40 @@ describe("isInteractiveSource", () => {
 });
 
 describe("checkMaturity", () => {
+  it("reports selected template lint separately, without promoting a passing template", async () => {
+    const root = system({});
+    cpSync(FIXTURES, join(root, "templates"), { recursive: true });
+    const report = await checkMaturity(root, { only: ["record-list"] });
+    expect(report.components).toEqual([]);
+    expect(report.templates).toEqual([{
+      name: "record-list", implementation: "base-ui", maturity: "experimental", problems: [], blocking: false,
+    }]);
+    expect(JSON.parse(JSON.stringify(report)).summary.templates).toEqual({ total: 1, passing: 1, blocking: 0 });
+    const format = (all: boolean) => withLocale("en", () => formatMaturityReport(report, { all }));
+    expect(format(false)).not.toContain("record-list");
+    expect(format(true)).toContain("✓ template record-list (experimental)");
+    expect(format(true)).not.toContain("promote after design review");
+  });
+
+  it.each(["experimental", "beta", "stable"] as const)("keeps the declared %s level and reports the lint location in Korean", async (level) => {
+    const root = system({});
+    cpSync(FIXTURES, join(root, "templates"), { recursive: true });
+    const dir = join(root, "templates", "record-list");
+    const manifest = join(dir, "registry-item.json");
+    const src = JSON.parse(readFileSync(manifest, "utf8"));
+    src.meta.maturity["base-ui"] = level;
+    writeFileSync(manifest, JSON.stringify(src));
+    rmSync(join(dir, "template.ko.md"));
+    const report = await withLocale("ko", () => checkMaturity(root, { only: ["record-list"] }));
+    const blocking = level !== "experimental";
+    expect(report.summary.blocking).toBe(Number(blocking));
+    expect(report.templates[0]).toMatchObject({ maturity: level, blocking, problems: [{ file: "record-list/template.ko.md", line: 1 }] });
+    const output = withLocale("ko", () => formatMaturityReport(report));
+    expect(output).toContain("record-list/template.ko.md:1 파일이 없다");
+    expect(output).toContain(`템플릿 검사 통과 0 · 기준 미달 beta/stable ${Number(blocking)}`);
+    expect(JSON.parse(readFileSync(manifest, "utf8"))).toEqual(src);
+  });
+
   it("passes a complete component", async () => {
     const { pill, report, problems } = await failing(system({}));
     expect(problems).toEqual([]);

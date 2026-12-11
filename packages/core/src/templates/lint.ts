@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Locale } from "../i18n/locale.js";
 import { readJson } from "../util.js";
 import { APP_TEMPLATE_NAME, normalizeNotFor, readTemplateDirs, TEMPLATE_FILE_TYPES, TEMPLATE_PART_ROLES, TEMPLATE_SURFACES, type TemplateSource } from "./source.js";
 
@@ -135,142 +136,192 @@ function storyExports(file: string): Set<string> {
   return names;
 }
 
-export function lintTemplates(templatesDir: string): { templates: string[]; problems: TemplateProblem[] } {
+type ReportProblem = (file: string, line: number, en: string, ko: string) => void;
+
+export function lintTemplates(templatesDir: string, options: { only?: string[]; locale?: Locale } = {}) {
   const problems: TemplateProblem[] = [];
   const names = readTemplateDirs(templatesDir);
   const known = new Set(names);
-  const report = (file: string, line: number, message: string) => problems.push({ file, line, message });
+  const selected = new Set(options.only);
+  const templates = selected.size ? names.filter((name) => selected.has(name)) : names;
+  const levels = new Map<string, TemplateSource["meta"]["maturity"]>();
+  const report: ReportProblem = (file, line, en, ko) => problems.push({ file, line, message: options.locale === "ko" ? ko : en });
 
-  for (const name of names) {
+  for (const name of templates) {
     const dir = join(templatesDir, name);
     const itemFile = `${name}/registry-item.json`;
     let src: TemplateSource;
     try {
       src = readJson<TemplateSource>(join(dir, "registry-item.json"));
     } catch (error) {
-      report(itemFile, 1, error instanceof Error ? error.message : String(error));
+      report(itemFile, 1, error instanceof Error ? error.message : String(error),
+        `레지스트리 메타데이터를 읽을 수 없다: ${error instanceof Error ? error.message : String(error)}`);
       continue;
     }
 
+    levels.set(name, src.meta?.maturity ?? {});
+
     // registry-item.json
-    if (src.name !== name) report(itemFile, 1, `name "${src.name}" must equal the folder name "${name}"`);
-    if (!NAME.test(name)) report(itemFile, 1, `template names are kebab-case and say the page's job: ${name}`);
+    if (src.name !== name) report(itemFile, 1, `name "${src.name}" must equal the folder name "${name}"`,
+      `name "${src.name}"과 폴더 이름 "${name}"이 일치해야 한다`);
+    if (!NAME.test(name)) report(itemFile, 1, `template names are kebab-case and say the page's job: ${name}`,
+      `템플릿 이름은 페이지가 맡은 일을 kebab-case로 적는다: ${name}`);
     for (const f of src.files ?? []) {
-      if (!TEMPLATE_FILE_TYPES.includes(f.type)) report(itemFile, 1, `${f.path}: type must be one of ${TEMPLATE_FILE_TYPES.join(", ")}`);
-      if (!existsSync(join(dir, f.path))) report(itemFile, 1, `${f.path} does not exist`);
+      if (!TEMPLATE_FILE_TYPES.includes(f.type)) report(itemFile, 1, `${f.path}: type must be one of ${TEMPLATE_FILE_TYPES.join(", ")}`,
+        `${f.path}: type은 ${TEMPLATE_FILE_TYPES.join(", ")} 중 하나여야 한다`);
+      if (!existsSync(join(dir, f.path))) report(itemFile, 1, `${f.path} does not exist`,
+        `${f.path} 파일이 없다`);
     }
     const pages = (src.files ?? []).filter((f) => f.type === "registry:page");
-    if (pages.length !== 1) report(itemFile, 1, `needs exactly one registry:page file (page.tsx); it has ${pages.length}`);
+    if (pages.length !== 1) report(itemFile, 1, `needs exactly one registry:page file (page.tsx); it has ${pages.length}`,
+      `registry:page 파일(page.tsx)이 하나여야 한다. 현재 ${pages.length}개다`);
     const meta = src.meta?.template;
     if (!meta) {
-      report(itemFile, 1, "meta.template is missing (question, keywords, notFor, parts, context, sampleTerms)");
+      report(itemFile, 1, "meta.template is missing (question, keywords, notFor, parts, context, sampleTerms)",
+        `meta.template이 없다(question, keywords, notFor, parts, context, sampleTerms)`);
       continue;
     }
-    if (!meta.question?.trim()) report(itemFile, 1, "meta.template.question is empty: the question the page answers is what picks it");
+    if (!meta.question?.trim()) report(itemFile, 1, "meta.template.question is empty: the question the page answers is what picks it",
+      `meta.template.question이 비어 있다. 이 페이지가 답하는 질문을 적는다`);
     const keywords = meta.keywords ?? [];
-    if (!keywords.some((k) => !HANGUL.test(k)) || !keywords.some((k) => HANGUL.test(k))) report(itemFile, 1, "meta.template.keywords needs English and Korean words");
-    if (!meta.notFor?.length) report(itemFile, 1, "meta.template.notFor is empty: every template says when not to use it");
+    if (!keywords.some((k) => !HANGUL.test(k)) || !keywords.some((k) => HANGUL.test(k))) report(itemFile, 1, "meta.template.keywords needs English and Korean words",
+      `meta.template.keywords에 영어와 한국어 낱말이 모두 필요하다`);
+    if (!meta.notFor?.length) report(itemFile, 1, "meta.template.notFor is empty: every template says when not to use it",
+      `meta.template.notFor가 비어 있다. 이 템플릿이 맞지 않는 요청을 적는다`);
     const insteads = new Set<string>();
     for (const entry of meta.notFor ?? []) {
       const { when, instead } = normalizeNotFor(entry);
       if (typeof entry === "string") {
-        report(itemFile, 1, `meta.template.notFor "${entry}": write it as { "when", "instead" } with the template (or page-shell) to start from instead`);
+        report(itemFile, 1, `meta.template.notFor "${entry}": write it as { "when", "instead" } with the template (or page-shell) to start from instead`,
+          `meta.template.notFor의 "${entry}" 항목을 { "when", "instead" }로 쓰고 대신 사용할 템플릿이나 page-shell을 지정한다`);
         continue;
       }
-      if (!when.trim()) report(itemFile, 1, "meta.template.notFor: an entry has no when");
-      if (!instead) report(itemFile, 1, `meta.template.notFor "${when}": instead is missing (another template's name, or page-shell)`);
-      else if (!NAME.test(instead) || instead === name) report(itemFile, 1, `meta.template.notFor "${when}": instead must be another template's name or page-shell, not ${instead}`);
+      if (!when.trim()) report(itemFile, 1, "meta.template.notFor: an entry has no when",
+        `meta.template.notFor에 when이 없는 항목이 있다`);
+      if (!instead) report(itemFile, 1, `meta.template.notFor "${when}": instead is missing (another template's name, or page-shell)`,
+        `meta.template.notFor의 "${when}" 항목에 instead가 없다. 다른 템플릿 이름이나 page-shell을 적는다`);
+      else if (!NAME.test(instead) || instead === name) report(itemFile, 1, `meta.template.notFor "${when}": instead must be another template's name or page-shell, not ${instead}`,
+        `meta.template.notFor의 "${when}" 항목에서 ${instead} 대신 다른 템플릿 이름이나 page-shell을 적는다`);
       else insteads.add(instead);
     }
     // What the request has to say (the Context table repeats it) and the example's words.
     const context = meta.context ?? [];
-    if (!context.length) report(itemFile, 1, "meta.template.context is empty: say what the page needs to know from the request, keyed by the field of content.ts it fills");
+    if (!context.length) report(itemFile, 1, "meta.template.context is empty: say what the page needs to know from the request, keyed by the field of content.ts it fills",
+      `meta.template.context가 비어 있다. 요청에 필요한 정보와 이에 대응하는 content.ts 필드를 적는다`);
     const contextKeys = new Set<string>();
     for (const c of context) {
       if (!c.key?.trim()) {
-        report(itemFile, 1, "meta.template.context: an entry has no key");
+        report(itemFile, 1, "meta.template.context: an entry has no key",
+          `meta.template.context에 key가 없는 항목이 있다`);
         continue;
       }
-      if (contextKeys.has(c.key)) report(itemFile, 1, `meta.template.context: ${c.key} is listed twice`);
+      if (contextKeys.has(c.key)) report(itemFile, 1, `meta.template.context: ${c.key} is listed twice`,
+        `meta.template.context에 ${c.key} 항목이 두 번 있다`);
       contextKeys.add(c.key);
-      if (typeof c.required !== "boolean") report(itemFile, 1, `meta.template.context ${c.key}: required must be true or false`);
-      if (!c.en?.trim() || !c.ko?.trim()) report(itemFile, 1, `meta.template.context ${c.key}: needs en and ko`);
+      if (typeof c.required !== "boolean") report(itemFile, 1, `meta.template.context ${c.key}: required must be true or false`,
+        `meta.template.context의 ${c.key}: required는 true 또는 false여야 한다`);
+      if (!c.en?.trim() || !c.ko?.trim()) report(itemFile, 1, `meta.template.context ${c.key}: needs en and ko`,
+        `meta.template.context의 ${c.key}: en과 ko가 모두 필요하다`);
     }
     const sampleTerms = meta.sampleTerms ?? [];
-    if (!sampleTerms.length) report(itemFile, 1, "meta.template.sampleTerms is empty: list the example domain's words, so the evals can count the ones left in another domain's page");
-    else if (!sampleTerms.some((k) => !HANGUL.test(k)) || !sampleTerms.some((k) => HANGUL.test(k))) report(itemFile, 1, "meta.template.sampleTerms needs English and Korean words");
+    if (!sampleTerms.length) report(itemFile, 1, "meta.template.sampleTerms is empty: list the example domain's words, so the evals can count the ones left in another domain's page",
+      `meta.template.sampleTerms가 비어 있다. 다른 도메인의 페이지에 남았는지 평가할 예시 도메인의 낱말을 적는다`);
+    else if (!sampleTerms.some((k) => !HANGUL.test(k)) || !sampleTerms.some((k) => HANGUL.test(k))) report(itemFile, 1, "meta.template.sampleTerms needs English and Korean words",
+      `meta.template.sampleTerms에 영어와 한국어 낱말이 모두 필요하다`);
     // Where Drift's scene-in-app reads the page as an app screen or a presenting page.
     if (meta.surface !== undefined && !TEMPLATE_SURFACES.includes(meta.surface)) {
-      report(itemFile, 1, `meta.template.surface must be "app" or "marketing", not ${JSON.stringify(meta.surface)}`);
+      report(itemFile, 1, `meta.template.surface must be "app" or "marketing", not ${JSON.stringify(meta.surface)}`,
+        `meta.template.surface는 "app" 또는 "marketing"이어야 한다. 현재 값은 ${JSON.stringify(meta.surface)}다`);
     } else if (meta.surface === undefined && !APP_TEMPLATE_NAME.test(name)) {
-      report(itemFile, 1, `meta.template.surface is missing: the name ${name} does not say whether a page built from it is a screen people work in ("app") or one that presents ("marketing"), and Drift's scene-in-app reads it from here`);
+      report(itemFile, 1, `meta.template.surface is missing: the name ${name} does not say whether a page built from it is a screen people work in ("app") or one that presents ("marketing"), and Drift's scene-in-app reads it from here`,
+        `meta.template.surface가 없다. ${name} 이름만으로는 업무 화면("app")인지 소개 화면("marketing")인지 알 수 없어 Drift의 scene-in-app 검사가 이 값을 읽는다`);
     }
     // content.ts: the only file that knows the example domain, installed with the page.
     const contentFile = join(dir, "content.ts");
-    if (!existsSync(contentFile)) report(`${name}/content.ts`, 1, "missing; the example domain (entity, fields, states, actions, sample rows) lives here");
+    if (!existsSync(contentFile)) report(`${name}/content.ts`, 1, "missing; the example domain (entity, fields, states, actions, sample rows) lives here",
+      `파일이 없다. 엔터티, 필드, 상태, 작업, 행 등 예시 도메인을 이 파일에 둔다`);
     else {
-      if (!(src.files ?? []).some((f) => f.path === "content.ts")) report(itemFile, 1, "content.ts is not in files: the page imports it, so it installs with the page");
+      if (!(src.files ?? []).some((f) => f.path === "content.ts")) report(itemFile, 1, "content.ts is not in files: the page imports it, so it installs with the page",
+        `files에 content.ts가 없다. 페이지에서 가져오는 파일이므로 함께 설치해야 한다`);
       const code = readFileSync(contentFile, "utf8");
-      for (const key of contextKeys) if (!new RegExp(`(^|[\\s{,])${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\??\\s*:`, "m").test(code)) report(`${name}/content.ts`, 1, `context ${key} is not a field of content.ts`);
+      for (const key of contextKeys) if (!new RegExp(`(^|[\\s{,])${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\??\\s*:`, "m").test(code)) report(`${name}/content.ts`, 1, `context ${key} is not a field of content.ts`,
+        `context의 ${key}에 해당하는 필드가 content.ts에 없다`);
     }
     const parts = meta.parts ?? {};
-    if (!Object.keys(parts).length) report(itemFile, 1, "meta.template.parts is empty");
+    if (!Object.keys(parts).length) report(itemFile, 1, "meta.template.parts is empty",
+      `meta.template.parts가 비어 있다`);
     for (const [part, role] of Object.entries(parts)) {
-      if (!PART.test(part)) report(itemFile, 1, `part ${part}: part names are PascalCase`);
-      if (!TEMPLATE_PART_ROLES.includes(role)) report(itemFile, 1, `part ${part}: role must be ${TEMPLATE_PART_ROLES.join(", ")}, not ${String(role)}`);
+      if (!PART.test(part)) report(itemFile, 1, `part ${part}: part names are PascalCase`,
+        `파트 ${part}: 파트 이름은 PascalCase로 적는다`);
+      if (!TEMPLATE_PART_ROLES.includes(role)) report(itemFile, 1, `part ${part}: role must be ${TEMPLATE_PART_ROLES.join(", ")}, not ${String(role)}`,
+        `파트 ${part}: 역할은 ${TEMPLATE_PART_ROLES.join(", ")} 중 하나여야 한다. 현재 값은 ${String(role)}다`);
       // Its own parts/<Part>.tsx, or one shared from another template by path (../<template>/parts/<Part>.tsx).
       const file = (src.files ?? []).find((f) => f.type === "registry:component" && (f.path === `parts/${part}.tsx` || new RegExp(`^\\.\\./[a-z0-9-]+/parts/${part}\\.tsx$`).test(f.path)));
-      if (!file) report(itemFile, 1, `part ${part} has no parts/${part}.tsx file of type registry:component`);
+      if (!file) report(itemFile, 1, `part ${part} has no parts/${part}.tsx file of type registry:component`,
+        `파트 ${part}에 registry:component 형식의 parts/${part}.tsx 파일이 없다`);
     }
 
     // template.md
     const mdFile = `${name}/template.md`;
     if (!existsSync(join(dir, "template.md"))) {
-      report(mdFile, 1, "missing; it is the spec agents read");
+      report(mdFile, 1, "missing; it is the spec agents read",
+        `에이전트가 읽을 템플릿 명세 파일이 없다`);
       continue;
     }
     const en = parseTemplateDoc(readFileSync(join(dir, "template.md"), "utf8"));
     checkTitle(en, mdFile, report);
     const h2 = en.sections.map((s) => s.title);
     if (h2.join("\n") !== TEMPLATE_SECTIONS.join("\n")) {
-      report(mdFile, en.sections[0]?.line ?? 1, `sections must be ${TEMPLATE_SECTIONS.map((s) => `"## ${s}"`).join(", ")} in this order; found ${h2.map((s) => `"## ${s}"`).join(", ") || "none"}`);
+      report(mdFile, en.sections[0]?.line ?? 1, `sections must be ${TEMPLATE_SECTIONS.map((s) => `"## ${s}"`).join(", ")} in this order; found ${h2.map((s) => `"## ${s}"`).join(", ") || "none"}`,
+        `절 순서는 ${TEMPLATE_SECTIONS.join(", ")}여야 한다. 현재 순서는 ${h2.join(", ") || "없음"}이다`);
     }
     const section = (title: string) => en.sections.find((s) => s.title === title);
     const useWhen = section("Use when");
-    if (useWhen && !useWhen.bullets.length) report(mdFile, useWhen.line, '"## Use when" lists the requests it fits as bullets');
+    if (useWhen && !useWhen.bullets.length) report(mdFile, useWhen.line, '"## Use when" lists the requests it fits as bullets',
+      `"## Use when"에 해당하는 요청을 글머리 목록으로 적는다`);
     const notFor = section("Not for");
     if (notFor) {
       // Bullets, or a table of request and what to start from instead.
       const entries = [...notFor.bullets, ...notFor.tables.flatMap((t) => t.rows.map((r) => ({ text: r.cells.join(" | "), line: r.line })))];
-      if (!entries.length) report(mdFile, notFor.line, '"## Not for" lists the requests it does not fit, as bullets or a table');
+      if (!entries.length) report(mdFile, notFor.line, '"## Not for" lists the requests it does not fit, as bullets or a table',
+        `"## Not for"에 맞지 않는 요청을 글머리 목록이나 표로 적는다`);
       for (const b of entries) {
         // A template of this design system, or one registry-item.json names as `instead` (a later batch's).
         const instead = /\bPageShell\b/.test(b.text) || [...b.text.matchAll(/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/g)].some((m) => (known.has(m[0]) || insteads.has(m[0])) && m[0] !== name);
-        if (!instead) report(mdFile, b.line, "say what to start from instead: another template by name, or PageShell alone");
+        if (!instead) report(mdFile, b.line, "say what to start from instead: another template by name, or PageShell alone",
+          `대신 사용할 템플릿 이름이나 PageShell을 적는다`);
       }
     }
     for (const title of ["Frame", "Composition"]) {
       const s = section(title);
-      if (s && !s.bullets.length && !s.text.length && !s.tables.length) report(mdFile, s.line, `"## ${title}" is empty`);
+      if (s && !s.bullets.length && !s.text.length && !s.tables.length) report(mdFile, s.line, `"## ${title}" is empty`,
+        `"## ${title}" 절이 비어 있다`);
     }
     const partsTable = section("Parts")?.tables[0];
     const partsSection = section("Parts");
-    if (partsSection && !partsTable) report(mdFile, partsSection.line, `"## Parts" needs a table | ${PARTS_HEADER.join(" | ")} |`);
+    if (partsSection && !partsTable) report(mdFile, partsSection.line, `"## Parts" needs a table | ${PARTS_HEADER.join(" | ")} |`,
+      `"## Parts"에 | ${PARTS_HEADER.join(" | ")} | 표가 필요하다`);
     if (partsTable) {
-      if (partsTable.header.join("|") !== PARTS_HEADER.join("|")) report(mdFile, partsTable.line, `the Parts table's header is | ${PARTS_HEADER.join(" | ")} |`);
+      if (partsTable.header.join("|") !== PARTS_HEADER.join("|")) report(mdFile, partsTable.line, `the Parts table's header is | ${PARTS_HEADER.join(" | ")} |`,
+        `Parts 표의 머리글은 | ${PARTS_HEADER.join(" | ")} | 여야 한다`);
       const rows = new Map(partsTable.rows.map((r) => [codeName(r.cells[0] ?? ""), r]));
       for (const [part, row] of rows) {
         const role = (row.cells[1] ?? "").trim().toLowerCase();
-        if (!(part in parts)) report(mdFile, row.line, `part ${part} is not in registry-item.json's meta.template.parts`);
-        else if (role !== parts[part]) report(mdFile, row.line, `part ${part} is ${role || "unmarked"} here and ${parts[part]} in registry-item.json`);
+        if (!(part in parts)) report(mdFile, row.line, `part ${part} is not in registry-item.json's meta.template.parts`,
+          `registry-item.json의 meta.template.parts에 파트 ${part}가 없다`);
+        else if (role !== parts[part]) report(mdFile, row.line, `part ${part} is ${role || "unmarked"} here and ${parts[part]} in registry-item.json`,
+          `파트 ${part}의 역할이 문서에서는 ${role || "표시 없음"}, registry-item.json에서는 ${parts[part]}이다`);
       }
-      for (const part of Object.keys(parts)) if (!rows.has(part)) report(mdFile, partsTable.line, `part ${part} is missing from the Parts table`);
+      for (const part of Object.keys(parts)) if (!rows.has(part)) report(mdFile, partsTable.line, `part ${part} is missing from the Parts table`,
+        `Parts 표에 파트 ${part}가 없다`);
     }
     const contextSection = section("Context");
     const contextTable = contextSection?.tables[0];
-    if (contextSection && !contextTable) report(mdFile, contextSection.line, `"## Context" needs a table | ${CONTEXT_HEADER.join(" | ")} |`);
+    if (contextSection && !contextTable) report(mdFile, contextSection.line, `"## Context" needs a table | ${CONTEXT_HEADER.join(" | ")} |`,
+      `"## Context"에 | ${CONTEXT_HEADER.join(" | ")} | 표가 필요하다`);
     if (contextTable) {
-      if (contextTable.header.join("|") !== CONTEXT_HEADER.join("|")) report(mdFile, contextTable.line, `the Context table's header is | ${CONTEXT_HEADER.join(" | ")} |`);
+      if (contextTable.header.join("|") !== CONTEXT_HEADER.join("|")) report(mdFile, contextTable.line, `the Context table's header is | ${CONTEXT_HEADER.join(" | ")} |`,
+        `Context 표의 머리글은 | ${CONTEXT_HEADER.join(" | ")} | 여야 한다`);
       const byKey = new Map(context.filter((c) => c.key).map((c) => [c.key, c]));
       const seen = new Set<string>();
       for (const row of contextTable.rows) {
@@ -278,48 +329,62 @@ export function lintTemplates(templatesDir: string): { templates: string[]; prob
         seen.add(key);
         const field = byKey.get(key);
         if (!field) {
-          report(mdFile, row.line, `context ${key || "(empty)"} is not in registry-item.json's meta.template.context`);
+          report(mdFile, row.line, `context ${key || "(empty)"} is not in registry-item.json's meta.template.context`,
+            `registry-item.json의 meta.template.context에 ${key || "(빈 값)"} 항목이 없다`);
           continue;
         }
         const cell = (row.cells[3] ?? "").replace(/`/g, "").trim().toLowerCase();
         const required = REQUIRED_CELL[cell];
-        if (required === undefined) report(mdFile, row.line, `context ${key}: Required is yes or no, not ${cell || "empty"}`);
-        else if (required !== field.required) report(mdFile, row.line, `context ${key} is ${required ? "required" : "not required"} here and ${field.required ? "required" : "not required"} in registry-item.json`);
-        if (!(row.cells[2] ?? "").trim()) report(mdFile, row.line, `context ${key}: give the example domain's value`);
+        if (required === undefined) report(mdFile, row.line, `context ${key}: Required is yes or no, not ${cell || "empty"}`,
+          `context ${key}: Required에는 yes 또는 no를 적는다. 현재 값은 ${cell || "(빈 값)"}이다`);
+        else if (required !== field.required) report(mdFile, row.line, `context ${key} is ${required ? "required" : "not required"} here and ${field.required ? "required" : "not required"} in registry-item.json`,
+          `context ${key}: 문서에서는 ${required ? "필수" : "선택"}, registry-item.json에서는 ${field.required ? "필수" : "선택"}이다`);
+        if (!(row.cells[2] ?? "").trim()) report(mdFile, row.line, `context ${key}: give the example domain's value`,
+          `context ${key}: 예시 도메인의 값을 적는다`);
       }
-      for (const key of byKey.keys()) if (!seen.has(key)) report(mdFile, contextTable.line, `context ${key} is missing from the Context table`);
+      for (const key of byKey.keys()) if (!seen.has(key)) report(mdFile, contextTable.line, `context ${key} is missing from the Context table`,
+        `Context 표에 ${key} 항목이 없다`);
     }
     const statesSection = section("States");
     const statesTable = statesSection?.tables[0];
-    if (statesSection && !statesTable) report(mdFile, statesSection.line, `"## States" needs a table | ${STATES_HEADER.join(" | ")} |`);
+    if (statesSection && !statesTable) report(mdFile, statesSection.line, `"## States" needs a table | ${STATES_HEADER.join(" | ")} |`,
+      `"## States"에 | ${STATES_HEADER.join(" | ")} | 표가 필요하다`);
     if (statesTable) {
-      if (statesTable.header.join("|") !== STATES_HEADER.join("|")) report(mdFile, statesTable.line, `the States table's header is | ${STATES_HEADER.join(" | ")} |`);
-      if (!statesTable.rows.length) report(mdFile, statesTable.line, "list every state the page ships with");
+      if (statesTable.header.join("|") !== STATES_HEADER.join("|")) report(mdFile, statesTable.line, `the States table's header is | ${STATES_HEADER.join(" | ")} |`,
+        `States 표의 머리글은 | ${STATES_HEADER.join(" | ")} | 여야 한다`);
+      if (!statesTable.rows.length) report(mdFile, statesTable.line, "list every state the page ships with",
+        `페이지에서 제공하는 모든 상태를 적는다`);
       const stories = storyExports(join(dir, "page.stories.tsx"));
-      if (!existsSync(join(dir, "page.stories.tsx"))) report(`${name}/page.stories.tsx`, 1, "missing; every state is a story");
+      if (!existsSync(join(dir, "page.stories.tsx"))) report(`${name}/page.stories.tsx`, 1, "missing; every state is a story",
+        `파일이 없다. 각 상태에 대응하는 스토리가 필요하다`);
       else for (const row of statesTable.rows) {
         const story = codeName(row.cells[1] ?? "");
-        if (!stories.has(story)) report(mdFile, row.line, `story ${story || "(empty)"} is not exported from page.stories.tsx`);
+        if (!stories.has(story)) report(mdFile, row.line, `story ${story || "(empty)"} is not exported from page.stories.tsx`,
+          `page.stories.tsx에서 스토리 ${story || "(빈 값)"}를 내보내지 않는다`);
       }
     }
 
     // template.ko.md mirrors template.md.
     const koFile = `${name}/template.ko.md`;
     if (!existsSync(join(dir, "template.ko.md"))) {
-      report(koFile, 1, "missing; every template has a Korean copy with the same sections and rows");
+      report(koFile, 1, "missing; every template has a Korean copy with the same sections and rows",
+        `파일이 없다. 모든 템플릿에는 같은 절과 행을 가진 한국어 사본이 필요하다`);
       continue;
     }
     const ko = parseTemplateDoc(readFileSync(join(dir, "template.ko.md"), "utf8"));
     checkTitle(ko, koFile, report);
-    if (ko.sections.length !== en.sections.length) report(koFile, 1, `${ko.sections.length} sections; template.md has ${en.sections.length}`);
+    if (ko.sections.length !== en.sections.length) report(koFile, 1, `${ko.sections.length} sections; template.md has ${en.sections.length}`,
+      `절이 ${ko.sections.length}개이고 template.md에는 ${en.sections.length}개다`);
     en.sections.forEach((s, i) => {
       const k = ko.sections[i];
       if (!k) return;
-      if (k.tables.length !== s.tables.length) report(koFile, k.line, `"## ${k.title}" has ${k.tables.length} tables; "## ${s.title}" in template.md has ${s.tables.length}`);
+      if (k.tables.length !== s.tables.length) report(koFile, k.line, `"## ${k.title}" has ${k.tables.length} tables; "## ${s.title}" in template.md has ${s.tables.length}`,
+        `"## ${k.title}"의 표는 ${k.tables.length}개이고 template.md의 "## ${s.title}"에는 ${s.tables.length}개다`);
       s.tables.forEach((table, j) => {
         const kt = k.tables[j];
         if (!kt) return;
-        if (kt.rows.length !== table.rows.length) report(koFile, kt.line, `"## ${k.title}" table has ${kt.rows.length} rows; template.md's "## ${s.title}" has ${table.rows.length}`);
+        if (kt.rows.length !== table.rows.length) report(koFile, kt.line, `"## ${k.title}" table has ${kt.rows.length} rows; template.md's "## ${s.title}" has ${table.rows.length}`,
+          `"## ${k.title}" 표의 행은 ${kt.rows.length}개이고 template.md의 "## ${s.title}"에는 ${table.rows.length}개다`);
       });
     });
     // Part and story names are code: the same in both copies.
@@ -330,15 +395,19 @@ export function lintTemplates(templatesDir: string): { templates: string[]; prob
       const a = column(en, index, cell);
       const b = column(ko, index, cell);
       const what = title === "Parts" ? "parts" : title === "Context" ? "context fields" : "stories";
-      if (a !== b) report(koFile, ko.sections[index].line, `${what} ${b || "none"}; template.md has ${a || "none"}`);
+      if (a !== b) report(koFile, ko.sections[index].line, `${what} ${b || "none"}; template.md has ${a || "none"}`,
+        `${title} 표의 항목은 ${b || "(없음)"}, template.md의 항목은 ${a || "(없음)"}이다`);
     }
   }
   problems.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
-  return { templates: names, problems };
+  return { templates, problems, levels };
 }
 
-function checkTitle(doc: ParsedDoc, file: string, report: (file: string, line: number, message: string) => void): void {
-  if (doc.titles.length !== 1) report(file, doc.titles[1]?.line ?? 1, "exactly one # title");
-  if (!doc.question) report(file, doc.titles[0]?.line ?? 1, "after the title, one line: the question this page answers");
-  else if (doc.question.followedByText) report(file, doc.question.line, "the question is one line; put more under the sections");
+function checkTitle(doc: ParsedDoc, file: string, report: ReportProblem): void {
+  if (doc.titles.length !== 1) report(file, doc.titles[1]?.line ?? 1, "exactly one # title",
+    `# 제목이 정확히 하나여야 한다`);
+  if (!doc.question) report(file, doc.titles[0]?.line ?? 1, "after the title, one line: the question this page answers",
+    `제목 다음에 이 페이지가 답하는 질문을 한 줄로 적는다`);
+  else if (doc.question.followedByText) report(file, doc.question.line, "the question is one line; put more under the sections",
+    `질문은 한 줄로 적고 나머지 설명은 해당 절에 둔다`);
 }

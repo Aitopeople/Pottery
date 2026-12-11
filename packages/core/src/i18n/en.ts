@@ -153,6 +153,9 @@ export const en = {
       `${s.total} components · experimental ${s.byMaturity.experimental} · beta ${s.byMaturity.beta} · stable ${s.byMaturity.stable} · deprecated ${s.byMaturity.deprecated} · passing every gate ${s.ready} · beta/stable failing ${s.blocking} · design review pending ${s.reviewPending}`,
     immersiveSummary: (s: { total: number; ready: number; blocking: number }) =>
       `${s.total} effects and recipes · passing every gate ${s.ready} · failing their level ${s.blocking}`,
+    templateLabel: (name: string, level: string | null) => `template ${name}${level ? ` (${level})` : ""}`,
+    templateSummary: (s: { total: number; passing: number; blocking: number }) =>
+      `${s.total} page template${s.total === 1 ? "" : "s"} · passing template lint ${s.passing} · beta/stable failing ${s.blocking}`,
   },
   install: {
     noImplementation: (impl: string) => `no ${impl} implementation`,

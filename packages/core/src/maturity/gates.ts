@@ -7,7 +7,9 @@ import { loadSpecRules } from "../drift/engine.js";
 import { buildThemeIndex } from "../drift/theme.js";
 import type { CheckContext } from "../drift/css.js";
 import type { UsageIndex } from "../drift/usage.js";
-import { coreMessages } from "../i18n/index.js";
+import { coreMessages, getLocale } from "../i18n/index.js";
+import { lintTemplates, type TemplateProblem } from "../templates/lint.js";
+import { TEMPLATES_DIR } from "../templates/source.js";
 import { applyClassMap, classNameAccepts, type ComponentSource, type ReviewRecord } from "../registry/build.js";
 import { generateTokens } from "../tokens/generate.js";
 import { readTokenSource } from "../tokens/source.js";
@@ -49,19 +51,30 @@ export interface ComponentGates {
   reviewPending: boolean;
 }
 
+export interface TemplateGates {
+  name: string;
+  implementation: string | null;
+  maturity: Maturity | null;
+  problems: TemplateProblem[];
+  blocking: boolean;
+}
+
 export interface MaturityReport {
   components: ComponentGates[];
   /** Catalog effects and recipes, with their own gates (immersive.ts). */
   immersive: ImmersiveGates[];
+  /** Format findings only. Template lint does not certify readiness for promotion. */
+  templates: TemplateGates[];
   summary: {
     /** Components only, as are `ready`, `reviewPending` and `byMaturity`. */
     total: number;
     ready: number;
-    /** Everything CI fails on: beta or stable components failing a gate, and effects or recipes failing their level's gates. */
+    /** Everything CI fails on, including beta/stable templates with lint findings. */
     blocking: number;
     reviewPending: number;
     byMaturity: Record<Maturity, number>;
     immersive: { total: number; ready: number; blocking: number };
+    templates: { total: number; passing: number; blocking: number };
   };
 }
 
@@ -206,7 +219,7 @@ function isTokenEntry(entry: string, paths: Set<string>): boolean {
 const covers = (entry: string, used: string) => used === entry || used.startsWith(entry.endsWith(".*") ? entry.slice(0, -1) : `${entry}.`);
 
 export interface MaturityOptions {
-  /** Only these components (folder names). */
+  /** Check only the named component, effect, recipe and template folders. */
   only?: string[];
   implementation?: string;
 }
@@ -218,7 +231,8 @@ export async function checkMaturity(systemDir: string, options: MaturityOptions 
     .map((d) => ({ dir: join(componentsDir, d.name), src: readJson<ComponentSource>(join(componentsDir, d.name, "registry-item.json")) }))
     .sort((a, b) => a.src.name.localeCompare(b.src.name));
   const immersiveItems = loadImmersive(systemDir);
-  const folders = [...all, ...immersiveItems].map((c) => basename(c.dir));
+  const lint = lintTemplates(join(systemDir, TEMPLATES_DIR), { only: options.only, locale: getLocale() });
+  const folders = [...all, ...immersiveItems].map((c) => basename(c.dir)).concat(lint.templates);
   const unknown = options.only?.filter((n) => !folders.includes(n)) ?? [];
   if (unknown.length) throw new Error(coreMessages().maturity.unknownComponent(unknown.join(", ")));
   const env = await shared(systemDir, all, options.implementation);
@@ -242,16 +256,30 @@ export async function checkMaturity(systemDir: string, options: MaturityOptions 
   const byMaturity: Record<Maturity, number> = { experimental: 0, beta: 0, stable: 0, deprecated: 0 };
   for (const c of components) byMaturity[c.maturity]++;
   const immersiveBlocking = immersive.filter((i) => i.blocking).length;
+  const templates: TemplateGates[] = [];
+  for (const name of lint.templates) {
+    const problems = lint.problems.filter((p) => p.file.startsWith(`${name}/`));
+    const levels = Object.entries(lint.levels.get(name) ?? {});
+    // Preserve diagnostics even when the manifest cannot supply a declared level.
+    if (!levels.length) templates.push({ name, implementation: null, maturity: null, problems, blocking: false });
+    for (const [implementation, maturity] of levels) {
+      if (options.implementation && options.implementation !== implementation) continue;
+      templates.push({ name, implementation, maturity, problems, blocking: problems.length > 0 && (maturity === "beta" || maturity === "stable") });
+    }
+  }
+  const templateBlocking = templates.filter((t) => t.blocking).length;
   return {
     components,
     immersive,
+    templates,
     summary: {
       total: components.length,
       ready: components.filter((c) => c.applicable && c.ready).length,
-      blocking: components.filter((c) => c.blocking).length + immersiveBlocking,
+      blocking: components.filter((c) => c.blocking).length + immersiveBlocking + templateBlocking,
       reviewPending: components.filter((c) => c.reviewPending).length,
       byMaturity,
       immersive: { total: immersive.length, ready: immersive.filter((i) => i.ready).length, blocking: immersiveBlocking },
+      templates: { total: templates.length, passing: templates.filter((t) => !t.problems.length).length, blocking: templateBlocking },
     },
   };
 }
@@ -425,6 +453,13 @@ export function formatMaturityReport(report: MaturityReport, opts: { all?: boole
     lines.push(`${i.blocking ? "✗" : "·"} ${label} — ${failed.map((g) => g.gate).join(", ")}`);
     for (const g of failed) for (const p of g.problems) lines.push(`    ${g.gate} (${g.level}): ${p}`);
   }
+  for (const template of report.templates ?? []) {
+    const label = m.templateLabel(template.name, template.maturity);
+    if (template.problems.length) {
+      lines.push(`${template.blocking ? "✗" : "·"} ${label}`);
+      for (const p of template.problems) lines.push(`    ${p.file}:${p.line} ${p.message}`);
+    } else if (opts.all) lines.push(`✓ ${label}`);
+  }
   const ready = [
     ...report.components.filter((c) => c.applicable && c.ready && c.maturity === "experimental").map((c) => c.name),
     ...report.immersive.filter((i) => i.ready && i.maturity === "experimental").map((i) => i.name),
@@ -432,7 +467,8 @@ export function formatMaturityReport(report: MaturityReport, opts: { all?: boole
   if (ready.length) lines.push("", m.readyForBeta(ready.join(", ")));
   const s = report.summary;
   // The component line counts components; effects and recipes get their own line.
-  lines.push("", m.summary({ ...s, blocking: s.blocking - s.immersive.blocking }));
+  lines.push("", m.summary({ ...s, blocking: s.blocking - s.immersive.blocking - (s.templates?.blocking ?? 0) }));
   if (s.immersive.total) lines.push(m.immersiveSummary(s.immersive));
+  if (s.templates?.total) lines.push(m.templateSummary(s.templates));
   return lines.join("\n");
 }

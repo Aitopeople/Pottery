@@ -147,6 +147,8 @@ export const ko: CoreMessages = {
     summary: (s) =>
       `컴포넌트 ${s.total}개 · experimental ${s.byMaturity.experimental} · beta ${s.byMaturity.beta} · stable ${s.byMaturity.stable} · deprecated ${s.byMaturity.deprecated} · 기준 모두 통과 ${s.ready} · 기준 미달 beta/stable ${s.blocking} · 디자인 리뷰 대기 ${s.reviewPending}`,
     immersiveSummary: (s) => `효과·레시피 ${s.total}개 · 기준 모두 통과 ${s.ready} · 자기 단계 기준 미달 ${s.blocking}`,
+    templateLabel: (name, level) => `템플릿 ${name}${level ? ` (${level})` : ""}`,
+    templateSummary: (s) => `페이지 템플릿 ${s.total}개 · 템플릿 검사 통과 ${s.passing} · 기준 미달 beta/stable ${s.blocking}`,
   },
   install: {
     noImplementation: (impl) => `${impl} 구현 미제공`,

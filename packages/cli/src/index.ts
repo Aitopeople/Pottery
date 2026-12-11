@@ -138,7 +138,7 @@ cli
     const dir = await systemDirFor(process.cwd());
     const report = await checkMaturity(dir, { only: names });
     console.log(opts.format === "json" ? JSON.stringify(report, null, 2) : formatMaturityReport(report, { all: opts.all }));
-    // Experimental components may fail gates; a component marked beta or stable may not.
+    // Experimental components and templates may have findings. CI enforces each declared level.
     process.exitCode = report.summary.blocking > 0 ? 1 : 0;
   });
 

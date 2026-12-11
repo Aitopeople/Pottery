@@ -60,8 +60,8 @@ const en = {
       `v${version}: ${components} components, ${templates} page templates, ${effects} effects, ${recipes} recipes, ${files} files`,
   },
   maturity: {
-    description: "Check components against the experimental → beta gates (MATURITY.md). Exits with code 1 when a beta or stable component fails",
-    all: "Also list components that pass, and mark the ones whose design review is pending",
+    description: "Check component, effect and recipe maturity gates and page template lint. Exit with code 1 for blocking failures",
+    all: "Also list passing items and mark components awaiting design review",
     badFormat: (value: string) => `--format must be text or json: ${value}`,
   },
   dev: {
@@ -287,8 +287,8 @@ const ko: CliMessages = {
     built: (version, components, templates, effects, recipes, files) => `v${version}: 컴포넌트 ${components}개, 페이지 템플릿 ${templates}개, 효과 ${effects}개, 레시피 ${recipes}개, 파일 ${files}개`,
   },
   maturity: {
-    description: "컴포넌트를 experimental → beta 기준(MATURITY.md)으로 검사한다. beta·stable 컴포넌트가 기준에 못 미치면 종료 코드 1",
-    all: "통과한 컴포넌트도 보여 주고, 디자인 리뷰 대기 중인 컴포넌트를 표시한다",
+    description: "컴포넌트·효과·레시피의 성숙도 기준과 페이지 템플릿 형식을 검사한다. 차단 기준에 걸리면 종료 코드 1을 반환한다",
+    all: "통과한 항목도 보여 주고 디자인 리뷰 대기 중인 컴포넌트를 표시한다",
     badFormat: (value) => `--format은 text 또는 json이다: ${value}`,
   },
   dev: {
