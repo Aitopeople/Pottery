@@ -20,10 +20,11 @@ export interface StepBarProps {
 
 /*
  * A button's label names the next step, so it can be longer than a button's line on a narrow screen with large
- * text: the buttons here grow in height and wrap their words instead of running off the screen.
+ * text: the buttons here grow in height and wrap their words instead of running off the screen. `cn` joins classes
+ * rather than merging them, so the two that undo Button's own height and no-wrap are marked important.
  */
-const grows = "h-auto min-h-(--spacing-control-md) max-w-full whitespace-normal";
-const Label = ({ children }: { children: React.ReactNode }) => <span className="py-2xs break-keep wrap-break-word">{children}</span>;
+const grows = "h-auto! min-h-(--spacing-control-md) max-w-full whitespace-normal!";
+const Label = ({ children }: { children: React.ReactNode }) => <span className="py-2xs whitespace-normal break-keep wrap-break-word">{children}</span>;
 
 /**
  * The end of every step: the primary button that names where it goes, then Back (Cancel on the first step), then,

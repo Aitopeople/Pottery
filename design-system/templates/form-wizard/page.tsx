@@ -36,7 +36,10 @@ import {
   submitFailed,
 } from "./parts/words";
 
-/** Saves one step as people leave it: nothing when it was kept, messages by field name when a value was refused. It throws when it could not be reached. */
+/**
+ * Saves one step as people leave it (its `id`, or `"review"` when saved for later from the review): nothing when
+ * it was kept, messages by field name when a value was refused. It throws when it could not be reached.
+ */
 export type SaveStep = (step: string, values: Values) => Promise<WizardResult>;
 /** Sends every value at the end: nothing when it was taken, messages by field name when a value was refused. It throws when it could not be reached. */
 export type SubmitValues = (values: Values) => Promise<WizardResult>;
@@ -323,7 +326,7 @@ function Wizard({
   return (
     <>
       {resumed && saved && <ResumeNotice savedAt={saved.savedAt} step={titles[resumedAt]} onStartOver={startOver} />}
-      <WizardSteps titles={titles} current={index} needsAttention={needsAttention} onSelect={(i) => goTo(i, { fromReview: index === review || fromReview })} />
+      <WizardSteps titles={titles} current={index} needsAttention={needsAttention} onSelect={pending ? undefined : (i) => goTo(i, { fromReview: index === review || fromReview })} />
       <form noValidate onSubmit={next} className="flex flex-col gap-lg">
         <div className="flex flex-col gap-2xs">
           <p className="text-label-sm text-fg-subtle">{stepOf(index, titles.length)}</p>
