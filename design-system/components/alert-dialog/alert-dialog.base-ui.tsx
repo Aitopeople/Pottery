@@ -14,7 +14,7 @@ export function AlertDialogContent({ className, children, ...props }: WithClass<
       <Base.Backdrop className="cn-backdrop" />
       <Base.Viewport className="cn-viewport">
         <Base.Popup data-slot="alert-dialog" className={cn("cn-popup", className)} {...props}>
-          {children}
+          <div data-slot="alert-dialog-scroll" className="cn-scroll">{children}</div>
         </Base.Popup>
       </Base.Viewport>
     </Base.Portal>

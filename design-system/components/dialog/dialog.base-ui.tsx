@@ -24,8 +24,8 @@ export function DialogContent({
     <Base.Portal>
       <Base.Backdrop className="cn-backdrop" />
       <Base.Viewport className="cn-viewport">
-        <Base.Popup data-slot="dialog" className={cn("cn-popup", !flush && "cn-padding-default", !still && "cn-scale", className)} {...props}>
-          {children}
+        <Base.Popup data-slot="dialog" className={cn("cn-popup", flush ? "cn-flush" : "cn-padding-default", !still && "cn-scale", className)} {...props}>
+          {flush ? children : <div data-slot="dialog-scroll" className="cn-scroll">{children}</div>}
         </Base.Popup>
       </Base.Viewport>
     </Base.Portal>

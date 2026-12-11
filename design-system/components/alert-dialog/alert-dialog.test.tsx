@@ -31,6 +31,9 @@ describe("AlertDialog keyboard", () => {
     const dialog = await screen.findByRole("alertdialog", { name: "Cancel this order?" });
     expect(dialog.getAttribute("aria-describedby")).toBeTruthy();
     const back = screen.getByRole("button", { name: "Go back" });
+    const scroll = dialog.querySelector("[data-slot=alert-dialog-scroll]");
+    expect(scroll?.contains(screen.getByRole("heading", { name: "Cancel this order?" }))).toBe(true);
+    expect(scroll?.contains(back)).toBe(true);
     await waitFor(() => expect(document.activeElement).toBe(back));
 
     await user.tab();

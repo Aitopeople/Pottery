@@ -29,6 +29,9 @@ describe("Dialog keyboard", () => {
     await user.keyboard("{Enter}");
     const dialog = await screen.findByRole("dialog", { name: "Tracking number" });
     expect(dialog.getAttribute("aria-describedby")).toBeTruthy();
+    const scroll = dialog.querySelector("[data-slot=dialog-scroll]");
+    expect(scroll?.contains(screen.getByRole("heading", { name: "Tracking number" }))).toBe(true);
+    expect(scroll?.contains(screen.getByRole("button", { name: "Save" }))).toBe(true);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Number" })));
   });
 
@@ -64,5 +67,6 @@ describe("Dialog keyboard", () => {
     );
     const dialog = await screen.findByRole("dialog", { name: "Warehouses" });
     expect(dialog.className).not.toContain("p-lg");
+    expect(dialog.querySelector("[data-slot=dialog-scroll]")).toBeNull();
   });
 });
