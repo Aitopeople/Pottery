@@ -66,6 +66,9 @@ describe("grain and scroll-progress from the design system", () => {
     expect(result.installed.find((i) => i.name === "grain")!.files).toEqual(["src/components/ui/effects/grain.ts", "src/components/ui/effects/grain.stories.tsx"]);
     expect(result.installed.find((i) => i.name === "scroll-progress")!.files).toEqual(["src/components/ui/recipes/scroll-progress.tsx", "src/components/ui/recipes/scroll-progress.stories.tsx"]);
     expect(existsSync(join(root, "src/lib/effects/index.ts"))).toBe(true);
+    expect(readFileSync(join(root, "src/lib/effects/THIRD-PARTY-NOTICES.md"), "utf8")).toBe(
+      readFileSync(join(systemDir, "effects/THIRD-PARTY-NOTICES.md"), "utf8").replace(/\r\n/g, "\n"),
+    );
     expect(readProvenance(readFileSync(join(root, "src/components/ui/effects/grain.ts"), "utf8"))).toMatchObject({ name: "grain", implementation: "base-ui" });
 
     const copy = copyEffect(config, "grain", "film-grain");

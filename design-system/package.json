@@ -24,6 +24,7 @@
   "files": [
     "dist",
     "registry",
+    "effects/",
     "tokens",
     "drift-rules.js",
     "copy.json",
