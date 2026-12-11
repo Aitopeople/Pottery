@@ -28,10 +28,10 @@ export interface StepFormProps<V> {
 }
 
 /*
- * A select field, as FormFields draws it but with a trigger that may shrink below its own minimum width
- * (`min-w-[10rem]`), which at 360px with text at twice its size is wider than a section. `cn` joins classes
- * rather than merging them, so the override is marked important. FormFields is form-page's and has no way to pass
- * it; a note for the merge.
+ * A select field, as FormFields draws it but with a trigger that fills the field and may shrink below its own minimum width
+ * (`min-w-[10rem]`), which at 360px with text at twice its size is wider than a section. `cn` joins classes rather
+ * than merging them, so a class on Select cannot undo it; the wrapper sets it. FormFields is form-page's and has no
+ * way to pass it; a note for the merge. Narrower than its value, the value ends in an ellipsis (Select's own `truncate`).
  */
 function SelectField<V>({ field, value, error, onChange }: { field: FormSelect<V>; value: unknown; error?: string; onChange: (value: string) => void }) {
   return (
@@ -40,7 +40,9 @@ function SelectField<V>({ field, value, error, onChange }: { field: FormSelect<V
         {field.label}
         {!field.required && <span className="ms-2xs font-normal text-fg-subtle">{sample({ en: "(optional)", ko: "(선택)" })}</span>}
       </FieldLabel>
-      <Select className="min-w-0!" options={field.options} placeholder={field.placeholder} value={(value as string) || null} onValueChange={(v) => onChange(v ?? "")} />
+      <div className="[&>[data-slot=select]]:w-full [&>[data-slot=select]]:min-w-0">
+        <Select options={field.options} placeholder={field.placeholder} value={(value as string) || null} onValueChange={(v) => onChange(v ?? "")} />
+      </div>
       {field.description && <FieldDescription>{field.description}</FieldDescription>}
       {error && <FieldError match>{error}</FieldError>}
     </Field>

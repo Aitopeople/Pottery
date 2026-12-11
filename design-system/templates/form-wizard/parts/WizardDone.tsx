@@ -33,9 +33,10 @@ export const WizardDone = forwardRef<HTMLHeadingElement, WizardDoneProps>(functi
           ))}
         </ul>
       )}
-      <div>
-        {/* The way out names a place, which can be longer than a button's line on a narrow screen with large text. */}
-        <Button className="h-auto! min-h-(--spacing-control-md) max-w-full whitespace-normal!" onClick={onAction}>
+      {/* The way out names a place, which can be longer than a button's line on a narrow screen with large text: the
+          button grows in height and wraps (set from here, since a class on Button cannot undo its own). */}
+      <div className="[&>button]:h-auto [&>button]:min-h-(--spacing-control-md) [&>button]:max-w-full [&>button]:whitespace-normal">
+        <Button onClick={onAction}>
           <span className="py-2xs whitespace-normal break-keep wrap-break-word">{action}</span>
         </Button>
       </div>
