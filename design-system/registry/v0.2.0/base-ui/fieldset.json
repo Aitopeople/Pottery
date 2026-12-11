@@ -16,7 +16,7 @@
       "path": "fieldset.tsx",
       "type": "registry:ui",
       "target": "fieldset.tsx",
-      "content": "import * as React from \"react\";\nimport { Fieldset as BaseFieldset } from \"@base-ui/react/fieldset\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport function Fieldset({ className, ...props }: WithClass<React.ComponentProps<typeof BaseFieldset.Root>>) {\n  return <BaseFieldset.Root data-slot=\"fieldset\" className={cn(\"flex flex-col gap-md rounded-lg border border-line p-md\", className)} {...props} />;\n}\n\nexport function FieldsetLegend({ className, ...props }: WithClass<React.ComponentProps<typeof BaseFieldset.Legend>>) {\n  return <BaseFieldset.Legend className={cn(\"px-2xs text-body-md font-semibold text-fg\", className)} {...props} />;\n}\n"
+      "content": "import * as React from \"react\";\nimport { Fieldset as BaseFieldset } from \"@base-ui/react/fieldset\";\nimport { cn } from \"@/lib/utils\";\n\ntype WithClass<T> = Omit<T, \"className\"> & { className?: string };\n\nexport function Fieldset({ className, ...props }: WithClass<React.ComponentProps<typeof BaseFieldset.Root>>) {\n  return <BaseFieldset.Root data-slot=\"fieldset\" className={cn(\"flex min-w-0 flex-col gap-md rounded-lg border border-line p-md\", className)} {...props} />;\n}\n\nexport function FieldsetLegend({ className, ...props }: WithClass<React.ComponentProps<typeof BaseFieldset.Legend>>) {\n  return <BaseFieldset.Legend className={cn(\"px-2xs text-body-md font-semibold text-fg\", className)} {...props} />;\n}\n"
     },
     {
       "path": "fieldset.stories.tsx",

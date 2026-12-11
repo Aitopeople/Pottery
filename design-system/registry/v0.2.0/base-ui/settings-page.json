@@ -59,7 +59,7 @@
       "path": "settings-page/parts/SaveError.tsx",
       "type": "registry:component",
       "target": "settings-page/parts/SaveError.tsx",
-      "content": "import { useId } from \"react\";\nimport { Alert, AlertDescription, AlertTitle } from \"@/components/ui/alert\";\nimport { sample } from \"@/lib/sample\";\n\nexport interface SaveErrorProps {\n  /** Why it failed, when it is known, and what to do. The default covers a lost connection. */\n  description?: string;\n}\n\n/**\n * Shown above the save button when saving failed. It says that nothing was lost: every value the person\n * typed is still in the form, and the same button tries again. It is announced as it appears (role alert).\n */\nexport function SaveError({ description }: SaveErrorProps) {\n  const titleId = useId();\n  return (\n    <Alert tone=\"danger\" aria-labelledby={titleId}>\n      <AlertTitle id={titleId}>{sample({ en: \"Couldn't save your changes\", ko: \"변경 사항을 저장하지 못했어요\" })}</AlertTitle>\n      <AlertDescription>\n        {description ??\n          sample({\n            en: \"The connection to the server was lost. What you entered is still here, so try saving again.\",\n            ko: \"서버와 연결이 끊겼어요. 입력한 내용은 그대로 있으니 다시 저장해 주세요.\",\n          })}\n      </AlertDescription>\n    </Alert>\n  );\n}\n"
+      "content": "import { useId } from \"react\";\nimport { Alert, AlertDescription, AlertTitle } from \"@/components/ui/alert\";\nimport { sample } from \"@/lib/sample\";\n\nexport interface SaveErrorProps {\n  /** The failed action, if this form was submitting instead of saving changes. */\n  title?: string;\n  /** Why it failed, when it is known, and what to do. The default covers a lost connection. */\n  description?: string;\n}\n\n/**\n * Shown above the save button when saving failed. It says that nothing was lost: every value the person\n * typed is still in the form, and the same button tries again. It is announced as it appears (role alert).\n */\nexport function SaveError({ title, description }: SaveErrorProps) {\n  const titleId = useId();\n  return (\n    <Alert tone=\"danger\" aria-labelledby={titleId}>\n      <AlertTitle id={titleId}>{title ?? sample({ en: \"Couldn't save your changes\", ko: \"변경 사항을 저장하지 못했어요\" })}</AlertTitle>\n      <AlertDescription>\n        {description ??\n          sample({\n            en: \"The connection to the server was lost. What you entered is still here, so try saving again.\",\n            ko: \"서버와 연결이 끊겼어요. 입력한 내용은 그대로 있으니 다시 저장해 주세요.\",\n          })}\n      </AlertDescription>\n    </Alert>\n  );\n}\n"
     },
     {
       "path": "settings-page/parts/SettingsLoading.tsx",
@@ -112,11 +112,23 @@
         ],
         "notFor": [
           {
+            "when": "a setup flow with several steps and a final review",
+            "instead": "form-wizard"
+          },
+          {
+            "when": "plan, usage and invoices",
+            "instead": "billing-page"
+          },
+          {
+            "when": "who is in the workspace and their roles",
+            "instead": "members-page"
+          },
+          {
             "when": "a toggle that applies at once with no save button",
             "instead": "page-shell"
           },
           {
-            "when": "a flow of several steps, such as onboarding",
+            "when": "an onboarding or checkout flow",
             "instead": "page-shell"
           },
           {

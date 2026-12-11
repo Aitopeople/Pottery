@@ -146,6 +146,10 @@
         ],
         "notFor": [
           {
+            "when": "the people of a workspace and their roles",
+            "instead": "members-page"
+          },
+          {
             "when": "a list of records to search and act on",
             "instead": "list-page"
           },

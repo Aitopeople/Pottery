@@ -130,6 +130,10 @@
         ],
         "notFor": [
           {
+            "when": "workspace members, their roles and invitations",
+            "instead": "members-page"
+          },
+          {
             "when": "one record's detail and what happens to it next",
             "instead": "detail-page"
           },

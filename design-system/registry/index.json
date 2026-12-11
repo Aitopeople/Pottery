@@ -2042,6 +2042,308 @@
   ],
   "templates": [
     {
+      "name": "auth-page",
+      "kind": "template",
+      "title": "Authentication page",
+      "description": "Sign in to a product, recover a password or verify a one-time code through product-owned services",
+      "i18n": {
+        "ko": {
+          "title": "인증 페이지",
+          "description": "제품의 인증 서비스를 통해 로그인하고 비밀번호를 재설정하거나 인증번호를 확인하는 페이지",
+          "question": "어떻게 로그인하고, 로그인할 수 없을 때 어떻게 다시 들어오나?"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "alert",
+        "button",
+        "field",
+        "input",
+        "password-field",
+        "input-otp",
+        "utils"
+      ],
+      "template": {
+        "question": "How do I get in, and how do I get back in when I can't?",
+        "surface": "marketing",
+        "keywords": [
+          "sign in",
+          "login",
+          "log in",
+          "password reset",
+          "forgot password",
+          "verification code",
+          "one-time code",
+          "로그인",
+          "비밀번호 재설정",
+          "비밀번호 찾기",
+          "인증번호",
+          "인증 코드"
+        ],
+        "notFor": [
+          {
+            "when": "sign-up with a profile, a plan choice or terms to accept",
+            "instead": "form-wizard"
+          },
+          {
+            "when": "sign-in on an identity provider's hosted page",
+            "instead": "page-shell"
+          },
+          {
+            "when": "a page that cannot be shown (403, 404, maintenance)",
+            "instead": "status-page"
+          },
+          {
+            "when": "changing my password or two-step settings while signed in",
+            "instead": "settings-page"
+          },
+          {
+            "when": "confirming a risky action with a password or code inside the app",
+            "instead": "page-shell"
+          },
+          {
+            "when": "accepting an invitation to a workspace",
+            "instead": "page-shell"
+          },
+          {
+            "when": "proving identity through a carrier or an ID document",
+            "instead": "page-shell"
+          }
+        ],
+        "parts": {
+          "SignInForm": "required",
+          "ForgotForm": "required",
+          "ResetForm": "required",
+          "CodeForm": "required",
+          "AuthNotice": "required",
+          "AuthLinks": "required",
+          "ProviderButtons": "optional"
+        },
+        "context": [
+          {
+            "key": "product",
+            "required": true,
+            "en": "Product name and where people go after signing in",
+            "ko": "제품 이름과 로그인 후 이동할 곳"
+          },
+          {
+            "key": "identifier",
+            "required": true,
+            "en": "Identifier used to sign in",
+            "ko": "로그인 식별자"
+          },
+          {
+            "key": "passwordRules",
+            "required": true,
+            "en": "Password rules enforced by the service",
+            "ko": "서비스가 적용하는 비밀번호 규칙"
+          },
+          {
+            "key": "kinds",
+            "required": false,
+            "en": "Which authentication screens the product offers",
+            "ko": "제품이 제공하는 인증 화면"
+          },
+          {
+            "key": "code",
+            "required": false,
+            "en": "Code length, masked destination, expiry and resend delay",
+            "ko": "코드 길이, 가린 수신처, 만료와 재발송 대기 시간"
+          },
+          {
+            "key": "providers",
+            "required": false,
+            "en": "Sign-in providers offered by the product",
+            "ko": "제품이 제공하는 로그인 제공자"
+          },
+          {
+            "key": "lockout",
+            "required": false,
+            "en": "The service’s lockout policy",
+            "ko": "서비스의 로그인 잠금 정책"
+          },
+          {
+            "key": "support",
+            "required": false,
+            "en": "Where to get help",
+            "ko": "도움을 받을 곳"
+          }
+        ],
+        "sampleTerms": [
+          "Harbor",
+          "harbor.example.com",
+          "mina@example.com",
+          "카카오로 로그인",
+          "네이버로 로그인"
+        ]
+      }
+    },
+    {
+      "name": "billing-page",
+      "kind": "template",
+      "title": "Billing page",
+      "description": "A workspace's own subscription: what needs doing first (a failed payment, a limit passed, a trial or a plan ending), the plan and its next payment, usage against each limit in numbers, the payment method as a summary, and the invoices; plans changed after a confirm that says what changes and when",
+      "i18n": {
+        "ko": {
+          "description": "워크스페이스가 쓰는 서비스의 구독: 먼저 할 일(결제 실패, 한도 초과, 끝나 가는 체험이나 요금제), 지금 요금제와 다음 결제, 한도마다 숫자로 보는 사용량, 요약으로만 보이는 결제 수단, 청구서. 요금제는 무엇이 언제 바뀌는지 확인한 뒤에 바꾼다",
+          "question": "지금 어떤 플랜을 쓰고, 얼마나 썼고, 무엇이 청구됐나?"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "card",
+        "description-list",
+        "meter",
+        "data-table",
+        "table",
+        "badge",
+        "button",
+        "alert",
+        "alert-dialog",
+        "empty",
+        "pagination",
+        "skeleton",
+        "stack",
+        "toast",
+        "utils"
+      ],
+      "template": {
+        "question": "What plan are we on, how much of it have we used, and what have we been charged?",
+        "surface": "app",
+        "keywords": [
+          "billing",
+          "subscription",
+          "plan",
+          "usage",
+          "quota",
+          "invoices",
+          "payment method",
+          "결제",
+          "구독",
+          "요금제",
+          "플랜",
+          "사용량",
+          "청구",
+          "청구서",
+          "결제 수단"
+        ],
+        "notFor": [
+          {
+            "when": "a public pricing page that compares plans (공개 요금제 비교)",
+            "instead": "page-shell"
+          },
+          {
+            "when": "checkout, or entering card details",
+            "instead": "page-shell"
+          },
+          {
+            "when": "one invoice's line items",
+            "instead": "detail-page"
+          },
+          {
+            "when": "invoices or payments as records to search, filter and export",
+            "instead": "list-page"
+          },
+          {
+            "when": "failed payments of many customers to collect",
+            "instead": "queue-page"
+          },
+          {
+            "when": "revenue or spend over time",
+            "instead": "dashboard-overview"
+          },
+          {
+            "when": "usage explored in depth, by day or by key",
+            "instead": "page-shell"
+          },
+          {
+            "when": "who holds a seat and what they can do",
+            "instead": "members-page"
+          }
+        ],
+        "parts": {
+          "BillingNotice": "required",
+          "CurrentPlan": "required",
+          "UsageMeters": "required",
+          "InvoiceTable": "required",
+          "BillingLoading": "required",
+          "ListError": "required",
+          "PaymentMethod": "optional",
+          "PlanOptions": "optional",
+          "TaxDetails": "example"
+        },
+        "context": [
+          {
+            "key": "plan",
+            "required": true,
+            "en": "The plan now: its name, price, how often it is paid, and the next payment",
+            "ko": "지금 요금제: 이름, 가격, 주기, 다음 결제"
+          },
+          {
+            "key": "currency",
+            "required": true,
+            "en": "The currency, and how tax is written beside a price",
+            "ko": "통화와 세금 표기"
+          },
+          {
+            "key": "usage",
+            "required": true,
+            "en": "What is measured against the plan, each limit, when it resets, and what happens past it",
+            "ko": "사용량으로 재는 것과 각 한도, 초기화 주기, 넘으면 일어나는 일"
+          },
+          {
+            "key": "invoices",
+            "required": true,
+            "en": "The invoices: their columns and statuses",
+            "ko": "인보이스의 열과 상태"
+          },
+          {
+            "key": "paymentMethod",
+            "required": false,
+            "en": "How the plan is paid",
+            "ko": "결제 수단의 종류"
+          },
+          {
+            "key": "plans",
+            "required": false,
+            "en": "The plans to change to, and when a change applies",
+            "ko": "고를 수 있는 플랜과 바꿀 때의 규칙"
+          },
+          {
+            "key": "notices",
+            "required": false,
+            "en": "The product's conditions: a trial, a cancellation, an unpaid invoice",
+            "ko": "제품에 있는 조건(체험, 해지 예정, 미결제)"
+          },
+          {
+            "key": "can",
+            "required": false,
+            "en": "What the person looking can do",
+            "ko": "보는 사람이 할 수 있는 일"
+          }
+        ],
+        "sampleTerms": [
+          "Pingpost",
+          "Oreum Commerce",
+          "Growth plan",
+          "message credits",
+          "messages sent",
+          "notification",
+          "핑포스트",
+          "오름커머스",
+          "발송 건수",
+          "알림 메시지",
+          "Growth 요금제"
+        ]
+      }
+    },
+    {
       "name": "dashboard-comparison",
       "kind": "template",
       "title": "Dashboard comparison",
@@ -2088,6 +2390,10 @@
           "기간 비교"
         ],
         "notFor": [
+          {
+            "when": "a public pricing page that compares plans (공개 요금제 비교)",
+            "instead": "page-shell"
+          },
           {
             "when": "how things stand overall",
             "instead": "dashboard-overview"
@@ -2232,6 +2538,10 @@
           "추세"
         ],
         "notFor": [
+          {
+            "when": "our own plan, usage against its limits and invoices",
+            "instead": "billing-page"
+          },
           {
             "when": "comparing two segments or periods",
             "instead": "dashboard-comparison"
@@ -2384,6 +2694,10 @@
           "활동 기록"
         ],
         "notFor": [
+          {
+            "when": "the people of a workspace and their roles",
+            "instead": "members-page"
+          },
           {
             "when": "a list of records to search and act on",
             "instead": "list-page"
@@ -2555,11 +2869,15 @@
         ],
         "notFor": [
           {
+            "when": "a setup flow with several steps and a final review",
+            "instead": "form-wizard"
+          },
+          {
             "when": "settings saved in place, with no record to go to afterwards",
             "instead": "settings-page"
           },
           {
-            "when": "a flow of several steps, such as onboarding or checkout",
+            "when": "an onboarding or checkout flow",
             "instead": "page-shell"
           },
           {
@@ -2640,6 +2958,162 @@
       }
     },
     {
+      "name": "form-wizard",
+      "kind": "template",
+      "title": "Form wizard",
+      "description": "A setup task done once in a while, one step at a time: a Stepper that shows where you are and goes back to finished steps, checks per step with an error summary, a review before sending, a refused value sent back to its step, steps saved as you go with a draft to resume, and leaving that asks before throwing input away",
+      "i18n": {
+        "ko": {
+          "description": "가끔 하는 설정 작업을 한 단계씩 끝낸다. 지금 위치를 보여 주고 끝낸 단계로 돌아가는 Stepper, 단계마다 검사와 오류 요약, 보내기 전 확인 단계, 거절된 값을 그 단계로 돌려보내기, 단계마다 저장하고 이어 하는 초안, 입력을 버리기 전에 묻는 나가기까지",
+          "question": "드물게 하는 설정 작업을 단계별로 어떻게 끝내나?"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "stepper",
+        "error-summary",
+        "description-list",
+        "business-number-field",
+        "fieldset",
+        "field",
+        "input",
+        "textarea",
+        "select",
+        "checkbox",
+        "date-picker",
+        "time-field",
+        "address-field",
+        "alert-dialog",
+        "button",
+        "alert",
+        "toast",
+        "skeleton",
+        "stack",
+        "utils"
+      ],
+      "template": {
+        "question": "How do I get through this setup, one step at a time?",
+        "surface": "app",
+        "keywords": [
+          "wizard",
+          "steps",
+          "step by step",
+          "multi-step",
+          "setup",
+          "stepper",
+          "guided",
+          "마법사",
+          "단계",
+          "단계별",
+          "설정 마법사",
+          "초기 설정",
+          "연동 설정",
+          "신청"
+        ],
+        "notFor": [
+          {
+            "when": "one record made or changed in a single form",
+            "instead": "form-page"
+          },
+          {
+            "when": "settings saved in place with one button",
+            "instead": "settings-page"
+          },
+          {
+            "when": "a task people repeat many times a day",
+            "instead": "form-page"
+          },
+          {
+            "when": "a first-run checklist or tour across the product",
+            "instead": "page-shell"
+          },
+          {
+            "when": "checkout with payment",
+            "instead": "page-shell"
+          },
+          {
+            "when": "a survey answered one question at a time",
+            "instead": "page-shell"
+          },
+          {
+            "when": "more than five steps, or steps that branch",
+            "instead": "page-shell"
+          },
+          {
+            "when": "uploading a file of many records and reading the result",
+            "instead": "queue-page"
+          }
+        ],
+        "parts": {
+          "WizardSteps": "required",
+          "StepForm": "required",
+          "StepBar": "required",
+          "ReviewStep": "required",
+          "SaveError": "required",
+          "DiscardChanges": "required",
+          "ResumeNotice": "optional",
+          "WizardDone": "optional",
+          "SettingsLoading": "optional",
+          "ListError": "optional",
+          "BusinessIdentity": "example"
+        },
+        "context": [
+          {
+            "key": "task",
+            "required": true,
+            "en": "What the task sets up, and what happens once it is sent",
+            "ko": "무엇을 설정하는 작업이고, 끝나면 무엇이 되나"
+          },
+          {
+            "key": "steps",
+            "required": true,
+            "en": "The steps, and in each its sections with their fields, rules and error messages",
+            "ko": "단계와 각 단계의 섹션·필드·규칙·오류 문구"
+          },
+          {
+            "key": "initialValues",
+            "required": true,
+            "en": "What the values start with the first time",
+            "ko": "처음 시작할 때의 값"
+          },
+          {
+            "key": "draft",
+            "required": false,
+            "en": "Whether progress is saved, and where a resumed draft starts",
+            "ko": "진행을 저장하는지, 이어 할 때 어디서 시작하나"
+          },
+          {
+            "key": "review",
+            "required": false,
+            "en": "How values read on the review step",
+            "ko": "확인 단계에서 값을 어떻게 보여 주나"
+          },
+          {
+            "key": "submit",
+            "required": false,
+            "en": "What the last button says, and what happens after it (done)",
+            "ko": "마지막 버튼의 말과 제출 뒤에 일어나는 일(done)"
+          }
+        ],
+        "sampleTerms": [
+          "payout",
+          "payouts",
+          "payout account",
+          "account holder",
+          "payout schedule",
+          "settlement",
+          "정산",
+          "정산 계좌",
+          "예금주",
+          "정산 주기",
+          "통장 사본"
+        ]
+      }
+    },
+    {
       "name": "list-page",
       "kind": "template",
       "title": "List page",
@@ -2686,6 +3160,10 @@
           "조회"
         ],
         "notFor": [
+          {
+            "when": "workspace members, their roles and invitations",
+            "instead": "members-page"
+          },
           {
             "when": "one record's detail and what happens to it next",
             "instead": "detail-page"
@@ -2785,6 +3263,174 @@
           "배송",
           "전화 주문",
           "고객"
+        ]
+      }
+    },
+    {
+      "name": "members-page",
+      "kind": "template",
+      "title": "Members page",
+      "description": "The people of a workspace and their roles: a member table with roles changed in the row, invitations sent to several addresses with a result per address, pending and expired invitations, seats, and the last admin kept from being removed",
+      "i18n": {
+        "ko": {
+          "description": "워크스페이스의 구성원과 역할: 행에서 바로 바꾸는 역할, 여러 주소로 보내고 주소마다 결과를 알려 주는 초대, 대기 중이거나 만료된 초대, 좌석, 내보낼 수 없는 마지막 관리자",
+          "question": "누가 이 워크스페이스에 있고, 각자 무엇을 할 수 있나?"
+        }
+      },
+      "implementations": {
+        "base-ui": "experimental"
+      },
+      "registryDependencies": [
+        "page-shell",
+        "tabs",
+        "data-table",
+        "table",
+        "select",
+        "input",
+        "dialog",
+        "alert-dialog",
+        "search-panel",
+        "avatar",
+        "badge",
+        "meter",
+        "masked-value",
+        "button",
+        "stack",
+        "pagination",
+        "empty",
+        "alert",
+        "toast",
+        "utils"
+      ],
+      "template": {
+        "question": "Who is in this workspace, and what can each of them do?",
+        "surface": "app",
+        "keywords": [
+          "members",
+          "team",
+          "people",
+          "user management",
+          "roles",
+          "permissions",
+          "invite",
+          "access",
+          "구성원",
+          "팀원",
+          "멤버",
+          "역할",
+          "권한",
+          "초대",
+          "사용자 관리"
+        ],
+        "notFor": [
+          {
+            "when": "customers or shop members as records to search and act on",
+            "instead": "list-page"
+          },
+          {
+            "when": "one person's profile, activity and state",
+            "instead": "detail-page"
+          },
+          {
+            "when": "editing my own profile or account",
+            "instead": "settings-page"
+          },
+          {
+            "when": "creating or editing a role, permission by permission",
+            "instead": "form-page"
+          },
+          {
+            "when": "access requests waiting to be approved or declined",
+            "instead": "queue-page"
+          },
+          {
+            "when": "a staff directory or org chart with no roles to manage",
+            "instead": "page-shell"
+          },
+          {
+            "when": "plans, seats to buy and invoices",
+            "instead": "billing-page"
+          }
+        ],
+        "parts": {
+          "MemberTable": "required",
+          "RoleControl": "required",
+          "InviteDialog": "required",
+          "PendingInvites": "required",
+          "RemoveMember": "required",
+          "ListEmpty": "required",
+          "ListError": "required",
+          "ListToolbar": "optional",
+          "RoleTable": "optional",
+          "SeatUsage": "optional",
+          "MemberContact": "example"
+        },
+        "context": [
+          {
+            "key": "entity",
+            "required": true,
+            "en": "What the people and the place they belong to are called",
+            "ko": "구성원과 이들이 속한 곳을 뭐라고 부르나"
+          },
+          {
+            "key": "roles",
+            "required": true,
+            "en": "The roles, and in one line what each can do",
+            "ko": "역할 목록과 각 역할이 한 줄로 무엇을 할 수 있나"
+          },
+          {
+            "key": "guard",
+            "required": true,
+            "en": "The role that must always keep at least one person",
+            "ko": "최소 한 명은 남아야 하는 역할"
+          },
+          {
+            "key": "can",
+            "required": false,
+            "en": "What the person looking can do: invite, change roles, remove",
+            "ko": "보는 사람이 할 수 있는 일(초대, 역할 변경, 내보내기)"
+          },
+          {
+            "key": "fields",
+            "required": false,
+            "en": "More columns to show for each person",
+            "ko": "사람마다 더 보여 줄 열"
+          },
+          {
+            "key": "permissions",
+            "required": false,
+            "en": "The permissions to list in the roles table",
+            "ko": "역할별 권한 표에 쓸 권한 묶음"
+          },
+          {
+            "key": "invite",
+            "required": false,
+            "en": "What an invitation asks for, and when it expires",
+            "ko": "초대가 묻는 것과 만료 기간"
+          },
+          {
+            "key": "seats",
+            "required": false,
+            "en": "The plan's seat limit",
+            "ko": "좌석 한도"
+          }
+        ],
+        "sampleTerms": [
+          "academy",
+          "Maple Hill",
+          "instructor",
+          "front desk",
+          "tuition",
+          "class schedule",
+          "parents",
+          "학원",
+          "단풍언덕",
+          "원장",
+          "강사",
+          "상담 데스크",
+          "수강료",
+          "시간표",
+          "학부모"
         ]
       }
     },
@@ -3015,11 +3661,23 @@
         ],
         "notFor": [
           {
+            "when": "a setup flow with several steps and a final review",
+            "instead": "form-wizard"
+          },
+          {
+            "when": "plan, usage and invoices",
+            "instead": "billing-page"
+          },
+          {
+            "when": "who is in the workspace and their roles",
+            "instead": "members-page"
+          },
+          {
             "when": "a toggle that applies at once with no save button",
             "instead": "page-shell"
           },
           {
-            "when": "a flow of several steps, such as onboarding",
+            "when": "an onboarding or checkout flow",
             "instead": "page-shell"
           },
           {
@@ -3145,7 +3803,7 @@
           },
           {
             "when": "signing in, or a session that expired",
-            "instead": "page-shell"
+            "instead": "auth-page"
           },
           {
             "when": "a public page of service uptime and incident history",

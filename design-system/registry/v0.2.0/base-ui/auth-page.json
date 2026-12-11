@@ -1,0 +1,236 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "auth-page",
+  "type": "registry:block",
+  "title": "Authentication page",
+  "description": "Sign in to a product, recover a password or verify a one-time code through product-owned services",
+  "dependencies": [],
+  "registryDependencies": [
+    "page-shell",
+    "alert",
+    "button",
+    "field",
+    "input",
+    "password-field",
+    "input-otp",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "auth-page.tsx",
+      "type": "registry:page",
+      "target": "auth-page.tsx",
+      "content": "import { useEffect, useRef, useState } from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { PageShell } from \"@/components/ui/page-shell\";\nimport { content as exampleContent } from \"./auth-page/content\";\nimport { AuthLinks } from \"./auth-page/parts/AuthLinks\";\nimport { AuthNotice } from \"./auth-page/parts/AuthNotice\";\nimport { CodeForm } from \"./auth-page/parts/CodeForm\";\nimport { ForgotForm } from \"./auth-page/parts/ForgotForm\";\nimport { authTitles } from \"./auth-page/parts/navigation\";\nimport { ProviderButtons } from \"./auth-page/parts/ProviderButtons\";\nimport { ResetForm } from \"./auth-page/parts/ResetForm\";\nimport { SignInForm } from \"./auth-page/parts/SignInForm\";\nimport type { AuthContent, AuthKind, AuthReason, AuthServices } from \"./auth-page/parts/types\";\n\nexport interface AuthPageProps extends AuthServices {\n  kind: AuthKind;\n  content?: AuthContent;\n  reason?: AuthReason;\n  link?: \"valid\" | \"expired\";\n}\n\n/** A new entry from the product discards credentials and outcomes from the previous entry. */\nexport function AuthPage(props: AuthPageProps) {\n  return <AuthScreen key={JSON.stringify([props.kind, props.reason, props.link])} {...props} />;\n}\n\nfunction AuthScreen({ kind: entry, reason: initialReason, link, content = exampleContent, signIn, requestReset, setPassword, verifyCode, resendCode }: AuthPageProps) {\n  const [kind, setKind] = useState(entry);\n  const [reason, setReason] = useState(initialReason);\n  const [expired, setExpired] = useState(link === \"expired\");\n  const [done, setDone] = useState(false);\n  const heading = useRef<HTMLSpanElement>(null);\n  const previous = useRef({ kind, expired, done });\n  useEffect(() => {\n    const old = previous.current;\n    if (old.kind !== kind || old.expired !== expired || old.done !== done) heading.current?.focus();\n    previous.current = { kind, expired, done };\n  }, [kind, expired, done]);\n\n  function go(next: AuthKind, why?: AuthReason) {\n    setKind(next);\n    setReason(why);\n    setExpired(false);\n    setDone(false);\n  }\n  const expiredLink = kind === \"reset-password\" && expired;\n  return (\n    <PageShell width=\"narrow\" title={<span ref={heading} tabIndex={-1}>{authTitles()[kind]}</span>} description={content.product.name}>\n      <div className=\"flex min-w-0 flex-col gap-md wrap-anywhere\">\n        {done ? (\n          <>\n            <AuthNotice reason=\"authenticated\" />\n            <Button nativeButton={false} role=\"link\" render={<a href={content.product.home.href} />}>{content.product.home.label}</Button>\n          </>\n        ) : (\n          <>\n            {kind === \"sign-in\" && reason && <AuthNotice reason={reason} />}\n            {expiredLink && <AuthNotice reason=\"expired-link\" />}\n            {kind === \"sign-in\" && (\n              <>\n                <SignInForm content={content} signIn={signIn} onSuccess={() => setDone(true)} onNeedsCode={() => go(\"verify-code\")} />\n                <ProviderButtons providers={content.providers} />\n              </>\n            )}\n            {kind === \"forgot-password\" && <ForgotForm content={content} requestReset={requestReset} />}\n            {kind === \"reset-password\" && !expiredLink && <ResetForm content={content} setPassword={setPassword} onExpired={() => setExpired(true)} onSuccess={() => go(\"sign-in\", \"password-changed\")} />}\n            {kind === \"verify-code\" && <CodeForm content={content} verifyCode={verifyCode} resendCode={resendCode} onSuccess={() => setDone(true)} />}\n            <AuthLinks kind={kind} content={content} go={go} expired={expiredLink} />\n          </>\n        )}\n      </div>\n    </PageShell>\n  );\n}\n"
+    },
+    {
+      "path": "auth-page/content.ts",
+      "type": "registry:component",
+      "target": "auth-page/content.ts",
+      "content": "import { sample } from \"@/lib/sample\";\nimport type { AuthContent } from \"./parts/types\";\n\nexport const content: AuthContent = {\n  product: { name: \"Harbor\", home: { label: sample({ en: \"Go to home\", ko: \"홈으로 가기\" }), href: \"/\" } },\n  identifier: { type: \"email\", label: sample({ en: \"Email address\", ko: \"이메일 주소\" }) },\n  passwordRules: [{ id: \"length\", label: sample({ en: \"At least 12 characters\", ko: \"12자 이상\" }), test: (value) => value.length >= 12 }],\n  kinds: [\"sign-in\", \"forgot-password\", \"reset-password\", \"verify-code\"],\n  code: { length: 6, destination: \"m•••@example.com\", expiresMinutes: 10, resendAfter: 30 },\n  providers: sample({ en: false, ko: true }) ? [\n    { id: \"kakao\", label: \"카카오로 로그인\", href: \"/auth/kakao\" },\n    { id: \"naver\", label: \"네이버로 로그인\", href: \"/auth/naver\" },\n  ] : [],\n  lockout: sample({ en: \"After five failed attempts, sign-in is locked for 15 minutes.\", ko: \"다섯 번 틀리면 15분 동안 로그인이 잠겨요.\" }),\n  support: { label: sample({ en: \"Contact support\", ko: \"관리자에게 문의하기\" }), href: \"mailto:support@harbor.example.com\" },\n};\n\n/** Example input for the stories. Supply values that match the product's identifier and password rules. */\nexport const samples = {\n  identifier: \"mina@example.com\",\n  longIdentifier: \"operations.notices.for.the.whole.team@example.com\",\n  password: \"Example-password-2026!\",\n  weakPassword: \"a\",\n  longDestination: \"o••••••••••••••••••••••••••••••••@notifications.example.com\",\n};\n"
+    },
+    {
+      "path": "auth-page/parts/types.ts",
+      "type": "registry:component",
+      "target": "auth-page/parts/types.ts",
+      "content": "import type { PasswordRule } from \"@/components/ui/password-field\";\n\nexport type AuthKind = \"sign-in\" | \"forgot-password\" | \"reset-password\" | \"verify-code\";\nexport type AuthReason = \"session-expired\" | \"signed-out\" | \"password-changed\";\nexport interface AuthLink { label: string; href: string }\n\nexport interface AuthContent {\n  product: { name: string; home: AuthLink };\n  identifier: { type: \"email\" | \"text\"; label: string };\n  passwordRules: PasswordRule[];\n  kinds: AuthKind[];\n  code: { length: number; destination: string; expiresMinutes: number; resendAfter: number };\n  providers: (AuthLink & { id: string })[];\n  lockout: string;\n  support: AuthLink;\n}\n\ntype Locked = { status: \"locked\"; until?: Date };\ntype RateLimited = { status: \"rate-limited\"; until?: Date };\nexport interface AuthServices {\n  signIn(credentials: { identifier: string; password: string }): Promise<{ status: \"ok\" | \"needs-code\" | \"invalid\" } | Locked | RateLimited>;\n  requestReset(identifier: string): Promise<{ status: \"sent\" } | RateLimited>;\n  setPassword(password: string): Promise<{ status: \"ok\" | \"expired\" } | { status: \"rejected\"; rule?: string }>;\n  verifyCode(code: string): Promise<{ status: \"ok\" | \"expired\" } | { status: \"invalid\"; attemptsLeft?: number } | Locked>;\n  resendCode(): Promise<{ status: \"sent\"; retryAfter: number } | RateLimited>;\n}\n"
+    },
+    {
+      "path": "auth-page/parts/navigation.ts",
+      "type": "registry:component",
+      "target": "auth-page/parts/navigation.ts",
+      "content": "import { sample } from \"@/lib/sample\";\nimport type { AuthKind } from \"./types\";\n\nexport const authTitles = (): Record<AuthKind, string> => sample({\n  en: { \"sign-in\": \"Sign in\", \"forgot-password\": \"Forgot your password?\", \"reset-password\": \"Set a new password\", \"verify-code\": \"Verify your code\" },\n  ko: { \"sign-in\": \"로그인\", \"forgot-password\": \"비밀번호를 잊으셨나요?\", \"reset-password\": \"새 비밀번호 설정\", \"verify-code\": \"인증번호 확인\" },\n});\n\nexport const authMessages = () => sample({\n  en: {\n    expired: \"This reset link has expired. Request a new link to change your password.\",\n    changed: \"Your password has changed. Sign in with your new password.\",\n    signedIn: \"You're signed in.\",\n    session: \"Your session expired. Sign in to continue.\",\n    signedOut: \"You signed out. Sign in to continue.\",\n    signIn: \"Back to sign in\", forgot: \"Request a reset link\", back: \"Forgot your password?\",\n    links: \"Account help\", providers: \"Other ways to sign in\",\n  },\n  ko: {\n    expired: \"재설정 링크가 만료됐어요. 새 링크를 요청해서 비밀번호를 바꿔 주세요.\",\n    changed: \"비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.\",\n    signedIn: \"로그인했어요.\",\n    session: \"세션이 만료됐어요. 계속하려면 다시 로그인해 주세요.\",\n    signedOut: \"로그아웃했어요. 계속하려면 로그인해 주세요.\",\n    signIn: \"로그인으로 돌아가기\", forgot: \"새 재설정 링크 요청하기\", back: \"비밀번호를 잊으셨나요?\",\n    links: \"계정 도움말\", providers: \"다른 방법으로 로그인\",\n  },\n});\n"
+    },
+    {
+      "path": "auth-page/parts/formWords.ts",
+      "type": "registry:component",
+      "target": "auth-page/parts/formWords.ts",
+      "content": "import { formatDateTime, josa } from \"@/lib/format\";\nimport { sample } from \"@/lib/sample\";\n\n/** Forms and their stories use the same accessible names in each preview language. */\nexport const formWords = () => sample({\n  en: {\n    signIn: \"Sign in\", signingIn: \"Signing in…\", sendLink: \"Send reset link\", sending: \"Sending…\",\n    setPassword: \"Save new password\", saving: \"Saving…\", verifyCode: \"Verify code\", verifying: \"Verifying…\",\n    resendCode: \"Send a new code\", password: \"Password\", newPassword: \"New password\", code: \"Verification code\",\n    passwordLabels: { show: \"Show password\", capsLock: \"Caps Lock is on\", met: \"Met\", unmet: \"Not yet\" },\n    identifierRequired: \"Enter your sign-in identifier.\", invalidEmail: \"Enter a valid email address.\",\n    passwordRequired: \"Enter your password.\", weakPassword: \"Check the password rules.\",\n    rejectedPassword: \"This password doesn't meet the requirements.\",\n    invalidCredentials: \"Those details didn't work. Check them and try again.\",\n    locked: \"Sign-in is temporarily locked.\", rateLimited: \"Too many requests. Try again later.\",\n    sent: \"If an account matches those details, you'll receive a password reset link.\",\n    expiredCode: \"This code has expired. Request a new one.\", resent: \"A new code has been sent.\",\n    invalidCode: \"That code didn't work. Check it and try again.\", networkError: \"Couldn't connect. Please try again.\",\n    retryAt: (at: Date) => `Try again after ${formatDateTime(at)}.`,\n    attemptsLeft: (n: number) => `${n} ${n === 1 ? \"attempt\" : \"attempts\"} remaining.`,\n    resendWait: (n: number) => `You can request another code in ${n} ${n === 1 ? \"second\" : \"seconds\"}.`,\n    codeLength: (n: number) => `Enter all ${n} digits.`, digit: (n: number) => `Digit ${n}`,\n    codeHelp: (destination: string, minutes: number) => `The code sent to ${destination} is valid for ${minutes} ${minutes === 1 ? \"minute\" : \"minutes\"}.`,\n  },\n  ko: {\n    signIn: \"로그인\", signingIn: \"로그인 중…\", sendLink: \"재설정 링크 보내기\", sending: \"보내는 중…\",\n    setPassword: \"새 비밀번호 저장\", saving: \"저장 중…\", verifyCode: \"인증번호 확인\", verifying: \"확인 중…\",\n    resendCode: \"인증번호 다시 보내기\", password: \"비밀번호\", newPassword: \"새 비밀번호\", code: \"인증번호\",\n    passwordLabels: { show: \"비밀번호 보기\", capsLock: \"Caps Lock이 켜져 있어요\", met: \"충족\", unmet: \"미충족\" },\n    identifierRequired: \"로그인에 쓰는 정보를 입력해 주세요.\", invalidEmail: \"올바른 이메일 주소를 입력해 주세요.\",\n    passwordRequired: \"비밀번호를 입력해 주세요.\", weakPassword: \"비밀번호 규칙을 확인해 주세요.\",\n    rejectedPassword: \"비밀번호가 규칙에 맞지 않아요.\",\n    invalidCredentials: \"로그인할 수 없어요. 입력한 내용을 확인하고 다시 시도해 주세요.\",\n    locked: \"로그인이 잠시 잠겼어요.\", rateLimited: \"요청이 너무 많아요. 잠시 후에 다시 시도해 주세요.\",\n    sent: \"입력한 정보와 일치하는 계정이 있으면 비밀번호 재설정 링크를 보내 드려요.\",\n    expiredCode: \"인증번호가 만료됐어요. 새 번호를 요청해 주세요.\", resent: \"새 인증번호를 보냈어요.\",\n    invalidCode: \"인증번호가 맞지 않아요. 확인하고 다시 입력해 주세요.\", networkError: \"연결할 수 없어요. 다시 시도해 주세요.\",\n    retryAt: (at: Date) => `${formatDateTime(at)} 이후에 다시 시도해 주세요.`,\n    attemptsLeft: (n: number) => `${n}번 더 시도할 수 있어요.`,\n    resendWait: (n: number) => `${n}초 후에 인증번호를 다시 요청할 수 있어요.`,\n    codeLength: (n: number) => `${n}자리를 모두 입력해 주세요.`, digit: (n: number) => `${n}번째 자리`,\n    codeHelp: (destination: string, minutes: number) => `${josa(destination, \"으로/로\")} 보낸 인증번호는 ${minutes}분 동안 쓸 수 있어요.`,\n  },\n});\n"
+    },
+    {
+      "path": "auth-page/parts/FormFeedback.tsx",
+      "type": "registry:component",
+      "target": "auth-page/parts/FormFeedback.tsx",
+      "content": "import * as React from \"react\";\nimport { Alert, AlertDescription, AlertTitle } from \"@/components/ui/alert\";\nimport { Field, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { Input } from \"@/components/ui/input\";\nimport { formWords } from \"./formWords\";\nimport type { AuthContent } from \"./types\";\n\ninterface Feedback {\n  title: string;\n  description?: string;\n  success?: boolean;\n}\n\nexport const formClass = \"flex min-w-0 flex-col gap-md\";\n\nexport function FormFeedback({ message }: { message: Feedback | null }) {\n  return message && (\n    <Alert\n      tone={message.success ? \"success\" : \"danger\"}\n      aria-label={message.title}\n      data-with-description={message.description ? \"\" : undefined}\n      className=\"wrap-anywhere data-with-description:grid data-with-description:grid-cols-[minmax(0,1fr)_auto] data-with-description:gap-y-xs data-with-description:[&>div]:contents data-with-description:[&>span]:col-start-2 data-with-description:[&>span]:row-start-1\"\n    >\n      <AlertTitle className=\"col-start-1 row-start-1\">{message.title}</AlertTitle>\n      {message.description && <AlertDescription className=\"col-span-full row-start-2\">{message.description}</AlertDescription>}\n    </Alert>\n  );\n}\n\n/** A second submit cannot start before React has rendered the pending state. Leaving a form retires its response. */\nexport function useAuthRequest() {\n  const mounted = React.useRef(false);\n  const inFlight = React.useRef(false);\n  const [pending, setPending] = React.useState(false);\n  const [message, setMessage] = React.useState<Feedback | null>(null);\n  React.useLayoutEffect(() => {\n    mounted.current = true;\n    return () => { mounted.current = false; };\n  }, []);\n\n  async function run<T>(request: () => Promise<T>, receive: (result: T) => void) {\n    if (inFlight.current) return;\n    inFlight.current = true;\n    setPending(true);\n    setMessage(null);\n    try {\n      const result = await request();\n      if (mounted.current) receive(result);\n    } catch {\n      if (mounted.current) setMessage({ title: formWords().networkError });\n    } finally {\n      inFlight.current = false;\n      if (mounted.current) setPending(false);\n    }\n  }\n  return { pending, message, setMessage, run };\n}\n\nexport function useIdentifier() {\n  const ref = React.useRef<HTMLInputElement>(null);\n  const [value, setValue] = React.useState(\"\");\n  const [error, setError] = React.useState(\"\");\n  function validate() {\n    const words = formWords();\n    const next = !value.trim() ? words.identifierRequired : ref.current?.validity.typeMismatch ? words.invalidEmail : \"\";\n    setError(next);\n    if (next) ref.current?.focus();\n    return !next;\n  }\n  return { ref, value, error, validate, change: (next: string) => { setValue(next); setError(\"\"); } };\n}\n\nexport function IdentifierField({ identifier, field, pending }: {\n  identifier: AuthContent[\"identifier\"]; field: ReturnType<typeof useIdentifier>; pending: boolean;\n}) {\n  return (\n    <Field name=\"identifier\" invalid={Boolean(field.error)} disabled={pending}>\n      <FieldLabel>{identifier.label}</FieldLabel>\n      <Input ref={field.ref} type={identifier.type} autoComplete=\"username\" autoCapitalize=\"none\" spellCheck={false}\n        required value={field.value} onValueChange={field.change} />\n      {field.error && <FieldError match role=\"alert\" aria-label={field.error}>{field.error}</FieldError>}\n    </Field>\n  );\n}\n"
+    },
+    {
+      "path": "auth-page/parts/SignInForm.tsx",
+      "type": "registry:component",
+      "target": "auth-page/parts/SignInForm.tsx",
+      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { Field, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { PasswordField } from \"@/components/ui/password-field\";\nimport { formClass, FormFeedback, IdentifierField, useAuthRequest, useIdentifier } from \"./FormFeedback\";\nimport { formWords } from \"./formWords\";\nimport type { AuthContent, AuthServices } from \"./types\";\n\ninterface SignInFormProps {\n  content: AuthContent;\n  signIn: AuthServices[\"signIn\"];\n  onSuccess: () => void;\n  onNeedsCode: () => void;\n}\n\nexport function SignInForm({ content, signIn, onSuccess, onNeedsCode }: SignInFormProps) {\n  const words = formWords();\n  const identifier = useIdentifier();\n  const request = useAuthRequest();\n  const passwordRef = React.useRef<HTMLInputElement>(null);\n  const [password, setPassword] = React.useState(\"\");\n  const [passwordError, setPasswordError] = React.useState(false);\n\n  function submit(event: React.FormEvent) {\n    event.preventDefault();\n    if (request.pending) return;\n    const identifierValid = identifier.validate();\n    setPasswordError(!password);\n    if (!identifierValid || !password) {\n      request.setMessage(null);\n      if (identifierValid) passwordRef.current?.focus();\n      return;\n    }\n    void request.run(() => signIn({ identifier: identifier.value.trim(), password }), (result) => {\n      switch (result.status) {\n        case \"ok\": onSuccess(); break;\n        case \"needs-code\": onNeedsCode(); break;\n        case \"invalid\":\n          setPassword(\"\");\n          request.setMessage({ title: words.invalidCredentials });\n          break;\n        case \"locked\":\n        case \"rate-limited\":\n          request.setMessage({\n            title: result.status === \"locked\" ? words.locked : words.rateLimited,\n            description: result.until ? words.retryAt(result.until) : result.status === \"locked\" ? content.lockout : undefined,\n          });\n          break;\n      }\n    });\n  }\n  return (\n    <form noValidate className={formClass} onSubmit={submit}>\n      <FormFeedback message={request.message} />\n      <IdentifierField field={identifier} identifier={content.identifier} pending={request.pending} />\n      <Field name=\"password\" invalid={passwordError} disabled={request.pending}>\n        <FieldLabel>{words.password}</FieldLabel>\n        <PasswordField ref={passwordRef} required value={password} autoComplete=\"current-password\" labels={words.passwordLabels}\n          onChange={(next) => { setPassword(next); setPasswordError(false); }} />\n        {passwordError && <FieldError match role=\"alert\" aria-label={words.passwordRequired}>{words.passwordRequired}</FieldError>}\n      </Field>\n      <Button type=\"submit\" disabled={request.pending}>{request.pending ? words.signingIn : words.signIn}</Button>\n    </form>\n  );\n}\n"
+    },
+    {
+      "path": "auth-page/parts/ForgotForm.tsx",
+      "type": "registry:component",
+      "target": "auth-page/parts/ForgotForm.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { formClass, FormFeedback, IdentifierField, useAuthRequest, useIdentifier } from \"./FormFeedback\";\nimport { formWords } from \"./formWords\";\nimport type { AuthContent, AuthServices } from \"./types\";\n\nexport function ForgotForm({ content, requestReset }: { content: AuthContent; requestReset: AuthServices[\"requestReset\"] }) {\n  const words = formWords();\n  const identifier = useIdentifier();\n  const request = useAuthRequest();\n  if (request.message?.success) return <FormFeedback message={request.message} />;\n\n  function submit(event: React.FormEvent) {\n    event.preventDefault();\n    if (request.pending || !identifier.validate()) return;\n    void request.run(() => requestReset(identifier.value.trim()), (result) => {\n      if (result.status === \"sent\") request.setMessage({ title: words.sent, success: true });\n      else request.setMessage({ title: words.rateLimited, description: result.until && words.retryAt(result.until) });\n    });\n  }\n  return (\n    <form noValidate className={formClass} onSubmit={submit}>\n      <FormFeedback message={request.message} />\n      <IdentifierField field={identifier} identifier={content.identifier} pending={request.pending} />\n      <Button type=\"submit\" disabled={request.pending}>{request.pending ? words.sending : words.sendLink}</Button>\n    </form>\n  );\n}\n"
+    },
+    {
+      "path": "auth-page/parts/ResetForm.tsx",
+      "type": "registry:component",
+      "target": "auth-page/parts/ResetForm.tsx",
+      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { Field, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { PasswordField } from \"@/components/ui/password-field\";\nimport { formClass, FormFeedback, useAuthRequest } from \"./FormFeedback\";\nimport { formWords } from \"./formWords\";\nimport type { AuthContent, AuthServices } from \"./types\";\n\ninterface ResetFormProps {\n  content: AuthContent;\n  setPassword: AuthServices[\"setPassword\"];\n  onSuccess: () => void;\n  onExpired: () => void;\n}\n\nexport function ResetForm({ content, setPassword, onSuccess, onExpired }: ResetFormProps) {\n  const words = formWords();\n  const request = useAuthRequest();\n  const input = React.useRef<HTMLInputElement>(null);\n  const [value, setValue] = React.useState(\"\");\n  const [error, setError] = React.useState(\"\");\n\n  function submit(event: React.FormEvent) {\n    event.preventDefault();\n    if (request.pending) return;\n    const unmet = content.passwordRules.filter((rule) => !rule.test(value));\n    if (!value || unmet.length) {\n      request.setMessage(null);\n      setError(value ? words.weakPassword : words.passwordRequired);\n      input.current?.focus();\n      return;\n    }\n    void request.run(() => setPassword(value), (result) => {\n      if (result.status === \"ok\") onSuccess();\n      if (result.status === \"expired\") onExpired();\n      if (result.status === \"rejected\") {\n        const rule = content.passwordRules.find((entry) => entry.id === result.rule);\n        request.setMessage({ title: words.rejectedPassword, description: rule?.label ?? result.rule });\n      }\n    });\n  }\n  return (\n    <form noValidate className={formClass} onSubmit={submit}>\n      <FormFeedback message={request.message} />\n      <Field name=\"password\" invalid={Boolean(error)} disabled={request.pending}>\n        <FieldLabel>{words.newPassword}</FieldLabel>\n        <PasswordField ref={input} required value={value} autoComplete=\"new-password\" rules={content.passwordRules}\n          labels={words.passwordLabels} onChange={(next) => { setValue(next); setError(\"\"); }} />\n        {error && <FieldError match role=\"alert\" aria-label={error}>{error}</FieldError>}\n      </Field>\n      <Button type=\"submit\" disabled={request.pending}>{request.pending ? words.saving : words.setPassword}</Button>\n    </form>\n  );\n}\n"
+    },
+    {
+      "path": "auth-page/parts/CodeForm.tsx",
+      "type": "registry:component",
+      "target": "auth-page/parts/CodeForm.tsx",
+      "content": "import * as React from \"react\";\nimport { Button } from \"@/components/ui/button\";\nimport { Field, FieldDescription, FieldError, FieldLabel } from \"@/components/ui/field\";\nimport { InputOTP } from \"@/components/ui/input-otp\";\nimport { formClass, FormFeedback, useAuthRequest } from \"./FormFeedback\";\nimport { formWords } from \"./formWords\";\nimport type { AuthContent, AuthServices } from \"./types\";\n\ninterface CodeFormProps {\n  content: AuthContent;\n  verifyCode: AuthServices[\"verifyCode\"];\n  resendCode: AuthServices[\"resendCode\"];\n  onSuccess: () => void;\n}\n\nexport function CodeForm({ content, verifyCode, resendCode, onSuccess }: CodeFormProps) {\n  const words = formWords();\n  const request = useAuthRequest();\n  const id = React.useId();\n  const [code, setCode] = React.useState(\"\");\n  const [incomplete, setIncomplete] = React.useState(false);\n  const [resending, setResending] = React.useState(false);\n  const [nextSend, setNextSend] = React.useState(0);\n  const [now, setNow] = React.useState(Date.now);\n  const seconds = Math.max(0, Math.ceil((nextSend - now) / 1000));\n\n  React.useEffect(() => {\n    if (!seconds) return;\n    // Re-read wall time when this tab wakes after being in the background.\n    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(1, nextSend - Date.now() - (seconds - 1) * 1000));\n    return () => window.clearTimeout(timer);\n  }, [nextSend, seconds, now]);\n\n  function waitUntil(time: number) {\n    setNow(Date.now());\n    setNextSend(time);\n  }\n\n  function submit(event: React.FormEvent) {\n    event.preventDefault();\n    if (request.pending) return;\n    if (code.length !== content.code.length) {\n      request.setMessage(null);\n      setIncomplete(true);\n      document.getElementById(id)?.focus();\n      return;\n    }\n    setResending(false);\n    void request.run(() => verifyCode(code), (result) => {\n      switch (result.status) {\n        case \"ok\": onSuccess(); break;\n        case \"expired\": request.setMessage({ title: words.expiredCode }); break;\n        case \"invalid\":\n          request.setMessage({ title: words.invalidCode, description: result.attemptsLeft != null ? words.attemptsLeft(result.attemptsLeft) : undefined });\n          break;\n        case \"locked\":\n          request.setMessage({ title: words.locked, description: result.until ? words.retryAt(result.until) : content.lockout });\n          break;\n      }\n    });\n  }\n  function resend() {\n    if (request.pending || Date.now() < nextSend) return;\n    setResending(true);\n    void request.run(resendCode, (result) => {\n      if (result.status === \"sent\") {\n        setCode(\"\");\n        setIncomplete(false);\n        waitUntil(Date.now() + 1000 * result.retryAfter);\n        request.setMessage({ title: words.resent, success: true });\n      } else {\n        if (result.until) waitUntil(result.until.getTime());\n        request.setMessage({ title: words.rateLimited, description: result.until && words.retryAt(result.until) });\n      }\n    });\n  }\n\n  return (\n    <form noValidate className={formClass} onSubmit={submit}>\n      <FormFeedback message={request.message} />\n      <Field name=\"code\" invalid={incomplete} disabled={request.pending} className=\"min-w-0 wrap-anywhere\">\n        <FieldLabel htmlFor={id}>{words.code}</FieldLabel>\n        <FieldDescription>{words.codeHelp(content.code.destination, content.code.expiresMinutes)}</FieldDescription>\n        <div className=\"[&>[data-slot=input-otp]]:flex-wrap [&>[data-slot=input-otp]>input]:min-w-0\">\n          <InputOTP id={id} length={content.code.length} value={code} labels={{ slot: words.digit }}\n            onValueChange={(next) => { setCode(next); setIncomplete(false); }} />\n        </div>\n        {incomplete && <FieldError match role=\"alert\">{words.codeLength(content.code.length)}</FieldError>}\n      </Field>\n      <Button type=\"submit\" disabled={request.pending}>{request.pending && !resending ? words.verifying : words.verifyCode}</Button>\n      <Button type=\"button\" variant=\"secondary\" disabled={request.pending || seconds > 0} onClick={resend}>\n        {request.pending && resending ? words.sending : words.resendCode}\n      </Button>\n      {seconds > 0 && <p className=\"text-body-sm text-fg-subtle\">{words.resendWait(seconds)}</p>}\n    </form>\n  );\n}\n"
+    },
+    {
+      "path": "auth-page/parts/AuthNotice.tsx",
+      "type": "registry:component",
+      "target": "auth-page/parts/AuthNotice.tsx",
+      "content": "import { Alert, AlertDescription } from \"@/components/ui/alert\";\nimport { authMessages } from \"./navigation\";\nimport type { AuthReason } from \"./types\";\n\nexport function AuthNotice({ reason }: { reason: AuthReason | \"expired-link\" | \"authenticated\" }) {\n  const words = authMessages();\n  const message = {\n    \"session-expired\": words.session, \"signed-out\": words.signedOut, \"password-changed\": words.changed,\n    \"expired-link\": words.expired, authenticated: words.signedIn,\n  }[reason];\n  return <Alert tone={reason === \"expired-link\" ? \"warning\" : \"info\"} aria-label={message}><AlertDescription>{message}</AlertDescription></Alert>;\n}\n"
+    },
+    {
+      "path": "auth-page/parts/AuthLinks.tsx",
+      "type": "registry:component",
+      "target": "auth-page/parts/AuthLinks.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { authMessages } from \"./navigation\";\nimport type { AuthContent, AuthKind } from \"./types\";\n\nexport function AuthLinks({ kind, content, go, expired }: { kind: AuthKind; content: AuthContent; go: (kind: AuthKind) => void; expired: boolean }) {\n  const words = authMessages();\n  return (\n    <nav aria-label={words.links} className=\"flex flex-wrap items-center gap-sm\">\n      {(kind === \"sign-in\" || expired) && content.kinds.includes(\"forgot-password\") && (\n        <Button variant=\"ghost\" onClick={() => go(\"forgot-password\")}>{expired ? words.forgot : words.back}</Button>\n      )}\n      {kind !== \"sign-in\" && content.kinds.includes(\"sign-in\") && (\n        <Button variant=\"ghost\" onClick={() => go(\"sign-in\")}>{words.signIn}</Button>\n      )}\n      <Button variant=\"ghost\" nativeButton={false} role=\"link\" render={<a href={content.support.href} />}>{content.support.label}</Button>\n    </nav>\n  );\n}\n"
+    },
+    {
+      "path": "auth-page/parts/ProviderButtons.tsx",
+      "type": "registry:component",
+      "target": "auth-page/parts/ProviderButtons.tsx",
+      "content": "import { Button } from \"@/components/ui/button\";\nimport { authMessages } from \"./navigation\";\nimport type { AuthContent } from \"./types\";\n\nexport function ProviderButtons({ providers }: Pick<AuthContent, \"providers\">) {\n  if (!providers.length) return null;\n  return (\n    <div role=\"group\" aria-label={authMessages().providers} className=\"flex flex-wrap gap-sm\">\n      {providers.map(({ id, href, label }) => <Button key={id} variant=\"secondary\" nativeButton={false} role=\"link\" render={<a href={href} />}>{label}</Button>)}\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "auth-page.stories.tsx",
+      "type": "registry:example",
+      "target": "auth-page.stories.tsx",
+      "content": "import { content, samples } from \"./auth-page/content\";\nimport { AuthPage } from \"./auth-page\";\nimport { formWords } from \"./auth-page/parts/formWords\";\nimport { authMessages, authTitles } from \"./auth-page/parts/navigation\";\nimport type { AuthServices } from \"./auth-page/parts/types\";\n\nconst services: AuthServices = {\n  signIn: async () => ({ status: \"ok\" }),\n  requestReset: async () => ({ status: \"sent\" }),\n  setPassword: async () => ({ status: \"ok\" }),\n  verifyCode: async () => ({ status: \"ok\" }),\n  resendCode: async () => ({ status: \"sent\", retryAfter: content.code.resendAfter }),\n};\n\nconst passwordOnly = { ...content, providers: [] };\nexport default {\n  title: \"Templates/Auth page\",\n  component: AuthPage,\n  args: { kind: \"sign-in\", content: passwordOnly, ...services },\n};\n\n// Match the field itself even when the visibility toggle names the same password.\nconst exact = (value: string) => new RegExp(`^${value.replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\")}$`);\nconst click = (name: string) => ({ click: { role: \"button\", name: exact(name) } });\nconst fill = (label: string, value: string) => ({ fill: { label: exact(label), value } });\nconst waitFor = (role: string, name: string) => ({ waitFor: { role, name: exact(name) } });\nconst words = formWords();\nconst notices = authMessages();\nconst titles = authTitles();\nconst enter = [\n  fill(content.identifier.label, samples.identifier),\n  fill(words.password, samples.password),\n  click(words.signIn),\n];\nconst send = [fill(content.identifier.label, samples.identifier), click(words.sendLink)];\nconst reset = (value: string) => [fill(words.newPassword, value), click(words.setPassword)];\n// The OTP field advances focus after each digit, just as it does when someone types.\nconst verify = [\n  { click: { role: \"textbox\", name: exact(words.code) } },\n  ...Array.from({ length: content.code.length }, (_, i) => ({ press: String((i + 1) % 10) })),\n  click(words.verifyCode),\n];\nconst retryAt = () => new Date(Date.now() + 15 * 60_000);\n\nexport const SignIn = {};\nexport const SignInSessionExpired = { args: { reason: \"session-expired\" } };\nexport const SignInInvalid = {\n  flow: () => [click(words.signIn), waitFor(\"alert\", words.identifierRequired)],\n};\nexport const SignInWrong = {\n  args: { signIn: async () => ({ status: \"invalid\" }) },\n  flow: () => [...enter, waitFor(\"alert\", words.invalidCredentials)],\n};\nexport const SignInLocked = {\n  args: { signIn: async () => ({ status: \"locked\", until: retryAt() }) },\n  flow: () => [...enter, waitFor(\"alert\", words.locked), waitFor(\"button\", notices.back)],\n};\nexport const SignInSubmitting = {\n  args: { signIn: () => new Promise<never>(() => {}) },\n  flow: () => [...enter, waitFor(\"button\", words.signingIn)],\n};\nexport const SignInFailed = {\n  args: { signIn: async () => { throw new Error(\"offline\"); } },\n  flow: () => [...enter, waitFor(\"alert\", words.networkError)],\n};\nexport const SignInNeedsCode = {\n  args: { signIn: async () => ({ status: \"needs-code\" }) },\n  flow: () => [...enter, waitFor(\"heading\", titles[\"verify-code\"])],\n};\nexport const WithProviders = { args: { content } };\n\nexport const Forgot = { args: { kind: \"forgot-password\" } };\nexport const ForgotSent = {\n  args: Forgot.args,\n  flow: () => [...send, waitFor(\"status\", words.sent)],\n};\nexport const ForgotRateLimited = {\n  args: { ...Forgot.args, requestReset: async () => ({ status: \"rate-limited\", until: retryAt() }) },\n  flow: () => [...send, waitFor(\"alert\", words.rateLimited)],\n};\n\nexport const Reset = { args: { kind: \"reset-password\" } };\nexport const ResetWeak = {\n  args: Reset.args,\n  flow: () => [...reset(samples.weakPassword), waitFor(\"alert\", words.weakPassword)],\n};\nexport const ResetDone = {\n  args: Reset.args,\n  flow: () => [...reset(samples.password), waitFor(\"status\", notices.changed)],\n};\nexport const ResetExpiredLink = {\n  args: { ...Reset.args, link: \"expired\" },\n  flow: () => [waitFor(\"button\", notices.forgot)],\n};\n\nexport const Verify = { args: { kind: \"verify-code\" } };\nexport const VerifyWrong = {\n  args: { ...Verify.args, verifyCode: async () => ({ status: \"invalid\", attemptsLeft: 2 }) },\n  flow: () => [...verify, waitFor(\"alert\", words.invalidCode)],\n};\nexport const VerifyExpired = {\n  args: { ...Verify.args, verifyCode: async () => ({ status: \"expired\" }) },\n  flow: () => [...verify, waitFor(\"alert\", words.expiredCode)],\n};\nexport const VerifyResend = {\n  args: Verify.args,\n  flow: () => [click(words.resendCode), waitFor(\"status\", words.resent)],\n};\nexport const VerifyLocked = {\n  args: { ...Verify.args, verifyCode: async () => ({ status: \"locked\", until: retryAt() }) },\n  flow: () => [...verify, waitFor(\"alert\", words.locked)],\n};\nexport const VerifyDone = {\n  args: Verify.args,\n  flow: () => [...verify, waitFor(\"link\", content.product.home.label)],\n};\nexport const LongText = {\n  args: { ...Verify.args, content: { ...content, code: { ...content.code, destination: samples.longDestination } } },\n};\n"
+    }
+  ],
+  "meta": {
+    "pottery": {
+      "version": "0.2.0",
+      "implementation": "base-ui",
+      "maturity": "experimental",
+      "owner": "@design-system",
+      "exports": [],
+      "tokens": [],
+      "client": false,
+      "i18n": {
+        "ko": {
+          "title": "인증 페이지",
+          "description": "제품의 인증 서비스를 통해 로그인하고 비밀번호를 재설정하거나 인증번호를 확인하는 페이지",
+          "question": "어떻게 로그인하고, 로그인할 수 없을 때 어떻게 다시 들어오나?"
+        }
+      },
+      "template": {
+        "question": "How do I get in, and how do I get back in when I can't?",
+        "surface": "marketing",
+        "keywords": [
+          "sign in",
+          "login",
+          "log in",
+          "password reset",
+          "forgot password",
+          "verification code",
+          "one-time code",
+          "로그인",
+          "비밀번호 재설정",
+          "비밀번호 찾기",
+          "인증번호",
+          "인증 코드"
+        ],
+        "notFor": [
+          {
+            "when": "sign-up with a profile, a plan choice or terms to accept",
+            "instead": "form-wizard"
+          },
+          {
+            "when": "sign-in on an identity provider's hosted page",
+            "instead": "page-shell"
+          },
+          {
+            "when": "a page that cannot be shown (403, 404, maintenance)",
+            "instead": "status-page"
+          },
+          {
+            "when": "changing my password or two-step settings while signed in",
+            "instead": "settings-page"
+          },
+          {
+            "when": "confirming a risky action with a password or code inside the app",
+            "instead": "page-shell"
+          },
+          {
+            "when": "accepting an invitation to a workspace",
+            "instead": "page-shell"
+          },
+          {
+            "when": "proving identity through a carrier or an ID document",
+            "instead": "page-shell"
+          }
+        ],
+        "parts": {
+          "SignInForm": "required",
+          "ForgotForm": "required",
+          "ResetForm": "required",
+          "CodeForm": "required",
+          "AuthNotice": "required",
+          "AuthLinks": "required",
+          "ProviderButtons": "optional"
+        },
+        "context": [
+          {
+            "key": "product",
+            "required": true,
+            "en": "Product name and where people go after signing in",
+            "ko": "제품 이름과 로그인 후 이동할 곳"
+          },
+          {
+            "key": "identifier",
+            "required": true,
+            "en": "Identifier used to sign in",
+            "ko": "로그인 식별자"
+          },
+          {
+            "key": "passwordRules",
+            "required": true,
+            "en": "Password rules enforced by the service",
+            "ko": "서비스가 적용하는 비밀번호 규칙"
+          },
+          {
+            "key": "kinds",
+            "required": false,
+            "en": "Which authentication screens the product offers",
+            "ko": "제품이 제공하는 인증 화면"
+          },
+          {
+            "key": "code",
+            "required": false,
+            "en": "Code length, masked destination, expiry and resend delay",
+            "ko": "코드 길이, 가린 수신처, 만료와 재발송 대기 시간"
+          },
+          {
+            "key": "providers",
+            "required": false,
+            "en": "Sign-in providers offered by the product",
+            "ko": "제품이 제공하는 로그인 제공자"
+          },
+          {
+            "key": "lockout",
+            "required": false,
+            "en": "The service’s lockout policy",
+            "ko": "서비스의 로그인 잠금 정책"
+          },
+          {
+            "key": "support",
+            "required": false,
+            "en": "Where to get help",
+            "ko": "도움을 받을 곳"
+          }
+        ],
+        "sampleTerms": [
+          "Harbor",
+          "harbor.example.com",
+          "mina@example.com",
+          "카카오로 로그인",
+          "네이버로 로그인"
+        ]
+      }
+    }
+  }
+}

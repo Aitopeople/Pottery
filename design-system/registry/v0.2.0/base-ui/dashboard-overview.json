@@ -118,6 +118,10 @@
         ],
         "notFor": [
           {
+            "when": "our own plan, usage against its limits and invoices",
+            "instead": "billing-page"
+          },
+          {
             "when": "comparing two segments or periods",
             "instead": "dashboard-comparison"
           },

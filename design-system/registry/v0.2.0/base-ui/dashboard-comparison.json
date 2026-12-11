@@ -118,6 +118,10 @@
         ],
         "notFor": [
           {
+            "when": "a public pricing page that compares plans (공개 요금제 비교)",
+            "instead": "page-shell"
+          },
+          {
             "when": "how things stand overall",
             "instead": "dashboard-overview"
           },

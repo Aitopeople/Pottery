@@ -14,7 +14,7 @@
       "path": "button-group.tsx",
       "type": "registry:ui",
       "target": "button-group.tsx",
-      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function ButtonGroup({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      role=\"group\"\n      data-slot=\"button-group\"\n      // Each button overlaps the previous one by 1px, so a later sibling would paint over the focus\n      // ring of the one before it. Lift the focused button above its neighbours to keep the ring whole.\n      className={cn(\n        \"inline-flex items-stretch [&>*]:rounded-none! [&>*:first-child]:rounded-l-(--button-radius)! [&>*:last-child]:rounded-r-(--button-radius)! [&>*+*]:-ml-px [&>*:focus-visible]:relative [&>*:focus-visible]:z-10\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n"
+      "content": "import * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\nexport function ButtonGroup({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      role=\"group\"\n      data-slot=\"button-group\"\n      // Each button overlaps the previous one by 1px, so a later sibling would paint over the focus\n      // ring of the one before it. Lift the focused button above its neighbours to keep the ring whole.\n      className={cn(\n        \"inline-flex max-w-full flex-wrap items-stretch gap-y-px [&>*]:rounded-none! [&>*:first-child]:rounded-l-(--button-radius)! [&>*:last-child]:rounded-r-(--button-radius)! [&>*+*]:-ml-px [&>*:focus-visible]:relative [&>*:focus-visible]:z-10\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n"
     },
     {
       "path": "button-group.stories.tsx",
