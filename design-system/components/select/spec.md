@@ -38,6 +38,7 @@ None. One trigger style at `spacing.control-md` height; change the width with `c
 
 ## Spacing
 
+- The trigger has a minimum width of 10rem or the available width, whichever is smaller. A long selection is truncated inside the trigger.
 - Trigger: height `spacing.control-md`, horizontal padding `spacing.sm`, `spacing.sm` between the value and the chevron, radius `component.select.radius`.
 - Popup: `spacing.2xs` vertical padding, `radius.md`, `shadow.md`, 4px from the trigger.
 - Option: `spacing.xs` vertical and `spacing.sm` horizontal padding, `spacing.xs` between the check and the label.

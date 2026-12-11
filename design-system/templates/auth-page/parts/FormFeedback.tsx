@@ -11,7 +11,7 @@ interface Feedback {
   success?: boolean;
 }
 
-export const formClass = "flex min-w-0 flex-col gap-md [&>[data-slot=button]]:h-auto [&>[data-slot=button]]:min-h-control-md [&>[data-slot=button]]:whitespace-normal [&>[data-slot=button]]:py-xs";
+export const formClass = "flex min-w-0 flex-col gap-md";
 
 export function FormFeedback({ message }: { message: Feedback | null }) {
   return message && (

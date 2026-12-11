@@ -38,6 +38,7 @@
 
 ## 간격
 
+- 트리거의 최소 너비는 10rem과 사용 가능한 너비 중 작은 값이다. 선택한 값이 길면 트리거 안에서 말줄임한다.
 - 트리거: 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 값과 화살표 사이 `spacing.sm`, 모서리 `component.select.radius`.
 - 팝업: 상하 패딩 `spacing.2xs`, `radius.md`, `shadow.md`, 트리거에서 4px 떨어진다.
 - 선택지: 상하 패딩 `spacing.xs`, 좌우 패딩 `spacing.sm`, 체크와 레이블 사이 `spacing.xs`.

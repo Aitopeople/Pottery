@@ -27,6 +27,7 @@ None. One bordered style; compose Fields inside.
 
 ## Spacing
 
+- The fieldset can shrink to its container when a field has a long intrinsic width.
 - `spacing.md` padding inside the border and `spacing.md` between the legend and each Field.
 - `radius.lg` corners with a `color.line.default` border.
 - FieldsetLegend: `spacing.2xs` horizontal padding, `text.body-md` semibold.

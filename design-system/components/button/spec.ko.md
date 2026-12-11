@@ -40,7 +40,7 @@
 
 ## 간격
 
-- 높이는 크기별 `spacing.control-sm` · `-md` · `-lg`.
+- 최소 높이는 크기별 `spacing.control-sm` · `-md` · `-lg`다. 공간이 부족하면 작업 줄에서 버튼을 다음 줄로 보낸다. 라벨이 한 줄의 너비보다 길면 버튼 안에서 줄을 바꾸고 버튼 높이가 늘어난다.
 - 좌우 패딩은 `component.button.padding-x-sm` · `-md` · `-lg` (`spacing.sm` · `spacing.md` · `spacing.lg`, compact 밀도에서는 한 단계 좁다).
 - 아이콘과 레이블 사이는 `spacing.xs`.
 - 나란한 버튼 사이는 `spacing.sm`(ButtonGroup 또는 flex 행).

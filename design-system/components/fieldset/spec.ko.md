@@ -27,6 +27,7 @@
 
 ## 간격
 
+- 입력 필드의 기본 너비가 길어도 필드셋은 컨테이너 너비에 맞게 줄어든다.
 - 테두리 안쪽 패딩 `spacing.md`, 제목과 각 Field 사이 `spacing.md`.
 - 모서리 `radius.lg`, 테두리 `color.line.default`.
 - FieldsetLegend: 좌우 패딩 `spacing.2xs`, `text.body-md` 굵게.

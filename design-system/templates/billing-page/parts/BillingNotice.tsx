@@ -17,21 +17,11 @@ export interface BillingNoticeProps {
   notices: Notice[];
 }
 
-/*
- * The buttons' labels can be longer than a button's line on a narrow screen with large text: they grow in height
- * and wrap instead of running off the screen. `cn` joins classes rather than merging them, so a class on Button
- * cannot undo its own height and no-wrap; the row sets them on the buttons it holds.
- */
-export const actionRow =
-  "flex flex-wrap items-center gap-xs [&>button]:h-auto [&>button]:min-h-(--spacing-control-sm) [&>button]:max-w-full [&>button]:py-2xs [&>button]:whitespace-normal";
+export const actionRow = "flex flex-wrap items-center gap-xs";
 
-/**
- * Around an imported `ListError` (list-page's, not this template's to change): its Try again does not wrap, and
- * the alert's text column does not shrink below it, so in a card at 360px with text at twice its size the alert
- * ran out of its box. The wrapper lets both shrink and wrap (a note for the merge).
- */
+// The alert's icon can occupy its own line in a narrow card.
 export const errorFits =
-  "wrap-anywhere [&_[data-slot=alert]]:flex-wrap [&_[data-slot=alert]>div]:min-w-0 [&_[data-slot=alert]>div]:flex-[1_1_12rem] [&_button]:h-auto [&_button]:min-h-(--spacing-control-sm) [&_button]:max-w-full [&_button]:px-2xs [&_button]:py-2xs [&_button]:whitespace-normal";
+  "wrap-anywhere [&_[data-slot=alert]]:flex-wrap [&_[data-slot=alert]>div]:min-w-0 [&_[data-slot=alert]>div]:flex-[1_1_12rem]";
 
 function NoticeAlert({ notice }: { notice: Notice }) {
   const titleId = useId();

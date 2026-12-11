@@ -40,7 +40,7 @@ Starts an action on the current screen: save, submit, open a dialog.
 
 ## Spacing
 
-- Height is `spacing.control-sm` · `-md` · `-lg` by size.
+- Minimum height is `spacing.control-sm` · `-md` · `-lg` by size. Allow action rows to wrap between buttons first. A label wider than the available row wraps within its button and the button grows taller.
 - Horizontal padding is `component.button.padding-x-sm` · `-md` · `-lg` (`spacing.sm` · `spacing.md` · `spacing.lg`, one step tighter at compact density).
 - `spacing.xs` between icon and label.
 - `spacing.sm` between adjacent buttons (ButtonGroup or a flex row).

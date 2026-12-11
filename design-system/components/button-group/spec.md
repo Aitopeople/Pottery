@@ -29,7 +29,7 @@ None. Variant and size come from the Buttons inside.
 
 ## Spacing
 
-- No gap: buttons touch, and each overlaps the previous one by 1px so adjacent borders don't double.
+- Buttons touch within each row and overlap the previous border by 1px. When there is too little width, buttons wrap in document order, with 1px between rows.
 - Inner corners are square; the first and last buttons keep `component.button.radius` on their outer corners.
 
 ```pottery-rules

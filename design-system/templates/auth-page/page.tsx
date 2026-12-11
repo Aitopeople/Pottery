@@ -46,7 +46,7 @@ function AuthScreen({ kind: entry, reason: initialReason, link, content = exampl
   const expiredLink = kind === "reset-password" && expired;
   return (
     <PageShell width="narrow" title={<span ref={heading} tabIndex={-1}>{authTitles()[kind]}</span>} description={content.product.name}>
-      <div className="flex min-w-0 flex-col gap-md wrap-anywhere [&_button]:max-w-full [&_nav_button]:h-auto [&_nav_button]:whitespace-normal [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal">
+      <div className="flex min-w-0 flex-col gap-md wrap-anywhere">
         {done ? (
           <>
             <AuthNotice reason="authenticated" />

@@ -1,5 +1,5 @@
 {
-  "trigger": "flex h-control-md min-w-[10rem] items-center justify-between gap-sm rounded-(--select-radius) border border-line-strong bg-surface px-sm text-body-sm text-fg select-none transition-colors hover:not-data-disabled:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50 data-invalid:border-danger-fg",
+  "trigger": "flex h-control-md max-w-full min-w-[min(10rem,100%)] items-center justify-between gap-sm rounded-(--select-radius) border border-line-strong bg-surface px-sm text-body-sm text-fg select-none transition-colors hover:not-data-disabled:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50 data-invalid:border-danger-fg",
   "value": "truncate data-placeholder:text-fg-subtle",
   "icon": "flex text-fg-subtle",
   "positioner": "z-10 outline-hidden select-none",
