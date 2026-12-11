@@ -7,7 +7,7 @@ import { sample } from "@/lib/sample";
 import { ListError } from "../list-page/parts/ListError";
 import { content as exampleContent } from "./content";
 import { BillingLoading } from "./parts/BillingLoading";
-import { actionRow, BillingNotice, type Notice } from "./parts/BillingNotice";
+import { actionRow, BillingNotice, errorFits, type Notice } from "./parts/BillingNotice";
 import { CurrentPlan } from "./parts/CurrentPlan";
 import { InvoiceTable } from "./parts/InvoiceTable";
 import { PaymentMethod } from "./parts/PaymentMethod";
@@ -251,21 +251,23 @@ export function BillingPage({
         </Alert>
       )}
       {status === "error" ? (
-        <ListError
-          title={sample({ en: "Couldn't load billing", ko: "결제 정보를 불러오지 못했어요" })}
-          description={sample({
-            en: "The connection to the server was lost. Check your network and try again.",
-            ko: "서버와 연결이 끊겼어요. 네트워크를 확인하고 다시 시도해 주세요.",
-          })}
-          onRetry={onRetry}
-        />
+        <div className={errorFits}>
+          <ListError
+            title={sample({ en: "Couldn't load billing", ko: "결제 정보를 불러오지 못했어요" })}
+            description={sample({
+              en: "The connection to the server was lost. Check your network and try again.",
+              ko: "서버와 연결이 끊겼어요. 네트워크를 확인하고 다시 시도해 주세요.",
+            })}
+            onRetry={onRetry}
+          />
+        </div>
       ) : status === "loading" ? (
         <BillingLoading measures={usage.length} paymentMethod={paymentMethod !== undefined} status={sample({ en: "Loading billing", ko: "결제 정보를 불러오고 있어요" })} />
       ) : (
         <>
           <BillingNotice notices={notices} />
           {failure && (
-            <Alert tone="danger" aria-labelledby={failureId}>
+            <Alert tone="danger" aria-labelledby={failureId} className="[&>div]:min-w-0">
               <AlertTitle id={failureId}>{failure.title}</AlertTitle>
               <AlertDescription>{failure.description}</AlertDescription>
               <div className={`mt-xs ${actionRow}`}>
@@ -288,11 +290,13 @@ export function BillingPage({
             currency={code}
             status={invoicesStatus}
             error={
-              <ListError
-                title={sample({ en: "Couldn't load the invoices", ko: "청구서를 불러오지 못했어요" })}
-                description={sample({ en: "The plan and usage above are up to date. Try loading the invoices again.", ko: "위의 요금제와 사용량은 최신이에요. 청구서를 다시 불러와 주세요." })}
-                onRetry={onRetryInvoices}
-              />
+              <div className={errorFits}>
+                <ListError
+                  title={sample({ en: "Couldn't load the invoices", ko: "청구서를 불러오지 못했어요" })}
+                  description={sample({ en: "The plan and usage above are up to date. Try loading the invoices again.", ko: "위의 요금제와 사용량은 최신이에요. 청구서를 다시 불러와 주세요." })}
+                  onRetry={onRetryInvoices}
+                />
+              </div>
             }
             empty={empty}
             onDownload={onDownloadInvoice}

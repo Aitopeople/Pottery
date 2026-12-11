@@ -107,7 +107,7 @@ export const content: BillingContent = {
     downgrade: "next-period",
   },
   notices: {
-    pastDue: { graceDays: 7, then: sample({ en: "sending stops until it's paid", ko: "결제될 때까지 발송이 멈춰요" }) },
+    pastDue: { graceDays: 7, then: sample({ en: "sending stops until it's paid", ko: "발송이 멈추고, 결제하면 다시 보낼 수 있어요" }) },
     trialThen: sample({ en: "the workspace moves to the free Basic plan, with 500 messages a month", ko: "무료 Basic 요금제로 바뀌고 한 달에 500건까지 보낼 수 있어요" }),
     cancelThen: sample({ en: "the workspace moves to the free Basic plan, with 500 messages a month", ko: "무료 Basic 요금제로 바뀌고 한 달에 500건까지 보낼 수 있어요" }),
   },

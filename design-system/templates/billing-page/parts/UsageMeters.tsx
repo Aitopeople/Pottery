@@ -80,7 +80,12 @@ export function UsageMeters({ measures }: UsageMetersProps) {
       <CardHeader>
         <CardTitle headingLevel={2}>{sectionTitles().usage}</CardTitle>
       </CardHeader>
-      <div className="grid grid-cols-1 gap-lg md:grid-cols-2">
+      {/*
+       * Meter's head keeps the label and the amounts on one line, which at 360px with text at twice its size ran
+       * the amounts past the card. `cn` joins classes rather than merging them, so the list lets the head wrap
+       * from outside; Meter itself should allow it (a note for the merge).
+       */}
+      <div className="grid grid-cols-1 gap-lg md:grid-cols-2 [&_[data-slot=meter]>div:first-child]:flex-wrap [&_[data-slot=meter]>div:first-child]:gap-x-sm">
         {measures.map((m) => (
           <Measure key={m.id} m={m} />
         ))}

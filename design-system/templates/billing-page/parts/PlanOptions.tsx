@@ -3,7 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { josa } from "@/lib/format";
 import { sample } from "@/lib/sample";
 import { actionRow } from "./BillingNotice";
@@ -43,6 +43,7 @@ export const PlanOptions = forwardRef<HTMLHeadingElement, PlanOptionsProps>(func
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState(false);
   const errorId = useId();
+  const titleId = useId();
 
   const price = (p: { price: number; period: PlanOption["period"] }) =>
     p.price === 0 ? sample({ en: "Free", ko: "무료" }) : perPeriod(money(p.price, currency.code), p.period);
@@ -80,13 +81,12 @@ export const PlanOptions = forwardRef<HTMLHeadingElement, PlanOptionsProps>(func
   };
 
   return (
-    <Card>
+    // A section, not a Card: the plans are the cards, so a narrow screen loses only one level of padding.
+    <section aria-labelledby={titleId} className="flex flex-col gap-md">
       <div className="flex flex-wrap items-start justify-between gap-sm">
-        <CardHeader className="min-w-0">
-          <CardTitle headingLevel={2} ref={ref} tabIndex={-1} className="outline-none">
-            {sectionTitles().plans}
-          </CardTitle>
-        </CardHeader>
+        <h2 id={titleId} ref={ref} tabIndex={-1} className="text-heading-sm font-semibold text-fg outline-none">
+          {sectionTitles().plans}
+        </h2>
         <div className={actionRow}>
           <Button variant="ghost" size="sm" onClick={onClose}>
             {sample({ en: "Close", ko: "닫기" })}
@@ -97,25 +97,27 @@ export const PlanOptions = forwardRef<HTMLHeadingElement, PlanOptionsProps>(func
         {plans.options.map((option) => {
           const isCurrent = option.id === current.id;
           return (
-            <li key={option.id} className="flex flex-col gap-sm rounded-md border border-line p-md" aria-current={isCurrent ? "true" : undefined}>
-              <div className="flex flex-wrap items-center gap-xs">
-                <h3 className="text-body-md font-semibold text-fg break-keep wrap-break-word">{option.name}</h3>
-                {isCurrent && <Badge tone="primary">{sample({ en: "Current plan", ko: "지금 요금제" })}</Badge>}
-              </div>
-              <p className="text-body-sm font-medium text-fg break-keep">{price(option)}</p>
-              <p className="text-body-sm text-fg-subtle break-keep">{option.summary}</p>
-              <ul className="flex list-disc flex-col gap-3xs ps-md text-body-sm text-fg break-keep">
-                {option.features.map((f) => (
-                  <li key={f}>{f}</li>
-                ))}
-              </ul>
-              {!isCurrent && (
-                <div className={`mt-auto ${actionRow}`}>
-                  <Button variant={direction(current, option) === "up" ? "primary" : "secondary"} size="sm" onClick={() => ask(option)}>
-                    {chooseLabel(option.name)}
-                  </Button>
+            <li key={option.id} aria-current={isCurrent ? "true" : undefined} className="flex">
+              <Card className="w-full">
+                <div className="flex flex-wrap items-center gap-xs">
+                  <h3 className="text-body-md font-semibold text-fg break-keep wrap-break-word">{option.name}</h3>
+                  {isCurrent && <Badge tone="primary">{sample({ en: "Current plan", ko: "지금 요금제" })}</Badge>}
                 </div>
-              )}
+                <p className="text-body-sm font-medium text-fg break-keep">{price(option)}</p>
+                <p className="text-body-sm text-fg-subtle break-keep">{option.summary}</p>
+                <ul className="flex list-disc flex-col gap-3xs ps-md text-body-sm text-fg break-keep">
+                  {option.features.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+                {!isCurrent && (
+                  <div className={`mt-auto ${actionRow}`}>
+                    <Button variant={direction(current, option) === "up" ? "primary" : "secondary"} size="sm" onClick={() => ask(option)}>
+                      {chooseLabel(option.name)}
+                    </Button>
+                  </div>
+                )}
+              </Card>
             </li>
           );
         })}
@@ -145,6 +147,6 @@ export const PlanOptions = forwardRef<HTMLHeadingElement, PlanOptionsProps>(func
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </section>
   );
 });

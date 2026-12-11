@@ -25,10 +25,19 @@ export interface BillingNoticeProps {
 export const actionRow =
   "flex flex-wrap items-center gap-xs [&>button]:h-auto [&>button]:min-h-(--spacing-control-sm) [&>button]:max-w-full [&>button]:py-2xs [&>button]:whitespace-normal";
 
+/**
+ * Around an imported `ListError` (list-page's, not this template's to change): its Try again does not wrap, and
+ * the alert's text column does not shrink below it, so in a card at 360px with text at twice its size the alert
+ * ran out of its box. The wrapper lets both shrink and wrap (a note for the merge).
+ */
+export const errorFits =
+  "[&_[data-slot=alert]>div]:min-w-0 [&_button]:h-auto [&_button]:min-h-(--spacing-control-sm) [&_button]:max-w-full [&_button]:py-2xs [&_button]:whitespace-normal";
+
 function NoticeAlert({ notice }: { notice: Notice }) {
   const titleId = useId();
   return (
-    <Alert tone={notice.tone} aria-labelledby={titleId}>
+    // The alert's text column may shrink below its longest word's line, so a long sentence never pushes it wider.
+    <Alert tone={notice.tone} aria-labelledby={titleId} className="[&>div]:min-w-0">
       <AlertTitle id={titleId} className="break-keep">
         {notice.title}
       </AlertTitle>
