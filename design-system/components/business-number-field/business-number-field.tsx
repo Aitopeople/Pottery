@@ -143,9 +143,9 @@ export function BusinessNumberField({ value, onChange, onVerify, label, id, name
     : null;
 
   return (
-    <Field data-slot="business-number-field" invalid={invalid || problem != null} disabled={disabled} className={cn("flex flex-col gap-2xs", className)}>
+    <Field data-slot="business-number-field" invalid={invalid || problem != null} disabled={disabled} className={cn("@container flex min-w-0 flex-col gap-2xs", className)}>
       <FieldLabel>{label ?? l.label}</FieldLabel>
-      <div className="flex gap-xs">
+      <div className="flex min-w-0 flex-wrap items-start gap-xs @max-[16rem]:[&>input]:px-2xs">
         <Input
           ref={inputRef}
           id={id}
@@ -157,7 +157,7 @@ export function BusinessNumberField({ value, onChange, onVerify, label, id, name
           value={formatBusinessNumber(digits)}
           onValueChange={change}
           onBlur={blur}
-          className="flex-1 tabular-nums"
+          className="grow basis-[calc(12ch+2*var(--spacing-sm)+2px)] tabular-nums"
         />
         {onVerify != null && (
           <Button variant="secondary" disabled={!canVerify || check.state === "verifying"} focusableWhenDisabled onClick={() => void verify()}>
