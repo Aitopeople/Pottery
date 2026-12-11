@@ -119,7 +119,7 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
           <ul className="mt-md flex flex-col gap-sm">
             {results.map((r) => (
               <li key={r.email} className="flex flex-col gap-3xs">
-                <span className="flex flex-wrap items-center gap-xs">
+                <span className="flex min-w-0 flex-wrap items-center gap-xs [&>[data-slot=badge]]:min-h-max [&>[data-slot=badge]]:max-w-full [&>[data-slot=badge]]:wrap-anywhere [&>[data-slot=badge]]:whitespace-normal">
                   <span className="text-body-sm text-fg wrap-anywhere">{r.email}</span>
                   <Badge tone={tones[r.outcome]}>{outcomeText(r.outcome)}</Badge>
                 </span>
