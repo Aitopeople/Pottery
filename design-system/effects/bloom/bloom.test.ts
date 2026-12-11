@@ -77,16 +77,22 @@ describe("bloom", () => {
     expect(above.passes[2].inputs).toEqual([{ sampler: "s0", from: above.passes[1].id }]);
   });
 
-  it("never shares a pass with another gather", () => {
-    expect(planTree([node(field), node(blur), self()], env).passes).toHaveLength(3);
+  it("over another gather, renders what is below to a texture first and says so (one pass more)", () => {
+    const plan = planTree([node(field), node(blur), self()], env);
+    expect(plan.passes).toHaveLength(4);
+    expect(plan.warnings.map((w) => w.message).join("\n")).toMatch(/one pass more/);
   });
 
-  it("reads the sharp image once and the mip chain twice, and counts as a T2 cost", () => {
+  it("draws a thresholded half-resolution field with mipmaps, and keeps the image below sharp in its own pass", () => {
     const plan = planTree([node(field), self()], env);
     expect(plan.cost).toBe(1 + 3);
-    const body = plan.passes[1].fragment.slice(plan.passes[1].fragment.indexOf("// layer"));
-    // Each read of the mip chain is the costly part on a CPU renderer: two trilinear reads stand for four levels.
+    const [fieldPass, screen] = plan.passes;
+    expect(fieldPass).toMatchObject({ scale: 0.5, target: { mipmaps: "linear" } });
+    // The threshold applies as the field is written, before its mipmaps are built.
+    expect(fieldPass.fragment).toMatch(/_prefilter\(pottery_ctx/);
+    const body = screen.fragment.slice(screen.fragment.indexOf("// layer"));
+    // Two trilinear reads of the field stand for four mip levels; the image below is computed here, not read.
     expect(body.match(/pottery_textureLod\(/g)).toHaveLength(2);
-    expect(body.match(/pottery_texture\(/g)).toHaveLength(1);
+    expect(body).not.toMatch(/pottery_texture\(/);
   });
 });
