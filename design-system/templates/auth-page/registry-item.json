@@ -1,0 +1,157 @@
+{
+  "name": "auth-page",
+  "title": "Authentication page",
+  "description": "Sign in to a product, recover a password or verify a one-time code through product-owned services",
+  "i18n": {
+    "ko": {
+      "title": "인증 페이지",
+      "description": "제품의 인증 서비스를 통해 로그인하고 비밀번호를 재설정하거나 인증번호를 확인하는 페이지"
+    }
+  },
+  "registryDependencies": [
+    "page-shell",
+    "alert",
+    "button",
+    "field",
+    "input",
+    "password-field",
+    "input-otp",
+    "utils"
+  ],
+  "files": [
+    { "path": "page.tsx", "target": "auth-page.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "auth-page/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "auth-page/parts/types.ts", "type": "registry:component" },
+    { "path": "parts/navigation.ts", "target": "auth-page/parts/navigation.ts", "type": "registry:component" },
+    { "path": "parts/formWords.ts", "target": "auth-page/parts/formWords.ts", "type": "registry:component" },
+    { "path": "parts/FormFeedback.tsx", "target": "auth-page/parts/FormFeedback.tsx", "type": "registry:component" },
+    { "path": "parts/SignInForm.tsx", "target": "auth-page/parts/SignInForm.tsx", "type": "registry:component" },
+    { "path": "parts/ForgotForm.tsx", "target": "auth-page/parts/ForgotForm.tsx", "type": "registry:component" },
+    { "path": "parts/ResetForm.tsx", "target": "auth-page/parts/ResetForm.tsx", "type": "registry:component" },
+    { "path": "parts/CodeForm.tsx", "target": "auth-page/parts/CodeForm.tsx", "type": "registry:component" },
+    { "path": "parts/AuthNotice.tsx", "target": "auth-page/parts/AuthNotice.tsx", "type": "registry:component" },
+    { "path": "parts/AuthLinks.tsx", "target": "auth-page/parts/AuthLinks.tsx", "type": "registry:component" },
+    { "path": "parts/ProviderButtons.tsx", "target": "auth-page/parts/ProviderButtons.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "auth-page.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "template": {
+      "question": "How do I get in, and how do I get back in when I can't?",
+      "surface": "marketing",
+      "keywords": [
+        "sign in",
+        "login",
+        "log in",
+        "password reset",
+        "forgot password",
+        "verification code",
+        "one-time code",
+        "로그인",
+        "비밀번호 재설정",
+        "비밀번호 찾기",
+        "인증번호",
+        "인증 코드"
+      ],
+      "notFor": [
+        {
+          "when": "sign-up with a profile, a plan choice or terms to accept",
+          "instead": "form-wizard"
+        },
+        {
+          "when": "sign-in on an identity provider's hosted page",
+          "instead": "page-shell"
+        },
+        {
+          "when": "a page that cannot be shown (403, 404, maintenance)",
+          "instead": "status-page"
+        },
+        {
+          "when": "changing my password or two-step settings while signed in",
+          "instead": "settings-page"
+        },
+        {
+          "when": "confirming a risky action with a password or code inside the app",
+          "instead": "page-shell"
+        },
+        {
+          "when": "accepting an invitation to a workspace",
+          "instead": "page-shell"
+        },
+        {
+          "when": "proving identity through a carrier or an ID document",
+          "instead": "page-shell"
+        }
+      ],
+      "parts": {
+        "SignInForm": "required",
+        "ForgotForm": "required",
+        "ResetForm": "required",
+        "CodeForm": "required",
+        "AuthNotice": "required",
+        "AuthLinks": "required",
+        "ProviderButtons": "optional"
+      },
+      "context": [
+        {
+          "key": "product",
+          "required": true,
+          "en": "Product name and where people go after signing in",
+          "ko": "제품 이름과 로그인 후 이동할 곳"
+        },
+        {
+          "key": "identifier",
+          "required": true,
+          "en": "Identifier used to sign in",
+          "ko": "로그인 식별자"
+        },
+        {
+          "key": "passwordRules",
+          "required": true,
+          "en": "Password rules enforced by the service",
+          "ko": "서비스가 적용하는 비밀번호 규칙"
+        },
+        {
+          "key": "kinds",
+          "required": false,
+          "en": "Which authentication screens the product offers",
+          "ko": "제품이 제공하는 인증 화면"
+        },
+        {
+          "key": "code",
+          "required": false,
+          "en": "Code length, masked destination, expiry and resend delay",
+          "ko": "코드 길이, 가린 수신처, 만료와 재발송 대기 시간"
+        },
+        {
+          "key": "providers",
+          "required": false,
+          "en": "Sign-in providers offered by the product",
+          "ko": "제품이 제공하는 로그인 제공자"
+        },
+        {
+          "key": "lockout",
+          "required": false,
+          "en": "The service’s lockout policy",
+          "ko": "서비스의 로그인 잠금 정책"
+        },
+        {
+          "key": "support",
+          "required": false,
+          "en": "Where to get help",
+          "ko": "도움을 받을 곳"
+        }
+      ],
+      "sampleTerms": [
+        "Harbor",
+        "harbor.example.com",
+        "mina@example.com",
+        "카카오로 로그인",
+        "네이버로 로그인"
+      ]
+    }
+  }
+}

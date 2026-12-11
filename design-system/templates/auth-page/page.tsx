@@ -1,0 +1,74 @@
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { PageShell } from "@/components/ui/page-shell";
+import { content as exampleContent } from "./content";
+import { AuthLinks } from "./parts/AuthLinks";
+import { AuthNotice } from "./parts/AuthNotice";
+import { CodeForm } from "./parts/CodeForm";
+import { ForgotForm } from "./parts/ForgotForm";
+import { authTitles } from "./parts/navigation";
+import { ProviderButtons } from "./parts/ProviderButtons";
+import { ResetForm } from "./parts/ResetForm";
+import { SignInForm } from "./parts/SignInForm";
+import type { AuthContent, AuthKind, AuthReason, AuthServices } from "./parts/types";
+
+export interface AuthPageProps extends AuthServices {
+  kind: AuthKind;
+  content?: AuthContent;
+  reason?: AuthReason;
+  link?: "valid" | "expired";
+}
+
+/** A new entry from the product discards credentials and outcomes from the previous entry. */
+export function AuthPage(props: AuthPageProps) {
+  return <AuthScreen key={JSON.stringify([props.kind, props.reason, props.link])} {...props} />;
+}
+
+function AuthScreen({ kind: entry, reason: initialReason, link, content = exampleContent, signIn, requestReset, setPassword, verifyCode, resendCode }: AuthPageProps) {
+  const [kind, setKind] = useState(entry);
+  const [reason, setReason] = useState(initialReason);
+  const [expired, setExpired] = useState(link === "expired");
+  const [done, setDone] = useState(false);
+  const heading = useRef<HTMLSpanElement>(null);
+  const previous = useRef({ kind, expired, done });
+  useEffect(() => {
+    const old = previous.current;
+    if (old.kind !== kind || old.expired !== expired || old.done !== done) heading.current?.focus();
+    previous.current = { kind, expired, done };
+  }, [kind, expired, done]);
+
+  function go(next: AuthKind, why?: AuthReason) {
+    setKind(next);
+    setReason(why);
+    setExpired(false);
+    setDone(false);
+  }
+  const expiredLink = kind === "reset-password" && expired;
+  return (
+    <PageShell width="narrow" title={<span ref={heading} tabIndex={-1}>{authTitles()[kind]}</span>} description={content.product.name}>
+      <div className="flex min-w-0 flex-col gap-md wrap-anywhere [&_button]:max-w-full [&_nav_button]:h-auto [&_nav_button]:whitespace-normal [&_a]:h-auto [&_a]:max-w-full [&_a]:whitespace-normal">
+        {done ? (
+          <>
+            <AuthNotice reason="authenticated" />
+            <Button nativeButton={false} role="link" render={<a href={content.product.home.href} />}>{content.product.home.label}</Button>
+          </>
+        ) : (
+          <>
+            {kind === "sign-in" && reason && <AuthNotice reason={reason} />}
+            {expiredLink && <AuthNotice reason="expired-link" />}
+            {kind === "sign-in" && (
+              <>
+                <SignInForm content={content} signIn={signIn} onSuccess={() => setDone(true)} onNeedsCode={() => go("verify-code")} />
+                <ProviderButtons providers={content.providers} />
+              </>
+            )}
+            {kind === "forgot-password" && <ForgotForm content={content} requestReset={requestReset} />}
+            {kind === "reset-password" && !expiredLink && <ResetForm content={content} setPassword={setPassword} onExpired={() => setExpired(true)} onSuccess={() => go("sign-in", "password-changed")} />}
+            {kind === "verify-code" && <CodeForm content={content} verifyCode={verifyCode} resendCode={resendCode} onSuccess={() => setDone(true)} />}
+            <AuthLinks kind={kind} content={content} go={go} expired={expiredLink} />
+          </>
+        )}
+      </div>
+    </PageShell>
+  );
+}
