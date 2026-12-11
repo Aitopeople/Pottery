@@ -63,7 +63,7 @@ export function RemoveMember({ target, onClose, place, remove }: RemoveMemberPro
         if (!open && !running) onClose();
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent className="max-h-full overflow-y-auto">
         {blockedBy ? (
           <>
             <AlertDialogTitle>{blockedTitle(name, self)}</AlertDialogTitle>
@@ -78,7 +78,7 @@ export function RemoveMember({ target, onClose, place, remove }: RemoveMemberPro
                     ko: `${place}에는 ${josa(blockedBy, "이/가")} 한 명 이상 있어야 하는데 지금은 ${name}뿐이에요. 다른 사람에게 먼저 ${blockedBy} 역할을 준 뒤 다시 시도해 주세요.`,
                   })}
             </AlertDialogDescription>
-            <AlertDialogFooter>
+            <AlertDialogFooter className="flex-wrap">
               <AlertDialogClose render={<Button />}>{sample({ en: "Got it", ko: "확인" })}</AlertDialogClose>
             </AlertDialogFooter>
           </>
@@ -100,7 +100,7 @@ export function RemoveMember({ target, onClose, place, remove }: RemoveMemberPro
                 </AlertDescription>
               </Alert>
             )}
-            <AlertDialogFooter>
+            <AlertDialogFooter className="flex-wrap">
               <AlertDialogClose render={<Button variant="secondary" disabled={running} focusableWhenDisabled />}>{sample({ en: "Go back", ko: "돌아가기" })}</AlertDialogClose>
               <Button variant="danger" disabled={running} focusableWhenDisabled onClick={confirm}>
                 {running

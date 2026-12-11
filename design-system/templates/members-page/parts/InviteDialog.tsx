@@ -28,6 +28,12 @@ export interface InviteDialogProps {
   onInvited: (result: InviteResult, role: string) => void;
 }
 
+/*
+ * Dialog's popup neither scrolls nor wraps its footer, so at 360px with text at twice its size the buttons left
+ * the screen. Until Dialog does it (a note for the merge), this dialog stays within the viewport and scrolls inside.
+ */
+const fits = "max-h-full overflow-y-auto";
+
 type Phase = { step: "form"; failed: boolean } | { step: "sending" } | { step: "results"; result: InviteResult };
 
 const tones: Record<InviteOutcome, NonNullable<BadgeProps["tone"]>> = { sent: "success", "already-member": "neutral", "already-invited": "neutral", "no-seat": "warning", failed: "danger" };
@@ -111,7 +117,7 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
     const noSeat = results.some((r) => r.outcome === "no-seat");
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent>
+        <DialogContent className={fits}>
           <DialogTitle ref={resultsTitle} tabIndex={-1} className="outline-none">
             {inviteSummary(sent, results.length)}
           </DialogTitle>
@@ -142,7 +148,7 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
               )}
             </div>
           )}
-          <DialogFooter>
+          <DialogFooter className="flex-wrap">
             {again.length > 0 && (
               <Button
                 type="button"
@@ -170,7 +176,7 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
         if (!sending) onOpenChange(next);
       }}
     >
-      <DialogContent>
+      <DialogContent className={fits}>
         <form onSubmit={submit} noValidate>
           <DialogTitle>{inviteLabel(entity)}</DialogTitle>
           <DialogDescription>
@@ -252,6 +258,7 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
               </span>
               <Select
                 aria-label={inviteRoleLabel()}
+                className="w-full"
                 options={roles.map((r) => ({ value: r.value, label: r.label }))}
                 value={role}
                 disabled={sending}
@@ -272,7 +279,7 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
               </p>
             )}
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex-wrap">
             <DialogClose render={<Button type="button" variant="secondary" disabled={sending} focusableWhenDisabled />}>{sample({ en: "Cancel", ko: "취소" })}</DialogClose>
             <Button type="submit" disabled={sending} focusableWhenDisabled>
               {sending ? sendingLabel() : sendLabel()}
