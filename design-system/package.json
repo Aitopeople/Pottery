@@ -42,7 +42,7 @@
     "provenance": true
   },
   "scripts": {
-    "build": "pottery tokens build && pottery registry build",
+    "build": "node scripts/build.mjs",
     "prepack": "node scripts/prepack.mjs",
     "test": "vitest run",
     "maturity": "pottery maturity",

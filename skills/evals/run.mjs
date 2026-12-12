@@ -269,22 +269,6 @@ function removeTemplates(wt) {
 const namedItems = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(dir, e.name, "registry-item.json"))).map((e) => e.name) : []);
 
 /**
- * `pottery add` installs an effect or a recipe from the built registry, and `find` and `info` list them
- * from their sources when the built index has none. A committed registry that is behind the sources
- * (effects and recipes written since it was last built) would let a run find an effect it cannot install,
- * so the registry is built in the worktree then. Returns whether it was.
- */
-async function buildRegistryIfBehind(wt) {
-  const system = join(wt, "design-system");
-  const index = JSON.parse(readFileSync(join(system, "registry", "index.json"), "utf8"));
-  const listed = new Set([...(index.effects ?? []), ...(index.recipes ?? [])].map((i) => i.name));
-  const behind = [...namedItems(join(system, "effects")), ...namedItems(join(system, "recipes"))].filter((name) => !listed.has(name));
-  if (!behind.length) return false;
-  await exec(process.execPath, [join(wt, "packages", "cli", "dist", "index.js"), "registry", "build"], system);
-  return true;
-}
-
-/**
  * `full-no-effects`: takes the immersive work out of a prepared worktree, as configs/full-no-effects.json
  * lists it: the sources of the effects, the recipes and the effects runtime (so nothing can be read and
  * copied by hand), their entries and item files in the built registry (so `find`, `info` and `add` see
@@ -321,13 +305,11 @@ function removeSkills(skills, names = []) {
 async function prepare(job, wt) {
   sh("git", ["worktree", "add", "--detach", wt, "HEAD"], repo);
   await exec("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], wt);
+  // Build the same registry in every worktree before applying configuration exclusions.
   await exec("pnpm", ["build"], wt);
-  // The design system's tokens.css is generated, not committed; the example's global.css imports it.
-  await exec(process.execPath, [join(wt, "packages", "cli", "dist", "index.js"), "tokens", "build"], join(wt, "design-system"));
   const project = join(wt, "examples", "order-table");
   const skills = join(project, codex ? ".agents" : ".claude", "skills");
   if (job.config === "thin") cpSync(join(here, "configs", "thin"), skills, { recursive: true });
-  if (await buildRegistryIfBehind(wt)) log(`${job.label}: built the registry in the worktree (the committed one does not list every effect and recipe)`);
   if (job.config === "full" || job.config.startsWith("full-no-")) cpSync(join(wt, "packages", "cli", "skills"), skills, { recursive: true, filter: (src) => !src.endsWith("README.md") });
   if (job.config === "full-no-templates") {
     const removed = removeTemplates(wt);

@@ -12,7 +12,9 @@ pnpm build
 pnpm test
 ```
 
-`pnpm build` runs `tsc -b` in each package in dependency order (core → dashboard → cli), so a second build only recompiles what changed. Deleting a package's `dist` forces a full rebuild of it.
+`pnpm build` builds core → dashboard → CLI, then generates tokens and the registry. After editing the design system, run `pnpm --dir design-system build` to refresh it with the built CLI.
+
+Commit source files, including `registry-item.json` and the tracked token JSON. The generated `design-system/registry/` stays local. Packing rebuilds it and ships the current version. Use the matching package or release tag for older versions. Keep detailed skill evaluations local and commit findings in [the ledger](skills/evals/results/ledger.md).
 
 | Command | Runs |
 | --- | --- |
@@ -27,8 +29,7 @@ pnpm 12 does not install a package version until it has been public for a day (`
 To work on the dashboard against the example project:
 
 ```bash
-cd design-system && node ../packages/cli/dist/index.js tokens build && node ../packages/cli/dist/index.js registry build
-cd ../examples/order-table && pnpm pottery dev
+cd examples/order-table && pnpm pottery dev
 ```
 
 ## Before you open a pull request
@@ -37,8 +38,7 @@ CI runs these on Ubuntu and Windows with Node 22.18 and 26; run them locally fir
 
 ```bash
 pnpm build
-cd design-system && node ../packages/cli/dist/index.js tokens build && node ../packages/cli/dist/index.js registry build && cd ..
-git diff --exit-code -- design-system/tokens design-system/registry   # generated files are committed
+node .github/scripts/check-generated.mjs
 cd design-system && node ../packages/cli/dist/index.js maturity && cd ..
 pnpm typecheck
 pnpm test:all

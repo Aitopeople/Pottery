@@ -29,12 +29,11 @@ How it works: the preview server tags every usage of a component from the compon
 
 ## A worked example
 
-The order table in `examples/order-table` was the first validation case. From the repository, after
-`pnpm build`, build the default design system and open the dashboard on it:
+The order table in `examples/order-table` was the first validation case. From the repository root, build the workspace and open the dashboard.
 
 ```bash
-cd design-system && node ../packages/cli/dist/index.js tokens build && node ../packages/cli/dist/index.js registry build
-cd ../examples/order-table && pnpm pottery dev
+pnpm build
+cd examples/order-table && pnpm pottery dev
 ```
 
 1. In **Theme**, change `spacing.md` from 16px to 20px. Only the preview changes.

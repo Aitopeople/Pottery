@@ -35,13 +35,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
 
-      # Generated tokens and the registry are committed; rebuilding them must not change anything.
-      - name: Build the design system and check generated files are up to date
-        working-directory: design-system
-        run: |
-          node ../packages/cli/dist/index.js tokens build
-          node ../packages/cli/dist/index.js registry build
-          git diff --exit-code -- tokens registry
+      - name: Check tracked tokens, local artifacts and the built registry
+        run: node .github/scripts/check-generated.mjs
 
       # Experimental components may fail the experimental → beta gates; beta and stable ones may not (MATURITY.md).
       - name: Check component maturity gates

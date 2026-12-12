@@ -1,7 +1,0 @@
-{
-  "run-tqff": {
-    "task": "01",
-    "config": "thin",
-    "run": 1
-  }
-}

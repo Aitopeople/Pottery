@@ -7,7 +7,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "build": "pnpm --filter \"./packages/*\" run build",
+    "build": "pnpm --filter \"./packages/*\" run build && node design-system/scripts/build.mjs",
     "test": "vitest run --project packages --project design-system",
     "test:changed": "vitest run --changed --project packages --project design-system",
     "test:slow": "vitest run --project slow",

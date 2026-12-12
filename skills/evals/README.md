@@ -63,7 +63,7 @@ node skills/evals/run.mjs --tier confirm --use-login
 
 Each run:
 
-1. Prepares a worktree: install, build, the design system's tokens, the configuration's skills (for the `full-no-…` configurations, also what they take out, and the names logged) and the task's setup when it has one, committed as the starting point. When the committed registry does not list every effect and recipe the sources have, the registry is built in the worktree first, for every configuration, so `pottery add` can install what `pottery find` shows.
+1. Installs dependencies and runs `pnpm build` in a fresh worktree. This creates tokens and the local registry for every configuration. The runner then applies the configuration's skills and exclusions and commits the task setup as the starting point.
 2. Records Drift as it is at the start.
 3. Sends the task's Korean prompt to `claude -p` with the same tools for every configuration. It may edit files and run the project's own commands (pnpm, node, pottery); the web is off. A task may ask for one more tool for itself (the flow tasks ask for subagents). `--max-budget-usd` caps each run, all of its turns together.
 4. Scores the result with [score.mjs](score.mjs) (`--before`, `--verify`, `--typecheck`).
@@ -170,14 +170,14 @@ A flow run takes several turns and a review, so give it a larger `--budget`; the
 
 ## Results
 
-`results/<time>/` holds:
+Each `results/<time>/` directory stays local. It holds:
 
 - `summary.md`: per task, every measure as mean ± sd for each configuration
 - `judge-<task>.md`: each judge's notes and scores
-- `rows.json` and `key.json`
+- `rows.json`, `key.json` and Codex review evidence when available
 - one folder per run, with the raw data (kept locally, not committed)
 
-Record what a run shows, and what it does not, in `results/ledger.md`, with its tier. Claim a difference between configurations only from a `confirm` run.
+Commit a short, self-contained finding in [the ledger](results/ledger.md) with the tier, model, revision, configurations, run count and limits. Keep links to local files out of the ledger. Claim a difference between configurations only from a `confirm` run.
 
 | Measure | From | Better |
 | --- | --- | --- |

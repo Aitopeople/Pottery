@@ -41,13 +41,11 @@ jobs:
 
       # The same gates as CI, so a tag on a broken commit never reaches npm.
       - run: pnpm build
-      - name: Build the design system and check generated files are up to date
+      - name: Check tracked tokens, local artifacts and the built registry
+        run: node .github/scripts/check-generated.mjs
+      - name: Check component maturity gates
         working-directory: design-system
-        run: |
-          node ../packages/cli/dist/index.js tokens build
-          node ../packages/cli/dist/index.js registry build
-          git diff --exit-code -- tokens registry
-          node ../packages/cli/dist/index.js maturity
+        run: node ../packages/cli/dist/index.js maturity
       - run: pnpm typecheck
       - run: pnpm test:all
 
