@@ -27,7 +27,7 @@
 
 Pottery keeps a design system, the UI built from it and the checks between them in one workflow:
 
-- **A design system to start from**: tokens, 100 components on Base UI and eight page templates, copied into your project as source you own. Use it as it is or make it your own.
+- **A design system to start from**: tokens, 100 components on Base UI and 12 page templates in this repository, copied into your project as source you own. Use it as it is or make it your own.
 - **A CLI** that installs components and templates, picks the template for a page, looks up the right component or token, and checks both the code (Drift) and the rendered screens (`verify`).
 - **A local dashboard** to edit tokens with a live preview, edit props on a page, and see where the code drifts from the system.
 - **Agent skills** that make a coding agent work the same way: look things up before writing them, use tokens, check its own screens.
@@ -122,6 +122,12 @@ pnpm pottery add queue-page
 | `dashboard-overview` | How are we doing right now? |
 | `dashboard-comparison` | How do A and B differ? |
 | `status-page` | Why can't I see this page, and where do I go? |
+| `members-page` | Who belongs to this workspace, who has an invitation, and what can each member do? |
+| `form-wizard` | How do I complete a setup in steps and resume where I left off? |
+| `billing-page` | What plan is this account on, how much has it used, and which invoices has it received? |
+| `auth-page` | How do I sign in, verify a code or recover access to my account? |
+
+The first eight templates are available in 0.2.0. The last four are experimental additions for 0.3.0.
 
 A template fixes the frame (in `PageShell`) and guides what goes in it: each section is required, optional or an example to replace, and its `template.md` says when not to use it. The contract is [`design-system/templates/README.md`](design-system/templates/README.md).
 
@@ -193,7 +199,9 @@ The table lists the skills in this repository. `pottery init` installs the skill
 
 Knowledge skills load when the agent's task matches them; procedure skills are steps you or an agent call. `pottery skills update` updates them and leaves files you edited alone. For another agent, `pottery skills add --dir <its skills folder>` or `npx skills add Aitopeople/Pottery`.
 
-In the end-to-end flow, you approve the brief, choose a variant and respond to the final review. A concrete request can skip the brief, and a settled design can skip variants. For 0.3.0, `pottery-variants` and `pottery-extend` await targeted evaluations. Including `pottery-flow` also requires confirm runs on tasks 28 and 30.
+In the end-to-end flow, you approve the brief, choose a variant and respond to the final review. A concrete request can skip the brief, and a settled design can skip variants. A correction keeps the brief open until you approve it.
+
+The 0.3.0 candidate includes all three skills. See the [evaluation log](skills/evals/results/ledger.md) for the targeted checks of `pottery-variants` and `pottery-extend`. In the flow evaluation, all three runs on task 28 waited for the required decisions and presented an independent review. On task 30, all three stopped only for final review. Estimated API cost on task 30 was 2.45× the cost without the flow, above the proposed 1.5× target. Subscription charges were unavailable.
 
 ## Commands
 
@@ -241,7 +249,7 @@ The dashboard and CLI speak English and Korean: the dashboard follows the browse
 | `packages/core` | Token generator, Drift engine, template recommendation, registry build and install. Every entry point calls it, so they give the same verdict |
 | `packages/cli` | The `pottery` command |
 | `packages/dashboard` | The local dashboard and `pottery verify`'s renderer |
-| `design-system` | The default design system: token sources, 100 components (Base UI), eight page templates, Drift rules, device matrix |
+| `design-system` | The default design system: token sources, 100 components (Base UI), 12 page templates, Drift rules, device matrix |
 | `skills` | The agent skills the CLI ships, with Korean copies, and `evals` for measuring them |
 | `examples/order-table` | An order operations table in Vite + React + Tailwind v4, the first validation case |
 
@@ -253,7 +261,7 @@ pnpm build
 pnpm test
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the full checks to run before a pull request, the conventions and how releases work.
+`pnpm build` generates the local registry from source. Each design-system package includes the registry for its own version. [CONTRIBUTING.md](CONTRIBUTING.md) has the full checks to run before a pull request, the conventions and how releases work.
 
 ## License
 
