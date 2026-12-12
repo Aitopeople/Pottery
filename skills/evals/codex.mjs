@@ -62,10 +62,21 @@ export function threadProof(lines) {
   return { origin, usage, model, maxInput, finished, returnedReview, spawns };
 }
 
+// Codex can store a session under its local calendar day. Keep the UTC lookup
+// for existing logs and check both ends of a run that spans midnight.
+export function sessionDays(start, end) {
+  const days = new Set();
+  for (const date of [start, end]) {
+    days.add(date.toISOString().slice(0, 10));
+    days.add(new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10));
+  }
+  return days;
+}
+
 function readProof(id, start) {
   if (!/^[a-f0-9-]{36}$/i.test(id)) return;
   const root = process.env.CODEX_HOME || join(homedir(), ".codex");
-  for (const date of new Set([new Date(start), new Date()].map((d) => d.toISOString().slice(0, 10)))) {
+  for (const date of sessionDays(new Date(start), new Date())) {
     const dir = join(root, "sessions", ...date.split("-"));
     if (!existsSync(dir)) continue;
     const file = readdirSync(dir).find((f) => f.endsWith("-" + id + ".jsonl"));

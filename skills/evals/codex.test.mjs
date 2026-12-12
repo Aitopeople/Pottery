@@ -1,6 +1,14 @@
 import { expect, it } from "vitest";
-import { codexArgs, evidence, parseTurn, threadProof } from "./codex.mjs";
+import { codexArgs, evidence, parseTurn, sessionDays, threadProof } from "./codex.mjs";
 import { redact, runNumbers } from "./lib.mjs";
+
+it("finds local session dates on both sides of midnight while retaining UTC dates", () => {
+  const local = (iso, offset) => Object.assign(new Date(iso), { getTimezoneOffset: () => offset });
+  const seoul = sessionDays(local("2026-12-12T14:59Z", -540), local("2026-12-12T15:01Z", -540));
+  expect([...seoul]).toEqual(["2026-12-12", "2026-12-13"]);
+  const west = local("2027-01-01T01:00Z", 480);
+  expect([...sessionDays(west, west)]).toEqual(["2027-01-01", "2026-12-31"]);
+});
 
 it("isolates the judge and resumes only the worker", () => {
   const judge = codexArgs("m", { judging: true, reviewTools: true, session: "other" });
