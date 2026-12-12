@@ -19,14 +19,14 @@ metadata:
 
 - **F1** Run one stage at a time in the main conversation, in the order shape → variants → build → states → review. Read each stage's skill and check its “Done when” before advancing. Record any check that could not run.
 - **F2** Read the evidence on disk. Look for `status: approved` in `brief.md`, `status: chosen` in `variants.md` (or a recorded reason for skipping each), and the four sections in `review.md`. A stage name or chat summary alone cannot establish a decision.
-- **F3** Record the user's words in `flow.md` when marking an approval, a choice or acceptance. A request for changes keeps the decision open. Clarify an ambiguous answer. With nobody to answer, end the turn at the decision.
+- **F3** Record the user's words in `flow.md` when marking an approval, a choice or acceptance. A correction or an answer to a scope question alone keeps the decision open. For a draft brief, apply S5 of `pottery-shape` and stay at `shape` until the user approves the brief. Clarify an ambiguous answer. With nobody to answer, end the turn at the decision.
 - **F4** At a decision, send one message with the question, the artifact's path, the options, your recommendation and reason, and what follows the answer. End the turn there.
 - **F5** Group questions from the same stage. During build, collect value decisions under `pottery-build` B1 and missing-part decisions under `pottery-extend`. Collect wording proposals for the final review.
 - **F6** Skip shape for a concrete request under `pottery-shape` S6. Skip variants when the user asks to omit them or the request, approved brief, existing screen or component spec settles the design. Record what settles it and any assumptions in `flow.md`. Approval of the job or permission to assume routine details leaves an open design choice with the user.
 - **F7** Return to the stage that owns a decision to change it. Log the return and its reason. For a changed brief, mark it `draft`, show what changed and get approval again. For a changed variant, reopen the choice and wait for the user. List any files a rollback would discard and ask before discarding them.
 - **F8** Give review to a fresh context with the task, its base ref, its work folder and the installed `pottery-review/SKILL.md` path. Keep the builder's conversation and rationale out of the handoff.
 - **F9** Fix a check or verify error in its stage and rerun the check. If the same error survives two fixes, stop and report the error and both attempts. If Blocking findings survive two review/fix rounds, stop and show the user what remains and what was tried.
-- **F10** Report the final `pottery check` and `pottery verify` results according to `pottery` P9, including what was not verified. Commit only on request. Keep the flow local and leave registry design review to the human reviewer under `pottery-review` R3.
+- **F10** Report the final `pottery check` and `pottery verify` results according to `pottery` P9, including what was not verified. Commit only on request. Keep the flow local and leave registry design review to the human reviewer under `pottery-review` R3. Copy each final command and its literal summary line from the latest evidence into the handoff, even if nothing changed after review.
 
 ## Steps
 

@@ -30,7 +30,7 @@
 2. **값.** 원본의 간격, 크기, 색, 모서리, 글자 크기, 그림자, 시간마다 `pottery find --value <값>`을 실행한다. 답이 모호하면 무엇에 쓰는지 단어를 더한다(`pottery find padding --value 16px`). values.md의 "Values"에 원본 값, 토큰, 차이를 적는다. B1을 적용해 묻는다.
 3. **설치.** 목록에 필요한 컴포넌트를 `pottery add`하고, 출력된 패키지를 설치한다.
 4. **조립.** 스펙이 말하는 변형과 prop으로 컴포넌트를 써서 화면을 만든다. 배치는 B3, 데이터는 B4, 문구는 출시하는 모든 언어로 `pottery-copy`를 따라 쓴다. 들어오고 나가거나 움직이는 것은 `pottery-motion`을 따른다. 행동 뒤에 열리거나 바뀌는 것(대화상자, 확인 단계, 처리 중, 오류)에는 `pottery-states` ST6대로 그곳으로 이끄는 `flow`가 있는 스토리를 둔다.
-5. **검사.** `pottery check`와 프로젝트의 타입 검사를 돌리고 나온 문제를 고친다. 페이지나 그 스토리에 `pottery verify`를 돌리고 오류를 모두 고친다.
+5. **검사.** `pottery check`와 프로젝트의 타입 검사를 돌리고 나온 문제를 고친다. 페이지와 그 스토리에 각각 `pottery verify`를 돌리고 오류를 모두 고친다. verify는 앱 진입점을 거치지 않고 페이지 파일에서 내보낸 컴포넌트를 각각 props 없이 그린다. `Toast.Provider` 같은 Provider가 필요하면 미리보기에서 쓰는 데코레이터(`.pottery/preview.tsx` 또는 프로젝트의 Storybook 미리보기)에 앱과 같은 설정을 적용한다.
 6. **보기.** `.pottery/cache/verify/`의 스크린샷 중 적어도 baseline, `viewport:360 input:touch`, `colorScheme:dark`, `lang:ko`를 열어 원본과 비교한다. 다른 곳을 고치고 다시 검사한다. 기존 줄에 컨트롤을 추가하면 데스크톱과 360px에서 이웃한 컨트롤의 레이블을 읽고 함께 조작해 본다. 새 컨트롤의 선택을 해제한 뒤 결과도 확인한다.
 7. **보고.** 만든 것, 추가한 컴포넌트, values.md의 값 차이, 확인하지 못한 것(verify가 확인 안 함으로 적은 조건, 직접 해 보지 않았다면 키보드 사용, 클릭한 뒤에 나타나는데 아직 flow 스토리가 없는 상태)을 말한다. 정상 경로 밖의 상태는 다음에 `pottery-states`로 다룬다.
 
