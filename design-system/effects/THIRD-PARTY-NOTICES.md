@@ -38,6 +38,30 @@ Paper Shaders also inspired the name and look of `fluted-glass`. Pottery's versi
 
 ## Source licenses / 원자료 라이선스
 
-The source credits identify xxHash as BSD-2-Clause, Wellons’s hash-prospector as public domain, and Ottosson’s Oklab code as public domain or MIT. The PCG constants are credited to O’Neill’s PCG. The licenses for the separate JCGT GPU hash code and Quilez’s original Shadertoy examples remain unverified.
+The source credits identify xxHash as BSD-2-Clause, Wellons’s hash-prospector as public domain, and Ottosson’s Oklab code as public domain or MIT. The PCG constants are credited to O’Neill’s PCG. Mark Jarzynski published matching implementations of [pcg](https://github.com/markjarzynski/TitanEngine/blob/dfc5c7e356a964ab3b78c7fb6c199825e48416df/shaders/hash_functions/pcg.frag), [pcg2d](https://github.com/markjarzynski/TitanEngine/blob/dfc5c7e356a964ab3b78c7fb6c199825e48416df/shaders/hash_functions/pcg2d.frag) and [pcg3d](https://github.com/markjarzynski/TitanEngine/blob/dfc5c7e356a964ab3b78c7fb6c199825e48416df/shaders/hash_functions/pcg3d.frag) in TitanEngine under the [MIT license](https://github.com/markjarzynski/TitanEngine/blob/dfc5c7e356a964ab3b78c7fb6c199825e48416df/LICENSE), reproduced below. The terms for the separate 2020 JCGT code supplement and Quilez’s original Shadertoy examples remain unverified.
 
-소스에 기록된 원자료 라이선스는 xxHash가 BSD-2-Clause, Wellons의 hash-prospector가 퍼블릭 도메인, Ottosson의 Oklab 코드가 퍼블릭 도메인 또는 MIT다. PCG 상수의 출처는 O’Neill의 PCG다. JCGT 논문의 GPU 해시 코드와 Quilez의 Shadertoy 원본 예제는 라이선스가 확인되지 않았다.
+소스에 기록된 원자료 라이선스는 xxHash가 BSD-2-Clause, Wellons의 hash-prospector가 퍼블릭 도메인, Ottosson의 Oklab 코드가 퍼블릭 도메인 또는 MIT다. PCG 상수의 출처는 O’Neill의 PCG다. Mark Jarzynski가 TitanEngine에 공개한 세 함수는 Pottery의 해시와 같은 연산을 사용한다. 이 배포본의 MIT 라이선스를 아래에 싣는다. 별도로 배포된 2020년 JCGT 보충 자료의 코드와 Quilez의 Shadertoy 원본 예제의 라이선스는 확인되지 않았다.
+
+### TitanEngine
+
+```text
+Copyright 2022 Mark Jarzynski
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
