@@ -5,9 +5,23 @@ The format check (`lintSkills`, run by `pnpm test`) proves a skill is well forme
 The method follows Astryx's vibe tests ([the post](https://github.com/meta/astryx/blob/main/apps/docsite/src/content/blog/posts/vibe-tests.md) and the [Vibe Tests wiki](https://github.com/meta/astryx/wiki/Vibe-Tests)):
 
 - **Naive prompts.** A prompt describes what a person needs, not how to build it. It names no components and says nothing about Pottery or its skills.
-- **Isolated runs.** Each run starts from HEAD in its own git worktree. It runs in headless Claude Code with an empty config folder (`CLAUDE_CONFIG_DIR`), so no one's memory, CLAUDE.md, plugins or skills leak in. The configuration's skills are the only difference.
+- **Isolated runs.** Each run starts from HEAD in its own git worktree. Claude Code uses an empty config folder (`CLAUDE_CONFIG_DIR`). Codex uses the project skills and the existing login as described below.
 - **A separate judge.** One judge per task reads every run's diff, screenshots and metrics under blind labels, and scores them against the task's requirements and the rubric in [judge.md](judge.md). Runs never grade themselves.
 - **Repeats, and modest claims.** Agents are not deterministic. A configuration is better only where the difference is larger than the spread between its own runs.
+
+## Codex with a ChatGPT login
+
+```sh
+pnpm exec node skills/evals/run.mjs --provider codex --tier targeted --tasks 29 --configs full,full-no-flow --concurrency 2
+```
+
+The default provider remains Claude. Codex checks the local CLI login, uses GPT-6.2 Astra at high effort by default (`--model` overrides the model), and sends prompts and selected project context through that account. The CLI keeps its own login. The Claude flags `--budget` and `--use-login` do not apply. There is no per-run dollar cap. Use `--dry-run` to check setup offline.
+
+The worker uses workspace-write, with MXC on Windows, and resumes the same thread for scripted answers. The judge is ephemeral and read-only. Both ignore user config, disable plugins, memories and web search, and never request approvals. Only workers for tasks requesting Agent may spawn reviewers. Skills go in `.agents/skills`. The project-only skill restriction is an instruction, not a separate user home. Compare within a provider and model.
+
+`evidence.json` records counters and review evidence from the worker and the direct children identified by its CLI events. The runner reads only the matching thread logs in the local Codex sessions directory. A review needs a report and a completed, linked child started without the parent's conversation that returned a review path. Check `reviewAtDecision` separately for timing. Total tokens use the last cumulative counts once per thread, excluding judges. Incomplete accounting leaves totals blank. Login billing is unavailable.
+
+Use a fresh output directory per battery. A failed worker is excluded and a failed judge leaves scores blank. Either makes the command exit unsuccessfully. For interrupted scoring use the printed scratch key with `--finish`, the same provider, tasks and output directory.
 
 ## Configurations
 

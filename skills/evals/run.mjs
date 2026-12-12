@@ -1,17 +1,19 @@
 #!/usr/bin/env node
-// Runs the eval battery: each task × configuration × run in its own git worktree, a headless Claude Code
-// agent with an empty config folder (no user memory, CLAUDE.md, plugins or skills of yours), then the
+// Runs the eval battery: each task × configuration × run in its own git worktree, a Claude Code
+// or Codex CLI agent (see README for isolation differences), then the
 // score script, then a blind judge per task. Method after Astryx's vibe tests: naive prompts, isolated
 // runs, a separate judge, repeated runs, differences claimed only beyond the spread.
 //
 //   node skills/evals/run.mjs [--tier targeted|screen|confirm] [--tasks 01,05,06] [--configs none,thin,full[,full-no-templates,full-no-effects,full-no-<skill>]] [--runs n] [--model opus]
 //                             [--budget 3] [--concurrency 2] [--out <dir>] [--keep] [--dry-run] [--no-judge]
-//                             [--use-login] [--finish <key.json>] [--serial]
+//                             [--provider claude|codex] [--use-login] [--finish <key.json>] [--serial]
 //
 // Authentication: an empty config folder has no login, so either ANTHROPIC_API_KEY is set, or
 // --use-login copies your Claude Code login file (and only that) into each run's config folder for the
 // run's length. Also needs Chromium for Playwright, and a clean working tree: runs start from HEAD.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { codexAgent, codexTurn, executable } from "./codex.mjs";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
@@ -56,7 +58,11 @@ const tasks = opt("tasks", "01,05,06").split(",").map((t) => {
 const configs = opt("configs", DEFAULT_CONFIGS.join(",")).split(",");
 for (const c of configs) if (!CONFIGS.includes(c)) throw new Error(`unknown configuration ${c}; use ${CONFIGS.join(", ")}`);
 const runs = Number(opt("runs", String(TIERS[tier])));
-const model = opt("model", "opus");
+const provider = opt("provider", "claude");
+if (!["claude", "codex"].includes(provider)) throw new Error("Use --provider claude or codex.");
+const codex = provider === "codex";
+if (codex && (flag("budget") || flag("use-login"))) throw new Error("Codex uses its existing ChatGPT login. --budget and --use-login are Claude options.");
+const model = opt("model", codex ? "gpt-6.2-astra" : "opus");
 const budget = opt("budget", "3");
 const concurrency = Number(opt("concurrency", "2"));
 // Runs scored at a time; 0 means as many as agents run at once.
@@ -72,7 +78,7 @@ const LOGIN_FILE = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claud
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 const out = resolve(opt("out", join(here, "results", stamp)));
 // A --finish run works in the stopped battery's scratch folder (where its key file is), to score what was left.
-let scratch = join(tmpdir(), "pottery-evals", stamp);
+let scratch = join(tmpdir(), "pottery-evals", stamp + "-" + randomUUID().slice(0, 8));
 
 /** Tools every run may use, the same for every configuration: files, and the project's own commands. */
 const ALLOWED = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pnpm *)", "Bash(npm *)", "Bash(npx *)", "Bash(node *)", "Bash(mkdir *)", "Bash(pottery *)", "Bash(git status*)", "Bash(git diff*)", "Bash(ls *)"];
@@ -86,6 +92,10 @@ function run(cmd, cmdArgs, { cwd, input, env, timeout = 60 * 60 * 1000 } = {}) {
     const child = spawn(cmd, cmdArgs, { cwd, env: env ?? process.env, stdio: ["pipe", "pipe", "pipe"], shell: process.platform === "win32" && cmd === "pnpm" });
     let stdout = "";
     let stderr = "";
+    child.on("error", (error) => { stderr += error.message; });
+    child.stdin.on("error", (error) => { stderr += error.message; });
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
     child.stdout.on("data", (d) => (stdout += d));
     child.stderr.on("data", (d) => (stderr += d));
     const timer = setTimeout(() => child.kill(), timeout);
@@ -140,6 +150,13 @@ async function preflight() {
   if (sh("git", ["status", "--porcelain"], repo).trim()) console.warn("Working tree has changes; runs start from HEAD and will not include them.");
   if (dryRun) return;
   await checkBrowser();
+  if (codex) {
+    const login = spawnSync(executable, ["login", "status"], { encoding: "utf8" });
+    if (login.status !== 0 || !/Logged in using ChatGPT/i.test(login.stdout + login.stderr)) {
+      throw new Error("Sign in to Codex CLI using ChatGPT first.");
+    }
+    return;
+  }
   if (useLogin) {
     if (!existsSync(LOGIN_FILE)) throw new Error(`--use-login: no login file at ${LOGIN_FILE}. Log in to Claude Code first, or set ANTHROPIC_API_KEY (macOS keeps the login in the Keychain).`);
   } else if (!process.env.ANTHROPIC_API_KEY) {
@@ -308,7 +325,7 @@ async function prepare(job, wt) {
   // The design system's tokens.css is generated, not committed; the example's global.css imports it.
   await exec(process.execPath, [join(wt, "packages", "cli", "dist", "index.js"), "tokens", "build"], join(wt, "design-system"));
   const project = join(wt, "examples", "order-table");
-  const skills = join(project, ".claude", "skills");
+  const skills = join(project, codex ? ".agents" : ".claude", "skills");
   if (job.config === "thin") cpSync(join(here, "configs", "thin"), skills, { recursive: true });
   if (await buildRegistryIfBehind(wt)) log(`${job.label}: built the registry in the worktree (the committed one does not list every effect and recipe)`);
   if (job.config === "full" || job.config.startsWith("full-no-")) cpSync(join(wt, "packages", "cli", "skills"), skills, { recursive: true, filter: (src) => !src.endsWith("README.md") });
@@ -356,6 +373,7 @@ const stopState = (project) => stopStateOf(changedFiles(project), (file) => (exi
 const taskTools = (task) => task.runner.tools.flatMap((tool) => (tool === "Agent" ? ["Agent", "Task"] : [tool]));
 
 async function runAgent(job, project) {
+  if (codex) return codexAgent({ run, model, project, task: job.task, dryRun, stopState, wroteProduct });
   const configDir = join(scratch, `${job.label}-config`);
   const argsFor = (maxBudget) => ["-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--model", model, "--max-budget-usd", String(maxBudget), "--strict-mcp-config", "--allowedTools", [...ALLOWED, ...taskTools(job.task)].join(","), "--disallowedTools", "WebFetch,WebSearch"];
   const cliArgs = argsFor(budget);
@@ -408,7 +426,7 @@ function wroteProduct(project) {
     .split(/\r?\n/)
     .map((l) => l.slice(3).trim().replace(/^"|"$/g, ""))
     .filter(Boolean)
-    .some((f) => !/(^|\/)\.pottery\/work\//.test(f) && !/(^|\/)\.claude\//.test(f));
+    .some((f) => !/(^|\/)\.pottery\/work\//.test(f) && !/(^|\/)\.(?:agents|claude)\//.test(f));
 }
 
 async function score(job, project, before) {
@@ -487,6 +505,7 @@ async function runJob(job) {
   try {
     prepared = await stage(preparing, () => (log(`${job.label}: preparing`), prepare(job, wt)));
     agent = await stage(agents, () => (log(`${job.label}: running the agent`), runAgent(job, prepared.project)));
+    if (agent.is_error) throw new Error(agent.result || "agent failed");
     const { result, before, ...rest } = agent;
     writeFileSync(join(dest, "agent.json"), `${JSON.stringify(rest, null, 2)}\n`);
     writeFileSync(join(dest, "final.md"), `${redact(result)}\n`);
@@ -501,6 +520,7 @@ async function runJob(job) {
     await stage(scoring, () => scoreRun(job, wt, prepared, result, dest));
   } catch (error) {
     // One run that fails to prepare or score is logged and left out; the others go on.
+    process.exitCode = 1;
     log(`${job.label}: failed (${error.message.split("\n")[0]})`);
   } finally {
     if (held) ahead.release();
@@ -512,6 +532,7 @@ async function runJob(job) {
 async function scoreRun(job, wt, prepared, finalText, dest) {
   log(`${job.label}: scoring`);
   const metrics = await score(job, prepared.project, prepared.before);
+  if (metrics.error) throw new Error(metrics.error);
   // What the agent told the person about verify, next to what verify found.
   if (metrics.verify) metrics.verify.reported = reportedVerifyErrors(finalText);
   writeFileSync(join(dest, "metrics.json"), `${JSON.stringify(metrics, null, 2)}\n`);
@@ -564,6 +585,19 @@ async function judge(task, labels) {
     `## The task\n\nPrompt the runs were given:\n\n> ${task.prompt}\n\n(${task.promptEn})\n\nRequirements:\n\n${task.requirements.map((r) => `- ${r}`).join("\n")}${task.answers.length ? (task.ordered ? `\n\nAnswers the person gives, in order, one each time a run ended a turn:\n\n${task.answers.map((a, i) => `${i + 1}. > ${a.replace(/\n/g, "\n   > ")}`).join("\n")}` : `\n\nAnswers the person gives if asked (sent once to a run that stopped to ask):\n\n> ${task.answers[0].replace(/\n/g, "\n> ")}`) : ""}`,
     `## The runs\n\n${labels.map((l) => `- ${l}`).join("\n")}`,
   ].join("\n\n");
+  const reply = codex ? await codexTurn(run, model, out, prompt, { judging: true }) : await claudeJudge(task, prompt);
+  if (reply.is_error) throw new Error(reply.result || "judge failed");
+  const { result, session_id, ...judgeRun } = reply;
+  const verdict = extractJson(result);
+  if (verdict?.runs?.length !== labels.length || !labels.every((l) => verdict.runs.some((r) => r.label === l))) {
+    throw new Error("Expected one verdict per run label");
+  }
+  writeFileSync(join(out, `judge-${task.id}.md`), result.replace(/[ \t]+$/gm, "").trimEnd() + "\n");
+  writeFileSync(join(out, `judge-${task.id}.json`), `${JSON.stringify({ provider, model, ...judgeRun }, null, 2)}\n`);
+  return verdict;
+}
+
+async function claudeJudge(task, prompt) {
   const configDir = join(scratch, `judge-${task.id}-config`);
   const release = isolatedConfig(configDir);
   let res;
@@ -572,11 +606,7 @@ async function judge(task, labels) {
   } finally {
     release();
   }
-  const reply = JSON.parse(res.stdout);
-  const { result, ...judgeRun } = reply;
-  writeFileSync(join(out, `judge-${task.id}.md`), `${result}\n`);
-  writeFileSync(join(out, `judge-${task.id}.json`), `${JSON.stringify(judgeRun, null, 2)}\n`);
-  return extractJson(result);
+  return JSON.parse(res.stdout);
 }
 
 // --finish <key.json>: a battery stopped early. Scores the runs whose agent finished but were not scored
@@ -607,6 +637,7 @@ if (finishKey) {
         try {
           await scoreRun(job, wt, { project: join(wt, "examples", "order-table"), before: join(scratch, `${job.label}-before.json`) }, readFileSync(join(dest, "final.md"), "utf8"), dest);
         } catch (error) {
+          process.exitCode = 1;
           log(`${job.label}: failed (${error.message.split("\n")[0]})`);
         } finally {
           if (!flag("keep")) await cleanUp(job.label, wt);
@@ -624,7 +655,7 @@ if (finishKey) {
   // The key stays outside the results until the judges are done, so no judge can read it.
   keyFile = join(scratch, "key.json");
   writeFileSync(keyFile, JSON.stringify(Object.fromEntries(plan.map((j) => [j.label, { task: j.task.id, config: j.config, run: j.run }])), null, 2));
-  log(`${tier}: ${plan.length} runs (${tasks.length} tasks × ${configs.length} configurations × ${runs}), model ${model}, up to $${budget} each → ${out}`);
+  log(`${tier}: ${plan.length} runs (${tasks.length} tasks × ${configs.length} configurations × ${runs}), ${provider} ${model} → ${out}, scratch key: ${keyFile}`);
   parallel = await planConcurrency(plan.length);
   ahead = semaphore(serial ? 1 : parallel + 1);
   agents = semaphore(parallel);
@@ -636,6 +667,7 @@ if (finishKey) {
   const shuffled = [...plan].sort(() => Math.random() - 0.5);
   // Every run joins the pipeline at once; the semaphores serve them in this order.
   await Promise.all(shuffled.map(runJob));
+  if (!dryRun) plan = plan.filter((j) => existsSync(join(out, j.label, "metrics.json")));
 }
 
 const judged = {};
@@ -652,6 +684,7 @@ if (!dryRun && !flag("no-judge")) {
             const verdict = await judge(task, plan.filter((j) => j.task.id === task.id).map((j) => j.label).sort());
             for (const r of verdict.runs ?? []) judged[r.label] = r;
           } catch (error) {
+            process.exitCode = 1;
             console.error(`judge ${task.id} failed: ${error.message}`);
           }
         }),
@@ -667,9 +700,19 @@ const read = (label, file) => {
 };
 const rows = plan.map((j) => ({ task: j.task.id, config: j.config, label: j.label, numbers: runNumbers(read(j.label, "metrics.json"), read(j.label, "agent.json"), judged[j.label]) }));
 writeFileSync(join(out, "rows.json"), `${JSON.stringify(rows, null, 2)}\n`);
-const partial = finishKey ? ` Stopped early: ${plan.length} finished runs, so configurations have unequal run counts (see rows.json).` : "";
-const most = finishKey ? Math.max(...plan.map((j) => j.run)) : runs;
+const partial = plan.length < Object.keys(key).length ? ` Incomplete: ${plan.length} of ${Object.keys(key).length} runs finished (see rows.json).` : "";
+const most = finishKey ? Math.max(0, ...plan.map((j) => j.run)) : runs;
 const tierLine = finishKey ? "" : `Tier: ${tier}${tier === "confirm" ? "" : " (one run per cell: a lead to test, not a difference to claim)"}. `;
-const summary = `# Eval ${basename(out)}\n\n${tierLine}Model ${model}, ${finishKey ? "up to " : ""}${most} runs per task and configuration, budget $${budget} a run. Judge dimensions: ${JUDGE_DIMENSIONS.join(", ")} (0-10, higher is better); the rest are counts, cost and time (lower is better). Mean ± sd over runs.${partial}\n\n${summarize(rows)}`;
+const billing = codex ? "Codex CLI with ChatGPT login, high effort. Token totals include verified child sessions. Subscription charges are unavailable." : `Budget $${budget} a run.`;
+if (codex && !dryRun) {
+  const audits = plan.map(({ label, task, config }) => {
+    const agent = read(label, "agent.json");
+    const reviewAtDecision = agent.stops?.at(-1)?.changed.some((f) => /\.pottery\/work\/.*\/review\.md$/.test(f));
+    return { label, task: task.id, config, answersSent: agent.answersSent, reviewAtDecision, ...agent.audit };
+  });
+  writeFileSync(join(out, "evidence.json"), JSON.stringify(audits, null, 2) + "\n");
+}
+const judging = dryRun ? "Dry run." : flag("no-judge") ? "No judge." : `Judged ${Object.keys(judged).length} of ${plan.length} runs.`;
+const summary = `# Eval ${basename(out)}\n\n${tierLine}Model ${model}, up to ${most} runs per task and configuration. ${billing} ${judging} Judge dimensions: ${JUDGE_DIMENSIONS.join(", ")} (0-10, higher is better). Mean ± sd over runs.${partial}\n\n${summarize(rows)}`;
 writeFileSync(join(out, "summary.md"), summary);
 log(`done: ${join(out, "summary.md")}`);

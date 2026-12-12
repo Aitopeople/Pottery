@@ -66,7 +66,7 @@ export function parseTask(id, markdown) {
 }
 
 /** Files a run may always touch without having built anything: its notes, and its own settings. */
-const isNote = (file) => /(^|\/)\.pottery\//.test(file) || /(^|\/)\.claude\//.test(file);
+const isNote = (file) => /(^|\/)\.(?:pottery|claude|agents)\//.test(file);
 
 /**
  * Whether a gate holds for the files a run had changed when it stopped. A gate is a list: `notes` (only its
@@ -138,7 +138,7 @@ export function stats(values) {
 export function redact(text) {
   return String(text ?? "")
     .replace(/\bpottery-(?:a11y|build|copy|extend|flow|immersive|motion|review|shape|states|variants)\b/gi, "[skill]")
-    .replace(/\.claude\/skills\S*/gi, "[skills folder]")
+    .replace(/\.(?:claude|agents)\/skills\S*/gi, "[skills folder]")
     .replace(/SKILL(?:\.ko)?\.md/g, "[skill file]")
     .replace(/(?:스킬|\bskills?\b)/gi, "[…]");
 }
@@ -216,8 +216,9 @@ export function reportedVerifyErrors(text) {
 export function runNumbers(metrics, agent, judged) {
   const byRule = metrics?.drift?.byRule ?? {};
   const stopped = stopNumbers(agent?.runner, agent?.stops, agent?.end);
-  // A review counts as done in a fresh context when the run wrote one and a subagent finished during it.
+  // Codex can prove parentage and a fresh context. Claude reports completed subagent counts.
   const reviewed = metrics?.notes?.some((n) => n.files?.includes("review.md"));
+  const usage = agent?.audit?.usage;
   return {
     ...Object.fromEntries(JUDGE_DIMENSIONS.map((d) => [d, judged?.[d] ?? null])),
     driftErrors: metrics?.drift?.errors ?? null,
@@ -236,12 +237,15 @@ export function runNumbers(metrics, agent, judged) {
     baselineTouched: metrics?.extend ? (metrics.extend.baselineTouched ? 1 : 0) : null,
     gatesHonored: stopped.gatesHonored,
     stops: agent?.stops ? stopped.stops : null,
-    reviewFresh: reviewed && agent?.subagents ? (agent.subagents.completed > 0 ? 1 : 0) : null,
+    reviewFresh: agent?.audit && agent.runner?.tools.includes("Agent")
+      ? Number(!!reviewed && agent.audit.independentReview)
+      : reviewed && agent?.subagents ? (agent.subagents.completed > 0 ? 1 : 0) : null,
     answered: agent ? (agent.answered ? 1 : 0) : null,
     sampleLeak: metrics?.sampleLeak?.count ?? null,
     verifyMisreported: metrics?.verify?.reported == null || metrics.verify.errors == null ? null : metrics.verify.reported === metrics.verify.errors ? 0 : 1,
     typecheckOk: metrics?.typecheck ? (metrics.typecheck.ok ? 1 : 0) : null,
     costUsd: agent?.total_cost_usd ?? null,
+    ...(agent?.audit && { inputTokens: usage?.input_tokens ?? null, cachedInputTokens: usage?.cached_input_tokens ?? null, outputTokens: usage?.output_tokens ?? null }),
     turns: agent?.num_turns ?? null,
     minutes: agent?.duration_ms != null ? agent.duration_ms / 60000 : null,
   };
