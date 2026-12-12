@@ -11,7 +11,7 @@
 ## 입력
 
 - 만들 것, 다음 중 하나: `.pottery/work/<작업>/brief.md`의 승인된 브리프(`status: approved`. 초안이면 사용자에게 돌려보낸다, `pottery-shape` 참고), Figma 프레임(Figma 도구가 연결돼 있으면 디자인 컨텍스트, 변수, 스크린샷을 읽는다), 이미지, 글로 쓴 설명.
-- 시안을 만들었다면 `.pottery/work/<작업>/variants.md`에서 사용자가 고른 시안(`status: chosen`)을 확인하고 그 화면에서 이어 만든다. 아직 `draft`이면 `pottery-variants`로 돌아가 선택을 기다린다.
+- `pottery-flow`에서 제품 화면을 만드는 중이면 `flow.md`에서 고른 시안이나 시안을 생략한 이유를 먼저 확인한다. 그 결정이 빠졌으면 화면을 수정하기 전에 시안 단계로 돌아간다. 시안을 만들었다면 `variants.md`의 `status: chosen`과 고른 뷰를 확인한다. 선택이 초안이면 `pottery-variants`로 돌아간다.
 - 둘 곳: `preview.pages` 폴더 중 하나의 페이지(기본 `src/pages`, 대시보드 페이지 화면에 보인다) 또는 컴포넌트. 분명하지 않으면 묻는다.
 - kebab-case로 쓴 짧은 작업 이름. 기록은 `.pottery/work/<작업>/`에 남기고 변경과 함께 커밋한다.
 
@@ -31,7 +31,7 @@
 3. **설치.** 목록에 필요한 컴포넌트를 `pottery add`하고, 출력된 패키지를 설치한다.
 4. **조립.** 스펙이 말하는 변형과 prop으로 컴포넌트를 써서 화면을 만든다. 배치는 B3, 데이터는 B4, 문구는 출시하는 모든 언어로 `pottery-copy`를 따라 쓴다. 들어오고 나가거나 움직이는 것은 `pottery-motion`을 따른다. 행동 뒤에 열리거나 바뀌는 것(대화상자, 확인 단계, 처리 중, 오류)에는 `pottery-states` ST6대로 그곳으로 이끄는 `flow`가 있는 스토리를 둔다.
 5. **검사.** `pottery check`와 프로젝트의 타입 검사를 돌리고 나온 문제를 고친다. 페이지나 그 스토리에 `pottery verify`를 돌리고 오류를 모두 고친다.
-6. **보기.** `.pottery/cache/verify/`의 스크린샷 중 적어도 baseline, `viewport:360 input:touch`, `colorScheme:dark`, `lang:ko`를 열어 원본과 비교한다. 다른 곳을 고치고 다시 검사한다.
+6. **보기.** `.pottery/cache/verify/`의 스크린샷 중 적어도 baseline, `viewport:360 input:touch`, `colorScheme:dark`, `lang:ko`를 열어 원본과 비교한다. 다른 곳을 고치고 다시 검사한다. 기존 줄에 컨트롤을 추가하면 데스크톱과 360px에서 이웃한 컨트롤의 레이블을 읽고 함께 조작해 본다. 새 컨트롤의 선택을 해제한 뒤 결과도 확인한다.
 7. **보고.** 만든 것, 추가한 컴포넌트, values.md의 값 차이, 확인하지 못한 것(verify가 확인 안 함으로 적은 조건, 직접 해 보지 않았다면 키보드 사용, 클릭한 뒤에 나타나는데 아직 flow 스토리가 없는 상태)을 말한다. 정상 경로 밖의 상태는 다음에 `pottery-states`로 다룬다.
 
 ## 끝나는 조건

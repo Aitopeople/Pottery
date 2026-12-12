@@ -33,8 +33,8 @@
 4. **부품과 데이터.** `pottery-build` 1단계처럼 시안에 필요한 것을 `pottery find`로 찾는다. `src/variants/<작업>/fixtures.ts`를 `pottery-build` B4대로 한 번만 쓴다.
 5. **만들기.** `src/variants/<작업>/`에 시안마다 뷰 하나를 둔다. 이름은 시안이 무엇인지 말하고(`dense-table.tsx`, `card-list.tsx`, `split-view.tsx`), 데이터는 props로 받는다(`pottery-states` ST1). 스토리 파일은 `variants.stories.tsx` 하나이고 제목은 `Variants/<작업>`이다. 시안마다 같은 이름의 스토리 하나(`DenseTable`, `CardList`, `SplitView`)와 V5가 허용하는 상태 하나를 둔다. A, B, C는 variants.md의 표지이지 코드의 이름이 아니다.
 6. **검사.** `pottery check`를 돌리고, `pottery verify src/variants/<작업>`을 모든 시안에 한 번에 돌린다. verify는 실행을 시작할 때마다 스크린샷을 지우므로, 따로 돌리면 마지막 시안의 것만 남는다. 오류를 고치고 다시 돌린다(V6).
-7. **보고 남기기.** 시안마다 baseline, `viewport:360 input:touch`, `colorScheme:dark`, `lang:ko` 스크린샷을 연다. 밀도 축이면 `lang:pseudo`의 넘침과 잘림 결과도 읽는다. 시안별 baseline과 360px 스크린샷을 `.pottery/cache/verify/`에서 `.pottery/work/<작업>/variants/`로 복사하고, variants.md의 표에 그 경로를 채운다.
-8. **보여 주고 멈추기.** 한 메시지에 담는다: 축과 그 질문, 표(무엇이 다른지, 언제 좋은지, 무엇을 포기하는지), 스크린샷 경로, 실제로 볼 수 있는 곳(대시보드 Components 화면의 `Variants/<작업>`), verify 결과, 추천과 그 이유. A, B, C 중 하나를, 또는 어디서 무엇을 가져올지를 묻는다. 기다린다(V7).
+7. **보고 남기기.** 시안마다 baseline, `viewport:360 input:touch`, `colorScheme:dark`, `lang:ko` 스크린샷을 연다. 밀도 축이면 `lang:pseudo`의 넘침과 잘림 결과도 읽는다. 다음 verify 실행 전에 `.pottery/cache/verify/`에서 시안마다 PNG 두 장(baseline과 360px)을 `.pottery/work/<작업>/variants/`로 복사한다. 스토리와 조건을 구분할 수 있는 파일명을 쓴다. 복사한 파일을 직접 열고 variants.md에 그 경로를 연결한다. 복사 권한이 없으면 어떤 이미지가 빠졌는지 밝히고, 캐시에 이미지가 남아 있을 때 시안을 비교하는 메시지에서 해당 파일 복사를 요청한다.
+8. **보여 주고 멈추기.** 한 메시지에 담는다: 축과 그 질문, 표(무엇이 다른지, 언제 좋은지, 무엇을 포기하는지), 스크린샷 경로, 실제로 볼 수 있는 곳(대시보드 Components 화면의 `Variants/<작업>`), verify 결과, 추천과 그 이유. 글자로 구분할 때는 뷰 이름을 함께 써서 “B”라는 답이 어느 시안을 가리키는지 알 수 있게 한다. 선택이나 조합을 묻는다. 기다린다(V7).
 9. **고른 뒤.** variants.md에 고른 것, 사용자의 이유, `status: chosen`을 적는다. 고른 뷰를 제자리(`preview.pages` 폴더 중 하나의 페이지, 또는 컴포넌트)로 옮기고, `src/variants/<작업>/`을 지우고, `.pottery/work/<작업>/values.md`의 "Variants"에 선택을 적는다. `pottery-build`로 이어 간다. 섞기나 "다 아니다"에는 V8을 따른다. 무엇이 문제인지 묻고, 그에 따라 시안, 축, 브리프 중 하나를 바꾼다.
 
 ## 끝나는 조건

@@ -10,7 +10,7 @@ metadata:
 
 > Decide what to build before how it looks: a brief in words, a fixed time budget, and the things we will not do.
 
-The brief is the first decision point: for an open request, nothing is built until a person approves it. `pottery-build` takes an approved brief; `pottery-states` starts from its list of states. A request concrete enough to build needs no brief (S6).
+For an open request to deliver a working screen, start `pottery-flow` when available and write this brief at its shape stage. The brief is the first decision point. Nothing is built before a person approves it. `pottery-states` starts from its list of states. A request concrete enough to build needs no brief (S6).
 
 ## Inputs
 
@@ -37,7 +37,7 @@ The brief is the first decision point: for an open request, nothing is built unt
 6. **Budget and cuts.** Set the time budget and cut what does not fit (S2). Write the cuts and the dark patterns under Not doing (S3).
 7. **States.** Seed the list of states the screen must handle: empty (first use and no results), loading, errors, long or missing data, success.
 8. **Done means.** Write outcomes someone can observe, not features.
-9. **Write and stop.** Copy [the template](references/brief-template.md) to `.pottery/work/<task>/brief.md`, fill it in, mark any open design choice as a possible axis for `pottery-variants`, then show the brief and its open questions to the user and wait (S5).
+9. **Write and stop.** Fill [the template](references/brief-template.md) at `.pottery/work/<task>/brief.md`. When more than one way to surface or complete the same action would fit the job, name the design question and the trade-off for the user. Show the brief and wait (S5). When the user wants the working screen, resume `pottery-flow` if available. Carry any open design question into `pottery-variants` after approval. A request limited to the brief ends with the brief.
 
 ## Done when
 

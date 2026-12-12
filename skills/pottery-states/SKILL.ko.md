@@ -32,7 +32,7 @@
 5. **스토리.** 상태마다 그 이름의 스토리 export를 화면의 스토리 파일에 둔다(`NoResults`, `ErrorRetry`, `LongText`)(ST2, ST6).
 6. **검사.** `pottery check`를 돌린 뒤 스토리 파일에 `pottery verify`를 돌린다. 오류를 고치고, `lang:pseudo`와 `viewport:360 input:touch`에서 넘침과 잘림 결과를 읽는다.
 7. **보기.** 상태마다 baseline, 360px, `lang:pseudo` 스크린샷을 연다.
-8. **기록.** 템플릿을 `.pottery/work/<작업>/states.md`로 복사해 verify 결과와 함께 모든 행을 채운다.
+8. **기록.** 템플릿을 `.pottery/work/<작업>/states.md`로 복사해 verify 결과와 함께 모든 행을 채운다. `pottery-flow`를 진행 중이면 그 턴에서 상태 작업을 마치고 독립 리뷰 단계로 넘긴다.
 
 ## 끝나는 조건
 

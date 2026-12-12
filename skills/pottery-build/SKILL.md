@@ -15,7 +15,7 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 ## Inputs
 
 - What to build, one of: an approved brief at `.pottery/work/<task>/brief.md` (`status: approved`; a draft goes back to the user, see `pottery-shape`); a Figma frame (with Figma's tools connected, read its design context, variables and a screenshot); an image; or a written description.
-- If variants were made, read `.pottery/work/<task>/variants.md` and build on the view the user chose (`status: chosen`). If the record is still `draft`, return to `pottery-variants` for the choice.
+- When this is the product screen in `pottery-flow`, first read `flow.md` for the chosen variant or the reason variants were skipped. If that decision is missing, return to the variants stage before editing the screen. If variants were made, read `variants.md` for the chosen view (`status: chosen`). For a draft choice, return to `pottery-variants`.
 - Where it goes: a page in one of the `preview.pages` folders (`src/pages` by default, so it shows on the dashboard's Pages screen), or a component. Ask when it is not clear.
 - A short task name in kebab case. Notes go to `.pottery/work/<task>/`, which is committed with the change.
 
@@ -35,7 +35,7 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 3. **Install.** `pottery add` the components the list needs, then install the packages it prints.
 4. **Assemble.** Write the screen from the components with the variants and props their specs name, laid out per B3, with data per B4 and text in every shipped language, worded per `pottery-copy`. Anything that enters, leaves or moves: `pottery-motion`. Anything that opens or changes after an action (a dialog, a confirm step, pending, an error) gets a story whose `flow` leads there, per `pottery-states` ST6.
 5. **Check.** Run `pottery check` and the project's typecheck, and fix what they report. Run `pottery verify` on the page or its stories and fix every error.
-6. **Look.** Open the screenshots under `.pottery/cache/verify/` for at least the baseline, `viewport:360 input:touch`, `colorScheme:dark` and `lang:ko`, and compare them with the source. Fix what differs, then check again.
+6. **Look.** Open the screenshots under `.pottery/cache/verify/` for at least the baseline, `viewport:360 input:touch`, `colorScheme:dark` and `lang:ko`, and compare them with the source. Fix what differs, then check again. When adding a control to an existing row, check the neighboring controls at both desktop and 360px. Read their labels, use them together, and confirm the result after clearing the new control.
 7. **Report.** Say what was built, which components were added, the value differences from values.md, and what was not verified (the conditions verify lists as not checked, keyboard use unless you tried it, and the states that appear after a click and have no story with a flow yet). The states off the normal path come next, with `pottery-states`.
 
 ## Done when

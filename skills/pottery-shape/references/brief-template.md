@@ -48,6 +48,6 @@ Places, what can be done in each, and where it leads. Words only.
 
 ## Open questions
 
-Mark each open design choice as a possible axis for `pottery-variants` after brief approval.
+For an open design choice, name the difference a person would experience between two workable options (where they start, what they see first or which steps they take). Carry the question into `pottery-variants` after approval. If the choice is settled, name what settles it.
 
 - <Question for the user, with the options if there are any>

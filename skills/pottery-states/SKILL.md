@@ -36,7 +36,7 @@ Run it after `pottery-build`, on the screen it made, or on any existing screen. 
 5. **Stories.** One story export per state, named after it (`NoResults`, `ErrorRetry`, `LongText`), in the screen's stories file (ST2, ST6).
 6. **Check.** Run `pottery check`, then `pottery verify` on the stories file. Fix errors; under `lang:pseudo` and `viewport:360 input:touch`, read the overflow and clipped findings.
 7. **Look.** Open the screenshots of each state at the baseline, 360px and `lang:pseudo`.
-8. **Record.** Copy the template to `.pottery/work/<task>/states.md` and fill in every row, with the verify result.
+8. **Record.** Copy the template to `.pottery/work/<task>/states.md` and fill in every row, with the verify result. In an active `pottery-flow`, hand the completed states back to the independent review stage in the same turn.
 
 ## Done when
 
