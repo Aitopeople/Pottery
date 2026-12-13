@@ -99,13 +99,18 @@ export function evidence(turns, inspect) {
   const threads = [parent, ...children];
   const complete = parent?.spawns.length === ids.length && children.every((c) => c?.spawns.length === 0)
     && proof.every((c) => c.linked) && threads.every((t) => t?.finished && t.usage);
-  const usage = {};
-  if (complete) {
-    for (const t of threads) for (const [k, v] of Object.entries(t.usage)) usage[k] = (usage[k] ?? 0) + v;
-  }
+  const isReview = (p) => p.linked && p.fresh && p.finished && p.returnedReview;
+  const reviewers = children.filter((_, i) => isReview(proof[i]));
+  const sum = (group) => {
+    if (!complete || !group.length) return undefined;
+    const usage = {};
+    for (const t of group) for (const [k, v] of Object.entries(t.usage)) usage[k] = (usage[k] ?? 0) + v;
+    return usage;
+  };
   return {
-    children: proof, independentReview: proof.some((p) => p.linked && p.fresh && p.finished && p.returnedReview),
-    usage: complete ? usage : undefined, maxInput: complete ? Math.max(...threads.map((t) => t.maxInput)) : undefined,
+    children: proof, independentReview: reviewers.length > 0,
+    usage: sum(threads), workerUsage: complete ? parent.usage : undefined, reviewerUsage: sum(reviewers),
+    maxInput: complete ? Math.max(...threads.map((t) => t.maxInput)) : undefined,
     models: [...new Set(threads.map((t) => t?.model).filter(Boolean))],
   };
 }

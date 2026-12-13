@@ -44,10 +44,31 @@ it("counts the last cumulative usage once and requires independent review eviden
   const inspect = (id) => id === "p" ? parent : child;
   const audit = evidence(turns, inspect);
   expect(audit.usage.input_tokens).toBe(13);
+  expect(audit.workerUsage.input_tokens).toBe(10);
+  expect(audit.reviewerUsage.input_tokens).toBe(3);
   const agent = { audit, runner: { tools: ["Agent"] } };
   expect(runNumbers({}, agent).reviewFresh).toBe(0);
   expect(runNumbers({ notes: [{ files: ["review.md"] }] }, agent).reviewFresh).toBe(1);
   parent.spawns[0].fresh = false;
   expect(evidence(turns, inspect).independentReview).toBe(false);
+  expect(evidence(turns, inspect).reviewerUsage).toBeUndefined();
+  expect(evidence(turns, inspect).usage.input_tokens).toBe(13);
   expect(evidence(turns, () => undefined).usage).toBeUndefined();
+});
+
+it("attributes only fresh reviewers and withholds the breakdown for incomplete runs", () => {
+  const parent = { finished: true, usage: { input_tokens: 40, cached_input_tokens: 20 },
+    spawns: ["first", "helper", "second"].map(name => ({ name, fresh: true })) };
+  const worker = (name) => name === "p" ? parent : {
+    origin: { parent_thread_id: "p", agent_path: "/root/" + name },
+    finished: true, returnedReview: name !== "helper", spawns: [],
+    usage: { input_tokens: 10, cached_input_tokens: 6 },
+  };
+  const turns = [{ session_id: "p", children: ["first", "helper", "second", "first"] }];
+  const audit = evidence(turns, worker);
+  expect(audit.usage).toEqual({ input_tokens: 70, cached_input_tokens: 38 });
+  expect(audit.reviewerUsage).toEqual({ input_tokens: 20, cached_input_tokens: 12 });
+  const partial = evidence(turns, name => name === "helper" ? undefined : worker(name));
+  expect(partial.workerUsage).toBeUndefined();
+  expect(partial.reviewerUsage).toBeUndefined();
 });
