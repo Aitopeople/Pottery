@@ -69,7 +69,7 @@
         { "key": "gaps", "required": false, "en": "The groups both sides split into, for the gap table", "ko": "차이 표에 쓰는, 두 대상을 나누는 묶음" },
         { "key": "empty", "required": false, "en": "Which measure at zero leaves nothing to compare, and what to say then", "ko": "어느 지표가 0이면 비교할 것이 없는지, 그때 할 말" }
       ],
-      "sampleTerms": ["sales by channel", "revenue", "orders", "average order", "channel", "online store", "mobile app", "marketplaces", "outerwear", "pet supplies", "채널별 매출", "매출", "주문 수", "평균 주문 금액", "채널", "온라인 스토어", "모바일 앱", "오픈마켓", "아우터", "반려동물 용품"]
+      "sampleTerms": ["project costs", "cost per task", "cost gap by category", "first project", "help center", "testing and accessibility reviews", "프로젝트 비용 비교", "작업당 비용", "카테고리별 비용 차이", "첫 번째 프로젝트", "도움말 센터", "테스트와 접근성 검토"]
     }
   }
 }

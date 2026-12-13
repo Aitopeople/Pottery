@@ -61,7 +61,7 @@
         { "key": "sections", "required": true, "en": "The groups of settings, and in each the fields with their rules, error messages and help", "ko": "설정 묶음과 각 묶음의 필드, 그 규칙, 오류 문구, 도움말" },
         { "key": "values", "required": false, "en": "The saved values, and the longest real ones", "ko": "저장된 값과 실제로 가장 긴 값" }
       ],
-      "sampleTerms": ["store", "store name", "store details", "contact email", "customer service phone", "order notifications", "low stock", "running out", "스토어", "스토어 이름", "스토어 정보", "대표 이메일", "고객센터", "주문 알림", "재고"]
+      "sampleTerms": ["workspace settings", "workspace name", "workspace details", "contact email", "email notifications", "reminder lead time", "design team", "작업 공간 설정", "작업 공간 이름", "작업 공간 정보", "대표 이메일", "이메일 알림", "사전 알림 시간", "디자인 팀"]
     }
   }
 }

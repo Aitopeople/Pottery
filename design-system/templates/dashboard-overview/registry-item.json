@@ -69,7 +69,7 @@
         { "key": "breakdown", "required": false, "en": "The groups the headline number splits into", "ko": "주요 숫자를 나누는 묶음" },
         { "key": "empty", "required": false, "en": "Which number at zero means nothing happened, and what to say then", "ko": "어느 숫자가 0이면 아무 일도 없던 것인지, 그때 할 말" }
       ],
-      "sampleTerms": ["store sales", "revenue", "orders", "average order", "refund rate", "sales channel", "online store", "mobile app", "marketplaces", "outerwear", "pet supplies", "스토어 매출", "매출", "주문 수", "평균 주문 금액", "환불률", "판매 채널", "온라인 스토어", "모바일 앱", "오픈마켓", "아우터", "반려동물 용품"]
+      "sampleTerms": ["campaign performance", "signups", "cost per signup", "signup rate", "unsubscribe rate", "acquisition channel", "winter launch", "weekly newsletter", "캠페인 성과", "가입 수", "가입당 비용", "가입 전환율", "수신 거부율", "유입 채널", "겨울 신제품 발표", "주간 뉴스레터"]
     }
   }
 }

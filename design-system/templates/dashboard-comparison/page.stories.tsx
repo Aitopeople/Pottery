@@ -55,7 +55,7 @@ export const ChangePending = {
 };
 
 /** The chart's own switch changes only the chart: the second measure instead of the first. */
-export const ChartShowsOrders = {
+export const ChartShowsTasks = {
   render: () => <DashboardComparisonPage source={answersNow} content={content} />,
   flow: () => [{ click: { role: "button", name: content.measures[1].label } }],
 };

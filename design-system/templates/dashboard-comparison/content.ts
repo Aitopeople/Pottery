@@ -2,21 +2,16 @@ import { formatDate, formatRange } from "@/lib/format";
 import { sample } from "@/lib/sample";
 import type { ComparisonContent, ComparisonData, ComparisonFilterValues } from "./parts/types";
 
-/*
- * The example domain: the sales channels of a clothing and lifestyle store that sells through its own site,
- * an app and, from December 1, open marketplaces. "Today" is December 9, 2026. This is the only file that
- * knows it. To make the page yours, rewrite this file with your own comparison: what is compared (the
- * sides), over which periods, the measures, the totals and the groups. A value the brief does not give is
- * asked about or marked as an assumption, never copied from here.
- */
+// Project costs and completed tasks by category. Work on the help center began on December 1.
+// Sample dates end on December 9, 2026. Replace these labels and figures with the product's own data.
 
 /** The measures each side has. */
-export type MeasureKey = "revenue" | "orders";
+export type MeasureKey = "cost" | "tasks";
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d);
 
 export const content: ComparisonContent<MeasureKey> = {
-  title: sample({ en: "Sales by channel", ko: "채널별 매출 비교" }),
+  title: sample({ en: "Project costs", ko: "프로젝트 비용 비교" }),
   loadError: sample({ en: "Couldn't load the figures to compare", ko: "비교할 숫자를 불러오지 못했어요" }),
   periods: [
     {
@@ -29,68 +24,68 @@ export const content: ComparisonContent<MeasureKey> = {
   ],
   sides: {
     options: [
-      { value: "store", label: sample({ en: "Online store", ko: "온라인 스토어" }) },
+      { value: "web", label: sample({ en: "Website", ko: "웹사이트" }) },
       { value: "app", label: sample({ en: "Mobile app", ko: "모바일 앱" }) },
-      { value: "marketplace", label: sample({ en: "Marketplaces", ko: "오픈마켓" }) },
+      { value: "help", label: sample({ en: "Help center", ko: "도움말 센터" }) },
     ],
-    labelA: sample({ en: "First channel", ko: "첫 번째 채널" }),
-    labelB: sample({ en: "Compared with", ko: "비교할 채널" }),
+    labelA: sample({ en: "First project", ko: "첫 번째 프로젝트" }),
+    labelB: sample({ en: "Compared with", ko: "비교할 프로젝트" }),
   },
   measures: [
-    { key: "revenue", label: sample({ en: "Revenue", ko: "매출" }), title: sample({ en: "Revenue by category", ko: "카테고리별 매출" }), format: { kind: "currency" } },
+    { key: "cost", label: sample({ en: "Cost", ko: "비용" }), title: sample({ en: "Cost by category", ko: "카테고리별 비용" }), format: { kind: "currency" } },
     {
-      key: "orders",
-      label: sample({ en: "Orders", ko: "주문 수" }),
-      title: sample({ en: "Orders by category", ko: "카테고리별 주문 수" }),
-      format: { kind: "count", words: { en: { one: "order", other: "orders" }, ko: { noun: "주문", counter: "건" } } },
+      key: "tasks",
+      label: sample({ en: "Tasks", ko: "작업 수" }),
+      title: sample({ en: "Tasks by category", ko: "카테고리별 작업 수" }),
+      format: { kind: "count", words: { en: { one: "task", other: "tasks" }, ko: { noun: "작업", counter: "건" } } },
     },
   ],
   totals: [
-    { label: (side) => sample({ en: `Revenue, ${side}`, ko: `${side} 매출` }), format: "currency", value: (t) => t.revenue },
-    { label: (side) => sample({ en: `Orders, ${side}`, ko: `${side} 주문 수` }), format: "number", value: (t) => t.orders },
+    { label: (side) => sample({ en: `Cost, ${side}`, ko: `${side} 비용` }), format: "currency", value: (t) => t.cost },
+    { label: (side) => sample({ en: `Tasks, ${side}`, ko: `${side} 작업 수` }), format: "number", value: (t) => t.tasks },
     {
-      label: (side) => sample({ en: `Average order, ${side}`, ko: `${side} 평균 주문 금액` }),
+      label: (side) => sample({ en: `Cost per task, ${side}`, ko: `${side} 작업당 비용` }),
       format: "currency",
-      value: (t) => (t.orders ? Math.round(t.revenue / t.orders) : null),
+      value: (t) => (t.tasks ? Math.round(t.cost / t.tasks) : null),
     },
   ],
   gaps: {
-    title: sample({ en: "Revenue gap by category", ko: "카테고리별 매출 차이" }),
-    description: (a, b) => sample({ en: `${a} minus ${b}, widest gap first`, ko: `${a} 매출에서 ${b} 매출을 뺀 값, 차이가 큰 순서` }),
+    title: sample({ en: "Cost gap by category", ko: "카테고리별 비용 차이" }),
+    description: (a, b) => sample({ en: `${a} minus ${b}, widest gap first`, ko: `${a} 비용에서 ${b} 비용을 뺀 값, 차이가 큰 순서` }),
     group: sample({ en: "Category", ko: "카테고리" }),
     placeholderRows: 6,
   },
   empty: {
-    when: "orders",
-    title: (side) => sample({ en: `${side} had no orders in this period`, ko: `이 기간에는 ${side} 주문이 없어요` }),
-    description: sample({ en: "There is nothing to compare yet. Pick another channel or a later period.", ko: "아직 비교할 숫자가 없어요. 다른 채널이나 다른 기간을 골라 보세요." }),
+    when: "tasks",
+    title: (side) => sample({ en: `${side} had no tasks in this period`, ko: `이 기간에는 ${side} 작업이 없어요` }),
+    description: sample({ en: "There is nothing to compare yet. Pick another project or a later period.", ko: "아직 비교할 숫자가 없어요. 다른 프로젝트나 다른 기간을 골라 보세요." }),
   },
 };
 
 // Sample figures. Each side's totals are the sum of its categories, so the totals, the chart and the
 // table agree.
 
-/** Days each side sold in each period: marketplaces only opened on December 1. */
+/** Active days per project. Work on the help center started on December 1. */
 const DAYS: Record<string, Record<string, number>> = {
-  "this-month": { store: 9, app: 9, marketplace: 9 },
-  "last-month": { store: 30, app: 30, marketplace: 0 },
-  "last-90-days": { store: 90, app: 90, marketplace: 9 },
+  "this-month": { web: 9, app: 9, help: 9 },
+  "last-month": { web: 30, app: 30, help: 0 },
+  "last-90-days": { web: 90, app: 90, help: 9 },
 };
 
 const CATEGORIES = [
-  { en: "Tops", ko: "상의" },
-  { en: "Outerwear", ko: "아우터" },
-  { en: "Bottoms", ko: "하의" },
-  { en: "Shoes", ko: "신발" },
-  { en: "Kitchen, dining and everyday living accessories", ko: "주방·다이닝 소품과 생활잡화" },
-  { en: "Pet supplies", ko: "반려동물 용품" },
+  { en: "Planning", ko: "기획" },
+  { en: "Design", ko: "디자인" },
+  { en: "Development", ko: "개발" },
+  { en: "Research", ko: "조사" },
+  { en: "Testing and accessibility reviews", ko: "테스트와 접근성 검토" },
+  { en: "Documentation", ko: "문서 작성" },
 ];
 
-/** Per side: revenue on an average day, average order, and how its revenue splits over the categories. */
-const SIDES: Record<string, { daily: number; order: number; shares: number[] }> = {
-  store: { daily: 3_140_000, order: 58_400, shares: [0.25, 0.29, 0.18, 0.15, 0.09, 0.04] },
-  app: { daily: 2_270_000, order: 46_900, shares: [0.33, 0.17, 0.19, 0.1, 0.13, 0.08] },
-  marketplace: { daily: 640_000, order: 39_200, shares: [0.21, 0.12, 0.14, 0.26, 0.2, 0.07] },
+/** Per side: cost on an average day, cost per task, and how its cost splits over the categories. */
+const SIDES: Record<string, { daily: number; costPerTask: number; shares: number[] }> = {
+  web: { daily: 3_140_000, costPerTask: 58_400, shares: [0.25, 0.29, 0.18, 0.15, 0.09, 0.04] },
+  app: { daily: 2_270_000, costPerTask: 46_900, shares: [0.33, 0.17, 0.19, 0.1, 0.13, 0.08] },
+  help: { daily: 640_000, costPerTask: 39_200, shares: [0.21, 0.12, 0.14, 0.26, 0.2, 0.07] },
 };
 
 const round = (n: number, to: number) => Math.round(n / to) * to;
@@ -103,31 +98,31 @@ function split(total: number, shares: number[], to: number): number[] {
 }
 
 function side(period: string, key: string, scale: number) {
-  const { daily, order, shares } = SIDES[key];
-  const revenue = round(daily * DAYS[period][key] * (1 + key.length / 50) * scale, 1000);
-  const orders = Math.round(revenue / order);
-  return { revenue, orders, byCategory: split(revenue, shares, 1000), ordersByCategory: split(orders, shares, 1) };
+  const { daily, costPerTask, shares } = SIDES[key];
+  const cost = round(daily * DAYS[period][key] * (1 + key.length / 50) * scale, 1000);
+  const tasks = Math.round(cost / costPerTask);
+  return { cost, tasks, byCategory: split(cost, shares, 1000), tasksByCategory: split(tasks, shares, 1) };
 }
 
-/** The sample figures for one choice of filters; `scale` makes a bigger store. */
+/** The sample figures for one choice of filters; `scale` makes a larger project. */
 export function sampleFigures({ period, a, b }: ComparisonFilterValues, scale = 1): ComparisonData<MeasureKey> {
   const sa = side(period, a, scale);
   const sb = side(period, b, scale);
   return {
-    a: { revenue: sa.revenue, orders: sa.orders },
-    b: { revenue: sb.revenue, orders: sb.orders },
+    a: { cost: sa.cost, tasks: sa.tasks },
+    b: { cost: sb.cost, tasks: sb.tasks },
     groups: CATEGORIES.map((c, i) => ({
       name: sample({ en: c.en, ko: c.ko }),
-      a: { revenue: sa.byCategory[i], orders: sa.ordersByCategory[i] },
-      b: { revenue: sb.byCategory[i], orders: sb.ordersByCategory[i] },
+      a: { cost: sa.byCategory[i], tasks: sa.tasksByCategory[i] },
+      b: { cost: sb.byCategory[i], tasks: sb.tasksByCategory[i] },
     })),
   };
 }
 
-/** For the stories: filters that show the page's edge cases, and how much bigger the big store is. */
+/** For the stories: filters that show the page's edge cases, and how much bigger the big project is. */
 export const samples = {
-  /** One side sold nothing in the period: marketplaces in November. */
-  oneSideEmpty: { period: "last-month", a: "store", b: "marketplace" },
-  /** A much bigger store over 90 days: totals in the billions of won. */
-  bigNumbers: { filters: { period: "last-90-days", a: "store", b: "app" }, scale: 4.4 },
+  /** The help center had no activity in November. */
+  oneSideEmpty: { period: "last-month", a: "web", b: "help" },
+  /** A much larger project over 90 days: totals in the billions of won. */
+  bigNumbers: { filters: { period: "last-90-days", a: "web", b: "app" }, scale: 4.4 },
 } satisfies Record<string, ComparisonFilterValues | { filters: ComparisonFilterValues; scale: number }>;

@@ -56,7 +56,7 @@ export const PeriodChangePending = {
 };
 
 /** The chart's own switch changes only the chart: the second measure by day instead of the first. */
-export const ChartShowsOrders = {
+export const ChartShowsSignups = {
   render: () => <DashboardOverviewPage source={answersNow} content={content} />,
   flow: () => [{ click: { role: "button", name: content.series[1].label } }],
 };
@@ -76,7 +76,7 @@ export const RetryAfterFailure = {
 };
 
 /** A segment with nothing in the period: the headline numbers say so, and the page offers every segment. */
-export const NoOrders = {
+export const NoSignups = {
   render: () => <DashboardOverviewPage source={answersNow} content={content} initialFilters={samples.noData} />,
 };
 
