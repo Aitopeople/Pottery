@@ -9,8 +9,8 @@ export default {
 
 export const Default = {
   render: () => (
-    <Tooltip content={sample({ en: "Print shipping label", ko: "송장 출력" })}>
-      <Button variant="ghost" size="sm" aria-label={sample({ en: "Print shipping label", ko: "송장 출력" })}>
+    <Tooltip content={sample({ en: "Print", ko: "인쇄" })}>
+      <Button variant="ghost" size="sm" aria-label={sample({ en: "Print", ko: "인쇄" })}>
         🖨
       </Button>
     </Tooltip>
@@ -19,8 +19,8 @@ export const Default = {
 
 export const FocusVisible = {
   render: () => (
-    <Tooltip content={sample({ en: "Refresh orders", ko: "주문 새로고침" })}>
-      <Button variant="ghost" size="sm" aria-label={sample({ en: "Refresh orders", ko: "주문 새로고침" })} autoFocus>
+    <Tooltip content={sample({ en: "Refresh", ko: "새로고침" })}>
+      <Button variant="ghost" size="sm" aria-label={sample({ en: "Refresh", ko: "새로고침" })} autoFocus>
         ↻
       </Button>
     </Tooltip>

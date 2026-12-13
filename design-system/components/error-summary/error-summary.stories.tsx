@@ -10,13 +10,13 @@ export default { title: "Forms/Error summary", component: ErrorSummary };
 const title = () => sample({ en: "There is a problem", ko: "입력한 내용을 확인해 주세요" });
 
 const fields = () => [
-  { id: "product-name", label: sample({ en: "Product name", ko: "상품명" }), message: sample({ en: "Enter a product name", ko: "상품명을 입력해 주세요" }) },
-  { id: "product-price", label: sample({ en: "Price", ko: "판매가" }), message: sample({ en: "Enter a price of 100 or more", ko: "판매가를 100원 이상으로 입력해 주세요" }) },
-  { id: "product-stock", label: sample({ en: "Stock", ko: "재고 수량" }), message: sample({ en: "Enter how many are in stock, 0 or more", ko: "재고 수량을 0개 이상으로 입력해 주세요" }) },
+  { id: "event-title", label: sample({ en: "Event title", ko: "일정 제목" }), message: sample({ en: "Enter an event title", ko: "일정 제목을 입력해 주세요" }) },
+  { id: "event-location", label: sample({ en: "Location", ko: "장소" }), message: sample({ en: "Enter a location", ko: "장소를 입력해 주세요" }) },
+  { id: "event-host", label: sample({ en: "Organizer", ko: "주최자" }), message: sample({ en: "Enter the organizer's name", ko: "주최자 이름을 입력해 주세요" }) },
 ];
 
-/** A product form whose Save checks every field: the summary above, the same message next to each field. */
-function ProductForm({ submitted = false }: { submitted?: boolean }) {
+/** An event form whose Save checks every field: the summary above, the same message next to each field. */
+function EventForm({ submitted = false }: { submitted?: boolean }) {
   const [values, setValues] = React.useState<Record<string, string>>({});
   const [submits, setSubmits] = React.useState(submitted ? 1 : 0);
   const list = fields();
@@ -42,7 +42,7 @@ function ProductForm({ submitted = false }: { submitted?: boolean }) {
         );
       })}
       <Button type="submit" className="self-start">
-        {sample({ en: "Save product", ko: "상품 저장" })}
+        {sample({ en: "Save event", ko: "일정 저장" })}
       </Button>
     </form>
   );
@@ -50,14 +50,14 @@ function ProductForm({ submitted = false }: { submitted?: boolean }) {
 
 /** Three fields failed on submit: the summary is above the form and has focus; each message links to its field. */
 export const Default = {
-  render: () => <ProductForm submitted />,
+  render: () => <EventForm submitted />,
 };
 
 /** One error: the same heading and a list of one, so the summary always reads the same way. */
 export const SingleError = {
   render: () => (
     <div className="max-w-[32rem]">
-      <ErrorSummary title={title()} errors={[{ id: "product-name", message: sample({ en: "Enter a product name", ko: "상품명을 입력해 주세요" }) }]} />
+      <ErrorSummary title={title()} errors={[{ id: "event-title", message: sample({ en: "Enter an event title", ko: "일정 제목을 입력해 주세요" }) }]} />
     </div>
   ),
 };
@@ -70,13 +70,13 @@ export const LongMessages = {
         title={title()}
         errors={[
           {
-            id: "product-description",
+            id: "event-description",
             message: sample({
-              en: "Enter a description of 20 characters or more, saying what the product is made of and how to look after it",
-              ko: "상품설명을소재와관리방법을포함해20자이상으로입력해주세요그래야구매자가상품을이해할수있어요",
+              en: "Describe the event in at least 20 characters, including what to bring and where to meet",
+              ko: "참가자가미리준비할물품과모일장소를포함해일정설명을20자이상입력해주세요",
             }),
           },
-          { id: "product-price", message: sample({ en: "Enter a price of 100 or more", ko: "판매가를 100원 이상으로 입력해 주세요" }) },
+          { id: "event-location", message: sample({ en: "Enter a location", ko: "장소를 입력해 주세요" }) },
         ]}
       />
     </div>
@@ -85,15 +85,15 @@ export const LongMessages = {
 
 /** Saving an empty form: the summary appears above it and takes focus. */
 export const AfterSubmit = {
-  render: () => <ProductForm />,
+  render: () => <EventForm />,
   flow: () => [
-    { click: { role: "button", name: sample({ en: "Save product", ko: "상품 저장" }) } },
-    { waitFor: { role: "link", name: sample({ en: "Enter a product name", ko: "상품명을 입력해 주세요" }) } },
+    { click: { role: "button", name: sample({ en: "Save event", ko: "일정 저장" }) } },
+    { waitFor: { role: "link", name: sample({ en: "Enter an event title", ko: "일정 제목을 입력해 주세요" }) } },
   ],
 };
 
 /** Following a message's link puts focus in its field, with the field's label in view. */
 export const FieldFocused = {
-  render: () => <ProductForm submitted />,
-  flow: () => [{ click: { role: "link", name: sample({ en: "Enter a price of 100 or more", ko: "판매가를 100원 이상으로 입력해 주세요" }) } }],
+  render: () => <EventForm submitted />,
+  flow: () => [{ click: { role: "link", name: sample({ en: "Enter a location", ko: "장소를 입력해 주세요" }) } }],
 };

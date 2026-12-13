@@ -32,11 +32,11 @@ describe("Table alignment", () => {
   });
 });
 
-describe("Table expandable order rows", () => {
+describe("Table expandable project rows", () => {
   it("opens with Enter, spans the selection column too, and closes with Space", async () => {
     const user = userEvent.setup();
     render(Expandable.render());
-    const trigger = screen.getByRole("button", { name: "Show items ORD-0012", expanded: false });
+    const trigger = screen.getByRole("button", { name: "Show items Website", expanded: false });
     const details = document.getElementById(trigger.getAttribute("aria-controls")!)!;
     expect(details.hidden).toBe(true);
     trigger.focus();
@@ -46,21 +46,21 @@ describe("Table expandable order rows", () => {
     expect(details.hidden).toBe(false);
     expect(details.previousElementSibling).toBe(trigger.closest("tr"));
     expect(within(details).getByRole("cell").getAttribute("colspan")).toBe(String(screen.getAllByRole("columnheader").length));
-    const items = within(details).getByRole("list", { name: "Items in ORD-0012" });
-    expect(within(items).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Notebook₩18,000", "Pen set₩30,000"]);
+    const items = within(details).getByRole("list", { name: "Items in Website" });
+    expect(within(items).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Research₩18,000", "Design₩30,000"]);
     expect(screen.getByRole("cell", { name: "₩48,000" })).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "Select ORD-0012", checked: false })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Select Website", checked: false })).toBeTruthy();
     await user.keyboard(" ");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(details.hidden).toBe(true);
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Select ORD-0013" }));
+    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Select Mobile app" }));
   });
 
   it.each(["{Escape}", "{Enter}"])("returns focus from the detail row with %s", async (key) => {
     const user = userEvent.setup();
     render(Expanded.render());
-    const trigger = screen.getByRole("button", { name: "Hide items ORD-0012", expanded: true });
+    const trigger = screen.getByRole("button", { name: "Hide items Website", expanded: true });
     trigger.focus();
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Hide items" }));
@@ -70,37 +70,37 @@ describe("Table expandable order rows", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it("sorts by value without moving selection or expansion to a different order", async () => {
+  it("sorts by value without moving selection or expansion to a different project", async () => {
     const user = userEvent.setup();
     render(Expanded.render());
-    await user.click(screen.getByRole("checkbox", { name: "Select ORD-0013" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Mobile app" }));
     const sort = screen.getByRole("button", { name: "Total" });
-    for (const [direction, first] of [["descending", "ORD-0013"], ["ascending", "ORD-0014"], ["none", "ORD-0012"]]) {
+    for (const [direction, first] of [["descending", "Mobile app"], ["ascending", "Guide"], ["none", "Website"]]) {
       await user.click(sort);
       expect(sort.closest("th")?.getAttribute("aria-sort")).toBe(direction);
       expect(screen.getAllByRole("rowheader")[0].textContent).toContain(first);
       const trigger = screen.getByRole("button", { expanded: true });
-      expect(trigger.closest("tr")?.nextElementSibling).toBe(screen.getByRole("list", { name: "Items in ORD-0012" }).closest("tr"));
-      const selected = screen.getByRole("checkbox", { name: "Select ORD-0013", checked: true });
+      expect(trigger.closest("tr")?.nextElementSibling).toBe(screen.getByRole("list", { name: "Items in Website" }).closest("tr"));
+      const selected = screen.getByRole("checkbox", { name: "Select Mobile app", checked: true });
       expect(selected.closest("tr")?.hasAttribute("data-selected")).toBe(true);
       expect(trigger.closest("tr")?.hasAttribute("data-selected")).toBe(false);
     }
   });
 
-  it("drops hidden orders' state when filtering and keeps the visible order open", async () => {
+  it("drops hidden projects' state when filtering and keeps the visible project open", async () => {
     const user = userEvent.setup();
     render(Expanded.render());
-    await user.click(screen.getByRole("button", { name: "Show items ORD-0013" }));
-    await user.click(screen.getByRole("checkbox", { name: "Select ORD-0013" }));
+    await user.click(screen.getByRole("button", { name: "Show items Mobile app" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Mobile app" }));
     expect(screen.getAllByRole("list")).toHaveLength(2);
     const filter = screen.getByRole("checkbox", { name: "Multiple items only" });
     await user.click(filter);
     expect(document.activeElement).toBe(filter);
     expect(screen.getAllByRole("rowheader")).toHaveLength(1);
     await user.click(filter);
-    expect(screen.getByRole("button", { name: "Show items ORD-0013", expanded: false })).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "Select ORD-0013", checked: false })).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Items in ORD-0012" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show items Mobile app", expanded: false })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Select Mobile app", checked: false })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Items in Website" })).toBeTruthy();
   });
 });
 

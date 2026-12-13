@@ -1,5 +1,4 @@
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
-import { formatMoney } from "@/lib/format";
 import { sample } from "@/lib/sample";
 
 export default { title: "Data display/Timeline", component: Timeline };
@@ -9,17 +8,17 @@ const labels = () => sample({ en: undefined, ko: { empty: "아직 기록이 없�
 const at = (day: number, hour: number, minute: number) => new Date(2026, 11, day, hour, minute);
 
 const events = () => [
-  <TimelineItem key="grade" time={at(8, 14, 20)} actor={sample({ en: "Alex Kim (support)", ko: "박지훈 (고객지원)" })}>
-    {sample({ en: "Changed the plan from Free to Pro", ko: "등급을 일반에서 VIP로 바꿨어요" })}
+  <TimelineItem key="photo" time={at(8, 14, 20)} actor={sample({ en: "Alex Kim", ko: "박지훈" })}>
+    {sample({ en: "Added a profile photo", ko: "프로필 사진을 추가했어요" })}
   </TimelineItem>,
   <TimelineItem key="phone" time={at(8, 9, 5)} actor={sample({ en: "Jordan Lee", ko: "김서연" })}>
     {sample({ en: "Updated the phone number", ko: "휴대폰 번호를 바꿨어요" })}
   </TimelineItem>,
-  <TimelineItem key="order" time={at(6, 21, 41)} actor={sample({ en: "Jordan Lee", ko: "김서연" })}>
-    {sample({ en: "Placed order #20261206-0142", ko: "주문 20261206-0142를 결제했어요" })}
+  <TimelineItem key="signup" time={at(6, 21, 41)} actor={sample({ en: "Jordan Lee", ko: "김서연" })}>
+    {sample({ en: "Verified the email address", ko: "이메일 주소를 인증했어요" })}
   </TimelineItem>,
-  <TimelineItem key="dormant" time={at(1, 3, 0)} actor={sample({ en: "System", ko: "시스템" })}>
-    {sample({ en: "Woke the account from dormant after a sign-in", ko: "로그인해서 휴면 상태를 풀었어요" })}
+  <TimelineItem key="created" time={at(1, 3, 0)} actor={sample({ en: "System", ko: "시스템" })}>
+    {sample({ en: "Created the account", ko: "계정을 만들었어요" })}
   </TimelineItem>,
 ];
 
@@ -45,8 +44,8 @@ export const SortedByTime = {
 export const NoActor = {
   render: () => (
     <Timeline label={label()} labels={labels()}>
-      <TimelineItem time={at(9, 0, 0)}>{sample({ en: "Sent the yearly renewal reminder", ko: "연간 갱신 안내를 보냈어요" })}</TimelineItem>
-      <TimelineItem time={at(2, 0, 0)}>{sample({ en: `Charged the yearly plan: ${formatMoney(99000, { locale: "en" })}`, ko: `연간 요금 ${formatMoney(99000, { locale: "ko" })}을 결제했어요` })}</TimelineItem>
+      <TimelineItem time={at(9, 0, 0)}>{sample({ en: "Backed up settings", ko: "설정을 백업했어요" })}</TimelineItem>
+      <TimelineItem time={at(2, 0, 0)}>{sample({ en: "Synced profile information", ko: "프로필 정보를 동기화했어요" })}</TimelineItem>
     </Timeline>
   ),
 };
@@ -58,12 +57,12 @@ export const LongContent = {
       <Timeline label={label()} labels={labels()}>
         <TimelineItem time={at(8, 14, 20)} actor={sample({ en: "Maximilian Featherstonehaugh-Montgomery (operations)", ko: "남궁프란체스카마리아알렉산드라 (운영팀)" })}>
           {sample({
-            en: `Refunded ${formatMoney(1234567890, { locale: "en" })} to the original card after the customer reported that the parcel arrived damaged and sent photos`,
-            ko: `고객이파손된택배사진을보내서원래결제한카드로${formatMoney(1234567890, { locale: "ko" })}을환불했어요`,
+            en: "Updated the email address for account notifications and sent a verification link to the new address",
+            ko: "계정 알림을 받을 이메일 주소를 변경하고 새 주소로 인증 링크를 보냈어요",
           })}
         </TimelineItem>
         <TimelineItem time={at(7, 10, 0)} actor={sample({ en: "System", ko: "시스템" })}>
-          {sample({ en: "Opened a return request", ko: "반품 요청을 열었어요" })}
+          {sample({ en: "Requested email verification", ko: "이메일 인증을 요청했어요" })}
         </TimelineItem>
       </Timeline>
     </div>

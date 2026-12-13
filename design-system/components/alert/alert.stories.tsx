@@ -11,12 +11,12 @@ export const Tones = {
   render: () => (
     <div className="flex max-w-[32rem] flex-col gap-sm">
       <Alert tone="info">
-        <AlertTitle>{sample({ en: "Carrier maintenance", ko: "배송사 점검" })}</AlertTitle>
-        <AlertDescription>{sample({ en: "Tracking lookups may be slow for 1 hour starting at 10 PM today.", ko: "오늘 22시부터 1시간 동안 송장 조회가 늦어질 수 있다." })}</AlertDescription>
+        <AlertTitle>{sample({ en: "Scheduled maintenance", ko: "서비스 점검 안내" })}</AlertTitle>
+        <AlertDescription>{sample({ en: "Search may be slow from 10 to 11 PM today.", ko: "오늘 밤 10시부터 11시까지 검색이 느려질 수 있어요." })}</AlertDescription>
       </Alert>
       <Alert tone="danger">
-        <AlertTitle>{sample({ en: "3 payment authorizations failed", ko: "결제 승인 실패 3건" })}</AlertTitle>
-        <AlertDescription>{sample({ en: "The card issuer didn't respond. Retry these payments.", ko: "카드사 응답이 없어 재시도가 필요하다." })}</AlertDescription>
+        <AlertTitle>{sample({ en: "Couldn't save changes", ko: "저장 실패" })}</AlertTitle>
+        <AlertDescription>{sample({ en: "Check your connection and try again.", ko: "인터넷 연결을 확인하고 다시 시도해 주세요." })}</AlertDescription>
       </Alert>
     </div>
   ),
@@ -25,8 +25,8 @@ export const Tones = {
 export const Success = {
   render: () => (
     <Alert tone="success" className="max-w-[32rem]">
-      <AlertTitle>{sample({ en: "Settlement paid", ko: "정산 완료" })}</AlertTitle>
-      <AlertDescription>{sample({ en: "Your settlement of $4,218.00 for the first week of December has been paid.", ko: "12월 1주 차 정산금 4,218,000원이 지급되었다." })}</AlertDescription>
+      <AlertTitle>{sample({ en: "Upload complete", ko: "업로드 완료" })}</AlertTitle>
+      <AlertDescription>{sample({ en: "Three files were added to the shared folder.", ko: "공유 폴더에 파일 3개를 추가했어요." })}</AlertDescription>
     </Alert>
   ),
 };
@@ -34,8 +34,8 @@ export const Success = {
 export const Warning = {
   render: () => (
     <Alert tone="warning" className="max-w-[32rem]">
-      <AlertTitle>{sample({ en: "5 items low on stock", ko: "재고 부족 5건" })}</AlertTitle>
-      <AlertDescription>{sample({ en: "Check stock again before shipping.", ko: "출고 전에 재고를 다시 확인해야 한다." })}</AlertDescription>
+      <AlertTitle>{sample({ en: "Storage almost full", ko: "저장 공간 부족" })}</AlertTitle>
+      <AlertDescription>{sample({ en: "You have 100 MB left. Delete unused files to free up space.", ko: "100MB 남았어요. 쓰지 않는 파일을 삭제해 주세요." })}</AlertDescription>
     </Alert>
   ),
 };

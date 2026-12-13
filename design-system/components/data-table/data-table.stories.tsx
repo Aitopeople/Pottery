@@ -1,40 +1,38 @@
 import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/ui/data-table";
-import { formatDateTime, formatMoney } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { sample } from "@/lib/sample";
 
-interface Order {
+interface Task {
   id: string;
-  customer: string;
-  status: "paid" | "shipping" | "canceled";
+  assignee: string;
+  status: "done" | "active" | "blocked";
   total: number;
 }
 
-const rows: Order[] = [
-  { id: "ORD-0012", customer: sample({ en: "Olivia Park", ko: "김하늘" }), status: "paid", total: 48000 },
-  { id: "ORD-0013", customer: sample({ en: "Noah Kim", ko: "이도윤" }), status: "shipping", total: 125500 },
-  { id: "ORD-0014", customer: sample({ en: "Emma Lee", ko: "박서연" }), status: "canceled", total: 9900 },
+const rows: Task[] = [
+  { id: "TASK-0012", assignee: sample({ en: "Olivia Park", ko: "김하늘" }), status: "done", total: 12 },
+  { id: "TASK-0013", assignee: sample({ en: "Noah Kim", ko: "이도윤" }), status: "active", total: 25 },
+  { id: "TASK-0014", assignee: sample({ en: "Emma Lee", ko: "박서연" }), status: "blocked", total: 6 },
 ];
 
-const won = (n: number) => sample({ en: `₩${n.toLocaleString("en-US")}`, ko: `${n.toLocaleString("ko-KR")}원` });
-
-const columns: DataTableColumn<Order>[] = [
-  { key: "id", header: sample({ en: "Order", ko: "주문번호" }), cell: (o: Order) => o.id },
-  { key: "customer", header: sample({ en: "Customer", ko: "고객" }), cell: (o: Order) => o.customer },
+const columns: DataTableColumn<Task>[] = [
+  { key: "id", header: sample({ en: "Task", ko: "작업 번호" }), cell: (task: Task) => task.id },
+  { key: "assignee", header: sample({ en: "Assignee", ko: "담당자" }), cell: (task: Task) => task.assignee },
   {
     key: "status",
     header: sample({ en: "Status", ko: "상태" }),
-    cell: (o: Order) =>
-      o.status === "canceled" ? (
-        <Badge tone="danger">{sample({ en: "Canceled", ko: "취소" })}</Badge>
-      ) : o.status === "shipping" ? (
-        <Badge tone="info">{sample({ en: "Shipping", ko: "배송 중" })}</Badge>
+    cell: (task: Task) =>
+      task.status === "blocked" ? (
+        <Badge tone="danger">{sample({ en: "Blocked", ko: "진행 불가" })}</Badge>
+      ) : task.status === "active" ? (
+        <Badge tone="info">{sample({ en: "In progress", ko: "진행 중" })}</Badge>
       ) : (
-        <Badge tone="success">{sample({ en: "Paid", ko: "결제 완료" })}</Badge>
+        <Badge tone="success">{sample({ en: "Done", ko: "완료" })}</Badge>
       ),
   },
-  { key: "total", header: sample({ en: "Total", ko: "결제 금액" }), align: "right", cell: (o: Order) => won(o.total) },
+  { key: "total", header: sample({ en: "Total hours", ko: "총 작업 시간" }), align: "right", cell: (task: Task) => task.total },
 ];
 
 export default {
@@ -43,51 +41,51 @@ export default {
   args: {
     columns,
     rows,
-    getRowId: (o: Order) => o.id,
-    "aria-label": sample({ en: "Orders", ko: "주문 목록" }),
+    getRowId: (task: Task) => task.id,
+    "aria-label": sample({ en: "Tasks", ko: "작업 목록" }),
     labels: sample({ en: undefined, ko: { selectAll: "전체 선택", selectRow: (id: string) => `${id} 선택` } }),
   },
 };
 
 export const Default = {};
-export const Selectable = { args: { selectable: true, selected: ["ORD-0013"] } };
-export const Empty = { args: { rows: [], empty: sample({ en: "No orders match these filters", ko: "조건에 맞는 주문이 없습니다" }) } };
-export const AllSelected = { args: { selectable: true, selected: ["ORD-0012", "ORD-0013", "ORD-0014"] } };
+export const Selectable = { args: { selectable: true, selected: ["TASK-0013"] } };
+export const Empty = { args: { rows: [], empty: sample({ en: "No tasks match these filters", ko: "조건에 맞는 작업이 없어요" }) } };
+export const AllSelected = { args: { selectable: true, selected: ["TASK-0012", "TASK-0013", "TASK-0014"] } };
 
-/* Sorting and loading. The rows below are a wider sample: the same orders with when they were placed. */
+/* The sortable examples include the last update time for each task. */
 
-interface PlacedOrder extends Order {
-  orderedAt: Date;
+interface UpdatedTask extends Task {
+  updatedAt: Date;
 }
 
-const placed: PlacedOrder[] = [
-  { ...rows[0], orderedAt: new Date(2026, 11, 7, 9, 12) },
-  { ...rows[1], orderedAt: new Date(2026, 11, 8, 14, 3) },
-  { ...rows[2], orderedAt: new Date(2026, 11, 6, 21, 40) },
-  { id: "ORD-0015", customer: sample({ en: "Liam Choi", ko: "최지우" }), status: "paid", total: 1234500, orderedAt: new Date(2026, 11, 8, 8, 55) },
+const updated: UpdatedTask[] = [
+  { ...rows[0], updatedAt: new Date(2026, 11, 7, 9, 12) },
+  { ...rows[1], updatedAt: new Date(2026, 11, 8, 14, 3) },
+  { ...rows[2], updatedAt: new Date(2026, 11, 6, 21, 40) },
+  { id: "TASK-0015", assignee: sample({ en: "Liam Choi", ko: "최지우" }), status: "done", total: 108, updatedAt: new Date(2026, 11, 8, 8, 55) },
 ];
 
-const sortableColumns: DataTableColumn<PlacedOrder>[] = [
+const sortableColumns: DataTableColumn<UpdatedTask>[] = [
   { ...columns[0], sortable: true },
-  { key: "orderedAt", header: sample({ en: "Ordered", ko: "주문일시" }), cell: (o) => formatDateTime(o.orderedAt), sortable: true, sortFirst: "desc" },
+  { key: "updatedAt", header: sample({ en: "Updated", ko: "수정 일시" }), cell: (task) => formatDateTime(task.updatedAt), sortable: true, sortFirst: "desc" },
   { ...columns[1], sortable: true },
   columns[2],
-  { key: "total", header: sample({ en: "Total", ko: "결제 금액" }), align: "right", cell: (o) => formatMoney(o.total), sortable: true, sortFirst: "desc" },
+  { ...columns[3], sortable: true, sortFirst: "desc" },
 ];
 
-const sortArgs = { columns: sortableColumns, rows: placed, getRowId: (o: PlacedOrder) => o.id };
+const sortArgs = { columns: sortableColumns, rows: updated, getRowId: (task: UpdatedTask) => task.id };
 const loadingLabels = () => sample({ en: undefined, ko: { selectAll: "전체 선택", selectRow: (id: string) => `${id} 선택`, loading: "행을 불러오는 중" } });
 
-/** Client mode: the table sorts the rows it has. Each sortable header is a button; the first press on Ordered and Total sorts newest and largest first. */
+/** Client mode: the first press on Updated or Total hours sorts newest or largest first. */
 export const Sortable = { args: sortArgs };
 
-/** Sorted by when the order was placed, newest first: the header says so with an arrow and `aria-sort`. */
-export const Sorted = { args: { ...sortArgs, defaultSort: { key: "orderedAt", direction: "desc" } } };
+/** Most recently updated first, indicated by the arrow and `aria-sort`. */
+export const Sorted = { args: { ...sortArgs, defaultSort: { key: "updatedAt", direction: "desc" } } };
 
-/** Pressing Total sorts the largest order first. */
+/** Pressing Total hours shows the task with the most hours first. */
 export const SortByTotal = {
   args: sortArgs,
-  flow: () => [{ click: { role: "button", name: sample({ en: "Total", ko: "결제 금액" }) } }],
+  flow: () => [{ click: { role: "button", name: sample({ en: "Total hours", ko: "총 작업 시간" }) } }],
 };
 
 /**
@@ -100,15 +98,15 @@ export const Loading = { args: { ...sortArgs, selectable: true, loading: true, l
 export const LoadingFirstPage = { args: { ...sortArgs, rows: [], loading: true, labels: loadingLabels() } };
 
 /** A stand-in for a server: answers a sort after a moment, with the rows sorted on its side. */
-function sortOnServer(sort: DataTableSort | null): Promise<PlacedOrder[]> {
-  const key = sort?.key as keyof PlacedOrder | undefined;
-  const sorted = !sort || !key ? placed : [...placed].sort((a, b) => (a[key]! < b[key]! ? -1 : a[key]! > b[key]! ? 1 : 0) * (sort.direction === "asc" ? 1 : -1));
+function sortOnServer(sort: DataTableSort | null): Promise<UpdatedTask[]> {
+  const key = sort?.key as keyof UpdatedTask | undefined;
+  const sorted = !sort || !key ? updated : [...updated].sort((a, b) => (a[key]! < b[key]! ? -1 : a[key]! > b[key]! ? 1 : 0) * (sort.direction === "asc" ? 1 : -1));
   return new Promise((resolve) => setTimeout(() => resolve(sorted), 600));
 }
 
 function ServerTable() {
-  const [sort, setSort] = React.useState<DataTableSort | null>({ key: "orderedAt", direction: "desc" });
-  const [shown, setShown] = React.useState<PlacedOrder[]>(() => [...placed].sort((a, b) => b.orderedAt.getTime() - a.orderedAt.getTime()));
+  const [sort, setSort] = React.useState<DataTableSort | null>({ key: "updatedAt", direction: "desc" });
+  const [shown, setShown] = React.useState<UpdatedTask[]>(() => [...updated].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()));
   const [loading, setLoading] = React.useState(false);
   const change = (next: DataTableSort | null) => {
     setSort(next);
@@ -120,10 +118,10 @@ function ServerTable() {
   };
   return (
     <DataTable
-      aria-label={sample({ en: "Orders", ko: "주문 목록" })}
+      aria-label={sample({ en: "Tasks", ko: "작업 목록" })}
       columns={sortableColumns}
       rows={shown}
-      getRowId={(o) => o.id}
+      getRowId={(task) => task.id}
       sort={sort}
       onSortChange={change}
       loading={loading}
@@ -132,11 +130,11 @@ function ServerTable() {
   );
 }
 
-/** Server mode: `sort` is controlled and the rows arrive sorted. Pressing a header asks for the new order and shows skeleton rows meanwhile. */
+/** Server mode: `sort` is controlled and the rows arrive sorted. Pressing a header requests the new sort and shows skeleton rows meanwhile. */
 export const Server = { render: () => <ServerTable /> };
 
-/** Right after asking the server for another order: the header already shows the new sort, the rows are loading. */
+/** The header shows the new sort while the server loads the rows. */
 export const ServerSortPending = {
   render: () => <ServerTable />,
-  flow: () => [{ click: { role: "button", name: sample({ en: "Total", ko: "결제 금액" }) } }],
+  flow: () => [{ click: { role: "button", name: sample({ en: "Total hours", ko: "총 작업 시간" }) } }],
 };

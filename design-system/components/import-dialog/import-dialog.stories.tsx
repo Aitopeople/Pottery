@@ -60,8 +60,8 @@ const labels = () => sample({ en: importDialogLabels, ko });
 const accept = ".xlsx,.csv";
 const file = () =>
   new File(
-    ["request,type\n"],
-    sample({ en: "return-requests.xlsx", ko: "반품요청_일괄등록.xlsx" }),
+    ["name,email\n"],
+    sample({ en: "contacts.xlsx", ko: "연락처.xlsx" }),
   );
 const noop = () => {};
 

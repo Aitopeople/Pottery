@@ -10,9 +10,9 @@ export default {
 export const Default = {
   render: () => (
     <Fieldset className="max-w-[28rem]">
-      <FieldsetLegend>{sample({ en: "Shipping address", ko: "배송지" })}</FieldsetLegend>
+      <FieldsetLegend>{sample({ en: "Office details", ko: "사무실 정보" })}</FieldsetLegend>
       <Field>
-        <FieldLabel>{sample({ en: "Recipient", ko: "받는 분" })}</FieldLabel>
+        <FieldLabel>{sample({ en: "Contact person", ko: "담당자" })}</FieldLabel>
         <FieldControl placeholder={sample({ en: "Name", ko: "이름" })} />
       </Field>
       <Field>
@@ -26,9 +26,9 @@ export const Default = {
 export const Disabled = {
   render: () => (
     <Fieldset disabled className="max-w-[28rem]">
-      <FieldsetLegend>{sample({ en: "Return pickup address", ko: "반품 회수지" })}</FieldsetLegend>
+      <FieldsetLegend>{sample({ en: "Office details", ko: "사무실 정보" })}</FieldsetLegend>
       <Field>
-        <FieldLabel>{sample({ en: "Recipient", ko: "받는 분" })}</FieldLabel>
+        <FieldLabel>{sample({ en: "Contact person", ko: "담당자" })}</FieldLabel>
         <FieldControl defaultValue={sample({ en: "Jordan Kim", ko: "김도예" })} />
       </Field>
       <Field>

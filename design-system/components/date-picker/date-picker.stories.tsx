@@ -7,7 +7,7 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Forms/Date Picker",
   component: DatePicker,
-  args: { locale: sample({ en: undefined, ko }), placeholder: sample({ en: "Ship date", ko: "출고일" }), "aria-label": sample({ en: "Ship date", ko: "출고일" }), className: "max-w-[14rem]" },
+  args: { locale: sample({ en: undefined, ko }), placeholder: sample({ en: "Due date", ko: "마감일" }), "aria-label": sample({ en: "Due date", ko: "마감일" }), className: "max-w-[14rem]" },
 };
 
 export const Default = {};
@@ -21,7 +21,7 @@ export const Invalid = {
   render: (args: React.ComponentProps<typeof DatePicker>) => (
     <Field invalid className="max-w-[14rem]">
       <DatePicker {...args} invalid />
-      <FieldError match>{sample({ en: "Choose a ship date", ko: "출고일을 고른다" })}</FieldError>
+      <FieldError match>{sample({ en: "Choose a due date", ko: "마감일을 선택해 주세요" })}</FieldError>
     </Field>
   ),
 };

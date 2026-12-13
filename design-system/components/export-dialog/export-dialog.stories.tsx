@@ -30,7 +30,7 @@ const ko: Partial<ExportDialogLabels> = {
   sensitiveDescription:
     "파일에 개인정보가 들어가요. 내보낼 때마다 사유와 함께 기록돼요.",
   reason: "내보내는 사유",
-  reasonPlaceholder: "예: 택배사에 반품 회수 목록 전달",
+  reasonPlaceholder: "예: 워크숍 출석부 작성",
   reasonRequired: "이 데이터를 내보내는 사유를 입력해 주세요.",
   password: "파일 비밀번호",
   passwordRule: "영문과 숫자를 섞어 8자 이상",
@@ -55,9 +55,9 @@ const ko: Partial<ExportDialogLabels> = {
   close: "닫기",
 };
 // English goes through sample() too, so lang:pseudo rewrites the built-in text the way it rewrites flow names.
-const labels = () => sample({ en: exportDialogLabels, ko });
+const labels = () => sample({ en: { ...exportDialogLabels, reasonPlaceholder: "For example, preparing a workshop attendance list" }, ko });
 
-// Return and exchange requests, as on the queue page.
+// Workshop registrations.
 const scopes = [
   { value: "page", count: 20 },
   { value: "filtered", count: 1284 },
@@ -65,16 +65,16 @@ const scopes = [
 ];
 const columns = (): ExportColumn[] => [
   {
-    key: "requestNo",
-    label: sample({ en: "Request number", ko: "요청 번호" }),
+    key: "registrationNo",
+    label: sample({ en: "Registration ID", ko: "신청 번호" }),
   },
-  { key: "requestedAt", label: sample({ en: "Requested", ko: "요청일" }) },
-  { key: "type", label: sample({ en: "Return or exchange", ko: "반품·교환" }) },
-  { key: "reason", label: sample({ en: "Reason", ko: "사유" }) },
+  { key: "registeredAt", label: sample({ en: "Registration date", ko: "신청일" }) },
+  { key: "workshop", label: sample({ en: "Workshop", ko: "워크숍" }) },
+  { key: "session", label: sample({ en: "Session", ko: "회차" }) },
   { key: "status", label: sample({ en: "Status", ko: "상태" }) },
   {
-    key: "customer",
-    label: sample({ en: "Customer name", ko: "주문자 이름" }),
+    key: "participant",
+    label: sample({ en: "Participant name", ko: "참가자 이름" }),
     personal: true,
   },
   {
@@ -83,8 +83,8 @@ const columns = (): ExportColumn[] => [
     personal: true,
   },
   {
-    key: "address",
-    label: sample({ en: "Pickup address", ko: "회수지 주소" }),
+    key: "email",
+    label: sample({ en: "Email address", ko: "이메일 주소" }),
     personal: true,
     defaultSelected: false,
   },
@@ -282,21 +282,21 @@ export const Done = {
       fill: {
         label: sample({ en: "Why you're exporting", ko: "내보내는 사유" }),
         value: sample({
-          en: "Pickup list for the courier",
-          ko: "택배사 회수 목록 전달",
+          en: "Workshop attendance list",
+          ko: "워크숍 출석부 작성",
         }),
       },
     },
     {
       fill: {
         label: sample({ en: "File password", ko: "파일 비밀번호" }),
-        value: "returns2026",
+        value: "workshop2026",
       },
     },
     {
       fill: {
         label: sample({ en: "Confirm password", ko: "비밀번호 확인" }),
-        value: "returns2026",
+        value: "workshop2026",
       },
     },
     { click: { role: "button", name: submit("3") } },

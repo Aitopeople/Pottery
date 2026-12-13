@@ -78,7 +78,7 @@ function Demo({ initial = blank, onSearch = finds, ...props }: { initial?: Addre
   const [value, setValue] = React.useState(initial);
   return (
     <div className="max-w-[32rem]">
-      <AddressField id="shipping-address" value={value} onChange={setValue} onSearch={onSearch} labels={labels()} {...props} />
+      <AddressField id="office-address" value={value} onChange={setValue} onSearch={onSearch} labels={labels()} {...props} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { sample } from "@/lib/sample";
 
 export default { title: "Data display/Description list", component: DescriptionList };
@@ -12,9 +12,9 @@ const member = () => (
     <DescriptionItem term={sample({ en: "Name", ko: "이름" })}>{sample({ en: "Jordan Lee", ko: "김서연" })}</DescriptionItem>
     <DescriptionItem term={sample({ en: "Member ID", ko: "회원 번호" })}>M-2024-031487</DescriptionItem>
     <DescriptionItem term={sample({ en: "Email", ko: "이메일" })}>jordan.lee@example.com</DescriptionItem>
-    <DescriptionItem term={sample({ en: "Plan", ko: "등급" })}>{sample({ en: "Pro, billed yearly", ko: "VIP (연간 결제)" })}</DescriptionItem>
+    <DescriptionItem term={sample({ en: "Role", ko: "역할" })}>{sample({ en: "Editor", ko: "편집자" })}</DescriptionItem>
     <DescriptionItem term={sample({ en: "Joined", ko: "가입일" })}>{formatDate(joined)}</DescriptionItem>
-    <DescriptionItem term={sample({ en: "Sign-in", ko: "로그인 방식" })}>{sample({ en: "Email and password", ko: "이메일, 카카오" })}</DescriptionItem>
+    <DescriptionItem term={sample({ en: "Sign-in", ko: "로그인 방식" })}>{sample({ en: "Email and password", ko: "이메일과 비밀번호" })}</DescriptionItem>
   </>
 );
 
@@ -38,11 +38,11 @@ export const FullSpan = {
     <DescriptionList labels={labels()}>
       <DescriptionItem term={sample({ en: "Name", ko: "이름" })}>{sample({ en: "Jordan Lee", ko: "김서연" })}</DescriptionItem>
       <DescriptionItem term={sample({ en: "Phone", ko: "휴대폰 번호" })}>{sample({ en: "+1 415 555 0142", ko: "010-2481-5079" })}</DescriptionItem>
-      <DescriptionItem term={sample({ en: "Shipping address", ko: "배송지" })} span="full">
+      <DescriptionItem term={sample({ en: "Address", ko: "주소" })} span="full">
         {sample({ en: "Apt 4B, 1450 Market Street, San Francisco, CA 94103, United States", ko: "06236 서울특별시 강남구 테헤란로 152, 12층 1203호" })}
       </DescriptionItem>
       <DescriptionItem term={sample({ en: "Note", ko: "메모" })} span="full">
-        {sample({ en: "Asked to be called before delivery; leave parcels with the building manager.", ko: "배송 전에 전화를 원함. 부재 시 관리실에 맡겨 달라고 요청함." })}
+        {sample({ en: "Please email me if I miss your call.", ko: "전화를 받지 못하면 이메일을 보내 주세요." })}
       </DescriptionItem>
     </DescriptionList>
   ),
@@ -55,7 +55,7 @@ export const EmptyValue = {
       <DescriptionItem term={sample({ en: "Name", ko: "이름" })}>{sample({ en: "Jordan Lee", ko: "김서연" })}</DescriptionItem>
       <DescriptionItem term={sample({ en: "Phone", ko: "휴대폰 번호" })}>{null}</DescriptionItem>
       <DescriptionItem term={sample({ en: "Company", ko: "회사명" })}>{""}</DescriptionItem>
-      <DescriptionItem term={sample({ en: "Marketing email", ko: "마케팅 수신" })}>{sample({ en: "Opted out", ko: "수신 거부" })}</DescriptionItem>
+      <DescriptionItem term={sample({ en: "Email notifications", ko: "이메일 알림" })}>{sample({ en: "Opted out", ko: "수신 거부" })}</DescriptionItem>
     </DescriptionList>
   ),
 };
@@ -66,8 +66,8 @@ export const LongValues = {
     <DescriptionList labels={labels()}>
       <DescriptionItem term={sample({ en: "Name", ko: "이름" })}>{sample({ en: "Maximilian Alexander Featherstonehaugh-Montgomery", ko: "남궁프란체스카마리아알렉산드라" })}</DescriptionItem>
       <DescriptionItem term={sample({ en: "Email", ko: "이메일" })}>maximilian.featherstonehaugh.montgomery@long-company-name-example.co.kr</DescriptionItem>
-      <DescriptionItem term={sample({ en: "Company", ko: "회사명" })}>{sample({ en: "International Business Logistics and Fulfilment Services Ltd", ko: "주식회사글로벌물류풀필먼트서비스코리아" })}</DescriptionItem>
-      <DescriptionItem term={sample({ en: "Lifetime spend", ko: "누적 구매액" })}>{formatMoney(1234567890)}</DescriptionItem>
+      <DescriptionItem term={sample({ en: "Company", ko: "회사명" })}>{sample({ en: "International Institute for Digital Media and Communication", ko: "국제디지털미디어커뮤니케이션연구소" })}</DescriptionItem>
+      <DescriptionItem term={sample({ en: "Office address", ko: "사무실 주소" })}>{sample({ en: "Suite 1203, 1450 Market Street, San Francisco, CA 94103", ko: "서울특별시 강남구 테헤란로 152, 12층 1203호" })}</DescriptionItem>
     </DescriptionList>
   ),
 };

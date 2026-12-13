@@ -1,4 +1,5 @@
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { sample } from "@/lib/sample";
 
 export default { title: "Foundation/Scroll Area", component: ScrollArea };
 
@@ -8,7 +9,7 @@ export const Default = {
       <ul className="p-sm text-body-sm">
         {Array.from({ length: 20 }, (_, i) => (
           <li key={i} className="py-2xs">
-            ORD-1207-{String(i + 1).padStart(4, "0")}
+            {sample({ en: `Chapter ${i + 1}`, ko: `제${i + 1}장` })}
           </li>
         ))}
       </ul>

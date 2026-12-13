@@ -53,7 +53,7 @@ export default {
     presets: "default",
     labels,
     locale: sample({ en: undefined, ko }),
-    "aria-label": sample({ en: "Order date", ko: "주문일" }),
+    "aria-label": sample({ en: "Date created", ko: "생성일" }),
     className: "max-w-[18rem]",
   },
 };
@@ -65,25 +65,25 @@ export const Open = { args: { defaultValue: lastWeek, defaultOpen: true } };
 /** Without presets: the inputs and the calendar only. */
 export const NoPresets = { args: { presets: undefined, defaultValue: lastWeek, defaultOpen: true } };
 
-/** Presets of the product's own: settlement periods instead of the defaults. */
+/** Custom presets for parts of a month and year. */
 export const CustomPresets = {
   args: {
     defaultOpen: true,
     presets: [
-      { label: sample({ en: "This settlement (1st–15th)", ko: "이번 정산(1–15일)" }), range: (t: Date) => ({ from: new Date(t.getFullYear(), t.getMonth(), 1), to: new Date(t.getFullYear(), t.getMonth(), 15) }) },
+      { label: sample({ en: "This month, 1st–15th", ko: "이번 달 1~15일" }), range: (t: Date) => ({ from: new Date(t.getFullYear(), t.getMonth(), 1), to: new Date(t.getFullYear(), t.getMonth(), 15) }) },
       { label: sample({ en: "Last quarter", ko: "지난 분기" }), range: (t: Date) => ({ from: new Date(t.getFullYear(), Math.floor(t.getMonth() / 3) * 3 - 3, 1), to: new Date(t.getFullYear(), Math.floor(t.getMonth() / 3) * 3, 0) }) },
     ],
   },
 };
 
 const bases = [
-  { value: "ordered", label: sample({ en: "Order date", ko: "주문일" }) },
-  { value: "paid", label: sample({ en: "Payment date", ko: "결제일" }) },
-  { value: "shipped", label: sample({ en: "Ship date", ko: "출고일" }) },
+  { value: "created", label: sample({ en: "Date created", ko: "생성일" }) },
+  { value: "updated", label: sample({ en: "Last updated", ko: "수정일" }) },
+  { value: "published", label: sample({ en: "Date published", ko: "게시일" }) },
 ];
 
 function WithBasisStory(args: React.ComponentProps<typeof DateRangePicker>) {
-  const [basis, setBasis] = React.useState("paid");
+  const [basis, setBasis] = React.useState("updated");
   return <DateRangePicker {...args} className={args.className ?? "max-w-[26rem]"} aria-label={sample({ en: "Period", ko: "기간" })} basis={{ options: bases, value: basis, onChange: setBasis }} />;
 }
 
@@ -100,7 +100,7 @@ export const Disabled = { args: { disabled: true, defaultValue: lastWeek } };
 export const Invalid = {
   render: (args: React.ComponentProps<typeof DateRangePicker>) => (
     <Field invalid className="max-w-[18rem]">
-      <FieldLabel>{sample({ en: "Order date", ko: "주문일" })}</FieldLabel>
+      <FieldLabel>{sample({ en: "Date created", ko: "생성일" })}</FieldLabel>
       <DateRangePicker {...args} aria-label={undefined} invalid />
       <FieldError match>{sample({ en: "Choose a period of 90 days or less", ko: "90일 이하의 기간을 골라 주세요" })}</FieldError>
     </Field>

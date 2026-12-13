@@ -5,11 +5,11 @@ export default {
   title: "Forms/Native Select",
   component: NativeSelect,
   args: {
-    "aria-label": sample({ en: "Carrier", ko: "택배사" }),
+    "aria-label": sample({ en: "Language", ko: "언어" }),
     children: [
-      <option key="cj" value="cj">{sample({ en: "CJ Logistics", ko: "CJ대한통운" })}</option>,
-      <option key="hj" value="hj">{sample({ en: "Hanjin Express", ko: "한진택배" })}</option>,
-      <option key="lt" value="lt">{sample({ en: "Lotte Global Logistics", ko: "롯데택배" })}</option>,
+      <option key="ko" value="ko">{sample({ en: "Korean", ko: "한국어" })}</option>,
+      <option key="en" value="en">{sample({ en: "English", ko: "영어" })}</option>,
+      <option key="ja" value="ja">{sample({ en: "Japanese", ko: "일본어" })}</option>,
     ],
   },
 };
@@ -23,10 +23,10 @@ export const Invalid = {
     defaultValue: "",
     children: [
       <option key="none" value="" disabled>
-        {sample({ en: "Select a carrier", ko: "택배사 선택" })}
+        {sample({ en: "Select a language", ko: "언어 선택" })}
       </option>,
-      <option key="cj" value="cj">{sample({ en: "CJ Logistics", ko: "CJ대한통운" })}</option>,
-      <option key="hj" value="hj">{sample({ en: "Hanjin Express", ko: "한진택배" })}</option>,
+      <option key="ko" value="ko">{sample({ en: "Korean", ko: "한국어" })}</option>,
+      <option key="en" value="en">{sample({ en: "English", ko: "영어" })}</option>,
     ],
   },
 };

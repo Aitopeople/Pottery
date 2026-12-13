@@ -4,7 +4,7 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Data Display/Badge",
   component: Badge,
-  args: { children: sample({ en: "Shipping", ko: "배송 중" }) },
+  args: { children: sample({ en: "In progress", ko: "진행 중" }) },
   argTypes: { tone: { options: ["neutral", "primary", "success", "warning", "danger", "info"] } },
 };
 
@@ -14,8 +14,8 @@ export const Tones = {
     <div className="flex flex-wrap gap-xs">
       <Badge tone="neutral">{sample({ en: "Draft", ko: "임시 저장" })}</Badge>
       <Badge tone="primary">{sample({ en: "New", ko: "신규" })}</Badge>
-      <Badge tone="info">{sample({ en: "Shipping", ko: "배송 중" })}</Badge>
-      <Badge tone="success">{sample({ en: "Delivered", ko: "배송 완료" })}</Badge>
+      <Badge tone="info">{sample({ en: "In progress", ko: "진행 중" })}</Badge>
+      <Badge tone="success">{sample({ en: "Complete", ko: "완료" })}</Badge>
       <Badge tone="warning">{sample({ en: "Delayed", ko: "지연" })}</Badge>
       <Badge tone="danger">{sample({ en: "Canceled", ko: "취소" })}</Badge>
     </div>

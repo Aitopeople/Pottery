@@ -9,12 +9,12 @@ function Trigger() {
     <Button
       onClick={() =>
         toast.add({
-          title: sample({ en: "Printed 23 shipping labels", ko: "송장 23건을 출력했다" }),
-          description: sample({ en: "They're in the print queue.", ko: "인쇄 대기열에 들어갔다." }),
+          title: sample({ en: "File saved", ko: "파일을 저장했어요" }),
+          description: sample({ en: "Find it in Recent files.", ko: "최근 파일에서 확인할 수 있어요." }),
         })
       }
     >
-      {sample({ en: "Show notification", ko: "알림 띄우기" })}
+      {sample({ en: "Show notification", ko: "알림 표시" })}
     </Button>
   );
 }
@@ -38,12 +38,12 @@ function ShownOnMount() {
     if (added.current) return;
     added.current = true;
     toast.add({
-      title: sample({ en: "Marked 12 orders as shipping", ko: "주문 12건을 배송 중으로 바꿨다" }),
-      description: sample({ en: "Customers were notified that shipping started.", ko: "고객에게 배송 시작 알림이 갔다." }),
+      title: sample({ en: "Link copied", ko: "링크를 복사했어요" }),
+      description: sample({ en: "Paste it into a message to share it.", ko: "메시지에 붙여넣어 공유하세요." }),
       timeout: 0,
     });
   }, [toast]);
-  return <Button variant="secondary">{sample({ en: "Change status", ko: "상태 변경" })}</Button>;
+  return <Button variant="secondary">{sample({ en: "Copy link", ko: "링크 복사" })}</Button>;
 }
 
 export const Open = {

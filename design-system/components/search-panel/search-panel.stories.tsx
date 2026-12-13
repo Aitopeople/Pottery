@@ -25,7 +25,7 @@ const valueLabels = () =>
     },
   });
 
-/* A Korean seller center's order list: period, many order numbers at once, statuses and a keyword. */
+/* Search tasks by date, ID, status and keyword. */
 
 const TODAY = "2026-12-09";
 const daysBefore = (days: number) => {
@@ -34,7 +34,7 @@ const daysBefore = (days: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-interface OrderConditions {
+interface TaskConditions {
   basis: string;
   from: string;
   to: string;
@@ -44,14 +44,14 @@ interface OrderConditions {
   keyword: string;
 }
 
-const initialConditions: OrderConditions = { basis: "ordered", from: daysBefore(7), to: TODAY, ids: [], statuses: ["paid", "preparing"], keywordType: "buyer", keyword: "" };
+const initialConditions: TaskConditions = { basis: "created", from: daysBefore(7), to: TODAY, ids: [], statuses: ["todo", "active"], keywordType: "assignee", keyword: "" };
 
 const statuses = () => [
-  { value: "paid", label: sample({ en: "Paid", ko: "결제 완료" }) },
-  { value: "preparing", label: sample({ en: "Preparing", ko: "배송 준비" }) },
-  { value: "shipping", label: sample({ en: "Shipping", ko: "배송 중" }) },
-  { value: "delivered", label: sample({ en: "Delivered", ko: "배송 완료" }) },
-  { value: "canceled", label: sample({ en: "Canceled", ko: "취소" }) },
+  { value: "todo", label: sample({ en: "To do", ko: "할 일" }) },
+  { value: "active", label: sample({ en: "In progress", ko: "진행 중" }) },
+  { value: "review", label: sample({ en: "In review", ko: "검토 중" }) },
+  { value: "done", label: sample({ en: "Done", ko: "완료" }) },
+  { value: "hold", label: sample({ en: "On hold", ko: "보류" }) },
 ];
 
 const presets = () => [
@@ -62,10 +62,10 @@ const presets = () => [
 ];
 
 /** The page that holds the conditions: the panel shows them, Search hands them to whatever loads the list. */
-function OrderSearch({ start = initialConditions, collapsible, defaultOpen }: { start?: Partial<OrderConditions>; collapsible?: boolean; defaultOpen?: boolean }) {
-  const [c, setC] = React.useState<OrderConditions>({ ...initialConditions, ...start });
-  const [searched, setSearched] = React.useState<OrderConditions | null>(null);
-  const set = <K extends keyof OrderConditions>(key: K, value: OrderConditions[K]) => setC((prev) => ({ ...prev, [key]: value }));
+function TaskSearch({ start = initialConditions, collapsible, defaultOpen }: { start?: Partial<TaskConditions>; collapsible?: boolean; defaultOpen?: boolean }) {
+  const [c, setC] = React.useState<TaskConditions>({ ...initialConditions, ...start });
+  const [searched, setSearched] = React.useState<TaskConditions | null>(null);
+  const set = <K extends keyof TaskConditions>(key: K, value: TaskConditions[K]) => setC((prev) => ({ ...prev, [key]: value }));
   return (
     <div className="flex flex-col gap-sm">
       <SearchPanel
@@ -78,9 +78,9 @@ function OrderSearch({ start = initialConditions, collapsible, defaultOpen }: { 
         <SearchField label={sample({ en: "Period", ko: "기간" })}>
           <div className="w-[8rem]">
             <NativeSelect aria-label={sample({ en: "Date to search by", ko: "기간 기준" })} value={c.basis} onChange={(e) => set("basis", e.target.value)}>
-              <option value="ordered">{sample({ en: "Ordered", ko: "주문일" })}</option>
-              <option value="paid">{sample({ en: "Paid", ko: "결제일" })}</option>
-              <option value="shipped">{sample({ en: "Shipped", ko: "발송일" })}</option>
+              <option value="created">{sample({ en: "Created", ko: "생성일" })}</option>
+              <option value="updated">{sample({ en: "Updated", ko: "수정일" })}</option>
+              <option value="due">{sample({ en: "Due", ko: "마감일" })}</option>
             </NativeSelect>
           </div>
           <div className="flex flex-wrap items-center gap-xs">
@@ -102,18 +102,18 @@ function OrderSearch({ start = initialConditions, collapsible, defaultOpen }: { 
             ))}
           </div>
         </SearchField>
-        <SearchField label={sample({ en: "Order numbers", ko: "주문번호" })}>
+        <SearchField label={sample({ en: "Task IDs", ko: "작업 ID" })}>
           <MultiValueInput
             value={c.ids}
             onChange={(ids) => set("ids", ids)}
             max={100}
-            placeholder={sample({ en: "Paste order numbers from a spreadsheet", ko: "엑셀에서 주문번호를 붙여 넣어요" })}
+            placeholder={sample({ en: "Paste task IDs here", ko: "작업 ID를 붙여 넣어 주세요" })}
             labels={valueLabels()}
           />
         </SearchField>
-        <SearchField label={sample({ en: "Order status", ko: "주문 상태" })}>
+        <SearchField label={sample({ en: "Task status", ko: "작업 상태" })}>
           <CheckboxGroup
-            aria-label={sample({ en: "Order status", ko: "주문 상태" })}
+            aria-label={sample({ en: "Task status", ko: "작업 상태" })}
             value={c.statuses}
             onValueChange={(value) => set("statuses", value)}
           >
@@ -127,9 +127,9 @@ function OrderSearch({ start = initialConditions, collapsible, defaultOpen }: { 
         <SearchField label={sample({ en: "Keyword", ko: "검색어" })}>
           <div className="w-[9rem]">
             <NativeSelect aria-label={sample({ en: "Search in", ko: "검색 항목" })} value={c.keywordType} onChange={(e) => set("keywordType", e.target.value)}>
-              <option value="buyer">{sample({ en: "Buyer name", ko: "구매자명" })}</option>
-              <option value="phone">{sample({ en: "Buyer phone", ko: "구매자 연락처" })}</option>
-              <option value="product">{sample({ en: "Product name", ko: "상품명" })}</option>
+              <option value="assignee">{sample({ en: "Assignee", ko: "담당자" })}</option>
+              <option value="title">{sample({ en: "Title", ko: "제목" })}</option>
+              <option value="project">{sample({ en: "Project", ko: "프로젝트" })}</option>
             </NativeSelect>
           </div>
           <div className="min-w-[12rem] flex-1">
@@ -140,8 +140,8 @@ function OrderSearch({ start = initialConditions, collapsible, defaultOpen }: { 
       {searched && (
         <p role="status" className="text-body-sm text-fg-subtle">
           {sample({
-            en: `Searched ${searched.from} to ${searched.to}, ${searched.ids.length} order numbers, ${searched.statuses.length} statuses`,
-            ko: `${searched.from}~${searched.to}, 주문번호 ${searched.ids.length}개, 상태 ${searched.statuses.length}개로 검색했어요`,
+            en: `Searched ${searched.from} to ${searched.to} · Task IDs (${searched.ids.length}) · Statuses (${searched.statuses.length})`,
+            ko: `${searched.from}~${searched.to}, 작업 ID ${searched.ids.length}개, 상태 ${searched.statuses.length}개로 검색했어요`,
           })}
         </p>
       )}
@@ -149,42 +149,42 @@ function OrderSearch({ start = initialConditions, collapsible, defaultOpen }: { 
   );
 }
 
-const pasted = ["2026120900012", "2026120900013", "2026120800157", "2026120800157", "2026120711904"].join("\n");
+const pasted = ["T-142", "T-143", "T-157", "T-157", "T-204"].join("\n");
 
-/** The Korean seller center's panel: a label column beside the conditions, Search and Reset under them. One column at 360px. */
-export const Default = { render: () => <OrderSearch /> };
+/** Task filters with a label column beside the conditions, Search and Reset under them. One column at 360px. */
+export const Default = { render: () => <TaskSearch /> };
 
 /** A header toggle shows and hides the conditions, so the list gets the room. */
-export const Collapsible = { render: () => <OrderSearch collapsible /> };
+export const Collapsible = { render: () => <TaskSearch collapsible /> };
 
 /** Collapsed: only the header shows; the toggle says it is collapsed (`aria-expanded`). */
-export const Collapsed = { render: () => <OrderSearch collapsible defaultOpen={false} /> };
+export const Collapsed = { render: () => <TaskSearch collapsible defaultOpen={false} /> };
 
-/** Order numbers already entered, one per line: the input says how many it read. */
+/** Task IDs already entered, one per line: the input says how many it read. */
 export const ValuesRead = {
-  render: () => <OrderSearch start={{ ids: ["2026120900012", "2026120900013", "2026120800157", "2026120711904"] }} />,
+  render: () => <TaskSearch start={{ ids: ["T-142", "T-143", "T-157", "T-204"] }} />,
 };
 
-/** A column pasted from a spreadsheet with one number repeated: the input reads four and says it left the repeat out. */
+/** A column pasted from a spreadsheet with one ID repeated: the input reads four and says it left the repeat out. */
 export const Pasted = {
-  render: () => <OrderSearch />,
-  flow: () => [{ fill: { label: sample({ en: "Order numbers", ko: "주문번호" }), value: pasted } }],
+  render: () => <TaskSearch />,
+  flow: () => [{ fill: { label: sample({ en: "Task IDs", ko: "작업 ID" }), value: pasted } }],
 };
 
 /** More values than one search takes: the count turns into an error that says the limit. */
 export const TooMany = {
-  render: () => <OrderSearch start={{ ids: Array.from({ length: 120 }, (_, i) => `20261209${String(i + 1).padStart(5, "0")}`) }} />,
+  render: () => <TaskSearch start={{ ids: Array.from({ length: 120 }, (_, i) => `T-${i + 101}`) }} />,
 };
 
 /** After Search: the page received the conditions and says what it searched. */
 export const Searched = {
-  render: () => <OrderSearch start={{ ids: ["2026120900012", "2026120900013"] }} />,
+  render: () => <TaskSearch start={{ ids: ["T-142", "T-143"] }} />,
   flow: () => [{ click: { role: "button", name: sample({ en: "Search", ko: "검색" }) } }],
 };
 
 /** Reset puts every condition back to the page's defaults. */
 export const ResetAfterChanges = {
-  render: () => <OrderSearch start={{ ids: ["2026120900012"], statuses: ["canceled"], keyword: sample({ en: "Olivia", ko: "김하늘" }) }} />,
+  render: () => <TaskSearch start={{ ids: ["T-142"], statuses: ["hold"], keyword: sample({ en: "Olivia", ko: "김하늘" }) }} />,
   flow: () => [{ click: { role: "button", name: sample({ en: "Reset", ko: "초기화" }) } }],
 };
 
