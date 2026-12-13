@@ -60,7 +60,7 @@ export function ComparisonChart<S extends string>({ measures, groups, names }: C
           <CardTitle headingLevel={2}>{title}</CardTitle>
           <CardDescription>{takeaway}</CardDescription>
         </CardHeader>
-        <ToggleGroup required value={[metric]} onValueChange={(next) => setMetric(next[0] as S)} aria-label={sample({ en: "Measure", ko: "지표" })}>
+        <ToggleGroup required className="max-w-full flex-wrap" value={[metric]} onValueChange={(next) => setMetric(next[0] as S)} aria-label={sample({ en: "Measure", ko: "지표" })}>
           {measures.map((m) => (
             <ToggleGroupItem key={m.key} value={m.key}>
               {m.label}

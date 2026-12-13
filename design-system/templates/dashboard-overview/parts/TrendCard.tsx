@@ -39,7 +39,7 @@ export function TrendCard<S extends string>({ series, points }: TrendCardProps<S
           <CardTitle headingLevel={2}>{title}</CardTitle>
           <CardDescription>{takeaway}</CardDescription>
         </CardHeader>
-        <ToggleGroup required value={[metric]} onValueChange={(next) => setMetric(next[0] as S)} aria-label={sample({ en: "Measure", ko: "지표" })}>
+        <ToggleGroup required className="max-w-full flex-wrap" value={[metric]} onValueChange={(next) => setMetric(next[0] as S)} aria-label={sample({ en: "Measure", ko: "지표" })}>
           {series.map((s) => (
             <ToggleGroupItem key={s.key} value={s.key}>
               {s.label}

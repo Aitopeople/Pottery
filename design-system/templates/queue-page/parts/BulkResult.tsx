@@ -35,7 +35,7 @@ export function BulkResult({ tone, title, description, failures = [], onRetry, r
         <ul className="mt-xs flex list-disc flex-col gap-3xs ps-md text-body-sm">
           {failures.map((f) => (
             <li key={f.id}>
-              <span className="font-mono whitespace-nowrap">{f.id}</span>: <span className="break-keep wrap-break-word">{f.reason}</span>
+              <span className="font-mono wrap-anywhere">{f.id}</span>: <span className="break-keep wrap-break-word">{f.reason}</span>
             </li>
           ))}
         </ul>
