@@ -15,11 +15,11 @@ export const Default = {
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{name}</ItemTitle>
-        <ItemDescription>{sample({ en: "Operations · Handling 12 orders", ko: "운영팀 · 주문 12건 처리 중" })}</ItemDescription>
+        <ItemDescription>{sample({ en: "UX designer", ko: "UX 디자이너" })}</ItemDescription>
       </ItemContent>
       <ItemActions>
         <Button variant="ghost" size="sm">
-          {sample({ en: "Assign", ko: "배정" })}
+          {sample({ en: "Invite", ko: "초대" })}
         </Button>
       </ItemActions>
     </Item>

@@ -12,7 +12,7 @@ export default {
     }),
     placeholder: sample({ en: "City", ko: "도시" }),
     "aria-label": sample({ en: "City", ko: "도시" }),
-    emptyText: sample({ en: "No suggestions", ko: "후보가 없다" }),
+    emptyText: sample({ en: "No suggestions", ko: "추천 도시가 없어요" }),
     className: "max-w-[20rem]",
   },
 };
@@ -30,7 +30,7 @@ export const Invalid = {
         items={sample({ en: ["Seoul", "Busan", "Daegu"], ko: ["서울특별시", "부산광역시", "대구광역시"] })}
         placeholder={sample({ en: "City", ko: "도시" })}
       />
-      <FieldError match>{sample({ en: "Enter a city", ko: "도시를 입력한다" })}</FieldError>
+      <FieldError match>{sample({ en: "Enter a city", ko: "도시를 입력해 주세요" })}</FieldError>
     </Field>
   ),
 };

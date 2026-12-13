@@ -8,12 +8,12 @@ export const Conversation = {
   render: () => (
     <div className="flex max-w-[32rem] flex-col gap-md">
       <Message from="user" name={sample({ en: "You", ko: "나" })} time="10:51">
-        {sample({ en: "Show me only the delayed orders", ko: "지연된 주문만 모아줘" })}
+        {sample({ en: "What's on my calendar this afternoon?", ko: "오늘 오후 일정을 알려 주세요." })}
       </Message>
       <Message from="assistant" name="Pottery" time="10:51">
         {sample({
-          en: "I found 4 delayed orders. They're all waiting to ship from the same fulfillment center.",
-          ko: "지연 주문 4건을 찾았다. 모두 같은 물류센터에서 출고 대기 중이다.",
+          en: "You have a design review at 2 PM and a team meeting at 4 PM.",
+          ko: "오후 2시에는 디자인 리뷰가 있고, 4시에는 팀 회의가 있어요.",
         })}
       </Message>
     </div>
@@ -24,7 +24,7 @@ export const User = {
   render: () => (
     <div className="max-w-[32rem]">
       <Message from="user" name={sample({ en: "You", ko: "나" })} time="10:52">
-        {sample({ en: "Text the customers whose orders are delayed", ko: "지연 주문 고객에게 안내 문자를 보내줘" })}
+        {sample({ en: "Draft a reminder for the team meeting.", ko: "팀 회의 알림 문구를 써 주세요." })}
       </Message>
     </div>
   ),
@@ -34,7 +34,7 @@ export const Assistant = {
   render: () => (
     <div className="max-w-[32rem]">
       <Message from="assistant" name="Pottery" time="10:52">
-        {sample({ en: "I drafted the text message. Please review it before it goes out.", ko: "안내 문자 초안을 만들었다. 보내기 전에 확인해 달라." })}
+        {sample({ en: "Our team meeting starts at 4 PM today. See you in Room 301!", ko: "오늘 오후 4시에 팀 회의가 있어요. 301호에서 만나요!" })}
       </Message>
     </div>
   ),
@@ -58,7 +58,7 @@ export const WithActions = {
           </>
         }
       >
-        {sample({ en: "All 4 delayed orders ship tomorrow morning.", ko: "지연 주문 4건 모두 내일 오전에 출고된다." })}
+        {sample({ en: "Quick reminder that we're meeting in Room 301 at 4 PM.", ko: "잠시 후 오후 4시, 301호에서 팀 회의를 시작해요." })}
       </Message>
     </div>
   ),

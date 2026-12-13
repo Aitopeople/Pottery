@@ -6,9 +6,9 @@ export default { title: "Data Display/Collapsible", component: Collapsible };
 export const Default = {
   render: () => (
     <Collapsible>
-      <CollapsibleTrigger>{sample({ en: "Advanced filters", ko: "고급 필터" })}</CollapsibleTrigger>
+      <CollapsibleTrigger>{sample({ en: "Search tips", ko: "검색 팁" })}</CollapsibleTrigger>
       <CollapsibleContent>
-        <p className="pt-xs text-body-sm text-fg-subtle">{sample({ en: "Narrow by payment method, shipping region, and coupon use.", ko: "결제 수단, 배송 지역, 쿠폰 사용 여부로 좁힌다." })}</p>
+        <p className="pt-xs text-body-sm text-fg-subtle">{sample({ en: "Use quotation marks to search for an exact phrase.", ko: "큰따옴표로 감싸면 문구가 정확히 일치하는 결과만 보여요." })}</p>
       </CollapsibleContent>
     </Collapsible>
   ),
@@ -17,9 +17,9 @@ export const Default = {
 export const Open = {
   render: () => (
     <Collapsible defaultOpen>
-      <CollapsibleTrigger>{sample({ en: "Advanced filters", ko: "고급 필터" })}</CollapsibleTrigger>
+      <CollapsibleTrigger>{sample({ en: "Search tips", ko: "검색 팁" })}</CollapsibleTrigger>
       <CollapsibleContent>
-        <p className="pt-xs text-body-sm text-fg-subtle">{sample({ en: "Narrow by payment method, shipping region, and coupon use.", ko: "결제 수단, 배송 지역, 쿠폰 사용 여부로 좁힌다." })}</p>
+        <p className="pt-xs text-body-sm text-fg-subtle">{sample({ en: "Use quotation marks to search for an exact phrase.", ko: "큰따옴표로 감싸면 문구가 정확히 일치하는 결과만 보여요." })}</p>
       </CollapsibleContent>
     </Collapsible>
   ),
@@ -28,9 +28,9 @@ export const Open = {
 export const Disabled = {
   render: () => (
     <Collapsible disabled>
-      <CollapsibleTrigger>{sample({ en: "Advanced filters", ko: "고급 필터" })}</CollapsibleTrigger>
+      <CollapsibleTrigger>{sample({ en: "Search tips", ko: "검색 팁" })}</CollapsibleTrigger>
       <CollapsibleContent>
-        <p className="pt-xs text-body-sm text-fg-subtle">{sample({ en: "Narrow by payment method, shipping region, and coupon use.", ko: "결제 수단, 배송 지역, 쿠폰 사용 여부로 좁힌다." })}</p>
+        <p className="pt-xs text-body-sm text-fg-subtle">{sample({ en: "Use quotation marks to search for an exact phrase.", ko: "큰따옴표로 감싸면 문구가 정확히 일치하는 결과만 보여요." })}</p>
       </CollapsibleContent>
     </Collapsible>
   ),
@@ -39,9 +39,9 @@ export const Disabled = {
 export const FocusVisible = {
   render: () => (
     <Collapsible>
-      <CollapsibleTrigger autoFocus>{sample({ en: "Advanced filters", ko: "고급 필터" })}</CollapsibleTrigger>
+      <CollapsibleTrigger autoFocus>{sample({ en: "Search tips", ko: "검색 팁" })}</CollapsibleTrigger>
       <CollapsibleContent>
-        <p className="pt-xs text-body-sm text-fg-subtle">{sample({ en: "Narrow by payment method, shipping region, and coupon use.", ko: "결제 수단, 배송 지역, 쿠폰 사용 여부로 좁힌다." })}</p>
+        <p className="pt-xs text-body-sm text-fg-subtle">{sample({ en: "Use quotation marks to search for an exact phrase.", ko: "큰따옴표로 감싸면 문구가 정확히 일치하는 결과만 보여요." })}</p>
       </CollapsibleContent>
     </Collapsible>
   ),

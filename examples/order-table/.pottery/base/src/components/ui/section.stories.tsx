@@ -10,7 +10,7 @@ export const Default = {
         <h2 className="text-heading-sm font-semibold">{sample({ en: "Summary", ko: "요약" })}</h2>
       </Section>
       <Section>
-        <h2 className="text-heading-sm font-semibold">{sample({ en: "Recent orders", ko: "최근 주문" })}</h2>
+        <h2 className="text-heading-sm font-semibold">{sample({ en: "Recent activity", ko: "최근 활동" })}</h2>
       </Section>
     </div>
   ),

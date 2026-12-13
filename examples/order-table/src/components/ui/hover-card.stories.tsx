@@ -18,10 +18,10 @@ export const Default = {
         <HoverCardTrigger href="#">{assignee}</HoverCardTrigger>
         <HoverCardContent>
           <p className="text-body-md font-semibold">{assignee}</p>
-          <p className="mt-2xs text-body-sm text-fg-subtle">{sample({ en: "Operations · Handling 12 orders", ko: "운영팀 · 주문 12건 처리 중" })}</p>
+          <p className="mt-2xs text-body-sm text-fg-subtle">{sample({ en: "UX designer", ko: "UX 디자이너" })}</p>
         </HoverCardContent>
       </HoverCard>
-      {sample({ en: " is reviewing this.", ko: "이 확인 중이다." })}
+      {sample({ en: " is updating the draft.", ko: "이 초안을 수정하고 있어요." })}
     </p>
   ),
 };
@@ -29,15 +29,15 @@ export const Default = {
 export const Open = {
   render: () => (
     <p className="text-body-sm text-fg">
-      {sample({ en: "Reviewer", ko: "검수자" })}{" "}
+      {sample({ en: "Reviewer", ko: "검토자" })}{" "}
       <HoverCard defaultOpen>
         <HoverCardTrigger href="#">{reviewer}</HoverCardTrigger>
         <HoverCardContent>
           <p className="text-body-md font-semibold">{reviewer}</p>
-          <p className="mt-2xs text-body-sm text-fg-subtle">{sample({ en: "Logistics · 40 shipments checked today", ko: "물류팀 · 오늘 출고 검수 40건" })}</p>
+          <p className="mt-2xs text-body-sm text-fg-subtle">{sample({ en: "Technical editor", ko: "기술 문서 편집자" })}</p>
         </HoverCardContent>
       </HoverCard>
-      {sample({ en: " approved this shipment.", ko: "이 출고를 승인했다." })}
+      {sample({ en: " approved the draft.", ko: "이 초안을 승인했어요." })}
     </p>
   ),
 };
@@ -52,7 +52,7 @@ function FocusedTrigger() {
       </HoverCardTrigger>
       <HoverCardContent>
         <p className="text-body-md font-semibold">{reviewer}</p>
-        <p className="mt-2xs text-body-sm text-fg-subtle">{sample({ en: "Logistics · 40 shipments checked today", ko: "물류팀 · 오늘 출고 검수 40건" })}</p>
+        <p className="mt-2xs text-body-sm text-fg-subtle">{sample({ en: "Technical editor", ko: "기술 문서 편집자" })}</p>
       </HoverCardContent>
     </HoverCard>
   );
@@ -61,8 +61,8 @@ function FocusedTrigger() {
 export const FocusVisible = {
   render: () => (
     <p className="text-body-sm text-fg">
-      {sample({ en: "Reviewer", ko: "검수자" })} <FocusedTrigger />
-      {sample({ en: " approved this shipment.", ko: "이 출고를 승인했다." })}
+      {sample({ en: "Reviewer", ko: "검토자" })} <FocusedTrigger />
+      {sample({ en: " approved the draft.", ko: "이 초안을 승인했어요." })}
     </p>
   ),
 };

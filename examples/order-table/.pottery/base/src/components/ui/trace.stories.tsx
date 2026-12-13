@@ -12,14 +12,14 @@ export default {
     labels: sample({ en: undefined, ko: { done: "완료", running: "진행 중", error: "실패", pending: "대기" } }),
     steps: [
       {
-        title: sample({ en: "Look up orders", ko: "주문 목록 조회" }),
+        title: sample({ en: "Find documents", ko: "문서 검색" }),
         status: "done",
         duration: "0.4s",
-        detail: sample({ en: "GET /orders?status=delayed → 4 orders", ko: "GET /orders?status=delayed → 4건" }),
+        detail: sample({ en: "Found 4 documents", ko: "문서 4개를 찾았어요." }),
       },
-      { title: sample({ en: "Check warehouse dispatch records", ko: "물류센터 출고 기록 확인" }), status: "done", duration: "1.2s" },
-      { title: sample({ en: "Draft customer notice", ko: "고객 안내 문구 작성" }), status: "running" },
-      { title: sample({ en: "Send notice", ko: "안내 발송" }), status: "pending" },
+      { title: sample({ en: "Read documents", ko: "문서 읽기" }), status: "done", duration: "1.2s" },
+      { title: sample({ en: "Summarize key points", ko: "핵심 내용 요약" }), status: "running" },
+      { title: sample({ en: "Save summary", ko: "요약 저장" }), status: "pending" },
     ],
   },
 };
@@ -29,9 +29,9 @@ export const Default = {};
 export const Failed = {
   args: {
     steps: [
-      { title: sample({ en: "Look up orders", ko: "주문 목록 조회" }), status: "done", duration: "0.4s" },
-      { title: sample({ en: "Customer text failed to send", ko: "안내 문자 발송 실패" }), status: "error", duration: "2.1s", detail: sample({ en: "No response from the SMS gateway (timeout 2s)", ko: "SMS 게이트웨이 응답 없음 (timeout 2s)" }) },
-      { title: sample({ en: "Notify the assignee", ko: "담당자에게 알림" }), status: "pending" },
+      { title: sample({ en: "Find documents", ko: "문서 검색" }), status: "done", duration: "0.4s" },
+      { title: sample({ en: "Could not read document", ko: "문서 읽기 실패" }), status: "error", duration: "2.1s", detail: sample({ en: "The server did not respond within 2 seconds.", ko: "서버가 2초 안에 응답하지 않았어요." }) },
+      { title: sample({ en: "Summarize key points", ko: "핵심 내용 요약" }), status: "pending" },
     ],
   },
 };

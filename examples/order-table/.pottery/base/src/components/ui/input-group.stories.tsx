@@ -16,7 +16,7 @@ export const Default = {
         <InputGroupAddon>
           <SearchIcon size={16} aria-hidden />
         </InputGroupAddon>
-        <InputGroupInput placeholder={sample({ en: "Search orders", ko: "주문 검색" })} aria-label={sample({ en: "Search orders", ko: "주문 검색" })} />
+        <InputGroupInput placeholder={sample({ en: "Search files", ko: "파일 검색" })} aria-label={sample({ en: "Search files", ko: "파일 검색" })} />
       </InputGroup>
       <InputGroup>
         <InputGroupInput placeholder="0" aria-label={sample({ en: "Weight", ko: "무게" })} inputMode="decimal" />
@@ -29,7 +29,7 @@ export const Default = {
 export const WithButton = {
   render: () => (
     <InputGroup className="max-w-[20rem]">
-      <InputGroupInput readOnly defaultValue="https://pottery.shop/t/8F2KQ" aria-label={sample({ en: "Tracking link", ko: "배송 조회 링크" })} />
+      <InputGroupInput readOnly defaultValue="https://example.com/notes" aria-label={sample({ en: "Share link", ko: "공유 링크" })} />
       <InputGroupAddon>
         <Button variant="ghost" size="sm">
           {sample({ en: "Copy", ko: "복사" })}
@@ -45,7 +45,7 @@ export const FocusVisible = {
       <InputGroupAddon>
         <SearchIcon size={16} aria-hidden />
       </InputGroupAddon>
-      <InputGroupInput placeholder={sample({ en: "Search orders", ko: "주문 검색" })} aria-label={sample({ en: "Search orders", ko: "주문 검색" })} autoFocus />
+      <InputGroupInput placeholder={sample({ en: "Search files", ko: "파일 검색" })} aria-label={sample({ en: "Search files", ko: "파일 검색" })} autoFocus />
     </InputGroup>
   ),
 };
@@ -68,7 +68,7 @@ export const Invalid = {
         <InputGroupInput defaultValue="-2" inputMode="decimal" />
         <InputGroupAddon>kg</InputGroupAddon>
       </InputGroup>
-      <FieldError match>{sample({ en: "Enter a weight above 0", ko: "0보다 큰 무게를 입력한다" })}</FieldError>
+      <FieldError match>{sample({ en: "Enter a weight above 0", ko: "0보다 큰 무게를 입력해 주세요" })}</FieldError>
     </Field>
   ),
 };

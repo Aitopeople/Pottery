@@ -4,7 +4,7 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Forms/Label",
   component: Label,
-  args: { children: sample({ en: "Order number", ko: "주문번호" }) },
+  args: { children: sample({ en: "Display name", ko: "표시 이름" }) },
 };
 
 export const Default = {};

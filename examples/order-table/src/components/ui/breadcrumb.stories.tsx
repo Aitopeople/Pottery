@@ -7,13 +7,13 @@ export const Default = {
   render: () => (
     <Breadcrumb aria-label={sample({ en: "Breadcrumb", ko: "경로" })}>
       <BreadcrumbItem>
-        <BreadcrumbLink href="#">{sample({ en: "Operations", ko: "운영" })}</BreadcrumbLink>
+        <BreadcrumbLink href="#">{sample({ en: "Home", ko: "홈" })}</BreadcrumbLink>
       </BreadcrumbItem>
       <BreadcrumbItem>
-        <BreadcrumbLink href="#">{sample({ en: "Orders", ko: "주문" })}</BreadcrumbLink>
+        <BreadcrumbLink href="#">{sample({ en: "Documents", ko: "문서" })}</BreadcrumbLink>
       </BreadcrumbItem>
       <BreadcrumbItem>
-        <BreadcrumbPage>ORD-1207-0004</BreadcrumbPage>
+        <BreadcrumbPage>{sample({ en: "Meeting notes", ko: "회의록" })}</BreadcrumbPage>
       </BreadcrumbItem>
     </Breadcrumb>
   ),
@@ -24,11 +24,11 @@ export const FocusVisible = {
     <Breadcrumb aria-label={sample({ en: "Breadcrumb", ko: "경로" })}>
       <BreadcrumbItem>
         <BreadcrumbLink href="#" ref={(el: HTMLAnchorElement | null) => el?.focus()}>
-          {sample({ en: "Operations", ko: "운영" })}
+          {sample({ en: "Home", ko: "홈" })}
         </BreadcrumbLink>
       </BreadcrumbItem>
       <BreadcrumbItem>
-        <BreadcrumbPage>{sample({ en: "Orders", ko: "주문" })}</BreadcrumbPage>
+        <BreadcrumbPage>{sample({ en: "Documents", ko: "문서" })}</BreadcrumbPage>
       </BreadcrumbItem>
     </Breadcrumb>
   ),

@@ -10,7 +10,7 @@ export default {
     defaultValue: 1,
     min: 0,
     max: 99,
-    "aria-label": sample({ en: "Quantity", ko: "수량" }),
+    "aria-label": sample({ en: "Copies", ko: "인쇄 매수" }),
     labels: sample({ en: undefined, ko: { decrement: "줄이기", increment: "늘리기" } }),
   },
 };
@@ -37,9 +37,9 @@ export const FocusVisible = {
 export const Invalid = {
   render: (args: NumberFieldProps) => (
     <Field invalid>
-      <FieldLabel>{sample({ en: "Quantity", ko: "수량" })}</FieldLabel>
+      <FieldLabel>{sample({ en: "Copies", ko: "인쇄 매수" })}</FieldLabel>
       <NumberField {...args} aria-label={undefined} defaultValue={0} />
-      <FieldError match>{sample({ en: "Order at least 1", ko: "1개 이상 주문한다" })}</FieldError>
+      <FieldError match>{sample({ en: "Enter at least 1 copy", ko: "1장 이상 입력해 주세요" })}</FieldError>
     </Field>
   ),
 };

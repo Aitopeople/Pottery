@@ -13,7 +13,7 @@ export const Default = {
       <DrawerTrigger render={<Button variant="secondary" />}>{sample({ en: "Filters", ko: "필터" })}</DrawerTrigger>
       <DrawerContent>
         <DrawerTitle>{sample({ en: "Filters", ko: "필터" })}</DrawerTitle>
-        <DrawerDescription>{sample({ en: "Narrow down by order status and date range.", ko: "주문 상태와 기간으로 좁힌다." })}</DrawerDescription>
+        <DrawerDescription>{sample({ en: "Show only files edited in the past week.", ko: "지난 일주일 동안 수정한 파일만 표시해요." })}</DrawerDescription>
         <div className="mt-lg flex justify-end">
           <DrawerClose render={<Button />}>{sample({ en: "Apply", ko: "적용" })}</DrawerClose>
         </div>
@@ -28,7 +28,7 @@ export const Open = {
       <DrawerTrigger render={<Button variant="secondary" />}>{sample({ en: "Sort", ko: "정렬" })}</DrawerTrigger>
       <DrawerContent>
         <DrawerTitle>{sample({ en: "Sort", ko: "정렬" })}</DrawerTitle>
-        <DrawerDescription>{sample({ en: "Shows orders with the most recent first.", ko: "주문 목록을 최근 주문 순으로 보여 준다." })}</DrawerDescription>
+        <DrawerDescription>{sample({ en: "The most recently edited files appear first.", ko: "최근에 수정한 파일부터 보여요." })}</DrawerDescription>
         <div className="mt-lg flex justify-end">
           <DrawerClose render={<Button />}>{sample({ en: "Close", ko: "닫기" })}</DrawerClose>
         </div>

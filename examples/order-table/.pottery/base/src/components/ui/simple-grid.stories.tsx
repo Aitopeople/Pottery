@@ -6,7 +6,7 @@ export default { title: "Layout/SimpleGrid", component: SimpleGrid };
 export const Cards = {
   render: () => (
     <SimpleGrid minChildWidth="sm" gap="sm">
-      {sample({ en: ["Today's orders", "Shipping", "Delayed", "Canceled"], ko: ["오늘 주문", "배송 중", "지연", "취소"] }).map((t) => (
+      {sample({ en: ["Documents", "Photos", "Videos", "Audio"], ko: ["문서", "사진", "동영상", "오디오"] }).map((t) => (
         <div key={t} className="rounded-md border border-line p-md text-body-sm">
           {t}
         </div>

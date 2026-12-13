@@ -5,10 +5,10 @@ export default { title: "Actions/Toolbar", component: Toolbar };
 
 export const Default = {
   render: () => (
-    <Toolbar aria-label={sample({ en: "Bulk order actions", ko: "주문 일괄 작업" })}>
+    <Toolbar aria-label={sample({ en: "Document actions", ko: "문서 작업" })}>
       <ToolbarGroup>
-        <ToolbarButton>{sample({ en: "Print labels", ko: "송장 출력" })}</ToolbarButton>
-        <ToolbarButton>{sample({ en: "Change status", ko: "상태 변경" })}</ToolbarButton>
+        <ToolbarButton>{sample({ en: "Print", ko: "인쇄" })}</ToolbarButton>
+        <ToolbarButton>{sample({ en: "Share", ko: "공유" })}</ToolbarButton>
       </ToolbarGroup>
       <ToolbarSeparator />
       <ToolbarButton>{sample({ en: "Export", ko: "내보내기" })}</ToolbarButton>
@@ -18,9 +18,9 @@ export const Default = {
 
 export const Disabled = {
   render: () => (
-    <Toolbar aria-label={sample({ en: "Bulk order actions", ko: "주문 일괄 작업" })}>
-      <ToolbarButton>{sample({ en: "Print labels", ko: "송장 출력" })}</ToolbarButton>
-      <ToolbarButton disabled>{sample({ en: "Change status", ko: "상태 변경" })}</ToolbarButton>
+    <Toolbar aria-label={sample({ en: "Document actions", ko: "문서 작업" })}>
+      <ToolbarButton>{sample({ en: "Print", ko: "인쇄" })}</ToolbarButton>
+      <ToolbarButton disabled>{sample({ en: "Share", ko: "공유" })}</ToolbarButton>
       <ToolbarSeparator />
       <ToolbarButton>{sample({ en: "Export", ko: "내보내기" })}</ToolbarButton>
     </Toolbar>
@@ -29,9 +29,9 @@ export const Disabled = {
 
 export const FocusVisible = {
   render: () => (
-    <Toolbar aria-label={sample({ en: "Bulk order actions", ko: "주문 일괄 작업" })}>
-      <ToolbarButton autoFocus>{sample({ en: "Print labels", ko: "송장 출력" })}</ToolbarButton>
-      <ToolbarButton>{sample({ en: "Change status", ko: "상태 변경" })}</ToolbarButton>
+    <Toolbar aria-label={sample({ en: "Document actions", ko: "문서 작업" })}>
+      <ToolbarButton autoFocus>{sample({ en: "Print", ko: "인쇄" })}</ToolbarButton>
+      <ToolbarButton>{sample({ en: "Share", ko: "공유" })}</ToolbarButton>
     </Toolbar>
   ),
 };
@@ -39,10 +39,10 @@ export const FocusVisible = {
 /** Tools stacked in a column; `↑` and `↓` move between them and the separator runs across. */
 export const Vertical = {
   render: () => (
-    <Toolbar orientation="vertical" aria-label={sample({ en: "Bulk order actions", ko: "주문 일괄 작업" })} className="w-fit">
+    <Toolbar orientation="vertical" aria-label={sample({ en: "Document actions", ko: "문서 작업" })} className="w-fit">
       <ToolbarGroup>
-        <ToolbarButton>{sample({ en: "Print labels", ko: "송장 출력" })}</ToolbarButton>
-        <ToolbarButton>{sample({ en: "Change status", ko: "상태 변경" })}</ToolbarButton>
+        <ToolbarButton>{sample({ en: "Print", ko: "인쇄" })}</ToolbarButton>
+        <ToolbarButton>{sample({ en: "Share", ko: "공유" })}</ToolbarButton>
       </ToolbarGroup>
       <ToolbarSeparator />
       <ToolbarButton>{sample({ en: "Export", ko: "내보내기" })}</ToolbarButton>

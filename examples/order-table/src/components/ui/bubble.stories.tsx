@@ -4,7 +4,7 @@ import { sample } from "@/lib/sample";
 export default {
   title: "AI/Bubble",
   component: Bubble,
-  args: { children: sample({ en: "Show me only the delayed orders", ko: "지연된 주문만 모아줘" }) },
+  args: { children: sample({ en: "What's on my calendar today?", ko: "오늘 일정을 알려 주세요." }) },
   argTypes: { from: { options: ["user", "assistant"] } },
 };
 
@@ -12,6 +12,6 @@ export const User = { args: { from: "user" } };
 export const Assistant = {
   args: {
     from: "assistant",
-    children: sample({ en: "Found 4 delayed orders. All are waiting to ship from the same fulfillment center.", ko: "지연 주문 4건을 찾았다. 모두 같은 물류센터에서 출고 대기 중이다." }),
+    children: sample({ en: "You have a team meeting at 10 AM and a design review at 2 PM.", ko: "오전 10시에 팀 회의가 있고, 오후 2시에 디자인 리뷰가 있어요." }),
   },
 };

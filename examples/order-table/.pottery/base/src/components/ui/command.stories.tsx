@@ -10,17 +10,17 @@ export default { title: "Navigation/Command", component: Command };
 export const Default = {
   render: () => (
     <Command className="max-w-[24rem]" labels={labels}>
-      <CommandInput placeholder={sample({ en: "Search commands or order numbers", ko: "명령이나 주문번호 검색" })} />
+      <CommandInput placeholder={sample({ en: "Search commands", ko: "명령 검색" })} />
       <CommandList>
-        <CommandEmpty>{sample({ en: "No results", ko: "결과가 없다" })}</CommandEmpty>
+        <CommandEmpty>{sample({ en: "No results", ko: "검색 결과가 없어요" })}</CommandEmpty>
         <CommandGroup heading={sample({ en: "Go to", ko: "이동" })}>
-          <CommandItem>{sample({ en: "All orders", ko: "전체 주문" })}</CommandItem>
-          <CommandItem>{sample({ en: "Shipment status", ko: "배송 현황" })}</CommandItem>
+          <CommandItem>{sample({ en: "Recent files", ko: "최근 파일" })}</CommandItem>
+          <CommandItem>{sample({ en: "Settings", ko: "설정" })}</CommandItem>
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading={sample({ en: "Actions", ko: "작업" })}>
-          <CommandItem>{sample({ en: "Print labels in bulk", ko: "송장 일괄 출력" })}</CommandItem>
-          <CommandItem>{sample({ en: "Export to Excel", ko: "엑셀로 내보내기" })}</CommandItem>
+          <CommandItem>{sample({ en: "New document", ko: "새 문서 만들기" })}</CommandItem>
+          <CommandItem>{sample({ en: "New folder", ko: "새 폴더 만들기" })}</CommandItem>
         </CommandGroup>
       </CommandList>
     </Command>
@@ -30,9 +30,9 @@ export const Default = {
 export const Empty = {
   render: () => (
     <Command className="max-w-[24rem]" labels={labels}>
-      <CommandInput placeholder={sample({ en: "Search commands or order numbers", ko: "명령이나 주문번호 검색" })} />
+      <CommandInput placeholder={sample({ en: "Search commands", ko: "명령 검색" })} />
       <CommandList>
-        <CommandEmpty>{sample({ en: "No results", ko: "결과가 없다" })}</CommandEmpty>
+        <CommandEmpty>{sample({ en: "No results", ko: "검색 결과가 없어요" })}</CommandEmpty>
       </CommandList>
     </Command>
   ),
@@ -41,11 +41,11 @@ export const Empty = {
 export const Disabled = {
   render: () => (
     <Command className="max-w-[24rem]" labels={labels}>
-      <CommandInput placeholder={sample({ en: "Search commands or order numbers", ko: "명령이나 주문번호 검색" })} />
+      <CommandInput placeholder={sample({ en: "Search commands", ko: "명령 검색" })} />
       <CommandList>
         <CommandGroup heading={sample({ en: "Actions", ko: "작업" })}>
-          <CommandItem>{sample({ en: "Print labels in bulk", ko: "송장 일괄 출력" })}</CommandItem>
-          <CommandItem disabled>{sample({ en: "Close settlement (month-end only)", ko: "정산 마감(월말에만 가능)" })}</CommandItem>
+          <CommandItem>{sample({ en: "New document", ko: "새 문서 만들기" })}</CommandItem>
+          <CommandItem disabled>{sample({ en: "Invite members (admins only)", ko: "멤버 초대 (관리자 전용)" })}</CommandItem>
         </CommandGroup>
       </CommandList>
     </Command>
@@ -55,10 +55,10 @@ export const Disabled = {
 export const FocusVisible = {
   render: () => (
     <Command className="max-w-[24rem]" labels={labels} label={sample({ en: "Search commands", ko: "명령 검색" })}>
-      <CommandInput autoFocus placeholder={sample({ en: "Search commands or order numbers", ko: "명령이나 주문번호 검색" })} />
+      <CommandInput autoFocus placeholder={sample({ en: "Search commands", ko: "명령 검색" })} />
       <CommandList>
-        <CommandItem>{sample({ en: "All orders", ko: "전체 주문" })}</CommandItem>
-        <CommandItem>{sample({ en: "Shipment status", ko: "배송 현황" })}</CommandItem>
+        <CommandItem>{sample({ en: "Recent files", ko: "최근 파일" })}</CommandItem>
+        <CommandItem>{sample({ en: "Settings", ko: "설정" })}</CommandItem>
       </CommandList>
     </Command>
   ),
@@ -67,11 +67,11 @@ export const FocusVisible = {
 export const Dialog = {
   render: () => (
     <CommandDialog open onOpenChange={() => {}} labels={labels} label={sample({ en: "Command palette", ko: "명령 팔레트" })}>
-      <CommandInput placeholder={sample({ en: "Search commands or order numbers", ko: "명령이나 주문번호 검색" })} />
+      <CommandInput placeholder={sample({ en: "Search commands", ko: "명령 검색" })} />
       <CommandList>
-        <CommandEmpty>{sample({ en: "No results", ko: "결과가 없다" })}</CommandEmpty>
-        <CommandItem>{sample({ en: "All orders", ko: "전체 주문" })}</CommandItem>
-        <CommandItem>{sample({ en: "Shipment status", ko: "배송 현황" })}</CommandItem>
+        <CommandEmpty>{sample({ en: "No results", ko: "검색 결과가 없어요" })}</CommandEmpty>
+        <CommandItem>{sample({ en: "Recent files", ko: "최근 파일" })}</CommandItem>
+        <CommandItem>{sample({ en: "Settings", ko: "설정" })}</CommandItem>
       </CommandList>
     </CommandDialog>
   ),
@@ -82,12 +82,12 @@ function ShortcutPalette() {
   useCommandShortcut(() => setOpen(true));
   return (
     <>
-      <p className="text-body-sm text-fg-subtle">{sample({ en: "Press Ctrl+K (⌘K on a Mac) to open the palette.", ko: "Ctrl+K(Mac은 ⌘K)를 누르면 팔레트가 열린다." })}</p>
+      <p className="text-body-sm text-fg-subtle">{sample({ en: "Press Ctrl+K (⌘K on a Mac) to open the palette.", ko: "Ctrl+K(Mac은 ⌘K)를 누르면 팔레트가 열려요." })}</p>
       <CommandDialog open={open} onOpenChange={setOpen} labels={labels} label={sample({ en: "Command palette", ko: "명령 팔레트" })}>
-        <CommandInput placeholder={sample({ en: "Search commands or order numbers", ko: "명령이나 주문번호 검색" })} />
+        <CommandInput placeholder={sample({ en: "Search commands", ko: "명령 검색" })} />
         <CommandList>
-          <CommandItem>{sample({ en: "All orders", ko: "전체 주문" })}</CommandItem>
-          <CommandItem>{sample({ en: "Shipment status", ko: "배송 현황" })}</CommandItem>
+          <CommandItem>{sample({ en: "Recent files", ko: "최근 파일" })}</CommandItem>
+          <CommandItem>{sample({ en: "Settings", ko: "설정" })}</CommandItem>
         </CommandList>
       </CommandDialog>
     </>

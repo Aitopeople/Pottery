@@ -6,8 +6,8 @@ export default {
   title: "Feedback/Empty",
   component: Empty,
   args: {
-    title: sample({ en: "No orders match your filters", ko: "조건에 맞는 주문이 없다" }),
-    description: sample({ en: "Try a different search term or filter.", ko: "검색어나 필터를 바꿔 다시 찾아본다." }),
+    title: sample({ en: "No results found", ko: "검색 결과가 없어요" }),
+    description: sample({ en: "Try a different search term or filter.", ko: "검색어나 필터를 바꿔 보세요." }),
   },
 };
 
@@ -15,10 +15,10 @@ export const Default = {};
 export const WithAction = {
   render: () => (
     <Empty
-      title={sample({ en: "No products yet", ko: "아직 등록한 상품이 없다" })}
-      description={sample({ en: "Add your first product to start taking orders.", ko: "첫 상품을 등록하면 주문을 받을 수 있다." })}
-      icon="📦"
-      action={<Button>{sample({ en: "Add product", ko: "상품 등록" })}</Button>}
+      title={sample({ en: "No notes yet", ko: "아직 메모가 없어요" })}
+      description={sample({ en: "Save your ideas and reminders here.", ko: "아이디어나 할 일을 여기에 적어 보세요." })}
+      icon="📝"
+      action={<Button>{sample({ en: "New note", ko: "새 메모" })}</Button>}
     />
   ),
 };

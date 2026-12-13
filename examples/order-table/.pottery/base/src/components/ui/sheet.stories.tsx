@@ -10,10 +10,10 @@ export default {
 export const Right = {
   render: () => (
     <Sheet>
-      <SheetTrigger render={<Button variant="secondary" />}>{sample({ en: "Order details", ko: "주문 상세" })}</SheetTrigger>
+      <SheetTrigger render={<Button variant="secondary" />}>{sample({ en: "Event details", ko: "일정 상세" })}</SheetTrigger>
       <SheetContent>
-        <SheetTitle>ORD-1207-0004</SheetTitle>
-        <SheetDescription>{sample({ en: "Liam Choi · ₩121,800 · Delayed", ko: "최지호 · 121,800원 · 지연" })}</SheetDescription>
+        <SheetTitle>{sample({ en: "Design review", ko: "디자인 리뷰" })}</SheetTitle>
+        <SheetDescription>{sample({ en: "Today, 2–3 PM · Room 301", ko: "오늘 오후 2시~3시 · 301호" })}</SheetDescription>
         <SheetFooter>
           <SheetClose render={<Button variant="secondary" />}>{sample({ en: "Close", ko: "닫기" })}</SheetClose>
         </SheetFooter>
@@ -25,10 +25,10 @@ export const Right = {
 export const Left = {
   render: () => (
     <Sheet>
-      <SheetTrigger render={<Button variant="secondary" />}>{sample({ en: "Menu", ko: "메뉴" })}</SheetTrigger>
+      <SheetTrigger render={<Button variant="secondary" />}>{sample({ en: "Agenda", ko: "안건" })}</SheetTrigger>
       <SheetContent side="left">
-        <SheetTitle>{sample({ en: "Store menu", ko: "매장 메뉴" })}</SheetTitle>
-        <SheetDescription>{sample({ en: "Go to orders, products, or settlements.", ko: "주문, 상품, 정산 화면으로 이동한다." })}</SheetDescription>
+        <SheetTitle>{sample({ en: "Team meeting agenda", ko: "팀 회의 안건" })}</SheetTitle>
+        <SheetDescription>{sample({ en: "Review last week’s progress and set priorities for this week.", ko: "지난주 진행 상황을 공유하고 이번 주 우선순위를 정해요." })}</SheetDescription>
         <SheetFooter>
           <SheetClose render={<Button variant="secondary" />}>{sample({ en: "Close", ko: "닫기" })}</SheetClose>
         </SheetFooter>
@@ -40,10 +40,10 @@ export const Left = {
 export const Open = {
   render: () => (
     <Sheet defaultOpen>
-      <SheetTrigger render={<Button variant="secondary" />}>{sample({ en: "Order details", ko: "주문 상세" })}</SheetTrigger>
+      <SheetTrigger render={<Button variant="secondary" />}>{sample({ en: "Event details", ko: "일정 상세" })}</SheetTrigger>
       <SheetContent>
-        <SheetTitle>ORD-1207-0011</SheetTitle>
-        <SheetDescription>{sample({ en: "Emma Kim · ₩48,500 · Preparing to ship", ko: "박서연 · 48,500원 · 배송 준비" })}</SheetDescription>
+        <SheetTitle>{sample({ en: "Team meeting", ko: "팀 회의" })}</SheetTitle>
+        <SheetDescription>{sample({ en: "Today, 4–5 PM · Room 301", ko: "오늘 오후 4시~5시 · 301호" })}</SheetDescription>
         <SheetFooter>
           <SheetClose render={<Button variant="secondary" />}>{sample({ en: "Close", ko: "닫기" })}</SheetClose>
         </SheetFooter>

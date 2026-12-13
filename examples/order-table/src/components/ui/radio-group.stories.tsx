@@ -10,12 +10,12 @@ export default {
 
 export const Default = {
   render: () => (
-    <RadioGroup defaultValue="standard" aria-label={sample({ en: "Delivery method", ko: "배송 방식" })}>
-      <RadioGroupItem value="standard">{sample({ en: "Standard delivery", ko: "일반 배송" })}</RadioGroupItem>
-      <RadioGroupItem value="dawn">{sample({ en: "Early-morning delivery", ko: "새벽 배송" })}</RadioGroupItem>
-      <RadioGroupItem value="pickup">{sample({ en: "Store pickup", ko: "매장 픽업" })}</RadioGroupItem>
-      <RadioGroupItem value="quick" disabled>
-        {sample({ en: "Same-day courier (coming soon)", ko: "퀵 배송 (준비 중)" })}
+    <RadioGroup defaultValue="system" aria-label={sample({ en: "Theme", ko: "테마" })}>
+      <RadioGroupItem value="system">{sample({ en: "System default", ko: "시스템 설정" })}</RadioGroupItem>
+      <RadioGroupItem value="light">{sample({ en: "Light", ko: "라이트" })}</RadioGroupItem>
+      <RadioGroupItem value="dark">{sample({ en: "Dark", ko: "다크" })}</RadioGroupItem>
+      <RadioGroupItem value="contrast" disabled>
+        {sample({ en: "High contrast (coming soon)", ko: "고대비 (준비 중)" })}
       </RadioGroupItem>
     </RadioGroup>
   ),
@@ -23,10 +23,10 @@ export const Default = {
 
 export const Disabled = {
   render: () => (
-    <RadioGroup defaultValue="standard" disabled aria-label={sample({ en: "Delivery method", ko: "배송 방식" })}>
-      <RadioGroupItem value="standard">{sample({ en: "Standard delivery", ko: "일반 배송" })}</RadioGroupItem>
-      <RadioGroupItem value="dawn">{sample({ en: "Early-morning delivery", ko: "새벽 배송" })}</RadioGroupItem>
-      <RadioGroupItem value="pickup">{sample({ en: "Store pickup", ko: "매장 픽업" })}</RadioGroupItem>
+    <RadioGroup defaultValue="system" disabled aria-label={sample({ en: "Theme", ko: "테마" })}>
+      <RadioGroupItem value="system">{sample({ en: "System default", ko: "시스템 설정" })}</RadioGroupItem>
+      <RadioGroupItem value="light">{sample({ en: "Light", ko: "라이트" })}</RadioGroupItem>
+      <RadioGroupItem value="dark">{sample({ en: "Dark", ko: "다크" })}</RadioGroupItem>
     </RadioGroup>
   ),
 };
@@ -41,10 +41,10 @@ function FocusFirst({ children }: { children: React.ReactNode }) {
 export const FocusVisible = {
   render: () => (
     <FocusFirst>
-      <RadioGroup defaultValue="standard" aria-label={sample({ en: "Delivery method", ko: "배송 방식" })}>
-        <RadioGroupItem value="standard">{sample({ en: "Standard delivery", ko: "일반 배송" })}</RadioGroupItem>
-        <RadioGroupItem value="dawn">{sample({ en: "Early-morning delivery", ko: "새벽 배송" })}</RadioGroupItem>
-        <RadioGroupItem value="pickup">{sample({ en: "Store pickup", ko: "매장 픽업" })}</RadioGroupItem>
+      <RadioGroup defaultValue="system" aria-label={sample({ en: "Theme", ko: "테마" })}>
+        <RadioGroupItem value="system">{sample({ en: "System default", ko: "시스템 설정" })}</RadioGroupItem>
+        <RadioGroupItem value="light">{sample({ en: "Light", ko: "라이트" })}</RadioGroupItem>
+        <RadioGroupItem value="dark">{sample({ en: "Dark", ko: "다크" })}</RadioGroupItem>
       </RadioGroup>
     </FocusFirst>
   ),
@@ -54,11 +54,11 @@ export const FocusVisible = {
 export const Invalid = {
   render: () => (
     <Field invalid>
-      <RadioGroup aria-label={sample({ en: "Delivery method", ko: "배송 방식" })}>
-        <RadioGroupItem value="standard">{sample({ en: "Standard delivery", ko: "일반 배송" })}</RadioGroupItem>
-        <RadioGroupItem value="dawn">{sample({ en: "Early-morning delivery", ko: "새벽 배송" })}</RadioGroupItem>
+      <RadioGroup aria-label={sample({ en: "Theme", ko: "테마" })}>
+        <RadioGroupItem value="system">{sample({ en: "System default", ko: "시스템 설정" })}</RadioGroupItem>
+        <RadioGroupItem value="light">{sample({ en: "Light", ko: "라이트" })}</RadioGroupItem>
       </RadioGroup>
-      <FieldError match>{sample({ en: "Choose a delivery method", ko: "배송 방식을 고른다" })}</FieldError>
+      <FieldError match>{sample({ en: "Choose a theme", ko: "테마를 선택해 주세요" })}</FieldError>
     </Field>
   ),
 };

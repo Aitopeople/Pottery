@@ -1,4 +1,6 @@
-import { createElement, type ComponentType, type ReactNode } from "react";
+import { createElement, useState, type ComponentType, type ReactNode } from "react";
+import { Input } from "@/components/ui/input";
+import { sample } from "@/lib/sample";
 
 type Decorator = (Story: ComponentType) => ReactNode;
 
@@ -26,19 +28,34 @@ function renderStory(mod: StoryModule, name: string): ReactNode {
   return createElement(View);
 }
 
+// Module keys are alphabetical. Picking the first one can open a modal over the whole gallery.
+// Wait for interaction before an error summary, command list or marker moves focus or scrolls the page.
+const preferred = ["AfterSubmit", "Shortcut", "InText", "Default", "Primary", "Unchecked", "Off", "Right", "Body", "Initials", "Neutral", "Tones", "LeftToRight"];
+const entries = Object.values(modules).map((mod) => {
+  const name = preferred.find((key) => key in mod) ?? Object.keys(mod).find((key) => /^[A-Z]/.test(key));
+  return { title: mod.default.title ?? "", preview: name ? renderStory(mod, name) : null };
+}).sort((a, b) => a.title.localeCompare(b.title));
+
 function Gallery() {
-  const entries = Object.values(modules).sort((a, b) => (a.default.title ?? "").localeCompare(b.default.title ?? ""));
+  const [query, setQuery] = useState("");
+  const label = sample({ en: "Search components", ko: "컴포넌트 검색" });
+  const visible = entries.filter(({ title }) => title.toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(22rem,100%),1fr))] gap-lg">
-      {entries.map((mod) => {
-        const first = Object.keys(mod).find((k) => k !== "default");
-        return (
-          <section key={mod.default.title} className="flex flex-col gap-sm rounded-lg border border-line p-md">
-            <h2 className="text-label-sm font-semibold text-fg-subtle">{mod.default.title}</h2>
-            <div className="min-h-[3rem]">{first ? renderStory(mod, first) : null}</div>
+    <div className="space-y-lg">
+      <div className="flex flex-wrap items-center gap-sm">
+        <Input type="search" className="max-w-[22rem]" placeholder={label} aria-label={label} value={query} onChange={(event) => setQuery(event.target.value)} />
+        <span role="status" className="text-body-sm text-fg-subtle">
+          {sample({ en: `${visible.length} of ${entries.length}`, ko: `전체 ${entries.length}개 중 ${visible.length}개` })}
+        </span>
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(22rem,100%),1fr))] gap-lg">
+        {visible.map(({ title, preview }) => (
+          <section key={title} className="flex min-w-0 flex-col gap-sm rounded-lg border border-line p-md">
+            <h2 className="text-label-sm font-semibold text-fg-subtle">{title}</h2>
+            <div className="min-h-[3rem] overflow-auto">{preview}</div>
           </section>
-        );
-      })}
+        ))}
+      </div>
     </div>
   );
 }

@@ -9,7 +9,7 @@ export const Default = {
       <MenubarMenu>
         <MenubarTrigger>{sample({ en: "File", ko: "파일" })}</MenubarTrigger>
         <MenubarContent>
-          <MenubarItem>{sample({ en: "New order", ko: "새 주문" })}</MenubarItem>
+          <MenubarItem>{sample({ en: "New spreadsheet", ko: "새 스프레드시트" })}</MenubarItem>
           <MenubarItem>{sample({ en: "Export to Excel", ko: "엑셀로 내보내기" })}</MenubarItem>
           <MenubarSeparator />
           <MenubarItem>{sample({ en: "Print", ko: "인쇄" })}</MenubarItem>
@@ -68,7 +68,7 @@ export const FocusVisible = {
       <MenubarMenu>
         <MenubarTrigger autoFocus>{sample({ en: "File", ko: "파일" })}</MenubarTrigger>
         <MenubarContent>
-          <MenubarItem>{sample({ en: "New order", ko: "새 주문" })}</MenubarItem>
+          <MenubarItem>{sample({ en: "New spreadsheet", ko: "새 스프레드시트" })}</MenubarItem>
         </MenubarContent>
       </MenubarMenu>
       <MenubarMenu>

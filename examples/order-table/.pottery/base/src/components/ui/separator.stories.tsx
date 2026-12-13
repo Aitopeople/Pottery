@@ -6,12 +6,12 @@ export default { title: "Foundation/Separator", component: Separator };
 export const Both = {
   render: () => (
     <div className="flex max-w-[20rem] flex-col gap-sm text-body-sm">
-      <span>{sample({ en: "Order info", ko: "주문 정보" })}</span>
+      <span>{sample({ en: "Account settings", ko: "계정 설정" })}</span>
       <Separator />
       <div className="flex h-[1.25rem] items-center gap-sm">
-        <span>{sample({ en: "Shipping", ko: "배송" })}</span>
+        <span>{sample({ en: "Profile", ko: "프로필" })}</span>
         <Separator orientation="vertical" />
-        <span>{sample({ en: "Payment", ko: "결제" })}</span>
+        <span>{sample({ en: "Security", ko: "보안" })}</span>
       </div>
     </div>
   ),

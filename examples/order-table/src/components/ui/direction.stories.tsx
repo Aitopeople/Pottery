@@ -9,8 +9,8 @@ export const RightToLeft = {
     <Direction dir="rtl">
       <Tabs defaultValue="a">
         <TabsList>
-          <TabsTab value="a">الطلبات</TabsTab>
-          <TabsTab value="b">الشحن</TabsTab>
+          <TabsTab value="a">الملفات</TabsTab>
+          <TabsTab value="b">المجلدات</TabsTab>
         </TabsList>
       </Tabs>
     </Direction>
@@ -22,8 +22,8 @@ export const LeftToRight = {
     <Direction dir="ltr">
       <Tabs defaultValue="a">
         <TabsList>
-          <TabsTab value="a">{sample({ en: "Orders", ko: "주문" })}</TabsTab>
-          <TabsTab value="b">{sample({ en: "Shipping", ko: "배송" })}</TabsTab>
+          <TabsTab value="a">{sample({ en: "Files", ko: "파일" })}</TabsTab>
+          <TabsTab value="b">{sample({ en: "Folders", ko: "폴더" })}</TabsTab>
         </TabsList>
       </Tabs>
     </Direction>

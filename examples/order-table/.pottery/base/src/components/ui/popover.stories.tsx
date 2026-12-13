@@ -10,11 +10,11 @@ export default {
 export const Default = {
   render: () => (
     <Popover>
-      <PopoverTrigger render={<Button variant="secondary" />}>{sample({ en: "Why is shipping delayed?", ko: "배송 지연 사유" })}</PopoverTrigger>
+      <PopoverTrigger render={<Button variant="secondary" />}>{sample({ en: "Who can view this file?", ko: "누가 볼 수 있나요?" })}</PopoverTrigger>
       <PopoverContent>
-        <PopoverTitle>{sample({ en: "Fulfillment center outbound delay", ko: "물류센터 출고 지연" })}</PopoverTitle>
+        <PopoverTitle>{sample({ en: "Invited people only", ko: "초대받은 사람만" })}</PopoverTitle>
         <PopoverDescription>
-          {sample({ en: "Stock received on the afternoon of Dec 7 ships the next morning.", ko: "12월 7일 오후 입고분이 다음 날 오전에 출고된다." })}
+          {sample({ en: "Anyone else who opens the link needs to request access.", ko: "초대받지 않은 사람은 링크를 열어도 권한을 요청해야 해요." })}
         </PopoverDescription>
       </PopoverContent>
     </Popover>
@@ -24,10 +24,10 @@ export const Default = {
 export const Open = {
   render: () => (
     <Popover defaultOpen>
-      <PopoverTrigger render={<Button variant="secondary" />}>{sample({ en: "Settlement date", ko: "정산 예정일" })}</PopoverTrigger>
+      <PopoverTrigger render={<Button variant="secondary" />}>{sample({ en: "Link expiration", ko: "링크 만료일" })}</PopoverTrigger>
       <PopoverContent>
-        <PopoverTitle>{sample({ en: "Settles on Dec 15", ko: "12월 15일 정산" })}</PopoverTitle>
-        <PopoverDescription>{sample({ en: "An order becomes eligible for settlement 7 days after the purchase is confirmed.", ko: "구매 확정 후 7일이 지나면 정산 대상이 된다." })}</PopoverDescription>
+        <PopoverTitle>{sample({ en: "Expires on Dec 15", ko: "12월 15일 만료" })}</PopoverTitle>
+        <PopoverDescription>{sample({ en: "After this date, create a new link to share the file.", ko: "만료 후에는 새 링크를 만들어 파일을 공유해 주세요." })}</PopoverDescription>
       </PopoverContent>
     </Popover>
   ),

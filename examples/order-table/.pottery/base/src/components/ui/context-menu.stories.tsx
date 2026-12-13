@@ -26,13 +26,13 @@ export const Open = {
   render: () => (
     <ContextMenu defaultOpen>
       <ContextMenuTrigger className="flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle">
-        {sample({ en: "Right-click an order row", ko: "주문 행을 오른쪽 클릭" })}
+        {sample({ en: "Right-click here", ko: "여기를 오른쪽 클릭" })}
       </ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem>{sample({ en: "Copy order number", ko: "주문 번호 복사" })}</ContextMenuItem>
-        <ContextMenuItem>{sample({ en: "Print shipping label", ko: "송장 출력" })}</ContextMenuItem>
+        <ContextMenuItem>{sample({ en: "Copy link", ko: "링크 복사" })}</ContextMenuItem>
+        <ContextMenuItem>{sample({ en: "Paste", ko: "붙여넣기" })}</ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem variant="danger">{sample({ en: "Cancel order", ko: "주문 취소" })}</ContextMenuItem>
+        <ContextMenuItem variant="danger">{sample({ en: "Delete", ko: "삭제" })}</ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
   ),
@@ -42,13 +42,13 @@ export const Disabled = {
   render: () => (
     <ContextMenu defaultOpen>
       <ContextMenuTrigger className="flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle">
-        {sample({ en: "Right-click an order row", ko: "주문 행을 오른쪽 클릭" })}
+        {sample({ en: "Right-click here", ko: "여기를 오른쪽 클릭" })}
       </ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem>{sample({ en: "Copy order number", ko: "주문 번호 복사" })}</ContextMenuItem>
-        <ContextMenuItem disabled>{sample({ en: "Print shipping label (before dispatch)", ko: "송장 출력 (출고 전)" })}</ContextMenuItem>
+        <ContextMenuItem>{sample({ en: "Copy link", ko: "링크 복사" })}</ContextMenuItem>
+        <ContextMenuItem disabled>{sample({ en: "Paste (clipboard empty)", ko: "붙여넣기 (클립보드 비어 있음)" })}</ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem variant="danger">{sample({ en: "Cancel order", ko: "주문 취소" })}</ContextMenuItem>
+        <ContextMenuItem variant="danger">{sample({ en: "Delete", ko: "삭제" })}</ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
   ),

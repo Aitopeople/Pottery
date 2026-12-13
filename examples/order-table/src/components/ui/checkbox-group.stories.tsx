@@ -9,20 +9,20 @@ export default {
 
 export const Default = {
   render: () => (
-    <CheckboxGroup name="status" defaultValue={["paid"]} aria-label={sample({ en: "Statuses to show", ko: "표시할 상태" })}>
-      <CheckboxGroupItem value="paid">{sample({ en: "Paid", ko: "결제 완료" })}</CheckboxGroupItem>
-      <CheckboxGroupItem value="shipping">{sample({ en: "Shipping", ko: "배송 중" })}</CheckboxGroupItem>
-      <CheckboxGroupItem value="canceled">{sample({ en: "Canceled", ko: "취소" })}</CheckboxGroupItem>
+    <CheckboxGroup name="status" defaultValue={["todo"]} aria-label={sample({ en: "Statuses to show", ko: "표시할 상태" })}>
+      <CheckboxGroupItem value="todo">{sample({ en: "To do", ko: "할 일" })}</CheckboxGroupItem>
+      <CheckboxGroupItem value="in-progress">{sample({ en: "In progress", ko: "진행 중" })}</CheckboxGroupItem>
+      <CheckboxGroupItem value="done">{sample({ en: "Done", ko: "완료" })}</CheckboxGroupItem>
     </CheckboxGroup>
   ),
 };
 
 export const Disabled = {
   render: () => (
-    <CheckboxGroup defaultValue={["paid"]} disabled aria-label={sample({ en: "Statuses to show", ko: "표시할 상태" })}>
-      <CheckboxGroupItem value="paid">{sample({ en: "Paid", ko: "결제 완료" })}</CheckboxGroupItem>
-      <CheckboxGroupItem value="shipping">{sample({ en: "Shipping", ko: "배송 중" })}</CheckboxGroupItem>
-      <CheckboxGroupItem value="canceled">{sample({ en: "Canceled", ko: "취소" })}</CheckboxGroupItem>
+    <CheckboxGroup defaultValue={["todo"]} disabled aria-label={sample({ en: "Statuses to show", ko: "표시할 상태" })}>
+      <CheckboxGroupItem value="todo">{sample({ en: "To do", ko: "할 일" })}</CheckboxGroupItem>
+      <CheckboxGroupItem value="in-progress">{sample({ en: "In progress", ko: "진행 중" })}</CheckboxGroupItem>
+      <CheckboxGroupItem value="done">{sample({ en: "Done", ko: "완료" })}</CheckboxGroupItem>
     </CheckboxGroup>
   ),
 };
@@ -37,10 +37,10 @@ function FocusFirst({ children }: { children: React.ReactNode }) {
 export const FocusVisible = {
   render: () => (
     <FocusFirst>
-      <CheckboxGroup defaultValue={["paid"]} aria-label={sample({ en: "Statuses to show", ko: "표시할 상태" })}>
-        <CheckboxGroupItem value="paid">{sample({ en: "Paid", ko: "결제 완료" })}</CheckboxGroupItem>
-        <CheckboxGroupItem value="shipping">{sample({ en: "Shipping", ko: "배송 중" })}</CheckboxGroupItem>
-        <CheckboxGroupItem value="canceled">{sample({ en: "Canceled", ko: "취소" })}</CheckboxGroupItem>
+      <CheckboxGroup defaultValue={["todo"]} aria-label={sample({ en: "Statuses to show", ko: "표시할 상태" })}>
+        <CheckboxGroupItem value="todo">{sample({ en: "To do", ko: "할 일" })}</CheckboxGroupItem>
+        <CheckboxGroupItem value="in-progress">{sample({ en: "In progress", ko: "진행 중" })}</CheckboxGroupItem>
+        <CheckboxGroupItem value="done">{sample({ en: "Done", ko: "완료" })}</CheckboxGroupItem>
       </CheckboxGroup>
     </FocusFirst>
   ),

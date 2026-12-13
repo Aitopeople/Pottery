@@ -8,8 +8,8 @@ export const Tags = {
   render: () => (
     <Wrap className="max-w-[16rem]">
       {sample({
-        en: ["Paid", "Shipping", "Delayed", "Canceled", "Return requested", "Exchange", "Partial refund"],
-        ko: ["결제 완료", "배송 중", "지연", "취소", "반품 요청", "교환", "부분 환불"],
+        en: ["Design", "Writing", "Photography", "Music", "Architecture", "Film", "Illustration"],
+        ko: ["디자인", "글쓰기", "사진", "음악", "건축", "영화", "일러스트레이션"],
       }).map((t) => (
         <Badge key={t}>{t}</Badge>
       ))}

@@ -10,12 +10,12 @@ export default {
 export const Default = {
   render: () => (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "Order actions", ko: "주문 작업" })}</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem>{sample({ en: "Print shipping label", ko: "송장 출력" })}</DropdownMenuItem>
-        <DropdownMenuItem>{sample({ en: "Change shipping status", ko: "배송 상태 변경" })}</DropdownMenuItem>
+        <DropdownMenuItem>{sample({ en: "Rename", ko: "이름 변경" })}</DropdownMenuItem>
+        <DropdownMenuItem>{sample({ en: "Duplicate", ko: "복제" })}</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="danger">{sample({ en: "Cancel order", ko: "주문 취소" })}</DropdownMenuItem>
+        <DropdownMenuItem variant="danger">{sample({ en: "Delete", ko: "삭제" })}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   ),
@@ -24,12 +24,12 @@ export const Default = {
 export const Open = {
   render: () => (
     <DropdownMenu defaultOpen>
-      <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "Product actions", ko: "상품 작업" })}</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem>{sample({ en: "Duplicate", ko: "복제" })}</DropdownMenuItem>
-        <DropdownMenuItem>{sample({ en: "Stop selling", ko: "판매 중지" })}</DropdownMenuItem>
+        <DropdownMenuItem>{sample({ en: "Rename", ko: "이름 변경" })}</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="danger">{sample({ en: "Delete product", ko: "상품 삭제" })}</DropdownMenuItem>
+        <DropdownMenuItem variant="danger">{sample({ en: "Delete", ko: "삭제" })}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   ),
@@ -38,12 +38,12 @@ export const Open = {
 export const Disabled = {
   render: () => (
     <DropdownMenu defaultOpen>
-      <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "Order actions", ko: "주문 작업" })}</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem>{sample({ en: "Print shipping label", ko: "송장 출력" })}</DropdownMenuItem>
-        <DropdownMenuItem disabled>{sample({ en: "Refund (confirming payment)", ko: "환불 (결제 확인 중)" })}</DropdownMenuItem>
+        <DropdownMenuItem>{sample({ en: "Rename", ko: "이름 변경" })}</DropdownMenuItem>
+        <DropdownMenuItem disabled>{sample({ en: "Share (offline)", ko: "공유 (오프라인)" })}</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="danger">{sample({ en: "Cancel order", ko: "주문 취소" })}</DropdownMenuItem>
+        <DropdownMenuItem variant="danger">{sample({ en: "Delete", ko: "삭제" })}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   ),

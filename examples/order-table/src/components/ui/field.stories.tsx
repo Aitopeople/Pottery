@@ -9,10 +9,10 @@ export default {
 export const Default = {
   render: () => (
     <Field className="max-w-[20rem]">
-      <FieldLabel>{sample({ en: "Recipient phone", ko: "받는 분 연락처" })}</FieldLabel>
+      <FieldLabel>{sample({ en: "Phone number", ko: "전화번호" })}</FieldLabel>
       <FieldControl required placeholder={sample({ en: "(555) 000-0000", ko: "010-0000-0000" })} />
-      <FieldDescription>{sample({ en: "Only shared with the delivery driver", ko: "배송 기사에게만 공개된다" })}</FieldDescription>
-      <FieldError>{sample({ en: "Enter a phone number", ko: "연락처를 입력한다" })}</FieldError>
+      <FieldDescription>{sample({ en: "Used to send verification codes", ko: "인증번호를 받을 때 사용해요." })}</FieldDescription>
+      <FieldError>{sample({ en: "Enter a phone number", ko: "전화번호를 입력해 주세요" })}</FieldError>
     </Field>
   ),
 };
@@ -20,7 +20,7 @@ export const Default = {
 export const FocusVisible = {
   render: () => (
     <Field className="max-w-[20rem]">
-      <FieldLabel>{sample({ en: "Recipient phone", ko: "받는 분 연락처" })}</FieldLabel>
+      <FieldLabel>{sample({ en: "Phone number", ko: "전화번호" })}</FieldLabel>
       <FieldControl autoFocus placeholder={sample({ en: "(555) 000-0000", ko: "010-0000-0000" })} />
     </Field>
   ),
@@ -29,9 +29,9 @@ export const FocusVisible = {
 export const Disabled = {
   render: () => (
     <Field disabled className="max-w-[20rem]">
-      <FieldLabel>{sample({ en: "Order number", ko: "주문번호" })}</FieldLabel>
-      <FieldControl defaultValue="ORD-1207-0004" />
-      <FieldDescription>{sample({ en: "The order number can't be changed", ko: "주문번호는 바꿀 수 없다" })}</FieldDescription>
+      <FieldLabel>{sample({ en: "User ID", ko: "사용자 ID" })}</FieldLabel>
+      <FieldControl defaultValue="alex123" />
+      <FieldDescription>{sample({ en: "You can't change your user ID.", ko: "사용자 ID는 변경할 수 없어요." })}</FieldDescription>
     </Field>
   ),
 };
@@ -39,9 +39,9 @@ export const Disabled = {
 export const Invalid = {
   render: () => (
     <Field invalid className="max-w-[20rem]">
-      <FieldLabel>{sample({ en: "Recipient phone", ko: "받는 분 연락처" })}</FieldLabel>
+      <FieldLabel>{sample({ en: "Phone number", ko: "전화번호" })}</FieldLabel>
       <FieldControl defaultValue={sample({ en: "(555) 01", ko: "010-12" })} />
-      <FieldError match>{sample({ en: "Enter the phone number as (555) 000-0000", ko: "연락처를 010-0000-0000 형식으로 입력한다" })}</FieldError>
+      <FieldError match>{sample({ en: "Enter the phone number as (555) 000-0000", ko: "전화번호를 010-0000-0000 형식으로 입력해 주세요" })}</FieldError>
     </Field>
   ),
 };

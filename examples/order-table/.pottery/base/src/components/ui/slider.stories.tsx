@@ -5,7 +5,7 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Forms/Slider",
   component: Slider,
-  args: { defaultValue: 40, "aria-label": sample({ en: "Discount rate", ko: "할인율" }), className: "max-w-[20rem]" },
+  args: { defaultValue: 40, "aria-label": sample({ en: "Volume", ko: "음량" }), className: "max-w-[20rem]" },
 };
 
 export const Default = {};
@@ -30,7 +30,7 @@ export const FocusVisible = {
 export const Range = {
   args: {
     defaultValue: [20, 60],
-    "aria-label": sample({ en: "Price range", ko: "가격 범위" }),
+    "aria-label": sample({ en: "Score range", ko: "점수 범위" }),
     labels: sample({ en: undefined, ko: { thumb: (name: string | undefined, index: number) => (name ? name + ", " : "") + (index === 0 ? "최솟값" : "최댓값") } }),
   },
 };

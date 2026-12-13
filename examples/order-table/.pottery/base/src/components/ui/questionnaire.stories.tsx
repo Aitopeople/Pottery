@@ -6,10 +6,10 @@ export default {
   title: "AI/Questionnaire",
   component: Questionnaire,
   args: {
-    question: sample({ en: "How should I handle the 4 delayed orders?", ko: "지연 주문 4건을 어떻게 처리할까?" }),
+    question: sample({ en: "How should I summarize the meeting?", ko: "회의 내용을 어떻게 정리할까요?" }),
     options: sample({
-      en: ["Notify customers of the delay", "Reassign to another center", "Leave as is"],
-      ko: ["고객에게 지연 안내", "다른 센터로 재배정", "그대로 두기"],
+      en: ["Key points", "Action items", "Full minutes"],
+      ko: ["핵심 요약", "할 일 목록", "상세 회의록"],
     }),
     labels: sample({ en: undefined, ko: { other: "직접 답하기", send: "보내기" } }),
     className: "max-w-[30rem]",
@@ -31,5 +31,5 @@ function FocusFirstOption(props: QuestionnaireProps) {
   );
 }
 
-export const Answered = { args: { defaultAnswer: sample({ en: "Notify customers of the delay", ko: "고객에게 지연 안내" }) } };
+export const Answered = { args: { defaultAnswer: sample({ en: "Key points", ko: "핵심 요약" }) } };
 export const FocusVisible = { render: (args: QuestionnaireProps) => <FocusFirstOption {...args} /> };

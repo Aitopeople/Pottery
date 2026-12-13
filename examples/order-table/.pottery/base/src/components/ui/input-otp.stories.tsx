@@ -56,7 +56,7 @@ export const Invalid = {
   render: (args: React.ComponentProps<typeof InputOTP>) => (
     <Field invalid className="gap-2xs">
       <InputOTP {...args} defaultValue="482" />
-      <FieldError match>{sample({ en: "Enter all 6 digits", ko: "6자리를 모두 입력한다" })}</FieldError>
+      <FieldError match>{sample({ en: "Enter all 6 digits", ko: "6자리를 모두 입력해 주세요" })}</FieldError>
     </Field>
   ),
 };

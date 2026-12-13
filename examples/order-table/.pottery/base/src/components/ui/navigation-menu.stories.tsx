@@ -7,16 +7,16 @@ export const Default = {
   render: () => (
     <NavigationMenu>
       <NavigationMenuItem>
-        <NavigationMenuTrigger>{sample({ en: "Orders", ko: "주문" })}</NavigationMenuTrigger>
+        <NavigationMenuTrigger>{sample({ en: "Guides", ko: "가이드" })}</NavigationMenuTrigger>
         <NavigationMenuContent>
-          <NavigationMenuLink href="#">{sample({ en: "All orders", ko: "전체 주문" })}</NavigationMenuLink>
-          <NavigationMenuLink href="#">{sample({ en: "Cancellations & returns", ko: "취소·반품" })}</NavigationMenuLink>
-          <NavigationMenuLink href="#">{sample({ en: "Shipping status", ko: "배송 현황" })}</NavigationMenuLink>
-          <NavigationMenuLink href="#">{sample({ en: "Settlements", ko: "정산" })}</NavigationMenuLink>
+          <NavigationMenuLink href="#">{sample({ en: "Getting started", ko: "시작하기" })}</NavigationMenuLink>
+          <NavigationMenuLink href="#">{sample({ en: "Installation", ko: "설치" })}</NavigationMenuLink>
+          <NavigationMenuLink href="#">{sample({ en: "Theming", ko: "테마 설정" })}</NavigationMenuLink>
+          <NavigationMenuLink href="#">{sample({ en: "Resources", ko: "자료실" })}</NavigationMenuLink>
         </NavigationMenuContent>
       </NavigationMenuItem>
       <NavigationMenuItem>
-        <NavigationMenuLink href="#">{sample({ en: "Products", ko: "상품" })}</NavigationMenuLink>
+        <NavigationMenuLink href="#">{sample({ en: "Components", ko: "컴포넌트" })}</NavigationMenuLink>
       </NavigationMenuItem>
     </NavigationMenu>
   ),
@@ -24,18 +24,18 @@ export const Default = {
 
 export const Open = {
   render: () => (
-    <NavigationMenu defaultValue="products">
-      <NavigationMenuItem value="products">
-        <NavigationMenuTrigger>{sample({ en: "Products", ko: "상품" })}</NavigationMenuTrigger>
+    <NavigationMenu defaultValue="components">
+      <NavigationMenuItem value="components">
+        <NavigationMenuTrigger>{sample({ en: "Components", ko: "컴포넌트" })}</NavigationMenuTrigger>
         <NavigationMenuContent>
-          <NavigationMenuLink href="#">{sample({ en: "All products", ko: "전체 상품" })}</NavigationMenuLink>
-          <NavigationMenuLink href="#">{sample({ en: "Inventory", ko: "재고" })}</NavigationMenuLink>
-          <NavigationMenuLink href="#">{sample({ en: "Categories", ko: "카테고리" })}</NavigationMenuLink>
-          <NavigationMenuLink href="#">{sample({ en: "Reviews", ko: "리뷰" })}</NavigationMenuLink>
+          <NavigationMenuLink href="#">{sample({ en: "All components", ko: "전체 컴포넌트" })}</NavigationMenuLink>
+          <NavigationMenuLink href="#">{sample({ en: "Forms", ko: "입력" })}</NavigationMenuLink>
+          <NavigationMenuLink href="#">{sample({ en: "Navigation", ko: "탐색" })}</NavigationMenuLink>
+          <NavigationMenuLink href="#">{sample({ en: "Layout", ko: "레이아웃" })}</NavigationMenuLink>
         </NavigationMenuContent>
       </NavigationMenuItem>
       <NavigationMenuItem>
-        <NavigationMenuLink href="#">{sample({ en: "Customers", ko: "고객" })}</NavigationMenuLink>
+        <NavigationMenuLink href="#">{sample({ en: "Guides", ko: "가이드" })}</NavigationMenuLink>
       </NavigationMenuItem>
     </NavigationMenu>
   ),
@@ -45,10 +45,10 @@ export const FocusVisible = {
   render: () => (
     <NavigationMenu>
       <NavigationMenuItem>
-        <NavigationMenuTrigger autoFocus>{sample({ en: "Settlements", ko: "정산" })}</NavigationMenuTrigger>
+        <NavigationMenuTrigger autoFocus>{sample({ en: "Resources", ko: "자료실" })}</NavigationMenuTrigger>
         <NavigationMenuContent>
-          <NavigationMenuLink href="#">{sample({ en: "Settlement history", ko: "정산 내역" })}</NavigationMenuLink>
-          <NavigationMenuLink href="#">{sample({ en: "Tax invoices", ko: "세금계산서" })}</NavigationMenuLink>
+          <NavigationMenuLink href="#">{sample({ en: "Examples", ko: "예제" })}</NavigationMenuLink>
+          <NavigationMenuLink href="#">{sample({ en: "Templates", ko: "템플릿" })}</NavigationMenuLink>
         </NavigationMenuContent>
       </NavigationMenuItem>
       <NavigationMenuItem>

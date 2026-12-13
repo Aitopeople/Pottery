@@ -5,7 +5,7 @@ export default {
   title: "Navigation/Stepper",
   component: Stepper,
   args: {
-    steps: sample({ en: ["Order received", "Payment confirmed", "Dispatched", "Delivered"], ko: ["주문 접수", "결제 확인", "출고", "배송 완료"] }),
+    steps: sample({ en: ["Choose file", "Map columns", "Preview", "Import"], ko: ["파일 선택", "열 연결", "미리보기", "가져오기"] }),
     current: 2,
   },
 };
