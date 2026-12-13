@@ -2,6 +2,12 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
+## Unreleased
+
+- `list-page` accepts `responsive`. Below 40rem of container width, cards share the table's formatting, sorting, selection and actions. Opting in limits selection to the current page. The default table and the DataTable API are unchanged.
+- New examples cover masked member totals, invoice comparison, sequential detail views and customer purchase history. Back returns to the last record. The Table stories show keyboard-accessible expansion for order items.
+- English and Korean template recommendations distinguish customer records from team administration, invoice comparison from account billing and unified search from filtering one collection. The template count stays at twelve.
+
 ## 0.3.0 — 2026-12-13
 
 **Agent skills**

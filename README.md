@@ -127,7 +127,9 @@ pnpm pottery add queue-page
 | `billing-page` | What plan is this account on, how much has it used, and which invoices has it received? |
 | `auth-page` | How do I sign in, verify a code or recover access to my account? |
 
-The first eight templates shipped in 0.2.0. Version 0.3.0 adds the last four as experimental templates.
+The first eight templates shipped in 0.2.0. Version 0.3.0 added the last four as experimental templates.
+
+For individual lookups, install [`list-page`](design-system/templates/list-page/template.md) and render `<ListPage responsive />`. Below 40rem of list width, records become cards. Selection covers the current page and survives resizing. Searching, filtering, sorting or paging clears it. Keep the default table to compare columns. Try `ResponsiveMembers`, `InvoiceDetail` and `PurchaseHistory` in the list stories. The [Table examples](design-system/components/table/spec.md) also show how to expand an order in place.
 
 A template fixes the frame (in `PageShell`) and guides what goes in it: each section is required, optional or an example to replace, and its `template.md` says when not to use it. The contract is [`design-system/templates/README.md`](design-system/templates/README.md).
 

@@ -148,6 +148,8 @@ pnpm pottery add queue-page
 
 앞의 여덟 템플릿은 0.2.0에서 도입했다. 0.3.0에서는 마지막 네 개를 실험 단계로 추가했다.
 
+한 건씩 찾는 화면은 [`list-page`](design-system/templates/list-page/template.ko.md)를 설치하고 `<ListPage responsive />`로 렌더링한다. 목록 너비가 40rem 미만이면 카드로 전환한다. 현재 페이지에서 선택한 항목은 너비가 바뀌어도 유지하고 검색·필터·정렬·페이지가 바뀌면 해제한다. 열끼리 비교하는 화면은 기본 표를 유지한다. 목록 스토리의 `ResponsiveMembers`, `InvoiceDetail`, `PurchaseHistory`에서 확인할 수 있다. [Table 예시](design-system/components/table/spec.ko.md)에서는 주문 행을 펼쳐 품목을 확인한다.
+
 템플릿은 페이지의 틀(`PageShell`)을 정하고, 그 안에 무엇을 넣을지 안내해요. 구획마다 필수, 선택, 예시(바꿔 쓰는 자리) 중 하나로 표시돼 있어요. 언제 쓰지 말아야 하는지는 템플릿의 `template.ko.md`에 있어요. 템플릿이 지켜야 할 규칙은 [`design-system/templates/README.md`](design-system/templates/README.md)에서 볼 수 있어요.
 
 ### 맞는 컴포넌트와 토큰 찾기
