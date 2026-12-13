@@ -33,7 +33,7 @@ None. There is one size (`spacing.control-md` high); `className` goes on the fra
 ## Spacing
 
 - The frame is `spacing.control-md` high with a `color.line.strong` border and `radius.md` corners.
-- Each stepper button is `spacing.control-md` wide (square); the input is 72px wide with `color.line.default` dividers on both sides.
+- The frame fits both buttons and the input by default. Each button is `spacing.control-md` wide, capped at one third of the available width. The input starts at `4.5rem` with `color.line.default` dividers and fills the space between the buttons when the frame width changes.
 
 ```pottery-rules
 {

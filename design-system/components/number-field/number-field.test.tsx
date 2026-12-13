@@ -42,6 +42,20 @@ describe("NumberField keyboard", () => {
 });
 
 describe("NumberField states", () => {
+  it("fits the controls by default and lets the input fill a wider frame", () => {
+    const { rerender } = render(<NumberField aria-label="Copies" />);
+    const group = screen.getByRole("group");
+    expect(group.classList.contains("inline-flex")).toBe(true);
+    expect(group.classList.contains("max-w-full")).toBe(true);
+    rerender(<NumberField aria-label="Copies" className="w-full" />);
+    expect(group.classList.contains("w-full")).toBe(true);
+    expect(screen.getByRole("textbox").classList.contains("grow")).toBe(true);
+    for (const button of screen.getAllByRole("button")) {
+      expect(button.classList.contains("shrink-0")).toBe(true);
+      expect(button.classList.contains("max-w-1/3")).toBe(true);
+    }
+  });
+
   it("styles the whole group when disabled or invalid, not only the steppers", () => {
     const { rerender, container } = render(<NumberField aria-label="Quantity" defaultValue={1} disabled />);
     const group = () => container.querySelector('[role="group"]') as HTMLElement;
