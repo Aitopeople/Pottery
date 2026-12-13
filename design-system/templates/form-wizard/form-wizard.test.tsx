@@ -178,11 +178,30 @@ describe("form-wizard: the flows find their targets in another task's content", 
   vi.resetModules();
   vi.doMock("./content", () => import("./test/courier-content"));
   const courier = (await import("./page.stories")) as unknown as StoryModule;
-  const courierContent = (await import("./test/courier-content")).content;
+  const { content: courierContent, samples: courierSamples } = await import("./test/courier-content");
   vi.doUnmock("./content");
   vi.resetModules();
   const flows = storyNames(courier).filter((name) => typeof (courier[name] as { flow?: unknown }).flow === "function");
   const terms = item.meta.template.sampleTerms.map((t) => t.toLowerCase());
+
+  it("restores review without a saved secret and requires it again before sending", async () => {
+    const user = userEvent.setup();
+    const submit = vi.fn();
+    const { apiKey, ...values } = courierSamples.complete;
+    const draft = { values, step: "review", savedAt: new Date() };
+    const content = { ...courierContent, draft: { resumeAt: "saved-step" } };
+    renderStory({ ...courier, Case: { args: { content, draft, submit } } } as StoryModule, "Case");
+    const connect = () => screen.getByRole("button", { name: exact(content.submit.label) });
+    await user.click(connect());
+    expect(submit).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Enter the API key").length).toBeGreaterThan(0);
+    expect((screen.getByLabelText(labelled("Customer code")) as HTMLInputElement).value).toBe(values.customerCode);
+    await user.type(screen.getByLabelText(labelled("API key")), apiKey);
+    await user.click(screen.getByRole("button", { name: backToReviewLabel() }));
+    expect(document.body.textContent).not.toContain(apiKey);
+    await user.click(connect());
+    expect(submit).toHaveBeenCalledWith(courierSamples.complete);
+  });
 
   it("plays every flow the page ships (the design's must-ship ones among them)", () => {
     expect(flows).toEqual(expect.arrayContaining(["EarlierStepError", "SaveDraft"]));

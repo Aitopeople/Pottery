@@ -237,8 +237,16 @@ function Wizard({
   };
 
   const send = async () => {
-    setPending("submit");
     setUnplaced([]);
+    // A restored review may lack a required value that was deliberately never persisted.
+    for (let step = 0; step < review; step++) {
+      const found = validateStep(content, step, values);
+      if (!Object.keys(found).length) continue;
+      setTried((tried) => new Set(tried).add(step));
+      goTo(step, { fromReview: true });
+      return show(step, found);
+    }
+    setPending("submit");
     const sent = fromWizardDraft(content, values);
     try {
       const result = await submit(sent);
