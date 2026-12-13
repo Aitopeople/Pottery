@@ -30,8 +30,8 @@
 3. **데이터.** 상태마다 픽스처를 쓴다(ST3). 화면이 출시되는 모든 언어로, 숫자와 날짜는 `@/lib/format`으로.
 4. **상태 디자인.** `pottery find`로 상태에 맞는 컴포넌트(Empty, Skeleton, Alert, Toast, Progress)를 고르고, 문구는 `pottery-copy`로 쓴다(ST4, ST5).
 5. **스토리.** 상태마다 그 이름의 스토리 export를 화면의 스토리 파일에 둔다(`NoResults`, `ErrorRetry`, `LongText`)(ST2, ST6).
-6. **검사.** `pottery check`를 돌린 뒤 스토리 파일에 `pottery verify`를 돌린다. 오류를 고치고, `lang:pseudo`와 `viewport:360 input:touch`에서 넘침과 잘림 결과를 읽는다.
-7. **보기.** 상태마다 baseline, 360px, `lang:pseudo` 스크린샷을 연다.
+6. **검사.** P9~P10에 따라 만들기 검사를 공유한다. 빠진 범위가 있으면 `pottery check`와 해당 스토리·페이지의 `pottery verify`를 실행한다. 오류를 고치고 `lang:pseudo`와 `viewport:360 input:touch`에서 넘침과 잘림 결과를 읽는다.
+7. **보기.** 상태마다 baseline, 360px, `lang:pseudo` 스크린샷 중 이 작업에서 아직 확인하지 않은 것을 연다.
 8. **기록.** 템플릿을 `.pottery/work/<작업>/states.md`로 복사해 verify 결과와 함께 모든 행을 채운다. `pottery-flow`를 진행 중이면 그 턴에서 상태 작업을 마치고 독립 리뷰 단계로 넘긴다.
 
 ## 끝나는 조건

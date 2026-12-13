@@ -25,7 +25,7 @@ What correct code looks like is in `pottery`, the floor in `pottery-a11y`, words
 - **R2** Do not silence a finding. Add a `pottery-ignore drift <rule>: <reason>` comment or a baseline entry only when the user agreed, with the reason they gave.
 - **R3** Never mark a design-system component as design-reviewed. `meta.reviews.design` in its registry-item.json is set by a person who reviewed it.
 - **R4** Every finding in the report points at evidence: a file and line, a Drift or axe rule, or a screenshot path. Without one it is an impression; leave it out or say it is one.
-- **R5** The review is not done by the context that built the change. A fresh reader catches what the builder explained away.
+- **R5** The review is not done by the context that built the change. A fresh reader catches what the builder explained away. Read original files and screenshots yourself. A builder's summary alone is insufficient.
 - **R6** Sort what is left into Blocking and Recommended. Blocking: a dark pattern (a consent or promotion sheet on entry, no way out or to decline, fake or duplicate buttons), a render, overflow or runtime error, a miss on the accessibility floor. Recommended: copy and polish.
 - **R7** Copy changes are proposals: show each as before and after with a one-line reason, and apply only those the user approves. Words carry meaning the reviewer may not know.
 
@@ -33,11 +33,11 @@ What correct code looks like is in `pottery`, the floor in `pottery-a11y`, words
 
 1. **Scope.** List the changed files and the stories and pages next to them.
 2. **Fit.** If variants.md exists, check `status: chosen`, compare the shipped view with that choice, and check that `src/variants/<task>/` is gone. Report a missing choice, a mismatch or leftover variant files. For a page built from a template, read "Template" in values.md, the brief, and the template's spec (`pottery info <template>`). Check three things: the template answers the brief's job (its Use when, not its Not for); the frame was kept (`PageShell` unchanged, which Drift `modified-component` reports, and no layout classes passed to it); and no example section or sample data the job does not use is left. Delete leftovers (R1). A template that does not fit the job, or a changed frame, is a finding with the brief's job and the template's Not for line as evidence (R4); rebuilding the page on another template or on `PageShell` alone is the user's call.
-3. **Drift.** Run `pottery check --format json` and keep the findings in scope. For each: rule, file and line, and the recommended replacement when Drift gives one.
+3. **Drift.** Independently compare the diff, including new files, with the recorded scope. Inspect the original `pottery check` findings under P10. Run `pottery check --format json` if missing, stale or incomplete. Cite rule, file, line and suggested replacement when available.
 4. **Floor.** Go through `pottery-a11y` for each changed screen. Read the code for what no tool checks: keyboard order, focus return, names in every shipped language, announcements, error text.
 5. **Copy.** List every string the change adds or edits in a table (screen, place, text). Check each against `pottery-copy` and propose changes as before, after and a one-line reason (R7).
-6. **Render.** Run `pottery verify --changed --base <base>`, or `pottery verify <targets>` for named ones. Open the screenshots for the baseline, `viewport:360 input:touch`, `colorScheme:dark`, `textScale:2`, `lang:ko` and `lang:pseudo`, and compare them with the brief or design. A visual finding cites its screenshot path.
-7. **Fix.** Fix the findings by R1 and apply the approved copy changes, then run steps 3 and 6 again until nothing new appears; new copy can change line breaks.
+6. **Render.** Inspect the raw verify report under P10. For missing or stale coverage run `pottery verify --changed --base <base>`, or `pottery verify <targets>` for named ones. Open the screenshots for the baseline, `viewport:360 input:touch`, `colorScheme:dark`, `textScale:2`, `lang:ko` and `lang:pseudo`, and compare them with the brief or design. A visual finding cites its screenshot path.
+7. **Fix.** After a fix under R1 or an approved wording change, repeat steps 3 and 6 on the affected scope. Copy can change line breaks. If no inputs changed, keep the evidence.
 8. **Report.** Write `.pottery/work/<task>/review.md` (or answer in the conversation when there is no task folder) with four sections: Fixed, Blocking, Recommended, Not verified (R6). Give the last `pottery check` and `pottery verify` results as `pottery` P9 says. Copy verify's "Not checked" conditions into Not verified, and add the keyboard checks you did not do by hand.
 
 ## Done when

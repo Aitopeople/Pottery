@@ -1,6 +1,6 @@
 ---
 name: pottery
-description: Use when writing or changing UI code in a project that has pottery.config.ts, or in a Pottery design-system repository. Grounds the work in the project's own components, tokens and Drift rules, and ends it with the project's checks.
+description: Use when writing or changing UI in a Pottery project, including a one-line label or layout edit. For a small local edit, check the affected screen directly. For a new page, ask about missing business rules before installing or editing.
 user-invocable: false
 metadata:
   pottery-kind: knowledge
@@ -12,6 +12,12 @@ metadata:
 > Evidence, not taste: every value comes from a token, every part from the registry, and every exception from a rule someone can point to.
 
 ## Start here
+
+Choose the smallest safe scope before opening more skills. Honor a requested review, any pending decision and project requirements.
+
+- **Local edit.** For approved wording or placement on one screen with unchanged behavior, edit in place, check the affected screen under P9 and inspect the relevant languages and narrow layout. Skip workflow files, extra approvals and independent review.
+- **Feature.** Use `pottery-build` and relevant states. Before writing files, resolve missing business rules under B6. Ask once about decisions that change the result. Read each relevant spec once.
+- **Higher risk.** Use `pottery-flow` for an open goal, a multi-step or consequential action (money, access, deletion), a shared change or an explicit end-to-end review. Keep its independent review and decision points.
 
 Read the project's facts once per session with `pottery info --json --brief`. Skip it when the session already has that output (a SessionStart hook puts it there).
 
@@ -33,7 +39,8 @@ Look one thing up with `pottery find <words>`, in English or Korean. Map a desig
 - **P6** Use the design-system component for every element in `rules.rawHtml`, not the raw element.
 - **P7** Do not edit installed component files in `config.components.dir` to change one screen. A change every screen needs belongs in the design system: tell the user.
 - **P8** Stories and example pages write their text with `sample({ en, ko })` when `config.locales` lists both languages. Product screens follow the project's own i18n; when it has none, ask which languages ship before writing copy.
-- **P9** Finish with the commands in `rules.verify`, and `pottery verify --changed` when you changed UI, run after your last edit; fix what they report. Report each result as the command and its summary line copied from that run (`pottery verify --changed`: `9 errors, 7 warnings`), never a number you remember or worked out. Say which checks you could not run, in those words.
+- **P9** After the last relevant edit run `rules.verify` once. For UI changes also run `pottery verify <targets>` on affected pages and stories, or `pottery verify --changed` for local coverage. Changed-file matching misses consumers in other folders. Name those explicitly without `--changed`. Widen to the full affected set when dependencies are uncertain. Fix errors. Copy the actual command and literal summary line from each run, including warnings. Identify skipped or unavailable checks. Zero targets proves nothing.
+- **P10** Share one set of results across build, states and review. Reuse only complete evidence for identical inputs (including dependencies, tokens, configuration and preview), targets and conditions. Inspect the reports and screenshots. On any uncertainty or change, rerun the affected checks. Editing work notes alone leaves results current.
 
 ## Before you finish
 
@@ -47,4 +54,4 @@ Look one thing up with `pottery find <words>`, in English or Korean. Map a desig
 | A change inside `config.components.dir` | Revert it and raise it for the design system (P7) |
 | Story or example text in one language | `sample({ en, ko })` (P8) |
 | `pottery check` not run since the last edit | Run it and fix what it reports (P9) |
-| A check result in your report that is not copied from a run after your last edit | Run it again and copy its summary line (P9) |
+| A result reported from memory | Copy the current evidence or rerun the affected check (P9–P10) |
