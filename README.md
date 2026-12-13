@@ -203,7 +203,7 @@ For approved text or layout changes on one screen, check that screen in the affe
 
 In the end-to-end flow, you approve the brief, choose a variant and respond to the final review. A concrete request can skip the brief, and a settled design can skip variants. A correction keeps the brief open until you approve it.
 
-The 0.3.0 candidate includes `pottery-variants`, `pottery-extend` and `pottery-flow`. In the initial refund comparison, the estimated API cost with flow was 2.45× the cost without it, above the proposed 1.5× target. A later run stopped only for final review but had no matched control. Savings remain unproven. See the [evaluation log](skills/evals/results/ledger.md) for the runs and limitations.
+The 0.3.0 candidate includes `pottery-variants`, `pottery-extend` and `pottery-flow`. In the initial refund comparison, the estimated API cost with flow was 2.45× the cost without it, above the proposed 1.5× target. In the latest pair, both runs used an independent reviewer and supported custom refund reasons. One pair is too little evidence to claim savings. See the [evaluation log](skills/evals/results/ledger.md) for the runs and limitations.
 
 ## Commands
 
