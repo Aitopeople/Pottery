@@ -9,7 +9,8 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - `pottery-immersive` helps choose shader layers and interaction recipes within a page's budget and check the result in a filmstrip.
 - `pottery-variants` compares alternatives on one design question and waits for the user's choice. `pottery-extend` records gaps and asks how to fill them, including how to start a one-off with `pottery add button --as status-button` and move the component and story beside its screen.
 - `pottery-flow` connects shape → variants → build → states → independent review. It records approvals and skip reasons under `.pottery/work/<task>/` so a new session can resume. The user approves the brief when needed, chooses among open design alternatives, and decides what to do with the final review.
-- The 0.3.0 candidate includes these three skills after [targeted evaluations](skills/evals/results/ledger.md) and flow confirmation. All three flow runs on task 28 waited for approval and a variant choice before building. All three on task 30 stopped only at final review. The estimated API cost on task 30 exceeded the proposed 1.5× target at 2.45× the cost without the flow.
+- The skills scope verification to the changed screens and reuse matching results across stages. Local wording and layout edits skip workflow files and independent review. New pages call for checking missing business rules before editing and previewing required providers outside the app.
+- The [evaluation log](skills/evals/results/ledger.md) covers all three skills. The initial flow comparison found that task 28 waited for both required decisions and task 30 stopped only at final review in all three runs each. On task 30 the estimated API cost with flow was 2.45× the cost without it, above the proposed 1.5× target. Later targeted checks do not establish a cost reduction.
 
 **Effects, recipes and rendering checks**
 

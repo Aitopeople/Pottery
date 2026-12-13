@@ -195,13 +195,15 @@ The table lists the skills in this repository. `pottery init` installs the skill
 | `pottery-build` | procedure | Approved brief, Figma frame, image or description → a screen from a template or registry components; every design value maps to a token or becomes a question |
 | `pottery-states` | procedure | Every state off the normal path as its own story with realistic worst-case data, checked with `pottery verify` |
 | `pottery-review` | procedure | Drift, the floor, a copy pass, then the rendered screens; fixes the cheapest way first and reports Fixed, Blocking, Recommended and Not verified |
-| `pottery-flow` | procedure | Takes a UI request from brief to independent review, records decisions under `.pottery/work/<task>/`, and resumes from those files |
+| `pottery-flow` | procedure | Guides open design decisions, multi-step work, shared changes and consequential actions through independent review. Resumes from `.pottery/work/<task>/` |
 
 Knowledge skills load when the agent's task matches them; procedure skills are steps you or an agent call. `pottery skills update` updates them and leaves files you edited alone. For another agent, `pottery skills add --dir <its skills folder>` or `npx skills add Aitopeople/Pottery`.
 
+For approved text or layout changes on one screen, check that screen in the affected languages and at narrow width. For a new page, resolve missing business rules before editing. Build, states and review can share results when the inputs, targets and conditions still match.
+
 In the end-to-end flow, you approve the brief, choose a variant and respond to the final review. A concrete request can skip the brief, and a settled design can skip variants. A correction keeps the brief open until you approve it.
 
-The 0.3.0 candidate includes all three skills. See the [evaluation log](skills/evals/results/ledger.md) for the targeted checks of `pottery-variants` and `pottery-extend`. In the flow evaluation, all three runs on task 28 waited for the required decisions and presented an independent review. On task 30, all three stopped only for final review. Estimated API cost on task 30 was 2.45× the cost without the flow, above the proposed 1.5× target. Subscription charges were unavailable.
+The 0.3.0 candidate includes `pottery-variants`, `pottery-extend` and `pottery-flow`. In the initial refund comparison, the estimated API cost with flow was 2.45× the cost without it, above the proposed 1.5× target. A later run stopped only for final review but had no matched control. Savings remain unproven. See the [evaluation log](skills/evals/results/ledger.md) for the runs and limitations.
 
 ## Commands
 

@@ -15,7 +15,9 @@ Skills for coding agents working in a project that uses [Pottery](https://github
 | [`pottery-extend`](pottery-extend/SKILL.md) | procedure | Deciding how to fill a gap in the design system, from a one-off to a shared component |
 | [`pottery-states`](pottery-states/SKILL.md) | procedure | Designing every state off the normal path, each as a story |
 | [`pottery-review`](pottery-review/SKILL.md) | procedure | Reviewing UI changes before they are shown or merged |
-| [`pottery-flow`](pottery-flow/SKILL.md) | procedure | Taking one UI request from the brief through a review in a fresh context |
+| [`pottery-flow`](pottery-flow/SKILL.md) | procedure | Handling open decisions, multi-step workflows, shared changes and consequential actions through independent review |
+
+For an approved label or layout edit, use `pottery` and check the affected screen directly. For a defined single-page feature, use `pottery-build` and cover its states. Resolve missing business rules together before editing. Reuse checks only when inputs, targets and conditions still match.
 
 For an end-to-end request, `pottery-flow` records progress in `.pottery/work/<task>/flow.md`. You approve the brief, choose among variants when there is an open design question, and decide what to do with the final review. A concrete request can go straight to build and states, then to review.
 
