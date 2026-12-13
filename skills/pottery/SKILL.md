@@ -1,6 +1,6 @@
 ---
 name: pottery
-description: Use when writing or changing UI in a Pottery project, including a one-line label or layout edit. For a small local edit, check the affected screen directly. For a new page, ask about missing business rules before installing or editing.
+description: Use when editing Pottery UI. Even for a one-line label, verify the narrow screen in the changed languages and report results or gaps. For a new page, ask about missing business rules before editing.
 user-invocable: false
 metadata:
   pottery-kind: knowledge
@@ -16,7 +16,7 @@ metadata:
 Choose the smallest safe scope before opening more skills. Honor a requested review, any pending decision and project requirements.
 
 - **Local edit.** For approved wording or placement on one screen with unchanged behavior, edit in place, check the affected screen under P9 and inspect the relevant languages and narrow layout. Skip workflow files, extra approvals and independent review.
-- **Feature.** Use `pottery-build` and relevant states. Before writing files, resolve missing business rules under B6. Ask once about decisions that change the result. Read each relevant spec once.
+- **Feature.** Use `pottery-build` and relevant states. Read each relevant spec once. Resolve missing requirements under B6 before editing. Keep a concrete change to an existing demo within its simulated scope and disclose assumptions.
 - **Higher risk.** Use `pottery-flow` for an open goal, a multi-step or consequential action (money, access, deletion), a shared change or an explicit end-to-end review. Keep its independent review and decision points.
 
 Read the project's facts once per session with `pottery info --json --brief`. Skip it when the session already has that output (a SessionStart hook puts it there).
