@@ -31,14 +31,14 @@
 4. **상태 디자인.** `pottery find`로 상태에 맞는 컴포넌트(Empty, Skeleton, Alert, Toast, Progress)를 고르고, 문구는 `pottery-copy`로 쓴다(ST4, ST5).
 5. **스토리.** 상태마다 그 이름의 스토리 export를 화면의 스토리 파일에 둔다(`NoResults`, `ErrorRetry`, `LongText`)(ST2, ST6).
 6. **검사.** P9~P10에 따라 만들기 검사를 공유한다. 빠진 범위가 있으면 `pottery check`와 해당 스토리·페이지의 `pottery verify`를 실행한다. 오류를 고치고 `lang:pseudo`와 `viewport:360 input:touch`에서 넘침과 잘림 결과를 읽는다.
-7. **보기.** 상태마다 baseline, 360px, `lang:pseudo` 스크린샷 중 이 작업에서 아직 확인하지 않은 것을 연다.
+7. **보기.** `pottery-flow`에서는 모든 상태의 스크린샷을 5단계의 독립 리뷰어에게 맡긴다. 그 밖에는 상태마다 baseline, 360px, `lang:pseudo` 스크린샷 중 이 작업에서 아직 확인하지 않은 것을 연다.
 8. **기록.** 템플릿을 `.pottery/work/<작업>/states.md`로 복사해 verify 결과와 함께 모든 행을 채운다. `pottery-flow`를 진행 중이면 그 턴에서 상태 작업을 마치고 독립 리뷰 단계로 넘긴다.
 
 ## 끝나는 조건
 
 - states.md의 모든 상태에 스토리가 있거나, 생길 수 없는 이유가 있다.
 - 스토리에 대한 `pottery verify` 오류가 없고, 남은 잘림 경고는 전체 글에 닿을 수 있는 의도된 말줄임이다(`pottery-a11y` A13).
-- 상태마다 스크린샷을 열어 봤다.
+- 상태마다 스크린샷을 열어 봤거나 7단계에 따라 맡겼다.
 
 ## 마치기 전에
 

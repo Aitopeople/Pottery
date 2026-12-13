@@ -19,12 +19,12 @@ Choose the smallest safe scope before opening more skills. Honor a requested rev
 - **Feature.** Use `pottery-build` and relevant states. Read each relevant spec once. Resolve missing requirements under B6 before editing. Keep a concrete change to an existing demo within its simulated scope and disclose assumptions.
 - **Higher risk.** Use `pottery-flow` for an open goal, a multi-step or consequential action (money, access, deletion), a shared change or an explicit end-to-end review. Keep its independent review and decision points.
 
-Read the project's facts once per session with `pottery info --json --brief`. Skip it when the session already has that output (a SessionStart hook puts it there).
+Use the session’s existing `pottery info --json --brief` once. Otherwise pipe that command to `pnpm exec node <this skill directory>/scripts/context.mjs` for just the working set. With the example app use `pnpm --silent pottery info --json --brief | pnpm exec node .agents/skills/pottery/scripts/context.mjs` (adjust the skill path). If unavailable, read the original brief.
 
 - `schema` is not 1, or an entry in `skills` is `outdated`: these skills were written for another CLI. Say so, suggest `pottery skills update`, and go on carefully.
 - `config` is null: you are inside the design system. Components are changed here, and `rules.verify` lists this repository's checks.
-- `components.available` is what exists; `components.installed` is what this project has. A `modified` file was edited by the team.
-- `tokens.namespaces` lists every token name and how to write it (`write`, and `writeFor` for names with a role of their own).
+- Use `components.installed` first. Check edited or missing files in `components.attention`. `availableToAdd` lists the remaining registry names. In a full brief inspect `components.available` and the installed entries.
+- Query only needed specs and tokens. For namespace details, select `tokens.namespaces` (`write`, `writeFor`) from the original JSON locally. Keep long command output on disk and read relevant fields only.
 - `rules.verify` is what to run before you finish.
 
 Look one thing up with `pottery find <words>`, in English or Korean. Map a design value to a token with `pottery find --value 16px`. A component's `spec.md` in the design system says when to use it, which variant fits which job, its states, and the token for each spot.

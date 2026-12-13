@@ -16,6 +16,31 @@ function cliCommands(): Record<string, string[]> {
 }
 
 describe.runIf(existsSync(bin))("the skills in this repository", () => {
+  const context = (input: string) => execFileSync(process.execPath, [join(repo, "packages/cli/skills/pottery/scripts/context.mjs")], { input, encoding: "utf8" });
+
+  it("keeps the example's checks and component inventory in a small fraction of its brief", () => {
+    const raw = execFileSync(process.execPath, [bin, "info", "--json", "--brief"], { cwd: join(repo, "examples/order-table"), encoding: "utf8" });
+    const info = JSON.parse(raw);
+    const result = context(raw);
+    const summary = JSON.parse(result);
+    expect(summary).toMatchObject({ config: info.config, copy: info.copy, rules: { verify: info.rules.verify, rawHtml: info.rules.rawHtml } });
+    expect(summary.components.installed).toEqual(info.components.installed.map(({ name }: { name: string }) => name));
+    expect(result.length).toBeLessThan(raw.length / 4);
+  });
+
+  it("keeps team edits, missing files and version warnings, and passes unfamiliar schemas through", () => {
+    const edited = { name: "button", modified: ["버튼.tsx"] };
+    const missing = { name: "toast", missing: ["toast.tsx"] };
+    const stale = { name: "pottery", outdated: true };
+    const info = { schema: 1, brief: true, config: null, skills: [stale, { name: "current" }], rules: { verify: ["pnpm test"] },
+      components: { installed: [edited, missing], available: [edited, { name: "stack" }] } };
+    expect(JSON.parse(context(JSON.stringify(info)))).toMatchObject({
+      config: null, skills: [stale], components: { attention: [edited, missing], availableToAdd: ["stack"] },
+    });
+    const future = { schema: 2, brief: true, extra: "keep" };
+    expect(JSON.parse(context(JSON.stringify(future)))).toEqual(future);
+  });
+
   // Starts the CLI once per command to read its help: about 3 seconds alone, more on a busy machine.
   it("pass the skill format check against the built CLI", { timeout: 30_000 }, () => {
     const commands = cliCommands();

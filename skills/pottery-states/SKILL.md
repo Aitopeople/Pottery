@@ -35,14 +35,14 @@ Run it after `pottery-build`, on the screen it made, or on any existing screen. 
 4. **Design each state.** Choose the component for it (Empty, Skeleton, Alert, Toast, Progress) with `pottery find`, and the words with `pottery-copy` (ST4, ST5).
 5. **Stories.** One story export per state, named after it (`NoResults`, `ErrorRetry`, `LongText`), in the screen's stories file (ST2, ST6).
 6. **Check.** Share the build pass under P9–P10. If coverage is missing, run `pottery check` and `pottery verify` on the affected stories and page. Fix errors. Read overflow and clipping findings under `lang:pseudo` and `viewport:360 input:touch`.
-7. **Look.** Open any screenshots not yet inspected for each state in this task at the baseline, 360px and `lang:pseudo`.
+7. **Look.** In `pottery-flow` assign all state screenshots to the independent reviewer in step 5. Otherwise open any screenshots not yet inspected for each state in this task at the baseline, 360px and `lang:pseudo`.
 8. **Record.** Copy the template to `.pottery/work/<task>/states.md` and fill in every row, with the verify result. In an active `pottery-flow`, hand the completed states back to the independent review stage in the same turn.
 
 ## Done when
 
 - Every state in states.md has a story, or a reason it cannot happen.
 - `pottery verify` on the stories has no errors, and the clipped warnings left are deliberate truncation with the full text within reach (`pottery-a11y` A13).
-- The screenshots for each state were opened.
+- The screenshots for each state were opened or assigned under step 7.
 
 ## Before you finish
 

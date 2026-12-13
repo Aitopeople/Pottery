@@ -14,12 +14,12 @@ Pottery UI를 고칠 때 쓴다. 한 줄 문구도 바꾼 언어와 좁은 화�
 - **기능.** `pottery-build`와 관련 상태를 다룬다. 관련 스펙은 한 번씩 읽는다. 수정 전에 B6에 따라 빠진 요건을 확인한다. 기존 예제의 구체적인 변경은 그 예제의 모의 동작 범위에서 처리하고 가정을 밝힌다.
 - **영향이 큰 작업.** 열린 목표, 여러 단계, 금전·권한·삭제 작업, 공용 변경, 처음부터 끝까지의 리뷰 요청에는 `pottery-flow`를 쓴다. 독립 리뷰와 결정 단계를 지킨다.
 
-세션마다 한 번 `pottery info --json --brief`로 프로젝트 정보를 읽는다. 세션에 이미 그 출력이 있으면(SessionStart 훅이 넣어 준다) 건너뛴다.
+세션에 `pottery info --json --brief` 결과가 있으면 재사용한다. 없으면 해당 명령의 출력을 `pnpm exec node <이 스킬 폴더>/scripts/context.mjs`로 넘겨 필요한 정보만 읽는다. 예제 앱에서는 `pnpm --silent pottery info --json --brief | pnpm exec node .agents/skills/pottery/scripts/context.mjs`를 쓴다. 설치 경로를 맞추고 도구가 없으면 원본을 읽는다.
 
 - `schema`가 1이 아니거나 `skills`의 항목이 `outdated`이면: 이 스킬은 다른 CLI 버전에 맞춰 쓰였다. 그렇다고 말하고 `pottery skills update`를 권한 뒤 조심해서 진행한다.
 - `config`가 null이면: 디자인 시스템 안이다. 컴포넌트는 여기서 고치고, `rules.verify`에는 이 저장소의 검사가 있다.
-- `components.available`은 있는 것, `components.installed`는 이 프로젝트에 설치된 것이다. `modified` 파일은 팀이 고친 것이다.
-- `tokens.namespaces`에는 모든 토큰 이름과 쓰는 형식(`write`, 역할이 이름에 담긴 토큰은 `writeFor`)이 있다.
+- `components.installed`를 우선한다. 수정되거나 빠진 파일은 `components.attention`, 추가 가능한 부품은 `availableToAdd`에서 찾는다. 원본에서는 `components.available`과 설치 항목을 확인한다.
+- 필요한 스펙과 토큰만 조회한다. 이름 공간이 필요하면 원본 JSON에서 `tokens.namespaces`의 `write`, `writeFor`를 골라 읽는다. 긴 출력은 파일에 두고 관련 필드만 읽는다.
 - `rules.verify`는 마치기 전에 실행할 명령이다.
 
 하나를 찾을 때는 `pottery find <단어>`를 쓴다(영어·한국어). 디자인 값을 토큰에 대응할 때는 `pottery find --value 16px`를 쓴다. 디자인 시스템에 있는 컴포넌트의 `spec.md`에는 언제 쓰는지, 어떤 변형이 어떤 일에 맞는지, 상태, 자리마다의 토큰이 있다.
