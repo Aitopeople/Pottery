@@ -1,6 +1,7 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { MaskedValue } from "@/components/ui/masked-value";
 import { formatMoney } from "@/lib/format";
 import { content, type Row } from "./content";
 import { ListPage } from "./page";
@@ -10,7 +11,8 @@ afterEach(() => history.replaceState(null, "", "/"));
 
 const sum = (rows: { total: number }[]) => rows.reduce((n, row) => n + row.total, 0);
 
-it("keeps the VIP total tied to registered IDs and private names out of the rendered list", () => {
+it("keeps the VIP total tied to registered IDs and private names out of the rendered list", async () => {
+  const user = userEvent.setup();
   const members = [
     { id: "M1", name: "Olivia Park", grade: "VIP" },
     { id: "M2", name: "Noah Kim", grade: "VIP" },
@@ -21,15 +23,26 @@ it("keeps the VIP total tied to registered IDs and private names out of the rend
     { member: "M1", total: 31_200 }, { member: "M3", total: 91_000 }, { member: null, total: 15_000 },
   ];
   const rows = members.filter((m) => m.grade === "VIP").map(({ id, name }): Row => ({
-    ...content.rows[0], id, company: undefined, customer: name[0] + "***",
+    ...content.rows[0], id, company: undefined, customer: name,
     total: sum(orders.filter((order) => order.member === id)),
   }));
   expect(sum(rows)).toBe(600_800);
-  const { container } = render(<ListPage content={{ ...content, rows }} />);
+  const fields = content.fields.map((field) => field.key !== "customer" ? field : {
+    ...field, searchable: false, sortable: false,
+    cell: (row: Row) => (
+      <MaskedValue name={row.id} value={row.customer} masked={row.customer[0] + "***"} onReveal={() => false} />
+    ),
+  });
+  const { container } = render(<ListPage content={{ ...content, fields, rows }} />);
   for (const amount of [331_200, 269_600]) expect(screen.getByText(formatMoney(amount))).toBeTruthy();
   for (const m of members) expect(container.innerHTML).not.toContain(m.name);
   expect(screen.getByRole("checkbox", { name: "Select M1" })).toBeTruthy();
   expect(screen.getByText("N***")).toBeTruthy();
+  const first = within(screen.getByRole("group", { name: "M1" }));
+  await user.click(first.getByRole("button", { name: "Show" }));
+  expect(await first.findByText(/permission/)).toBeTruthy();
+  expect(container.innerHTML).not.toContain(members[0].name);
+  expect(first.getByText("O***")).toBeTruthy();
 });
 
 it("keeps overdue totals across pages and restores the filtered URL on Back", async () => {
