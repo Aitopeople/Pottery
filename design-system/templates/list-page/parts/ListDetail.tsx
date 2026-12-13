@@ -1,0 +1,146 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { PageShell } from "@/components/ui/page-shell";
+import { sample } from "@/lib/sample";
+import { ListError } from "./ListError";
+
+type Answer = { content: ReactNode } | "forbidden" | "missing";
+
+interface ListDetailProps {
+  title: string;
+  filters?: ReactNode;
+  /** Record IDs on this page, in display order. */
+  ids: string[];
+  children: (trigger: (id: string) => ReactNode, active: string | null) => ReactNode;
+  /** Check permission on every request. Keep this function stable until the authorization context changes. */
+  load: (id: string, signal: AbortSignal) => Promise<Answer>;
+}
+
+const readDetail = () => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("detail") || null;
+
+/** One history entry per visit to the detail pane, even after comparing several records. */
+export function ListDetail({ title, filters, ids, children, load }: ListDetailProps) {
+  const [id, setId] = useState(readDetail);
+  const heading = useRef<HTMLSpanElement>(null);
+  const triggers = useRef(new Map<string, HTMLElement>());
+  const previous = useRef<string | null>(null);
+  const position = useRef<{ left: number; top: number } | null>(null);
+
+  useEffect(() => {
+    const restore = () => setId(readDetail());
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!id && previous.current) {
+      const row = triggers.current.get(previous.current);
+      const target = row ?? heading.current;
+      if (row && position.current) window.scrollTo(position.current);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    }
+    previous.current = id;
+  }, [id]);
+
+  function open(next: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("detail", next);
+    if (!id) {
+      position.current = { left: window.scrollX, top: window.scrollY };
+      history.pushState({ ...history.state, potteryListDetail: true }, "", url);
+    } else {
+      history.replaceState(history.state, "", url);
+    }
+    setId(next);
+  }
+
+  function back() {
+    if (history.state?.potteryListDetail) return history.back();
+    // A shared URL has no list entry behind it.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("detail");
+    history.replaceState(history.state, "", url);
+    setId(null);
+  }
+
+  const index = id ? ids.indexOf(id) : -1;
+  const next = index >= 0 ? ids[index + 1] : undefined;
+  const trigger = (key: string) => (
+    <Button
+      size="sm"
+      className="min-w-max"
+      variant={key === id ? "primary" : "secondary"}
+      aria-current={key === id ? "true" : undefined}
+      ref={(node) => { if (node) triggers.current.set(key, node); else triggers.current.delete(key); }}
+      onClick={() => open(key)}
+    >
+      {key}
+    </Button>
+  );
+
+  return (
+    <PageShell width="wide" title={<span ref={heading} tabIndex={-1}>{title}</span>} filters={id ? undefined : filters}>
+      <div className="@container">
+        <div className="flex items-start gap-lg">
+          <div className={id ? "hidden min-w-0 flex-1 @md:block" : "min-w-0 flex-1"}>
+            {children(trigger, id)}
+          </div>
+          {id && (
+            <div className="min-w-0 flex-1 wrap-anywhere @md:max-w-(--container-sm)">
+              <Card>
+                <DetailBody key={id} id={id} load={load} />
+                <div className="flex flex-wrap gap-sm">
+                  <Button variant="secondary" onClick={back}>{sample({ en: "Back to list", ko: "목록으로 돌아가기" })}</Button>
+                  {next && <Button onClick={() => open(next)}>{sample({ en: `Next: ${next}`, ko: `다음 ${next}` })}</Button>}
+                </div>
+              </Card>
+            </div>
+          )}
+        </div>
+      </div>
+    </PageShell>
+  );
+}
+
+function DetailBody({ id, load }: Pick<ListDetailProps, "load"> & { id: string }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ source: typeof load; value: Answer | "error" } | null>(null);
+  // A change of account may require fresh authorization for the same record.
+  const answer = result?.source === load ? result.value : null;
+  if (result && result.source !== load) setResult(null);
+
+  useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView?.({ block: "nearest" });
+  }, [attempt]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const update = (value: Answer | "error") => { if (!controller.signal.aborted) setResult({ source: load, value }); };
+    load(id, controller.signal).then(update, () => update("error"));
+    return () => controller.abort();
+  }, [id, load, attempt]);
+
+  return (
+    <>
+      <CardTitle ref={heading} headingLevel={2} tabIndex={-1}>{id}</CardTitle>
+      <CardContent>
+        {answer === null ? (
+          <p role="status">{sample({ en: "Loading details", ko: "상세 정보를 불러오고 있어요" })}</p>
+        ) : answer === "error" ? (
+          <ListError
+            title={sample({ en: "Couldn't load details", ko: "상세 정보를 불러오지 못했어요" })}
+            description={sample({ en: "Check your connection and try again.", ko: "연결을 확인하고 다시 시도해 주세요." })}
+            onRetry={() => { setResult(null); setAttempt((n) => n + 1); }}
+          />
+        ) : answer === "forbidden" ? (
+          <p role="alert">{sample({ en: "You don't have permission to view this record.", ko: "이 항목을 볼 권한이 없어요." })}</p>
+        ) : answer === "missing" ? (
+          <p role="alert">{sample({ en: "This record is no longer available.", ko: "더 이상 볼 수 없는 항목이에요." })}</p>
+        ) : answer.content}
+      </CardContent>
+    </>
+  );
+}

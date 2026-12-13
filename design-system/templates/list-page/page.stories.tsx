@@ -1,6 +1,8 @@
 import { sample } from "@/lib/sample";
 import { content, longRows, noMatch } from "./content";
-import { ListPage } from "./page";
+import { ListPage, ListView } from "./page";
+import { memberExample } from "./parts/MemberExample";
+import { DetailExample } from "./parts/DetailExample";
 import { sampleQuery } from "./parts/sampleQuery";
 
 export default {
@@ -23,6 +25,35 @@ const sortedTop = sortField && sampleQuery(content.rows, { page: 1, pageSize, so
 
 /** A first page of the records, newest first, pagination below. */
 export const Default = {};
+
+/** Compare columns in the table, then open consecutive records without losing the list. */
+export const InvoiceList = { render: () => <DetailExample kind="invoices" /> };
+export const InvoiceDetail = {
+  ...InvoiceList,
+  flow: () => [
+    { click: { role: "button", name: "INV-001" } },
+    { waitFor: { role: "heading", name: "INV-001" } },
+  ],
+};
+export const PurchaseHistory = {
+  render: () => <DetailExample kind="customers" />,
+  flow: () => [
+    { click: { role: "button", name: "CUS-001" } },
+    { waitFor: { role: "heading", name: "CUS-001" } },
+  ],
+};
+
+/** A container narrower than 40rem shows one card per record. */
+export const ResponsiveMembers = { render: () => <ListView {...memberExample} responsive /> };
+export const ResponsiveLongText = { args: { responsive: true, content: { ...content, rows: [...longRows, ...content.rows] } } };
+export const ResponsiveLoading = { args: { responsive: true, status: "loading" } };
+export const ResponsiveSelection = first && content.bulkActions?.length ? {
+  args: { responsive: true },
+  flow: () => [
+    { click: { role: "checkbox", name: select(first) } },
+    { waitFor: { role: "button", name: content.bulkActions?.[0]?.label(1) ?? "" } },
+  ],
+} : { args: { responsive: true } };
 
 /** Nothing has been made yet: what this list will hold, and the first thing to do. No toolbar: there is nothing to search. */
 export const EmptyFirstUse = { args: { content: { ...content, rows: [] } } };

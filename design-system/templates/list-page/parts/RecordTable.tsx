@@ -1,5 +1,31 @@
+import { useState } from "react";
 import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/ui/data-table";
+import { formatMoney } from "@/lib/format";
 import { sample } from "@/lib/sample";
+
+/** Omitting the page preserves the original cross-page selection behavior. */
+export function useRecordSelection(page?: { query: unknown; ids: string[]; refreshing?: boolean }) {
+  const scope = page ? JSON.stringify(page.query) : "";
+  const [selection, setSelection] = useState<{ scope: string; ids: string[] }>({ scope, ids: [] });
+  const visible = page && !page.refreshing && new Set(page.ids);
+  // Prune during render so a removed row cannot be acted on or silently selected again.
+  const selected = scope !== selection.scope ? [] : visible ? selection.ids.filter(id => visible.has(id)) : selection.ids;
+  const setSelected = (ids: string[]) => setSelection({ scope, ids });
+  if (selection.scope !== scope || selected.length !== selection.ids.length) setSelected(selected);
+  return { selected: page?.refreshing ? [] : selected, setSelected };
+}
+
+export function selectedTotal(amounts: number[]) {
+  const amount = formatMoney(amounts.reduce((sum, value) => sum + value, 0));
+  return sample({ en: `Selected (${amounts.length}) · ${amount}`, ko: `선택한 항목 ${amounts.length}개 · ${amount}` });
+}
+
+export function selectionLabels() {
+  return sample({
+    en: { selectAll: "Select all on this page", selectRow: (id: string) => `Select ${id}` },
+    ko: { selectAll: "이 페이지 전체 선택", selectRow: (id: string) => `${id} 선택` },
+  });
+}
 
 export interface RecordTableProps<T> {
   /** The table's name for screen readers: what the rows are. */
@@ -32,10 +58,7 @@ export function RecordTable<T>({ label, columns, rows, getRowId, selected, onSel
   return (
     <DataTable
       aria-label={label}
-      labels={sample({
-        en: { selectAll: "Select all on this page", selectRow: (id: string) => `Select ${id}`, loading: loadingLabel },
-        ko: { selectAll: "이 페이지 전체 선택", selectRow: (id: string) => `${id} 선택`, loading: loadingLabel },
-      })}
+      labels={{ ...selectionLabels(), loading: loadingLabel }}
       columns={columns}
       rows={rows}
       getRowId={getRowId}

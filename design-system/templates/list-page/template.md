@@ -36,6 +36,10 @@ Which records are there, and what can I do with them?
 | --- | --- | --- | --- |
 | `ListToolbar` | Required | A search box and one filter, in the filters row | A list people cannot narrow is a scroll; search and filter change the whole list, so they belong to the page, not the table |
 | `RecordTable` | Required | The records, one per row, in DataTable's server mode: sortable headers, skeleton rows while loading, sideways scroll on its own | Rows line fields up in columns, so people compare them down the page; the rows arrive sorted and paged, so the table works the same on a thousand records as on twenty |
+| `ResponsiveRecords` | Optional | Table or cards based on container width | One query and one selection serve both layouts |
+| `MemberExample` | Example | Members by grade and purchase totals | Only registered members with masked names enter the list |
+| `ListDetail` | Optional | A detail pane beside or in place of the list | People can open successive records and return to the last one |
+| `DetailExample` | Example | Invoices and purchase history | Compare amounts before opening the source record |
 | `FieldColumns` | Required | The content's fields as columns, each written by its kind (id, text, date, money, status) | The column rules (wrapping, alignment, formatting, a status in words) hold for any record without being rewritten |
 | `ListEmpty` | Required | First use: what the list will hold and the first action. No results: the search repeated and a way to clear it | An empty table under headers says nothing; outside the table the message has room and the next step |
 | `ListError` | Required | What failed and Try again, in place of the table | A blank or half-drawn table looks like "no records"; the person needs to know it failed and what to do |
@@ -55,6 +59,9 @@ Which records are there, and what can I do with them?
 | The page's title, what the search looks through, and the first action on an empty list | `text` | "Orders"; order number, customer or company; enter a phone order | No |
 
 ## Composition
+
+- Use `<ListPage responsive />` to find one record at a time. Below 40rem of available width it shows cards with the same fields, sort order, masking and actions. Selection stays on the current page. Changing search, filters, page or sort clears it. Resizing keeps it and returns focus to the same control. Keep the default scrolling table for comparing invoice columns.
+- For consecutive lookups, use `ListDetail` with a stable loader that checks access on each request and changes with the account. Opening adds one history entry. The next record replaces it. Back restores the last row or the heading. A direct link must also offer Back to list. Keep only a safe record ID in `detail`. Drop unused examples and their stories when adapting the list.
 
 - **Adapt `content.ts`, not the parts.** The record, its fields, statuses and actions are all in `content.ts`; the page writes its own sentences ("Loading orders", "Search orders") from `entity`. A field the brief does not name is asked about or marked as an assumption, never kept from the example.
 
@@ -76,6 +83,13 @@ Which records are there, and what can I do with them?
 
 | State | Story |
 | --- | --- |
+| Members with masked names and totals | `ResponsiveMembers` |
+| Selected record at either width (flow) | `ResponsiveSelection` |
+| Long values in a narrow container | `ResponsiveLongText` |
+| Loading in either layout | `ResponsiveLoading` |
+| Invoices filtered by payment and due date | `InvoiceList` |
+| Open invoice (flow) | `InvoiceDetail` |
+| Customer purchases (flow) | `PurchaseHistory` |
 | Default: a first page of 23 orders, pagination below | `Default` |
 | Empty, first use: no records yet, no toolbar, the first action | `EmptyFirstUse` |
 | Empty, no results: the search repeated outside the table, Clear search | `NoResults` |

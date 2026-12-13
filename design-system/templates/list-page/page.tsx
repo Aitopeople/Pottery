@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/ui/page-shell";
 import { Pagination } from "@/components/ui/pagination";
@@ -12,7 +12,8 @@ import { fieldColumns, fieldText } from "./parts/FieldColumns";
 import { ListEmpty } from "./parts/ListEmpty";
 import { ListError } from "./parts/ListError";
 import { ALL, ListToolbar } from "./parts/ListToolbar";
-import { RecordTable } from "./parts/RecordTable";
+import { RecordTable, selectedTotal, useRecordSelection } from "./parts/RecordTable";
+import { ResponsiveRecords } from "./parts/ResponsiveRecords";
 import { sampleQuery } from "./parts/sampleQuery";
 import type { ListContent } from "./parts/types";
 
@@ -29,6 +30,8 @@ export interface ListPageProps {
   defaultQuery?: string;
   /** Rows per page. */
   pageSize?: number;
+  /** Switch to cards below 40rem and limit bulk selection to this page. */
+  responsive?: boolean;
 }
 
 /** The list's own filters in the URL: `?q=…&status=…`. */
@@ -44,7 +47,18 @@ const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
  * The page, sort, search and filter live in the URL (`useTableQuery`), so a reload, a shared link and Back
  * bring the same list back. The page never fetches: it passes `q.state` to the loader, and shows what comes back.
  */
-export function ListPage({ content = exampleContent, status = "ready", fetching = false, onRetry = () => {}, defaultQuery = "", pageSize = 8 }: ListPageProps) {
+export function ListPage({ content = exampleContent, ...props }: ListPageProps) {
+  return <ListView content={content} {...props} />;
+}
+
+/** The same list over another record type, as in the member story. */
+export function ListView<T>({ content, status = "ready", fetching = false, onRetry = () => {}, defaultQuery = "", pageSize = 8, responsive = false, summary, amount, filterLabels }:
+  Omit<ListPageProps, "content"> & {
+    content: ListContent<T>;
+    summary?: (matched: T[]) => string;
+    amount?: (row: T) => number;
+    filterLabels?: { label: string; allLabel: string };
+  }) {
   const { entity, text, fields, rows: records, rowId, statuses = [], bulkActions = [], defaultSort } = content;
   const q = useTableQuery<ListFilters>(
     { page: 1, pageSize, sort: defaultSort ?? null, tab: null, filters: { q: defaultQuery, status: ALL } },
@@ -52,7 +66,6 @@ export function ListPage({ content = exampleContent, status = "ready", fetching 
   );
   const query = q.state.filters.q ?? "";
   const filter = q.state.filters.status || ALL;
-  const [selected, setSelected] = useState<string[]>([]);
 
   // ↓ Your loader goes here, given q.state: useQuery({ queryKey: ["…", q.state], queryFn: () => api.list(q.state) }),
   //   SWR, or a route loader. Its pending, error and fetching flags are `status` and `fetching` above.
@@ -79,7 +92,13 @@ export function ListPage({ content = exampleContent, status = "ready", fetching 
   }, [status, fetching, page, pageCount, setPage]);
 
   const columns = fieldColumns(content);
-  const selectable = bulkActions.length > 0;
+  const selectable = bulkActions.length > 0 || !!amount;
+  const Records = responsive ? ResponsiveRecords : RecordTable;
+  const { selected, setSelected } = useRecordSelection(responsive || amount ? {
+    query: q.state,
+    refreshing: fetching && status === "ready" && selectable,
+    ids: selectable && status === "ready" && !fetching ? rows.map(rowId) : [],
+  } : undefined);
   const narrowed = query.trim() !== "" || filter !== ALL;
   const firstUse = status === "ready" && !fetching && total === 0 && !narrowed;
   // The page's own sentences, written from what one row is.
@@ -97,7 +116,9 @@ export function ListPage({ content = exampleContent, status = "ready", fetching 
       title={text.title}
       // While loading, a blank line (a no-break space, which does not collapse) holds the count's place so the
       // toolbar does not move when it arrives.
-      description={status === "loading" ? " " : status === "ready" && !firstUse ? formatCount(total, entity) : undefined}
+      description={status === "loading" ? " " : status === "ready" && !firstUse
+        ? summary && !fetching ? summary(matched) : formatCount(total, entity)
+        : undefined}
       actions={text.create && <Button>{text.create}</Button>}
       filters={
         firstUse ? undefined : (
@@ -109,8 +130,8 @@ export function ListPage({ content = exampleContent, status = "ready", fetching 
             filter={
               statusField && statuses.length > 0
                 ? {
-                    label: sample({ en: `${capitalize(one)} status`, ko: `${noun} 상태` }),
-                    allLabel: sample({ en: "All statuses", ko: "모든 상태" }),
+                    label: filterLabels?.label ?? sample({ en: `${capitalize(one)} status`, ko: `${noun} 상태` }),
+                    allLabel: filterLabels?.allLabel ?? sample({ en: "All statuses", ko: "모든 상태" }),
                     options: statuses.map((s) => ({ value: s.value, label: s.label })),
                     value: filter,
                     onChange: narrow,
@@ -142,7 +163,7 @@ export function ListPage({ content = exampleContent, status = "ready", fetching 
       ) : (
         <VStack gap="md">
           {selected.length > 0 && (
-            <BulkActions summary={formatCount(selected.length, selectedWords)}>
+            <BulkActions summary={amount ? selectedTotal(rows.filter(row => selected.includes(rowId(row))).map(amount)) : formatCount(selected.length, selectedWords)}>
               {bulkActions.map((action) => (
                 <Button key={action.id} variant="secondary" size="sm" onClick={() => action.onSelect?.(selected)}>
                   {action.label(selected.length)}
@@ -153,7 +174,7 @@ export function ListPage({ content = exampleContent, status = "ready", fetching 
               </Button>
             </BulkActions>
           )}
-          <RecordTable
+          <Records
             label={tableLabel}
             columns={columns}
             rows={status === "loading" ? [] : rows}
