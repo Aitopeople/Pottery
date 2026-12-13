@@ -121,16 +121,27 @@ describe("planConditions", () => {
       "lang:ko",
       "lang:pseudo",
       "motion:reduce",
+      "viewport:360 input:touch textScale:2 lang:ko",
     ]);
     expect(conditions[0]).toMatchObject({ viewport: 1280, input: "mouse", colorScheme: "light", lang: "en", motion: "full", engine: "chromium", gpu: "auto", cpu: "normal" });
     expect(conditions[0].only).toBeUndefined();
     // Immersive stories also run without a GPU, on a slow CPU and with reduced motion set by an attribute.
-    expect(conditions.filter((c) => c.only).map((c) => [c.label, c.only])).toEqual([["gpu:none", "immersive"], ["cpu:slow", "immersive"], ["motion:attr", "immersive"]]);
+    expect(conditions.filter((c) => c.only).map((c) => [c.label, c.only])).toEqual([["gpu:none", "immersive"], ["cpu:slow", "immersive"], ["motion:attr", "immersive"], ["viewport:360 input:touch textScale:2 lang:ko", "reflow"]]);
     expect(conditions.find((c) => c.label === "motion:attr")).toMatchObject({ motion: "attr", gpu: "auto", viewport: 1280 });
     // One axis changes; the rest stay at the baseline.
     expect(conditions.find((c) => c.label === "lang:ko")).toMatchObject({ viewport: 1280, colorScheme: "light", lang: "ko" });
     // The locked keyboard condition is not dropped silently: it is reported as not checked.
     expect(notChecked).toEqual(["density:compact (density-aware)", "input:keyboard", "network:slow (data-loading)"]);
+  });
+
+  it("limits the combined Korean touch and text zoom check to reflow stories", () => {
+    for (const set of ["pr", "full"] as const) {
+      const { conditions } = planConditions(DEFAULT_MATRIX, set);
+      expect(conditions.filter(c => c.only === "reflow")).toEqual([
+        expect.objectContaining({ viewport: 360, input: "touch", textScale: 2, lang: "ko" }),
+      ]);
+      if (set === "pr") expect(conditions.filter(c => !c.only)).toHaveLength(9);
+    }
   });
 
   it("adds overlaps and the other engines' baselines for the full set", () => {

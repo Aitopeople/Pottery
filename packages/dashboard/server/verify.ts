@@ -80,7 +80,7 @@ export interface Condition {
   gpu: "auto" | "none";
   /** `slow`: the main thread throttled 4× (Chromium). */
   cpu: "normal" | "slow";
-  /** Runs only for targets with this tag (`immersive`), as `devices.ts` says with `only`. */
+  /** Runs only for targets with this tag (`immersive` or `reflow`), as `devices.ts` says with `only`. */
   only?: string;
 }
 
@@ -195,7 +195,11 @@ export const DEFAULT_MATRIX: DeviceMatrix = {
  * what a translation may reach, so cut-off and overflowing text shows before anyone translates) and
  * with reduced motion.
  */
-const POTTERY_AXES: Record<string, string>[] = [{ lang: "ko" }, { lang: "pseudo" }, { motion: "reduce" }];
+const POTTERY_AXES: Record<string, string | number>[] = [
+  { lang: "ko" }, { lang: "pseudo" }, { motion: "reduce" },
+  // Probe the interaction between enlarged Korean text and touch layouts only where it matters.
+  { viewport: 360, input: "touch", textScale: 2, lang: "ko", only: "reflow" },
+];
 
 /** Axis values this release renders. Anything else in the matrix is reported as not checked. */
 const SUPPORTED: Record<string, (value: string | number) => boolean> = {
@@ -409,7 +413,7 @@ const OVERFLOW = `(() => {
   if (html.scrollWidth <= html.clientWidth + 1) return null;
   const width = html.clientWidth;
   const describe = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (el.getAttribute("data-pottery-name") ? "[" + el.getAttribute("data-pottery-name") + "]" : "");
-  const wide = [...document.querySelectorAll("#root *")].filter((el) => el.getBoundingClientRect().right > width + 1);
+  const wide = [...document.querySelectorAll("#root *, [data-base-ui-portal] *")].filter((el) => el.getBoundingClientRect().right > width + 1);
   const outermost = wide.filter((el) => !wide.includes(el.parentElement));
   return { scrollWidth: html.scrollWidth, width, nodes: outermost.slice(0, 5).map(describe) };
 })()`;
@@ -417,7 +421,7 @@ const OVERFLOW = `(() => {
 /** Text cut off inside its box: a clipped or ellipsized element whose content is wider than it. */
 const CLIPPED = `(() => {
   const out = [];
-  for (const el of document.querySelectorAll("#root *")) {
+  for (const el of document.querySelectorAll("#root *, [data-base-ui-portal] *")) {
     if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     const style = getComputedStyle(el);
     // Visually hidden text (sr-only) is a 1px clipped box on purpose.
@@ -733,7 +737,8 @@ async function contextFor(browser: PwBrowser, condition: Condition): Promise<PwC
 function storyOpener(baseUrl: string, target: StoryEntry, condition: Condition, quick = false) {
   const open = async (page: PwPage) => {
     await page.goto(`${baseUrl}${PREVIEW_PATH}?story=${encodeURIComponent(target.id)}&lang=${condition.lang}`, { waitUntil: "load", timeout: 60_000 });
-    await page.waitForFunction("document.getElementById('root') && document.getElementById('root').childElementCount > 0", null, { timeout: 30_000 });
+    // An open CommandDialog can render entirely in a portal, with no trigger in #root.
+    await page.waitForFunction("document.querySelector('#root > *, [data-base-ui-portal] [role=dialog], [data-base-ui-portal] [role=alertdialog]') !== null", null, { timeout: 30_000 });
     // Browser text size: rem-based tokens scale with the root font size.
     if (condition.textScale !== 1) await page.evaluate(`document.documentElement.style.fontSize = "${condition.textScale * 100}%"`);
     if (!quick) await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
@@ -747,6 +752,10 @@ function storyOpener(baseUrl: string, target: StoryEntry, condition: Condition, 
     return stuck;
   };
   return { open, playFlow };
+}
+
+function readTags(page: PwPage) {
+  return page.evaluate<string[]>("Array.isArray(window.__POTTERY_TAGS__) ? window.__POTTERY_TAGS__ : []");
 }
 
 async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, out: string, root: string): Promise<RunResult> {
@@ -773,7 +782,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     page.on("pageerror", (error) => findings.push({ kind: "exception", severity: "error", message: error.message.split("\n")[0].slice(0, 300) }));
     page.on("request", (request) => void requests.push(request.url()));
     await open(page);
-    tags = await page.evaluate<string[]>("Array.isArray(window.__POTTERY_TAGS__) ? window.__POTTERY_TAGS__ : []");
+    tags = await readTags(page);
     const immersive = tags.includes(IMMERSIVE);
     // A story with a flow is checked where its steps lead, not where it starts.
     const stuck = await playFlow(page);
@@ -955,6 +964,23 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
     const always = runnable.filter((c) => !c.only);
     const tagged = runnable.filter((c) => c.only);
     const jobs = targets.flatMap((target) => always.map((condition, i) => ({ target, condition, first: i === 0 })));
+    // A targeted recheck can request just a tagged condition. Discover its stories
+    // without running a baseline audit or counting untagged stories as checked.
+    const probe = tagged[0];
+    if (!always.length && probe) {
+      const matches = await pool(targets, 4, async (target) => {
+        const context = await contextFor(browsers.get(probe.engine)!, probe);
+        try {
+          const page = await context.newPage();
+          await storyOpener(baseUrl, target, probe, true).open(page);
+          const tags = await readTags(page);
+          return tagged.filter((c) => tags.includes(c.only!)).map((condition) => ({ target, condition, first: false }));
+        } finally {
+          await context.close();
+        }
+      });
+      jobs.push(...matches.flat());
+    }
     let done = 0;
     let total = jobs.length;
     const results = await pool(jobs, 4, async ({ target, condition, first }, queue) => {

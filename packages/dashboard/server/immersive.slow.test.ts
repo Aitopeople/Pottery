@@ -35,7 +35,7 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
   it("runs a good scene under every condition and the immersive ones, and writes its filmstrip", { timeout: 300_000 }, async () => {
     const plain = "src/plain.stories.tsx::Default";
     const report = await runVerify({ root: fixture, targets: [story("Good"), plain] });
-    expect(report.onlyFor).toEqual({ immersive: ["gpu:none", "cpu:slow", "motion:attr"] });
+    expect(report.onlyFor).toEqual({ immersive: ["gpu:none", "cpu:slow", "motion:attr"], reflow: ["viewport:360 input:touch textScale:2 lang:ko"] });
     const good = report.runs.filter((r) => r.target === story("Good"));
     expect(good.map((r) => r.condition)).toEqual([...report.conditions.slice(0, 6), "gpu:none", "cpu:slow", "motion:attr", ...report.conditions.slice(6)]);
     // An untagged story runs the regular matrix only.

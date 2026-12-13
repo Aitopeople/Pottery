@@ -39,6 +39,13 @@ const report: VerifyReport = {
 };
 
 describe("formatVerify", () => {
+  it("counts extra runs separately when only some stories have a tag", () => {
+    const mixed = { ...report, summary: { ...report.summary, runs: 7 } };
+    expect(formatVerify(mixed)).toContain("2 targets × 3 conditions + 1 tagged run = 7 runs");
+    setLocale("ko");
+    expect(formatVerify(mixed)).toContain("대상 2개 × 조건 3개 + 태그 추가 1회 = 7회");
+  });
+
   it("prints a finding once with the conditions it appeared under, errors first", () => {
     const text = formatVerify(report);
     expect(text).toContain("2 targets × 3 conditions = 6 runs");

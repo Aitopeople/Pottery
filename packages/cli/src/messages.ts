@@ -202,7 +202,10 @@ const en = {
     noEffect: (name: string) =>
       `No stories for an effect named ${name}. verify --effect reads ${name}.stories.tsx in an effects folder, next to ${name}.ts. To install a catalog effect with its stories: pottery add ${name}. To start a custom one: pottery add effect <name> --as ${name}`,
     progress: (done: number, total: number) => `rendering ${done}/${total}`,
-    header: (targets: number, conditions: number, runs: number) => `pottery verify: ${targets} targets × ${conditions} conditions = ${runs} runs`,
+    header: (targets: number, conditions: number, runs: number) =>
+      runs > targets * conditions
+        ? `pottery verify: ${targets} targets × ${conditions} conditions + ${runs - targets * conditions} tagged ${runs - targets * conditions === 1 ? "run" : "runs"} = ${runs} runs`
+        : `pottery verify: ${targets} targets × ${conditions} conditions = ${runs} runs`,
     conditions: "Conditions",
     onlyFor: (tag: string) => `Stories tagged ${tag} also`,
     notChecked: "Not checked",
@@ -430,7 +433,10 @@ const ko: CliMessages = {
     noEffect: (name) =>
       `효과 ${name}의 스토리가 없다. verify --effect는 effects 폴더에서 ${name}.ts 옆의 ${name}.stories.tsx를 읽는다. 카탈로그 효과를 스토리와 함께 설치: pottery add ${name}. 직접 만들 효과를 시작: pottery add effect <이름> --as ${name}`,
     progress: (done, total) => `그리는 중 ${done}/${total}`,
-    header: (targets, conditions, runs) => `pottery verify: 대상 ${targets}개 × 조건 ${conditions}개 = ${runs}회`,
+    header: (targets, conditions, runs) =>
+      runs > targets * conditions
+        ? `pottery verify: 대상 ${targets}개 × 조건 ${conditions}개 + 태그 추가 ${runs - targets * conditions}회 = ${runs}회`
+        : `pottery verify: 대상 ${targets}개 × 조건 ${conditions}개 = ${runs}회`,
     conditions: "조건",
     onlyFor: (tag) => `${tag} 태그가 붙은 스토리는 추가로`,
     notChecked: "확인 안 함",

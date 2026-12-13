@@ -258,6 +258,15 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
     expect(existsSync(join(example, report.output, "report.json"))).toBe(true);
   });
 
+  it("checks only matching stories when reflow is the sole condition", { timeout: 60_000 }, async () => {
+    const condition = "viewport:360 input:touch textScale:2 lang:ko";
+    const tagged = "src/components/ui/attachment.stories.tsx::Removable";
+    const portal = "src/components/ui/command.stories.tsx::Dialog";
+    const report = await runVerify({ root: example, targets: [tagged, portal], conditions: [condition] });
+    expect(report.runs.map((r) => [r.target, r.condition])).toEqual([[tagged, condition]]);
+    expect(report.runs[0].findings).toEqual([]);
+  });
+
   it("plays a story's flow in every condition and checks where it leads", { timeout: 180_000 }, async () => {
     // RowActions clicks (taps, under touch) a row's actions button by its name in the page's language,
     // then waits for a menu item: a flow that did not open the menu is reported as a flow error.
