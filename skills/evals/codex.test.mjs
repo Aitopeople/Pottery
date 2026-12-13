@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
-import { codexArgs, evidence, parseTurn, sessionDays, threadProof } from "./codex.mjs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { codexArgs, evidence, parseTurn, sessionDays, threadProof, userSkillFiles } from "./codex.mjs";
 import { redact, runNumbers } from "./lib.mjs";
 
 it("finds local session dates on both sides of midnight while retaining UTC dates", () => {
@@ -10,12 +13,40 @@ it("finds local session dates on both sides of midnight while retaining UTC date
   expect([...sessionDays(west, west)]).toEqual(["2027-01-01", "2026-12-31"]);
 });
 
+it("excludes personal skills by path on every Codex turn without disabling project copies", () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "pottery-skills-")));
+  try {
+    const personal = join(dir, "user skills");
+    const file = (root, name) => {
+      mkdirSync(join(root, name), { recursive: true });
+      const path = join(root, name, "SKILL.md");
+      writeFileSync(path, "# Demo");
+      return path;
+    };
+    const duplicate = file(personal, "pottery");
+    const nested = file(personal, "group/layout");
+    file(personal, ".system/platform");
+    file(join(dir, "project"), "pottery");
+    symlinkSync(join(dir, "project"), join(personal, "unrelated"), "junction");
+    symlinkSync(join(personal, "pottery"), join(personal, "linked"), "junction");
+    const userSkills = userSkillFiles([personal, personal, join(dir, "missing")]);
+    expect(userSkills).toEqual([nested, duplicate]);
+    for (const turn of [{}, { session: "resume-id" }, { judging: true }]) {
+      const args = codexArgs("m", { ...turn, userSkills });
+      expect(args).toContain(`skills.config=[{path=${JSON.stringify(nested)},enabled=false},{path=${JSON.stringify(duplicate)},enabled=false}]`);
+    }
+    expect(codexArgs("m", { userSkills: [] }).some(arg => arg.startsWith("skills.config="))).toBe(false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 it("isolates the judge and resumes only the worker", () => {
-  const judge = codexArgs("m", { judging: true, reviewTools: true, session: "other" });
+  const judge = codexArgs("m", { judging: true, reviewTools: true, session: "other", userSkills: [] });
   expect(judge).toEqual(expect.arrayContaining(["--ephemeral", "read-only", "--ignore-user-config"]));
   expect(judge[judge.indexOf("multi_agent") - 1]).toBe("--disable");
   expect(judge).not.toContain("resume");
-  const worker = codexArgs("m", { session: "x", reviewTools: true });
+  const worker = codexArgs("m", { session: "x", reviewTools: true, userSkills: [] });
   expect(worker.slice(-3)).toEqual(["resume", "x", "-"]);
   expect(worker[worker.indexOf("multi_agent") - 1]).toBe("--enable");
   expect(redact(".agents/skills/pottery-flow/SKILL.md")).toBe(redact(".claude/skills/pottery-flow/SKILL.md"));

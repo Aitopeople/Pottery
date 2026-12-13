@@ -2,6 +2,8 @@
 
 Use pnpm. Respect any checks and approvals the user requested. Choose the smallest scope that covers the risk, then widen it if a check fails or dependencies are unclear. Batch related edits before running checks. Keep unrelated local work intact.
 
+Use only Pottery's own skills for UI design, implementation, review and evaluation in this repository. Treat external skills and design systems as research references only. Keep reference findings separate from implementation instructions. Use a fresh context with only the project skills when assessing Pottery on its own. Disclose any outside skill used in a run.
+
 ## During development
 
 | Change | First check |

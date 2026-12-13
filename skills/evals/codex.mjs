@@ -1,10 +1,39 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
 export const executable = process.platform === "win32" ? "codex.exe" : "codex";
 
-export function codexArgs(model, { session, reviewTools = false, judging = false } = {}) {
+// --ignore-user-config also ignores the user's disabled skills. Exclude user
+// installations by file path, leaving identically named project skills alone.
+export function userSkillFiles(roots = [
+  join(process.env.CODEX_HOME || join(homedir(), ".codex"), "skills"),
+  join(homedir(), ".agents", "skills"),
+]) {
+  const seen = new Set();
+  const files = new Set();
+  function visit(dir) {
+    if (!existsSync(dir)) return;
+    const path = realpathSync(dir);
+    if (seen.has(path) || !statSync(path).isDirectory()) return;
+    seen.add(path);
+    const skill = join(path, "SKILL.md");
+    if (existsSync(skill)) {
+      files.add(realpathSync(skill));
+      return;
+    }
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue;
+      const child = join(path, entry.name);
+      // Follow a linked skill itself, never search an arbitrary linked tree.
+      if (entry.isDirectory() || (entry.isSymbolicLink() && existsSync(join(child, "SKILL.md")))) visit(child);
+    }
+  }
+  for (const root of roots) visit(root);
+  return [...files].sort();
+}
+
+export function codexArgs(model, { session, reviewTools = false, judging = false, userSkills = userSkillFiles() } = {}) {
   const instructions = judging
     ? "Use only the blinded run folders listed in the prompt. Inspect only the result artifacts. Do not look for configuration keys or task sources."
     : "Use only the project skills installed in .agents/skills for this task. The repository's master skills, evaluation harness, task specifications and other runs are outside the task. Use pnpm for package commands. Make product edits in the current project. Answer the user's request in Korean.";
@@ -12,6 +41,10 @@ export function codexArgs(model, { session, reviewTools = false, judging = false
     "--disable", "plugins", "--disable", "memories", reviewTools && !judging ? "--enable" : "--disable", "multi_agent",
     "-m", model, "-c", 'model_reasoning_effort="high"', "-c", 'web_search="disabled"', "-c", 'approval_policy="never"',
     "-c", "developer_instructions=" + JSON.stringify(instructions)];
+  if (userSkills.length) {
+    const rules = userSkills.map(path => `{path=${JSON.stringify(path)},enabled=false}`);
+    args.push("-c", `skills.config=[${rules.join(",")}]`);
+  }
   const windows = process.platform === "win32";
   if (windows) args.push("--enable", "prefer_mxc");
   const browsers = process.env.PLAYWRIGHT_BROWSERS_PATH ?? (windows && join(homedir(), "AppData", "Local", "ms-playwright"));
@@ -122,7 +155,10 @@ export async function codexTurn(run, model, cwd, input, options) {
 
 export async function codexAgent({ run, model, project, task, dryRun, stopState, wroteProduct }) {
   const options = { reviewTools: task.runner.tools.includes("Agent") };
-  if (dryRun) return { dry: true, command: [executable, ...codexArgs(model, options)], cwd: project, runner: task.runner };
+  if (dryRun) {
+    const command = codexArgs(model, options).map(arg => arg.startsWith("skills.config=") ? "skills.config=<user skill paths omitted>" : arg);
+    return { dry: true, command: [executable, ...command], cwd: project, runner: task.runner };
+  }
   const start = Date.now();
   const first = await codexTurn(run, model, project, task.prompt, options);
   if (!first.session_id) throw new Error("Missing Codex session id");
