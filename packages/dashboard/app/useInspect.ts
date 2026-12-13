@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PropValue, Selection } from "./api.ts";
 
 export type Override = { src: string; props: Record<string, PropValue | undefined>; saved?: boolean };
@@ -64,4 +64,16 @@ export function idFromHash(): string {
   } catch {
     return "";
   }
+}
+
+/** A link to another item on the same screen changes the hash without remounting the screen. */
+export function usePreviewLink(items: { id: string }[], open: (id: string) => void) {
+  useEffect(() => {
+    const follow = () => {
+      const id = idFromHash();
+      if (items.some(item => item.id === id)) open(id);
+    };
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, [items, open]);
 }

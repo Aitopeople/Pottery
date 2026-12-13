@@ -83,6 +83,43 @@ function mount(props: Partial<PreviewFrameProps> & { inline?: boolean } = {}) {
 }
 
 describe("PreviewFrame renders", () => {
+  it("retries only the latest missing story once and allows manual recovery", () => {
+    vi.useFakeTimers();
+    try {
+      const view = mount();
+      const current = "b.stories.tsx::B";
+      const ack = (id: string) => act(() => window.dispatchEvent(new MessageEvent("message", {
+        origin: new URL(PREVIEW).origin, data: { type: "pottery:story", id },
+      })));
+      ack(stories[0].id);
+      act(() => vi.advanceTimersByTime(5000));
+      expect(container.querySelector("iframe")).toBe(view.frame);
+      view.setProps({ story: current });
+      ack(stories[0].id);
+      act(() => vi.advanceTimersByTime(5000));
+      const retry = container.querySelector("iframe")!;
+      expect(retry).not.toBe(view.frame);
+      expect(new URL(retry.src).searchParams.get("story")).toBe(current);
+      act(() => vi.advanceTimersByTime(10000));
+      expect(container.querySelector("iframe")).toBe(retry);
+      act(() => container.querySelector<HTMLButtonElement>('[role="alert"] button')!.click());
+      const manual = container.querySelector("iframe");
+      expect(manual).not.toBe(retry);
+      ack(current);
+      act(() => vi.advanceTimersByTime(10000));
+      expect(container.querySelector("iframe")).toBe(manual);
+      expect(container.querySelector('[role="alert"]')).toBeNull();
+      // A hot reload can restart the same iframe without a story change.
+      act(() => window.dispatchEvent(new MessageEvent("message", {
+        origin: new URL(PREVIEW).origin, data: { type: "pottery:ready", protocol: PREVIEW_PROTOCOL },
+      })));
+      act(() => vi.advanceTimersByTime(5000));
+      expect(container.querySelector("iframe")).not.toBe(manual);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("skips renders caused by state it does not read", () => {
     const view = mount();
     const before = renders;

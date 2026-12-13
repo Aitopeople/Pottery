@@ -179,8 +179,35 @@ export const PreviewFrame = memo(function PreviewFrame({
   // lang: stories show sample text in the dashboard's language, read when they load, so a language switch
   // reloads the page; the ready signal then sends the current story and every setting again.
   const { locale } = useLocale();
-  const [firstStory] = useState(story);
-  const src = `${previewUrl}?story=${encodeURIComponent(firstStory)}&lang=${locale}`;
+  const [frameLoad, setFrameLoad] = useState({ id: story, attempt: 0 });
+  const src = `${previewUrl}?story=${encodeURIComponent(frameLoad.id)}&lang=${locale}`;
+  const [unavailable, setUnavailable] = useState(false);
+  const acknowledged = useRef(false);
+  const retried = useRef(false);
+  const reload = () => {
+    setUnavailable(false);
+    setReady(0);
+    setFrameLoad(previous => ({ id: story, attempt: previous.attempt + 1 }));
+  };
+  useLayoutEffect(() => { retried.current = false; }, [story, locale, previewUrl]);
+  // A preview server restart or failed dynamic import can leave a live but empty iframe.
+  // Retry the latest selection once. A responsive preview keeps its DOM and local edits.
+  useLayoutEffect(() => {
+    acknowledged.current = false;
+    setUnavailable(false);
+  }, [story, src, frameLoad.attempt]);
+  useLayoutEffect(() => {
+    if (!story) return;
+    const timeout = window.setTimeout(() => {
+      if (acknowledged.current) return;
+      if (retried.current) setUnavailable(true);
+      else {
+        retried.current = true;
+        reload();
+      }
+    }, 5000);
+    return () => window.clearTimeout(timeout);
+  }, [story, src, frameLoad.attempt, ready]);
   const hasEdits = !!css;
 
   // The last message of each kind the current page received. An equal value in a new object (a reloaded
@@ -198,17 +225,23 @@ export const PreviewFrame = memo(function PreviewFrame({
     handlers.current = { onStoryInfo, onSelect, onSelectionProps, onInspectError };
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== previewOrigin) return;
+      if (e.origin !== previewOrigin || (e.source && e.source !== frame.current?.contentWindow)) return;
       const data = e.data as { type?: string; selection?: Selection | null; message?: string } & StoryInfo;
       const on = handlers.current;
       if (data?.type === "pottery:ready") {
         sent.current.clear();
+        acknowledged.current = false;
         setReady((n) => n + 1);
         setStaleServer((data as { protocol?: number }).protocol !== PREVIEW_PROTOCOL);
       }
-      if (data?.type === "pottery:story") on.onStoryInfo?.({ id: data.id, hasRender: data.hasRender, args: data.args, flowSteps: data.flowSteps ?? 0 });
+      if (data?.type === "pottery:story" && data.id === story) {
+        acknowledged.current = true;
+        retried.current = false;
+        setUnavailable(false);
+        on.onStoryInfo?.({ id: data.id, hasRender: data.hasRender, args: data.args, flowSteps: data.flowSteps ?? 0 });
+      }
       if (data?.type === "pottery:selected") on.onSelect?.(data.selection ?? null);
       if (data?.type === "pottery:selection-props" && data.selection) on.onSelectionProps?.(data.selection);
       if (data?.type === "pottery:inspect-error" && data.message) on.onInspectError?.(data.message);
@@ -222,7 +255,7 @@ export const PreviewFrame = memo(function PreviewFrame({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [previewOrigin]);
+  }, [previewOrigin, story]);
 
   useLayoutEffect(() => {
     const el = wrap.current;
@@ -584,7 +617,7 @@ export const PreviewFrame = memo(function PreviewFrame({
                   : { width: deskWidth ?? "100%", height: deskScale < 1 ? `${100 / deskScale}%` : "100%", transform: deskScale < 1 ? `scale(${deskScale})` : undefined }
               }
             >
-              <iframe ref={frame} title={t.frameTitle} src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
+              <iframe key={frameLoad.attempt} ref={frame} title={t.frameTitle} src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
               {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
               {(spaceHeld || panning) && <span className="pan-shield" aria-hidden />}
             </div>
@@ -612,6 +645,11 @@ export const PreviewFrame = memo(function PreviewFrame({
           </div>
         )}
       </div>
+      {unavailable && (
+        <div className="notice warn stale-server" role="alert">
+          {t.offline} <button className="link" onClick={reload}>{t.retry}</button>
+        </div>
+      )}
       {staleServer && (
         <p className="notice warn stale-server">
           {t.staleServerBefore}

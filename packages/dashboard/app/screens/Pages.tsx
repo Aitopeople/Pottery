@@ -3,7 +3,7 @@ import type { DashboardState, StoryEntry } from "../api.ts";
 import { FileIcon16, FolderIcon16, SearchIcon } from "../icons.tsx";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { useT } from "../i18n.tsx";
-import { idFromHash, useInspect } from "../useInspect.ts";
+import { idFromHash, useInspect, usePreviewLink } from "../useInspect.ts";
 import { SelectionPanel } from "./Inspect.tsx";
 
 /** One page file and the components it exports (usually one). */
@@ -50,6 +50,7 @@ export function PagesScreen({ state }: { state: DashboardState }) {
     history.replaceState(null, "", `#pages/${encodeURIComponent(id)}`);
     reset();
   };
+  usePreviewLink(pages, open);
 
   return (
     <div className="workspace">

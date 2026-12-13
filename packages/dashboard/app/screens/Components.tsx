@@ -4,7 +4,7 @@ import { catalogFor, groupStories, reviewPending } from "../catalog.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { NumberInput, Select, Switch } from "../controls.tsx";
 import { useT } from "../i18n.tsx";
-import { idFromHash, useInspect } from "../useInspect.ts";
+import { idFromHash, useInspect, usePreviewLink } from "../useInspect.ts";
 import { SelectionPanel } from "./Inspect.tsx";
 
 function ArgControl({ arg, onChange }: { arg: StoryArg; onChange: (value: unknown) => void }) {
@@ -68,6 +68,7 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
   const editable = info?.args.filter((a) => a.type !== "readonly") ?? [];
 
   const select = (id: string) => {
+    if (id === story) return;
     setStory(id);
     // Keep the example in the address so a reload or a shared link opens it again.
     history.replaceState(null, "", `#components/${encodeURIComponent(id)}`);
@@ -75,6 +76,7 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
     setInfo(undefined);
     reset();
   };
+  usePreviewLink(state.stories, select);
   // Info for a story the user already left (a slow import finishing late) is ignored.
   const storyRef = useRef(story);
   storyRef.current = story;
