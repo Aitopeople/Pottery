@@ -32,6 +32,10 @@ To work on the dashboard against the example project:
 cd examples/order-table && pnpm pottery dev
 ```
 
+## Choosing checks during development
+
+Use the [change-specific checks](AGENTS.md) for a work in progress. Group related edits, then test their combined effect. A new template should work as a standalone page with the project's preview providers as well as through its stories. For shared changes, name importing pages outside the changed directory explicitly. The `--changed` selector uses file and folder proximity.
+
 ## Before you open a pull request
 
 CI runs these on Ubuntu and Windows with Node 22.18 and 26; run them locally first:

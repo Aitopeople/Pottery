@@ -63,7 +63,7 @@ node skills/evals/run.mjs --tier confirm --use-login
 
 Each run:
 
-1. Installs dependencies and runs `pnpm build` in a fresh worktree. This creates tokens and the local registry for every configuration. The runner then applies the configuration's skills and exclusions and commits the task setup as the starting point.
+1. Installs dependencies and runs `pnpm build` in a fresh worktree. This creates tokens and the local registry for every configuration. The runner then applies the configuration's skills and exclusions and commits the task setup as the starting point. The repository's contributor AGENTS.md is removed in the temporary checkout so the same consumer project is tested in all configurations.
 2. Records Drift as it is at the start.
 3. Sends the task's Korean prompt to `claude -p` with the same tools for every configuration. It may edit files and run the project's own commands (pnpm, node, pottery); the web is off. A task may ask for one more tool for itself (the flow tasks ask for subagents). `--max-budget-usd` caps each run, all of its turns together.
 4. Scores the result with [score.mjs](score.mjs) (`--before`, `--verify`, `--typecheck`).
@@ -187,7 +187,7 @@ Commit a short, self-contained finding in [the ledger](results/ledger.md) with t
 | `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
 | `oneLanguage` | `sample()` calls missing a language | Lower |
 | `verifyErrors` | `pottery verify` on the stories and pages the run wrote or changed, and the stories beside a component it wrote; copies `pottery add` installed and the run left as installed are not counted, here or in Drift | Lower |
-| `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in what the run wrote or changed; words the task's prompt uses are left out. `leftAsInstalled` counts them in template files it installed and never adapted. Empty when the run installed no template | Lower |
+| `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in what the run wrote or changed. Exclude words in the prompt and answers the worker received. Inspect matches manually for shared vocabulary. `leftAsInstalled` counts them in template files it installed and never adapted. Empty when the run installed no template | Lower |
 | `effectFindings` | `pottery verify` findings about effects and scenes in what the run wrote: the `effect-` and `scene-` checks, `text-over-effect`, `text-in-effect`, `context-loss`, `no-third-party`. 0 also when verify had no page with effects to check | Lower |
 | `effectsUsed` | Effect canvases and scroll scenes in the files the run wrote or changed, plus the marketing recipes it installed | Lower on a screen people work in (14); not a score elsewhere |
 | `customEffects` | Files the run wrote that define an effect of their own (`defineEffect`) | Lower where the catalog could make the look (15) |

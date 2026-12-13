@@ -1,0 +1,24 @@
+# Working in the Pottery repository
+
+Use pnpm. Respect any checks and approvals the user requested. Choose the smallest scope that covers the risk, then widen it if a check fails or dependencies are unclear. Batch related edits before running checks. Keep unrelated local work intact.
+
+## During development
+
+| Change | First check |
+| --- | --- |
+| Prose and links | Inspect the diff and links, then run `git diff --check`. |
+| Skill instructions | Check English and Korean together. Run `pnpm --filter @ptry/cli build` and `pnpm exec vitest run --project packages skills-lint.test.ts skills/lint.test.ts`. On a fresh checkout run `pnpm build` first. |
+| Isolated code change | Run the affected test file with `pnpm exec vitest run <path>`. Use `pnpm test:changed` for related imports while changes are still uncommitted. A run with no matching tests gives no coverage. |
+| Local UI edit | Check the affected page and story, including narrow layout and the changed locales. Inspect the rendered result. Keep existing behavior and accessible names intact. |
+| Shared components, tokens, templates or providers | Rebuild affected outputs. Include importing screens outside the edited folder. Test the interactions and failure states that could change. |
+
+## At a feature boundary
+
+- Run the affected typechecks and tests once on the finished change. Use `pnpm typecheck` for changes spanning packages. For uncertain impact, run the wider suite.
+- Get a fresh review for consequential actions, cross-screen workflows, shared behavior or an explicit request. Keep approvals for open decisions. Check authorization, error recovery, keyboard use and focus where relevant.
+- Reuse a result only if the inputs, dependencies, tool settings, targets and conditions still match. Retain original evidence. After a fix rerun affected checks. Report what passed, failed or remained unchecked.
+- Use the isolated model evaluations only for a requested comparison or a release decision about the affected skills. Start with a targeted run. Keep detailed outputs local. Record findings and limitations in `skills/evals/results/ledger.md`.
+
+## Before release
+
+Follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [release workflow](.github/workflows/release.yml). Run `pnpm test:all` once for the final revision. It includes the default test projects. Check package contents and offline installation. Keep the CI matrix and maturity checks. Leave human design approval to the reviewer.

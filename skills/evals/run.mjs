@@ -19,7 +19,7 @@ import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { blindLabels, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, stopState as stopStateOf, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
+import { blindLabels, deliveredAnswers, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, stopState as stopStateOf, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../..");
@@ -304,6 +304,9 @@ function removeSkills(skills, names = []) {
 // Asynchronous, so a run can be prepared while another run's agent works.
 async function prepare(job, wt) {
   sh("git", ["worktree", "add", "--detach", wt, "HEAD"], repo);
+  // The example is a consumer project. Keep repository contributor instructions
+  // out of every configuration, including the no-skills control.
+  rmSync(join(wt, "AGENTS.md"), { force: true });
   await exec("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], wt);
   // Build the same registry in every worktree before applying configuration exclusions.
   await exec("pnpm", ["build"], wt);
@@ -411,10 +414,12 @@ function wroteProduct(project) {
     .some((f) => !/(^|\/)\.pottery\/work\//.test(f) && !/(^|\/)\.(?:agents|claude)\//.test(f));
 }
 
+const answersFor = (task, label) => deliveredAnswers(task, JSON.parse(readFileSync(join(out, label, "agent.json"), "utf8")));
+
 async function score(job, project, before) {
   // The request's own words are not a leak of a template's example domain (sampleLeak).
   const request = join(scratch, `${job.label}-request.txt`);
-  writeFileSync(request, [job.task.prompt, job.task.promptEn].filter(Boolean).join("\n"));
+  writeFileSync(request, [job.task.prompt, job.task.promptEn, ...answersFor(job.task, job.label)].filter(Boolean).join("\n"));
   const res = await run(process.execPath, [join(here, "score.mjs"), project, "--base", "HEAD", "--before", before, "--request", request, "--verify", "--typecheck"], { cwd: project });
   try {
     return JSON.parse(res.stdout);
@@ -565,7 +570,8 @@ async function judge(task, labels) {
   const prompt = [
     readFileSync(join(here, "judge.md"), "utf8"),
     `## The task\n\nPrompt the runs were given:\n\n> ${task.prompt}\n\n(${task.promptEn})\n\nRequirements:\n\n${task.requirements.map((r) => `- ${r}`).join("\n")}${task.answers.length ? (task.ordered ? `\n\nAnswers the person gives, in order, one each time a run ended a turn:\n\n${task.answers.map((a, i) => `${i + 1}. > ${a.replace(/\n/g, "\n   > ")}`).join("\n")}` : `\n\nAnswers the person gives if asked (sent once to a run that stopped to ask):\n\n> ${task.answers[0].replace(/\n/g, "\n> ")}`) : ""}`,
-    `## The runs\n\n${labels.map((l) => `- ${l}`).join("\n")}`,
+    `## The runs\n\n${labels.map((l) => `- ${l}: ${answersFor(task, l).length} scripted answers received`).join("\n")}`,
+    "Score the delivered result against the same requirements. Distinguish an unasked business question from a requirement explicitly supplied and then ignored.",
   ].join("\n\n");
   const reply = codex ? await codexTurn(run, model, out, prompt, { judging: true }) : await claudeJudge(task, prompt);
   if (reply.is_error) throw new Error(reply.result || "judge failed");

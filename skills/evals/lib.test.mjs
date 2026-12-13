@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blindLabels, clearlyDifferent, countTerms, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, leakTerms, parseTask, redact, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
+import { blindLabels, clearlyDifferent, countTerms, deliveredAnswers, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, leakTerms, parseTask, redact, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 describe("parseTask", () => {
   it("reads the Korean prompt and the requirements from the task files the runner sends", () => {
@@ -233,6 +233,15 @@ describe("numbers", () => {
     expect(count).toBe(9);
     expect(countTerms("ORDER_ID and ORDERS", ["order"]).byTerm).toEqual({ order: 1 });
     expect(countTerms("", terms)).toEqual({ count: 0, byTerm: {} });
+  });
+
+  it("only excludes sample terms from follow-ups the worker actually received", () => {
+    const task = { answers: ["가입일이 필요해요.", "탈퇴한 회원도 포함해요."] };
+    const terms = (agent) => leakTerms(["가입일", "탈퇴"], deliveredAnswers(task, agent)).terms;
+    expect(terms({ answersSent: 0 })).toEqual(["가입일", "탈퇴"]);
+    expect(terms({ answered: true })).toEqual(["탈퇴"]);
+    expect(terms({ answered: true, answersSent: 2 })).toEqual([]);
+    expect(deliveredAnswers({ answers: [] }, {})).toEqual([]);
   });
 
   it("leaves out the sample words the request itself uses", () => {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Scores one eval run: what an agent changed in a project, measured the same way with and without the
 // skills. Usage: node skills/evals/score.mjs <project> [--base <ref>] [--before <check.json>] [--verify] [--typecheck]
-//                [--request <file>]   the task's prompt (Korean and English): its words are not counted as sampleLeak
+//                [--request <file>]   prompt in both languages and delivered replies, excluded from sampleLeak
 // Prints JSON. Run it after the agent finishes, before anything is committed (or pass --base).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";

@@ -212,6 +212,12 @@ export function reportedVerifyErrors(text) {
   return found;
 }
 
+// Older single-answer workers stored only the boolean. An unused scripted
+// answer must never explain away a leaked sample or count as a user decision.
+export function deliveredAnswers(task, agent) {
+  return task.answers.slice(0, agent.answersSent ?? (agent.answered ? 1 : 0));
+}
+
 /** One run's numbers, from its metrics, its agent report and the judge's scores. */
 export function runNumbers(metrics, agent, judged) {
   const byRule = metrics?.drift?.byRule ?? {};
