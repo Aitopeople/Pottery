@@ -14,6 +14,7 @@ import { ListError } from "./ListError";
 import { ALL, ListToolbar } from "./ListToolbar";
 import { BulkActions } from "./BulkActions";
 import { RecordTable, selectedTotal, useRecordSelection } from "./RecordTable";
+import { ResponsiveRecords } from "./ResponsiveRecords";
 import { sampleQuery } from "./sampleQuery";
 
 type Kind = "invoices" | "customers";
@@ -89,7 +90,7 @@ interface ExampleProps {
   onRetry?: () => void;
 }
 
-/** A comparison stays a table even at narrow widths. Only the table scrolls sideways. */
+/** Narrow invoices keep the comparison fields visible, with dates and customer on demand. */
 export function DetailExample({ kind, status: result = "ready", onRetry = () => {} }: ExampleProps) {
   const billing = kind === "invoices";
   const title = billing ? sample({ en: "Invoices", ko: "인보이스" }) : sample({ en: "Purchase history", ko: "구매 이력" });
@@ -121,13 +122,14 @@ export function DetailExample({ kind, status: result = "ready", onRetry = () => 
   const { setPage } = q;
   useEffect(() => { if (page > pages) setPage(pages); }, [page, pages, setPage]);
 
+  const Records = billing ? ResponsiveRecords<Row> : RecordTable<Row>;
   const filters = (
     <>
       <ListToolbar
         query={search}
         onQueryChange={(value) => change("q", value)}
         searchLabel={sample({ en: `Search ${title}`, ko: `${title} 검색` })}
-        searchPlaceholder={billing ? sample({ en: "Company or invoice number", ko: "고객사 또는 인보이스 번호" }) : sample({ en: "Customer ID", ko: "고객 번호" })}
+        searchPlaceholder={billing ? sample({ en: "Name or ID", ko: "고객사·번호" }) : sample({ en: "Customer ID", ko: "고객 번호" })}
         filter={billing ? {
           label: sample({ en: "Payment status", ko: "결제 상태" }),
           allLabel: sample({ en: "All statuses", ko: "모든 상태" }),
@@ -140,12 +142,17 @@ export function DetailExample({ kind, status: result = "ready", onRetry = () => 
           onChange: (value) => change("status", value),
         } : undefined}
       />
-      {billing && (["from", "due"] as const).map((key) => (
-        <label key={key} className="flex min-w-0 flex-wrap items-center gap-xs text-body-sm">
-          {key === "from" ? sample({ en: "Due from", ko: "납기일 시작" }) : sample({ en: "Due through", ko: "납기일 종료" })}
-          <Input type="date" value={key === "from" ? from : due} onChange={(event) => change(key, event.target.value)} />
-        </label>
-      ))}
+      {billing && (
+        <details className="min-w-0 text-body-sm" open={Boolean(from || due)}>
+          <summary className="cursor-pointer py-2xs">{sample({ en: "Due dates", ko: "납기일 범위" })}</summary>
+          {(["from", "due"] as const).map((key) => (
+            <label key={key} className="flex min-w-0 flex-wrap items-center gap-xs text-body-sm">
+              {key === "from" ? sample({ en: "Due from", ko: "납기일 시작" }) : sample({ en: "Due through", ko: "납기일 종료" })}
+              <Input type="date" value={key === "from" ? from : due} onChange={(event) => change(key, event.target.value)} />
+            </label>
+          ))}
+        </details>
+      )}
     </>
   );
 
@@ -189,7 +196,8 @@ export function DetailExample({ kind, status: result = "ready", onRetry = () => 
             {result === "ready" && !total ? (
               !active && <ListEmpty kind="no-results" query={search} filtered={billing} onClear={() => q.setFilters({ ...defaults, status: ALL })} />
             ) : (
-              <RecordTable
+              <Records
+                primaryKeys={["id", "status", "total"]}
                 label={title}
                 columns={columns}
                 rows={result === "loading" ? [] : rows}

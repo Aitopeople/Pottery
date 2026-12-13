@@ -11,10 +11,12 @@ import { RecordTable, selectionLabels, type RecordTableProps } from "./RecordTab
 // Both layouts render the same controls in field order. Save the record ID, never its position.
 const records = "tbody tr, [data-record]";
 const header = "thead, [data-list-controls]";
-const controls = 'button, a[href], [role="checkbox"], input:not([type="hidden"]), select, textarea, [tabindex="0"]';
+const controls = 'summary, button, a[href], [role="checkbox"], input:not([type="hidden"]), select, textarea, [tabindex="0"]';
 type Focus = { id?: string; control: number; portal: boolean };
 
-export function ResponsiveRecords<T>(props: RecordTableProps<T>) {
+type ResponsiveProps<T> = RecordTableProps<T> & { primaryKeys?: string[] };
+
+export function ResponsiveRecords<T>(props: ResponsiveProps<T>) {
   const host = useRef<HTMLDivElement>(null);
   const rem = useRef<HTMLSpanElement>(null);
   const restore = useRef<Focus | null>(null);
@@ -73,7 +75,7 @@ export function ResponsiveRecords<T>(props: RecordTableProps<T>) {
   );
 }
 
-function RecordCards<T>({ columns, label, rows, getRowId, sort, onSortChange, selected = [], onSelectedChange, loading, loadingRows, loadingLabel }: RecordTableProps<T>) {
+function RecordCards<T>({ primaryKeys, columns, label, rows, getRowId, sort, onSortChange, selected = [], onSelectedChange, loading, loadingRows, loadingLabel }: ResponsiveProps<T>) {
   const labels = selectionLabels();
   const ids = rows.map(getRowId);
   const all = ids.length > 0 && ids.every(id => selected.includes(id));
@@ -117,23 +119,31 @@ function RecordCards<T>({ columns, label, rows, getRowId, sort, onSortChange, se
         <ul aria-label={label} className="flex flex-col gap-sm">
           {rows.map(row => {
             const id = getRowId(row);
+            const field = (col: typeof columns[number]) => (
+              <div key={col.key} className="flex flex-wrap items-baseline justify-between gap-x-md gap-y-3xs">
+                <dt className="flex items-center gap-xs text-fg-subtle">
+                  {col === columns[0] && onSelectedChange && (
+                    <Checkbox checked={selected.includes(id)} aria-label={labels.selectRow(id)}
+                      onCheckedChange={checked => onSelectedChange(checked ? [...selected, id] : selected.filter(s => s !== id))} />
+                  )}
+                  {col.header}
+                </dt>
+                <dd className="min-w-0 max-w-full [&_.whitespace-nowrap]:whitespace-normal">{col.cell(row)}</dd>
+              </div>
+            );
+            const details = primaryKeys ? columns.filter(col => !primaryKeys.includes(col.key)) : [];
             return (
               <li key={id} data-record="">
                 <Card>
                   <dl className="flex flex-col gap-xs text-body-sm wrap-anywhere">
-                    {columns.map((col, i) => (
-                      <div key={col.key} className="flex flex-wrap items-baseline justify-between gap-x-md gap-y-3xs">
-                        <dt className="flex items-center gap-xs text-fg-subtle">
-                          {i === 0 && onSelectedChange && (
-                            <Checkbox checked={selected.includes(id)} aria-label={labels.selectRow(id)}
-                              onCheckedChange={checked => onSelectedChange(checked ? [...selected, id] : selected.filter(s => s !== id))} />
-                          )}
-                          {col.header}
-                        </dt>
-                        <dd className="min-w-0 max-w-full [&_.whitespace-nowrap]:whitespace-normal">{col.cell(row)}</dd>
-                      </div>
-                    ))}
+                    {columns.filter(col => !details.includes(col)).map(field)}
                   </dl>
+                  {details.length > 0 && (
+                    <details className="text-body-sm wrap-anywhere">
+                      <summary className="cursor-pointer py-2xs">{sample({ en: "More fields", ko: "추가 정보" })}</summary>
+                      <dl className="flex flex-col gap-xs pt-xs">{details.map(field)}</dl>
+                    </details>
+                  )}
                 </Card>
               </li>
             );

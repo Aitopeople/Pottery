@@ -3,6 +3,8 @@ import { content, longRows, noMatch } from "./content";
 import { ListPage, ListView } from "./page";
 import { memberExample } from "./parts/MemberExample";
 import { DetailExample } from "./parts/DetailExample";
+import { InvoiceGroups } from "./parts/InvoiceGroups";
+import { TimeSheet, type SaveTime } from "./parts/TimeSheet";
 import { sampleQuery } from "./parts/sampleQuery";
 
 export default {
@@ -26,8 +28,56 @@ const sortedTop = sortField && sampleQuery(content.rows, { page: 1, pageSize, so
 /** A first page of the records, newest first, pagination below. */
 export const Default = {};
 
+export const GroupedInvoices = { tags: ["reflow"], render: () => <InvoiceGroups /> };
+export const WorkLog = { tags: ["reflow"], render: () => <TimeSheet /> };
+
+function firstResponse(mode: "failure" | "conflict" | "forbidden"): SaveTime {
+  let first = true;
+  return async row => {
+    if (first) {
+      first = false;
+      if (mode === "failure") throw new Error();
+      if (mode === "forbidden") return { status: "forbidden" };
+      return { status: "conflict", row: { ...row, minutes: 40, owner: "Research", revision: row.revision + 1 } };
+    }
+    return { status: "saved", row: { ...row, revision: row.revision + 1 } };
+  };
+}
+
+const editTime = (value = "50") => [
+  { click: { role: "button", name: sample({ en: "Edit A-01", ko: "A-01 수정" }) } },
+  { fill: { label: sample({ en: "Minutes", ko: "작업 시간(분)" }), value } },
+  { click: { role: "button", name: sample({ en: "Save", ko: "저장" }) } },
+];
+const retryTime = () => sample({ en: "Retry", ko: "다시 시도" });
+export const InvalidTime = { ...WorkLog, flow: () => editTime("-5") };
+export const SavingTime = {
+  tags: ["reflow"],
+  render: () => <TimeSheet save={() => new Promise(() => {})} />,
+  flow: () => editTime(),
+};
+export const SaveFailed = {
+  tags: ["reflow"],
+  render: () => <TimeSheet save={firstResponse("failure")} />,
+  flow: () => [...editTime(), { waitFor: { role: "button", name: retryTime() } }],
+};
+export const TimeSaved = {
+  ...SaveFailed,
+  flow: () => [...editTime(), { click: { role: "button", name: retryTime() } }],
+};
+export const TimeConflict = {
+  tags: ["reflow"],
+  render: () => <TimeSheet save={firstResponse("conflict")} />,
+  flow: () => [...editTime(), { waitFor: { role: "button", name: sample({ en: "Keep latest", ko: "최신 값 유지" }) } }],
+};
+export const TimePermissionChanged = {
+  tags: ["reflow"],
+  render: () => <TimeSheet save={firstResponse("forbidden")} />,
+  flow: () => editTime(),
+};
+
 /** Compare columns in the table, then open consecutive records without losing the list. */
-export const InvoiceList = { render: () => <DetailExample kind="invoices" /> };
+export const InvoiceList = { tags: ["reflow"], render: () => <DetailExample kind="invoices" /> };
 export const InvoiceDetail = {
   ...InvoiceList,
   flow: () => [
@@ -44,7 +94,7 @@ export const PurchaseHistory = {
 };
 
 /** A container narrower than 40rem shows one card per record. */
-export const ResponsiveMembers = { render: () => <ListView {...memberExample} responsive /> };
+export const ResponsiveMembers = { tags: ["reflow"], render: () => <ListView {...memberExample} responsive /> };
 export const ResponsiveLongText = { args: { responsive: true, content: { ...content, rows: [...longRows, ...content.rows] } } };
 export const ResponsiveLoading = { args: { responsive: true, status: "loading" } };
 export const ResponsiveSelection = first && content.bulkActions?.length ? {

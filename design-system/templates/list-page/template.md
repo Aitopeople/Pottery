@@ -40,6 +40,9 @@ Which records are there, and what can I do with them?
 | `MemberExample` | Example | Members by grade and purchase totals | Only registered members with masked names enter the list |
 | `ListDetail` | Optional | A detail pane beside or in place of the list | People can open successive records and return to the last one |
 | `DetailExample` | Example | Invoices and purchase history | Compare amounts before opening the source record |
+| `GroupedRecords` | Example | Collapsible groups and subtotals | Distinguish all matches from the current page |
+| `InvoiceGroups` | Example | Invoices by status | Count unpaid bills across pages |
+| `TimeSheet` | Example | Edit minutes and assignee | Keep drafts separate from saved values |
 | `FieldColumns` | Required | The content's fields as columns, each written by its kind (id, text, date, money, status) | The column rules (wrapping, alignment, formatting, a status in words) hold for any record without being rewritten |
 | `ListEmpty` | Required | First use: what the list will hold and the first action. No results: the search repeated and a way to clear it | An empty table under headers says nothing; outside the table the message has room and the next step |
 | `ListError` | Required | What failed and Try again, in place of the table | A blank or half-drawn table looks like "no records"; the person needs to know it failed and what to do |
@@ -60,7 +63,9 @@ Which records are there, and what can I do with them?
 
 ## Composition
 
-- Use `<ListPage responsive />` to find one record at a time. Below 40rem of available width it shows cards with the same fields, sort order, masking and actions. Selection stays on the current page. Changing search, filters, page or sort clears it. Resizing keeps it and returns focus to the same control. Keep the default scrolling table for comparing invoice columns.
+- Use `<ListPage responsive />` to find one record at a time. Below 40rem of available width it shows cards with the same fields, sort order, masking and actions. Selection stays on the current page. Changing search, filters, page or sort clears it. Resizing keeps it and returns focus to the same control. On narrow screens show the invoice ID, amount and status first. Fold customer and dates.
+- Compute group totals across all matches. Show page subtotals after sorting and paging. Include collapsed rows. Never send restricted amounts to the client.
+- Check authorization and revision on the server. Keep the draft on failure, compare with the latest record on conflict and make retries idempotent.
 - For consecutive lookups, use `ListDetail` with a stable loader that checks access on each request and changes with the account. Opening adds one history entry. The next record replaces it. Back restores the last row or the heading. A direct link must also offer Back to list. Keep only a safe record ID in `detail`. Drop unused examples and their stories when adapting the list.
 
 - **Adapt `content.ts`, not the parts.** The record, its fields, statuses and actions are all in `content.ts`; the page writes its own sentences ("Loading orders", "Search orders") from `entity`. A field the brief does not name is asked about or marked as an assumption, never kept from the example.
@@ -88,6 +93,14 @@ Which records are there, and what can I do with them?
 | Long values in a narrow container | `ResponsiveLongText` |
 | Loading in either layout | `ResponsiveLoading` |
 | Invoices filtered by payment and due date | `InvoiceList` |
+| Grouped totals | `GroupedInvoices` |
+| Minutes per project | `WorkLog` |
+| Invalid minutes | `InvalidTime` |
+| Pending save | `SavingTime` |
+| Failed save | `SaveFailed` |
+| Successful retry | `TimeSaved` |
+| Concurrent edit | `TimeConflict` |
+| Permission change | `TimePermissionChanged` |
 | Open invoice (flow) | `InvoiceDetail` |
 | Customer purchases (flow) | `PurchaseHistory` |
 | Default: a first page of 23 orders, pagination below | `Default` |
