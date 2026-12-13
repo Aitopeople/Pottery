@@ -134,6 +134,8 @@ Pottery shipped eight templates in 0.2.0 and added four in 0.3.0. Version 0.4.0 
 
 For individual lookups, install [`list-page`](design-system/templates/list-page/template.md) and render `<ListPage responsive />`. Below 40rem of list width, records become cards. Selection covers the current page and survives resizing. Searching, filtering, sorting or paging clears it. Keep the default table to compare columns. Try `ResponsiveMembers`, `InvoiceDetail` and `PurchaseHistory` in the list stories. The [Table examples](design-system/components/table/spec.md) also show how to expand a project budget in place.
 
+`InvoiceList` keeps the ID, amount and status visible on narrow screens. Compare totals by payment status with page subtotals in `GroupedInvoices`. Edit minutes and assignees in `WorkLog`. Try `SaveFailed` and `TimeConflict` to retry a draft or keep the latest record. These examples use local data.
+
 A template fixes the frame (in `PageShell`) and guides what goes in it: each section is required, optional or an example to replace, and its `template.md` says when not to use it. The contract is [`design-system/templates/README.md`](design-system/templates/README.md).
 
 ### Find the right component or token
@@ -182,6 +184,8 @@ export const RowActions = {
 Steps are `click`, `fill` (`label`, `value`), `select` (`label`, `option`), `press` (a key), `waitFor` and `scroll`: `{ scroll: { to: "bottom" } }` goes to `"top"`, `"bottom"`, `{ y }`, `{ progress }` (0–1 of the scroll range) or `{ role, name }`; `by: "wheel"` or `"keyboard"` scrolls with real input and reports a page that does not move, and `within: { role, name }` scrolls an element instead of the page.
 
 ### Edit in the dashboard
+
+Open **Components → Data Table → AllSelected → Tokens**. Change the cell padding and compare the preview with the original. Table shares this cell style. Shared tokens affect every use in the theme. Files change only when you apply the edits.
 
 `pnpm pottery dev` runs it on 127.0.0.1. **Theme** edits tokens with a live preview and writes them to the token source; **Components** and **Pages** render every story and page on desktop widths or real devices, and **Pick element** edits a usage's props in the source; **Drift** shows the findings with the fix to apply; **Changes** shows what the dashboard wrote, with diffs and revert. More: [docs/dashboard.md](docs/dashboard.md).
 

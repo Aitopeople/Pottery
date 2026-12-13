@@ -153,6 +153,8 @@ pnpm pottery add queue-page
 
 한 건씩 찾는 화면은 [`list-page`](design-system/templates/list-page/template.ko.md)를 설치하고 `<ListPage responsive />`로 렌더링한다. 목록 너비가 40rem 미만이면 카드로 전환한다. 현재 페이지에서 선택한 항목은 너비가 바뀌어도 유지하고 검색·필터·정렬·페이지가 바뀌면 해제한다. 열끼리 비교하는 화면은 기본 표를 유지한다. 목록 스토리의 `ResponsiveMembers`, `InvoiceDetail`, `PurchaseHistory`에서 확인할 수 있다. [Table 예시](design-system/components/table/spec.ko.md)에서는 프로젝트 행을 펼쳐 예산 내역을 확인한다.
 
+`InvoiceList`는 좁은 화면에서 번호·금액·상태를 먼저 보여 준다. `GroupedInvoices`에서 결제 상태별 합계와 페이지 소계를 비교할 수 있다. `WorkLog`에서는 작업 시간과 담당자를 수정한다. `SaveFailed`와 `TimeConflict`로 입력을 유지한 채 재시도하거나 최신 값을 선택하는 과정을 확인한다. 이 예시들은 로컬 데이터만 사용한다.
+
 템플릿은 페이지의 틀(`PageShell`)을 정하고, 그 안에 무엇을 넣을지 안내해요. 구획마다 필수, 선택, 예시(바꿔 쓰는 자리) 중 하나로 표시돼 있어요. 언제 쓰지 말아야 하는지는 템플릿의 `template.ko.md`에 있어요. 템플릿이 지켜야 할 규칙은 [`design-system/templates/README.md`](design-system/templates/README.md)에서 볼 수 있어요.
 
 ### 맞는 컴포넌트와 토큰 찾기
@@ -216,6 +218,8 @@ export const RowActions = {
 쓸 수 있는 단계는 `click`, `fill`(`label`, `value`), `select`(`label`, `option`), `press`(키 하나), `waitFor`, `scroll`이에요. `{ scroll: { to: "bottom" } }`의 `to`에는 `"top"`, `"bottom"`, `{ y }`, `{ progress }`(스크롤 범위의 0~1), `{ role, name }`을 쓸 수 있어요. `by: "wheel"`이나 `"keyboard"`를 주면 실제 입력으로 스크롤하고, 화면이 움직이지 않으면 알려 줘요. `within: { role, name }`을 주면 페이지 대신 그 요소 안을 스크롤해요.
 
 ### 대시보드에서 고치기
+
+**컴포넌트 → Data Table → AllSelected → 토큰**에서 셀 패딩을 바꿔 미리보기와 원본을 비교한다. 셀 스타일은 Table에도 적용된다. 공용 토큰은 테마 전체에서 같은 값을 참조하는 곳에 영향을 준다. 적용 전까지는 소스 파일에 쓰지 않는다.
 
 `pnpm pottery dev`로 내 컴퓨터(127.0.0.1)에서 대시보드를 띄워요.
 

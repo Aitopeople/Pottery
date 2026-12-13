@@ -2,6 +2,19 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
+## 0.5.0 — Unreleased
+
+**Dashboard**
+
+- Edit component styles and shared tokens beside a live story. Search by value or token, compare with the original and inspect affected components before applying. Keep drafts when the source changes on disk.
+- Distinguish the clay-colored dashboard controls from the project's preview. Cache the React runtime separately.
+
+**List examples and generation**
+
+- Keep invoice ID, amount and status together on narrow screens. Expand customer and dates on demand. Compare groups across pages in `GroupedInvoices`.
+- Edit minutes and assignees in `WorkLog`. The local examples cover validation, cancellation, duplicate submissions, retry, concurrent edits and lost permission.
+- Add Korean touch and enlarged text coverage to the list stories. Clarify container widths, button variants, subtotals and drafts in both editions of `pottery-build`.
+
 ## 0.4.0 — 2026-12-13
 
 **Components and verification**
