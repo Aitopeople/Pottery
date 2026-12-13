@@ -2,11 +2,23 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
-## Unreleased
+## 0.4.0 — 2026-12-13
+
+**Components and verification**
+
+- Button supports `iconOnly` for square buttons that follow the control size. NumberField fits its stepper controls.
+- Dialog keeps keyboard focus visible when text is enlarged. ExportDialog uses the visible scope and count as the accessible name of each option.
+- The dashboard recovers from unresponsive previews and supports links to individual examples.
+- Calendars, menus, form controls and grouped actions adapt to narrow containers and enlarged text. Selected toggles stay distinct on hover, scroll areas show keyboard focus and switches follow the reading direction.
+- FileUpload keeps the existing selection after an invalid replacement. DatePicker and DateRangePicker clear when a controlled value becomes `undefined`.
+- `pottery verify` checks portal content and adds a 360px Korean touch run with doubled text for stories tagged `reflow`. Its summary counts the extra runs separately.
+
+**Page templates**
 
 - `list-page` accepts `responsive`. Below 40rem of container width, cards share the table's formatting, sorting, selection and actions. Opting in limits selection to the current page. The default table and the DataTable API are unchanged.
 - New examples cover masked member totals, invoice comparison, sequential detail views and customer purchase history. Back returns to the last record. The Table stories show keyboard-accessible expansion for project budgets.
-- English and Korean template recommendations distinguish customer records from team administration, invoice comparison from account billing and unified search from filtering one collection. The template count stays at twelve.
+- English and Korean template recommendations distinguish customer records from team administration, invoice comparison from account billing and unified search from filtering one collection.
+- Three new experimental templates bring the total to 15. Browse projects by cover and save favorites with `card-grid`, follow messages to their source with `inbox-page` and filter across collections with `unified-results`. All three include English and Korean examples.
 
 ## 0.3.0 — 2026-12-13
 
