@@ -43,10 +43,10 @@ A form field showing a period, with a popover to pick it from presets, by typing
 
 ## Spacing
 
-- Trigger: height `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`, `spacing.xs` between the text and the calendar icon. The basis list sits `spacing.2xs` before it; the trigger keeps at least 13rem beside it, or wraps under it `spacing.2xs` below.
+- The trigger has a minimum height of `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`, `spacing.xs` between the text and the calendar icon. The placeholder wraps when it needs more space. The basis list sits `spacing.2xs` before it; the trigger keeps at least 13rem beside it, or wraps under it `spacing.2xs` below.
 - Popover: `spacing.sm` padding (Popover `fit`), `spacing.sm` between the presets and the rest and between the inputs, the message and the calendar.
 - Presets: `spacing.control-sm` tall ghost buttons, `spacing.2xs` apart, in a column beside the calendar from the `md` breakpoint (48rem) and wrapping in a row above it below that.
-- Inputs: `spacing.control-md` tall, sharing the calendar's width, `spacing.2xs` apart around the dash.
+- The inputs are `spacing.control-md` tall with `spacing.2xs` on either side of the dash. Below 15rem of available content width they stack without the dash. The popover stays within the viewport. Only the calendar scrolls horizontally when its seven columns need more space.
 
 ```pottery-rules
 {

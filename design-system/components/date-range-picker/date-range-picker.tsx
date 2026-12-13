@@ -228,14 +228,14 @@ export function DateRangePicker({
       aria-label={ariaLabel ? ariaLabel + ", " + (text ?? l.placeholder) : undefined}
       aria-labelledby={labelledBy}
       className={cn(
-        "flex h-control-md min-w-0 items-center justify-between gap-xs rounded-md border border-line-strong bg-surface px-sm text-left text-body-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg",
+        "flex min-h-control-md min-w-0 items-center justify-between gap-xs rounded-md border border-line-strong bg-surface px-sm text-left text-body-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg",
         text ? "text-fg" : "text-fg-subtle",
         // Beside the basis list it keeps room for a period: below 13rem it wraps under the list, full width.
         basis ? "grow basis-[13rem]" : "w-full",
         !basis && className,
       )}
     >
-      <span id={valueId} className="truncate">
+      <span id={valueId} className={text ? "truncate" : "min-w-0 wrap-anywhere"}>
         {text ?? l.placeholder}
       </span>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden className="shrink-0 text-fg-subtle">
@@ -248,9 +248,9 @@ export function DateRangePicker({
   const popover = (
     <Popover open={open} onOpenChange={onOpenChange}>
       {trigger}
-      <PopoverContent fit align="start">
+      <PopoverContent fit align="start" className="max-h-(--available-height) max-w-(--available-width) overflow-auto">
         {/* As narrow as its widest fixed part (the calendar), so the presets wrap to it on a phone. */}
-        <div className="flex w-min flex-col gap-sm md:flex-row">
+        <div className="flex w-min max-w-full flex-col gap-sm md:flex-row">
           {presetList.length > 0 && (
             <div role="group" aria-label={l.presets} className="flex flex-wrap gap-2xs md:w-[8.5rem] md:flex-col md:flex-nowrap">
               {presetList.map((preset) => {
@@ -264,8 +264,8 @@ export function DateRangePicker({
               })}
             </div>
           )}
-          <div className="flex flex-col gap-sm">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2xs">
+          <div className="@container flex w-[calc(7*var(--spacing-control-md))] max-w-full min-w-0 flex-col gap-sm">
+            <div className="grid grid-cols-1 @min-[15rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2xs">
               <Input
                 aria-label={l.from}
                 placeholder={l.format}
@@ -278,7 +278,7 @@ export function DateRangePicker({
                 onBlur={() => readTyped(false, false)}
                 onKeyDown={onInputKeyDown}
               />
-              <span aria-hidden className="text-body-sm text-fg-subtle">
+              <span aria-hidden className="hidden text-body-sm text-fg-subtle @min-[15rem]:inline">
                 –
               </span>
               <Input
@@ -294,32 +294,34 @@ export function DateRangePicker({
                 onKeyDown={onInputKeyDown}
               />
             </div>
-            <p id={errorId} aria-live="polite" className="text-label-sm text-danger-fg empty:hidden">
+            <p id={errorId} aria-live="polite" className="text-label-sm text-danger-fg wrap-anywhere empty:hidden">
               {error?.message}
             </p>
-            <Calendar
-              mode="range"
-              locale={locale}
-              today={today}
-              month={month}
-              onMonthChange={setMonth}
-              captionLayout="dropdown"
-              startMonth={startMonth ?? yearsFromNow(-100, "start")}
-              endMonth={endMonth ?? yearsFromNow(10, "end")}
-              selected={draft.from ? { from: draft.from, to: draft.to } : undefined}
-              // The first day pressed starts a new period, the second ends it (in either order).
-              onSelect={(_, picked) => {
-                const from = draft.from;
-                if (!from || draft.to) {
-                  setDraft({ from: picked });
-                  setFromText(toInputText(picked));
-                  setToText("");
-                  setError(null);
-                  return;
-                }
-                commit(picked < from ? { from: picked, to: from } : { from, to: picked }, true);
-              }}
-            />
+            <div className="overflow-x-auto">
+              <Calendar
+                mode="range"
+                locale={locale}
+                today={today}
+                month={month}
+                onMonthChange={setMonth}
+                captionLayout="dropdown"
+                startMonth={startMonth ?? yearsFromNow(-100, "start")}
+                endMonth={endMonth ?? yearsFromNow(10, "end")}
+                selected={draft.from ? { from: draft.from, to: draft.to } : undefined}
+                // The first day pressed starts a new period, the second ends it (in either order).
+                onSelect={(_, picked) => {
+                  const from = draft.from;
+                  if (!from || draft.to) {
+                    setDraft({ from: picked });
+                    setFromText(toInputText(picked));
+                    setToText("");
+                    setError(null);
+                    return;
+                  }
+                  commit(picked < from ? { from: picked, to: from } : { from, to: picked }, true);
+                }}
+              />
+            </div>
             {range && (
               <Button variant="ghost" size="sm" className="self-end" onClick={() => commit(null, true)}>
                 {l.clear}
