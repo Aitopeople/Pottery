@@ -8,6 +8,15 @@ export default {
 };
 
 export const Default = {};
+export const IconOnly = {
+  render: () => (
+    <Toggle iconOnly aria-label={sample({ en: "Bookmark", ko: "북마크" })}>
+      <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <path d="M4 2h10v14l-5-3-5 3Z" />
+      </svg>
+    </Toggle>
+  ),
+};
 export const Pressed = { args: { defaultPressed: true } };
 export const Disabled = { args: { disabled: true } };
 export const FocusVisible = { args: { autoFocus: true } };

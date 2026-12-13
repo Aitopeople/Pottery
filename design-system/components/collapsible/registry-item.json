@@ -33,6 +33,7 @@
       "CollapsibleContent"
     ],
     "tokens": [
+      "spacing.lg",
       "spacing.xs",
       "radius.sm",
       "color.fg.default",

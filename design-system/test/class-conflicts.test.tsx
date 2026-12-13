@@ -29,6 +29,7 @@ function split(cls: string): { variants: string; utility: string } {
 /** The property group a utility belongs to, or undefined when this check does not track it. */
 function group(utility: string): string | undefined {
   if (DISPLAY.has(utility)) return "display";
+  if (utility.startsWith("bg-clip-")) return "background-clip";
   if (utility.startsWith("text-")) {
     const rest = utility.slice(5);
     if (TEXT_SIZES.has(rest)) return "font-size";
@@ -68,6 +69,8 @@ describe("class conflicts", () => {
     expect(conflicts("p-md px-sm")).toEqual([]);
     expect(conflicts("w-[18rem] p-md w-auto")).toEqual(["w-[18rem] ↔ w-auto"]);
     expect(conflicts("bg-primary data-selected:bg-primary-subtle")).toEqual([]);
+    expect(conflicts("bg-clip-padding bg-line-strong")).toEqual([]);
+    expect(conflicts("bg-clip-padding bg-clip-border")).toEqual(["bg-clip-padding ↔ bg-clip-border"]);
     expect(conflicts("rounded-xl rounded-br-sm")).toEqual([]);
     expect(conflicts("[&>button]:hover:bg-transparent [&>button]:hover:bg-primary")).toEqual(["[&>button]:hover:bg-transparent ↔ [&>button]:hover:bg-primary"]);
   });

@@ -32,6 +32,7 @@ None. Pass `language` for the label in the header.
 
 ## Spacing
 
+- Copy buttons have a minimum width and height of `spacing.lg` (24px by default).
 - The header has `spacing.sm` horizontal and `spacing.2xs` vertical padding, with a `color.line.default` rule below it.
 - The code area has `spacing.sm` padding, in `font.mono` at `text.body-sm`.
 - The copy button has `spacing.xs` horizontal and `spacing.3xs` vertical padding, with `radius.sm`.

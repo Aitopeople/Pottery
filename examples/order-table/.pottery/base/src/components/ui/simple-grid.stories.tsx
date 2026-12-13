@@ -4,6 +4,7 @@ import { sample } from "@/lib/sample";
 export default { title: "Layout/SimpleGrid", component: SimpleGrid };
 
 export const Cards = {
+  tags: ["reflow"],
   render: () => (
     <SimpleGrid minChildWidth="sm" gap="sm">
       {sample({ en: ["Documents", "Photos", "Videos", "Audio"], ko: ["문서", "사진", "동영상", "오디오"] }).map((t) => (
@@ -16,6 +17,7 @@ export const Cards = {
 };
 
 export const MinChildWidths = {
+  tags: ["reflow"],
   render: () => (
     <div className="flex flex-col gap-lg">
       {(["sm", "md", "lg"] as const).map((w) => (

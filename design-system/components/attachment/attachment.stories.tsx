@@ -5,7 +5,7 @@ export default {
   title: "AI/Attachment",
   component: Attachment,
   args: {
-    name: sample({ en: "schedule.xlsx", ko: "일정표.xlsx" }),
+    name: sample({ en: "schedule", ko: "일정표" }) + ".xlsx",
     size: "48 KB",
     labels: sample({ en: undefined, ko: { uploading: (progress: number) => `올리는 중 ${progress}%`, remove: (name: string) => `${name} 제거` } }),
   },
@@ -14,6 +14,6 @@ export default {
 export const Default = {};
 export const Uploading = { args: { progress: 42 } };
 
-export const Removable = { args: { onRemove: () => {} } };
+export const Removable = { tags: ["reflow"], args: { onRemove: () => {} } };
 
 export const FocusVisible = { args: { onRemove: () => {}, autoFocus: true } };

@@ -1,6 +1,6 @@
 # Toolbar
 
-같은 대상에 대한 도구를 한 줄에 모으고, 키보드에서는 탭 정지점 하나로 다룬다.
+같은 대상에 대한 도구를 한곳에 모으고, 키보드에서는 탭 정지점 하나로 다룬다.
 
 ## 사용
 
@@ -11,7 +11,7 @@
 
 ## 변형
 
-- `horizontal` — 기본. 도구가 한 줄로 놓인다 → `Default`
+- `horizontal` — 기본. 도구가 가로로 놓인다 → `Default`
 - `vertical` — `orientation="vertical"`. 도구가 세로로 쌓이고 ToolbarSeparator가 가로로 놓이며, `↑`/`↓`로 도구 사이를 옮긴다 → `Vertical`
 
 관련 도구는 ToolbarGroup으로 묶고 묶음 사이는 ToolbarSeparator로 나눈다.
@@ -21,7 +21,7 @@
 - `default` — 기본 상태의 도구는 `color.fg.subtle` → `Default`
 - `disabled` — ToolbarButton(또는 ToolbarGroup, Toolbar)에 `disabled`. `data-disabled`와 `aria-disabled`가 붙고 불투명도 50%, 눌러도 반응하지 않는다. 화살표 이동이 건너뛰지 않도록 포커스는 받는다
 - `focus-visible` — 키보드로 도구에 포커스했을 때의 포커스 링 → `FocusVisible`
-- hover는 도구 배경을 `color.surface.muted`, 글자를 `color.fg.default`로 바꾼다. 포인터 상호작용이라 스토리가 없다. Toggle을 그리는 ToolbarButton(`render={<Toggle />}`)은 눌린 동안(`data-pressed`) 같은 모양이 된다.
+- hover는 도구 배경을 `color.surface.muted`, 글자를 `color.fg.default`로 바꾼다. 포인터 상호작용이라 스토리가 없다. Toggle을 그리는 ToolbarButton(`render={<Toggle />}`)은 눌린 동안(`data-pressed`) 레이블이나 아이콘 아래에 2px 선이 생기고 배경은 `color.primary.subtle`, 글자는 `color.primary.fg`가 된다.
 
 ## 접근성
 
@@ -33,7 +33,7 @@
 ## 간격
 
 - 막대는 패딩 `spacing.3xs`, 도구와 묶음 사이 `spacing.3xs`, `color.line.default` 테두리와 `radius.md` 모서리.
-- 도구는 높이 `spacing.control-sm`, 좌우 패딩 `spacing.sm`, 아이콘과 레이블 사이 `spacing.xs`, 모서리 `radius.md`.
+- 공간이 좁으면 도구와 묶음이 문서 순서대로 다음 줄로 넘어간다. 도구는 최소 높이 `spacing.control-sm`, 좌우 패딩 `spacing.sm`, 아이콘과 레이블 사이 `spacing.xs`, 모서리 `radius.md`.
 - ToolbarSeparator는 높이 `spacing.md`의 1px `color.line.default` 선이고 양옆에 `spacing.2xs`를 둔다.
 
 ```pottery-rules

@@ -33,7 +33,7 @@
 ## 간격
 
 - 틀은 높이 `spacing.control-md`, 테두리 `color.line.strong`, 모서리 `radius.md`.
-- 기본 너비는 두 버튼과 입력 칸에 맞춘다. 각 버튼의 너비는 `spacing.control-md`이며 틀 너비의 3분의 1을 넘지 않는다. 입력 칸의 기본 너비는 `4.5rem`이고 양옆에 `color.line.default` 구분선이 있다. 틀의 너비를 바꾸면 입력 칸이 두 버튼 사이를 채운다.
+- 기본 너비는 두 버튼과 입력 칸에 맞춘다. 각 버튼은 `spacing.control-sm` 정사각형이며 틀 너비의 3분의 1을 넘지 않는다. 입력 칸의 기본 너비는 `4.5rem`이고 양옆에 `color.line.default` 구분선이 있다. 틀의 너비를 바꾸면 입력 칸이 두 버튼 사이를 채운다.
 
 ```pottery-rules
 {

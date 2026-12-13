@@ -35,6 +35,7 @@ The errors of a submitted form, shown above the form. It takes focus when it app
 
 ## Spacing
 
+- Error links have a minimum width and height of `spacing.lg` (24px by default).
 - `spacing.md` padding inside a `radius.md` box with a `color.danger.line` border on `color.danger.subtle`; text in `color.danger.fg`.
 - `spacing.xs` between the heading (`text.body-md` semibold) and the list; `spacing.2xs` between links (`text.body-sm` medium, underlined).
 

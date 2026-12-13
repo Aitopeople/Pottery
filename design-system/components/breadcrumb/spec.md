@@ -31,6 +31,7 @@ None. Pass BreadcrumbItem children; Breadcrumb draws the separators between them
 
 ## Spacing
 
+- Breadcrumb links have a minimum width and height of `spacing.lg` (24px by default).
 - `spacing.xs` between items and separators.
 - Links have `radius.sm` corners for the focus ring.
 - Text is `text.body-sm`; separators use `color.fg.disabled`.

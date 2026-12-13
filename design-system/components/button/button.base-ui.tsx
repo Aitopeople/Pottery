@@ -15,12 +15,27 @@ const sizes = {
   lg: "cn-size-lg",
 } as const;
 
+const iconSizes = {
+  sm: "cn-icon-sm",
+  md: "cn-icon-md",
+  lg: "cn-icon-lg",
+} as const;
+
 export interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton>, "className"> {
   variant?: keyof typeof variants;
   size?: keyof typeof sizes;
+  /** Square control for a single icon. Supply aria-label or aria-labelledby. */
+  iconOnly?: boolean;
   className?: string;
 }
 
-export function Button({ variant = "primary", size = "md", className, ...props }: ButtonProps) {
-  return <BaseButton data-slot="button" className={cn("cn-root", variants[variant], sizes[size], className)} {...props} />;
+export function Button({ variant = "primary", size = "md", iconOnly = false, className, ...props }: ButtonProps) {
+  return (
+    <BaseButton
+      data-slot="button"
+      data-icon-only={iconOnly || undefined}
+      className={cn("cn-root", variants[variant], iconOnly ? iconSizes[size] : sizes[size], className)}
+      {...props}
+    />
+  );
 }

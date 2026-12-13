@@ -32,7 +32,7 @@
 
 ## 간격
 
-- 그룹은 높이 `spacing.control-md`, 모서리 `radius.md`.
+- 그룹의 최소 높이는 `spacing.control-md`, 모서리는 `radius.md`다. 입력 글자와 버튼이 커지면 틀도 함께 커진다.
 - 애드온과 입력은 각각 좌우 패딩 `spacing.sm`. 애드온 내용은 `color.fg.subtle`.
 
 ```pottery-rules

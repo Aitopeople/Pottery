@@ -19,7 +19,7 @@
 - `checked` — 켜짐. 트랙이 `color.primary`가 되고 썸이 끝 쪽으로 움직인다 → `On`
 - `disabled` — `disabled` prop. `data-disabled`가 붙고 불투명도 50%, 탭 순서에서 빠진다 → `Disabled`
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
-- `invalid` — invalid인 Field 안에서 트랙 둘레에 1px `color.danger.fg` 링이 생긴다(`data-invalid`). 스위치에는 색을 바꿀 테두리가 없다 → `Invalid`
+- `invalid` — invalid인 Field 안에서 트랙 둘레에 1px `color.danger.fg` 링이 생긴다(`data-invalid`). 트랙에는 눈에 보이는 테두리가 없다 → `Invalid`
 - hover 스타일은 없다.
 
 ## 접근성
@@ -31,7 +31,7 @@
 
 ## 간격
 
-- 트랙은 높이 20px, 너비 36px, 모서리 `radius.max`이고, 16px 썸(`shadow.sm`) 둘레에 `spacing.3xs` 패딩을 둔다. 켜지면 썸이 16px 움직인다.
+- 트랙은 높이 20px, 너비 36px, 모서리 `radius.max`이고, 16px 썸(`shadow.sm`) 둘레에 `spacing.3xs` 패딩을 둔다. 트랙 위아래의 투명 테두리를 포함한 클릭 영역의 최소 높이는 `spacing.lg`다. 켜지면 썸은 글의 진행 방향으로 16px 움직인다. LTR에서는 오른쪽, RTL에서는 왼쪽이다.
 
 ```pottery-rules
 {

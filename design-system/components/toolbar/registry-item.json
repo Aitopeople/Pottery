@@ -38,6 +38,8 @@
       "ToolbarSeparator"
     ],
     "tokens": [
+      "color.primary.subtle",
+      "color.primary.fg",
       "color.line.default",
       "spacing.3xs",
       "color.surface.default",

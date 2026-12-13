@@ -34,7 +34,7 @@ An input for fixed-length codes such as verification codes, with one box per cha
 ## Spacing
 
 - `spacing.xs` between slots.
-- Each slot is a `spacing.control-lg` square with `radius.md` corners.
+- Slots have `radius.md` corners, a maximum width and minimum height of `spacing.control-lg`. They share the available width and wrap in reading order if the digits no longer fit.
 
 ```pottery-rules
 {

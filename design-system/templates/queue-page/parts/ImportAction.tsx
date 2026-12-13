@@ -46,6 +46,8 @@ const ko: Partial<ImportDialogLabels> = {
     prompt: "파일을 끌어다 놓거나 눌러서 골라요",
     anyType: "모든 형식",
     maxSize: (mb) => `최대 ${mb}MB`,
+    tooMany: "파일을 한 개만 선택해 주세요.",
+    wrongType: (names, accept) => `${names} 파일은 지원하지 않아요. ${accept} 형식을 선택해 주세요.`,
     tooBig: (names, mb) => `${names}: ${mb}MB를 넘어요`,
     remove: (name) => `${name} 삭제`,
   },

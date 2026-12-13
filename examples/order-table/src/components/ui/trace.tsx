@@ -47,7 +47,7 @@ export function Trace({ steps, labels, defaultOpen, className }: TraceProps) {
                 aria-expanded={open === i}
                 aria-controls={open === i ? id + i : undefined}
                 onClick={() => setOpen(open === i ? undefined : i)}
-                className={"flex items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
+                className={"flex min-h-(--spacing-lg) min-w-(--spacing-lg) items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
               >
                 <StepText step={s} status={l[s.status]} />
               </button>

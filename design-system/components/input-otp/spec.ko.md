@@ -34,7 +34,7 @@
 ## 간격
 
 - 칸 사이는 `spacing.xs`.
-- 칸은 `spacing.control-lg` 정사각형, 모서리 `radius.md`.
+- 칸의 최대 너비와 최소 높이는 `spacing.control-lg`, 모서리는 `radius.md`다. 가용 너비를 나누어 쓰고 숫자가 들어가지 않으면 읽는 순서대로 다음 줄로 이어진다.
 
 ```pottery-rules
 {

@@ -16,13 +16,13 @@ export function NumberField({ labels, className, "aria-label": ariaLabel, ...pro
   return (
     <BaseNumberField.Root data-slot="number-field" {...props}>
       <BaseNumberField.Group className={cn("inline-flex h-control-md max-w-full items-stretch align-top overflow-hidden rounded-md border border-line-strong bg-surface focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-invalid:border-danger-fg", className)}>
-        <BaseNumberField.Decrement className="flex w-(--spacing-control-md) max-w-1/3 shrink-0 items-center justify-center text-fg-subtle hover:not-data-disabled:bg-surface-muted data-disabled:opacity-50 data-disabled:cursor-not-allowed" aria-label={l.decrement}>
+        <BaseNumberField.Decrement className="flex aspect-square w-(--spacing-control-sm) max-w-1/3 self-center shrink-0 items-center justify-center text-fg-subtle hover:not-data-disabled:bg-surface-muted data-disabled:opacity-50 data-disabled:cursor-not-allowed" aria-label={l.decrement}>
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M2.5 6h7" strokeLinecap="round" />
           </svg>
         </BaseNumberField.Decrement>
         <BaseNumberField.Input className="w-[4.5rem] min-w-0 grow border-x border-line bg-transparent text-center text-body-sm text-fg tabular-nums outline-hidden data-disabled:cursor-not-allowed data-disabled:text-fg-disabled" aria-label={ariaLabel} />
-        <BaseNumberField.Increment className="flex w-(--spacing-control-md) max-w-1/3 shrink-0 items-center justify-center text-fg-subtle hover:not-data-disabled:bg-surface-muted data-disabled:opacity-50 data-disabled:cursor-not-allowed" aria-label={l.increment}>
+        <BaseNumberField.Increment className="flex aspect-square w-(--spacing-control-sm) max-w-1/3 self-center shrink-0 items-center justify-center text-fg-subtle hover:not-data-disabled:bg-surface-muted data-disabled:opacity-50 data-disabled:cursor-not-allowed" aria-label={l.increment}>
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M2.5 6h7M6 2.5v7" strokeLinecap="round" />
           </svg>

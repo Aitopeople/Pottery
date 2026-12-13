@@ -36,6 +36,8 @@
       "ToggleGroupItem"
     ],
     "tokens": [
+      "color.primary.subtle",
+      "color.primary.fg",
       "color.surface.muted",
       "spacing.3xs",
       "color.line.default",

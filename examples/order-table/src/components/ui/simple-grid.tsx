@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export type Space = "none" | "3xs" | "2xs" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
 type Responsive<T> = T | { base?: T; md?: T; lg?: T };
 
-const MIN = { sm: "grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]", md: "grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]", lg: "grid-cols-[repeat(auto-fill,minmax(22rem,1fr))]" } as const;
+const MIN = { sm: "grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))]", md: "grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]", lg: "grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))]" } as const;
 const GAP = {
   base: { "none": "gap-0", "3xs": "gap-3xs", "2xs": "gap-2xs", "xs": "gap-xs", "sm": "gap-sm", "md": "gap-md", "lg": "gap-lg", "xl": "gap-xl", "2xl": "gap-2xl", "3xl": "gap-3xl" },
   md: { "none": "md:gap-0", "3xs": "md:gap-3xs", "2xs": "md:gap-2xs", "xs": "md:gap-xs", "sm": "md:gap-sm", "md": "md:gap-md", "lg": "md:gap-lg", "xl": "md:gap-xl", "2xl": "md:gap-2xl", "3xl": "md:gap-3xl" },

@@ -105,7 +105,7 @@ export const ExportFile = {
 
 /** An import where some rows failed: how many went in, how many did not, and the failed rows to download and fix. */
 export const ImportReport = {
-  args: { importFile: new File(["tracking\n"], sample({ en: "pickup-tracking.xlsx", ko: "회수송장_일괄등록.xlsx" })) },
+  args: { importFile: new File(["tracking\n"], sample({ en: "pickup-tracking", ko: "회수송장_일괄등록" }) + ".xlsx") },
   flow: () => [
     { click: { role: "button", name: sample({ en: "Import file", ko: "파일 가져오기" }) } },
     { waitFor: { role: "button", name: sample({ en: "Download failed rows", ko: "실패한 행 내려받기" }) } },

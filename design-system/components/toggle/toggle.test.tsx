@@ -19,6 +19,21 @@ describe("Toggle keyboard", () => {
     expect(onPressedChange).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps a square icon and a stable accessible name when pressed", async () => {
+    const user = userEvent.setup();
+    render(<Toggle iconOnly aria-label="Favorite"><svg aria-hidden /></Toggle>);
+    const button = screen.getByRole("button", { name: "Favorite" });
+    expect(button.classList.contains("size-control-md")).toBe(true);
+    expect(button.className).not.toContain("px-sm");
+    await user.hover(button);
+    expect(button.hasAttribute("data-pressed")).toBe(false);
+    expect(button.classList.contains("data-pressed:after:border-b-2")).toBe(true);
+    await user.tab();
+    await user.keyboard(" ");
+    expect(screen.getByRole("button", { name: "Favorite", pressed: true })).toBe(button);
+    expect(button.hasAttribute("data-pressed")).toBe(true);
+  });
+
   it("skips a disabled toggle", async () => {
     const user = userEvent.setup();
     render(

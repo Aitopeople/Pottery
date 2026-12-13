@@ -82,7 +82,7 @@ export function PageShell({ title, description, actions, filters, sidebar, width
         <div className="flex min-w-0 grow basis-[16rem] items-start gap-xs">
           {hasSidebar && (
             <Sheet open={navOpen} onOpenChange={setNavOpen}>
-              <SheetTrigger render={<Button variant="ghost" aria-label={l.menu} className="shrink-0 lg:hidden" />}>
+              <SheetTrigger render={<Button iconOnly variant="ghost" aria-label={l.menu} className="shrink-0 lg:hidden" />}>
                 <MenuIcon />
               </SheetTrigger>
               <SheetContent side="left" onClick={closeOnLink}>
@@ -92,7 +92,7 @@ export function PageShell({ title, description, actions, filters, sidebar, width
                 <div data-slot="page-shell-nav" className="-m-lg flex flex-1 *:grow">
                   {sidebar}
                 </div>
-                <SheetClose render={<Button variant="ghost" size="sm" aria-label={l.close} className="absolute top-xs right-xs" />}>
+                <SheetClose render={<Button iconOnly variant="ghost" size="sm" aria-label={l.close} className="absolute top-xs right-xs" />}>
                   <CloseIcon />
                 </SheetClose>
               </SheetContent>

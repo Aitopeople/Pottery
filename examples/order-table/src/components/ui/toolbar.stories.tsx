@@ -4,6 +4,7 @@ import { sample } from "@/lib/sample";
 export default { title: "Actions/Toolbar", component: Toolbar };
 
 export const Default = {
+  tags: ["reflow"],
   render: () => (
     <Toolbar aria-label={sample({ en: "Document actions", ko: "문서 작업" })}>
       <ToolbarGroup>
@@ -17,6 +18,7 @@ export const Default = {
 };
 
 export const Disabled = {
+  tags: ["reflow"],
   render: () => (
     <Toolbar aria-label={sample({ en: "Document actions", ko: "문서 작업" })}>
       <ToolbarButton>{sample({ en: "Print", ko: "인쇄" })}</ToolbarButton>

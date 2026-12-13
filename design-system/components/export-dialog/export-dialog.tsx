@@ -341,20 +341,25 @@ function ExportForm({
             disabled={busy}
             aria-labelledby={`${id}-scope`}
           >
-            {scopes.map((s) => (
-              <RadioGroupItem
-                key={s.value}
-                value={s.value}
-                disabled={s.count === 0}
-              >
-                <span className={cn(s.count === 0 && "text-fg-disabled")}>
-                  {s.label ?? l.scopes[s.value] ?? s.value}
-                </span>{" "}
-                <span className="text-fg-subtle">
-                  {l.scopeCount(num(s.count))}
-                </span>
-              </RadioGroupItem>
-            ))}
+            {scopes.map((s) => {
+              const label = s.label ?? l.scopes[s.value] ?? s.value;
+              const count = l.scopeCount(num(s.count));
+              // Name the radio directly. Following the wrapping label back to
+              // the radio can crash Firefox during accessible-name checks.
+              return (
+                <RadioGroupItem
+                  key={s.value}
+                  value={s.value}
+                  disabled={s.count === 0}
+                  aria-label={`${label} ${count}`}
+                >
+                  <span className={cn(s.count === 0 && "text-fg-disabled")}>
+                    {label}
+                  </span>{" "}
+                  <span className="text-fg-subtle">{count}</span>
+                </RadioGroupItem>
+              );
+            })}
           </RadioGroup>
         </div>
 

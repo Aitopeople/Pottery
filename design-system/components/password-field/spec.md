@@ -44,7 +44,7 @@ A password input: the characters are hidden as they are typed, a button after th
 
 ## Spacing
 
-- The frame is an InputGroup: `spacing.control-md` high, `radius.md` corners, `color.line.strong` border, `spacing.sm` padding before the text. The button is a small ghost Button (`spacing.control-sm`), `spacing.3xs` from the frame's end.
+- The InputGroup frame grows with the text, with a minimum height of `spacing.control-md`, `radius.md` corners, `color.line.strong` border, `spacing.sm` padding before the text. The button is a small ghost Button (`spacing.control-sm`), `spacing.3xs` from the frame's end.
 - `spacing.2xs` between the frame, the Caps Lock notice and the rules list, the same gap a Field puts between its parts.
 - Rules: `spacing.3xs` between rules, `spacing.xs` between a rule's mark, its label and its word. Rules and the notice are `text.label-sm`; rules are `color.fg.subtle`, and the met word is `font-weight.medium`.
 

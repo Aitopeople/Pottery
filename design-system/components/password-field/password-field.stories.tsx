@@ -56,6 +56,7 @@ export const Filled = { render: () => <Demo initial={ALL} /> };
 
 /** The button is pressed: the characters show, and the button keeps its name. */
 export const Revealed = {
+  tags: ["reflow"],
   render: () => <Demo initial={ALL} />,
   flow: () => [{ click: { role: "button", name: show() } }],
 };

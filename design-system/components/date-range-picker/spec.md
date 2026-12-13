@@ -6,7 +6,7 @@ A form field showing a period, with a popover to pick it from presets, by typing
 
 - Use for a period that filters or scopes something: orders placed this month, payments in a settlement period, a report's date range.
 - For one date use Date Picker. For a period people always type (a contract's start and end in a form), two Inputs may be faster.
-- `value` is `{ from, to }`, both ends included, each a `Date` at local midnight, or `null` for none; `onChange` receives the new period, or `null` when cleared. Without `value` the picker keeps its own state.
+- `value` is `{ from, to }`, both ends included, each a `Date` at local midnight, or `null` for none; `onChange` receives the new period, or `null` when cleared. Explicit `value={undefined}` also clears the period. Omit `value` to keep local state starting from `defaultValue`.
 - `presets="default"` adds today, yesterday, last 7 days, last 30 days, this month and last month, counted from `today` (the current date by default). Pass your own list of `{ label, range: (today) => ({ from, to }) }` instead for periods your product uses, such as settlement periods. Without `presets` there are none.
 - `basis` puts a list in front of the period that says which date it counts (order date, payment date): `{ options, value, onChange }`. Leave it out when there is only one date the period could mean.
 - The trigger writes the period with `formatRange` from `@/lib/format`: `Dec 3 – 9, 2026` in English, the dotted Korean form with `~` (`2026. 12. 3. ~ …`) with a Korean `locale`. The date inputs read `YYYY-MM-DD`, also `2026.12.9`, `2026/12/09` and `20261209`; they show `YYYY-MM-DD` in every language, so a typed date is never ambiguous.
@@ -24,7 +24,7 @@ A form field showing a period, with a popover to pick it from presets, by typing
 - `selected` — a period is set and shown in `color.fg.default` → `WithValue`
 - `open` — the popover is open with the presets, the inputs and the calendar; the chosen preset is `color.primary.subtle` → `Open`
 - `typed-error` — a typed date that is not one, or an end before the start: the input gets `aria-invalid` and a `color.danger.fg` message under the inputs; the period does not change → `TypedError`
-- `narrow` — a long period in a narrow field is cut with an ellipsis, never wrapped → `Narrow`
+- `narrow` — a long period wraps in a narrow field so both dates remain visible → `Narrow`
 - `basis-narrow` — with `basis`, when the row leaves the trigger less than 13rem beside the list, the trigger wraps under the list at full width, so the placeholder or the period is never cut to a few letters → `BasisNarrow`
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
 - `disabled` — `disabled` prop; `color.surface.muted` background, `color.fg.disabled` text, not focusable; the basis list is disabled too → `Disabled`
@@ -46,7 +46,7 @@ A form field showing a period, with a popover to pick it from presets, by typing
 - The trigger has a minimum height of `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`, `spacing.xs` between the text and the calendar icon. The placeholder wraps when it needs more space. The basis list sits `spacing.2xs` before it; the trigger keeps at least 13rem beside it, or wraps under it `spacing.2xs` below.
 - Popover: `spacing.sm` padding (Popover `fit`), `spacing.sm` between the presets and the rest and between the inputs, the message and the calendar.
 - Presets: `spacing.control-sm` tall ghost buttons, `spacing.2xs` apart, in a column beside the calendar from the `md` breakpoint (48rem) and wrapping in a row above it below that.
-- The inputs are `spacing.control-md` tall with `spacing.2xs` on either side of the dash. Below 15rem of available content width they stack without the dash. The popover stays within the viewport. Only the calendar scrolls horizontally when its seven columns need more space.
+- The inputs are `spacing.control-md` tall with `spacing.2xs` on either side of the dash. Below 15rem of available content width they stack without the dash. The popover stays within the viewport. All seven calendar columns fit the available width.
 
 ```pottery-rules
 {

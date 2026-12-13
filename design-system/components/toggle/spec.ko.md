@@ -11,19 +11,19 @@
 
 ## 변형
 
-없음. 크기는 하나(높이 `spacing.control-md`)이고 스타일도 낮은 강조 하나다. 안에는 아이콘, 텍스트, 또는 둘 다 넣는다.
+아이콘만 있으면 `iconOnly`를 준다. 레이블 패딩 없이 `spacing.control-md` 정사각형으로 표시한다 → `IconOnly`. 글자가 보이는 토글은 좌우 패딩을 유지한다.
 
 ## 상태
 
 - `default` — 안 눌림. 투명한 배경에 `color.fg.subtle` 텍스트 → `Default`
-- `pressed` — `pressed` 또는 `defaultPressed`. 배경 `color.surface.muted`, 텍스트 `color.fg.default`, `aria-pressed="true"` → `Pressed`
+- `pressed` — `pressed` 또는 `defaultPressed`. 레이블이나 아이콘 아래에 2px 선이 생기고 배경은 `color.primary.subtle`, 글자는 `color.primary.fg`가 된다. `aria-pressed="true"` → `Pressed`
 - `disabled` — `disabled` prop. `data-disabled`가 붙고 불투명도 50%, 포커스할 수 없다 → `Disabled`
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
-- hover는 눌린 상태의 색(`color.surface.muted`, `color.fg.default`)을 보여 준다. 포인터 상호작용이라 스토리가 없다.
+- 선택하지 않은 활성 버튼 위에 포인터를 올리면 배경은 `color.surface.muted`, 글자는 `color.fg.default`가 된다. 밑줄은 선택한 항목에만 보인다.
 
 ## 모션
 
-- 누르는 동안 토글는 `transition-duration.instant` 동안 `ease.out`으로 `motion.scale-press`까지 줄었다가 떼면 돌아온다. hover 색도 같은 시간에 바뀐다. 비활성이면 줄지 않는다.
+- 누르는 동안 토글은 `transition-duration.instant` 동안 `ease.out`으로 `motion.scale-press`까지 줄었다가 떼면 돌아온다. hover 색도 같은 시간에 바뀐다. 비활성이면 줄지 않는다.
 - 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 `motion.scale-press`가 1이라 줄지 않는다.
 
 ## 접근성
@@ -35,7 +35,7 @@
 
 ## 간격
 
-- 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 아이콘과 텍스트 사이 `spacing.xs`, 모서리 `radius.md`.
+- 최소 높이 `spacing.control-md`, 긴 레이블은 줄바꿈. 레이블이 보일 때 좌우 패딩 `spacing.sm`, 아이콘과 텍스트 사이 `spacing.xs`, 모서리 `radius.md`.
 
 ```pottery-rules
 {

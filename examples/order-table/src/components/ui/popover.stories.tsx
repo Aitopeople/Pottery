@@ -22,6 +22,7 @@ export const Default = {
 };
 
 export const Open = {
+  tags: ["reflow"],
   render: () => (
     <Popover defaultOpen>
       <PopoverTrigger render={<Button variant="secondary" />}>{sample({ en: "Link expiration", ko: "링크 만료일" })}</PopoverTrigger>

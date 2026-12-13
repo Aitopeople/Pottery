@@ -16,6 +16,7 @@
 - `ghost` — 툴바, 테이블 행, 카드 안의 낮은 강조 동작. `aria-current="page"`를 주면 묶음의 현재 항목으로 보인다(`color.primary.subtle`). Pagination의 현재 페이지가 이렇게 보인다. `aria-pressed="true"`를 주면 바로 가기 묶음에서 고른 항목이 같은 모양으로 보인다. Date Range Picker의 빠른 기간 버튼이 이렇게 보인다
 - `danger` — 삭제처럼 되돌릴 수 없는 동작
 - `sm` · `md` · `lg` — `size`로 정하는 크기. 기본은 `md` → `Sizes`
+- `iconOnly` — 아이콘 하나만 보일 때 쓴다. 레이블 패딩 없이 가로와 세로를 같은 크기로 맞춘다. 기본 글자 크기에서 32·36·40px이다. 텍스트도 보이면 기본 배치를 유지한다 → `IconOnly`
 
 ## 상태
 
@@ -27,7 +28,7 @@
 
 ## 모션
 
-- 누르는 동안 버튼는 `transition-duration.instant` 동안 `ease.out`으로 `motion.scale-press`까지 줄었다가 떼면 돌아온다. hover 색도 같은 시간에 바뀐다. 비활성이면 줄지 않는다.
+- 누르는 동안 버튼은 `transition-duration.instant` 동안 `ease.out`으로 `motion.scale-press`까지 줄었다가 떼면 돌아온다. hover 색도 같은 시간에 바뀐다. 비활성이면 줄지 않는다.
 - 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 `motion.scale-press`가 1이라 줄지 않는다.
 
 ## 접근성
@@ -35,15 +36,15 @@
 - 역할: 네이티브 `<button>`(Base UI Button). 다른 요소가 필요하면 `render`를 쓴다. Base UI가 버튼 역할과 키보드 처리를 유지한다.
 - 키보드: `Enter`와 `Space`로 실행한다. 비활성화되지 않았다면 `Tab`으로 포커스가 온다.
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px.
-- 이름: 보이는 레이블. 아이콘만 있는 버튼은 `aria-label`을 준다.
+- 이름: 보이는 레이블. 아이콘만 있는 버튼에는 `aria-label` 또는 `aria-labelledby`를 주고 장식 아이콘에는 `aria-hidden`을 준다.
 - 로딩 중에는 `focusableWhenDisabled`로 포커스를 유지하고, 결과는 다른 곳(토스트나 인라인 상태)에서 알린다.
 
 ## 간격
 
 - 최소 높이는 크기별 `spacing.control-sm` · `-md` · `-lg`다. 공간이 부족하면 작업 줄에서 버튼을 다음 줄로 보낸다. 라벨이 한 줄의 너비보다 길면 버튼 안에서 줄을 바꾸고 버튼 높이가 늘어난다.
-- 좌우 패딩은 `component.button.padding-x-sm` · `-md` · `-lg` (`spacing.sm` · `spacing.md` · `spacing.lg`, compact 밀도에서는 한 단계 좁다).
+- 레이블이 보이는 버튼의 좌우 패딩은 `component.button.padding-x-sm` · `-md` · `-lg` (`spacing.sm` · `spacing.md` · `spacing.lg`, compact 밀도에서는 한 단계 좁다).
 - 아이콘과 레이블 사이는 `spacing.xs`.
-- 나란한 버튼 사이는 `spacing.sm`(ButtonGroup 또는 flex 행).
+- 따로 놓은 버튼 사이는 `spacing.sm`만큼 띄운다. ButtonGroup 안에서는 버튼 테두리를 맞붙인다.
 
 ```pottery-rules
 {

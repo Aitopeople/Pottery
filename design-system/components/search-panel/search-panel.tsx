@@ -66,10 +66,10 @@ export function SearchPanel({ onSearch, onReset, collapsible, defaultOpen = true
         {children}
       </div>
       <div data-slot="search-panel-actions" className="flex flex-wrap justify-center gap-xs p-md">
-        <Button type="submit" className="min-w-[6rem] max-md:flex-1">
+        <Button type="submit" className="min-w-[min(6rem,100%)] max-md:flex-1">
           {l.search}
         </Button>
-        <Button type="button" variant="secondary" onClick={onReset} className="min-w-[6rem] max-md:flex-1">
+        <Button type="button" variant="secondary" onClick={onReset} className="min-w-[min(6rem,100%)] max-md:flex-1">
           {l.reset}
         </Button>
       </div>
@@ -145,7 +145,7 @@ export function SearchField({ label, htmlFor, wide, className, children, ...prop
         <label id={labelId} htmlFor={control} className="font-medium wrap-break-word text-fg md:flex md:items-center md:bg-surface-subtle md:px-md md:py-sm">
           {label}
         </label>
-        <div className={cn("flex min-w-0 flex-wrap items-center gap-xs md:px-md md:py-sm", wide && "lg:col-span-3")}>{children}</div>
+        <div className={cn("flex min-w-0 flex-wrap items-center gap-xs *:max-w-full md:px-md md:py-sm", wide && "lg:col-span-3")}>{children}</div>
       </div>
     </SearchFieldContext.Provider>
   );

@@ -24,6 +24,28 @@ async function openPicker(user: ReturnType<typeof userEvent.setup>, name: string
 }
 
 describe("DateRangePicker presets", () => {
+  it("discards old dates when the controlled period is reset while open", async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<DateRangePicker defaultOpen value={{ from: today, to: today }} onChange={onChange} />);
+    const from = (await screen.findByRole("textbox", { name: "Start date" })) as HTMLInputElement;
+    expect(from.value).toBe("2026-12-09");
+    rerender(<DateRangePicker defaultOpen value={undefined} onChange={onChange} />);
+    expect(from.value).toBe("");
+    expect((screen.getByRole("textbox", { name: "End date" }) as HTMLInputElement).value).toBe("");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps an explicitly empty controlled period until the parent accepts the selection", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(<DateRangePicker value={{ from: today, to: today }} />);
+    rerender(<DateRangePicker value={undefined} presets="default" today={today} onChange={onChange} />);
+    const trigger = await openPicker(user, "Pick a period");
+    await user.click(screen.getByRole("button", { name: "Today" }));
+    expect(onChange).toHaveBeenCalledWith({ from: today, to: today });
+    expect(trigger.textContent).toBe("Pick a period");
+  });
+
   it("opens on the first preset, picks one with Tab and Enter, closes and returns focus", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

@@ -1,6 +1,6 @@
 # Toggle Group
 
-한 틀 안에 토글을 한 줄로 두고 하나(`multiple`이면 여러 개)를 누른다.
+한 틀 안에 토글을 모아 하나(`multiple`이면 여러 개)를 누른다.
 
 ## 사용
 
@@ -17,15 +17,15 @@
 ## 상태
 
 - `default` — `defaultValue`(또는 `value`)에 있는 항목이 눌린 상태 → `Default`
-- `pressed` — 배경 `color.surface.muted`, 텍스트 `color.fg.default`, `aria-pressed="true"` → `Default`
+- `pressed` — 레이블이나 아이콘 아래에 2px 선이 생기고 배경은 `color.primary.subtle`, 글자는 `color.primary.fg`가 된다. `aria-pressed="true"` → `Default`
 - `disabled` — ToggleGroup에 `disabled`를 주면 모든 항목이, ToggleGroupItem에 주면 그 항목만 비활성화된다. 불투명도 50%가 되고 그룹이 탭 순서에서 빠진다 → `Disabled`
 - `focus-visible` — 키보드로 항목에 포커스했을 때의 포커스 링 → `FocusVisible`
-- hover는 항목에 눌린 상태의 색을 보여 준다. 포인터 상호작용이라 스토리가 없다.
+- 선택하지 않은 활성 버튼 위에 포인터를 올리면 배경은 `color.surface.muted`, 글자는 `color.fg.default`가 된다. 밑줄은 선택한 항목에만 보인다.
 - `required` — 단일 모드에서 항목 하나가 늘 눌려 있다 → `Required`
 
 ## 모션
 
-- 누르는 동안 항목는 `transition-duration.instant` 동안 `ease.out`으로 `motion.scale-press`까지 줄었다가 떼면 돌아온다. hover 색도 같은 시간에 바뀐다. 비활성이면 줄지 않는다.
+- 누르는 동안 항목은 `transition-duration.instant` 동안 `ease.out`으로 `motion.scale-press`까지 줄었다가 떼면 돌아온다. hover 색도 같은 시간에 바뀐다. 비활성이면 줄지 않는다.
 - 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 `motion.scale-press`가 1이라 줄지 않는다.
 
 ## 접근성
@@ -38,7 +38,7 @@
 ## 간격
 
 - 틀은 패딩 `spacing.3xs`, 항목 사이 `spacing.3xs`, 테두리 `color.line.default`, 모서리 `radius.md`.
-- 항목은 높이 `spacing.control-sm`, 좌우 패딩 `spacing.sm`, 아이콘과 텍스트 사이 `spacing.xs`, 모서리 `radius.md`.
+- 폭이 좁으면 항목이 문서 순서대로 다음 줄로 넘어간다. 항목은 최소 높이 `spacing.control-sm`, 좌우 패딩 `spacing.sm`, 아이콘과 텍스트 사이 `spacing.xs`, 모서리 `radius.md`.
 
 ```pottery-rules
 {

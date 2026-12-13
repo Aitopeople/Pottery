@@ -26,7 +26,7 @@ export function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li
 }
 
 export function BreadcrumbLink({ className, ...props }: React.ComponentProps<"a">) {
-  return <a className={cn("rounded-sm hover:text-fg hover:underline " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", className)} {...props} />;
+  return <a className={cn("inline-flex min-h-(--spacing-lg) min-w-(--spacing-lg) items-center justify-center rounded-sm wrap-anywhere hover:text-fg hover:underline " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", className)} {...props} />;
 }
 
 export function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {

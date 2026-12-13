@@ -33,6 +33,7 @@ None. Each step's look comes from its `status` (see States).
 
 ## Spacing
 
+- Expandable step titles have a minimum width and height of `spacing.lg` (24px by default).
 - `spacing.sm` between steps (bottom padding of each step), between the icon and the text, and between the title and the duration.
 - The status icon is `spacing.lg` square with `radius.max`; a `color.line.default` connector joins consecutive icons.
 - An open detail sits `spacing.2xs` below the title, with `spacing.xs` padding, `radius.sm` and `color.surface.subtle`, in `font.mono`.

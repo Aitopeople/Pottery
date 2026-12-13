@@ -19,8 +19,9 @@ export const Column = {
 };
 
 export const Row = {
+  tags: ["reflow"],
   render: () => (
-    <HStack gap={{ base: "xs", lg: "md" }}>
+    <HStack wrap gap={{ base: "xs", lg: "md" }}>
       <Box label={sample({ en: "Filter", ko: "필터" })} />
       <Box label={sample({ en: "Sort", ko: "정렬" })} />
       <Box label={sample({ en: "Export", ko: "내보내기" })} />

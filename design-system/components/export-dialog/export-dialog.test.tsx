@@ -28,6 +28,24 @@ function deferred() {
 }
 
 describe("ExportDialog keyboard", () => {
+  it("names the radio directly from the visible scope and count and keeps the label clickable", async () => {
+    const user = userEvent.setup();
+    render(
+      <ExportDialog
+        defaultOpen
+        scopes={[{ value: "page", count: 2, label: "현재 화면" }, { value: "filtered", count: 42, label: "검색 결과" }]}
+        columns={columns}
+        labels={{ scopeCount: (count) => `${count}건` }}
+        onExport={vi.fn()}
+      />,
+    );
+    const radio = await screen.findByRole("radio", { name: "현재 화면 2건" });
+    expect(radio.getAttribute("aria-labelledby")).toBeNull();
+    expect(radio.getAttribute("aria-label")).toBe("현재 화면 2건");
+    await user.click(screen.getByText("검색 결과"));
+    expect(screen.getByRole("radio", { name: "검색 결과 42건" }).getAttribute("aria-checked")).toBe("true");
+  });
+
   it("opens from the trigger, picks rows with the arrow keys, exports, and returns focus to the trigger", async () => {
     const user = userEvent.setup();
     const onExport = vi.fn<(r: ExportRequest) => Promise<void>>(async () => {});

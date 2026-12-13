@@ -29,9 +29,9 @@ export default {
   decorators: [Labelled],
 };
 
-export const Default = {};
+export const Default = { tags: ["reflow"] };
 export const FourDigits = { args: { length: 4 } };
-export const Filled = { args: { defaultValue: "482915" } };
+export const Filled = { tags: ["reflow"], args: { defaultValue: "482915" } };
 export const Masked = { args: { mask: true, defaultValue: "4829" } };
 
 /** Focuses the first slot on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */

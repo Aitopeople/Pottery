@@ -27,6 +27,7 @@ export const Default = {
 };
 
 export const WithButton = {
+  tags: ["reflow"],
   render: () => (
     <InputGroup className="max-w-[20rem]">
       <InputGroupInput readOnly defaultValue="https://example.com/notes" aria-label={sample({ en: "Share link", ko: "공유 링크" })} />

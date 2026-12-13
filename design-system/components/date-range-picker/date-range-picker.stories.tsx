@@ -59,8 +59,8 @@ export default {
 };
 
 export const Default = {};
-export const WithValue = { args: { defaultValue: lastWeek } };
-export const Open = { args: { defaultValue: lastWeek, defaultOpen: true } };
+export const WithValue = { tags: ["reflow"], args: { defaultValue: lastWeek } };
+export const Open = { tags: ["reflow"], args: { defaultValue: lastWeek, defaultOpen: true } };
 
 /** Without presets: the inputs and the calendar only. */
 export const NoPresets = { args: { presets: undefined, defaultValue: lastWeek, defaultOpen: true } };
@@ -117,5 +117,5 @@ export const TypedError = {
   ],
 };
 
-/** A long Korean period and a narrow field: the text is cut with an ellipsis, never wrapped. */
+/** A long Korean period and a narrow field: the full period wraps onto another line. */
 export const Narrow = { args: { className: "max-w-[11rem]", defaultValue: { from: new Date(2025, 0, 1), to: new Date(2026, 11, 31) } } };

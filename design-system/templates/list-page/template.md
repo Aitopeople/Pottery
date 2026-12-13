@@ -17,8 +17,8 @@ Which records are there, and what can I do with them?
 - Headline numbers and trends: `dashboard-overview`, or `dashboard-comparison` to compare periods or segments.
 - Settings saved with one button: `settings-page`.
 - A handful of items that fit on one screen and are never searched (five team members, three plans): `PageShell` with a Card or an Item list; a toolbar and pagination would be furniture.
-- For a photo catalogue, start with a Grid of Cards inside `PageShell`. Keep a product name and a working link when a photo is missing. For a stock comparison, keep the list and its aligned quantities.
-- For unified search across customers, orders and documents, start with `PageShell`. Show the type and destination of each result, preserve filters in the URL and distinguish a category with no matches from an empty search. A search over orders alone stays here.
+- For a photo catalogue, start with `card-grid`. Keep a product name and a working link when a photo is missing. For a stock comparison, keep the list and its aligned quantities.
+- For unified search across customers, orders and documents, start with `unified-results`. Show the type and destination of each result, preserve filters in the URL and distinguish a category with no matches from an empty search. A search over orders alone stays here.
 
 ## Frame
 

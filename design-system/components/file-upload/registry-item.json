@@ -24,7 +24,8 @@
       "base-ui": "beta"
     },
     "exports": [
-      "FileUpload"
+      "FileUpload",
+      "validateFiles"
     ],
     "tokens": [
       "color.line.strong",
@@ -33,6 +34,7 @@
       "spacing.sm",
       "spacing.xs",
       "spacing.2xs",
+      "spacing.control-sm",
       "spacing.md",
       "spacing.xl",
       "radius.md",

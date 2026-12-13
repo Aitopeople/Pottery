@@ -23,7 +23,7 @@ None. ScrollArea draws no frame: give it a border, radius or background with `cl
 
 - Role: Base UI ScrollArea. The viewport is a plain `<div>` with no role; the scrollbar is `aria-hidden`, since the viewport itself scrolls.
 - Keyboard: when the content overflows, the viewport joins the tab order (`tabIndex=0`) and the arrow keys, `Page Up`, `Page Down`, `Home`, `End` and `Space` scroll it natively. When nothing overflows, it stays out of the tab order.
-- Focus: `color.focus` outline, 2px wide with a 2px offset, on `:focus-visible` only.
+- Focus: `color.focus` outline, 2px wide inset by 2px to stay visible inside the clipped root, on `:focus-visible` only.
 - Name: ScrollArea accepts only `className` and `children`, so the viewport cannot be named. Put a heading right before it, or a labelled list inside it.
 
 ## Spacing

@@ -85,6 +85,17 @@ describe("Combobox IME", () => {
 const chips = () => screen.queryAllByRole("button", { name: /^Remove /, hidden: true }).map((b) => b.getAttribute("aria-label")!.replace("Remove ", ""));
 
 describe("Combobox multiple", () => {
+  it("lets a long chip wrap and keeps its remove button accessible", async () => {
+    const user = userEvent.setup();
+    const label = "한국어로작성한긴운송업체이름";
+    render(<Combobox multiple options={[{ value: "a", label }]} aria-label="Carriers" defaultValue={["a"]} />);
+    expect(screen.getByText(label).classList.contains("wrap-anywhere")).toBe(true);
+    const remove = screen.getByRole("button", { name: "Remove " + label });
+    expect(remove.classList.contains("size-(--spacing-lg)")).toBe(true);
+    await user.click(remove);
+    expect(chips()).toEqual([]);
+  });
+
   it("picks several options with Enter, keeps the list open, and shows each as a chip", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();

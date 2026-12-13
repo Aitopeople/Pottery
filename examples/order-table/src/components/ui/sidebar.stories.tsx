@@ -4,6 +4,7 @@ import { sample } from "@/lib/sample";
 export default { title: "Foundation/Sidebar", component: Sidebar };
 
 export const Default = {
+  tags: ["reflow"],
   render: () => (
     <div className="h-[22rem] overflow-hidden rounded-md border border-line">
       <Sidebar>

@@ -116,6 +116,26 @@ describe("DatePicker in a Field", () => {
 });
 
 describe("DatePicker states", () => {
+  it("clears a controlled value and waits for the parent to accept a new date", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(<DatePicker value={new Date(2026, 11, 9)} />);
+    rerender(<DatePicker value={undefined} onChange={onChange} />);
+    const trigger = screen.getByRole("button", { name: "Pick a date" });
+    await user.click(trigger);
+    await screen.findByRole("dialog");
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^\d+, Today/));
+    await user.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledWith(expect.any(Date));
+    expect(trigger.textContent).toBe("Pick a date");
+  });
+
+  it("uses defaultValue only on the first uncontrolled render", () => {
+    const { rerender } = render(<DatePicker defaultValue={new Date(2026, 11, 9)} />);
+    rerender(<DatePicker defaultValue={new Date(2026, 11, 10)} />);
+    expect(screen.getByRole("button", { name: "Dec 9, 2026" })).toBeTruthy();
+  });
+
   it("reports invalid to screen readers and shows the danger border inside an invalid Field", () => {
     // A placeholder the aria-label already says is not repeated.
     const { rerender } = render(<DatePicker aria-label="Ship date" placeholder="Ship date" />);

@@ -13,6 +13,19 @@ const fileInput = () =>
   )!;
 
 describe("ImportDialog keyboard", () => {
+  it("rejects an invalid file dropped on the page before the dialog opened", async () => {
+    const user = userEvent.setup();
+    const onImport = vi.fn(async () => ({ succeeded: 1, failed: 0 }));
+    render(<ImportDialog defaultOpen defaultFile={new File(["x"], "orders.zip")} accept=".csv" onImport={onImport} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("orders.zip");
+    await user.click(screen.getByRole("button", { name: "Import file" }));
+    expect(onImport).not.toHaveBeenCalled();
+    await user.upload(fileInput(), csv());
+    expect(screen.queryByRole("alert")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Import file" }));
+    expect(onImport).toHaveBeenCalledOnce();
+  });
+
   it("opens from the trigger, downloads the template, imports a picked file, and returns focus to the trigger", async () => {
     const user = userEvent.setup();
     const onDownloadTemplate = vi.fn();

@@ -11,5 +11,5 @@ export interface BubbleProps extends React.ComponentProps<"div"> {
 }
 
 export function Bubble({ from = "assistant", className, ...props }: BubbleProps) {
-  return <div data-slot="bubble" data-from={from} className={cn("w-fit max-w-[80%] rounded-xl px-md py-sm text-body-sm whitespace-pre-wrap", tones[from], className)} {...props} />;
+  return <div data-slot="bubble" data-from={from} className={cn("w-fit max-w-[80%] rounded-xl px-md py-sm text-body-sm whitespace-pre-wrap wrap-anywhere", tones[from], className)} {...props} />;
 }

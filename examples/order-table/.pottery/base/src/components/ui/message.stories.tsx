@@ -41,6 +41,7 @@ export const Assistant = {
 };
 
 export const WithActions = {
+  tags: ["reflow"],
   render: () => (
     <div className="max-w-[32rem]">
       <Message

@@ -38,6 +38,7 @@
     "tokens": [
       "color.line.strong",
       "spacing.control-md",
+      "spacing.control-sm",
       "color.line.default",
       "color.surface.default",
       "color.surface.muted",

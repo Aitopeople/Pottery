@@ -46,6 +46,7 @@ It has two modes. **Client mode** (the default) sorts the rows it is given. **Se
 
 ## Spacing
 
+- Sort buttons have a minimum width and height of `spacing.lg` (24px by default).
 - Cells follow Table: `component.table-cell.padding` (`spacing.md`, `spacing.sm` at compact density) and header height `spacing.control-md`.
 - The checkbox column is 2.75rem wide with no right padding, so the first data column sits close to it.
 - The empty row is 8rem tall, centered, in `color.fg.subtle`.

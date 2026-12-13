@@ -58,8 +58,8 @@
         { "when": "a dashboard of headline numbers", "instead": "dashboard-overview" },
         { "when": "settings saved with one button", "instead": "settings-page" },
         { "when": "a handful of items that fit on one screen without search", "instead": "page-shell" },
-        { "when": "a gallery of photos or pictures (사진 갤러리)", "instead": "page-shell" },
-        { "when": "unified search (통합 검색)", "instead": "page-shell" }
+        { "when": "a gallery of photos or pictures (사진 갤러리)", "instead": "card-grid" },
+        { "when": "unified search (통합 검색)", "instead": "unified-results" }
       ],
       "parts": {
         "ListToolbar": "required",

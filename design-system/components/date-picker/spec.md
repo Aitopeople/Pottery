@@ -7,12 +7,12 @@ A form field showing a date, with a Calendar that opens in a popover when presse
 - Use to pick a single date in a form: ship date, due date, a booking day.
 - For values that are faster to type use Input. For a range, use Date Range Picker; when the calendar should stay on the page, Calendar.
 - The caption has a month list and a year list (`captionLayout="dropdown"`, the default), so a date years away, such as a date of birth or a contract start, is two choices instead of dozens of month steps. The year list spans `startMonth` to `endMonth`: 100 years back to 10 years ahead by default; narrow it to the dates that make sense (a ship date: this year and next). `captionLayout="label"` shows the month as text, for dates that are always near.
-- `value` sets the date shown; `onChange` receives the picked date. Without `value` the picker keeps its own state. Picking a day closes the calendar.
+- `value` controls the displayed date. Pass `value={undefined}` to clear it. Omit `value` to keep local state and use `defaultValue` for an initial date. `onChange` receives the selection. Picking a day closes the calendar.
 - Dates show in the locale's medium format: `Dec 9, 2026` by default, `2026. 12. 9.` with `locale={ko}`. Write the placeholder as the thing being chosen ("Ship date").
 
 ## Variants
 
-None. One trigger style at `spacing.control-md` height; change the width with `className`.
+None. The trigger has a minimum height of `spacing.control-md`. Set its width with `className`.
 
 ## States
 
@@ -35,7 +35,7 @@ None. One trigger style at `spacing.control-md` height; change the width with `c
 
 ## Spacing
 
-- Trigger: height `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`, the calendar icon pushed to the right.
+- Trigger: minimum height `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`, the calendar icon pushed to the right.
 - Popover: `spacing.sm` padding around the Calendar, 6px from the trigger, aligned to its start edge.
 - Month and year lists: `spacing.control-sm` tall, `spacing.xs` horizontal padding, `radius.md`, `spacing.3xs` apart and between each label and its chevron.
 

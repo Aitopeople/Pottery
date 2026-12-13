@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { FileUpload, type FileUploadProps } from "@/components/ui/file-upload";
+import { FileUpload, validateFiles, type FileUploadProps } from "@/components/ui/file-upload";
 import { Spinner } from "@/components/ui/spinner";
 import { formatLocale, type FormatLocale } from "@/lib/format";
 
@@ -148,7 +148,11 @@ function ImportFlow({
   const tag = formatLocale(locale) === "ko" ? "ko-KR" : "en-US";
   const num = (n: number) => new Intl.NumberFormat(tag).format(n);
 
-  const [file, setFile] = React.useState<File | undefined>(defaultFile);
+  const [initial] = React.useState(() =>
+    validateFiles(defaultFile ? [defaultFile] : [], { accept, maxSizeMB, labels: l.fileUpload }),
+  );
+  const [file, setFile] = React.useState<File | undefined>(initial.accepted[0]);
+  const [fileError, setFileError] = React.useState(initial.error);
   const [phase, setPhase] = React.useState<Phase>({
     name: "pick",
     notice: null,
@@ -188,8 +192,14 @@ function ImportFlow({
   const submit = async () => {
     if (busy) return;
     if (!file) {
-      setPhase({ name: "pick", notice: "required" });
+      if (!fileError) setPhase({ name: "pick", notice: "required" });
       zone.current?.querySelector<HTMLElement>("[role=button]")?.focus();
+      return;
+    }
+    const { error } = validateFiles([file], { accept, maxSizeMB, labels: l.fileUpload });
+    if (error) {
+      setFileError(error);
+      pickAgain(null);
       return;
     }
     const controller = new AbortController();
@@ -371,7 +381,7 @@ function ImportFlow({
           {busy && file ? (
             <div className="flex items-center gap-xs rounded-md border border-line px-sm py-xs text-body-sm text-fg">
               <Spinner size="sm" label={l.importing} />
-              <span className="truncate">{l.importingStatus(file.name)}</span>
+              <span className="min-w-0 wrap-anywhere">{l.importingStatus(file.name)}</span>
             </div>
           ) : (
             <FileUpload
@@ -381,6 +391,7 @@ function ImportFlow({
               multiple={false}
               defaultFiles={file ? [file] : undefined}
               onFilesChange={(files) => {
+                setFileError(undefined);
                 setFile(files[0]);
                 if (files[0] && notice === "required")
                   setPhase({ name: "pick", notice: null });
@@ -388,14 +399,14 @@ function ImportFlow({
               labels={l.fileUpload}
             />
           )}
-          {notice === "required" && (
+          {(fileError || notice === "required") && (
             <p
               id={`${id}-required`}
               role="alert"
               aria-labelledby={`${id}-required`}
               className="text-label-sm text-danger-fg"
             >
-              {l.fileRequired}
+              {fileError ?? l.fileRequired}
             </p>
           )}
         </section>

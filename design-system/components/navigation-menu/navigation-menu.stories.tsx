@@ -23,6 +23,7 @@ export const Default = {
 };
 
 export const Open = {
+  tags: ["reflow"],
   render: () => (
     <NavigationMenu defaultValue="components">
       <NavigationMenuItem value="components">

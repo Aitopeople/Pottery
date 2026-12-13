@@ -4,13 +4,29 @@ import { cn } from "@/lib/utils";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
+// Base UI 1.9 inserts temporary Tab stops on both sides of the portal. They redirect
+// focus synchronously, but a tabbable node must not be aria-hidden. Keep the stops
+// and their handlers, including the separate VoiceOver treatment. Only observe this menu.
+function exposeTabStops(node: HTMLElement | null) {
+  if (!node) return;
+  const update = () => {
+    for (const stop of node.querySelectorAll(':scope > [data-base-ui-focus-guard][tabindex="0"][aria-hidden="true"], :scope > li > [data-base-ui-focus-guard][tabindex="0"][aria-hidden="true"]')) {
+      stop.removeAttribute("aria-hidden");
+    }
+  };
+  update();
+  const observer = new MutationObserver(update);
+  observer.observe(node, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+
 export function NavigationMenu({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Root>>) {
   return (
     <Base.Root data-slot="navigation-menu" className={className} {...props}>
-      <Base.List className="cn-list">{children}</Base.List>
+      <Base.List ref={exposeTabStops} className="cn-list">{children}</Base.List>
       <Base.Portal>
         <Base.Positioner className="cn-positioner" sideOffset={6}>
-          <Base.Popup className="cn-popup">
+          <Base.Popup ref={exposeTabStops} className="cn-popup">
             <Base.Viewport className="cn-viewport" />
           </Base.Popup>
         </Base.Positioner>

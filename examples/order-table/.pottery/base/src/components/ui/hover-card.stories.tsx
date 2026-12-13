@@ -27,6 +27,7 @@ export const Default = {
 };
 
 export const Open = {
+  tags: ["reflow"],
   render: () => (
     <p className="text-body-sm text-fg">
       {sample({ en: "Reviewer", ko: "검토자" })}{" "}

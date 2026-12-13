@@ -32,7 +32,7 @@ An input with icons, units or buttons attached before or after it, inside one bo
 
 ## Spacing
 
-- The group is `spacing.control-md` high with `radius.md` corners.
+- The group has `radius.md` corners and a minimum height of `spacing.control-md`. Its frame grows with the input text and addon button.
 - Addons and the input each have `spacing.sm` horizontal padding; addon content is `color.fg.subtle`.
 
 ```pottery-rules

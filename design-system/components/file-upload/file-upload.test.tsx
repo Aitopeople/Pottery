@@ -1,7 +1,50 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FileUpload } from "@/components/ui/file-upload";
+
+describe.each(["pick", "drop"])("FileUpload %s", (method) => {
+  function submit(files: File[]) {
+    const zone = screen.getByRole("button", { name: /Drop files/ });
+    if (method === "drop") fireEvent.drop(zone, { dataTransfer: { files } });
+    else fireEvent.change(zone.querySelector("input")!, { target: { files } });
+  }
+
+  it("keeps the last valid file on cancellation, invalid type, invalid size or multiple files", () => {
+    const onFilesChange = vi.fn();
+    const old = new File(["a"], "orders.csv");
+    const next = new File([new Uint8Array(1024 * 1024)], "2026-12-orders.CSV");
+    render(<FileUpload multiple={false} accept=".csv" maxSizeMB={1} defaultFiles={[old]} onFilesChange={onFilesChange} />);
+    submit([]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    submit([new File(["x"], "orders.csv.zip")]);
+    expect(screen.getByRole("alert").textContent).toContain("orders.csv.zip");
+    submit([new File([new Uint8Array(1024 * 1024 + 1)], "large.csv")]);
+    expect(screen.getByRole("alert").textContent).toContain("large.csv");
+    submit([old, next]);
+    expect(screen.getByRole("alert").textContent).toContain("only one");
+    expect(screen.getByText(old.name)).toBeTruthy();
+    expect(onFilesChange).not.toHaveBeenCalled();
+    submit([next]);
+    expect(onFilesChange).toHaveBeenCalledExactlyOnceWith([next]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(old.name)).toBeNull();
+    expect(screen.getByText(next.name).className).toContain("wrap-anywhere");
+  });
+
+  it("checks MIME types and extensions and appends only valid files", () => {
+    const onFilesChange = vi.fn();
+    const old = new File(["a"], "orders.csv");
+    const photo = new File(["b"], "photo.jpg", { type: "image/jpeg" });
+    const pdf = new File(["c"], "scan.pdf", { type: "application/pdf" });
+    const bad = new File(["d"], "scan.pdf", { type: "text/plain" });
+    render(<FileUpload accept="image/*, APPLICATION/PDF, .CSV" onFilesChange={onFilesChange} />);
+    submit([old]);
+    submit([bad, photo, pdf]);
+    expect(onFilesChange).toHaveBeenLastCalledWith([old, photo, pdf]);
+    expect(screen.getByRole("alert").textContent).toContain("scan.pdf");
+  });
+});
 
 describe("FileUpload keyboard", () => {
   it("takes focus with Tab and opens the file dialog with Enter and Space", async () => {

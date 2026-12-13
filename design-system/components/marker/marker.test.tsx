@@ -24,7 +24,10 @@ describe("Marker keyboard", () => {
 
   it("lets aria-label override the built-in name", () => {
     render(<Marker index={3} href="#source-3" title="배송 기록" aria-label="출처 3: 배송 기록" />);
-    expect(screen.getByRole("link", { name: "출처 3: 배송 기록" }).getAttribute("href")).toBe("#source-3");
+    const link = screen.getByRole("link", { name: "출처 3: 배송 기록" });
+    expect(link.getAttribute("href")).toBe("#source-3");
+    expect(link.classList.contains("min-h-(--spacing-lg)")).toBe(true);
+    expect(link.classList.contains("min-w-(--spacing-lg)")).toBe(true);
   });
 
 

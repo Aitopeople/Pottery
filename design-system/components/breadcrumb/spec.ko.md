@@ -31,6 +31,7 @@
 
 ## 간격
 
+- 경로 링크의 최소 너비와 높이는 `spacing.lg`(기본 24px)다.
 - 항목과 구분자 사이는 `spacing.xs`.
 - 포커스 링을 위해 링크 모서리는 `radius.sm`.
 - 글자는 `text.body-sm`, 구분자는 `color.fg.disabled`.

@@ -10,7 +10,7 @@ A citation number inside an agent's answer that links to its source.
 
 ## Variants
 
-None. One look: a small `color.primary.subtle` pill with the number in `color.primary`.
+None. One look: a small `color.primary.subtle` pill with the number in `color.primary.fg`.
 
 ## States
 
@@ -29,6 +29,7 @@ None. One look: a small `color.primary.subtle` pill with the number in `color.pr
 
 ## Spacing
 
+- Citation links have a minimum width and height of `spacing.lg` (24px by default).
 - `spacing.3xs` horizontal margin from the surrounding text and `spacing.3xs` horizontal padding.
 - `radius.max` pill, `text.label-sm` number.
 

@@ -22,7 +22,7 @@
 
 ## 접근성
 
-- 역할: `role="group"`. 버튼들이 무엇에 작용하는지 `aria-label`("기간")로 밝혀 스크린 리더가 묶음을 알리게 한다.
+- 역할: `role="group"`. 버튼들이 무엇에 작용하는지 `aria-label`("문서 작업")로 밝혀 스크린 리더가 묶음을 알리게 한다.
 - 키보드: Button마다 탭 정지점이 하나씩 있다. `Enter`와 `Space`로 포커스된 버튼을 실행한다. 화살표 키 이동은 없다(Toolbar와 ToggleGroup에는 있다).
 - 포커스: `:focus-visible`에서만 각 Button의 `color.focus` 링, 두께 2px, 오프셋 2px.
 - 이름: 각 Button의 보이는 레이블. 아이콘만 있는 버튼은 `aria-label`을 준다.

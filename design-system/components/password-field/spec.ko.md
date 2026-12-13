@@ -44,7 +44,7 @@
 
 ## 간격
 
-- 틀은 InputGroup이다. 높이 `spacing.control-md`, 모서리 `radius.md`, 테두리 `color.line.strong`, 글자 앞 패딩 `spacing.sm`. 버튼은 작은 ghost Button(`spacing.control-sm`)이고 틀의 끝에서 `spacing.3xs` 떨어져 있다.
+- 틀은 글자에 맞춰 커지는 InputGroup이다. 최소 높이 `spacing.control-md`, 모서리 `radius.md`, 테두리 `color.line.strong`, 글자 앞 패딩 `spacing.sm`. 버튼은 작은 ghost Button(`spacing.control-sm`)이고 틀의 끝에서 `spacing.3xs` 떨어져 있다.
 - 틀, Caps Lock 알림, 규칙 목록 사이는 `spacing.2xs`다. Field가 자기 부분들 사이에 두는 간격과 같다.
 - 규칙: 규칙 사이 `spacing.3xs`, 규칙의 표시와 이름과 글 사이 `spacing.xs`. 규칙과 알림은 `text.label-sm`이다. 규칙은 `color.fg.subtle`이고, 지켰는지 말하는 글은 `font-weight.medium`이다.
 

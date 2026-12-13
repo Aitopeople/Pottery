@@ -123,7 +123,7 @@ export function PasswordField({
   const readCapsLock = (event: { getModifierState: (key: "CapsLock") => boolean }) => setCapsLock(event.getModifierState("CapsLock"));
 
   return (
-    <div data-slot="password-field" data-revealed={revealed ? "" : undefined} className={cn("flex flex-col gap-2xs", className)}>
+    <div data-slot="password-field" data-revealed={revealed ? "" : undefined} className={cn("flex min-w-0 flex-col gap-2xs", className)}>
       <InputGroup>
         <InputGroupInput
           {...props}
@@ -158,6 +158,7 @@ export function PasswordField({
         />
         {revealable && (
           <Button
+            iconOnly
             variant="ghost"
             size="sm"
             aria-label={l.show}
@@ -183,8 +184,8 @@ export function PasswordField({
             return (
               <li key={rule.id} data-met={met ? "" : undefined} className="flex items-start gap-xs text-label-sm text-fg-subtle">
                 <RuleMark met={met} />
-                <span className="min-w-0 wrap-break-word">{rule.label}</span>
-                <span className={cn("shrink-0 font-medium", met && "text-success-fg")}>{met ? l.met : l.unmet}</span>
+                <span className="min-w-0 wrap-anywhere">{rule.label}</span>
+                <span className={cn("max-w-full wrap-anywhere font-medium", met && "text-success-fg")}>{met ? l.met : l.unmet}</span>
               </li>
             );
           })}

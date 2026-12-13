@@ -10,7 +10,7 @@
 
 ## 변형
 
-없음. 모양은 하나다. 작은 `color.primary.subtle` 알약 안에 `color.primary` 번호.
+없음. 모양은 하나다. 작은 `color.primary.subtle` 알약 안에 `color.primary.fg` 번호.
 
 ## 상태
 
@@ -29,6 +29,7 @@
 
 ## 간격
 
+- 출처 링크의 최소 너비와 높이는 `spacing.lg`(기본 24px)다.
 - 주변 글자와의 좌우 마진은 `spacing.3xs`, 좌우 패딩도 `spacing.3xs`.
 - 모양은 `radius.max` 알약, 번호는 `text.label-sm`.
 

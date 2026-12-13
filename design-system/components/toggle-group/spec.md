@@ -1,6 +1,6 @@
 # Toggle Group
 
-A row of toggles in one frame where one, or with `multiple` several, can be pressed.
+A set of toggles in one frame. Select one item or allow several with `multiple`.
 
 ## Usage
 
@@ -17,10 +17,10 @@ A row of toggles in one frame where one, or with `multiple` several, can be pres
 ## States
 
 - `default` — the items in `defaultValue` (or `value`) are pressed → `Default`
-- `pressed` — `color.surface.muted` background, `color.fg.default` text, `aria-pressed="true"` → `Default`
+- `pressed` — a 2px line below the label or icon, `color.primary.subtle` background and `color.primary.fg` text, `aria-pressed="true"` → `Default`
 - `disabled` — `disabled` on ToggleGroup disables every item, `disabled` on a ToggleGroupItem only that item; 50% opacity, and the group leaves the tab order → `Disabled`
 - `focus-visible` — focus ring on an item after keyboard focus → `FocusVisible`
-- Hover shows the pressed colors on an item; it is a pointer interaction, so it has no story.
+- Hover on an enabled, unpressed button uses `color.surface.muted` and `color.fg.default`. The line appears only while selected.
 - `required` — one item always stays pressed in single mode → `Required`
 
 ## Motion
@@ -38,7 +38,7 @@ A row of toggles in one frame where one, or with `multiple` several, can be pres
 ## Spacing
 
 - The frame has `spacing.3xs` padding and `spacing.3xs` between items, a `color.line.default` border and `radius.md` corners.
-- Items are `spacing.control-sm` high with `spacing.sm` horizontal padding, `spacing.xs` between icon and text, and `radius.md` corners.
+- Items wrap in document order and are at least `spacing.control-sm` high with `spacing.sm` horizontal padding, `spacing.xs` between icon and text, and `radius.md` corners.
 
 ```pottery-rules
 {

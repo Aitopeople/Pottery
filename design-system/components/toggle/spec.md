@@ -11,15 +11,15 @@ A button that stays pressed or unpressed, for an on/off state such as Bold in an
 
 ## Variants
 
-None. There is one size (`spacing.control-md` high) and one low-emphasis style; put an icon, text or both inside.
+Use `iconOnly` for a single icon. The toggle is a `spacing.control-md` square without label padding → `IconOnly`. Text and icon-with-text toggles keep their horizontal padding.
 
 ## States
 
 - `default` — unpressed: `color.fg.subtle` text on a transparent background → `Default`
-- `pressed` — `pressed` or `defaultPressed`; `color.surface.muted` background and `color.fg.default` text, `aria-pressed="true"` → `Pressed`
+- `pressed` — `pressed` or `defaultPressed`; a 2px line below the label or icon, `color.primary.subtle` background and `color.primary.fg` text, `aria-pressed="true"` → `Pressed`
 - `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, not focusable → `Disabled`
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
-- Hover shows the pressed colors (`color.surface.muted`, `color.fg.default`); it is a pointer interaction, so it has no story.
+- Hover on an enabled, unpressed button uses `color.surface.muted` and `color.fg.default`. The line appears only while selected.
 
 ## Motion
 
@@ -35,7 +35,7 @@ None. There is one size (`spacing.control-md` high) and one low-emphasis style; 
 
 ## Spacing
 
-- Height `spacing.control-md`, horizontal padding `spacing.sm`, `spacing.xs` between icon and text, `radius.md` corners.
+- Minimum height `spacing.control-md`, wrapping long labels, horizontal padding `spacing.sm` for visible labels, `spacing.xs` between icon and text, `radius.md` corners.
 
 ```pottery-rules
 {

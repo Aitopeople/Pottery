@@ -33,7 +33,7 @@
 
 ## 간격
 
-- HoverCardContent는 너비 18rem, 패딩 `spacing.md`, 모서리 `radius.md`, 테두리 `color.line.default`, 그림자 `shadow.md`이고, 링크에서 6px 떨어진다(`sideOffset`).
+- HoverCardContent는 최대 너비 18rem이며 가용 공간 안에서 스크롤한다. 패딩 `spacing.md`, 모서리 `radius.md`, 테두리 `color.line.default`, 그림자 `shadow.md`이고, 링크에서 6px 떨어진다(`sideOffset`).
 - 안쪽 내용의 간격은 직접 정한다. 스토리는 이름과 세부 정보 사이에 `spacing.2xs`를 둔다.
 
 ```pottery-rules

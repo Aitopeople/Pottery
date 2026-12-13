@@ -78,6 +78,10 @@ describe("ToggleGroup keyboard", () => {
   it("keeps several items pressed with multiple", async () => {
     const user = userEvent.setup();
     render(<Views multiple />);
+    expect(screen.getByRole("group").classList.contains("flex-wrap")).toBe(true);
+    await user.hover(item("Board"));
+    expect(item("Board").hasAttribute("data-pressed")).toBe(false);
+    expect(item("List").classList.contains("data-pressed:after:border-b-2")).toBe(true);
     await user.tab();
     await user.keyboard("{ArrowRight} ");
     expect(item("List").getAttribute("aria-pressed")).toBe("true");

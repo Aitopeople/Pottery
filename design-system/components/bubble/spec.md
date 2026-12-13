@@ -30,7 +30,7 @@ A speech bubble that holds the text of one chat message.
 
 - Padding is `spacing.md` horizontally and `spacing.sm` vertically.
 - Corners are `radius.xl`, with the corner nearest the sender at `radius.sm`.
-- Width fits the text, up to 80% of the conversation area.
+- Width fits the text, up to 80% of the conversation area. Long links wrap inside the bubble even without spaces.
 - Text is `text.body-sm`.
 
 ```pottery-rules

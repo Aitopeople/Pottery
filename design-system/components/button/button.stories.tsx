@@ -25,5 +25,27 @@ export const Sizes = {
     </div>
   ),
 };
+export const IconOnly = {
+  render: () => (
+    <div className="flex flex-wrap items-center gap-sm">
+      <Button iconOnly size="sm" variant="ghost" aria-label={sample({ en: "Close", ko: "닫기" })}>
+        <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="m3 3 10 10M13 3 3 13" />
+        </svg>
+      </Button>
+      <Button iconOnly variant="secondary" aria-label={sample({ en: "Search", ko: "검색" })}>
+        <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <circle cx="7.5" cy="7.5" r="5.5" />
+          <path d="m12 12 4 4" />
+        </svg>
+      </Button>
+      <Button iconOnly size="lg" aria-label={sample({ en: "Add", ko: "추가" })}>
+        <svg aria-hidden width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M10 3v14M3 10h14" />
+        </svg>
+      </Button>
+    </div>
+  ),
+};
 export const FocusVisible = { args: { autoFocus: true } };
 export const Loading = { args: { disabled: true, focusableWhenDisabled: true, children: sample({ en: "Saving…", ko: "저장 중…" }) } };

@@ -19,7 +19,7 @@ None. There is one size: a 36 × 20px track with a 16px thumb.
 - `checked` — on: the track turns `color.primary` and the thumb slides to the end side → `On`
 - `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, and leaves the tab order → `Disabled`
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
-- `invalid` — inside an invalid Field a 1px `color.danger.fg` ring surrounds the track (`data-invalid`); the switch has no border to recolour → `Invalid`
+- `invalid` — inside an invalid Field a 1px `color.danger.fg` ring surrounds the track (`data-invalid`); the track has no visible border → `Invalid`
 - There is no hover style.
 
 ## Accessibility
@@ -31,7 +31,7 @@ None. There is one size: a 36 × 20px track with a 16px thumb.
 
 ## Spacing
 
-- The track is 20px high and 36px wide, `radius.max`, with `spacing.3xs` of padding around the 16px thumb (`shadow.sm`). When checked, the thumb moves 16px.
+- The track is 20px high and 36px wide, `radius.max`, with `spacing.3xs` of padding around the 16px thumb (`shadow.sm`). Transparent borders above and below the track extend the target to at least `spacing.lg` high. The thumb moves 16px to the right in LTR and to the left in RTL when checked.
 
 ```pottery-rules
 {

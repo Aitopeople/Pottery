@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export function Sidebar({ className, ...props }: React.ComponentProps<"aside">) {
-  return <aside data-slot="sidebar" className={cn("flex h-full w-[15rem] shrink-0 flex-col border-r border-line bg-surface-subtle", className)} {...props} />;
+  return <aside data-slot="sidebar" className={cn("flex h-full w-[15rem] max-w-full shrink-0 wrap-anywhere flex-col border-r border-line bg-surface-subtle", className)} {...props} />;
 }
 
 export function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {

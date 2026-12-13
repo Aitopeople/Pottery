@@ -32,6 +32,7 @@
 
 ## 간격
 
+- 복사 버튼의 최소 너비와 높이는 `spacing.lg`(기본 24px)다.
 - 머리글 패딩은 좌우 `spacing.sm`, 위아래 `spacing.2xs`이고, 아래에 `color.line.default` 구분선이 있다.
 - 코드 영역 패딩은 `spacing.sm`, 글꼴은 `font.mono`, 크기는 `text.body-sm`.
 - 복사 버튼 패딩은 좌우 `spacing.xs`, 위아래 `spacing.3xs`, 모서리는 `radius.sm`.

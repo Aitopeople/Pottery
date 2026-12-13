@@ -9,6 +9,11 @@ export default {
 };
 
 export const User = { args: { from: "user" } };
+export const LongLink = {
+  tags: ["reflow"],
+  args: { from: "user", children: "https://example.org/documents/2026/12/weekly-research-notes-for-the-design-team" },
+};
+
 export const Assistant = {
   args: {
     from: "assistant",

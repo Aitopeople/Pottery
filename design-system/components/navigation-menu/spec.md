@@ -35,7 +35,7 @@ None.
 - Top-level items sit `spacing.3xs` apart.
 - NavigationMenuTrigger has `spacing.sm` side padding, `spacing.xs` top and bottom, `radius.md` corners and `spacing.2xs` between the label and the ▾ icon.
 - The popup opens 6px below, with `radius.md` corners, a `color.line.default` border and `shadow.md`, and resizes to the active content.
-- NavigationMenuContent is a 24rem two-column grid with `spacing.md` padding and `spacing.xs` gaps.
+- NavigationMenuContent is a grid up to 24rem wide that collapses to one column when space is limited, with `spacing.md` padding and `spacing.xs` gaps.
 - NavigationMenuLink has `spacing.sm` side padding, `spacing.xs` top and bottom and `radius.md` corners.
 
 ```pottery-rules

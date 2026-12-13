@@ -36,6 +36,7 @@
       "Switch"
     ],
     "tokens": [
+      "spacing.lg",
       "color.primary",
       "color.line.strong",
       "color.surface.default",

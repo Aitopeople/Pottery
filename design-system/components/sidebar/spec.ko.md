@@ -5,7 +5,7 @@
 ## 사용
 
 - 제품의 최상위 화면 사이를 오가는 주 내비게이션에 쓰고, 영역별로 묶는다.
-- lg 이상에서 펼쳐 둔다. 그보다 좁으면 같은 내용을 Drawer 안에 넣는다. Sidebar가 스스로 접히거나 바뀌지는 않는다.
+- lg 이상에서 펼쳐 둔다. 그보다 좁으면 같은 내용을 Drawer 안에 넣는다. Sidebar가 스스로 접히거나 바뀌지는 않는다. 부모 폭에 맞춰 최대 15rem까지 넓어지며 긴 레이블은 줄을 바꾼다.
 - 동작(페이지 헤더의 버튼이나 Toolbar), 현재 화면까지의 경로(Breadcrumb), 한 화면 안의 보기 전환(Tabs)에는 쓰지 않는다.
 - 사용자가 있는 화면 하나에만 `active`를 준다.
 
@@ -30,7 +30,7 @@
 
 ## 간격
 
-- Sidebar 너비는 15rem, 배경은 `color.surface.subtle`, 오른쪽에 `color.line.default` 테두리.
+- Sidebar 최대 너비는 15rem, 배경은 `color.surface.subtle`, 오른쪽에 `color.line.default` 테두리.
 - SidebarHeader: 패딩 `spacing.md`, 간격 `spacing.xs`.
 - SidebarContent: 좌우 패딩 `spacing.sm`, 위아래 패딩 `spacing.xs`, 그룹 사이 `spacing.md`.
 - SidebarGroup: 항목 사이 `spacing.3xs`. 레이블은 좌우 패딩 `spacing.sm`, 아래 `spacing.2xs`.

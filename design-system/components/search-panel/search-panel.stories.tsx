@@ -83,14 +83,14 @@ function TaskSearch({ start = initialConditions, collapsible, defaultOpen }: { s
               <option value="due">{sample({ en: "Due", ko: "마감일" })}</option>
             </NativeSelect>
           </div>
-          <div className="flex flex-wrap items-center gap-xs">
-            <div className="w-[10rem]">
+          <div className="flex min-w-0 flex-wrap items-center gap-xs">
+            <div className="w-[10rem] min-w-0 max-w-full">
               <Input type="date" aria-label={sample({ en: "From", ko: "시작일" })} value={c.from} max={c.to} onChange={(e) => set("from", e.target.value)} />
             </div>
             <span aria-hidden className="text-fg-subtle">
               ~
             </span>
-            <div className="w-[10rem]">
+            <div className="w-[10rem] min-w-0 max-w-full">
               <Input type="date" aria-label={sample({ en: "To", ko: "종료일" })} value={c.to} min={c.from} onChange={(e) => set("to", e.target.value)} />
             </div>
           </div>
@@ -132,7 +132,7 @@ function TaskSearch({ start = initialConditions, collapsible, defaultOpen }: { s
               <option value="project">{sample({ en: "Project", ko: "프로젝트" })}</option>
             </NativeSelect>
           </div>
-          <div className="min-w-[12rem] flex-1">
+          <div className="min-w-[min(12rem,100%)] flex-1">
             <Input aria-label={sample({ en: "Keyword", ko: "검색어" })} value={c.keyword} onChange={(e) => set("keyword", e.target.value)} />
           </div>
         </SearchField>
@@ -152,10 +152,10 @@ function TaskSearch({ start = initialConditions, collapsible, defaultOpen }: { s
 const pasted = ["T-142", "T-143", "T-157", "T-157", "T-204"].join("\n");
 
 /** Task filters with a label column beside the conditions, Search and Reset under them. One column at 360px. */
-export const Default = { render: () => <TaskSearch /> };
+export const Default = { tags: ["reflow"], render: () => <TaskSearch /> };
 
 /** A header toggle shows and hides the conditions, so the list gets the room. */
-export const Collapsible = { render: () => <TaskSearch collapsible /> };
+export const Collapsible = { tags: ["reflow"], render: () => <TaskSearch collapsible /> };
 
 /** Collapsed: only the header shows; the toggle says it is collapsed (`aria-expanded`). */
 export const Collapsed = { render: () => <TaskSearch collapsible defaultOpen={false} /> };
@@ -206,13 +206,13 @@ function TicketSearch() {
   return (
     <SearchPanel columns={2} labels={sample({ en: { title: "Ticket filters", search: "Search", reset: "Reset" }, ko: { title: "티켓 검색 조건", search: "검색", reset: "초기화" } })} onReset={reset}>
       <SearchField label={sample({ en: "Created", ko: "접수일" })}>
-        <div className="w-[10rem]">
+        <div className="w-[10rem] min-w-0 max-w-full">
           <Input type="date" aria-label={sample({ en: "Created from", ko: "접수 시작일" })} value={from} onChange={(e) => setFrom(e.target.value)} />
         </div>
         <span aria-hidden className="text-fg-subtle">
           ~
         </span>
-        <div className="w-[10rem]">
+        <div className="w-[10rem] min-w-0 max-w-full">
           <Input type="date" aria-label={sample({ en: "Created to", ko: "접수 종료일" })} value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
       </SearchField>

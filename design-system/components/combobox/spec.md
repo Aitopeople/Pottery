@@ -46,7 +46,8 @@ One input style at `spacing.control-md` height (taller when the chips wrap); cha
 
 ## Spacing
 
-- Input: height `spacing.control-md`, left padding `spacing.sm`, right padding `spacing.xl` to clear the chevron button, radius `radius.md`. The chevron button is `spacing.control-md` wide.
+- Chip labels wrap when necessary. Each remove button is a `spacing.lg` square (24px by default).
+- Input: height `spacing.control-md`, left padding `spacing.sm`, right padding `spacing.control-md` to clear the chevron button, radius `radius.md`. The chevron button remains a `spacing.control-md` square as chips wrap.
 - Popup: `spacing.2xs` vertical padding, `radius.md`, `shadow.md`, 4px from the input.
 - Chips (`multiple`): the input box has `spacing.2xs` left padding and `spacing.3xs` vertical padding; chips are `spacing.2xs` apart, with `spacing.xs` left padding, `spacing.3xs` before the remove button and `radius.sm`.
 - Option and empty text: `spacing.xs` vertical and `spacing.sm` horizontal padding, `spacing.xs` between the check and the label.

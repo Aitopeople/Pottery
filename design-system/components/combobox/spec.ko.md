@@ -46,7 +46,8 @@
 
 ## 간격
 
-- 입력: 높이 `spacing.control-md`, 왼쪽 패딩 `spacing.sm`, 화살표 버튼 자리로 오른쪽 패딩 `spacing.xl`, 모서리 `radius.md`. 화살표 버튼 너비는 `spacing.control-md`.
+- 긴 칩 레이블은 칩 안에서 줄을 바꾼다. 빼기 버튼은 한 변이 `spacing.lg`(기본 24px)인 정사각형이다.
+- 입력: 높이 `spacing.control-md`, 왼쪽 패딩 `spacing.sm`, 화살표 버튼 자리로 오른쪽 패딩 `spacing.control-md`, 모서리 `radius.md`. 칩이 여러 줄로 늘어나도 화살표 버튼은 `spacing.control-md` 정사각형을 유지한다.
 - 팝업: 상하 패딩 `spacing.2xs`, `radius.md`, `shadow.md`, 입력에서 4px 떨어진다.
 - 칩(`multiple`): 입력 상자의 왼쪽 패딩 `spacing.2xs`, 상하 패딩 `spacing.3xs`. 칩 사이 `spacing.2xs`, 칩 왼쪽 패딩 `spacing.xs`, 빼기 버튼 앞 `spacing.3xs`, 모서리 `radius.sm`.
 - 선택지와 빈 결과 문구: 상하 패딩 `spacing.xs`, 좌우 패딩 `spacing.sm`, 체크와 레이블 사이 `spacing.xs`.

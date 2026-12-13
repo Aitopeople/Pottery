@@ -15,8 +15,13 @@ describe("Pagination keyboard", () => {
   it("moves with Tab from Previous through the page numbers to Next", async () => {
     const user = userEvent.setup();
     render(<Pagination page={3} pageCount={12} onPageChange={vi.fn()} />);
+    const summary = screen.getByText("3 / 12");
+    const previous = screen.getByRole("button", { name: "Previous page" });
+    const next = screen.getByRole("button", { name: "Next page" });
+    expect(previous.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(summary.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Previous page" }));
+    expect(document.activeElement).toBe(previous);
     for (const p of ["1", "2", "3", "4", "5"]) {
       await user.tab();
       expect(document.activeElement).toBe(screen.getByRole("button", { name: p }));

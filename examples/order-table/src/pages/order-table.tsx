@@ -34,7 +34,7 @@ const columns: DataTableColumn<Order>[] = [
     header: <span className="sr-only">{sample({ en: "Actions", ko: "작업" })}</span>,
     cell: (o) => (
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="sm" aria-label={sample({ en: `Actions for ${o.id}`, ko: `${o.id} 작업` })} />}>⋯</DropdownMenuTrigger>
+        <DropdownMenuTrigger render={<Button iconOnly variant="ghost" size="sm" aria-label={sample({ en: `Actions for ${o.id}`, ko: `${o.id} 작업` })} />}>⋯</DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem>{sample({ en: "Print invoice", ko: "송장 출력" })}</DropdownMenuItem>
           <DropdownMenuItem>{sample({ en: "Change shipping status", ko: "배송 상태 변경" })}</DropdownMenuItem>

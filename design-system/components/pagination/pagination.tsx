@@ -47,12 +47,12 @@ export function Pagination({ page, pageCount, onPageChange, labels, className }:
             </Button>
           ))}
         </span>
-        <Button variant="ghost" size="sm" disabled={page >= pageCount} focusableWhenDisabled onClick={() => onPageChange(page + 1)} aria-label={l.nextPage}>
-          {l.next}
-        </Button>
         <span className="cn-summary">
           {page} / {pageCount}
         </span>
+        <Button variant="ghost" size="sm" disabled={page >= pageCount} focusableWhenDisabled onClick={() => onPageChange(page + 1)} aria-label={l.nextPage}>
+          {l.next}
+        </Button>
       </nav>
     </div>
   );

@@ -14,6 +14,6 @@ export default {
 export const Default = {};
 export const Uploading = { args: { progress: 42 } };
 
-export const Removable = { args: { onRemove: () => {} } };
+export const Removable = { tags: ["reflow"], args: { onRemove: () => {} } };
 
 export const FocusVisible = { args: { onRemove: () => {}, autoFocus: true } };

@@ -6,13 +6,14 @@
 
 - 폼에 파일을 붙일 때 쓴다: 주문 엑셀, 세금계산서, 이미지. MUI·Ant Design을 참고해 추가했다.
 - 파일을 모으기만 한다. `onFilesChange`가 현재 목록을 받는다. 업로드는 직접 하고, 업로드 진행률은 Progress와 함께 쓴다.
-- `accept`와 `maxSizeMB`를 준다. 둘 다 영역 안에 보여서 고르기 전에 제한을 알 수 있다. 제한을 넘는 파일은 문구와 함께 거절하고 나머지는 남긴다.
+- 고르거나 끌어 놓을 때 같은 `accept`와 `maxSizeMB` 제한을 적용한다. `.csv,application/pdf,image/*`처럼 확장자, MIME 형식, 와일드카드를 쉼표로 구분한다. 서버에서도 파일 내용을 검사한다. 대화상자를 열기 전에 같은 검사를 하려면 `validateFiles(files, options)`가 반환하는 `{ accepted, error }`를 쓴다.
+- 여러 파일 중 유효한 파일만 추가하고 거절한 이름을 알린다. 모두 거절하면 기존 목록을 유지하고 `onFilesChange`를 호출하지 않는다. 이미 첨부된 `defaultFiles`는 새 파일 검사를 건너뛴다. 긴 파일 이름은 줄을 바꿔 끝까지 보여 준다.
 - 촘촘한 폼에서 작은 파일 하나만 받으면 Field 안의 기본 `<input type="file">`로 충분하다.
 
 ## 변형
 
 - `multiple` — 기본값. 고르거나 놓을 때마다 목록에 더한다 → `Default`
-- `single` — `multiple={false}`. 새로 고르면 파일을 바꾼다 → `Single`
+- `single` — `multiple={false}`. 유효한 파일 하나만 기존 파일과 바꾼다. 여러 개를 한꺼번에 넣으면 거절한다 → `Single`
 
 ## 상태
 
@@ -28,12 +29,13 @@
 - 키보드: `Tab`으로 영역에 포커스하고 `Enter`나 `Space`로 파일 대화상자를 연다(Space로 페이지가 스크롤되지 않는다). 이어서 `Tab`으로 각 삭제 버튼에 가고 `Enter`나 `Space`로 그 파일을 지운다. 끌어다 놓기에는 키보드 대응이 없고 필요하지도 않다. 대화상자가 같은 일을 한다.
 - 포커스: `:focus-visible`에서 영역과 각 삭제 버튼에 `color.focus` 링, 두께 2px, 오프셋 2px. 파일을 지우면 그 자리에 온 파일의 삭제 버튼으로, 마지막 파일을 지웠으면 그 앞 파일의 삭제 버튼으로, 목록이 비면 영역으로 포커스를 옮겨서 포커스가 페이지로 떨어지지 않는다.
 - 이름: 영역의 보이는 글자가 이름이 된다. 파일의 용도를 알 수 있게 Fieldset이나 제목 아래에 둔다.
-- 내장 문구: 영어가 기본이다(`Drop files here or click to choose`, `Any file type`, `Up to 10 MB`, `Remove <파일 이름>`, 제한 초과 문구). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `` labels={{ prompt: "파일을 끌어다 놓거나 눌러서 고른다", anyType: "모든 형식", maxSize: (mb) => `최대 ${mb}MB`, tooBig: (names, mb) => `${names}: ${mb}MB를 넘는다`, remove: (name) => `${name} 삭제` }} ``
+- 내장 문구: 영어가 기본이다(`Drop files here or click to choose`, `Any file type`, `Up to 10 MB`, `Remove <파일 이름>`, `tooBig`, `tooMany`, `wrongType` 문구). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `` labels={{ prompt: "파일을 끌어다 놓거나 눌러서 고른다", anyType: "모든 형식", maxSize: (mb) => `최대 ${mb}MB`, tooBig: (names, mb) => `${names}: ${mb}MB를 넘는다`, remove: (name) => `${name} 삭제` }} ``
 
 ## 간격
 
 - 영역, 오류 문구, 목록 사이는 `spacing.sm`.
 - 영역: 상하 패딩 `spacing.xl`, 좌우 패딩 `spacing.md`, 줄 사이 `spacing.2xs`, `radius.lg`, `color.line.strong` 점선 테두리.
+- 제거 버튼은 `spacing.control-sm` 정사각형이다.
 - 파일 목록: 행 사이 `spacing.2xs`. 각 행은 상하 패딩 `spacing.xs`, 좌우 패딩 `spacing.sm`, 이름과 크기 사이 `spacing.sm`, `radius.md`.
 
 ```pottery-rules

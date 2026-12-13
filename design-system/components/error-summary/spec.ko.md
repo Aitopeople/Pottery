@@ -35,6 +35,7 @@
 
 ## 간격
 
+- 오류 링크의 최소 너비와 높이는 `spacing.lg`(기본 24px)다.
 - `radius.md` 상자에 `spacing.md` 안쪽 여백, `color.danger.subtle` 바탕에 `color.danger.line` 테두리, 글자는 `color.danger.fg`.
 - 제목(`text.body-md` semibold)과 목록 사이 `spacing.xs`, 링크(`text.body-sm` medium, 밑줄) 사이 `spacing.2xs`.
 

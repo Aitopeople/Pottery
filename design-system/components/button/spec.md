@@ -16,6 +16,7 @@ Starts an action on the current screen: save, submit, open a dialog.
 - `ghost` — low-emphasis actions in toolbars, table rows and cards. With `aria-current="page"` it shows the current item of a set (`color.primary.subtle`), as Pagination's current page does; with `aria-pressed="true"` it shows the chosen one of a set of shortcuts the same way, as Date Range Picker's presets do
 - `danger` — irreversible actions such as delete
 - `sm` · `md` · `lg` — sizes from `size`; `md` is the default → `Sizes`
+- `iconOnly` — for a single icon, set both sides to the selected control size (32, 36 or 40px at the default font size) without label padding. Keep the default layout for an icon with visible text → `IconOnly`
 
 ## States
 
@@ -35,15 +36,15 @@ Starts an action on the current screen: save, submit, open a dialog.
 - Role: native `<button>` (Base UI Button). Use `render` for another element; Base UI keeps the button role and keyboard handling.
 - Keyboard: `Enter` and `Space` activate it. `Tab` moves focus to it unless it is disabled.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
-- Name: the visible label. Give icon-only buttons an `aria-label`.
+- Name: the visible label. Give icon-only buttons an `aria-label` or `aria-labelledby` and hide the decorative icon with `aria-hidden`.
 - While loading, keep focus with `focusableWhenDisabled` and announce the result elsewhere (toast or inline status).
 
 ## Spacing
 
 - Minimum height is `spacing.control-sm` · `-md` · `-lg` by size. Allow action rows to wrap between buttons first. A label wider than the available row wraps within its button and the button grows taller.
-- Horizontal padding is `component.button.padding-x-sm` · `-md` · `-lg` (`spacing.sm` · `spacing.md` · `spacing.lg`, one step tighter at compact density).
+- For buttons with a visible label, horizontal padding is `component.button.padding-x-sm` · `-md` · `-lg` (`spacing.sm` · `spacing.md` · `spacing.lg`, one step tighter at compact density).
 - `spacing.xs` between icon and label.
-- `spacing.sm` between adjacent buttons (ButtonGroup or a flex row).
+- Leave `spacing.sm` between separate actions. Buttons inside ButtonGroup share a border.
 
 ```pottery-rules
 {

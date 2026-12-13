@@ -14,6 +14,7 @@ export const Default = {
 };
 
 export const Multiple = {
+  tags: ["reflow"],
   render: () => (
     <ToggleGroup multiple defaultValue={["bold", "underline"]} aria-label={sample({ en: "Text formatting", ko: "글자 서식" })}>
       <ToggleGroupItem value="bold">{sample({ en: "Bold", ko: "굵게" })}</ToggleGroupItem>

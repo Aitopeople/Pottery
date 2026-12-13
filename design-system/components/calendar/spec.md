@@ -32,8 +32,8 @@ A month grid for picking a single date or a range, built on react-day-picker.
 
 ## Spacing
 
-- Days and weekday headers are `spacing.control-md` squares with `radius.md`; month buttons are `spacing.control-sm` squares.
-- The caption row is `spacing.control-sm` tall; `spacing.sm` between the caption and the grid; `spacing.md` between months when `numberOfMonths` is more than 1.
+- Days and weekday headers share the available width equally across seven columns. Their minimum height is `spacing.control-md`. Days use `radius.md` and month buttons are `spacing.control-sm` squares.
+- The caption is at least `spacing.control-sm` tall and wraps between the month buttons. Leave `spacing.sm` between the caption and the grid; `spacing.md` between months when `numberOfMonths` is more than 1.
 
 ```pottery-rules
 {

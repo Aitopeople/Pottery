@@ -36,6 +36,7 @@
       "Combobox"
     ],
     "tokens": [
+      "spacing.lg",
       "shadow.md",
       "color.surface.muted",
       "color.line.strong",
@@ -44,7 +45,6 @@
       "spacing.sm",
       "spacing.xs",
       "spacing.2xs",
-      "spacing.xl",
       "radius.md",
       "color.surface.default",
       "color.fg.default",

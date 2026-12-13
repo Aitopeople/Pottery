@@ -35,6 +35,7 @@ None. Compose the panel content and the trigger label for each use.
 
 ## Spacing
 
+- Triggers have a minimum width and height of `spacing.lg` (24px by default).
 - `spacing.xs` between the chevron and the label.
 - The trigger has `radius.sm` corners so the focus ring follows a rounded shape.
 - The panel adds no padding; space its content in the product (the stories use `spacing.xs` above it).

@@ -33,6 +33,17 @@ describe("Switch keyboard", () => {
 });
 
 describe("Switch states", () => {
+  it("moves the checked thumb toward the left in RTL", async () => {
+    const user = userEvent.setup();
+    render(<div dir="rtl"><Switch aria-label="Auto print" /></div>);
+    const control = screen.getByRole("switch", { name: "Auto print" });
+    await user.click(control);
+    const thumb = control.querySelector("[data-checked]");
+    expect(thumb?.classList.contains("rtl:data-checked:-translate-x-[1rem]")).toBe(true);
+    await user.click(control);
+    expect(thumb?.hasAttribute("data-checked")).toBe(false);
+  });
+
   it("shows a danger ring inside an invalid Field", () => {
     render(
       <Field invalid>

@@ -5,7 +5,7 @@ The left-hand menu of the page layout pattern.
 ## Usage
 
 - Use for the product's main navigation between top-level pages, grouped by area.
-- Show it expanded at lg and up. On narrower screens, put the same content inside a Drawer; Sidebar itself does not collapse or switch.
+- Show it expanded at lg and up. On narrower screens, put the same content inside a Drawer; Sidebar itself does not collapse or switch. It fits the available width up to 15rem and wraps long labels.
 - Don't use it for actions (use buttons in the page header or a Toolbar), for the path to the current page (use Breadcrumb), or for views within one page (use Tabs).
 - Mark exactly one item `active`: the page the user is on.
 
@@ -30,7 +30,7 @@ None. Compose SidebarHeader, SidebarContent with SidebarGroup and SidebarItem, a
 
 ## Spacing
 
-- Sidebar is 15rem wide, on `color.surface.subtle` with a `color.line.default` right border.
+- Sidebar is at most 15rem wide, on `color.surface.subtle` with a `color.line.default` right border.
 - SidebarHeader: `spacing.md` padding, `spacing.xs` gap.
 - SidebarContent: `spacing.sm` horizontal and `spacing.xs` vertical padding, `spacing.md` between groups.
 - SidebarGroup: `spacing.3xs` between items; the label has `spacing.sm` horizontal padding and `spacing.2xs` below.

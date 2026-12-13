@@ -8,6 +8,7 @@ const name = sample({ en: "Olivia Park", ko: "김하늘" });
 export default { title: "Data Display/Item", component: Item };
 
 export const Default = {
+  tags: ["reflow"],
   render: () => (
     <Item className="max-w-[28rem]">
       <ItemMedia>

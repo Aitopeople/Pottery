@@ -32,8 +32,8 @@ A file attached to a message: its type, name and size, upload progress, and an o
 ## Spacing
 
 - `spacing.sm` padding and `spacing.sm` between the type badge, the text and the remove button.
-- The type badge is `spacing.control-md` square with `radius.sm`; the card has `radius.md` and a `color.line.default` border.
-- The remove button has `spacing.2xs` horizontal padding.
+- The type badge starts at `spacing.control-md` square with `radius.sm` and grows to fit the extension. In narrow cards the filename and size wrap below the controls. The card has `radius.md` and a `color.line.default` border.
+- The remove button is a `spacing.control-sm` square.
 
 ```pottery-rules
 {

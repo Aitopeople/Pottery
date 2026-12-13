@@ -36,6 +36,7 @@ Divides content about the same subject into views on the same screen.
 
 ## Spacing
 
+- The vertical list takes at most half the available width. Long labels and panel text can wrap within their columns.
 - `spacing.md` between tabs.
 - `spacing.sm` above and below each tab label.
 - `spacing.md` between the tab list and the panel content.

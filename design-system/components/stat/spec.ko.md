@@ -42,7 +42,7 @@
 ## 간격
 
 - Stat: 이름, 값, 변화, 도움말 사이 `spacing.3xs`. 값은 `text.heading-md` semibold, `color.fg.default`. 이름, 변화, 도움말은 `text.label-sm`, `color.fg.subtle`이고, 부호 붙은 금액만 색조를 따른다.
-- StatGroup: Stat 사이 `spacing.lg`. 최소 9rem 너비의 열이 줄을 나눠 쓴다. 휴대폰에서는 한두 개, 넓은 페이지에서는 여섯 개까지. 페이지가 Stat의 크기를 정하지 않는다.
+- StatGroup: Stat 사이 `spacing.lg`. 최소 11rem 너비의 열이 줄을 나눠 쓴다. 휴대폰에서는 한두 개, 넓은 페이지에서는 여섯 개까지. 페이지가 Stat의 크기를 정하지 않는다.
 
 ```pottery-rules
 {

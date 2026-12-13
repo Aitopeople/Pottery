@@ -29,7 +29,7 @@ export function Pagination({ page, pageCount, onPageChange, labels, className }:
   const l = { ...defaultLabels, ...labels };
   return (
     <div data-slot="pagination" className={cn("@container w-full", className)}>
-      <nav aria-label={l.navigation} className="flex items-center justify-end gap-2xs">
+      <nav aria-label={l.navigation} className="flex flex-wrap items-center justify-end gap-2xs">
         <Button variant="ghost" size="sm" disabled={page <= 1} focusableWhenDisabled onClick={() => onPageChange(page - 1)} aria-label={l.previousPage}>
           {l.previous}
         </Button>
@@ -47,12 +47,12 @@ export function Pagination({ page, pageCount, onPageChange, labels, className }:
             </Button>
           ))}
         </span>
+        <span className="px-xs text-body-sm text-fg-subtle tabular-nums whitespace-nowrap">
+          {page} / {pageCount}
+        </span>
         <Button variant="ghost" size="sm" disabled={page >= pageCount} focusableWhenDisabled onClick={() => onPageChange(page + 1)} aria-label={l.nextPage}>
           {l.next}
         </Button>
-        <span className="px-xs text-body-sm text-fg-subtle tabular-nums">
-          {page} / {pageCount}
-        </span>
       </nav>
     </div>
   );

@@ -50,6 +50,8 @@ const ko: Partial<ImportDialogLabels> = {
     prompt: "파일을 끌어다 놓거나 눌러서 골라요",
     anyType: "모든 형식",
     maxSize: (mb) => `최대 ${mb}MB`,
+    tooMany: "파일을 한 개만 선택해 주세요.",
+    wrongType: (names: string, accept: string) => `${names} 파일은 지원하지 않아요. ${accept} 형식을 선택해 주세요.`,
     tooBig: (names, mb) => `${names}: ${mb}MB를 넘어요`,
     remove: (name) => `${name} 삭제`,
   },
@@ -61,7 +63,7 @@ const accept = ".xlsx,.csv";
 const file = () =>
   new File(
     ["name,email\n"],
-    sample({ en: "contacts.xlsx", ko: "연락처.xlsx" }),
+    sample({ en: "contacts", ko: "연락처" }) + ".xlsx",
   );
 const noop = () => {};
 
@@ -146,6 +148,7 @@ export const NoTemplate = {
 
 /** `defaultFile`: a file is already chosen, e.g. one dropped on the page. */
 export const WithFile = {
+  tags: ["reflow"],
   render: () => (
     <ImportDialog
       defaultOpen

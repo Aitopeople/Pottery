@@ -6,7 +6,7 @@
 
 - 무언가를 거르거나 범위를 정하는 기간에 쓴다: 이번 달 주문, 정산 기간의 결제, 보고서의 날짜 범위.
 - 날짜 하나는 Date Picker를 쓴다. 늘 직접 입력하는 기간(폼 안의 계약 시작일과 종료일)이면 Input 두 개가 더 빠를 수 있다.
-- `value`는 `{ from, to }`다. 양 끝을 포함하고, 각각 현지 자정의 `Date`다. 없으면 `null`. `onChange`는 새 기간을, 지우면 `null`을 받는다. `value`가 없으면 자체 상태를 쓴다.
+- `value`는 `{ from, to }`다. 양 끝을 포함하고, 각각 현지 자정의 `Date`다. 없으면 `null`. `onChange`는 새 기간을, 지우면 `null`을 받는다. `value={undefined}`로도 기간을 지운다. `value`를 생략하면 `defaultValue`를 시작값으로 자체 상태를 쓴다.
 - `presets="default"`는 오늘, 어제, 최근 7일, 최근 30일, 이번 달, 지난달을 `today`(기본은 현재 날짜)부터 세어 넣는다. 정산 기간처럼 제품이 쓰는 기간이 있으면 `{ label, range: (today) => ({ from, to }) }` 목록을 대신 넘긴다. `presets`가 없으면 버튼도 없다.
 - `basis`는 기간 앞에 어느 날짜로 세는지(주문일, 결제일) 고르는 목록을 둔다: `{ options, value, onChange }`. 기간이 뜻할 수 있는 날짜가 하나뿐이면 넣지 않는다.
 - 트리거는 `@/lib/format`의 `formatRange`로 기간을 쓴다. 영어는 `Dec 3 – 9, 2026`, 한국어 `locale`이면 점과 `~`를 쓰는 한국어 형식(`2026. 12. 3. ~ …`)이다. 날짜 입력은 `YYYY-MM-DD`를 읽고 `2026.12.9`, `2026/12/09`, `20261209`도 읽는다. 어느 언어에서나 `YYYY-MM-DD`로 보여서 입력한 날짜가 헷갈리지 않는다.
@@ -24,7 +24,7 @@
 - `selected` — 기간이 정해져 `color.fg.default`로 보인다 → `WithValue`
 - `open` — 팝오버에 빠른 기간 버튼, 입력, 달력이 열린다. 고른 버튼은 `color.primary.subtle`이다 → `Open`
 - `typed-error` — 날짜가 아닌 값이나 시작일보다 앞선 종료일을 입력했다. 그 입력에 `aria-invalid`가 붙고 입력 아래에 `color.danger.fg` 메시지가 보인다. 기간은 바뀌지 않는다 → `TypedError`
-- `narrow` — 좁은 필드의 긴 기간은 줄바꿈하지 않고 말줄임표로 자른다 → `Narrow`
+- `narrow` — 좁은 필드에서는 줄을 바꿔 두 날짜를 모두 보여 준다 → `Narrow`
 - `basis-narrow` — `basis`가 있을 때 목록 옆에 트리거가 13rem보다 좁게 남으면, 트리거가 목록 아래로 내려가 너비를 다 쓴다. placeholder나 기간이 몇 글자로 잘리지 않는다 → `BasisNarrow`
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
 - `disabled` — `disabled` prop. 배경 `color.surface.muted`, 글자 `color.fg.disabled`, 포커스할 수 없다. 기간 기준 목록도 함께 비활성이 된다 → `Disabled`
@@ -46,7 +46,7 @@
 - 트리거의 최소 높이는 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `radius.md`, 글자와 달력 아이콘 사이 `spacing.xs`. 기간 기준 목록은 그 앞 `spacing.2xs`에 놓인다. 안내 문구가 길면 줄바꿈한다. 트리거는 목록 옆에서 13rem 이상을 지키고, 모자라면 `spacing.2xs` 아래로 내려간다.
 - 팝오버: 패딩 `spacing.sm`(Popover `fit`). 빠른 기간 버튼과 나머지 사이, 입력과 메시지와 달력 사이 `spacing.sm`.
 - 빠른 기간 버튼: `spacing.control-sm` 높이의 ghost 버튼, 사이 `spacing.2xs`. `md` 너비(48rem)부터는 달력 옆 세로 줄, 그보다 좁으면 달력 위에서 가로로 줄바꿈한다.
-- 입력란 높이는 `spacing.control-md`이고 대시 양옆 간격은 `spacing.2xs`다. 내용 너비가 15rem 미만이면 대시를 숨기고 두 입력란을 위아래로 놓는다. 팝오버는 화면 안에 두고 일곱 열이 다 들어가지 않을 때 달력만 가로로 스크롤한다.
+- 입력란 높이는 `spacing.control-md`이고 대시 양옆 간격은 `spacing.2xs`다. 내용 너비가 15rem 미만이면 대시를 숨기고 두 입력란을 위아래로 놓는다. 팝오버는 화면 안에 두고 달력의 일곱 열을 가용 너비에 맞춘다.
 
 ```pottery-rules
 {

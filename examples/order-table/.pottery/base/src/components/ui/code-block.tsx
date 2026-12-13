@@ -56,7 +56,7 @@ export function CodeBlock({ code, language, labels, autoFocus, className }: Code
     <figure data-slot="code-block" className={cn("overflow-hidden rounded-md border border-line bg-surface-subtle", className)}>
       <figcaption className="flex items-center justify-between border-b border-line px-sm py-2xs text-label-sm text-fg-subtle">
         <span>{language ?? l.noLanguage}</span>
-        <button type="button" onClick={copy} autoFocus={autoFocus} className={cn("rounded-sm px-xs py-3xs hover:bg-surface-muted hover:text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", result === "failed" && "text-danger-fg")}>
+        <button type="button" onClick={copy} autoFocus={autoFocus} className={cn("min-h-(--spacing-lg) min-w-(--spacing-lg) rounded-sm px-xs py-3xs hover:bg-surface-muted hover:text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus", result === "failed" && "text-danger-fg")}>
           {result === "copied" ? l.copied : result === "failed" ? l.copyFailed : l.copy}
         </button>
       </figcaption>

@@ -46,6 +46,7 @@
 
 ## 간격
 
+- 정렬 버튼의 최소 너비와 높이는 `spacing.lg`(기본 24px)다.
 - 셀은 Table을 따른다: `component.table-cell.padding` (`spacing.md`, compact 밀도에서는 `spacing.sm`), 헤더 높이 `spacing.control-md`.
 - 체크박스 열은 너비 2.75rem에 오른쪽 패딩이 없어서, 첫 데이터 열이 가깝게 붙는다.
 - 빈 행은 높이 8rem, 가운데 정렬, 글자색 `color.fg.subtle`.

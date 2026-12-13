@@ -60,5 +60,6 @@ export const Multiple = {
 };
 /** Chips wrap onto a second line when they don't fit. */
 export const MultipleWithValue = {
+  tags: ["reflow"],
   args: { ...Multiple.args, defaultValue: ["design", "engineering", "marketing", "research"] },
 };

@@ -32,8 +32,8 @@
 ## 간격
 
 - 패딩은 `spacing.sm`이고, 형식 배지, 텍스트, 제거 버튼 사이도 `spacing.sm`.
-- 형식 배지는 `spacing.control-md` 정사각형에 `radius.sm`. 카드는 `radius.md`에 `color.line.default` 테두리.
-- 제거 버튼의 좌우 패딩은 `spacing.2xs`.
+- 형식 배지는 `spacing.control-md` 정사각형에서 확장자에 맞게 커진다. 모서리는 `radius.sm`이다. 카드가 좁으면 이름과 크기를 버튼 아래에 표시한다. 카드는 `radius.md`에 `color.line.default` 테두리.
+- 제거 버튼은 `spacing.control-sm` 정사각형이다.
 
 ```pottery-rules
 {

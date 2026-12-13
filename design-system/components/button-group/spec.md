@@ -22,7 +22,7 @@ None. Variant and size come from the Buttons inside.
 
 ## Accessibility
 
-- Role: `role="group"`. Pass `aria-label` naming what the buttons act on ("기간"), so screen readers announce the group.
+- Role: `role="group"`. Pass `aria-label` naming what the buttons act on ("Document actions"), so screen readers announce the group.
 - Keyboard: every Button is its own tab stop; `Enter` and `Space` activate the focused one. There is no arrow-key navigation (Toolbar and ToggleGroup have it).
 - Focus: each Button's `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
 - Name: each Button's visible label; icon-only buttons need an `aria-label`.

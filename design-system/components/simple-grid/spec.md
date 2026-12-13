@@ -10,7 +10,7 @@ Lays out equal-width cells, such as a list of cards. The number of columns chang
 
 ## Variants
 
-- `sm` · `md` · `lg` — minimum cell width from `minChildWidth` (12rem, 16rem, 22rem); `md` is the default → `MinChildWidths`
+- `sm` · `md` · `lg` — minimum cell width from `minChildWidth` (12rem, 16rem, 22rem), capped at the container width. `md` is the default → `MinChildWidths`
 
 ## States
 

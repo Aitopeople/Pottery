@@ -8,6 +8,8 @@ const labels = sample({
     prompt: "파일을 끌어다 놓거나 눌러서 고른다",
     anyType: "모든 형식",
     maxSize: (mb: number) => `최대 ${mb}MB`,
+    tooMany: "파일을 한 개만 선택해 주세요.",
+    wrongType: (names: string, accept: string) => `${names} 파일은 지원하지 않아요. ${accept} 형식을 선택해 주세요.`,
     tooBig: (names: string, mb: number) => `${names}: ${mb}MB를 넘는다`,
     remove: (name: string) => `${name} 삭제`,
   },
@@ -28,11 +30,11 @@ export const Default = {};
 export const Single = { args: { multiple: false } };
 
 const attached = [
-  new File([sample({ en: "task,status", ko: "작업,상태" })], sample({ en: "tasks.csv", ko: "작업목록.csv" }), { type: "text/csv" }),
-  new File([new Uint8Array(2 * 1024 * 1024)], sample({ en: "schedule.xlsx", ko: "일정표.xlsx" })),
+  new File([sample({ en: "task,status", ko: "작업,상태" })], sample({ en: "weekly-orders-and-delivery-status-december", ko: "12월_주문별_배송현황_및_미처리_작업목록" }) + ".csv", { type: "text/csv" }),
+  new File([new Uint8Array(2 * 1024 * 1024)], sample({ en: "schedule", ko: "일정표" }) + ".xlsx"),
 ];
 
-export const WithFiles = { args: { defaultFiles: attached } };
+export const WithFiles = { tags: ["reflow"], args: { defaultFiles: attached } };
 export const FocusVisible = { args: { autoFocus: true } };
 
 /** Picks a file over the limit on mount, the way a person would through the file dialog. */
@@ -41,7 +43,7 @@ function PickTooLarge() {
   React.useEffect(() => {
     const input = ref.current?.querySelector<HTMLInputElement>("input[type=file]");
     if (!input) return;
-    Object.defineProperty(input, "files", { configurable: true, value: [new File([new Uint8Array(2 * 1024 * 1024)], sample({ en: "report.xlsx", ko: "보고서.xlsx" }))] });
+    Object.defineProperty(input, "files", { configurable: true, value: [new File([new Uint8Array(2 * 1024 * 1024)], sample({ en: "report", ko: "보고서" }) + ".xlsx")] });
     input.dispatchEvent(new Event("change", { bubbles: true }));
   }, []);
   return (

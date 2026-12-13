@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 function Example() {
@@ -56,6 +56,32 @@ describe("Dialog keyboard", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("scrolls a focused control and its outline clear of sticky actions", async () => {
+    const user = userEvent.setup();
+    render(
+      <Dialog defaultOpen>
+        <DialogContent>
+          <DialogTitle>Import</DialogTitle>
+          <button>Template</button>
+          <button style={{ outlineWidth: "2px", outlineOffset: "2px" }}>Choose file</button>
+          <DialogFooter style={{ position: "sticky" }}><button>Import</button></DialogFooter>
+        </DialogContent>
+      </Dialog>,
+    );
+    const first = await screen.findByRole("button", { name: "Template" });
+    await waitFor(() => expect(document.activeElement).toBe(first));
+    const zone = screen.getByRole("button", { name: "Choose file" });
+    const scroll = zone.closest<HTMLElement>("[data-slot=dialog-scroll]")!;
+    const footer = screen.getByRole("button", { name: "Import" }).parentElement!;
+    Object.defineProperties(scroll, { clientHeight: { value: 600 }, scrollHeight: { value: 1100 } });
+    vi.spyOn(scroll, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 600));
+    vi.spyOn(footer, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 400, 300, 200));
+    // Only the lower edge of the outline overlaps the action bar.
+    vi.spyOn(zone, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 198, 300, 200));
+    await user.tab();
+    await waitFor(() => expect(scroll.scrollTop).toBe(98));
+    expect(document.activeElement).toBe(zone);
+  });
 
   it("drops its padding with flush instead of fighting it with p-0", async () => {
     render(

@@ -27,6 +27,7 @@
       "CodeBlock"
     ],
     "tokens": [
+      "spacing.lg",
       "font.mono",
       "color.surface.subtle",
       "color.line.default",

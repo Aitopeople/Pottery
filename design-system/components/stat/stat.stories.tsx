@@ -9,6 +9,7 @@ const thisMonth = () => sample({ en: "This month", ko: "이번 달" });
 
 /** A strip for this month: money up, a rate down (good), a count unchanged, one value missing. */
 export const Default = {
+  tags: ["reflow"],
   render: () => (
     <StatGroup label={thisMonth()}>
       <Stat label={sample({ en: "Budget", ko: "예산" })} value={48200000} format="currency" previous={44600000} labels={labels()} />
@@ -21,6 +22,7 @@ export const Default = {
 
 /** The four formats side by side, plus `currency="USD"`. */
 export const Formats = {
+  tags: ["reflow"],
   render: () => (
     <StatGroup label={sample({ en: "Formats", ko: "형식" })}>
       <Stat label={sample({ en: "Active users (number)", ko: "활성 사용자 (number)" })} value={1204} labels={labels()} />

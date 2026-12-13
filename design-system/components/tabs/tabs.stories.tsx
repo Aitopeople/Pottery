@@ -52,6 +52,7 @@ export const FocusVisible = {
 
 /** The list sits left of the panels; `↑` and `↓` move between tabs. */
 export const Vertical = {
+  tags: ["reflow"],
   render: () => (
     <Tabs defaultValue="info" orientation="vertical" className="max-w-[32rem]">
       <TabsList>

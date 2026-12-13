@@ -88,7 +88,7 @@ export function Stat({ label, value, format = "number", currency, previous, good
       <span data-slot="stat-label" className="text-label-sm text-fg-subtle">
         {label}
       </span>
-      <span data-slot="stat-value" className="text-heading-md font-semibold wrap-anywhere text-fg tabular-nums">
+      <span data-slot="stat-value" className="text-heading-md font-semibold wrap-anywhere break-keep text-fg tabular-nums">
         {value == null ? (
           <>
             <span aria-hidden>—</span>
@@ -127,7 +127,7 @@ export interface StatGroupProps extends React.ComponentProps<"section"> {
 /** A strip of up to six Stats. It lays them out; a page never sizes them. */
 export function StatGroup({ label, className, children, ...props }: StatGroupProps) {
   return (
-    <section data-slot="stat-group" aria-label={label} className={cn("grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-lg", className)} {...props}>
+    <section data-slot="stat-group" aria-label={label} className={cn("grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-lg", className)} {...props}>
       {children}
     </section>
   );

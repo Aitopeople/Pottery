@@ -30,6 +30,7 @@
       "BreadcrumbPage"
     ],
     "tokens": [
+      "spacing.lg",
       "color.fg.subtle",
       "spacing.xs",
       "color.fg.default",

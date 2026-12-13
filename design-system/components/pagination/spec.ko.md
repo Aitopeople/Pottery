@@ -1,6 +1,6 @@
 # Pagination
 
-긴 표나 목록의 페이지를 오간다: 이전, 현재 페이지 주변 번호 다섯 개, 다음, 그리고 "3 / 12" 요약.
+긴 표나 목록의 페이지를 오간다: 이전, 현재 페이지 주변 번호 다섯 개, "3 / 12" 요약, 다음.
 
 ## 사용
 
@@ -15,7 +15,7 @@
 
 ## 상태
 
-- `default` — 현재 페이지(`aria-current="page"`)는 배경 `color.primary.subtle`, 글자 `color.primary`로 표시된다 → `Default`
+- `default` — 현재 페이지(`aria-current="page"`)는 배경 `color.primary.subtle`, 글자 `color.primary.fg`로 표시된다 → `Default`
 - `first-page` — 1페이지에서는 이전이 비활성화되지만(`aria-disabled`) 포커스는 받는다 → `FirstPage`
 - `last-page` — 마지막 페이지에서는 다음이 비활성화되지만(`aria-disabled`) 포커스는 받는다 → `LastPage`
 - `few-pages` — 페이지가 다섯 개 이하면 번호를 모두 보여 준다 → `FewPages`
@@ -33,7 +33,7 @@
 ## 간격
 
 - 버튼 사이는 `spacing.2xs`.
-- 버튼은 `sm` 크기의 ghost Button이라 높이가 `spacing.control-sm`이다.
+- 버튼은 `sm` 크기의 ghost Button이라 최소 높이가 `spacing.control-sm`이다.
 - 요약은 좌우 패딩 `spacing.xs`.
 - 페이지 번호 버튼은 Button의 `sm` 패딩을 그대로 쓰고 너비는 최소 2.25rem이다.
 

@@ -1,6 +1,6 @@
 # Toolbar
 
-Groups tools for the same target in one row that the keyboard treats as a single stop.
+Groups tools for the same target in a bar that the keyboard treats as a single stop.
 
 ## Usage
 
@@ -21,7 +21,7 @@ Group related tools with ToolbarGroup and split groups with ToolbarSeparator.
 - `default` — tools at rest in `color.fg.subtle` → `Default`
 - `disabled` — `disabled` on ToolbarButton (or ToolbarGroup, or Toolbar); renders `data-disabled` and `aria-disabled` at 50% opacity, ignores presses and stays focusable so arrow-key navigation doesn't jump
 - `focus-visible` — focus ring on a tool after keyboard focus → `FocusVisible`
-- Hover gives a tool a `color.surface.muted` background and `color.fg.default` text; it is a pointer interaction, so it has no story. A ToolbarButton that renders a Toggle (`render={<Toggle />}`) gets the same look while pressed (`data-pressed`).
+- Hover gives a tool a `color.surface.muted` background and `color.fg.default` text; it is a pointer interaction, so it has no story. A ToolbarButton that renders a Toggle (`render={<Toggle />}`) shows a 2px line below the label or icon while pressed (`data-pressed`), with `color.primary.fg` on `color.primary.subtle`.
 
 ## Accessibility
 
@@ -33,7 +33,7 @@ Group related tools with ToolbarGroup and split groups with ToolbarSeparator.
 ## Spacing
 
 - The bar has `spacing.3xs` padding and `spacing.3xs` between tools and groups, inside a `color.line.default` border with `radius.md` corners.
-- Tools are `spacing.control-sm` high with `spacing.sm` horizontal padding, `spacing.xs` between icon and label, and `radius.md` corners.
+- Tools and groups wrap in document order when space is tight. Tools are at least `spacing.control-sm` high with `spacing.sm` horizontal padding, `spacing.xs` between icon and label, and `radius.md` corners.
 - ToolbarSeparator is a 1px `color.line.default` rule, `spacing.md` high, with `spacing.2xs` on each side.
 
 ```pottery-rules

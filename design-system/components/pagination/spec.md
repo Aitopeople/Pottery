@@ -1,6 +1,6 @@
 # Pagination
 
-Moves between pages of a long table or list: Previous, five page numbers around the current page, Next, and a "3 / 12" summary.
+Moves between pages of a long table or list: Previous, five page numbers around the current page, a "3 / 12" summary and Next.
 
 ## Usage
 
@@ -15,7 +15,7 @@ None. Pagination fills the width of its row and aligns its buttons to the end. T
 
 ## States
 
-- `default` — the current page (`aria-current="page"`) is tinted with `color.primary.subtle` and set in `color.primary` → `Default`
+- `default` — the current page (`aria-current="page"`) is tinted with `color.primary.subtle` and set in `color.primary.fg` → `Default`
 - `first-page` — on page 1, Previous is disabled (`aria-disabled`) but stays focusable → `FirstPage`
 - `last-page` — on the last page, Next is disabled (`aria-disabled`) but stays focusable → `LastPage`
 - `few-pages` — five pages or fewer: every page number shows → `FewPages`
@@ -33,7 +33,7 @@ None. Pagination fills the width of its row and aligns its buttons to the end. T
 ## Spacing
 
 - `spacing.2xs` between the buttons.
-- Buttons are ghost Buttons at `sm` size: height `spacing.control-sm`.
+- Buttons are ghost Buttons at `sm` size: minimum height `spacing.control-sm`.
 - The summary has `spacing.xs` horizontal padding.
 - Page number buttons keep Button's `sm` padding and are at least 2.25rem wide.
 

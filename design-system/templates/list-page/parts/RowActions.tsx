@@ -24,7 +24,7 @@ export function RowActions({ label, actions }: RowActionsProps) {
   const danger = actions.filter((a) => a.danger);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" aria-label={label} />}>
+      <DropdownMenuTrigger render={<Button iconOnly variant="ghost" size="sm" aria-label={label} />}>
         <EllipsisIcon aria-hidden size={16} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

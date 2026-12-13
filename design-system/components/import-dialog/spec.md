@@ -5,10 +5,10 @@ A dialog that adds rows in bulk from a file: download the template, choose the f
 ## Usage
 
 - Use on a list or queue page where people add or update many records at once: tracking numbers for a day's returns, a product price list. In Korean back offices this is often called 엑셀 일괄 등록; the built-in text says Import, because the product decides the format and sets `accept` (`.xlsx,.csv`).
-- `onDownloadTemplate` starts the template download; without it the template step is left out. `accept` and `maxSizeMB` go to FileUpload, which shows them in the drop zone and rejects files over the limit.
+- `onDownloadTemplate` starts the template download; without it the template step is left out. `accept` and `maxSizeMB` go to FileUpload, which shows both limits and accepts a single file of the allowed type and size. Rejected replacements leave the current file in place.
 - `onImport(file, { signal })` reads the file, saves what it can, and resolves to `{ succeeded, failed, downloadFailures? }`. `downloadFailures` downloads the rows that failed, each with its reason, so people fix them in that file and import it again. Resolve to `{ unreadable: true, detail? }` when the file itself can't be read (the wrong format, a broken file, not the template); `detail` says what is wrong in the product's words. Reject only when the upload itself fails. `signal` aborts when the person presses Stop or closes the dialog; whether rows saved before that stay is the product's call, so the stopped notice asks people to check the list.
 - A file with no rows (`succeeded` and `failed` both 0) is shown as nothing to import, not as a success.
-- `defaultFile` opens the dialog with a file already chosen, e.g. one dropped on the page.
+- `defaultFile` goes through the same type and size checks. Choose a valid file to recover from a rejection. The full filename wraps during import.
 - Not for a file that is part of a record (an invoice on an order): that is FileUpload in a form. Not for imports that run for minutes: queue them on the server and report the result where people will see it later.
 
 ## Variants

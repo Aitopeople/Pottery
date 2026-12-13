@@ -15,9 +15,9 @@ export interface InputOTPProps extends Omit<React.ComponentProps<typeof OTPField
 export function InputOTP({ length = 6, labels, className, ...props }: InputOTPProps) {
   const l = { ...defaultLabels, ...labels };
   return (
-    <OTPField.Root data-slot="input-otp" length={length} className={cn("flex items-center gap-xs", className)} {...props}>
+    <OTPField.Root data-slot="input-otp" length={length} className={cn("flex min-w-0 flex-wrap items-center gap-xs", className)} {...props}>
       {Array.from({ length }, (_, i) => (
-        <OTPField.Input key={i} className="size-(--spacing-control-lg) rounded-md border border-line-strong bg-surface text-center text-body-lg font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg" aria-label={i === 0 ? undefined : l.slot(i + 1)} />
+        <OTPField.Input key={i} className="min-h-control-lg max-w-control-lg min-w-0 grow basis-[1.25ch] rounded-md border border-line-strong bg-surface text-center text-body-lg font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg" aria-label={i === 0 ? undefined : l.slot(i + 1)} />
       ))}
     </OTPField.Root>
   );

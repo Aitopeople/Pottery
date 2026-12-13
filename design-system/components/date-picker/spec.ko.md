@@ -7,12 +7,12 @@
 - 폼 안에서 날짜 하나를 고를 때 쓴다: 출고일, 마감일, 예약일.
 - 직접 입력이 더 빠른 값은 Input을 쓴다. 기간은 Date Range Picker, 달력을 화면에 펼쳐 둘 때는 Calendar를 쓴다.
 - 캡션에 월 목록과 연도 목록이 있다(`captionLayout="dropdown"`, 기본값). 생년월일이나 계약 시작일처럼 몇 년 떨어진 날짜도 달을 수십 번 넘기지 않고 두 번 골라서 간다. 연도 목록은 `startMonth`부터 `endMonth`까지다. 기본은 100년 전부터 10년 뒤까지이고, 말이 되는 날짜로 좁힌다(출고일이면 올해와 내년). 늘 가까운 날짜면 `captionLayout="label"`로 달을 글자로만 보인다.
-- `value`는 보여 줄 날짜, `onChange`는 고른 날짜를 받는다. `value`가 없으면 자체 상태를 쓴다. 날짜를 고르면 달력이 닫힌다.
+- `value`로 날짜를 제어한다. `value={undefined}`로 지운다. `value`를 생략하면 자체 상태를 쓰며 `defaultValue`로 처음 날짜를 정한다. `onChange`는 선택한 날짜를 받는다. 날짜를 고르면 달력이 닫힌다.
 - 날짜는 로캘의 중간 길이 형식으로 보인다. 기본은 `Dec 9, 2026`, `locale={ko}`면 `2026. 12. 9.`. placeholder는 고르는 대상의 이름("출고일")으로 쓴다.
 
 ## 변형
 
-없음. `spacing.control-md` 높이의 트리거 모양 하나다. 너비는 `className`으로 바꾼다.
+없음. 최소 높이가 `spacing.control-md`인 트리거 모양 하나다. 너비는 `className`으로 바꾼다.
 
 ## 상태
 
@@ -35,7 +35,7 @@
 
 ## 간격
 
-- 트리거: 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `radius.md`, 달력 아이콘은 오른쪽 끝.
+- 트리거: 최소 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `radius.md`, 달력 아이콘은 오른쪽 끝.
 - 팝오버: Calendar 둘레 패딩 `spacing.sm`, 트리거에서 6px 떨어지고 시작 쪽 가장자리에 맞춘다.
 - 월·연도 목록: 높이 `spacing.control-sm`, 좌우 패딩 `spacing.xs`, 모서리 `radius.md`. 두 목록 사이와 레이블과 화살표 사이는 `spacing.3xs`.
 

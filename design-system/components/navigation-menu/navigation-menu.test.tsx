@@ -33,9 +33,14 @@ describe("NavigationMenu keyboard", () => {
     await user.keyboard("{Enter}");
     await screen.findByRole("link", { name: "All orders" });
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    await waitFor(() => expect(document.querySelector('[data-base-ui-focus-guard][tabindex="0"][aria-hidden="true"]')).toBeNull());
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("link", { name: "All orders" }));
 
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Returns" }));
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "All orders" }));
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("link", { name: "All orders" })).toBeNull());
     expect(document.activeElement).toBe(trigger);

@@ -1,4 +1,4 @@
 {
-  "root": "flex items-center gap-xs",
-  "slot": "size-(--spacing-control-lg) rounded-md border border-line-strong bg-surface text-center text-body-lg font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg"
+  "root": "flex min-w-0 flex-wrap items-center gap-xs",
+  "slot": "min-h-control-lg max-w-control-lg min-w-0 grow basis-[1.25ch] rounded-md border border-line-strong bg-surface text-center text-body-lg font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg"
 }

@@ -1,10 +1,13 @@
 {
-  "root": "inline-flex max-w-full shrink-0 items-center justify-center gap-xs rounded-(--button-radius) py-2xs text-center font-medium wrap-anywhere select-none transition-[color,background-color,border-color,scale] duration-instant ease-out active:not-data-disabled:scale-(--motion-scale-press) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50",
+  "root": "inline-flex shrink-0 items-center justify-center gap-xs rounded-(--button-radius) text-center font-medium wrap-anywhere select-none transition-[color,background-color,border-color,scale] duration-instant ease-out active:not-data-disabled:scale-(--motion-scale-press) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50",
   "variant-primary": "bg-primary text-on-primary hover:not-data-disabled:bg-primary-hover",
   "variant-secondary": "border border-line-strong bg-surface text-fg hover:not-data-disabled:bg-surface-muted",
   "variant-ghost": "bg-transparent text-fg hover:not-data-disabled:bg-surface-muted aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary-fg aria-pressed:bg-primary-subtle aria-pressed:text-primary-fg",
   "variant-danger": "bg-danger text-on-primary hover:not-data-disabled:bg-danger-fg",
-  "size-sm": "min-h-control-sm px-(--button-padding-x-sm) text-body-sm",
-  "size-md": "min-h-control-md px-(--button-padding-x-md) text-body-sm",
-  "size-lg": "min-h-control-lg px-(--button-padding-x-lg) text-body-md"
+  "icon-sm": "size-control-sm text-body-sm",
+  "icon-md": "size-control-md text-body-sm",
+  "icon-lg": "size-control-lg text-body-md",
+  "size-sm": "max-w-full min-h-control-sm py-2xs px-(--button-padding-x-sm) text-body-sm",
+  "size-md": "max-w-full min-h-control-md py-2xs px-(--button-padding-x-md) text-body-sm",
+  "size-lg": "max-w-full min-h-control-lg py-2xs px-(--button-padding-x-lg) text-body-md"
 }

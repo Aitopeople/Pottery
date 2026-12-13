@@ -32,8 +32,8 @@
 
 ## 간격
 
-- 날짜와 요일 머리글은 `radius.md`를 가진 `spacing.control-md` 정사각형이고, 달 이동 버튼은 `spacing.control-sm` 정사각형이다.
-- 제목 줄 높이는 `spacing.control-sm`. 제목과 그리드 사이 `spacing.sm`, `numberOfMonths`가 2 이상이면 달 사이 `spacing.md`.
+- 날짜와 요일 머리글은 가용 너비를 일곱 열로 균등하게 나누고 최소 높이 `spacing.control-md`를 유지한다. 날짜 모서리는 `radius.md`이고 달 이동 버튼은 `spacing.control-sm` 정사각형이다.
+- 제목의 최소 높이는 `spacing.control-sm`이고 달 이동 버튼 사이에서 줄바꿈한다. 제목과 그리드 사이 `spacing.sm`, `numberOfMonths`가 2 이상이면 달 사이 `spacing.md`.
 
 ```pottery-rules
 {

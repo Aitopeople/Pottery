@@ -10,7 +10,7 @@
 
 ## 변형
 
-- `sm` · `md` · `lg` — `minChildWidth`로 정하는 칸의 최소 너비(12rem, 16rem, 22rem). 기본은 `md` → `MinChildWidths`
+- `sm` · `md` · `lg` — `minChildWidth`로 정하는 칸의 최소 너비(12rem, 16rem, 22rem). 부모가 더 좁으면 부모 너비의 한 열로 줄인다. 기본은 `md` → `MinChildWidths`
 
 ## 상태
 

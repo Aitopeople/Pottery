@@ -35,6 +35,10 @@
       "Toggle"
     ],
     "tokens": [
+      "color.primary.subtle",
+      "color.primary.fg",
+      "spacing.3xs",
+      "spacing.2xs",
       "color.surface.muted",
       "spacing.control-md",
       "color.fg.subtle",

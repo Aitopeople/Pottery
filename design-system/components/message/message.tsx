@@ -23,7 +23,7 @@ export function Message({ from, name, time, children, actions, className }: Mess
           {time && " · " + time}
         </span>
         <Bubble from={from}>{children}</Bubble>
-        {actions && <div className="flex gap-2xs">{actions}</div>}
+        {actions && <div className="flex max-w-full flex-wrap gap-2xs">{actions}</div>}
       </div>
     </div>
   );

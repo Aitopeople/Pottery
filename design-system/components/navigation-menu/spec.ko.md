@@ -35,7 +35,7 @@
 - 최상위 항목 사이는 `spacing.3xs`.
 - NavigationMenuTrigger는 좌우 패딩 `spacing.sm`, 위아래 `spacing.xs`, 모서리 `radius.md`, 레이블과 ▾ 아이콘 사이 `spacing.2xs`다.
 - 팝업은 6px 아래에 열리고, 모서리 `radius.md`, 테두리 `color.line.default`, 그림자 `shadow.md`이며, 열린 내용에 맞춰 크기가 바뀐다.
-- NavigationMenuContent는 24rem 너비의 두 열 그리드이고, 패딩 `spacing.md`, 간격 `spacing.xs`다.
+- NavigationMenuContent는 최대 24rem 너비의 그리드다. 두 열이 들어가지 않으면 한 열로 바꾸고 높이가 부족하면 안에서 스크롤한다. 패딩 `spacing.md`, 간격 `spacing.xs`다.
 - NavigationMenuLink는 좌우 패딩 `spacing.sm`, 위아래 `spacing.xs`, 모서리 `radius.md`다.
 
 ```pottery-rules

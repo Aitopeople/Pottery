@@ -51,7 +51,7 @@ export interface DateRangeBasis {
 }
 
 export interface DateRangePickerProps {
-  /** The chosen period, when controlled; `null` for none. */
+  /** The chosen period, when controlled. Explicit null or undefined clears it. */
   value?: DateRangeValue | null;
   /** The period on first render, when uncontrolled. */
   defaultValue?: DateRangeValue | null;
@@ -119,24 +119,25 @@ export function parseDateInput(text: string): Date | null | undefined {
   return date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d ? date : null;
 }
 
-export function DateRangePicker({
-  value,
-  defaultValue = null,
-  onChange,
-  presets,
-  basis,
-  today: todayProp,
-  locale,
-  startMonth,
-  endMonth,
-  disabled,
-  invalid,
-  defaultOpen = false,
-  autoFocus,
-  labels,
-  className,
-  ...props
-}: DateRangePickerProps) {
+export function DateRangePicker(props: DateRangePickerProps) {
+  const {
+    value,
+    defaultValue = null,
+    onChange,
+    presets,
+    basis,
+    today: todayProp,
+    locale,
+    startMonth,
+    endMonth,
+    disabled,
+    invalid,
+    defaultOpen = false,
+    autoFocus,
+    labels,
+    className,
+  } = props;
+  const controlled = "value" in props;
   const l = { ...defaultLabels, ...labels };
   const today = day(todayProp ?? new Date());
   const lang: FormatLocale = locale ? (locale.code?.startsWith("ko") ? "ko" : "en") : formatLocale();
@@ -144,7 +145,7 @@ export function DateRangePicker({
 
   const [open, setOpen] = React.useState(defaultOpen);
   const [inner, setInner] = React.useState<DateRangeValue | null>(defaultValue);
-  const range = value === undefined ? inner : value;
+  const range = controlled ? (value ?? null) : inner;
   // While picking in the calendar the start may be chosen and the end not yet.
   const [draft, setDraft] = React.useState<{ from?: Date; to?: Date }>(range ?? {});
   const [month, setMonth] = React.useState<Date>(range?.from ?? today);
@@ -159,8 +160,15 @@ export function DateRangePicker({
     setError(null);
     if (r) setMonth(r.from);
   };
+  // An external reset while the popover is open must also clear the inputs. Otherwise closing
+  // the popover would commit the old dates again. Equal dates in a new object preserve edits.
+  const [previousRange, setPreviousRange] = React.useState(range);
+  if (previousRange !== range && !sameRange(previousRange, range)) {
+    setPreviousRange(range);
+    if (controlled && open) showRange(range);
+  }
   const commit = (r: DateRangeValue | null, close: boolean) => {
-    setInner(r);
+    if (!controlled) setInner(r);
     showRange(r);
     onChange?.(r);
     if (close) setOpen(false);
@@ -235,7 +243,7 @@ export function DateRangePicker({
         !basis && className,
       )}
     >
-      <span id={valueId} className={text ? "truncate" : "min-w-0 wrap-anywhere"}>
+      <span id={valueId} className="min-w-0 wrap-anywhere">
         {text ?? l.placeholder}
       </span>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden className="shrink-0 text-fg-subtle">
@@ -249,7 +257,7 @@ export function DateRangePicker({
     <Popover open={open} onOpenChange={onOpenChange}>
       {trigger}
       <PopoverContent fit align="start" className="max-h-(--available-height) max-w-(--available-width) overflow-auto">
-        {/* As narrow as its widest fixed part (the calendar), so the presets wrap to it on a phone. */}
+        {/* Use the calendar width for the column, letting presets wrap above it on a phone. */}
         <div className="flex w-min max-w-full flex-col gap-sm md:flex-row">
           {presetList.length > 0 && (
             <div role="group" aria-label={l.presets} className="flex flex-wrap gap-2xs md:w-[8.5rem] md:flex-col md:flex-nowrap">
@@ -297,7 +305,7 @@ export function DateRangePicker({
             <p id={errorId} aria-live="polite" className="text-label-sm text-danger-fg wrap-anywhere empty:hidden">
               {error?.message}
             </p>
-            <div className="overflow-x-auto">
+            <div className="min-w-0">
               <Calendar
                 mode="range"
                 locale={locale}
@@ -336,7 +344,7 @@ export function DateRangePicker({
   if (!basis) return popover;
   return (
     <div data-slot="date-range-picker" className={cn("flex min-w-0 flex-wrap gap-2xs", className)}>
-      <Select aria-label={l.basis} options={basis.options} value={basis.value} onValueChange={(v) => v !== null && basis.onChange(v)} disabled={disabled} className="w-auto shrink-0" />
+      <Select aria-label={l.basis} options={basis.options} value={basis.value} onValueChange={(v) => v !== null && basis.onChange(v)} disabled={disabled} className="w-auto max-w-full" />
       {popover}
     </div>
   );

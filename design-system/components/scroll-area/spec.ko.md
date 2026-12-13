@@ -23,7 +23,7 @@
 
 - 역할: Base UI ScrollArea. 뷰포트는 역할이 없는 `<div>`이고, 스크롤은 뷰포트가 하므로 스크롤바는 `aria-hidden`이다.
 - 키보드: 내용이 넘치면 뷰포트가 탭 순서에 들어오고(`tabIndex=0`), 화살표 키, `Page Up`, `Page Down`, `Home`, `End`, `Space`로 브라우저 기본 스크롤을 한다. 넘치지 않으면 탭 순서에서 빠진다.
-- 포커스: `:focus-visible`에서만 `color.focus` 외곽선, 두께 2px, 오프셋 2px.
+- 포커스: `:focus-visible`에서만 `color.focus` 외곽선, 두께 2px, 바깥에서 잘리지 않게 뷰포트 안쪽으로 2px 들인다.
 - 이름: ScrollArea는 `className`과 `children`만 받으므로 뷰포트에 이름을 줄 수 없다. 바로 앞에 제목을 두거나 안에 레이블이 있는 목록을 둔다.
 
 ## 간격

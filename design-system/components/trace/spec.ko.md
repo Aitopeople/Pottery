@@ -33,6 +33,7 @@
 
 ## 간격
 
+- 펼칠 수 있는 단계 제목의 최소 너비와 높이는 `spacing.lg`(기본 24px)다.
 - 단계 사이(각 단계의 아래 패딩), 아이콘과 텍스트 사이, 제목과 소요 시간 사이는 `spacing.sm`.
 - 상태 아이콘은 `spacing.lg` 정사각형에 `radius.max`. 이어지는 아이콘은 `color.line.default` 선으로 잇는다.
 - 펼친 상세 내용은 제목 아래 `spacing.2xs`에 놓이고, 패딩 `spacing.xs`, `radius.sm`, `color.surface.subtle` 배경, `font.mono` 글꼴이다.
