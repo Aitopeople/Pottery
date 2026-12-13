@@ -27,7 +27,7 @@
 
 Pottery keeps a design system, the UI built from it and the checks between them in one workflow:
 
-- **A design system to start from**: tokens, 100 components on Base UI and 12 page templates in this repository, copied into your project as source you own. Use it as it is or make it your own.
+- **A design system to start from**: tokens, 100 components on Base UI and 15 page templates in this repository, copied into your project as source you own. Use it as it is or make it your own.
 - **A CLI** that installs components and templates, picks the template for a page, looks up the right component or token, and checks both the code (Drift) and the rendered screens (`verify`).
 - **A local dashboard** to edit tokens with a live preview, edit props on a page, and see where the code drifts from the system.
 - **Agent skills** that make a coding agent work the same way: look things up before writing them, use tokens, check its own screens.
@@ -114,6 +114,9 @@ pnpm pottery add queue-page
 
 | Template | The question it answers |
 | --- | --- |
+| `card-grid` | Which project do I recognize by its cover and want to open or save? |
+| `inbox-page` | Which messages still need my attention, and where can I follow up? |
+| `unified-results` | Where can I find a project, document or task across my workspace? |
 | `list-page` | Which records are there, and what can I do with them? |
 | `queue-page` | Which requests are waiting, and how do I move them on? |
 | `detail-page` | What state is this record in, and what happens next? |
@@ -127,7 +130,7 @@ pnpm pottery add queue-page
 | `billing-page` | What plan is this account on, how much has it used, and which invoices has it received? |
 | `auth-page` | How do I sign in, verify a code or recover access to my account? |
 
-The first eight templates shipped in 0.2.0. Version 0.3.0 added the last four as experimental templates.
+Pottery shipped eight templates in 0.2.0 and added four in 0.3.0. Version 0.4.0 adds three experimental templates for project galleries, inboxes and unified search.
 
 For individual lookups, install [`list-page`](design-system/templates/list-page/template.md) and render `<ListPage responsive />`. Below 40rem of list width, records become cards. Selection covers the current page and survives resizing. Searching, filtering, sorting or paging clears it. Keep the default table to compare columns. Try `ResponsiveMembers`, `InvoiceDetail` and `PurchaseHistory` in the list stories. The [Table examples](design-system/components/table/spec.md) also show how to expand a project budget in place.
 
@@ -160,6 +163,8 @@ pnpm pottery verify --changed
 ```
 
 `verify` renders stories and pages in Chromium at the widths, colour schemes, contrast and text sizes in the design system's `devices.ts`, in Korean, pseudo-translated (English padded to the length a translation may reach) and with reduced motion. It reports axe violations (contrast included), runtime errors, sideways overflow and text cut off in its box, with a screenshot of each run in `.pottery/cache/verify`. `--changed` takes the stories and pages next to what you changed.
+
+Add `tags: ["reflow"]` to a story that shows where content might stop fitting, such as an open calendar or an attachment with a long filename. `verify` checks that story once more with Korean text at 200% on a 360px touch screen. Other stories keep their usual checks.
 
 Stories tagged `immersive` (effects and scroll scenes) also run without a GPU, with the CPU slowed 4× and with reduced motion set by `<html data-motion="reduce">`. Verify reads the effects runtime and reports shaders that do not compile, budgets (contexts, passes, pixels, cost), a tier slower than declared, canvases that keep drawing under reduced motion, off screen or paused, a lost context that does not show the poster or come back, a blank effect, text over it below WCAG contrast, and requests to other origins. Each such story gets a filmstrip, stills over time and scroll in four conditions, in `.pottery/verify/<story>/filmstrip.png` with `filmstrip.json`.
 
@@ -253,7 +258,7 @@ The dashboard and CLI speak English and Korean: the dashboard follows the browse
 | `packages/core` | Token generator, Drift engine, template recommendation, registry build and install. Every entry point calls it, so they give the same verdict |
 | `packages/cli` | The `pottery` command |
 | `packages/dashboard` | The local dashboard and `pottery verify`'s renderer |
-| `design-system` | The default design system: token sources, 100 components (Base UI), 12 page templates, Drift rules, device matrix |
+| `design-system` | The default design system: token sources, 100 components (Base UI), 15 page templates, Drift rules, device matrix |
 | `skills` | The agent skills the CLI ships, with Korean copies, and `evals` for measuring them |
 | `examples/order-table` | An order operations table in Vite + React + Tailwind v4, the first validation case |
 

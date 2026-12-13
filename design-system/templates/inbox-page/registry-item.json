@@ -1,0 +1,35 @@
+{
+  "name": "inbox-page",
+  "title": "Inbox page",
+  "description": "Search incoming messages, filter unread ones, open a message and follow its related work.",
+  "i18n": { "ko": { "description": "받은 메시지를 검색하고 안 읽은 메시지만 골라 본문과 관련 자료를 확인하는 받은편지함" } },
+  "dependencies": ["lucide-react"],
+  "registryDependencies": ["page-shell", "input", "toggle", "button", "avatar", "badge", "stack", "skeleton", "empty", "alert", "card", "utils"],
+  "files": [
+    { "path": "page.tsx", "target": "inbox-page.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "inbox-page/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "inbox-page/parts/types.ts", "type": "registry:component" },
+    { "path": "parts/MessageList.tsx", "target": "inbox-page/parts/MessageList.tsx", "type": "registry:component" },
+    { "path": "parts/MessageDetail.tsx", "target": "inbox-page/parts/MessageDetail.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "inbox-page.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "surface": "app",
+      "question": "Which messages still need my attention, and where can I follow up?",
+      "keywords": ["inbox", "unread messages", "notification center", "mailbox", "받은편지함", "받은 편지함", "메시지함", "알림함", "안 읽은 메시지"],
+      "notFor": [
+        { "when": "requests moving through approval stages", "instead": "queue-page" },
+        { "when": "live conversations and outgoing messages", "instead": "page-shell" }
+      ],
+      "parts": { "MessageList": "required", "MessageDetail": "required" },
+      "context": [
+        { "key": "title", "required": true, "en": "What people call this inbox", "ko": "받은 메시지를 모아 보는 곳의 이름" },
+        { "key": "messages", "required": true, "en": "Visible messages in display order with their read status and any related work", "ko": "표시 순서대로 정리한 메시지와 각 메시지의 읽음 상태, 관련 자료" }
+      ],
+      "sampleTerms": ["east gallery", "sketchbooks", "wall labels", "동관", "스케치북", "전시 도록"]
+    }
+  }
+}

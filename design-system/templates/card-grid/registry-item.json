@@ -1,0 +1,38 @@
+{
+  "name": "card-grid",
+  "title": "Card grid",
+  "description": "A responsive project gallery with search, category filters, favorites and a detail view that returns focus to the card",
+  "i18n": { "ko": { "description": "검색, 분야 필터, 즐겨찾기와 상세 보기를 갖추고 닫으면 원래 카드로 돌아오는 반응형 프로젝트 갤러리" } },
+  "dependencies": ["lucide-react"],
+  "registryDependencies": ["page-shell", "grid", "card", "aspect-ratio", "stack", "input-group", "select", "toggle", "button", "dialog", "alert", "empty", "skeleton", "utils"],
+  "files": [
+    { "path": "page.tsx", "target": "card-grid.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "card-grid/content.ts", "type": "registry:component" },
+    { "path": "parts/GalleryCard.tsx", "target": "card-grid/parts/GalleryCard.tsx", "type": "registry:component" },
+    { "path": "parts/GalleryCover.tsx", "target": "card-grid/parts/GalleryCover.tsx", "type": "registry:component" },
+    { "path": "parts/Cover.tsx", "target": "card-grid/parts/Cover.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "card-grid.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "surface": "app",
+      "question": "Which project do I recognize by its cover and want to open or save?",
+      "keywords": ["card grid", "gallery", "portfolio", "project gallery", "thumbnails", "picture", "photo", "사진으로", "카드 그리드", "갤러리", "포트폴리오", "프로젝트 갤러리", "썸네일"],
+      "notFor": [
+        { "when": "register or attach an image to a form (등록)", "instead": "form-page" },
+        { "when": "comparing records by column", "instead": "list-page" },
+        { "when": "a full page for one record", "instead": "detail-page" },
+        { "when": "a presentation without search or actions", "instead": "page-shell" }
+      ],
+      "parts": { "GalleryCard": "required", "GalleryCover": "required", "Cover": "example" },
+      "context": [
+        { "key": "title", "required": true, "en": "What this collection is called", "ko": "모음의 이름" },
+        { "key": "items", "required": true, "en": "Stable IDs, titles, categories, descriptions and covers in display order", "ko": "표시 순서대로 고유 ID, 제목, 분야, 설명, 표지" },
+        { "key": "favorites", "required": false, "en": "IDs initially marked as favorites", "ko": "처음에 즐겨찾기로 표시할 ID" }
+      ],
+      "sampleTerms": ["Orbit", "Moss", "Forma", "Tide", "Bloom", "Paper magazine", "rebrand", "디자인 위크", "브랜드 리뉴얼", "에디토리얼", "매거진"]
+    }
+  }
+}

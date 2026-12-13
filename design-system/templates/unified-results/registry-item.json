@@ -1,0 +1,35 @@
+{
+  "name": "unified-results",
+  "title": "Unified results",
+  "description": "Search multiple collections with per-type counts, result previews and optional shareable URLs",
+  "i18n": { "ko": { "description": "여러 자료에서 단어를 찾고 유형별 건수와 각 항목의 위치를 확인하는 결과 화면" } },
+  "dependencies": ["lucide-react"],
+  "registryDependencies": ["page-shell", "alert", "button", "empty", "stack", "input-group", "dialog", "utils"],
+  "files": [
+    { "path": "page.tsx", "target": "unified-results.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "unified-results/content.ts", "type": "registry:component" },
+    { "path": "parts/SearchMatches.tsx", "target": "unified-results/parts/SearchMatches.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "unified-results.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "surface": "app",
+      "question": "Where can I find a project, document or task across my workspace?",
+      "keywords": ["unified", "global", "cross-collection", "통합", "통합검색"],
+      "notFor": [
+        { "when": "filtering one collection", "instead": "list-page" },
+        { "when": "browsing projects by cover", "instead": "card-grid" }
+      ],
+      "parts": { "SearchMatches": "required" },
+      "context": [
+        { "key": "title", "required": true, "en": "The search scope", "ko": "검색 범위" },
+        { "key": "placeholder", "required": true, "en": "What people can search for", "ko": "검색할 수 있는 항목" },
+        { "key": "kinds", "required": true, "en": "Type IDs, labels and icons", "ko": "유형 ID, 이름, 아이콘" },
+        { "key": "records", "required": true, "en": "Results with type, ID, title, location and summary", "ko": "유형, ID, 제목, 위치와 요약을 갖춘 결과" }
+      ],
+      "sampleTerms": ["Design week", "Exhibition guide", "Photo selection", "디자인 위크", "전시 안내서", "사진 선별 기준"]
+    }
+  }
+}

@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
+import { PageShell } from "@/components/ui/page-shell";
+import { Stack } from "@/components/ui/stack";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Empty } from "@/components/ui/empty";
+import { Button } from "@/components/ui/button";
+import { sample } from "@/lib/sample";
+import { formatCount } from "@/lib/format";
+import { content as example, type SearchContent, type SearchRecord } from "./content";
+import { SearchMatches } from "./parts/SearchMatches";
+
+export type { SearchContent, SearchRecord, SearchKind } from "./content";
+
+export interface SearchResultsProps {
+  content?: SearchContent;
+  /** Keep these parameters private to the page. Enable only for non-sensitive queries. */
+  syncUrl?: boolean;
+  onOpen?: (record: SearchRecord) => void;
+  status?: "loading" | "error" | "ready";
+  onRetry?: () => void;
+}
+
+function readFilters() {
+  const params = new URLSearchParams(window.location.search);
+  return { q: params.get("q") ?? "", kind: params.get("kind") ?? "" };
+}
+
+export function SearchResultsPage({ content = example, syncUrl = false, onOpen, status = "ready", onRetry }: SearchResultsProps) {
+  const [filters, setFilters] = useState({ q: "", kind: "" });
+  const input = useRef<HTMLInputElement>(null);
+  const { records, kinds } = content;
+  const kind = kinds.some(k => k.id === filters.kind) ? filters.kind : "";
+  useEffect(() => {
+    if (!syncUrl) return;
+    const restore = () => setFilters(readFilters());
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [syncUrl]);
+
+  function update(q: string, id: string) {
+    setFilters({ q, kind: id });
+    if (!syncUrl) return;
+    const url = new URL(window.location.href);
+    for (const [key, value] of [["q", q], ["kind", id]] as const) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    window.history.replaceState(window.history.state, "", url);
+  }
+
+  const terms = filters.q.normalize().toLowerCase().trim().split(/\s+/);
+  const matched = records.filter(r => {
+    const text = [r.title, r.path, r.summary].join(" ").normalize().toLowerCase();
+    return terms.every(word => text.includes(word));
+  });
+  const visible = kind ? matched.filter(r => r.kind === kind) : matched;
+  const options = [{ id: "", label: sample({ en: "All", ko: "전체" }) }, ...kinds];
+  const ready = status === "ready";
+  const count = formatCount(visible.length, { en: { one: "result", other: "results" }, ko: { noun: "검색 결과", counter: "건" } });
+  const reset = () => {
+    update(matched.length ? filters.q : "", "");
+    input.current?.focus();
+  };
+  return (
+    <PageShell className="mx-auto max-w-(--container-lg)" title={content.title} filters={
+      <Stack gap="sm" className="w-full min-w-0">
+        <InputGroup>
+          <InputGroupAddon><Search size={18} aria-hidden /></InputGroupAddon>
+          <InputGroupInput ref={input} type="search" aria-label={content.placeholder} placeholder={content.placeholder}
+            value={filters.q} onChange={e => update(e.target.value, kind)} />
+        </InputGroup>
+        <Stack direction="row" wrap gap="xs" role="group" aria-label={sample({ en: "Result type", ko: "결과 유형" })}>
+          {options.map(option => (
+            <Button key={option.id} size="sm" className="grow basis-1/3 md:grow-0 md:basis-auto" variant={option.id === kind ? "primary" : "ghost"} aria-pressed={option.id === kind} onClick={() => update(filters.q, option.id)}>
+              {option.label}{" "}
+              {ready && <span className="tabular-nums">{option.id ? matched.filter(r => r.kind === option.id).length : matched.length}</span>}
+            </Button>
+          ))}
+        </Stack>
+      </Stack>
+    }>
+      {status === "loading" ? <p role="status">{sample({ en: "Searching…", ko: "검색하고 있어요…" })}</p>
+        : status === "error" ? <Alert tone="danger">
+          <AlertTitle>{sample({ en: "Search is unavailable", ko: "검색 결과를 불러오지 못했어요" })}</AlertTitle>
+          {onRetry && <Button className="mt-xs" variant="secondary" onClick={onRetry}>{sample({ en: "Try again", ko: "다시 시도" })}</Button>}
+        </Alert>
+        : <section>
+          <p role="status" className="text-body-sm font-medium text-fg-subtle">{count}</p>
+          {visible.length ? <SearchMatches records={visible} kinds={kinds} onOpen={onOpen} />
+            : !records.length ? <Empty headingLevel={2} title={sample({ en: "Nothing to search yet", ko: "아직 검색할 자료가 없어요" })} />
+            : <Empty headingLevel={2}
+              title={matched.length ? sample({ en: "No results of this type", ko: "선택한 유형에 해당하는 결과가 없어요" }) : sample({ en: "No matches", ko: "검색 결과가 없어요" })}
+              action={<Button variant="secondary" onClick={reset}>{matched.length ? sample({ en: "Show all types", ko: "모든 유형 보기" }) : sample({ en: "Clear search", ko: "검색 초기화" })}</Button>} />}
+        </section>}
+    </PageShell>
+  );
+}
