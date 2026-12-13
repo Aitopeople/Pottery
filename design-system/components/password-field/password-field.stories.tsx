@@ -49,7 +49,11 @@ function Demo({ initial = "", label, capsLock = false, error, ...props }: DemoPr
 }
 
 /** Empty: the characters will be hidden as they are typed, and the button after the input shows them. */
-export const Default = { render: () => <Demo /> };
+export const Default = {
+  args: { label: password(), revealable: true, disabled: false, autoComplete: "current-password" },
+  argTypes: { autoComplete: { options: ["current-password", "new-password"] } },
+  render: (args: DemoProps) => <Demo {...args} />,
+};
 
 /** A typed password, hidden. */
 export const Filled = { render: () => <Demo initial={ALL} /> };

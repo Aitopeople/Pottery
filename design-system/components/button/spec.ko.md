@@ -23,7 +23,7 @@
 - `default` — 기본 상태 → `Primary`
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
 - `disabled` — `disabled` prop. `data-disabled`가 붙고 불투명도 50%, 포커스할 수 없다
-- `loading` — `disabled`와 `focusableWhenDisabled`를 함께 줘서, 동작이 끝날 때까지 포커스가 버튼에 남는다
+- `loading` — 중복 실행을 막고 포커스를 유지하며 `aria-busy`로 진행 상태를 알린다.
 - hover는 배경을 어둡게 한다(`color.primary-hover` 또는 `color.surface-muted`). 포인터 상호작용이라 스토리가 없다.
 
 ## 모션

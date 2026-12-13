@@ -123,10 +123,10 @@ export function ImportDialog({
         {(trigger?.props as { children?: React.ReactNode } | undefined)
           ?.children ?? l.trigger}
       </DialogTrigger>
-      <DialogContent
-        data-slot="import-dialog"
-      >
-        <ImportFlow {...props} l={l} />
+      <DialogContent>
+        <div data-slot="import-dialog">
+          <ImportFlow {...props} l={l} />
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -263,7 +263,7 @@ function ImportFlow({
         <DialogTitle>{l.title}</DialogTitle>
         <Alert tone={tone} aria-labelledby={`${id}-result`} className="mt-md">
           <AlertTitle id={`${id}-result`}>{title}</AlertTitle>
-          {failed > 0 && (
+          {failed > 0 && downloadFailures && (
             <AlertDescription>{l.failuresDescription}</AlertDescription>
           )}
         </Alert>

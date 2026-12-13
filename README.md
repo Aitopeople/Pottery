@@ -185,9 +185,17 @@ Steps are `click`, `fill` (`label`, `value`), `select` (`label`, `option`), `pre
 
 ### Edit in the dashboard
 
+Choose **Compare light and dark modes** beside the theme switch. Both views share the story, Props and token draft. Try selecting a row or opening a menu independently in either view. See the [light and dark guidelines](design-system/DARK-MODE.md).
+
+In **Components → Button → Primary → Props**, change a value and reset just that field. Fixed comparisons link to an editable story when available. Props edits stay in the preview.
+
+Use **Pick element** to edit JSX in a page. To adjust the gap between a Stat's label and value across the project, use **Components → Stat → Tokens**. Check the related files before applying. For a single layout, first look for a prop such as `gap` on that element.
+
+With `system.package`, the first theme edit creates `pottery/theme.json` and `pottery/theme.css` and imports the stylesheet in your global CSS. Commit all three files. Run `pnpm pottery tokens build` after editing the JSON manually or upgrading the package. With `system.source`, Apply edits the linked design system directly.
+
 Open **Components → Data Table → AllSelected → Tokens**. Change the cell padding and compare the preview with the original. Table shares this cell style. Shared tokens affect every use in the theme. Files change only when you apply the edits.
 
-`pnpm pottery dev` runs it on 127.0.0.1. **Theme** edits tokens with a live preview and writes them to the token source; **Components** and **Pages** render every story and page on desktop widths or real devices, and **Pick element** edits a usage's props in the source; **Drift** shows the findings with the fix to apply; **Changes** shows what the dashboard wrote, with diffs and revert. More: [docs/dashboard.md](docs/dashboard.md).
+`pnpm pottery dev` runs the dashboard on 127.0.0.1. **Theme** previews token edits and saves them to your project or linked design system when you apply them. **Components** and **Pages** render stories and pages at desktop widths or on real devices. **Pick element** edits a usage's props in the source. **Drift** shows findings and suggested fixes. **Changes** lets you inspect and revert dashboard edits. See the [dashboard guide](docs/dashboard.md).
 
 ### Give your agent the skills
 
@@ -230,7 +238,7 @@ Pottery 0.3.0 includes `pottery-variants`, `pottery-extend` and `pottery-flow`. 
 | `pottery verify [targets]` | Render stories and pages under the device matrix and report what breaks (`--changed`) |
 | `pottery dev` | The dashboard on 127.0.0.1:4100 |
 | `pottery skills [list\|add\|update]` | The agent skills that ship with the CLI |
-| `pottery tokens build` | Generate the token JSON, resolver and CSS from the token source (in a design system) |
+| `pottery tokens build` | Rebuild the project theme CSS when using a package. In a design system, generate token JSON, the resolver and CSS. |
 | `pottery registry build` | Build the components and templates into registry files (in a design system) |
 | `pottery maturity [names]` | Check components against the experimental → beta gates (in a design system) |
 

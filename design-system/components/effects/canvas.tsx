@@ -1,10 +1,12 @@
 import * as React from "react";
 import { PauseToggle, pauseLabels, type PauseLabels } from "@/lib/pause-toggle";
 import { cn } from "@/lib/utils";
+import { useThemeImage } from "@/lib/theme-image";
 import { highestTier, mountEffect, type EffectHandle, type MountInfo } from "./runtime/mount";
 import { planTree, readLayers, type LayerNode } from "./runtime/peers";
 
-export type Poster = "tokens" | "still" | { src: string };
+/** Both images must be local. An unavailable dark poster falls back to src, then the token gradient. */
+export type Poster = "tokens" | "still" | { src: string; darkSrc?: string };
 
 // The pause control is the motion base's; the effects runtime re-exports it for pages that import it from here.
 export { PauseToggle, pauseLabels };
@@ -96,7 +98,7 @@ export function EffectCanvas({
         {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
         className="absolute inset-0 overflow-hidden rounded-[inherit]"
       >
-        <PosterLayer poster={poster} nodes={nodes} />
+        <PosterLayer key={typeof poster === "string" ? poster : JSON.stringify([poster.src, poster.darkSrc])} poster={poster} nodes={nodes} />
       </div>
       {showToggle && <PauseToggle pressed={paused} onPressedChange={onPause} labels={labels} className="absolute right-sm bottom-sm" />}
     </div>
@@ -106,8 +108,10 @@ export function EffectCanvas({
 const hidden = "group-data-[state=live]/effect:invisible group-data-[state=still]/effect:invisible group-data-[state=paused]/effect:invisible";
 
 function PosterLayer({ poster, nodes }: { poster: Poster; nodes: LayerNode[] }) {
-  if (typeof poster === "object" && isLocal(poster.src)) {
-    return <img data-slot="effect-poster" src={poster.src} alt="" className={cn("absolute inset-0 size-full object-cover", hidden)} />;
+  const local = typeof poster === "object" && isLocal(poster.src) ? poster : undefined;
+  const source = useThemeImage(local?.src, local?.darkSrc && isLocal(local.darkSrc) ? local.darkSrc : undefined);
+  if (source.src) {
+    return <img key={source.src} data-slot="effect-poster" {...source} alt="" className={cn("absolute inset-0 size-full object-cover", hidden)} />;
   }
   return (
     <div
@@ -125,7 +129,7 @@ function hasPosition(className: string | undefined): boolean {
 
 /** Remote posters are not loaded: nothing on an effect is fetched from another origin. */
 function isLocal(src: string): boolean {
-  return !/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(src) && !/^(?:https?|data|blob):/i.test(src);
+  return !!src && !/^(?:[a-z][a-z0-9+.-]*:|[/\\]{2})/i.test(src.trim().replace(/[\t\n\r]/g, ""));
 }
 
 /** A CSS gradient from the token colors of the layers, bottom layer first: the same colors as the effect. */

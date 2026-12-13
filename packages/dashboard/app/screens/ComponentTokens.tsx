@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CatalogItem, DashboardState, ResolvedToken } from "../api.ts";
-import { componentsUsing, matchesToken, tokenGroups } from "../catalog.ts";
+import { relatedFiles, tokenUsage, matchesToken, tokenGroups } from "../catalog.ts";
 import { Hint } from "../controls.tsx";
 import { ChevronIcon, ResetIcon, SearchIcon } from "../icons.tsx";
 import { useT } from "../i18n.tsx";
@@ -28,11 +28,14 @@ export function ComponentTokens({ state, item, editor }: { state: DashboardState
     if (!editor.changeCount) setOnlyEdits(false);
   }, [editor.changeCount]);
   const filtering = !!query.trim() || onlyEdits;
-  const { slots, groups, missing } = useMemo(() => tokenGroups(item.tokens, source), [item, source]);
-  const users = useMemo(() => {
-    const paths = [...slots, ...[...groups.values()].flat()];
-    return new Map(paths.map(({ path }) => [path, componentsUsing(state.catalog, path).map((c) => c.title)]));
-  }, [slots, groups, state.catalog]);
+  const users = useMemo(() => tokenUsage(state.catalog, tokens), [state.catalog, tokens]);
+  const { slots, groups, missing } = useMemo(() => {
+    // Keep registered rows stable. Follow draft references, retaining an edited
+    // row even if another edit disconnects it from the component.
+    const indirect = source.filter(t => t.namespace !== "component" &&
+      (users(t.path).indirect.includes(item) || Object.hasOwn(edits, t.path)));
+    return tokenGroups([...item.tokens, ...indirect.map(t => t.path)], source);
+  }, [item, source, users, edits]);
   const byPath = useMemo(() => new Map(tokens.map((t) => [t.path, t])), [tokens]);
   const visible = (token: ResolvedToken) =>
     (!onlyEdits || edits[token.path] !== undefined) && matchesToken(token, byPath.get(token.path) ?? token, query);
@@ -40,7 +43,7 @@ export function ComponentTokens({ state, item, editor }: { state: DashboardState
   const visibleGroups = [...groups].map(([key, list]) => [key, list.filter(visible)] as const).filter(([, list]) => list.length);
   const unresolved = onlyEdits ? [] : missing.filter((path) => path.toLowerCase().includes(query.trim().toLowerCase()));
   const count = visibleSlots.length + visibleGroups.reduce((total, [, items]) => total + items.length, 0) + unresolved.length;
-  const commonUsers = new Set(visibleSlots.map((slot) => users.get(slot.path)?.join(", ")));
+  const commonUsers = new Set(visibleSlots.map((slot) => users(slot.path).all.map(c => c.title).join(", ")));
   const sameUsers = commonUsers.size === 1 && visibleSlots.length > 1;
   const easings = source.filter((t) => t.namespace === "ease").map((t) => ({ label: t.path, value: t.light }));
   const row = (token: ResolvedToken) => {
@@ -48,8 +51,13 @@ export function ComponentTokens({ state, item, editor }: { state: DashboardState
     const slot = token.namespace === "component";
     const current = byPath.get(path) ?? token;
     const edit = edits[path];
-    const names = users.get(path) ?? [];
-    const usage = m.affected(names.join(", "));
+    const { direct, indirect, all } = users(path);
+    const names = all.map(c => c.title);
+    const files = edit === undefined ? [] : relatedFiles(state.references, path, all);
+    const usage = [
+      direct.length && m.affected(direct.map(c => c.title).join(", ")),
+      indirect.length && m.indirect(indirect.map(c => c.title).join(", ")),
+    ].filter(Boolean).join(" · ") || m.useCount(0);
     const label = token.description ?? token.name;
     const onEdit = (v: typeof edit | undefined) => setEdit(path, v);
     return (
@@ -61,7 +69,7 @@ export function ComponentTokens({ state, item, editor }: { state: DashboardState
             <ComponentReference token={token} tokens={tokens} label={label} edit={edit} onEdit={onEdit} />
           </div>
         ) : (
-          <AdvancedRow token={token} current={current} title={token.name || path} edit={edit} onEdit={onEdit} usedBy={names.join(", ")} easings={easings} />
+          <AdvancedRow error={editor.fieldError(path)} token={token} current={current} title={token.name || path} edit={edit} onEdit={onEdit} usedBy={names.join(", ")} easings={easings} />
         )}
         <div className="token-meta">
           <code>{path}</code>
@@ -80,6 +88,13 @@ export function ComponentTokens({ state, item, editor }: { state: DashboardState
           )}
         </div>
         {slot && !sameUsers && <p className="token-users">{usage}</p>}
+        {files.length > 0 && (
+          <details className="token-files">
+            <summary>{m.relatedFiles(files.length)}</summary>
+            <p>{m.referencesHint}</p>
+            {files.map(file => <code key={file}>{file}</code>)}
+          </details>
+        )}
         {edit !== undefined && <p className="token-original">{m.savedValue(token.light === token.dark ? token.light : `${token.light} / ${token.dark}`)}</p>}
       </div>
     );
@@ -106,6 +121,7 @@ export function ComponentTokens({ state, item, editor }: { state: DashboardState
       {visibleSlots.length > 0 && (
         <section className="ed-section">
           <h3>{m.tokenSettings}</h3>
+          <p className="ed-note">{m.scopeNote}</p>
           {sameUsers && <p className="token-users">{m.affected([...commonUsers][0] ?? "")}</p>}
           {visibleSlots.map(row)}
         </section>

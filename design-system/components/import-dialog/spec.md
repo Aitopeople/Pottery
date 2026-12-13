@@ -28,7 +28,7 @@ A dialog that adds rows in bulk from a file: download the template, choose the f
 - `unreadable` — the file couldn't be read: a danger alert points to the template (or shows `detail`), and the drop zone is empty again with focus → `Unreadable`
 - `empty-file` — the file had no rows: a danger alert, and the drop zone is empty again → `EmptyFile`
 - `succeeded` — every row imported: a success notice with the count, and focus on Close → `Succeeded`
-- `partial` — some rows failed: a warning with both counts, Download failed rows (focused), Import another file, and Close → `Partial`
+- `partial` — a warning shows both counts. The download instructions and button appear only when `downloadFailures` is provided. People can import another file or close the dialog → `Partial`
 - `all-failed` — no row imported: the same actions with a danger notice → `AllFailed`
 
 ## Accessibility

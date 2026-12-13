@@ -34,6 +34,7 @@
       "statChange"
     ],
     "tokens": [
+      "component.stat.gap",
       "color.success.fg",
       "color.danger.fg",
       "color.fg.default",

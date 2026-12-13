@@ -57,7 +57,8 @@
       "transition-duration.fast",
       "transition-duration.instant",
       "ease.out",
-      "motion.offset-enter"
+      "motion.offset-enter",
+      "color.surface.floating"
     ],
     "client": true
   }

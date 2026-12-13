@@ -4,6 +4,7 @@ An address in three steps: search, pick a result, then type the detail (apartmen
 
 ## Usage
 
+- Editing the query removes the previous results and retry action immediately. A late response cannot replace a newer query or its error message.
 - Use it in a form that needs a postal address: shipping, a business address, a store's location.
 - Pass `onSearch(query)`, which resolves to `{ postcode, address, extra? }[]`. `address` is the line that goes on a label; `extra` helps tell results apart (the lot-number address, a building name, a district). Call the provider through your own server, so its key stays secret.
 - The value is `{ postcode, address, detail }`. `onChange` gets the whole value; on a pick its second argument is the result, with `extra`, if you want to keep it.

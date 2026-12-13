@@ -86,7 +86,10 @@ function Demo({ initial = blank, onSearch = finds, ...props }: { initial?: Addre
 const picked = (): AddressValue => ({ postcode: addresses()[0].postcode, address: addresses()[0].address, detail: "" });
 
 /** Nothing picked yet: a search box and its hint. */
-export const Default = { render: () => <Demo /> };
+export const Default = {
+  args: { label: labels().legend, required: false, disabled: false, invalid: false },
+  render: (args: React.ComponentProps<typeof Demo>) => <Demo {...args} />,
+};
 
 /** Searching shows the matches; ↓ moves from the box into the list. */
 export const Results = {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MaskedValue } from "@/components/ui/masked-value";
@@ -7,6 +7,35 @@ const text = () => document.querySelector('[data-slot="masked-value-text"]')!;
 const message = () => document.querySelector('[data-slot="masked-value-message"]')!;
 
 describe("MaskedValue", () => {
+  it("asks again after changing a revealed value or replacing a record with an equal value", async () => {
+    const user = userEvent.setup();
+    const check = vi.fn(() => true);
+    const view = (value: string, id: string) => <MaskedValue key={id} value={value} masked="••" onReveal={check} />;
+    const { rerender } = render(view("First", "a"));
+    await user.click(screen.getByRole("button", { name: "Show" }));
+    expect(text().textContent).toBe("First");
+    rerender(view("Second", "a"));
+    expect(screen.queryByText("Second")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Show" }));
+    expect(text().textContent).toBe("Second");
+    rerender(view("Second", "b"));
+    expect(screen.queryByText("Second")).toBeNull();
+    expect(check).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores a late grant after switching away and back to the same value", async () => {
+    const user = userEvent.setup();
+    let allow!: (allowed: boolean) => void;
+    const view = (value: string) => <MaskedValue value={value} masked="••" onReveal={() => new Promise<boolean>((resolve) => { allow = resolve; })} />;
+    const { rerender } = render(view("First"));
+    await user.click(screen.getByRole("button", { name: "Show" }));
+    rerender(view("Second"));
+    expect(screen.getByRole("button", { name: "Show" })).toBeTruthy();
+    rerender(view("First"));
+    await act(async () => allow(true));
+    expect(screen.queryByText("First")).toBeNull();
+  });
+
   it("starts hidden: the masked form on screen, the hidden label for screen readers", () => {
     render(<MaskedValue name="Phone number" value="010-2481-5079" masked="010-****-5079" maskedLabel="Hidden, ends in 5079" onReveal={() => true} />);
     expect(screen.getByRole("group", { name: "Phone number" })).toBeTruthy();

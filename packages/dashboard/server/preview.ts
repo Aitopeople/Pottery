@@ -13,7 +13,7 @@ export const PREVIEW_PATH = "/__pottery/preview";
  * `pottery dev` starts, while the dashboard page reloads from disk, so after an update the two can
  * differ until the server restarts. Bump together with PREVIEW_PROTOCOL in app/PreviewFrame.tsx.
  */
-export const PREVIEW_PROTOCOL = 7;
+export const PREVIEW_PROTOCOL = 8;
 const VIRTUAL_ID = "virtual:pottery-preview";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const INSPECT_ID = "virtual:pottery-inspect";
@@ -21,6 +21,7 @@ const RESOLVED_INSPECT_ID = "\0" + INSPECT_ID;
 // Built, this file is dist/server/preview.js; run from source (tests), server/preview.ts.
 const RUNTIME_DIR = [new URL("../../runtime/", import.meta.url), new URL("../runtime/", import.meta.url)].map((u) => fileURLToPath(u)).find((dir) => existsSync(join(dir, "inspect.js")))!;
 const INSPECT_RUNTIME = join(RUNTIME_DIR, "inspect.js");
+const ARGS_ID = "virtual:pottery-args";
 const MOTION_ID = "virtual:pottery-motion";
 const RESOLVED_MOTION_ID = "\0" + MOTION_ID;
 const MOTION_RUNTIME = join(RUNTIME_DIR, "motion.js");
@@ -123,6 +124,7 @@ function runtimeSource(config: ResolvedConfig): string {
 import { createElement, Fragment, Component } from "react";
 import { createRoot } from "react-dom/client";
 import { setupInspect } from "${INSPECT_ID}";
+import { storyControls } from "${ARGS_ID}";
 import { setupMotion } from "${MOTION_ID}";
 import "/${toPosix(config.styles.global)}";
 ${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"}
@@ -161,33 +163,6 @@ window.__POTTERY_TEXT__ = L;
 const inspect = setupInspect(post);
 const motion = setupMotion(window);
 
-/** Describe args the dashboard can edit. Options come from argTypes or from values other stories in the file use. */
-function describeArgs(mod, meta, args) {
-  const seen = {};
-  for (const [key, value] of Object.entries(mod)) {
-    if (key === "default" || !value || typeof value !== "object") continue;
-    for (const [k, v] of Object.entries(value.args || {})) (seen[k] ??= new Set()).add(v);
-  }
-  for (const [k, v] of Object.entries(meta.args || {})) (seen[k] ??= new Set()).add(v);
-  const out = [];
-  const keys = new Set([...Object.keys(args), ...Object.keys(meta.argTypes || {}), ...Object.keys(seen)]);
-  for (const key of keys) {
-    const value = args[key];
-    const declared = meta.argTypes && meta.argTypes[key] && meta.argTypes[key].options;
-    // Lowercase keywords like "primary" or "sm" are choices; sample text like "Save" or "저장" is content
-    // and stays a text field, and so does children.
-    const observed = [...(seen[key] || [])].filter((v) => typeof v === "string");
-    const options = declared || (key !== "children" && observed.every((v) => /^[a-z0-9][a-z0-9-]*$/.test(v)) ? observed : []);
-    const type = typeof value === "boolean" || [...(seen[key] || [])].some((v) => typeof v === "boolean") ? "boolean"
-      : options.length > 1 ? "select"
-      : typeof value === "number" ? "number"
-      : typeof value === "string" || value === undefined ? "text"
-      : "readonly";
-    out.push({ key, type, value: type === "readonly" ? (Array.isArray(value) ? "[" + value.length + " " + L.items + "]" : typeof value) : value ?? null, options: type === "select" ? options : undefined });
-  }
-  return out;
-}
-
 async function render(id, nextOverrides) {
   if (id !== currentId) { overrides = {}; inspect.reset(); }
   if (nextOverrides) overrides = nextOverrides;
@@ -201,13 +176,14 @@ async function render(id, nextOverrides) {
   if (seq !== renderSeq) return;
   const meta = mod.default || {};
   const story = mod[name] || {};
-  const baseArgs = { ...(meta.args || {}), ...(story.args || {}) };
-  const args = { ...baseArgs, ...overrides };
+  const { args, controls } = storyControls(mod, story, overrides);
   const flow = flowOf(story);
   window.__POTTERY_FLOW__ = flow;
   // The story's and its file's tags: \`pottery verify\` runs its immersive checks on stories tagged "immersive".
   window.__POTTERY_TAGS__ = [...new Set([...(meta.tags || []), ...(story.tags || [])])];
-  post({ type: "pottery:story", id, hasRender: !!story.render, args: describeArgs(mod, meta, args), flowSteps: flow ? flow.length : 0 });
+  const editableStory = controls.length ? undefined : Object.keys(mod).find(key =>
+    key !== "default" && mod[key] && typeof mod[key] === "object" && storyControls(mod, mod[key]).controls.length);
+  post({ type: "pottery:story", id, hasRender: !!story.render, editableStory, args: controls, flowSteps: flow ? flow.length : 0 });
   const decorators = [...(story.decorators || []), ...(meta.decorators || []), ...(setup.decorators || (setup.default && setup.default.decorators) || [])];
   // A story without render draws meta.component itself; tag it so inspect mode can edit its args.
   const tagged = { ...args, "data-pottery-src": "story:" + id, "data-pottery-module": file.split("/").pop().split(".stories.")[0] };
@@ -362,12 +338,14 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
     resolveId(id) {
       if (id === VIRTUAL_ID) return RESOLVED_ID;
       if (id === INSPECT_ID) return RESOLVED_INSPECT_ID;
+      if (id === ARGS_ID) return "\0" + ARGS_ID;
       if (id === MOTION_ID) return RESOLVED_MOTION_ID;
       return undefined;
     },
     load(id) {
       if (id === RESOLVED_ID) return runtimeSource(config);
       if (id === RESOLVED_INSPECT_ID) return readFileSync(INSPECT_RUNTIME, "utf8");
+      if (id === "\0" + ARGS_ID) return readFileSync(join(RUNTIME_DIR, "args.js"), "utf8");
       if (id === RESOLVED_MOTION_ID) return readFileSync(MOTION_RUNTIME, "utf8");
       return undefined;
     },

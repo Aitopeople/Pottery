@@ -11,7 +11,7 @@ Turns a single setting on or off, and the change applies immediately.
 
 ## Variants
 
-None. There is one size: a 36 × 20px track with a 16px thumb.
+`size` selects sm, md or lg. At md the track fits two widths of `component.switch.thumb-size` plus padding.
 
 ## States
 
@@ -31,7 +31,7 @@ None. There is one size: a 36 × 20px track with a 16px thumb.
 
 ## Spacing
 
-- The track is 20px high and 36px wide, `radius.max`, with `spacing.3xs` of padding around the 16px thumb (`shadow.sm`). Transparent borders above and below the track extend the target to at least `spacing.lg` high. The thumb moves 16px to the right in LTR and to the left in RTL when checked.
+- The default track is 20px high and 36px wide, `radius.max`, with `spacing.3xs` of padding around the 16px thumb (`shadow.sm`). Transparent borders above and below the track extend the target to at least `spacing.lg` high. The thumb moves 16px to the right in LTR and to the left in RTL when checked.
 
 ```pottery-rules
 {

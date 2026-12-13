@@ -1,4 +1,4 @@
-import { Stat, StatGroup } from "@/components/ui/stat";
+import { Stat, StatGroup, type StatProps } from "@/components/ui/stat";
 import { sample } from "@/lib/sample";
 
 export default { title: "Data display/Stat", component: Stat };
@@ -10,9 +10,11 @@ const thisMonth = () => sample({ en: "This month", ko: "이번 달" });
 /** A strip for this month: money up, a rate down (good), a count unchanged, one value missing. */
 export const Default = {
   tags: ["reflow"],
-  render: () => (
+  args: { label: sample({ en: "Budget", ko: "예산" }), value: 48200000, previous: 44600000, format: "currency", goodWhen: "up" },
+  argTypes: { format: { options: ["currency", "compact", "number", "percent"] }, goodWhen: { options: ["up", "down", "neutral"] } },
+  render: (args: StatProps) => (
     <StatGroup label={thisMonth()}>
-      <Stat label={sample({ en: "Budget", ko: "예산" })} value={48200000} format="currency" previous={44600000} labels={labels()} />
+      <Stat {...args} labels={labels()} />
       <Stat label={sample({ en: "Error rate", ko: "오류율" })} value={2.4} format="percent" previous={2.9} goodWhen="down" hint={sample({ en: "All requests", ko: "전체 요청 기준" })} labels={labels()} />
       <Stat label={sample({ en: "Active users", ko: "활성 사용자" })} value={1204} previous={1204} labels={labels()} />
       <Stat label={sample({ en: "Visitors", ko: "방문자" })} value={null} previous={18240} labels={labels()} />

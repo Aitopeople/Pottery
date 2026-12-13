@@ -1,6 +1,7 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { type DashboardState, type Edits, type ResolvedToken, type SeedsPatch } from "../api.ts";
-import { componentsUsing } from "../catalog.ts";
+import { controlReference, dimensionLimits } from "../../server/dimensions.ts";
+import { tokenUsage } from "../catalog.ts";
 import { DensityGlyph, ReplayIcon, ResetIcon, ShapeGlyph } from "../icons.tsx";
 import { COMMON_EASINGS, MOTION_NAMESPACES, normalizeBezier, parseBezier, parseDuration } from "../motion.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
@@ -18,16 +19,19 @@ const px = (v: string) => {
 
 // --- Controls ---------------------------------------------------------------------------------
 
-function Row({ label, hint, children, changed }: { label: string; hint?: string; children: ReactNode; changed?: boolean }) {
+function Row({ label, hint, children, changed, feedback }: { feedback?: ReactNode; label: string; hint?: string; children: ReactNode; changed?: boolean }) {
   return (
-    <div className={`prop-row${changed ? " changed" : ""}`}>
-      <Hint content={hint && <span className="tooltip-text">{hint}</span>} side="right">
-        <span className="prop-label" tabIndex={hint ? 0 : undefined}>
-          {label}
-        </span>
-      </Hint>
-      <div className="prop-control">{children}</div>
-    </div>
+    <>
+      <div className={`prop-row${changed ? " changed" : ""}`}>
+        <Hint content={hint && <span className="tooltip-text">{hint}</span>} side="right">
+          <span className="prop-label" tabIndex={hint ? 0 : undefined}>
+            {label}
+          </span>
+        </Hint>
+        <div className="prop-control">{children}</div>
+      </div>
+      {feedback}
+    </>
   );
 }
 
@@ -190,18 +194,30 @@ function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; see
 export function ComponentReference({ token: t, tokens, edit, label, onEdit }: {
   token: ResolvedToken; tokens: ResolvedToken[]; edit: Value; label: string; onEdit: (value: Value) => void;
 }) {
-  const ref = typeof (edit ?? t.ref) === "string" ? String(edit ?? t.ref) : "";
+  const m = useT().components;
+  const current = tokens.find(o => o.path === t.path) ?? t;
+  const ref = typeof (edit ?? current.ref) === "string" ? String(edit ?? current.ref) : "";
   const targetPath = /^\{([^}]+)\}$/.exec(ref)?.[1] ?? "";
-  const ns = targetPath.split(".")[0] || (t.name.includes("radius") ? "radius" : "spacing");
+  const [min, max] = dimensionLimits(t.path);
+  if (!targetPath && max !== undefined && px(ref) !== undefined) {
+    return <NumberInput label={label} unit="px" min={min} max={max} value={px(ref)!}
+      onChange={(n) => onEdit(`${n}px` === t.light ? undefined : `${n}px`)} />;
+  }
+  const ns = t.name.includes("radius") ? "radius" : "spacing";
   const options = tokens
-    .filter((o) => o.namespace === ns && !o.name.startsWith("control"))
-    .map((o) => ({ label: `${o.name} — ${o.light}`, value: `{${o.path}}` }));
+    .filter(o => o.namespace === ns && o.name.startsWith("control-") === controlReference(t.path))
+    .map(o => ({ label: `${o.name} — ${o.light}`, value: `{${o.path}}` }));
+  if (t.path === "component.table-cell.padding-y") {
+    const x = tokens.find(o => o.path === "component.table-cell.padding");
+    if (x) options.unshift({ label: `${m.followPadding} · ${x.light}`, value: `{${x.path}}` });
+  }
+  if (ref && !options.some(o => o.value === ref)) options.unshift({ label: ref, value: ref });
   return <Select label={label} value={ref} options={options} onChange={(v) => onEdit(v === t.ref ? undefined : v)} />;
 }
 
 function ComponentsTab({ state, tokens, edits, setEdit }: { state: DashboardState; tokens: ResolvedToken[]; edits: Edits; setEdit: (path: string, v: Value) => void }) {
   const m = useT().theme;
-  const componentTokens = tokens.filter((t) => t.namespace === "component");
+  const componentTokens = state.tokens.semantic.filter((t) => t.namespace === "component");
   const groups = new Map<string, ResolvedToken[]>();
   for (const t of componentTokens) {
     const item = [...state.catalog].sort((a, b) => b.name.length - a.name.length).find((c) => t.slot === c.name || t.slot?.startsWith(`${c.name}-`));
@@ -311,8 +327,11 @@ function EasingField({ label, value, saved, presets, onEdit }: { label: string; 
   );
 }
 
-export function AdvancedRow({ token, current, edit, onEdit, usedBy, easings, title }: { title?: string; token: ResolvedToken; current: ResolvedToken; edit: Value; onEdit: (v: Value) => void; usedBy: string; easings: { label: string; value: string }[] }) {
+export function AdvancedRow({ error, token, current, edit, onEdit, usedBy, easings, title }: { error?: string; title?: string; token: ResolvedToken; current: ResolvedToken; edit: Value; onEdit: (v: Value) => void; usedBy: string; easings: { label: string; value: string }[] }) {
   const m = useT().theme;
+  const id = useId();
+  const errorId = error ? id : undefined;
+  const feedback = error && <span className="field-error" id={id}>{error}</span>;
   // `token` is the source value (edits compare against it); `current` follows seed edits.
   const light = edit && typeof edit === "object" ? edit.light : typeof edit === "string" ? edit : current.light;
   const dark = edit && typeof edit === "object" ? edit.dark : typeof edit === "string" ? edit : current.dark;
@@ -321,22 +340,22 @@ export function AdvancedRow({ token, current, edit, onEdit, usedBy, easings, tit
   const ms = token.type === "duration" ? parseDuration(light) : undefined;
   if (ms !== undefined) {
     return (
-      <Row label={label} changed={edit !== undefined} hint={hint}>
-        <NumberInput unit="ms" label={label} value={ms} min={0} max={5000} step={10} onChange={(v) => onEdit(`${v}ms` === token.light ? undefined : `${v}ms`)} />
+      <Row label={label} changed={edit !== undefined} hint={hint} feedback={feedback}>
+        <NumberInput errorId={errorId} unit="ms" label={label} value={ms} min={0} max={5000} step={10} onChange={(v) => onEdit(`${v}ms` === token.light ? undefined : `${v}ms`)} />
       </Row>
     );
   }
   if (token.type === "cubicBezier") {
     return (
-      <Row label={label} changed={edit !== undefined} hint={hint}>
+      <Row label={label} changed={edit !== undefined} hint={hint} feedback={feedback}>
         <EasingField label={label} value={light} saved={token.light} presets={easings} onEdit={onEdit} />
       </Row>
     );
   }
   if (token.type === "number" && Number.isFinite(Number(light))) {
     return (
-      <Row label={label} changed={edit !== undefined} hint={hint}>
-        <NumberInput
+      <Row label={label} changed={edit !== undefined} hint={hint} feedback={feedback}>
+        <NumberInput errorId={errorId}
           label={label}
           value={Number(light)}
           min={0}
@@ -355,26 +374,36 @@ export function AdvancedRow({ token, current, edit, onEdit, usedBy, easings, tit
       onEdit(next.light === token.light && next.dark === token.dark ? undefined : next);
     };
     return (
-      <Row label={label} changed={edit !== undefined} hint={hint}>
-        <ColorField label={m.lightOf(label)} value={light} onChange={(v) => setMode("light", v)} />
-        <ColorField label={m.darkOf(label)} value={dark} onChange={(v) => setMode("dark", v)} />
+      <Row label={label} changed={edit !== undefined} hint={hint} feedback={feedback}>
+        <ColorField errorId={errorId} label={m.lightOf(label)} value={light} onChange={(v) => setMode("light", v)} />
+        <ColorField errorId={errorId} label={m.darkOf(label)} value={dark} onChange={(v) => setMode("dark", v)} />
       </Row>
     );
   }
+  if (token.type === "fontWeight" && Number.isFinite(Number(light))) {
+    return (
+      <Row label={label} changed={edit !== undefined} hint={hint} feedback={feedback}>
+        <NumberInput errorId={errorId} label={label} min={1} max={1000} step={100} value={Number(light)}
+          onChange={(v) => onEdit(String(v) === token.light ? undefined : String(v))} />
+      </Row>
+    );
+  }
+  const [min, max] = dimensionLimits(token.path);
   const n = px(light);
   return (
-    <Row label={label} changed={edit !== undefined} hint={hint}>
+    <Row label={label} changed={edit !== undefined} hint={hint} feedback={feedback}>
       {n !== undefined ? (
-        <NumberInput unit="px" label={label} value={n} onChange={(v) => onEdit(`${v}px` === token.light ? undefined : `${v}px`)} />
+        <NumberInput errorId={errorId} unit="px" min={min} max={max} label={label} value={n} onChange={(v) => onEdit(`${v}px` === token.light ? undefined : `${v}px`)} />
       ) : (
-        <input className="pill-input wide" value={light} spellCheck={false} aria-label={label} onChange={(e) => onEdit(e.target.value === token.light ? undefined : e.target.value)} />
+        <input aria-invalid={errorId ? true : undefined} aria-describedby={errorId} className="pill-input wide" value={light} spellCheck={false} aria-label={label} onChange={(e) => onEdit(e.target.value === token.light ? undefined : e.target.value)} />
       )}
     </Row>
   );
 }
 
-function AdvancedTab({ state, tokens, edits, setEdit, onReplay }: { state: DashboardState; tokens: ResolvedToken[]; edits: Edits; setEdit: (path: string, v: Value) => void; onReplay: () => void }) {
+function AdvancedTab({ state, tokens, edits, setEdit, onReplay, fieldError }: { fieldError: (path: string) => string | undefined; state: DashboardState; tokens: ResolvedToken[]; edits: Edits; setEdit: (path: string, v: Value) => void; onReplay: () => void }) {
   const m = useT().theme;
+  const users = useMemo(() => tokenUsage(state.catalog, tokens), [state.catalog, tokens]);
   const groupLabels = colorGroupLabel(m);
   const nsLabel = (n: string) => (m.namespaces as Record<string, string | undefined>)[n];
   const motionLabel = (n: string) => (m.motionGroups as Record<string, string | undefined>)[n] ?? n;
@@ -421,10 +450,11 @@ function AdvancedTab({ state, tokens, edits, setEdit, onReplay }: { state: Dashb
             <AdvancedRow
               key={t.path}
               token={state.tokens.semantic.find((s) => s.path === t.path) ?? t}
+              error={fieldError(t.path)}
               current={t}
               edit={edits[t.path]}
               onEdit={(v) => setEdit(t.path, v)}
-              usedBy={componentsUsing(state.catalog, t.path).map((c) => c.title).join(", ")}
+              usedBy={users(t.path).all.map((c) => c.title).join(", ")}
               easings={easings}
             />
           ))}
@@ -483,7 +513,7 @@ export function ThemeScreen(props: TokenEditorProps) {
         <div className="editor-body" inert={editor.busy}>
           {tab === "base" && <BaseTab state={state} seeds={seeds} patch={patch} setPatch={setPatch} />}
           {tab === "components" && <ComponentsTab state={state} tokens={tokens} edits={edits} setEdit={setEdit} />}
-          {tab === "advanced" && <AdvancedTab state={state} tokens={tokens} edits={edits} setEdit={setEdit} onReplay={() => setReplay((n) => n + 1)} />}
+          {tab === "advanced" && <AdvancedTab fieldError={editor.fieldError} state={state} tokens={tokens} edits={edits} setEdit={setEdit} onReplay={() => setReplay((n) => n + 1)} />}
         </div>
 
         <TokenFooter editor={editor} />

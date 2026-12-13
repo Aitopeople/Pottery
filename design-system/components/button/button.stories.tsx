@@ -4,7 +4,7 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Actions/Button",
   component: Button,
-  args: { children: sample({ en: "Save", ko: "저장" }) },
+  args: { size: "md", variant: "primary", disabled: false, loading: false, children: sample({ en: "Save", ko: "저장" }) },
   argTypes: {
     variant: { options: ["primary", "secondary", "ghost", "danger"] },
     size: { options: ["sm", "md", "lg"] },
@@ -48,4 +48,4 @@ export const IconOnly = {
   ),
 };
 export const FocusVisible = { args: { autoFocus: true } };
-export const Loading = { args: { disabled: true, focusableWhenDisabled: true, children: sample({ en: "Saving…", ko: "저장 중…" }) } };
+export const Loading = { args: { loading: true, children: sample({ en: "Saving…", ko: "저장 중…" }) } };

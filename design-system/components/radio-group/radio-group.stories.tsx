@@ -9,8 +9,10 @@ export default {
 };
 
 export const Default = {
-  render: () => (
-    <RadioGroup defaultValue="system" aria-label={sample({ en: "Theme", ko: "테마" })}>
+  args: { defaultValue: "system", disabled: false },
+  argTypes: { defaultValue: { options: ["system", "light", "dark"] } },
+  render: (args: import("react").ComponentProps<typeof RadioGroup>) => (
+    <RadioGroup {...args} aria-label={sample({ en: "Theme", ko: "테마" })}>
       <RadioGroupItem value="system">{sample({ en: "System default", ko: "시스템 설정" })}</RadioGroupItem>
       <RadioGroupItem value="light">{sample({ en: "Light", ko: "라이트" })}</RadioGroupItem>
       <RadioGroupItem value="dark">{sample({ en: "Dark", ko: "다크" })}</RadioGroupItem>

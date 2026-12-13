@@ -43,13 +43,13 @@
       "spacing.md",
       "spacing.2xs",
       "spacing.sm",
-      "color.surface.default",
       "color.fg.default",
       "color.fg.subtle",
       "shadow.sm",
       "text.heading-sm",
       "text.body-sm",
-      "font-weight.semibold"
+      "font-weight.semibold",
+      "color.surface.raised"
     ]
   }
 }

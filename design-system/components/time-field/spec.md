@@ -1,6 +1,6 @@
 # Time Field
 
-A time input with a part for the hour, the minute and, on a 12-hour clock, AM/PM, each typed or stepped from the keyboard.
+A time input with separate parts for the hour, minute and, on a 12-hour clock, AM/PM. Type into each part or choose values with the clock button.
 
 ## Usage
 
@@ -18,6 +18,7 @@ A time input with a part for the hour, the minute and, on a 12-hour clock, AM/PM
 
 ## States
 
+- `picker-open` — the clock button opens one Select per part, in reading order. Changes apply immediately. Choose Empty to clear a part. Done closes the picker and returns focus to the clock → `PickerOpen`
 - `default` — every part empty, showing `––` in `color.fg.subtle` → `Default`
 - `selected` — a time is set and shown in `color.fg.default` → `WithValue`
 - `focus-visible` — the box has the focus ring and the focused part is `color.primary.subtle` → `FocusVisible`
@@ -27,6 +28,7 @@ A time input with a part for the hour, the minute and, on a 12-hour clock, AM/PM
 
 ## Accessibility
 
+- The clock button follows the last part in the tab order. The picker uses the same labels and minute step as the keyboard controls. Override its button names with `labels.choose` and `labels.done`.
 - Role: the field is a `group` with a `spinbutton` per part, each with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext` ("9", "05", "PM"; "Empty" for an empty part). The colon is hidden from screen readers.
 - Keyboard: each part is one Tab stop. Digits type into the focused part and move to the next once no other digit could follow ("9" for an hour on a 12-hour clock; "1" waits for "12"); a two-digit number that does not fit starts again from its last digit. `ArrowUp`/`ArrowDown` step the part and wrap round (the minute by `minuteStep`); `Home`/`End` go to its first and last value. On AM/PM, `ArrowUp`/`ArrowDown` switch it and `A` or `P` set it, by the key's position (`event.code`), so they work with a Korean layout on. `Backspace` or `Delete` clears a part, and `Backspace` on an empty part goes back one; `ArrowLeft`/`ArrowRight` move between parts.
 - Focus: `color.focus` outline, 2px, inset by 1px, around the box while any part has focus (`:focus-within`), and the focused part in `color.primary.subtle`. `autoFocus` focuses the first part.
@@ -36,7 +38,7 @@ A time input with a part for the hour, the minute and, on a 12-hour clock, AM/PM
 
 ## Spacing
 
-- Box: height `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`, `spacing.3xs` between parts.
+- Box: minimum height `spacing.control-md`, leading padding `spacing.sm`, trailing padding `spacing.3xs` beside the clock, radius `radius.md`, `spacing.3xs` between parts.
 - Part: at least 24px square (WCAG 2.5.8 target size, for touch), `spacing.3xs` horizontal padding and `radius.sm`, so the focused part's tint clears its digits; digits are tabular, so a part keeps its width as it changes.
 
 ```pottery-rules

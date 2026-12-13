@@ -21,6 +21,9 @@ function Labelled(Story: React.ComponentType) {
 export default {
   title: "Forms/Input OTP",
   component: InputOTP,
+  argTypes: {
+    length: { control: { type: "number", min: 1, max: 8 } },
+  },
   args: {
     length: 6,
     id: "otp-code",

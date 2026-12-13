@@ -4,8 +4,14 @@ import { sample } from "@/lib/sample";
 export default { title: "Navigation/Tabs", component: Tabs };
 
 export const Default = {
-  render: () => (
-    <Tabs defaultValue="info" className="max-w-[32rem]">
+  args: { orientation: "horizontal", size: "md", variant: "line" },
+  argTypes: {
+    orientation: { options: ["horizontal", "vertical"] },
+    size: { options: ["sm", "md", "lg"] },
+    variant: { options: ["line", "pill"] },
+  },
+  render: (args: import("react").ComponentProps<typeof Tabs>) => (
+    <Tabs {...args} defaultValue="info" className="max-w-[32rem]">
       <TabsList>
         <TabsTab value="info">{sample({ en: "Profile", ko: "프로필" })}</TabsTab>
         <TabsTab value="notifications">{sample({ en: "Notifications", ko: "알림" })}</TabsTab>

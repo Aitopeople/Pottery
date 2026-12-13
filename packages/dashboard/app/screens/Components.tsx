@@ -3,7 +3,7 @@ import type { StoryArg, StoryInfo } from "../api.ts";
 import { catalogFor, groupStories, reviewPending } from "../catalog.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { NumberInput, Select, Switch } from "../controls.tsx";
-import { ChevronIcon } from "../icons.tsx";
+import { ChevronIcon, ResetIcon } from "../icons.tsx";
 import { useT } from "../i18n.tsx";
 import { idFromHash, useInspect, usePreviewLink } from "../useInspect.ts";
 import { ComponentTokens } from "./ComponentTokens.tsx";
@@ -23,7 +23,7 @@ function ArgControl({ arg, onChange }: { arg: StoryArg; onChange: (value: unknow
     case "select":
       return <Select value={String(arg.value ?? "")} onChange={onChange} label={arg.key} placeholder={t.components.defaultValue} options={arg.options!.map((o) => ({ label: o, value: o }))} />;
     case "number":
-      return <NumberInput value={Number(arg.value ?? 0)} onChange={onChange} label={arg.key} />;
+      return <NumberInput min={arg.min} max={arg.max} step={arg.step} value={Number(arg.value ?? 0)} onChange={onChange} label={arg.key} />;
     case "text":
       return <input className="pill-input wide" value={String(arg.value ?? "")} onChange={(e) => onChange(e.target.value)} aria-label={arg.key} />;
     default:
@@ -78,6 +78,14 @@ export function ComponentsScreen(props: TokenEditorProps) {
   const item = entry ? catalogFor(state.catalog, entry.title) : undefined;
   const installed = item ? state.components.find((c) => c.name === item.name) : undefined;
   const editable = info?.args.filter((a) => a.type !== "readonly") ?? [];
+
+  const alternative = examples.find(s => s.name === info?.editableStory);
+  const changeArg = (arg: StoryArg, value: unknown) => setArgs((prev) => {
+    const next = { ...prev };
+    if (value === arg.initial || (arg.type === "select" && value === String(arg.initial))) delete next[arg.key];
+    else next[arg.key] = value;
+    return next;
+  });
 
   const select = (id: string, nextTab = tab) => {
     if (editor.changeCount && !group?.stories.some((s) => s.id === id)) {
@@ -176,6 +184,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
 
             {tab === "props" && (
               <section className="ed-section">
+                {editable.length > 0 && <p className="ed-note">{t.components.previewOnly}</p>}
                 {info?.flowSteps ? <p className="ed-note">{t.components.flowNote(info.flowSteps)}</p> : null}
                 {editable.length === 0 ? (
                   <p className="ed-note">
@@ -184,19 +193,33 @@ export function ComponentsScreen(props: TokenEditorProps) {
                       : info?.hasRender
                         ? t.components.noPropsComposed
                         : t.components.noProps}
+                    {alternative && alternative.id !== story && (
+                      <>{" "}<button className="link" onClick={() => {
+                        select(alternative.id);
+                        editor.panel.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+                      }}>{t.components.editExample(alternative.name)}</button></>
+                    )}
                   </p>
                 ) : (
                   editable.map((arg) => (
-                    <div key={arg.key} className="prop-row">
+                    <div key={arg.key} className={Object.hasOwn(args, arg.key) ? "prop-row changed" : "prop-row"}>
                       <span className="prop-label mono">{arg.key}</span>
                       <div className="prop-control">
-                        <ArgControl arg={arg} onChange={(v) => setArgs((prev) => ({ ...prev, [arg.key]: v }))} />
+                        <ArgControl arg={{ ...arg, value: Object.hasOwn(args, arg.key) ? args[arg.key] : arg.initial }} onChange={(v) => changeArg(arg, v)} />
                       </div>
+                      {Object.hasOwn(args, arg.key) && <div className="arg-original">
+                        <span>{t.components.storyValue(String(arg.initial ?? t.components.defaultValue))}</span>
+                        <button type="button" className="icon-button" aria-label={t.components.tokenReset(arg.key)} onClick={(event) => {
+                          const field = event.currentTarget.closest(".prop-row")?.querySelector(".prop-control");
+                          (field?.querySelector<HTMLInputElement>("input:not([aria-hidden])") ?? field?.querySelector("button"))?.focus();
+                          changeArg(arg, arg.initial);
+                        }}><ResetIcon /></button>
+                      </div>}
                     </div>
                   ))
                 )}
                 {Object.keys(args).length > 0 && (
-                  <button className="link" onClick={() => setArgs({})}>
+                  <button className="link" onClick={() => { editor.panel.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus(); setArgs({}); }}>
                     {t.components.resetArgs}
                   </button>
                 )}

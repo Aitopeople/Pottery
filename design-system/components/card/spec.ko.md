@@ -31,7 +31,7 @@
 - 패딩은 `spacing.lg`, 헤더·본문·푸터 사이는 `spacing.md`.
 - `CardHeader` 안의 제목과 설명 사이는 `spacing.2xs`.
 - `CardFooter` 안의 작업 버튼 사이는 `spacing.sm`.
-- 모서리 `radius.lg`, 테두리 `color.line.default`, 표면 `color.surface.default`에 그림자 `shadow.sm`.
+- 모서리 `radius.lg`, 테두리 `color.line.default`, 표면 `color.surface.raised`에 그림자 `shadow.sm`.
 
 ```pottery-rules
 {

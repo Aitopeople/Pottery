@@ -6,7 +6,7 @@ import { libModules, type ComponentSource, type RegistryEffectEntry, type Regist
 import { exportedNames, normalizeEffectMeta, normalizeRecipeMeta, readCatalogItemSources, type CatalogItemKind, type EffectMeta, type RecipeMeta } from "../effects/source.js";
 import { readLock, type Lockfile } from "../registry/lock.js";
 import { generateTokens } from "../tokens/generate.js";
-import { readTokenSource } from "../tokens/source.js";
+import { readProjectTokens } from "../tokens/project.js";
 import type { ResolvedToken, TokenSet } from "../tokens/types.js";
 import { readJson } from "../util.js";
 import { normalizeTemplateMeta, readTemplateSources, templateTranslations, type TemplateMeta, type TemplateTranslations } from "../templates/source.js";
@@ -248,7 +248,7 @@ function registryTemplates(systemDir: string, registryDir: string): RegistryTemp
 }
 
 /** Tokens, components, page templates, effects and recipes to search. `specs: false` skips reading spec files (info lists components without them). */
-export function loadCatalog(context: PotteryContext, tokens: TokenSet = generateTokens(readTokenSource(context.systemDir)), options: { specs?: boolean } = {}): FindCatalog {
+export function loadCatalog(context: PotteryContext, tokens: TokenSet = generateTokens(readProjectTokens(context.systemDir, context.config)), options: { specs?: boolean } = {}): FindCatalog {
   const installed = new Set(Object.keys(context.lock?.components ?? {}));
   const components = registryItems(context.systemDir, context.registryDir).map((item) => ({
     name: item.name,

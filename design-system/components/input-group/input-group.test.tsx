@@ -51,7 +51,9 @@ describe("InputGroup states", () => {
     const frame = () => container.querySelector('[data-slot="input-group"]') as HTMLElement;
     expect(screen.getByRole("textbox").hasAttribute("data-disabled")).toBe(true);
     expect(frame().className).toContain("has-data-disabled:bg-surface-muted");
-    expect(screen.getByText("kg").className).toContain("group-has-data-disabled/input-group:text-fg-disabled");
+    const unit = screen.getByText("kg");
+    expect(unit.className).toContain("text-fg-subtle");
+    expect(unit.className).not.toContain("text-fg-disabled");
     rerender(
       <Field invalid>
         <InputGroup>

@@ -2,11 +2,33 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
-## 0.5.0 — Unreleased
+## 0.5.1 — Unreleased
+
+**Light and dark modes**
+
+- Compare a story in both modes with shared Props and token edits. Toggle comparison off to restore the previous preview mode.
+- Separate cards and floating panels from the page, adjust shadows and status colors by mode, and keep selected rows and read-only fields identifiable without color.
+- Check more foreground and background pairs before applying a theme. Temper vivid colors in dark palette steps and adapt chart series, chart tooltips and effect colors to the active mode.
+- Optionally set `darkSrc` on card grid images and local effect posters. The default image remains available as a fallback.
 
 **Dashboard**
 
+- Save package-based themes to the project. Review the files before applying and revert an edit from Changes. Rebuild the stylesheet after an upgrade with `pnpm pottery tokens build`.
+- Adjust Stat, Description List and Timeline spacing independently. Inspect related project files and try editable examples across all 14 experimental UI components used by the templates.
+- Check contrast after compositing translucent foreground colors. Treat a translucent backdrop as unverified.
+
+**Components and search**
+
+- Reset disclosure and verification state on record changes. Support touch time entry, prevent stale address results, and skip hidden or disabled controls when following a form error.
+- Restore dialog spacing and scrolling, match import recovery actions to available downloads, respect one-column lists, and enforce the queue's search limit.
+- Recognize Korean phrases for specialized inputs, metrics and table spacing in `pottery find`.
+
+**Story controls**
+
 - Edit component styles and shared tokens beside a live story. Search by value or token, compare with the original and inspect affected components before applying. Keep drafts when the source changes on disk.
+- Limit story controls to supported inputs. Restore a single prop or all story values. Open an editable example from a fixed comparison.
+- Trace indirect token references in the draft. Preview and Apply now validate dimensions, control sizes, weights and other token values before writing files.
+- Adjust table density and overflow, form controls, badges, dialogs, tabs and calendars in their examples. Table cells follow the existing padding token until vertical padding is set separately.
 - Distinguish the clay-colored dashboard controls from the project's preview. Cache the React runtime separately.
 
 **List examples and generation**

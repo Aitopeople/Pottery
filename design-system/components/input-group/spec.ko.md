@@ -19,7 +19,7 @@
 
 - `default` — 기본 상태. 그룹 전체에 `color.line.strong` 테두리 → `Default`
 - `focus-visible` — 입력에 포커스가 있는 동안 그룹 전체에 링이 둘린다 → `FocusVisible`
-- `disabled` — InputGroupInput의 `disabled`. 틀이 `color.surface.muted`에 금지 커서가 되고, 입력과 애드온 글자가 `color.fg.disabled`가 된다 → `Disabled`
+- `disabled` — InputGroupInput의 `disabled`. 틀이 `color.surface.muted`에 금지 커서가 되고, 입력값은 `color.fg.disabled`로 바뀐다. 단위는 계속 읽을 수 있도록 `color.fg.subtle`을 유지한다 → `Disabled`
 - `invalid` — 입력이 invalid다(invalid인 Field 안이거나 `aria-invalid`). 틀 테두리가 `color.danger.fg`가 된다 → `Invalid`
 - hover 스타일은 없다.
 

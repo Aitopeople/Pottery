@@ -106,6 +106,31 @@ function reducedMotionRules(set: TokenSet, important = false): string[] {
   ];
 }
 
+/** Package consumers load this small delta after the package theme. Keep slot references live. */
+export function renderProjectCss(base: TokenSet, set: TokenSet): string {
+  const original = new Map(base.semantic.map(t => [t.path, t]));
+  const primitives = new Map(base.primitives.map(t => [t.path, t.value]));
+  const changed = set.semantic.filter(t => {
+    const old = original.get(t.path);
+    if (!old) return true;
+    if (t.slot) return componentTokenValue(t, set) !== componentTokenValue(old, base);
+    return tokenCssValue(t) !== tokenCssValue(old) || t.lineHeight !== old.lineHeight || t.reducedMotion !== old.reducedMotion;
+  });
+  const theme = changed.filter(t => !t.slot).flatMap(t => [
+    `  ${t.cssVar}: ${tokenCssValue(t)};`,
+    ...(t.lineHeight ? [`  ${t.cssVar}--line-height: ${t.lineHeight};`] : []),
+  ]);
+  const root = set.primitives.filter(t => primitives.get(t.path) !== t.value).map(t => `  ${t.cssVar}: ${t.value};`);
+  const slots = new Set(changed.map(t => t.slot).filter(Boolean));
+  return [
+    ...(theme.length ? ["@theme static {", ...theme, "}"] : []),
+    ...(root.length ? [":root {", ...root, "}"] : []),
+    ...reducedMotionRules({ ...set, semantic: changed }),
+    ...componentRules(set).filter(line => [...slots].some(slot => line.startsWith(`[data-slot="${slot}"]`))),
+    "",
+  ].join("\n");
+}
+
 /** Stylesheet for the live preview: every token, marked important so it wins over the built CSS. */
 export function previewCss(set: TokenSet): string {
   const root: string[] = [];

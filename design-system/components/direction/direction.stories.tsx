@@ -5,8 +5,10 @@ import { sample } from "@/lib/sample";
 export default { title: "Foundation/Direction", component: Direction };
 
 export const RightToLeft = {
-  render: () => (
-    <Direction dir="rtl">
+  args: { dir: "rtl" },
+  argTypes: { dir: { options: ["rtl", "ltr"] } },
+  render: (args: import("react").ComponentProps<typeof Direction>) => (
+    <Direction {...args}>
       <Tabs defaultValue="a">
         <TabsList>
           <TabsTab value="a">الملفات</TabsTab>

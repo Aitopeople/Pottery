@@ -1,15 +1,17 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
+import { Columns2 } from "lucide-react";
 import { DEFAULT_DEVICE, DEVICES, deviceGroups, deviceName } from "./devices.ts";
 import { useLocale, useT } from "./i18n.tsx";
 import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, ReduceMotionIcon, ReplayIcon, RotateIcon, SunIcon } from "./icons.tsx";
 
 /** Device frame thickness around the screen, in CSS px before scaling. */
 const BEZEL = 12;
+const mirrored = new Set(["pottery:render", "pottery:args", "pottery:css", "pottery:playback-rate", "pottery:reduced-motion"]);
 
 /** Must match PREVIEW_PROTOCOL in server/preview.ts; a running preview server older than this page says so. */
-export const PREVIEW_PROTOCOL = 7;
+export const PREVIEW_PROTOCOL = 8;
 
 interface ViewSettings {
   mode: "desktop" | "mobile";
@@ -132,6 +134,12 @@ export const PreviewFrame = memo(function PreviewFrame({
 }: PreviewFrameProps) {
   const t = useT().preview;
   const frame = useRef<HTMLIFrameElement>(null);
+  const darkFrame = useRef<HTMLIFrameElement>(null);
+  const [compareModes, setCompareModes] = useState(false);
+  const comparing = compareModes && !inspecting && !selectedSrc;
+  const [darkAttempt, setDarkAttempt] = useState(0);
+  const [darkUnavailable, setDarkUnavailable] = useState(false);
+  const darkAcknowledged = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
   const [scheme, setScheme] = useState<Scheme>(loadScheme);
   const [view, setView] = useState(loadView);
@@ -182,6 +190,15 @@ export const PreviewFrame = memo(function PreviewFrame({
   const [frameLoad, setFrameLoad] = useState({ id: story, attempt: 0 });
   const src = `${previewUrl}?story=${encodeURIComponent(frameLoad.id)}&lang=${locale}`;
   const [unavailable, setUnavailable] = useState(false);
+  useLayoutEffect(() => {
+    darkAcknowledged.current = false;
+    setDarkUnavailable(false);
+    if (!comparing || !story) return;
+    const timer = window.setTimeout(() => {
+      if (!darkAcknowledged.current) setDarkUnavailable(true);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [comparing, story, src, darkAttempt, frameLoad.attempt]);
   const acknowledged = useRef(false);
   const retried = useRef(false);
   const reload = () => {
@@ -221,6 +238,7 @@ export const PreviewFrame = memo(function PreviewFrame({
     if (sent.current.get(key) === json) return;
     sent.current.set(key, json);
     frame.current?.contentWindow?.postMessage(msg, previewOrigin);
+    if (mirrored.has(msg.type)) darkFrame.current?.contentWindow?.postMessage(msg, previewOrigin);
   };
 
   const handlers = useRef({ onStoryInfo, onSelect, onSelectionProps, onInspectError });
@@ -230,8 +248,29 @@ export const PreviewFrame = memo(function PreviewFrame({
 
   useLayoutEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== previewOrigin || (e.source && e.source !== frame.current?.contentWindow)) return;
+      if (e.origin !== previewOrigin) return;
       const data = e.data as { type?: string; selection?: Selection | null; message?: string } & StoryInfo;
+      // Only the primary frame owns the editor. Restore the second preview after a hot reload.
+      const other = darkFrame.current?.contentWindow;
+      if (other && e.source === other) {
+        if (data?.type === "pottery:ready") {
+          other.postMessage({ type: "pottery:mode", colorScheme: "dark" }, previewOrigin);
+          for (const [key, message] of sent.current) {
+            if (mirrored.has(key)) other.postMessage(JSON.parse(message), previewOrigin);
+          }
+        }
+        if (data?.type === "pottery:story" && data.id === story) {
+          darkAcknowledged.current = true;
+          setDarkUnavailable(false);
+        }
+        if (data?.type === "pottery:zoom-wheel") {
+          const d = e.data as { deltaY: number; x: number; y: number };
+          const r = frame.current?.getBoundingClientRect();
+          if (r) zoomAtRef.current(Math.exp(-d.deltaY * 0.0015), r.left + d.x * scaleRef.current, r.top + d.y * scaleRef.current);
+        }
+        return;
+      }
+      if (e.source && e.source !== frame.current?.contentWindow) return;
       const on = handlers.current;
       if (data?.type === "pottery:ready") {
         sent.current.clear();
@@ -243,7 +282,7 @@ export const PreviewFrame = memo(function PreviewFrame({
         acknowledged.current = true;
         retried.current = false;
         setUnavailable(false);
-        on.onStoryInfo?.({ id: data.id, hasRender: data.hasRender, args: data.args, flowSteps: data.flowSteps ?? 0 });
+        on.onStoryInfo?.({ id: data.id, hasRender: data.hasRender, editableStory: data.editableStory, args: data.args, flowSteps: data.flowSteps ?? 0 });
       }
       if (data?.type === "pottery:selected") on.onSelect?.(data.selection ?? null);
       if (data?.type === "pottery:selection-props" && data.selection) on.onSelectionProps?.(data.selection);
@@ -283,8 +322,8 @@ export const PreviewFrame = memo(function PreviewFrame({
     if (ready) post({ type: "pottery:css", css: showOriginal ? "" : (css ?? "") });
   }, [ready, css, showOriginal]);
   useEffect(() => {
-    if (ready) post({ type: "pottery:mode", colorScheme: scheme || undefined });
-  }, [ready, scheme]);
+    if (ready) post({ type: "pottery:mode", colorScheme: comparing ? "light" : scheme || undefined });
+  }, [ready, scheme, comparing]);
   useEffect(() => {
     if (ready) post({ type: "pottery:playback-rate", rate: speed });
   }, [ready, speed]);
@@ -299,6 +338,7 @@ export const PreviewFrame = memo(function PreviewFrame({
     if (!ready || replayCount === replayed.current) return;
     replayed.current = replayCount;
     frame.current?.contentWindow?.postMessage({ type: "pottery:replay" }, previewOrigin);
+    darkFrame.current?.contentWindow?.postMessage({ type: "pottery:replay" }, previewOrigin);
   }, [ready, replayCount]);
   useEffect(() => {
     // Screens without inspect can still point at a usage (the changes screen highlights what changed).
@@ -383,7 +423,7 @@ export const PreviewFrame = memo(function PreviewFrame({
   // The mobile canvas works like a design tool: the device sits at the canvas centre plus an offset.
   // Dragging the canvas or the device bezel (or anything with Space held) moves it, a plain wheel over
   // the canvas moves it, and Ctrl/⌘ + wheel or a pinch zooms around the pointer.
-  const scroller = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLDivElement>(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const scaleRef = useRef(scale);
   scaleRef.current = scale;
@@ -395,7 +435,7 @@ export const PreviewFrame = memo(function PreviewFrame({
   const mobileRef = useRef(mobile);
   mobileRef.current = mobile;
   const zoomAt = (factor: number, clientX?: number, clientY?: number) => {
-    const el = scroller.current;
+    const el = wrap.current;
     if (!el || !mobileRef.current) return;
     const now = scaleRef.current;
     const next = Math.min(2, Math.max(0.25, now * factor));
@@ -415,7 +455,7 @@ export const PreviewFrame = memo(function PreviewFrame({
   setZoomRef.current = setZoom;
 
   useEffect(() => {
-    const el = scroller.current;
+    const el = canvas.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       if (!mobileRef.current) {
@@ -457,7 +497,7 @@ export const PreviewFrame = memo(function PreviewFrame({
     };
   }, []);
   const startPan = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const el = scroller.current;
+    const el = e.currentTarget;
     if (!el || !mobile || (e.button !== 0 && e.button !== 1)) return;
     // Anything but the page itself: the canvas, the slot, the bezel, the hinge line, the Space shield.
     const t = e.target as HTMLElement;
@@ -509,7 +549,7 @@ export const PreviewFrame = memo(function PreviewFrame({
           )}
         </div>
         <div className="toolbar-center">
-          <Hint content={dark ? t.lightMode : t.darkMode} side="bottom">
+          {!comparing && <Hint content={dark ? t.lightMode : t.darkMode} side="bottom">
             <button className="tool-button" aria-label={dark ? t.lightMode : t.darkMode} onClick={() => {
                 // Picking what the system already shows goes back to following it, so a saved choice never pins the preview for good.
                 const next = dark ? "light" : "dark";
@@ -517,7 +557,14 @@ export const PreviewFrame = memo(function PreviewFrame({
               }}>
               {dark ? <SunIcon /> : <MoonIcon />}
             </button>
-          </Hint>
+          </Hint>}
+          {!inspecting && !selectedSrc && (
+            <Hint content={t.compareModes} side="bottom">
+              <button type="button" className="tool-button" aria-label={t.compareModes} aria-pressed={comparing} onClick={() => setCompareModes(v => !v)}>
+                <Columns2 size={18} aria-hidden />
+              </button>
+            </Hint>
+          )}
           <Hint content={reduceMotion ? t.reduceMotionOff : t.reduceMotionOn} side="bottom">
             <button className="tool-button" aria-label={t.reduceMotion} aria-pressed={reduceMotion} onClick={() => setReduceMotion(!reduceMotion)}>
               <ReduceMotionIcon />
@@ -594,38 +641,43 @@ export const PreviewFrame = memo(function PreviewFrame({
           )}
         </div>
       </div>
-      <div ref={wrap} className={`frame-wrap ${mobile ? "mobile" : "desktop"}${!mobile && deskWidth ? " fixed-width" : ""}${hasEdits && !showOriginal ? " editing" : ""}`}>
-        {/* One iframe for both modes: moving it in the tree would reload the preview. The slot takes the
-            scaled size so the frame centers without overflowing; the device scales from its corner. */}
-        {/* The canvas: the device is centred, then offset by the pan. */}
-        <div
-          ref={scroller}
-          className={`frame-scroll${spaceHeld ? " pan-ready" : ""}${panning ? " panning" : ""}`}
-          onPointerDown={startPan}
-          onDoubleClick={(e) => {
-            if (e.target !== scroller.current || !mobile) return;
-            setZoom("fit");
-            setPan({ x: 0, y: 0 });
-          }}
-        >
-          <div
-            className="device-slot"
-            style={mobile ? { width: (screen.width + BEZEL * 2) * scale, height: (screen.height + BEZEL * 2) * scale, transform: `translate(${pan.x}px, ${pan.y}px)` } : undefined}
-          >
-            <div
-              className={`device${!mobile && deskWidth ? " fixed" : ""}`}
-              style={
-                mobile
-                  ? { width: screen.width + BEZEL * 2, height: screen.height + BEZEL * 2, padding: BEZEL, borderRadius: device.radius ? device.radius + BEZEL : 20, transform: `scale(${scale})` }
-                  : { width: deskWidth ?? "100%", height: deskScale < 1 ? `${100 / deskScale}%` : "100%", transform: deskScale < 1 ? `scale(${deskScale})` : undefined }
-              }
-            >
-              <iframe key={frameLoad.attempt} ref={frame} title={t.frameTitle} src={src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
-              {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
-              {(spaceHeld || panning) && <span className="pan-shield" aria-hidden />}
+      <div ref={canvas} className={`frame-wrap${comparing ? " compare-modes" : ""} ${mobile ? "mobile" : "desktop"}${!mobile && deskWidth ? " fixed-width" : ""}${hasEdits && !showOriginal ? " editing" : ""}`}>
+        {(comparing ? [false, true] : [false]).map(secondary => {
+          const label = secondary ? t.darkPreview : t.lightPreview;
+          return (
+            <div key={secondary ? "dark" : "primary"} className="preview-pane">
+              {comparing && <div className="preview-mode">{label}</div>}
+              <div
+                ref={secondary ? undefined : wrap}
+                className={`frame-scroll${spaceHeld ? " pan-ready" : ""}${panning ? " panning" : ""}`}
+                onPointerDown={startPan}
+                onDoubleClick={(e) => {
+                  if (e.target !== e.currentTarget || !mobile) return;
+                  setZoom("fit");
+                  setPan({ x: 0, y: 0 });
+                }}
+              >
+                <div
+                  className="device-slot"
+                  style={mobile ? { width: (screen.width + BEZEL * 2) * scale, height: (screen.height + BEZEL * 2) * scale, transform: `translate(${pan.x}px, ${pan.y}px)` } : undefined}
+                >
+                  <div
+                    className={`device${!mobile && deskWidth ? " fixed" : ""}`}
+                    style={
+                      mobile
+                        ? { width: screen.width + BEZEL * 2, height: screen.height + BEZEL * 2, padding: BEZEL, borderRadius: device.radius ? device.radius + BEZEL : 20, transform: `scale(${scale})` }
+                        : { width: deskWidth ?? "100%", height: deskScale < 1 ? `${100 / deskScale}%` : "100%", transform: deskScale < 1 ? `scale(${deskScale})` : undefined }
+                    }
+                  >
+                    <iframe key={secondary ? frameLoad.attempt + "-" + darkAttempt : frameLoad.attempt} ref={secondary ? darkFrame : frame} title={comparing ? t.frameTitle + " · " + label : t.frameTitle} src={secondary ? previewUrl + "?lang=" + locale : src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
+                    {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
+                    {(spaceHeld || panning) && <span className="pan-shield" aria-hidden />}
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          );
+        })}
         {mobile && (
           <div className="zoom-control" role="group" aria-label={t.zoom}>
             <span className="zoom-size">
@@ -648,6 +700,11 @@ export const PreviewFrame = memo(function PreviewFrame({
           </div>
         )}
       </div>
+      {comparing && darkUnavailable && (
+        <div className="notice warn stale-server" role="alert">
+          {t.darkPreview} · {t.offline} <button className="link" onClick={() => setDarkAttempt(n => n + 1)}>{t.retry}</button>
+        </div>
+      )}
       {unavailable && (
         <div className="notice warn stale-server" role="alert">
           {t.offline} <button className="link" onClick={reload}>{t.retry}</button>

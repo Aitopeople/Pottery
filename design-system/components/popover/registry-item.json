@@ -41,7 +41,6 @@
       "PopoverClose"
     ],
     "tokens": [
-      "color.surface.default",
       "color.fg.default",
       "color.fg.subtle",
       "color.line.default",
@@ -57,7 +56,8 @@
       "transition-duration.instant",
       "ease.out",
       "motion.scale-enter",
-      "motion.offset-enter"
+      "motion.offset-enter",
+      "color.surface.floating"
     ],
     "client": true
   }

@@ -11,7 +11,7 @@ Selects multiple items in a list, or turns a single setting on and off. Use `ind
 
 ## Variants
 
-None. There is one size (18px box); put the label beside it, not inside.
+`size` selects sm, md or lg. The md box follows `component.checkbox.size`. Put the label beside the box.
 
 ## States
 
@@ -33,7 +33,7 @@ None. There is one size (18px box); put the label beside it, not inside.
 
 ## Spacing
 
-- The box is 18px square with `component.checkbox.radius` corners (`radius.sm`); the check icon is 12px.
+- The default box is 18px square with `component.checkbox.radius` corners (`radius.sm`); the check icon is 12px.
 - `spacing.xs` between checkbox and label (on the wrapping `<label>`, as CheckboxGroupItem does).
 
 ```pottery-rules

@@ -9,10 +9,12 @@ export default {
 };
 
 export const Default = {
-  render: () => (
-    <Dialog>
+  args: { size: "md", dismissible: true },
+  argTypes: { size: { options: ["sm", "md", "lg"] } },
+  render: ({ size, dismissible }: { size: "sm" | "md" | "lg"; dismissible: boolean }) => (
+    <Dialog disablePointerDismissal={!dismissible}>
       <DialogTrigger render={<Button variant="secondary" />}>{sample({ en: "Rename", ko: "이름 변경" })}</DialogTrigger>
-      <DialogContent>
+      <DialogContent size={size}>
         <DialogTitle>{sample({ en: "Rename", ko: "이름 변경" })}</DialogTitle>
         <DialogDescription>{sample({ en: "Enter a new name for this folder.", ko: "폴더의 새 이름을 입력해 주세요." })}</DialogDescription>
         <div className="mt-md">

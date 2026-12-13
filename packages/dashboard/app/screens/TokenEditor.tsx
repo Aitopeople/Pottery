@@ -20,7 +20,7 @@ export function useTokenEditor({ state, onApplied, onConflict, onDraft }: TokenE
   const [result, setResult] = useState<{ preview: PreviewResult; edits: Edits; patch: SeedsPatch; state: DashboardState }>();
   const preview = result?.preview;
   const current = result?.edits === edits && result.patch === patch && result.state === state;
-  const [previewError, setPreviewError] = useState<string>();
+  const [previewError, setPreviewError] = useState<Error>();
   const [saveError, setSaveError] = useState<string>();
   const [run, busy] = useAction(setSaveError);
   const [showChanges, setShowChanges] = useState(false);
@@ -53,7 +53,7 @@ export function useTokenEditor({ state, onApplied, onConflict, onDraft }: TokenE
       },
       onError: (e) => {
         setResult(undefined);
-        setPreviewError(e.message);
+        setPreviewError(e);
       },
     }),
   );
@@ -115,17 +115,24 @@ export function useTokenEditor({ state, onApplied, onConflict, onDraft }: TokenE
       }
     });
 
+  const fieldError = (path: string) =>
+    previewError instanceof ApiError && Array.isArray(previewError.data.paths) && previewError.data.paths.includes(path)
+      ? previewError.message : undefined;
+
   // While the next preview is pending the previous CSS may still be visible. Only save a validated snapshot.
   return { changeCount, seedChanges, edits, setEdit, patch, setPatch, tokens, previewCss, preview, current,
-    panel, reset, discard: () => { focusPanel(); reset(); }, apply, busy, error: previewError ?? saveError, showChanges, setShowChanges };
+    panel, reset, discard: () => { focusPanel(); reset(); }, apply, busy, fieldError, error: previewError?.message ?? saveError, showChanges, setShowChanges };
 }
 
 export function TokenFooter({ editor, onDiscard }: { editor: ReturnType<typeof useTokenEditor>; onDiscard?: () => void }) {
-  const m = useT().theme;
+  const { theme: m, components } = useT();
   const { changeCount, seedChanges, edits, preview, current, busy, error, apply, showChanges, setShowChanges } = editor;
   if (!changeCount) return null;
   return (
     <footer className="editor-foot">
+      {current && !!preview?.diffs.length && (
+        <div className="token-destination">{components.saveTo} · {preview.diffs.map(d => d.file).join(", ")}</div>
+      )}
       {showChanges && (
         <div className="changes">
           {seedChanges.map((c) => (

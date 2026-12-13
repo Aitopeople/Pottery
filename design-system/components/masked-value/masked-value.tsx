@@ -39,25 +39,25 @@ export interface MaskedValueProps extends Omit<React.ComponentProps<"span">, "ch
  */
 export function MaskedValue({ value, masked, onReveal, maskedLabel, name, onHide, labels, className, ...props }: MaskedValueProps) {
   const l = { ...defaultLabels, ...labels };
-  const [state, setState] = React.useState<MaskedValueState>("hidden");
-  const request = React.useRef(0);
-  React.useEffect(() => () => void request.current++, []);
+  // A grant belongs to one value. Drop it before rendering a replacement, even if the
+  // previous check is still pending. Key the component by record for equal values.
+  const [check, setCheck] = React.useState<{ value: React.ReactNode; state: MaskedValueState }>({ value, state: "hidden" });
+  if (!Object.is(check.value, value)) setCheck({ value, state: "hidden" });
+  const { state } = check;
 
   const reveal = async () => {
-    const id = ++request.current;
-    setState("checking");
-    let allowed: boolean;
+    const pending = { value, state: "checking" as const };
+    setCheck(pending);
+    let result: MaskedValueState;
     try {
-      allowed = await onReveal();
+      result = (await onReveal()) ? "revealed" : "refused";
     } catch {
-      if (id === request.current) setState("failed");
-      return;
+      result = "failed";
     }
-    if (id === request.current) setState(allowed ? "revealed" : "refused");
+    setCheck((current) => current === pending ? { value, state: result } : current);
   };
   const hide = () => {
-    request.current++;
-    setState("hidden");
+    setCheck({ value, state: "hidden" });
     onHide?.();
   };
 

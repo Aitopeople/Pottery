@@ -11,6 +11,8 @@ Divides content about the same subject into views on the same screen.
 
 ## Variants
 
+`variant` selects line or pill. Combine `size` (sm, md or lg) with horizontal or vertical orientation.
+
 - `horizontal` — the default: tabs in a row, the indicator under the selected one → `Default`
 - `vertical` — `orientation="vertical"` on Tabs: the list stands left of the panels with the indicator on its right edge, and `↑`/`↓` move between tabs → `Vertical`
 

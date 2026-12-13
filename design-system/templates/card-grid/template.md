@@ -38,6 +38,7 @@ Which project do I recognize by its cover and want to open or save?
 
 - Give every item a unique stable ID, a short title, a category and a description. Search covers titles and categories. The count includes only projects that pass all filters.
 - Supply decorative, non-interactive React content in `cover`, or an `image` with `src` and `alt`. The sample uses `art` only when neither is present. Remove the sample artwork and its import when replacing it.
+- Set `image.darkSrc` when a cover needs an alternate dark image. Both versions share the same description. A failed dark image falls back to `src`.
 - Pass `status` and `onRetry` from the loader. The page filters a complete collection in memory. For server paging, move filtering and counting together to the server.
 - Favorites stay local until unmount. For persistence, pass `favoriteIds` and `onFavoriteChange(item, pressed)` together and handle failures in the host.
 - Escape and the return button restore focus to the detail trigger. Supplying `onOpen(item)` replaces the dialog. The host then owns return navigation and focus.

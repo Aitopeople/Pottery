@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 /** The caption's id, so a scrolling table's region can be named by it. */
 const CaptionId = React.createContext<string | undefined>(undefined);
+const Truncate = React.createContext(false);
 
 /** Whether the container's content is wider than it, and the table caption's id if it has one; kept up to date on resize. */
 function useScrollState(ref: React.RefObject<HTMLElement | null>) {
@@ -28,7 +29,12 @@ function useScrollState(ref: React.RefObject<HTMLElement | null>) {
  * take focus, so keyboard users can scroll it with the arrow keys (WCAG 2.1.1); it is a region named by
  * the table's aria-label, aria-labelledby or caption. A table that fits adds no stop to the Tab order.
  */
-export function Table({ className, ...props }: React.ComponentProps<"table">) {
+export interface TableProps extends React.ComponentProps<"table"> {
+  density?: "compact" | "regular" | "spacious";
+  overflowMode?: "wrap" | "truncate";
+}
+
+export function Table({ className, density = "regular", overflowMode = "wrap", ...props }: TableProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const captionId = React.useId();
   const { scrolls, caption } = useScrollState(ref);
@@ -38,7 +44,9 @@ export function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <CaptionId.Provider value={captionId}>
       <div ref={ref} data-slot="table-container" data-scrollable={scrolls ? "" : undefined} className="cn-container" {...region}>
-        <table data-slot="table" className={cn("cn-table", className)} {...props} />
+        <Truncate.Provider value={overflowMode === "truncate"}>
+          <table data-slot="table" data-density={density} className={cn("cn-table", className)} {...props} />
+        </Truncate.Provider>
       </div>
     </CaptionId.Provider>
   );
@@ -67,8 +75,36 @@ export function TableHead({ className, align = "left", ...props }: React.Compone
   return <th data-slot="table-head" className={cn("cn-head", aligns[align], className)} {...props} />;
 }
 
-export function TableCell({ className, align, ...props }: React.ComponentProps<"td"> & { align?: keyof typeof aligns }) {
-  return <td data-slot="table-cell" className={cn("cn-cell", align && aligns[align], className)} {...props} />;
+/** Only plain text can be collapsed. Never hide a link, button or other custom cell. */
+function CellText({ text }: { text: string }) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  const [clipped, setClipped] = React.useState(false);
+  const [expanded, setExpanded] = React.useState(false);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || expanded) return;
+    const measure = () => setClipped(el.scrollWidth > el.clientWidth + 1);
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    measure();
+    return () => observer.disconnect();
+  }, [text, clipped, expanded]);
+  const label = <span ref={ref} className={expanded ? "cn-expanded" : "cn-truncated"}>{text}</span>;
+  return clipped ? (
+    <button type="button" className="cn-disclosure" aria-expanded={expanded} onClick={event => {
+      event.stopPropagation();
+      setExpanded(!expanded);
+    }}>{label}</button>
+  ) : label;
+}
+
+export function TableCell({ className, align, children, ...props }: React.ComponentProps<"td"> & { align?: keyof typeof aligns }) {
+  const truncate = React.useContext(Truncate);
+  return (
+    <td data-slot="table-cell" className={cn("cn-cell", align && aligns[align], className)} {...props}>
+      {truncate && typeof children === "string" ? <CellText text={children} /> : children}
+    </td>
+  );
 }
 
 export function TableCaption({ className, id, ...props }: React.ComponentProps<"caption">) {

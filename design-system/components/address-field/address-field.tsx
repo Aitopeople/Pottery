@@ -100,12 +100,12 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
   });
 
   const run = async (text: string) => {
+    const current = ++request.current;
     const q = text.trim();
     if (!q) {
       setSearch({ status: "empty-query" });
       return;
     }
-    const current = ++request.current;
     setSearch({ status: "searching", query: q });
     try {
       const results = await onSearch(q);
@@ -173,7 +173,11 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
               autoComplete="off"
               aria-required={required || undefined}
               value={query}
-              onValueChange={setQuery}
+              onValueChange={(next) => {
+                request.current++;
+                setSearch({ status: "idle" });
+                setQuery(next);
+              }}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !composing(event)) {
                   event.preventDefault(); // Never submits the form around it.

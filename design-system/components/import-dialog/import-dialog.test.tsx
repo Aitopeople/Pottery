@@ -13,6 +13,18 @@ const fileInput = () =>
   )!;
 
 describe("ImportDialog keyboard", () => {
+  it("keeps the shared dialog tokens and omits download instructions without a failure file", async () => {
+    const user = userEvent.setup();
+    render(<ImportDialog defaultOpen defaultFile={csv()} onImport={async () => ({ succeeded: 0, failed: 1 })} />);
+    const popup = await screen.findByRole("dialog", { name: "Import" });
+    expect(popup.getAttribute("data-slot")).toBe("dialog");
+    expect(popup.querySelector("[data-slot=import-dialog]")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Import file" }));
+    const again = await screen.findByRole("button", { name: "Import another file" });
+    await waitFor(() => expect(document.activeElement).toBe(again));
+    expect(screen.queryByText(/Download (the )?failed rows/)).toBeNull();
+  });
+
   it("rejects an invalid file dropped on the page before the dialog opened", async () => {
     const user = userEvent.setup();
     const onImport = vi.fn(async () => ({ succeeded: 1, failed: 0 }));

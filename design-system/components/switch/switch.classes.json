@@ -1,4 +1,4 @@
 {
-  "root": "relative inline-flex h-[1.5rem] min-h-(--spacing-lg) border-y-[0.125rem] border-transparent bg-clip-padding w-[2.25rem] shrink-0 items-center rounded-max bg-line-strong p-3xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:bg-primary data-disabled:opacity-50 data-invalid:ring-1 data-invalid:ring-danger-fg",
-  "thumb": "size-[1rem] rounded-max bg-surface shadow-sm transition-transform data-checked:translate-x-[1rem] rtl:data-checked:-translate-x-[1rem]"
+  "root": "group/switch relative inline-grid w-fit grid-cols-2 min-h-[1.5rem] border-y-[0.125rem] border-transparent bg-clip-padding shrink-0 items-center rounded-max bg-line-strong p-3xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:bg-primary data-disabled:opacity-50 data-invalid:ring-1 data-invalid:ring-danger-fg",
+  "thumb": "size-(--switch-thumb-size) group-data-[size=sm]/switch:size-[0.875rem] group-data-[size=lg]/switch:size-[1.25rem] rounded-max bg-surface shadow-sm transition-transform data-checked:translate-x-full rtl:data-checked:-translate-x-full"
 }

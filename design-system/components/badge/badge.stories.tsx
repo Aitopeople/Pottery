@@ -4,8 +4,8 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Data Display/Badge",
   component: Badge,
-  args: { children: sample({ en: "In progress", ko: "진행 중" }) },
-  argTypes: { tone: { options: ["neutral", "primary", "success", "warning", "danger", "info"] } },
+  args: { size: "md", variant: "soft", children: sample({ en: "In progress", ko: "진행 중" }) },
+  argTypes: { size: { options: ["sm", "md", "lg"] }, variant: { options: ["soft", "outline"] }, tone: { options: ["neutral", "primary", "success", "warning", "danger", "info"] } },
 };
 
 export const Neutral = { args: { tone: "neutral" } };

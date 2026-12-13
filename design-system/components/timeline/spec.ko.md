@@ -5,7 +5,7 @@
 ## 사용
 
 - 상세 페이지에서 레코드의 기록을 보여 줄 때 쓴다. 계정의 변경, 주문의 단계, 요청에 단 답변 같은 것이다.
-- `time`은 `Date`나 타임스탬프로 넘긴다. 타임라인이 `formatDateTime`으로 읽는 사람의 언어에 맞게 쓰고, 최신 항목이 먼저 오도록 정렬한다. 시각이 같은 항목은 넘긴 순서를 지킨다.
+- `time`에 유효한 `Date`나 밀리초 단위의 타임스탬프를 넘긴다. 타임라인이 `formatDateTime`으로 읽는 사람의 언어에 맞게 쓰고, 최신 항목이 먼저 오도록 정렬한다. 시각이 같은 항목은 넘긴 순서를 지킨다. 시각이 유효하지 않으면 해당 항목을 시각 표시 없이 맨 뒤에 둔다.
 - 사건은 일어난 일을 문장으로("등급을 일반에서 VIP로 바꿨어요"), `actor`는 그 일을 한 주체(사람, 팀, "시스템")로 쓴다.
 - 목록에는 누구의 기록인지 말하는 `label`("계정 기록")을 준다.
 - 기록이 아직 없을 때 페이지가 말하려는 바를 `empty`(또는 `labels.empty`)로 넘긴다.
@@ -33,12 +33,12 @@
 
 ## 간격
 
-- 표시점 열과 내용 사이 `spacing.sm`, 사건 사이 `spacing.lg`, 누가-언제 줄과 사건 사이 `spacing.3xs`.
+- 표시점 열과 내용 사이 `spacing.sm`, 사건 사이 `component.timeline.event-gap` (`spacing.lg`), 누가-언제 줄과 사건 사이 `spacing.3xs`.
 - 표시점은 `color.primary.default`의 `spacing.xs` 크기 점이고 위에서 `spacing.2xs` 떨어진다. 선은 `color.line.default`.
 - 누가는 `text.label-sm` medium `color.fg.default`, 시각은 `text.label-sm` `color.fg.subtle`, 사건은 `text.body-sm` `color.fg.default`.
 
 ```pottery-rules
 {
-  "TimelineItem": { "column-gap": "spacing.sm", "padding-bottom": "spacing.lg" }
+  "TimelineItem": { "column-gap": "spacing.sm", "padding-bottom": "component.timeline.event-gap" }
 }
 ```

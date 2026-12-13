@@ -6,7 +6,15 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Forms/Number Field",
   component: NumberField,
+  argTypes: {
+    defaultValue: { control: { type: "number", min: 0, max: 99 } },
+    min: { control: { type: "number", min: -100, max: 0 } },
+    max: { control: { type: "number", min: 1, max: 10000 } },
+    step: { control: { type: "number", min: 1, max: 100 } },
+  },
   args: {
+    disabled: false,
+    step: 1,
     defaultValue: 1,
     min: 0,
     max: 99,
@@ -15,7 +23,13 @@ export default {
   },
 };
 
-export const Default = {};
+export const Default = {
+  args: { format: "decimal" },
+  argTypes: { format: { options: ["decimal", "percent", "unit"] } },
+  render: ({ format, ...args }: Omit<NumberFieldProps, "format"> & { format: "decimal" | "percent" | "unit" }) => (
+    <NumberField {...args} format={format === "unit" ? { style: "unit", unit: "kilogram" } : { style: format }} />
+  ),
+};
 export const Disabled = { args: { disabled: true } };
 
 /** Focuses the input on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */
@@ -35,6 +49,7 @@ export const FocusVisible = {
 
 /** Inside an invalid Field the group gets the danger border. */
 export const Invalid = {
+  argTypes: { defaultValue: { control: false }, "aria-label": { control: false } },
   render: (args: NumberFieldProps) => (
     <Field invalid>
       <FieldLabel>{sample({ en: "Copies", ko: "인쇄 매수" })}</FieldLabel>

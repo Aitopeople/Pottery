@@ -6,7 +6,8 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Forms/Switch",
   component: Switch,
-  args: { "aria-label": sample({ en: "Email notifications", ko: "이메일 알림" }) },
+  argTypes: { size: { options: ["sm", "md", "lg"] } },
+  args: { size: "md", defaultChecked: false, disabled: false, "aria-label": sample({ en: "Email notifications", ko: "이메일 알림" }) },
 };
 
 export const Off = {};

@@ -4,6 +4,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   buildRegistry,
+  applyThemePlan,
+  projectThemePlan,
+  readProjectTokens,
+  usesProjectTheme,
   buildTokens,
   checkMaturity,
   collectInfo,
@@ -112,8 +116,15 @@ cli
   .option("--force", m.tokens.force)
   .action(async (action: string, opts: { force?: boolean }) => {
     if (action !== "build") throw new Error(m.unknownAction("tokens", action));
-    const dir = await systemDirFor(process.cwd());
-    const result = buildTokens(dir, { force: opts.force });
+    const root = process.cwd();
+    const config = findConfigFile(root) ? await loadConfig(root) : undefined;
+    const result = usesProjectTheme(config)
+      ? (() => {
+          const plan = projectThemePlan(config, readProjectTokens(config.systemDir, config), opts.force);
+          if (!plan.contrastFailures.length) applyThemePlan(plan.files);
+          return { files: plan.files.map(f => f.display), contrastFailures: plan.contrastFailures };
+        })()
+      : buildTokens(config?.systemDir ?? await systemDirFor(root), { force: opts.force });
     for (const f of result.files) console.log(`  ${f}`);
     if (result.contrastFailures.length) {
       console.log(m.tokens.contrastFailures);

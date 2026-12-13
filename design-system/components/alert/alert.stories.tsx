@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { type AlertProps, Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { sample } from "@/lib/sample";
 
 export default {
@@ -23,8 +23,9 @@ export const Tones = {
 };
 
 export const Success = {
-  render: () => (
-    <Alert tone="success" className="max-w-[32rem]">
+  args: { tone: "success" },
+  render: ({ tone }: Pick<AlertProps, "tone">) => (
+    <Alert tone={tone} className="max-w-[32rem]">
       <AlertTitle>{sample({ en: "Upload complete", ko: "업로드 완료" })}</AlertTitle>
       <AlertDescription>{sample({ en: "Three files were added to the shared folder.", ko: "공유 폴더에 파일 3개를 추가했어요." })}</AlertDescription>
     </Alert>
@@ -32,8 +33,9 @@ export const Success = {
 };
 
 export const Warning = {
-  render: () => (
-    <Alert tone="warning" className="max-w-[32rem]">
+  args: { tone: "warning" },
+  render: ({ tone }: Pick<AlertProps, "tone">) => (
+    <Alert tone={tone} className="max-w-[32rem]">
       <AlertTitle>{sample({ en: "Storage almost full", ko: "저장 공간 부족" })}</AlertTitle>
       <AlertDescription>{sample({ en: "You have 100 MB left. Delete unused files to free up space.", ko: "100MB 남았어요. 쓰지 않는 파일을 삭제해 주세요." })}</AlertDescription>
     </Alert>

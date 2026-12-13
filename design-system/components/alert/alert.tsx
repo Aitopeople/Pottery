@@ -12,7 +12,7 @@ const marks = {
   info: "M6 5.5v3.5M6 3.25v.01",
   success: "M3.25 6.25 5.25 8.25l3.5-4",
   warning: "M6 3v3.75M6 8.75v.01",
-  danger: "M6 3v3.75M6 8.75v.01",
+  danger: "M3.25 3.25l5.5 5.5m0-5.5-5.5 5.5",
 } as const;
 
 export interface AlertProps extends React.ComponentProps<"div"> {

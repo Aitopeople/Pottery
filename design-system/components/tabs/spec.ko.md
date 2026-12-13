@@ -11,6 +11,8 @@
 
 ## 변형
 
+`variant`로 line 또는 pill을 고른다. 가로·세로 배치에 `size`(sm, md, lg)를 조합한다.
+
 - `horizontal` — 기본. 탭이 한 줄로 놓이고 표시선이 선택된 탭 아래에 있다 → `Default`
 - `vertical` — Tabs에 `orientation="vertical"`. 목록이 패널 왼쪽에 서고 표시선이 목록 오른쪽 가장자리를 따라가며, `↑`/`↓`로 탭 사이를 옮긴다 → `Vertical`
 

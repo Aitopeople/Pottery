@@ -6,7 +6,8 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Forms/Checkbox",
   component: Checkbox,
-  args: { "aria-label": sample({ en: "Select", ko: "선택" }) },
+  argTypes: { size: { options: ["sm", "md", "lg"] } },
+  args: { size: "md", defaultChecked: false, disabled: false, indeterminate: false, "aria-label": sample({ en: "Select", ko: "선택" }) },
 };
 
 export const Unchecked = {};

@@ -7,7 +7,7 @@ import { HIDDEN_NAMESPACES, NAMESPACE_USAGE, tokenTemplate } from "../find/usage
 import type { Locale } from "../i18n/index.js";
 import { componentStatus } from "../registry/lock.js";
 import { generateTokens } from "../tokens/generate.js";
-import { readTokenSource } from "../tokens/source.js";
+import { readProjectTokens } from "../tokens/project.js";
 import { readJson, toPosix } from "../util.js";
 import { skillStatus, type SkillSource } from "../skills/install.js";
 import { loadCopyRules, type CopyKo, type CopyTerm } from "../copy/copy.js";
@@ -199,7 +199,7 @@ export function pathAliasFor(root: string, alias: string): Record<string, string
 /** Everything an agent needs to know before writing UI code in this project. Read-only; no network. */
 export async function collectInfo(context: PotteryContext, options: InfoOptions): Promise<PotteryInfo> {
   const { config, systemDir } = context;
-  const tokenSet = generateTokens(readTokenSource(systemDir));
+  const tokenSet = generateTokens(readProjectTokens(systemDir, config));
   const catalog = loadCatalog(context, tokenSet, { specs: false });
   const rules = await loadDriftRules(systemDir);
   const systemPkg = existsSync(join(systemDir, "package.json")) ? readJson<{ name?: string; version?: string }>(join(systemDir, "package.json")) : {};

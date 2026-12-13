@@ -32,6 +32,8 @@
       "DescriptionItem"
     ],
     "tokens": [
+      "component.description-list.column-gap",
+      "component.description-list.row-gap",
       "color.fg.default",
       "color.fg.subtle",
       "spacing.3xs",

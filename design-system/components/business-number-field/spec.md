@@ -6,6 +6,7 @@ A Korean business registration number (사업자등록번호): ten digits shown 
 
 ## Usage
 
+- Replacing or clearing the number from the form discards the previous status and ignores any pending response for that number.
 - The status button moves below the input when their row cannot fit the formatted number and the button together.
 - Use it where a Korean business signs up, registers as a seller or asks for a tax invoice.
 - The value is the digits only (`"1234567891"`); `onChange` gets digits only, ten at most. The field adds the hyphens as the person types or pastes, and keeps the caret after the same digit when they edit the middle.

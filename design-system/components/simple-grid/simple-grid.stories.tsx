@@ -5,8 +5,10 @@ export default { title: "Layout/SimpleGrid", component: SimpleGrid };
 
 export const Cards = {
   tags: ["reflow"],
-  render: () => (
-    <SimpleGrid minChildWidth="sm" gap="sm">
+  args: { minChildWidth: "sm", gap: "sm" },
+  argTypes: { gap: { options: ["none", "3xs", "2xs", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"] }, minChildWidth: { options: ["sm", "md", "lg"] } },
+  render: (args: React.ComponentProps<typeof SimpleGrid>) => (
+    <SimpleGrid {...args}>
       {sample({ en: ["Documents", "Photos", "Videos", "Audio"], ko: ["문서", "사진", "동영상", "오디오"] }).map((t) => (
         <div key={t} className="rounded-md border border-line p-md text-body-sm">
           {t}

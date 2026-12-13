@@ -61,3 +61,19 @@ describe("Button keyboard", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 });
+
+it("retains keyboard focus during loading and blocks repeated activation", async () => {
+  const user = userEvent.setup();
+  const onClick = vi.fn();
+  const { rerender } = render(<Button onClick={onClick}>Save</Button>);
+  await user.tab();
+  const button = screen.getByRole("button");
+  rerender(<Button loading onClick={onClick}>Save</Button>);
+  expect(document.activeElement).toBe(button);
+  expect(button.getAttribute("aria-busy")).toBe("true");
+  await user.keyboard("{Enter}");
+  expect(onClick).not.toHaveBeenCalled();
+  rerender(<Button onClick={onClick}>Save</Button>);
+  await user.keyboard("{Enter}");
+  expect(onClick).toHaveBeenCalledOnce();
+});

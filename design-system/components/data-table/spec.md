@@ -14,6 +14,8 @@ It has two modes. **Client mode** (the default) sorts the rows it is given. **Se
 
 ## Variants
 
+`density` and `overflowMode` follow Table. Use `defaultSelected` for the initial selection, or pass `selected` with `onSelectedChange` to control it.
+
 - `selectable` — adds a first column of checkboxes: one per row plus select-all in the header
 - `align-right` — a column with `align: "right"`: right-aligned, tabular numbers; use it for amounts and counts → `Default`
 - `sortable` — a column with `sortable: true`: its header is a button that sorts by the column. The first press sorts in `sortFirst` (`"asc"` by default; `"desc"` for dates and amounts, newest and largest first), the second the other way, the third clears the sort. In client mode the table compares `sortValue(row)` (or `row[key]`): numbers and dates by size, text in natural order ("A-2" before "A-10"), missing values last → `Sortable`

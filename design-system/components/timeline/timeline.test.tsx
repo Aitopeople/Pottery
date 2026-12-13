@@ -9,6 +9,20 @@ afterEach(() => {
 const day = (d: number, h = 9) => new Date(2026, 11, d, h, 0);
 
 describe("Timeline", () => {
+  it("keeps undated events after dated ones without inventing a time", () => {
+    render(
+      <Timeline label="History">
+        <TimelineItem time={new Date(Number.NaN)} actor="System">Imported</TimelineItem>
+        <TimelineItem time={day(8)}>Today</TimelineItem>
+        <TimelineItem time={Number.MAX_VALUE}>Unknown time</TimelineItem>
+      </Timeline>,
+    );
+    const entries = screen.getAllByRole("listitem");
+    expect(entries.map((item) => item.querySelector('[data-slot="timeline-content"]')?.textContent)).toEqual(["Today", "Imported", "Unknown time"]);
+    expect(document.querySelectorAll("time")).toHaveLength(1);
+    expect(within(entries[1]).getByText("System")).toBeTruthy();
+  });
+
   it("is a named list, newest first whatever the order given, same times keeping theirs", () => {
     render(
       <Timeline label="Account history">

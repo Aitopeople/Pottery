@@ -9,7 +9,7 @@
 - `columns`는 파일에 넣을 수 있는 열이다. `defaultSelected: false`가 아니면 모두 체크된 채로 연다. 적어도 하나는 체크해야 한다.
 - `sensitive`는 기본으로 꺼져 있다. 법이나 정책이 요구하는 곳에서 켠다(ISMS-P는 개인정보를 내려받을 때 사유를 남기도록 한다). `reason`은 사유를, `password`는 규칙 안내와 확인 입력이 붙은 파일 비밀번호를 받는다. 개인정보가 담긴 열에 `personal: true`를 표시하면 그 열이 하나라도 체크됐을 때만 묻는다. 표시한 열이 없으면 항상 묻는다.
 - `onExport({ scope, columns, reason, password, signal })`가 파일을 만들고, `password`가 있으면 그것으로 암호화하고, `reason`을 기록하고, 다운로드를 시작한다. 끝나면 resolve, 실패하면 reject한다. 멈추기를 누르거나 대화상자를 닫으면 `signal`이 중단된다. `{ download }`로 resolve하면 브라우저가 첫 다운로드를 막았을 때를 위해 '다시 받기'를 보인다.
-- 기본(영문과 숫자를 섞어 8자 이상)과 다른 규칙: `password={{ check, hint, invalid }}`. 기본 문구는 기본 규칙을 설명하므로 `check`와 함께 `hint`, `invalid`도 넘긴다.
+- 기본 규칙은 문자와 숫자를 섞어 8자 이상이다. 다른 규칙은 `sensitive={{ password: { check, hint, invalid } }}`로 넘겨 안내와 오류 문구를 실제 검사와 맞춘다.
 - 한 건의 출력물이나 몇 분씩 걸리는 내보내기에는 쓰지 않는다. 그런 건 서버의 작업으로 돌리고 파일이 어디에 생길지 알려 준다. 대화상자를 열어 둔 채 기다리게 하지 않는다.
 
 ## 변형

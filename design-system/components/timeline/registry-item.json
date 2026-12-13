@@ -32,6 +32,7 @@
       "TimelineItem"
     ],
     "tokens": [
+      "component.timeline.event-gap",
       "color.fg.default",
       "color.fg.subtle",
       "color.line.default",

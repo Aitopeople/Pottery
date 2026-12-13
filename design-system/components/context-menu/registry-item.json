@@ -35,7 +35,6 @@
       "ContextMenuSeparator"
     ],
     "tokens": [
-      "color.surface.default",
       "color.surface.muted",
       "color.fg.default",
       "color.fg.disabled",
@@ -48,7 +47,8 @@
       "spacing.2xs",
       "text.body-sm",
       "transition-duration.instant",
-      "ease.out"
+      "ease.out",
+      "color.surface.floating"
     ],
     "client": true
   }

@@ -6,7 +6,8 @@ import { installedFiles, readLock, type Lockfile } from "../registry/lock.js";
 import { readCopyProvenance } from "../registry/provenance.js";
 import { coreMessages } from "../i18n/index.js";
 import { generateTokens } from "../tokens/generate.js";
-import { readTokenSource, TOKEN_FILES } from "../tokens/source.js";
+import { TOKEN_FILES } from "../tokens/source.js";
+import { PROJECT_THEME, readProjectTokens } from "../tokens/project.js";
 import type { DefinitionGroup, Overrides, Seeds, TokenSet } from "../tokens/types.js";
 import { fileStamp, gitHeadId, StampCache } from "../cache.js";
 import { findFiles, gitShowHead, matchesAny, parseJson, toPosix, writeFileAtomic } from "../util.js";
@@ -78,7 +79,7 @@ export interface CheckEnvironment {
 
 export async function loadCheckEnvironment(root: string, config?: ResolvedConfig): Promise<CheckEnvironment> {
   const cfg = config ?? (await loadConfig(root));
-  const tokens = generateTokens(readTokenSource(cfg.systemDir));
+  const tokens = generateTokens(readProjectTokens(cfg.systemDir, cfg));
   return {
     config: cfg,
     tokens,
@@ -163,7 +164,7 @@ export class CheckSession {
   /** @internal */ readonly copies = new StampCache<boolean>();
 
   async environment(config: ResolvedConfig): Promise<CheckEnvironment> {
-    const key = environmentKey(config.systemDir);
+    const key = environmentKey(config.systemDir) + "|" + fileStamp(join(config.root, PROJECT_THEME));
     if (this.env && this.env.config === config && this.env.key === key) return this.env.value;
     const value = await loadCheckEnvironment(config.root, config);
     this.env = { config, key, value };

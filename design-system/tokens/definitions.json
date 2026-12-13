@@ -68,6 +68,40 @@
             }
           }
         }
+      },
+      "raised": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.0}",
+          "dark": "{palette.neutral.90}"
+        },
+        "$description": "Cards above the page",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "페이지 위의 카드"
+              }
+            }
+          }
+        }
+      },
+      "floating": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.0}",
+          "dark": "{palette.neutral.85}"
+        },
+        "$description": "Floating menus, popovers and modal panels",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "메뉴, 팝오버와 모달 패널"
+              }
+            }
+          }
+        }
       }
     },
     "fg": {
@@ -112,6 +146,38 @@
               {
                 "against": "color.decor.3-soft",
                 "min": 7
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 4.5
+              },
+              {
+                "against": "color.primary.subtle",
+                "min": 4.5
+              },
+              {
+                "against": "color.info.subtle",
+                "min": 4.5
+              },
+              {
+                "against": "color.success.subtle",
+                "min": 4.5
+              },
+              {
+                "against": "color.danger.subtle",
+                "min": 4.5
+              },
+              {
+                "against": "color.warning.subtle",
+                "min": 4.5
               }
             ],
             "i18n": {
@@ -150,6 +216,22 @@
               },
               {
                 "against": "color.decor.3-soft",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 4.5
+              },
+              {
+                "against": "color.primary.subtle",
                 "min": 4.5
               }
             ],
@@ -191,7 +273,13 @@
               "ko": {
                 "description": "반전 배경 위 텍스트"
               }
-            }
+            },
+            "contrast": [
+              {
+                "against": "color.surface.inverse",
+                "min": 4.5
+              }
+            ]
           }
         }
       }
@@ -217,8 +305,8 @@
       "strong": {
         "$type": "color",
         "$value": {
-          "light": "{palette.neutral.40}",
-          "dark": "{palette.neutral.50}"
+          "light": "{palette.neutral.50}",
+          "dark": "{palette.neutral.40}"
         },
         "$description": "Input control borders",
         "$extensions": {
@@ -226,6 +314,26 @@
             "contrast": [
               {
                 "against": "color.surface.default",
+                "min": 3
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 3
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 3
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 3
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 3
+              },
+              {
+                "against": "color.primary.subtle",
                 "min": 3
               }
             ],
@@ -296,6 +404,22 @@
               {
                 "against": "color.primary.subtle",
                 "min": 4.5
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 4.5
               }
             ],
             "i18n": {
@@ -309,8 +433,8 @@
       "subtle": {
         "$type": "color",
         "$value": {
-          "light": "{palette.primary.5}",
-          "dark": "{palette.primary.90}"
+          "light": "{palette.primary.10}",
+          "dark": "{palette.primary.80}"
         },
         "$description": "Faint background for selected state",
         "$extensions": {
@@ -318,6 +442,40 @@
             "i18n": {
               "ko": {
                 "description": "선택 상태 옅은 배경"
+              }
+            }
+          }
+        }
+      },
+      "pressed": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.primary.70}",
+          "dark": "{palette.primary.20}"
+        },
+        "$description": "Primary action while pressed",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "누르는 동안의 주요 버튼"
+              }
+            }
+          }
+        }
+      },
+      "line": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.primary.30}",
+          "dark": "{palette.primary.50}"
+        },
+        "$description": "Border on a primary badge",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "강조 배지 테두리"
               }
             }
           }
@@ -336,6 +494,22 @@
           "contrast": [
             {
               "against": "color.primary.default",
+              "min": 4.5
+            },
+            {
+              "against": "color.primary.hover",
+              "min": 4.5
+            },
+            {
+              "against": "color.primary.pressed",
+              "min": 4.5
+            },
+            {
+              "against": "color.danger.default",
+              "min": 4.5
+            },
+            {
+              "against": "color.danger.fg",
               "min": 4.5
             }
           ],
@@ -360,7 +534,33 @@
             "ko": {
               "description": "포커스 링"
             }
-          }
+          },
+          "contrast": [
+            {
+              "against": "color.surface.default",
+              "min": 3
+            },
+            {
+              "against": "color.surface.subtle",
+              "min": 3
+            },
+            {
+              "against": "color.surface.muted",
+              "min": 3
+            },
+            {
+              "against": "color.surface.raised",
+              "min": 3
+            },
+            {
+              "against": "color.surface.floating",
+              "min": 3
+            },
+            {
+              "against": "color.primary.subtle",
+              "min": 3
+            }
+          ]
         }
       }
     },
@@ -403,6 +603,18 @@
               {
                 "against": "color.danger.subtle",
                 "min": 4.5
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 4.5
               }
             ],
             "i18n": {
@@ -434,7 +646,7 @@
         "$type": "color",
         "$value": {
           "light": "{palette.danger.30}",
-          "dark": "{palette.danger.60}"
+          "dark": "{palette.danger.50}"
         },
         "$description": "Danger border",
         "$extensions": {
@@ -487,6 +699,18 @@
               {
                 "against": "color.warning.subtle",
                 "min": 4.5
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 4.5
               }
             ],
             "i18n": {
@@ -518,7 +742,7 @@
         "$type": "color",
         "$value": {
           "light": "{palette.warning.30}",
-          "dark": "{palette.warning.60}"
+          "dark": "{palette.warning.50}"
         },
         "$description": "Warning border",
         "$extensions": {
@@ -571,6 +795,18 @@
               {
                 "against": "color.success.subtle",
                 "min": 4.5
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 4.5
               }
             ],
             "i18n": {
@@ -602,7 +838,7 @@
         "$type": "color",
         "$value": {
           "light": "{palette.success.30}",
-          "dark": "{palette.success.60}"
+          "dark": "{palette.success.50}"
         },
         "$description": "Success border",
         "$extensions": {
@@ -655,6 +891,18 @@
               {
                 "against": "color.info.subtle",
                 "min": 4.5
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 4.5
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 4.5
               }
             ],
             "i18n": {
@@ -686,7 +934,7 @@
         "$type": "color",
         "$value": {
           "light": "{palette.info.30}",
-          "dark": "{palette.info.60}"
+          "dark": "{palette.info.50}"
         },
         "$description": "Info border",
         "$extensions": {
@@ -703,7 +951,10 @@
     "graphic": {
       "1": {
         "$type": "color",
-        "$value": "{palette.primary.50}",
+        "$value": {
+          "light": "{palette.primary.50}",
+          "dark": "{palette.primary.40}"
+        },
         "$description": "Chart series 1",
         "$extensions": {
           "pottery": {
@@ -712,13 +963,38 @@
               "ko": {
                 "description": "차트 계열 1"
               }
-            }
+            },
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 3
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 3
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 3
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 3
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 3
+              }
+            ]
           }
         }
       },
       "2": {
         "$type": "color",
-        "$value": "{palette.info.30}",
+        "$value": {
+          "light": "{palette.warning.60}",
+          "dark": "{palette.warning.30}"
+        },
         "$description": "Chart series 2",
         "$extensions": {
           "pottery": {
@@ -727,13 +1003,38 @@
               "ko": {
                 "description": "차트 계열 2"
               }
-            }
+            },
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 3
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 3
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 3
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 3
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 3
+              }
+            ]
           }
         }
       },
       "3": {
         "$type": "color",
-        "$value": "{palette.success.40}",
+        "$value": {
+          "light": "{palette.success.50}",
+          "dark": "{palette.success.30}"
+        },
         "$description": "Chart series 3",
         "$extensions": {
           "pottery": {
@@ -742,7 +1043,29 @@
               "ko": {
                 "description": "차트 계열 3"
               }
-            }
+            },
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 3
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 3
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 3
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 3
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 3
+              }
+            ]
           }
         }
       }
@@ -889,7 +1212,7 @@
       "$type": "color",
       "$value": {
         "light": "rgb(0 0 0 / 0.4)",
-        "dark": "rgb(0 0 0 / 0.6)"
+        "dark": "rgb(0 0 0 / 0.68)"
       },
       "$description": "Backdrop behind modals",
       "$extensions": {
@@ -905,8 +1228,8 @@
     "scrim": {
       "$type": "color",
       "$value": {
-        "light": "rgb(255 255 255 / 0.8)",
-        "dark": "rgb(12 13 15 / 0.8)"
+        "light": "rgb(255 255 255 / 0.9)",
+        "dark": "rgb(12 13 15 / 0.9)"
       },
       "$description": "Veil of the surface color under text that sits over an effect, an image or a gradient, so the text keeps its contrast",
       "$extensions": {
@@ -1185,11 +1508,11 @@
   "shadow": {
     "sm": {
       "$type": "shadow",
-      "$value": "0 1px 2px rgb(0 0 0 / 0.06)"
+      "$value": "0 1px 2px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.22))"
     },
     "md": {
       "$type": "shadow",
-      "$value": "0 4px 12px rgb(0 0 0 / 0.1)",
+      "$value": "0 4px 12px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.36))",
       "$description": "Popovers, menus",
       "$extensions": {
         "pottery": {
@@ -1203,7 +1526,7 @@
     },
     "lg": {
       "$type": "shadow",
-      "$value": "0 12px 32px rgb(0 0 0 / 0.14)",
+      "$value": "0 12px 32px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.48))",
       "$description": "Dialogs",
       "$extensions": {
         "pottery": {
@@ -1339,6 +1662,68 @@
     }
   },
   "component": {
+    "stat": {
+      "gap": {
+        "$type": "dimension",
+        "$value": "{spacing.3xs}",
+        "$description": "Label and value gap",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "이름과 값 사이 간격"
+              }
+            }
+          }
+        }
+      }
+    },
+    "description-list": {
+      "column-gap": {
+        "$type": "dimension",
+        "$value": "{spacing.xl}",
+        "$description": "Column gap",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "열 간격"
+              }
+            }
+          }
+        }
+      },
+      "row-gap": {
+        "$type": "dimension",
+        "$value": "{spacing.md}",
+        "$description": "Row gap",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "행 간격"
+              }
+            }
+          }
+        }
+      }
+    },
+    "timeline": {
+      "event-gap": {
+        "$type": "dimension",
+        "$value": "{spacing.lg}",
+        "$description": "Event gap",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "이벤트 사이 간격"
+              }
+            }
+          }
+        }
+      }
+    },
     "button": {
       "radius": {
         "$type": "dimension",
@@ -1398,6 +1783,20 @@
             }
           }
         }
+      },
+      "gap": {
+        "$type": "dimension",
+        "$value": "{spacing.xs}",
+        "$description": "Icon gap",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "아이콘 간격"
+              }
+            }
+          }
+        }
       }
     },
     "input": {
@@ -1410,6 +1809,20 @@
             "i18n": {
               "ko": {
                 "description": "모서리"
+              }
+            }
+          }
+        }
+      },
+      "padding-x": {
+        "$type": "dimension",
+        "$value": "{spacing.sm}",
+        "$description": "Horizontal padding",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "좌우 여백"
               }
             }
           }
@@ -1446,6 +1859,20 @@
             }
           }
         }
+      },
+      "size": {
+        "$type": "dimension",
+        "$value": "18px",
+        "$description": "Box size",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "체크박스 크기"
+              }
+            }
+          }
+        }
       }
     },
     "badge": {
@@ -1458,6 +1885,20 @@
             "i18n": {
               "ko": {
                 "description": "모서리"
+              }
+            }
+          }
+        }
+      },
+      "padding-x": {
+        "$type": "dimension",
+        "$value": "{spacing.xs}",
+        "$description": "Horizontal padding",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "좌우 여백"
               }
             }
           }
@@ -1512,6 +1953,20 @@
             "compact": "{spacing.sm}"
           }
         }
+      },
+      "padding-y": {
+        "$type": "dimension",
+        "$value": "{component.table-cell.padding}",
+        "$description": "Cell vertical padding",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "셀 위아래 여백"
+              }
+            }
+          }
+        }
       }
     },
     "table-head": {
@@ -1527,6 +1982,258 @@
               }
             },
             "compact": "{spacing.sm}"
+          }
+        }
+      },
+      "height": {
+        "$type": "dimension",
+        "$value": "{spacing.control-md}",
+        "$description": "Header height",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "헤더 높이"
+              }
+            }
+          }
+        }
+      }
+    },
+    "select-popup": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.md}",
+        "$description": "Menu corner radius",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "메뉴 모서리"
+              }
+            }
+          }
+        }
+      },
+      "padding-y": {
+        "$type": "dimension",
+        "$value": "{spacing.xs}",
+        "$description": "Option vertical padding",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "옵션 위아래 여백"
+              }
+            }
+          }
+        }
+      }
+    },
+    "number-field": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.md}",
+        "$description": "Corner radius",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "모서리"
+              }
+            }
+          }
+        }
+      },
+      "button-width": {
+        "$type": "dimension",
+        "$value": "{spacing.control-sm}",
+        "$description": "Step button width",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "증감 버튼 너비"
+              }
+            }
+          }
+        }
+      },
+      "input-width": {
+        "$type": "dimension",
+        "$value": "72px",
+        "$description": "Number area width",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "숫자 영역 너비"
+              }
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "thumb-size": {
+        "$type": "dimension",
+        "$value": "16px",
+        "$description": "Thumb and track size",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "손잡이와 트랙 크기"
+              }
+            }
+          }
+        }
+      }
+    },
+    "slider": {
+      "thumb-size": {
+        "$type": "dimension",
+        "$value": "18px",
+        "$description": "Thumb size",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "손잡이 크기"
+              }
+            }
+          }
+        }
+      },
+      "track-height": {
+        "$type": "dimension",
+        "$value": "6px",
+        "$description": "Track thickness",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "트랙 두께"
+              }
+            }
+          }
+        }
+      }
+    },
+    "dialog": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.lg}",
+        "$description": "Corner radius",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "모서리"
+              }
+            }
+          }
+        }
+      },
+      "padding": {
+        "$type": "dimension",
+        "$value": "{spacing.lg}",
+        "$description": "Wide screen padding",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "넓은 화면 여백"
+              }
+            }
+          }
+        }
+      },
+      "padding-narrow": {
+        "$type": "dimension",
+        "$value": "{spacing.sm}",
+        "$description": "Narrow screen padding",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "좁은 화면 여백"
+              }
+            }
+          }
+        }
+      }
+    },
+    "tabs-list": {
+      "gap": {
+        "$type": "dimension",
+        "$value": "{spacing.md}",
+        "$description": "Horizontal tab gap",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "가로 탭 간격"
+              }
+            }
+          }
+        }
+      },
+      "padding-y": {
+        "$type": "dimension",
+        "$value": "{spacing.sm}",
+        "$description": "Tab vertical padding",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "탭 위아래 여백"
+              }
+            }
+          }
+        }
+      },
+      "indicator": {
+        "$type": "dimension",
+        "$value": "2px",
+        "$description": "Indicator thickness",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "표시선 두께"
+              }
+            }
+          }
+        }
+      }
+    },
+    "calendar": {
+      "cell-size": {
+        "$type": "dimension",
+        "$value": "{spacing.control-md}",
+        "$description": "Day cell size",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "날짜 셀 크기"
+              }
+            }
+          }
+        }
+      },
+      "row-gap": {
+        "$type": "dimension",
+        "$value": "{spacing.0}",
+        "$description": "Week gap",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "주 간격"
+              }
+            }
           }
         }
       }

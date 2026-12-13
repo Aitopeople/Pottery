@@ -20,7 +20,9 @@ const member = () => (
 
 /** A member's details: one column when narrow, two once the list is wide enough. */
 export const Default = {
-  render: () => <DescriptionList labels={labels()}>{member()}</DescriptionList>,
+  args: { columns: "auto" },
+  argTypes: { columns: { options: ["auto", 1] } },
+  render: ({ columns }: { columns: "auto" | 1 }) => <DescriptionList columns={columns} labels={labels()}>{member()}</DescriptionList>,
 };
 
 /** `columns={1}`: always stacked, for a side panel or a narrow card. */
@@ -34,8 +36,10 @@ export const OneColumn = {
 
 /** `span="full"`: an address and a note take the whole row in two columns. */
 export const FullSpan = {
-  render: () => (
-    <DescriptionList labels={labels()}>
+  args: Default.args,
+  argTypes: Default.argTypes,
+  render: ({ columns }: { columns: "auto" | 1 }) => (
+    <DescriptionList columns={columns} labels={labels()}>
       <DescriptionItem term={sample({ en: "Name", ko: "이름" })}>{sample({ en: "Jordan Lee", ko: "김서연" })}</DescriptionItem>
       <DescriptionItem term={sample({ en: "Phone", ko: "휴대폰 번호" })}>{sample({ en: "+1 415 555 0142", ko: "010-2481-5079" })}</DescriptionItem>
       <DescriptionItem term={sample({ en: "Address", ko: "주소" })} span="full">

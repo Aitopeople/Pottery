@@ -37,6 +37,9 @@
       "importDialogLabels"
     ],
     "tokens": [
+      "component.dialog.radius",
+      "component.dialog.padding",
+      "component.dialog.padding-narrow",
       "spacing.xs",
       "spacing.sm",
       "spacing.md",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useThemeImage } from "@/lib/theme-image";
 import { ImageOff } from "lucide-react";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { VStack } from "@/components/ui/stack";
@@ -7,9 +7,9 @@ import type { GalleryItem } from "../content";
 import { Cover } from "./Cover";
 
 function ImageCover({ image }: { image?: GalleryItem["image"] }) {
-  const [failed, setFailed] = useState(false);
-  if (image?.src && !failed) {
-    return <img className="size-full object-cover" src={image.src} alt={image.alt} onError={() => setFailed(true)} />;
+  const source = useThemeImage(image?.src, image?.darkSrc);
+  if (image && source.src) {
+    return <img key={source.src} className="size-full object-cover" {...source} alt={image.alt} />;
   }
   return (
     <VStack gap="xs" align="center" justify="center" className="h-full">
@@ -24,7 +24,7 @@ export function GalleryCover({ item }: { item: GalleryItem }) {
   return (
     <div className="overflow-hidden rounded-md bg-surface-muted">
       <AspectRatio>
-        {art != null ? <div className="size-full" aria-hidden>{art}</div> : <ImageCover key={item.image?.src} image={item.image} />}
+        {art != null ? <div className="size-full" aria-hidden>{art}</div> : <ImageCover key={JSON.stringify([item.image?.src, item.image?.darkSrc])} image={item.image} />}
       </AspectRatio>
     </div>
   );

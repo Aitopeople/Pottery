@@ -5,7 +5,7 @@ http://127.0.0.1:4101. It reads the project's `pottery.config.ts` and writes onl
 
 | Screen | What it does |
 | --- | --- |
-| **Theme** | Edit color, spacing, layout and radius tokens with a live preview, then apply them to `tokens/overrides.json` and rebuild `tokens.css`. |
+| **Theme** | Preview color, spacing, layout and radius changes. Apply writes to your project when using a package and to the linked design system when using source. |
 | **Components** | Preview every component and story on desktop widths or real devices (phones, foldables, tablets). Turn on **Pick element** to pick a usage and edit its props. |
 | **Pages** | Render your app's own page files and edit them the same way. |
 | **Drift** | Find arbitrary values and off-system patterns, with the token to use instead. `pottery check` gives the same verdict in CI. |
@@ -13,6 +13,12 @@ http://127.0.0.1:4101. It reads the project's `pottery.config.ts` and writes onl
 | **Changes** | See what the dashboard wrote and your uncommitted git changes, with diffs and revert. |
 
 The dashboard and CLI speak English and Korean. The dashboard follows the browser language and has a switch on the rail; the CLI takes `--lang en|ko`, then `POTTERY_LANG`, then the system language.
+
+## Edit props in a story
+
+Open **Components → Button → Primary**. Change **size** to **lg**. The original value appears beside a reset button. Reset that field or restore the entire story. A fixed comparison such as **Sizes** links to an editable example when one is available. Edits here last for the current story. **Pick element** has a separate workflow for changing source files.
+
+Story authors can supply `argTypes` on the component or the story. Set `options` to a list of choices, `control: { type: "number", min: 1, max: 10, step: 1 }` for bounds, or `control: false` to hide a field. Keep callbacks and complex values inside the story. For example, a choice of number formats can map to different Intl options in `render`.
 
 ## Edit tokens in a component story
 
@@ -23,10 +29,22 @@ On narrow screens the live preview sits below the editor. Scroll inside the edit
 Use the story picker or the previous and next buttons to compare states with the same edits. Search by description, token path, CSS variable or value. A search for `16px` still includes a matching token after you change it to `12px`. **Changed only** shows the edits and their saved values. The dashboard's clay accent identifies editor controls and changes. The preview keeps the project's colors.
 
 - **Component styles** changes the token a slot uses. Table and Data Table share the same cell style.
-- **Shared tokens** changes values throughout the theme. For example, editing the value of `spacing.md` changes every use of that spacing. Hover or focus the component count to see the catalog entries that reference it.
+- **Shared tokens** changes values throughout the theme. For example, editing the value of `spacing.md` changes every use of that spacing. Hover or focus the component count to see direct matches and indirect references in the current draft. These counts describe the catalog, not the number of instances on screen.
+
+**Cell vertical padding** follows the horizontal setting until you choose another value. Select **Match horizontal** to link the two again. The editor checks the draft before writing either source file. Control heights must be at least 24px and increase from small through large. Ordinary spacing can be zero.
 - Switch stories within the component to check other states. Undo a single edit or use **Discard** to cancel the draft. Only **Apply** writes the theme overrides and rebuilds the CSS. Review the changes before applying, especially after a file conflict.
 
+## Compare light and dark modes
+
+Choose **Compare light and dark modes** in the preview toolbar. The same story runs in two previews, side by side when space allows and stacked on narrow screens. Both receive edits to Props and tokens, the device size, playback speed, reduced motion and replay commands. **Show original** restores the saved theme in both previews while you compare.
+
+The two pages have separate local UI state. Open the same menu in each to compare it, or keep one closed to study the change. Element picking temporarily returns to a single preview. Turning comparison off restores your previous color scheme. See the [design guidelines](../design-system/DARK-MODE.md).
+
 ## Inspect mode
+
+The Props tab previews story arguments. To edit a usage, open its page and pick the element. Component styles apply wherever those styles are referenced. After editing a token, expand the related files list to see direct token references and imports of affected components. This static list excludes installed component files and tests. Conditional rendering and wrapper components can change which pages actually show a change.
+
+With `system.package`, Apply stores your settings in `pottery/theme.json`, generates `pottery/theme.css` and adds its import after the existing imports in the configured global stylesheet. Commit the two files and the import together. Run `pnpm pottery tokens build` after an upgrade or manual JSON edit. With `system.source`, Apply writes the linked system's overrides and seeds and rebuilds its token outputs.
 
 On the **Components** screen, turn on **Pick element** and click any design-system component in the preview (Pages/Order Table is the useful one). The editor panel then shows that usage:
 

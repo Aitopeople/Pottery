@@ -18,7 +18,9 @@ export interface TimelineProps extends Omit<React.ComponentProps<"ol">, "childre
 const timeOf = (node: React.ReactNode): number => {
   if (!React.isValidElement<TimelineItemProps>(node)) return Number.NaN;
   const t = node.props.time;
-  return t instanceof Date ? t.getTime() : typeof t === "number" ? t : Number.NaN;
+  const value = t instanceof Date ? t.getTime() : typeof t === "number" ? new Date(t).getTime() : Number.NaN;
+  // Keep an event with a malformed timestamp, after the dated events.
+  return Number.isNaN(value) ? Number.NEGATIVE_INFINITY : value;
 };
 
 /**
@@ -29,7 +31,7 @@ export function Timeline({ label, empty, labels, className, children, ...props }
   const l = { ...defaultLabels, ...labels };
   const nodes = React.Children.toArray(children);
   const times = nodes.map(timeOf);
-  // Sorted only when every item has a time; anything else keeps the order it came in.
+  // Non-element children keep their original order.
   const items = times.some(Number.isNaN)
     ? nodes
     : nodes.map((node, index) => ({ node, index, time: times[index] })).sort((a, b) => b.time - a.time || a.index - b.index).map(({ node }) => node);
@@ -59,6 +61,7 @@ export interface TimelineItemProps extends Omit<React.ComponentProps<"li">, "chi
 /** One event: a marker on the line, who and when, then what happened. */
 export function TimelineItem({ time, actor, className, children, ...props }: TimelineItemProps) {
   const date = new Date(time);
+  const hasTime = Number.isFinite(date.getTime());
   return (
     <li data-slot="timeline-item" className={cn("group/item grid grid-cols-[auto_minmax(0,1fr)] gap-x-sm", className)} {...props}>
       {/* The marker and the line down to the next item; decorative, the list order carries the sequence. */}
@@ -66,13 +69,17 @@ export function TimelineItem({ time, actor, className, children, ...props }: Tim
         <span className="mt-2xs size-(--spacing-xs) shrink-0 rounded-max bg-primary" />
         <span className="w-px flex-1 bg-line group-last/item:hidden" />
       </span>
-      <div className="flex min-w-0 flex-col gap-3xs pb-lg group-last/item:pb-0">
-        <p className="flex flex-wrap items-baseline gap-x-xs text-label-sm text-fg-subtle">
-          {actor != null && <span data-slot="timeline-actor" className="font-medium wrap-anywhere text-fg">{actor}</span>}
-          <time data-slot="timeline-time" dateTime={date.toISOString()} className="tabular-nums">
-            {formatDateTime(date)}
-          </time>
-        </p>
+      <div className="flex min-w-0 flex-col gap-3xs pb-(--timeline-event-gap) group-last/item:pb-0">
+        {(actor != null || hasTime) && (
+          <p className="flex flex-wrap items-baseline gap-x-xs text-label-sm text-fg-subtle">
+            {actor != null && <span data-slot="timeline-actor" className="font-medium wrap-anywhere text-fg">{actor}</span>}
+            {hasTime && (
+              <time data-slot="timeline-time" dateTime={date.toISOString()} className="tabular-nums">
+                {formatDateTime(date)}
+              </time>
+            )}
+          </p>
+        )}
         <div data-slot="timeline-content" className="text-body-sm wrap-anywhere text-fg">
           {children}
         </div>

@@ -33,12 +33,12 @@
 
 ## 간격
 
-- 열 사이 `spacing.xl`, 줄 사이 `spacing.md`, 항목과 값 사이 `spacing.3xs`.
+- 열 사이 `component.description-list.column-gap` (`spacing.xl`), 줄 사이 `component.description-list.row-gap` (`spacing.md`), 항목과 값 사이 `spacing.3xs`.
 - 항목은 `text.label-sm` `color.fg.subtle`, 값은 `text.body-sm` `color.fg.default`.
 
 ```pottery-rules
 {
-  "DescriptionList": { "gap": "spacing.md", "column-gap": "spacing.xl" },
+  "DescriptionList": { "gap": "component.description-list.row-gap", "column-gap": "component.description-list.column-gap" },
   "DescriptionItem": { "gap": "spacing.3xs" }
 }
 ```

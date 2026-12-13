@@ -57,7 +57,10 @@ function Demo({ initial = "", ...props }: { initial?: string } & Partial<React.C
 }
 
 /** Empty: the label, the format as a placeholder, and where to find the number. */
-export const Default = { render: () => <Demo /> };
+export const Default = {
+  args: { label: label(), required: false, disabled: false, invalid: false },
+  render: (args: React.ComponentProps<typeof Demo>) => <Demo {...args} />,
+};
 
 /** Ten digits written as 123-45-67891; the hyphens come as the person types. */
 export const Filled = { render: () => <Demo initial={VALID} /> };

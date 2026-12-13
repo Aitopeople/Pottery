@@ -36,6 +36,7 @@
       "Switch"
     ],
     "tokens": [
+      "component.switch.thumb-size",
       "spacing.lg",
       "color.primary",
       "color.line.strong",

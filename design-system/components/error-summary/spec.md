@@ -5,7 +5,7 @@ The errors of a submitted form, shown above the form. It takes focus when it app
 ## Usage
 
 - Use it on a form with more than a couple of fields, after a submit that fails validation. Put it at the top of the form, above the first field, and render it only after a submit: `errors` empty renders nothing.
-- Pass one entry per invalid field, in the order the fields appear. `id` is the field's `id`: the control itself, or a group (`fieldset`) whose first control should take focus.
+- Pass one entry per invalid field, in the order the fields appear. Prefer the control's own `id`. For a group (`fieldset`), focus moves to its first available control, skipping hidden and disabled controls.
 - Write each `message` exactly as the error shown next to the field (`FieldError`), saying what to do: "Enter a price of 100 or more", not "Invalid price".
 - Keep the inline errors as well. The summary says what to fix; the error next to the field says it again where the person is typing.
 - Pass `description` to explain why the user has returned to an earlier step. It appears between the heading and the field links.

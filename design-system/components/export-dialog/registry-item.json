@@ -41,6 +41,9 @@
       "exportDialogLabels"
     ],
     "tokens": [
+      "component.dialog.radius",
+      "component.dialog.padding",
+      "component.dialog.padding-narrow",
       "spacing.3xs",
       "spacing.2xs",
       "spacing.xs",

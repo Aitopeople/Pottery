@@ -41,12 +41,12 @@ A headline number written from a raw value and a format, with the change from th
 
 ## Spacing
 
-- Stat: `spacing.3xs` between label, value, change and hint. The value is `text.heading-md` semibold in `color.fg.default`; the label, change and hint are `text.label-sm` in `color.fg.subtle`, with the signed amount in the tone colour.
+- Stat: `component.stat.gap` (`spacing.3xs`) between label, value, change and hint. The value is `text.heading-md` semibold in `color.fg.default`; the label, change and hint are `text.label-sm` in `color.fg.subtle`, with the signed amount in the tone colour.
 - StatGroup: `spacing.lg` between Stats, in columns at least 11rem wide that share the row: one or two on a phone, up to six on a wide page. A page never sizes Stats itself.
 
 ```pottery-rules
 {
-  "Stat": { "gap": "spacing.3xs" },
+  "Stat": { "gap": "component.stat.gap" },
   "StatGroup": { "gap": "spacing.lg" }
 }
 ```

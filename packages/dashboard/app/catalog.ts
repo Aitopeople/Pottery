@@ -1,4 +1,10 @@
-import type { CatalogItem, ResolvedToken, StoryEntry } from "./api.ts";
+import type { CatalogItem, DashboardState, ResolvedToken, StoryEntry } from "./api.ts";
+
+/** Direct source references, not a count of rendered instances. */
+export function relatedFiles(references: DashboardState["references"], path: string, users: CatalogItem[]) {
+  const names = new Set(users.map(item => item.name));
+  return (references ?? []).filter(f => f.tokens.includes(path) || f.components.some(c => names.has(c))).map(f => f.file);
+}
 import { messages } from "./i18n.tsx";
 
 /** Registry token entries may name a group ("color.primary") or a wildcard ("spacing.*"). */
@@ -11,8 +17,31 @@ export function tokenMatches(entry: string, path: string): boolean {
 export const reviewPending = (maturity: string | undefined, item: CatalogItem | undefined): boolean =>
   (maturity === "beta" || maturity === "stable") && item !== undefined && !item.designReview;
 
-export function componentsUsing(catalog: CatalogItem[], path: string): CatalogItem[] {
-  return catalog.filter((c) => c.tokens.some((t) => tokenMatches(t, path)));
+/** Keep light and dark paths separate. Crossing modes can invent a dependency. */
+export function tokenUsage(catalog: CatalogItem[], tokens: ResolvedToken[]) {
+  const byPath = new Map(tokens.map(t => [t.path, t]));
+  const users = new Map(tokens.map(t => [t.path, new Set<CatalogItem>()]));
+  const direct = new Map<string, Set<CatalogItem>>();
+  for (const token of tokens) {
+    const registered = catalog.filter(c => c.tokens.some(entry => tokenMatches(entry, token.path)));
+    direct.set(token.path, new Set(registered));
+    for (const mode of ["light", "dark"] as const) {
+      const seen = new Set<string>();
+      let current: ResolvedToken | undefined = token;
+      while (current && !seen.has(current.path)) {
+        seen.add(current.path);
+        const set = users.get(current.path)!;
+        for (const item of registered) set.add(item);
+        const ref: string | undefined = typeof current.ref === "string" ? current.ref : current.ref?.[mode];
+        const next: string | undefined = ref?.trim().match(/^\{([^}]+)\}$/)?.[1];
+        current = next ? byPath.get(next) : undefined;
+      }
+    }
+  }
+  return (path: string) => {
+    const all = [...(users.get(path) ?? [])];
+    return { all, direct: [...(direct.get(path) ?? [])], indirect: all.filter(c => !direct.get(path)?.has(c)) };
+  };
 }
 
 /** Keep the row visible when editing the value that led the user to it. */
@@ -24,7 +53,7 @@ export function matchesToken(source: ResolvedToken, current: ResolvedToken, quer
   return fields.some((value) => typeof value === "string" && value.toLowerCase().includes(q));
 }
 
-/** Match against definitions, never against a preview. A changed reference must not reorder controls. */
+/** Match saved definitions in registration order and append any indirect references. */
 export function tokenGroups(entries: string[], tokens: ResolvedToken[]) {
   const slots: ResolvedToken[] = [];
   const groups = new Map<string, ResolvedToken[]>();

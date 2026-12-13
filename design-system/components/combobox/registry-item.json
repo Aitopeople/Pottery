@@ -57,7 +57,8 @@
       "transition-duration.instant",
       "ease.out",
       "radius.sm",
-      "spacing.3xs"
+      "spacing.3xs",
+      "color.surface.floating"
     ],
     "client": true
   }

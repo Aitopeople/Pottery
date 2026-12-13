@@ -38,6 +38,11 @@
       "TabsPanel"
     ],
     "tokens": [
+      "radius.md",
+      "spacing.xs",
+      "component.tabs-list.gap",
+      "component.tabs-list.padding-y",
+      "component.tabs-list.indicator",
       "color.line.default",
       "color.fg.default",
       "spacing.sm",
@@ -50,7 +55,9 @@
       "spacing.lg",
       "spacing.xs",
       "transition-duration.normal",
-      "ease.in-out"
+      "ease.in-out",
+      "color.primary.subtle",
+      "color.primary.fg"
     ],
     "client": true
   }

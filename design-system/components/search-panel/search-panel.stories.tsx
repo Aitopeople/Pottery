@@ -62,7 +62,7 @@ const presets = () => [
 ];
 
 /** The page that holds the conditions: the panel shows them, Search hands them to whatever loads the list. */
-function TaskSearch({ start = initialConditions, collapsible, defaultOpen }: { start?: Partial<TaskConditions>; collapsible?: boolean; defaultOpen?: boolean }) {
+function TaskSearch({ start = initialConditions, collapsible, defaultOpen, columns }: { start?: Partial<TaskConditions>; collapsible?: boolean; defaultOpen?: boolean; columns?: 1 | 2 }) {
   const [c, setC] = React.useState<TaskConditions>({ ...initialConditions, ...start });
   const [searched, setSearched] = React.useState<TaskConditions | null>(null);
   const set = <K extends keyof TaskConditions>(key: K, value: TaskConditions[K]) => setC((prev) => ({ ...prev, [key]: value }));
@@ -70,6 +70,7 @@ function TaskSearch({ start = initialConditions, collapsible, defaultOpen }: { s
     <div className="flex flex-col gap-sm">
       <SearchPanel
         labels={panelLabels()}
+        columns={columns}
         collapsible={collapsible}
         defaultOpen={defaultOpen}
         onSearch={() => setSearched(c)}
@@ -152,7 +153,12 @@ function TaskSearch({ start = initialConditions, collapsible, defaultOpen }: { s
 const pasted = ["T-142", "T-143", "T-157", "T-157", "T-204"].join("\n");
 
 /** Task filters with a label column beside the conditions, Search and Reset under them. One column at 360px. */
-export const Default = { tags: ["reflow"], render: () => <TaskSearch /> };
+export const Default = {
+  tags: ["reflow"],
+  args: { columns: 1, collapsible: false },
+  argTypes: { columns: { options: [1, 2] } },
+  render: (args: { columns: 1 | 2; collapsible: boolean }) => <TaskSearch {...args} />,
+};
 
 /** A header toggle shows and hides the conditions, so the list gets the room. */
 export const Collapsible = { tags: ["reflow"], render: () => <TaskSearch collapsible /> };

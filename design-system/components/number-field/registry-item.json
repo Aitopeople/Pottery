@@ -36,6 +36,9 @@
       "NumberField"
     ],
     "tokens": [
+      "component.number-field.radius",
+      "component.number-field.button-width",
+      "component.number-field.input-width",
       "color.line.strong",
       "spacing.control-md",
       "spacing.control-sm",

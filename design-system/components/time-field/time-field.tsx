@@ -1,5 +1,9 @@
 import * as React from "react";
 import { useLabelableContext } from "@base-ui/react/internals/labelable-provider";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select } from "@/components/ui/select";
 import { formatLocale, type FormatLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +18,7 @@ const defaultLabels = {
   empty: "Empty",
 };
 
-export type TimeFieldLabels = typeof defaultLabels;
+export type TimeFieldLabels = typeof defaultLabels & { choose?: string; done?: string };
 
 export interface TimeFieldProps {
   /** The time as `"HH:mm"` on a 24-hour clock ("09:05", "21:30"), or `null` for none, when controlled. */
@@ -92,9 +96,12 @@ export function TimeField({
   ...props
 }: TimeFieldProps) {
   const l = { ...defaultLabels, ...labels };
-  const clock = clockOf(formatLocale(locale));
+  const language = formatLocale(locale);
+  const clock = clockOf(language);
+  const choose = labels?.choose ?? (language === "ko" ? "시간 선택" : "Choose time");
+  const doneLabel = labels?.done ?? (language === "ko" ? "완료" : "Done");
   const cycle = hourCycle ?? clock.cycle;
-  const step = Math.max(1, Math.min(30, Math.floor(minuteStep)));
+  const step = Number.isFinite(minuteStep) ? Math.max(1, Math.min(30, Math.floor(minuteStep))) : 1;
 
   const [parts, setParts] = React.useState<Parts>(() => toParts(value === undefined ? defaultValue : value, cycle));
   const emitted = React.useRef<string | null>(toValue(parts, cycle));
@@ -131,7 +138,7 @@ export function TimeField({
     if (target) refs[target].current?.focus();
   };
 
-  const range = { hour: cycle === 24 ? [0, 23] : [1, 12], minute: [0, 60 - step] } as const;
+  const range = { hour: cycle === 24 ? [0, 23] : [1, 12], minute: [0, Math.floor(59 / step) * step] } as const;
   const spin = (part: "hour" | "minute", by: number) => {
     const [min, max] = range[part];
     const unit = part === "minute" ? step : 1;
@@ -218,6 +225,31 @@ export function TimeField({
   const ariaLabel = props["aria-label"];
   const value24 = toValue(parts, cycle);
 
+  // A touch keyboard cannot edit a span. The clock offers the same parts and steps
+  // without requiring a keyboard, including when the field starts empty.
+  const picker = (part: Part) => {
+    const unit = part === "minute" ? step : 1;
+    const [min, max] = part === "period" ? [0, 1] : range[part];
+    const options = part === "period"
+      ? [{ value: "am", label: l.am }, { value: "pm", label: l.pm }]
+      : Array.from({ length: (max - min) / unit + 1 }, (_, i) => {
+          const n = min + i * unit;
+          return { value: String(n), label: part === "hour" && cycle === 12 ? String(n) : pad(n) };
+        });
+    return (
+      <Field key={part} className="flex min-w-0 flex-col gap-3xs">
+        <FieldLabel>{l[part]}</FieldLabel>
+        <Select
+          aria-label={l[part]}
+          placeholder={l.empty}
+          options={[{ value: "", label: l.empty }, ...options]}
+          value={String(parts[part] ?? "")}
+          onValueChange={(next) => update({ ...parts, [part]: !next ? null : part === "period" ? next : Number(next) })}
+        />
+      </Field>
+    );
+  };
+
   const segment = (part: Part) => {
     const v = parts[part];
     const isPeriod = part === "period";
@@ -257,12 +289,12 @@ export function TimeField({
       data-invalid={invalid ? "" : undefined}
       // Pressing the box, outside a part, focuses the first empty part (or the first part).
       onPointerDown={(event) => {
-        if (disabled || (event.target as HTMLElement).getAttribute("role") === "spinbutton") return;
+        if (disabled || !event.currentTarget.contains(event.target as Node) || (event.target as Element).closest("[role=spinbutton], button")) return;
         event.preventDefault();
         refs[order.find((p) => parts[p] === null) ?? order[0]].current?.focus();
       }}
       className={cn(
-        "flex h-control-md w-full min-w-0 cursor-text items-center gap-3xs rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg",
+        "flex min-h-control-md w-full min-w-0 flex-wrap cursor-text items-center gap-3xs rounded-md border border-line-strong bg-surface ps-sm pe-3xs text-body-sm text-fg transition-colors focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg in-data-invalid:border-danger-fg",
         className,
       )}
     >
@@ -276,6 +308,20 @@ export function TimeField({
           )}
         </React.Fragment>
       ))}
+      <Popover>
+        <PopoverTrigger disabled={disabled} render={<Button iconOnly size="sm" variant="ghost" className="ms-auto" aria-label={choose} />}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+            <circle cx="8" cy="8" r="6.5" />
+            <path d="M8 4v4l3 2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </PopoverTrigger>
+        {!disabled && (
+          <PopoverContent fit align="end" aria-label={choose} className="flex flex-col gap-sm">
+            {order.map(picker)}
+            <PopoverClose render={<Button size="sm" />}>{doneLabel}</PopoverClose>
+          </PopoverContent>
+        )}
+      </Popover>
       {name && <input type="hidden" name={name} value={value24 ?? ""} disabled={disabled} />}
     </div>
   );

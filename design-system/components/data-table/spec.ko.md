@@ -14,6 +14,8 @@
 
 ## 변형
 
+`density`와 `overflowMode`는 Table을 따른다. 초기 선택은 `defaultSelected`로 지정한다. 선택을 직접 관리할 때는 `selected`와 `onSelectedChange`를 함께 준다.
+
 - `selectable` — 첫 열에 체크박스를 둔다. 행마다 하나, 헤더에 전체 선택 하나
 - `align-right` — `align: "right"`인 열. 오른쪽 정렬에 고정폭 숫자를 쓴다. 금액과 개수에 쓴다 → `Default`
 - `sortable` — `sortable: true`인 열. 머리글이 그 열로 정렬하는 버튼이 된다. 처음 누르면 `sortFirst` 방향(기본 `"asc"`, 날짜와 금액은 최신순·큰 순인 `"desc"`)으로, 두 번째는 반대로, 세 번째는 정렬을 푼다. 클라이언트 모드는 `sortValue(row)`(없으면 `row[key]`)를 비교한다. 숫자와 날짜는 크기로, 글자는 자연 순서("A-2"가 "A-10"보다 앞)로, 빈 값은 맨 뒤로 → `Sortable`

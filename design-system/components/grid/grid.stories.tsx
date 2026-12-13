@@ -5,8 +5,10 @@ const Cell = ({ label }: { label: string }) => <div className="rounded-sm bg-sur
 export default { title: "Layout/Grid", component: Grid };
 
 export const Default = {
-  render: () => (
-    <Grid columns={{ base: 4, lg: 12 }} gap="xs">
+  args: { gap: "xs" },
+  argTypes: { gap: { options: ["none", "2xs", "xs", "sm", "md", "lg", "xl"] } },
+  render: (args: import("react").ComponentProps<typeof Grid>) => (
+    <Grid {...args} columns={{ base: 4, lg: 12 }}>
       <GridItem span={4}>
         <Cell label="span 4" />
       </GridItem>

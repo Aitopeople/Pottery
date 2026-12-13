@@ -9,8 +9,10 @@ export default {
 };
 
 export const Column = {
-  render: () => (
-    <Stack gap="sm">
+  args: { direction: "column", gap: "sm", align: "stretch", wrap: false },
+  argTypes: { gap: { options: ["none", "2xs", "xs", "sm", "md", "lg", "xl"] }, direction: { options: ["row", "column"] }, align: { options: ["stretch", "start", "center", "end"] } },
+  render: (args: import("react").ComponentProps<typeof Stack>) => (
+    <Stack {...args}>
       <Box label={sample({ en: "First", ko: "첫째" })} />
       <Box label={sample({ en: "Second", ko: "둘째" })} />
       <Box label={sample({ en: "Third", ko: "셋째" })} />

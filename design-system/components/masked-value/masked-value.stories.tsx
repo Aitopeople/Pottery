@@ -19,19 +19,26 @@ const fails = () => Promise.reject(new Error("Permission service unavailable"));
 
 const show = () => sample({ en: "Show", ko: "보기" });
 
-const phone = (onReveal: () => Promise<boolean>) => (
+const phoneLabels = () => ({
+  name: sample({ en: "Phone number", ko: "휴대폰 번호" }),
+  maskedLabel: sample({ en: "Hidden, ends in 42", ko: "가려짐, 끝자리 5079" }),
+});
+const phone = (onReveal: () => Promise<boolean>, args = phoneLabels()) => (
   <MaskedValue
-    name={sample({ en: "Phone number", ko: "휴대폰 번호" })}
+    {...args}
     value={sample({ en: "+1 415 555 0142", ko: "010-2481-5079" })}
     masked={sample({ en: "+1 415 ••• ••42", ko: "010-****-5079" })}
-    maskedLabel={sample({ en: "Hidden, ends in 42", ko: "가려짐, 끝자리 5079" })}
     onReveal={onReveal}
     labels={labels()}
   />
 );
 
 /** Hidden until asked: the masked form on screen, "Hidden, ends in 42" for screen readers. */
-export const Default = { render: () => phone(allows) };
+export const Default = {
+  args: phoneLabels(),
+  argTypes: { maskedLabel: { control: "text" } },
+  render: (args: ReturnType<typeof phoneLabels>) => phone(allows, args),
+};
 
 /** Show was allowed: the full value, and a Hide button in its place. */
 export const Revealed = {

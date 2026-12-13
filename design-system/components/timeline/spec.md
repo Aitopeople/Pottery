@@ -5,7 +5,7 @@ What happened to one record, newest first: who did what, and when. A marker and 
 ## Usage
 
 - Use it on a detail page for a record's history: an account's changes, an order's steps, a request's replies.
-- Pass `time` as a `Date` or a timestamp; the timeline writes it with `formatDateTime` in the reader's language and sorts the items newest first. Items with the same time keep the order given.
+- Pass a valid `Date` or millisecond timestamp to `time`. Events use `formatDateTime` in the reader's language, newest first. Ties keep their input order. An invalid timestamp leaves the event at the end without a time.
 - Write each event as a sentence about what happened ("Changed the plan from Free to Pro"), and `actor` as who did it: a person, a team, or "System".
 - Give the list a `label` that says whose history it is ("Account history").
 - Pass `empty` (or `labels.empty`) to say what the page means by no history yet.
@@ -33,12 +33,12 @@ What happened to one record, newest first: who did what, and when. A marker and 
 
 ## Spacing
 
-- `spacing.sm` between the marker column and the content; `spacing.lg` between events; `spacing.3xs` between the who-and-when line and the event.
+- `spacing.sm` between the marker column and the content; `component.timeline.event-gap` (`spacing.lg`) between events; `spacing.3xs` between the who-and-when line and the event.
 - The marker is a `spacing.xs` dot in `color.primary.default`, `spacing.2xs` from the top; the line is `color.line.default`.
 - Who is `text.label-sm` medium in `color.fg.default`, the time `text.label-sm` in `color.fg.subtle`, the event `text.body-sm` in `color.fg.default`.
 
 ```pottery-rules
 {
-  "TimelineItem": { "column-gap": "spacing.sm", "padding-bottom": "spacing.lg" }
+  "TimelineItem": { "column-gap": "spacing.sm", "padding-bottom": "component.timeline.event-gap" }
 }
 ```

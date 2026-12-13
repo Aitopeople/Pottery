@@ -1,4 +1,6 @@
-import { existsSync } from "node:fs";
+// The HTTP server serves the compiled SPA alongside its own module.
+import { startDashboard, type DashboardServer } from "../dist/server/index.js";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { setLocale } from "@ptry/core";
@@ -275,4 +277,69 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
     expect(report.runs).toHaveLength(report.conditions.length);
     for (const run of report.runs) expect(run.findings.filter((f) => f.severity === "error"), run.condition).toEqual([]);
   });
+});
+
+// Exercise the live editor against a disposable copy. Never write into the example or the shared theme.
+it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboard changes", { timeout: 90_000 }, async () => {
+  const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
+  const cache = join(example, ".pottery", "cache");
+  mkdirSync(cache, { recursive: true });
+  const dir = mkdtempSync(join(cache, "editor-"));
+  const root = join(dir, "examples/order-table");
+  const system = join(dir, "design-system");
+  const overrides = join(system, "tokens/overrides.json");
+  const browser = await chromium.launch();
+  let server: DashboardServer | undefined;
+  try {
+    for (const file of ["tokens", "registry", "dist/tokens.css", "package.json"]) {
+      cpSync(resolve(example, "../../design-system", file), join(system, file), { recursive: true });
+    }
+    for (const file of ["package.json", "pottery.config.ts", "vite.config.ts", "tsconfig.json", ".pottery/preview.tsx",
+      "src/styles/global.css", "src/lib/utils.ts", "src/lib/sample.ts", "src/components/ui/button.tsx", "src/components/ui/button.stories.tsx"]) {
+      cpSync(join(example, file), join(root, file), { recursive: true });
+    }
+    const original = readFileSync(overrides, "utf8");
+    server = await startDashboard({ root, port: 5200 + 2 * Math.floor(Math.random() * 300) });
+    const page = await browser.newPage({ locale: "en-US" });
+    page.setDefaultTimeout(15_000);
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(server.url + "#components/" + encodeURIComponent("src/components/ui/button.stories.tsx::Primary"));
+    const token = await page.locator('meta[name="pottery-token"]').getAttribute("content");
+    for (const route of ["preview", "apply"]) {
+      for (const edits of [{ "spacing.control-md": "0px" }, { "font-weight.medium": "heavy" }]) {
+        const result = await page.request.post(new URL("/api/tokens/" + route, server.url).href, {
+          headers: { "x-pottery-token": token! }, data: { edits },
+        });
+        expect(result.status()).toBe(400);
+        expect(readFileSync(overrides, "utf8")).toEqual(original);
+      }
+    }
+    const button = page.frameLocator("iframe").first().getByRole("button").first();
+    const size = page.locator(".prop-row").filter({ has: page.getByText("size", { exact: true }) });
+    const height = () => button.evaluate(el => getComputedStyle(el).height);
+    await size.locator(".select-trigger").click();
+    await page.getByRole("option", { name: "lg", exact: true }).click();
+    await expect.poll(height).toBe("40px");
+    await size.locator(".arg-original button").press("Enter");
+    await expect.poll(height).toBe("36px");
+    await page.getByRole("tab", { name: "Tokens" }).click();
+    const radius = page.locator(".component-token").filter({ hasText: "component.button.radius" });
+    await radius.locator(".select-trigger").click();
+    await page.getByRole("option", { name: /lg .*8px/ }).click();
+    const curve = () => button.evaluate(el => getComputedStyle(el).borderRadius);
+    await expect.poll(curve).toBe("8px");
+    expect(readFileSync(overrides, "utf8")).toEqual(original);
+    const saved = page.waitForResponse(r => r.url().endsWith("/api/tokens/apply"));
+    await page.locator(".editor-foot .primary").click();
+    expect((await saved).status()).toBe(200);
+    await page.reload();
+    await expect.poll(curve).toBe("8px");
+    expect(JSON.parse(readFileSync(overrides, "utf8"))["component.button.radius"]).toBe("{radius.lg}");
+    expect(errors).toEqual([]);
+  } finally {
+    await browser.close();
+    await server?.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

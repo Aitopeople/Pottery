@@ -9,7 +9,7 @@ A dialog that exports a list's rows to a file: which rows, which columns, and, f
 - `columns` lists what can go into the file; all are checked unless `defaultSelected: false`. At least one must stay checked.
 - `sensitive` is off by default. Turn it on where the law or your policy asks for it (Korea's ISMS-P asks for an access reason when personal data is downloaded): `reason` asks why, `password` asks for a file password with its rule and a confirmation. Mark the columns that hold personal data with `personal: true` and the dialog asks only while one of them is checked; when no column is marked, it always asks.
 - `onExport({ scope, columns, reason, password, signal })` makes the file, encrypts it with `password` when one is given, records `reason`, and starts the download. Resolve to finish; reject to show the failure. `signal` aborts when the person presses Stop or closes the dialog. Resolve with `{ download }` to offer Download again, for a browser that blocked the first download.
-- A rule other than the default (8 characters, letters and numbers): `password={{ check, hint, invalid }}`. Pass `hint` and `invalid` with `check`, since the default text describes the default rule.
+- The default rule requires at least 8 characters with letters and numbers. For a different rule, pass `sensitive={{ password: { check, hint, invalid } }}` so the instructions and error match the check.
 - Not for a single record's printout, or for an export that runs for minutes: queue it on the server and tell people where the file will be, instead of keeping a dialog open.
 
 ## Variants

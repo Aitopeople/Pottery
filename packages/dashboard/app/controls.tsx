@@ -116,7 +116,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 
 // --- Number -------------------------------------------------------------------------------------
 
-export function NumberInput({ value, onChange, label, min, max, step = 1, unit }: { value: number; onChange: (value: number) => void; label: string; min?: number; max?: number; step?: number; unit?: string }) {
+export function NumberInput({ value, onChange, label, min, max, step = 1, unit, errorId }: { errorId?: string; value: number; onChange: (value: number) => void; label: string; min?: number; max?: number; step?: number; unit?: string }) {
   const t = useT().controls;
   return (
     <BaseNumberField.Root value={value} min={min} max={max} step={step} onValueChange={(v) => v !== null && onChange(v)}>
@@ -137,7 +137,7 @@ export function NumberInput({ value, onChange, label, min, max, step = 1, unit }
             }
           }}
         >
-          <BaseNumberField.Input className="number-input" aria-label={label} />
+          <BaseNumberField.Input aria-invalid={errorId ? true : undefined} aria-describedby={errorId} className="number-input" aria-label={label} />
           {unit && <span className="number-unit">{unit}</span>}
         </span>
         <BaseNumberField.Increment className="number-step" aria-label={t.increase(label)}>
@@ -465,7 +465,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (hex: strin
   );
 }
 
-export function ColorField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+export function ColorField({ value, onChange, label, errorId }: { errorId?: string; value: string; onChange: (v: string) => void; label: string }) {
   const portal = usePortalContainer();
   const t = useT().controls;
   const valid = /^#[0-9a-f]{6}$/i.test(value);
@@ -481,7 +481,7 @@ export function ColorField({ value, onChange, label }: { value: string; onChange
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>
-      <input className="pill-input mono" value={value} spellCheck={false} aria-label={t.colorValue(label)} onChange={(e) => onChange(e.target.value)} />
+      <input className="pill-input mono" value={value} spellCheck={false} aria-label={t.colorValue(label)} aria-invalid={errorId ? true : undefined} aria-describedby={errorId} onChange={(e) => onChange(e.target.value)} />
     </span>
   );
 }

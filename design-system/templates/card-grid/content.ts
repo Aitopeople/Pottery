@@ -13,7 +13,7 @@ export interface GalleryItem {
   description: string;
   /** Decorative content that fits a 16:9 frame. */
   cover?: ReactNode;
-  image?: { src: string; alt: string };
+  image?: { src: string; darkSrc?: string; alt: string };
   /** Index into the example artwork. */
   art?: number;
 }

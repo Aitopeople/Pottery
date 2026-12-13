@@ -7,10 +7,12 @@ export default {
 };
 
 export const Page = {
-  render: () => (
-    <Container>
+  args: { size: "2xl" },
+  argTypes: { size: { options: ["md", "lg", "xl", "2xl", "none"] } },
+  render: ({ size }: React.ComponentProps<typeof Container>) => (
+    <Container size={size}>
       <div className="rounded-md border border-dashed border-line-strong p-md text-body-sm text-fg-subtle">
-        {sample({ en: "container.2xl (1376px), side padding spacing.md → spacing.lg from lg up", ko: "container.2xl (1376px), 좌우 spacing.md → lg 이상 spacing.lg" })}
+        {size === "none" ? sample({ en: "Full width", ko: "전체 너비" }) : `container.${size}`}
       </div>
     </Container>
   ),

@@ -32,6 +32,19 @@ const reveal = () => screen.getByRole("button", { name: "Show password" });
 const status = () => document.querySelector('[data-slot="password-field-status"]') as HTMLElement;
 
 describe("PasswordField keyboard", () => {
+  it("hides the password when reveal is revoked and keeps it hidden when allowed again", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Demo initial="demo" />);
+    await user.click(reveal());
+    expect(box().type).toBe("text");
+    rerender(<Demo revealable={false} />);
+    expect(box().type).toBe("password");
+    expect(box().value).toBe("demo");
+    rerender(<Demo />);
+    expect(box().type).toBe("password");
+    expect(reveal().getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("reaches the reveal button with Tab after the input, and Enter and Space flip aria-pressed without moving focus", async () => {
     const user = userEvent.setup();
     render(<Demo />);

@@ -1,6 +1,6 @@
 # Time Field
 
-시, 분, 12시간제면 오전/오후 칸이 있는 시간 입력. 칸마다 키보드로 입력하거나 한 단계씩 바꾼다.
+시, 분, 12시간제면 오전/오후 칸이 있는 시간 입력. 키보드로 입력하거나 시계 버튼을 눌러 시간을 고른다.
 
 ## 사용
 
@@ -18,6 +18,7 @@
 
 ## 상태
 
+- `picker-open` — 시계 버튼을 누르면 읽는 순서대로 각 칸의 선택 목록이 열린다. 고른 값은 바로 반영된다. 비어 있음을 고르면 해당 칸이 지워진다. 완료를 누르면 닫히고 시계 버튼으로 포커스가 돌아간다 → `PickerOpen`
 - `default` — 모든 칸이 비어 `––`가 `color.fg.subtle`로 보인다 → `Default`
 - `selected` — 시각이 정해져 `color.fg.default`로 보인다 → `WithValue`
 - `focus-visible` — 상자에 포커스 링이 생기고 포커스한 칸이 `color.primary.subtle`이 된다 → `FocusVisible`
@@ -27,6 +28,7 @@
 
 ## 접근성
 
+- 마지막 칸에서 Tab을 누르면 시계 버튼으로 이동한다. 선택 목록도 키보드와 같은 레이블과 분 단위를 쓴다. 버튼 이름은 `labels.choose`와 `labels.done`으로 바꾼다.
 - 역할: 필드는 `group`이고 칸마다 `spinbutton`이 있다. 각 칸은 `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext`("9", "05", "PM". 빈 칸은 "Empty")를 가진다. 쌍점은 스크린 리더에서 숨긴다.
 - 키보드: 칸마다 Tab 한 번이다. 숫자를 치면 포커스한 칸에 들어가고, 더 칠 숫자가 없으면 다음 칸으로 간다(12시간제의 시에서 "9". "1"은 "12"가 올 수 있어 기다린다). 맞지 않는 두 자리 수는 마지막 숫자부터 다시 읽는다. `ArrowUp`/`ArrowDown`은 칸을 한 단계씩 바꾸고 끝에서 처음으로 돈다(분은 `minuteStep`씩). `Home`/`End`는 첫 값과 마지막 값으로 간다. 오전/오후 칸에서는 `ArrowUp`/`ArrowDown`으로 바꾸고 `A`나 `P`로 정한다. 키 위치(`event.code`)로 읽으므로 한글 자판에서도 된다. `Backspace`나 `Delete`는 칸을 비우고, 빈 칸에서 `Backspace`를 누르면 앞 칸으로 간다. `ArrowLeft`/`ArrowRight`로 칸 사이를 옮긴다.
 - 포커스: 어느 칸이든 포커스가 있으면 상자 둘레에 `color.focus` 외곽선, 두께 2px, 안쪽으로 1px(`:focus-within`). 포커스한 칸은 `color.primary.subtle`. `autoFocus`는 첫 칸에 포커스한다.
@@ -36,7 +38,7 @@
 
 ## 간격
 
-- 상자: 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `radius.md`, 칸 사이 `spacing.3xs`.
+- 상자: 최소 높이 `spacing.control-md`, 시작 쪽 패딩 `spacing.sm`, 시계 버튼 뒤 패딩 `spacing.3xs`, 모서리 `radius.md`, 칸 사이 `spacing.3xs`.
 - 칸: 터치로 누를 수 있게 최소 24px 정사각형(WCAG 2.5.8 대상 크기), 좌우 패딩 `spacing.3xs`, 모서리 `radius.sm`. 포커스한 칸의 바탕이 숫자를 덮지 않는다. 숫자는 고정폭이라 값이 바뀌어도 칸 너비가 그대로다.
 
 ```pottery-rules

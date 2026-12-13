@@ -5,8 +5,11 @@ import { cn } from "@/lib/utils";
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
 /** `orientation="vertical"` puts the tab list on the left of the panels, with the indicator on its right edge. */
-export function Tabs({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Root>>) {
-  return <Base.Root className={cn("cn-root", className)} {...props} />;
+export function Tabs({ className, size = "md", variant = "line", ...props }: WithClass<React.ComponentProps<typeof Base.Root>> & {
+  size?: "sm" | "md" | "lg";
+  variant?: "line" | "pill";
+}) {
+  return <Base.Root data-slot="tabs" data-size={size} data-variant={variant} className={cn("cn-root", className)} {...props} />;
 }
 
 export function TabsList({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.List>>) {

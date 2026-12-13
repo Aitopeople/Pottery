@@ -19,16 +19,17 @@ function DayButton({ children, "aria-label": label, ...props }: DayButtonProps) 
 /** Pass `locale` (from `react-day-picker/locale`) for month and day names in another language, `labels` for the screen-reader text. */
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
-const day = "flex min-h-control-md min-w-0 items-center justify-center not-[.rdp-range-middle]:rounded-md text-body-sm";
+const day = "flex min-h-(--calendar-cell-size) min-w-0 items-center justify-center not-[.rdp-range-middle]:rounded-md text-body-sm";
 const monthButton =
   "pointer-events-auto flex size-(--spacing-control-sm) items-center justify-center rounded-md text-fg-subtle outline-hidden hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function Calendar({ className, classNames, components, ...props }: CalendarProps) {
   return (
     <DayPicker
+      data-slot="calendar"
       showOutsideDays
       components={{ DayButton, ...components }}
-      className={cn("w-[calc(7*var(--spacing-control-md))] max-w-full min-w-0 text-fg", className)}
+      className={cn("w-[calc(7*var(--calendar-cell-size))] max-w-full min-w-0 text-fg", className)}
       classNames={{
         months: "relative flex flex-col gap-md",
         month: "flex flex-col gap-sm",
@@ -44,12 +45,12 @@ export function Calendar({ className, classNames, components, ...props }: Calend
         button_previous: monthButton,
         button_next: monthButton,
         month_grid: "block w-full [&>thead]:block",
-        weeks: "block",
+        weeks: "grid gap-(--calendar-row-gap)",
         weekdays: "grid grid-flow-col auto-cols-fr",
-        weekday: "flex min-h-control-md min-w-0 items-center justify-center text-label-sm text-fg-subtle",
+        weekday: "flex min-h-(--calendar-cell-size) min-w-0 items-center justify-center text-label-sm text-fg-subtle",
         week: "grid grid-flow-col auto-cols-fr",
         day: day,
-        day_button: "flex min-h-control-md w-full self-stretch items-center justify-center rounded-md outline-hidden hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus",
+        day_button: "flex min-h-(--calendar-cell-size) w-full self-stretch items-center justify-center rounded-md outline-hidden hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus",
         // react-day-picker puts every modifier's classes on one cell (a selected day in a range is also
         // range_middle, and may be today), so each colour is scoped to the cells no other colour targets.
         // The marker class has no underscore: Tailwind reads `_` in an arbitrary variant as a space.

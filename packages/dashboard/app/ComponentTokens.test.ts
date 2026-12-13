@@ -3,10 +3,20 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { api, ApiError, type CatalogItem, type DashboardState, type PreviewResult, type ResolvedToken } from "./api.ts";
-import { catalogFor, matchesToken, tokenGroups } from "./catalog.ts";
+import { catalogFor, matchesToken, relatedFiles, tokenGroups, tokenUsage } from "./catalog.ts";
 import { useTokenEditor } from "./screens/TokenEditor.tsx";
 
 const token = (path: string) => ({ path, namespace: path.split(".")[0] }) as ResolvedToken;
+
+it("lists project files by direct token reference and component import without duplicates", () => {
+  const refs = [
+    { file: "a.tsx", tokens: ["spacing.sm"], components: ["stat"] },
+    { file: "b.tsx", tokens: [], components: ["stat"] },
+    { file: "c.css", tokens: ["spacing.sm"], components: [] },
+    { file: "d.tsx", tokens: ["spacing.md"], components: ["button"] },
+  ];
+  expect(relatedFiles(refs, "spacing.sm", [{ name: "stat" } as CatalogItem])).toEqual(["a.tsx", "b.tsx", "c.css"]);
+});
 
 it("finds a token by localized purpose, CSS variable, reference and saved or preview value", () => {
   const saved = { ...token("component.table-cell.padding"), description: "셀 패딩", cssVar: "--table-cell-padding", light: "16px", ref: "{spacing.md}" };
@@ -130,4 +140,19 @@ it("guards navigation only while a token draft is unsaved", async () => {
   act(() => ui.editor.discard());
   expect(ui.onDraft).toHaveBeenLastCalledWith("clean");
   expect(mayLeave()).toBe(true);
+});
+
+it("counts direct and indirect use once, following draft references without crossing modes", () => {
+  const table = { tokens: ["component.table-cell.padding"] } as CatalogItem;
+  const button = { tokens: ["spacing.md", "component.button.gap"] } as CatalogItem;
+  const tokens = [token("spacing.md"), token("spacing.sm"),
+    { ...token("component.table-cell.padding"), ref: { light: "{spacing.sm}", dark: "1px" } },
+    { ...token("spacing.sm"), ref: { light: "8px", dark: "{spacing.md}" } },
+    { ...token("component.button.gap"), ref: "{spacing.md}" }];
+  const usage = () => tokenUsage([table, button], tokens)("spacing.md");
+  expect(usage().all).toEqual([button]);
+  tokens[2].ref = "{spacing.sm}";
+  expect(usage().direct).toEqual([button]);
+  expect(usage().indirect).toEqual([table]);
+  expect(usage().all).toHaveLength(2);
 });

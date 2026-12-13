@@ -11,12 +11,13 @@ A single-line text input. Use it with a label.
 
 ## Variants
 
-None. There is one size (`spacing.control-md` high) and it fills its container's width.
+`controlSize` sets the visual height (sm, md or lg). Native `size` still sets a character count.
 
 ## States
 
 - `default` — empty, showing the placeholder in `color.fg.subtle` → `Default`
 - `filled` — a typed or `defaultValue` value in `color.fg.default` → `Filled`
+- `readOnly` — a subtle fill and dashed edge keep the value readable, selectable and copyable → `ReadOnly`
 - `disabled` — `disabled` prop; renders `data-disabled`, `color.surface.muted` background, `color.fg.disabled` text, a not-allowed cursor, and leaves the tab order → `Disabled`
 - `invalid` — inside a Field marked `invalid` (or failing its validation), Base UI sets `data-invalid` and `aria-invalid`; the border turns `color.danger.fg` → `Invalid`
 - `focus-visible` — focus ring inset over the border → `FocusVisible`
@@ -32,7 +33,7 @@ None. There is one size (`spacing.control-md` high) and it fills its container's
 
 ## Spacing
 
-- Height `spacing.control-md`, horizontal padding `spacing.sm`, `component.input.radius` corners (`radius.md`), `color.line.strong` border.
+- Default height `spacing.control-md`, horizontal padding `spacing.sm`, `component.input.radius` corners (`radius.md`), `color.line.strong` border.
 
 ```pottery-rules
 {

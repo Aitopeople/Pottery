@@ -1,5 +1,5 @@
 {
-  "group": "inline-flex h-control-md max-w-full items-stretch align-top overflow-hidden rounded-md border border-line-strong bg-surface focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-invalid:border-danger-fg",
-  "button": "flex aspect-square w-(--spacing-control-sm) max-w-1/3 self-center shrink-0 items-center justify-center text-fg-subtle hover:not-data-disabled:bg-surface-muted data-disabled:opacity-50 data-disabled:cursor-not-allowed",
-  "input": "w-[4.5rem] min-w-0 grow border-x border-line bg-transparent text-center text-body-sm text-fg tabular-nums outline-hidden data-disabled:cursor-not-allowed data-disabled:text-fg-disabled"
+  "group": "inline-flex h-control-md max-w-full items-stretch align-top overflow-hidden rounded-(--number-field-radius) border border-line-strong bg-surface focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-invalid:border-danger-fg",
+  "button": "flex h-full w-(--number-field-button-width) max-w-1/3 self-center shrink-0 items-center justify-center text-fg-subtle hover:not-data-disabled:bg-surface-muted data-disabled:opacity-50 data-disabled:cursor-not-allowed",
+  "input": "w-(--number-field-input-width) min-w-0 grow border-x border-line bg-transparent text-center text-body-sm text-fg tabular-nums outline-hidden data-disabled:cursor-not-allowed data-disabled:text-fg-disabled"
 }

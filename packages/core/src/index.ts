@@ -8,6 +8,7 @@ export * from "./tokens/color.js";
 export * from "./tokens/generate.js";
 export * from "./tokens/css.js";
 export * from "./tokens/source.js";
+export * from "./tokens/project.js";
 export * from "./tokens/build.js";
 
 export * from "./drift/types.js";

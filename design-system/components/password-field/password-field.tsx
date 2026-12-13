@@ -78,6 +78,8 @@ export function PasswordField({
 }: PasswordFieldProps) {
   const l = { ...defaultLabels, ...labels };
   const [revealed, setRevealed] = React.useState(false);
+  // Revoking the ability to reveal also ends the current reveal, before the next paint.
+  if (!revealable && revealed) setRevealed(false);
   const [capsLock, setCapsLock] = React.useState(false);
   const [inputDisabled, setInputDisabled] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement | null>(null);

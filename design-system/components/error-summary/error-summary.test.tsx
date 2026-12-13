@@ -65,6 +65,23 @@ describe("ErrorSummary", () => {
 });
 
 describe("ErrorSummary keyboard", () => {
+  it("skips disabled and hidden controls in a group", async () => {
+    const user = userEvent.setup();
+    render(<>
+      <ErrorSummary errors={[{ id: "group", message: "Fix this group" }]} />
+      <fieldset id="group">
+        <input disabled />
+        <div hidden><input /></div>
+        <div style={{ display: "none" }}><input /></div>
+        <button aria-disabled="true">Unavailable</button>
+        <input aria-label="Available" />
+      </fieldset>
+    </>);
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByLabelText("Available"));
+  });
+
   it("tabs from the summary to its links, and Enter moves focus to the field", async () => {
     const user = userEvent.setup();
     render(<Form list={errors} />);

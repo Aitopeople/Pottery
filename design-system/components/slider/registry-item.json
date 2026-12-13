@@ -35,6 +35,8 @@
       "Slider"
     ],
     "tokens": [
+      "component.slider.thumb-size",
+      "component.slider.track-height",
       "color.primary",
       "color.surface.muted",
       "color.surface.default",

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -29,6 +29,24 @@ function Demo({ onSearch = () => Promise.resolve(results), initial = { postcode:
 const status = () => document.querySelector('[data-slot="address-field-status"]')!;
 
 describe("AddressField keyboard", () => {
+  it("removes old results on edit and ignores a late reply after an empty search", async () => {
+    const user = userEvent.setup();
+    let reply!: (rows: AddressResult[]) => void;
+    const search = vi.fn().mockResolvedValueOnce(results).mockImplementation(() => new Promise<AddressResult[]>((resolve) => { reply = resolve; }));
+    render(<Demo onSearch={search} />);
+    const box = screen.getByRole("searchbox");
+    await user.type(box, "Road{Enter}");
+    expect(await screen.findByRole("list")).toBeTruthy();
+    await user.type(box, "s");
+    expect(screen.queryByRole("list")).toBeNull();
+    await user.keyboard("{Enter}");
+    await user.clear(box);
+    await user.keyboard("{Enter}");
+    await act(async () => reply(results));
+    expect(status().textContent).toBe("Enter a street, building or postcode to search.");
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
   it("searches on Enter without submitting the form, picks with the arrows and Enter, then focuses the detail", async () => {
     const user = userEvent.setup();
     const onSearch = vi.fn(() => Promise.resolve(results));

@@ -84,7 +84,7 @@ export function Stat({ label, value, format = "number", currency, previous, good
   const l = { ...defaultLabels, ...labels };
   const change = statChange(value, previous, { format, currency, goodWhen });
   return (
-    <div data-slot="stat" data-direction={change?.direction} data-tone={change?.tone} className={cn("flex min-w-0 flex-col gap-3xs", className)} {...props}>
+    <div data-slot="stat" data-direction={change?.direction} data-tone={change?.tone} className={cn("flex min-w-0 flex-col gap-(--stat-gap)", className)} {...props}>
       <span data-slot="stat-label" className="text-label-sm text-fg-subtle">
         {label}
       </span>

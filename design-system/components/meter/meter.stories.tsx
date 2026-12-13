@@ -4,6 +4,11 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Feedback/Meter",
   component: Meter,
+  argTypes: {
+    value: { control: { type: "number", min: 0, max: 100000 } },
+    max: { control: { type: "number", min: 1, max: 100000 } },
+    warnAt: { control: { type: "number", min: 0, max: 1, step: 0.01 } },
+  },
   args: { value: 72, label: sample({ en: "Storage used", ko: "저장 공간 사용량" }), className: "max-w-[24rem]" },
 };
 

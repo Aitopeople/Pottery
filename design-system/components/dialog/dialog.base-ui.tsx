@@ -34,12 +34,14 @@ function revealFocus({ currentTarget: scroll, target }: React.FocusEvent<HTMLDiv
 export function DialogContent({
   className,
   children,
+  size = "md",
   flush = false,
   still = false,
   ...props
 }: WithClass<React.ComponentProps<typeof Base.Popup>> & {
   /** No padding: the content runs to the dialog's edges (a command palette, an image). */
   flush?: boolean;
+  size?: "sm" | "md" | "lg";
   /** Fade without scaling: for a dialog opened many times a day from the keyboard (a command palette). */
   still?: boolean;
 }) {
@@ -47,7 +49,8 @@ export function DialogContent({
     <Base.Portal>
       <Base.Backdrop className="cn-backdrop" />
       <Base.Viewport className="cn-viewport">
-        <Base.Popup data-slot="dialog" className={cn("cn-popup", flush ? "cn-flush" : "cn-padding-default", !still && "cn-scale", className)} {...props}>
+        {/* The token selector belongs to the popup. Compositions put their own slot on the content. */}
+        <Base.Popup {...props} data-slot="dialog" data-size={size} className={cn("cn-popup", flush ? "cn-flush" : "cn-padding-default", !still && "cn-scale", className)}>
           {flush ? children : <div data-slot="dialog-scroll" className="cn-scroll" onFocusCapture={revealFocus}>{children}</div>}
         </Base.Popup>
       </Base.Viewport>

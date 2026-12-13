@@ -16,7 +16,7 @@ const fields = () => [
 ];
 
 /** An event form whose Save checks every field: the summary above, the same message next to each field. */
-function EventForm({ submitted = false }: { submitted?: boolean }) {
+function EventForm({ submitted = false, title: heading = title(), headingLevel }: { submitted?: boolean; title?: string; headingLevel?: 2 | 3 }) {
   const [values, setValues] = React.useState<Record<string, string>>({});
   const [submits, setSubmits] = React.useState(submitted ? 1 : 0);
   const list = fields();
@@ -30,7 +30,7 @@ function EventForm({ submitted = false }: { submitted?: boolean }) {
       }}
       className="flex max-w-[32rem] flex-col gap-lg"
     >
-      <ErrorSummary errors={errors} title={title()} focusKey={submits} />
+      <ErrorSummary errors={errors} title={heading} headingLevel={headingLevel} focusKey={submits} />
       {list.map((f) => {
         const error = errors.find((e) => e.id === f.id);
         return (
@@ -50,7 +50,9 @@ function EventForm({ submitted = false }: { submitted?: boolean }) {
 
 /** Three fields failed on submit: the summary is above the form and has focus; each message links to its field. */
 export const Default = {
-  render: () => <EventForm submitted />,
+  args: { title: title(), headingLevel: 2 },
+  argTypes: { headingLevel: { options: [2, 3] } },
+  render: (args: React.ComponentProps<typeof EventForm>) => <EventForm submitted {...args} />,
 };
 
 /** One error: the same heading and a list of one, so the summary always reads the same way. */

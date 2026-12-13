@@ -33,8 +33,13 @@ export default {
 };
 
 export const Default = {
-  render: () => (
-    <Table>
+  args: { density: "regular", overflowMode: "wrap", longText: false },
+  argTypes: {
+    density: { options: ["compact", "regular", "spacious"] },
+    overflowMode: { options: ["wrap", "truncate"] },
+  },
+  render: ({ longText, ...args }: React.ComponentProps<typeof Table> & { longText: boolean }) => (
+    <Table {...args}>
       <TableCaption>{sample({ en: "Project budgets", ko: "프로젝트별 예산" })}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -46,7 +51,10 @@ export const Default = {
       <TableBody>
         {projects.map((o, i) => (
           <TableRow key={o.id} selected={i === 1}>
-            <TableCell>{o.name}</TableCell>
+            <TableCell>{longText && i === 0 ? sample({
+                en: "Website accessibility and navigation improvements for the next release",
+                ko: "다음 버전을 위한 웹사이트 접근성 및 내비게이션 개선 작업",
+              }) : o.name}</TableCell>
             <TableCell>{o.owner}</TableCell>
             <TableCell align="right">{formatMoney(o.total)}</TableCell>
           </TableRow>

@@ -56,7 +56,9 @@ describe("ExportDialog keyboard", () => {
     const trigger = screen.getByRole("button", { name: "Export" });
     expect(document.activeElement).toBe(trigger);
     await user.keyboard("{Enter}");
-    await screen.findByRole("dialog", { name: "Export" });
+    const popup = await screen.findByRole("dialog", { name: "Export" });
+    expect(popup.getAttribute("data-slot")).toBe("dialog");
+    expect(popup.querySelector("[data-slot=export-dialog]")).toBeTruthy();
     // "Selected rows" has rows, so it is picked and takes focus.
     const selected = screen.getByRole("radio", { name: /Selected rows/ });
     await waitFor(() => expect(document.activeElement).toBe(selected));

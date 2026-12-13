@@ -81,7 +81,7 @@ describe.runIf(pw)("the compiler's GLSL in a browser", () => {
     page = await browser.newPage();
     await page.setContent("<!doctype html><title>compile</title>");
   }, 60_000);
-  afterAll(async () => browser?.close());
+  afterAll(async () => browser?.close(), 60_000);
 
   const compile = (passes: PassSpec[]) => page.evaluate(compileInPage, passes.map((p) => ({ id: p.id, fragment: p.fragment })));
 

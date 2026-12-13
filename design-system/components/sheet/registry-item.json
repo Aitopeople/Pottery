@@ -44,7 +44,6 @@
     "composition": { "SheetContent": { "requires": ["SheetTitle"], "orProps": ["aria-label", "aria-labelledby"] } },
     "tokens": [
       "color.overlay",
-      "color.surface.default",
       "color.fg.default",
       "color.fg.subtle",
       "shadow.lg",
@@ -57,7 +56,9 @@
       "transition-duration.slow",
       "transition-duration.normal",
       "ease.out",
-      "motion.slide"
+      "motion.slide",
+      "color.surface.floating",
+      "color.line.default"
     ],
     "client": true
   }

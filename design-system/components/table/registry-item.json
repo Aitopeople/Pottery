@@ -37,6 +37,8 @@
       "TableCaption"
     ],
     "tokens": [
+      "component.table-cell.padding-y",
+      "component.table-head.height",
       "spacing.md",
       "color.line.default",
       "text.body-sm",
@@ -50,7 +52,8 @@
       "color.fg.default",
       "font-weight.medium",
       "color.focus",
-      "radius.sm"
+      "radius.sm",
+      "color.primary.fg"
     ],
     "client": true
   }

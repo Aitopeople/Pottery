@@ -11,7 +11,7 @@
 
 ## 변형
 
-없음. 크기는 하나다. 트랙은 36 × 20px, 썸은 16px.
+`size`는 sm, md, lg 중 하나다. md 트랙의 너비는 `component.switch.thumb-size`의 두 배에 좌우 패딩을 더한 값이다.
 
 ## 상태
 
@@ -31,7 +31,7 @@
 
 ## 간격
 
-- 트랙은 높이 20px, 너비 36px, 모서리 `radius.max`이고, 16px 썸(`shadow.sm`) 둘레에 `spacing.3xs` 패딩을 둔다. 트랙 위아래의 투명 테두리를 포함한 클릭 영역의 최소 높이는 `spacing.lg`다. 켜지면 썸은 글의 진행 방향으로 16px 움직인다. LTR에서는 오른쪽, RTL에서는 왼쪽이다.
+- 기본 트랙은 높이 20px, 너비 36px, 모서리 `radius.max`이고, 16px 썸(`shadow.sm`) 둘레에 `spacing.3xs` 패딩을 둔다. 트랙 위아래의 투명 테두리를 포함한 클릭 영역의 최소 높이는 `spacing.lg`다. 켜지면 썸은 글의 진행 방향으로 16px 움직인다. LTR에서는 오른쪽, RTL에서는 왼쪽이다.
 
 ```pottery-rules
 {

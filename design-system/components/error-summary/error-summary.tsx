@@ -31,7 +31,14 @@ export interface ErrorSummaryProps extends Omit<React.ComponentProps<"div">, "ti
 /** The first thing a person can type into or choose inside `target`, or `target` itself. */
 function focusTarget(target: HTMLElement): HTMLElement {
   if (target.matches("input, select, textarea, button, [tabindex]")) return target;
-  return target.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea, button, [tabindex]:not([tabindex='-1'])") ?? target;
+  const controls = target.querySelectorAll<HTMLElement>("input:not([type=hidden]), select, textarea, button, [tabindex]:not([tabindex='-1'])");
+  return Array.from(controls).find((control) => {
+    if (control.matches(":disabled, [type=hidden]") || control.closest("[hidden], [inert], [aria-hidden=true], [aria-disabled=true]")) return false;
+    for (let el: HTMLElement | null = control; el; el = el.parentElement) {
+      if (getComputedStyle(el).display === "none") return false;
+    }
+    return getComputedStyle(control).visibility === "visible";
+  }) ?? target;
 }
 
 /**

@@ -11,12 +11,13 @@
 
 ## 변형
 
-없음. 크기는 하나(높이 `spacing.control-md`)이고 컨테이너 너비를 채운다.
+`controlSize`로 표시 높이(sm, md, lg)를 고른다. 기본 HTML `size`는 글자 수를 지정한다.
 
 ## 상태
 
 - `default` — 비어 있고 placeholder를 `color.fg.subtle`로 보여 준다 → `Default`
 - `filled` — 입력했거나 `defaultValue`로 준 값이 `color.fg.default`로 보인다 → `Filled`
+- `readOnly` — 옅은 바탕과 점선 테두리를 쓴다. 값을 읽고 선택하거나 복사할 수 있다 → `ReadOnly`
 - `disabled` — `disabled` prop. `data-disabled`가 붙고 배경 `color.surface.muted`, 텍스트 `color.fg.disabled`, 금지 커서가 되며 탭 순서에서 빠진다 → `Disabled`
 - `invalid` — `invalid`인(또는 검증에 실패한) Field 안에서 Base UI가 `data-invalid`와 `aria-invalid`를 붙인다. 테두리가 `color.danger.fg`가 된다 → `Invalid`
 - `focus-visible` — 테두리 위로 안쪽에 그리는 포커스 링 → `FocusVisible`

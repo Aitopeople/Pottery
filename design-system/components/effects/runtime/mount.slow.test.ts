@@ -116,7 +116,8 @@ describe.runIf(chromiumInstalled())("the effects runtime in a browser", () => {
   });
 
   async function open(still?: { frame: number; progress: number }, plan: Plan = PLAN): Promise<Page> {
-    const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
+    // Use verify's reference resolution for stills. At 320×200 the read-back can dwarf the draw.
+    const page = await browser.newPage({ viewport: still ? { width: 1280, height: 720 } : { width: 640, height: 480 } });
     page.on("pageerror", (e) => console.error(e));
     await page.setContent(PAGE(script));
     await page.evaluate(
@@ -125,6 +126,7 @@ describe.runIf(chromiumInstalled())("the effects runtime in a browser", () => {
         // verify sets this before the page loads; the runtime reads it when a canvas mounts.
         if (still) window.__POTTERY_STILL__ = still;
         const el = document.getElementById("fx")!;
+        if (still) Object.assign(el.style, { width: "100vw", height: "100vh" });
         w.handle = w.mountEffect(el, { id: "fx", nodes: [], planner: () => plan, seed: 1 });
       },
       { plan, still },
@@ -189,9 +191,11 @@ describe.runIf(chromiumInstalled())("the effects runtime in a browser", () => {
     // Ten frames, each with the baseline pass and its one-pixel draw timed beside it; the picture left is the frame's.
     const timing = (await state(a)).timing!;
     expect([timing.frame.length, timing.baseline.length, timing.sync.length]).toEqual([10, 10, 10]);
-    const sum = (xs: number[]) => xs.reduce((x, y) => x + y, 0);
-    expect(sum(timing.baseline)).toBeGreaterThan(sum(timing.sync));
-    expect(sum(timing.frame)).toBeGreaterThan(sum(timing.sync));
+    // Compare each draw with its own sync. A single scheduling pause can dominate a sum.
+    for (const samples of [timing.baseline, timing.frame]) {
+      const deltas = samples.map((ms, i) => ms - timing.sync[i]).sort((x, y) => x - y);
+      expect((deltas[4] + deltas[5]) / 2).toBeGreaterThan(0);
+    }
     await a.close();
     const b = await open(still);
     await waitState(b, "still");

@@ -38,7 +38,12 @@ const columns: DataTableColumn<Task>[] = [
 export default {
   title: "Data Display/Data Table",
   component: DataTable,
+  argTypes: {
+    density: { options: ["compact", "regular", "spacious"] },
+    overflowMode: { options: ["wrap", "truncate"] },
+  },
   args: {
+    density: "regular", overflowMode: "wrap", selectable: false, loading: false,
     columns,
     rows,
     getRowId: (task: Task) => task.id,
@@ -48,9 +53,9 @@ export default {
 };
 
 export const Default = {};
-export const Selectable = { args: { selectable: true, selected: ["TASK-0013"] } };
+export const Selectable = { args: { selectable: true, defaultSelected: ["TASK-0013"] } };
 export const Empty = { args: { rows: [], empty: sample({ en: "No tasks match these filters", ko: "조건에 맞는 작업이 없어요" }) } };
-export const AllSelected = { args: { selectable: true, selected: ["TASK-0012", "TASK-0013", "TASK-0014"] } };
+export const AllSelected = { args: { selectable: true, defaultSelected: ["TASK-0012", "TASK-0013", "TASK-0014"] } };
 
 /* The sortable examples include the last update time for each task. */
 

@@ -24,13 +24,15 @@ describe("DescriptionList", () => {
     expect(document.querySelector("dl")?.className).not.toContain("@md:grid-cols-2");
   });
 
-  it("spans a full-width item across both columns", () => {
+  it.each(["auto", 1] as const)("spans existing grid tracks without creating a second column for columns=%s", (columns) => {
     render(
-      <DescriptionList>
+      <DescriptionList columns={columns}>
         <DescriptionItem term="Address" span="full">1450 Market Street</DescriptionItem>
       </DescriptionList>,
     );
-    expect(document.querySelector('[data-slot="description-item"]')?.className).toContain("@md:col-span-2");
+    const item = document.querySelector('[data-slot="description-item"]')!;
+    expect(item.classList.contains("col-span-full")).toBe(true);
+    expect(item.className).not.toContain("col-span-2");
   });
 
   it("shows a missing value as a dash read as words, in the labels' language", () => {

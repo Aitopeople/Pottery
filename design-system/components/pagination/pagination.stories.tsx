@@ -17,7 +17,11 @@ export default {
   component: Pagination,
 };
 
-export const Default = { render: () => <Controlled pageCount={12} /> };
+export const Default = {
+  args: { pageCount: 12 },
+  argTypes: { pageCount: { control: { type: "number", min: 3, max: 1000 } } },
+  render: ({ pageCount }: { pageCount: number }) => <Controlled pageCount={pageCount} />,
+};
 export const FewPages = { render: () => <Controlled pageCount={3} /> };
 export const FirstPage = { render: () => <Pagination page={1} pageCount={12} onPageChange={() => {}} labels={labels} /> };
 export const LastPage = { render: () => <Pagination page={12} pageCount={12} onPageChange={() => {}} labels={labels} /> };

@@ -12,7 +12,9 @@
 
 ## 변형
 
-없음. 정렬은 TableHead와 TableCell의 `align`으로 정하고(숫자 열에는 `align="right"`, 머리글 기본은 왼쪽), 너비는 `className`으로 정한다.
+`density`로 셀 위아래 여백(compact, regular, spacious)을 조정한다. `component.table-cell.padding-y`는 따로 바꾸기 전까지 셀 패딩을 따른다. `overflowMode="truncate"`에서 줄인 글을 누르면 펼쳐진다. 사용자 지정 콘텐츠는 그대로 보인다.
+
+TableHead와 TableCell의 정렬은 `align`으로 정한다. 숫자 열에는 `align="right"`를 쓰고, 너비는 `className`으로 정한다.
 
 ## 상태
 
@@ -32,7 +34,7 @@
 - 숫자 열은 오른쪽 정렬한다.
 - 펼침 버튼의 접근 가능한 이름에 프로젝트 이름를 포함한다. 버튼에 `aria-expanded`를 지정하고 `aria-controls`로 상세 행과 연결한다. 접힌 행은 `hidden`으로 숨긴다. `Enter`나 `Space`로 펼치고 접는다. 상세 행에서 ‘항목 접기’나 `Escape`를 누르면 행을 숨기기 전에 해당 프로젝트의 펼침 버튼으로 포커스를 돌려준다.
 - 정렬 버튼은 열 머리글에 두고 그 머리글의 `aria-sort`로 정렬 방향을 알린다.
-- `selected`는 색으로만 표시된다. 색 없이도 상태가 보이도록 행에 체크박스를 함께 둔다(Data Table이 그렇게 한다).
+- 선택한 행은 배경과 첫 셀 시작 쪽의 세로선으로 표시한다. 선택 동작에는 이름이 있는 체크박스를 함께 둔다.
 
 ## 간격
 

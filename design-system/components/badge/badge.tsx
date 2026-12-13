@@ -11,9 +11,11 @@ const tones = {
 } as const;
 
 export interface BadgeProps extends React.ComponentProps<"span"> {
+  variant?: "soft" | "outline";
+  size?: "sm" | "md" | "lg";
   tone?: keyof typeof tones;
 }
 
-export function Badge({ tone = "neutral", className, ...props }: BadgeProps) {
-  return <span data-slot="badge" className={cn("cn-root", tones[tone], className)} {...props} />;
+export function Badge({ tone = "neutral", size = "md", variant = "soft", className, ...props }: BadgeProps) {
+  return <span data-slot="badge" data-size={size} data-variant={variant} className={cn("cn-root", tones[tone], className)} {...props} />;
 }

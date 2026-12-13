@@ -4,6 +4,9 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Feedback/Progress",
   component: Progress,
+  argTypes: {
+    value: { control: { type: "number", min: 0, max: 100 } },
+  },
   args: { value: 64, label: sample({ en: "File upload", ko: "파일 업로드" }), className: "max-w-[24rem]" },
 };
 

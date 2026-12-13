@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -99,6 +99,23 @@ describe("BusinessNumberField keyboard", () => {
 });
 
 describe("BusinessNumberField states", () => {
+  it("clears completed and pending checks when the parent resets the number", async () => {
+    const user = userEvent.setup();
+    let reply!: (result: BusinessVerifyResult) => void;
+    const onVerify = vi.fn().mockResolvedValueOnce({ status: "active" }).mockImplementation(() => new Promise<BusinessVerifyResult>((resolve) => { reply = resolve; }));
+    const view = (value: string) => <BusinessNumberField value={value} onChange={() => undefined} onVerify={onVerify} />;
+    const { rerender } = render(view(VALID));
+    await user.click(screen.getByRole("button", { name: "Check status" }));
+    expect(await screen.findByText("Active business")).toBeTruthy();
+    rerender(view(""));
+    expect(screen.queryByText("Active business")).toBeNull();
+    rerender(view(VALID));
+    await user.click(screen.getByRole("button", { name: "Check status" }));
+    rerender(view(""));
+    await act(async () => reply({ status: "active" }));
+    expect(screen.queryByText("Active business")).toBeNull();
+  });
+
   it("says it is checking, then a failure the person can retry", async () => {
     const user = userEvent.setup();
     let fail: (e: Error) => void = () => undefined;

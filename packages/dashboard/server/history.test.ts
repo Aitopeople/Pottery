@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -22,6 +22,20 @@ const edit = (history: ChangeHistory, abs: string, after: string) => {
 };
 
 describe("ChangeHistory", () => {
+  it("removes only the two newly created theme files on the first undo", () => {
+    const root = project();
+    mkdirSync(join(root, "pottery"));
+    const history = new ChangeHistory(root);
+    const files = ["pottery/theme.json", "pottery/theme.css", "global.css"].map(display => ({
+      display, abs: join(root, display), before: "", after: display, created: display.startsWith("pottery/"),
+    }));
+    for (const f of files) writeFileSync(f.abs, f.after);
+    const entry = history.record({ kind: "tokens", title: "Theme", details: [], files });
+    history.revert(entry.id, () => true);
+    expect(files.map(f => existsSync(f.abs))).toEqual([false, false, true]);
+    expect(readFileSync(files[2].abs, "utf8")).toBe("");
+  });
+
   it("lists a recorded write with its diff and reverts it", () => {
     const root = project();
     const abs = join(root, "a.tsx");

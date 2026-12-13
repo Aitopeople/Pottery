@@ -39,7 +39,6 @@
       "NavigationMenuLink"
     ],
     "tokens": [
-      "color.surface.default",
       "color.surface.muted",
       "color.fg.default",
       "color.fg.subtle",
@@ -58,7 +57,8 @@
       "transition-duration.instant",
       "ease.out",
       "motion.scale-enter",
-      "motion.offset-enter"
+      "motion.offset-enter",
+      "color.surface.floating"
     ],
     "client": true
   }

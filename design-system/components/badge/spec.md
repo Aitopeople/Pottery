@@ -11,6 +11,8 @@ Shows a single status or category in a short word. Always include text so color 
 
 ## Variants
 
+`variant` selects soft or outline. `size` selects sm, md or lg.
+
 - `neutral` — the default; drafts, archived or other inactive statuses
 - `primary` — new or highlighted items → `Tones`
 - `info` — in progress, informational → `Tones`

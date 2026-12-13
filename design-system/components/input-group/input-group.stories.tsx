@@ -52,9 +52,10 @@ export const FocusVisible = {
 };
 
 export const Disabled = {
-  render: () => (
+  args: { disabled: true, placeholder: "0" },
+  render: (args: { disabled: boolean; placeholder: string }) => (
     <InputGroup className="max-w-[20rem]">
-      <InputGroupInput disabled placeholder="0" aria-label={sample({ en: "Weight", ko: "무게" })} />
+      <InputGroupInput {...args} aria-label={sample({ en: "Weight", ko: "무게" })} />
       <InputGroupAddon>kg</InputGroupAddon>
     </InputGroup>
   ),

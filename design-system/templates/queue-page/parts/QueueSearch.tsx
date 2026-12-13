@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { ko } from "react-day-picker/locale";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Input } from "@/components/ui/input";
@@ -76,10 +76,18 @@ const rangeLabels = sample({
  */
 export function QueueSearch({ value, onChange, onSearch, onReset, text, bases, maxIds = 100 }: QueueSearchProps) {
   const keywordId = useId();
+  const idsRef = useRef<HTMLTextAreaElement>(null);
+  const search = () => {
+    if (value.ids.length > maxIds) {
+      idsRef.current?.focus();
+      return;
+    }
+    onSearch();
+  };
   const from = fromDay(value.from);
   const to = fromDay(value.to);
   return (
-    <SearchPanel collapsible columns={2} onSearch={onSearch} onReset={onReset} labels={panelLabels}>
+    <SearchPanel collapsible columns={2} onSearch={search} onReset={onReset} labels={panelLabels}>
       <SearchField label={text.period} wide>
         <DateRangePicker
           aria-label={text.period}
@@ -93,7 +101,7 @@ export function QueueSearch({ value, onChange, onSearch, onReset, text, bases, m
         />
       </SearchField>
       <SearchField label={text.ids.label}>
-        <MultiValueInput value={value.ids} onChange={(ids) => onChange({ ...value, ids })} placeholder={text.ids.placeholder} max={maxIds} labels={valueLabels} />
+        <MultiValueInput ref={idsRef} value={value.ids} onChange={(ids) => onChange({ ...value, ids })} placeholder={text.ids.placeholder} max={maxIds} labels={valueLabels} />
       </SearchField>
       <SearchField label={text.keyword.label} htmlFor={keywordId}>
         <Input id={keywordId} type="search" className="w-full" placeholder={text.keyword.placeholder} value={value.q} onChange={(e) => onChange({ ...value, q: e.target.value })} />

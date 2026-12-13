@@ -4,8 +4,9 @@ import { sample } from "@/lib/sample";
 export default { title: "Data Display/Accordion", component: Accordion };
 
 export const Default = {
-  render: () => (
-    <Accordion className="max-w-[32rem]" defaultValue={["autosave"]}>
+  args: { multiple: false, disabled: false },
+  render: (args: import("react").ComponentProps<typeof Accordion>) => (
+    <Accordion {...args} className="max-w-[32rem]" defaultValue={["autosave"]}>
       <AccordionItem value="autosave">
         <AccordionTrigger>{sample({ en: "When are my changes saved?", ko: "변경 사항은 언제 저장되나요?" })}</AccordionTrigger>
         <AccordionContent>{sample({ en: "Your changes are saved as you type.", ko: "입력하는 동안 자동으로 저장돼요." })}</AccordionContent>

@@ -33,7 +33,7 @@ None. There is one size (`spacing.control-md` high); `className` goes on the fra
 ## Spacing
 
 - The frame is `spacing.control-md` high with a `color.line.strong` border and `radius.md` corners.
-- The frame fits both buttons and the input by default. Each button is a `spacing.control-sm` square, capped at one third of the available width. The input starts at `4.5rem` with `color.line.default` dividers and fills the space between the buttons when the frame width changes.
+- The frame fits both buttons and the input by default. Each button uses `component.number-field.button-width`, capped at one third of the available width. The input starts at `component.number-field.input-width` (4.5rem) with `color.line.default` dividers and fills the space between the buttons when the frame width changes.
 
 ```pottery-rules
 {

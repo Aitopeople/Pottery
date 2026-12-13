@@ -11,7 +11,7 @@ Picks one value from a list that opens in a popup.
 
 ## Variants
 
-None. One trigger style with a minimum height of `spacing.control-md`; change the width with `className`.
+`size` sets the minimum trigger height (sm, md or lg). Long values wrap.
 
 ## States
 

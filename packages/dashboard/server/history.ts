@@ -3,7 +3,7 @@
  * replacements) is recorded with the files' content before and after, so the 변경사항 screen can show
  * the change and revert it. Kept in .pottery/cache/history.json: local to this checkout, not committed.
  */
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { writeFileAtomic } from "@ptry/core";
 import { compactDiff, lineDiff, type DiffLine } from "./diff.js";
@@ -24,6 +24,7 @@ interface StoredFile {
   abs: string;
   before: string;
   after: string;
+  created?: boolean;
 }
 
 interface StoredEntry {
@@ -151,9 +152,22 @@ export class ChangeHistory {
     if (outside) throw new Error(t().history.outsideProject(outside.display));
     const moved = e.files.find((f) => this.current(f) !== f.after);
     if (moved) throw new Error(t().history.changedSince(moved.display));
-    for (const f of e.files) writeFileAtomic(f.abs, f.before);
-    e.revertedAt = new Date().toISOString();
-    this.save();
+    // Undo imports before removing their targets. A locked file must leave the entry retryable.
+    const restored: StoredFile[] = [];
+    try {
+      for (const f of [...e.files].reverse()) {
+        if (f.created && !f.before && ["pottery/theme.css", "pottery/theme.json"].includes(f.display) &&
+          samePath(f.abs, join(dirname(this.file), "../..", f.display))) unlinkSync(f.abs);
+        else writeFileAtomic(f.abs, f.before);
+        restored.push(f);
+      }
+      e.revertedAt = new Date().toISOString();
+      this.save();
+    } catch (error) {
+      delete e.revertedAt;
+      for (const f of restored.reverse()) writeFileAtomic(f.abs, f.after);
+      throw error;
+    }
     return e;
   }
 }

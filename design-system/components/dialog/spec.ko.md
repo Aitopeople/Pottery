@@ -10,7 +10,8 @@
 
 ## 변형
 
-없음. 너비와 배치는 DialogContent에 넣는 내용으로 정한다.
+DialogContent의 `size`(sm, md, lg)에 따라 최대 너비는 24, 32, 44rem이다. Default의 dismissible은 바깥 클릭으로 닫을지 정한다. Esc와 취소는 계속 사용할 수 있다.
+
 - `flush` — DialogContent에 `flush`. 패딩이 없어 내용이 가장자리까지 닿는다(CommandDialog가 쓴다). `className`의 `p-0`은 대화상자 자체 패딩과 충돌하므로 대신 이것을 쓴다.
 - `still` — DialogContent에 `still`. 팝업이 커지지 않고 흐려지기만 한다. 키보드로 하루에도 여러 번 여는 대화상자에 쓴다(CommandDialog가 쓴다).
 
@@ -35,15 +36,15 @@
 ## 간격
 
 - 내용은 팝업 패딩 안쪽에서 스크롤한다. 좁은 화면에서는 패딩을 `spacing.sm`으로 줄여 본문 공간을 확보한다. 본문을 스크롤하는 동안 제목과 작업 버튼을 볼 수 있다. 현재 글자 크기에서 사용 가능한 높이가 28rem 미만이면 제목과 작업 버튼도 본문과 함께 스크롤한다. 키보드 포커스가 고정 영역에 가려지지 않도록 한다. 작업 버튼은 너비가 부족하면 문서 순서대로 다음 줄에 놓인다.
-- DialogContent는 패딩 `spacing.lg`, 모서리 `radius.lg`, 그림자 `shadow.lg`, 너비는 최대 32rem이다. 화면 가장자리와는 `spacing.md`만큼 띄운다.
-- DialogDescription은 제목 아래 `spacing.xs`에 둔다.
-- DialogFooter는 본문 아래 `spacing.lg`에 두고, 버튼 사이는 `spacing.sm`, 오른쪽 정렬이다.
+- DialogContent는 패딩 `spacing.lg`, 모서리 `radius.lg`, 그림자 `shadow.lg`, 기본 너비는 최대 32rem이다. 화면 가장자리와는 `spacing.md`만큼 띄운다.
+- DialogTitle은 스크롤 중 본문이 제목에 붙지 않게 아래쪽에 `spacing.xs` 패딩을 둔다.
+- DialogFooter는 본문 아래에 `spacing.md`만큼 띄우고 위쪽에 `spacing.xs` 패딩을 둔다. 버튼은 `spacing.sm` 간격으로 오른쪽에 정렬한다.
 - 배경은 `color.overlay`.
 
 ```pottery-rules
 {
   "DialogContent": { "padding": "spacing.lg", "border-radius": "radius.lg" },
-  "DialogDescription": { "margin": "spacing.xs" },
-  "DialogFooter": { "margin": "spacing.lg", "gap": "spacing.sm" }
+  "DialogTitle": { "padding-bottom": "spacing.xs" },
+  "DialogFooter": { "margin": "spacing.md", "padding-top": "spacing.xs", "gap": "spacing.sm" }
 }
 ```

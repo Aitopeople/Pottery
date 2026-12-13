@@ -34,6 +34,8 @@
       "Calendar"
     ],
     "tokens": [
+      "component.calendar.cell-size",
+      "component.calendar.row-gap",
       "color.primary",
       "color.primary.subtle",
       "color.primary.fg",

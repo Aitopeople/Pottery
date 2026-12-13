@@ -65,7 +65,7 @@ export function SearchResultsPage({ content = example, syncUrl = false, onOpen, 
     input.current?.focus();
   };
   return (
-    <PageShell className="mx-auto max-w-(--container-lg)" title={content.title} filters={
+    <PageShell title={content.title} filters={
       <Stack gap="sm" className="w-full min-w-0">
         <InputGroup>
           <InputGroupAddon><Search size={18} aria-hidden /></InputGroupAddon>

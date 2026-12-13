@@ -42,12 +42,17 @@ export interface StoryArg {
   key: string;
   type: "boolean" | "select" | "number" | "text" | "readonly";
   value: unknown;
+  initial?: unknown;
+  min?: number;
+  max?: number;
+  step?: number;
   options?: string[];
 }
 
 export interface StoryInfo {
   id: string;
   hasRender: boolean;
+  editableStory?: string;
   args: StoryArg[];
   /** Steps in the story's flow, which `pottery verify` plays; 0 when it has none (or the preview predates flows). */
   flowSteps: number;
@@ -57,6 +62,7 @@ export interface DashboardState {
   catalog: CatalogItem[];
   /** Token path → number of project files that reference it. */
   usage: Record<string, number>;
+  references?: { file: string; tokens: string[]; components: string[] }[];
   project: { root: string; name: string };
   system: { dir: string };
   previewUrl: string;

@@ -49,7 +49,8 @@
       "color.danger.fg",
       "text.body-sm",
       "transition-duration.instant",
-      "ease.out"
+      "ease.out",
+      "color.surface.floating"
     ],
     "client": true
   }

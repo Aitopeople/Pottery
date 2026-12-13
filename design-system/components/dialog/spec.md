@@ -10,7 +10,8 @@ Collects short input or a confirmation on top of the current screen.
 
 ## Variants
 
-None. Width and layout come from what you put in DialogContent.
+DialogContent accepts `size` (sm, md or lg) with maximum widths of 24, 32 and 44rem. The Dismissible control in Default toggles outside clicks. Escape and Cancel stay available.
+
 - `flush` — `flush` on DialogContent: no padding, so the content runs to the edges (CommandDialog uses it). Use it instead of `p-0` in `className`, which would conflict with the dialog's own padding.
 - `still` — `still` on DialogContent: the popup fades without scaling, for a dialog opened many times a day from the keyboard (CommandDialog uses it).
 
@@ -36,14 +37,14 @@ None. Width and layout come from what you put in DialogContent.
 
 - The content scrolls inside the popup padding. Narrow screens use `spacing.sm` padding to leave more room for the body. Its title and actions stay in view as the body scrolls. When the available height is below 28rem at the current text size, the title and actions scroll with the content. Keyboard focus stays visible between any sticky bars. The actions wrap in their document order as space runs out.
 - DialogContent has `spacing.lg` padding, `radius.lg` corners and `shadow.lg`, and is at most 32rem wide. `spacing.md` keeps it off the screen edges.
-- DialogDescription sits `spacing.xs` below the title.
-- DialogFooter sits `spacing.lg` below the content and spaces its buttons `spacing.sm` apart, aligned right.
+- DialogTitle includes `spacing.xs` of bottom padding to keep scrolled content clear of the text.
+- DialogFooter separates the buttons from the body with `spacing.md` of margin and `spacing.xs` of padding. It aligns buttons right, `spacing.sm` apart.
 - The backdrop is `color.overlay`.
 
 ```pottery-rules
 {
   "DialogContent": { "padding": "spacing.lg", "border-radius": "radius.lg" },
-  "DialogDescription": { "margin": "spacing.xs" },
-  "DialogFooter": { "margin": "spacing.lg", "gap": "spacing.sm" }
+  "DialogTitle": { "padding-bottom": "spacing.xs" },
+  "DialogFooter": { "margin": "spacing.md", "padding-top": "spacing.xs", "gap": "spacing.sm" }
 }
 ```

@@ -28,6 +28,7 @@
       "ButtonGroup"
     ],
     "tokens": [
+      "component.button.gap",
       "component.button.radius"
     ]
   }

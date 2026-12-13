@@ -4,6 +4,7 @@
 
 ## 사용
 
+- 비밀번호가 보일 때 `revealable`을 끄면 즉시 가린다. 옵션을 다시 켜도 숨김을 유지한다.
 - 비밀번호에는 모두 이것을 쓴다. 로그인, 새 비밀번호 설정, 위험한 작업 앞의 재확인이 그렇다. 일회용 코드에는 InputOTP를, 요청해야만 보여 주는 개인정보(휴대폰 번호)에는 MaskedValue를 쓴다.
 - Input처럼 Field 안에 FieldLabel과 함께 둔다. `value`와 `onChange(value)`는 입력한 그대로의 비밀번호다.
 - `autoComplete`는 필수다. 비밀번호 관리자가 이 값으로 동작한다. 로그인하는 곳은 `"current-password"`, 새로 정하는 곳은 `"new-password"`다.

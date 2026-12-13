@@ -110,10 +110,13 @@ const importFile = () => ({
 
 /** Closed: only the trigger shows. It opens the dialog, and focus comes back to it on close. */
 export const Default = {
-  render: () => (
+  args: { defaultOpen: false, accept, maxSizeMB: 10, withTemplate: true },
+  argTypes: { accept: { options: [accept, ".xlsx", ".csv"] }, maxSizeMB: { control: { type: "number", min: 1, max: 100, step: 1 } } },
+  render: ({ withTemplate, ...args }: { defaultOpen: boolean; accept: string; maxSizeMB: number; withTemplate: boolean }) => (
     <ImportDialog
-      onDownloadTemplate={noop}
-      accept={accept}
+      key={String(args.defaultOpen)}
+      {...args}
+      onDownloadTemplate={withTemplate ? noop : undefined}
       onImport={imports.partial}
       labels={labels()}
     />
@@ -122,16 +125,8 @@ export const Default = {
 
 /** Open: the template to fill in first, then the drop zone with the accepted types and size limit. */
 export const Open = {
-  render: () => (
-    <ImportDialog
-      defaultOpen
-      onDownloadTemplate={noop}
-      accept={accept}
-      maxSizeMB={10}
-      onImport={imports.partial}
-      labels={labels()}
-    />
-  ),
+  ...Default,
+  args: { ...Default.args, defaultOpen: true },
 };
 
 /** Without `onDownloadTemplate`: no template step, only the file. */

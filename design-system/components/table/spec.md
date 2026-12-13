@@ -12,7 +12,9 @@ Shows data compared across rows and columns, built from plain table parts.
 
 ## Variants
 
-None. Alignment comes from `align` on TableHead and TableCell (`align="right"` for numeric columns; headers are left-aligned by default), widths from `className`.
+`density` adjusts vertical padding (compact, regular or spacious). `component.table-cell.padding-y` follows cell padding until changed. With `overflowMode="truncate"`, press a shortened text cell to expand it. Custom content stays visible.
+
+Set `align` on TableHead and TableCell. Headers align left by default. Use `align="right"` for numeric columns and `className` for widths.
 
 ## States
 
@@ -32,7 +34,7 @@ None. Alignment comes from `align` on TableHead and TableCell (`align="right"` f
 - Right-align numeric columns.
 - Include the project name in the disclosure button's accessible name. Connect it to the detail row with `aria-controls`, set `aria-expanded` on the button and hide the collapsed row with `hidden`. Use `Enter` or `Space` to toggle. From the detail row, “Hide items” or `Escape` returns focus to the project's button before the row disappears.
 - Put the sort button in the column header and expose the direction with `aria-sort` on that header.
-- `selected` is shown by color alone: pair it with a checkbox in the row so the state is visible without color (Data Table does this).
+- A selected row has a tinted background and a line at the start of its first cell. Include a labelled checkbox for selection.
 
 ## Spacing
 

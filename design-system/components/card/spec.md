@@ -31,7 +31,7 @@ None. Compose `CardHeader`, `CardTitle`, `CardDescription`, `CardContent` and `C
 - Padding is `spacing.lg`; `spacing.md` between header, content and footer.
 - `spacing.2xs` between the title and the description in `CardHeader`.
 - `spacing.sm` between actions in `CardFooter`.
-- Corner radius `radius.lg`, border `color.line.default`, surface `color.surface.default` with `shadow.sm`.
+- Corner radius `radius.lg`, border `color.line.default`, surface `color.surface.raised` with `shadow.sm`.
 
 ```pottery-rules
 {

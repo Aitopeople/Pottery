@@ -12,7 +12,9 @@ const statuses = [
 export default {
   title: "Forms/Select",
   component: Select,
+  argTypes: { size: { options: ["sm", "md", "lg"] } },
   args: {
+    size: "md", disabled: false,
     options: statuses,
     placeholder: sample({ en: "Task status", ko: "작업 상태" }),
     "aria-label": sample({ en: "Task status", ko: "작업 상태" }),

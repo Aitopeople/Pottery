@@ -3,12 +3,13 @@ import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { cn } from "@/lib/utils";
 
 export interface CheckboxProps extends Omit<React.ComponentProps<typeof BaseCheckbox.Root>, "className"> {
+  size?: "sm" | "md" | "lg";
   className?: string;
 }
 
-export function Checkbox({ className, ...props }: CheckboxProps) {
+export function Checkbox({ size = "md", className, ...props }: CheckboxProps) {
   return (
-    <BaseCheckbox.Root data-slot="checkbox" className={cn("cn-root", className)} {...props}>
+    <BaseCheckbox.Root data-slot="checkbox" data-size={size} className={cn("cn-root", className)} {...props}>
       <BaseCheckbox.Indicator
         className="cn-indicator"
         render={(indicatorProps, state) => (

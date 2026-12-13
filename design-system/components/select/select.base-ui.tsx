@@ -10,6 +10,7 @@ export interface SelectOption {
 
 export interface SelectProps {
   options: SelectOption[];
+  size?: "sm" | "md" | "lg";
   value?: string | null;
   defaultValue?: string | null;
   onValueChange?: (value: string | null) => void;
@@ -34,7 +35,7 @@ export function Select({ options, placeholder = "Select", className, onValueChan
       defaultOpen={props.defaultOpen}
       name={props.name}
     >
-      <BaseSelect.Trigger data-slot="select" aria-label={props["aria-label"]} autoFocus={props.autoFocus} className={cn("cn-trigger", className)}>
+      <BaseSelect.Trigger data-slot="select" data-size={props.size ?? "md"} aria-label={props["aria-label"]} autoFocus={props.autoFocus} className={cn("cn-trigger", className)}>
         <BaseSelect.Value className="cn-value" placeholder={placeholder} />
         <BaseSelect.Icon className="cn-icon">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -44,7 +45,7 @@ export function Select({ options, placeholder = "Select", className, onValueChan
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
         <BaseSelect.Positioner className="cn-positioner" sideOffset={4}>
-          <BaseSelect.Popup className="cn-popup">
+          <BaseSelect.Popup data-slot="select-popup" className="cn-popup">
             <BaseSelect.List className="cn-list">
               {options.map((option) => (
                 <BaseSelect.Item key={option.value} value={option.value} disabled={option.disabled} className="cn-item">

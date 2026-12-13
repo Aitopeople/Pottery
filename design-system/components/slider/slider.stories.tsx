@@ -5,7 +5,13 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Forms/Slider",
   component: Slider,
-  args: { defaultValue: 40, "aria-label": sample({ en: "Volume", ko: "음량" }), className: "max-w-[20rem]" },
+  argTypes: {
+    min: { control: { type: "number", min: -100, max: 19 } },
+    max: { control: { type: "number", min: 61, max: 200 } },
+    step: { control: { type: "number", min: 1, max: 20 } },
+    defaultValue: { control: { type: "number", min: 20, max: 60 } },
+  },
+  args: { defaultValue: 40, min: 0, max: 100, step: 1, disabled: false, "aria-label": sample({ en: "Volume", ko: "음량" }), className: "max-w-[20rem]" },
 };
 
 export const Default = {};

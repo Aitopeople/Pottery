@@ -4,6 +4,9 @@ import { sample } from "@/lib/sample";
 export default {
   title: "AI/Attachment",
   component: Attachment,
+  argTypes: {
+    progress: { control: { type: "number", min: 0, max: 100 } },
+  },
   args: {
     name: sample({ en: "schedule", ko: "일정표" }) + ".xlsx",
     size: "48 KB",

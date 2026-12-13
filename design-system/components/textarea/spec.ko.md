@@ -16,6 +16,7 @@
 ## 상태
 
 - `default` — 비어 있고 placeholder를 `color.fg.subtle`로 보여 준다 → `Default`
+- `readOnly` — 옅은 바탕과 점선 테두리를 쓴다. 값을 읽고 선택하거나 복사할 수 있다 → `ReadOnly`
 - `disabled` — `disabled` prop. 배경 `color.surface.muted`, 글자 `color.fg.disabled`, 금지 커서가 되고 탭 순서에서 빠진다 → `Disabled`
 - `invalid` — `aria-invalid`(또는 `data-invalid`). 테두리가 `color.danger.fg`가 된다. 오류 문구는 `aria-describedby`로 잇는다 → `Invalid`
 - `focus-visible` — 테두리 위로 안쪽에 그리는 포커스 링 → `FocusVisible`

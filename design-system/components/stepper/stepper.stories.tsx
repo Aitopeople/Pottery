@@ -5,6 +5,9 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Navigation/Stepper",
   component: Stepper,
+  argTypes: {
+    current: { control: { type: "number", min: 0, max: 4 } },
+  },
   args: {
     steps: sample({ en: ["Choose file", "Map columns", "Preview", "Import"], ko: ["파일 선택", "열 연결", "미리보기", "가져오기"] }),
     current: 2,

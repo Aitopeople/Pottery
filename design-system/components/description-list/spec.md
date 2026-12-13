@@ -33,12 +33,12 @@ Terms and their values: the fields of one record, read rather than edited, such 
 
 ## Spacing
 
-- `spacing.xl` between columns, `spacing.md` between rows, `spacing.3xs` between a term and its value.
+- `component.description-list.column-gap` (`spacing.xl`) between columns, `component.description-list.row-gap` (`spacing.md`) between rows, `spacing.3xs` between a term and its value.
 - Terms are `text.label-sm` in `color.fg.subtle`; values are `text.body-sm` in `color.fg.default`.
 
 ```pottery-rules
 {
-  "DescriptionList": { "gap": "spacing.md", "column-gap": "spacing.xl" },
+  "DescriptionList": { "gap": "component.description-list.row-gap", "column-gap": "component.description-list.column-gap" },
   "DescriptionItem": { "gap": "spacing.3xs" }
 }
 ```

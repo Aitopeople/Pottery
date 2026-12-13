@@ -26,16 +26,21 @@ export interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton
   size?: keyof typeof sizes;
   /** Square control for a single icon. Supply aria-label or aria-labelledby. */
   iconOnly?: boolean;
+  /** Keep focus while an in-flight action blocks duplicate activation. */
+  loading?: boolean;
   className?: string;
 }
 
-export function Button({ variant = "primary", size = "md", iconOnly = false, className, ...props }: ButtonProps) {
+export function Button({ variant = "primary", size = "md", iconOnly = false, loading = false, className, ...props }: ButtonProps) {
   return (
     <BaseButton
       data-slot="button"
       data-icon-only={iconOnly || undefined}
       className={cn("cn-root", variants[variant], iconOnly ? iconSizes[size] : sizes[size], className)}
       {...props}
+      disabled={loading || props.disabled}
+      focusableWhenDisabled={loading || props.focusableWhenDisabled}
+      aria-busy={loading || props["aria-busy"]}
     />
   );
 }

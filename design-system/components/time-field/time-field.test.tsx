@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -106,6 +106,30 @@ describe("TimeField keyboard", () => {
 });
 
 describe("TimeField clock", () => {
+  it("can set and clear a stepped time with a pointer, without key events", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<form aria-label="Schedule"><Field><FieldLabel>Start</FieldLabel>
+      <TimeField name="start" locale="ko" minuteStep={15} onChange={onChange} labels={{ period: "오전/오후", pm: "오후", hour: "시", minute: "분" }} />
+    </Field></form>);
+    const form = screen.getByRole("form") as HTMLFormElement;
+    const open = screen.getByRole("button", { name: "시간 선택" });
+    await user.click(open);
+    for (const [partName, option] of [["오전/오후", "오후"], ["시", "9"], ["분", "45"]]) {
+      await user.click(await screen.findByRole("combobox", { name: partName }));
+      await user.click(await screen.findByRole("option", { name: option }));
+    }
+    expect(onChange).toHaveBeenLastCalledWith("21:45");
+    expect(new FormData(form).get("start")).toBe("21:45");
+    await user.click(screen.getByRole("combobox", { name: "분" }));
+    const empty = await screen.findByRole("option", { name: "Empty" });
+    expect(screen.queryByRole("option", { name: "46" })).toBeNull();
+    await user.click(empty);
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    await user.click(screen.getByRole("button", { name: "완료" }));
+    await waitFor(() => expect(document.activeElement).toBe(open));
+  });
+
   it("follows the language: AM/PM first in Korean, last in English, none on a 24-hour clock", () => {
     const { rerender } = render(<TimeField aria-label="Pickup time" locale="ko" defaultValue="21:05" labels={{ am: "오전", pm: "오후" }} />);
     expect(shown()).toBe("오후 9 05");

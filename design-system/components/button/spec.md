@@ -23,7 +23,7 @@ Starts an action on the current screen: save, submit, open a dialog.
 - `default` — at rest → `Primary`
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
 - `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, not focusable
-- `loading` — `disabled` with `focusableWhenDisabled`, so focus stays on the button while the action runs
+- `loading` blocks duplicate activation, preserves focus and sets `aria-busy`.
 - Hover darkens the background (`color.primary-hover` or `color.surface-muted`); it is a pointer interaction, so it has no story.
 
 ## Motion

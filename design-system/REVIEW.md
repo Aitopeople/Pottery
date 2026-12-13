@@ -31,7 +31,7 @@ Each beta or stable component without a recorded review is marked `design review
 - [ ] **Spacing**: padding, gaps and heights match the Spacing section and its `pottery-rules` block. The **Tokens** tab lists the tokens the component reads.
 - [ ] **Accessibility, keyboard**: with only the keyboard, reach the component, operate it the way the Accessibility section says (Tab, arrows, Enter, Space, Esc), and see the focus ring every time. Focus goes where the spec says when a popup opens or closes.
 - [ ] **Accessibility, screen reader**: a spot check with NVDA or VoiceOver. The role, name and state read as the spec lists them. A full audit is a stable gate, not this one.
-- [ ] **Light and dark**: switch the preview between light and dark mode and repeat the variants and states. Nothing disappears, and text stays readable.
+- [ ] Compare both previews using the [light and dark guidelines](DARK-MODE.md). Check selection, focus, panel boundaries, popups, charts and text over media.
 - [ ] **Compact density**: on the **Theme** screen, set Density to Compact and pick the component's story in that screen's preview. It changes the preview only; do not press Apply, and discard the change when done. The component tightens and nothing overlaps or clips.
 - [ ] **Narrow width**: set the preview to a mobile device or 320px. Text wraps or truncates the way the spec says.
 

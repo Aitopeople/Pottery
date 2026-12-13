@@ -11,6 +11,8 @@
 
 ## 변형
 
+`variant`로 soft 또는 outline을 고른다. `size`는 sm, md, lg 중 하나다.
+
 - `neutral` — 기본값. 임시 저장, 보관처럼 활성이 아닌 상태
 - `primary` — 새 항목이나 강조할 항목 → `Tones`
 - `info` — 진행 중, 안내 → `Tones`

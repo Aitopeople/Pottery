@@ -4,6 +4,7 @@ A password input: the characters are hidden as they are typed, a button after th
 
 ## Usage
 
+- Turning off `revealable` while a password is visible hides it immediately. Turning the option back on leaves it hidden.
 - Use it for every password: signing in, setting a new one, confirming one before a risky action. For a one-time code use InputOTP; for a personal value that is shown only on request (a phone number) use MaskedValue.
 - Put it in a Field with a FieldLabel, as you would an Input. `value` and `onChange(value)` are the password as typed.
 - `autoComplete` is required, because password managers go by it: `"current-password"` where people sign in, `"new-password"` where they set one.

@@ -1,8 +1,8 @@
 {
-  "root": "inline-flex shrink-0 items-center justify-center gap-xs rounded-(--button-radius) text-center font-medium wrap-anywhere select-none transition-[color,background-color,border-color,scale] duration-instant ease-out active:not-data-disabled:scale-(--motion-scale-press) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:opacity-50",
-  "variant-primary": "bg-primary text-on-primary hover:not-data-disabled:bg-primary-hover",
+  "root": "inline-flex shrink-0 items-center justify-center gap-(--button-gap) rounded-(--button-radius) text-center font-medium wrap-anywhere select-none transition-[color,background-color,border-color,scale] duration-instant ease-out active:not-data-disabled:scale-(--motion-scale-press) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-disabled:not-aria-busy:cursor-not-allowed aria-busy:cursor-progress data-disabled:opacity-50",
+  "variant-primary": "bg-primary text-on-primary hover:not-data-disabled:bg-primary-hover active:not-data-disabled:bg-primary-pressed",
   "variant-secondary": "border border-line-strong bg-surface text-fg hover:not-data-disabled:bg-surface-muted",
-  "variant-ghost": "bg-transparent text-fg hover:not-data-disabled:bg-surface-muted aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary-fg aria-pressed:bg-primary-subtle aria-pressed:text-primary-fg",
+  "variant-ghost": "bg-transparent text-fg hover:not-data-disabled:bg-surface-muted aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary-fg aria-pressed:bg-primary-subtle aria-pressed:text-primary-fg aria-pressed:inset-ring-1 aria-pressed:inset-ring-primary-fg aria-[current=page]:inset-ring-1 aria-[current=page]:inset-ring-primary-fg aria-pressed:forced-colors:outline-1 aria-[current=page]:forced-colors:outline-1",
   "variant-danger": "bg-danger text-on-primary hover:not-data-disabled:bg-danger-fg",
   "icon-sm": "size-control-sm text-body-sm",
   "icon-md": "size-control-md text-body-sm",

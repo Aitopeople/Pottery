@@ -58,7 +58,13 @@ export default {
   },
 };
 
-export const Default = {};
+export const Default = {
+  args: { disabled: false, invalid: false, showPresets: true },
+  argTypes: { showPresets: { control: "boolean" } },
+  render: ({ showPresets, ...args }: React.ComponentProps<typeof DateRangePicker> & { showPresets: boolean }) => (
+    <DateRangePicker {...args} presets={showPresets ? "default" : undefined} />
+  ),
+};
 export const WithValue = { tags: ["reflow"], args: { defaultValue: lastWeek } };
 export const Open = { tags: ["reflow"], args: { defaultValue: lastWeek, defaultOpen: true } };
 
@@ -84,20 +90,23 @@ const bases = [
 
 function WithBasisStory(args: React.ComponentProps<typeof DateRangePicker>) {
   const [basis, setBasis] = React.useState("updated");
-  return <DateRangePicker {...args} className={args.className ?? "max-w-[26rem]"} aria-label={sample({ en: "Period", ko: "기간" })} basis={{ options: bases, value: basis, onChange: setBasis }} />;
+  return <DateRangePicker {...args} basis={{ options: bases, value: basis, onChange: setBasis }} />;
 }
 
+const basisLabel = sample({ en: "Period", ko: "기간" });
+
 /** `basis`: which date the period is counted on, in a list in front of it. */
-export const WithBasis = { args: { defaultValue: lastWeek }, render: (args: React.ComponentProps<typeof DateRangePicker>) => <WithBasisStory {...args} /> };
+export const WithBasis = { args: { "aria-label": basisLabel, defaultValue: lastWeek }, render: (args: React.ComponentProps<typeof DateRangePicker>) => <WithBasisStory {...args} /> };
 
 /** `basis` in a field too narrow for both on one row (a search panel on a phone): the trigger wraps under the list, full width. */
-export const BasisNarrow = { args: { className: "max-w-[16rem]" }, render: (args: React.ComponentProps<typeof DateRangePicker>) => <WithBasisStory {...args} /> };
+export const BasisNarrow = { args: { "aria-label": basisLabel, className: "max-w-[16rem]" }, render: (args: React.ComponentProps<typeof DateRangePicker>) => <WithBasisStory {...args} /> };
 
 export const FocusVisible = { args: { autoFocus: true } };
 export const Disabled = { args: { disabled: true, defaultValue: lastWeek } };
 
 /** `invalid` inside an invalid Field: the danger border, and `aria-invalid` for screen readers. */
 export const Invalid = {
+  argTypes: { "aria-label": { control: false } },
   render: (args: React.ComponentProps<typeof DateRangePicker>) => (
     <Field invalid className="max-w-[18rem]">
       <FieldLabel>{sample({ en: "Date created", ko: "생성일" })}</FieldLabel>

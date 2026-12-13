@@ -24,7 +24,7 @@ export function DescriptionList({ columns = "auto", labels, className, children,
   return (
     // The wrapper is the container the columns follow, so a list in a side panel stays one column.
     <div data-slot="description-list" data-columns={columns} className={cn("@container", className)}>
-      <dl className={cn("grid grid-cols-1 gap-x-xl gap-y-md", columns === "auto" && "@md:grid-cols-2")} {...props}>
+      <dl className={cn("grid grid-cols-1 gap-x-(--description-list-column-gap) gap-y-(--description-list-row-gap)", columns === "auto" && "@md:grid-cols-2")} {...props}>
         <LabelsContext.Provider value={l}>{children}</LabelsContext.Provider>
       </dl>
     </div>
@@ -46,7 +46,7 @@ const isEmpty = (node: React.ReactNode) => node == null || node === "" || node =
 export function DescriptionItem({ term, span = "auto", className, children, ...props }: DescriptionItemProps) {
   const l = React.useContext(LabelsContext);
   return (
-    <div data-slot="description-item" data-span={span} className={cn("flex min-w-0 flex-col gap-3xs", span === "full" && "@md:col-span-2", className)} {...props}>
+    <div data-slot="description-item" data-span={span} className={cn("flex min-w-0 flex-col gap-3xs", span === "full" && "col-span-full", className)} {...props}>
       <dt className="text-label-sm text-fg-subtle">{term}</dt>
       <dd className="text-body-sm wrap-anywhere text-fg">
         {isEmpty(children) ? (

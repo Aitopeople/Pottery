@@ -42,7 +42,8 @@
       "spacing.xs",
       "radius.md",
       "color.fg.disabled",
-      "text.body-sm"
+      "text.body-sm",
+      "color.surface.subtle"
     ]
   }
 }

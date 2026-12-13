@@ -40,8 +40,10 @@
     ],
     "composition": { "DialogContent": { "requires": ["DialogTitle"], "orProps": ["aria-label", "aria-labelledby"] } },
     "tokens": [
+      "component.dialog.radius",
+      "component.dialog.padding",
+      "component.dialog.padding-narrow",
       "color.overlay",
-      "color.surface.default",
       "color.fg.default",
       "color.fg.subtle",
       "shadow.lg",
@@ -57,7 +59,9 @@
       "transition-duration.slow",
       "transition-duration.normal",
       "ease.out",
-      "motion.scale-enter"
+      "motion.scale-enter",
+      "color.surface.floating",
+      "color.line.default"
     ],
     "client": true
   }

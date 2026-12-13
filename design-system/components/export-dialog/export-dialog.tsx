@@ -164,10 +164,10 @@ export function ExportDialog({
         {(trigger?.props as { children?: React.ReactNode } | undefined)
           ?.children ?? l.trigger}
       </DialogTrigger>
-      <DialogContent
-        data-slot="export-dialog"
-      >
-        <ExportForm {...props} l={l} />
+      <DialogContent>
+        <div data-slot="export-dialog">
+          <ExportForm {...props} l={l} />
+        </div>
       </DialogContent>
     </Dialog>
   );

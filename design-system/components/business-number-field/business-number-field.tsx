@@ -89,7 +89,12 @@ export function BusinessNumberField({ value, onChange, onVerify, label, id, name
   const request = React.useRef(0);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const caret = React.useRef<number | null>(null);
-  React.useEffect(() => () => void request.current++, []);
+  // A form reset or a different record can replace the number without an input event.
+  React.useLayoutEffect(() => {
+    setCheck((current) => current.state === "none" ? current : { state: "none" });
+    if (!digits || isValidBusinessNumber(digits)) setProblem(null);
+    return () => void request.current++;
+  }, [digits]);
 
   // Put the caret back after the same number of digits once the hyphens move.
   React.useLayoutEffect(() => {
@@ -106,14 +111,7 @@ export function BusinessNumberField({ value, onChange, onVerify, label, id, name
     const input = inputRef.current;
     const before = input?.selectionStart ?? text.length;
     caret.current = businessNumberDigits(text.slice(0, before)).length;
-    const next = businessNumberDigits(text);
-    // A fix clears the error at once; a new error waits for blur.
-    if (problem && (next.length === 0 || isValidBusinessNumber(next))) setProblem(null);
-    if (next !== digits) {
-      request.current++;
-      setCheck({ state: "none" });
-    }
-    onChange(next);
+    onChange(businessNumberDigits(text));
   };
 
   const blur = () => {

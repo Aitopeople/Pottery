@@ -7,6 +7,9 @@ type TraceProps = React.ComponentProps<typeof Trace>;
 export default {
   title: "AI/Trace",
   component: Trace,
+  argTypes: {
+    defaultOpen: { control: { type: "number", min: 0, max: 3 } },
+  },
   args: {
     className: "max-w-[28rem]",
     labels: sample({ en: undefined, ko: { done: "완료", running: "진행 중", error: "실패", pending: "대기" } }),

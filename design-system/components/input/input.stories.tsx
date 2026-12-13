@@ -5,11 +5,13 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Forms/Input",
   component: Input,
-  args: { placeholder: sample({ en: "Search by name", ko: "이름으로 검색" }), "aria-label": sample({ en: "Search", ko: "검색" }) },
+  argTypes: { controlSize: { options: ["sm", "md", "lg"] } },
+  args: { controlSize: "md", disabled: false, readOnly: false, "aria-invalid": false, placeholder: sample({ en: "Search by name", ko: "이름으로 검색" }), "aria-label": sample({ en: "Search", ko: "검색" }) },
 };
 
 export const Default = {};
 export const Filled = { args: { defaultValue: sample({ en: "Olivia Park", ko: "김하늘" }) } };
+export const ReadOnly = { args: { readOnly: true, defaultValue: sample({ en: "Olivia Park", ko: "김하늘" }) } };
 export const Disabled = { args: { disabled: true } };
 export const Invalid = {
   render: () => (

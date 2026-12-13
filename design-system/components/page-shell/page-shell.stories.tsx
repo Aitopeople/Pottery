@@ -73,8 +73,10 @@ const newTask = () => <Button>{sample({ en: "New task", ko: "작업 추가" })}<
 
 /** One column: header, then the sections. */
 export const Default = {
-  render: () => (
-    <PageShell title={title()} description={description()} actions={newTask()}>
+  args: { width: "default", title: title(), description: description() },
+  argTypes: { width: { options: ["default", "wide", "full", "narrow"] } },
+  render: (args: { width: "default" | "wide" | "full" | "narrow"; title: string; description: string }) => (
+    <PageShell {...args} actions={newTask()}>
       <Summary />
       <Recent />
     </PageShell>

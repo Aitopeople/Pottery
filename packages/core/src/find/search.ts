@@ -3,7 +3,7 @@ import { localized } from "../i18n/index.js";
 import { colorDistance, colorKey } from "../tokens/color.js";
 import type { ResolvedToken } from "../tokens/types.js";
 import type { CatalogComponent, CatalogEffect, CatalogRecipe, CatalogTemplate, FindCatalog } from "./catalog.js";
-import { EN_SYNONYMS, KO_GLOSSARY, stripParticle } from "./glossary.js";
+import { EN_SYNONYMS, KO_GLOSSARY, KO_NAMES, stripParticle } from "./glossary.js";
 import { HIDDEN_NAMESPACES, NAMESPACE_USAGE, tokenForms, tokenWrite } from "./usage.js";
 
 export type FindKind = "token" | "component" | "template" | "effect" | "recipe";
@@ -385,7 +385,10 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
   // Ties keep catalog order (the sort is stable): tokens as the design system defines them, then
   // components, templates, effects and recipes.
   const ranked = docs
-    .map((doc) => ({ id: doc.id, doc, score: scoreDoc(doc, parsed, whole) }))
+    .map((doc) => {
+      const named = (doc.component || doc.token) && KO_NAMES[doc.id]?.some(name => name.replace(/\s/g, "") === whole.replace(/\s/g, ""));
+      return { id: doc.id, doc, score: scoreDoc(doc, parsed, whole) + (named ? EXACT_BONUS * (doc.deprecated ? DEPRECATED_FACTOR : 1) : 0) };
+    })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score);
   const hits = ranked

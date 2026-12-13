@@ -39,7 +39,7 @@ describe("Switch states", () => {
     const control = screen.getByRole("switch", { name: "Auto print" });
     await user.click(control);
     const thumb = control.querySelector("[data-checked]");
-    expect(thumb?.classList.contains("rtl:data-checked:-translate-x-[1rem]")).toBe(true);
+    expect(thumb?.classList.contains("rtl:data-checked:-translate-x-full")).toBe(true);
     await user.click(control);
     expect(thumb?.hasAttribute("data-checked")).toBe(false);
   });

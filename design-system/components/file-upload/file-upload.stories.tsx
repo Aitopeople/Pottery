@@ -18,6 +18,9 @@ const labels = sample({
 export default {
   title: "Forms/File Upload",
   component: FileUpload,
+  argTypes: {
+    maxSizeMB: { control: { type: "number", min: 1, max: 1024 } },
+  },
   args: {
     accept: ".csv,.xlsx",
     maxSizeMB: 10,

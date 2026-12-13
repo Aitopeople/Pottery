@@ -37,7 +37,8 @@ describe("Calendar keyboard", () => {
   it("selects the focused day with Enter and Space, but not a disabled day", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
-    render(<Calendar mode="single" defaultMonth={new Date(2026, 11, 1)} selected={new Date(2026, 11, 7)} onSelect={onSelect} disabled={{ dayOfWeek: [0, 6] }} />);
+    // DayPicker includes “Today” in the accessible name. Keep it independent of the machine's date.
+    render(<Calendar mode="single" today={new Date(2026, 11, 1)} defaultMonth={new Date(2026, 11, 1)} selected={new Date(2026, 11, 7)} onSelect={onSelect} disabled={{ dayOfWeek: [0, 6] }} />);
     await user.tab();
     await user.tab();
     await user.tab();
@@ -51,10 +52,11 @@ describe("Calendar keyboard", () => {
     expect(screen.getByRole("button", { name: /December 12th/ }).hasAttribute("disabled")).toBe(true);
     // The name starts with the number on the button, so speech input can say what it sees (WCAG 2.5.3).
     expect(document.activeElement?.getAttribute("aria-label")).toBe("14, Monday, December 14th, 2026");
+    expect(screen.getByRole("button", { name: "1, Today, Tuesday, December 1st, 2026" })).toBeTruthy();
   });
 
   it("starts each day's name with its number in Korean too", () => {
-    render(<Calendar locale={ko} mode="single" defaultMonth={new Date(2026, 11, 1)} />);
+    render(<Calendar locale={ko} mode="single" today={new Date(2026, 11, 1)} defaultMonth={new Date(2026, 11, 1)} />);
     expect(screen.getByRole("button", { name: "7, 2026년 12월 7일 월요일" }).textContent).toBe("7");
   });
 });

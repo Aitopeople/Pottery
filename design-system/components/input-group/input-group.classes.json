@@ -1,5 +1,5 @@
 {
   "root": "group/input-group flex min-h-control-md w-full min-w-0 items-center rounded-md border border-line-strong bg-surface text-body-sm text-fg focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus has-data-disabled:cursor-not-allowed has-data-disabled:bg-surface-muted has-data-invalid:border-danger-fg has-aria-invalid:border-danger-fg",
-  "addon": "flex max-w-full items-center wrap-anywhere px-sm text-fg-subtle group-has-data-disabled/input-group:text-fg-disabled",
+  "addon": "flex max-w-full items-center wrap-anywhere px-sm text-fg-subtle",
   "input": "min-w-0 flex-1 self-stretch bg-transparent px-sm outline-hidden placeholder:text-fg-subtle data-disabled:cursor-not-allowed data-disabled:text-fg-disabled"
 }

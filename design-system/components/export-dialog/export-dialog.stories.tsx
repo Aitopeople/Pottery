@@ -33,8 +33,8 @@ const ko: Partial<ExportDialogLabels> = {
   reasonPlaceholder: "예: 워크숍 출석부 작성",
   reasonRequired: "이 데이터를 내보내는 사유를 입력해 주세요.",
   password: "파일 비밀번호",
-  passwordRule: "영문과 숫자를 섞어 8자 이상",
-  passwordInvalid: "영문과 숫자를 섞어 8자 이상으로 정해 주세요.",
+  passwordRule: "문자와 숫자를 섞어 8자 이상",
+  passwordInvalid: "문자와 숫자를 섞어 8자 이상으로 정해 주세요.",
   passwordConfirm: "비밀번호 확인",
   passwordMismatch:
     "비밀번호가 서로 달라요. 같은 비밀번호를 한 번 더 입력해 주세요.",
@@ -115,8 +115,14 @@ const submit = (count: string) =>
 
 /** Closed: only the trigger shows. It opens the dialog, and focus comes back to it on close. */
 export const Default = {
-  render: () => (
+  args: { defaultOpen: false, defaultScope: "selected", sensitive: false },
+  argTypes: { defaultScope: { options: scopes.map((s) => s.value) } },
+  render: ({ defaultOpen, defaultScope, sensitive }: { defaultOpen: boolean; defaultScope: string; sensitive: boolean }) => (
     <ExportDialog
+      key={`${defaultOpen}-${defaultScope}`}
+      defaultOpen={defaultOpen}
+      defaultScope={defaultScope}
+      sensitive={sensitive ? { reason: true, password: true } : undefined}
       scopes={scopes}
       columns={columns()}
       onExport={exports.succeeds}
@@ -127,15 +133,8 @@ export const Default = {
 
 /** Open, without `sensitive`: rows by scope with their counts, and columns with a parent checkbox. "Selected rows" is picked because it has rows. */
 export const Open = {
-  render: () => (
-    <ExportDialog
-      defaultOpen
-      scopes={scopes}
-      columns={columns()}
-      onExport={exports.succeeds}
-      labels={labels()}
-    />
-  ),
+  ...Default,
+  args: { ...Default.args, defaultOpen: true },
 };
 
 /** `sensitive`: a personal-data column is checked, so the dialog asks why and for a file password with its rule. */
@@ -171,6 +170,7 @@ export const EmptyScope = {
 
 /** Pressed Export with no reason and no password: each field says what to fix, and focus moves to the first one. */
 export const Invalid = {
+  tags: ["reflow"],
   render: () => (
     <ExportDialog
       defaultOpen

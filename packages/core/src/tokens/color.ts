@@ -6,6 +6,7 @@ import type * as Culori from "culori";
 const { clampChroma, converter, differenceEuclidean, formatHex, formatHex8, parse, wcagContrast, wcagLuminance } = createRequire(import.meta.url)("culori") as typeof Culori;
 
 const toOklch = converter("oklch");
+const toRgb = converter("rgb");
 
 /**
  * Palette grades and the relative luminance each one aims for.
@@ -24,12 +25,13 @@ export const GRADE_LUMINANCE: Record<number, number> = {
   60: 0.112,
   70: 0.06,
   80: 0.03,
+  85: 0.019,
   90: 0.01,
   95: 0.004,
   100: 0,
 };
 
-export const GRADES = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95];
+export const GRADES = [5, 10, 20, 30, 40, 50, 60, 70, 80, 85, 90, 95];
 
 /** Lower chroma at the light and dark ends so tints and shades do not look neon. */
 function chromaFactor(grade: number): number {
@@ -38,12 +40,24 @@ function chromaFactor(grade: number): number {
   if (grade <= 20) return 0.7;
   if (grade >= 95) return 0.35;
   if (grade >= 90) return 0.55;
+  if (grade === 85) return 0.75;
   return 1;
 }
 
 export interface HueChroma {
   hue: number;
   chroma: number;
+}
+
+/** Keep dark fills quieter than the actions and marks placed over them.
+ * Compress vivid seeds smoothly so nearby brand colors stay distinct. */
+function gradeChroma(chroma: number, grade: number): number {
+  const value = chroma * chromaFactor(grade);
+  if (grade < 80) return value;
+  const limit = 0.12 - (grade - 80) * 0.005;
+  const knee = limit * 0.65;
+  if (value <= knee) return value;
+  return knee + (limit - knee) * (1 - Math.exp(-(value - knee) / (limit - knee)));
 }
 
 export function seedToHueChroma(seed: string | HueChroma): HueChroma {
@@ -79,7 +93,7 @@ export function generateScale(seed: string | HueChroma, withEnds = false): Recor
   for (const grade of GRADES) {
     scale[String(grade)] = colorAtLuminance(GRADE_LUMINANCE[grade], {
       hue: hc.hue,
-      chroma: hc.chroma * chromaFactor(grade),
+      chroma: gradeChroma(hc.chroma, grade),
     });
   }
   if (withEnds) scale["100"] = "#000000";
@@ -88,11 +102,18 @@ export function generateScale(seed: string | HueChroma, withEnds = false): Recor
 
 /** Contrast rounded for display. Pass/fail must use contrastExact: 4.496 shows as 4.5 but fails AA. */
 export function contrastRatio(a: string, b: string): number {
-  return Math.round(wcagContrast(a, b) * 100) / 100;
+  return Math.round(contrastExact(a, b) * 100) / 100;
 }
 
-export function contrastExact(a: string, b: string): number {
-  return wcagContrast(a, b);
+export function contrastExact(foreground: string, background: string): number {
+  const fg = toRgb(foreground);
+  const bg = toRgb(background);
+  // An unknown backdrop cannot guarantee a minimum ratio. Unpaired overlays stay unrestricted.
+  if (!fg || !bg || (bg.alpha ?? 1) < 1) return 1;
+  const alpha = fg.alpha ?? 1;
+  if (alpha === 1) return wcagContrast(fg, bg);
+  const channel = (c: "r" | "g" | "b") => alpha * fg[c] + (1 - alpha) * bg[c];
+  return wcagContrast({ mode: "rgb", r: channel("r"), g: channel("g"), b: channel("b") }, bg);
 }
 
 export function isColor(value: string): boolean {

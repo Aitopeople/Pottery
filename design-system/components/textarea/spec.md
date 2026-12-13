@@ -16,6 +16,7 @@ None. There is one style; height follows `rows` (minimum 80px) and it fills its 
 ## States
 
 - `default` — empty, showing the placeholder in `color.fg.subtle` → `Default`
+- `readOnly` — a subtle fill and dashed edge keep the value readable, selectable and copyable → `ReadOnly`
 - `disabled` — `disabled` prop; `color.surface.muted` background, `color.fg.disabled` text, a not-allowed cursor, and it leaves the tab order → `Disabled`
 - `invalid` — `aria-invalid` (or `data-invalid`); the border turns `color.danger.fg`. Link the error text with `aria-describedby` → `Invalid`
 - `focus-visible` — focus ring inset over the border → `FocusVisible`

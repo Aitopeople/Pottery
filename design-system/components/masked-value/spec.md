@@ -4,6 +4,7 @@ A personal value (a phone number, an email, a date of birth) hidden until a pers
 
 ## Usage
 
+- Changing `value` ends the current reveal and invalidates any pending check. Use a stable `key` per record and field so equal values in different records each need permission. Keep React elements passed as `value` stable when their content is unchanged.
 - Use it on back-office screens for personal data a person sees only when they need it: on a member's detail page, in a DescriptionList value.
 - `masked` is what shows while hidden; mask on the server, so the full value reaches the page only when allowed if you can ("010-****-5079"). `maskedLabel` says the same for screen readers ("Hidden, ends in 5079").
 - `onReveal` is where the product decides: check the person's permission, log the view if the law or policy asks for it, and resolve `true` or `false`. It runs on every reveal, so each view can be logged.

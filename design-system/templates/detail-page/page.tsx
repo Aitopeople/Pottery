@@ -51,7 +51,13 @@ const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
  * history. Everything about the record comes from `content`. Needs a ToastProvider around the app, for the
  * notice that a move is done.
  */
-export function DetailPage({
+export function DetailPage(props: DetailPageProps) {
+  const content = props.content ?? exampleContent;
+  // A new record needs its own permission checks, even when a field has the same value.
+  return <RecordPage key={content.recordId(content.record)} {...props} />;
+}
+
+function RecordPage({
   content = exampleContent,
   status = "ready",
   onRetry = () => {},

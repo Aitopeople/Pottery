@@ -7,26 +7,28 @@ const label = () => sample({ en: "Account history", ko: "계정 기록" });
 const labels = () => sample({ en: undefined, ko: { empty: "아직 기록이 없어요" } });
 const at = (day: number, hour: number, minute: number) => new Date(2026, 11, day, hour, minute);
 
-const events = () => [
-  <TimelineItem key="photo" time={at(8, 14, 20)} actor={sample({ en: "Alex Kim", ko: "박지훈" })}>
+const events = (showActor = true) => [
+  <TimelineItem key="photo" time={at(8, 14, 20)} actor={showActor ? sample({ en: "Alex Kim", ko: "박지훈" }) : undefined}>
     {sample({ en: "Added a profile photo", ko: "프로필 사진을 추가했어요" })}
   </TimelineItem>,
-  <TimelineItem key="phone" time={at(8, 9, 5)} actor={sample({ en: "Jordan Lee", ko: "김서연" })}>
+  <TimelineItem key="phone" time={at(8, 9, 5)} actor={showActor ? sample({ en: "Jordan Lee", ko: "김서연" }) : undefined}>
     {sample({ en: "Updated the phone number", ko: "휴대폰 번호를 바꿨어요" })}
   </TimelineItem>,
-  <TimelineItem key="signup" time={at(6, 21, 41)} actor={sample({ en: "Jordan Lee", ko: "김서연" })}>
+  <TimelineItem key="signup" time={at(6, 21, 41)} actor={showActor ? sample({ en: "Jordan Lee", ko: "김서연" }) : undefined}>
     {sample({ en: "Verified the email address", ko: "이메일 주소를 인증했어요" })}
   </TimelineItem>,
-  <TimelineItem key="created" time={at(1, 3, 0)} actor={sample({ en: "System", ko: "시스템" })}>
+  <TimelineItem key="created" time={at(1, 3, 0)} actor={showActor ? sample({ en: "System", ko: "시스템" }) : undefined}>
     {sample({ en: "Created the account", ko: "계정을 만들었어요" })}
   </TimelineItem>,
 ];
 
 /** Four events, newest first: who did what, and when. */
 export const Default = {
-  render: () => (
-    <Timeline label={label()} labels={labels()}>
-      {events()}
+  args: { label: label(), showActor: true, eventCount: 4 },
+  argTypes: { eventCount: { options: [0, 1, 2, 3, 4] } },
+  render: ({ label, showActor, eventCount }: { label: string; showActor: boolean; eventCount: number }) => (
+    <Timeline label={label} labels={labels()}>
+      {events(showActor).slice(0, eventCount)}
     </Timeline>
   ),
 };

@@ -39,6 +39,10 @@ export interface DataTableProps<T> {
   getRowId: (row: T) => string;
   selectable?: boolean;
   selected?: string[];
+  /** Starting selection when the table manages subsequent changes. */
+  defaultSelected?: string[];
+  density?: React.ComponentProps<typeof Table>["density"];
+  overflowMode?: React.ComponentProps<typeof Table>["overflowMode"];
   onSelectedChange?: (ids: string[]) => void;
   /**
    * The sort, controlled: the table shows `rows` in the order given, so the server (or the page) sorts them.
@@ -118,7 +122,7 @@ export function DataTable<T>({
   ...props
 }: DataTableProps<T>) {
   const l = { ...defaultLabels, ...labels };
-  const [innerSelected, setInnerSelected] = React.useState<string[]>([]);
+  const [innerSelected, setInnerSelected] = React.useState<string[]>(props.defaultSelected ?? []);
   const selected = props.selected ?? innerSelected;
   const setSelected = (ids: string[]) => {
     setInnerSelected(ids);
@@ -142,7 +146,7 @@ export function DataTable<T>({
   const skeletonRows = Math.max(1, loadingRows ?? (shown.length || 5));
 
   return (
-    <Table aria-label={props["aria-label"]} aria-busy={loading || undefined} className={className}>
+    <Table density={props.density} overflowMode={props.overflowMode} aria-label={props["aria-label"]} aria-busy={loading || undefined} className={className}>
       <TableHeader>
         <TableRow>
           {selectable && (
@@ -211,7 +215,7 @@ export function DataTable<T>({
         ) : (
           shown.map((row) => {
             const id = getRowId(row);
-            const isSelected = selected.includes(id);
+            const isSelected = selectable && selected.includes(id);
             return (
               <TableRow key={id} selected={isSelected}>
                 {selectable && (

@@ -1,10 +1,10 @@
 {
   "name": "time-field",
   "title": "Time Field",
-  "description": "A time input typed or stepped part by part, on a 12- or 24-hour clock, with a minute step",
+  "description": "A 12- or 24-hour time input with keyboard entry, a touch picker and a minute step",
   "i18n": {
     "ko": {
-      "description": "시·분을 칸마다 입력하거나 화살표로 바꾸는 시간 입력. 12시간제와 24시간제, 분 단위를 고를 수 있다"
+      "description": "시·분을 키보드로 입력하거나 터치로 고르는 시간 입력. 12시간제와 24시간제, 분 단위를 고를 수 있다"
     }
   },
   "dependencies": [
@@ -12,6 +12,9 @@
   ],
   "registryDependencies": [
     "utils",
+    "button",
+    "popover",
+    "select",
     "field"
   ],
   "files": [
