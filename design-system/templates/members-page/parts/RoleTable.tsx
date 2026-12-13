@@ -41,14 +41,14 @@ export function RoleTable({ roles, permissions }: RoleTableProps) {
         <TableBody>
           {permissions.map((p) => (
             <TableRow key={p.id}>
-              <TableHead scope="row" className="font-normal break-keep">
-                {p.label}
+              <TableHead scope="row">
+                <span className="font-regular break-keep">{p.label}</span>
               </TableHead>
               {roles.map((r) => {
                 const can = p.roles.includes(r.value);
                 return (
-                  <TableCell key={r.value} className={can ? "text-fg" : "text-fg-subtle"}>
-                    <span className="inline-flex items-center gap-2xs whitespace-nowrap">
+                  <TableCell key={r.value}>
+                    <span className={`inline-flex items-center gap-2xs whitespace-nowrap ${can ? "text-fg" : "text-fg-subtle"}`}>
                       {can ? <CheckIcon aria-hidden size={16} /> : <MinusIcon aria-hidden size={16} />}
                       {can ? yes : no}
                     </span>

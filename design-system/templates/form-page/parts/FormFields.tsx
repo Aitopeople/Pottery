@@ -83,7 +83,7 @@ export function FormFields<R>({ fields, values, errors, onChange, onBlur, search
           <Field key={field.name} name={field.name} invalid={Boolean(error)} id={linksToField ? id : undefined}>
             <FieldLabel>
               {field.label}
-              {!field.required && <span className="ms-2xs font-normal text-fg-subtle">{optional()}</span>}
+              {!field.required && <span className="ms-2xs font-regular text-fg-subtle">{optional()}</span>}
             </FieldLabel>
             {field.kind === "text" && (
               <Input {...typed} value={String(value ?? "")} onValueChange={(v) => onChange(field.name, v)} maxLength={field.maxLength} autoComplete={field.autoComplete} />

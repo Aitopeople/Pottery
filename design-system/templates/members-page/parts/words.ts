@@ -71,7 +71,7 @@ export const invitesSentToast = (count: number) =>
 export const inviteSummary = (sent: number, total: number) =>
   sent === 0
     ? sample({ en: `Couldn't send any of the ${formatCount(total, invitations)}`, ko: `${formatCount(total, invitations)} 가운데 보낸 초대가 없어요` })
-    : sample({ en: `Sent ${sent} of ${formatCount(total, invitations)}`, ko: `${formatCount(total, invitations)} 가운데 ${sent}${invitations.ko.counter}을 보냈어요` });
+    : sample({ en: `Sent ${sent} of ${formatCount(total, invitations)}`, ko: `${formatCount(total, invitations)} 가운데 ${sent}${josa(invitations.ko.counter, "을/를")} 보냈어요` });
 
 /** The invite dialog's button, and what it says while the service works. */
 export const sendLabel = () => sample({ en: "Send invitations", ko: "초대 보내기" });

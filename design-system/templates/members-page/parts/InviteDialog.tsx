@@ -112,7 +112,7 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent>
-          <DialogTitle ref={resultsTitle} tabIndex={-1} className="outline-none">
+          <DialogTitle ref={resultsTitle} tabIndex={-1}>
             {inviteSummary(sent, results.length)}
           </DialogTitle>
           <DialogDescription>{sample({ en: "Here's what happened to each address.", ko: "주소마다 어떻게 됐는지 확인해 주세요." })}</DialogDescription>
