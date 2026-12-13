@@ -89,7 +89,6 @@ export function InvoiceTable({ invoices, currency, status = "ready", error, empt
           />
           {status === "ready" && pageCount > 1 && (
             <Pagination
-              className="[&>nav]:flex-wrap [&>nav>span:last-child]:whitespace-nowrap"
               page={page}
               pageCount={pageCount}
               onPageChange={setPage}

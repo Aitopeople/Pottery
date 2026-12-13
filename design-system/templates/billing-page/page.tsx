@@ -267,7 +267,7 @@ export function BillingPage({
         <>
           <BillingNotice notices={notices} />
           {failure && (
-            <Alert tone="danger" aria-labelledby={failureId} className="[&>div]:min-w-0">
+            <Alert tone="danger" aria-labelledby={failureId}>
               <AlertTitle id={failureId}>{failure.title}</AlertTitle>
               <AlertDescription>{failure.description}</AlertDescription>
               <div className={`mt-xs ${actionRow}`}>

@@ -126,7 +126,7 @@ export const PlanOptions = forwardRef<HTMLHeadingElement, PlanOptionsProps>(func
           <AlertDialogDescription className="break-keep">{shown ? what(shown) : ""}</AlertDialogDescription>
           {/* An alert, so the failure is read out while focus stays on the button that tries again. */}
           {failed && (
-            <Alert tone="danger" aria-labelledby={errorId} className="mt-md flex-wrap wrap-anywhere [&>div]:min-w-0">
+            <Alert tone="danger" aria-labelledby={errorId} className="mt-md flex-wrap wrap-anywhere">
               <AlertTitle id={errorId}>{changeFailedTitle(current.name)}</AlertTitle>
               <AlertDescription>{tryAgain()}</AlertDescription>
             </Alert>

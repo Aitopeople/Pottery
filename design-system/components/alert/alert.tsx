@@ -21,13 +21,13 @@ export interface AlertProps extends React.ComponentProps<"div"> {
 
 export function Alert({ tone = "info", className, children, ...props }: AlertProps) {
   return (
-    <div role={tone === "danger" || tone === "warning" ? "alert" : "status"} data-slot="alert" className={cn("flex gap-sm rounded-md border p-md", tones[tone], className)} {...props}>
-      <span aria-hidden className="flex size-(--spacing-lg) shrink-0 items-center justify-center rounded-max border border-current text-label-sm font-bold">
+    <div role={tone === "danger" || tone === "warning" ? "alert" : "status"} data-slot="alert" className={cn("group/alert flex gap-sm rounded-md border p-md data-with-description:grid data-with-description:grid-cols-[minmax(0,1fr)_auto] data-with-description:gap-y-xs", tones[tone], className)} {...props}>
+      <span aria-hidden className="flex size-(--spacing-lg) shrink-0 items-center justify-center rounded-max border border-current text-label-sm font-bold group-data-with-description/alert:col-start-2 group-data-with-description/alert:row-start-1">
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.75">
           <path d={marks[tone]} strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      <div className="flex flex-col gap-3xs">{children}</div>
+      <div className="flex min-w-0 flex-col gap-3xs group-data-with-description/alert:contents">{children}</div>
     </div>
   );
 }

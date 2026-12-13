@@ -19,7 +19,7 @@ export function FormFeedback({ message }: { message: Feedback | null }) {
       tone={message.success ? "success" : "danger"}
       aria-label={message.title}
       data-with-description={message.description ? "" : undefined}
-      className="wrap-anywhere data-with-description:grid data-with-description:grid-cols-[minmax(0,1fr)_auto] data-with-description:gap-y-xs data-with-description:[&>div]:contents data-with-description:[&>span]:col-start-2 data-with-description:[&>span]:row-start-1"
+      className="wrap-anywhere"
     >
       <AlertTitle className="col-start-1 row-start-1">{message.title}</AlertTitle>
       {message.description && <AlertDescription className="col-span-full row-start-2">{message.description}</AlertDescription>}

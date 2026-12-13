@@ -27,7 +27,7 @@ function NoticeAlert({ notice }: { notice: Notice }) {
   const titleId = useId();
   return (
     // The alert's text column may shrink below its longest word's line, so a long sentence never pushes it wider.
-    <Alert tone={notice.tone} aria-labelledby={titleId} className="[&>div]:min-w-0">
+    <Alert tone={notice.tone} aria-labelledby={titleId}>
       <AlertTitle id={titleId} className="break-keep">
         {notice.title}
       </AlertTitle>

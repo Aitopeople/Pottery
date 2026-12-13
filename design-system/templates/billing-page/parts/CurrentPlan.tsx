@@ -30,7 +30,7 @@ export const CurrentPlan = forwardRef<HTMLHeadingElement, CurrentPlanProps>(func
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-sm">
         <CardHeader className="min-w-0">
-          <CardTitle headingLevel={2} ref={ref} tabIndex={-1} className="outline-none">
+          <CardTitle headingLevel={2} ref={ref} tabIndex={-1}>
             {titles.plan}
           </CardTitle>
           <p className="flex flex-wrap items-center gap-xs">
