@@ -68,7 +68,8 @@ Which records are there, and what can I do with them?
 - **One search box and at most three filters in the toolbar.** Each filter is a decision people make often; rare ones go to a filter panel, not the row.
 - **The empty message stands outside the table.** No results repeats the search (shortened when it is very long; the full text stays in the box) and offers to clear it; first use says what will appear and offers the first action.
 - **Page, don't scroll forever,** when people come back to a place in the list (page 3 of today's orders). Infinite scroll fits a feed, not a list people work through.
-- **Add a section only for the list's own job,** such as a summary strip of counts by status above the table. A chart or KPIs that answer a different question belong on a dashboard.
+- **Use one filtered set.** Apply search, date range and status together in `matched`. Derive amounts and counts from that set before paging, or request them from the same server query. For a group of statuses offer the whole group too. Check zero matches, reset and page two. Keep `Loading` and `ErrorRetry` even for sample records. Keep unrelated charts and KPIs on a dashboard.
+- **Protect personal fields.** Use a non-sensitive `rowId` for action labels and a custom `cell` with `MaskedValue` for names and contacts. Reveal only on authorization. Check the narrow layout and accessible names too.
 
 ## States
 

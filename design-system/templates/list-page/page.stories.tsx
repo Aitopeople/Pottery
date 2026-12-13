@@ -12,8 +12,8 @@ export default {
 // The flows name rows, columns and actions from content, so they still work when content.ts is rewritten.
 const pageSize = 8;
 const firstPage = sampleQuery(content.rows, { page: 1, pageSize, sort: content.defaultSort ?? null }).rows;
-const first = content.rowId(firstPage[0]);
-const second = content.rowId(firstPage[1]);
+// Adaptations with fewer rows or no actions still need loading, empty and error previews.
+const [first, second] = firstPage.slice(0, 2).map(row => content.rowId(row));
 const lastAction = content.rowActions?.at(-1)?.label ?? "";
 const select = (id: string) => sample({ en: `Select ${id}`, ko: `${id} 선택` });
 const actionsFor = (id: string) => sample({ en: `Actions for ${id}`, ko: `${id} 작업` });
@@ -43,26 +43,26 @@ export const ErrorRetry = { args: { status: "error" } };
 export const LongText = { args: { content: { ...content, rows: [...longRows, ...content.rows] } } };
 
 /** A column's header pressed: the header says how the list is sorted, and the rows come back in that order. */
-export const Sorted = {
+export const Sorted = sortField && sortedTop ? {
   flow: () => [
-    { click: { role: "button", name: sortField?.header ?? "" } },
-    { waitFor: { role: "button", name: actionsFor(sortedTop ? content.rowId(sortedTop) : first) } },
+    { click: { role: "button", name: sortField.header } },
+    ...(lastAction ? [{ waitFor: { role: "button", name: actionsFor(content.rowId(sortedTop)) } }] : []),
   ],
-};
+} : {};
 
 /** The first row's actions menu, opened the way a person opens it: `pottery verify` plays the flow. */
-export const RowActions = {
+export const RowActions = first && lastAction ? {
   flow: () => [
     { click: { role: "button", name: actionsFor(first) } },
     { waitFor: { role: "menuitem", name: lastAction } },
   ],
-};
+} : {};
 
 /** Two rows selected: BulkActions appears above the table and says how many. */
-export const BulkSelection = {
+export const BulkSelection = first && second && content.bulkActions?.length ? {
   flow: () => [
     { click: { role: "checkbox", name: select(first) } },
     { click: { role: "checkbox", name: select(second) } },
     { waitFor: { role: "button", name: content.bulkActions?.[0]?.label(2) ?? "" } },
   ],
-};
+} : {};

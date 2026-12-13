@@ -34,8 +34,8 @@ export function sortRows<T>(rows: T[], sort: TableQueryState["sort"]): T[] {
  * One page of the rows that `match`, sorted by the query's column: `{ rows, total }`, what a server's list
  * endpoint returns. A page past the last one comes back empty, as a server's would; the page moves back.
  */
-export function sampleQuery<T>(rows: T[], state: Pick<TableQueryState, "page" | "pageSize" | "sort">, match: (row: T) => boolean = () => true): ListResult<T> {
-  const matched = rows.filter(match);
+export function sampleQuery<T>(rows: T[], state: Pick<TableQueryState, "page" | "pageSize" | "sort">, match?: (row: T) => boolean): ListResult<T> {
+  const matched = match ? rows.filter(match) : rows;
   const start = (state.page - 1) * state.pageSize;
   return { rows: sortRows(matched, state.sort).slice(start, start + state.pageSize), total: matched.length };
 }

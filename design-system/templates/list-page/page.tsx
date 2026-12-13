@@ -58,17 +58,17 @@ export function ListPage({ content = exampleContent, status = "ready", fetching 
   //   SWR, or a route loader. Its pending, error and fetching flags are `status` and `fetching` above.
   //   sampleQuery stands in for the server, so the template runs on content.rows alone.
   const statusField = fields.find((f) => f.kind === "status")?.key;
-  const { rows, total } = useMemo(() => {
+  // Add every filter here. Derive any summary from matched before sorting and paging.
+  const matched = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const searched = fields.filter((f) => f.searchable).flatMap((f) => (f.secondary ? [f.key, f.secondary] : [f.key]));
-    return sampleQuery(
-      records,
-      q.state,
+    return records.filter(
       (r) =>
         (filter === ALL || !statusField || String(r[statusField]) === filter) &&
         (!needle || searched.some((key) => fieldText(r, key).toLowerCase().includes(needle))),
     );
-  }, [records, fields, statusField, query, filter, q.state]);
+  }, [records, fields, statusField, query, filter]);
+  const { rows, total } = useMemo(() => sampleQuery(matched, q.state), [matched, q.state]);
 
   const pageCount = Math.max(1, Math.ceil(total / q.state.pageSize));
   // A page past the last one (an old link, or the last row of a page gone): go to the last page there is.
