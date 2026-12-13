@@ -61,7 +61,7 @@ export function ErrorSummary({ errors, title, description, headingLevel = 2, foc
   };
 
   return (
-    <div ref={ref} tabIndex={-1} data-slot="error-summary" className={cn("rounded-md border border-danger-line bg-danger-subtle p-md text-danger-fg focus:outline-2 focus:outline-offset-2 focus:outline-focus", className)} {...props}>
+    <div ref={ref} tabIndex={-1} data-slot="error-summary" className={cn("rounded-md border border-danger-line bg-danger-subtle p-md text-danger-fg focus:outline-2 focus:-outline-offset-2 focus:outline-danger-fg", className)} {...props}>
       <div role="alert" className="flex flex-col gap-xs">
         <Heading data-slot="error-summary-title" className="text-body-md font-semibold">
           {title ?? l.title}

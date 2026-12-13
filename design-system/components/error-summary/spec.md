@@ -29,7 +29,7 @@ The errors of a submitted form, shown above the form. It takes focus when it app
 - Role: an outer `div` with `tabIndex={-1}` that takes focus, around a `role="alert"` region, as GOV.UK does. Focus moving to it is what makes a screen reader read it after a submit; the alert role announces it to screen readers that do not follow focus.
 - The heading is an `h2` by default (`headingLevel={3}` inside a section that already has an `h2`). Messages are a list of links, `href="#id"`.
 - Keyboard: Tab moves from the summary through its links; Enter on a link moves focus to the field, or to the first control inside a group, and scrolls the field's label (or the group's legend) into view. With no matching element the browser follows the hash.
-- Focus: when it appears, and when `focusKey` changes while it is shown. The summary shows `color.focus` as a ring when focused; each link has a focus-visible ring.
+- Focus moves to the summary when it appears and when `focusKey` changes. A 2px inset `color.danger.fg` outline covers the border without shifting the content. Links retain their `color.focus` ring on keyboard focus.
 - Built-in text: English by default (`There is a problem`); pass `title`, or `labels={{ title: "입력한 내용을 확인해 주세요" }}`.
 - Colour is not the only signal: the heading, the list and the links say it is an error summary.
 
