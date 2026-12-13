@@ -1,7 +1,24 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { fromDraft, toDraft } from "./parts/validate";
+import { brokenRule, fromDateValue, fromDraft, toDateValue, toDraft } from "./parts/validate";
+import type { FormDate } from "./parts/types";
 
 afterEach(() => vi.unstubAllGlobals());
+
+it("round-trips local draft dates without shifting years or normalizing impossible dates", () => {
+  for (const value of ["0001-01-01", "0099-01-02", "0999-12-31", "2024-02-29"]) {
+    expect(toDateValue(fromDateValue(value))).toBe(value);
+  }
+  expect(fromDateValue("0000-01-01")).toBeUndefined();
+  expect(fromDateValue("2025-02-29")).toBeUndefined();
+  expect(fromDateValue("2026-13-01")).toBeUndefined();
+  expect(toDateValue(undefined)).toBeNull();
+  type RecordWithDate = { start: string | null };
+  const field: FormDate<RecordWithDate> = { kind: "date", name: "start", label: "Start", placeholder: "Date", required: true };
+  expect(brokenRule<RecordWithDate>(field, "2025-02-29")).toBe("badInput");
+  expect(brokenRule<RecordWithDate>(field, null)).toBe("valueMissing");
+  expect(brokenRule<RecordWithDate>({ ...field, required: false }, null)).toBeUndefined();
+  expect(brokenRule<RecordWithDate>(field, "2024-02-29")).toBeUndefined();
+});
 
 it.each(["en", "ko", "pseudo"])("preserves category values when editing a record in %s", async (locale) => {
   vi.stubGlobal("__POTTERY_LOCALE__", locale);

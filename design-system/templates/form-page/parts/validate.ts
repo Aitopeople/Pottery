@@ -60,6 +60,9 @@ export function brokenRule<R>(field: FormField<R>, raw: unknown): FormRule | und
       const value = raw as AddressValue | undefined;
       return field.required && !value?.address ? "valueMissing" : undefined;
     }
+    case "date":
+      if (raw == null || raw === "") return field.required ? "valueMissing" : undefined;
+      return fromDateValue(raw) ? undefined : "badInput";
     default:
       return field.required && (raw == null || raw === "") ? "valueMissing" : undefined;
   }
@@ -82,10 +85,17 @@ export function validateAll<R>(fields: FormField<R>[], draft: Draft): FieldError
   return errors;
 }
 
-/** `"YYYY-MM-DD"` for a calendar date, in local time, and back. */
-export const toDateValue = (date: Date | undefined) =>
-  date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : null;
+/** Local calendar dates in the draft use four-digit years, independent of the display locale. */
+export const toDateValue = (date: Date | undefined) => {
+  if (!date) return null;
+  const year = String(date.getFullYear()).padStart(4, "0");
+  return [year, String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+};
 export const fromDateValue = (value: unknown) => {
   const m = typeof value === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null;
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : undefined;
+  if (!m || m[1] === "0000") return undefined;
+  // The numeric Date constructor interprets years 0–99 as 1900–1999.
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return toDateValue(date) === value ? date : undefined;
 };
