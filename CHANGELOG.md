@@ -2,7 +2,7 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
-## Unreleased — 0.3.0 preparation
+## 0.3.0 — 2026-12-13
 
 **Agent skills**
 

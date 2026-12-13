@@ -127,7 +127,7 @@ pnpm pottery add queue-page
 | `billing-page` | What plan is this account on, how much has it used, and which invoices has it received? |
 | `auth-page` | How do I sign in, verify a code or recover access to my account? |
 
-The first eight templates are available in 0.2.0. The last four are experimental additions for 0.3.0.
+The first eight templates shipped in 0.2.0. Version 0.3.0 adds the last four as experimental templates.
 
 A template fixes the frame (in `PageShell`) and guides what goes in it: each section is required, optional or an example to replace, and its `template.md` says when not to use it. The contract is [`design-system/templates/README.md`](design-system/templates/README.md).
 
@@ -203,7 +203,7 @@ For approved text or layout changes on one screen, check that screen in the affe
 
 In the end-to-end flow, you approve the brief, choose a variant and respond to the final review. A concrete request can skip the brief, and a settled design can skip variants. A correction keeps the brief open until you approve it.
 
-The 0.3.0 candidate includes `pottery-variants`, `pottery-extend` and `pottery-flow`. In the initial refund comparison, the estimated API cost with flow was 2.45× the cost without it, above the proposed 1.5× target. In the latest pair, both runs used an independent reviewer and supported custom refund reasons. One pair is too little evidence to claim savings. See the [evaluation log](skills/evals/results/ledger.md) for the runs and limitations.
+Pottery 0.3.0 includes `pottery-variants`, `pottery-extend` and `pottery-flow`. In the initial refund comparison, the estimated API cost with flow was 2.45× the cost without it, above the proposed 1.5× target. In the latest pair, both runs used an independent reviewer and supported custom refund reasons. One pair is too little evidence to claim savings. See the [evaluation log](skills/evals/results/ledger.md) for the runs and limitations.
 
 ## Commands
 
