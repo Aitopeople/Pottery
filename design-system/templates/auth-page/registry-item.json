@@ -74,7 +74,7 @@
           "instead": "settings-page"
         },
         {
-          "when": "confirming a risky action with a password or code inside the app",
+          "when": "confirming a risky action with a password or code inside the app (환불 승인 전 비밀번호 재확인)",
           "instead": "page-shell"
         },
         {

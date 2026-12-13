@@ -74,7 +74,7 @@
         "사용자 관리"
       ],
       "notFor": [
-        { "when": "customers or shop members as records to search and act on", "instead": "list-page" },
+        { "when": "customers or shop members as records to search by grade (등급별 고객 조회)", "instead": "list-page" },
         { "when": "one person's profile, activity and state", "instead": "detail-page" },
         { "when": "editing my own profile or account", "instead": "settings-page" },
         { "when": "creating or editing a role, permission by permission", "instead": "form-page" },

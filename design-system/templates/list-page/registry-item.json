@@ -42,16 +42,17 @@
     "maturity": { "base-ui": "experimental" },
     "template": {
       "question": "Which records are there, and what can I do with them?",
-      "keywords": ["list", "table", "records", "index", "search", "filter", "목록", "테이블", "리스트", "검색", "필터", "내역", "조회"],
+      "keywords": ["list", "table", "records", "index", "search", "filter", "browse", "목록", "테이블", "리스트", "검색", "필터", "내역", "조회"],
       "notFor": [
-        { "when": "workspace members, their roles and invitations", "instead": "members-page" },
+        { "when": "workspace roles and invitations", "instead": "members-page" },
         { "when": "one record's detail and what happens to it next", "instead": "detail-page" },
         { "when": "creating or editing one record", "instead": "form-page" },
         { "when": "requests waiting to be moved on, stage by stage", "instead": "queue-page" },
         { "when": "a dashboard of headline numbers", "instead": "dashboard-overview" },
         { "when": "settings saved with one button", "instead": "settings-page" },
         { "when": "a handful of items that fit on one screen without search", "instead": "page-shell" },
-        { "when": "records people browse by picture", "instead": "page-shell" }
+        { "when": "a gallery of photos or pictures (사진 갤러리)", "instead": "page-shell" },
+        { "when": "unified search (통합 검색)", "instead": "page-shell" }
       ],
       "parts": {
         "ListToolbar": "required",

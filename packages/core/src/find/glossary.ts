@@ -126,7 +126,7 @@ export const EN_SYNONYMS: Record<string, string[]> = {
 };
 
 /** Korean particles a query word may end in: `배경을`, `버튼의`. */
-const PARTICLES = /(을|를|이|가|은|는|의|에|에서|으로|로|과|와|도)$/;
+const PARTICLES = /(을|를|이|가|은|는|의|에|에서|으로|로|과|와|하고|도)$/;
 
 /** The word without a trailing particle, when it has one and at least two syllables are left (`속도` stays whole). */
 export function stripParticle(word: string): string | undefined {

@@ -27,7 +27,10 @@ export const NOT_FOR_PENALTY = 8;
 export const MIN_PART_SCORE = 8;
 
 /** Words every page request uses; they say nothing about which page. */
-const GENERIC = new Set(["page", "screen", "view", "template", "build", "make", "create", "new", "app", "ui", "페이지", "화면", "템플릿", "만들기", "만들어", "만든다", "새"]);
+const GENERIC = new Set([
+  "page", "screen", "view", "template", "build", "make", "create", "new", "app", "ui", "ones", "before",
+  "페이지", "화면", "템플릿", "만들기", "만들어", "만든다", "새", "한", "번", "해", "전에", "찾기",
+]);
 
 export interface TemplateMismatch {
   /** The request in `notFor` the idea touches, as the template wrote it. */
@@ -97,7 +100,10 @@ export interface BuildOptions {
 
 /** A doc of one plain text, to ask which of the idea's words it mentions. */
 function textDoc(id: string, text: string): Doc {
-  return { kind: "template", id, fields: [{ words: new Set(tokenize(text).map(singular)), weight: 1 }], nameWords: [], exact: new Set(), deprecated: false };
+  const words = new Set(tokenize(text).map(singular));
+  // Match 통합검색 and 통합 검색 without treating every syllable as an exclusion.
+  for (const phrase of text.match(/[가-힣]+(?:\s+[가-힣]+)+/g) ?? []) words.add(phrase.replace(/\s+/g, ""));
+  return { kind: "template", id, fields: [{ words, weight: 1 }], nameWords: [], exact: new Set(), deprecated: false };
 }
 
 const HANGUL = /[가-힣]/;
@@ -123,8 +129,20 @@ interface Scored {
   mismatches: TemplateMismatch[];
 }
 
-function scoreTemplate(template: CatalogTemplate, query: QueryWord[], whole: string): Scored {
-  const doc = templateDoc(template, { notFor: false });
+function scoreTemplate(template: CatalogTemplate, query: QueryWord[], whole: string, terms: Set<string>): Scored {
+  // A shared ListError or OverviewFilters is not a reason to start an invoice list
+  // from billing or a filterable list from a dashboard. Still recognize named parts.
+  const parts = Object.fromEntries(Object.entries(template.parts).filter(([name]) =>
+    tokenize(name).every((word) => terms.has(singular(word))),
+  ));
+  // A sample noun alone (상품 in 상품 등록) cannot establish an intent.
+  // Keep the verb as a keyword and still match the joined form 상품등록을.
+  const keywords = template.keywords.filter((keyword) => {
+    const [first, second] = keyword.split(/\s+/);
+    if (!second || !HANGUL.test(first) || !template.sampleTerms.includes(first)) return true;
+    return whole.replace(/\s+/g, "").includes(keyword.replace(/\s+/g, ""));
+  });
+  const doc = templateDoc({ ...template, parts, keywords }, { notFor: false });
   const fit = scoreDoc(doc, query, whole);
   const { scores } = wordScores(doc, query);
   // A word counts against the template only when nothing the template is for uses it too:
@@ -185,14 +203,24 @@ function pageShellPick(catalog: FindCatalog, locale: "en" | "ko" | undefined): T
 
 /** Rank the templates for an idea and say what is missing from the first pick. */
 export function planBuild(catalog: FindCatalog, idea: string, options: BuildOptions = {}): BuildPlan {
-  const query = parseQuery(idea).filter((q) => !isGeneric(q));
+  // Repeating a noun in a longer request does not add evidence for the example domain.
+  const terms = new Set(tokenize(idea).map(singular));
+  const seen = new Set<string>();
+  const query = parseQuery(idea).filter((q) => {
+    const term = singular(q.word);
+    if (isGeneric(q) || seen.has(term)) return false;
+    seen.add(term);
+    return true;
+  });
   const whole = idea.trim().toLowerCase();
   const templates = catalog.templates ?? [];
   // Stable sort: equal scores keep the catalog's (alphabetical) order.
-  const ranked = templates.map((t) => scoreTemplate(t, query, whole)).sort((a, b) => b.score - a.score || b.fit - a.fit);
+  const ranked = templates.map((t) => scoreTemplate(t, query, whole, terms)).sort((a, b) => b.score - a.score || b.fit - a.fit);
   const matched = ranked.filter((s) => s.fit > 0);
   const best = ranked[0];
-  const fallback = !best ? ("no-templates" as const) : best.score < MIN_TEMPLATE_SCORE ? ("low-score" as const) : undefined;
+  // A single keyword left after an explicit PageShell exclusion is weak evidence.
+  const borderline = best?.score === MIN_TEMPLATE_SCORE && best.mismatches.some((m) => m.instead === PAGE_SHELL);
+  const fallback = !best ? ("no-templates" as const) : best.score < MIN_TEMPLATE_SCORE || borderline ? ("low-score" as const) : undefined;
 
   // `instead` names a template of this design system or PageShell; a later batch's template may not be here yet.
   const byName = new Map(ranked.map((s) => [s.template.name, s]));

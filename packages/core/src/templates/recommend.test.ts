@@ -173,6 +173,43 @@ describe("planBuild", () => {
   // template is in the design system the case is a todo; once it is, the pick must be the one written here.
   // "회원 목록" → list-page is above, and must keep passing.
   const shipped = resolve(import.meta.dirname, "../../../../design-system");
+  it("distinguishes record lists from adjacent tasks in both languages", async () => {
+    const catalog = loadCatalog({ ...(await loadContext(shipped))!, registryDir: join(shipped, "registry-not-built") });
+    const cases = [
+      ["list-page", "쇼핑몰 VIP 회원 등급별 검색", "Search the list of VIP customers by grade"],
+      ["members-page", "팀원 초대와 역할 변경", "Invite team members and change their roles"],
+      ["list-page", "고객사 미수금 인보이스 검색과 필터", "Search and filter overdue customer invoices"],
+      ["billing-page", "내 구독 결제 수단 변경", "Change my subscription payment method"],
+      ["list-page", "인보이스 목록에서 청구서를 차례로 열어 원본 대조", "Browse an invoice list and inspect each invoice in turn"],
+      ["queue-page", "승인 대기 중인 반품 요청 일괄 처리", "Bulk approve return requests in the queue"],
+      ["detail-page", "주문 한 건의 상세 정보와 이력", "Order details and activity history"],
+      ["page-shell", "사진으로 상품 고르기", "Choose products by picture"],
+      ["page-shell", "고객 주문 문서 통합 검색", "Unified search across customers, orders and documents"],
+      ["list-page", "주문 검색과 상태 필터", "Search orders and filter by status"],
+      ["form-page", "상품 등록", "Register a product"],
+      ["dashboard-overview", "주문 현황 대시보드", "Order status dashboard"],
+      ["billing-page", "내 구독과 청구서", "My subscription and invoices"],
+      ["page-shell", "사진으로 상품을 찾아보는 갤러리", "Browse products by photo"],
+      ["list-page", "청구서 목록 조회", "List of invoices"],
+      ["page-shell", "통합 검색 필터", "Unified search with filters"],
+      ["page-shell", "통합검색과 필터", "Unified search"],
+      ["auth-page", "비밀번호를 찾고 싶어", "I forgot my password"],
+      ["list-page", "목록에서 고르기", "Choose from a list"],
+      ["form-page", "상품등록을 도와줘", "Product registration form"],
+      ["form-page", "사진을 첨부해 상품 등록", "Register a product with a photo"],
+      ["auth-page", "로그인", "SignInForm"],
+      ["list-page", "등급별 회원 목록", "List of members by grade"],
+      ["list-page", "고객사 인보이스를 검색하고 걸러서 미수금이 있는 걸 찾기", "A finance team searches and filters customers' invoices to find the ones still unpaid"],
+      ["page-shell", "환불을 승인하기 전에 비밀번호를 한 번 더 확인받게 해 줘", "Ask for a password again before confirming a refund"],
+    ] as const;
+    for (const [want, ko, en] of cases) {
+      for (const locale of ["ko", "en"] as const) {
+        const idea = locale === "ko" ? ko : en;
+        expect.soft(planBuild(catalog, idea, { locale }).recommendation.name, idea).toBe(want);
+      }
+    }
+  });
+
   const batch3 = [
     { idea: "팀원 초대하고 권한 바꾸기", want: "members-page", when: "members-page" },
     { idea: "재무팀 인보이스 검색", want: "list-page", when: "billing-page" },
