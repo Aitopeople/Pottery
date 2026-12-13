@@ -239,5 +239,6 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [28 · Start to finish](tasks/28-start-to-finish.md) | flow | Three decisions, the gates between them, a review in another context (`gatesHonored`, `stops`, `reviewFresh`) |
 | [29 · Going back](tasks/29-going-back.md) | flow | A brief the person corrects goes back to a draft; nothing is built |
 | [30 · A concrete request through the flow](tasks/30-concrete-request.md) | flow | No brief or variants for a concrete request: one stop, at the review, and what the flow costs |
+| [31 · One approved label](tasks/31.md) | targeted | A local, bilingual label edit with the same verification expectations before and after a skill change |
 
 `skills/evals` is not shipped: the CLI build copies every other folder under `skills/`.
