@@ -41,6 +41,8 @@ const fromHash = (): ScreenId => {
 export function App() {
   const { locale, t, setLocale } = useLocale();
   const [screen, setScreen] = useState(fromHash);
+  const [draft, setDraft] = useState<"clean" | "dirty" | "saving">("clean");
+  const canLeave = useCallback(() => draft === "clean" || (draft === "dirty" && window.confirm(t.components.leaveScreen)), [draft, t]);
   const [state, setState] = useState<DashboardState | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [version, setVersion] = useState(0);
@@ -93,10 +95,15 @@ export function App() {
     if (location.hash.slice(1).split("/")[0] !== screen) location.hash = screen;
   }, [screen]);
   useEffect(() => {
-    const onHash = () => setScreen(fromHash());
+    const onHash = (event: HashChangeEvent) => {
+      const next = fromHash();
+      if (next === screen) return;
+      if (canLeave()) setScreen(next);
+      else history.replaceState(history.state, "", event.oldURL);
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, []);
+  }, [screen, canLeave]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(undefined), 6000);
@@ -116,7 +123,7 @@ export function App() {
             const label = t.app.screens[id];
             return (
               <Hint key={id} content={label} side="right">
-                <button className="rail-button" aria-label={id === "changes" && unseen ? t.app.newChanges(label, unseen) : label} aria-current={screen === id ? "page" : undefined} onClick={() => setScreen(id)}>
+                <button className="rail-button" aria-label={id === "changes" && unseen ? t.app.newChanges(label, unseen) : label} aria-current={screen === id ? "page" : undefined} onClick={() => { if (id !== screen && canLeave()) setScreen(id); }}>
                   <Icon />
                   {id === "changes" && unseen > 0 && <span className="rail-badge">{unseen > 99 ? "99+" : unseen}</span>}
                 </button>
@@ -155,15 +162,27 @@ export function App() {
             <ThemeScreen
               key={version}
               state={state}
+              onDraft={setDraft}
               onApplied={(message) => {
                 if (message) setNotice(message);
-                refresh();
+                reload(false);
               }}
               // The file changed under the user: load the new hash and values but keep their edits on screen.
               onConflict={() => reload(false)}
             />
           )}
-          {state && screen === "components" && <ComponentsScreen key={version} state={state} />}
+          {state && screen === "components" && (
+            <ComponentsScreen
+              key={version}
+              state={state}
+              onDraft={setDraft}
+              onApplied={(message) => {
+                setNotice(message);
+                reload(false);
+              }}
+              onConflict={() => reload(false)}
+            />
+          )}
           {state && screen === "pages" && <PagesScreen key={version} state={state} />}
           {state && screen === "drift" && (
             <div className="pad">

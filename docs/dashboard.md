@@ -14,6 +14,18 @@ http://127.0.0.1:4101. It reads the project's `pottery.config.ts` and writes onl
 
 The dashboard and CLI speak English and Korean. The dashboard follows the browser language and has a switch on the rail; the CLI takes `--lang en|ko`, then `POTTERY_LANG`, then the system language.
 
+## Edit tokens in a component story
+
+Open **Components**, choose a story and select **Tokens**. The link now opens that story with the token editor selected. For example, in **Data Table → AllSelected**, change **Cell padding** from **md** to **sm**. The preview updates without changing the header padding. **Show original values** lets you compare the two versions.
+
+On narrow screens the live preview sits below the editor. Scroll inside the editor to reach more tokens. Leaving the screen with an unapplied change asks you to confirm. Discard returns focus to the selected tab.
+
+Use the story picker or the previous and next buttons to compare states with the same edits. Search by description, token path, CSS variable or value. A search for `16px` still includes a matching token after you change it to `12px`. **Changed only** shows the edits and their saved values. The dashboard's clay accent identifies editor controls and changes. The preview keeps the project's colors.
+
+- **Component styles** changes the token a slot uses. Table and Data Table share the same cell style.
+- **Shared tokens** changes values throughout the theme. For example, editing the value of `spacing.md` changes every use of that spacing. Hover or focus the component count to see the catalog entries that reference it.
+- Switch stories within the component to check other states. Undo a single edit or use **Discard** to cancel the draft. Only **Apply** writes the theme overrides and rebuilds the CSS. Review the changes before applying, especially after a file conflict.
+
 ## Inspect mode
 
 On the **Components** screen, turn on **Pick element** and click any design-system component in the preview (Pages/Order Table is the useful one). The editor panel then shows that usage:

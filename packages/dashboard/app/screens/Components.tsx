@@ -1,11 +1,19 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import type { DashboardState, StoryArg, StoryInfo } from "../api.ts";
+import type { StoryArg, StoryInfo } from "../api.ts";
 import { catalogFor, groupStories, reviewPending } from "../catalog.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { NumberInput, Select, Switch } from "../controls.tsx";
+import { ChevronIcon } from "../icons.tsx";
 import { useT } from "../i18n.tsx";
 import { idFromHash, useInspect, usePreviewLink } from "../useInspect.ts";
+import { ComponentTokens } from "./ComponentTokens.tsx";
+import { TokenFooter, useTokenEditor, type TokenEditorProps } from "./TokenEditor.tsx";
 import { SelectionPanel } from "./Inspect.tsx";
+
+type Tab = "props" | "spec" | "tokens";
+const tokenLink = () => new URLSearchParams(location.hash.split("?")[1]).get("tab") === "tokens";
+const componentLink = (story: string, tab: Tab) =>
+  `#components/${encodeURIComponent(story)}${tab === "tokens" ? "?tab=tokens" : ""}`;
 
 function ArgControl({ arg, onChange }: { arg: StoryArg; onChange: (value: unknown) => void }) {
   const t = useT();
@@ -45,7 +53,9 @@ function Spec({ text }: { text: string }) {
   );
 }
 
-export function ComponentsScreen({ state: all }: { state: DashboardState }) {
+export function ComponentsScreen(props: TokenEditorProps) {
+  const { state: all } = props;
+  const editor = useTokenEditor(props);
   const t = useT();
   // Page files have their own screen; this one lists component examples only.
   const state = useMemo(() => ({ ...all, stories: all.stories.filter((s) => !s.id.startsWith("page:")) }), [all]);
@@ -58,25 +68,36 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
   });
   const [info, setInfo] = useState<StoryInfo | undefined>();
   const [args, setArgs] = useState<Record<string, unknown>>({});
-  const [tab, setTab] = useState<"props" | "spec" | "tokens">("props");
+  const [tab, setTab] = useState<Tab>(() => tokenLink() ? "tokens" : "props");
   const { inspecting, setInspecting, selection, override, setOverride, inspectError, setInspectError, onSelect, onSelectionProps, closeSelection, reset } = useInspect();
 
   const entry = state.stories.find((s) => s.id === story);
   const group = groups.find((g) => g.stories.some((s) => s.id === story));
+  const examples = group?.stories ?? [];
+  const position = examples.findIndex((s) => s.id === story);
   const item = entry ? catalogFor(state.catalog, entry.title) : undefined;
   const installed = item ? state.components.find((c) => c.name === item.name) : undefined;
   const editable = info?.args.filter((a) => a.type !== "readonly") ?? [];
 
-  const select = (id: string) => {
+  const select = (id: string, nextTab = tab) => {
+    if (editor.changeCount && !group?.stories.some((s) => s.id === id)) {
+      if (editor.busy || !window.confirm(t.components.leaveEdits)) {
+        history.replaceState(null, "", componentLink(story, tab));
+        return;
+      }
+      editor.reset();
+    }
+    const target = state.stories.find((s) => s.id === id);
+    const active = target && catalogFor(state.catalog, target.title) ? nextTab : "props";
+    setTab(active);
+    history.replaceState(null, "", componentLink(id, active));
     if (id === story) return;
     setStory(id);
-    // Keep the example in the address so a reload or a shared link opens it again.
-    history.replaceState(null, "", `#components/${encodeURIComponent(id)}`);
     setArgs({});
     setInfo(undefined);
     reset();
   };
-  usePreviewLink(state.stories, select);
+  usePreviewLink(state.stories, (id) => select(id, tokenLink() ? "tokens" : "props"));
   // Info for a story the user already left (a slow import finishing late) is ignored.
   const storyRef = useRef(story);
   storyRef.current = story;
@@ -86,9 +107,17 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
 
   return (
     <div className="workspace">
-      <aside className="editor">
+      <aside ref={editor.panel} tabIndex={-1} className="editor component-editor">
         <header className="editor-head">
           <h2>{t.components.title}</h2>
+          {!selection && (
+            <Select
+              label={t.components.component}
+              value={group?.stories[0].id ?? ""}
+              onChange={select}
+              groups={[...sections].map(([section, gs]) => ({ label: section, options: gs.map((g) => ({ label: g.title, value: g.stories[0].id })) }))}
+            />
+          )}
         </header>
         {selection ? (
           <div className="editor-body">
@@ -98,19 +127,7 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
           <div className="editor-body">
             {inspecting && <p className="notice confirm">{t.components.inspectHint}</p>}
             {inspectError && <p className="notice error">{inspectError}</p>}
-            <section className="ed-section">
-              <div className="prop-row">
-                <span className="prop-label">{t.components.component}</span>
-                <div className="prop-control">
-                  <Select
-                    className="wide"
-                    label={t.components.component}
-                    value={group?.stories[0].id ?? ""}
-                    onChange={select}
-                    groups={[...sections].map(([section, gs]) => ({ label: section, options: gs.map((g) => ({ label: g.title, value: g.stories[0].id })) }))}
-                  />
-                </div>
-              </div>
+            <section className="component-intro">
               {item && (
                 <p className="ed-note">
                   {item.description}
@@ -125,13 +142,20 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
                   </span>
                 </p>
               )}
-              {group && group.stories.length > 1 && (
-                <div className="chips wrap" role="group" aria-label={t.components.stories}>
-                  {group.stories.map((s) => (
-                    <button key={s.id} aria-pressed={s.id === story} onClick={() => select(s.id)}>
-                      {s.name}
-                    </button>
-                  ))}
+              {examples.length > 1 && (
+                <div className="story-picker" role="group" aria-label={t.components.stories}>
+                  <span>{t.components.stories}</span>
+                  <Select label={t.components.stories} value={story} onChange={select}
+                    options={examples.map((s) => ({ label: s.name, value: s.id }))} />
+                  <span className="story-position">{position + 1} / {examples.length}</span>
+                  <button className="icon-button" aria-label={t.components.previousStory} title={t.components.previousStory}
+                    onClick={() => select(examples[(position + examples.length - 1) % examples.length].id)}>
+                    <ChevronIcon size={16} style={{ transform: "rotate(180deg)" }} />
+                  </button>
+                  <button className="icon-button" aria-label={t.components.nextStory} title={t.components.nextStory}
+                    onClick={() => select(examples[(position + 1) % examples.length].id)}>
+                    <ChevronIcon size={16} />
+                  </button>
                 </div>
               )}
             </section>
@@ -144,8 +168,8 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
                   ["tokens", t.components.tabs.tokens],
                 ] as const
               ).map(([id, label]) => (
-                <button key={id} role="tab" aria-selected={tab === id} disabled={id !== "props" && !item} onClick={() => setTab(id)}>
-                  {label}
+                <button key={id} role="tab" aria-selected={tab === id} disabled={id !== "props" && !item} onClick={() => select(story, id)}>
+                  {label}{id === "tokens" && editor.changeCount > 0 && <span className="badge-dot">{editor.changeCount}</span>}
                 </button>
               ))}
             </nav>
@@ -183,17 +207,10 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
                 <Spec text={item.spec} />
               </section>
             )}
-            {tab === "tokens" && item && (
-              <section className="ed-section">
-                {item.tokens.map((t) => (
-                  <div key={t} className="prop-row">
-                    <span className="prop-label mono">{t}</span>
-                  </div>
-                ))}
-              </section>
-            )}
+            {tab === "tokens" && item && <ComponentTokens key={item.name} item={item} state={state} editor={editor} />}
           </div>
         )}
+        <TokenFooter editor={editor} onDiscard={editor.discard} />
       </aside>
       <section className="canvas">
         <PreviewFrame
@@ -202,7 +219,7 @@ export function ComponentsScreen({ state: all }: { state: DashboardState }) {
           story={story}
           args={args}
           onStoryInfo={onStoryInfo}
-         
+          css={editor.previewCss}
           inspecting={inspecting}
           onInspectingChange={setInspecting}
           selectedSrc={selection?.src ?? null}

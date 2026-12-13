@@ -96,7 +96,7 @@ export const ko: typeof en = {
   staleServerBefore: "미리보기 서버가 이전 버전으로 실행 중이라 일부 기능(기기 화면 위 Ctrl+휠 확대 등)이 동작하지 않는다. 터미널에서 ",
   staleServerAfter: "를 다시 시작한다.",
   showingOriginal: "편집 전 값으로 보는 중",
-  previewOnly: "편집값을 미리보기에만 적용 중 · 원본 파일은 Apply할 때 바뀐다",
+  previewOnly: "미리보기에만 반영했습니다. 적용을 누르면 원본 파일이 바뀝니다.",
   folded: "접힘",
   unfolded: "펼침",
   tablets: "태블릿",

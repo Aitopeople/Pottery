@@ -13,5 +13,9 @@ export default defineConfig({
   build: {
     outDir: fileURLToPath(new URL("../dist/app", import.meta.url)),
     emptyOutDir: true,
+    // Keep the stable React runtime cacheable across dashboard edits.
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: "react", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ }] } },
+    },
   },
 });

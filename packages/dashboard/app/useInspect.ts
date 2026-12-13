@@ -60,7 +60,7 @@ export function useInspect() {
 /** The id after `#screen/` in the address; a malformed escape must not take the whole app down. */
 export function idFromHash(): string {
   try {
-    return decodeURIComponent(location.hash.split("/").slice(1).join("/"));
+    return decodeURIComponent(location.hash.split("?")[0].split("/").slice(1).join("/"));
   } catch {
     return "";
   }

@@ -1,6 +1,8 @@
 export const en = {
   title: "Theme",
   resetAll: "Discard all changes",
+  apply: "Apply",
+  discard: "Discard",
   tabs: {
     base: "Base styles",
     components: "Components",
@@ -94,6 +96,8 @@ export const en = {
 export const ko: typeof en = {
   title: "테마",
   resetAll: "모든 변경 되돌리기",
+  apply: "적용",
+  discard: "취소",
   tabs: {
     base: "기본 스타일",
     components: "컴포넌트",
@@ -177,7 +181,7 @@ export const ko: typeof en = {
   lightOf: (label) => `${label} 라이트`,
   darkOf: (label) => `${label} 다크`,
   usedBy: (list) => `사용: ${list}`,
-  applied: (files) => `Apply 완료: ${files}`,
+  applied: (files) => `적용 완료 · ${files}`,
   removed: "삭제",
   contrastFailures: (n, list, more) => `대비 기준 미달 ${n}건: ${list}${more ? " 외" : ""}`,
   toggleChanges: (n, open) => `변경 ${n}개 ${open ? "접기" : "보기"}`,

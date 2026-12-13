@@ -12,7 +12,7 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "beta" },
     "exports": ["DataTable", "nextSort"],
-    "tokens": ["spacing.lg", "spacing.md", "spacing.2xs", "color.primary.subtle", "component.table-cell.padding", "spacing.control-md", "color.fg.subtle", "color.fg.default", "color.focus", "radius.sm", "font-weight.medium"],
+    "tokens": ["spacing.lg", "spacing.md", "spacing.2xs", "color.primary.subtle", "component.table-cell.padding", "component.table-head.padding-x", "spacing.control-md", "color.fg.subtle", "color.fg.default", "color.focus", "radius.sm", "font-weight.medium"],
     "client": true
   }
 }

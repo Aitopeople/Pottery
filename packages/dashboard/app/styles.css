@@ -1,12 +1,17 @@
 :root {
-  --bg: #f7f7f8;
+  /* The workbench uses fired clay on warm neutrals. Preview documents own their palette. */
+  --bg: #f6f5f2;
   --panel: #ffffff;
-  --line: #e3e4e8;
-  --line-strong: #c9cbd2;
-  --fg: #1c1d21;
-  --fg-muted: #636674;
-  --accent: #2f6fed;
-  --accent-soft: #eaf1fe;
+  --line: #e6e2dc;
+  --line-strong: #cfc8c0;
+  --fg: #282521;
+  --fg-muted: #6b625c;
+  --accent: #a34529;
+  --accent-hover: #87361e;
+  --accent-soft: #fbece4;
+  --accent-line: #e9bca8;
+  --surface-hover: #efede9;
+  accent-color: var(--accent);
   --error: #c4282f;
   --error-soft: #fdecec;
   --warn: #9a5b00;
@@ -68,6 +73,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
 button.primary, button.secondary, a.button { border-radius: 6px; padding: 7px 14px; border: 1px solid transparent; text-decoration: none; font-size: 13px; }
 button.primary { background: var(--accent); color: #fff; }
+button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.link:hover:not(:disabled) { color: var(--accent-hover); text-decoration: underline; }
 button.primary:disabled, button.secondary:disabled { opacity: 0.45; cursor: not-allowed; }
 button.secondary, a.button.secondary { background: #fff; border-color: var(--line-strong); color: var(--fg); }
 button.small { padding: 3px 10px; font-size: 12px; }
@@ -153,7 +160,7 @@ button.small { padding: 3px 10px; font-size: 12px; }
 .field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-muted); }
 .segmented.wrap { flex-wrap: wrap; }
 .compare { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; margin-left: auto; }
-.frame-wrap { border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; position: relative; }
+.frame-wrap { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; position: relative; box-shadow: 0 2px 5px rgb(62 43 27 / .03); }
 .frame-wrap.editing { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .frame-wrap iframe { display: block; border: 0; background: #fff; }
 .frame-note { margin: 0; font-size: 12px; color: var(--accent); }
@@ -193,4 +200,4 @@ button.small { padding: 3px 10px; font-size: 12px; }
 .spec ul { margin: 4px 0; padding-left: 18px; }
 
 /* Scrollbars: thin and the same on every OS */
-* { scrollbar-width: thin; scrollbar-color: #c9cbd2 transparent; }
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }

@@ -209,6 +209,9 @@ export const PreviewFrame = memo(function PreviewFrame({
     return () => window.clearTimeout(timeout);
   }, [story, src, frameLoad.attempt, ready]);
   const hasEdits = !!css;
+  useEffect(() => {
+    if (!hasEdits) setShowOriginal(false);
+  }, [hasEdits]);
 
   // The last message of each kind the current page received. An equal value in a new object (a reloaded
   // change list, args rebuilt by a parent) is not sent again; a reloaded page starts from nothing.

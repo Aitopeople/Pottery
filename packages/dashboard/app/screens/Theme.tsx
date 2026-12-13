@@ -1,15 +1,12 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { api, ApiError, type DashboardState, type Edits, type PreviewResult, type ResolvedToken, type SeedsPatch } from "../api.ts";
+import { useId, useMemo, useState, type ReactNode } from "react";
+import { type DashboardState, type Edits, type ResolvedToken, type SeedsPatch } from "../api.ts";
 import { componentsUsing } from "../catalog.ts";
-import { Diff } from "../Diff.tsx";
 import { DensityGlyph, ReplayIcon, ResetIcon, ShapeGlyph } from "../icons.tsx";
-import { colorEditsCss } from "../instantCss.ts";
-import { latestRequest } from "../latest.ts";
 import { COMMON_EASINGS, MOTION_NAMESPACES, normalizeBezier, parseBezier, parseDuration } from "../motion.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { ColorField, Hint, NumberInput, Select } from "../controls.tsx";
 import { useT, type Messages } from "../i18n.tsx";
-import { useAction } from "../useAction.ts";
+import { TokenFooter, useTokenEditor, type TokenEditorProps } from "./TokenEditor.tsx";
 
 type Tab = "base" | "components" | "advanced";
 type Value = Edits[string] | undefined;
@@ -190,6 +187,18 @@ function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; see
 
 // --- Components (component tokens) -------------------------------------------------------------
 
+export function ComponentReference({ token: t, tokens, edit, label, onEdit }: {
+  token: ResolvedToken; tokens: ResolvedToken[]; edit: Value; label: string; onEdit: (value: Value) => void;
+}) {
+  const ref = typeof (edit ?? t.ref) === "string" ? String(edit ?? t.ref) : "";
+  const targetPath = /^\{([^}]+)\}$/.exec(ref)?.[1] ?? "";
+  const ns = targetPath.split(".")[0] || (t.name.includes("radius") ? "radius" : "spacing");
+  const options = tokens
+    .filter((o) => o.namespace === ns && !o.name.startsWith("control"))
+    .map((o) => ({ label: `${o.name} — ${o.light}`, value: `{${o.path}}` }));
+  return <Select label={label} value={ref} options={options} onChange={(v) => onEdit(v === t.ref ? undefined : v)} />;
+}
+
 function ComponentsTab({ state, tokens, edits, setEdit }: { state: DashboardState; tokens: ResolvedToken[]; edits: Edits; setEdit: (path: string, v: Value) => void }) {
   const m = useT().theme;
   const componentTokens = tokens.filter((t) => t.namespace === "component");
@@ -205,15 +214,9 @@ function ComponentsTab({ state, tokens, edits, setEdit }: { state: DashboardStat
       {[...groups].map(([title, list]) => (
         <Section key={title} title={title}>
           {list.map((t) => {
-            const ref = typeof (edits[t.path] ?? t.ref) === "string" ? String(edits[t.path] ?? t.ref) : "";
-            const targetPath = /^\{([^}]+)\}$/.exec(ref)?.[1] ?? "";
-            const ns = targetPath.split(".")[0] || "spacing";
-            const options = tokens
-              .filter((o) => o.namespace === ns && !o.name.startsWith("control"))
-              .map((o) => ({ label: `${o.name} — ${o.light}`, value: `{${o.path}}` }));
             return (
               <Row key={t.path} label={t.description ?? t.name} changed={edits[t.path] !== undefined} hint={`${t.cssVar} · ${t.path}`}>
-                <Select label={`${title} ${t.description ?? t.name}`} value={ref} options={options} onChange={(v) => setEdit(t.path, v === t.ref ? undefined : v)} />
+                <ComponentReference token={t} tokens={tokens} edit={edits[t.path]} label={`${title} ${t.description ?? t.name}`} onEdit={(v) => setEdit(t.path, v)} />
               </Row>
             );
           })}
@@ -308,12 +311,12 @@ function EasingField({ label, value, saved, presets, onEdit }: { label: string; 
   );
 }
 
-function AdvancedRow({ token, current, edit, onEdit, usedBy, easings }: { token: ResolvedToken; current: ResolvedToken; edit: Value; onEdit: (v: Value) => void; usedBy: string; easings: { label: string; value: string }[] }) {
+export function AdvancedRow({ token, current, edit, onEdit, usedBy, easings, title }: { title?: string; token: ResolvedToken; current: ResolvedToken; edit: Value; onEdit: (v: Value) => void; usedBy: string; easings: { label: string; value: string }[] }) {
   const m = useT().theme;
   // `token` is the source value (edits compare against it); `current` follows seed edits.
   const light = edit && typeof edit === "object" ? edit.light : typeof edit === "string" ? edit : current.light;
   const dark = edit && typeof edit === "object" ? edit.dark : typeof edit === "string" ? edit : current.dark;
-  const label = token.name || token.namespace;
+  const label = title ?? (token.name || token.namespace);
   const hint = `${token.cssVar}\n${token.description ?? ""}${token.reducedMotion !== undefined ? `\n${m.reducedMotionValue(token.reducedMotion)}` : ""}${usedBy ? `\n${m.usedBy(usedBy)}` : ""}`;
   const ms = token.type === "duration" ? parseDuration(light) : undefined;
   if (ms !== undefined) {
@@ -433,15 +436,12 @@ function AdvancedTab({ state, tokens, edits, setEdit, onReplay }: { state: Dashb
 
 // --- Screen -----------------------------------------------------------------------------------
 
-export function ThemeScreen({ state, onApplied, onConflict }: { state: DashboardState; onApplied: (message?: string) => void; onConflict: () => void }) {
+export function ThemeScreen(props: TokenEditorProps) {
+  const { state } = props;
   const m = useT().theme;
   const [tab, setTab] = useState<Tab>("base");
-  const [edits, setEdits] = useState<Edits>({});
-  const [patch, setPatch] = useState<SeedsPatch>({});
-  const [preview, setPreview] = useState<PreviewResult | undefined>();
-  const [error, setError] = useState<string | undefined>();
-  const [run, busy] = useAction(setError);
-  const [showChanges, setShowChanges] = useState(false);
+  const editor = useTokenEditor(props);
+  const { edits, setEdit, patch, setPatch, tokens, previewCss, discard, changeCount } = editor;
   const [replay, setReplay] = useState(0);
   const [story, setStory] = useState(() => state.stories.find((s) => s.title.startsWith("Pages/"))?.id ?? state.stories[0]?.id ?? "");
 
@@ -454,74 +454,14 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
     return merged;
   }, [state.seeds, patch]);
 
-  const seedChanges = Object.entries(patch).flatMap(([k, v]) => (v && typeof v === "object" ? Object.keys(v).map((sub) => `${k}.${sub}`) : [k]));
-  const changeCount = Object.keys(edits).length + seedChanges.length;
-
-  // A colour drag changes the edits on every pointer move. The server sees the newest edits at most once
-  // per frame with one request out at a time, and always the final value; a reset aborts what is out.
-  const [previewer] = useState(() =>
-    latestRequest<{ edits: Edits; patch: SeedsPatch }, PreviewResult>({
-      run: (v, signal) => api.previewTokens(v.edits, v.patch, signal),
-      onResult: (r) => {
-        setPreview(r);
-        setError(undefined);
-      },
-      onError: (e) => setError(e.message),
-    }),
-  );
-  useEffect(() => () => previewer.cancel(), [previewer]);
-  useEffect(() => {
-    if (changeCount === 0) {
-      previewer.cancel();
-      setPreview(undefined);
-      return;
-    }
-    previewer.push({ edits, patch });
-  }, [edits, patch, changeCount, previewer]);
-
-  // Values shown in the panel follow the edits (a seed change regenerates every token).
-  const tokens = preview?.tokens ?? state.tokens.semantic;
-  // Edited colours reach the preview at once, ahead of the server's stylesheet; seed changes, which
-  // regenerate whole palettes, wait for the server.
-  const instantCss = useMemo(() => colorEditsCss(edits, state.tokens.semantic), [edits, state.tokens.semantic]);
-  const previewCss = preview || instantCss ? [preview?.css, instantCss].filter(Boolean).join("\n") : undefined;
-
-  const setEdit = (path: string, v: Value) =>
-    setEdits((prev) => {
-      const next = { ...prev };
-      if (v === undefined) delete next[path];
-      else next[path] = v;
-      return next;
-    });
-
-  const reset = () => {
-    setEdits({});
-    setPatch({});
-    setError(undefined);
-  };
-
-  const apply = () =>
-    run(async () => {
-      setError(undefined);
-      try {
-        const result = await api.applyTokens(edits, patch, state.overridesHash);
-        reset();
-        onApplied(m.applied(result.files.join(", ")));
-      } catch (e) {
-        // Remounting here (onApplied) would throw away the edits and this very message.
-        if (e instanceof ApiError && e.data.conflict) onConflict();
-        throw e;
-      }
-    });
-
   return (
     <div className="workspace">
-      <aside className="editor">
+      <aside ref={editor.panel} tabIndex={-1} className="editor">
         <header className="editor-head">
           <h2>{m.title}</h2>
           {changeCount > 0 && (
             <Hint content={m.resetAll} side="bottom">
-              <button className="icon-button" onClick={reset} aria-label={m.resetAll}>
+              <button className="icon-button" onClick={discard} disabled={editor.busy} aria-label={m.resetAll}>
                 <ResetIcon />
               </button>
             </Hint>
@@ -540,49 +480,13 @@ export function ThemeScreen({ state, onApplied, onConflict }: { state: Dashboard
             </button>
           ))}
         </nav>
-        <div className="editor-body">
+        <div className="editor-body" inert={editor.busy}>
           {tab === "base" && <BaseTab state={state} seeds={seeds} patch={patch} setPatch={setPatch} />}
           {tab === "components" && <ComponentsTab state={state} tokens={tokens} edits={edits} setEdit={setEdit} />}
           {tab === "advanced" && <AdvancedTab state={state} tokens={tokens} edits={edits} setEdit={setEdit} onReplay={() => setReplay((n) => n + 1)} />}
         </div>
 
-        {changeCount > 0 && (
-          <footer className="editor-foot">
-            {showChanges && (
-              <div className="changes">
-                {seedChanges.map((c) => (
-                  <div key={c} className="change">
-                    <code>seeds.{c}</code>
-                  </div>
-                ))}
-                {Object.entries(edits).map(([path, v]) => (
-                  <div key={path} className="change">
-                    <code>{path}</code> → <strong>{v === null ? m.removed : typeof v === "string" ? v : `${v.light} / ${v.dark}`}</strong>
-                  </div>
-                ))}
-                {preview?.diffs.map((d) => <Diff key={d.file} file={d.file} lines={d.lines} />)}
-              </div>
-            )}
-            {preview && preview.contrast.length > 0 && (
-              <div className="notice error">
-                {m.contrastFailures(
-                  preview.contrast.length,
-                  preview.contrast.slice(0, 3).map((c) => `${c.foreground} (${c.mode}) ${c.ratio}:1`).join(", "),
-                  preview.contrast.length > 3,
-                )}
-              </div>
-            )}
-            {error && <div className="notice error">{error}</div>}
-            <div className="foot-bar">
-              <button className="link" onClick={() => setShowChanges((v) => !v)}>
-                {m.toggleChanges(changeCount, showChanges)}
-              </button>
-              <button className="primary" onClick={apply} disabled={busy || !preview || preview.contrast.length > 0}>
-                Apply
-              </button>
-            </div>
-          </footer>
-        )}
+        <TokenFooter editor={editor} />
       </aside>
 
       <section className="canvas">

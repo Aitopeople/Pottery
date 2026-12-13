@@ -68,9 +68,10 @@ export const FileIcon16 = icon(File, 16, 1.6);
 export const SearchIcon = icon(Search, 16, 1.6);
 
 export const Logo = () => (
-  <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden>
-    <path d="M9 6h14l-2 5c3 1.5 5 4.6 5 8.2C26 24.6 21.5 28 16 28S6 24.6 6 19.2c0-3.6 2-6.7 5-8.2L9 6Z" fill="#2f6fed" />
-    <path d="M11 6h10" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+  <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden>
+    <rect x="8" y="4" width="16" height="3" rx="1.5" />
+    <path d="M10.5 8.5h11l.5 2.5c3.2 1.9 5 4.7 5 8.2 0 4.6-3.3 7.2-7 8.8h-8c-3.7-1.6-7-4.2-7-8.8 0-3.5 1.8-6.3 5-8.2z" />
+    <path d="M9.5 19c0-1.9 1.2-3.6 2.8-4.4" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" />
   </svg>
 );
 

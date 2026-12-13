@@ -144,10 +144,11 @@ function overlay() {
   const shadow = host.attachShadow({ mode: "open" });
   shadow.innerHTML = `<style>
     .box { position: fixed; box-sizing: border-box; border-radius: 4px; pointer-events: none; display: none; }
-    .hover { border: 1.5px dashed #2f6fed; background: rgb(47 111 237 / 0.06); }
-    .selected { border: 2px solid #2f6fed; background: rgb(47 111 237 / 0.08); }
-    .sibling { border: 1.5px dashed #2f6fed; opacity: 0.55; }
-    .tag { position: fixed; display: none; align-items: center; gap: 2px; height: 24px; padding: 0 4px 0 8px; border-radius: 6px 6px 6px 0; background: #2f6fed; color: #fff;
+    :host { --clay: 163 69 41; }
+    .hover { border: 1.5px dashed rgb(var(--clay)); background: rgb(var(--clay) / 0.06); }
+    .selected { border: 2px solid rgb(var(--clay)); background: rgb(var(--clay) / 0.08); }
+    .sibling { border: 1.5px dashed rgb(var(--clay)); opacity: 0.55; }
+    .tag { position: fixed; display: none; align-items: center; gap: 2px; height: 24px; padding: 0 4px 0 8px; border-radius: 6px 6px 6px 0; background: rgb(var(--clay)); color: #fff;
       font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; white-space: nowrap; pointer-events: auto; box-shadow: 0 2px 8px rgb(0 0 0 / 0.18); }
     .tag.hover { padding-right: 8px; opacity: 0.92; pointer-events: none; }
     .tag button { display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 4px; background: none; color: inherit; cursor: pointer; padding: 0; }
