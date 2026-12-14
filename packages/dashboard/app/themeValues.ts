@@ -1,18 +1,26 @@
 // Keep the compact controls lossless. Other CSS stays in the multiline editor.
-export type ShadowColor = { hex: string; alpha: number; source: string };
+import { parseColor, type ColorValue } from "../server/colorValue.ts";
+export { parseColor };
+export type ShadowColor = ColorValue;
 export type ShadowValue = {
   x: number; y: number; blur: number; spread: number; inset: boolean;
   light: ShadowColor; dark: ShadowColor;
 };
 
-function color(source: string): ShadowColor | undefined {
-  if (/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(source)) {
-    const hex = source.length < 6 ? source.slice(1).split("").map(x => x + x).join("") : source.slice(1);
-    return { hex: "#" + hex.slice(0, 6), alpha: hex.length === 8 ? parseInt(hex.slice(6), 16) / 255 : 1, source };
-  }
-  const rgb = /^rgb\((\d{1,3}) (\d{1,3}) (\d{1,3})(?: \/ (0?\.\d+|[01]))?\)$/.exec(source);
-  if (!rgb || rgb.slice(1, 4).some(v => Number(v) > 255)) return;
-  return { hex: "#" + rgb.slice(1, 4).map(v => Number(v).toString(16).padStart(2, "0")).join(""), alpha: Number(rgb[4] ?? 1), source };
+function channels(hex: string) {
+  return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(" ");
+}
+
+export function changeChannels(color: ColorValue, hex: string) {
+  if (color.hex === hex.toLowerCase()) return color.source;
+  const raw = color.source.trim();
+  // Preserve the original decimal or byte. Converting an alpha byte to a percentage loses precision.
+  if (raw.startsWith("rgb(")) return raw.replace(/^rgb\(\d+ \d+ \d+/, "rgb(" + channels(hex));
+  return hex + (raw.length === 5 ? raw.slice(-1).repeat(2) : raw.slice(7));
+}
+
+export function changeOpacity(color: ColorValue, alpha: number) {
+  return color.alpha === alpha ? color.source : shadowColor(color.hex, alpha).source;
 }
 
 export function parseShadow(raw: string): ShadowValue | undefined {
@@ -21,14 +29,13 @@ export function parseShadow(raw: string): ShadowValue | undefined {
   const [x, y, blur = 0, spread = 0] = match[2].trim().split(/\s+/).map(parseFloat);
   if (blur < 0 || ![x, y, blur, spread].every(Number.isFinite)) return;
   const modes = /^light-dark\(([^,]+),\s*([^,]+)\)$/i.exec(match[3]);
-  const light = color(modes?.[1] ?? match[3]);
-  const dark = color(modes?.[2] ?? match[3]);
+  const light = parseColor(modes?.[1] ?? match[3]);
+  const dark = parseColor(modes?.[2] ?? match[3]);
   if (light && dark) return { x, y, blur, spread, inset: !!match[1], light, dark };
 }
 
 export function shadowColor(hex: string, alpha: number): ShadowColor {
-  const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  return { hex, alpha, source: "rgb(" + channels.join(" ") + " / " + Number(alpha.toFixed(6)) + ")" };
+  return { hex, alpha, source: "rgb(" + channels(hex) + " / " + Number(alpha.toFixed(6)) + ")" };
 }
 
 export function formatShadow(s: ShadowValue): string {

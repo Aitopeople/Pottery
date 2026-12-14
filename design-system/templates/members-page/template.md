@@ -1,5 +1,7 @@
 # Members page
 
+Below 40rem the members list uses cards in the same field order. Role changes, contact disclosure and removal keep the same permissions as the table.
+
 Who is in this workspace, and what can each of them do?
 
 ## Use when

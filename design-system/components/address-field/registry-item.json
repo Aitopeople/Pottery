@@ -23,7 +23,8 @@
       "path": "address-field.stories.tsx",
       "target": "address-field.stories.tsx",
       "type": "registry:example"
-    }
+    },
+    { "path": "address-sample.json", "target": "address-sample.json", "type": "registry:example" }
   ],
   "meta": {
     "owner": "@design-system",

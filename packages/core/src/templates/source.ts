@@ -35,6 +35,8 @@ export interface TemplateContextField {
 
 /** `meta.template` as find, info, build and the registry index read it: `notFor` structured, lists present. */
 export interface TemplateMeta {
+  /** Real tasks and their verification stories. Optional in registries predating 0.6. */
+  workflow?: Record<"en" | "ko", { task: string; success: string; recovery: string }> & { stories: string[] };
   /** The question the page answers: what picks one variant of a page over another. */
   question: string;
   /** Words a request for this page uses, English and Korean. */

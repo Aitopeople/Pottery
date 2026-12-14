@@ -15,6 +15,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Move a task", "success": "Confirm the destination stage", "recovery": "Retry the failed move"},
+        "ko": {"task": "작업 이동", "success": "목표 단계에서 작업 확인", "recovery": "실패한 이동 재시도"},
+        "stories": ["MoveMenu", "MoveFailed", "MoveRetried"]
+      },
       "surface": "app",
       "question": "Which tasks are in each stage and where should they move next?",
       "keywords": ["kanban", "kanban board", "task board", "move tasks", "drag and drop", "task stages", "칸반", "칸반보드", "칸반 보드", "작업 보드", "업무 보드", "작업 이동", "단계별 작업", "드래그"],

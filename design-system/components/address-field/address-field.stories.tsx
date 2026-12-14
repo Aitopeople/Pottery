@@ -93,12 +93,25 @@ export const Default = {
 
 /** Searching shows the matches; ↓ moves from the box into the list. */
 export const Results = {
+  tags: ["reflow"],
   render: () => <Demo />,
   flow: () => [
     { fill: { label: searchFor(), value: query() } },
     { click: { role: "button", name: searchButton() } },
     { waitFor: { role: "list", name: sample({ en: "Addresses found", ko: "찾은 주소" }) } },
   ],
+};
+
+/** Local fixture. Neither the query nor the address goes to a third party. */
+export const LocalSearch = {
+  ...Results,
+  tags: ["data-loading", "reflow"],
+  render: () => <Demo onSearch={async q => {
+    const response = await fetch(new URL("./address-sample.json", import.meta.url), { cache: "no-store" });
+    if (!response.ok) throw new Error("Address sample unavailable");
+    const rows = sample(await response.json() as { en: AddressResult[]; ko: AddressResult[] });
+    return rows.filter(row => plain(row.address).includes(plain(q)));
+  }} />,
 };
 
 /** The provider has not answered yet. */
@@ -121,12 +134,38 @@ export const EmptyQuery = {
 
 /** The provider failed: the person can search again. */
 export const SearchFailed = {
+  tags: ["reflow"],
   render: () => <Demo onSearch={fails} />,
   flow: () => [
     { fill: { label: searchFor(), value: query() } },
     { click: { role: "button", name: searchButton() } },
     { waitFor: { role: "button", name: sample({ en: "Try again", ko: "다시 시도" }) } },
   ],
+};
+
+/** A retry uses the same query. Focus stays in the search box, ready for the down arrow. */
+export const SearchRetried = {
+  tags: ["reflow", "density-aware"],
+  render: function Retry() {
+    const first = React.useRef(true);
+    return <Demo onSearch={q => {
+      if (!first.current) return finds(q);
+      first.current = false;
+      return fails();
+    }} />;
+  },
+  flow: () => [...SearchFailed.flow(), { click: { role: "button", name: labels().retry } },
+    { waitFor: { role: "list", name: labels().resultsList } }],
+  keyboardFlow: () => {
+    const box = { role: "searchbox", name: searchFor() };
+    const retry = { role: "button", name: labels().retry };
+    return [
+      { press: "Tab" }, { expectFocus: box }, { press: "0" }, { press: "Enter" }, { waitFor: retry },
+      { press: "Tab" }, { press: "Tab" }, { expectFocus: retry }, { press: "Enter" },
+      { waitFor: { role: "list", name: labels().resultsList } }, { expectFocus: box },
+      { press: "ArrowDown" }, { press: "Enter" }, { expectFocus: { role: "textbox", name: labels().detail } },
+    ];
+  },
 };
 
 /** Picking a result fills the address and moves focus to the detail box. */

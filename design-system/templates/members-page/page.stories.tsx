@@ -13,6 +13,7 @@ import {
   invalidEmails,
   inviteFailedTitle,
   inviteLabel,
+  inviteRoleLabel,
   invitesSentToast,
   inviteSummary,
   leaveLabel,
@@ -116,7 +117,20 @@ const mixed = [...samples.newcomers, other.email, waiting.email];
 const mixedResult = answerInvite({ emails: mixed }).results;
 
 /** People with mixed roles, the viewer's own row marked "You", the seats, and the tabs with their counts. */
-export const Default = {};
+export const Default = {
+  tags: ["density-aware", "reflow"],
+  keyboardFlow: () => {
+    const trigger = openInvite.click;
+    const role = { role: "combobox", name: inviteRoleLabel() };
+    return [
+      { press: "Tab" }, { expectFocus: trigger }, { press: "Enter" },
+      { expectFocus: { role: "dialog", name: inviteLabel(content.entity), within: true } },
+      { press: "Tab" }, { expectFocus: role }, { press: "Enter" },
+      { expectFocus: { role: "listbox", name: /.*/, within: true } },
+      { press: "Escape" }, { expectFocus: role }, { press: "Escape" }, { expectFocus: trigger },
+    ];
+  },
+};
 
 /** Only the viewer is here: in place of a one-row table, why inviting helps and the button that does it. */
 export const OnlyYou = { args: { content: { ...content, members: [you], invites: [] } } };

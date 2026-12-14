@@ -42,6 +42,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Compare two groups", "success": "Read values for both groups", "recovery": "Reload a failed comparison"},
+        "ko": {"task": "두 집단 비교", "success": "양쪽 지표 확인", "recovery": "실패한 비교 다시 불러오기"},
+        "stories": ["SideChanged", "LoadFailed", "RetryAfterFailure"]
+      },
       "question": "How do A and B differ?",
       "keywords": ["dashboard", "compare", "comparison", "versus", "segments", "a/b", "period over period", "비교", "대비", "차이", "세그먼트", "기간 비교"],
       "notFor": [

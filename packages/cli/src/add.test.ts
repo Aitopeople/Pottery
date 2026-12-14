@@ -63,6 +63,42 @@ function printed() {
 }
 
 describe("pottery add --dry-run", () => {
+  it("previews and restores a minimal install without writing in JSON mode", async () => {
+    setLocale("en");
+    const root = empty();
+    const source = system();
+    const lines = printed();
+    await expect(runAdd(root, ["button"], { system: source, minimal: true, examples: true })).rejects.toThrow("--examples");
+    await expect(runAdd(root, ["button"], { system: source, json: true })).rejects.toThrow("--dry-run");
+    await runAdd(root, ["button"], { system: source, dryRun: true, minimal: true, json: true });
+    expect(readdirSync(root)).toEqual([]);
+    expect(lines).toHaveLength(1);
+    const plan = JSON.parse(lines[0]);
+    expect(plan).toMatchObject({ createsConfig: true, mode: "minimal" });
+    expect(plan.items[0].dependencies.registry.implementation).toEqual(["utils"]);
+    expect(plan.items[0].files.map((file: { action: string }) => file.action)).toEqual(["add", "omit"]);
+    await runAdd(root, ["button"], { system: source, minimal: true });
+    const story = join(root, "src/components/ui/button.stories.tsx");
+    expect(existsSync(story)).toBe(false);
+    expect(lines.join("\n")).toContain("pottery add button --examples");
+    await runAdd(root, ["button"], { examples: true });
+    expect(existsSync(story)).toBe(true);
+  });
+
+  it("reports both verified diffs and project call sites in Korean", async () => {
+    setLocale("ko");
+    const root = empty();
+    const source = system();
+    const lines = printed();
+    await runAdd(root, ["button"], { system: source });
+    write(join(root, "src/components/ui/button.tsx"), 'export function Button(props: { local?: boolean }) {}');
+    write(join(root, "src/pages/demo.tsx"), 'import { Button as Save } from "@/components/ui/button";\nexport const Demo = () => <Save local />;');
+    write(join(source, "components/button/button.tsx"), 'export function Button(props: { disabled?: boolean }) {}');
+    buildRegistry(source);
+    await runAdd(root, ["button"], { dryRun: true });
+    const output = lines.join("\n");
+    for (const text of ["검증된 원본 → 프로젝트 수정본", "검증된 원본 → 새 버전", "+Button.disabled", "src/pages/demo.tsx:2", "타입 검사"]) expect(output).toContain(text);
+  });
   it("reports a trial install without creating a config, lock, source or base", async () => {
     setLocale("en");
     const root = empty();

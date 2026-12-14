@@ -86,11 +86,24 @@ export const NoChange = {
 
 /** Large numbers: in full they wrap rather than overflow; `compact` keeps them short. */
 export const LargeNumber = {
+  tags: ["reflow", "density-aware"],
   render: () => (
     <StatGroup label={sample({ en: "This year", ko: "올해" })}>
       <Stat label={sample({ en: "Annual budget", ko: "연간 예산" })} value={128473920500} format="currency" previous={97310440000} labels={labels()} />
       <Stat label={sample({ en: "Annual budget", ko: "연간 예산" })} value={128473920500} format="compact" previous={97310440000} labels={labels()} />
       <Stat label={sample({ en: "Page views", ko: "페이지 조회" })} value={9876543210} previous={9123456789} labels={labels()} />
+    </StatGroup>
+  ),
+};
+
+export const NegativeAndMissing = {
+  tags: ["reflow", "density-aware"],
+  render: () => (
+    <StatGroup label={thisMonth()}>
+      <Stat label={sample({ en: "Refund adjustment", ko: "당월반품정산금액조정내역" })} value={-1_234_567_890}
+        format="currency" hint="ADJ-202612-SEOUL-ONLINE-2612" labels={labels()} />
+      <Stat label={sample({ en: "Fees", ko: "수수료" })} value={0} format="currency" labels={labels()} />
+      <Stat label={sample({ en: "Next settlement", ko: "다음 정산 예정액" })} value={null} labels={labels()} />
     </StatGroup>
   ),
 };

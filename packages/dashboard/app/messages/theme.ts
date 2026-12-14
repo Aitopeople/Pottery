@@ -73,6 +73,14 @@ export const en = {
     shadow: "Shadow",
     font: "Font",
     motion: "Motion",
+    layer: "Layers",
+    breakpoint: "Breakpoints",
+  },
+  readOnly: {
+    layer: "Read only. Popup order also depends on the portal inside the dialog.",
+    build: "Breakpoints are resolved when styles are built.",
+    derived: "Derived by the system.",
+    unsupported: "No editor is defined for this token.",
   },
   motionGroups: {
     "transition-duration": "Duration",
@@ -189,6 +197,14 @@ export const ko: typeof en = {
     shadow: "그림자",
     font: "서체",
     motion: "모션",
+    layer: "레이어",
+    breakpoint: "분기점",
+  },
+  readOnly: {
+    layer: "읽기 전용입니다. 모달 안 메뉴는 포털의 위치도 표시 순서에 영향을 줍니다.",
+    build: "화면 분기점은 스타일을 빌드할 때 정해집니다.",
+    derived: "시스템에서 자동으로 결정합니다.",
+    unsupported: "편집 규칙이 없는 토큰입니다.",
   },
   motionGroups: {
     "transition-duration": "지속 시간",

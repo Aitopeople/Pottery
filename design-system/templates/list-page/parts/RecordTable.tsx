@@ -58,20 +58,25 @@ export interface RecordTableProps<T> {
  */
 export function RecordTable<T>({ label, columns, rows, getRowId, selected, onSelectedChange, selectionDisabled, sort, onSortChange, loading, loadingRows, loadingLabel }: RecordTableProps<T>) {
   return (
-    <DataTable
-      aria-label={label}
-      labels={{ ...selectionLabels(), loading: loadingLabel }}
-      columns={columns}
-      rows={rows}
-      getRowId={getRowId}
-      selectable={onSelectedChange !== undefined}
-      selected={selected}
-      onSelectedChange={onSelectedChange}
-      selectionDisabled={selectionDisabled}
-      sort={sort}
-      onSortChange={onSortChange}
-      loading={loading}
-      loadingRows={loadingRows}
-    />
+    <div className="min-w-0 rounded-md border border-line">
+      <p className="hidden border-b border-line bg-surface-subtle px-md py-xs text-body-sm text-fg-subtle [div:has(>[data-scrollable])>&]:block">
+        {sample({ en: "Scroll sideways for more columns", ko: "옆으로 스크롤하면 더 많은 열을 볼 수 있어요" })}
+      </p>
+      <DataTable
+        aria-label={label}
+        labels={{ ...selectionLabels(), loading: loadingLabel }}
+        columns={columns}
+        rows={rows}
+        getRowId={getRowId}
+        selectable={onSelectedChange !== undefined}
+        selected={selected}
+        onSelectedChange={onSelectedChange}
+        selectionDisabled={selectionDisabled}
+        sort={sort}
+        onSortChange={onSortChange}
+        loading={loading}
+        loadingRows={loadingRows}
+      />
+    </div>
   );
 }

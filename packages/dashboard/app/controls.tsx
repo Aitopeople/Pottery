@@ -9,6 +9,8 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { useT } from "./i18n.tsx";
+import { changeChannels, changeOpacity, parseColor } from "./themeValues.ts";
+import type { ColorValue } from "../server/colorValue.ts";
 
 /** Arrow keys move within the tab list. Tab reaches the current panel in one step. */
 export function moveEditorTab(event: KeyboardEvent<HTMLElement>) {
@@ -326,19 +328,22 @@ function ChannelInput({ label, value, max, onCommit }: { label: string; value: n
   );
 }
 
-function HexInput({ hex, onCommit }: { hex: string; onCommit: (hex: string) => void }) {
+function HexInput({ color, onCommit }: { color: ColorValue; onCommit: (value: string) => void }) {
   const [draft, setDraft] = useState<string>();
+  // A six-digit edit passes through four digits. Only an explicit final alpha should replace the original.
+  const initial = useRef(color);
   return (
     <label className="channel wide">
       <input
-        value={draft ?? hex.toUpperCase()}
+        value={draft ?? color.hex.toUpperCase()}
         spellCheck={false}
         aria-label="HEX"
-        onFocus={(e) => e.currentTarget.select()}
+        onFocus={(e) => { initial.current = color; e.currentTarget.select(); }}
         onChange={(e) => {
           setDraft(e.target.value);
-          const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(e.target.value.trim());
-          if (m) onCommit(`#${m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1]}`.toLowerCase());
+          const raw = e.target.value.trim().replace(/^#?/, "#");
+          const parsed = parseColor(raw);
+          if (parsed) onCommit(raw.length === 5 || raw.length === 9 ? raw : changeChannels(initial.current, parsed.hex));
         }}
         onBlur={() => setDraft(undefined)}
       />
@@ -347,7 +352,9 @@ function HexInput({ hex, onCommit }: { hex: string; onCommit: (hex: string) => v
   );
 }
 
-function ColorInputs({ hex, onChange }: { hex: string; onChange: (hex: string) => void }) {
+function ColorInputs({ color, onEdit }: { color: ColorValue; onEdit: (value: string) => void }) {
+  const hex = color.hex;
+  const onChange = (next: string) => onEdit(changeChannels(color, next));
   const t = useT().controls;
   const [format, setFormat] = useState<ColorFormat>(() => {
     try {
@@ -387,7 +394,7 @@ function ColorInputs({ hex, onChange }: { hex: string; onChange: (hex: string) =
   };
 
   let fields;
-  if (format === "hex") fields = <HexInput hex={hex} onCommit={onChange} />;
+  if (format === "hex") fields = <HexInput color={color} onCommit={onEdit} />;
   else if (format === "rgb")
     fields = (["R", "G", "B"] as const).map((label, i) => (
       <ChannelInput key={label} label={label} value={rgb[i]} max={255} onCommit={(n) => onChange(rgbToHex(rgb.map((c, j) => (j === i ? n : c)) as Rgb))} />
@@ -430,10 +437,13 @@ function ColorInputs({ hex, onChange }: { hex: string; onChange: (hex: string) =
   );
 }
 
-function ColorPicker({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
-  const t = useT().controls;
+function ColorPicker({ color, onEdit, seed }: { color: ColorValue; onEdit: (value: string) => void; seed: boolean }) {
+  const { controls: t, theme } = useT();
+  const value = color.hex;
+  const percent = Number((color.alpha * 100).toFixed(2)) + "%";
+  const onChange = (hex: string) => onEdit(changeChannels(color, hex));
   // Keep hue while saturation or value is 0, where the hex alone cannot say which hue it was.
-  const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value) ?? { h: 0, s: 0, v: 0 });
+  const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value)!);
   useEffect(() => {
     const next = hexToHsv(value);
     if (next && hsvToHex(next) !== hsvToHex(hsv)) setHsv(next.s && next.v ? next : { ...next, h: hsv.h });
@@ -462,6 +472,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (hex: strin
         role="slider"
         tabIndex={0}
         aria-label={t.saturationBrightness}
+        aria-valuenow={Math.round(hsv.v * 100)}
         aria-valuetext={t.saturationBrightnessValue(Math.round(hsv.s * 100), Math.round(hsv.v * 100))}
         onKeyDown={keys("sv")}
       >
@@ -480,23 +491,34 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (hex: strin
       >
         <span className="picker-thumb" style={{ left: `${(hsv.h / 360) * 100}%`, top: "50%", background: `hsl(${hsv.h} 100% 50%)` }} />
       </div>
-      <ColorInputs hex={hsvToHex(hsv)} onChange={onChange} />
+      <ColorInputs color={color} onEdit={onEdit} />
+      {!seed && (
+        <label className="picker-opacity">
+          {theme.opacity}
+          <input type="range" min={0} max={100} step={1} value={color.alpha * 100}
+            aria-label={theme.opacity} aria-valuetext={percent}
+            onChange={e => onEdit(changeOpacity(color, e.currentTarget.valueAsNumber / 100))} />
+          <span aria-hidden>{percent}</span>
+        </label>
+      )}
     </div>
   );
 }
 
-export function ColorField({ value, onChange, label, errorId }: { errorId?: string; value: string; onChange: (v: string) => void; label: string }) {
+export function ColorField({ value, onChange, label, errorId, seed = false }: { errorId?: string; value: string; onChange: (v: string) => void; label: string; seed?: boolean }) {
   const portal = usePortalContainer();
   const t = useT().controls;
-  const valid = /^#[0-9a-f]{6}$/i.test(value);
+  const color = seed && !value.startsWith("#") ? undefined : parseColor(value);
   return (
     <span className="color-field">
       <Popover.Root>
-        <Popover.Trigger className="swatch-button" style={{ background: value }} aria-label={t.pickColor(label)} />
+        <Popover.Trigger className="swatch-button" disabled={!color} aria-label={t.pickColor(label)}>
+          {color && <span style={{ backgroundColor: color.source }} />}
+        </Popover.Trigger>
         <Popover.Portal container={portal}>
           <Popover.Positioner side="bottom" align="start" sideOffset={6} className="popover-positioner">
-            <Popover.Popup className="popover-popup">
-              <ColorPicker value={valid ? value : "#000000"} onChange={onChange} />
+            <Popover.Popup className="popover-popup color-popup" aria-label={t.pickColor(label)}>
+              {color && <ColorPicker color={color} onEdit={onChange} seed={seed} />}
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>

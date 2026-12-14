@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { content } from "./content";
@@ -149,4 +149,30 @@ it("distinguishes empty, loading, failed and inconsistent records", async () => 
     expect(screen.getByRole("alert").textContent).toContain("duplicate IDs");
     expect(screen.queryByRole("article")).toBeNull();
   }
+});
+
+it("ignores a late move after write access was lost and a newer move started", async () => {
+  const user = userEvent.setup();
+  let finish!: () => void;
+  let reject!: () => void;
+  const onMove = vi.fn()
+    .mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }))
+    .mockImplementationOnce(() => new Promise<void>((_, fail) => { reject = fail; }));
+  const board = (readOnly: boolean) => <KanbanBoard onMove={onMove} content={{ ...content, tasks: [{ ...task, readOnly }] }} />;
+  const { rerender } = render(board(false));
+  action().focus();
+  await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+  rerender(board(true));
+  rerender(board(false));
+  action().focus();
+  await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+  expect(onMove).toHaveBeenCalledTimes(2);
+  await act(async () => finish());
+  expect(titles(origin.label)).toEqual([task.title]);
+  expect(screen.getByRole("article").getAttribute("aria-busy")).toBe("true");
+  await act(async () => reject());
+  expect(screen.getByRole("alert").textContent).toContain(task.id);
+  rerender(board(true));
+  rerender(board(false));
+  expect(screen.queryByRole("alert")).toBeNull();
 });

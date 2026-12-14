@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { classifyDependencies, type DependencyRoles } from "./dependencies.js";
 import type { ContentTranslations } from "../i18n/index.js";
 import { readJson, writeFileAtomic } from "../util.js";
 import type { ClassNameAccepts, CompositionRule } from "../drift/usage.js";
@@ -73,6 +74,8 @@ export interface RegistryItem {
   files: { path: string; type: string; target: string; content: string }[];
   meta: {
     pottery: {
+      /** Optional for compatibility with older published registries. */
+      dependencyRoles?: DependencyRoles;
       version: string;
       implementation: string;
       maturity: string;
@@ -200,7 +203,7 @@ export interface BuildRegistryResult {
  * template installs through the same path and the same lock as a component. Template files carry no
  * class-map placeholders; their relative imports are rewritten for the install targets.
  */
-function buildTemplates(systemDir: string, version: string, componentNames: Set<string>, written: string[]): RegistryTemplateEntry[] {
+function buildTemplates(systemDir: string, version: string, componentNames: Set<string>, items: RegistryItem[]): RegistryTemplateEntry[] {
   const sources = readTemplateSources(systemDir);
   const targets = templateTargets(sources);
   const entries: RegistryTemplateEntry[] = [];
@@ -242,10 +245,7 @@ function buildTemplates(systemDir: string, version: string, componentNames: Set<
           },
         },
       };
-      const out = join(systemDir, "registry", `v${version}`, impl, `${src.name}.json`);
-      mkdirSync(join(out, ".."), { recursive: true });
-      writeFileAtomic(out, JSON.stringify(item, null, 2) + "\n");
-      written.push(out);
+      items.push(item);
     }
     entries.push({
       name: src.name,
@@ -270,8 +270,7 @@ function buildCatalogItems<K extends CatalogItemKind>(
   kind: K,
   sources: { dir: string; src: CatalogItemSource }[],
   version: string,
-  systemDir: string,
-  written: string[],
+  items: RegistryItem[],
 ): (K extends "effect" ? RegistryEffectEntry : RegistryRecipeEntry)[] {
   const entries: (RegistryEffectEntry | RegistryRecipeEntry)[] = [];
   for (const { dir, src } of sources) {
@@ -302,10 +301,7 @@ function buildCatalogItems<K extends CatalogItemKind>(
           },
         },
       };
-      const out = join(systemDir, "registry", `v${version}`, impl, `${src.name}.json`);
-      mkdirSync(join(out, ".."), { recursive: true });
-      writeFileAtomic(out, JSON.stringify(item, null, 2) + "\n");
-      written.push(out);
+      items.push(item);
     }
     entries.push({
       name: src.name,
@@ -470,6 +466,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
 
   const index: RegistryIndex = { name: pkg.name, version: pkg.version, implementations: [...implementations], items: [] };
   const written: string[] = [];
+  const items: RegistryItem[] = [];
 
   for (const { dir, src } of sources) {
     const classFile = join(dir, `${src.name}.classes.json`);
@@ -516,10 +513,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
           },
         },
       };
-      const out = join(systemDir, "registry", `v${pkg.version}`, impl, `${src.name}.json`);
-      mkdirSync(join(out, ".."), { recursive: true });
-      writeFileAtomic(out, JSON.stringify(item, null, 2) + "\n");
-      written.push(out);
+      items.push(item);
       implVersions[impl] = src.meta.maturity[impl];
     }
     index.items.push({
@@ -536,9 +530,18 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
     });
   }
   index.items.sort((a, b) => a.name.localeCompare(b.name));
-  index.templates = buildTemplates(systemDir, pkg.version, new Set(index.items.map((i) => i.name)), written);
-  index.effects = buildCatalogItems("effect", effects, pkg.version, systemDir, written);
-  index.recipes = buildCatalogItems("recipe", recipes, pkg.version, systemDir, written);
+  index.templates = buildTemplates(systemDir, pkg.version, new Set(index.items.map((i) => i.name)), items);
+  index.effects = buildCatalogItems("effect", effects, pkg.version, items);
+  index.recipes = buildCatalogItems("recipe", recipes, pkg.version, items);
+  for (const impl of new Set(items.map(item => item.meta.pottery.implementation))) {
+    classifyDependencies(items.filter(item => item.meta.pottery.implementation === impl));
+  }
+  for (const item of items) {
+    const out = join(systemDir, "registry", `v${pkg.version}`, item.meta.pottery.implementation, `${item.name}.json`);
+    mkdirSync(join(out, ".."), { recursive: true });
+    writeFileAtomic(out, JSON.stringify(item, null, 2) + "\n");
+    written.push(out);
+  }
   const indexFile = join(systemDir, "registry", "index.json");
   writeFileAtomic(indexFile, JSON.stringify(index, null, 2) + "\n");
   written.push(indexFile);

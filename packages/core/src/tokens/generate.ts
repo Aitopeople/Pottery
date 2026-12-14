@@ -1,4 +1,5 @@
 import { contrastExact, contrastRatio, generateScale } from "./color.js";
+import { tokenEditors } from "./editor.js";
 import type {
   ContrastResult,
   DefinitionGroup,
@@ -105,6 +106,7 @@ export function generateTokens({ seeds, definitions, overrides }: GenerateInput)
   }
 
   const defs = flattenDefinitions(definitions);
+  const editors = tokenEditors(defs, seeds.density === "compact");
   // A token can carry a compact-density value (`$extensions.pottery.compact`), used when the density
   // seed is compact: component padding tightens with control heights. An override always wins.
   const valueOf = (path: string, def: TokenDefinition): ModeValue => {
@@ -140,6 +142,7 @@ export function generateTokens({ seeds, definitions, overrides }: GenerateInput)
       light: resolveOne(pickMode(raw, "light"), "light", new Set([path])),
       dark: resolveOne(pickMode(raw, "dark"), "dark", new Set([path])),
       ref: raw,
+      editor: editors.get(path),
       description: def.$description,
       i18n: ext.i18n,
       // Component tokens are the official extension point: products may override them.

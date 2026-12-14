@@ -29,6 +29,10 @@ function pickLines(pick: TemplatePick, indent: string, detail = false): string[]
     lines.push(`${indent}${m.notFor}: "${miss.when}" (${miss.words.join(", ")})${instead}`);
   }
   if (detail) {
+    if (pick.workflow) {
+      const { task, success, recovery, stories } = pick.workflow;
+      lines.push(indent + task + " → " + success, indent + recovery, indent + stories.join(" · "));
+    }
     lines.push(...contextLines(pick, indent));
     if (pick.sampleTerms.length) lines.push(`${indent}${m.sampleTerms(pick.sampleTerms.join(", "))}`);
   }

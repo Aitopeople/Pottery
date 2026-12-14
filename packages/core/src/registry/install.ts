@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import type { ResolvedConfig } from "../config.js";
 import { coreMessages } from "../i18n/index.js";
@@ -6,8 +6,14 @@ import { sha256 } from "../tokens/source.js";
 import { pagesDir } from "../templates/source.js";
 import { readJson, toPosix, writeFileAtomic } from "../util.js";
 import type { RegistryIndex, RegistryItem } from "./build.js";
-import { BASE_DIR, readLock, writeLock, type Lockfile } from "./lock.js";
-import { canCarryProvenance, lockHash, withProvenance } from "./provenance.js";
+import { dependencyRoles, type DependencyRoles } from "./dependencies.js";
+import { BASE_DIR, LOCK_FILE, readLock, writeLock, type Lockfile } from "./lock.js";
+import { canCarryProvenance, lockHash, readProvenance, withProvenance } from "./provenance.js";
+import { callerTargets, compareUpgrade, inspectCallers, type ReviewSite, type Upgrade } from "./upgrade.js";
+
+export { dependencyRoles, type DependencyRoles } from "./dependencies.js";
+export { compactDiff, lineDiff, type DiffLine } from "./diff.js";
+export type { ApiChanges, ReviewSite, Upgrade } from "./upgrade.js";
 
 export function readRegistryIndex(registryDir: string): RegistryIndex {
   const file = join(registryDir, "index.json");
@@ -22,6 +28,7 @@ export function readRegistryItem(registryDir: string, version: string, implement
 }
 
 const normalize = (text: string) => text.replace(/\r\n/g, "\n");
+const readOptional = (path: string) => existsSync(path) ? readFileSync(path, "utf8") : undefined;
 
 /** Rewrite the registry's own import paths to the project's alias. */
 export function rewriteImports(content: string, config: ResolvedConfig): string {
@@ -40,25 +47,36 @@ export interface InstallResult {
 
 export interface InstallFile {
   file: string;
-  action: "add" | "change" | "keep" | "review";
+  action: "add" | "change" | "keep" | "review" | "omit";
   /** Local edits are compared to the recorded hash, not to a possibly damaged base copy. */
   local?: "untracked" | "edited" | "companion";
   base?: "missing" | "invalid" | "verified";
   upstreamChanged?: boolean;
   reason?: string;
+  upgrade?: Upgrade;
 }
 
 export interface InstallPlan {
   version: string;
+  mode: "minimal" | "examples";
+  review: ReviewSite[];
   items: {
     name: string;
     requested: boolean;
     /** One shortest path from each requesting root, including shared dependencies. */
     paths: string[][];
     previous?: string;
+    dependencies?: DependencyRoles;
     files: InstallFile[];
   }[];
   result: InstallResult;
+}
+
+export interface InstallOptions {
+  overwrite?: boolean;
+  minimal?: boolean;
+  /** Explicitly restore omitted stories, including when their original implementation was edited locally. */
+  examples?: boolean;
 }
 
 /**
@@ -77,14 +95,22 @@ export function installTarget(config: ResolvedConfig, itemType: string, fileType
  * pottery.lock with its hash, and the untouched copy goes to .pottery/base/ as the 3-way diff base.
  * A file the team has edited is never overwritten unless `overwrite` is set.
  */
-function prepareInstall(config: ResolvedConfig, names: string[], options: { overwrite?: boolean }) {
+function prepareInstall(config: ResolvedConfig, names: string[], options: InstallOptions, inspect = false) {
+  if (options.minimal && options.examples) throw new Error(coreMessages().install.conflictingModes);
   const index = readRegistryIndex(config.components.registry);
   const impl = config.components.primitives;
+  const expected = new Map<string, string | undefined>();
+  function snapshot(path: string) {
+    if (!expected.has(path)) expected.set(path, readOptional(path));
+    return expected.get(path);
+  }
+  snapshot(join(config.root, LOCK_FILE));
   const lock: Lockfile = readLock(config.root) ?? { registry: { source: "", version: index.version }, components: {} };
+  const originalLock = JSON.stringify(lock);
   lock.registry = { source: toPosix(relative(config.root, config.components.registry)), version: index.version };
 
   const result: InstallResult = { installed: [], skipped: [], dependencies: [] };
-  const plan: InstallPlan = { version: index.version, items: [], result };
+  const plan: InstallPlan = { version: index.version, mode: options.minimal ? "minimal" : "examples", review: [], items: [], result };
   const dependencies = new Map<string, string[]>();
   // Several templates can ship the same part. Later decisions see earlier planned
   // files exactly as they would on disk, without creating intermediate copies.
@@ -107,7 +133,8 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: { over
     const kind: ItemKind | undefined = "kind" in entry ? entry.kind : undefined;
     const previous = lock.components[name];
     const decisions: InstallFile[] = [];
-    plan.items.push({ name, requested: names.includes(name), paths: [], previous: previous?.version, files: decisions });
+    const planned: InstallPlan["items"][number] = { name, requested: names.includes(name), paths: [], previous: previous?.version, files: decisions };
+    plan.items.push(planned);
     if (!entry.implementations[impl]) {
       const reason = coreMessages().install.noImplementation(impl);
       decisions.push({ file: "", action: "review", reason });
@@ -115,16 +142,28 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: { over
       continue;
     }
     const item = readRegistryItem(config.components.registry, index.version, impl, name);
-    dependencies.set(name, item.registryDependencies);
-    queue.push(...item.registryDependencies);
-    result.dependencies.push(...item.dependencies);
+    const roles = dependencyRoles(item);
+    planned.dependencies = roles;
+    // Keep declaration order by default. For minimal installs include implementation imports
+    // previously reached only through an example, even if that direct edge was not declared.
+    const children = options.minimal ? [...roles.registry.implementation, ...roles.registry.shared] : item.registryDependencies;
+    dependencies.set(name, children);
+    queue.push(...children);
+    result.dependencies.push(...(options.minimal ? [...roles.packages.implementation, ...roles.packages.shared] : item.dependencies));
 
-    const files: Record<string, string> = {};
+    const files: Record<string, string> = { ...previous?.files };
     const written: string[] = [];
     const pending: { rel: string; content: string; hash: string; decision: InstallFile }[] = [];
     let blockedUI = false;
+    let omitted = false;
     for (const f of item.files) {
       const rel = installTarget(config, item.type, f.type, f.target);
+      if (options.minimal && f.type === "registry:example") {
+        const tracked = Object.hasOwn(files, rel);
+        decisions.push({ file: rel, action: tracked ? "keep" : "omit" });
+        if (!tracked) omitted = true;
+        continue;
+      }
       let content = rewriteImports(normalize(f.content), config);
       if (config.rsc && item.meta.pottery.client && f.type === "registry:ui" && !content.startsWith('"use client"')) {
         content = `"use client";\n\n${content}`;
@@ -134,22 +173,35 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: { over
       let hash = sha256(content);
       if (kind && canCarryProvenance(rel)) ({ content, hash } = withProvenance(content, { name, version: index.version, implementation: impl }));
       const abs = join(config.root, rel);
-      const before = writes.get(rel) ?? (existsSync(abs) ? readFileSync(abs, "utf8") : undefined);
+      const before = writes.get(rel) ?? snapshot(abs);
       const decision: InstallFile = { file: rel, action: before === undefined ? "add" : before === content ? "keep" : "change" };
       decisions.push(decision);
       if (before !== undefined) {
         const current = lockHash(before);
+        // Identical shared template parts carry the first installing page's name. A second
+        // page owning the same bytes must not change the header back and forth on every run.
+        if (kind && current === hash && before !== content) {
+          const origin = readProvenance(before);
+          if (origin?.version === index.version && origin.implementation === impl && origin.hash === hash.slice(0, 12)) {
+            content = before;
+            decision.action = "keep";
+          }
+        }
         const lockedHash = previous?.files[rel];
-        if (current !== hash && current !== lockedHash) {
-          decision.local = lockedHash === undefined ? "untracked" : "edited";
-          const base = toPosix(join(BASE_DIR, rel));
+        const base = toPosix(join(BASE_DIR, rel));
+        if (current !== hash) {
+          const original = lockedHash === undefined ? undefined : snapshot(join(config.root, base));
           if (lockedHash !== undefined) {
-            const source = join(config.root, base);
-            decision.base = !existsSync(source) ? "missing" : lockHash(readFileSync(source, "utf8")) === lockedHash ? "verified" : "invalid";
+            decision.base = original === undefined ? "missing" : lockHash(original) === lockedHash ? "verified" : "invalid";
             decision.upstreamChanged = hash !== lockedHash;
           }
+          if (inspect) decision.upgrade = compareUpgrade(rel, before, content, decision.base === "verified" ? original : undefined);
+        }
+        if (current !== hash && current !== lockedHash) {
+          decision.local = lockedHash === undefined ? "untracked" : "edited";
           if (!options.overwrite) {
-            if (!kind && f.type === "registry:ui") blockedUI = true;
+            const restoring = options.examples && previous?.examples === "omitted" && lockedHash === hash;
+            if (!kind && f.type === "registry:ui" && !restoring) blockedUI = true;
             decision.action = "review";
             const m = coreMessages().install;
             decision.reason = lockedHash === undefined ? m.ownFile
@@ -187,10 +239,11 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: { over
       return rel && Object.hasOwn(files, rel) ? rel : undefined;
     };
     const page = kind === "template" && installedPath("registry:page");
-    const preview = page ? { page, story: installedPath("registry:example"), toast: item.registryDependencies.includes("toast") } : undefined;
+    const toast = roles.registry.implementation.includes("toast") || roles.registry.shared.includes("toast");
+    const preview = page ? { page, story: installedPath("registry:example"), toast } : undefined;
     lock.components[name] = {
       version: index.version, implementation: impl, maturity: item.meta.pottery.maturity,
-      ...(kind ? { kind } : {}), ...(preview ? { preview } : {}), files,
+      ...(kind ? { kind } : {}), ...(preview ? { preview } : {}), ...(omitted ? { examples: "omitted" } : {}), files,
     };
     if (written.length) result.installed.push({ name, files: written, ...(kind ? { kind } : {}) });
   }
@@ -209,25 +262,64 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: { over
     }
   }
   result.dependencies = missingDependencies(config.root, result.dependencies);
-  return { plan, writes, lock };
+  if (inspect) plan.review = inspectCallers(config, callerTargets(plan.items.flatMap(item => item.files)), writes);
+  return { plan, writes, lock, expected, lockChanged: originalLock !== JSON.stringify(lock) };
 }
 
 /** Inspect a fresh plan without writing the project, base copies or lock. */
-export function planInstall(config: ResolvedConfig, names: string[], options: { overwrite?: boolean } = {}): InstallPlan {
-  return prepareInstall(config, names, options).plan;
+export function planInstall(config: ResolvedConfig, names: string[], options: InstallOptions = {}): InstallPlan {
+  return prepareInstall(config, names, options, true).plan;
 }
 
-export function installComponents(config: ResolvedConfig, names: string[], options: { overwrite?: boolean } = {}): InstallResult {
+export function installComponents(config: ResolvedConfig, names: string[], options: InstallOptions = {}): InstallResult {
   // Plan again at application time so an earlier preview can never authorize a later overwrite.
-  const { plan, writes, lock } = prepareInstall(config, names, options);
+  const { plan, writes, lock, expected, lockChanged } = prepareInstall(config, names, options);
+  const changes = new Map<string, string>();
   for (const [rel, content] of writes) {
     for (const abs of [join(config.root, rel), join(config.root, BASE_DIR, rel)]) {
-      if (existsSync(abs) && readFileSync(abs, "utf8") === content) continue;
-      mkdirSync(dirname(abs), { recursive: true });
-      writeFileAtomic(abs, content);
+      if (!expected.has(abs)) expected.set(abs, readOptional(abs));
+      if (expected.get(abs) !== content) changes.set(abs, content);
     }
   }
-  writeLock(config.root, lock);
+  const completed: string[] = [];
+  const m = coreMessages().install;
+  function assertUnchanged(path: string) {
+    if (readOptional(path) !== expected.get(path)) throw new Error(m.changedDuringInstall(toPosix(relative(config.root, path))));
+  }
+  try {
+    for (const [abs, content] of changes) {
+      mkdirSync(dirname(abs), { recursive: true });
+      assertUnchanged(abs);
+      writeFileAtomic(abs, content);
+      completed.push(abs);
+    }
+    // A file may change after its own turn, including one the plan meant to keep.
+    // Recheck the entire read set before recording ownership in pottery.lock.
+    for (const [path, before] of expected) {
+      if (readOptional(path) !== (changes.get(path) ?? before)) {
+        throw new Error(m.changedDuringInstall(toPosix(relative(config.root, path))));
+      }
+    }
+    if (lockChanged) writeLock(config.root, lock);
+  } catch (error) {
+    // Only undo this attempt's own writes. Keep an editor's concurrent changes untouched.
+    const failed: string[] = [];
+    for (const path of completed.reverse()) {
+      try {
+        if (readOptional(path) !== changes.get(path)) {
+          failed.push(path);
+          continue;
+        }
+        const before = expected.get(path);
+        if (before === undefined) unlinkSync(path);
+        else writeFileAtomic(path, before);
+      } catch {
+        failed.push(path);
+      }
+    }
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(m.installFailed(detail, failed.join(", ")), { cause: error });
+  }
   return plan.result;
 }
 
@@ -238,7 +330,7 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
  */
 export function missingDependencies(root: string, dependencies: string[]): string[] {
   const pkgFile = join(root, "package.json");
-  if (!existsSync(pkgFile)) return dependencies;
+  if (!existsSync(pkgFile)) return [...new Set(dependencies)];
   const pkg = readJson<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(pkgFile);
   const have = new Set([...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})]);
   return [...new Set(dependencies)].filter((d) => {

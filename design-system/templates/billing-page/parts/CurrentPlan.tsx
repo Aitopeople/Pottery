@@ -34,7 +34,7 @@ export const CurrentPlan = forwardRef<HTMLHeadingElement, CurrentPlanProps>(func
             {titles.plan}
           </CardTitle>
           <p className="flex flex-wrap items-center gap-xs">
-            <span className="text-heading-md font-semibold break-keep wrap-break-word">{plan.name}</span>
+            <span className="text-heading-md font-semibold text-primary-fg break-keep wrap-break-word">{plan.name}</span>
             {plan.trialEndsAt && <Badge tone="info">{sample({ en: "Trial", ko: "체험 중" })}</Badge>}
             {plan.cancelsAt && <Badge tone="warning">{sample({ en: "Canceled", ko: "해지 예정" })}</Badge>}
           </p>

@@ -30,7 +30,11 @@ export function BulkResult({ tone, title, description, failures = [], onRetry, r
   const action = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     // The initiating action may be disabled or gone. Leave anyone who moved on where they are.
-    if (!retrying && document.activeElement === document.body) action.current?.focus();
+    const current = document.activeElement;
+    const panel = action.current?.closest('[role="tabpanel"]');
+    if (!retrying && (current === document.body || (current?.hasAttribute("data-bulk-move") && panel?.contains(current)))) {
+      action.current?.focus();
+    }
   }, [retrying, title]);
   return (
     <Alert tone={tone} aria-labelledby={titleId}>
@@ -47,11 +51,11 @@ export function BulkResult({ tone, title, description, failures = [], onRetry, r
       )}
       <HStack gap="xs" wrap className="mt-xs">
         {onRetry && (
-          <Button ref={action} variant="secondary" size="sm" onClick={onRetry} disabled={retrying}>
+          <Button ref={action} variant="secondary" size="sm" onClick={onRetry} loading={retrying}>
             {sample({ en: "Try again", ko: "다시 시도" })}
           </Button>
         )}
-        <Button ref={onRetry ? undefined : action} variant="ghost" size="sm" onClick={onDismiss}>
+        <Button ref={onRetry ? undefined : action} variant="ghost" size="sm" onClick={onDismiss} disabled={retrying}>
           {sample({ en: "Dismiss", ko: "닫기" })}
         </Button>
       </HStack>

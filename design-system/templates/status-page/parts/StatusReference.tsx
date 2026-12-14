@@ -25,7 +25,7 @@ export function StatusReference({ title, terms, code, referenceId, at, path }: S
   const titleId = useId();
   if (code == null && !referenceId && !at && !path) return null;
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-sm">
+    <section aria-labelledby={titleId} className="flex flex-col gap-sm rounded-lg bg-surface-subtle p-md">
       <h2 id={titleId} className="text-body-md font-semibold text-fg">
         {title}
       </h2>

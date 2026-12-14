@@ -15,6 +15,7 @@ export default {
 
 // The flows name rows, columns and actions from content, so they still work when content.ts is rewritten.
 const pageSize = 8;
+const exactly = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
 const firstPage = sampleQuery(content.rows, { page: 1, pageSize, sort: content.defaultSort ?? null }).rows;
 // Adaptations with fewer rows or no actions still need loading, empty and error previews.
 const [first, second] = firstPage.slice(0, 2).map(row => content.rowId(row));
@@ -27,9 +28,56 @@ const sortedTop = sortField && sampleQuery(content.rows, { page: 1, pageSize, so
 
 /** A first page of the records, newest first, pagination below. */
 export const Default = { tags: ["reflow"] };
-export const ComparisonTable = { args: { responsive: false } };
+export const FullCards = { tags: ["reflow"], args: { responsive: true } };
+export const ComparisonTable = { tags: ["reflow"], args: { responsive: false } };
+
+export const OrderDetail = first && content.fields[0]?.kind === "id" && !content.fields[0].cell ? {
+  tags: ["reflow", "density-aware"],
+  flow: () => [
+    { click: { role: "button", name: exactly(first) } },
+    { waitFor: { role: "heading", name: exactly(first) } },
+  ],
+} : {};
+
+export const ReturnToOrder = OrderDetail.flow ? {
+  ...OrderDetail,
+  flow: () => [
+    ...OrderDetail.flow!(),
+    { click: { role: "button", name: sample({ en: "Back to list", ko: "목록으로 돌아가기" }) } },
+    { waitFor: { role: "searchbox", name: sample({ en: `Search ${content.entity.en.other}`, ko: `${content.entity.ko.noun} 검색` }) } },
+  ],
+} : {};
 
 export const GroupedInvoices = { tags: ["reflow"], render: () => <InvoiceGroups /> };
+/** The same lookup without prices, customers or order actions. */
+export const Tasks = {
+  tags: ["reflow", "density-aware"],
+  render: () => <ListView responsive="lookup" content={{
+    entity: { en: { one: "task", other: "tasks" }, ko: { noun: "작업", counter: "건" } },
+    text: {
+      title: sample({ en: "Team tasks", ko: "팀 작업" }),
+      searchPlaceholder: sample({ en: "Task or assignee", ko: "작업명 또는 담당자" }),
+      firstUse: { title: sample({ en: "No tasks yet", ko: "아직 작업이 없어요" }),
+        description: sample({ en: "Assigned tasks will appear here.", ko: "배정된 작업이 여기에 표시돼요." }) },
+    },
+    rowId: row => row.id,
+    fields: [
+      { key: "title", kind: "text", header: sample({ en: "Task", ko: "작업명" }), sortable: true, searchable: true },
+      { key: "owner", kind: "text", header: sample({ en: "Assignee", ko: "담당자" }), sortable: true, searchable: true },
+      { key: "status", kind: "status", header: sample({ en: "Status", ko: "상태" }) },
+      { key: "id", kind: "id", header: sample({ en: "Reference", ko: "작업 번호" }), secondaryOnCard: true },
+    ],
+    statuses: [
+      { value: "active", label: sample({ en: "In progress", ko: "진행 중" }), tone: "info" },
+      { value: "done", label: sample({ en: "Done", ko: "완료" }), tone: "success" },
+    ],
+    rows: [
+      { id: "T-14", title: sample({ en: "Caption the demo", ko: "시연 영상 자막 달기" }), owner: sample({ en: "Jin Kim", ko: "김진" }), status: "active" },
+      { id: "T-13", title: sample({ en: "Review the agenda", ko: "회의 안건 검토" }), owner: sample({ en: "Min Park", ko: "박민" }), status: "done" },
+      { id: "T-12", title: sample({ en: "Test the mobile layout", ko: "모바일 화면 점검" }), owner: sample({ en: "Jin Kim", ko: "김진" }), status: "active" },
+    ],
+  }} />,
+};
 export const WorkLog = { tags: ["reflow"], render: () => <TimeSheet /> };
 
 function firstResponse(mode: "failure" | "conflict" | "forbidden"): SaveTime {
@@ -126,6 +174,7 @@ export const LongText = { args: { content: { ...content, rows: [...longRows, ...
 
 /** A column's header pressed: the header says how the list is sorted, and the rows come back in that order. */
 export const Sorted = sortField && sortedTop ? {
+  args: { responsive: false },
   flow: () => [
     { click: { role: "button", name: sortField.header } },
     ...(lastAction ? [{ waitFor: { role: "button", name: actionsFor(content.rowId(sortedTop)) } }] : []),

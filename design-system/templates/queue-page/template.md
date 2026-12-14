@@ -21,7 +21,7 @@ Which requests are waiting, and how do I move them on?
 
 Group filters with a single fill. Retain field edges and selection cues.
 
-Below 40rem keep the keyword, applied filter count, Search and Reset visible. Date and IDs start collapsed unless `defaultSearchExpanded` overrides it. Each of keyword, period and ID list counts once. Keep drafts and the user's expansion choice through searches and resizes. An excessive ID list reopens the field and focuses it.
+On wide screens, Date and IDs start open when either has an initial value. Below 40rem keep the keyword, applied filter count, Search and Reset visible. Date and IDs start collapsed unless `defaultSearchExpanded` overrides it. Each of keyword, period and ID list counts once. Keep drafts and the user's expansion choice through searches and resizes. An excessive ID list reopens the field and focuses it.
 
 Cards keep the request number, decision details, stage and actions together. Set `secondaryOnCard` for less urgent fields. Retry only the failed IDs with the original reason. Changing the selection dismisses that retry. A late response cannot reselect requests after a search or stage change.
 
@@ -99,6 +99,7 @@ Cards keep the request number, decision details, stage and actions together. Set
 | Paste and search by ID, or collapse and reopen the fields by keyboard | `SearchByNumbers` |
 | Bulk move done: where the rows went (flow) | `BulkMoved` |
 | Bulk move, partial failure: each failed row with its reason, kept selected, Try again (flow) | `BulkPartialFailure` |
+| Select across pages and retry failed requests | `TwoPageRetry` |
 | Bulk move request failed: nothing changed, Try again (flow) | `BulkRequestFailed` |
 | A move that asks for a reason first (flow) | `MoveWithReason` |
 | Export dialog open: rows, columns, and personal data in Korean (flow) | `ExportFile` |

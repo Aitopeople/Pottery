@@ -73,7 +73,7 @@ export function useTokenEditor({ state, onApplied, onConflict, onDraft }: TokenE
   const tokens = preview?.tokens ?? state.tokens.semantic;
   // Edited colours reach the preview at once, ahead of the server's stylesheet; seed changes, which
   // regenerate whole palettes, wait for the server.
-  const instantCss = useMemo(() => colorEditsCss(edits, state.tokens.semantic), [edits, state.tokens.semantic]);
+  const instantCss = useMemo(() => colorEditsCss(edits, tokens), [edits, tokens]);
   const previewCss = changeCount && (preview || instantCss) ? [preview?.css, instantCss].filter(Boolean).join("\n") : undefined;
 
   const setEdit = (path: string, v: Edits[string] | undefined) =>
@@ -128,8 +128,10 @@ export function TokenFooter({ editor, onDiscard }: { editor: ReturnType<typeof u
   const { theme: m, components } = useT();
   const { changeCount, seedChanges, edits, preview, current, busy, error, apply, showChanges, setShowChanges } = editor;
   if (!changeCount) return null;
+  const local = Object.keys(edits).filter(path => path.startsWith("component.")).length;
   return (
     <footer className="editor-foot">
+      <div className="token-destination">{components.changeScope(local, changeCount - local)}</div>
       {current && !!preview?.diffs.length && (
         <div className="token-destination">{components.saveTo} · {preview.diffs.map(d => d.file).join(", ")}</div>
       )}
@@ -145,10 +147,10 @@ export function TokenFooter({ editor, onDiscard }: { editor: ReturnType<typeof u
               <code>{path}</code> → <strong>{v === null ? m.removed : typeof v === "string" ? v : `${v.light} / ${v.dark}`}</strong>
             </div>
           ))}
-          {preview?.diffs.map((d) => <Diff key={d.file} file={d.file} lines={d.lines} />)}
+          {current && preview?.diffs.map((d) => <Diff key={d.file} file={d.file} lines={d.lines} />)}
         </div>
       )}
-      {preview && preview.contrast.length > 0 && (
+      {current && preview && preview.contrast.length > 0 && (
         <div role="alert" className="notice error">
           {m.contrastFailures(
             preview.contrast.length,

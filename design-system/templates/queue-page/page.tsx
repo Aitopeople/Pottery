@@ -110,6 +110,14 @@ export function QueuePage({
   const [selected, setSelected] = useState<string[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [pending, setPending] = useState(false);
+  const inFlight = useRef(false);
+  const panel = useRef<HTMLDivElement>(null);
+  function returnToRows() {
+    const current = panel.current;
+    const row = current?.querySelector<HTMLElement>(':is([data-record], tbody tr) [role="checkbox"][aria-checked="true"]')
+      ?? current?.querySelector<HTMLElement>(':is([data-record], tbody tr) [role="checkbox"]');
+    (row ?? current)?.focus();
+  }
   const [asking, setAsking] = useState<QueueMove | null>(null);
   // The sample's own store of moved rows. With a server, the loader fetches again after a move instead.
   const [movedTo, setMovedTo] = useState<Record<string, string>>({});
@@ -139,6 +147,12 @@ export function QueuePage({
     setSelected([]);
     setOutcome(null);
   };
+  const permissions = JSON.stringify(moves.map(({ id, from, to, reason }) => [id, from, to, !!reason]));
+  const access = useRef(0);
+  useLayoutEffect(() => {
+    resetSelection();
+    return () => { access.current++; };
+  }, [permissions, status]);
   useLayoutEffect(resetSelection, [tab, applied]);
   const search = (next: QueueFilters) => {
     resetSelection();
@@ -166,10 +180,16 @@ export function QueuePage({
 
   /** Move the rows, then report: the moved ones leave the stage, the failed ones stay selected for Try again. */
   const run = async (move: QueueMove, ids: string[], reason?: string) => {
+    if (inFlight.current || !ids.length) return;
+    inFlight.current = true;
     const origin = scope.current;
+    const grant = access.current;
     setPending(true);
     try {
-      const result = await onMove(ids, move, reason);
+      const response = await onMove(ids, move, reason);
+      if (grant !== access.current) return;
+      const moved = new Set(response.moved.filter(id => ids.includes(id)));
+      const result = { moved: [...moved], failed: response.failed.filter(f => ids.includes(f.id) && !moved.has(f.id)) };
       // Your loader fetches again here (queryClient.invalidateQueries); the sample moves the rows in its store.
       setMovedTo((m) => ({ ...m, ...Object.fromEntries(result.moved.map((id) => [id, move.to])) }));
       if (scope.current !== origin) return;
@@ -178,6 +198,7 @@ export function QueuePage({
     } catch {
       if (scope.current === origin) setOutcome({ move, reason, ids, error: true });
     } finally {
+      inFlight.current = false;
       setPending(false);
     }
   };
@@ -186,7 +207,7 @@ export function QueuePage({
   const report = outcome && (() => {
     const to = stageLabel(outcome.move.to);
     const retry = () => run(outcome.move, "error" in outcome ? outcome.ids : outcome.result.failed.map((f) => f.id), outcome.reason);
-    const dismiss = () => setOutcome(null);
+    const dismiss = () => { returnToRows(); setOutcome(null); };
     if ("error" in outcome) {
       return (
         <BulkResult
@@ -269,6 +290,7 @@ export function QueuePage({
             bases={dateBases.map((b) => ({ value: b.value, label: b.label }))}
           />
           <QueueTabs
+            panelRef={panel}
             label={sample({ en: `${capitalize(one)} stages`, ko: `${noun} 처리 단계` })}
             stages={statuses}
             counts={status === "ready" ? counts : undefined}
@@ -303,11 +325,11 @@ export function QueuePage({
                 {selected.length > 0 && available.length > 0 && (
                   <BulkActions summary={pending ? sample({ en: `Moving ${count(selected.length)}…`, ko: `${josa(count(selected.length), "을/를")} 옮기고 있어요…` }) : formatCount(selected.length, selectedWords)}>
                     {available.map((move) => (
-                      <Button key={move.id} variant={move.tone === "danger" ? "danger" : "secondary"} size="sm" disabled={pending} onClick={() => start(move)}>
+                      <Button key={move.id} data-bulk-move="" variant={move.tone === "danger" ? "danger" : "secondary"} size="sm" disabled={pending} focusableWhenDisabled onClick={() => start(move)}>
                         {move.label(selected.length)}
                       </Button>
                     ))}
-                    <Button variant="ghost" size="sm" disabled={pending} onClick={() => select([])}>
+                    <Button variant="ghost" size="sm" disabled={pending} onClick={() => { returnToRows(); select([]); }}>
                       {sample({ en: "Clear selection", ko: "선택 해제" })}
                     </Button>
                   </BulkActions>

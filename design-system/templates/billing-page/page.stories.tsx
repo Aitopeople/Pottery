@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { useRef, type ComponentType } from "react";
 import { ToastProvider } from "@/components/ui/toast";
 import { sample } from "@/lib/sample";
 import { content, sampleNow, samples } from "./content";
@@ -9,6 +9,7 @@ import {
   changeFailedTitle,
   changePlanLabel,
   chooseLabel,
+  downloadLabel,
   money,
   overTitle,
   paymentFailedTitle,
@@ -17,6 +18,7 @@ import {
   retryingLabel,
   retryLabel,
   scheduledToast,
+  sectionTitles,
   switchedToast,
   switchLabel,
 } from "./parts/words";
@@ -137,6 +139,28 @@ export const NoInvoices = { args: { content: with_({ invoices: [] }) } };
 /** Two years of invoices: pagination. */
 export const ManyInvoices = { args: { content: with_({ invoices: samples.manyInvoices }) } };
 
+const invoice = content.invoices[0];
+const download = () => ({ click: { role: "button", name: downloadLabel(invoice.number) } });
+export const DownloadPending = invoice ? {
+  args: { onDownloadInvoice: never },
+  flow: () => [download()],
+} : {};
+export const DownloadFailed = invoice ? {
+  tags: ["reflow"],
+  render: function RetryDownload() {
+    const tried = useRef(false);
+    return <BillingPage {...services} content={content} now={sampleNow} onDownloadInvoice={async () => {
+      if (tried.current) return;
+      tried.current = true;
+      throw new Error("Offline");
+    }} />;
+  },
+  flow: () => [download(), { waitFor: { role: "alert", name: "" } }],
+} : {};
+export const DownloadRetried = DownloadFailed.flow ? {
+  ...DownloadFailed, flow: () => [...DownloadFailed.flow!(), download()],
+} : {};
+
 /** Only the invoices on their way: the plan and usage already show. */
 export const InvoicesLoading = { args: { invoicesStatus: "loading" } };
 
@@ -157,6 +181,18 @@ export const LongText = { args: { content: with_({ plan: samples.longest.plan, i
 
 /** Changing the plan: the plans, a confirm that says what changes and when, then a toast (flow). */
 export const ChangePlan = {
+  keyboardFlow: () => {
+    const choice = { role: "button", name: exactly(chooseLabel(up.name)) };
+    const choices = options.filter(option => option.id !== content.plan.id);
+    return [
+      { press: "Tab" }, { expectFocus: { role: "button", name: changePlanLabel() } }, { press: "Enter" },
+      { expectFocus: { role: "heading", name: sectionTitles().plans } },
+      ...Array.from({ length: choices.indexOf(up) + 2 }, () => ({ press: "Tab" })),
+      { expectFocus: choice }, { press: "Enter" },
+      { expectFocus: { role: "button", name: sample({ en: "Go back", ko: "돌아가기" }) } },
+      { press: "Escape" }, { expectFocus: choice },
+    ];
+  },
   flow: () => [
     ...toChange,
     {

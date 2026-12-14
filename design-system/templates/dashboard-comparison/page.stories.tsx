@@ -32,6 +32,14 @@ export const Default = {
   render: () => <DashboardComparisonPage source={answersNow} content={content} />,
 };
 
+export const MeasureChanged = content.measures[1] && content.gaps ? {
+  ...Default,
+  flow: () => [
+    { click: { role: "button", name: content.measures[1].label } },
+    { waitFor: { role: "table", name: content.measures[1].title } },
+  ],
+} : {};
+
 /** The figures are on their way: every section holds its place. */
 export const Loading = {
   render: () => <DashboardComparisonPage source={neverAnswers} content={content} />,

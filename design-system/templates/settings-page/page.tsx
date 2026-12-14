@@ -64,7 +64,7 @@ export function SettingsPage({ content = exampleContent, status = "ready", onRet
   };
 
   return (
-    <PageShell title={content.title} description={content.description}>
+    <PageShell width="lg" title={content.title} description={content.description}>
       {status === "loading" ? (
         <SettingsLoading
           status={sample({ en: "Loading settings", ko: "설정을 불러오고 있어요" })}
@@ -80,7 +80,7 @@ export function SettingsPage({ content = exampleContent, status = "ready", onRet
           onRetry={onRetry}
         />
       ) : (
-        <Form className="max-w-(--container-md)" validationMode="onBlur" errors={serverErrors} onFormSubmit={submit}>
+        <Form className="@container" validationMode="onBlur" errors={serverErrors} onFormSubmit={submit}>
           {content.sections.map((section) => (
             <SettingsSection key={section.id} legend={section.legend} description={section.description} disabled={saving}>
               <SettingsFields fields={section.fields} values={content.values} serverErrors={serverErrors} />

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as util from "../util.js";
 import { removeTemp, temp, write } from "../../test/template-system.js";
 import { resolveConfig } from "../config.js";
 import { installComponents, planInstall } from "./install.js";
@@ -29,7 +30,7 @@ function fixture() {
       { target: "card.stories.tsx", type: "registry:example", content: "// " + version },
       { target: "card.tsx", type: "registry:ui", content: version === "0.5.1" ? "export function Card() {}" : "export function Card(props: { variant?: 'flat' }) {}" },
     ]);
-    for (const name of templates) item(name, [{ target: name + ".tsx", type: "registry:page", content: 'export const Page = () => <Card variant="flat" />;' }]);
+    for (const name of templates) item(name, [{ target: name + ".tsx", type: "registry:page", content: 'import { Card } from "@/components/ui/card";\nexport const Page = () => <Card variant="flat" />;' }]);
   }
   publish("0.5.1");
   return { config, publish, path };
@@ -74,8 +75,53 @@ describe("read-only installation plan", () => {
     write(path(card), "// local");
     const preview = planInstall(config, ["card"]);
     expect(preview.items[0].files[1]).toMatchObject({ base: state, action: "review", upstreamChanged: false });
+    const changes = preview.items[0].files[1].upgrade!;
+    expect(changes.resolution).toBe("unverified");
+    expect(changes.comparisons).toMatchObject([{ from: "local", to: "incoming", lines: [{ text: "// local" }, { text: "export function Card() {}" }] }]);
     expect(installComponents(config, ["card"])).toEqual(preview.result);
     expect(readFileSync(path(card), "utf8")).toBe("// local");
+  });
+
+  it("compares each edit to the verified original and locates aliased and incoming JSX callers", () => {
+    const { config, path, publish } = fixture();
+    installComponents(config, ["card"]);
+    write(path(card), "export function Card({ dense }: { dense: boolean }) {}");
+    write(path("src/pages/own.tsx"), 'import { Card as Tile } from "../components/ui/card";\nconst demo = <Tile dense {...props} />;');
+    write(path("src/live.tsx"), 'import { Card } from "@/components/ui/card"; export const live = <Card variant={preferences.style} />;');
+    write(path("src/tiles.ts"), 'export { Card as Tile } from "@/components/ui/card";');
+    write(path("src/load.ts"), 'import("@/components/ui/card"); import(name);');
+    write(path("src/broken.tsx"), 'const unfinished = <Card');
+    publish("0.5.5");
+    const plan = planInstall(config, templates);
+    const upgrade = plan.items[2].files[1].upgrade!;
+    expect(upgrade.resolution).toBe("manual");
+    expect(upgrade.comparisons).toMatchObject([
+      { from: "original", to: "local", api: { added: ["Card.dense"] } },
+      { from: "original", to: "incoming", api: { added: ["Card.variant"] } },
+    ]);
+    expect(upgrade.callers).toEqual(expect.arrayContaining([
+      expect.objectContaining({ file: "src/pages/own.tsx", source: "project", line: 2, imported: "Card", props: ["dense", "..."], uncertain: true }),
+      expect.objectContaining({ file: "src/live.tsx", props: ["variant"], uncertain: true }),
+      expect.objectContaining({ file: "src/tiles.ts", uncertain: true }),
+      expect.objectContaining({ file: "src/load.ts", source: "project", uncertain: true }),
+      ...templates.map(name => expect.objectContaining({ file: "src/pages/" + name + ".tsx", source: "incoming", imported: "Card", props: ["variant"] })),
+    ]));
+    expect(plan.review).toContainEqual({ file: "src/broken.tsx", reason: "syntax" });
+    expect(plan.review).toContainEqual({ file: "src/load.ts", reason: "dynamic", line: 1 });
+  });
+
+  it("rolls back source, base and lock together if a later destination cannot be created", () => {
+    const { config, path } = fixture();
+    write(path("src/components"), "project file");
+    write(path("pottery.lock"), JSON.stringify({ registry: { version: "0.5.1" }, components: {}, skills: {} }));
+    const lock = readFileSync(path("pottery.lock"), "utf8");
+    expect(() => installComponents(config, templates)).toThrow("--dry-run");
+    expect(readFileSync(path("pottery.lock"), "utf8")).toBe(lock);
+    expect(readFileSync(path("src/components"), "utf8")).toBe("project file");
+    for (const name of templates) {
+      expect(existsSync(path("src/pages/" + name + ".tsx"))).toBe(false);
+      expect(existsSync(path(".pottery/base/src/pages/" + name + ".tsx"))).toBe(false);
+    }
   });
 
   it("rechecks ownership after preview, and marks explicit overwrite in a new plan", () => {
@@ -104,5 +150,31 @@ describe("read-only installation plan", () => {
     expect(installComponents(config, ["card"])).toEqual(plan.result);
     expect(readFileSync(path(story), "utf8")).toBe("// custom");
     expect(readFileSync(path(card), "utf8")).toContain("variant");
+  });
+
+  it("preserves a concurrent edit made after the first write and rolls back the remaining files", () => {
+    const { config, path } = fixture();
+    const atomic = util.writeFileAtomic;
+    const spy = vi.spyOn(util, "writeFileAtomic").mockImplementation((file, bytes) => {
+      atomic(file, bytes);
+      if (file === path(card)) write(path(story), "// editor changed this");
+    });
+    try {
+      expect(() => installComponents(config, ["card"])).toThrow();
+      expect(readFileSync(path(story), "utf8")).toBe("// editor changed this");
+      expect(existsSync(path(card))).toBe(false);
+      expect(existsSync(path(base))).toBe(false);
+      expect(readLock(config.root)).toBeFalsy();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("does not rewrite unchanged files or the lock when the plan is repeated", () => {
+    const { config } = fixture();
+    installComponents(config, templates);
+    const before = snapshot(config.root);
+    installComponents(config, templates);
+    expect(snapshot(config.root)).toEqual(before);
   });
 });

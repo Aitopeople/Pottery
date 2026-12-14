@@ -158,6 +158,9 @@ export const en = {
       `${s.total} page template${s.total === 1 ? "" : "s"} · passing template lint ${s.passing} · beta/stable failing ${s.blocking}`,
   },
   install: {
+    conflictingModes: "Choose either --minimal or --examples.",
+    changedDuringInstall: (path: string) => `${path} changed during installation. Review the new plan before retrying.`,
+    installFailed: (reason: string, files: string) => `Installation stopped. ${reason} ${files ? "Check files that could not be restored: " + files : "File changes were rolled back."} Run pottery add again with --dry-run.`,
     unverifiedBase: (base: string) => `Local edits kept. The original at ${base} is missing or differs from pottery.lock. Review the files manually.`,
     noImplementation: (impl: string) => `no ${impl} implementation`,
     ownFile: "a hand-made file with the same name exists, so it was not installed (--overwrite replaces it)",

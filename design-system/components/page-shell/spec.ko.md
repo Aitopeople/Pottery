@@ -16,6 +16,8 @@
 ## 변형
 
 - `width-default` — `width="default"`: 내용 폭은 최대 `container.2xl`(86rem), 가운데 정렬. 대부분의 페이지에 맞다 → `WidthDefault`
+- `width-md` — `width="md"`는 검색 결과와 단계별 폼을 `container.md` 폭의 한 열에 둔다 → `WidthMd`
+- `width-lg` — `width="lg"`는 설명과 입력란을 나란히 두는 페이지를 `container.lg`로 제한한다 → `WidthLg`
 - `width-wide` — `width="wide"`: 최대 폭 없이 좌우 여백은 둔다. 넓은 표와 보드에 쓴다 → `WidthWide`
 - `width-full` — `width="full"`: 내용을 좌우 여백 없이 가장자리까지 채운다(지도, 화면을 가득 채우는 표). 머리말과 필터는 여백을 지킨다 → `WidthFull`
 - `width-narrow` — `width="narrow"`: 머리말과 내용이 `container.sm`(40rem) 폭의 가운데 한 열에 함께 놓인다. 짧은 폼 하나짜리 페이지에 쓴다. `sidebar`·`filters`와 함께 쓰지 않는다 → `WidthNarrow`
@@ -51,7 +53,7 @@
 
 - 머리말 위에 `layout.page-top`, 내용 아래에 `layout.content-bottom`을 둔다.
 - 좌우 여백: `lg` 미만은 `layout.gutter-narrow`, `lg`부터는 `layout.gutter`. 머리말과 필터에는 늘 있고, 내용에는 `width="full"`일 때만 없다.
-- 최대 폭: `width="default"`는 `container.2xl`, `width="narrow"`는 `container.sm`이고 좌우 여백을 포함해 가운데에 둔다. `wide`와 `full`에는 없다.
+- 최대 폭: `width="default"`는 `container.2xl`, `md`는 `container.md`, `lg`는 `container.lg`, `width="narrow"`는 `container.sm`이고 좌우 여백을 포함해 가운데에 둔다. `wide`와 `full`에는 없다.
 - 머리말: 제목과 작업 사이 `spacing.md`, 제목과 설명 사이 `spacing.2xs`, 메뉴 버튼과 제목 사이와 작업끼리는 `spacing.xs`. 제목은 `text.page-title` semibold, `color.fg.default`. 설명은 `text.body-sm`, `color.fg.subtle`.
 - 필터 줄은 머리말 아래 `spacing.lg`에 두고, 필터끼리는 `spacing.sm`.
 - 내용은 머리말(또는 필터) 아래 `layout.section-gap`에서 시작하고, 구역 사이도 `layout.section-gap`이다. 그 간격은 PageShell이 맡으므로, 여기서는 Section 자식이 자기 페이지 수준 패딩을 뺀다.

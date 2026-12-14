@@ -63,4 +63,5 @@ Align the calendar and agenda. Use quiet rules only between entries and keep the
 | Overlap, keyboard focus on the time field and return to Add event after cancellation | `Conflict` |
 | Save in progress | `Saving` |
 | Save failed with draft intact | `SaveFailed` |
+| Resubmit the preserved draft | `SaveRetried` |
 | Saved event selected | `Saved` |

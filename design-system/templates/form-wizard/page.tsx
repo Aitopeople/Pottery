@@ -82,7 +82,7 @@ export interface FormWizardProps {
  */
 export function FormWizard({ content = exampleContent, status = "ready", onRetry = () => {}, ...props }: FormWizardProps) {
   return (
-    <PageShell title={content.task.title} description={content.task.description}>
+    <PageShell width="md" title={content.task.title} description={content.task.description}>
       <div className="flex max-w-(--container-md) flex-col gap-lg">
         {status === "loading" ? (
           <SettingsLoading status={loadingStatus()} sections={content.steps[0].sections.map((s) => ({ legend: s.legend, fields: s.fields.length }))} />
@@ -335,10 +335,12 @@ function Wizard({
   return (
     <>
       {resumed && saved && <ResumeNotice savedAt={saved.savedAt} step={titles[resumedAt]} onStartOver={startOver} />}
-      <WizardSteps titles={titles} current={index} needsAttention={needsAttention} onSelect={pending ? undefined : (i) => goTo(i, { fromReview: index === review || fromReview })} />
+      <div className="rounded-lg bg-surface-subtle p-md">
+        <WizardSteps titles={titles} current={index} needsAttention={needsAttention} onSelect={pending ? undefined : (i) => goTo(i, { fromReview: index === review || fromReview })} />
+      </div>
       <form noValidate onSubmit={next} className="flex flex-col gap-lg">
         <div className="flex flex-col gap-2xs">
-          <p className="text-label-sm text-fg-subtle">{stepOf(index, titles.length)}</p>
+          <p className="text-label-sm font-medium text-primary-fg">{stepOf(index, titles.length)}</p>
           <h2 ref={heading} tabIndex={-1} className="text-heading-sm font-semibold text-fg focus:outline-none">
             {titles[index]}
           </h2>

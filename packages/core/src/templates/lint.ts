@@ -355,6 +355,15 @@ export function lintTemplates(templatesDir: string, options: { only?: string[]; 
       if (!statesTable.rows.length) report(mdFile, statesTable.line, "list every state the page ships with",
         `페이지에서 제공하는 모든 상태를 적는다`);
       const stories = storyExports(join(dir, "page.stories.tsx"));
+      if (meta.workflow) {
+        const flow = meta.workflow;
+        const complete = [flow.en, flow.ko].every(copy =>
+          [copy?.task, copy?.success, copy?.recovery].every(v => typeof v === "string" && v.trim()));
+        if (!complete || !Array.isArray(flow.stories) || !flow.stories.length || !flow.stories.every(s => stories.has(s))) {
+          report(itemFile, 1, "workflow needs a task, success and recovery in both languages and exported stories",
+            "workflow에는 영·한 작업과 성공·복구 기준 및 내보낸 스토리가 필요합니다");
+        }
+      }
       if (!existsSync(join(dir, "page.stories.tsx"))) report(`${name}/page.stories.tsx`, 1, "missing; every state is a story",
         `파일이 없다. 각 상태에 대응하는 스토리가 필요하다`);
       else for (const row of statesTable.rows) {

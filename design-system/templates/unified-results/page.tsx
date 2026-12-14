@@ -65,7 +65,7 @@ export function SearchResultsPage({ content = example, syncUrl = false, onOpen, 
     input.current?.focus();
   };
   return (
-    <PageShell title={content.title} filters={
+    <PageShell width="md" title={content.title} filters={
       <Stack gap="sm" className="w-full min-w-0">
         <InputGroup>
           <InputGroupAddon><Search size={18} aria-hidden /></InputGroupAddon>
@@ -74,9 +74,9 @@ export function SearchResultsPage({ content = example, syncUrl = false, onOpen, 
         </InputGroup>
         <Stack direction="row" wrap gap="xs" role="group" aria-label={sample({ en: "Result type", ko: "결과 유형" })}>
           {options.map(option => (
-            <Button key={option.id} size="sm" className="grow basis-1/3 md:grow-0 md:basis-auto" variant={option.id === kind ? "primary" : "ghost"} aria-pressed={option.id === kind} onClick={() => update(filters.q, option.id)}>
+            <Button key={option.id} size="sm" className="grow basis-1/3 md:grow-0 md:basis-auto" variant="ghost" aria-pressed={option.id === kind} onClick={() => update(filters.q, option.id)}>
               {option.label}{" "}
-              {ready && <span className="tabular-nums">{option.id ? matched.filter(r => r.kind === option.id).length : matched.length}</span>}
+              {ready && <span className="ms-2xs rounded-sm bg-surface-subtle px-2xs text-label-sm text-fg tabular-nums">{option.id ? matched.filter(r => r.kind === option.id).length : matched.length}</span>}
             </Button>
           ))}
         </Stack>

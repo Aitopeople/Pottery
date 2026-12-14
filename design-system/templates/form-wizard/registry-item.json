@@ -58,6 +58,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Review and submit a draft", "success": "Finish all steps", "recovery": "Return to the rejected field and resume review"},
+        "ko": {"task": "단계별 입력과 검토", "success": "모든 단계 제출 완료", "recovery": "거절된 항목을 수정하고 검토로 복귀"},
+        "stories": ["EarlierStepError", "EditFromReview", "Done"]
+      },
       "question": "How do I get through this setup, one step at a time?",
       "surface": "app",
       "keywords": [

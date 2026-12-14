@@ -35,6 +35,7 @@ it("finds a token by localized purpose, CSS variable, reference and saved or pre
   for (const query of ["셀 패딩", " Table-CELL ", "--table-cell", "16px", "12px", "spacing.md", "spacing.sm"]) {
     expect(matchesToken(saved, preview, query)).toBe(true);
   }
+  expect(matchesToken(saved, { ...preview, ref: { light: "8px", dark: "{spacing.lg}" } }, "SPACING.LG")).toBe(true);
   expect(matchesToken(saved, preview, "radius")).toBe(false);
 });
 it("finds the tokens for a sentence-case story without guessing between ambiguous titles", () => {

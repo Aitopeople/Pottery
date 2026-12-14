@@ -2,9 +2,42 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { readTokenSource } from "@ptry/core";
 import { tokenDraft } from "../server/tokenDraft.ts";
-import { familyName, fontStack, formatShadow, newFamily, parseShadow, shadowColor } from "./themeValues.ts";
+import { changeChannels, changeOpacity, familyName, fontStack, formatShadow, newFamily, parseColor, parseShadow, shadowColor } from "./themeValues.ts";
 
 const source = readTokenSource(resolve(import.meta.dirname, "../../../design-system"));
+
+it("preserves both exact opacity and the untouched theme mode when editing the shipped veils", () => {
+  for (const path of ["color.overlay", "color.scrim"]) {
+    const token = tokenDraft(source, {}).set.semantic.find(t => t.path === path)!;
+    for (const mode of ["light", "dark"] as const) {
+      const other = mode === "light" ? "dark" : "light";
+      const color = parseColor(token[mode])!;
+      expect(changeChannels(color, color.hex)).toBe(token[mode]);
+      const next = { light: token.light, dark: token.dark, [mode]: changeChannels(color, "#123456") };
+      const saved = tokenDraft(source, { [path]: next }).set.semantic.find(t => t.path === path)!;
+      expect(saved[other]).toBe(token[other]);
+      expect(parseColor(saved[mode])).toMatchObject({ hex: "#123456", alpha: color.alpha });
+    }
+  }
+});
+
+it.each([
+  ["#abc", "#aabbcc", 1], ["#1234", "#112233", 68 / 255],
+  ["#abcdef", "#abcdef", 1], ["#ABCDEF80", "#abcdef", 128 / 255],
+  ["rgb(1 2 3)", "#010203", 1], ["rgb(0 0 0 / 0)", "#000000", 0],
+  ["rgb(1 2 3 / 1)", "#010203", 1], ["rgb(1 2 3 / .123456789)", "#010203", .123456789],
+] as const)("keeps channels and opacity independent for %s", (raw, hex, alpha) => {
+  const color = parseColor(raw)!;
+  expect(color).toEqual({ source: raw, hex, alpha });
+  expect(changeChannels(color, hex)).toBe(raw);
+  expect(parseColor(changeChannels(color, "#6789ab"))).toMatchObject({ hex: "#6789ab", alpha });
+  for (const a of [0, 0.68, 1]) expect(parseColor(changeOpacity(color, a))).toMatchObject({ hex, alpha: a });
+  expect(parseShadow("0 0 " + raw)?.light).toEqual(color);
+});
+
+it.each(["#ab", "rgb(256 1 2)", "rgb(1 2 3 / 1.1)", "var(--custom)", "url(example)"])(
+  "does not silently turn %s into a picker color", value => expect(parseColor(value)).toBeUndefined(),
+);
 
 it("round trips all shipped shadows and preserves the two modes", () => {
   const shadows = tokenDraft(source, {}).set.semantic.filter(t => t.type === "shadow");

@@ -16,7 +16,7 @@ None. Choose the recharts chart type (BarChart, LineChart, …) inside ChartCont
 ## States
 
 - `default` — a chart with data, axes and grid in token colors → `Bars`
-- Hovering a data point shows the recharts Tooltip; it is a pointer interaction, so it has no story.
+- `SalesAndRefunds` shares one set of monthly figures and labels across a solid line, a dashed line, the legend, the tooltip and the table. Zero remains a value. A missing refund leaves a gap and reads “No data”. Use the arrow keys to inspect a month.
 
 ## Accessibility
 

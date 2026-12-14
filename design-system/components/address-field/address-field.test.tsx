@@ -131,6 +131,9 @@ describe("AddressField states", () => {
     let answer: (r: AddressResult[]) => void = () => undefined;
     render(<Demo onSearch={() => new Promise((resolve) => (answer = resolve))} />);
     await user.type(screen.getByRole("searchbox"), "없는길{Enter}");
+    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    expect(screen.getByRole("button", { name: "Search" }).getAttribute("aria-busy")).toBe("true");
     expect(status().textContent).toBe("Searching…");
     answer([]);
     await waitFor(() => expect(status().textContent).toMatch(/^No addresses found/));
@@ -144,6 +147,7 @@ describe("AddressField states", () => {
     await user.type(screen.getByRole("searchbox"), "테헤란로{Enter}");
     await screen.findByText("Couldn't search for addresses. Try again.");
     await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"));
     expect(onSearch).toHaveBeenLastCalledWith("테헤란로");
     expect(await screen.findByRole("list", { name: "Addresses found" })).toBeTruthy();
   });
@@ -168,6 +172,19 @@ describe("AddressField states", () => {
     const box = screen.getByRole("searchbox", { name: "주소 검색" });
     expect(box.getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByText("주소를 검색해서 골라 주세요")).toBeTruthy();
+  });
+
+  it("discards results that arrive after access is withdrawn", async () => {
+    let finish!: (rows: AddressResult[]) => void;
+    const props = { value: { postcode: "", address: "", detail: "" }, onChange: vi.fn(),
+      onSearch: () => new Promise<AddressResult[]>(resolve => { finish = resolve; }) };
+    const view = render(<AddressField {...props} />);
+    await userEvent.setup().type(screen.getByRole("searchbox"), "road{Enter}");
+    view.rerender(<AddressField {...props} disabled />);
+    await act(async () => finish(results));
+    view.rerender(<AddressField {...props} />);
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("disables every control", () => {

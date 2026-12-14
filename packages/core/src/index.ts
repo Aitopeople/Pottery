@@ -4,6 +4,7 @@ export * from "./cache.js";
 export * from "./i18n/index.js";
 
 export * from "./tokens/types.js";
+export * from "./tokens/editor.js";
 export * from "./tokens/color.js";
 export * from "./tokens/generate.js";
 export * from "./tokens/css.js";

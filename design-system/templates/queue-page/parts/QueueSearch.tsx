@@ -88,7 +88,8 @@ export function QueueSearch({ value, applied, defaultExpanded, onChange, onSearc
   const idsRef = useRef<HTMLTextAreaElement>(null);
   const [override, setOverride] = useState(defaultExpanded);
   const [wide, setWide] = useState(true);
-  const expanded = override ?? wide;
+  const [initialFilters] = useState(() => !!(value.from || value.to || value.ids.length));
+  const expanded = override ?? (wide && initialFilters);
   const Chevron = expanded ? ChevronUp : ChevronDown;
   const focusIds = useRef(false);
   useLayoutEffect(() => {

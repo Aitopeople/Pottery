@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { formatMoney } from "@/lib/format";
@@ -44,6 +44,7 @@ it("opens orders in lookup mode with status, amount and actions outside the disc
   const page = render(<ListPage />);
   const list = within(screen.getByRole("list", { name: "Orders" }));
   const first = list.getAllByRole("listitem")[0];
+  expect(first.querySelector('[data-slot="card"]')).toBeNull();
   const row = orders.rows.find(order => within(first).queryByText(order.id))!;
   const card = within(first);
   expect(card.getByText(formatMoney(row.total)).closest("details")).toBeNull();
@@ -64,6 +65,40 @@ it("opens orders in lookup mode with status, amount and actions outside the disc
   expect(screen.getByRole("table", { name: "Orders" })).toBeTruthy();
 });
 
+it("keeps the active search input and its caret when results refresh with a detail loader", async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(<ListPage />);
+  const search = screen.getByRole("searchbox") as HTMLInputElement;
+  await user.type(search, "OR");
+  rerender(<ListPage fetching />);
+  expect(document.activeElement).toBe(search);
+  await user.keyboard("D");
+  rerender(<ListPage />);
+  expect(document.activeElement).toBe(search);
+  expect(search.value).toBe("ORD");
+  expect(search.selectionStart).toBe(3);
+});
+
+it("returns from order details to the same filtered page, selection and keyboard target", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal("scrollTo", vi.fn());
+  history.replaceState(null, "", "/?q=ORD&page=2");
+  render(<ListPage pageSize={2} />);
+  const id = orders.rows[2].id;
+  const trigger = () => screen.getByRole("button", { name: id });
+  const select = () => screen.getByRole("checkbox", { name: "Select " + id });
+  await user.click(select());
+  trigger().focus();
+  await user.keyboard("{Enter}");
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: id }));
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Back to list" }));
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(document.activeElement).toBe(trigger()));
+  expect(select().getAttribute("aria-checked")).toBe("true");
+  expect(Object.fromEntries(new URLSearchParams(location.search))).toEqual({ q: "ORD", page: "2" });
+});
+
 it("keeps invoice amounts, statuses, pagination and the correct download on either side of a resize", async () => {
   const user = userEvent.setup();
   const onDownload = vi.fn();
@@ -73,7 +108,7 @@ it("keeps invoice amounts, statuses, pagination and the correct download on eith
   const list = within(screen.getByRole("list", { name: "Invoices" }));
   expect(list.getByText(money(first.amount, billing.currency.code)).closest("details")).toBeNull();
   expect(list.getByText(invoiceStatusLabels()[first.status]).closest("details")).toBeNull();
-  expect(list.getByText("Period").closest("details")?.open).toBe(false);
+  expect(list.getByText("Period").closest("details")).toBeNull();
   await user.click(screen.getByRole("button", { name: /Next page/i }));
   const download = () => screen.getByRole("button", { name: downloadLabel(next.number) });
   await user.click(download());
@@ -81,6 +116,41 @@ it("keeps invoice amounts, statuses, pagination and the correct download on eith
   resize(800);
   expect(document.activeElement).toBe(download());
   expect(screen.getByRole("table", { name: "Invoices" }).contains(download())).toBe(true);
+});
+
+it("ignores a previous download after access is withdrawn and re-granted", async () => {
+  let finish!: () => void;
+  const props = { invoices: billing.invoices, currency: billing.currency.code, empty: { title: "Empty", description: "" } };
+  const onDownload = () => new Promise<void>(resolve => { finish = resolve; });
+  const view = render(<InvoiceTable {...props} onDownload={onDownload} />);
+  await userEvent.setup().click(screen.getByRole("button", { name: downloadLabel(billing.invoices[0].number) }));
+  view.rerender(<InvoiceTable {...props} />);
+  view.rerender(<InvoiceTable {...props} onDownload={onDownload} />);
+  await act(async () => finish());
+  expect(screen.queryByText(/Download started|Preparing/)).toBeNull();
+});
+
+it("locks a pending download across layout changes and retries the same invoice after rejection", async () => {
+  const user = userEvent.setup();
+  let fail!: () => void;
+  const onDownload = vi.fn().mockImplementationOnce(() => new Promise<void>((_, reject) => { fail = reject; })).mockResolvedValue(undefined);
+  render(<InvoiceTable invoices={billing.invoices} currency={billing.currency.code} pageSize={1}
+    empty={{ title: "Empty", description: "" }} onDownload={onDownload} />);
+  const [first] = billing.invoices;
+  const download = () => screen.getByRole("button", { name: downloadLabel(first.number) });
+  download().focus();
+  await user.keyboard("{Enter}{Enter}");
+  resize(800);
+  expect(download().getAttribute("aria-busy")).toBe("true");
+  await user.keyboard("{Enter}");
+  expect(onDownload).toHaveBeenCalledOnce();
+  await act(async () => fail());
+  expect(screen.getByRole("alert").textContent).toContain(first.number);
+  expect(document.activeElement).toBe(download());
+  await user.keyboard("{Enter}");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(onDownload.mock.calls).toEqual([[first], [first]]);
+  expect(screen.getByText(/Download started/).textContent).toContain(first.number);
 });
 
 it("keeps the keyword, applied count and draft separate, and reveals invalid hidden IDs", async () => {
@@ -115,6 +185,37 @@ it("keeps the keyword, applied count and draft separate, and reveals invalid hid
 
 const choices = () => screen.getAllByRole("checkbox", { name: /^Select (?!all)/ });
 const approve = () => screen.getByRole("button", { name: returns.moves[0].label(1) });
+
+it.each([360, 800])("retries only the failed ID from a two-page selection and returns to a row at %ipx", async size => {
+  const user = userEvent.setup();
+  resize(size);
+  const onMove = vi.fn(async (ids: string[]) => ({
+    moved: ids.slice(0, 1), failed: ids.slice(1).map(id => ({ id, reason: "Unavailable" })),
+  }));
+  render(<QueuePage pageSize={1} onMove={onMove} />);
+  const pick = async () => {
+    const [box] = choices();
+    const id = box.getAttribute("aria-label")!.slice("Select ".length);
+    box.focus();
+    await user.keyboard(" ");
+    return id;
+  };
+  const first = await pick();
+  screen.getByRole("button", { name: "Next page" }).focus();
+  await user.keyboard("{Enter}");
+  const second = await pick();
+  expect(second).not.toBe(first);
+  screen.getByRole("button", { name: returns.moves[0].label(2) }).focus();
+  await user.keyboard("{Enter}");
+  expect(document.activeElement).toBe(await screen.findByRole("button", { name: "Try again" }));
+  await user.keyboard("{Enter}");
+  expect(onMove.mock.calls.map(([ids]) => ids)).toEqual([[first, second], [second]]);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Dismiss" }));
+  await user.keyboard("{Enter}");
+  expect(document.activeElement).toBe(choices()[0]);
+  expect(screen.queryByRole("button", { name: "Clear selection" })).toBeNull();
+});
+
 it("retires a failed move when the selection changes", async () => {
   const user = userEvent.setup();
   const onMove = vi.fn().mockRejectedValue(new Error("offline"));

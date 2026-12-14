@@ -11,6 +11,7 @@ export interface QueueTabsProps {
   counts?: Record<string, number>;
   value: string;
   onValueChange: (value: string) => void;
+  panelRef?: React.Ref<HTMLDivElement>;
   /** The open stage's rows, and every state in their place. */
   children: React.ReactNode;
 }
@@ -20,7 +21,7 @@ export interface QueueTabsProps {
  * The counts follow the search panel, so they always add up to what the search found. The open tab's panel
  * holds the list; the tab row scrolls sideways on a narrow screen instead of wrapping.
  */
-export function QueueTabs({ label, stages, counts, value, onValueChange, children }: QueueTabsProps) {
+export function QueueTabs({ label, stages, counts, value, onValueChange, panelRef, children }: QueueTabsProps) {
   return (
     <Tabs value={value} onValueChange={(next) => onValueChange(String(next))}>
       <TabsList aria-label={label} className="overflow-x-auto">
@@ -31,7 +32,7 @@ export function QueueTabs({ label, stages, counts, value, onValueChange, childre
           </TabsTab>
         ))}
       </TabsList>
-      <TabsPanel value={value}>{children}</TabsPanel>
+      <TabsPanel ref={panelRef} value={value}>{children}</TabsPanel>
     </Tabs>
   );
 }

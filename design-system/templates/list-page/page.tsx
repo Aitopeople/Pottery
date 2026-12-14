@@ -9,6 +9,7 @@ import { useTableQuery } from "@/lib/table-query";
 import { content as exampleContent, type Row } from "./content";
 import { BulkActions } from "./parts/BulkActions";
 import { cardKeys, fieldColumns, fieldText } from "./parts/FieldColumns";
+import { ListDetail, type ListDetailProps } from "./parts/ListDetail";
 import { ListEmpty } from "./parts/ListEmpty";
 import { ListError } from "./parts/ListError";
 import { ALL, ListToolbar } from "./parts/ListToolbar";
@@ -32,6 +33,8 @@ export interface ListPageProps {
   pageSize?: number;
   /** "lookup" folds secondary fields on narrow screens. false keeps the table, true shows all fields with page-scoped selection. */
   responsive?: boolean | "lookup";
+  /** A stable, authorized detail loader. The sample only reads its own in-memory records. */
+  loadDetail?: ListDetailProps["load"];
 }
 
 /** The list's own filters in the URL: `?q=…&status=…`. */
@@ -47,12 +50,25 @@ const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
  * The page, sort, search and filter live in the URL (`useTableQuery`), so a reload, a shared link and Back
  * bring the same list back. The page never fetches: it passes `q.state` to the loader, and shows what comes back.
  */
-export function ListPage({ content, responsive = content ? false : "lookup", ...props }: ListPageProps) {
-  return <ListView content={content ?? exampleContent} responsive={responsive} {...props} />;
+const sampleDetail: ListDetailProps["load"] = async id => {
+  const row = exampleContent.rows.find(item => exampleContent.rowId(item) === id);
+  if (!row) return "missing";
+  const columns = fieldColumns({ ...exampleContent, rowActions: [] });
+  return { content: <dl className="flex flex-col gap-sm">
+    {columns.slice(1).map(col => <div key={col.key} className="flex flex-wrap justify-between gap-xs">
+      <dt className="text-fg-subtle">{col.header}</dt>
+      <dd className="min-w-0 [&_.whitespace-nowrap]:whitespace-normal">{col.cell(row)}</dd>
+    </div>)}
+  </dl> };
+};
+
+export function ListPage({ content, responsive = content ? false : "lookup",
+  loadDetail = !content || content === exampleContent ? sampleDetail : undefined, ...props }: ListPageProps) {
+  return <ListView content={content ?? exampleContent} responsive={responsive} loadDetail={loadDetail} {...props} />;
 }
 
 /** The same list over another record type, as in the member story. */
-export function ListView<T>({ content, status = "ready", fetching = false, onRetry = () => {}, defaultQuery = "", pageSize = 8, responsive, summary, amount, filterLabels }:
+export function ListView<T>({ content, status = "ready", fetching = false, onRetry = () => {}, defaultQuery = "", pageSize = 8, responsive, summary, amount, filterLabels, loadDetail }:
   Omit<ListPageProps, "content"> & {
     content: ListContent<T>;
     summary?: (matched: T[]) => string;
@@ -91,7 +107,6 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
     if (status === "ready" && !fetching && page > pageCount) setPage(pageCount);
   }, [status, fetching, page, pageCount, setPage]);
 
-  const columns = fieldColumns(content);
   const selectable = bulkActions.length > 0 || !!amount;
   const Records = responsive ? ResponsiveRecords : RecordTable;
   const { selected, setSelected } = useRecordSelection(responsive === true || amount ? {
@@ -111,16 +126,15 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
   const search = (next: string) => q.setFilters((f) => ({ ...f, q: next }));
   const narrow = (next: string) => q.setFilters((f) => ({ ...f, status: next }));
 
-  return (
-    <PageShell
-      title={text.title}
+  const header = {
+      title: text.title,
       // While loading, a blank line (a no-break space, which does not collapse) holds the count's place so the
       // toolbar does not move when it arrives.
-      description={status === "loading" ? " " : status === "ready" && !firstUse
+      description: status === "loading" ? " " : status === "ready" && !firstUse
         ? summary && !fetching ? summary(matched) : formatCount(total, entity)
-        : undefined}
-      actions={text.create && <Button>{text.create}</Button>}
-      filters={
+        : undefined,
+      actions: text.create && <Button>{text.create}</Button>,
+      filters:
         firstUse ? undefined : (
           <ListToolbar
             query={query}
@@ -139,9 +153,18 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
                 : undefined
             }
           />
-        )
-      }
-    >
+        ),
+  };
+  function list(...detail: Parameters<ListDetailProps["children"]> | []) {
+    const [trigger, active, open] = detail;
+    const columns = fieldColumns<T>({
+      ...content,
+      rowActions: content.rowActions?.map(action =>
+        open && action.id === "view" && !action.onSelect ? { ...action, onSelect: (row: T) => open(rowId(row)) } : action),
+    });
+    if (trigger && columns[0] && fields[0]?.kind === "id" && !fields[0].cell) columns[0].cell = row => trigger(rowId(row));
+    if (active) for (const column of columns) column.sortable = false;
+    return <>
       {status === "error" ? (
         <ListError
           title={sample({ en: `Couldn't load ${other}`, ko: `${josa(noun, "을/를")} 불러오지 못했어요` })}
@@ -188,7 +211,7 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
             loadingRows={status === "loading" ? q.state.pageSize : undefined}
             loadingLabel={loadingLabel}
           />
-          {status === "ready" && pageCount > 1 && (
+          {!active && status === "ready" && pageCount > 1 && (
             <Pagination
               page={Math.min(page, pageCount)}
               pageCount={pageCount}
@@ -203,6 +226,9 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
           {status === "loading" || fetching ? loadingLabel : narrowed ? formatCount(total, entity) : ""}
         </span>
       )}
-    </PageShell>
-  );
+    </>;
+  }
+  return loadDetail
+    ? <ListDetail {...header} ids={rows.map(rowId)} load={loadDetail} suspended={status !== "ready" || fetching}>{list}</ListDetail>
+    : <PageShell {...header}>{list()}</PageShell>;
 }

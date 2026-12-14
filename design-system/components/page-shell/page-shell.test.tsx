@@ -40,6 +40,15 @@ describe("PageShell", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it.each(["md", "lg"] as const)("centres the header, filters and content at width %s", (width) => {
+    render(<PageShell width={width} title="Tasks" filters={<button>Filter</button>}>Results</PageShell>);
+    const main = screen.getByRole("main");
+    expect(main.classList.contains(`max-w-(--container-${width})`)).toBe(true);
+    expect(main.classList.contains("mx-auto")).toBe(true);
+    expect(main.contains(screen.getByRole("button", { name: "Filter" }))).toBe(true);
+    expect(main.contains(screen.getByText("Results"))).toBe(true);
+  });
+
   it("has no menu button without a sidebar", () => {
     render(<PageShell title="Orders" />);
     expect(screen.queryByRole("button")).toBeNull();

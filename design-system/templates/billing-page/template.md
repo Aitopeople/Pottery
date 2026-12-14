@@ -24,13 +24,13 @@ What plan are we on, how much of it have we used, and what have we been charged?
 
 Fill the current plan, separate usage and invoices by heading, and outline each plan option once.
 
-`PageShell` with the default width. Not to be changed on a page.
+Use `PageShell width="lg"` for the plan and invoice history.
 
 - Header: the title and whose subscription it is. No header action and no filters row: every action belongs to the section it changes.
 - Then, in this order: the read-only note (only for someone who may not pay), `BillingNotice` (only when something needs doing), the alert of a change that failed (until dismissed), `CurrentPlan`, `PlanOptions` (only once "Change plan" is pressed), `UsageMeters`, `PaymentMethod`, `TaxDetails` (the Korean example), `InvoiceTable`. What needs doing, how things stand, then the record.
 - Loading: `BillingLoading`, each section's title over Skeleton in its shape. Load error: `ListError` in place of the sections.
 - The invoices load and fail on their own: their card shows skeleton rows or `ListError` while the plan and usage show.
-- Below 40rem the invoice list keeps the number, amount, status and available download together. Expand More fields for the issue date and billing period. Resizing keeps the same page and invoice download target.
+- Below 40rem the invoice list keeps the number, period, amount, status and available download together. Expand More fields for the issue date. Resizing keeps the same page and invoice download target.
 - On a free plan there is no `PaymentMethod`, and the invoices' card says what changes on a paid plan instead of showing an empty table.
 - The plan-change confirm opens over the page. A payment taken, a plan changed and a cancellation undone say they are done with a toast; a failure stays where it happened (in the notice, in the dialog, or an alert above the plan), because a toast is gone before people can read it.
 
@@ -94,6 +94,9 @@ Fill the current plan, separate usage and invoices by heading, and outline each 
 | Canceled at the end of the period: until when, and Keep | `Canceling` |
 | The first period: no invoice yet | `NoInvoices` |
 | Many invoices: pagination | `ManyInvoices` |
+| Preparing a receipt | `DownloadPending` |
+| Download error on the affected invoice | `DownloadFailed` |
+| Retry the same receipt | `DownloadRetried` |
 | Only the invoices loading | `InvoicesLoading` |
 | Only the invoices failed: the rest shows | `InvoicesError` |
 | Loading: each section's title over Skeleton | `Loading` |

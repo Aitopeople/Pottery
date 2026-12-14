@@ -2251,6 +2251,7 @@
         "$description": "Cell vertical padding",
         "$extensions": {
           "pottery": {
+            "editor": { "role": "space", "allow": ["component.table-cell.padding"] },
             "i18n": {
               "ko": {
                 "description": "셀 위아래 여백"

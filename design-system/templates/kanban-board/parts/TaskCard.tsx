@@ -50,7 +50,7 @@ export function TaskCard({ task, stages, list, dragging, selected, busy, pending
       <DropdownMenuTrigger
         ref={trigger}
         disabled={busy}
-        render={<Button variant="secondary" size="sm" focusableWhenDisabled />}
+        render={<Button variant="ghost" size="sm" focusableWhenDisabled />}
         aria-label={moveLabel(task.id)}
         aria-describedby={help}
         aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"
@@ -81,7 +81,7 @@ export function TaskCard({ task, stages, list, dragging, selected, busy, pending
   );
   const details = (
     <HStack gap="sm" wrap>
-      {task.team && <span className="text-body-sm text-fg-subtle wrap-anywhere">{task.team}</span>}
+      {task.team && <span className="rounded-sm bg-surface-subtle px-xs py-3xs text-label-sm font-medium text-fg-subtle wrap-anywhere">{task.team}</span>}
       {task.due && (
         <HStack gap="2xs">
           <CalendarDays size={14} aria-hidden className="shrink-0" />
@@ -96,8 +96,8 @@ export function TaskCard({ task, stages, list, dragging, selected, busy, pending
   const heading = <Heading id={title} className="min-w-0 text-body-md font-semibold text-fg wrap-anywhere">{task.title}</Heading>;
 
   return (
-    <article aria-labelledby={title} draggable={draggable} onDragStart={onDragStart} onDragEnd={onDragEnd}
-      className={draggable ? "min-w-0 wrap-anywhere cursor-grab" : "min-w-0 wrap-anywhere"} aria-busy={!!pending}>
+    <article data-selected={selected || undefined} aria-labelledby={title} draggable={draggable} onDragStart={onDragStart} onDragEnd={onDragEnd}
+      className="min-w-0 rounded-lg wrap-anywhere [&[draggable=true]]:cursor-grab data-selected:outline-2 data-selected:outline-line-interactive" aria-busy={!!pending}>
       {movable && <span className="sr-only" id={help}>{sample({
         en: "Choose a stage or press Shift with the left or right arrow to move one stage.",
         ko: "단계를 선택하거나 Shift와 왼쪽 또는 오른쪽 방향키를 함께 눌러 한 단계 이동하세요.",

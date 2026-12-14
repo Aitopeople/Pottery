@@ -44,6 +44,7 @@ export interface TemplateMismatch {
 }
 
 export interface TemplatePick {
+  workflow?: { task: string; success: string; recovery: string; stories: string[] };
   kind: "template" | "page-shell";
   /** Template name, or `page-shell`. */
   name: string;
@@ -174,6 +175,7 @@ function templatePick(s: Scored, locale: "en" | "ko" | undefined): TemplatePick 
     ...(t.maturity ? { maturity: t.maturity } : {}),
     mismatches: s.mismatches,
     ...partsByRole(t),
+    workflow: t.workflow && { ...t.workflow[locale ?? "en"], stories: t.workflow.stories },
     context: t.context,
     sampleTerms: t.sampleTerms,
   };

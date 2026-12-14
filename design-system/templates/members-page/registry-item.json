@@ -12,9 +12,13 @@
     "page-shell",
     "tabs",
     "data-table",
+    "card",
+    "skeleton",
+    "checkbox",
     "table",
     "select",
     "input",
+    "input-group",
     "dialog",
     "alert-dialog",
     "search-panel",
@@ -47,6 +51,8 @@
     { "path": "../list-page/parts/types.ts", "target": "list-page/parts/types.ts", "type": "registry:component" },
     { "path": "../list-page/parts/ListEmpty.tsx", "target": "list-page/parts/ListEmpty.tsx", "type": "registry:component" },
     { "path": "../list-page/parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
+    { "path": "../list-page/parts/RecordTable.tsx", "target": "list-page/parts/RecordTable.tsx", "type": "registry:component" },
+    { "path": "../list-page/parts/ResponsiveRecords.tsx", "target": "list-page/parts/ResponsiveRecords.tsx", "type": "registry:component" },
     { "path": "../list-page/parts/ListToolbar.tsx", "target": "list-page/parts/ListToolbar.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "members-page.stories.tsx", "type": "registry:example" }
   ],
@@ -54,6 +60,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Invite members", "success": "Confirm pending invitations", "recovery": "Correct rejected addresses before retrying"},
+        "ko": {"task": "구성원 초대", "success": "대기 중인 초대 확인", "recovery": "거절된 주소 수정 후 재시도"},
+        "stories": ["InvitePartial", "InviteFailed", "InviteSent"]
+      },
       "question": "Who is in this workspace, and what can each of them do?",
       "surface": "app",
       "keywords": [

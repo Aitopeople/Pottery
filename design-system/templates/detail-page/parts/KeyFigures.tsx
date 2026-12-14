@@ -17,11 +17,13 @@ export interface KeyFiguresProps<T> {
 export function KeyFigures<T>({ label, items, record }: KeyFiguresProps<T>) {
   const labels = sample({ en: { missing: "No data" }, ko: { missing: "값 없음" } });
   return (
-    <StatGroup label={label}>
-      {items.map((figure) => {
-        const value = record[figure.key];
-        return <Stat key={figure.key} label={figure.label} value={typeof value === "number" && Number.isFinite(value) ? value : null} format={figure.format} hint={figure.hint} labels={labels} />;
-      })}
-    </StatGroup>
+    <div className="rounded-lg bg-surface-subtle p-md md:p-lg">
+      <StatGroup label={label}>
+        {items.map((figure) => {
+          const value = record[figure.key];
+          return <Stat key={figure.key} label={figure.label} value={typeof value === "number" && Number.isFinite(value) ? value : null} format={figure.format} hint={figure.hint} labels={labels} />;
+        })}
+      </StatGroup>
+    </div>
   );
 }

@@ -10,10 +10,14 @@ import { ComponentTokens } from "./ComponentTokens.tsx";
 import { TokenFooter, useTokenEditor, type TokenEditorProps } from "./TokenEditor.tsx";
 import { SelectionPanel } from "./Inspect.tsx";
 
-type Tab = "props" | "spec" | "tokens";
-const tokenLink = () => new URLSearchParams(location.hash.split("?")[1]).get("tab") === "tokens";
+const tabs = ["props", "style", "states", "usage", "spec", "tokens"] as const;
+type Tab = typeof tabs[number];
+const linkedTab = () => {
+  const tab = new URLSearchParams(location.hash.split("?")[1]).get("tab");
+  return tabs.find(id => id === tab) ?? "props";
+};
 const componentLink = (story: string, tab: Tab) =>
-  `#components/${encodeURIComponent(story)}${tab === "tokens" ? "?tab=tokens" : ""}`;
+  `#components/${encodeURIComponent(story)}${tab === "props" ? "" : "?tab=" + tab}`;
 
 function ArgControl({ arg, onChange }: { arg: StoryArg; onChange: (value: unknown) => void }) {
   const t = useT();
@@ -70,7 +74,11 @@ export function ComponentsScreen(props: TokenEditorProps) {
   const [args, setArgs] = useState<Record<string, unknown>>({});
   const entry = state.stories.find((s) => s.id === story);
   const item = entry ? catalogFor(state.catalog, entry.title) : undefined;
-  const [requestedTab, setTab] = useState<Tab>(() => tokenLink() && item ? "tokens" : "props");
+  const [filters, setFilters] = useState({ name: "", query: "", onlyEdits: false });
+  useEffect(() => {
+    if (!editor.changeCount) setFilters(f => f.onlyEdits ? { ...f, onlyEdits: false } : f);
+  }, [editor.changeCount]);
+  const [requestedTab, setTab] = useState<Tab>(() => item ? linkedTab() : "props");
   const tab = item ? requestedTab : "props";
   // Keep the editor mounted while borrowing just the canvas for another story.
   const [impact, setImpact] = useState<{ path: string; id: string; trigger: HTMLButtonElement }>();
@@ -92,6 +100,8 @@ export function ComponentsScreen(props: TokenEditorProps) {
   const examples = group?.stories ?? [];
   const position = examples.findIndex((s) => s.id === story);
   const installed = item ? state.components.find((c) => c.name === item.name) : undefined;
+  const files = state.references?.filter(f => item && f.components.includes(item.name)) ?? [];
+  const omitted = state.components.filter(c => c.examples === "omitted");
   const editable = info?.args.filter((a) => a.type !== "readonly") ?? [];
 
   const alternative = examples.find(s => s.name === info?.editableStory);
@@ -121,7 +131,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
     setInfo(undefined);
     reset();
   };
-  usePreviewLink(state.stories, (id) => select(id, tokenLink() ? "tokens" : "props"));
+  usePreviewLink(state.stories, (id) => select(id, linkedTab()));
   // Info for a story the user already left (a slow import finishing late) is ignored.
   const storyRef = useRef(story);
   storyRef.current = story;
@@ -151,6 +161,11 @@ export function ComponentsScreen(props: TokenEditorProps) {
           <div className="editor-body">
             {inspecting && <p className="notice confirm">{t.components.inspectHint}</p>}
             {inspectError && <p className="notice error">{inspectError}</p>}
+            {omitted.length > 0 && <details className="token-files" open={!entry}>
+              <summary>{t.components.noStory} · {omitted.length}</summary>
+              <p>{t.components.omitted}</p>
+              {omitted.map(c => <code key={c.name}>pnpm exec pottery add {c.name} --examples</code>)}
+            </details>}
             <section className="component-intro">
               {item && (
                 <p className="ed-note">
@@ -185,16 +200,10 @@ export function ComponentsScreen(props: TokenEditorProps) {
             </section>
 
             <nav className="editor-tabs inner" role="tablist" aria-label={t.components.title} onKeyDown={moveEditorTab}>
-              {(
-                [
-                  ["props", t.components.tabs.props],
-                  ["spec", t.components.tabs.spec],
-                  ["tokens", t.components.tabs.tokens],
-                ] as const
-              ).map(([id, label]) => (
+              {tabs.map(id => (
                 <button key={id} id={`component-tab-${id}`} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
                   aria-controls="component-panel" disabled={id !== "props" && !item} onClick={() => select(story, id)}>
-                  {label}{id === "tokens" && editor.changeCount > 0 && <span className="badge-dot">{editor.changeCount}</span>}
+                  {t.components.tabs[id]}{id === "tokens" && editor.changeCount > 0 && <span className="badge-dot">{editor.changeCount}</span>}
                 </button>
               ))}
             </nav>
@@ -243,12 +252,37 @@ export function ComponentsScreen(props: TokenEditorProps) {
                 )}
               </section>
             )}
+            {tab === "states" && (
+              <section className="ed-section">
+                <div className="state-list" role="group" aria-label={t.components.stories}>
+                  {examples.map(s => <button key={s.id} type="button" aria-pressed={s.id === story} onClick={() => select(s.id)}>{s.name}</button>)}
+                </div>
+                {!!info?.flowSteps && <p className="ed-note">{t.components.flowNote(info.flowSteps)}</p>}
+                <p className="ed-note">{t.components.previewOnly}</p>
+              </section>
+            )}
+            {tab === "usage" && item && (
+              <section className="ed-section usage-files">
+                <h3>{t.components.relatedFiles(files.length)}</h3>
+                {files.length === 0 && <p className="ed-note">{t.components.noFiles}</p>}
+                {files.map(f => <code key={f.file}>{f.file}</code>)}
+                {!!installed?.modified.length && <>
+                  <h3>{t.components.modified}</h3>
+                  {installed.modified.map(file => <code key={file}>{file}</code>)}
+                </>}
+                <h3>{t.components.component}</h3>
+                <code>{item.exports.join(", ")}</code>
+              </section>
+            )}
             {tab === "spec" && item?.spec && (
               <section className="ed-section">
                 <Spec text={item.spec} />
               </section>
             )}
-            {tab === "tokens" && item && <ComponentTokens key={item.name} item={item} state={state} editor={editor}
+            {(tab === "tokens" || tab === "style") && item && <ComponentTokens
+              filters={tab === "tokens" && filters.name === item.name ? filters : undefined}
+              onFilter={(query, onlyEdits) => setFilters({ name: item.name, query, onlyEdits })}
+              styleOnly={tab === "style"} key={item.name + tab} item={item} state={state} editor={editor}
               previewId={target?.id ?? story} onPreview={(path, id, trigger) => {
                 setInspecting(false);
                 setImpact(id === story ? undefined : { path, id, trigger });

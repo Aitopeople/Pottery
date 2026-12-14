@@ -25,7 +25,7 @@ export function RoleControl({ name, value, roles, editable, locked, pending, onC
   const label = roles.find((r) => r.value === value)?.label ?? value;
   if (!editable || locked) {
     return (
-      <div className="flex min-w-[10rem] flex-col gap-3xs">
+      <div className="flex min-w-[min(10rem,100%)] flex-col gap-3xs wrap-anywhere">
         <span className="text-body-sm text-fg">{label}</span>
         {locked && <span className="text-label-sm text-fg-subtle break-keep">{locked}</span>}
       </div>

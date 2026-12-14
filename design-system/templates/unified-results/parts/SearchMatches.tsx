@@ -13,7 +13,7 @@ export function SearchMatches({ records, kinds, onOpen }: {
   onOpen?: (entry: SearchRecord) => void;
 }) {
   return (
-    <ul>
+    <ul className="divide-y divide-line-subtle">
       {records.map(record => {
         const kind = kinds.find(option => option.id === record.kind);
         const icon = kind?.icon ?? "document";
@@ -27,7 +27,7 @@ export function SearchMatches({ records, kinds, onOpen }: {
               <span className="text-body-sm font-regular text-fg-subtle">{record.summary}</span>
             </span>
             <span className="sr-only">{sample({ en: "Open", ko: "열기" })}</span>
-            <ArrowUpRight size={18} className="shrink-0" aria-hidden />
+            <ArrowUpRight size={18} className="shrink-0 text-fg-subtle rtl:-scale-x-100" aria-hidden />
           </span>
         );
         return (

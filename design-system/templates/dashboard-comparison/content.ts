@@ -51,7 +51,7 @@ export const content: ComparisonContent<MeasureKey> = {
   ],
   gaps: {
     title: sample({ en: "Cost gap by category", ko: "카테고리별 비용 차이" }),
-    description: (a, b) => sample({ en: `${a} minus ${b}, widest gap first`, ko: `${a} 비용에서 ${b} 비용을 뺀 값, 차이가 큰 순서` }),
+    description: (a, b) => sample({ en: `${a} minus ${b}, widest gap first`, ko: `${a} − ${b} · 차이가 큰 순서` }),
     group: sample({ en: "Category", ko: "카테고리" }),
     placeholderRows: 6,
   },

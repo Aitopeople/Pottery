@@ -33,6 +33,16 @@ it("keeps the original interactions and loads sparse adaptations without targeti
   }
 });
 
+it("keeps the search scope available after typing", async () => {
+  const user = userEvent.setup();
+  renderStory(list, "Case");
+  const input = screen.getByRole("searchbox", { name: "Search orders" });
+  await user.type(input, "Lee");
+  const hint = screen.getByText(content.text.searchPlaceholder);
+  expect(input.getAttribute("aria-describedby")).toBe(hint.id);
+  expect(hint.id).not.toBe("");
+});
+
 it("counts the intersection of search and status before paging", () => {
   history.replaceState(null, "", "/?q=lee&status=paid&page=2");
   renderStory(list, "Case");

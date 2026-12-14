@@ -52,7 +52,7 @@ function Summary() {
 function Recent() {
   return (
     <Section aria-labelledby="page-shell-recent">
-      <Card>
+      <Card variant="flat">
         <CardHeader>
           <CardTitle headingLevel={2} id="page-shell-recent">
             {sample({ en: "Recent activity", ko: "최근 활동" })}
@@ -74,8 +74,8 @@ const newTask = () => <Button>{sample({ en: "New task", ko: "작업 추가" })}<
 /** One column: header, then the sections. */
 export const Default = {
   args: { width: "default", title: title(), description: description() },
-  argTypes: { width: { options: ["default", "wide", "full", "narrow"] } },
-  render: (args: { width: "default" | "wide" | "full" | "narrow"; title: string; description: string }) => (
+  argTypes: { width: { options: ["default", "md", "lg", "wide", "full", "narrow"] } },
+  render: (args: { width: "default" | "md" | "lg" | "wide" | "full" | "narrow"; title: string; description: string }) => (
     <PageShell {...args} actions={newTask()}>
       <Summary />
       <Recent />
@@ -130,6 +130,23 @@ export const WidthDefault = {
   ),
 };
 
+export const WidthMd = {
+  render: () => (
+    <PageShell title={title()} description={description()} width="md">
+      <Recent />
+    </PageShell>
+  ),
+};
+
+export const WidthLg = {
+  render: () => (
+    <PageShell title={title()} description={description()} width="lg">
+      <Summary />
+      <Recent />
+    </PageShell>
+  ),
+};
+
 /** `width="wide"`: no max width, gutters kept. For wide tables and boards. */
 export const WidthWide = {
   render: () => (
@@ -176,6 +193,7 @@ export const WidthNarrow = {
 
 /** A long title wraps; the actions stay beside it while there is room, then move under it. */
 export const LongTitle = {
+  tags: ["reflow"],
   render: () => (
     <PageShell
       title={sample({ en: "Updates to the onboarding guide awaiting review from the design team this week", ko: "이번 주 디자인팀의 검토를 기다리는 온보딩 가이드 수정 사항" })}
@@ -191,6 +209,7 @@ export const LongTitle = {
 
 /** Several actions wrap onto more lines under the title instead of pushing the page sideways. */
 export const ManyActions = {
+  tags: ["reflow", "density-aware"],
   render: () => (
     <PageShell
       title={title()}

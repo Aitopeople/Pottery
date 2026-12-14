@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/ui/page-shell";
@@ -55,7 +55,7 @@ export interface BillingPageProps extends BillingServices {
   /** Load the invoices again after they failed. */
   onRetryInvoices?: () => void;
   /** Downloads one invoice (a PDF from your billing provider). Without it there is no download column. */
-  onDownloadInvoice?: (invoice: Invoice) => void;
+  onDownloadInvoice?: (invoice: Invoice) => void | Promise<void>;
   /** Leads to where tax invoice details are changed (the Korean example's `TaxDetails`). */
   onEditTaxDetails?: () => void;
   /** Invoices per page. */
@@ -110,6 +110,15 @@ export function BillingPage({
   const [retry, setRetry] = useState<"idle" | "running" | "failed">("idle");
   const [resuming, setResuming] = useState(false);
   const [failure, setFailure] = useState<{ title: string; description: string } | null>(null);
+  const revision = useRef(0);
+  useLayoutEffect(() => {
+    setChoosing(false);
+    setFailure(null);
+    setRetry("idle");
+    setResuming(false);
+    setScheduled(undefined);
+    return () => { revision.current++; };
+  }, [manage, status, content.plan.id, !!changePlan, !!resumePlan, !!retryPayment]);
   const failureId = useId();
   const planHeading = useRef<HTMLHeadingElement>(null);
   const plansHeading = useRef<HTMLHeadingElement>(null);
@@ -179,36 +188,45 @@ export function BillingPage({
   }
 
   async function payAgain(invoice: Invoice) {
-    if (!retryPayment) return;
+    if (!manage || !retryPayment || retry === "running") return;
+    const request = revision.current;
     setRetry("running");
     try {
       await retryPayment(invoice.id);
+      if (request !== revision.current) return;
       setInvoices((list) => list.map((i) => (i.id === invoice.id ? { ...i, status: "paid" } : i)));
       setRetry("idle");
       toast.add({ title: paymentRecoveredToast(money(invoice.amount, code)) });
     } catch {
+      if (request !== revision.current) return;
       // Nothing was charged: the notice says so, and the invoice stays failed.
       setRetry("failed");
     }
   }
 
   async function resume() {
-    if (!resumePlan) return;
+    if (!manage || !resumePlan || resuming) return;
+    const request = revision.current;
     setFailure(null);
     setResuming(true);
     try {
       await resumePlan();
+      if (request !== revision.current) return;
       setPlan((p) => ({ ...p, cancelsAt: undefined, next: p.next ?? (p.cancelsAt && p.price > 0 ? { at: p.cancelsAt, amount: p.price } : undefined) }));
       toast.add({ title: resumedToast(plan.name) });
     } catch {
+      if (request !== revision.current) return;
       setFailure({ title: resumeFailedTitle(plan.name), description: tryAgain() });
     } finally {
-      setResuming(false);
+      if (request === revision.current) setResuming(false);
     }
   }
 
   const change = async (option: PlanOption) => {
-    await changePlan!(option.id);
+    if (!manage || !changePlan) return;
+    const request = revision.current;
+    await changePlan(option.id);
+    if (request !== revision.current) return;
     const when = direction(plan, option) === "up" ? plans!.upgrade : plans!.downgrade;
     if (when === "next-period" && periodEnd) {
       setScheduled({ name: option.name, at: periodEnd });
@@ -239,7 +257,7 @@ export function BillingPage({
       };
 
   return (
-    <PageShell title={content.text.title} description={content.text.description}>
+    <PageShell width="lg" title={content.text.title} description={content.text.description}>
       {!manage && (
         <Alert tone="info">
           <AlertDescription className="break-keep">
@@ -282,9 +300,13 @@ export function BillingPage({
             <PlanOptions ref={plansHeading} plans={plans} current={plan} currency={currency} periodEnd={periodEnd} change={change} onClose={() => setChoosing(false)} />
           )}
           <UsageMeters measures={usage} />
-          {!free && paymentMethod && <PaymentMethod method={paymentMethod} onUpdate={manage ? onUpdatePaymentMethod : undefined} />}
-          {/* The Korean example's part: its values come from sample({ en: [], ko: [...] }), so English has none. */}
-          {!free && content.taxDetails[0] && <TaxDetails details={content.taxDetails[0]} onEdit={manage ? onEditTaxDetails : undefined} />}
+          {(!free && (paymentMethod || content.taxDetails.length > 0)) && (
+            <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,23rem),1fr))] gap-lg border-y border-line-subtle py-lg">
+              {paymentMethod && <PaymentMethod method={paymentMethod} onUpdate={manage ? onUpdatePaymentMethod : undefined} />}
+              {/* The Korean example's part: its values come from sample({ en: [], ko: [...] }), so English has none. */}
+              {content.taxDetails[0] && <TaxDetails details={content.taxDetails[0]} onEdit={manage ? onEditTaxDetails : undefined} />}
+            </div>
+          )}
           <InvoiceTable
             invoices={invoices}
             currency={code}

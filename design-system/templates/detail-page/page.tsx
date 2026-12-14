@@ -84,7 +84,7 @@ function RecordPage({
   if (status === "not-found" || status === "forbidden") {
     const copy = status === "not-found" ? text.notFound : text.forbidden;
     return (
-      <PageShell title={copy.title} description={copy.description}>
+      <PageShell width="lg" title={copy.title} description={copy.description}>
         <StatusActions actions={[text.back]} />
       </PageShell>
     );
@@ -93,7 +93,7 @@ function RecordPage({
   if (status === "loading" || status === "error") {
     return (
       // While loading, a blank line (a no-break space, which does not collapse) holds the state line's place.
-      <PageShell title={text.heading} description={status === "loading" ? " " : undefined}>
+      <PageShell width="lg" title={text.heading} description={status === "loading" ? " " : undefined}>
         {status === "loading" ? (
           <DetailLoading
             status={sample({ en: `Loading ${one}`, ko: `${josa(noun, "을/를")} 불러오고 있어요` })}
@@ -125,7 +125,7 @@ function RecordPage({
   };
 
   return (
-    <PageShell
+    <PageShell width="lg"
       title={content.title(record)}
       description={
         <RecordSummary
@@ -147,9 +147,11 @@ function RecordPage({
       )}
       {current.notice && <StatusNotice title={current.notice.title} description={current.notice.description} tone={current.tone} />}
       {content.figures && <KeyFigures label={content.figures.label} items={content.figures.items} record={record} />}
-      {content.sections.map((section) => (
+      <div className="grid min-w-0 gap-lg divide-y divide-line-subtle [&>*:not(:first-child)]:pt-lg">
+        {content.sections.map((section) => (
         <FieldSection key={section.id} title={section.title} fields={section.fields} record={record} statuses={statuses} onReveal={onReveal} />
       ))}
+      </div>
       {content.activity && (
         <ActivityTimeline
           title={content.activity.title}

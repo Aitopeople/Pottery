@@ -67,6 +67,8 @@ function useFigures(source: ComparisonSource, filters: ComparisonFilterValues, a
  */
 export function DashboardComparisonPage({ source, content = exampleContent, initialFilters }: DashboardComparisonPageProps) {
   const { periods, measures, totals, gaps, empty } = content;
+  const [metric, setMetric] = React.useState<MeasureKey>(measures[0].key);
+  const measure = measures.find(m => m.key === metric) ?? measures[0];
   const sides = content.sides.options;
   const [filters, setFilters] = React.useState<ComparisonFilterValues>(initialFilters ?? { period: periods[0].value, a: sides[0].value, b: sides[1].value });
   const [attempt, setAttempt] = React.useState(0);
@@ -106,8 +108,8 @@ export function DashboardComparisonPage({ source, content = exampleContent, init
           {totals && (
             <ComparisonKpis totals={totals} a={a} b={b} names={names} label={sample({ en: `Totals, ${names.a} and ${names.b}`, ko: `${josa(names.a, "과/와")} ${names.b} 합계` })} />
           )}
-          <ComparisonChart measures={measures} groups={groups} names={names} />
-          {gaps && <DifferenceTable text={gaps} measure={measures[0]} groups={groups} names={names} />}
+          <ComparisonChart metric={measure.key} onMetricChange={setMetric} measures={measures} groups={groups} names={names} />
+          {gaps && <DifferenceTable text={measure === measures[0] ? gaps : { ...gaps, title: measure.title }} measure={measure} groups={groups} names={names} />}
         </>
       );
     }
@@ -117,18 +119,20 @@ export function DashboardComparisonPage({ source, content = exampleContent, init
     <PageShell
       title={content.title}
       description={sample({ en: `${names.a} vs ${names.b} · ${period.description}`, ko: `${josa(names.a, "과/와")} ${names.b} · ${period.description}` })}
-      filters={
-        <ComparisonFilters
-          value={filters}
-          onChange={setFilters}
-          periods={periods}
-          sides={sides}
-          labels={{
-            period: sample({ en: "Period", ko: "기간" }),
-            a: content.sides.labelA,
-            b: content.sides.labelB,
-          }}
-        />
+      actions={
+        <div className="grid w-[32rem] max-w-full grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-xs">
+          <ComparisonFilters
+            value={filters}
+            onChange={setFilters}
+            periods={periods}
+            sides={sides}
+            labels={{
+              period: sample({ en: "Period", ko: "기간" }),
+              a: content.sides.labelA,
+              b: content.sides.labelB,
+            }}
+          />
+        </div>
       }
     >
       {body}

@@ -47,6 +47,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Create a record", "success": "Save valid fields", "recovery": "Correct rejected fields without losing input"},
+        "ko": {"task": "항목 등록", "success": "유효한 값으로 저장", "recovery": "입력을 보존하고 거절된 필드 수정"},
+        "stories": ["ServerFieldError", "SaveFailed", "Saved"]
+      },
       "question": "What do I enter to create or change a record?",
       "keywords": ["form", "create", "new", "edit", "add", "register", "record", "entry", "input", "submit", "survey", "폼", "등록", "생성", "수정", "편집", "입력", "작성", "발급", "발행", "제출", "신청서", "설문", "상품 등록"],
       "notFor": [

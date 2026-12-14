@@ -42,6 +42,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Inspect a reporting period", "success": "Read the selected period’s totals", "recovery": "Retry after a failed refresh"},
+        "ko": {"task": "기간별 요약 확인", "success": "선택한 기간의 합계 확인", "recovery": "새로고침 실패 후 재시도"},
+        "stories": ["PeriodChanged", "LoadFailed", "RetryAfterFailure"]
+      },
       "question": "How are we doing right now?",
       "keywords": ["dashboard", "overview", "kpi", "metrics", "summary", "status", "trend", "대시보드", "현황", "지표", "요약", "추세"],
       "notFor": [

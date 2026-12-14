@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { sample } from "@/lib/sample";
 import { content } from "./content";
 import { CalendarPage, type ScheduleEntry } from "./page";
@@ -79,3 +79,21 @@ export const Conflict = {
 export const Saving = { args: { ...args, onSave: () => new Promise<void>(() => {}) }, flow: () => [...editing(), update, save] };
 export const SaveFailed = { args: { ...args, onSave: () => Promise.reject(new Error("Offline")) }, flow: () => [...editing(), update, save] };
 export const Saved = { args, flow: () => [...editing(), update, save, { waitFor: { role: "button", name: update.fill.value } }] };
+
+export const SaveRetried = {
+  tags: ["reflow"],
+  render: function RetrySave() {
+    const first = useRef(true);
+    const [entries, setEntries] = useState<ScheduleEntry[]>(fixture.entries);
+    return <CalendarPage content={{ ...fixture, entries }} onSave={async next => {
+      if (first.current) {
+        first.current = false;
+        throw new Error("Offline");
+      }
+      setEntries(rows => rows.some(row => row.id === next.id)
+        ? rows.map(row => row.id === next.id ? next : row) : [...rows, next]);
+    }} />;
+  },
+  flow: () => [...editing(), update, save, { waitFor: { role: "alert", name: "" } }, save,
+    { waitFor: { role: "button", name: update.fill.value } }],
+};

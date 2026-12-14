@@ -35,6 +35,7 @@ import {
 } from "@ptry/core";
 import { runAdd, runInit } from "./init.js";
 import { formatFind, formatInfo, formatJson } from "./lookup.js";
+import { describeItem, itemInfo } from "./itemInfo.js";
 import { formatBuild } from "./plan.js";
 import { formatVerify, playwrightCommands } from "./verify.js";
 import { runSkills, skillSource } from "./skills.js";
@@ -90,8 +91,11 @@ cli
   .option("--system <path>", m.add.system)
   .option("--overwrite", m.add.overwrite)
   .option("--dry-run", m.add.dryRun)
+  .option("--json", m.add.json)
+  .option("--minimal", m.add.minimal)
+  .option("--examples", m.add.examples)
   .option("--as <name>", m.add.as)
-  .action(async (names: string[], opts: { system?: string; overwrite?: boolean; as?: string; dryRun?: boolean }) => {
+  .action(async (names: string[], opts: Parameters<typeof runAdd>[2]) => {
     await runAdd(process.cwd(), names, opts);
   });
 
@@ -213,15 +217,20 @@ async function lookupContext(): Promise<PotteryContext> {
 }
 
 cli
-  .command("info", m.info.description)
+  .command("info [name]", m.info.description)
   .option("--json", m.info.json)
   .option("--values", m.info.values)
   .option("--brief", m.info.brief)
-  .action(async (opts: { json?: boolean; values?: boolean; brief?: boolean }) => {
+  .action(async (name: string | undefined, opts: { json?: boolean; values?: boolean; brief?: boolean }) => {
     const context = await lookupContext();
+    if (name !== undefined) {
+      const info = itemInfo(context, String(name), opts);
+      console.log(opts.json ? (opts.brief ? JSON.stringify(info) : formatJson(info)) : describeItem(info));
+      return;
+    }
     const commands = cli.commands.map((c) => ({ name: c.rawName, description: c.description }));
     const info = await collectInfo(context, { version, commands, values: opts.values, brief: opts.brief, skills: skillSource(version) });
-    console.log(opts.json ? formatJson(info) : formatInfo(info));
+    console.log(opts.json ? (opts.brief ? JSON.stringify(info) : formatJson(info)) : formatInfo(info));
   });
 
 cli

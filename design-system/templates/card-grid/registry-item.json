@@ -17,6 +17,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Choose a record by cover", "success": "Open its details", "recovery": "Clear filters or retry loading"},
+        "ko": {"task": "표지로 항목 찾기", "success": "선택한 항목의 상세 열기", "recovery": "필터 해제 또는 다시 불러오기"},
+        "stories": ["Detail", "NoResults", "Recovered"]
+      },
       "surface": "app",
       "question": "Which project do I recognize by its cover and want to open or save?",
       "keywords": ["card grid", "gallery", "portfolio", "project gallery", "thumbnails", "picture", "photo", "사진으로", "카드 그리드", "갤러리", "포트폴리오", "프로젝트 갤러리", "썸네일"],

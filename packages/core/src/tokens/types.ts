@@ -1,4 +1,5 @@
 import type { ContentTranslations } from "../i18n/index.js";
+import type { EditorOptions, TokenEditorRule } from "./editor.js";
 
 /** Seed values that drive the whole scale. Stored in tokens/seeds.json. */
 export type SeedsPatch = { [K in keyof Seeds]?: Seeds[K] extends object ? Partial<Seeds[K]> : Seeds[K] };
@@ -30,6 +31,7 @@ export interface TokenDefinition {
   $deprecated?: boolean | string;
   $extensions?: {
     pottery?: {
+      editor?: EditorOptions;
       extendable?: boolean;
       replacement?: string;
       removeIn?: string;
@@ -57,6 +59,7 @@ export interface DefinitionGroup {
 export type Overrides = Record<string, ModeValue>;
 
 export interface ResolvedToken {
+  editor?: TokenEditorRule;
   /** Dotted path, e.g. "spacing.md". */
   path: string;
   type: string;

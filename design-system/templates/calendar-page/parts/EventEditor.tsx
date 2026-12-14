@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { ko } from "react-day-picker/locale";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,11 @@ export function EventEditor({ original, day, zone, entries, changed, onCancel, o
   const [pending, setPending] = useState(false);
   const id = useRef(original?.id);
   const form = useRef<HTMLFormElement>(null);
+  const save = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    // Enter in the title can leave focus on the document while the field is disabled.
+    if (issue?.field === "save" && document.activeElement === document.body) save.current?.focus();
+  }, [issue]);
   const booking = kind === "booking";
   const titleLabel = sample({ en: "Event title", ko: "일정 제목" });
 
@@ -145,7 +150,7 @@ export function EventEditor({ original, day, zone, entries, changed, onCancel, o
         )}
         <HStack wrap gap="xs" justify="end">
           <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>{sample({ en: "Cancel", ko: "취소" })}</Button>
-          <Button type="submit" disabled={changed} loading={pending}>
+          <Button ref={save} type="submit" disabled={changed} loading={pending}>
             {pending ? sample({ en: "Saving…", ko: "저장 중…" }) : sample({ en: "Save", ko: "저장" })}
           </Button>
         </HStack>

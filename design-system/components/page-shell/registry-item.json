@@ -47,6 +47,8 @@
       "layout.gutter-narrow",
       "container.2xl",
       "container.sm",
+      "container.md",
+      "container.lg",
       "color.fg.default",
       "color.fg.subtle",
       "font-weight.semibold",

@@ -67,6 +67,7 @@ async function searchGoogle(query: string): Promise<AddressResult[]> {
 - `no-results` — 맞는 주소가 없다. 대신 해 볼 일을 `color.danger.fg`로 → `NoResults`
 - `empty-query` — 빈 상자로 검색을 눌렀다. 무엇을 입력할지 말하고 `onSearch`는 부르지 않는다 → `EmptyQuery`
 - `search-failed` — `onSearch`가 실패했다. 그렇다고 말하고 다시 시도 버튼을 준다 → `SearchFailed`
+- `SearchRetried`는 검색어를 유지한 채 검색창으로 초점을 돌린다. 아래 방향키로 첫 결과에 접근한다. 검색 중에는 같은 검색어를 중복 제출할 수 없다.
 - `picked` — 결과를 골랐다. 주소가 채워지고 포커스가 상세 주소 상자로 간다 → `Picked`
 - `changing` — 주소 변경을 누르면 검색으로 돌아가고, 지금 주소 유지 버튼이 있다 → `Changing`
 - `disabled` — `disabled`: fieldset 안의 모든 컨트롤이 비활성화된다 → `Disabled`

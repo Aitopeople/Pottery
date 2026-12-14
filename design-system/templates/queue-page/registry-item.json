@@ -58,6 +58,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Process selected requests", "success": "Move the selection to the next stage", "recovery": "Retry only failed records"},
+        "ko": {"task": "선택한 요청 일괄 처리", "success": "선택 항목을 다음 단계로 이동", "recovery": "실패한 항목만 재시도"},
+        "stories": ["BulkMoved", "BulkPartialFailure", "BulkRequestFailed", "TwoPageRetry"]
+      },
       "question": "Which requests are waiting, and how do I move them on?",
       "keywords": [
         "queue",

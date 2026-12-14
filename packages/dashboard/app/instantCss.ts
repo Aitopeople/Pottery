@@ -15,8 +15,12 @@ export function colorEditsCss(edits: Edits, tokens: ResolvedToken[]): string {
     if (value === null || value === undefined) continue;
     const token = tokens.find((t) => t.path === path);
     if (!token || token.type !== "color" || token.namespace === "component" || !token.cssVar) continue;
-    const light = typeof value === "string" ? value : value.light;
-    const dark = typeof value === "string" ? value : value.dark;
+    const channel = (mode: "light" | "dark") => {
+      if (typeof value === "string") return value;
+      return /^\{[^}]+\}$/.test(value[mode]) ? token[mode] : value[mode];
+    };
+    const light = channel("light");
+    const dark = channel("dark");
     if (!isColor(light) || !isColor(dark)) continue;
     rules.push(`${token.cssVar}: ${light === dark ? light : `light-dark(${light}, ${dark})`} !important;`);
   }

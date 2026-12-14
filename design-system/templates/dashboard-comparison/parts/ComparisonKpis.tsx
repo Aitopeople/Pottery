@@ -21,22 +21,24 @@ export interface ComparisonKpisProps<S extends string> {
 export function ComparisonKpis<S extends string>({ totals, a, b, names, label }: ComparisonKpisProps<S>) {
   const labels = { noChange: sample({ en: "Same", ko: "같음" }), vsPrevious: sample({ en: `vs ${names.b}`, ko: `${names.b} 대비` }) };
   return (
-    <StatGroup label={label}>
-      {totals.map((total, i) => {
-        const valueB = total.value(b);
-        return (
-          <Stat
-            key={i}
-            label={total.label(names.a)}
-            format={total.format}
-            value={total.value(a)}
-            previous={valueB}
-            goodWhen="neutral"
-            hint={valueB == null ? undefined : `${names.b}: ${formatStatValue(valueB, total.format)}`}
-            labels={labels}
-          />
-        );
-      })}
-    </StatGroup>
+    <div className="rounded-lg bg-surface-subtle p-md md:p-lg">
+      <StatGroup label={label}>
+        {totals.map((total, i) => {
+          const valueB = total.value(b);
+          return (
+            <Stat
+              key={i}
+              label={total.label(names.a)}
+              format={total.format}
+              value={total.value(a)}
+              previous={valueB}
+              goodWhen="neutral"
+              hint={valueB == null ? undefined : `${names.b}: ${formatStatValue(valueB, total.format)}`}
+              labels={labels}
+            />
+          );
+        })}
+      </StatGroup>
+    </div>
   );
 }

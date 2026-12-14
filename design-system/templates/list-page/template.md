@@ -1,5 +1,7 @@
 # List page
 
+On narrow layouts, expand the current sort to change columns. Clear filter keeps the search term. When comparison columns overflow, scroll within the table.
+
 Which records are there, and what can I do with them?
 
 ## Use when
@@ -24,7 +26,7 @@ Which records are there, and what can I do with them?
 
 Use quiet row rules in tables. Distinguish separate records with fills in the narrow layout.
 
-`PageShell` with the default width. Not to be changed on a page.
+Use the default `PageShell` width for the standalone list. Use `width="wide"` for the split list and detail view.
 
 - Header: the title (what the records are), a description with how many records match, and the one primary action (create a record) at the header's end.
 - Filters row: `ListToolbar`, search and one filter. It is not shown on first use, when there is nothing to search.
@@ -38,7 +40,7 @@ Use quiet row rules in tables. Distinguish separate records with fills in the na
 | --- | --- | --- | --- |
 | `ListToolbar` | Required | A search box and one filter, in the filters row | A list people cannot narrow is a scroll; search and filter change the whole list, so they belong to the page, not the table |
 | `RecordTable` | Required | The records, one per row, in DataTable's server mode: sortable headers, skeleton rows while loading, sideways scroll on its own | Rows line fields up in columns, so people compare them down the page; the rows arrive sorted and paged, so the table works the same on a thousand records as on twenty |
-| `ResponsiveRecords` | Optional | Table or cards based on container width | One query and one selection serve both layouts |
+| `ResponsiveRecords` | Optional | Table, lookup rows or full cards based on container width and task | One query and one selection serve both layouts |
 | `MemberExample` | Example | Members by grade and purchase totals | Only registered members with masked names enter the list |
 | `ListDetail` | Optional | A detail pane beside or in place of the list | People can open successive records and return to the last one |
 | `DetailExample` | Example | Invoices and purchase history | Compare amounts before opening the source record |
@@ -65,7 +67,7 @@ Use quiet row rules in tables. Distinguish separate records with fills in the na
 
 ## Composition
 
-- The sample order page uses `responsive="lookup"`. Below 40rem each card keeps the order number, status, amount and actions together. Set `secondaryOnCard` on dates and customer fields to place them under More fields. The first column stays visible beside its checkbox. Resizing preserves sorting, masking, selection and focus.
+- The sample order page uses `responsive="lookup"`. Below 40rem a single divider separates adjacent rows. Each row keeps the order number, status, amount and actions together. Set `secondaryOnCard` on dates and customer fields to place them under More fields. The first column stays visible beside its checkbox. Resizing preserves sorting, masking, selection and focus.
 - Use `responsive={false}` for side-by-side comparisons. Passing custom `content` also keeps the table unless you specify a mode. Lookup and table modes retain individual selections across pages. Use `<ListPage responsive />` for full cards with page-scoped selection. Search, filter, page and sort changes clear that selection.
 - Compute group totals across all matches. Show page subtotals after sorting and paging. Include collapsed rows. Never send restricted amounts to the client.
 - Check authorization and revision on the server. Keep the draft on failure, compare with the latest record on conflict and make retries idempotent.
@@ -98,6 +100,7 @@ Use quiet row rules in tables. Distinguish separate records with fills in the na
 | Invoices filtered by payment and due date | `InvoiceList` |
 | Grouped totals | `GroupedInvoices` |
 | Minutes per project | `WorkLog` |
+| Search tasks and assignees and filter by status | `Tasks` |
 | Invalid minutes | `InvalidTime` |
 | Pending save | `SavingTime` |
 | Failed save | `SaveFailed` |
@@ -108,6 +111,9 @@ Use quiet row rules in tables. Distinguish separate records with fills in the na
 | Customer purchases (flow) | `PurchaseHistory` |
 | Default: a first page of 23 orders, pagination below | `Default` |
 | Compare aligned columns at any width | `ComparisonTable` |
+| All fields per card on narrow screens | `FullCards` |
+| Open an order by ID | `OrderDetail` |
+| Return to the same order in the list | `ReturnToOrder` |
 | Empty, first use: no records yet, no toolbar, the first action | `EmptyFirstUse` |
 | Empty, no results: the search repeated outside the table, Clear search | `NoResults` |
 | Loading: real headers over a page of skeleton rows, announced once | `Loading` |

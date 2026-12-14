@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import type { CatalogItem, DashboardState, ResolvedToken } from "../api.ts";
 import { impactStories, relatedFiles, tokenUsage, matchesToken, tokenGroups } from "../catalog.ts";
 import { Hint } from "../controls.tsx";
 import { ChevronIcon, ResetIcon, SearchIcon } from "../icons.tsx";
 import { useT } from "../i18n.tsx";
 import { AdvancedRow, ComponentReference } from "./Theme.tsx";
+import { TokenOrigin } from "./TokenOrigin.tsx";
 import type { useTokenEditor } from "./TokenEditor.tsx";
 
 type Editor = ReturnType<typeof useTokenEditor>;
@@ -17,19 +18,18 @@ function SizeSample({ token }: { token: ResolvedToken }) {
   return <span className="token-size" aria-hidden="true"><span style={{ width: token.light }} /></span>;
 }
 
-export function ComponentTokens({ state, item, editor, previewId, onPreview }: {
+export function ComponentTokens({ state, item, editor, previewId, onPreview, filters, onFilter, styleOnly }: {
+  styleOnly: boolean;
+  filters?: { query: string; onlyEdits: boolean };
+  onFilter: (query: string, onlyEdits: boolean) => void;
   state: DashboardState; item: CatalogItem; editor: Editor; previewId: string;
   onPreview: (path: string, id: string, trigger: HTMLButtonElement) => void;
 }) {
   const { components: m, theme } = useT();
   const { tokens, edits, setEdit } = editor;
   const source = state.tokens.semantic;
-  const [query, setQuery] = useState("");
-  const [onlyEdits, setOnlyEdits] = useState(false);
+  const { query = "", onlyEdits = false } = filters ?? {};
   const search = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!editor.changeCount) setOnlyEdits(false);
-  }, [editor.changeCount]);
   const filtering = !!query.trim() || onlyEdits;
   const users = useMemo(() => tokenUsage(state.catalog, tokens), [state.catalog, tokens]);
   const stories = useMemo(() => impactStories(state.catalog, state.stories), [state.catalog, state.stories]);
@@ -38,8 +38,18 @@ export function ComponentTokens({ state, item, editor, previewId, onPreview }: {
     // row even if another edit disconnects it from the component.
     const indirect = source.filter(t => t.namespace !== "component" &&
       (users(t.path).indirect.includes(item) || Object.hasOwn(edits, t.path)));
-    return tokenGroups([...item.tokens, ...indirect.map(t => t.path)], source);
-  }, [item, source, users, edits]);
+    const result = tokenGroups([...item.tokens, ...indirect.map(t => t.path)], source);
+    if (styleOnly) {
+      // Lead with local geometry and the surface roles this component actually declares.
+      for (const [key, values] of result.groups) {
+        const direct = values.filter(t => users(t.path).direct.includes(item) &&
+          ["color", "shadow", "radius", "spacing", "text", "font-weight"].includes(key));
+        if (direct.length) result.groups.set(key, direct);
+        else result.groups.delete(key);
+      }
+    }
+    return result;
+  }, [item, source, users, edits, styleOnly]);
   const byPath = useMemo(() => new Map(tokens.map((t) => [t.path, t])), [tokens]);
   const visible = (token: ResolvedToken) =>
     (!onlyEdits || edits[token.path] !== undefined) && matchesToken(token, byPath.get(token.path) ?? token, query);
@@ -84,7 +94,7 @@ export function ComponentTokens({ state, item, editor, previewId, onPreview }: {
           {edit !== undefined && (
             <button type="button" className="icon-button" aria-label={m.tokenReset(path)} title={m.tokenReset(path)} onClick={(event) => {
               if (filtering) search.current?.focus();
-              else event.currentTarget.closest(".component-token")?.querySelector<HTMLElement>("input, .select-trigger, .swatch-button")?.focus();
+              else event.currentTarget.closest(".component-token")?.querySelector<HTMLElement>("input:enabled, .select-trigger:enabled, .swatch-button:enabled")?.focus();
               onEdit(undefined);
             }}>
               <ResetIcon />
@@ -92,6 +102,7 @@ export function ComponentTokens({ state, item, editor, previewId, onPreview }: {
           )}
         </div>
         {slot && !sameUsers && <p className="token-users">{usage}</p>}
+        {token.type !== "shadow" && token.type !== "fontFamily" && <TokenOrigin {...{ token, current, edit, onEdit }} />}
         {edit !== undefined && all.length > 0 && (
           <details className="token-files impact-list">
             <summary>{m.impact(all.length)}</summary>
@@ -123,21 +134,36 @@ export function ComponentTokens({ state, item, editor, previewId, onPreview }: {
 
   return (
     <fieldset className="component-tokens" disabled={editor.busy}>
-      {(slots.length > 0 || groups.size > 0) && (
+      {styleOnly && <section className="ed-section">
+        <h3>{theme.sections.density}</h3>
+        <div className="state-list" role="group" aria-label={theme.sections.density}>
+          {(["regular", "compact"] as const).map(density => (
+            <button type="button" key={density} aria-pressed={(editor.patch.density ?? state.seeds.density) === density}
+              onClick={() => editor.setPatch(prev => {
+                const next = { ...prev };
+                if (density === state.seeds.density) delete next.density;
+                else next.density = density;
+                return next;
+              })}>{density === "compact" ? "Compact" : "Regular"}</button>
+          ))}
+        </div>
+        <p className="ed-note">{m.densityNote}</p>
+      </section>}
+      {!styleOnly && (slots.length > 0 || groups.size > 0) && (
         <div className="token-filters">
           <label className="token-search">
             <SearchIcon />
             <input ref={search} type="search" aria-label={m.searchTokens} placeholder={m.searchTokens} value={query}
-              onChange={(event) => setQuery(event.target.value)} />
+              onChange={(event) => onFilter(event.target.value, onlyEdits)} />
           </label>
           <button type="button" aria-pressed={onlyEdits} disabled={!onlyEdits && !editor.changeCount}
-            onClick={() => setOnlyEdits(!onlyEdits)}>{m.changedOnly}</button>
+            onClick={() => onFilter(query, !onlyEdits)}>{m.changedOnly}</button>
         </div>
       )}
       <div className="token-count" role="status">{filtering ? (count ? m.matchCount(count) : m.noMatches) : ""}</div>
       {filtering && !count && (
         <p className="ed-note">{m.noMatches} <button className="link" type="button"
-          onClick={() => { setQuery(""); setOnlyEdits(false); search.current?.focus(); }}>{m.clearFilters}</button></p>
+          onClick={() => { onFilter("", false); search.current?.focus(); }}>{m.clearFilters}</button></p>
       )}
       {visibleSlots.length > 0 && (
         <section className="ed-section">

@@ -38,6 +38,8 @@
     "tokens": [
       "color.line.strong",
       "spacing.control-md",
+      "spacing.touch",
+      "text.entry",
       "color.surface.default",
       "color.fg.default",
       "color.fg.subtle",

@@ -85,17 +85,17 @@ export function Stat({ label, value, format = "number", currency, previous, good
   const change = statChange(value, previous, { format, currency, goodWhen });
   return (
     <div data-slot="stat" data-direction={change?.direction} data-tone={change?.tone} className={cn("flex min-w-0 flex-col gap-(--stat-gap)", className)} {...props}>
-      <span data-slot="stat-label" className="text-label-sm text-fg-subtle">
+      <span data-slot="stat-label" className="text-label-sm font-medium wrap-anywhere text-fg-subtle">
         {label}
       </span>
-      <span data-slot="stat-value" className="text-numeric font-semibold wrap-anywhere break-keep text-fg tabular-nums">
+      <span data-slot="stat-value" className="text-numeric font-semibold tracking-tight wrap-anywhere break-keep text-fg tabular-nums">
         {value == null ? (
           <>
             <span aria-hidden>—</span>
             <span className="sr-only">{l.missing}</span>
           </>
         ) : (
-          formatStatValue(value, format, { currency })
+          formatStatValue(value, format, { currency }).replace(/^([−+\-])/u, "$1\u2060")
         )}
       </span>
       {change != null && (
@@ -111,7 +111,7 @@ export function Stat({ label, value, format = "number", currency, previous, good
         </span>
       )}
       {hint != null && (
-        <span data-slot="stat-hint" className="text-label-sm text-fg-subtle">
+        <span data-slot="stat-hint" className="text-label-sm wrap-anywhere text-fg-subtle">
           {hint}
         </span>
       )}

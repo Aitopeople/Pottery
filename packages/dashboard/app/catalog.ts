@@ -49,8 +49,8 @@ export function matchesToken(source: ResolvedToken, current: ResolvedToken, quer
   const q = query.trim().toLowerCase();
   if (!q) return true;
   const fields = [source.path, source.description, source.cssVar, source.light, source.dark, source.ref,
-    current.light, current.dark, current.ref];
-  return fields.some((value) => typeof value === "string" && value.toLowerCase().includes(q));
+    current.light, current.dark, current.ref, source.editor?.original, current.editor?.original];
+  return fields.flatMap(v => v && typeof v === "object" ? [v.light, v.dark] : [v]).some((value) => typeof value === "string" && value.toLowerCase().includes(q));
 }
 
 /** Match saved definitions in registration order and append any indirect references. */

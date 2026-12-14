@@ -43,6 +43,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Change record status", "success": "Confirm the updated status", "recovery": "Review the failure before retrying"},
+        "ko": {"task": "상태 변경", "success": "변경된 상태 확인", "recovery": "실패 원인을 확인하고 재시도"},
+        "stories": ["ConfirmTransition", "TransitionFailed", "TransitionDone"]
+      },
       "question": "What state is this record in, and what happens next?",
       "keywords": ["detail", "details", "record", "show", "view", "profile", "status", "history", "activity", "timeline", "상세", "상세 페이지", "상세 정보", "레코드", "상태", "상태 변경", "이력", "활동 기록"],
       "notFor": [

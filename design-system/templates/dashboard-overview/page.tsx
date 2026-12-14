@@ -76,14 +76,16 @@ export function DashboardOverviewPage({ source, content = exampleContent, initia
     <PageShell
       title={content.title}
       description={period.description}
-      filters={
-        <OverviewFilters
-          value={filters}
-          onChange={setFilters}
-          periods={periods}
-          segments={segment?.options}
-          labels={{ period: sample({ en: "Period", ko: "기간" }), segment: segment?.label }}
-        />
+      actions={
+        <div className={segment ? "grid w-[21rem] max-w-full grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-xs" : "min-w-0 max-w-full"}>
+          <OverviewFilters
+            value={filters}
+            onChange={setFilters}
+            periods={periods}
+            segments={segment?.options}
+            labels={{ period: sample({ en: "Period", ko: "기간" }), segment: segment?.label }}
+          />
+        </div>
       }
     >
       {figures.status === "loading" && <DashboardSkeleton kpis={kpis.length} rows={breakdown?.placeholderRows ?? 0} />}

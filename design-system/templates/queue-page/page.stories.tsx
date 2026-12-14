@@ -29,7 +29,19 @@ const tryAgain = { waitFor: { role: "button", name: sample({ en: "Try again", ko
 const exactly = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
 
 /** The stage where work waits, oldest first: the search panel, a tab per stage with its count, one page of rows. */
-export const Default = { tags: ["reflow"] };
+export const Default = {
+  tags: ["reflow", "density-aware"],
+  keyboardFlow: () => {
+    const first = select(front[0]).click;
+    return [
+      ...Array.from({ length: 4 }, () => ({ press: "Tab" })),
+      { expectFocus: { role: "button", name: sample({ en: "Date and IDs", ko: "기간·번호" }) } },
+      ...Array.from({ length: 7 }, () => ({ press: "Tab" })),
+      { expectFocus: first }, { press: "Space" }, { expectFocus: first },
+      { press: "Space" }, { expectFocus: first },
+    ];
+  },
+};
 
 /** No requests at all yet: what will arrive here. No search or tabs: there is nothing to narrow. */
 export const EmptyFirstUse = { args: { content: { ...content, rows: [] } } };
@@ -88,6 +100,26 @@ export const BulkMoved = {
 export const BulkPartialFailure = {
   flow: () => [select(passing[0]), select(passing[1]), select(failing), { click: { role: "button", name: forward.label(3) } }, tryAgain],
 };
+
+// A partial response confirms only the first request. Retry sends just the remaining ID.
+export const TwoPageRetry = front.length >= 2 && forward ? {
+  tags: ["reflow", "density-aware"],
+  args: {
+    pageSize: 1,
+    onMove: async (ids: string[]) => ({
+      moved: ids.slice(0, 1),
+      failed: ids.slice(1).map(id => ({ id, reason: sample({ en: "Temporarily unavailable", ko: "일시적으로 처리할 수 없어요" }) })),
+    }),
+  },
+  flow: () => [
+    select(front[0]),
+    { click: { role: "button", name: sample({ en: undefined, ko: "다음 페이지" }) ?? "Next page" } },
+    select(front[1]),
+    { click: { role: "button", name: forward.label(2) } }, tryAgain,
+    { click: tryAgain.waitFor },
+    { waitFor: { role: "button", name: sample({ en: "Dismiss", ko: "닫기" }) } },
+  ],
+} : {};
 
 /** The move itself failed (the connection dropped): nothing changed, the rows stay selected, Try again. */
 export const BulkRequestFailed = {

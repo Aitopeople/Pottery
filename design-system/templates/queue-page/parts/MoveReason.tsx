@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,6 +26,7 @@ export interface MoveReasonProps {
  */
 export function MoveReason({ open, onOpenChange, title, label, placeholder, confirm, tone, onConfirm }: MoveReasonProps) {
   const fieldId = useId();
+  const input = useRef<HTMLTextAreaElement>(null);
   const errorId = useId();
   const [reason, setReason] = useState("");
   const [missing, setMissing] = useState(false);
@@ -40,6 +41,7 @@ export function MoveReason({ open, onOpenChange, title, label, placeholder, conf
     event.preventDefault();
     if (!reason.trim()) {
       setMissing(true);
+      input.current?.focus();
       return;
     }
     onConfirm(reason.trim());
@@ -56,6 +58,8 @@ export function MoveReason({ open, onOpenChange, title, label, placeholder, conf
               {label}
             </label>
             <Textarea
+              ref={input}
+              required
               id={fieldId}
               rows={3}
               value={reason}

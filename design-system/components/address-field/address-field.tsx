@@ -92,7 +92,10 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
 
   const picking = changing || value.address === "";
 
-  React.useEffect(() => () => void request.current++, []);
+  React.useLayoutEffect(() => {
+    setSearch(previous => previous.status === "idle" ? previous : { status: "idle" });
+    return () => { request.current++; };
+  }, [disabled, value.address, value.postcode]);
   // Focus moves after the step it belongs to has rendered: the detail box after a pick, and so on.
   React.useEffect(() => {
     if (!focusNext.current) return;
@@ -101,9 +104,11 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
   });
 
   const run = async (text: string) => {
-    const current = ++request.current;
     const q = text.trim();
+    if (search.status === "searching" && search.query === q) return;
+    const current = ++request.current;
     if (!q) {
+      searchRef.current?.focus();
       setSearch({ status: "empty-query" });
       return;
     }
@@ -167,7 +172,7 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
           {/* Use one native association. Referencing this same hidden label again via
               aria-labelledby causes Firefox to crash during the results accessibility audit. */}
           <label className="sr-only" htmlFor={id ?? searchId}>{l.search}</label>
-          <div className="flex gap-xs">
+          <div className="flex flex-wrap gap-xs">
             <Input
               ref={searchRef}
               id={id ?? searchId}
@@ -190,9 +195,9 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
                   resultButtons()[0]?.focus();
                 }
               }}
-              className="flex-1"
+              className="grow basis-48"
             />
-            <Button variant="secondary" onClick={() => void run(query)}>
+            <Button variant="secondary" loading={search.status === "searching"} onClick={() => void run(query)}>
               {l.searchButton}
             </Button>
           </div>
@@ -201,8 +206,8 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
         </Field>
       ) : (
         <>
-          <div data-slot="address-field-picked" className="flex items-start justify-between gap-sm rounded-md border border-line bg-surface-subtle px-sm py-xs">
-            <p className="flex min-w-0 flex-col gap-3xs">
+          <div data-slot="address-field-picked" className="flex flex-wrap items-start justify-between gap-sm rounded-md border border-line bg-surface-subtle px-sm py-xs">
+            <p className="flex min-w-0 grow basis-48 flex-col gap-3xs">
               <span className="text-label-sm text-fg-subtle">
                 {l.postcode} <span className="tabular-nums">{value.postcode}</span>
               </span>
@@ -252,7 +257,10 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
           {(search.status === "failed" || (changing && value.address !== "")) && (
             <div className="flex flex-wrap gap-xs">
               {search.status === "failed" && (
-                <Button variant="secondary" size="sm" onClick={() => void run(search.query)}>
+                <Button variant="secondary" size="sm" onClick={() => {
+                  searchRef.current?.focus();
+                  void run(search.query);
+                }}>
                   {l.retry}
                 </Button>
               )}

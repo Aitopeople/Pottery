@@ -195,7 +195,15 @@ Choose **Compare light and dark modes** beside the theme switch. Both views shar
 
 The [surface guide](design-system/SURFACES.md) explains when to use space, fills, a single edge or elevation. In 0.5.5, choose a Card or Item `variant` explicitly to change one surface without restyling existing screens.
 
-In the 0.5.9 candidate, preview local changes with `pnpm pottery add kanban-board --dry-run`. Use the [foundations](design-system/FOUNDATIONS.md) and [dashboard](docs/dashboard.md) to compare the saved and draft themes on one screen.
+On small screens, expand the current sort or change a role on a member card. See the `Tasks` story in `list-page` for a team task list. In existing projects, run `pnpm exec pottery add list-page --dry-run` to check local edits and shared files. Theme v1 and installation defaults are unchanged.
+
+In the 0.6.9 candidate, use the [component editor](docs/dashboard.md) to try styles and states, locate project imports and trace token definitions. See the [foundations](design-system/FOUNDATIONS.md) for surface, type and interaction guidance.
+
+New templates use `width="md"` and `width="lg"` on `PageShell`. Existing widths and defaults still work. If you customized PageShell, preview `pnpm exec pottery add page-shell --dry-run` and merge both widths before updating templates.
+
+- Run `pnpm exec pottery info button --json --brief` for Button props, stories and dependencies. Replace `--brief` with `--values` to inspect allowed references and resolved values.
+- Run `pnpm exec pottery add page-shell --minimal --dry-run --json` to inspect implementation files, local changes and callers. Drop `--dry-run --json` to install.
+- The default install includes examples. After a minimal install, use `pnpm exec pottery add page-shell --examples` to add them. Review merges of edited files yourself and typecheck the project.
 
 Upgrading the packages leaves previously copied components in place. Run `pnpm pottery add card item` to refresh them. When the installer keeps an edited implementation, it also keeps that component's stories and lock entry. Compare local edits with the original in `.pottery/base` and merge the changes you need before using new variants.
 

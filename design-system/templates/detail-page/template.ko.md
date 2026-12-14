@@ -22,7 +22,7 @@
 
 필드 그룹과 이력은 독립된 물체가 아니므로 제목과 여백으로 나눈다.
 
-기본 폭의 `PageShell`, 필터 줄 없음. 페이지에서 바꾸지 않는다.
+`PageShell width="lg"`를 쓰고 필터 줄은 비운다.
 
 - 머리말: h1은 페이지 종류가 아니라 레코드의 이름(사람 이름, 제목)이다. 그 아래 `RecordSummary`가 상태 Badge와 식별자를 보여 준다. 머리말 작업은 `TransitionActions`: 지금 상태에서 열린 이동만.
 - 내용 순서: 실패한 이동의 Alert(실패한 뒤에만), `StatusNotice`(할 수 있는 일을 바꾸는 상태에서만), `KeyFigures`, `FieldSection`들, 그다음 `ActivityTimeline`.

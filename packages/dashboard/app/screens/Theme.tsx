@@ -1,12 +1,13 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { type DashboardState, type Edits, type ResolvedToken, type SeedsPatch } from "../api.ts";
-import { controlReference, dimensionLimits } from "../../server/dimensions.ts";
+import { modeFields } from "../modeEdit.ts";
 import { tokenUsage } from "../catalog.ts";
 import { DensityGlyph, ReplayIcon, ResetIcon, ShapeGlyph } from "../icons.tsx";
 import { COMMON_EASINGS, MOTION_NAMESPACES, normalizeBezier, parseBezier, parseDuration } from "../motion.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { ColorField, Hint, moveEditorTab, NumberInput, Select } from "../controls.tsx";
 import { useT, type Messages } from "../i18n.tsx";
+import { TokenOrigin } from "./TokenOrigin.tsx";
 import { ThemeValue } from "./ThemeValue.tsx";
 import { TokenFooter, useTokenEditor, type TokenEditorProps } from "./TokenEditor.tsx";
 
@@ -133,7 +134,7 @@ function BaseTab({ state, seeds, patch, setPatch, edits, setEdit }: { edits: Edi
       <Section title={m.sections.color}>
         {COLOR_SEEDS.map((key) => (
           <Row key={key} label={m.colorSeeds[key]} changed={changed("color", key)} hint={m.colorSeedHint(key)}>
-            <ColorField label={m.colorSeeds[key]} value={neutralHex(seeds.color[key])} onChange={(v) => set("color", { [key]: v })} />
+            <ColorField seed label={m.colorSeeds[key]} value={neutralHex(seeds.color[key])} onChange={(v) => set("color", { [key]: v })} />
           </Row>
         ))}
       </Section>
@@ -210,23 +211,18 @@ export function ComponentReference({ token: t, tokens, edit, label, onEdit }: {
 }) {
   const m = useT().components;
   const current = tokens.find(o => o.path === t.path) ?? t;
-  const ref = typeof (edit ?? current.ref) === "string" ? String(edit ?? current.ref) : "";
+  const saved = modeFields(t, current, undefined).raw("light");
+  const ref = modeFields(t, current, edit).raw("light");
   const targetPath = /^\{([^}]+)\}$/.exec(ref)?.[1] ?? "";
-  const [min, max] = dimensionLimits(t.path);
-  if (!targetPath && max !== undefined && px(ref) !== undefined) {
+  const [min, max] = t.editor?.range ?? [0];
+  if (t.editor?.kind === "value" && !targetPath && px(ref) !== undefined) {
     return <NumberInput label={label} unit="px" min={min} max={max} value={px(ref)!}
-      onChange={(n) => onEdit(`${n}px` === t.light ? undefined : `${n}px`)} />;
+      onChange={(n) => onEdit(n + "px" === saved ? undefined : n + "px")} />;
   }
-  const ns = t.name.includes("radius") ? "radius" : "spacing";
-  const options = tokens
-    .filter(o => o.namespace === ns && o.name.startsWith("control-") === controlReference(t.path))
-    .map(o => ({ label: `${o.name} — ${o.light}`, value: `{${o.path}}` }));
-  if (t.path === "component.table-cell.padding-y") {
-    const x = tokens.find(o => o.path === "component.table-cell.padding");
-    if (x) options.unshift({ label: `${m.followPadding} · ${x.light}`, value: `{${x.path}}` });
-  }
-  if (ref && !options.some(o => o.value === ref)) options.unshift({ label: ref, value: ref });
-  return <Select label={label} value={ref} options={options} onChange={(v) => onEdit(v === t.ref ? undefined : v)} />;
+  const options = tokens.filter(o => t.editor?.targets?.includes(o.path))
+    .map(o => ({ label: (o.slot ? m.followPadding : o.name) + " — " + o.light, value: "{" + o.path + "}" }));
+  if (ref && !options.some(o => o.value === ref)) options.unshift({ label: targetPath ? m.legacy(ref) : ref, value: ref });
+  return <Select label={label} value={ref} options={options} onChange={(v) => onEdit(v === saved ? undefined : v)} />;
 }
 
 function ComponentsTab({ state, tokens, edits, setEdit }: { state: DashboardState; tokens: ResolvedToken[]; edits: Edits; setEdit: (path: string, v: Value) => void }) {
@@ -245,9 +241,12 @@ function ComponentsTab({ state, tokens, edits, setEdit }: { state: DashboardStat
         <Section key={title} title={title}>
           {list.map((t) => {
             return (
-              <Row key={t.path} label={t.description ?? t.name} changed={edits[t.path] !== undefined} hint={`${t.cssVar} · ${t.path}`}>
-                <ComponentReference token={t} tokens={tokens} edit={edits[t.path]} label={`${title} ${t.description ?? t.name}`} onEdit={(v) => setEdit(t.path, v)} />
-              </Row>
+              <Fragment key={t.path}>
+                <Row label={t.description ?? t.name} changed={edits[t.path] !== undefined} hint={`${t.cssVar} · ${t.path}`}>
+                  <ComponentReference token={t} tokens={tokens} edit={edits[t.path]} label={`${title} ${t.description ?? t.name}`} onEdit={(v) => setEdit(t.path, v)} />
+                </Row>
+                <TokenOrigin token={t} current={tokens.find(v => v.path === t.path) ?? t} edit={edits[t.path]} onEdit={v => setEdit(t.path, v)} />
+              </Fragment>
             );
           })}
         </Section>
@@ -258,7 +257,7 @@ function ComponentsTab({ state, tokens, edits, setEdit }: { state: DashboardStat
 
 // --- Advanced (every semantic token) ------------------------------------------------------------
 
-const ADVANCED = ["color", "spacing", "layout", "container", "radius", "text", "font-weight", "shadow", "font", "motion"] as const;
+const ADVANCED = ["color", "spacing", "layout", "container", "radius", "text", "font-weight", "shadow", "font", "motion", "layer", "breakpoint"] as const;
 /** Namespaces each category lists: its own name, except motion, which spans durations, easings and movement. */
 const namespacesOf = (category: string) => (category === "motion" ? MOTION_NAMESPACES : [category]);
 const colorGroupLabel = (m: ThemeMessages): Record<string, string> => ({
@@ -347,10 +346,16 @@ export function AdvancedRow({ error, token, current, edit, onEdit, usedBy, easin
   const errorId = error ? id : undefined;
   const feedback = error && <span className="field-error" id={id}>{error}</span>;
   // `token` is the source value (edits compare against it); `current` follows seed edits.
-  const light = edit && typeof edit === "object" ? edit.light : typeof edit === "string" ? edit : current.light;
-  const dark = edit && typeof edit === "object" ? edit.dark : typeof edit === "string" ? edit : current.dark;
+  const fields = modeFields(token, current, edit);
+  const light = fields.display("light");
+  const dark = fields.display("dark");
   const label = title ?? (token.name || token.namespace);
   const hint = `${token.cssVar}\n${token.description ?? ""}${token.reducedMotion !== undefined ? `\n${m.reducedMotionValue(token.reducedMotion)}` : ""}${usedBy ? `\n${m.usedBy(usedBy)}` : ""}`;
+  if (token.editor?.reason) {
+    return <Row label={label} hint={hint} feedback={<p className="token-users">{m.readOnly[token.editor.reason]}</p>}>
+      <code>{current.light}</code>
+    </Row>;
+  }
   if (token.type === "shadow" || token.type === "fontFamily") {
     const presets = token.name === "sans" ? sansOptions(m) : token.name === "mono" ? monoOptions(m) : [];
     return <ThemeValue {...{ token, current, edit, label, hint, onEdit, error, presets }} />;
@@ -387,10 +392,7 @@ export function AdvancedRow({ error, token, current, edit, onEdit, usedBy, easin
     );
   }
   if (token.type === "color") {
-    const setMode = (mode: "light" | "dark", v: string) => {
-      const next = { light, dark, [mode]: v };
-      onEdit(next.light === token.light && next.dark === token.dark ? undefined : next);
-    };
+    const setMode = (mode: "light" | "dark", v: string) => onEdit(fields.change(mode, v));
     return (
       <Row label={label} changed={edit !== undefined} hint={hint} feedback={feedback}>
         <ColorField errorId={errorId} label={m.lightOf(label)} value={light} onChange={(v) => setMode("light", v)} />
@@ -406,7 +408,7 @@ export function AdvancedRow({ error, token, current, edit, onEdit, usedBy, easin
       </Row>
     );
   }
-  const [min, max] = dimensionLimits(token.path);
+  const [min, max] = token.editor?.range ?? [0];
   const n = px(light);
   return (
     <Row label={label} changed={edit !== undefined} hint={hint} feedback={feedback}>
@@ -449,11 +451,11 @@ function AdvancedTab({ ns, setNs, state, tokens, edits, setEdit, onReplay, field
   const easings = state.tokens.semantic.filter((t) => t.namespace === "ease").map((t) => ({ label: t.path, value: t.light }));
   return (
     <>
-      <div className="chips nav-chips" role="tablist" aria-label={m.tokenCategories}>
+      <div className="chips nav-chips" role="group" aria-label={m.tokenCategories}>
         {ADVANCED.map((a) => {
           const edited = Object.keys(edits).filter((p) => namespacesOf(a).includes(p.split(".")[0])).length;
           return (
-            <button key={a} aria-pressed={a === ns} onClick={() => setNs(a)}>
+            <button key={a} value={a} aria-pressed={a === ns} onClick={() => setNs(a)}>
               {m.namespaces[a]}
               {edited > 0 && <span className="badge-dot">{edited}</span>}
             </button>
@@ -478,16 +480,19 @@ function AdvancedTab({ ns, setNs, state, tokens, edits, setEdit, onReplay, field
       {[...groups].map(([title, items]) => (
         <Section key={title} title={title}>
           {items.map((t) => (
-            <AdvancedRow
-              key={t.path}
-              token={baseline(t)}
-              error={fieldError(t.path)}
-              current={t}
-              edit={edits[t.path]}
-              onEdit={(v) => setEdit(t.path, v)}
-              usedBy={users(t.path).all.map((c) => c.title).join(", ")}
-              easings={easings}
-            />
+            <Fragment key={t.path}>
+              <AdvancedRow
+                token={baseline(t)}
+                error={fieldError(t.path)}
+                current={t}
+                edit={edits[t.path]}
+                onEdit={(v) => setEdit(t.path, v)}
+                usedBy={users(t.path).all.map((c) => c.title).join(", ")}
+                easings={easings}
+              />
+              {t.type !== "shadow" && t.type !== "fontFamily" &&
+                <TokenOrigin token={baseline(t)} current={t} edit={edits[t.path]} onEdit={v => setEdit(t.path, v)} />}
+            </Fragment>
           ))}
         </Section>
       ))}
@@ -506,20 +511,33 @@ function themeLocation() {
 export function ThemeScreen(props: TokenEditorProps) {
   const { state } = props;
   const m = useT().theme;
-  const [{ tab, ns }, setLocation] = useState(themeLocation);
+  const [active, setLocation] = useState(themeLocation);
+  const { tab, ns } = active;
+  const restoreFocus = useRef(false);
   useEffect(() => {
     const read = () => {
-      if (location.hash.split("/")[0] === "#theme") setLocation(themeLocation());
+      if (location.hash.split("/")[0] !== "#theme") return;
+      restoreFocus.current = !!document.activeElement?.closest("#theme-panel");
+      setLocation(themeLocation());
     };
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
   const navigate = (tab: Tab, name = ns) => {
     const path = tab === "advanced" ? "/advanced/" + name : tab === "components" ? "/components" : "";
-    history.replaceState(history.state, "", "#theme" + path);
+    if (name !== ns) history.pushState(history.state, "", "#theme" + path);
+    else history.replaceState(history.state, "", "#theme" + path);
     setLocation({ tab, ns: name });
   };
   const editor = useTokenEditor(props);
+  useLayoutEffect(() => {
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    // History traversal may replace the entire panel. Focus the new controls after React mounts them.
+    const panel = editor.panel.current;
+    const chip = panel?.querySelector<HTMLButtonElement>('.nav-chips button[aria-pressed="true"]');
+    (chip ?? panel?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]'))?.focus();
+  }, [active, editor.panel]);
   const { edits, setEdit, patch, setPatch, tokens, previewCss, discard, changeCount } = editor;
   const [replay, setReplay] = useState(0);
   const [story, setStory] = useState(() => state.stories.find((s) => s.title.startsWith("Pages/"))?.id ?? state.stories[0]?.id ?? "");

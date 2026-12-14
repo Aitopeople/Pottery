@@ -151,6 +151,9 @@ export const ko: CoreMessages = {
     templateSummary: (s) => `페이지 템플릿 ${s.total}개 · 템플릿 검사 통과 ${s.passing} · 기준 미달 beta/stable ${s.blocking}`,
   },
   install: {
+    conflictingModes: "--minimal과 --examples 중 하나만 선택하세요.",
+    changedDuringInstall: (path) => `설치 도중 ${path} 파일이 변경됐습니다. 다시 설치하기 전에 새 계획을 확인하세요.`,
+    installFailed: (reason, files) => `설치를 중단했습니다. ${reason} ${files ? "복원되지 않은 파일을 확인하세요. " + files : "설치 중 바뀐 파일을 복원했습니다."} pottery add에 --dry-run을 붙여 다시 확인하세요.`,
     unverifiedBase: (base) => `프로젝트 수정본을 유지했다. 원본(${base})이 없거나 pottery.lock과 달라 직접 비교해야 한다.`,
     noImplementation: (impl) => `${impl} 구현 미제공`,
     ownFile: "같은 이름의 직접 만든 파일이 있어 설치하지 않았다 (--overwrite로 덮어쓴다)",

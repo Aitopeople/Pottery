@@ -8,6 +8,7 @@
       "description": "제품의 인증 서비스를 통해 로그인하고 비밀번호를 재설정하거나 인증번호를 확인하는 페이지"
     }
   },
+  "dependencies": ["lucide-react"],
   "registryDependencies": [
     "page-shell",
     "alert",
@@ -40,6 +41,11 @@
       "base-ui": "experimental"
     },
     "template": {
+      "workflow": {
+        "en": {"task": "Verify a sign-in", "success": "Finish verification", "recovery": "Request another code after expiry"},
+        "ko": {"task": "로그인 확인", "success": "인증 완료", "recovery": "코드가 만료되면 다시 요청"},
+        "stories": ["SignInNeedsCode", "VerifyExpired", "VerifyDone"]
+      },
       "question": "How do I get in, and how do I get back in when I can't?",
       "surface": "marketing",
       "keywords": [

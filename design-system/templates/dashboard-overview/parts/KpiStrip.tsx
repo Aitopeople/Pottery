@@ -20,10 +20,12 @@ export interface KpiStripProps<K extends string> {
 export function KpiStrip<K extends string>({ definitions, kpis, label, compareLabel }: KpiStripProps<K>) {
   const labels = { noChange: sample({ en: "No change", ko: "변화 없음" }), vsPrevious: compareLabel };
   return (
-    <StatGroup label={label}>
-      {definitions.map((kpi) => (
-        <Stat key={kpi.key} label={kpi.label} format={kpi.format} goodWhen={kpi.goodWhen} {...kpis[kpi.key]} hint={kpi.hint} labels={labels} />
-      ))}
-    </StatGroup>
+    <div className="rounded-lg bg-surface-subtle p-md md:p-lg">
+      <StatGroup label={label}>
+        {definitions.map((kpi) => (
+          <Stat key={kpi.key} label={kpi.label} format={kpi.format} goodWhen={kpi.goodWhen} {...kpis[kpi.key]} hint={kpi.hint} labels={labels} />
+        ))}
+      </StatGroup>
+    </div>
   );
 }

@@ -50,6 +50,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Match a charge to a receipt", "success": "Download the matching invoice", "recovery": "Retry the same download"},
+        "ko": {"task": "청구액과 영수증 대조", "success": "해당 청구서 다운로드", "recovery": "실패한 다운로드만 재시도"},
+        "stories": ["ManyInvoices", "DownloadFailed", "DownloadRetried"]
+      },
       "question": "What plan are we on, how much of it have we used, and what have we been charged?",
       "surface": "app",
       "keywords": [

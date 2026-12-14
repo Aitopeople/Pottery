@@ -19,6 +19,7 @@ export interface StoryEntry {
 }
 
 export interface ComponentState {
+  examples?: "omitted";
   name: string;
   version: string;
   maturity?: string;

@@ -229,7 +229,15 @@ export const RowActions = {
 
 [표면과 경계 기준](design-system/SURFACES.ko.md)에서 제목과 여백, 배경색, 선 한 겹, 그림자를 언제 쓰는지 확인하세요. 0.5.5에서는 Card와 Item의 `variant`를 명시해 기존 화면을 바꾸지 않고도 경계를 선택할 수 있어요.
 
-0.5.9 개발본에서는 `pnpm pottery add kanban-board --dry-run`으로 팀이 고친 의존성을 먼저 확인하세요. [깊이·글자·조작 기준](design-system/FOUNDATIONS.ko.md)과 [대시보드](docs/dashboard.md)의 테마 비교로 같은 화면에서 변경을 검토할 수 있습니다.
+좁은 화면에서는 목록의 정렬 기준을 펼쳐 바꾸고, 구성원 카드에서 바로 역할을 바꿀 수 있습니다. `list-page`의 `Tasks` 스토리는 업무 목록 예시입니다. 기존 프로젝트는 `pnpm exec pottery add list-page --dry-run`으로 로컬 수정과 공용 파일을 먼저 확인하세요. 테마 v1과 기본 설치 방식은 유지됩니다.
+
+0.6.9 개발본에서는 [컴포넌트 편집기](docs/dashboard.md)에서 스타일과 상태를 바꿔 보고, 사용처와 토큰의 원래 정의를 확인할 수 있습니다. [표면과 글자, 조작 기준](design-system/FOUNDATIONS.ko.md)도 함께 보세요.
+
+새 템플릿에서 `PageShell`의 `width="md"`와 `width="lg"`를 사용합니다. 기존 폭과 기본값은 그대로입니다. 직접 고친 PageShell은 `pnpm exec pottery add page-shell --dry-run`으로 변경점을 확인하고 두 폭을 먼저 반영하세요.
+
+- `pnpm exec pottery info button --json --brief`로 Button의 Props와 스토리, 의존성만 좁혀 봅니다. 허용 참조와 실제 값이 필요하면 `--brief` 대신 `--values`를 사용하세요.
+- `pnpm exec pottery add page-shell --minimal --dry-run --json`으로 구현에 필요한 파일, 로컬 변경과 호출부를 확인합니다. 적용할 때는 `--dry-run --json`을 뺍니다.
+- 기본 설치에는 예시가 포함됩니다. 최소 설치 후에는 `pnpm exec pottery add page-shell --examples`로 예시를 추가합니다. 수정한 파일의 병합은 직접 결정하고 프로젝트 타입 검사를 실행하세요.
 
 이미 복사한 컴포넌트는 패키지만 올려도 바뀌지 않아요. `pnpm pottery add card item`으로 다시 가져오세요. 직접 고친 구현을 유지할 때는 해당 컴포넌트의 스토리와 설치 기록도 함께 유지해요. 새 변형을 쓰기 전에 `.pottery/base`의 원본과 팀이 수정한 부분을 비교하고 필요한 변경을 병합하세요.
 

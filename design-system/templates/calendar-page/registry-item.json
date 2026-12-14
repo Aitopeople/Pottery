@@ -19,6 +19,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Schedule an event", "success": "Save a free time slot", "recovery": "Keep the draft while resolving a conflict"},
+        "ko": {"task": "일정 등록", "success": "겹치지 않는 시간에 저장", "recovery": "초안을 유지한 채 충돌 시간 변경"},
+        "stories": ["NewEvent", "Conflict", "Saved", "SaveRetried"]
+      },
       "surface": "app",
       "question": "What's on the schedule, and when is there room for another booking?",
       "keywords": ["calendar", "schedule", "booking", "agenda", "deadlines", "appointment", "일정 관리", "일정관리", "캘린더", "일정표", "달력", "예약 관리", "예약 현황", "마감일"],

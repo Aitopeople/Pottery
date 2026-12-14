@@ -24,6 +24,7 @@ Starts an action on the current screen: save, submit, open a dialog.
 - `focus-visible` — focus ring after keyboard focus → `FocusVisible`
 - `disabled` — `disabled` prop; renders `data-disabled`, 50% opacity, not focusable
 - `loading` blocks duplicate activation, preserves focus and sets `aria-busy`.
+- `FastSave`, `SlowSave`, `FailedSave` and `SaveRetried` use the same action. The example locks immediately, waits 200ms before showing progress and leaves focus on the same button for retry. This delay belongs to the example.
 - Hover darkens the background (`color.primary-hover` or `color.surface-muted`); it is a pointer interaction, so it has no story.
 
 ## Motion

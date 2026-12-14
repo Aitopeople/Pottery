@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const surfaces = {
   flat: "",
-  filled: "rounded-lg bg-surface-subtle p-lg",
+  filled: "rounded-lg bg-surface-subtle p-lg forced-colors:border forced-colors:border-current",
   outlined: "rounded-lg border border-line bg-surface-raised p-lg",
   elevated: "rounded-lg bg-surface-floating p-lg shadow-drag border border-transparent forced-colors:border-current",
 } as const;
@@ -15,7 +15,7 @@ export interface CardProps extends React.ComponentProps<"div"> {
 
 export function Card({ variant, className, ...props }: CardProps) {
   const surface = variant === undefined ? "rounded-lg border border-line bg-surface-raised p-lg shadow-sm" : surfaces[variant];
-  return <div data-slot="card" data-variant={variant} className={cn("flex flex-col gap-md text-fg", surface, className)} {...props} />;
+  return <div data-slot="card" data-variant={variant} className={cn("flex min-w-0 flex-col gap-md text-fg", surface, className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
@@ -33,13 +33,13 @@ export function CardTitle({ headingLevel = 3, className, ...props }: CardTitlePr
 }
 
 export function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
-  return <p className={cn("text-body-sm text-fg-subtle", className)} {...props} />;
+  return <p className={cn("text-body-sm wrap-anywhere text-fg-subtle", className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-content" className={cn("text-body-sm", className)} {...props} />;
+  return <div data-slot="card-content" className={cn("min-w-0 text-body-sm wrap-anywhere", className)} {...props} />;
 }
 
 export function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-footer" className={cn("flex items-center justify-end gap-sm", className)} {...props} />;
+  return <div data-slot="card-footer" className={cn("flex flex-wrap items-center justify-end gap-sm", className)} {...props} />;
 }

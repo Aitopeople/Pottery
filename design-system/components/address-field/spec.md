@@ -67,6 +67,7 @@ async function searchGoogle(query: string): Promise<AddressResult[]> {
 - `no-results` — nothing matched: what to try instead, in `color.danger.fg` → `NoResults`
 - `empty-query` — Search pressed with an empty box: what to type; `onSearch` is not called → `EmptyQuery`
 - `search-failed` — `onSearch` rejected: says so, with Try again → `SearchFailed`
+- `SearchRetried` keeps the query and returns focus to the search box. Down Arrow reaches the first match. Duplicate submissions of the same query are blocked while searching.
 - `picked` — a result picked: the address fills in and focus moves to the detail box → `Picked`
 - `changing` — Change address goes back to the search, with Keep current address → `Changing`
 - `disabled` — `disabled`: every control in the fieldset is disabled → `Disabled`

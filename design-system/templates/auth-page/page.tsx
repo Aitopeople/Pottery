@@ -1,3 +1,4 @@
+import { LockKeyhole } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/ui/page-shell";
@@ -45,30 +46,35 @@ function AuthScreen({ kind: entry, reason: initialReason, link, content = exampl
   }
   const expiredLink = kind === "reset-password" && expired;
   return (
-    <PageShell width="narrow" title={<span ref={heading} tabIndex={-1}>{authTitles()[kind]}</span>} description={content.product.name}>
-      <div className="flex min-w-0 flex-col gap-md wrap-anywhere">
-        {done ? (
-          <>
-            <AuthNotice reason="authenticated" />
-            <Button nativeButton={false} role="link" render={<a href={content.product.home.href} />}>{content.product.home.label}</Button>
-          </>
-        ) : (
-          <>
-            {kind === "sign-in" && reason && <AuthNotice reason={reason} />}
-            {expiredLink && <AuthNotice reason="expired-link" />}
-            {kind === "sign-in" && (
+    <div className="flex min-h-dvh items-center justify-center bg-surface-subtle px-sm py-lg">
+      <div className="w-full min-w-0 max-w-[29rem] rounded-lg bg-surface-raised shadow-sm">
+        <PageShell width="narrow"
+          title={<span className="flex flex-col items-start gap-md" ref={heading} tabIndex={-1}><span className="rounded-lg bg-primary-subtle p-sm text-primary-fg"><LockKeyhole aria-hidden /></span>{authTitles()[kind]}</span>} description={content.product.name}>
+          <div className="flex min-w-0 flex-col gap-md wrap-anywhere">
+            {done ? (
               <>
-                <SignInForm content={content} signIn={signIn} onSuccess={() => setDone(true)} onNeedsCode={() => go("verify-code")} />
-                <ProviderButtons providers={content.providers} />
+                <AuthNotice reason="authenticated" />
+                <Button nativeButton={false} role="link" render={<a href={content.product.home.href} />}>{content.product.home.label}</Button>
+              </>
+            ) : (
+              <>
+                {kind === "sign-in" && reason && <AuthNotice reason={reason} />}
+                {expiredLink && <AuthNotice reason="expired-link" />}
+                {kind === "sign-in" && (
+                  <>
+                    <SignInForm content={content} signIn={signIn} onSuccess={() => setDone(true)} onNeedsCode={() => go("verify-code")} />
+                    <ProviderButtons providers={content.providers} />
+                  </>
+                )}
+                {kind === "forgot-password" && <ForgotForm content={content} requestReset={requestReset} />}
+                {kind === "reset-password" && !expiredLink && <ResetForm content={content} setPassword={setPassword} onExpired={() => setExpired(true)} onSuccess={() => go("sign-in", "password-changed")} />}
+                {kind === "verify-code" && <CodeForm content={content} verifyCode={verifyCode} resendCode={resendCode} onSuccess={() => setDone(true)} />}
+                <AuthLinks kind={kind} content={content} go={go} expired={expiredLink} />
               </>
             )}
-            {kind === "forgot-password" && <ForgotForm content={content} requestReset={requestReset} />}
-            {kind === "reset-password" && !expiredLink && <ResetForm content={content} setPassword={setPassword} onExpired={() => setExpired(true)} onSuccess={() => go("sign-in", "password-changed")} />}
-            {kind === "verify-code" && <CodeForm content={content} verifyCode={verifyCode} resendCode={resendCode} onSuccess={() => setDone(true)} />}
-            <AuthLinks kind={kind} content={content} go={go} expired={expiredLink} />
-          </>
-        )}
+          </div>
+        </PageShell>
       </div>
-    </PageShell>
+    </div>
   );
 }

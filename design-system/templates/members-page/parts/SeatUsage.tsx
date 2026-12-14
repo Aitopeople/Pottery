@@ -21,8 +21,8 @@ const seats = { en: { one: "seat", other: "seats" }, ko: { noun: "좌석", count
 export function SeatUsage({ used, limit, onManageSeats }: SeatUsageProps) {
   const left = Math.max(0, limit - used);
   return (
-    <div className="flex flex-col gap-sm md:flex-row md:items-end md:justify-between">
-      <div className="flex w-full flex-col gap-2xs md:max-w-(--container-sm)">
+    <div className="flex flex-col gap-sm rounded-lg bg-surface-subtle p-md md:flex-row md:items-center md:justify-between">
+      <div className="flex w-full flex-col gap-2xs md:max-w-(--container-md)">
         <Meter
           label={sample({ en: "Seats", ko: "좌석" })}
           value={used}

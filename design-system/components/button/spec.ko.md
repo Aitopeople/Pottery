@@ -24,6 +24,7 @@
 - `focus-visible` — 키보드로 포커스했을 때의 포커스 링 → `FocusVisible`
 - `disabled` — `disabled` prop. `data-disabled`가 붙고 불투명도 50%, 포커스할 수 없다
 - `loading` — 중복 실행을 막고 포커스를 유지하며 `aria-busy`로 진행 상태를 알린다.
+- `FastSave`, `SlowSave`, `FailedSave`, `SaveRetried`는 같은 저장 작업을 쓴다. 예시에서는 즉시 중복 실행을 막고 200ms가 지나면 진행 문구를 표시한다. 실패하면 같은 버튼에 초점을 두고 다시 시도할 수 있다. 표시 지연 시간은 이 예시에서 정했다.
 - hover는 배경을 어둡게 한다(`color.primary-hover` 또는 `color.surface-muted`). 포인터 상호작용이라 스토리가 없다.
 
 ## 모션

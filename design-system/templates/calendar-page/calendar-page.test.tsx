@@ -156,6 +156,10 @@ it("plays all state transitions", async () => {
     await play(flow());
     if (name === "Conflict") expect(screen.getByText(/overlaps/)).toBeTruthy();
     if (name === "SaveFailed") expect(screen.getByRole("alert")).toBeTruthy();
+    if (name === "SaveRetried") {
+      expect(document.activeElement).toBe(button(/Team review/));
+      expect(screen.queryByRole("alert")).toBeNull();
+    }
     view.unmount();
   }
 });

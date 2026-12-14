@@ -18,6 +18,8 @@ import {
   toPosix,
   type InstallResult,
   type InstallPlan,
+  type InstallOptions,
+  type Upgrade,
   type PotteryConfig,
 } from "@ptry/core";
 
@@ -70,6 +72,30 @@ function ensureSystemBuilt(systemDir: string): void {
   if (!existsSync(join(systemDir, "registry/index.json"))) buildRegistry(systemDir);
 }
 
+function reportUpgrade(upgrade: Upgrade) {
+  const m = t().add;
+  console.log(`    ${m.resolutions[upgrade.resolution]}`);
+  let clipped = false;
+  for (const { from, to, lines, api } of upgrade.comparisons) {
+    if (!lines.length) continue;
+    console.log(`    ${m.versions[from]} → ${m.versions[to]}`);
+    const changes = [...api.added.map(key => "+" + key), ...api.removed.map(key => "-" + key), ...api.changed.map(key => "~" + key)];
+    if (changes.length || api.uncertain) console.log(`      API  ${changes.join(", ")}${api.uncertain ? " · " + m.uncertain : ""}`);
+    for (const line of lines.slice(0, 32)) {
+      const text = line.text.replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "");
+      console.log(`      ${line.type}${line.line}  ${text.slice(0, 200)}${text.length > 200 ? "…" : ""}`);
+      clipped ||= text.length > 200;
+    }
+    clipped ||= lines.length > 32;
+  }
+  if (upgrade.callers.length) console.log(`    ${m.callers} (${upgrade.callers.length})`);
+  for (const site of upgrade.callers.slice(0, 12)) {
+    const props = site.props?.length ? " (" + site.props.join(", ") + ")" : "";
+    console.log(`      ${m.versions[site.source]}  ${site.file}:${site.line}  ${site.imported}${props}${site.uncertain ? " · " + m.uncertain : ""}`);
+  }
+  if (clipped || upgrade.callers.length > 12) console.log(`    ${m.more}`);
+}
+
 function reportPlan(plan: InstallPlan, trial: boolean) {
   const m = t().add;
   console.log(`${m.dryTitle} · v${plan.version}`);
@@ -77,13 +103,22 @@ function reportPlan(plan: InstallPlan, trial: boolean) {
   for (const item of plan.items) {
     const version = item.previous && item.previous !== plan.version ? ` · v${item.previous} → v${plan.version}` : "";
     console.log(`\n${item.requested ? m.requested : m.dependency}  ${item.paths.map(path => path.join(" → ")).join(" · ")}${version}`);
+    if (item.dependencies) {
+      for (const role of ["implementation", "shared", "examples"] as const) {
+        const deps = [...item.dependencies.registry[role], ...item.dependencies.packages[role].map(name => "npm/" + name)];
+        if (deps.length) console.log(`  ${m.roles[role]}  ${deps.join(", ")}`);
+      }
+    }
     for (const file of item.files) {
       const reason = file.reason ?? (file.local ? m.localOverwrite : "");
       console.log(`  ${m.actions[file.action]}  ${file.file}${reason ? " · " + reason : ""}`);
-      if (file.action === "review" && file.base === "verified" && file.upstreamChanged) console.log(`    ${m.merge}`);
+      if (file.upgrade) reportUpgrade(file.upgrade);
     }
     if (item.paths.some(path => path.length > 1) && item.files.some(file => file.action === "review")) console.log(`  ${m.compatibility}`);
   }
+  for (const site of plan.review) console.log(`  ${m.uncertain}  ${site.file}${site.line ? ":" + site.line : ""} · ${m.review[site.reason]}`);
+  if (plan.items.some(item => item.files.some(file => file.upgrade))) console.log(`\n${m.verify}`);
+  if (plan.items.some(item => item.files.some(file => file.action === "omit"))) console.log(m.restore(plan.items.filter(i => i.requested).map(i => i.name).join(" ")));
   if (plan.result.dependencies.length) console.log(m.dependencies(plan.result.dependencies.join(" ")));
 }
 
@@ -171,8 +206,10 @@ export async function runInit(
  * is copied under the new name instead of installed, as the product's own code (registry/copy.ts,
  * effects/copy.ts). The word `effect` before a name only says what follows.
  */
-export async function runAdd(root: string, names: string[], opts: { system?: string; overwrite?: boolean; as?: string; dryRun?: boolean }): Promise<void> {
+export async function runAdd(root: string, names: string[], opts: InstallOptions & { system?: string; as?: string; dryRun?: boolean; json?: boolean }): Promise<void> {
   if (names.length === 0) throw new Error(t().add.needNames);
+  if (opts.json && !opts.dryRun) throw new Error(t().add.dryOnly);
+  if ((opts.minimal && opts.examples) || (opts.as !== undefined && (opts.minimal || opts.examples))) throw new Error(t().add.modes);
   const effectWord = names[0] === "effect";
   if (effectWord) names = names.slice(1);
   if (effectWord && names.length === 0) throw new Error(t().add.effectNeedsName);
@@ -193,7 +230,9 @@ export async function runAdd(root: string, names: string[], opts: { system?: str
   }
   if (opts.dryRun) {
     if (!existsSync(join(config.components.registry, "index.json"))) throw new Error(t().add.dryRegistry);
-    reportPlan(planInstall(config, names, { overwrite: opts.overwrite }), trial);
+    const plan = planInstall(config, names, opts);
+    if (opts.json) console.log(JSON.stringify({ ...plan, createsConfig: trial }, null, 2));
+    else reportPlan(plan, trial);
     return;
   }
   ensureSystemBuilt(config.systemDir);
@@ -213,5 +252,6 @@ export async function runAdd(root: string, names: string[], opts: { system?: str
     else if (story) console.log(t().add.copyHint(copy.name, story));
     return;
   }
-  report(root, installComponents(config, names, { overwrite: opts.overwrite }));
+  report(root, installComponents(config, names, opts));
+  if (opts.minimal) console.log(t().add.restore(names.join(" ")));
 }

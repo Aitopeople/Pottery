@@ -96,7 +96,7 @@ function Schedule({ content, status = "ready", readOnly, defaultView = "calendar
 
   return (
     <PageShell
-      className="mx-auto max-w-(--container-lg)"
+      width="lg"
       title={content.title}
       description={status === "loading"
         ? <span role="status">{sample({ en: "Loading events…", ko: "일정을 불러오고 있어요…" })}</span>
@@ -132,7 +132,9 @@ function Schedule({ content, status = "ready", readOnly, defaultView = "calendar
           description={sample({ en: "Bookings and deadlines will appear here.", ko: "예약과 마감 일정이 여기에 표시돼요." })} />
       ) : calendar ? (
         <Grid columns={{ base: 1, md: 2 }} gap={{ base: "md", md: "xl" }}>
-          <ScheduleMonth slots={slots} day={day} zone={zone} onSelect={selectDay} />
+          <div className="min-w-0 self-start rounded-lg bg-surface-subtle p-xs md:p-md">
+            <ScheduleMonth slots={slots} day={day} zone={zone} onSelect={selectDay} />
+          </div>
           {agenda}
         </Grid>
       ) : agenda}

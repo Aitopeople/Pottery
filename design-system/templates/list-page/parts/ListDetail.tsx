@@ -7,12 +7,16 @@ import { ListError } from "./ListError";
 
 type Answer = { content: ReactNode } | "forbidden" | "missing";
 
-interface ListDetailProps {
+export interface ListDetailProps {
   title: string;
   filters?: ReactNode;
+  actions?: ReactNode;
+  description?: ReactNode;
   /** Record IDs on this page, in display order. */
   ids: string[];
-  children: (trigger: (id: string) => ReactNode, active: string | null) => ReactNode;
+  /** Keep the search toolbar mounted while fresh results replace the current records. */
+  suspended?: boolean;
+  children: (trigger: (id: string) => ReactNode, active: string | null, open: (id: string) => void) => ReactNode;
   /** Check permission on every request. Keep this function stable until the authorization context changes. */
   load: (id: string, signal: AbortSignal) => Promise<Answer>;
 }
@@ -20,8 +24,9 @@ interface ListDetailProps {
 const readDetail = () => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("detail") || null;
 
 /** One history entry per visit to the detail pane, even after comparing several records. */
-export function ListDetail({ title, filters, ids, children, load }: ListDetailProps) {
-  const [id, setId] = useState(readDetail);
+export function ListDetail({ title, filters, actions, description, ids, children, load, suspended }: ListDetailProps) {
+  const [requested, setId] = useState(readDetail);
+  const id = suspended ? null : requested;
   const heading = useRef<HTMLSpanElement>(null);
   const triggers = useRef(new Map<string, HTMLElement>());
   const previous = useRef<string | null>(null);
@@ -34,7 +39,7 @@ export function ListDetail({ title, filters, ids, children, load }: ListDetailPr
   }, []);
 
   useLayoutEffect(() => {
-    if (!id && previous.current) {
+    if (!suspended && !id && previous.current) {
       const row = triggers.current.get(previous.current);
       const target = row ?? heading.current;
       if (row && position.current) window.scrollTo(position.current);
@@ -42,9 +47,10 @@ export function ListDetail({ title, filters, ids, children, load }: ListDetailPr
       target?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     }
     previous.current = id;
-  }, [id]);
+  }, [id, suspended]);
 
   function open(next: string) {
+    if (suspended) return;
     const url = new URL(window.location.href);
     url.searchParams.set("detail", next);
     if (!id) {
@@ -70,26 +76,27 @@ export function ListDetail({ title, filters, ids, children, load }: ListDetailPr
   const trigger = (key: string) => (
     <Button
       size="sm"
-      className="min-w-max"
-      variant={key === id ? "primary" : "secondary"}
+      className="tabular-nums [td_&]:whitespace-nowrap"
+      variant={key === id ? "primary" : "ghost"}
       aria-current={key === id ? "true" : undefined}
       ref={(node) => { if (node) triggers.current.set(key, node); else triggers.current.delete(key); }}
       onClick={() => open(key)}
     >
-      {key}
+      <span className={key === id ? undefined : "text-primary-fg hover:underline"}>{key}</span>
     </Button>
   );
 
   return (
-    <PageShell width="wide" title={<span ref={heading} tabIndex={-1}>{title}</span>} filters={id ? undefined : filters}>
+    <PageShell width="wide" title={<span ref={heading} tabIndex={-1}>{title}</span>}
+      description={description} actions={id ? undefined : actions} filters={id ? undefined : filters}>
       <div className="@container">
         <div className="flex items-start gap-lg">
           <div className={id ? "hidden min-w-0 flex-1 @md:block" : "min-w-0 flex-1"}>
-            {children(trigger, id)}
+            {children(trigger, id, open)}
           </div>
           {id && (
             <div className="min-w-0 flex-1 wrap-anywhere @md:max-w-(--container-sm)">
-              <Card variant="flat">
+              <Card variant="filled">
                 <DetailBody key={id} id={id} load={load} />
                 <div className="flex flex-wrap gap-sm">
                   <Button variant="secondary" onClick={back}>{sample({ en: "Back to list", ko: "목록으로 돌아가기" })}</Button>

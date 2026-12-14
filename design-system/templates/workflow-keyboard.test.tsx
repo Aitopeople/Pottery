@@ -2,6 +2,9 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 import { renderStory, type StoryModule } from "../test/stories";
+import * as address from "../components/address-field/address-field.stories";
+import * as button from "../components/button/button.stories";
+import * as input from "../components/input/input.stories";
 import * as calendar from "./calendar-page/page.stories";
 import * as board from "./kanban-board/page.stories";
 import * as queue from "./queue-page/page.stories";
@@ -49,4 +52,19 @@ it("retries the same move and restores focus to the relocated card", async () =>
 it("skips collapsed queue controls and reopens them using only the keyboard", async () => {
   await replay(queue as StoryModule, "SearchByNumbers");
   expect(document.activeElement?.getAttribute("aria-expanded")).toBe("true");
+});
+
+it("retries a failed address search and picks a result without losing focus", async () => {
+  await replay(address as unknown as StoryModule, "SearchRetried");
+  expect(screen.getByRole("status").textContent).toContain("94103");
+});
+
+it("recovers from a failed save without leaving its button", async () => {
+  await replay(button as unknown as StoryModule, "SaveRetried");
+  expect(screen.getByRole("status").textContent).toBe("Saved");
+});
+
+it("keeps the entered order number through keyboard traversal", async () => {
+  await replay(input as unknown as StoryModule, "FieldSizes");
+  expect((document.activeElement as HTMLInputElement).value).toBe("ORD-20261214-SEOUL-RETAIL-0045");
 });

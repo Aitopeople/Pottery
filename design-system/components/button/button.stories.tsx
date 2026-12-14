@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { sample } from "@/lib/sample";
 
@@ -26,6 +27,7 @@ export const Sizes = {
   ),
 };
 export const IconOnly = {
+  tags: ["density-aware"],
   render: () => (
     <div className="flex flex-wrap items-center gap-sm">
       <Button iconOnly size="sm" variant="ghost" aria-label={sample({ en: "Close", ko: "닫기" })}>
@@ -64,4 +66,75 @@ export const StateMatrix = {
       <Button variant="ghost" aria-pressed>{sample({ en: "Pinned", ko: "고정됨" })}</Button>
     </div>
   ),
+};
+
+const saveLabel = () => sample({ en: "Save", ko: "저장" });
+const retryLabel = () => sample({ en: "Try again", ko: "다시 시도" });
+const saving = () => sample({ en: "Saving…", ko: "저장 중…" });
+
+/** Lock immediately. Show the progress label only if the save takes long enough to notice. */
+function SaveAction({ save }: { save: () => Promise<void> }) {
+  const [state, setState] = useState<"idle" | "pending" | "failed" | "saved">("idle");
+  const [delayed, setDelayed] = useState(false);
+  const busy = useRef(false);
+  useEffect(() => {
+    if (state !== "pending") return;
+    const timer = setTimeout(() => setDelayed(true), 200);
+    return () => clearTimeout(timer);
+  }, [state]);
+  const submit = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setState("pending");
+    try {
+      await save();
+      setState("saved");
+    } catch {
+      setState("failed");
+    } finally {
+      busy.current = false;
+      setDelayed(false);
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-sm text-body-sm">
+      <Button loading={state === "pending"} onClick={() => void submit()}>
+        {state === "failed" ? retryLabel() : delayed ? saving() : saveLabel()}
+      </Button>
+      <span role="status" className={state === "saved" ? undefined : "sr-only"}>{state === "saved" ? sample({ en: "Saved", ko: "저장했어요" }) : delayed ? saving() : ""}</span>
+      {state === "failed" && <span role="alert" className="text-danger-fg">
+        {sample({ en: "Couldn't save. Check your connection and try again.", ko: "저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요." })}
+      </span>}
+    </div>
+  );
+}
+const start = () => ({ click: { role: "button", name: saveLabel() } });
+export const FastSave = {
+  render: () => <SaveAction save={async () => {}} />,
+  flow: () => [start()],
+};
+export const SlowSave = {
+  render: () => <SaveAction save={() => new Promise<void>(() => {})} />,
+  flow: () => [start(), { waitFor: { role: "button", name: saving() } }],
+};
+export const FailedSave = {
+  tags: ["reflow"],
+  render: function Retry() {
+    const first = useRef(true);
+    return <SaveAction save={async () => {
+      if (first.current) {
+        first.current = false;
+        throw new Error("Offline");
+      }
+    }} />;
+  },
+  flow: () => [start(), { waitFor: { role: "button", name: retryLabel() } }],
+};
+export const SaveRetried = {
+  ...FailedSave,
+  flow: () => [...FailedSave.flow(), { click: { role: "button", name: retryLabel() } }],
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: start().click }, { press: "Enter" },
+    { expectFocus: { role: "button", name: retryLabel() } }, { press: "Enter" }, { expectFocus: start().click },
+  ],
 };

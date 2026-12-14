@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { DataTable } from "@/components/ui/data-table";
+import { ResponsiveRecords } from "../../list-page/parts/ResponsiveRecords";
 import { sample } from "@/lib/sample";
 import type { Member } from "./types";
 
@@ -30,14 +30,15 @@ export interface MemberTableProps<T extends Member> {
  * The people of the workspace, one row each: who they are (picture, name, email, and "You" on the viewer's
  * own row), then the columns the page passes in. It is only rendered with rows or while they load; an empty
  * list is ListEmpty, outside the table. Names and emails wrap in their cell; the table scrolls sideways in its
- * own container when its columns do not fit.
+ * own container when needed. Narrow layouts show each member in field order.
  */
 export function MemberTable<T extends Member>({ label, members, you, columns, loading, loadingRows, loadingLabel }: MemberTableProps<T>) {
   const youLabel = sample({ en: "You", ko: "나" });
   return (
-    <DataTable
-      aria-label={label}
-      labels={{ loading: loadingLabel }}
+    <ResponsiveRecords<T>
+      label={label}
+      onSortChange={() => {}}
+      loadingLabel={loadingLabel}
       getRowId={(m) => m.id}
       rows={members}
       sort={null}
@@ -49,11 +50,11 @@ export function MemberTable<T extends Member>({ label, members, you, columns, lo
           header: sample({ en: "Name", ko: "이름" }),
           cell: (m) => (
             // A floor for the person: on a narrow screen the table scrolls sideways before an email breaks letter by letter.
-            <div className="flex min-w-[16rem] items-center gap-sm">
+            <div className="flex min-w-[min(16rem,100%)] items-center gap-sm">
               <Avatar name={m.name} size="sm" decorative />
               <div className="flex min-w-0 flex-col">
                 <span className="flex flex-wrap items-center gap-xs">
-                  <span className="text-body-sm font-medium text-fg break-keep wrap-break-word">{m.name}</span>
+                  <span className="text-body-sm font-medium text-fg break-keep wrap-anywhere">{m.name}</span>
                   {m.id === you && <Badge tone="primary">{youLabel}</Badge>}
                 </span>
                 <span className="text-label-sm text-fg-subtle wrap-anywhere">{m.email}</span>

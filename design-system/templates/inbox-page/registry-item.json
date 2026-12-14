@@ -17,6 +17,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Read a message", "success": "Mark the message as read", "recovery": "Retry the failed status update"},
+        "ko": {"task": "메시지 읽기", "success": "읽음 상태 반영", "recovery": "실패한 상태 변경 재시도"},
+        "stories": ["OpenMessage", "MarkRead", "SaveFailed"]
+      },
       "surface": "app",
       "question": "Which messages still need my attention, and where can I follow up?",
       "keywords": ["inbox", "unread messages", "notification center", "mailbox", "받은편지함", "받은 편지함", "메시지함", "알림함", "안 읽은 메시지"],

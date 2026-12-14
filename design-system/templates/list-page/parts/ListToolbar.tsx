@@ -1,4 +1,8 @@
-import { Input } from "@/components/ui/input";
+import { useId, useRef } from "react";
+import { Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { sample } from "@/lib/sample";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Select, type SelectOption } from "@/components/ui/select";
 
 /** The filter's value for "no filter": an option of its own, so a person can always go back to everything. */
@@ -27,16 +31,25 @@ export interface ListToolbarProps {
  * and not inside the table. A second or third filter goes here too; more than that wants a filter panel.
  */
 export function ListToolbar({ query, onQueryChange, searchPlaceholder, searchLabel, filter }: ListToolbarProps) {
+  const hint = useId();
+  const input = useRef<HTMLInputElement>(null);
   return (
-    <>
-      <Input
-        type="search"
-        className="w-full md:max-w-(--container-sm)"
-        placeholder={searchPlaceholder}
-        aria-label={searchLabel}
-        value={query}
-        onChange={(e) => onQueryChange(e.target.value)}
-      />
+    <div className="flex w-full min-w-0 flex-wrap items-start gap-xs md:gap-sm">
+      <div className="w-full min-w-0 md:flex-1 md:max-w-(--container-sm)">
+        <InputGroup>
+          <InputGroupAddon><Search size={16} aria-hidden /></InputGroupAddon>
+          <InputGroupInput
+            ref={input}
+            type="search"
+            placeholder={sample({ en: "Search", ko: "검색" })}
+            aria-label={searchLabel}
+            aria-describedby={hint}
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+          />
+        </InputGroup>
+        <p id={hint} className="mt-2xs text-body-sm text-fg-subtle wrap-anywhere">{searchPlaceholder}</p>
+      </div>
       {filter && (
         <Select
           aria-label={filter.label}
@@ -45,6 +58,11 @@ export function ListToolbar({ query, onQueryChange, searchPlaceholder, searchLab
           onValueChange={(v) => filter.onChange(v ?? ALL)}
         />
       )}
-    </>
+      {filter && filter.value !== ALL && (
+        <Button size="sm" variant="ghost" onClick={() => { input.current?.focus(); filter.onChange(ALL); }}>
+          {sample({ en: "Clear filter (1)", ko: "필터 해제 (1)" })}
+        </Button>
+      )}
+    </div>
   );
 }

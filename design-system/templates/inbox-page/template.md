@@ -16,7 +16,7 @@ Which messages still need my attention, and where can I follow up?
 
 Divide adjacent messages with quiet rules and keep the reading pane flat.
 
-`PageShell` keeps the default width and a single heading. The filter row wraps above the results. Loading, retry and empty states take the list's place. Opening a message replaces the list with a reading column at every width.
+`PageShell width="lg"` keeps a bounded reading width and a single heading. The filter row wraps above the results. Loading, retry and empty states take the list's place. Opening a message replaces the list with a reading column at every width.
 
 ## Parts
 

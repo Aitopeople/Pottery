@@ -16,6 +16,8 @@ The frame a page starts from: a header with the page's one heading, its descript
 ## Variants
 
 - `width-default` — `width="default"`: content up to `container.2xl` (86rem), centred. Fits most pages → `WidthDefault`
+- `width-md` — `width="md"` keeps search results and stepped forms in one `container.md` column → `WidthMd`
+- `width-lg` — `width="lg"` limits pages with adjacent descriptions and fields to `container.lg` → `WidthLg`
 - `width-wide` — `width="wide"`: no max width, gutters kept. For wide tables and boards → `WidthWide`
 - `width-full` — `width="full"`: content edge to edge, with no gutters (a map, a full-bleed table); the header and filters keep theirs → `WidthFull`
 - `width-narrow` — `width="narrow"`: the header and the content share one centred column of `container.sm` (40rem). For a page that is one short form; not used with `sidebar` or `filters` → `WidthNarrow`
@@ -51,7 +53,7 @@ The frame a page starts from: a header with the page's one heading, its descript
 
 - The page has `layout.page-top` above the header and `layout.content-bottom` below the content.
 - Gutters: `layout.gutter-narrow` below `lg`, `layout.gutter` from `lg`. The header and filters always have them; the content has them except at `width="full"`.
-- Max width: `container.2xl` at `width="default"` and `container.sm` at `width="narrow"`, centred, gutters included; none at `wide` and `full`.
+- Max width: `container.2xl` at `width="default"`, `container.md` at `md`, `container.lg` at `lg` and `container.sm` at `width="narrow"`, centred, gutters included; none at `wide` and `full`.
 - Header: `spacing.md` between the title and the actions, `spacing.2xs` between the title and the description, `spacing.xs` between the menu button and the title and between actions. The title is `text.page-title` semibold in `color.fg.default`; the description `text.body-sm` in `color.fg.subtle`.
 - The filters row sits `spacing.lg` under the header, with `spacing.sm` between filters.
 - The content starts `layout.section-gap` under the header (or the filters), with `layout.section-gap` between sections. A Section child drops its own page-level padding here, because PageShell owns that space.

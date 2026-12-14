@@ -39,7 +39,7 @@
       "color.danger.fg",
       "color.fg.default",
       "color.fg.subtle",
-      "font-weight.semibold",
+      "font-weight.medium", "font-weight.semibold",
       "spacing.3xs",
       "spacing.lg",
       "text.heading-md",

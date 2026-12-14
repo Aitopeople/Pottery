@@ -48,7 +48,7 @@ export interface FormPageProps {
 export function FormPage({ content = exampleContent, record, status = "ready", onRetry = () => {}, ...props }: FormPageProps) {
   const mode = record ? "edit" : "create";
   return (
-    <PageShell title={content.title[mode]} description={record ? content.description.edit(record) : content.description.create}>
+    <PageShell width="lg" title={content.title[mode]} description={record ? content.description.edit(record) : content.description.create}>
       {status === "loading" ? (
         <SettingsLoading
           status={sample({ en: `Loading the ${content.entity.one}`, ko: `${content.entity.one} 정보를 불러오고 있어요` })}
@@ -142,7 +142,7 @@ function RecordForm({ content, record, save, onSaved = () => {}, onCancel = () =
   const cancel = () => (JSON.stringify(draft) === kept ? onCancel() : setConfirmLeave(true));
 
   return (
-    <form noValidate onSubmit={submit} className="flex max-w-(--container-md) flex-col gap-lg">
+    <form noValidate onSubmit={submit} className="flex @container flex-col gap-lg">
       <ErrorSummary
         errors={summary}
         focusKey={submits}

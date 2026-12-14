@@ -1,3 +1,4 @@
+import { UserPlus } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,7 @@ function fieldCell(value: unknown, kind: MemberField<Row>["kind"], now: Date) {
   if (kind === "since" && value instanceof Date) return <span className="whitespace-nowrap">{formatRelative(value, { now })}</span>;
   if (kind === "date" && value instanceof Date) return <span className="whitespace-nowrap">{formatDate(value, "short")}</span>;
   // A floor, so a long value wraps into lines of words instead of one word a line on a narrow screen.
-  return <span className="block min-w-[10rem] break-keep wrap-break-word">{String(value)}</span>;
+  return <span className="block min-w-[min(10rem,100%)] break-keep wrap-anywhere">{String(value)}</span>;
 }
 
 /**
@@ -310,7 +311,7 @@ export function MembersPage({
   const counts: Record<Tab, number | undefined> = { members: members.length, invites: invites.length, roles: undefined };
 
   return (
-    <PageShell title={text.title} description={entity.place} actions={can.invite && <Button onClick={openInvite}>{inviteLabel(entity)}</Button>}>
+    <PageShell title={text.title} description={entity.place} actions={can.invite && <Button onClick={openInvite}><UserPlus aria-hidden size={16} />{inviteLabel(entity)}</Button>}>
       {!manages && (
         <Alert tone="info">
           <AlertDescription>

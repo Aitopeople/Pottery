@@ -1,11 +1,10 @@
 import { generateTokens, mergeSeeds, type Overrides, type SeedsPatch, type ResolvedToken } from "@ptry/core";
-import { dimensionLimits } from "./dimensions.js";
+import { parseColor } from "./colorValue.js";
 import { t } from "./messages.js";
 
 type Source = Parameters<typeof generateTokens>[0];
 type Edits = Record<string, Overrides[string] | null>;
 const hex = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
-const rgb = /^rgb\(\d{1,3} \d{1,3} \d{1,3}(?: \/ (?:0?\.\d+|[01]))?\)$/;
 const font = /^(?:"[^"\\;{}]+"|'[^'\\;{}]+'|[\p{L}\w -]+)(?:,\s*(?:"[^"\\;{}]+"|'[^'\\;{}]+'|[\p{L}\w -]+))*$/u;
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -17,7 +16,7 @@ function shadow(value: string): boolean {
   const parts = value.match(/rgb\([^)]*\)|\S+/g) ?? [];
   const color = parts.pop() ?? "";
   if (parts[0] === "inset") parts.shift();
-  return (hex.test(color) || rgb.test(color)) && parts.length >= 2 && parts.length <= 4 &&
+  return !!parseColor(color) && parts.length >= 2 && parts.length <= 4 &&
     parts.every((v, i) => /^(0|-?\d+(?:\.\d+)?px)$/.test(v) && (i !== 2 || parseFloat(v) >= 0));
 }
 
@@ -26,13 +25,13 @@ function valid(token: ResolvedToken, raw: string) {
   if (!v || /[;{}\\\n\r]/.test(v)) return false;
   switch (token.type) {
     case "dimension": {
-      const [min, max = Infinity] = dimensionLimits(token.path);
+      const [min, max = Infinity] = token.editor?.range ?? [0];
       return /^\d+(?:\.\d+)?px$/.test(v) && Number.isFinite(parseFloat(v)) && parseFloat(v) >= min && parseFloat(v) <= max;
     }
     case "fontWeight": return /^\d{1,4}$/.test(v) && +v >= 1 && +v <= 1000;
     case "fontFamily": return font.test(v);
     case "shadow": return shadow(v);
-    case "color": return hex.test(v) || rgb.test(v);
+    case "color": return !!parseColor(v);
     case "duration": return /^\d*\.?\d+m?s$/.test(v) && parseFloat(v) <= (v.endsWith("ms") ? 5000 : 5);
     case "number":
       if (token.namespace === "layer") return /^\d+$/.test(v) && Number.isSafeInteger(+v);
@@ -84,6 +83,18 @@ export function tokenDraft(source: Source, edits: Edits, patch: SeedsPatch = {})
     const token = byPath.get(path);
     if (!token) throw Error(path);
     if (edits[path] === null) continue;
+    const rule = token.editor!;
+    if (rule.kind === "internal" || rule.kind === "preview") throw Error(path);
+    const legacySplit = typeof source.overrides[path] === "object" || typeof rule.original === "object";
+    if (rule.scope !== "mode" && typeof token.ref !== "string" && !legacySplit) throw Error(path);
+    // Legacy overrides are readable. Only new links must satisfy today's role and scope.
+    for (const mode of ["light", "dark"] as const) {
+      const pick = (value: Overrides[string] | undefined) => typeof value === "string" ? value : value?.[mode];
+      const raw = pick(token.ref)!;
+      const target = /^\{([^}]+)\}$/.exec(raw.trim())?.[1];
+      if (!target || raw === pick(source.overrides[path]) || raw === pick(rule.original)) continue;
+      if (!rule.targets?.includes(target)) throw Error(path + " → " + target);
+    }
     if (!valid(token, token.light) || !valid(token, token.dark)) {
       throw Error(path + " · " + (path.startsWith("spacing.control-") ? "≥ 24px" : token.type));
     }

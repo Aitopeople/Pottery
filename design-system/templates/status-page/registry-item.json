@@ -7,6 +7,7 @@
       "description": "페이지를 보여 줄 수 없는 이유(없음, 권한 없음, 서버 오류, 점검)와 다음에 갈 곳, 문의에 필요한 정보"
     }
   },
+  "dependencies": ["lucide-react"],
   "registryDependencies": ["page-shell", "button", "stack", "description-list", "utils"],
   "files": [
     { "path": "page.tsx", "target": "status-page.tsx", "type": "registry:page" },
@@ -21,6 +22,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Recover from an unavailable page", "success": "Reach an available destination", "recovery": "Use the home link when retry is unavailable"},
+        "ko": {"task": "접근할 수 없는 페이지에서 복귀", "success": "이용 가능한 화면으로 이동", "recovery": "재시도가 불가능하면 홈으로 이동"},
+        "stories": ["NotFound", "ServerError", "HomeOnly"]
+      },
       "question": "Why can't I see this page, and where do I go?",
       "keywords": ["404", "403", "500", "error page", "not found", "forbidden", "access denied", "no permission", "server error", "maintenance", "downtime", "오류 페이지", "에러 페이지", "페이지 없음", "권한 없음", "접근 권한", "서버 오류", "점검", "서비스 점검"],
       "notFor": [

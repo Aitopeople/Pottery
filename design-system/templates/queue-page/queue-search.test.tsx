@@ -22,6 +22,9 @@ it("blocks over-limit searches, then accepts exactly 100 distinct IDs", async ()
   }
   render(<Example />);
   const ids = Array.from({ length: 100 }, (_, i) => String(i));
+  const toggle = screen.getByRole("button", { name: "Date and IDs" });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  await user.click(toggle);
   const input = screen.getByRole("textbox", { name: "IDs" });
   const submit = screen.getByRole("button", { name: "Search" });
   fireEvent.change(input, { target: { value: [...ids, "100"].join(",") } });

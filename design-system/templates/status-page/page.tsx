@@ -1,3 +1,4 @@
+import { CircleAlert, FileQuestion, LockKeyhole, Wrench } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
 import { content as exampleContent } from "./content";
 import { MaintenanceWindow } from "./parts/MaintenanceWindow";
@@ -45,30 +46,37 @@ function waysOut(kind: StatusKind, content: StatusContent, onRetry: () => void, 
  */
 export function StatusPage({ kind, content = exampleContent, reference, maintenance, onRetry = reload, onBack = goBack }: StatusPageProps) {
   const copy = content.kinds[kind];
+  const Symbol = { "not-found": FileQuestion, forbidden: LockKeyhole, "server-error": CircleAlert, maintenance: Wrench }[kind];
   const { text } = content;
   return (
-    <PageShell title={copy.title} description={copy.description}>
-      <StatusActions actions={waysOut(kind, content, onRetry, onBack)} />
-      {kind === "maintenance"
-        ? maintenance && (
-            <MaintenanceWindow
-              title={text.window}
-              terms={{ started: text.started, expectedBack: text.expectedBack }}
-              from={maintenance.from}
-              until={maintenance.until}
-              unknownEnd={text.unknownEnd}
-            />
-          )
-        : (
-            <StatusReference
-              title={text.reference}
-              terms={{ code: text.code, referenceId: text.referenceId, time: text.time, path: text.path }}
-              code={copy.code}
-              referenceId={reference?.id}
-              at={reference?.at}
-              path={reference?.path}
-            />
-          )}
-    </PageShell>
+    <div className="flex min-h-dvh flex-col justify-center">
+      <PageShell width="narrow"
+        title={<span className="flex flex-col items-start gap-md">
+          <span className="rounded-lg bg-primary-subtle p-sm text-primary-fg"><Symbol aria-hidden size={32} /></span>
+          {copy.title}
+        </span>} description={copy.description}>
+        <StatusActions actions={waysOut(kind, content, onRetry, onBack)} />
+        {kind === "maintenance"
+          ? maintenance && (
+              <MaintenanceWindow
+                title={text.window}
+                terms={{ started: text.started, expectedBack: text.expectedBack }}
+                from={maintenance.from}
+                until={maintenance.until}
+                unknownEnd={text.unknownEnd}
+              />
+            )
+          : (
+              <StatusReference
+                title={text.reference}
+                terms={{ code: text.code, referenceId: text.referenceId, time: text.time, path: text.path }}
+                code={copy.code}
+                referenceId={reference?.id}
+                at={reference?.at}
+                path={reference?.path}
+              />
+            )}
+      </PageShell>
+    </div>
   );
 }

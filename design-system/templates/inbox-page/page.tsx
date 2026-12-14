@@ -63,7 +63,7 @@ export function InboxPage({ content = example, status = "ready", onReadChange, o
 
   return (
     <PageShell
-      className="mx-auto max-w-(--container-lg)"
+      width="lg"
       title={content.title}
       description={status === "loading"
         ? <span role="status">{sample({ en: "Loading messages…", ko: "메시지를 불러오고 있어요…" })}</span>

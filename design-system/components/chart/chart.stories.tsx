@@ -1,5 +1,7 @@
-import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartContainer, chartColors } from "@/components/ui/chart";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatCompact, formatMoney } from "@/lib/format";
 import { sample } from "@/lib/sample";
 
 const data = [
@@ -24,4 +26,80 @@ export const Bars = {
       </BarChart>
     </ChartContainer>
   ),
+};
+
+const comparison = () => sample({ en: "Sales and refunds by month (KRW)", ko: "월별 매출과 환불 금액(원)" });
+const amount = (value: number | null) => value === null ? sample({ en: "No data", ko: "자료 없음" }) : formatMoney(value);
+
+// One series definition drives the marks, legend, tooltip and column headings.
+function SalesComparison() {
+  const months = sample({ en: ["Jul", "Aug", "Sep", "Oct", "Nov"], ko: ["7월", "8월", "9월", "10월", "11월"] });
+  const rows = [
+    { sales: 420_000, refunds: 90_000 }, { sales: 560_000, refunds: 0 },
+    { sales: 485_000, refunds: null }, { sales: 705_000, refunds: 130_000 },
+    { sales: 655_000, refunds: 65_000 },
+  ].map((row, i) => ({ ...row, month: months[i] }));
+  const series = [
+    { key: "sales", label: sample({ en: "Sales", ko: "매출" }), color: chartColors[0], dash: undefined },
+    { key: "refunds", label: sample({ en: "Refunds", ko: "환불" }), color: chartColors[1], dash: "6 4" },
+  ] as const;
+  return (
+    <div className="flex min-w-0 max-w-(--container-md) flex-col gap-sm text-body-sm">
+      <h2 className="text-heading-sm font-semibold wrap-anywhere">{comparison()}</h2>
+      <ul className="flex flex-wrap gap-md">
+        {series.map(line => (
+          <li key={line.key} className="flex items-center gap-xs">
+            <svg aria-hidden width="32" height="8">
+              <path d="M0 4h32" strokeWidth="2" stroke={line.color} strokeDasharray={line.dash} className="forced-colors:stroke-current" />
+            </svg>
+            {line.label}
+          </li>
+        ))}
+      </ul>
+      <ChartContainer aria-label={comparison()} className="px-xs">
+        <LineChart data={rows} accessibilityLayer aria-label={comparison()} margin={{ right: 16, top: 8, bottom: 8 }}>
+          <CartesianGrid vertical={false} />
+          <XAxis dataKey="month" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} />
+          <YAxis tickFormatter={n => formatCompact(n)} width="auto" axisLine={false} tickLine={false} />
+          <Tooltip filterNull={false} isAnimationActive={false} content={({ active, label }) => {
+            const row = rows.find(r => r.month === label);
+            return active && row ? (
+              <div role="status" aria-label={row.month} className="rounded-md border border-line bg-surface-floating p-xs text-fg shadow-hint">
+                <strong>{row.month}</strong>
+                {series.map(line => <p key={line.key}>{line.label} · {amount(row[line.key])}</p>)}
+              </div>
+            ) : null;
+          }} />
+          {series.map(line => <Line key={line.key} dataKey={line.key} name={line.label} stroke={line.color} strokeWidth={2}
+            strokeDasharray={line.dash} connectNulls={false} isAnimationActive={false} />)}
+        </LineChart>
+      </ChartContainer>
+      <Table aria-label={comparison()} density="compact">
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">{sample({ en: "Month", ko: "월" })}</TableHead>
+            {series.map(line => <TableHead key={line.key} scope="col" align="right">{line.label}</TableHead>)}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map(row => (
+            <TableRow key={row.month}>
+              <TableHead scope="row">{row.month}</TableHead>
+              {series.map(line => <TableCell key={line.key} align="right">{amount(row[line.key])}</TableCell>)}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+export const SalesAndRefunds = {
+  tags: ["reflow", "density-aware"],
+  render: () => <SalesComparison />,
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: { role: "figure", name: comparison(), within: true } },
+    { press: "ArrowRight" }, { press: "ArrowRight" }, { press: "ArrowLeft" },
+    { waitFor: { role: "status", name: sample({ en: "Aug", ko: "8월" }) } },
+  ],
 };

@@ -2,7 +2,7 @@ import { useId, useRef, useState } from "react";
 import type { Edits, ResolvedToken } from "../api.ts";
 import { Hint, NumberInput, Select } from "../controls.tsx";
 import { useT } from "../i18n.tsx";
-import { familyName, fontStack, formatShadow, newFamily, parseShadow, shadowColor, type ShadowValue } from "../themeValues.ts";
+import { changeChannels, familyName, fontStack, formatShadow, newFamily, parseShadow, shadowColor, type ShadowValue } from "../themeValues.ts";
 
 type Mode = "light" | "dark";
 type Props = {
@@ -47,7 +47,7 @@ function ShadowControls({ value, label, mode, change, saved }: {
           const c = shadow[side];
           const alpha = Math.round(c.alpha * 10000) / 100;
           const set = (hex: string, opacity: number) => {
-            const next = shadowColor(hex, opacity);
+            const next = opacity === c.alpha ? { ...c, hex, source: changeChannels(c, hex) } : shadowColor(hex, opacity);
             update(mode ? { light: next, dark: next } : { [side]: next });
           };
           const name = label + " " + m[side];

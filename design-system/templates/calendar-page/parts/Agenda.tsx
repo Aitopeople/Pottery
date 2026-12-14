@@ -31,7 +31,7 @@ export function Agenda({ day, slots, selected, onSelect, onEdit, focus, message 
       </HStack>
       <p role="status" className="text-body-sm text-success-fg empty:sr-only">{message}</p>
       {slots.length ? (
-        <ul className="divide-y divide-line-subtle">
+        <ul className="divide-y divide-line-subtle border-t border-line">
           {slots.map(slot => {
             const { entry, when } = slot;
             const active = selected === entry.id;
@@ -39,7 +39,7 @@ export function Agenda({ day, slots, selected, onSelect, onEdit, focus, message 
               <li key={entry.id}>
                 <Button variant="ghost" className="w-full" aria-pressed={active}
                   autoFocus={active && focus === "row"} onClick={() => onSelect(slot)}>
-                  <span className="flex w-full min-w-0 flex-col gap-2xs py-xs text-start">
+                  <span className="flex w-full min-w-0 flex-col gap-xs py-sm text-start">
                     <span className="flex flex-wrap items-center gap-xs">
                       <Badge tone={entry.kind === "deadline" ? "warning" : "info"}>
                         {entry.kind === "deadline" ? sample({ en: "Deadline", ko: "마감" }) : sample({ en: "Booking", ko: "예약" })}

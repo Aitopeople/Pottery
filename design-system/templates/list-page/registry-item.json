@@ -15,6 +15,7 @@
     "checkbox",
     "skeleton",
     "input",
+    "input-group",
     "select",
     "dropdown-menu",
     "button",
@@ -51,6 +52,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Look up an order", "success": "Return to the same row", "recovery": "Retry loading without losing the query"},
+        "ko": {"task": "주문 조회", "success": "상세 확인 후 원래 행으로 복귀", "recovery": "검색 조건을 유지하고 다시 조회"},
+        "stories": ["OrderDetail", "ReturnToOrder", "ErrorRetry"]
+      },
       "question": "Which records are there, and what can I do with them?",
       "keywords": ["list", "table", "records", "index", "search", "filter", "browse", "목록", "테이블", "리스트", "검색", "필터", "내역", "조회"],
       "notFor": [

@@ -14,6 +14,14 @@ http://127.0.0.1:4101. It reads the project's `pottery.config.ts` and writes onl
 
 The dashboard and CLI speak English and Korean. The dashboard follows the browser language and has a switch on the rail; the CLI takes `--lang en|ko`, then `POTTERY_LANG`, then the system language.
 
+## Inspect a component
+
+**Props** changes the selected preview. **Style** starts with the component's geometry, shared visual roles and density. Regular and Compact affect the whole theme. **States** switches stories while keeping the theme draft. **Usage** lists direct imports found in project files and locally changed source files. **Spec** shows the component guidance. **Tokens** includes searchable shared and indirect references. Arrow keys, Home and End switch tabs. Each tab has its own link.
+
+Open **Value source** below a control to trace its saved definition. Fixing a component dimension keeps its current pixel value when its source changes. **Restore definition** reconnects the original expression for the active density. **Undo change** returns to the saved project value. Editing a color in one mode keeps the other mode's reference. Layer order and breakpoints are read-only.
+
+After a minimal installation the dashboard lists the command to add omitted examples. A shared component can come from an older local copy. Check its source and run the project's typecheck before relying on registry props.
+
 ## Edit props in a story
 
 Open **Components → Button → Primary**. Change **size** to **lg**. The original value appears beside a reset button. Reset that field or restore the entire story. A fixed comparison such as **Sizes** links to an editable example when one is available. Edits here last for the current story. **Pick element** has a separate workflow for changing source files.

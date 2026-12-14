@@ -36,6 +36,11 @@
     "owner": "@design-system",
     "maturity": { "base-ui": "experimental" },
     "template": {
+      "workflow": {
+        "en": {"task": "Change preferences", "success": "Confirm the saved value", "recovery": "Correct rejected settings and resubmit"},
+        "ko": {"task": "환경 설정 변경", "success": "저장한 값 확인", "recovery": "거절된 설정 수정 후 재제출"},
+        "stories": ["SaveFailed", "ServerFieldError", "Saved"]
+      },
       "question": "How do I change these settings and save them?",
       "keywords": ["settings", "preferences", "form", "profile", "account", "notifications", "설정", "환경설정", "프로필", "알림 설정", "계정"],
       "notFor": [

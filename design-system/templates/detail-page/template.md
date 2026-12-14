@@ -22,7 +22,7 @@ What state is this record in, and what happens next?
 
 Use headings and spacing between the field groups and the timeline.
 
-`PageShell` with the default width, no filters row. Not to be changed on a page.
+Use `PageShell width="lg"` without filters.
 
 - Header: the h1 names the record (a person's name, a title), never the kind of page; under it, `RecordSummary` gives the state in a Badge and the identifier. The header's actions are `TransitionActions`: only the moves open from the current state.
 - Content, in order: a failed move's Alert (only after one failed), `StatusNotice` (only in a state that changes what can be done), `KeyFigures`, the `FieldSection`s, then `ActivityTimeline`.

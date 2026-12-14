@@ -17,6 +17,8 @@ export interface LockEntry {
    * the same way otherwise.
    */
   kind?: "template" | "effect" | "recipe";
+  /** Explicitly omitted by a minimal install, as distinct from a lost or edited file. */
+  examples?: "omitted";
   /** Installed entry points, independent of the currently available registry version. */
   preview?: { page: string; story?: string; toast?: boolean };
   /**

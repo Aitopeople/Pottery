@@ -41,11 +41,12 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
   const search = useRef<HTMLInputElement>(null);
   const searchId = useId();
   const [drag, setDrag] = useState<{ id: string; over?: string }>();
-  const [placements, setPlacements] = useState(new Map<string, string>());
+  const [placements, setPlacements] = useState(new Map<string, { source: string; to: string }>());
   const [pending, setPending] = useState<TaskMove>();
   const [failed, setFailed] = useState<TaskMove>();
   const [announcement, setAnnouncement] = useState("");
   const busy = useRef(false);
+  const revision = useRef(0);
   const buttons = useRef(new Map<string, HTMLElement>());
   const focusAfterMove = useRef<string | null>(null);
 
@@ -54,10 +55,14 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
   const invalid = byId.size !== tasks.length || byStage.size !== stages.length
     || byId.has("") || byStage.has("") || tasks.some(task => !byStage.has(task.stage));
   // Append successful moves in arrival order. Keep all other records in their original order.
-  const rows = tasks.filter(task => !byStage.has(placements.get(task.id) ?? ""));
-  for (const [id, stage] of placements) {
+  const currentPlacement = (task: Task) => {
+    const placement = placements.get(task.id);
+    return placement && task.stage === placement.source && byStage.has(placement.to);
+  };
+  const rows = tasks.filter(task => !currentPlacement(task));
+  for (const [id, placement] of placements) {
     const task = byId.get(id);
-    if (task && byStage.has(stage)) rows.push({ ...task, stage });
+    if (task && currentPlacement(task)) rows.push({ ...task, stage: placement.to });
   }
   const needle = query.trim().toLowerCase();
   const matched = rows.filter(task => (!onlySelected || selected.has(task.id))
@@ -65,6 +70,29 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
   const count = formatCount(matched.length, { en: { one: "task", other: "tasks" }, ko: { noun: "작업", counter: "개" } });
   const ready = status === "ready" && !invalid;
   const canFilter = ready && tasks.length > 0;
+
+  // The server may replace or remove a task, revoke write access or retire a stage mid-move.
+  // Ignore the old response even if access returns before the request completes.
+  useLayoutEffect(() => {
+    const obsolete = (move: TaskMove) => !ready || !byStage.has(move.to)
+      || !rows.some(row => row.id === move.id && !row.readOnly && row.stage === move.from);
+    if (failed && obsolete(failed)) setFailed(undefined);
+    if (pending && obsolete(pending)) {
+      revision.current++;
+      busy.current = false;
+      setPending(undefined);
+      setAnnouncement("");
+    }
+    const stale = [...placements.keys()].filter(id => {
+      const task = byId.get(id);
+      return !task || !currentPlacement(task);
+    });
+    if (stale.length) {
+      const next = new Map(placements);
+      for (const id of stale) next.delete(id);
+      setPlacements(next);
+    }
+  });
 
   useLayoutEffect(() => {
     const id = focusAfterMove.current;
@@ -77,6 +105,7 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
   async function move(task: Task, stage: Stage) {
     if (busy.current || task.readOnly || task.stage === stage.id || !ready) return;
     busy.current = true;
+    const request = ++revision.current;
     const initiator = document.activeElement;
     const change = { id: task.id, from: task.stage, to: stage.id };
     setPending(change);
@@ -84,21 +113,26 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
     setAnnouncement(sample({ en: `Moving ${task.id} to ${stage.label}…`, ko: `${task.id} 작업을 ${stage.label} 단계로 이동 중…` }));
     try {
       if (onMove) await onMove(change);
+      if (request !== revision.current) return;
       setPlacements(previous => {
         const next = new Map(previous);
         next.delete(task.id);
-        return next.set(task.id, stage.id);
+        return next.set(task.id, { source: byId.get(task.id)!.stage, to: stage.id });
       });
       setAnnouncement(sample({ en: `Moved ${task.id} to ${stage.label}.`, ko: `${task.id} 작업을 ${stage.label} 단계로 옮겼어요.` }));
     } catch {
-      setFailed(change);
-      setAnnouncement("");
+      if (request === revision.current) {
+        setFailed(change);
+        setAnnouncement("");
+      }
     } finally {
-      busy.current = false;
-      setPending(undefined);
-      const active = document.activeElement;
-      if (active === initiator || active === document.body || active === buttons.current.get(task.id)) {
-        focusAfterMove.current = task.id;
+      if (request === revision.current) {
+        busy.current = false;
+        setPending(undefined);
+        const active = document.activeElement;
+        if (active === initiator || active === document.body || active === buttons.current.get(task.id)) {
+          focusAfterMove.current = task.id;
+        }
       }
     }
   }
@@ -210,8 +244,8 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
                 }}>
                 <div className="rounded-lg @min-[18rem]:bg-surface-subtle @min-[18rem]:p-sm">
                   <VStack gap="sm">
-                    <HStack wrap gap="xs" className="mx-xs my-2xs">
-                      <h2 className="min-w-0 text-body-md font-semibold text-fg wrap-anywhere">{stage.label}</h2>
+                    <HStack wrap gap="xs" className="mx-2xs mb-sm mt-2xs">
+                      <h2 className="min-w-0 text-body-sm font-semibold text-fg wrap-anywhere">{stage.label}</h2>
                       <Badge tone={stage.tone}>{formatCompact(visible.length)}</Badge>
                     </HStack>
                     {visible.length ? visible.map(item) : (

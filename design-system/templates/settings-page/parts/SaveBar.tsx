@@ -19,7 +19,7 @@ export interface SaveBarProps {
  */
 export function SaveBar({ saving, label, savingLabel, children }: SaveBarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-xs">
+    <div className="flex flex-wrap items-center gap-xs border-t border-line-subtle pt-md md:justify-end">
       <Button type="submit" disabled={saving} focusableWhenDisabled>
         {saving ? (savingLabel ?? sample({ en: "Saving…", ko: "저장하는 중…" })) : (label ?? sample({ en: "Save changes", ko: "변경 사항 저장" }))}
       </Button>

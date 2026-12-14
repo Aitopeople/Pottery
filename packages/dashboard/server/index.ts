@@ -400,7 +400,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       stories: dashboardPreviews(config, lock),
       // In the request's language; the dashboard shows it until the config loads again.
       configError: configProblem ? (configProblem.kind === "load" ? t().configReloadFailed(configProblem.file, configProblem.message) : t().previewRestartFailed(configProblem.message)) : undefined,
-      components: lock ? componentStatus(config.root, lock).map((c) => ({ name: c.name, version: c.entry.version, maturity: c.entry.maturity, implementation: c.entry.implementation, modified: c.modified, missing: c.missing })) : [],
+      components: lock ? componentStatus(config.root, lock).map((c) => ({ name: c.name, version: c.entry.version, maturity: c.entry.maturity, implementation: c.entry.implementation, examples: c.entry.examples, modified: c.modified, missing: c.missing })) : [],
     };
   };
 
