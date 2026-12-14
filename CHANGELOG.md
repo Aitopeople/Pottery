@@ -2,6 +2,36 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
+## 0.5.5 — 2026-12-14
+
+This release includes the 0.5.2 through 0.5.4 development milestones.
+
+**0.5.5 · Surfaces and boundaries**
+
+- Use flat, filled, outlined or elevated cards, plain, muted or outlined items, plain field groups and filled search panels. Omitting the variant retains the previous frame.
+- Use lighter separators between repeated rows and a contrast-checked edge on selected table rows. The existing focus token stays independent.
+- Simplify template frames and lift a Kanban card during dragging. Keep control edges, selection and keyboard focus.
+- Follow the bilingual [surface guide](design-system/SURFACES.md) and the Pottery build and review skills when choosing boundaries.
+
+**0.5.4 · Planning templates**
+
+- Switch between a task list and a Kanban board. Move tasks by dragging, keyboard or menu, and recover after a failed move.
+- Browse appointments and deadlines on a calendar or list. Edit in the schedule's time zone and keep drafts when a booking overlaps or a save fails.
+- Find both templates with Korean or English queries. Avoid matching the last syllable of 캘린더 in the Korean phrase 한 번 더.
+
+**0.5.3 · Dashboard experience**
+
+- Load secondary screens on demand and ignore stale dashboard refreshes.
+- Mark the active screen on both navigation layouts, enlarge switch targets and preserve controls in forced colors. Use arrow keys, Home and End in editor tabs.
+- Keep dropdown menu focus stops available to keyboard users on scrolled pages.
+
+**0.5.2 · Review changes before applying**
+
+- Preview another component with draft tokens. Return to the original story with its Props, search and keyboard focus intact.
+- Narrow Drift results by severity, rule or file and group active findings by file, rule or element.
+- Check a package project's theme with `pnpm pottery tokens check` before rebuilding. The check leaves files untouched.
+- Verify keyboard-only flows, compact density and delayed data requests on participating stories. Report coverage gaps explicitly.
+
 ## 0.5.1 — 2026-12-14
 
 **Light and dark modes**

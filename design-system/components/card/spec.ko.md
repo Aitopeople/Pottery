@@ -1,17 +1,21 @@
 # Card
 
-한 주제의 정보와 작업을 떠 있는 표면 위에 묶는다.
+한 주제의 정보와 동작을 묶는다.
 
 ## 사용
 
-- 대시보드나 설정 화면에서 혼자 완결되는 덩어리에 쓴다: 지표 하나, 요약, 짧은 폼.
+- 먼저 제목과 Stack으로 묶는다. 별도 요약이나 독립된 작업처럼 한 단위로 옮기거나 비교하는 내용에 Card를 쓴다.
 - 제목과 설명은 `CardHeader`, 본문은 `CardContent`, 작업 버튼은 `CardFooter`(오른쪽 정렬)에 둔다.
 - 카드 안에 카드를 넣지 않는다. 카드 안의 묶음은 Separator나 제목으로 나눈다.
 - 목록의 행마다 카드를 쓰지 않는다. Item을 쓰고, 열이 있는 레코드는 Table을 쓴다. "아직 아무것도 없음"에는 Empty를 쓴다.
 
 ## 변형
 
-없음. `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`를 필요한 만큼 조합하고, 쓰지 않는 부분은 뺀다.
+- `flat` → `Flat`. 제목과 간격으로 구분하는 본문이다. 안쪽 여백과 테두리가 없다.
+- `filled` → `Filled`. 바탕색이 다를 때 요약을 `color.surface.subtle`로 구분한다.
+- `outlined` → `Outlined`. 독립적인 항목을 `color.surface.raised` 위에 선 한 겹으로 표시한다.
+- `elevated` → `Elevated`. 이동 중인 항목을 `color.surface.floating`과 `shadow.md`로 띄운다.
+- 변형을 생략하면 기존 테두리와 `shadow.sm`을 유지한다. 새 화면에서는 용도에 맞게 지정한다.
 
 ## 상태
 
@@ -28,10 +32,10 @@
 
 ## 간격
 
-- 패딩은 `spacing.lg`, 헤더·본문·푸터 사이는 `spacing.md`.
+- flat을 제외한 패딩은 `spacing.lg`, 헤더·본문·푸터 사이는 `spacing.md`.
 - `CardHeader` 안의 제목과 설명 사이는 `spacing.2xs`.
 - `CardFooter` 안의 작업 버튼 사이는 `spacing.sm`.
-- 모서리 `radius.lg`, 테두리 `color.line.default`, 표면 `color.surface.raised`에 그림자 `shadow.sm`.
+- 기존 기본값은 모서리 `radius.lg`, 테두리 `color.line.default`, 표면 `color.surface.raised`에 그림자 `shadow.sm`.
 
 ```pottery-rules
 {

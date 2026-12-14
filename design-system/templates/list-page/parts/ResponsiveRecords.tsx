@@ -134,7 +134,7 @@ function RecordCards<T>({ primaryKeys, columns, label, rows, getRowId, sort, onS
             const details = primaryKeys ? columns.filter(col => !primaryKeys.includes(col.key)) : [];
             return (
               <li key={id} data-record="">
-                <Card>
+                <Card variant="filled">
                   <dl className="flex flex-col gap-xs text-body-sm wrap-anywhere">
                     {columns.filter(col => !details.includes(col)).map(field)}
                   </dl>

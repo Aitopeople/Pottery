@@ -11,7 +11,9 @@ Gives a list row a consistent structure: media, title and description, actions.
 
 ## Variants
 
-None. Leave out `ItemMedia`, `ItemDescription` or `ItemActions` when a row doesn't need them.
+- `plain` → `Plain`. Start here for repeated rows. Use `spacing.sm` above and below.
+- `muted` → `Muted`. Distinguish one row with `color.surface.subtle`. Give selection a separate cue.
+- `outlined` → `Outlined`. Enclose an independent row. This remains the default for existing screens.
 
 ## States
 
@@ -27,10 +29,10 @@ None. Leave out `ItemMedia`, `ItemDescription` or `ItemActions` when a row doesn
 
 ## Spacing
 
-- Padding is `spacing.md`; `spacing.md` between media, content and actions.
+- For muted and outlined, padding is `spacing.md`; `spacing.md` between media, content and actions.
 - `spacing.3xs` between the title and the description.
 - `spacing.xs` between actions.
-- Corner radius `radius.md`, border `color.line.default`, surface `color.surface.default`.
+- For outlined, corner radius `radius.md`, border `color.line.default`, surface `color.surface.default`.
 
 ```pottery-rules
 {

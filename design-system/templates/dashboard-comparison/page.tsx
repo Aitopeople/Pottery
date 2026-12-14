@@ -1,6 +1,5 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
 import { PageShell } from "@/components/ui/page-shell";
 import { josa } from "@/lib/format";
@@ -87,20 +86,18 @@ export function DashboardComparisonPage({ source, content = exampleContent, init
       const other = emptySide === "a" ? filters.b : filters.a;
       const replacement = sides.find((s) => s.value !== other && s.value !== filters[emptySide]);
       body = (
-        <Card>
-          <Empty
-            headingLevel={2}
-            title={empty.title(names[emptySide])}
-            description={empty.description}
-            action={
-              replacement && (
-                <Button variant="secondary" onClick={() => setFilters({ ...filters, [emptySide]: replacement.value })}>
-                  {sample({ en: `Compare with ${replacement.label}`, ko: `${replacement.label} 비교하기` })}
-                </Button>
-              )
-            }
-          />
-        </Card>
+        <Empty
+          headingLevel={2}
+          title={empty.title(names[emptySide])}
+          description={empty.description}
+          action={
+            replacement && (
+              <Button variant="secondary" onClick={() => setFilters({ ...filters, [emptySide]: replacement.value })}>
+                {sample({ en: `Compare with ${replacement.label}`, ko: `${replacement.label} 비교하기` })}
+              </Button>
+            )
+          }
+        />
       );
     } else {
       body = (

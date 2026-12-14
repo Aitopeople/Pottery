@@ -20,6 +20,8 @@ Answers "how are we doing right now?": the headline numbers first, then the tren
 
 ## Frame
 
+Keep metrics, trends and breakdowns on one surface. Make the header rule stronger than the row rules.
+
 `PageShell` fixes these; a page does not change them.
 
 - Width `default` (`container.2xl`), one column, no sidebar unless the product's navigation needs one.

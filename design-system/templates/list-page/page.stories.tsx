@@ -77,7 +77,7 @@ export const TimePermissionChanged = {
 };
 
 /** Compare columns in the table, then open consecutive records without losing the list. */
-export const InvoiceList = { tags: ["reflow"], render: () => <DetailExample kind="invoices" /> };
+export const InvoiceList = { tags: ["reflow", "density-aware"], render: () => <DetailExample kind="invoices" /> };
 export const InvoiceDetail = {
   ...InvoiceList,
   flow: () => [

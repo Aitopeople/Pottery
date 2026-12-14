@@ -69,7 +69,7 @@ export function OrderTablePage() {
               <h1 className="text-heading-md font-semibold">{sample({ en: "Orders", ko: "주문 운영" })}</h1>
               <p className="text-body-sm text-fg-subtle">{sample({ en: `${orders.length} orders today`, ko: `오늘 들어온 주문 ${orders.length}건` })}</p>
             </VStack>
-            <HStack gap="xs">
+            <HStack gap="xs" wrap>
               <Button variant="secondary" disabled={selected.length === 0}>
                 {sample({ en: "Print invoices", ko: "송장 일괄 출력" })}
               </Button>

@@ -3,10 +3,21 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { api, ApiError, type CatalogItem, type DashboardState, type PreviewResult, type ResolvedToken } from "./api.ts";
-import { catalogFor, matchesToken, relatedFiles, tokenGroups, tokenUsage } from "./catalog.ts";
+import { catalogFor, impactStories, matchesToken, relatedFiles, tokenGroups, tokenUsage } from "./catalog.ts";
 import { useTokenEditor } from "./screens/TokenEditor.tsx";
 
 const token = (path: string) => ({ path, namespace: path.split(".")[0] }) as ResolvedToken;
+
+it("picks Default or the first installed component story, never a page with a matching name", () => {
+  const items = [{ name: "table", title: "Table" }, { name: "data-table", title: "Data Table" }] as CatalogItem[];
+  const stories = ["Table/Long", "Table/Default", "Data table/Sortable"].map(id => {
+    const [title, name] = id.split("/");
+    return { id, title: "Tables/" + title, name, file: "ui.tsx" };
+  });
+  const reps = impactStories(items, [...stories, { ...stories[1], id: "page:table" }]);
+  expect(reps.get("table")).toBe(stories[1]);
+  expect(reps.get("data-table")).toBe(stories[2]);
+});
 
 it("lists project files by direct token reference and component import without duplicates", () => {
   const refs = [

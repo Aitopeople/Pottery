@@ -76,7 +76,7 @@ function Measure({ m }: { m: UsageMeasure }) {
  */
 export function UsageMeters({ measures }: UsageMetersProps) {
   return (
-    <Card>
+    <Card variant="flat">
       <CardHeader>
         <CardTitle headingLevel={2}>{sectionTitles().usage}</CardTitle>
       </CardHeader>

@@ -6,6 +6,7 @@ import {
   buildRegistry,
   applyThemePlan,
   projectThemePlan,
+  projectThemeState,
   readProjectTokens,
   usesProjectTheme,
   buildTokens,
@@ -115,13 +116,33 @@ cli
   .command("tokens <action>", m.tokens.description)
   .option("--force", m.tokens.force)
   .action(async (action: string, opts: { force?: boolean }) => {
-    if (action !== "build") throw new Error(m.unknownAction("tokens", action));
+    if (action !== "build" && action !== "check") throw new Error(m.unknownAction("tokens", action));
     const root = process.cwd();
     const config = findConfigFile(root) ? await loadConfig(root) : undefined;
+    if (action === "check") {
+      if (opts.force || !usesProjectTheme(config)) throw new Error(m.tokens.checkPackage);
+      const state = projectThemeState(config);
+      if (state === "missing-source") throw new Error(m.tokens.missingSource);
+      if (state === "absent") {
+        console.log(m.tokens.noTheme);
+        return;
+      }
+    }
     const result = usesProjectTheme(config)
       ? (() => {
-          const plan = projectThemePlan(config, readProjectTokens(config.systemDir, config), opts.force);
-          if (!plan.contrastFailures.length) applyThemePlan(plan.files);
+          let plan;
+          try {
+            plan = projectThemePlan(config, readProjectTokens(config.systemDir, config), opts.force);
+          } catch (error) {
+            if (error instanceof HandEditedError) throw new Error(m.tokens.manualTheme);
+            throw error;
+          }
+          if (action === "build" && !plan.contrastFailures.length) applyThemePlan(plan.files);
+          if (action === "check" && plan.files.length) {
+            console.log(m.tokens.stale);
+            process.exitCode = 1;
+          }
+          if (action === "check" && !plan.files.length && !plan.contrastFailures.length) console.log(m.tokens.current);
           return { files: plan.files.map(f => f.display), contrastFailures: plan.contrastFailures };
         })()
       : buildTokens(config?.systemDir ?? await systemDirFor(root), { force: opts.force });

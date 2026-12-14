@@ -14,6 +14,8 @@ Where can I find a project, document or task across my workspace?
 
 ## Frame
 
+Separate repeated matches by icon, title and spacing.
+
 `PageShell` keeps the query and type buttons above a single list. Counts reflect the query across all types, even when one type is selected.
 
 ## Parts

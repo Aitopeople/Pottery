@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import { api, type DashboardState } from "./api.ts";
 import { useChanges } from "./changes.ts";
 import { Hint, TooltipProvider } from "./controls.tsx";
 import { ScreenBoundary } from "./ErrorBoundary.tsx";
 import { LOCALES, useLocale, type Messages } from "./i18n.tsx";
 import { ComponentsIcon, DriftIcon, FolderIcon, HistoryIcon, InfoIcon, Logo, PagesIcon, PaletteIcon } from "./icons.tsx";
-import { PagesScreen } from "./screens/Pages.tsx";
-import { ChangesScreen } from "./screens/Changes.tsx";
-import { ComponentsScreen } from "./screens/Components.tsx";
-import { DriftScreen } from "./screens/Drift.tsx";
-import { ProjectScreen } from "./screens/Project.tsx";
 import { ThemeScreen } from "./screens/Theme.tsx";
+
+const PagesScreen = lazy(() => import("./screens/Pages.tsx").then(m => ({ default: m.PagesScreen })));
+const ChangesScreen = lazy(() => import("./screens/Changes.tsx").then(m => ({ default: m.ChangesScreen })));
+const ComponentsScreen = lazy(() => import("./screens/Components.tsx").then(m => ({ default: m.ComponentsScreen })));
+const DriftScreen = lazy(() => import("./screens/Drift.tsx").then(m => ({ default: m.DriftScreen })));
+const ProjectScreen = lazy(() => import("./screens/Project.tsx").then(m => ({ default: m.ProjectScreen })));
 
 type ScreenId = keyof Messages["app"]["screens"];
 const SCREENS: { id: ScreenId; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
@@ -45,7 +46,6 @@ export function App() {
   const canLeave = useCallback(() => draft === "clean" || (draft === "dirty" && window.confirm(t.components.leaveScreen)), [draft, t]);
   const [state, setState] = useState<DashboardState | undefined>();
   const [error, setError] = useState<string | undefined>();
-  const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<string | undefined>();
   // The same list the changes screen shows: one request serves both.
   const changes = useChanges().data;
@@ -62,33 +62,33 @@ export function App() {
     setSeen(now);
   }, [screen, changes]);
 
-  /**
-   * Reload the dashboard state. `remount` starts the open screen fresh (after a write it made); without
-   * it the screen keeps its own state, such as unsaved edits the user still has to reconcile.
-   */
-  const reload = useCallback((remount: boolean) => {
+  // Responses can arrive after navigation. Never remount another screen and lose its draft.
+  const latestLoad = useRef(0);
+  const reload = useCallback(() => {
+    const load = ++latestLoad.current;
     api.state().then(
       (s) => {
+        if (load !== latestLoad.current) return;
+        setError(undefined);
         setState(s);
-        if (remount) setVersion((v) => v + 1);
       },
-      (e: Error) => setError(e.message),
+      (e: Error) => { if (load === latestLoad.current) setError(e.message); },
     );
   }, []);
-  const refresh = useCallback(() => reload(true), [reload]);
-  useEffect(refresh, [refresh]);
+  useEffect(reload, [reload]);
   // After a language switch, reload the state without remounting: unsaved theme edits survive, and the
   // screens that show server-written text (Drift findings) are keyed by locale below and fetch again.
-  const firstLocale = useRef(locale);
+  const previousLocale = useRef(locale);
   useEffect(() => {
-    if (locale !== firstLocale.current) reload(false);
+    if (locale === previousLocale.current) return;
+    previousLocale.current = locale;
+    reload();
   }, [locale, reload]);
   // pottery.config.ts is edited outside the dashboard: coming back to the window reloads the state (no
   // remount, so unsaved edits survive) and shows a config that failed to load.
   useEffect(() => {
-    const onFocus = () => reload(false);
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    window.addEventListener("focus", reload);
+    return () => window.removeEventListener("focus", reload);
   }, [reload]);
   const next = LOCALES.find((l) => l.id !== locale)!;
   useEffect(() => {
@@ -158,39 +158,39 @@ export function App() {
           {!state && !error && <p className="muted pad">{t.app.loading}</p>}
           {/* Keyed by screen: moving to another screen clears an error, so one broken screen never blanks the rest. */}
           <ScreenBoundary key={screen} name={t.app.screens[screen]}>
+          <Suspense fallback={<p className="muted pad" role="status">{t.app.loading}</p>}>
           {state && screen === "theme" && (
             <ThemeScreen
-              key={version}
               state={state}
               onDraft={setDraft}
               onApplied={(message) => {
                 if (message) setNotice(message);
-                reload(false);
+                reload();
               }}
               // The file changed under the user: load the new hash and values but keep their edits on screen.
-              onConflict={() => reload(false)}
+              onConflict={reload}
             />
           )}
           {state && screen === "components" && (
             <ComponentsScreen
-              key={version}
               state={state}
               onDraft={setDraft}
               onApplied={(message) => {
                 setNotice(message);
-                reload(false);
+                reload();
               }}
-              onConflict={() => reload(false)}
+              onConflict={reload}
             />
           )}
-          {state && screen === "pages" && <PagesScreen key={version} state={state} />}
+          {state && screen === "pages" && <PagesScreen state={state} />}
           {state && screen === "drift" && (
             <div className="pad">
-              <DriftScreen key={locale} root={state.project.root} onChanged={refresh} />
+              <DriftScreen key={locale} root={state.project.root} onChanged={reload} />
             </div>
           )}
-          {state && screen === "project" && <ProjectScreen key={`${version}-${locale}`} state={state} />}
-          {state && screen === "changes" && <ChangesScreen state={state} onChanged={refresh} />}
+          {state && screen === "project" && <ProjectScreen key={locale} state={state} />}
+          {state && screen === "changes" && <ChangesScreen state={state} onChanged={reload} />}
+          </Suspense>
           </ScreenBoundary>
         </main>
       </div>

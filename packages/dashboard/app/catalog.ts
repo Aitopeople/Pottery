@@ -87,6 +87,17 @@ export function catalogFor(catalog: CatalogItem[], storyTitle: string): CatalogI
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+/** One representative story per catalog item, independent of the source story's Props. */
+export function impactStories(catalog: CatalogItem[], stories: StoryEntry[]) {
+  const representatives = new Map<string, StoryEntry>();
+  for (const story of stories) {
+    if (story.id.startsWith("page:")) continue;
+    const item = catalogFor(catalog, story.title);
+    if (item && (!representatives.has(item.name) || story.name === "Default")) representatives.set(item.name, story);
+  }
+  return representatives;
+}
+
 export interface StoryGroup {
   section: string;
   title: string;

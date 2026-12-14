@@ -20,6 +20,8 @@ Why can't I see this page, and where do I go?
 
 ## Frame
 
+Group the message and next action with alignment and space. Leave the surrounding area open.
+
 `PageShell` with the default width, no filters row and no sidebar: a person who reached this page needs one way out, not the whole navigation. Not to be changed on a page.
 
 - Header: the h1 says what happened in plain words, without the code ("We can't find this page"); the line under it says why, as far as the product knows, and that it is not the person's fault when it is not. No header actions.

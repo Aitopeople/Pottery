@@ -25,6 +25,8 @@ cd design-system && node ../packages/cli/dist/index.js maturity --all
 
 ## 점검
 
+- [ ] **[경계](SURFACES.ko.md)**. 반복 행과 겹친 면을 라이트·다크에서 확인한다. 같은 영역을 두 번 감싸지 않는가? 그림자가 없어도 입력과 선택, 초점을 찾을 수 있는가?
+
 - [ ] **사용**: 컴포넌트가 spec이 말하는 용도대로 동작한다. spec이 금지하는데 API가 부추기는 쓰임이 있으면 적는다.
 - [ ] **변형**: 변형 절에 적힌 스토리를 하나씩 본다. 색, 크기, 강조, 아이콘 위치가 spec 설명과 같다.
 - [ ] **상태**: 적힌 상태 스토리(disabled, focus-visible, error, loading, selected…)를 하나씩 본다. hover와 pressed는 스토리가 없으니 미리보기에서 포인터로 확인한다.

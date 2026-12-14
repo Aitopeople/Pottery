@@ -90,7 +90,7 @@ export const PlanOptions = forwardRef<HTMLHeadingElement, PlanOptionsProps>(func
           const isCurrent = option.id === current.id;
           return (
             <li key={option.id} aria-current={isCurrent ? "true" : undefined} className="flex">
-              <Card className="w-full">
+              <Card variant="outlined" className="w-full">
                 <div className="flex flex-wrap items-center gap-xs">
                   <h3 className="text-body-md font-semibold text-fg break-keep wrap-break-word">{option.name}</h3>
                   {isCurrent && <Badge tone="primary">{sample({ en: "Current plan", ko: "지금 요금제" })}</Badge>}

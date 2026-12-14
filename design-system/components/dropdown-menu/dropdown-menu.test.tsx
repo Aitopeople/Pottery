@@ -21,6 +21,34 @@ function Example({ onPrint = () => {}, onStatus = () => {} }: { onPrint?: () => 
 }
 
 describe("DropdownMenu keyboard", () => {
+  it("keeps the menu's Tab stops accessible and tabs out to the adjacent control", async () => {
+    const user = userEvent.setup();
+    render(<>
+      <button>Before</button>
+      <Example />
+      <button>After</button>
+      <div><span data-base-ui-focus-guard="" aria-hidden="true" tabIndex={0} data-testid="other" /></div>
+    </>);
+    const trigger = screen.getByRole("button", { name: "Order actions" });
+    const other = screen.getByTestId("other");
+    for (const shift of [false, true]) {
+      trigger.focus();
+      await user.keyboard("{Enter}");
+      await screen.findByRole("menu");
+      await waitFor(() => {
+        const hidden = document.querySelectorAll('[data-base-ui-focus-guard][tabindex="0"][aria-hidden="true"]');
+        expect([...hidden]).toEqual([other]);
+      });
+      await user.tab({ shift });
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+      if (shift) {
+        expect(document.activeElement).toBe(trigger);
+        await user.tab({ shift: true });
+      }
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: shift ? "Before" : "After" }));
+    }
+  });
+
   it("opens with Enter on the first item and moves with the arrow keys, Home and End", async () => {
     const user = userEvent.setup();
     render(<Example />);

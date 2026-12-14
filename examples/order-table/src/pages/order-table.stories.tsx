@@ -6,7 +6,7 @@ export default {
   component: OrderTablePage,
 };
 
-export const Default = {};
+export const Default = { tags: ["reflow"] };
 
 /** The first order's actions menu, opened the way a person opens it: `pottery verify` plays the flow. */
 export const RowActions = {

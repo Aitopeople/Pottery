@@ -1,0 +1,39 @@
+{
+  "name": "calendar-page",
+  "title": "Calendar page",
+  "description": "Browse a schedule by day or list, edit bookings and deadlines in one time zone and resolve overlapping bookings.",
+  "i18n": { "ko": { "description": "달력과 목록에서 예약과 마감 일정을 조회·편집하고 같은 시간대의 예약 충돌을 해결하는 일정 관리 화면" } },
+  "dependencies": ["lucide-react", "react-day-picker@^10.0.2"],
+  "registryDependencies": ["page-shell", "calendar", "date-picker", "time-field", "field", "button", "grid", "stack", "badge", "alert", "empty", "skeleton", "utils"],
+  "files": [
+    { "path": "page.tsx", "target": "calendar-page.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "calendar-page/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "calendar-page/parts/types.ts", "type": "registry:component" },
+    { "path": "parts/schedule.ts", "target": "calendar-page/parts/schedule.ts", "type": "registry:component" },
+    { "path": "parts/ScheduleMonth.tsx", "target": "calendar-page/parts/ScheduleMonth.tsx", "type": "registry:component" },
+    { "path": "parts/Agenda.tsx", "target": "calendar-page/parts/Agenda.tsx", "type": "registry:component" },
+    { "path": "parts/EventEditor.tsx", "target": "calendar-page/parts/EventEditor.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "calendar-page.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "surface": "app",
+      "question": "What's on the schedule, and when is there room for another booking?",
+      "keywords": ["calendar", "schedule", "booking", "agenda", "deadlines", "appointment", "일정 관리", "일정관리", "캘린더", "일정표", "달력", "예약 관리", "예약 현황", "마감일"],
+      "notFor": [
+        { "when": "a date field in a single record", "instead": "form-page" },
+        { "when": "a queue of requests grouped by stage", "instead": "queue-page" }
+      ],
+      "parts": { "ScheduleMonth": "required", "Agenda": "required", "EventEditor": "optional" },
+      "context": [
+        { "key": "title", "required": true, "en": "Name of the schedule or shared resource", "ko": "일정표 또는 공유 자원의 이름" },
+        { "key": "timeZone", "required": true, "en": "IANA time zone for input and display", "ko": "표시와 입력에 사용하는 IANA 시간대" },
+        { "key": "initialDate", "required": true, "en": "First day to show in that time zone", "ko": "해당 시간대에서 처음 표시할 날짜" },
+        { "key": "entries", "required": true, "en": "Authorized bookings and deadlines with stable IDs, titles and times", "ko": "고유 ID와 제목, 시각이 있는 접근 가능한 예약 및 마감 일정" }
+      ],
+      "sampleTerms": ["recording studio", "acoustic session", "midnight radio", "녹음실", "어쿠스틱 라이브", "심야 라디오"]
+    }
+  }
+}

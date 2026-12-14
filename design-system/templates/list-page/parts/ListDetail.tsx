@@ -89,7 +89,7 @@ export function ListDetail({ title, filters, ids, children, load }: ListDetailPr
           </div>
           {id && (
             <div className="min-w-0 flex-1 wrap-anywhere @md:max-w-(--container-sm)">
-              <Card>
+              <Card variant="flat">
                 <DetailBody key={id} id={id} load={load} />
                 <div className="flex flex-wrap gap-sm">
                   <Button variant="secondary" onClick={back}>{sample({ en: "Back to list", ko: "목록으로 돌아가기" })}</Button>

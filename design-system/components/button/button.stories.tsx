@@ -11,7 +11,7 @@ export default {
   },
 };
 
-export const Primary = { args: { variant: "primary" } };
+export const Primary = { tags: ["density-aware"], args: { variant: "primary" } };
 export const Secondary = { args: { variant: "secondary" } };
 export const Ghost = { args: { variant: "ghost" } };
 export const Danger = { args: { variant: "danger", children: sample({ en: "Delete", ko: "삭제" }) } };

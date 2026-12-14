@@ -4,6 +4,12 @@ import { sample } from "@/lib/sample";
 export default { title: "Navigation/Tabs", component: Tabs };
 
 export const Default = {
+  keyboardFlow: () => [
+    { press: "Tab" },
+    { expectFocus: { role: "tab", name: sample({ en: "Profile", ko: "프로필" }), selected: true } },
+    { press: "ArrowRight" }, { press: "Enter" },
+    { expectFocus: { role: "tab", name: sample({ en: "Notifications", ko: "알림" }), selected: true } },
+  ],
   args: { orientation: "horizontal", size: "md", variant: "line" },
   argTypes: {
     orientation: { options: ["horizontal", "vertical"] },

@@ -1,0 +1,35 @@
+{
+  "name": "kanban-board",
+  "title": "Kanban board",
+  "description": "Switch between a task list and a Kanban board, filter and select work, and move tasks by drag, keyboard or menu with recovery after a failed save",
+  "i18n": { "ko": { "description": "검색과 선택을 유지하며 목록과 칸반 보드를 전환하고, 드래그·키보드·메뉴로 작업 단계를 옮기며 저장 실패 시 다시 시도하는 작업 관리 화면" } },
+  "dependencies": ["lucide-react"],
+  "registryDependencies": ["page-shell", "alert", "badge", "button", "card", "checkbox", "dropdown-menu", "empty", "grid", "input", "label", "skeleton", "stack", "toggle", "toggle-group", "utils"],
+  "files": [
+    { "path": "page.tsx", "target": "kanban-board.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "kanban-board/content.ts", "type": "registry:component" },
+    { "path": "parts/TaskCard.tsx", "target": "kanban-board/parts/TaskCard.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "kanban-board.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "surface": "app",
+      "question": "Which tasks are in each stage and where should they move next?",
+      "keywords": ["kanban", "kanban board", "task board", "move tasks", "drag and drop", "task stages", "칸반", "칸반보드", "칸반 보드", "작업 보드", "업무 보드", "작업 이동", "단계별 작업", "드래그"],
+      "notFor": [
+        { "when": "bulk decisions in a request queue", "instead": "queue-page" },
+        { "when": "compare fields across records", "instead": "list-page" },
+        { "when": "browse by cover image", "instead": "card-grid" }
+      ],
+      "parts": { "TaskCard": "required" },
+      "context": [
+        { "key": "title", "required": true, "en": "Which project or workflow the board covers", "ko": "보드에서 다루는 프로젝트나 업무의 이름" },
+        { "key": "stages", "required": true, "en": "Ordered stage IDs and labels", "ko": "단계별 고유 ID와 이름, 표시 순서" },
+        { "key": "tasks", "required": true, "en": "Task IDs, titles and stages with optional team, due date and read-only status", "ko": "작업별 고유 ID, 제목, 단계와 필요한 경우 담당 팀, 마감일, 읽기 전용 여부" }
+      ],
+      "sampleTerms": ["Open studio preparations", "porcelain collection", "glaze samples", "공방 개방 행사", "백자 전시대", "유약 견본"]
+    }
+  }
+}

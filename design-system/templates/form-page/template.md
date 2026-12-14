@@ -19,6 +19,8 @@ What do I enter to create or change a record?
 
 ## Frame
 
+Use plain fieldsets with visible legends and keep the individual input edges.
+
 `PageShell` with the default width; the form inside is no wider than `container.md`, so labels, help and errors stay readable in one column. Not to be changed on a page.
 
 - Header: the title says the action and the record ("New product", "Edit product"); on edit the description names the record. No header actions: the page's actions are at the form's end.

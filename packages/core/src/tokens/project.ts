@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import postcss from "postcss";
 import type { ResolvedConfig } from "../config.js";
 import { parseJson, stripBom, toPosix, writeFileAtomic } from "../util.js";
-import { assertUntouched } from "./build.js";
+import { assertUntouched, HandEditedError } from "./build.js";
 import { renderProjectCss } from "./css.js";
 import { generateTokens } from "./generate.js";
 import { fileHash, mergeSeeds, readTokenSource, sha256, type TokenSource } from "./source.js";
@@ -23,6 +23,23 @@ export function usesProjectTheme(config?: ResolvedConfig): config is ResolvedCon
 
 export function projectThemeHash(config: ResolvedConfig) {
   return sha256([PROJECT_THEME, CSS, config.styles.global].map(rel => fileHash(resolve(config.root, rel)) ?? "-").join("|"));
+}
+
+function importsTheme(params: string, global: string, root: string) {
+  const match = params.match(/^(?:url\(\s*)?(?:"([^"]+)"|'([^']+)'|([^\s)]+))/i);
+  const path = match?.[1] ?? match?.[2] ?? match?.[3];
+  return !!path && resolve(dirname(global), path) === join(root, CSS);
+}
+
+/** A project that never used the editor needs no theme. Orphaned imports are different. */
+export function projectThemeState(config: ResolvedConfig) {
+  if (existsSync(join(config.root, PROJECT_THEME))) return "configured";
+  if (existsSync(join(config.root, CSS))) return "missing-source";
+  const global = resolve(config.root, config.styles.global);
+  if (!existsSync(global)) return "absent";
+  const css = postcss.parse(stripBom(readFileSync(global, "utf8")));
+  return css.nodes.some(n => n.type === "atrule" && n.name === "import" && importsTheme(n.params, global, config.root))
+    ? "missing-source" : "absent";
 }
 
 export function readProjectTokens(systemDir: string, config?: ResolvedConfig, snapshot?: string): TokenSource {
@@ -84,7 +101,7 @@ export function projectThemePlan(config: ResolvedConfig, next: TokenSource, forc
   plan(join(config.root, PROJECT_THEME), () => JSON.stringify(changes(base, next), null, 2) + "\n");
   plan(join(config.root, CSS), before => {
     if (!force && before) {
-      if (!/^\/\* pottery:generated sha256=[a-f0-9]{64} \*\//.test(before)) throw Error(CSS);
+      if (!/^\/\* pottery:generated sha256=[a-f0-9]{64} \*\//.test(before)) throw new HandEditedError(CSS);
       assertUntouched(config.root, CSS);
     }
     const body = renderProjectCss(generateTokens(base), set);
@@ -100,7 +117,7 @@ export function projectThemePlan(config: ResolvedConfig, next: TokenSource, forc
     const css = postcss.parse(text);
     const imports = css.nodes.filter(n => n.type === "atrule" && n.name === "import");
     const last = imports.at(-1);
-    if (imports.some(n => n.type === "atrule" && n.params.replace(/['"]/g, "") === url)) return before;
+    if (imports.some(n => n.type === "atrule" && importsTheme(n.params, global, config.root))) return before;
     if (!last) throw Error(config.styles.global + " · @import");
     const offset = last.source!.end!.offset + before.length - text.length;
     const prefix = before.slice(0, offset);

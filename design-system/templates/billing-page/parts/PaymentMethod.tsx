@@ -18,7 +18,7 @@ export interface PaymentMethodProps {
  */
 export function PaymentMethod({ method, onUpdate }: PaymentMethodProps) {
   return (
-    <Card>
+    <Card variant="flat">
       <div className="flex flex-wrap items-start justify-between gap-sm">
         <CardHeader className="min-w-0">
           <CardTitle headingLevel={2}>{sectionTitles().paymentMethod}</CardTitle>

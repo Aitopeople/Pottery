@@ -9,6 +9,15 @@ export default {
 };
 
 export const Default = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: sample({ en: "Rename", ko: "이름 변경" }) };
+    const dialog = { role: "dialog", name: trigger.name, within: true };
+    return [
+      { press: "Tab" }, { expectFocus: trigger }, { press: "Enter" }, { expectFocus: dialog },
+      { press: "Tab" }, { expectFocus: dialog }, { press: "Shift+Tab" }, { expectFocus: dialog },
+      { press: "Escape" }, { expectFocus: trigger },
+    ];
+  },
   args: { size: "md", dismissible: true },
   argTypes: { size: { options: ["sm", "md", "lg"] } },
   render: ({ size, dismissible }: { size: "sm" | "md" | "lg"; dismissible: boolean }) => (

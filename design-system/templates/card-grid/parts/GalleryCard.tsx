@@ -21,7 +21,7 @@ export function GalleryCard({ item, favorite, onFavoriteChange, onOpen }: Galler
   const details = <>{sample({ en: "View details", ko: "상세 보기" })}<ArrowUpRight size={16} aria-hidden /></>;
   const label = openLabel(item.title);
   return (
-    <Card className="min-w-0">
+    <Card variant="outlined" className="min-w-0">
       <GalleryCover item={item} />
       <CardHeader>
         <CardTitle headingLevel={2}><span className="wrap-anywhere">{item.title}</span></CardTitle>

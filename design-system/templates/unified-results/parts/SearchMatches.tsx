@@ -13,7 +13,7 @@ export function SearchMatches({ records, kinds, onOpen }: {
   onOpen?: (entry: SearchRecord) => void;
 }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul>
       {records.map(record => {
         const kind = kinds.find(option => option.id === record.kind);
         const icon = kind?.icon ?? "document";

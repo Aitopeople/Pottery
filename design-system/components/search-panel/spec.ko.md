@@ -13,6 +13,8 @@
 
 ## 변형
 
+- `variant="filled"` → `Filled`. 표 위의 조건은 `color.surface.subtle` 바탕으로 묶고 바깥선과 조건 사이 선을 생략한다.
+
 - `collapsible` — 머리글의 토글(`title` 문구)로 조건을 펼치고 접는다. `defaultOpen={false}`가 아니면 처음에 펼쳐져 있다 → `Collapsible`
 - `columns-2` — `columns={2}`. `lg`부터 한 줄에 필드 두 개. `wide`인 필드는 한 줄을 다 쓴다. 짧은 조건이 많을 때 쓴다 → `TwoColumns`
 
@@ -46,7 +48,8 @@
 
 ## 간격
 
-- 패널: 모서리 `radius.lg`, 테두리 `color.line.default`, 배경 `color.surface.default`, 글자 `text.body-sm`.
+- 아래 테두리와 구분선은 기본값 outlined에만 해당한다.
+- 패널 모서리 `radius.lg`, 테두리 `color.line.default`, 배경 `color.surface.default`, 글자 `text.body-sm`.
 - `md`부터 라벨 열은 최소 7rem에 가장 긴 라벨만큼 넓고, 배경은 `color.surface.subtle`, 위아래 `spacing.sm`, 양옆 `spacing.md`다. 조건 칸도 같은 여백이다. 필드 사이는 `color.line.default` 선으로 나눈다.
 - `md`보다 좁으면 필드는 위아래 `spacing.sm`, 양옆 `spacing.md`, 라벨과 컨트롤 사이 `spacing.xs`다.
 - 필드 안 컨트롤 사이는 `spacing.xs`다.

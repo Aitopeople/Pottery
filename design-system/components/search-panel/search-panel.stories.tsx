@@ -62,13 +62,14 @@ const presets = () => [
 ];
 
 /** The page that holds the conditions: the panel shows them, Search hands them to whatever loads the list. */
-function TaskSearch({ start = initialConditions, collapsible, defaultOpen, columns }: { start?: Partial<TaskConditions>; collapsible?: boolean; defaultOpen?: boolean; columns?: 1 | 2 }) {
+function TaskSearch({ variant, start = initialConditions, collapsible, defaultOpen, columns }: { variant?: "outlined" | "filled"; start?: Partial<TaskConditions>; collapsible?: boolean; defaultOpen?: boolean; columns?: 1 | 2 }) {
   const [c, setC] = React.useState<TaskConditions>({ ...initialConditions, ...start });
   const [searched, setSearched] = React.useState<TaskConditions | null>(null);
   const set = <K extends keyof TaskConditions>(key: K, value: TaskConditions[K]) => setC((prev) => ({ ...prev, [key]: value }));
   return (
     <div className="flex flex-col gap-sm">
       <SearchPanel
+        variant={variant}
         labels={panelLabels()}
         columns={columns}
         collapsible={collapsible}
@@ -161,6 +162,7 @@ export const Default = {
 };
 
 /** A header toggle shows and hides the conditions, so the list gets the room. */
+export const Filled = { tags: ["reflow"], render: () => <TaskSearch variant="filled" collapsible /> };
 export const Collapsible = { tags: ["reflow"], render: () => <TaskSearch collapsible /> };
 
 /** Collapsed: only the header shows; the toggle says it is collapsed (`aria-expanded`). */

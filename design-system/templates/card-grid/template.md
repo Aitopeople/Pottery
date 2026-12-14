@@ -16,6 +16,8 @@ Which project do I recognize by its cover and want to open or save?
 
 ## Frame
 
+Give each independent entry a single outline without a resting shadow.
+
 `PageShell` puts the matching count under the title and the filters above the cards. The grid has one column on phones, two at `md` and three at `lg`. A 16:9 frame keeps adjacent titles aligned while images load. A dialog keeps the gallery mounted during a quick read.
 
 ## Parts

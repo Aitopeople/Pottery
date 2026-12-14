@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { resolveConfig } from "../config.js";
 import { readTokenSource } from "./source.js";
-import { applyThemePlan, projectThemeHash, projectThemePlan, readProjectTokens } from "./project.js";
+import { HandEditedError } from "./build.js";
+import { applyThemePlan, projectThemeHash, projectThemePlan, projectThemeState, readProjectTokens } from "./project.js";
 
 const system = resolve(import.meta.dirname, "../../../../design-system");
 const dirs: string[] = [];
@@ -50,12 +51,25 @@ it.each(['\uFEFF@import "base.css";\r\n', '@import "base.css"'])("preserves the 
   expect(readFileSync(global, "utf8")).toMatch(/^\uFEFF?@import "base.css";\r?\n@import "\.\.\/\.\.\/pottery\/theme.css";\s*$/);
 });
 
+it("detects an orphaned import without writing or duplicating an existing url() import", () => {
+  const { config, global } = fixture();
+  expect(projectThemeState(config)).toBe("absent");
+  writeFileSync(global, '@import url("../../pottery/theme.css");\n');
+  const before = projectThemeHash(config);
+  expect(projectThemeState(config)).toBe("missing-source");
+  const plan = projectThemePlan(config, readTokenSource(system));
+  expect(plan.files.map(f => f.display)).toEqual(["pottery/theme.json", "pottery/theme.css"]);
+  expect(projectThemeHash(config)).toBe(before);
+  applyThemePlan(plan.files);
+  expect(projectThemeState(config)).toBe("configured");
+});
+
 it("refuses to clobber manual changes or write outside the product", () => {
   const { config, css } = fixture();
   const base = readTokenSource(system);
   applyThemePlan(projectThemePlan(config, base).files);
   writeFileSync(css, "/* hand edited */");
-  expect(() => projectThemePlan(config, base)).toThrow();
+  expect(() => projectThemePlan(config, base)).toThrow(HandEditedError);
   config.styles.global = "../global.css";
   expect(() => projectThemePlan(config, base, true)).toThrow();
 });

@@ -25,7 +25,7 @@ export interface ActivityTimelineProps {
  */
 export function ActivityTimeline({ title, empty, events, status = "ready", loadingText, errorText, onRetry }: ActivityTimelineProps) {
   return (
-    <Card>
+    <Card variant="flat">
       <CardHeader>
         <CardTitle headingLevel={2}>{title}</CardTitle>
       </CardHeader>

@@ -115,6 +115,15 @@ const submit = (count: string) =>
 
 /** Closed: only the trigger shows. It opens the dialog, and focus comes back to it on close. */
 export const Default = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: labels().trigger };
+    const dialog = { role: "dialog", name: labels().title, within: true };
+    return [
+      { press: "Tab" }, { expectFocus: trigger }, { press: "Enter" }, { expectFocus: dialog },
+      { press: "Tab" }, { expectFocus: dialog }, { press: "Shift+Tab" }, { expectFocus: dialog },
+      { press: "Escape" }, { expectFocus: trigger },
+    ];
+  },
   args: { defaultOpen: false, defaultScope: "selected", sensitive: false },
   argTypes: { defaultScope: { options: scopes.map((s) => s.value) } },
   render: ({ defaultOpen, defaultScope, sensitive }: { defaultOpen: boolean; defaultScope: string; sensitive: boolean }) => (
@@ -134,6 +143,7 @@ export const Default = {
 /** Open, without `sensitive`: rows by scope with their counts, and columns with a parent checkbox. "Selected rows" is picked because it has rows. */
 export const Open = {
   ...Default,
+  keyboardFlow: undefined,
   args: { ...Default.args, defaultOpen: true },
 };
 

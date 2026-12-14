@@ -41,11 +41,13 @@ describe("generateTokens", () => {
       const { contrast } = generateTokens(source);
       expect(contrast.filter(c => !c.pass)).toEqual([]);
       for (const mode of ["light", "dark"]) {
+        const selected = contrast.find(c => c.mode === mode && c.background === "color.primary.subtle" && c.foreground === "color.line.interactive");
+        expect(selected?.required).toBeGreaterThanOrEqual(3);
         const checks = contrast.filter(c => c.mode === mode && c.background === "color.surface.floating");
         for (const name of ["fg.subtle", "primary.fg", "danger.fg", "warning.fg", "success.fg", "info.fg"]) {
           expect(checks.find(c => c.foreground === "color." + name)?.required).toBeGreaterThanOrEqual(4.5);
         }
-        for (const name of ["focus", "line.strong", "graphic.1", "graphic.2", "graphic.3"]) {
+        for (const name of ["focus", "line.strong", "line.interactive", "graphic.1", "graphic.2", "graphic.3"]) {
           expect(checks.find(c => c.foreground === "color." + name)?.required).toBeGreaterThanOrEqual(3);
         }
       }

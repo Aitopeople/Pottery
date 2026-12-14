@@ -11,7 +11,8 @@ Groups related Fields under a title, such as an address or a payment method.
 
 ## Variants
 
-None. One bordered style; compose Fields inside.
+- `plain` → `Plain`. Use the legend and spacing to group fields on a form without an outer frame or padding.
+- `outlined` → `Default`. Retain a frame for an isolated group of fields. Both variants keep the same legend and disabled behavior.
 
 ## States
 
@@ -28,9 +29,9 @@ None. One bordered style; compose Fields inside.
 ## Spacing
 
 - The fieldset can shrink to its container when a field has a long intrinsic width.
-- `spacing.md` padding inside the border and `spacing.md` between the legend and each Field.
-- `radius.lg` corners with a `color.line.default` border.
-- FieldsetLegend: `spacing.2xs` horizontal padding, `text.body-md` semibold.
+- In outlined, `spacing.md` padding inside the border and `spacing.md` between the legend and each Field.
+- For outlined, `radius.lg` corners with a `color.line.default` border.
+- FieldsetLegend uses `spacing.2xs` horizontal padding only in outlined, `text.body-md` semibold.
 
 ```pottery-rules
 {

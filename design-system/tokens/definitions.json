@@ -285,6 +285,66 @@
       }
     },
     "line": {
+      "subtle": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.neutral.10}",
+          "dark": "{palette.neutral.80}"
+        },
+        "$description": "Decorative separators between repeated rows",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "반복되는 행 사이의 장식용 구분선"
+              }
+            }
+          }
+        }
+      },
+      "interactive": {
+        "$type": "color",
+        "$value": {
+          "light": "{palette.primary.60}",
+          "dark": "{palette.primary.30}"
+        },
+        "$description": "Selected row edge alongside a state cue",
+        "$extensions": {
+          "pottery": {
+            "i18n": {
+              "ko": {
+                "description": "선택 표시와 함께 쓰는 선택 행의 경계"
+              }
+            },
+            "contrast": [
+              {
+                "against": "color.surface.default",
+                "min": 3
+              },
+              {
+                "against": "color.surface.subtle",
+                "min": 3
+              },
+              {
+                "against": "color.surface.muted",
+                "min": 3
+              },
+              {
+                "against": "color.surface.raised",
+                "min": 3
+              },
+              {
+                "against": "color.surface.floating",
+                "min": 3
+              },
+              {
+                "against": "color.primary.subtle",
+                "min": 3
+              }
+            ]
+          }
+        }
+      },
       "default": {
         "$type": "color",
         "$value": {

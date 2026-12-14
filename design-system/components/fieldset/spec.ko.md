@@ -11,7 +11,8 @@
 
 ## 변형
 
-없음. 테두리가 있는 모양 하나다. 안에 Field를 조합한다.
+- `plain` → `Plain`. 폼 안에서 제목과 간격으로 구분한다. 바깥 테두리와 안쪽 여백을 생략한다.
+- `outlined` → `Default`. 독립된 입력 그룹에 한 겹의 선을 남긴다. 두 변형에서 제목과 비활성 동작은 같다.
 
 ## 상태
 
@@ -28,9 +29,9 @@
 ## 간격
 
 - 입력 필드의 기본 너비가 길어도 필드셋은 컨테이너 너비에 맞게 줄어든다.
-- 테두리 안쪽 패딩 `spacing.md`, 제목과 각 Field 사이 `spacing.md`.
-- 모서리 `radius.lg`, 테두리 `color.line.default`.
-- FieldsetLegend: 좌우 패딩 `spacing.2xs`, `text.body-md` 굵게.
+- outlined의 테두리 안쪽 패딩 `spacing.md`, 제목과 각 Field 사이 `spacing.md`.
+- outlined의 모서리 `radius.lg`, 테두리 `color.line.default`.
+- FieldsetLegend는 outlined일 때만 좌우 패딩 `spacing.2xs`, `text.body-md` 굵게.
 
 ```pottery-rules
 {

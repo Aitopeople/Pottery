@@ -21,6 +21,8 @@ Who is in this workspace, and what can each of them do?
 
 ## Frame
 
+Keep the header and selected edge more distinct than the repeated row separators.
+
 `PageShell` with the default width. Not to be changed on a page.
 
 - Header: the title, the place's name under it, and at its end "Invite", the page's one action. A person who may not invite has no button; the page says whom to ask instead.

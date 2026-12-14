@@ -61,7 +61,7 @@ function fieldValue<T>(field: DetailField<T>, record: T, statuses: DetailStatus[
  */
 export function FieldSection<T>({ title, fields, record, statuses, onReveal }: FieldSectionProps<T>) {
   return (
-    <Card>
+    <Card variant="flat">
       <CardHeader>
         <CardTitle headingLevel={2}>{title}</CardTitle>
       </CardHeader>

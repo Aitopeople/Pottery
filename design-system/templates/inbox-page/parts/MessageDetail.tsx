@@ -39,7 +39,7 @@ export function MessageDetail({ message, save, onBack, onChange, onOpenResource 
           <AlertTitle>{sample({ en: "Couldn't save the read status. Try marking the message again.", ko: "읽음 상태를 저장하지 못했어요. 위 버튼을 다시 눌러 주세요." })}</AlertTitle>
         </Alert>
       )}
-      <Card>
+      <Card variant="flat">
         <CardHeader>
           <CardTitle headingLevel={2}><span className="wrap-anywhere">{message.subject}</span></CardTitle>
         </CardHeader>

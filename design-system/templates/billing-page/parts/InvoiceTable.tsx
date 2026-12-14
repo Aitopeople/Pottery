@@ -42,7 +42,7 @@ export function InvoiceTable({ invoices, currency, status = "ready", error, empt
   const rows = invoices.slice((page - 1) * pageSize, page * pageSize);
 
   return (
-    <Card>
+    <Card variant="flat">
       <CardHeader>
         <CardTitle headingLevel={2}>{title}</CardTitle>
       </CardHeader>

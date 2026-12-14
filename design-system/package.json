@@ -1,6 +1,6 @@
 {
   "name": "@ptry/design-system",
-  "version": "0.5.1",
+  "version": "0.5.5",
   "description": "Pottery default design system with tokens, 100 UI components, page templates, effects, recipes, English and Korean specs, and Drift rules.",
   "type": "module",
   "license": "MIT",
@@ -30,6 +30,8 @@
     "copy.json",
     "DARK-MODE.ko.md",
     "DARK-MODE.md",
+    "SURFACES.md",
+    "SURFACES.ko.md",
     "components/*/spec.md",
     "components/*/spec.ko.md",
     "MATURITY.md",

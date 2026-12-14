@@ -1,6 +1,6 @@
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle, type ItemProps } from "@/components/ui/item";
 import { sample } from "@/lib/sample";
 
 const name = sample({ en: "Olivia Park", ko: "김하늘" });
@@ -9,8 +9,8 @@ export default { title: "Data Display/Item", component: Item };
 
 export const Default = {
   tags: ["reflow"],
-  render: () => (
-    <Item className="max-w-[28rem]">
+  render: ({ variant }: ItemProps) => (
+    <Item variant={variant} className="max-w-[28rem]">
       <ItemMedia>
         <Avatar name={name} decorative />
       </ItemMedia>
@@ -26,3 +26,7 @@ export const Default = {
     </Item>
   ),
 };
+
+export const Plain = { ...Default, tags: ["reflow"], args: { variant: "plain" as const } };
+export const Muted = { ...Default, tags: ["reflow"], args: { variant: "muted" as const } };
+export const Outlined = { ...Default, tags: ["reflow"], args: { variant: "outlined" as const } };

@@ -22,7 +22,18 @@ export default {
 };
 
 export const Default = {};
-export const WithValue = { args: { defaultValue: "active" } };
+export const WithValue = {
+  args: { defaultValue: "active" },
+  keyboardFlow: () => {
+    const field = { role: "combobox", name: sample({ en: "Task status", ko: "작업 상태" }) };
+    return [
+      { press: "Tab" }, { expectFocus: field }, { press: "Enter" },
+      { waitFor: { role: "option", name: sample({ en: "In progress", ko: "진행 중" }) } },
+      { press: "ArrowDown" }, { press: "Enter" },
+      { expectFocus: { ...field, text: sample({ en: "Done", ko: "완료" }) } },
+    ];
+  },
+};
 export const Disabled = { args: { disabled: true } };
 export const Open = {
   args: {

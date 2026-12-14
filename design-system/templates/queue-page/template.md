@@ -19,6 +19,8 @@ Which requests are waiting, and how do I move them on?
 
 ## Frame
 
+Group filters with a single fill. Retain field edges and selection cues.
+
 `PageShell` with the default width. Not to be changed on a page.
 
 - Header: the title (what waits here) and, at its end, `ImportAction` and `ExportAction`. No description: the tabs' counts are the numbers.

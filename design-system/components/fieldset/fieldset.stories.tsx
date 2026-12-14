@@ -1,5 +1,5 @@
 import { Field, FieldControl, FieldLabel } from "@/components/ui/field";
-import { Fieldset, FieldsetLegend } from "@/components/ui/fieldset";
+import { Fieldset, FieldsetLegend, type FieldsetProps } from "@/components/ui/fieldset";
 import { sample } from "@/lib/sample";
 
 export default {
@@ -8,8 +8,8 @@ export default {
 };
 
 export const Default = {
-  render: () => (
-    <Fieldset className="max-w-[28rem]">
+  render: ({ variant }: FieldsetProps) => (
+    <Fieldset variant={variant} className="max-w-[28rem]">
       <FieldsetLegend>{sample({ en: "Office details", ko: "사무실 정보" })}</FieldsetLegend>
       <Field>
         <FieldLabel>{sample({ en: "Contact person", ko: "담당자" })}</FieldLabel>
@@ -38,3 +38,5 @@ export const Disabled = {
     </Fieldset>
   ),
 };
+
+export const Plain = { ...Default, tags: ["reflow"], args: { variant: "plain" as const } };

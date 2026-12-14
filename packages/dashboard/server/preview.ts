@@ -179,8 +179,11 @@ async function render(id, nextOverrides) {
   const { args, controls } = storyControls(mod, story, overrides);
   const flow = flowOf(story);
   window.__POTTERY_FLOW__ = flow;
+  const keyboard = flowOf({ flow: story.keyboardFlow });
+  window.__POTTERY_KEYBOARD__ = keyboard;
   // The story's and its file's tags: \`pottery verify\` runs its immersive checks on stories tagged "immersive".
   window.__POTTERY_TAGS__ = [...new Set([...(meta.tags || []), ...(story.tags || [])])];
+  if (keyboard) window.__POTTERY_TAGS__.push("keyboard-flow");
   const editableStory = controls.length ? undefined : Object.keys(mod).find(key =>
     key !== "default" && mod[key] && typeof mod[key] === "object" && storyControls(mod, mod[key]).controls.length);
   post({ type: "pottery:story", id, hasRender: !!story.render, editableStory, args: controls, flowSteps: flow ? flow.length : 0 });
@@ -222,6 +225,7 @@ async function renderPage(id, seq) {
   if (seq !== renderSeq) return;
   const Page = name === "default" ? mod.default : mod[name];
   window.__POTTERY_FLOW__ = null;
+  window.__POTTERY_KEYBOARD__ = null;
   window.__POTTERY_TAGS__ = [];
   post({ type: "pottery:story", id, hasRender: true, args: [], flowSteps: 0 });
   if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", { "data-pottery-error": "" }, L.notComponent + id)); return; }

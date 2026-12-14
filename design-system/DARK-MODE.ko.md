@@ -8,12 +8,14 @@
 | --- | --- | --- |
 | 페이지와 입력 영역 | `surface.default` | 입력처럼 경계가 필요한 곳은 `line.strong` |
 | 보조 구획, 비활성 바탕 | `surface.subtle`, `surface.muted` | 구분선은 `line.default` |
-| 카드 | `surface.raised` | `line.default`와 `shadow.sm` |
+| 같은 면의 내용, 강조할 요약 | 부모 배경 또는 `surface.subtle` | `flat`은 여백, `filled`는 배경으로 구분 |
+| 독립된 카드 | `surface.raised` | `outlined`는 `line.default` 한 겹. 변형 생략 시 기존 `shadow.sm` 유지 |
+| 이동 중인 카드 | `surface.floating` | `elevated`는 `shadow.md` |
 | 메뉴, 팝오버, 선택 목록 | `surface.floating` | `line.default`와 `shadow.md` |
 | 모달, 시트, 서랍 | `surface.floating` | `overlay`와 `shadow.lg` |
 | 반전 툴팁 | `surface.inverse` | `fg.inverse` |
 
-어두운 화면에서 위에 뜬 표면은 바탕보다 밝게 한다. 밝은 화면에서 배경이 같으면 테두리와 그림자로 층을 구분한다. 중첩된 카드 안에서 보조 배경이 카드와 같을 때는 구분선이나 여백을 사용한다.
+[경계 선택 기준](SURFACES.ko.md)에 따라 같은 배경에서는 여백부터 검토한다. 다크 모드에서 위에 뜬 면은 부모보다 밝게 한다. 반복 행에는 필요한 경우에만 `line.subtle`을 쓰고, 선택 행에는 `line.interactive`를 쓴다.
 
 ## 색 대비와 상태
 

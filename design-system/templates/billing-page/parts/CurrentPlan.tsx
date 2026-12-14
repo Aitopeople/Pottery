@@ -27,7 +27,7 @@ export const CurrentPlan = forwardRef<HTMLHeadingElement, CurrentPlanProps>(func
   const free = plan.price === 0;
   const price = free ? sample({ en: "Free", ko: "무료" }) : `${perPeriod(money(plan.price, currency.code), plan.period)} (${currency.tax})`;
   return (
-    <Card>
+    <Card variant="filled">
       <div className="flex flex-wrap items-start justify-between gap-sm">
         <CardHeader className="min-w-0">
           <CardTitle headingLevel={2} ref={ref} tabIndex={-1}>

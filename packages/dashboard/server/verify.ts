@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { createRequire } from "node:module";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { loadConfig, toPosix, type ResolvedConfig } from "@ptry/core";
+import { generateTokens, loadConfig, previewCss, readProjectTokens, toPosix, type ResolvedConfig } from "@ptry/core";
 import {
   assembleFilmstrip,
   budgetFindings,
@@ -67,7 +67,9 @@ export interface Condition {
   /** `baseline`, or the axes that differ from it: `viewport:360 input:touch`. */
   label: string;
   viewport: number;
-  input: "mouse" | "touch";
+  input: "mouse" | "touch" | "keyboard";
+  density?: "regular" | "compact";
+  network?: "normal" | "slow";
   colorScheme: "light" | "dark";
   contrast: "regular" | "high";
   textScale: number;
@@ -182,6 +184,8 @@ export const FILMSTRIP_DIR = ".pottery/verify";
 export const DEFAULT_MATRIX: DeviceMatrix = {
   baseline: { viewport: 1280, input: "mouse", colorScheme: "light", contrast: "regular", density: "regular", textScale: 1, engine: "chromium", network: "normal" },
   oneAxis: [
+    { density: "compact", only: "density-aware" },
+    { network: "slow", only: "data-loading" },
     { viewport: 360, input: "touch" }, { viewport: 768, input: "touch" }, { colorScheme: "dark" }, { contrast: "high" }, { textScale: 2 }, { input: "keyboard" },
     { gpu: "none", only: "immersive" }, { cpu: "slow", only: "immersive" }, { motion: "attr", only: "immersive" },
   ],
@@ -204,7 +208,7 @@ const POTTERY_AXES: Record<string, string | number>[] = [
 /** Axis values this release renders. Anything else in the matrix is reported as not checked. */
 const SUPPORTED: Record<string, (value: string | number) => boolean> = {
   viewport: (v) => typeof v === "number" && v > 0,
-  input: (v) => v === "mouse" || v === "touch",
+  input: (v) => v === "mouse" || v === "touch" || v === "keyboard",
   colorScheme: (v) => v === "light" || v === "dark",
   contrast: (v) => v === "regular" || v === "high",
   textScale: (v) => typeof v === "number" && v > 0,
@@ -213,9 +217,8 @@ const SUPPORTED: Record<string, (value: string | number) => boolean> = {
   engine: (v) => v === "chromium" || v === "webkit" || v === "firefox",
   gpu: (v) => v === "auto" || v === "none",
   cpu: (v) => v === "normal" || v === "slow",
-  // At their baseline value these change nothing, so a condition may carry them.
-  density: (v) => v === "regular",
-  network: (v) => v === "normal",
+  density: (v) => v === "regular" || v === "compact",
+  network: (v) => v === "normal" || v === "slow",
 };
 
 const axisLabel = (axes: Record<string, string | number>) =>
@@ -227,8 +230,8 @@ const axisLabel = (axes: Record<string, string | number>) =>
 /**
  * The runs for a set: the baseline, each one-axis change, Pottery's own axes, and for `full` the
  * overlaps and the baseline in each further engine. An entry limited to a tag (`only`) is planned with
- * it and runs only for targets carrying that tag. Conditions this release cannot render (keyboard input,
- * a slow network, compact density) are returned in `notChecked` instead, so a report never claims them.
+ * it and runs only for targets carrying that tag. Keyboard checks need explicit steps and assertions.
+ * Unsupported conditions are returned in `notChecked`.
  */
 export function planConditions(matrix: DeviceMatrix, set: VerifySet): { conditions: Condition[]; notChecked: string[] } {
   const base: Record<string, string | number> = { lang: "en", motion: "full", gpu: "auto", cpu: "normal", ...matrix.baseline };
@@ -236,7 +239,7 @@ export function planConditions(matrix: DeviceMatrix, set: VerifySet): { conditio
   const notChecked: string[] = [];
   const add = (axes: Record<string, string | number>) => {
     const label = axisLabel(axes);
-    const { only, ...rest } = axes;
+    const { only = axes.input === "keyboard" ? "keyboard-flow" : undefined, ...rest } = axes;
     const merged = { ...base, ...rest };
     const unsupported = Object.entries(merged).filter(([k, v]) => !SUPPORTED[k]?.(v));
     if (unsupported.length) return void notChecked.push(only === undefined ? label || "baseline" : `${label} (${only})`);
@@ -248,6 +251,9 @@ export function planConditions(matrix: DeviceMatrix, set: VerifySet): { conditio
     for (const axes of matrix.overlaps ?? []) add(axes);
     const engines = matrix.sets?.full?.engines ?? ["chromium"];
     for (const engine of engines) if (engine !== base.engine) add({ engine });
+    if (conditions.some(c => c.label === "input:keyboard")) {
+      for (const engine of engines) if (engine !== base.engine) add({ input: "keyboard", engine });
+    }
   }
   return { conditions, notChecked };
 }
@@ -308,6 +314,7 @@ export function effectTargets(entries: StoryEntry[], name: string): StoryEntry[]
 // Playwright is an optional peer: only projects that run verify install it. The few calls used here are
 // typed structurally so the dashboard builds without it.
 export interface PwPage {
+  route(pattern: string, handler: (route: { request(): { resourceType(): string }; continue(): Promise<void> }) => Promise<void>): Promise<void>;
   on(event: "console", fn: (msg: { type(): string; text(): string }) => void): void;
   on(event: "pageerror", fn: (error: Error) => void): void;
   on(event: "request", fn: (request: { url(): string }) => void): void;
@@ -320,7 +327,7 @@ export interface PwPage {
   screenshot(options: { path?: string; fullPage?: boolean; clip?: { x: number; y: number; width: number; height: number } }): Promise<Uint8Array>;
   addInitScript(script: string): Promise<void>;
   close(): Promise<void>;
-  getByRole(role: string, options: { name: string | RegExp }): PwLocator;
+  getByRole(role: string, options: { name: string | RegExp; exact?: boolean }): PwLocator;
   getByLabel(text: string | RegExp): PwLocator;
   keyboard: { press(key: string): Promise<void> };
   mouse: { move(x: number, y: number, options?: { steps?: number }): Promise<void>; wheel(deltaX: number, deltaY: number): Promise<void> };
@@ -448,6 +455,7 @@ export type ScrollTarget = "top" | "bottom" | { y: number } | { progress: number
 export type PointerTarget = { x: number; y: number } | { role: string; name: FlowName; at?: [number, number] };
 /** One step of a story's flow, as the preview exposes it (`window.__POTTERY_FLOW__`). */
 export type FlowStep =
+  | { expectFocus: { role: string; name: FlowName; within?: boolean; selected?: boolean; text?: string } }
   | { click: { role: string; name: FlowName } }
   | { fill: { label: FlowName; value: string } }
   | { select: { label: FlowName; option: FlowName } }
@@ -481,6 +489,7 @@ const showPoint = (to: PointerTarget) =>
   "role" in to ? `${to.role} ${showName(to.name)}${to.at ? ` at ${Math.round(to.at[0] * 100)}%, ${Math.round(to.at[1] * 100)}%` : ""}` : `${Math.round(to.x * 100)}%, ${Math.round(to.y * 100)}%`;
 
 export function describeStep(step: FlowStep): string {
+  if ("expectFocus" in step) return `focus ${step.expectFocus.role} ${showName(step.expectFocus.name)}`;
   if ("click" in step) return `click ${step.click.role} ${showName(step.click.name)}`;
   if ("fill" in step) return `fill ${showName(step.fill.label)}`;
   if ("select" in step) return `select ${showName(step.select.option)} in ${showName(step.select.label)}`;
@@ -659,7 +668,20 @@ export async function runFlow(page: FlowPage, steps: FlowStep[], touch: boolean)
   const options = { timeout: FLOW_STEP_TIMEOUT };
   for (const [i, step] of steps.entries()) {
     try {
-      if ("click" in step) {
+      if ("expectFocus" in step) {
+        const expected = step.expectFocus;
+        const target = page.getByRole(expected.role, { name: toName(expected.name), exact: true });
+        await target.waitFor({ state: "visible", ...options });
+        await page.evaluate(SETTLE);
+        const mismatch = await target.evaluate((el, goal) => {
+          const focused = el.ownerDocument.activeElement;
+          if (goal.within ? !el.contains(focused) : el !== focused) return "unexpected focus";
+          if (goal.selected !== undefined && el.getAttribute("aria-selected") !== String(goal.selected)) return "unexpected selection";
+          if (goal.text !== undefined && el.textContent?.trim() !== goal.text) return "unexpected text";
+          return "";
+        }, expected, options);
+        if (mismatch) throw new Error(mismatch);
+      } else if ("click" in step) {
         const target = page.getByRole(step.click.role, { name: toName(step.click.name) });
         await (touch ? target.tap(options) : target.click(options));
       } else if ("fill" in step) {
@@ -734,6 +756,19 @@ async function contextFor(browser: PwBrowser, condition: Condition): Promise<PwC
  * Opens a target in a page as verify sees it, and plays its flow. A still (`quick`) does not wait for the
  * network to go quiet: it waits for fonts, animations and every canvas's still instead.
  */
+export function validKeyboardFlow(flow: FlowStep[] | null) {
+  if (!Array.isArray(flow)) return false;
+  let pressed = false;
+  let checked = false;
+  for (const step of flow) {
+    if (!step || typeof step !== "object" || Object.keys(step).length !== 1) return false;
+    if ("press" in step && typeof step.press === "string" && step.press.trim()) pressed = true;
+    else if ("expectFocus" in step && step.expectFocus) checked ||= pressed;
+    else if (!("waitFor" in step && step.waitFor)) return false;
+  }
+  return checked;
+}
+
 function storyOpener(baseUrl: string, target: StoryEntry, condition: Condition, quick = false) {
   const open = async (page: PwPage) => {
     await page.goto(`${baseUrl}${PREVIEW_PATH}?story=${encodeURIComponent(target.id)}&lang=${condition.lang}`, { waitUntil: "load", timeout: 60_000 });
@@ -744,7 +779,11 @@ function storyOpener(baseUrl: string, target: StoryEntry, condition: Condition, 
     if (!quick) await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
   };
   const playFlow = async (page: PwPage) => {
-    const flow = await page.evaluate<FlowStep[] | null>("window.__POTTERY_FLOW__ || null");
+    const keyboard = condition.input === "keyboard";
+    const flow = await page.evaluate<FlowStep[] | null>(keyboard ? "window.__POTTERY_KEYBOARD__ || null" : "window.__POTTERY_FLOW__ || null");
+    if (keyboard && !validKeyboardFlow(flow)) {
+      return { kind: "flow", severity: "error", message: "keyboardFlow requires key presses and focus checks without pointer input" } as VerifyFinding;
+    }
     if (!flow) return null;
     await page.evaluate(SETTLE);
     const stuck = await runFlow(page, flow, condition.input === "touch");
@@ -758,7 +797,7 @@ function readTags(page: PwPage) {
   return page.evaluate<string[]>("Array.isArray(window.__POTTERY_TAGS__) ? window.__POTTERY_TAGS__ : []");
 }
 
-async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, out: string, root: string): Promise<RunResult> {
+async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, out: string, root: string, compactCss: () => string): Promise<RunResult> {
   const context = await contextFor(browser, condition);
   const findings: VerifyFinding[] = [];
   const screenshot = `${out}/${safe(target.id)}/${safe(condition.label)}.png`;
@@ -773,6 +812,17 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   try {
     const page = await context.newPage();
     if (condition.cpu === "slow") await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    // Delay application data, not Vite's module graph. This context is isolated to a single run.
+    let delayed = 0;
+    if (condition.network === "slow") {
+      await page.route("**/*", async route => {
+        if (["fetch", "xhr"].includes(route.request().resourceType())) {
+          delayed++;
+          await new Promise(resolve => setTimeout(resolve, 800));
+        }
+        await route.continue();
+      });
+    }
     page.on("console", (msg) => {
       if (msg.type() !== "error") return;
       const text = msg.text().split("\n")[0].slice(0, 300);
@@ -782,11 +832,21 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     page.on("pageerror", (error) => findings.push({ kind: "exception", severity: "error", message: error.message.split("\n")[0].slice(0, 300) }));
     page.on("request", (request) => void requests.push(request.url()));
     await open(page);
+    if (condition.density === "compact") {
+      await page.evaluate(css => {
+        const style = document.createElement("style");
+        style.textContent = css;
+        document.head.appendChild(style);
+      }, compactCss());
+    }
     tags = await readTags(page);
     const immersive = tags.includes(IMMERSIVE);
     // A story with a flow is checked where its steps lead, not where it starts.
     const stuck = await playFlow(page);
     if (stuck) findings.push(stuck);
+    if (condition.network === "slow" && delayed === 0) {
+      findings.push({ kind: "flow", severity: "warn", message: "network:slow did not observe a fetch or XHR request" });
+    }
     await page.evaluate(SETTLE);
     // View transitions the flow started: read once they are over, with where focus then is.
     const transitions = await readTransitions(page);
@@ -983,8 +1043,15 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
     }
     let done = 0;
     let total = jobs.length;
+    let compact: string | undefined;
+    const compactCss = () => {
+      if (compact !== undefined) return compact;
+      const source = readProjectTokens(config.systemDir, config);
+      source.seeds.density = "compact";
+      return compact = previewCss(generateTokens(source));
+    };
     const results = await pool(jobs, 4, async ({ target, condition, first }, queue) => {
-      const result = await runOne(browsers.get(condition.engine)!, baseUrl, target, condition, AXE_PATH, out, config.root);
+      const result = await runOne(browsers.get(condition.engine)!, baseUrl, target, condition, AXE_PATH, out, config.root, compactCss);
       if (first) {
         for (const extra of tagged.filter((c) => result.tags.includes(c.only!))) {
           queue({ target, condition: extra, first: false });
@@ -1002,6 +1069,11 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
       await runStills(browsers.get(condition.engine)!, baseUrl, target, condition, result);
     }
     const runs = results.map((r) => r.run);
+    for (const c of tagged) {
+      if (c.input !== "keyboard" && c.density !== "compact" && c.network !== "slow") continue;
+      const missed = targets.length - runs.filter(r => r.condition === c.label).length;
+      if (missed) notChecked.push(`${c.label} (${missed}/${targets.length} without ${c.only})`);
+    }
     const findings = runs.flatMap((r) => r.findings);
     // One filmstrip per immersive story, from the rows its runs captured.
     const filmstrips: VerifyReport["filmstrips"] = [];

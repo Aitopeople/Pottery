@@ -1,6 +1,5 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
 import { PageShell } from "@/components/ui/page-shell";
 import { sample } from "@/lib/sample";
@@ -98,20 +97,18 @@ export function DashboardOverviewPage({ source, content = exampleContent, initia
               {breakdown && <BreakdownTable text={breakdown} series={series} rows={figures.data.breakdown} />}
             </>
           ) : (
-            <Card>
-              <Empty
-                headingLevel={2}
-                title={empty.title}
-                description={filters.segment === everySegment ? empty.description : empty.segmentDescription}
-                action={
-                  filters.segment !== everySegment && (
-                    <Button variant="secondary" onClick={() => setFilters({ ...filters, segment: everySegment })}>
-                      {empty.showAll}
-                    </Button>
-                  )
-                }
-              />
-            </Card>
+            <Empty
+              headingLevel={2}
+              title={empty.title}
+              description={filters.segment === everySegment ? empty.description : empty.segmentDescription}
+              action={
+                filters.segment !== everySegment && (
+                  <Button variant="secondary" onClick={() => setFilters({ ...filters, segment: everySegment })}>
+                    {empty.showAll}
+                  </Button>
+                )
+              }
+            />
           )}
         </>
       )}

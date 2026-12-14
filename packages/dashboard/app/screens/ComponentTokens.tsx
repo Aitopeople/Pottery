@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CatalogItem, DashboardState, ResolvedToken } from "../api.ts";
-import { relatedFiles, tokenUsage, matchesToken, tokenGroups } from "../catalog.ts";
+import { impactStories, relatedFiles, tokenUsage, matchesToken, tokenGroups } from "../catalog.ts";
 import { Hint } from "../controls.tsx";
 import { ChevronIcon, ResetIcon, SearchIcon } from "../icons.tsx";
 import { useT } from "../i18n.tsx";
@@ -17,7 +17,10 @@ function SizeSample({ token }: { token: ResolvedToken }) {
   return <span className="token-size" aria-hidden="true"><span style={{ width: token.light }} /></span>;
 }
 
-export function ComponentTokens({ state, item, editor }: { state: DashboardState; item: CatalogItem; editor: Editor }) {
+export function ComponentTokens({ state, item, editor, previewId, onPreview }: {
+  state: DashboardState; item: CatalogItem; editor: Editor; previewId: string;
+  onPreview: (path: string, id: string, trigger: HTMLButtonElement) => void;
+}) {
   const { components: m, theme } = useT();
   const { tokens, edits, setEdit } = editor;
   const source = state.tokens.semantic;
@@ -29,6 +32,7 @@ export function ComponentTokens({ state, item, editor }: { state: DashboardState
   }, [editor.changeCount]);
   const filtering = !!query.trim() || onlyEdits;
   const users = useMemo(() => tokenUsage(state.catalog, tokens), [state.catalog, tokens]);
+  const stories = useMemo(() => impactStories(state.catalog, state.stories), [state.catalog, state.stories]);
   const { slots, groups, missing } = useMemo(() => {
     // Keep registered rows stable. Follow draft references, retaining an edited
     // row even if another edit disconnects it from the component.
@@ -88,6 +92,23 @@ export function ComponentTokens({ state, item, editor }: { state: DashboardState
           )}
         </div>
         {slot && !sameUsers && <p className="token-users">{usage}</p>}
+        {edit !== undefined && all.length > 0 && (
+          <details className="token-files impact-list">
+            <summary>{m.impact(all.length)}</summary>
+            <div className="impact-options">
+              {[...direct, ...indirect].map(component => {
+                const target = stories.get(component.name);
+                return <div key={component.name}>
+                  {target ? (
+                    <button type="button" className="link" aria-pressed={previewId === target.id}
+                      onClick={e => onPreview(path, target.id, e.currentTarget)}>{component.title}</button>
+                  ) : <span>{component.title} · {m.noStory}</span>}
+                  <span>{direct.includes(component) ? m.direct : m.via}</span>
+                </div>;
+              })}
+            </div>
+          </details>
+        )}
         {files.length > 0 && (
           <details className="token-files">
             <summary>{m.relatedFiles(files.length)}</summary>

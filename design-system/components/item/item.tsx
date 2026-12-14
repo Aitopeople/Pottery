@@ -1,8 +1,18 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-export function Item({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="item" className={cn("flex min-w-0 flex-wrap items-center gap-md rounded-md border border-line bg-surface p-md", className)} {...props} />;
+const surfaces = {
+  plain: "py-sm",
+  muted: "rounded-md bg-surface-subtle p-md",
+  outlined: "rounded-md border border-line bg-surface p-md",
+} as const;
+
+export interface ItemProps extends React.ComponentProps<"div"> {
+  variant?: keyof typeof surfaces;
+}
+
+export function Item({ variant = "outlined", className, ...props }: ItemProps) {
+  return <div data-slot="item" data-variant={variant} className={cn("flex min-w-0 flex-wrap items-center gap-md", surfaces[variant], className)} {...props} />;
 }
 
 export function ItemMedia({ className, ...props }: React.ComponentProps<"div">) {

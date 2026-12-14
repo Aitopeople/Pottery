@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { StoryArg, StoryInfo } from "../api.ts";
 import { catalogFor, groupStories, reviewPending } from "../catalog.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
-import { NumberInput, Select, Switch } from "../controls.tsx";
+import { moveEditorTab, NumberInput, Select, Switch } from "../controls.tsx";
 import { ChevronIcon, ResetIcon } from "../icons.tsx";
 import { useT } from "../i18n.tsx";
 import { idFromHash, useInspect, usePreviewLink } from "../useInspect.ts";
@@ -68,14 +68,29 @@ export function ComponentsScreen(props: TokenEditorProps) {
   });
   const [info, setInfo] = useState<StoryInfo | undefined>();
   const [args, setArgs] = useState<Record<string, unknown>>({});
-  const [tab, setTab] = useState<Tab>(() => tokenLink() ? "tokens" : "props");
+  const entry = state.stories.find((s) => s.id === story);
+  const item = entry ? catalogFor(state.catalog, entry.title) : undefined;
+  const [requestedTab, setTab] = useState<Tab>(() => tokenLink() && item ? "tokens" : "props");
+  const tab = item ? requestedTab : "props";
+  // Keep the editor mounted while borrowing just the canvas for another story.
+  const [impact, setImpact] = useState<{ path: string; id: string; trigger: HTMLButtonElement }>();
+  const back = useRef<HTMLButtonElement>(null);
+  const target = impact && editor.edits[impact.path] !== undefined ? state.stories.find(s => s.id === impact.id) : undefined;
+  useEffect(() => {
+    if (impact && !target) setImpact(undefined);
+    if (target) back.current?.focus();
+  }, [impact, target?.id]);
+  const returnToEditor = () => {
+    setImpact(undefined);
+    const trigger = impact?.trigger;
+    if (trigger?.isConnected && trigger.getClientRects().length) trigger.focus();
+    else editor.panel.current?.focus();
+  };
   const { inspecting, setInspecting, selection, override, setOverride, inspectError, setInspectError, onSelect, onSelectionProps, closeSelection, reset } = useInspect();
 
-  const entry = state.stories.find((s) => s.id === story);
   const group = groups.find((g) => g.stories.some((s) => s.id === story));
   const examples = group?.stories ?? [];
   const position = examples.findIndex((s) => s.id === story);
-  const item = entry ? catalogFor(state.catalog, entry.title) : undefined;
   const installed = item ? state.components.find((c) => c.name === item.name) : undefined;
   const editable = info?.args.filter((a) => a.type !== "readonly") ?? [];
 
@@ -96,6 +111,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
       editor.reset();
     }
     const target = state.stories.find((s) => s.id === id);
+    setImpact(undefined);
     const active = target && catalogFor(state.catalog, target.title) ? nextTab : "props";
     setTab(active);
     history.replaceState(null, "", componentLink(id, active));
@@ -168,7 +184,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
               )}
             </section>
 
-            <nav className="editor-tabs inner" role="tablist">
+            <nav className="editor-tabs inner" role="tablist" aria-label={t.components.title} onKeyDown={moveEditorTab}>
               {(
                 [
                   ["props", t.components.tabs.props],
@@ -176,12 +192,14 @@ export function ComponentsScreen(props: TokenEditorProps) {
                   ["tokens", t.components.tabs.tokens],
                 ] as const
               ).map(([id, label]) => (
-                <button key={id} role="tab" aria-selected={tab === id} disabled={id !== "props" && !item} onClick={() => select(story, id)}>
+                <button key={id} id={`component-tab-${id}`} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
+                  aria-controls="component-panel" disabled={id !== "props" && !item} onClick={() => select(story, id)}>
                   {label}{id === "tokens" && editor.changeCount > 0 && <span className="badge-dot">{editor.changeCount}</span>}
                 </button>
               ))}
             </nav>
 
+            <div id="component-panel" role="tabpanel" aria-labelledby={`component-tab-${tab}`} tabIndex={0}>
             {tab === "props" && (
               <section className="ed-section">
                 {editable.length > 0 && <p className="ed-note">{t.components.previewOnly}</p>}
@@ -230,21 +248,32 @@ export function ComponentsScreen(props: TokenEditorProps) {
                 <Spec text={item.spec} />
               </section>
             )}
-            {tab === "tokens" && item && <ComponentTokens key={item.name} item={item} state={state} editor={editor} />}
+            {tab === "tokens" && item && <ComponentTokens key={item.name} item={item} state={state} editor={editor}
+              previewId={target?.id ?? story} onPreview={(path, id, trigger) => {
+                setInspecting(false);
+                setImpact(id === story ? undefined : { path, id, trigger });
+              }} />}
+            </div>
           </div>
         )}
         <TokenFooter editor={editor} onDiscard={editor.discard} />
       </aside>
       <section className="canvas">
+        {target && (
+          <div className="impact-bar">
+            <button ref={back} className="secondary small" type="button" onClick={returnToEditor}>{t.components.backTo(group?.title ?? story)}</button>
+            <strong>{target.title.split("/").pop()} · {target.name}</strong>
+          </div>
+        )}
         <PreviewFrame
           previewUrl={state.previewUrl}
           stories={state.stories}
-          story={story}
-          args={args}
+          story={target?.id ?? story}
+          args={target ? undefined : args}
           onStoryInfo={onStoryInfo}
           css={editor.previewCss}
           inspecting={inspecting}
-          onInspectingChange={setInspecting}
+          onInspectingChange={target ? undefined : setInspecting}
           selectedSrc={selection?.src ?? null}
           onSelect={onSelect}
           onSelectionProps={onSelectionProps}

@@ -32,14 +32,14 @@ export function BillingLoading({ measures, paymentMethod, status }: BillingLoadi
       <span role="status" aria-label={status} className="sr-only">
         {status}
       </span>
-      <Card aria-busy="true">
+      <Card variant="filled" aria-busy="true">
         <CardHeader>
           <CardTitle headingLevel={2}>{titles.plan}</CardTitle>
           <Skeleton className="h-(--spacing-lg) w-1/3" />
         </CardHeader>
         <Lines widths={["w-1/2", "w-2/5"]} />
       </Card>
-      <Card aria-busy="true">
+      <Card variant="flat" aria-busy="true">
         <CardHeader>
           <CardTitle headingLevel={2}>{titles.usage}</CardTitle>
         </CardHeader>
@@ -54,14 +54,14 @@ export function BillingLoading({ measures, paymentMethod, status }: BillingLoadi
         </div>
       </Card>
       {paymentMethod && (
-        <Card aria-busy="true">
+        <Card variant="flat" aria-busy="true">
           <CardHeader>
             <CardTitle headingLevel={2}>{titles.paymentMethod}</CardTitle>
           </CardHeader>
           <Lines widths={["w-1/3", "w-1/4"]} />
         </Card>
       )}
-      <Card aria-busy="true">
+      <Card variant="flat" aria-busy="true">
         <CardHeader>
           <CardTitle headingLevel={2}>{titles.invoices}</CardTitle>
         </CardHeader>

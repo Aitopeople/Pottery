@@ -22,6 +22,8 @@ Which records are there, and what can I do with them?
 
 ## Frame
 
+Use quiet row rules in tables. Distinguish separate records with fills in the narrow layout.
+
 `PageShell` with the default width. Not to be changed on a page.
 
 - Header: the title (what the records are), a description with how many records match, and the one primary action (create a record) at the header's end.

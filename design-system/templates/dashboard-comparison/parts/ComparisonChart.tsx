@@ -54,7 +54,7 @@ export function ComparisonChart<S extends string>({ measures, groups, names }: C
     ko: `차이가 가장 큰 곳: ${widest.name}, ${ahead} 쪽이 ${write(Math.abs(gap))} 더 많아요`,
   });
   return (
-    <Card>
+    <Card variant="flat">
       <Flex wrap justify="between" align="start" gap="sm">
         <CardHeader>
           <CardTitle headingLevel={2}>{title}</CardTitle>

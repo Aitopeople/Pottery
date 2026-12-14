@@ -32,10 +32,24 @@ function kinds(report: VerifyReport, target: string): Record<string, string[]> {
 describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
   beforeAll(() => setLocale("en"));
 
+  it("isolates compact CSS and delayed data requests from keyboard flows", { timeout: 90_000 }, async () => {
+    const targets = ["Network", "Compact", "Regular"].map(name => `src/interaction.stories.tsx::${name}`);
+    const report = await runVerify({ root: fixture, targets, conditions: ["network:slow", "density:compact", "input:keyboard"] });
+    expect(report.runs.map(r => [r.target, r.condition])).toEqual([
+      [targets[0], "network:slow"], [targets[1], "density:compact"], [targets[2], "input:keyboard"],
+    ]);
+    expect(report.runs.flatMap(r => r.findings)).toEqual([]);
+  });
+
   it("runs a good scene under every condition and the immersive ones, and writes its filmstrip", { timeout: 300_000 }, async () => {
     const plain = "src/plain.stories.tsx::Default";
     const report = await runVerify({ root: fixture, targets: [story("Good"), plain] });
-    expect(report.onlyFor).toEqual({ immersive: ["gpu:none", "cpu:slow", "motion:attr"], reflow: ["viewport:360 input:touch textScale:2 lang:ko"] });
+    expect(report.onlyFor).toEqual({
+      immersive: ["gpu:none", "cpu:slow", "motion:attr"], reflow: ["viewport:360 input:touch textScale:2 lang:ko"],
+      "keyboard-flow": ["input:keyboard"], "density-aware": ["density:compact"],
+      "data-loading": ["network:slow"],
+    });
+    expect(report.notChecked).toContain("input:keyboard (2/2 without keyboard-flow)");
     const good = report.runs.filter((r) => r.target === story("Good"));
     expect(good.map((r) => r.condition)).toEqual([...report.conditions.slice(0, 6), "gpu:none", "cpu:slow", "motion:attr", ...report.conditions.slice(6)]);
     // An untagged story runs the regular matrix only.

@@ -98,6 +98,15 @@ describe.runIf(chromiumInstalled())("a flow's scroll step", () => {
     expect(await scrollY()).toBe(before);
   });
 
+  it("rejects a keyboard flow targeting a visible but unfocused or unselected tab", async () => {
+    await load('<button role="tab" aria-selected="true">Monday</button><button role="tab" aria-selected="false">Tuesday</button>');
+    const expected = { role: "tab", name: "Tuesday", selected: true };
+    const wrongFocus = await runFlow(page, [{ press: "Tab" }, { expectFocus: expected }], false);
+    expect(wrongFocus?.message).toContain("unexpected focus");
+    const wrongSelection = await runFlow(page, [{ press: "Tab" }, { expectFocus: expected }], false);
+    expect(wrongSelection?.message).toContain("unexpected selection");
+  });
+
   it("reports a wheel that does not move the page", { timeout: 30_000 }, async () => {
     await load(PAGE + HIJACK);
     const finding = await runFlow(page, [{ scroll: { to: "bottom", by: "wheel" } }], false);
@@ -335,7 +344,8 @@ it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboa
     await expect.poll(() => second.evaluate(el => getComputedStyle(el).height)).toBe("40px");
     await size.locator(".arg-original button").press("Enter");
     await expect.poll(height).toBe("36px");
-    await page.getByRole("tab", { name: "Tokens" }).click();
+    await page.getByRole("tab", { name: "Props" }).press("End");
+    expect(await page.getByRole("tab", { name: "Tokens" }).evaluate(el => el === document.activeElement && el.getAttribute("aria-selected") === "true")).toBe(true);
     const radius = page.locator(".component-token").filter({ hasText: "component.button.radius" });
     await radius.locator(".select-trigger").click();
     await page.getByRole("option", { name: /lg .*8px/ }).click();

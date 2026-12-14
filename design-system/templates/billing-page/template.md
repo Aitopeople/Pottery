@@ -22,6 +22,8 @@ What plan are we on, how much of it have we used, and what have we been charged?
 
 ## Frame
 
+Fill the current plan, separate usage and invoices by heading, and outline each plan option once.
+
 `PageShell` with the default width. Not to be changed on a page.
 
 - Header: the title and whose subscription it is. No header action and no filters row: every action belongs to the section it changes.

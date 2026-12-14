@@ -21,7 +21,7 @@ export function SettingsLoading({ sections, status }: SettingsLoadingProps) {
         {status}
       </span>
       {sections.map((section) => (
-        <Fieldset key={section.legend} disabled>
+        <Fieldset variant="plain" key={section.legend} disabled>
           <FieldsetLegend>{section.legend}</FieldsetLegend>
           {Array.from({ length: section.fields }, (_, i) => (
             <VStack key={i} gap="2xs">

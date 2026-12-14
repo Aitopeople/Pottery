@@ -20,6 +20,10 @@ Open **Components → Button → Primary**. Change **size** to **lg**. The origi
 
 Story authors can supply `argTypes` on the component or the story. Set `options` to a list of choices, `control: { type: "number", min: 1, max: 10, step: 1 }` for bounds, or `control: false` to hide a field. Keep callbacks and complex values inside the story. For example, a choice of number formats can map to different Intl options in `render`.
 
+## Review Drift findings
+
+Filter by severity or open the review and exception lists. Search by file path and group active findings by file, rule or element. The header keeps the original totals while the result count follows the filters. Review a replacement, cancel to return to its button, or apply it and check the new count. Filters never change the CLI report or baseline.
+
 ## Edit tokens in a component story
 
 Open **Components**, choose a story and select **Tokens**. The link now opens that story with the token editor selected. For example, in **Data Table → AllSelected**, change **Cell padding** from **md** to **sm**. The preview updates without changing the header padding. **Show original values** lets you compare the two versions.
@@ -33,6 +37,12 @@ Use the story picker or the previous and next buttons to compare states with the
 
 **Cell vertical padding** follows the horizontal setting until you choose another value. Select **Match horizontal** to link the two again. The editor checks the draft before writing either source file. Control heights must be at least 24px and increase from small through large. Ordinary spacing can be zero.
 - Switch stories within the component to check other states. Undo a single edit or use **Discard** to cancel the draft. Only **Apply** writes the theme overrides and rebuilds the CSS. Review the changes before applying, especially after a file conflict.
+
+### Check other components before applying
+
+After editing a token, open **Preview impact** below it. Choose a component to load its default story or its first installed example. Only the preview changes. The original story keeps its Props, search and draft. Compare the saved values and the draft in either color mode, then use **Back** to return focus to the component you chose. For components without stories, check the related project files.
+
+In a project that uses a package, run `pnpm pottery tokens check` after upgrading. It reports stale paths and contrast failures without updating the files. Review any manual CSS edits first, then use `pnpm pottery tokens build` to regenerate the theme.
 
 ## Compare light and dark modes
 

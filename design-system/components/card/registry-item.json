@@ -49,7 +49,10 @@
       "text.heading-sm",
       "text.body-sm",
       "font-weight.semibold",
-      "color.surface.raised"
+      "color.surface.raised",
+      "color.surface.subtle",
+      "color.surface.floating",
+      "shadow.md"
     ]
   }
 }

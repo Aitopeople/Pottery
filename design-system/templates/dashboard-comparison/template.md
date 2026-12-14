@@ -21,6 +21,8 @@ Answers "how do A and B differ?" for two segments or two periods: both side by s
 
 ## Frame
 
+Group the measures, chart and table in one comparison with headings and space.
+
 `PageShell` fixes these; a page does not change them.
 
 - Width `default` (`container.2xl`), one column, no sidebar unless the product's navigation needs one.

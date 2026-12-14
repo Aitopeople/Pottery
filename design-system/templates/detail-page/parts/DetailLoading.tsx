@@ -20,7 +20,7 @@ export function DetailLoading({ sections, status }: DetailLoadingProps) {
         {status}
       </span>
       {sections.map((section) => (
-        <Card key={section.title}>
+        <Card variant="flat" key={section.title}>
           <CardHeader>
             <CardTitle headingLevel={2}>{section.title}</CardTitle>
           </CardHeader>

@@ -27,7 +27,7 @@ export function DifferenceTable<S extends string>({ text, measure, groups, names
   const sorted = [...groups].sort((x, y) => Math.abs(gap(y)) - Math.abs(gap(x)));
   const write = (value: number) => (value === 0 ? sample({ en: "Same", ko: "같음" }) : `${value > 0 ? "+" : "−"}${money(Math.abs(value))}`);
   return (
-    <Card>
+    <Card variant="flat">
       <CardHeader>
         <CardTitle headingLevel={2}>{title}</CardTitle>
         <CardDescription>{text.description(names.a, names.b)}</CardDescription>

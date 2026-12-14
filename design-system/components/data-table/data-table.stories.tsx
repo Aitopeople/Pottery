@@ -52,7 +52,7 @@ export default {
   },
 };
 
-export const Default = {};
+export const Default = { tags: ["density-aware"] };
 export const Selectable = { args: { selectable: true, defaultSelected: ["TASK-0013"] } };
 export const Empty = { args: { rows: [], empty: sample({ en: "No tasks match these filters", ko: "조건에 맞는 작업이 없어요" }) } };
 export const AllSelected = { args: { selectable: true, defaultSelected: ["TASK-0012", "TASK-0013", "TASK-0014"] } };

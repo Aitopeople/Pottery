@@ -1,0 +1,63 @@
+import { useRef, useState } from "react";
+import { sample } from "@/lib/sample";
+import { content, listLabel, searchLabel, selectedLabel } from "./content";
+import { KanbanBoard } from "./page";
+import { moveLabel, retryLabel, selectLabel } from "./parts/TaskCard";
+
+export default { title: "Templates/Kanban board", component: KanbanBoard, args: { content } };
+
+const [first, ...rest] = content.tasks;
+const destination = content.stages.find(stage => stage.id !== first?.stage);
+const retry = () => ({ click: { role: "button", name: retryLabel() } });
+const openMenu = () => [{ click: { role: "button", name: moveLabel(first.id) } }];
+const move = () => [...openMenu(), { click: { role: "menuitem", name: destination!.label } }];
+
+function LoadExample() {
+  const [error, setError] = useState(true);
+  return <KanbanBoard status={error ? "error" : "ready"} onRetry={() => setError(false)} />;
+}
+
+function MoveExample() {
+  const once = useRef(true);
+  return <KanbanBoard onMove={async () => {
+    if (once.current) {
+      once.current = false;
+      throw new Error();
+    }
+  }} />;
+}
+
+export const Default = {};
+export const Loading = { args: { status: "loading" } };
+export const EmptyFirstUse = { args: { content: { ...content, tasks: [] } } };
+export const ErrorRetry = { render: () => <LoadExample /> };
+export const Recovered = { ...ErrorRetry, flow: () => [retry()] };
+export const NoResults = first ? {
+  flow: () => [{ fill: { label: searchLabel(), value: sample({ en: "Unassigned", ko: "미배정" }) } }],
+} : {};
+export const FilteredList = first ? {
+  tags: ["reflow"],
+  flow: () => [
+    { click: { role: "checkbox", name: selectLabel(first.id) } },
+    { click: { role: "button", name: selectedLabel() } },
+    { click: { role: "button", name: listLabel() } },
+  ],
+} : {};
+export const MoveMenu = first && destination ? { tags: ["reflow"], flow: openMenu } : {};
+export const Moved = first && destination ? { flow: move } : {};
+export const Moving = first && destination ? {
+  render: () => <KanbanBoard onMove={() => new Promise<void>(() => {})} />,
+  flow: move,
+} : {};
+export const MoveFailed = first && destination ? { render: () => <MoveExample />, flow: move } : {};
+export const MoveRetried = first && destination ? { ...MoveFailed, flow: () => [...move(), retry()] } : {};
+export const ReadOnly = first ? {
+  args: { content: { ...content, tasks: [{ ...first, readOnly: true }, ...rest] } },
+} : {};
+export const LongText = first ? {
+  tags: ["reflow"],
+  args: { content: { ...content, tasks: [{ ...first, title: sample({
+    en: "Confirm delivery dates for every item in the international traveling exhibition",
+    ko: "국제순회전시참여작품별배송예정일과도착후보관장소확인하기",
+  }) }, ...rest] } },
+} : {};

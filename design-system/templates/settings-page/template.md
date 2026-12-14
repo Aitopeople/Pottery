@@ -21,6 +21,8 @@ How do I change these settings and save them?
 
 ## Frame
 
+Use a plain Fieldset and its legend for related controls. Keep input boundaries visible.
+
 `PageShell` with the default width; the form inside is no wider than `container.md`, so lines of labels and help stay readable. Not to be changed on a page.
 
 - Header: the title (whose settings), and a description of what can be changed. No header actions: the page has one action, and it is at the form's end.

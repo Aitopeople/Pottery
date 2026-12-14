@@ -34,7 +34,7 @@ export function DashboardSkeleton({ kpis = 0, rows = 0 }: DashboardSkeletonProps
           ))}
         </StatGroup>
       )}
-      <Card aria-busy="true">
+      <Card variant="flat" aria-busy="true">
         {/* Named as well as filled, so a flow can wait for it by role and name. */}
         <p role="status" aria-label={loading} className="sr-only">
           {loading}
@@ -46,7 +46,7 @@ export function DashboardSkeleton({ kpis = 0, rows = 0 }: DashboardSkeletonProps
         <Skeleton style={{ height: CHART_HEIGHT }} />
       </Card>
       {rows > 0 && (
-        <Card aria-busy="true">
+        <Card variant="flat" aria-busy="true">
           <CardHeader>
             <Skeleton className="h-(--spacing-md) w-1/4" />
           </CardHeader>

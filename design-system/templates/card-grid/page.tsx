@@ -113,7 +113,7 @@ export function CardGridPage({ content = example, status = "ready", onRetry, fav
       ) : (
         <Grid columns={{ base: 1, md: 2, lg: 3 }} gap={{ base: "md", lg: "lg" }} aria-busy={status === "loading"}>
           {status === "loading" ? Array.from({ length: 6 }, (_, i) => (
-            <Card key={i} aria-hidden>
+            <Card variant="outlined" key={i} aria-hidden>
               <AspectRatio><Skeleton className="size-full" /></AspectRatio>
               <CardHeader><Skeleton className="h-(--spacing-lg) w-2/3" /><Skeleton className="h-(--spacing-md) w-1/3" /></CardHeader>
               <Skeleton className="h-control-md w-1/2 self-end" />

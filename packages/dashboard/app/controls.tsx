@@ -10,6 +10,26 @@ import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { useT } from "./i18n.tsx";
 
+/** Arrow keys move within the tab list. Tab reaches the current panel in one step. */
+export function moveEditorTab(event: KeyboardEvent<HTMLElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="tab"]:enabled'));
+  const current = tabs.findIndex(tab => tab === event.target);
+  if (current < 0) return;
+  let next: number;
+  switch (event.key) {
+    case "Home": next = 0; break;
+    case "End": next = tabs.length - 1; break;
+    case "ArrowLeft": next = (current + tabs.length - 1) % tabs.length; break;
+    case "ArrowRight": next = (current + 1) % tabs.length; break;
+    default: return;
+  }
+  event.preventDefault();
+  if (current === next) return;
+  tabs[next].focus();
+  tabs[next].click();
+}
+
 /**
  * Where popups, tooltips and popovers mount. Only the fullscreen element is drawn while the browser is in
  * fullscreen, so a fullscreen area provides itself here; elsewhere popups go to the document body.

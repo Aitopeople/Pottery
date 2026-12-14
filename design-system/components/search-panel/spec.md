@@ -13,6 +13,8 @@ The condition panel on top of a back-office list: each condition's label in a co
 
 ## Variants
 
+- `variant="filled"` → `Filled`. Group filters above a table on `color.surface.subtle` without a frame or inner rules.
+
 - `collapsible` — a header toggle (the `title` label) shows and hides the conditions; open at first unless `defaultOpen={false}` → `Collapsible`
 - `columns-2` — `columns={2}`: two fields per row from `lg` up; a field with `wide` takes the whole row. Use it for many short conditions → `TwoColumns`
 
@@ -46,7 +48,8 @@ The condition panel on top of a back-office list: each condition's label in a co
 
 ## Spacing
 
-- The panel: `radius.lg` corners, a `color.line.default` border, `color.surface.default`, text `text.body-sm`.
+- The following border and dividers apply only to the default outlined variant.
+- The outlined panel uses `radius.lg` corners, a `color.line.default` border, `color.surface.default`, text `text.body-sm`.
 - From `md`, the label column is at least 7rem and as wide as its longest label, on `color.surface.subtle`, with `spacing.sm` above and below and `spacing.md` on each side; the condition column has the same padding. Fields are separated by a `color.line.default` line.
 - Below `md`, a field has `spacing.sm` above and below, `spacing.md` on each side, and `spacing.xs` between the label and the controls.
 - Controls in a field sit `spacing.xs` apart.

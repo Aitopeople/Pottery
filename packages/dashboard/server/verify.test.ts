@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { StoryEntry } from "./preview.js";
-import { DEFAULT_MATRIX, describeStep, effectTargets, pool, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets } from "./verify.js";
+import { DEFAULT_MATRIX, describeStep, effectTargets, pool, type FlowStep, loadMatrix, planConditions, type PwLocator, runFlow, selectTargets, validKeyboardFlow } from "./verify.js";
 
 // The browser test that renders a story is in verify.slow.test.ts.
 const repo = resolve(import.meta.dirname, "../../..");
@@ -105,6 +105,15 @@ describe("describeStep", () => {
 });
 
 describe("planConditions", () => {
+  it("requires a keyboard action followed by a focus check, without mixed click steps", () => {
+    const target = { role: "button", name: "Save" };
+    const focus = { expectFocus: target };
+    expect(validKeyboardFlow([{ press: "Tab" }, focus])).toBe(true);
+    expect(validKeyboardFlow([focus, { press: "Tab" }])).toBe(false);
+    expect(validKeyboardFlow([{ press: "Tab", click: target }, focus])).toBe(false);
+    expect(validKeyboardFlow([{ click: target }, { press: "Tab" }, focus])).toBe(false);
+    expect(validKeyboardFlow(null)).toBe(false);
+  });
   it("runs the baseline, one axis at a time, Korean and reduced motion, and names what it cannot run", async () => {
     const matrix = await loadMatrix(join(repo, "design-system"));
     const { conditions, notChecked } = planConditions(matrix, "pr");
@@ -114,7 +123,10 @@ describe("planConditions", () => {
       "viewport:768 input:touch",
       "colorScheme:dark",
       "contrast:high",
+      "density:compact",
       "textScale:2",
+      "input:keyboard",
+      "network:slow",
       "gpu:none",
       "cpu:slow",
       "motion:attr",
@@ -126,12 +138,17 @@ describe("planConditions", () => {
     expect(conditions[0]).toMatchObject({ viewport: 1280, input: "mouse", colorScheme: "light", lang: "en", motion: "full", engine: "chromium", gpu: "auto", cpu: "normal" });
     expect(conditions[0].only).toBeUndefined();
     // Immersive stories also run without a GPU, on a slow CPU and with reduced motion set by an attribute.
-    expect(conditions.filter((c) => c.only).map((c) => [c.label, c.only])).toEqual([["gpu:none", "immersive"], ["cpu:slow", "immersive"], ["motion:attr", "immersive"], ["viewport:360 input:touch textScale:2 lang:ko", "reflow"]]);
+    expect(conditions.filter((c) => c.only).map((c) => [c.label, c.only])).toEqual([
+      ["density:compact", "density-aware"], ["input:keyboard", "keyboard-flow"],
+      ["network:slow", "data-loading"],
+      ["gpu:none", "immersive"], ["cpu:slow", "immersive"], ["motion:attr", "immersive"],
+      ["viewport:360 input:touch textScale:2 lang:ko", "reflow"],
+    ]);
     expect(conditions.find((c) => c.label === "motion:attr")).toMatchObject({ motion: "attr", gpu: "auto", viewport: 1280 });
     // One axis changes; the rest stay at the baseline.
     expect(conditions.find((c) => c.label === "lang:ko")).toMatchObject({ viewport: 1280, colorScheme: "light", lang: "ko" });
-    // The locked keyboard condition is not dropped silently: it is reported as not checked.
-    expect(notChecked).toEqual(["density:compact (density-aware)", "input:keyboard", "network:slow (data-loading)"]);
+    expect(notChecked).toEqual([]);
+    expect(planConditions({ ...matrix, oneAxis: [{ network: "offline" }] }, "pr").notChecked).toEqual(["network:offline"]);
   });
 
   it("limits the combined Korean touch and text zoom check to reflow stories", () => {
@@ -151,6 +168,7 @@ describe("planConditions", () => {
     expect(labels).toContain("colorScheme:dark contrast:high");
     expect(conditions.find((c) => c.label === "engine:webkit")).toMatchObject({ engine: "webkit", viewport: 1280 });
     expect(labels.filter((l) => l.startsWith("engine:"))).toEqual(["engine:webkit", "engine:firefox"]);
+    expect(conditions.filter(c => c.input === "keyboard").map(c => c.engine)).toEqual(["chromium", "webkit", "firefox"]);
   });
 });
 

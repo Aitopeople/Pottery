@@ -33,7 +33,7 @@ export function BreakdownTable<S extends string>({ text, series, rows }: Breakdo
   };
   const sorted = [...rows].sort((a, b) => b.values[main.key] - a.values[main.key]);
   return (
-    <Card>
+    <Card variant="flat">
       <CardHeader>
         <CardTitle headingLevel={2}>{title}</CardTitle>
         <CardDescription>{text.description}</CardDescription>

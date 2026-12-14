@@ -18,6 +18,8 @@ How do I get in, and how do I get back in when I can't?
 
 ## Frame
 
+Keep the field edges and avoid framing the whole form again.
+
 Use `PageShell width="narrow"`. The product name and one heading share the form’s column. Show the reason for returning above the form, then provider actions if available, and recovery and help links. The product layout supplies the background and logo.
 
 ## Parts

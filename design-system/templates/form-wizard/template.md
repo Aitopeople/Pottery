@@ -22,6 +22,8 @@ How do I get through this setup, one step at a time?
 
 ## Frame
 
+Use a quiet divider between review groups and omit the final edge.
+
 `PageShell` with the default width; everything below the header sits in one column no wider than `container.md`, as in `form-page`. Not to be changed on a page.
 
 - Header: the task's name as the title and one line on what it is and how long it takes. No header actions: the page's actions are at the end of each step.

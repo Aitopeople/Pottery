@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "4328171905fd20645cb89654ea1186c1b25d3c5e2839bf2df701ad55db6940f2"
+    "sha256": "ad5aa32f011bbaa3673c190da542ef1a1cf60e2a647883e6e27803bd7f435ffd"
   },
   "color": {
     "surface": {
@@ -179,6 +179,40 @@
       }
     },
     "line": {
+      "subtle": {
+        "$type": "color",
+        "$value": "#e3e5e9",
+        "$description": "Decorative separators between repeated rows",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#2d3137"
+            },
+            "i18n": {
+              "ko": {
+                "description": "반복되는 행 사이의 장식용 구분선"
+              }
+            }
+          }
+        }
+      },
+      "interactive": {
+        "$type": "color",
+        "$value": "#1555d1",
+        "$description": "Selected row edge alongside a state cue",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#7ba9ff"
+            },
+            "i18n": {
+              "ko": {
+                "description": "선택 표시와 함께 쓰는 선택 행의 경계"
+              }
+            }
+          }
+        }
+      },
       "default": {
         "$type": "color",
         "$value": "#c5c8cd",

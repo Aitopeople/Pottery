@@ -17,7 +17,7 @@ export interface SettingsSectionProps {
  */
 export function SettingsSection({ legend, description, disabled, children }: SettingsSectionProps) {
   return (
-    <Fieldset disabled={disabled}>
+    <Fieldset variant="plain" disabled={disabled}>
       <FieldsetLegend>{legend}</FieldsetLegend>
       {description && <p className="text-body-sm text-fg-subtle">{description}</p>}
       {children}

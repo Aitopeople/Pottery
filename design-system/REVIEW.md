@@ -25,6 +25,8 @@ Each beta or stable component without a recorded review is marked `design review
 
 ## Check
 
+- [ ] **[Boundaries](SURFACES.md)**. Check repeated rows and overlapping layers in light and dark. Is one region framed twice? Can you find inputs, selection and focus without the shadow?
+
 - [ ] **Usage**: the component does what the spec says it is for. Note anything the spec forbids that the API invites.
 - [ ] **Variants**: step through each story the Variants section lists. Each looks like the spec describes it: color, size, emphasis, icon placement.
 - [ ] **States**: step through each listed state story (disabled, focus-visible, error, loading, selected…). Hover and pressed have no story; check them with the pointer in the preview.

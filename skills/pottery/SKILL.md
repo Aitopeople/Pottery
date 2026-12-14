@@ -41,6 +41,7 @@ Look one thing up with `pottery find <words>`, in English or Korean. Map a desig
 - **P8** Stories and example pages write their text with `sample({ en, ko })` when `config.locales` lists both languages. Product screens follow the project's own i18n; when it has none, ask which languages ship before writing copy.
 - **P9** After the last relevant edit run `rules.verify` once. For UI changes also run `pottery verify <targets>` on affected pages and stories, or `pottery verify --changed` for local coverage. Changed-file matching misses consumers in other folders. Name those explicitly without `--changed`. Widen to the full affected set when dependencies are uncertain. Fix errors. Copy the actual command and literal summary line from each run, including warnings. Identify skipped or unavailable checks. Zero targets proves nothing.
 - **P10** Share one set of results across build, states and review. Reuse only complete evidence for identical inputs (including dependencies, tokens, configuration and preview), targets and conditions. Inspect the reports and screenshots. On any uncertainty or change, rerun the affected checks. Editing work notes alone leaves results current.
+- **P11** Start with headings, alignment and space. Use a fill to mark a distinct region, a quiet rule between hard-to-track rows, or a single outline for an independent object that needs an edge. Reserve elevation for overlap or movement. Avoid drawing the same boundary twice. Preserve required input edges, selection and focus. Where the installed spec supports them, explicitly choose `Item variant="plain"` for repeated rows and `Card variant="flat"` for a summary on the same surface.
 
 ## Before you finish
 
@@ -49,6 +50,7 @@ Look one thing up with `pottery find <words>`, in English or Korean. Map a desig
 | `-[` or `[#` in a class; `px`, `#`, `ms` or `rgb(` in `style={{…}}` or CSS | The token from `pottery find --value <value>` (P4) |
 | `var(--palette-` | A semantic token for the same value (P4) |
 | Color, border, radius, shadow, text or padding classes on a design-system component | The prop or variant its spec names; keep placement only (P3) |
+| Repeated frames or a card around every row | Keep one cue per boundary and use the simplest supported row variant (P11) |
 | `dark:` before a color class | Delete it (P5) |
 | `<button`, `<input`, `<select`, `<textarea`, `<dialog` | The design-system component (P6) |
 | A change inside `config.components.dir` | Revert it and raise it for the design system (P7) |

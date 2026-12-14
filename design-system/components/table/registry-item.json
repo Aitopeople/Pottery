@@ -41,6 +41,8 @@
       "component.table-head.height",
       "spacing.md",
       "color.line.default",
+      "color.line.subtle",
+      "color.line.interactive",
       "text.body-sm",
       "component.table-cell.padding",
       "component.table-head.padding-x",
@@ -52,8 +54,7 @@
       "color.fg.default",
       "font-weight.medium",
       "color.focus",
-      "radius.sm",
-      "color.primary.fg"
+      "radius.sm"
     ],
     "client": true
   }

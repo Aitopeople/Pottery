@@ -43,6 +43,11 @@ export const en = {
   exceptionCount: (n: number) => `exceptions ${n}`,
   reviewCount: (n: number) => `needs review ${n}`,
   rescan: "Rescan",
+  filters: "Filter findings", search: "Search file paths", rulesAll: "All rules", all: "All",
+  errors: "Errors", warnings: "Warnings", review: "Review", exceptions: "Exceptions",
+  group: "Group by", file: "File", rule: "Rule", component: "Element", other: "Other",
+  clear: "Clear filters", empty: "No matches. Change or clear your filters.",
+  matched: (n: number, total: number) => `Showing ${n} of ${total}`,
   /** The pieces are pre-rendered <code> elements (with keys). */
   confirmReplace: (location: ReactNode, text: ReactNode, replacement: ReactNode): ReactNode[] => [
     "Replace ",
@@ -111,6 +116,11 @@ export const ko: typeof en = {
   exceptionCount: (n) => `예외 ${n}`,
   reviewCount: (n) => `검토 후보 ${n}`,
   rescan: "재검사",
+  filters: "검사 결과 필터", search: "파일 경로 검색", rulesAll: "모든 규칙", all: "전체",
+  errors: "오류", warnings: "경고", review: "검토", exceptions: "예외",
+  group: "묶어 보기", file: "파일", rule: "규칙", component: "요소", other: "기타",
+  clear: "필터 초기화", empty: "일치하는 결과가 없어요. 필터를 변경하거나 초기화해 보세요.",
+  matched: (n, total) => `전체 ${total}건 중 ${n}건`,
   confirmReplace: (location, text, replacement) => [location, "의 ", text, "를 ", replacement, "로 바꾼다."],
   confirmRemove: (location, text) => [location, "의 ", text, "를 삭제한다."],
   confirmValueChange: (change) => ["화면 값이 ", change, "로 바뀐다. 미리보기에서 확인한 뒤 Apply한다."],

@@ -33,7 +33,7 @@ export function TrendCard<S extends string>({ series, points }: TrendCardProps<S
     ko: `가장 많은 날: ${formatDate(peak.date, "short")}, ${write(peak[metric])}`,
   });
   return (
-    <Card>
+    <Card variant="flat">
       <Flex wrap justify="between" align="start" gap="sm">
         <CardHeader>
           <CardTitle headingLevel={2}>{title}</CardTitle>

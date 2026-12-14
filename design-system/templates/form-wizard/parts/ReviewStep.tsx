@@ -42,7 +42,7 @@ export function ReviewStep({ sections, onEdit, outcome, unplaced = [], disabled 
         </Alert>
       )}
       {sections.map((section, index) => (
-        <section key={section.title} aria-labelledby={`${headingId}-${index}`} className="flex flex-col gap-sm border-b border-line pb-lg">
+        <section key={section.title} aria-labelledby={`${headingId}-${index}`} className="flex flex-col gap-sm border-b border-line-subtle pb-lg last-of-type:border-b-0">
           <div className="flex flex-wrap items-center justify-between gap-xs">
             <h3 id={`${headingId}-${index}`} className="text-body-md font-semibold text-fg">
               {section.title}

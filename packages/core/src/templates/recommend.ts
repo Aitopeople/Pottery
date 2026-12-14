@@ -29,7 +29,7 @@ export const MIN_PART_SCORE = 8;
 /** Words every page request uses; they say nothing about which page. */
 const GENERIC = new Set([
   "page", "screen", "view", "template", "build", "make", "create", "new", "app", "ui", "ones", "before",
-  "페이지", "화면", "템플릿", "만들기", "만들어", "만든다", "새", "한", "번", "해", "전에", "찾기",
+  "페이지", "화면", "템플릿", "만들기", "만들어", "만든다", "새", "한", "번", "더", "해", "전에", "찾기",
 ]);
 
 export interface TemplateMismatch {

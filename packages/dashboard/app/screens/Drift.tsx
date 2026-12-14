@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Select } from "../controls.tsx";
 import { api, type Candidate, type CheckReport, type DiffLine, type Finding } from "../api.ts";
 import { Diff } from "../Diff.tsx";
 import { messages, useT } from "../i18n.tsx";
@@ -29,18 +30,51 @@ function CandidateRow({ finding, candidate, onApply }: { finding: Finding; candi
   );
 }
 
+export function filterDrift(report: CheckReport, kind: string, rule: string, query: string) {
+  const path = query.trim().replaceAll("\\", "/").toLowerCase();
+  const matches = (file: string) => file.replaceAll("\\", "/").toLowerCase().includes(path);
+  const active: Finding[] = [], exceptions: Finding[] = [];
+  const rules = new Set<string>();
+  let total = report.review.length;
+  for (const f of report.findings) {
+    if (f.baseline && !f.exception?.valid) continue;
+    total++;
+    rules.add(f.rule);
+    if (!matches(f.file) || (rule && f.rule !== rule)) continue;
+    if (f.exception?.valid) {
+      if (!kind || kind === "exceptions") exceptions.push(f);
+    } else if (!kind || kind === f.severity) active.push(f);
+  }
+  const review = !rule && (!kind || kind === "review") ? report.review.filter(r => matches(r.file)) : [];
+  return { active, exceptions, review, total, count: active.length + review.length + exceptions.length, rules };
+}
+
 export function DriftScreen({ root, onChanged }: { root: string; onChanged: () => void }) {
   const t = useT().drift;
+  const [kind, setKind] = useState("");
+  const [rule, setRule] = useState("");
+  const [query, setQuery] = useState("");
+  const [group, setGroup] = useState("file");
+  const search = useRef<HTMLInputElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const resultSummary = useRef<HTMLParagraphElement>(null);
   const [report, setReport] = useState<CheckReport | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [pending, setPending] = useState<{ finding: Finding; candidate: Candidate } | undefined>();
   const [applied, setApplied] = useState<{ file: string; lines: DiffLine[] } | undefined>();
+  useEffect(() => {
+    if (pending) cancel.current?.focus();
+    else if (applied) resultSummary.current?.focus();
+  }, [pending, applied]);
   // A second click while the first replace is in flight would send the same edit again: useAction drops it.
   const [run, busy] = useAction(setError);
   // Only the newest scan may land: clicking 재검사 twice must not let the older answer win.
   const loadSeq = useRef(0);
 
   const load = () => {
+    setPending(undefined);
+    setApplied(undefined);
     const seq = ++loadSeq.current;
     setError(undefined);
     api.drift().then(
@@ -56,6 +90,8 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
     if (!pending) return;
     const { finding, candidate } = pending;
     run(async () => {
+      // An older scan must not restore findings after the replacement completed.
+      loadSeq.current++;
       setError(undefined);
       const result = await api.replace({ file: finding.file, line: finding.line, column: finding.column, from: finding.text, to: candidate.replacement });
       setApplied({ file: finding.file, lines: result.diff });
@@ -84,26 +120,51 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
     );
   }
 
-  const active = report.findings.filter((f) => !f.baseline && !f.exception?.valid);
-  const exceptions = report.findings.filter((f) => f.exception?.valid);
-  const byFile = new Map<string, Finding[]>();
-  for (const f of active) byFile.set(f.file, [...(byFile.get(f.file) ?? []), f]);
+  const { active, exceptions, review, count, total, rules } = filterDrift(report, kind, rule, query);
+  if (rule) rules.add(rule); // Keep an applied filter available after its last match is fixed.
+  const filtering = !!(query || rule || kind);
+  const groups = new Map<string, Finding[]>();
+  for (const f of active) {
+    const key = group === "rule" ? ruleLabel(f.rule) : group === "component" ? f.element || t.other : f.file;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(f);
+  }
 
   return (
-    <div className="single">
+    <div className="single drift">
       <header className="panel-head">
         <h2>Drift</h2>
         <div className="summary">
-          <span className="pill pill-error">error {report.summary.errors}</span>
-          <span className="pill pill-warn">warn {report.summary.warnings}</span>
+          <span className="pill pill-error">{t.errors} {report.summary.errors}</span>
+          <span className="pill pill-warn">{t.warnings} {report.summary.warnings}</span>
           <span className="pill">{t.baselineCount(report.summary.baseline)}</span>
           <span className="pill">{t.exceptionCount(report.summary.exceptions)}</span>
           <span className="pill">{t.reviewCount(report.summary.review)}</span>
-          <button className="secondary small" onClick={load}>
+          <button className="secondary small" onClick={load} disabled={busy}>
             {t.rescan}
           </button>
         </div>
       </header>
+
+      <fieldset disabled={busy || !!pending} className="drift-filters" aria-label={t.filters}>
+        <div className="drift-kinds">
+          {[["", t.all], ["error", t.errors], ["warn", t.warnings], ["review", t.review], ["exceptions", t.exceptions]].map(([id, label]) =>
+            <button key={id} type="button" aria-pressed={kind === id} onClick={() => {
+              setKind(id);
+              if (id === "review") setRule("");
+            }}>{label}</button>)}
+        </div>
+        <input ref={search} type="search" className="search" aria-label={t.search} placeholder={t.search}
+          value={query} onChange={e => setQuery(e.target.value)} />
+        {kind !== "review" && <Select label={t.rulesAll} value={rule || "*"} onChange={v => setRule(v === "*" ? "" : v)}
+          options={[{ value: "*", label: t.rulesAll }, ...[...rules].sort().map(value => ({ value, label: ruleLabel(value) }))]} />}
+        {(!kind || kind === "error" || kind === "warn") && <Select label={t.group} value={group} onChange={setGroup}
+          options={[{ value: "file", label: t.file }, { value: "rule", label: t.rule }, { value: "component", label: t.component }]} />}
+        {filtering && <button className="link" type="button" onClick={() => {
+          setKind(""); setRule(""); setQuery(""); search.current?.focus();
+        }}>{t.clear}</button>}
+      </fieldset>
+      <p className="muted drift-count" ref={resultSummary} tabIndex={-1} role="status">{t.matched(count, total)}</p>
 
       {errorNotice}
       {pending && (
@@ -135,7 +196,7 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
             )}
           </p>
           <div className="actions">
-            <button className="secondary" onClick={() => setPending(undefined)} disabled={busy}>
+            <button className="secondary" ref={cancel} onClick={() => { setPending(undefined); opener.current?.focus(); }} disabled={busy}>
               {t.cancel}
             </button>
             <button className="primary" onClick={confirm} disabled={busy}>
@@ -146,18 +207,18 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
       )}
       {applied && <Diff file={applied.file} lines={applied.lines} />}
 
-      {byFile.size === 0 && <p className="notice ok">{t.noDrift}</p>}
-      {[...byFile].map(([file, findings]) => (
+      {!count && <p className="notice">{filtering ? t.empty : t.noDrift}</p>}
+      {[...groups].map(([file, findings]) => (
         <section key={file} className="file-block">
           <h3 className="mono">{file}</h3>
           <ul className="findings">
             {findings.map((f, i) => (
               <li key={i} className={`finding sev-${f.severity}`}>
                 <div className="finding-head">
-                  <span className={`pill pill-${f.severity === "error" ? "error" : "warn"}`}>{f.severity}</span>
+                  <span className={`pill pill-${f.severity === "error" ? "error" : "warn"}`}>{f.severity === "error" ? t.errors : t.warnings}</span>
                   <strong>{ruleLabel(f.rule)}</strong>
                   <a className="mono" href={editorLink(root, f.file, f.line)}>
-                    {f.line}:{f.column}
+                    {group !== "file" && f.file + ":"}{f.line}:{f.column}
                   </a>
                   {f.element && <span className="muted">&lt;{f.element}&gt;</span>}
                 </div>
@@ -166,7 +227,11 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
                 {f.candidates && f.candidates.length > 0 && (
                   <ul className="candidates">
                     {f.candidates.map((c) => (
-                      <CandidateRow key={c.token} finding={f} candidate={c} onApply={() => setPending({ finding: f, candidate: c })} />
+                      <CandidateRow key={c.token} finding={f} candidate={c} onApply={() => {
+                        opener.current = document.activeElement as HTMLElement;
+                        setApplied(undefined);
+                        setPending({ finding: f, candidate: c });
+                      }} />
                     ))}
                   </ul>
                 )}
@@ -176,11 +241,11 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
         </section>
       ))}
 
-      {report.review.length > 0 && (
+      {review.length > 0 && (
         <section className="file-block">
           <h3>{t.reviewHeading}</h3>
           <ul className="plain">
-            {report.review.map((r, i) => (
+            {review.map((r, i) => (
               <li key={i}>
                 <a className="mono" href={editorLink(root, r.file, r.line)}>
                   {r.file}:{r.line}
@@ -203,10 +268,10 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
           </ul>
         </section>
       )}
-      <section className="file-block">
+      {!filtering && <section className="file-block">
         <h3>{t.unusedTokens(report.unusedTokens.length)}</h3>
         <p className="muted mono small-text">{report.unusedTokens.join(" · ")}</p>
-      </section>
+      </section>}
     </div>
   );
 }

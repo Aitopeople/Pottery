@@ -101,7 +101,21 @@ button.small { padding: 3px 10px; font-size: 12px; }
 .finding { border-top: 1px solid var(--line); padding: 10px 0; }
 .finding:first-child { border-top: 0; }
 .finding p { margin: 4px 0; }
-.finding-head { display: flex; gap: 8px; align-items: center; }
+.finding-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.drift { overflow-wrap: anywhere; }
+.drift-filters, .drift-kinds { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.drift-filters { border: 0; padding: 0; margin: 0; min-width: 0; }
+.drift-kinds { gap: 4px; }
+.drift-kinds button { min-height: 32px; padding: 4px 9px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--fg-muted); }
+.drift-kinds button:hover { background: var(--surface-hover); }
+.drift-kinds button[aria-pressed=true] { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.drift-filters .search { min-width: 0; flex: 1 1 11rem; }
+.drift-filters .select-trigger { max-width: 100%; }
+.drift-filters .link { min-height: 32px; font-size: 13px; }
+.drift-count { margin: 0; font-size: 13px; }
+@media (forced-colors: active) {
+  .drift-kinds button[aria-pressed=true] { outline: 2px solid Highlight; text-decoration: underline; }
+}
 .finding-head a { color: var(--fg-muted); }
 .candidate { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 4px 0; font-size: 13px; }
 .candidate.recommended .pill { background: var(--accent); color: #fff; border-color: transparent; }

@@ -92,6 +92,7 @@
 .component-editor .editor-body { padding-top: 0; scroll-padding-top: 48px; }
 .component-editor .editor-tabs { position: sticky; top: 0; z-index: 2; background: var(--panel); gap: 24px; padding-top: 4px; }
 .component-editor .editor-tabs button { padding-inline: 2px; }
+.editor-tabs button:focus-visible, .editor [role="tabpanel"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .component-editor .ed-note { margin-top: 6px; }
 .component-intro .meta-line { margin-top: 9px; flex-wrap: wrap; }
 .component-intro .ed-note { font-size: 13px; }
@@ -138,6 +139,14 @@
 .token-files summary { color: var(--accent); cursor: pointer; padding: 4px 0; }
 .token-files code { display: block; font-size: 11px; }
 .token-files p { margin: 2px 0 6px; }
+.impact-options { max-height: min(36vh, 18rem); overflow: auto; padding: 4px; }
+.impact-options > div, .impact-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.impact-options > div { padding: 2px 0; }
+.impact-options > div:has([aria-pressed=true]) { background: var(--panel); border-radius: 6px; }
+.impact-list .link { font-size: inherit; min-height: 28px; }
+.impact-list .link[aria-pressed="true"] { text-decoration: underline; font-weight: 600; }
+.impact-bar { margin-bottom: 8px; padding: 6px 10px; background: var(--accent-soft); color: var(--accent); border-radius: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.impact-bar .secondary { min-height: 30px; }
 .token-meta .icon-button { width: 24px; height: 24px; color: var(--accent); }
 .token-group { border-bottom: 1px solid var(--line); }
 .token-group summary { display: flex; align-items: center; cursor: pointer; padding-block: 12px; font-size: 13px; font-weight: 600; }
@@ -183,10 +192,18 @@
 .select-item[data-selected] { font-weight: 600; }
 .select-check { display: flex; width: 16px; color: var(--accent); }
 
-.switch-root { position: relative; display: inline-flex; width: 36px; height: 20px; padding: 2px; border: 0; border-radius: 999px; background: var(--line-strong); transition: background 0.15s; flex-shrink: 0; }
+.switch-root { position: relative; display: inline-flex; width: 40px; height: 24px; padding: 4px; border: 0; border-radius: 999px; background: var(--fg-muted); transition: background 0.15s; flex-shrink: 0; }
 .switch-root[data-checked] { background: var(--accent); }
 .switch-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); transition: transform 0.15s; }
 .switch-root[data-checked] .switch-thumb { transform: translateX(16px); }
+@media (prefers-reduced-motion: reduce) {
+  .switch-root, .switch-thumb { transition: none; }
+}
+@media (forced-colors: active) {
+  .switch-root { outline: 1px solid ButtonText; }
+  .switch-thumb { background: ButtonText; forced-color-adjust: none; }
+  .switch-root[data-checked] .switch-thumb { background: Highlight; }
+}
 
 .number-field { display: inline-flex; width: 88px; flex-shrink: 0; align-items: center; height: 32px; border: 1px solid var(--line-strong); border-radius: 999px; background: #fff; overflow: hidden; }
 .number-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -485,3 +502,14 @@
 .component-editor .prop-row.changed { flex-wrap: wrap; }
 .arg-original { flex: 1 0 100%; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fg-muted); font-size: 12px; overflow-wrap: anywhere; }
 .arg-original button { flex-shrink: 0; }
+
+/* Selection remains identifiable when color fills disappear or the rail becomes horizontal. */
+.rail-button[aria-current="page"]::before { content: ""; position: absolute; inset-inline-start: 0; block-size: 18px; border-inline-start: 3px solid currentColor; }
+@media (max-width: 1060px) {
+  .rail-button[aria-current="page"]::before { inset: auto auto 0; block-size: 0; inline-size: 18px; border: 0; border-bottom: 3px solid currentColor; }
+  .canvas:has(.impact-bar) .preview:not(.expanded, :fullscreen) .frame-wrap { min-height: 220px; }
+}
+@media (forced-colors: active) {
+  .editor-tabs button[aria-selected="true"], .select-item[data-highlighted], .tool-button[aria-pressed=true], .token-filters button[aria-pressed=true] { text-decoration: underline; outline: 1px solid Highlight; }
+  .rail-button:focus-visible, .editor-tabs button:focus-visible, .select-trigger:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}

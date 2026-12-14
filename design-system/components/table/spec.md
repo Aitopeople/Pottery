@@ -42,7 +42,7 @@ Set `align` on TableHead and TableCell. Headers align left by default. Use `alig
 - Header cell height is `spacing.control-md`; horizontal padding is `component.table-head.padding-x` (`spacing.md`, `spacing.sm` at compact density).
 - `spacing.sm` between the table and the caption below it.
 - A head or cell that holds a checkbox has no end padding, so a selection column stays narrow.
-- Text is `text.body-sm`; rows are divided by `color.line.default`.
+- Text uses `text.body-sm`. The header ends with `color.line.default`. Repeated rows use `color.line.subtle`, with `color.line.interactive` at the start of a selected row.
 
 ```pottery-rules
 {

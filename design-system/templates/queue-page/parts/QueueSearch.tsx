@@ -87,7 +87,7 @@ export function QueueSearch({ value, onChange, onSearch, onReset, text, bases, m
   const from = fromDay(value.from);
   const to = fromDay(value.to);
   return (
-    <SearchPanel collapsible columns={2} onSearch={search} onReset={onReset} labels={panelLabels}>
+    <SearchPanel variant="filled" collapsible columns={2} onSearch={search} onReset={onReset} labels={panelLabels}>
       <SearchField label={text.period} wide>
         <DateRangePicker
           aria-label={text.period}

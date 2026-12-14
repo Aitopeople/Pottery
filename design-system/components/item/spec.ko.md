@@ -11,7 +11,9 @@
 
 ## 변형
 
-없음. 행에 필요 없으면 `ItemMedia`, `ItemDescription`, `ItemActions`를 뺀다.
+- `plain` → `Plain`. 반복 행은 위아래 `spacing.sm` 여백으로 시작한다.
+- `muted` → `Muted`. 한 행을 `color.surface.subtle`로 구분한다. 선택 표시는 별도로 제공한다.
+- `outlined` → `Outlined`. 독립된 행을 한 겹 선으로 감싼다. 기존 화면의 기본값이다.
 
 ## 상태
 
@@ -27,10 +29,10 @@
 
 ## 간격
 
-- 패딩은 `spacing.md`, 미디어·본문·작업 사이도 `spacing.md`.
+- muted와 outlined의 패딩은 `spacing.md`, 미디어·본문·작업 사이도 `spacing.md`.
 - 제목과 설명 사이는 `spacing.3xs`.
 - 작업 버튼 사이는 `spacing.xs`.
-- 모서리 `radius.md`, 테두리 `color.line.default`, 표면 `color.surface.default`.
+- outlined의 모서리 `radius.md`, 테두리 `color.line.default`, 표면 `color.surface.default`.
 
 ```pottery-rules
 {

@@ -29,6 +29,7 @@ const COLUMNS = {
 const composing = (event: React.KeyboardEvent) => event.nativeEvent.isComposing || event.keyCode === 229;
 
 export interface SearchPanelProps extends Omit<React.ComponentProps<"form">, "onSubmit" | "onReset"> {
+  variant?: "outlined" | "filled";
   /** Search pressed, or Enter in a one-line input. Receives the form's data; controlled fields can ignore it. */
   onSearch?: (data: FormData) => void;
   /** Reset pressed. Put every condition back to its default here: the panel does not hold their values. */
@@ -50,7 +51,7 @@ export interface SearchPanelProps extends Omit<React.ComponentProps<"form">, "on
  * The condition panel on top of a back-office list: a label column and a condition column on wide screens,
  * one column on a phone, with Search and Reset under the conditions. The page holds each condition's value.
  */
-export function SearchPanel({ onSearch, onReset, collapsible, defaultOpen = true, open, onOpenChange, columns = 1, labels, className, children, ...props }: SearchPanelProps) {
+export function SearchPanel({ variant = "outlined", onSearch, onReset, collapsible, defaultOpen = true, open, onOpenChange, columns = 1, labels, className, children, ...props }: SearchPanelProps) {
   const l = { ...defaultLabels, ...labels };
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -80,11 +81,12 @@ export function SearchPanel({ onSearch, onReset, collapsible, defaultOpen = true
       role="search"
       aria-label={l.title}
       data-slot="search-panel"
+      data-variant={variant}
       noValidate
       {...props}
       onSubmit={submit}
       onKeyDown={keyDown}
-      className={cn("rounded-lg border border-line bg-surface text-body-sm text-fg", className)}
+      className={cn("group/search-panel rounded-lg text-body-sm text-fg", variant === "outlined" ? "border border-line bg-surface" : "bg-surface-subtle", className)}
     >
       {collapsible ? (
         <Collapsible defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange}>
@@ -92,7 +94,7 @@ export function SearchPanel({ onSearch, onReset, collapsible, defaultOpen = true
             <CollapsibleTrigger>{l.title}</CollapsibleTrigger>
           </div>
           <CollapsibleContent>
-            <div className="border-t border-line">{body}</div>
+            <div className={variant === "outlined" ? "border-t border-line" : undefined}>{body}</div>
           </CollapsibleContent>
         </Collapsible>
       ) : (
@@ -136,7 +138,7 @@ export function SearchField({ label, htmlFor, wide, className, children, ...prop
         aria-labelledby={control ? undefined : labelId}
         data-slot="search-field"
         className={cn(
-          "flex min-w-0 flex-col gap-xs border-b border-line px-md py-sm md:col-span-2 md:grid md:grid-cols-subgrid md:gap-0 md:p-0",
+          "flex min-w-0 flex-col gap-xs border-b border-line group-data-[variant=filled]/search-panel:border-b-0 px-md py-sm md:col-span-2 md:grid md:grid-cols-subgrid md:gap-0 md:p-0",
           wide && "lg:col-span-4",
           className,
         )}

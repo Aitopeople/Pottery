@@ -27,7 +27,7 @@
 
 Pottery keeps a design system, the UI built from it and the checks between them in one workflow:
 
-- **A design system to start from**: tokens, 100 components on Base UI and 15 page templates in this repository, copied into your project as source you own. Use it as it is or make it your own.
+- **A design system to start from** includes tokens, 100 components on Base UI and 17 page templates, copied into your project as source you own. Use it as it is or make it your own.
 - **A CLI** that installs components and templates, picks the template for a page, looks up the right component or token, and checks both the code (Drift) and the rendered screens (`verify`).
 - **A local dashboard** to edit tokens with a live preview, edit props on a page, and see where the code drifts from the system.
 - **Agent skills** that make a coding agent work the same way: look things up before writing them, use tokens, check its own screens.
@@ -116,6 +116,8 @@ pnpm pottery add queue-page
 | --- | --- |
 | `card-grid` | Which project do I recognize by its cover and want to open or save? |
 | `inbox-page` | Which messages still need my attention, and where can I follow up? |
+| `kanban-board` | Which tasks are in each stage and where should they move next? |
+| `calendar-page` | What's on the schedule, and when is there room for another booking? |
 | `unified-results` | Where can I find a project, document or task across my workspace? |
 | `list-page` | Which records are there, and what can I do with them? |
 | `queue-page` | Which requests are waiting, and how do I move them on? |
@@ -168,6 +170,10 @@ pnpm pottery verify --changed
 
 Add `tags: ["reflow"]` to a story that shows where content might stop fitting, such as an open calendar or an attachment with a long filename. `verify` checks that story once more with Korean text at 200% on a 360px touch screen. Other stories keep their usual checks.
 
+Use `density-aware` to render with the project's compact tokens. Use `data-loading` for a story that makes real fetch or XHR requests. Each such request starts 800 ms later in that run. A simulated save with only a Promise does not exercise the network.
+
+Add a `keyboardFlow` to exercise the story without a pointer. Combine `press` and `expectFocus` steps, optionally waiting for an element with `waitFor`. See the [dialog](design-system/components/dialog/dialog.stories.tsx) and [tabs](design-system/components/tabs/tabs.stories.tsx) stories. The full set repeats keyboard flows in installed Firefox and WebKit. Check the report's `notChecked` field for missing coverage.
+
 Stories tagged `immersive` (effects and scroll scenes) also run without a GPU, with the CPU slowed 4× and with reduced motion set by `<html data-motion="reduce">`. Verify reads the effects runtime and reports shaders that do not compile, budgets (contexts, passes, pixels, cost), a tier slower than declared, canvases that keep drawing under reduced motion, off screen or paused, a lost context that does not show the poster or come back, a blank effect, text over it below WCAG contrast, and requests to other origins. Each such story gets a filmstrip, stills over time and scroll in four conditions, in `.pottery/verify/<story>/filmstrip.png` with `filmstrip.json`.
 
 A state that appears only after a click (a confirm step, a menu, a failed save) is checked through a `flow` on its story: the steps that lead there, each finding its target by role and accessible name or by label. Verify plays them with real input in every condition:
@@ -186,6 +192,8 @@ Steps are `click`, `fill` (`label`, `value`), `select` (`label`, `option`), `pre
 ### Edit in the dashboard
 
 Choose **Compare light and dark modes** beside the theme switch. Both views share the story, Props and token draft. Try selecting a row or opening a menu independently in either view. See the [light and dark guidelines](design-system/DARK-MODE.md).
+
+The [surface guide](design-system/SURFACES.md) explains when to use space, fills, a single edge or elevation. In 0.5.5, choose a Card or Item `variant` explicitly to change one surface without restyling existing screens.
 
 In **Components → Button → Primary → Props**, change a value and reset just that field. Fixed comparisons link to an editable story when available. Props edits stay in the preview.
 
@@ -239,6 +247,7 @@ Pottery 0.3.0 includes `pottery-variants`, `pottery-extend` and `pottery-flow`. 
 | `pottery dev` | The dashboard on 127.0.0.1:4100 |
 | `pottery skills [list\|add\|update]` | The agent skills that ship with the CLI |
 | `pottery tokens build` | Rebuild the project theme CSS when using a package. In a design system, generate token JSON, the resolver and CSS. |
+| `pottery tokens check` | Check the package project's saved theme without writing. A stale file or a failed contrast check returns a nonzero exit status. |
 | `pottery registry build` | Build the components and templates into registry files (in a design system) |
 | `pottery maturity [names]` | Check components against the experimental → beta gates (in a design system) |
 
@@ -270,7 +279,7 @@ The dashboard and CLI speak English and Korean: the dashboard follows the browse
 | `packages/core` | Token generator, Drift engine, template recommendation, registry build and install. Every entry point calls it, so they give the same verdict |
 | `packages/cli` | The `pottery` command |
 | `packages/dashboard` | The local dashboard and `pottery verify`'s renderer |
-| `design-system` | The default design system: token sources, 100 components (Base UI), 15 page templates, Drift rules, device matrix |
+| `design-system` | The default design system with token sources, 100 components (Base UI), 17 page templates, Drift rules and device matrix |
 | `skills` | The agent skills the CLI ships, with Korean copies, and `evals` for measuring them |
 | `examples/order-table` | An order operations table in Vite + React + Tailwind v4, the first validation case |
 

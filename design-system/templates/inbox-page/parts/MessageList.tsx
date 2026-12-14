@@ -32,7 +32,7 @@ export function MessageList({ messages, loading, onOpen, focusId }: {
   }
 
   return (
-    <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+    <ul className="divide-y divide-line-subtle">
       {messages.map((message, index) => (
         <li key={message.id}>
           <Button

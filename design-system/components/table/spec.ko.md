@@ -42,7 +42,7 @@ TableHead와 TableCell의 정렬은 `align`으로 정한다. 숫자 열에는 `a
 - 헤더 셀 높이는 `spacing.control-md`, 좌우 패딩은 `component.table-head.padding-x` (`spacing.md`, compact 밀도에서는 `spacing.sm`).
 - 표와 아래 캡션 사이는 `spacing.sm`.
 - 체크박스가 든 헤더 셀과 셀은 끝 패딩이 없어 선택 열이 좁게 유지된다.
-- 글자는 `text.body-sm`, 행 구분선은 `color.line.default`.
+- 글자는 `text.body-sm`이다. 머리글 아래는 `color.line.default`, 반복 행 사이는 `color.line.subtle`, 선택한 행의 시작 쪽은 `color.line.interactive`를 쓴다.
 
 ```pottery-rules
 {

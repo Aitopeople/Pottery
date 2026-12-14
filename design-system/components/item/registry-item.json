@@ -44,6 +44,8 @@
       "spacing.xs",
       "color.line.default",
       "color.surface.default",
+      "color.surface.subtle",
+      "spacing.sm",
       "color.fg.default",
       "color.fg.subtle",
       "text.body-sm",

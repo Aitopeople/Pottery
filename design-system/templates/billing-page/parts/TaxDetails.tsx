@@ -20,7 +20,7 @@ export interface TaxDetailsProps {
 export function TaxDetails({ details, onEdit }: TaxDetailsProps) {
   const title = sectionTitles().taxDetails;
   return (
-    <Card data-part="tax-details">
+    <Card variant="flat" data-part="tax-details">
       <div className="flex flex-wrap items-start justify-between gap-sm">
         <CardHeader className="min-w-0">
           <CardTitle headingLevel={2}>{title}</CardTitle>

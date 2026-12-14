@@ -5,7 +5,7 @@ import { tokenUsage } from "../catalog.ts";
 import { DensityGlyph, ReplayIcon, ResetIcon, ShapeGlyph } from "../icons.tsx";
 import { COMMON_EASINGS, MOTION_NAMESPACES, normalizeBezier, parseBezier, parseDuration } from "../motion.ts";
 import { PreviewFrame } from "../PreviewFrame.tsx";
-import { ColorField, Hint, NumberInput, Select } from "../controls.tsx";
+import { ColorField, Hint, moveEditorTab, NumberInput, Select } from "../controls.tsx";
 import { useT, type Messages } from "../i18n.tsx";
 import { TokenFooter, useTokenEditor, type TokenEditorProps } from "./TokenEditor.tsx";
 
@@ -497,7 +497,7 @@ export function ThemeScreen(props: TokenEditorProps) {
             </Hint>
           )}
         </header>
-        <nav className="editor-tabs" role="tablist">
+        <nav className="editor-tabs" role="tablist" aria-label={m.title} onKeyDown={moveEditorTab}>
           {(
             [
               ["base", m.tabs.base],
@@ -505,12 +505,13 @@ export function ThemeScreen(props: TokenEditorProps) {
               ["advanced", m.tabs.advanced],
             ] as const
           ).map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+            <button key={id} id={`theme-tab-${id}`} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
+              aria-controls="theme-panel" onClick={() => setTab(id)}>
               {label}
             </button>
           ))}
         </nav>
-        <div className="editor-body" inert={editor.busy}>
+        <div className="editor-body" id="theme-panel" role="tabpanel" aria-labelledby={`theme-tab-${tab}`} tabIndex={0} inert={editor.busy}>
           {tab === "base" && <BaseTab state={state} seeds={seeds} patch={patch} setPatch={setPatch} />}
           {tab === "components" && <ComponentsTab state={state} tokens={tokens} edits={edits} setEdit={setEdit} />}
           {tab === "advanced" && <AdvancedTab fieldError={editor.fieldError} state={state} tokens={tokens} edits={edits} setEdit={setEdit} onReplay={() => setReplay((n) => n + 1)} />}

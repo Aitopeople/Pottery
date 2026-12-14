@@ -186,6 +186,8 @@ describe("planBuild", () => {
       ["card-grid", "사진으로 상품 고르기", "Choose products by picture"],
       ["unified-results", "고객 주문 문서 통합 검색", "Unified search across customers, orders and documents"],
       ["inbox-page", "안 읽은 메시지와 받은편지함", "Inbox with unread messages"],
+      ["kanban-board", "작업 단계별 칸반 보드", "Kanban board for tracking tasks by stage"],
+      ["calendar-page", "달력으로 예약과 일정 관리", "Manage bookings and deadlines on a calendar"],
       ["card-grid", "프로젝트 갤러리", "Project gallery"],
       ["unified-results", "워크스페이스 통합검색", "Global search"],
       ["list-page", "주문 검색과 상태 필터", "Search orders and filter by status"],
