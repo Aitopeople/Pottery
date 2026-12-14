@@ -84,6 +84,10 @@ describe("/api/changes requests", () => {
   it("costs one request per moment the list can have changed", async () => {
     act(() => root.render(createElement(LocaleProvider, null, createElement(App))));
     await settle();
+    // Wait for the lazy route itself. A few event loop turns don't guarantee the chunk has loaded.
+    await act(async () => { await import("./screens/Changes.tsx"); });
+    const revertButton = () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Revert");
+    expect(revertButton()).toBeTruthy();
     const counts = [calls.changes];
 
     // A write anywhere in the dashboard (an Apply, a props save, a Drift fix).
@@ -94,7 +98,7 @@ describe("/api/changes requests", () => {
 
     // Revert from the changes screen.
     calls.changes = 0;
-    const revert = [...container.querySelectorAll("button")].find((b) => b.textContent === "Revert")!;
+    const revert = revertButton()!;
     expect(revert).toBeTruthy();
     act(() => revert.click());
     await settle();
