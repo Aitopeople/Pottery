@@ -12,6 +12,7 @@ This release includes the 0.5.2 through 0.5.4 development milestones.
 - Use lighter separators between repeated rows and a contrast-checked edge on selected table rows. The existing focus token stays independent.
 - Simplify template frames and lift a Kanban card during dragging. Keep control edges, selection and keyboard focus.
 - Follow the bilingual [surface guide](design-system/SURFACES.md) and the Pottery build and review skills when choosing boundaries.
+- Keep a component's stories and lock entry in sync with its local implementation when `pottery add` skips an edited implementation.
 
 **0.5.4 · Planning templates**
 

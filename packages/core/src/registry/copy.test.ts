@@ -7,7 +7,7 @@ import { resolveConfig } from "../config.js";
 import { withLocale } from "../i18n/index.js";
 import { buildRegistry } from "./build.js";
 import { copyComponent, renameComponent, renameIdentifier, renameTarget, type CopySource } from "./copy.js";
-import { installComponents } from "./install.js";
+import { installComponents, readRegistryIndex, readRegistryItem } from "./install.js";
 import { readLock } from "./lock.js";
 import { readCopyProvenance, readProvenance } from "./provenance.js";
 
@@ -82,6 +82,48 @@ function project(raw: { rsc?: boolean } = {}) {
 }
 
 const read = (root: string, rel: string) => readFileSync(join(root, rel), "utf8");
+
+describe("pottery add with a local component implementation", () => {
+  const ui = "src/components/ui/button.tsx";
+  const story = "src/components/ui/button.stories.tsx";
+
+  it("keeps the old stories, base and lock until the implementation can be upgraded", () => {
+    const config = project();
+    installComponents(config, ["button"]);
+    const initial = readLock(config.root)!.components.button;
+    const edited = read(config.root, ui) + "// project edit\n";
+    write(join(config.root, ui), edited);
+    const dir = config.components.registry;
+    const index = readRegistryIndex(dir);
+    const next = readRegistryItem(dir, index.version, "base-ui", "button");
+    next.files.reverse();
+    for (const file of next.files) file.content += "// next release\n";
+    const version = "9.0.0";
+    write(join(dir, "index.json"), JSON.stringify({ ...index, version }));
+    for (const name of ["button", "card", "utils"]) {
+      const item = name === "button" ? next : readRegistryItem(dir, index.version, "base-ui", name);
+      write(join(dir, "v" + version, "base-ui", name + ".json"), JSON.stringify(item));
+    }
+    const result = installComponents(config, ["button"]);
+    expect(result.skipped.map((s) => s.file).sort()).toEqual([story, ui].sort());
+    expect(read(config.root, ui)).toBe(edited);
+    expect(read(config.root, story)).toBe(BUTTON_STORIES);
+    expect(read(config.root, ".pottery/base/" + story)).toBe(BUTTON_STORIES);
+    expect(readLock(config.root)!.components.button).toEqual(initial);
+    expect(readLock(config.root)!.components.card.version).toBe(version);
+    expect(installComponents(config, ["button"], { overwrite: true }).skipped).toEqual([]);
+    expect(read(config.root, story)).toContain("// next release");
+    expect(readLock(config.root)!.components.button.version).toBe(version);
+  });
+
+  it("does not install an incompatible story beside a project-owned file", () => {
+    const config = project();
+    write(join(config.root, ui), "export const Button = () => null;");
+    installComponents(config, ["button"]);
+    expect(existsSync(join(config.root, story))).toBe(false);
+    expect(readLock(config.root)!.components.button).toBeUndefined();
+  });
+});
 
 describe("pottery add <name> --as <new-name> for a component", () => {
   it("copies the component under the new name, with its dependencies, outside pottery.lock", () => {

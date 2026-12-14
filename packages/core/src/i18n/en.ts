@@ -160,6 +160,7 @@ export const en = {
   install: {
     noImplementation: (impl: string) => `no ${impl} implementation`,
     ownFile: "a hand-made file with the same name exists, so it was not installed (--overwrite replaces it)",
+    blockedUI: "the component implementation was kept locally, so its companion files were also left unchanged",
     teamEdited: (base: string) => `edited by the team, so it was not overwritten. Compare it with the installed original at ${base}, or pass --overwrite to replace it`,
     copyUnknown: (name: string, components: string) => `"${name}" is not a component of this design system. Components: ${components}`,
     copyTemplate: (name: string) =>

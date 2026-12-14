@@ -88,6 +88,8 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
     const previous = lock.components[name];
     const files: Record<string, string> = {};
     const written: string[] = [];
+    const pending: { rel: string; content: string; hash: string }[] = [];
+    let blockedUI = false;
     for (const f of item.files) {
       const rel = installTarget(config, item.type, f.type, f.target);
       let content = rewriteImports(normalize(f.content), config);
@@ -103,6 +105,7 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
         const current = lockHash(readFileSync(abs, "utf8"));
         const lockedHash = previous?.files[rel];
         if (current !== hash && current !== lockedHash) {
+          if (!kind && f.type === "registry:ui") blockedUI = true;
           if (lockedHash === undefined) {
             // The project's own file with the same name: never record it as ours, or the next add would
             // see "unchanged since install" and overwrite it.
@@ -114,6 +117,16 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
           continue;
         }
       }
+      pending.push({ rel, content, hash });
+    }
+    // A new story can import props missing from the team's implementation. Keep the component's
+    // files, base and lock entry together even when the registry lists its stories first.
+    if (blockedUI) {
+      for (const { rel } of pending) result.skipped.push({ name, file: rel, reason: coreMessages().install.blockedUI });
+      continue;
+    }
+    for (const { rel, content, hash } of pending) {
+      const abs = join(config.root, rel);
       mkdirSync(dirname(abs), { recursive: true });
       writeFileAtomic(abs, content);
       const base = join(config.root, BASE_DIR, rel);

@@ -195,6 +195,8 @@ Choose **Compare light and dark modes** beside the theme switch. Both views shar
 
 The [surface guide](design-system/SURFACES.md) explains when to use space, fills, a single edge or elevation. In 0.5.5, choose a Card or Item `variant` explicitly to change one surface without restyling existing screens.
 
+Upgrading the packages leaves previously copied components in place. Run `pnpm pottery add card item` to refresh them. When the installer keeps an edited implementation, it also keeps that component's stories and lock entry. Compare local edits with the original in `.pottery/base` and merge the changes you need before using new variants.
+
 In **Components → Button → Primary → Props**, change a value and reset just that field. Fixed comparisons link to an editable story when available. Props edits stay in the preview.
 
 Use **Pick element** to edit JSX in a page. To adjust the gap between a Stat's label and value across the project, use **Components → Stat → Tokens**. Check the related files before applying. For a single layout, first look for a prop such as `gap` on that element.

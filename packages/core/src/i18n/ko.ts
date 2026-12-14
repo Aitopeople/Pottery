@@ -153,6 +153,7 @@ export const ko: CoreMessages = {
   install: {
     noImplementation: (impl) => `${impl} 구현 미제공`,
     ownFile: "같은 이름의 직접 만든 파일이 있어 설치하지 않았다 (--overwrite로 덮어쓴다)",
+    blockedUI: "프로젝트의 컴포넌트 구현을 유지해 함께 쓰는 파일도 변경하지 않았다",
     teamEdited: (base) => `팀이 고친 파일이라 덮어쓰지 않았다. 설치 당시 원본(${base})과 비교하거나, --overwrite로 덮어쓴다`,
     copyUnknown: (name, components) => `"${name}"은(는) 이 디자인 시스템의 컴포넌트가 아니다. 컴포넌트: ${components}`,
     copyTemplate: (name) =>
