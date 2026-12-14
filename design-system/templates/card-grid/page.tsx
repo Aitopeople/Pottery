@@ -1,12 +1,13 @@
-import { useRef, useState } from "react";
-import { Search, Star } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { Star } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
 import { Grid } from "@/components/ui/grid";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { PageShell } from "@/components/ui/page-shell";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,6 +32,7 @@ export const favoritesLabel = () => sample({ en: "Favorites only", ko: "즐겨�
 
 export function CardGridPage({ content = example, status = "ready", onRetry, favoriteIds, onFavoriteChange, onOpen }: CardGridPageProps) {
   const search = useRef<HTMLInputElement>(null);
+  const searchId = useId();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -69,13 +71,12 @@ export function CardGridPage({ content = example, status = "ready", onRetry, fav
       description={<span role="status">{status === "loading" ? sample({ en: "Loading items…", ko: "목록을 불러오고 있어요…" }) : status === "ready" ? count : ""}</span>}
       filters={!empty && (
         <>
-          <InputGroup className="w-full md:w-auto md:grow">
-            <InputGroupAddon><Search size={16} aria-hidden /></InputGroupAddon>
-            <InputGroupInput
-              type="search" ref={search} aria-label={searchLabel()} placeholder={searchLabel()}
-              value={query} onChange={event => setQuery(event.target.value)}
-            />
-          </InputGroup>
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-xs md:w-auto md:grow">
+            <Label htmlFor={searchId}>{searchLabel()}</Label>
+            <div className="min-w-0 grow basis-48">
+              <Input id={searchId} type="search" ref={search} value={query} onChange={event => setQuery(event.target.value)} />
+            </div>
+          </div>
           {categories.length > 1 && (
             <div className="min-w-0 grow md:grow-0">
               <Select

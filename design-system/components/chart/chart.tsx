@@ -19,8 +19,9 @@ export function ChartContainer({ children, height = 240, className, ...props }: 
       aria-label={props["aria-label"]}
       // recharts' accessibility layer makes the chart surface a tab stop (the arrows move the tooltip),
       // so it gets the same focus ring as Button.
+      // Recharts writes the tick fill inline. Override it on the label itself, including in forced colors.
       className={cn(
-        "w-full text-label-sm [&_.recharts-cartesian-axis-tick_text]:fill-fg-subtle [&_.recharts-cartesian-grid_line]:stroke-line [&_.recharts-tooltip-wrapper]:outline-hidden [&_.recharts-default-tooltip]:bg-surface-floating! [&_.recharts-default-tooltip]:border-line! [&_.recharts-default-tooltip]:text-fg [&_.recharts-default-tooltip]:rounded-md [&_.recharts-default-tooltip]:shadow-md [&_.recharts-tooltip-item]:text-fg! [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-focus",
+        "w-full text-label-sm [&_.recharts-cartesian-axis-tick-value]:fill-fg-subtle! forced-colors:[&_.recharts-cartesian-axis-tick-value]:fill-current! [&_.recharts-cartesian-grid_line]:stroke-line [&_.recharts-tooltip-wrapper]:outline-hidden [&_.recharts-default-tooltip]:bg-surface-floating! [&_.recharts-default-tooltip]:border-line! [&_.recharts-default-tooltip]:text-fg [&_.recharts-default-tooltip]:rounded-md [&_.recharts-default-tooltip]:shadow-md [&_.recharts-tooltip-item]:text-fg! [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-focus",
         className,
       )}
     >

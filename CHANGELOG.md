@@ -2,11 +2,13 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
-## 0.5.1 — Unreleased
+## 0.5.1 — 2026-12-14
 
 **Light and dark modes**
 
 - Compare a story in both modes with shared Props and token edits. Toggle comparison off to restore the previous preview mode.
+- Reload either preview without resetting the other. Keep both previews usable on narrow screens and preserve keyboard controls in device mode.
+- Keep selections, focus and progress visible in forced colors. Use the theme's text color for chart axis labels and keep gallery search instructions visible at 200% text size.
 - Separate cards and floating panels from the page, adjust shadows and status colors by mode, and keep selected rows and read-only fields identifiable without color.
 - Check more foreground and background pairs before applying a theme. Temper vivid colors in dark palette steps and adapt chart series, chart tooltips and effect colors to the active mode.
 - Optionally set `darkSrc` on card grid images and local effect posters. The default image remains available as a fallback.
@@ -16,6 +18,7 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - Save package-based themes to the project. Review the files before applying and revert an edit from Changes. Rebuild the stylesheet after an upgrade with `pnpm pottery tokens build`.
 - Adjust Stat, Description List and Timeline spacing independently. Inspect related project files and try editable examples across all 14 experimental UI components used by the templates.
 - Check contrast after compositing translucent foreground colors. Treat a translucent backdrop as unverified.
+- Clamp out-of-range RGB channels before checking contrast and report missing background tokens.
 
 **Components and search**
 

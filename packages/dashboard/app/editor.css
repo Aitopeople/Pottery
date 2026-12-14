@@ -260,6 +260,9 @@
 .tool-button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px; background: none; color: var(--fg); }
 .tool-button:hover { background: var(--surface-hover); }
 .tool-button[aria-pressed="true"] { background: var(--accent-soft); }
+@media (forced-colors: active) {
+  .tool-button[aria-pressed="true"], .mode-switch button[aria-pressed="true"] { box-shadow: none; border: 2px solid Highlight; }
+}
 .mode-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-hover); }
 .mode-switch button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 9px; background: none; color: var(--fg-muted); }
 .mode-switch button:hover { color: var(--fg); }
@@ -473,6 +476,10 @@
   .toolbar-center { order: 1; flex: 1 1 100%; }
   .select-trigger.device-select { flex: 1 1 150px; min-width: 140px; }
   .token-reference { --control-w: min(43vw, 148px); }
+}
+/* Let .main scroll vertically instead of squeezing two previews under a wrapped toolbar. */
+@media (max-width: 697px) {
+  .canvas .preview:not(.expanded, :fullscreen) .frame-wrap.compare-modes { min-height: 480px; }
 }
 
 .component-editor .prop-row.changed { flex-wrap: wrap; }

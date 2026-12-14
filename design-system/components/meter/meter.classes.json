@@ -7,8 +7,8 @@
   "meta": "ms-auto flex flex-wrap items-baseline justify-end gap-x-xs",
   "status-near": "font-medium text-warning-fg",
   "status-over": "font-medium text-danger-fg",
-  "track": "h-[0.5rem] w-full overflow-hidden rounded-max bg-surface-muted",
-  "indicator": "h-full rounded-max bg-primary transition-[width]",
-  "indicator-near": "h-full rounded-max bg-warning transition-[width]",
-  "indicator-over": "h-full rounded-max bg-danger transition-[width]"
+  "track": "h-[0.5rem] w-full overflow-hidden rounded-max bg-surface-muted forced-colors:outline-1",
+  "indicator": "h-full rounded-max bg-primary transition-[width] forced-colors:border-y-2",
+  "indicator-near": "h-full rounded-max bg-warning transition-[width] forced-colors:border-y-2",
+  "indicator-over": "h-full rounded-max bg-danger transition-[width] forced-colors:border-y-2"
 }

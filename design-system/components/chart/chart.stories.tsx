@@ -15,12 +15,12 @@ export default { title: "Data Display/Chart", component: ChartContainer };
 export const Bars = {
   render: () => (
     <ChartContainer aria-label={sample({ en: "Visitors by weekday", ko: "요일별 방문자 수" })} className="max-w-[28rem]">
-      <BarChart data={data}>
+      <BarChart data={data} margin={{ top: 16, right: 12, bottom: 8, left: 4 }}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="day" tickLine={false} axisLine={false} />
-        <YAxis tickLine={false} axisLine={false} width={32} />
+        <YAxis tickLine={false} axisLine={false} width="auto" />
         <Tooltip cursor={{ fill: "var(--color-surface-muted)" }} />
-        <Bar dataKey="visitors" name={sample({ en: "Visitors", ko: "방문자" })} fill={chartColors[0]} radius={[4, 4, 0, 0]} />
+        <Bar isAnimationActive={false} dataKey="visitors" name={sample({ en: "Visitors", ko: "방문자" })} fill={chartColors[0]} radius={[4, 4, 0, 0]} />
       </BarChart>
     </ChartContainer>
   ),

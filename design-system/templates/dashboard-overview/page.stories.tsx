@@ -29,6 +29,7 @@ export default {
 
 /** The first period and every segment: the answer, the trend and the breakdown, each compared with the period before. */
 export const Default = {
+  tags: ["reflow"],
   render: () => <DashboardOverviewPage source={answersNow} content={content} />,
 };
 

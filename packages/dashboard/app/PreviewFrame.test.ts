@@ -165,6 +165,91 @@ describe("PreviewFrame renders", () => {
   });
 });
 
+describe("PreviewFrame light and dark comparison", () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.useRealTimers());
+  const click = (label: string) => act(() => container.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click());
+  const compare = "Compare light and dark modes";
+  const signal = (frame: HTMLIFrameElement, type = "pottery:ready") => act(() => window.dispatchEvent(new MessageEvent("message", {
+    origin: new URL(PREVIEW).origin, source: frame.contentWindow,
+    data: { type, protocol: PREVIEW_PROTOCOL, id: stories[0].id },
+  })));
+
+  it("mirrors edits and resets, reloads each pane independently and restores the original scheme", () => {
+    localStorage.setItem("pottery.preview.scheme", "dark");
+    const css = ":root{--gap:12px}";
+    const args = { size: "lg" };
+    const onStoryInfo = vi.fn();
+    const view = mount({ css, args, onStoryInfo });
+    click(compare);
+    const dark = container.querySelectorAll("iframe")[1];
+    const messages: { type: string }[] = [];
+    vi.spyOn(dark.contentWindow!, "postMessage").mockImplementation((msg: unknown) => void messages.push(msg as { type: string }));
+    signal(dark);
+    signal(dark, "pottery:story");
+    expect(onStoryInfo).not.toHaveBeenCalled();
+    expect(messages).toContainEqual({ type: "pottery:mode", colorScheme: "dark" });
+    expect(view.posted.at(-1)).toEqual({ type: "pottery:mode", colorScheme: "light" });
+    for (const sent of [messages, view.posted]) {
+      expect(sent).toContainEqual({ type: "pottery:render", id: stories[0].id });
+      expect(sent).toContainEqual({ type: "pottery:args", args });
+      expect(sent).toContainEqual({ type: "pottery:css", css });
+    }
+    view.setProps({ args: {}, css });
+    click("Show original values");
+    click("Replay");
+    for (const sent of [messages, view.posted]) {
+      expect(sent.slice(-3)).toEqual([
+        { type: "pottery:args", args: {} },
+        { type: "pottery:css", css: "" },
+        { type: "pottery:replay" },
+      ]);
+      sent.length = 0;
+    }
+    signal(view.frame);
+    expect(messages).toEqual([]);
+    const restored = [...view.posted];
+    signal(dark);
+    expect(messages).toEqual(restored.map(m => m.type === "pottery:mode" ? { ...m, colorScheme: "dark" } : m));
+    expect(messages).not.toContainEqual({ type: "pottery:replay" });
+    expect(view.posted).toEqual(restored);
+    click("Show original values");
+    expect(messages.at(-1)).toEqual({ type: "pottery:css", css });
+    click(compare);
+    expect(container.querySelectorAll("iframe")).toHaveLength(1);
+    expect(view.posted.at(-1)).toEqual({ type: "pottery:mode", colorScheme: "dark" });
+  });
+
+  it("detects a lost story after a dark pane reload and retries that pane only", () => {
+    vi.useFakeTimers();
+    const view = mount();
+    signal(view.frame, "pottery:story");
+    click(compare);
+    const dark = container.querySelectorAll("iframe")[1];
+    signal(dark);
+    signal(dark, "pottery:story");
+    act(() => vi.advanceTimersByTime(5000));
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    signal(dark);
+    act(() => vi.advanceTimersByTime(5000));
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Dark");
+    act(() => container.querySelector<HTMLButtonElement>('[role="alert"] button')!.click());
+    expect(container.querySelector("iframe")).toBe(view.frame);
+    expect(container.querySelectorAll("iframe")[1]).not.toBe(dark);
+  });
+
+  it("leaves Space for focused controls in mobile mode", () => {
+    mount();
+    click("Mobile device");
+    const button = container.querySelector<HTMLButtonElement>(`[aria-label="${compare}"]`)!;
+    const space = () => new KeyboardEvent("keydown", { code: "Space", bubbles: true, cancelable: true });
+    act(() => button.dispatchEvent(space()));
+    expect(container.querySelector(".pan-shield")).toBeNull();
+    act(() => document.body.dispatchEvent(space()));
+    expect(container.querySelector(".pan-shield")).not.toBeNull();
+  });
+});
+
 describe("PreviewFrame animation speed", () => {
   beforeEach(() => localStorage.clear());
   const reload = () => act(() => window.dispatchEvent(new MessageEvent("message", { origin: new URL(PREVIEW).origin, data: { type: "pottery:ready", protocol: PREVIEW_PROTOCOL } })));

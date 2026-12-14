@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
 import { Columns2 } from "lucide-react";
@@ -8,7 +8,6 @@ import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon
 
 /** Device frame thickness around the screen, in CSS px before scaling. */
 const BEZEL = 12;
-const mirrored = new Set(["pottery:render", "pottery:args", "pottery:css", "pottery:playback-rate", "pottery:reduced-motion"]);
 
 /** Must match PREVIEW_PROTOCOL in server/preview.ts; a running preview server older than this page says so. */
 export const PREVIEW_PROTOCOL = 8;
@@ -109,6 +108,44 @@ export interface PreviewFrameProps {
   replay?: number;
 }
 
+// Each document needs the latest settings on ready. Replaying a render or args in the
+// other document would remount its story and lose local state such as an open popup.
+function useFrameMessages(
+  frame: RefObject<HTMLIFrameElement | null>, previewOrigin: string, ready: number, scheme: Scheme,
+  { story, args, css, speed, reduceMotion }: Pick<PreviewFrameProps, "story" | "args" | "css"> & { speed: number; reduceMotion: boolean },
+) {
+  const sent = useRef(new Map<string, string>());
+  useLayoutEffect(() => { sent.current.clear(); }, [ready]);
+  const post = (msg: { type: string; [field: string]: unknown }, key: string = msg.type) => {
+    const json = JSON.stringify(msg);
+    if (sent.current.get(key) === json) return;
+    sent.current.set(key, json);
+    frame.current?.contentWindow?.postMessage(msg, previewOrigin);
+  };
+  useEffect(() => {
+    if (ready) post({ type: "pottery:mode", colorScheme: scheme || undefined });
+  }, [ready, scheme]);
+  useEffect(() => {
+    if (ready && story) {
+      post({ type: "pottery:render", id: story });
+      sent.current.delete("pottery:args");
+    }
+  }, [ready, story]);
+  useEffect(() => {
+    if (ready && args) post({ type: "pottery:args", args });
+  }, [ready, story, args]);
+  useEffect(() => {
+    if (ready) post({ type: "pottery:css", css: css ?? "" });
+  }, [ready, css]);
+  useEffect(() => {
+    if (ready) post({ type: "pottery:playback-rate", rate: speed });
+  }, [ready, speed]);
+  useEffect(() => {
+    if (ready) post({ type: "pottery:reduced-motion", on: reduceMotion });
+  }, [ready, reduceMotion]);
+  return post;
+}
+
 /**
  * Memoized: screens re-render on every keystroke and edit (a search box, a colour drag, a toast), and
  * none of that reaches the preview unless one of these props changes. Handlers are read through a ref,
@@ -180,6 +217,7 @@ export const PreviewFrame = memo(function PreviewFrame({
   const [available, setAvailable] = useState({ width: 0, height: 0 });
   // Counts ready signals: the iframe reloads on some hot updates and then needs every setting again.
   const [ready, setReady] = useState(0);
+  const [darkReady, setDarkReady] = useState(0);
   const [staleServer, setStaleServer] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
   const previewOrigin = new URL(previewUrl).origin;
@@ -193,12 +231,13 @@ export const PreviewFrame = memo(function PreviewFrame({
   useLayoutEffect(() => {
     darkAcknowledged.current = false;
     setDarkUnavailable(false);
-    if (!comparing || !story) return;
+    if (!comparing) { setDarkReady(0); return; }
+    if (!story) return;
     const timer = window.setTimeout(() => {
       if (!darkAcknowledged.current) setDarkUnavailable(true);
     }, 5000);
     return () => window.clearTimeout(timer);
-  }, [comparing, story, src, darkAttempt, frameLoad.attempt]);
+  }, [comparing, story, previewUrl, locale, darkAttempt, darkReady]);
   const acknowledged = useRef(false);
   const retried = useRef(false);
   const reload = () => {
@@ -230,17 +269,6 @@ export const PreviewFrame = memo(function PreviewFrame({
     if (!hasEdits) setShowOriginal(false);
   }, [hasEdits]);
 
-  // The last message of each kind the current page received. An equal value in a new object (a reloaded
-  // change list, args rebuilt by a parent) is not sent again; a reloaded page starts from nothing.
-  const sent = useRef(new Map<string, string>());
-  const post = (msg: { type: string; [field: string]: unknown }, key: string = msg.type) => {
-    const json = JSON.stringify(msg);
-    if (sent.current.get(key) === json) return;
-    sent.current.set(key, json);
-    frame.current?.contentWindow?.postMessage(msg, previewOrigin);
-    if (mirrored.has(msg.type)) darkFrame.current?.contentWindow?.postMessage(msg, previewOrigin);
-  };
-
   const handlers = useRef({ onStoryInfo, onSelect, onSelectionProps, onInspectError });
   useLayoutEffect(() => {
     handlers.current = { onStoryInfo, onSelect, onSelectionProps, onInspectError };
@@ -253,12 +281,7 @@ export const PreviewFrame = memo(function PreviewFrame({
       // Only the primary frame owns the editor. Restore the second preview after a hot reload.
       const other = darkFrame.current?.contentWindow;
       if (other && e.source === other) {
-        if (data?.type === "pottery:ready") {
-          other.postMessage({ type: "pottery:mode", colorScheme: "dark" }, previewOrigin);
-          for (const [key, message] of sent.current) {
-            if (mirrored.has(key)) other.postMessage(JSON.parse(message), previewOrigin);
-          }
-        }
+        if (data?.type === "pottery:ready") setDarkReady((n) => n + 1);
         if (data?.type === "pottery:story" && data.id === story) {
           darkAcknowledged.current = true;
           setDarkUnavailable(false);
@@ -273,7 +296,6 @@ export const PreviewFrame = memo(function PreviewFrame({
       if (e.source && e.source !== frame.current?.contentWindow) return;
       const on = handlers.current;
       if (data?.type === "pottery:ready") {
-        sent.current.clear();
         acknowledged.current = false;
         setReady((n) => n + 1);
         setStaleServer((data as { protocol?: number }).protocol !== PREVIEW_PROTOCOL);
@@ -312,34 +334,19 @@ export const PreviewFrame = memo(function PreviewFrame({
     if (el) setAvailable({ width: el.clientWidth, height: el.clientHeight });
   }, [view, expanded, fullscreen, selectedSrc]);
 
-  useEffect(() => {
-    if (ready && story) post({ type: "pottery:render", id: story });
-  }, [ready, story]);
-  useEffect(() => {
-    if (ready && args) post({ type: "pottery:args", args });
-  }, [ready, args]);
-  useEffect(() => {
-    if (ready) post({ type: "pottery:css", css: showOriginal ? "" : (css ?? "") });
-  }, [ready, css, showOriginal]);
-  useEffect(() => {
-    if (ready) post({ type: "pottery:mode", colorScheme: comparing ? "light" : scheme || undefined });
-  }, [ready, scheme, comparing]);
-  useEffect(() => {
-    if (ready) post({ type: "pottery:playback-rate", rate: speed });
-  }, [ready, speed]);
-  useEffect(() => {
-    if (ready) post({ type: "pottery:reduced-motion", on: reduceMotion });
-  }, [ready, reduceMotion]);
+  const settings = { story, args, css: showOriginal ? "" : css, speed, reduceMotion };
+  const post = useFrameMessages(frame, previewOrigin, ready, comparing ? "light" : scheme, settings);
+  useFrameMessages(darkFrame, previewOrigin, darkReady, "dark", settings);
   // A replay is an action, not a setting: a reloaded page (which draws the story fresh anyway) does not
   // get the last one again.
   const replayCount = replays + replay;
   const replayed = useRef(replayCount);
   useEffect(() => {
-    if (!ready || replayCount === replayed.current) return;
+    if (replayCount === replayed.current) return;
     replayed.current = replayCount;
-    frame.current?.contentWindow?.postMessage({ type: "pottery:replay" }, previewOrigin);
-    darkFrame.current?.contentWindow?.postMessage({ type: "pottery:replay" }, previewOrigin);
-  }, [ready, replayCount]);
+    if (ready) frame.current?.contentWindow?.postMessage({ type: "pottery:replay" }, previewOrigin);
+    if (darkReady) darkFrame.current?.contentWindow?.postMessage({ type: "pottery:replay" }, previewOrigin);
+  }, [ready, darkReady, replayCount]);
   useEffect(() => {
     // Screens without inspect can still point at a usage (the changes screen highlights what changed).
     if (ready && (onInspectingChange || selectedSrc)) post({ type: "pottery:inspect", on: inspecting, select: selectedSrc });
@@ -479,9 +486,9 @@ export const PreviewFrame = memo(function PreviewFrame({
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [panning, setPanning] = useState(false);
   useEffect(() => {
-    const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     const down = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || typing(e.target) || !mobileRef.current) return;
+      // Space belongs to focused controls, including switches, buttons and open listboxes.
+      if (e.code !== "Space" || e.defaultPrevented || !mobileRef.current || e.target !== document.body) return;
       e.preventDefault();
       setSpaceHeld(true);
     };
@@ -669,7 +676,7 @@ export const PreviewFrame = memo(function PreviewFrame({
                         : { width: deskWidth ?? "100%", height: deskScale < 1 ? `${100 / deskScale}%` : "100%", transform: deskScale < 1 ? `scale(${deskScale})` : undefined }
                     }
                   >
-                    <iframe key={secondary ? frameLoad.attempt + "-" + darkAttempt : frameLoad.attempt} ref={secondary ? darkFrame : frame} title={comparing ? t.frameTitle + " · " + label : t.frameTitle} src={secondary ? previewUrl + "?lang=" + locale : src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
+                    <iframe key={secondary ? darkAttempt : frameLoad.attempt} ref={secondary ? darkFrame : frame} title={comparing ? t.frameTitle + " · " + label : t.frameTitle} src={secondary ? previewUrl + "?lang=" + locale : src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
                     {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
                     {(spaceHeld || panning) && <span className="pan-shield" aria-hidden />}
                   </div>
@@ -702,7 +709,7 @@ export const PreviewFrame = memo(function PreviewFrame({
       </div>
       {comparing && darkUnavailable && (
         <div className="notice warn stale-server" role="alert">
-          {t.darkPreview} · {t.offline} <button className="link" onClick={() => setDarkAttempt(n => n + 1)}>{t.retry}</button>
+          {t.darkPreview} · {t.offline} <button className="link" onClick={() => { setDarkReady(0); setDarkAttempt(n => n + 1); }}>{t.retry}</button>
         </div>
       )}
       {unavailable && (

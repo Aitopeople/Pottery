@@ -168,7 +168,7 @@ function checkContrast(defs: Map<string, TokenDefinition>, semantic: ResolvedTok
     const fg = byPath.get(path)!;
     for (const spec of specs) {
       const bg = byPath.get(spec.against);
-      if (!bg) continue;
+      if (!bg) throw new Error(`Unknown token reference {${spec.against}} in ${path}.contrast`);
       for (const mode of ["light", "dark"] as const) {
         const ratio = contrastRatio(fg[mode], bg[mode]);
         results.push({ foreground: path, background: spec.against, mode, ratio, required: spec.min, pass: contrastExact(fg[mode], bg[mode]) >= spec.min });

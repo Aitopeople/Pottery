@@ -35,7 +35,7 @@
     "tokens": [
       "color.fg.default",
       "color.line.default",
-      "color.primary.default",
+      "color.primary.fg",
       "color.focus",
       "shadow.md",
       "radius.md",

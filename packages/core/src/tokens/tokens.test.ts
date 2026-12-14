@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildTokens, HandEditedError } from "./build.js";
-import { contrastRatio, generateScale } from "./color.js";
+import { contrastExact, contrastRatio, generateScale } from "./color.js";
 import { previewCss, renderTokensCss } from "./css.js";
 import { generateTokens } from "./generate.js";
 import { readTokenSource, writeOverrides } from "./source.js";
@@ -17,6 +17,12 @@ function tempSystem(): string {
 }
 
 describe("palette", () => {
+  it("clamps CSS rgb channels before checking or compositing a color", () => {
+    expect(contrastExact("rgb(0 0 999)", "#000")).toBe(contrastExact("#00f", "#000"));
+    expect(contrastExact("#000", "rgb(0 0 999)")).toBeLessThan(3);
+    expect(contrastExact("rgb(300 0 0 / 0.5)", "#fff")).toBe(contrastExact("rgb(255 0 0 / 0.5)", "#fff"));
+  });
+
   it("meets the grade-difference contrast targets", () => {
     const scale = generateScale("#2f6fed", true);
     expect(contrastRatio(scale["0"], scale["50"])).toBeGreaterThanOrEqual(4.5);
@@ -28,6 +34,33 @@ describe("palette", () => {
 });
 
 describe("generateTokens", () => {
+  it.each(["#ffff00", "#000080", "#777777", "#ff0000", "#00ff00", "#0000ff"])(
+    "keeps text, status, focus and chart contrast in both modes with brand %s", (primary) => {
+      const source = readTokenSource(templateDir);
+      source.seeds.color.primary = primary;
+      const { contrast } = generateTokens(source);
+      expect(contrast.filter(c => !c.pass)).toEqual([]);
+      for (const mode of ["light", "dark"]) {
+        const checks = contrast.filter(c => c.mode === mode && c.background === "color.surface.floating");
+        for (const name of ["fg.subtle", "primary.fg", "danger.fg", "warning.fg", "success.fg", "info.fg"]) {
+          expect(checks.find(c => c.foreground === "color." + name)?.required).toBeGreaterThanOrEqual(4.5);
+        }
+        for (const name of ["focus", "line.strong", "graphic.1", "graphic.2", "graphic.3"]) {
+          expect(checks.find(c => c.foreground === "color." + name)?.required).toBeGreaterThanOrEqual(3);
+        }
+      }
+    },
+  );
+
+  it("rejects an unknown contrast background instead of dropping both checks", () => {
+    const source = readTokenSource(templateDir);
+    source.definitions.label = {
+      $type: "color", $value: "#fff",
+      $extensions: { pottery: { contrast: [{ against: "color.missing", min: 4.5 }] } },
+    };
+    expect(() => generateTokens(source)).toThrow(/color\.missing/);
+  });
+
   it("resolves the default set and passes every declared contrast pair", () => {
     const set = generateTokens(readTokenSource(templateDir));
     const md = set.semantic.find((t) => t.path === "spacing.md")!;

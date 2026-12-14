@@ -66,6 +66,27 @@ it("recovers when an image is replaced and supports host-provided artwork and ac
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+it("tracks the nearest scheme and falls back without changing the image description", async () => {
+  const gallery = (mode: "light" | "dark") => (
+    <div data-color-scheme="dark">
+      <div data-color-scheme={mode}>
+        <CardGridPage content={{ ...content, items: [
+          { ...orbit, image: { src: "/day.png", darkSrc: "/night.png", alt: "Sign" } },
+        ] }} />
+      </div>
+    </div>
+  );
+  const view = render(gallery("light"));
+  const image = () => screen.getByAltText("Sign");
+  expect(image().getAttribute("src")).toBe("/day.png");
+  view.rerender(gallery("dark"));
+  await waitFor(() => expect(image().getAttribute("src")).toBe("/night.png"));
+  fireEvent.error(image());
+  expect(image().getAttribute("src")).toBe("/day.png");
+  fireEvent.error(image());
+  expect(screen.getByText("No preview")).toBeTruthy();
+});
+
 it("uses favorites from the first loaded collection and preserves local changes", async () => {
   const user = userEvent.setup();
   const view = render(<CardGridPage status="loading" content={{ title: content.title, items: [] }} />);

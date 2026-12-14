@@ -105,9 +105,18 @@ export function contrastRatio(a: string, b: string): number {
   return Math.round(contrastExact(a, b) * 100) / 100;
 }
 
+// CSS rgb() clips each channel before compositing. Out-of-range inputs can
+// otherwise produce impossible contrast ratios, even above 21:1.
+function displayRgb(value: string) {
+  const rgb = toRgb(value);
+  if (!rgb) return undefined;
+  const clamp = (n: number) => Math.max(0, Math.min(1, n));
+  return { ...rgb, r: clamp(rgb.r), g: clamp(rgb.g), b: clamp(rgb.b) };
+}
+
 export function contrastExact(foreground: string, background: string): number {
-  const fg = toRgb(foreground);
-  const bg = toRgb(background);
+  const fg = displayRgb(foreground);
+  const bg = displayRgb(background);
   // An unknown backdrop cannot guarantee a minimum ratio. Unpaired overlays stay unrestricted.
   if (!fg || !bg || (bg.alpha ?? 1) < 1) return 1;
   const alpha = fg.alpha ?? 1;

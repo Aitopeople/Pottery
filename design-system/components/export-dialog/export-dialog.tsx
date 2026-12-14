@@ -353,10 +353,10 @@ function ExportForm({
                   disabled={s.count === 0}
                   aria-label={`${label} ${count}`}
                 >
-                  <span className={cn(s.count === 0 && "text-fg-disabled")}>
-                    {label}
-                  </span>{" "}
-                  <span className="text-fg-subtle">{count}</span>
+                  <span className="flex min-w-0 flex-wrap gap-x-xs wrap-anywhere">
+                    <span className={cn(s.count === 0 && "text-fg-disabled")}>{label}</span>{" "}
+                    <span className="text-fg-subtle">{count}</span>
+                  </span>
                 </RadioGroupItem>
               );
             })}
@@ -388,11 +388,11 @@ function ExportForm({
           >
             <div className="grid grid-cols-1 gap-x-md gap-y-xs md:grid-cols-2">
               <label className="flex items-center gap-xs text-body-sm font-medium text-fg md:col-span-2">
-                <Checkbox parent />
+                <Checkbox parent size="lg" />
                 {l.allColumns}
               </label>
               {columns.map((c) => (
-                <CheckboxGroupItem key={c.key} value={c.key}>
+                <CheckboxGroupItem key={c.key} value={c.key} size="lg">
                   <span>{c.label}</span>{" "}
                   {c.personal && (
                     <span className="text-label-sm text-fg-subtle">

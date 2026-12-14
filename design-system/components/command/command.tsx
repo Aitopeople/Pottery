@@ -67,7 +67,7 @@ export function CommandGroup({ className, ...props }: React.ComponentProps<typeo
 }
 
 export function CommandItem({ className, ...props }: React.ComponentProps<typeof Cmdk.Item>) {
-  return <Cmdk.Item className={cn("flex cursor-default items-center gap-xs rounded-md px-sm py-xs text-body-sm outline-hidden select-none data-[selected=true]:bg-surface-muted data-[disabled=true]:text-fg-disabled", className)} {...props} />;
+  return <Cmdk.Item className={cn("flex cursor-default items-center gap-xs rounded-md px-sm py-xs text-body-sm forced-colors:data-[selected=true]:outline-2 forced-colors:data-[selected=true]:-outline-offset-2 select-none data-[selected=true]:bg-surface-muted data-[disabled=true]:text-fg-disabled", className)} {...props} />;
 }
 
 /**

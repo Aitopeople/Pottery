@@ -28,6 +28,7 @@ export default {
 
 /** The first two sides over the first period: totals, both sides in one chart, then the gaps. */
 export const Default = {
+  tags: ["reflow"],
   render: () => <DashboardComparisonPage source={answersNow} content={content} />,
 };
 

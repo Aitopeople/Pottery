@@ -47,15 +47,26 @@ export function TrendCard<S extends string>({ series, points }: TrendCardProps<S
           ))}
         </ToggleGroup>
       </Flex>
-      <ChartContainer aria-label={title} height={CHART_HEIGHT}>
-        <LineChart data={data}>
-          <CartesianGrid vertical={false} />
-          <XAxis dataKey="day" tickLine={false} axisLine={false} minTickGap={24} />
-          <YAxis tickLine={false} axisLine={false} width={56} tickFormatter={(v: number) => formatCompact(v)} />
-          <Tooltip formatter={(v) => write(Number(v))} />
-          <Line dataKey="value" name={title} stroke={chartColors[0]} strokeWidth={2} dot={false} type="monotone" />
-        </LineChart>
-      </ChartContainer>
+      <div className="@container">
+        <ChartContainer className="@max-[14rem]:hidden" aria-label={title} height={CHART_HEIGHT}>
+          <LineChart data={data} margin={{ top: 16, right: 52, bottom: 0, left: 4 }}>
+            <CartesianGrid vertical={false} />
+            <XAxis height={44} tickMargin={10} interval="preserveStartEnd" dataKey="day" tickLine={false} axisLine={false} minTickGap={24} />
+            <YAxis tickLine={false} axisLine={false} width="auto" tickFormatter={(v: number) => formatCompact(v)} />
+            <Tooltip formatter={(v) => write(Number(v))} />
+            <Line isAnimationActive={false} dataKey="value" name={title} stroke={chartColors[0]} strokeWidth={2} dot={false} type="monotone" />
+          </LineChart>
+        </ChartContainer>
+        {/* When the axes would crowd out the plot, keep every value for the active measure. */}
+        <dl className="hidden flex-col gap-sm text-body-sm tabular-nums wrap-anywhere @max-[14rem]:flex">
+          {data.map((point, i) => (
+            <div key={points[i].date.getTime()}>
+              <dt className="font-medium">{point.day}</dt>
+              <dd>{write(point.value)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </Card>
   );
 }

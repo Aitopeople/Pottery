@@ -5,7 +5,7 @@
   "positioner": "z-10 outline-hidden",
   "popup": "w-(--anchor-width) py-2xs rounded-md border border-line bg-surface-floating text-fg shadow-md outline-hidden transition-opacity duration-instant ease-out data-starting-style:opacity-0 data-ending-style:opacity-0",
   "list": "max-h-[16rem] overflow-y-auto",
-  "item": "grid grid-cols-[1rem_1fr] cursor-default items-center gap-xs px-sm py-xs text-body-sm outline-hidden select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled",
+  "item": "grid grid-cols-[1rem_1fr] cursor-default items-center gap-xs px-sm py-xs text-body-sm forced-colors:data-highlighted:outline-2 forced-colors:data-highlighted:-outline-offset-2 select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled",
   "indicator": "col-start-1 text-primary",
   "empty": "px-sm py-xs text-body-sm text-fg-subtle empty:hidden",
   "chips-group": "relative flex min-h-control-md w-full items-center rounded-md border border-line-strong bg-surface py-3xs pl-2xs pr-(--spacing-control-md) text-fg transition-colors focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled has-data-invalid:border-danger-fg",

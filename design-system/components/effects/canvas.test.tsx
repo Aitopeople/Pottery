@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MountInfo, MountOptions } from "./runtime/mount";
@@ -145,6 +145,23 @@ describe("EffectCanvas", () => {
       </EffectCanvas>,
     );
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("only loads local dark posters and falls back to the default, then the token gradient", () => {
+    const canvas = (darkSrc: string) => (
+      <EffectCanvas data-color-scheme="dark" poster={{ src: "/day.webp", darkSrc }}>
+        <MeshGradient />
+      </EffectCanvas>
+    );
+    const { container, rerender } = render(canvas("//cdn.example.com/night.webp"));
+    const image = () => container.querySelector("img")!;
+    expect(image().getAttribute("src")).toBe("/day.webp");
+    rerender(canvas("/night.webp"));
+    expect(image().getAttribute("src")).toBe("/night.webp");
+    fireEvent.error(image());
+    expect(image().getAttribute("src")).toBe("/day.webp");
+    fireEvent.error(image());
+    expect(container.querySelector('[data-poster="tokens"]')).toBeTruthy();
   });
 
   it("shows a pause toggle once the canvas moves on its own, and pausing stops the runtime", async () => {

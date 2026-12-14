@@ -65,6 +65,7 @@ Answers "how do A and B differ?" for two segments or two periods: both side by s
 - **Neither side is good news.** A gap between segments is not a gain or a loss, so its change has no tone (`goodWhen="neutral"`). Comparing a period with the one before, the tone may come back.
 - **A switch that changes one card lives in that card.** The measure switch changes only the chart, so it is in the chart's card. The table shows one measure and has no switch of its own; a second switch would only repeat the first.
 - **No filter that changes nothing.** The period and both sides change every section. Another filter belongs here only if it does too; one that affects one card moves into that card.
+- When the card has less than 14rem of space for the chart, a list shows every value for the selected measure. This keeps labels and values together at larger text sizes.
 - **Pick the chart by the question.** Comparing groups across two sides is bars side by side. Comparing two trends over time is two lines in one chart; comparing parts of a whole is a stacked bar or a table. Bars run sideways when the group names are long.
 - **One unit per axis.** Cost and tasks never share an axis; switch between measures instead. Both sides always share the axis, which is what makes them comparable.
 - **Chart colors in order, two sides only.** A takes `chartColors[0]` and B `chartColors[1]`; the legend names both, so color is never the only key. More than three sides need another page (see Not for).

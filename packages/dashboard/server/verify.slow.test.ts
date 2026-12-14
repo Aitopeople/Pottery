@@ -316,11 +316,23 @@ it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboa
       }
     }
     const button = page.frameLocator("iframe").first().getByRole("button").first();
+    const second = page.frameLocator("iframe").nth(1).getByRole("button").first();
+    const compare = page.getByRole("button", { name: "Compare light and dark modes" });
+    const scheme = (target: typeof button) => target.evaluate(el => el.ownerDocument.documentElement.dataset.colorScheme);
+    // Loading the preview document and rendering a story are separate from applying an edit.
+    await button.waitFor({ state: "visible" });
+    await page.getByRole("button", { name: "Switch to dark mode" }).click();
+    await expect.poll(() => scheme(button)).toBe("dark");
+    await compare.click();
+    await expect.poll(() => scheme(button)).toBe("light");
+    await second.waitFor({ state: "visible" });
+    await expect.poll(() => scheme(second)).toBe("dark");
     const size = page.locator(".prop-row").filter({ has: page.getByText("size", { exact: true }) });
     const height = () => button.evaluate(el => getComputedStyle(el).height);
     await size.locator(".select-trigger").click();
     await page.getByRole("option", { name: "lg", exact: true }).click();
     await expect.poll(height).toBe("40px");
+    await expect.poll(() => second.evaluate(el => getComputedStyle(el).height)).toBe("40px");
     await size.locator(".arg-original button").press("Enter");
     await expect.poll(height).toBe("36px");
     await page.getByRole("tab", { name: "Tokens" }).click();
@@ -328,12 +340,22 @@ it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboa
     await radius.locator(".select-trigger").click();
     await page.getByRole("option", { name: /lg .*8px/ }).click();
     const curve = () => button.evaluate(el => getComputedStyle(el).borderRadius);
+    const curves = () => Promise.all([curve(), second.evaluate(el => getComputedStyle(el).borderRadius)]);
+    await expect.poll(curves).toEqual(["8px", "8px"]);
+    const originalSwitch = page.getByRole("switch", { name: "Show original values" });
+    await originalSwitch.click();
+    await expect.poll(curves).toEqual(["6px", "6px"]);
+    await originalSwitch.click();
+    await expect.poll(curves).toEqual(["8px", "8px"]);
+    await compare.click();
+    await expect.poll(() => scheme(button)).toBe("dark");
     await expect.poll(curve).toBe("8px");
     expect(readFileSync(overrides, "utf8")).toEqual(original);
     const saved = page.waitForResponse(r => r.url().endsWith("/api/tokens/apply"));
     await page.locator(".editor-foot .primary").click();
     expect((await saved).status()).toBe(200);
     await page.reload();
+    await button.waitFor({ state: "visible" });
     await expect.poll(curve).toBe("8px");
     expect(JSON.parse(readFileSync(overrides, "utf8"))["component.button.radius"]).toBe("{radius.lg}");
     expect(errors).toEqual([]);
