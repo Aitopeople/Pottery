@@ -41,7 +41,7 @@ export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title
 
 function MenuIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden className="shrink-0">
+    <svg className="size-icon-lg shrink-0" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
       <path d="M3 4.5h12M3 9h12M3 13.5h12" />
     </svg>
   );
@@ -49,7 +49,7 @@ function MenuIcon() {
 
 function CloseIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden className="shrink-0">
+    <svg className="size-icon-md shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
       <path d="M4 4l8 8M12 4l-8 8" />
     </svg>
   );
@@ -99,7 +99,7 @@ export function PageShell({ title, description, actions, filters, sidebar, width
             </Sheet>
           )}
           <div className="flex min-w-0 flex-col gap-2xs">
-            <h1 className="text-heading-md font-semibold wrap-break-word text-fg">{title}</h1>
+            <h1 className="text-page-title font-semibold break-keep wrap-anywhere text-fg">{title}</h1>
             {description != null && <p className="text-body-sm wrap-break-word text-fg-subtle">{description}</p>}
           </div>
         </div>

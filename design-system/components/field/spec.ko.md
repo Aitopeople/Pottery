@@ -32,7 +32,7 @@
 
 - 레이블, 컨트롤, 도움말, 오류 사이는 `spacing.2xs`.
 - FieldControl: 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `radius.md`.
-- FieldLabel은 `text.body-sm` 중간 굵기, FieldDescription과 FieldError는 `text.label-sm`.
+- FieldLabel은 `text.body-sm` 중간 굵기, FieldDescription과 FieldError는 `text.caption`.
 
 ```pottery-rules
 {

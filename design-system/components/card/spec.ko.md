@@ -14,7 +14,7 @@
 - `flat` → `Flat`. 제목과 간격으로 구분하는 본문이다. 안쪽 여백과 테두리가 없다.
 - `filled` → `Filled`. 바탕색이 다를 때 요약을 `color.surface.subtle`로 구분한다.
 - `outlined` → `Outlined`. 독립적인 항목을 `color.surface.raised` 위에 선 한 겹으로 표시한다.
-- `elevated` → `Elevated`. 이동 중인 항목을 `color.surface.floating`과 `shadow.md`로 띄운다.
+- `elevated` → `Elevated`. 이동 중인 항목을 `color.surface.floating`과 `shadow.drag`로 띄운다.
 - 변형을 생략하면 기존 테두리와 `shadow.sm`을 유지한다. 새 화면에서는 용도에 맞게 지정한다.
 
 ## 상태

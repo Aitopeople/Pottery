@@ -65,7 +65,8 @@ Use quiet row rules in tables. Distinguish separate records with fills in the na
 
 ## Composition
 
-- Use `<ListPage responsive />` to find one record at a time. Below 40rem of available width it shows cards with the same fields, sort order, masking and actions. Selection stays on the current page. Changing search, filters, page or sort clears it. Resizing keeps it and returns focus to the same control. On narrow screens show the invoice ID, amount and status first. Fold customer and dates.
+- The sample order page uses `responsive="lookup"`. Below 40rem each card keeps the order number, status, amount and actions together. Set `secondaryOnCard` on dates and customer fields to place them under More fields. The first column stays visible beside its checkbox. Resizing preserves sorting, masking, selection and focus.
+- Use `responsive={false}` for side-by-side comparisons. Passing custom `content` also keeps the table unless you specify a mode. Lookup and table modes retain individual selections across pages. Use `<ListPage responsive />` for full cards with page-scoped selection. Search, filter, page and sort changes clear that selection.
 - Compute group totals across all matches. Show page subtotals after sorting and paging. Include collapsed rows. Never send restricted amounts to the client.
 - Check authorization and revision on the server. Keep the draft on failure, compare with the latest record on conflict and make retries idempotent.
 - For consecutive lookups, use `ListDetail` with a stable loader that checks access on each request and changes with the account. Opening adds one history entry. The next record replaces it. Back restores the last row or the heading. A direct link must also offer Back to list. Keep only a safe record ID in `detail`. Drop unused examples and their stories when adapting the list.
@@ -106,6 +107,7 @@ Use quiet row rules in tables. Distinguish separate records with fills in the na
 | Open invoice (flow) | `InvoiceDetail` |
 | Customer purchases (flow) | `PurchaseHistory` |
 | Default: a first page of 23 orders, pagination below | `Default` |
+| Compare aligned columns at any width | `ComparisonTable` |
 | Empty, first use: no records yet, no toolbar, the first action | `EmptyFirstUse` |
 | Empty, no results: the search repeated outside the table, Clear search | `NoResults` |
 | Loading: real headers over a page of skeleton rows, announced once | `Loading` |

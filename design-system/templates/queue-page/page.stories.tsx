@@ -29,7 +29,7 @@ const tryAgain = { waitFor: { role: "button", name: sample({ en: "Try again", ko
 const exactly = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
 
 /** The stage where work waits, oldest first: the search panel, a tab per stage with its count, one page of rows. */
-export const Default = {};
+export const Default = { tags: ["reflow"] };
 
 /** No requests at all yet: what will arrive here. No search or tabs: there is nothing to narrow. */
 export const EmptyFirstUse = { args: { content: { ...content, rows: [] } } };
@@ -62,9 +62,18 @@ export const SwitchStage = {
 
 /** Numbers pasted from a spreadsheet: the panel says how many it read, and Search shows only those. */
 export const SearchByNumbers = {
+  args: { defaultSearchExpanded: true },
+  keyboardFlow: () => {
+    const toggle = { role: "button", name: sample({ en: "Date and IDs", ko: "기간·번호" }) };
+    return [
+      { press: "Tab" }, { press: "Tab" }, { press: "Tab" }, { expectFocus: { role: "searchbox", name: content.text.keyword.label } },
+      { press: "Tab" }, { expectFocus: toggle }, { press: "Enter" },
+      { press: "Tab" }, { expectFocus: { role: "button", name: sample({ en: "Search", ko: "검색" }) } },
+      { press: "Shift+Tab" }, { expectFocus: toggle }, { press: "Enter" }, { expectFocus: toggle },
+    ];
+  },
   flow: () => [
     { fill: { label: content.text.ids.label, value: `${passing[0]}, ${passing[1]}` } },
-    // Exactly "Search": the panel's "Search filters" toggle holds the same word.
     { click: { role: "button", name: exactly(sample({ en: "Search", ko: "검색" })) } },
     { waitFor: { role: "button", name: actionsFor(passing[0]) } },
   ],

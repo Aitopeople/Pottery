@@ -1,5 +1,6 @@
 export const en = {
   title: "Pages",
+  example: (name: string) => `Example · ${name}`,
   search: "Search pages",
   inspectHint: "Click a component on the page to edit its props here. Press Esc to deselect.",
   notFound: "No page files found.",
@@ -16,6 +17,7 @@ export const en = {
 
 export const ko: typeof en = {
   title: "페이지",
+  example: name => `예제 · ${name}`,
   search: "페이지 찾기",
   inspectHint: "페이지에서 컴포넌트를 클릭하면 여기서 props를 바꿀 수 있다. Esc로 선택을 푼다.",
   notFound: "페이지 파일을 찾지 못했다.",

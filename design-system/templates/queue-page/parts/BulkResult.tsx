@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { HStack } from "@/components/ui/stack";
@@ -27,6 +27,11 @@ export interface BulkResultProps {
  */
 export function BulkResult({ tone, title, description, failures = [], onRetry, retrying, onDismiss }: BulkResultProps) {
   const titleId = useId();
+  const action = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    // The initiating action may be disabled or gone. Leave anyone who moved on where they are.
+    if (!retrying && document.activeElement === document.body) action.current?.focus();
+  }, [retrying, title]);
   return (
     <Alert tone={tone} aria-labelledby={titleId}>
       <AlertTitle id={titleId}>{title}</AlertTitle>
@@ -42,11 +47,11 @@ export function BulkResult({ tone, title, description, failures = [], onRetry, r
       )}
       <HStack gap="xs" wrap className="mt-xs">
         {onRetry && (
-          <Button variant="secondary" size="sm" onClick={onRetry} disabled={retrying}>
+          <Button ref={action} variant="secondary" size="sm" onClick={onRetry} disabled={retrying}>
             {sample({ en: "Try again", ko: "다시 시도" })}
           </Button>
         )}
-        <Button variant="ghost" size="sm" onClick={onDismiss}>
+        <Button ref={onRetry ? undefined : action} variant="ghost" size="sm" onClick={onDismiss}>
           {sample({ en: "Dismiss", ko: "닫기" })}
         </Button>
       </HStack>

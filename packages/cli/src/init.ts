@@ -10,12 +10,14 @@ import {
   findConfigFile,
   DEFAULT_SKILLS_DIR,
   installComponents,
+  planInstall,
   installSkills,
   loadConfig,
   readRegistryIndex,
   resolveConfig,
   toPosix,
   type InstallResult,
+  type InstallPlan,
   type PotteryConfig,
 } from "@ptry/core";
 
@@ -66,6 +68,23 @@ function ignoreCache(root: string, created: string[]): void {
 function ensureSystemBuilt(systemDir: string): void {
   if (!existsSync(join(systemDir, "dist/tokens.css"))) buildTokens(systemDir);
   if (!existsSync(join(systemDir, "registry/index.json"))) buildRegistry(systemDir);
+}
+
+function reportPlan(plan: InstallPlan, trial: boolean) {
+  const m = t().add;
+  console.log(`${m.dryTitle} · v${plan.version}`);
+  if (trial) console.log(`  ${m.actions.add}  pottery.config.ts`);
+  for (const item of plan.items) {
+    const version = item.previous && item.previous !== plan.version ? ` · v${item.previous} → v${plan.version}` : "";
+    console.log(`\n${item.requested ? m.requested : m.dependency}  ${item.paths.map(path => path.join(" → ")).join(" · ")}${version}`);
+    for (const file of item.files) {
+      const reason = file.reason ?? (file.local ? m.localOverwrite : "");
+      console.log(`  ${m.actions[file.action]}  ${file.file}${reason ? " · " + reason : ""}`);
+      if (file.action === "review" && file.base === "verified" && file.upstreamChanged) console.log(`    ${m.merge}`);
+    }
+    if (item.paths.some(path => path.length > 1) && item.files.some(file => file.action === "review")) console.log(`  ${m.compatibility}`);
+  }
+  if (plan.result.dependencies.length) console.log(m.dependencies(plan.result.dependencies.join(" ")));
 }
 
 function report(root: string, result: InstallResult): void {
@@ -152,21 +171,30 @@ export async function runInit(
  * is copied under the new name instead of installed, as the product's own code (registry/copy.ts,
  * effects/copy.ts). The word `effect` before a name only says what follows.
  */
-export async function runAdd(root: string, names: string[], opts: { system?: string; overwrite?: boolean; as?: string }): Promise<void> {
+export async function runAdd(root: string, names: string[], opts: { system?: string; overwrite?: boolean; as?: string; dryRun?: boolean }): Promise<void> {
   if (names.length === 0) throw new Error(t().add.needNames);
   const effectWord = names[0] === "effect";
   if (effectWord) names = names.slice(1);
   if (effectWord && names.length === 0) throw new Error(t().add.effectNeedsName);
   if (opts.as !== undefined && names.length !== 1) throw new Error(effectWord ? t().add.asOneEffect : t().add.asOne);
   let config;
-  if (findConfigFile(root)) config = await loadConfig(root);
+  if (opts.dryRun && opts.as !== undefined) throw new Error(t().add.dryCopy);
+  const trial = !findConfigFile(root);
+  if (!trial) config = await loadConfig(root);
   else {
     // Trial adoption: no init. Write the minimal config and take the team token package as is.
     if (!opts.system) throw new Error(t().add.noConfig);
     const raw: PotteryConfig = { system: { source: opts.system } };
-    writeFileSync(join(root, "pottery.config.ts"), configSource(raw, true));
-    console.log(t().add.createdTrialConfig);
+    if (!opts.dryRun) {
+      writeFileSync(join(root, "pottery.config.ts"), configSource(raw, true));
+      console.log(t().add.createdTrialConfig);
+    }
     config = resolveConfig(root, raw);
+  }
+  if (opts.dryRun) {
+    if (!existsSync(join(config.components.registry, "index.json"))) throw new Error(t().add.dryRegistry);
+    reportPlan(planInstall(config, names, { overwrite: opts.overwrite }), trial);
+    return;
   }
   ensureSystemBuilt(config.systemDir);
   if (opts.as !== undefined) {

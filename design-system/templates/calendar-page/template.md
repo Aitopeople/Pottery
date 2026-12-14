@@ -59,8 +59,8 @@ Align the calendar and agenda. Use quiet rules only between entries and keep the
 | Read-only schedule | `ReadOnly` |
 | Booking editor | `EditBooking` |
 | Deadline editor | `EditDeadline` |
-| New event | `NewEvent` |
-| Overlapping booking | `Conflict` |
+| New event, including keyboard selection of Deadline and focus back on the title | `NewEvent` |
+| Overlap, keyboard focus on the time field and return to Add event after cancellation | `Conflict` |
 | Save in progress | `Saving` |
 | Save failed with draft intact | `SaveFailed` |
 | Saved event selected | `Saved` |

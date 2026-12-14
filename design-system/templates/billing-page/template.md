@@ -30,6 +30,7 @@ Fill the current plan, separate usage and invoices by heading, and outline each 
 - Then, in this order: the read-only note (only for someone who may not pay), `BillingNotice` (only when something needs doing), the alert of a change that failed (until dismissed), `CurrentPlan`, `PlanOptions` (only once "Change plan" is pressed), `UsageMeters`, `PaymentMethod`, `TaxDetails` (the Korean example), `InvoiceTable`. What needs doing, how things stand, then the record.
 - Loading: `BillingLoading`, each section's title over Skeleton in its shape. Load error: `ListError` in place of the sections.
 - The invoices load and fail on their own: their card shows skeleton rows or `ListError` while the plan and usage show.
+- Below 40rem the invoice list keeps the number, amount, status and available download together. Expand More fields for the issue date and billing period. Resizing keeps the same page and invoice download target.
 - On a free plan there is no `PaymentMethod`, and the invoices' card says what changes on a paid plan instead of showing an empty table.
 - The plan-change confirm opens over the page. A payment taken, a plan changed and a cancellation undone say they are done with a toast; a failure stays where it happened (in the notice, in the dialog, or an alert above the plan), because a toast is gone before people can read it.
 
@@ -41,6 +42,8 @@ Fill the current plan, separate usage and invoices by heading, and outline each 
 | `CurrentPlan` | Required | The plan's name, its price per period with the tax wording, the next payment (or the trial's or the plan's end), a change set for the next period, and Change plan | It answers the first clause of the question, and it is where people look for a way to another plan |
 | `UsageMeters` | Required | One to four measures: a `Meter` with the amounts in numbers and near, at or past the limit in words; under it, how much is left and until when, or what happens now. A measure with no limit is words without a meter | A percentage alone does not say how many are left |
 | `InvoiceTable` | Required | Date, number, period, amount, status in words (paid, unpaid, failed, refunded), download; pagination; the empty first period and the free plan in words | It answers the last clause, what was charged |
+| `RecordTable` | Required | Aligned invoice rows | Compare payments across periods |
+| `ResponsiveRecords` | Required | Cards on narrow screens and a table when space permits | Keep the download with the invoice it belongs to |
 | `BillingLoading` | Required | Each section's title over Skeleton in its shape | No "no invoices" or "0 used" before the answer is there |
 | `ListError` (from `list-page`) | Required | The page could not load; or only the invoices could not, in their card | When only part fails, the rest still shows |
 | `PaymentMethod` | Optional | The card by brand, last four digits and expiry, or how a contract is paid; Change payment method, which leads to the provider's screen | A contract paid against invoices has no card to show. Drop it then |

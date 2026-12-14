@@ -48,7 +48,9 @@
       "text.body-sm",
       "transition-duration.instant",
       "ease.out",
-      "color.surface.floating"
+      "color.surface.floating",
+      "shadow.menu",
+      "layer.menu"
     ],
     "client": true
   }

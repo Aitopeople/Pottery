@@ -84,6 +84,7 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
   const [announcement, setAnnouncement] = React.useState("");
   const request = React.useRef(0);
   const focusNext = React.useRef<"detail" | "search" | "change" | null>(null);
+  const searchId = React.useId();
   const searchRef = React.useRef<HTMLInputElement>(null);
   const detailRef = React.useRef<HTMLInputElement>(null);
   const changeRef = React.useRef<HTMLButtonElement>(null);
@@ -163,11 +164,13 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
 
       {picking ? (
         <Field invalid={invalid} className="flex flex-col gap-2xs">
-          <FieldLabel className="sr-only">{l.search}</FieldLabel>
+          {/* Use one native association. Referencing this same hidden label again via
+              aria-labelledby causes Firefox to crash during the results accessibility audit. */}
+          <label className="sr-only" htmlFor={id ?? searchId}>{l.search}</label>
           <div className="flex gap-xs">
             <Input
               ref={searchRef}
-              id={id}
+              id={id ?? searchId}
               type="search"
               enterKeyHint="search"
               autoComplete="off"

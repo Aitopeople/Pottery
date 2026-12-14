@@ -21,6 +21,21 @@ function Example({ labels }: { labels?: { close?: string; viewport?: string } })
 }
 
 describe("Toast keyboard", () => {
+  it("keeps the project's single viewport and labels when an example includes its own provider", async () => {
+    const user = userEvent.setup();
+    render(<ToastProvider labels={{ close: "닫기", viewport: "알림" }}><Example /></ToastProvider>);
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("dialog", { name: "Printed 23 labels" });
+    expect(screen.getAllByRole("region")).toHaveLength(1);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    await user.keyboard("{F6}");
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "알림" }));
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "닫기" }));
+  });
+
   it("adds a toast from the keyboard, reaches it with F6 and Tab, and dismisses it with Escape", async () => {
     const user = userEvent.setup();
     render(<Example />);

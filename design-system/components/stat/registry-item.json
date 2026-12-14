@@ -43,7 +43,8 @@
       "spacing.3xs",
       "spacing.lg",
       "text.heading-md",
-      "text.label-sm"
+      "text.label-sm",
+      "text.numeric"
     ]
   }
 }

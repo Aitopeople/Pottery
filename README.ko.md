@@ -229,6 +229,8 @@ export const RowActions = {
 
 [표면과 경계 기준](design-system/SURFACES.ko.md)에서 제목과 여백, 배경색, 선 한 겹, 그림자를 언제 쓰는지 확인하세요. 0.5.5에서는 Card와 Item의 `variant`를 명시해 기존 화면을 바꾸지 않고도 경계를 선택할 수 있어요.
 
+0.5.9 개발본에서는 `pnpm pottery add kanban-board --dry-run`으로 팀이 고친 의존성을 먼저 확인하세요. [깊이·글자·조작 기준](design-system/FOUNDATIONS.ko.md)과 [대시보드](docs/dashboard.md)의 테마 비교로 같은 화면에서 변경을 검토할 수 있습니다.
+
 이미 복사한 컴포넌트는 패키지만 올려도 바뀌지 않아요. `pnpm pottery add card item`으로 다시 가져오세요. 직접 고친 구현을 유지할 때는 해당 컴포넌트의 스토리와 설치 기록도 함께 유지해요. 새 변형을 쓰기 전에 `.pottery/base`의 원본과 팀이 수정한 부분을 비교하고 필요한 변경을 병합하세요.
 
 **컴포넌트 → Button → Primary → Props**에서 속성을 바꾸고 항목별로 되돌려 보세요. 비교용 예시에 편집 가능한 다른 예시가 연결돼 있으면 바로 이동할 수 있어요. Props 변경은 미리보기에만 반영돼요. 실제 페이지의 JSX를 고칠 때는 **요소 선택**을 사용하세요.

@@ -10,9 +10,9 @@ Use one component and semantic colors for both modes. Avoid per-page color inver
 | Secondary region, inactive area | `surface.subtle`, `surface.muted` | `line.default` dividers |
 | Same-surface content, summary | Parent fill or `surface.subtle` | Space for flat, fill for filled |
 | Independent card | `surface.raised` | Single `line.default` for outlined. Omitting the variant retains `shadow.sm` |
-| Moving card | `surface.floating` | `shadow.md` for elevated |
-| Menu, popover, listbox | `surface.floating` | `line.default`, `shadow.md` |
-| Modal, sheet, drawer | `surface.floating` | `overlay`, `shadow.lg` |
+| Moving card | `surface.floating` | `shadow.drag` for elevated |
+| Menu, popover, listbox | `surface.floating` | `line.default`, `shadow.menu` |
+| Modal, sheet, drawer | `surface.floating` | `overlay`, `shadow.modal` |
 | Inverse tooltip | `surface.inverse` | `fg.inverse` |
 
 Follow the [surface guide](SURFACES.md). Start with space on equal backgrounds. Lift floating surfaces above their parent in dark mode. Use `line.subtle` for optional row separators and `line.interactive` at the selected edge.

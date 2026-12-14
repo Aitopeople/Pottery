@@ -45,7 +45,8 @@
       "font-weight.medium",
       "transition-duration.normal",
       "transition-duration.fast",
-      "ease.out"
+      "ease.out",
+      "spacing.icon-md"
     ],
     "client": true
   }

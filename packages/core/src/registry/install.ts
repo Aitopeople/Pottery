@@ -38,6 +38,29 @@ export interface InstallResult {
   dependencies: string[];
 }
 
+export interface InstallFile {
+  file: string;
+  action: "add" | "change" | "keep" | "review";
+  /** Local edits are compared to the recorded hash, not to a possibly damaged base copy. */
+  local?: "untracked" | "edited" | "companion";
+  base?: "missing" | "invalid" | "verified";
+  upstreamChanged?: boolean;
+  reason?: string;
+}
+
+export interface InstallPlan {
+  version: string;
+  items: {
+    name: string;
+    requested: boolean;
+    /** One shortest path from each requesting root, including shared dependencies. */
+    paths: string[][];
+    previous?: string;
+    files: InstallFile[];
+  }[];
+  result: InstallResult;
+}
+
 /**
  * Where an item's file goes in the project. Components go to the components folder and lib files to
  * src/lib; a page template's files go to the first `preview.pages` folder (templates/README.md), where
@@ -54,13 +77,18 @@ export function installTarget(config: ResolvedConfig, itemType: string, fileType
  * pottery.lock with its hash, and the untouched copy goes to .pottery/base/ as the 3-way diff base.
  * A file the team has edited is never overwritten unless `overwrite` is set.
  */
-export function installComponents(config: ResolvedConfig, names: string[], options: { overwrite?: boolean } = {}): InstallResult {
+function prepareInstall(config: ResolvedConfig, names: string[], options: { overwrite?: boolean }) {
   const index = readRegistryIndex(config.components.registry);
   const impl = config.components.primitives;
   const lock: Lockfile = readLock(config.root) ?? { registry: { source: "", version: index.version }, components: {} };
   lock.registry = { source: toPosix(relative(config.root, config.components.registry)), version: index.version };
 
   const result: InstallResult = { installed: [], skipped: [], dependencies: [] };
+  const plan: InstallPlan = { version: index.version, items: [], result };
+  const dependencies = new Map<string, string[]>();
+  // Several templates can ship the same part. Later decisions see earlier planned
+  // files exactly as they would on disk, without creating intermediate copies.
+  const writes = new Map<string, string>();
   const queue = [...names];
   const seen = new Set<string>();
   while (queue.length) {
@@ -77,18 +105,23 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
       throw new Error(`Unknown component "${name}". Available: ${index.items.map((i) => i.name).join(", ")}${list("templates", index.templates)}${list("effects", index.effects)}${list("recipes", index.recipes)}`);
     }
     const kind: ItemKind | undefined = "kind" in entry ? entry.kind : undefined;
+    const previous = lock.components[name];
+    const decisions: InstallFile[] = [];
+    plan.items.push({ name, requested: names.includes(name), paths: [], previous: previous?.version, files: decisions });
     if (!entry.implementations[impl]) {
-      result.skipped.push({ name, file: "", reason: coreMessages().install.noImplementation(impl) });
+      const reason = coreMessages().install.noImplementation(impl);
+      decisions.push({ file: "", action: "review", reason });
+      result.skipped.push({ name, file: "", reason });
       continue;
     }
     const item = readRegistryItem(config.components.registry, index.version, impl, name);
+    dependencies.set(name, item.registryDependencies);
     queue.push(...item.registryDependencies);
     result.dependencies.push(...item.dependencies);
 
-    const previous = lock.components[name];
     const files: Record<string, string> = {};
     const written: string[] = [];
-    const pending: { rel: string; content: string; hash: string }[] = [];
+    const pending: { rel: string; content: string; hash: string; decision: InstallFile }[] = [];
     let blockedUI = false;
     for (const f of item.files) {
       const rel = installTarget(config, item.type, f.type, f.target);
@@ -101,49 +134,101 @@ export function installComponents(config: ResolvedConfig, names: string[], optio
       let hash = sha256(content);
       if (kind && canCarryProvenance(rel)) ({ content, hash } = withProvenance(content, { name, version: index.version, implementation: impl }));
       const abs = join(config.root, rel);
-      if (existsSync(abs) && !options.overwrite) {
-        const current = lockHash(readFileSync(abs, "utf8"));
+      const before = writes.get(rel) ?? (existsSync(abs) ? readFileSync(abs, "utf8") : undefined);
+      const decision: InstallFile = { file: rel, action: before === undefined ? "add" : before === content ? "keep" : "change" };
+      decisions.push(decision);
+      if (before !== undefined) {
+        const current = lockHash(before);
         const lockedHash = previous?.files[rel];
         if (current !== hash && current !== lockedHash) {
-          if (!kind && f.type === "registry:ui") blockedUI = true;
-          if (lockedHash === undefined) {
-            // The project's own file with the same name: never record it as ours, or the next add would
-            // see "unchanged since install" and overwrite it.
-            result.skipped.push({ name, file: rel, reason: coreMessages().install.ownFile });
+          decision.local = lockedHash === undefined ? "untracked" : "edited";
+          const base = toPosix(join(BASE_DIR, rel));
+          if (lockedHash !== undefined) {
+            const source = join(config.root, base);
+            decision.base = !existsSync(source) ? "missing" : lockHash(readFileSync(source, "utf8")) === lockedHash ? "verified" : "invalid";
+            decision.upstreamChanged = hash !== lockedHash;
+          }
+          if (!options.overwrite) {
+            if (!kind && f.type === "registry:ui") blockedUI = true;
+            decision.action = "review";
+            const m = coreMessages().install;
+            decision.reason = lockedHash === undefined ? m.ownFile
+              : decision.base === "verified" ? m.teamEdited(base) : m.unverifiedBase(base);
+            result.skipped.push({ name, file: rel, reason: decision.reason });
+            // Never claim a project-owned file in the lock.
+            if (lockedHash !== undefined) files[rel] = lockedHash;
             continue;
           }
-          result.skipped.push({ name, file: rel, reason: coreMessages().install.teamEdited(toPosix(join(BASE_DIR, rel))) });
-          files[rel] = lockedHash;
-          continue;
         }
       }
-      pending.push({ rel, content, hash });
+      pending.push({ rel, content, hash, decision });
     }
     // A new story can import props missing from the team's implementation. Keep the component's
     // files, base and lock entry together even when the registry lists its stories first.
     if (blockedUI) {
-      for (const { rel } of pending) result.skipped.push({ name, file: rel, reason: coreMessages().install.blockedUI });
+      for (const { rel, decision } of pending) {
+        decision.action = "keep";
+        decision.local = "companion";
+        decision.reason = coreMessages().install.blockedUI;
+        result.skipped.push({ name, file: rel, reason: decision.reason });
+      }
       continue;
     }
     for (const { rel, content, hash } of pending) {
-      const abs = join(config.root, rel);
-      mkdirSync(dirname(abs), { recursive: true });
-      writeFileAtomic(abs, content);
-      const base = join(config.root, BASE_DIR, rel);
-      mkdirSync(dirname(base), { recursive: true });
-      writeFileAtomic(base, content);
+      writes.set(rel, content);
       files[rel] = hash;
       written.push(rel);
     }
     // Nothing written and nothing installed before: the component is not installed.
     if (!previous && Object.keys(files).length === 0) continue;
-    lock.components[name] = { version: index.version, implementation: impl, maturity: item.meta.pottery.maturity, ...(kind ? { kind } : {}), files };
+    const installedPath = (type: string) => {
+      const file = item.files.find(f => f.type === type);
+      const rel = file && installTarget(config, item.type, type, file.target);
+      return rel && Object.hasOwn(files, rel) ? rel : undefined;
+    };
+    const page = kind === "template" && installedPath("registry:page");
+    const preview = page ? { page, story: installedPath("registry:example"), toast: item.registryDependencies.includes("toast") } : undefined;
+    lock.components[name] = {
+      version: index.version, implementation: impl, maturity: item.meta.pottery.maturity,
+      ...(kind ? { kind } : {}), ...(preview ? { preview } : {}), files,
+    };
     if (written.length) result.installed.push({ name, files: written, ...(kind ? { kind } : {}) });
   }
-  writeLock(config.root, lock);
-
+  const byName = new Map(plan.items.map(item => [item.name, item]));
+  for (const root of new Set(names)) {
+    const reached = new Set([root]);
+    const paths = [[root]];
+    for (const path of paths) {
+      const name = path.at(-1)!;
+      byName.get(name)!.paths.push(path);
+      for (const child of dependencies.get(name) ?? []) {
+        if (reached.has(child)) continue;
+        reached.add(child);
+        paths.push([...path, child]);
+      }
+    }
+  }
   result.dependencies = missingDependencies(config.root, result.dependencies);
-  return result;
+  return { plan, writes, lock };
+}
+
+/** Inspect a fresh plan without writing the project, base copies or lock. */
+export function planInstall(config: ResolvedConfig, names: string[], options: { overwrite?: boolean } = {}): InstallPlan {
+  return prepareInstall(config, names, options).plan;
+}
+
+export function installComponents(config: ResolvedConfig, names: string[], options: { overwrite?: boolean } = {}): InstallResult {
+  // Plan again at application time so an earlier preview can never authorize a later overwrite.
+  const { plan, writes, lock } = prepareInstall(config, names, options);
+  for (const [rel, content] of writes) {
+    for (const abs of [join(config.root, rel), join(config.root, BASE_DIR, rel)]) {
+      if (existsSync(abs) && readFileSync(abs, "utf8") === content) continue;
+      mkdirSync(dirname(abs), { recursive: true });
+      writeFileAtomic(abs, content);
+    }
+  }
+  writeLock(config.root, lock);
+  return plan.result;
 }
 
 /**

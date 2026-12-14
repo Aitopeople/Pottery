@@ -28,6 +28,8 @@ export interface ListField<T> {
   key: keyof T & string;
   header: string;
   kind: ListFieldKind;
+  /** Keep this field in the row's disclosure on narrow screens. */
+  secondaryOnCard?: boolean;
   /** A second, quieter line under a `text` cell, such as the company under a person's name. */
   secondary?: keyof T & string;
   /** The search box looks through this field (and its secondary line). */

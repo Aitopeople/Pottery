@@ -1,5 +1,7 @@
 # Design review checklist
 
+Use [Elevation, typography and interaction](FOUNDATIONS.md) to check visual depth and portal order separately. Compare press, busy and returning focus with matched data. Include 360px touch with double text size.
+
 The experimental → beta gate in [MATURITY.md](MATURITY.md) ends with a human step: the implementation matches the spec. The machine gates have already checked that the spec has its sections, that each listed variant and state has a story, and that axe and the keyboard test pass. The reviewer checks what a machine cannot: that what renders is what the spec describes.
 
 ## Which components

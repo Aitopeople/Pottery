@@ -151,6 +151,7 @@ export const ko: CoreMessages = {
     templateSummary: (s) => `페이지 템플릿 ${s.total}개 · 템플릿 검사 통과 ${s.passing} · 기준 미달 beta/stable ${s.blocking}`,
   },
   install: {
+    unverifiedBase: (base) => `프로젝트 수정본을 유지했다. 원본(${base})이 없거나 pottery.lock과 달라 직접 비교해야 한다.`,
     noImplementation: (impl) => `${impl} 구현 미제공`,
     ownFile: "같은 이름의 직접 만든 파일이 있어 설치하지 않았다 (--overwrite로 덮어쓴다)",
     blockedUI: "프로젝트의 컴포넌트 구현을 유지해 함께 쓰는 파일도 변경하지 않았다",

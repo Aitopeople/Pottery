@@ -40,7 +40,7 @@ None. One input style at `spacing.control-md` height; change the width with `cla
 ## Spacing
 
 - Input: height `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`.
-- Popup: `spacing.2xs` vertical padding, `radius.md`, `shadow.md`, 4px from the input.
+- Popup: `spacing.2xs` vertical padding, `radius.md`, `shadow.menu`, 4px from the input.
 - Suggestion and empty text: `spacing.xs` vertical and `spacing.sm` horizontal padding.
 
 ```pottery-rules

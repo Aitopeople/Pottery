@@ -57,7 +57,9 @@
       "ease.out",
       "motion.scale-enter",
       "motion.offset-enter",
-      "color.surface.floating"
+      "color.surface.floating",
+      "shadow.menu",
+      "layer.menu"
     ],
     "client": true
   }

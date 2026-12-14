@@ -1405,6 +1405,62 @@
           }
         }
       }
+    },
+    "touch": {
+      "$type": "dimension",
+      "$value": "44px",
+      "$description": "Minimum touch control size",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "터치 조작부 최소 크기"
+            }
+          }
+        }
+      }
+    },
+    "icon-sm": {
+      "$type": "dimension",
+      "$value": "12px",
+      "$description": "Icon canvas sm",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "아이콘 크기 sm"
+            }
+          }
+        }
+      }
+    },
+    "icon-md": {
+      "$type": "dimension",
+      "$value": "16px",
+      "$description": "Icon canvas md",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "아이콘 크기 md"
+            }
+          }
+        }
+      }
+    },
+    "icon-lg": {
+      "$type": "dimension",
+      "$value": "20px",
+      "$description": "Icon canvas lg",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "아이콘 크기 lg"
+            }
+          }
+        }
+      }
     }
   },
   "radius": {
@@ -1535,6 +1591,111 @@
           "lineHeight": "1.2"
         }
       }
+    },
+    "page-title": {
+      "$type": "dimension",
+      "$value": "{text.heading-md}",
+      "$description": "Page title",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.35",
+          "i18n": {
+            "ko": {
+              "description": "페이지 제목"
+            }
+          }
+        }
+      }
+    },
+    "section-title": {
+      "$type": "dimension",
+      "$value": "{text.heading-sm}",
+      "$description": "Section and panel title",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.4",
+          "i18n": {
+            "ko": {
+              "description": "구획과 패널 제목"
+            }
+          }
+        }
+      }
+    },
+    "field-label": {
+      "$type": "dimension",
+      "$value": "{text.body-sm}",
+      "$description": "Field label",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.5",
+          "i18n": {
+            "ko": {
+              "description": "입력 레이블"
+            }
+          }
+        }
+      }
+    },
+    "caption": {
+      "$type": "dimension",
+      "$value": "{text.label-sm}",
+      "$description": "Hint or short explanation",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.5",
+          "i18n": {
+            "ko": {
+              "description": "힌트와 보조 설명"
+            }
+          }
+        }
+      }
+    },
+    "numeric": {
+      "$type": "dimension",
+      "$value": "{text.heading-md}",
+      "$description": "Key metric",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.35",
+          "i18n": {
+            "ko": {
+              "description": "주요 지표"
+            }
+          }
+        }
+      }
+    },
+    "table-header": {
+      "$type": "dimension",
+      "$value": "{text.body-sm}",
+      "$description": "Table column heading",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.5",
+          "i18n": {
+            "ko": {
+              "description": "표 열 제목"
+            }
+          }
+        }
+      }
+    },
+    "entry": {
+      "$type": "dimension",
+      "$value": "{text.body-md}",
+      "$description": "Touch text entry",
+      "$extensions": {
+        "pottery": {
+          "lineHeight": "1.5",
+          "i18n": {
+            "ko": {
+              "description": "터치 입력 글자"
+            }
+          }
+        }
+      }
     }
   },
   "font": {
@@ -1593,6 +1754,76 @@
           "i18n": {
             "ko": {
               "description": "다이얼로그"
+            }
+          }
+        }
+      }
+    },
+    "menu": {
+      "$type": "shadow",
+      "$value": "{shadow.md}",
+      "$description": "Anchored menus and floating panels",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "메뉴와 떠 있는 패널"
+            }
+          }
+        }
+      }
+    },
+    "modal": {
+      "$type": "shadow",
+      "$value": "{shadow.lg}",
+      "$description": "Dialogs, drawers and sheets",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "대화상자, 서랍과 시트"
+            }
+          }
+        }
+      }
+    },
+    "drag": {
+      "$type": "shadow",
+      "$value": "{shadow.md}",
+      "$description": "A card during a drag",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "드래그 중인 카드"
+            }
+          }
+        }
+      }
+    },
+    "hint": {
+      "$type": "shadow",
+      "$value": "{shadow.sm}",
+      "$description": "Short tooltip",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "짧은 툴팁"
+            }
+          }
+        }
+      }
+    },
+    "notice": {
+      "$type": "shadow",
+      "$value": "{shadow.lg}",
+      "$description": "Transient notification",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "일시적인 알림"
             }
           }
         }
@@ -2648,6 +2879,50 @@
           "i18n": {
             "ko": {
               "description": "페이지 좌우 여백 (1024px 미만)"
+            }
+          }
+        }
+      }
+    }
+  },
+  "layer": {
+    "menu": {
+      "$type": "number",
+      "$value": "10",
+      "$description": "Anchored popup order",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "팝업 순서"
+            }
+          }
+        }
+      }
+    },
+    "hint": {
+      "$type": "number",
+      "$value": "20",
+      "$description": "Tooltip order",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "툴팁 순서"
+            }
+          }
+        }
+      }
+    },
+    "notice": {
+      "$type": "number",
+      "$value": "50",
+      "$description": "Notification order",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "알림 순서"
             }
           }
         }

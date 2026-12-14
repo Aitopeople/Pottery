@@ -32,7 +32,7 @@ None. `side` (`top` by default, or `bottom`, `left`, `right`) sets placement, an
 
 ## Spacing
 
-- `spacing.xs` padding at the sides and `spacing.2xs` at the top and bottom, `radius.sm` corners, `shadow.sm`, `text.label-sm`, 6px from the trigger.
+- `spacing.xs` padding at the sides and `spacing.2xs` at the top and bottom, `radius.sm` corners, `shadow.hint`, `text.label-sm`, 6px from the trigger.
 - Colors are inverted: `color.surface.inverse` with `color.fg.inverse`.
 
 ```pottery-rules

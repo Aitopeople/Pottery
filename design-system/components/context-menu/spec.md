@@ -33,7 +33,7 @@ A menu of actions that opens on right-click or long press.
 
 ## Spacing
 
-- ContextMenuContent is at least 10rem wide, with `spacing.2xs` above and below the items, `radius.md` corners, a `color.line.default` border and `shadow.md`.
+- ContextMenuContent is at least 10rem wide, with `spacing.2xs` above and below the items, `radius.md` corners, a `color.line.default` border and `shadow.menu`.
 - ContextMenuItem has `spacing.sm` side padding, `spacing.xs` top and bottom, and `spacing.xs` between an icon and the label.
 - ContextMenuSeparator is a 1px `color.line.default` line with `spacing.2xs` around it.
 

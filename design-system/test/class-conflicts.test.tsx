@@ -1,3 +1,4 @@
+import definitions from "../tokens/definitions.json";
 import { describe, expect, it } from "vitest";
 import { renderStory, storyModules, storyNames } from "./stories.tsx";
 
@@ -8,7 +9,7 @@ import { renderStory, storyModules, storyNames } from "./stories.tsx";
  * any element that carries such a pair. Refinements that are not conflicts (`p-md` with `px-sm`) pass.
  */
 
-const TEXT_SIZES = new Set(["label-sm", "body-sm", "body-md", "body-lg", "heading-sm", "heading-md", "heading-lg", "display-md"]);
+const TEXT_SIZES = new Set(Object.keys(definitions.text));
 const TEXT_ALIGN = new Set(["left", "center", "right", "start", "end", "justify"]);
 const FONT_WEIGHTS = new Set(["thin", "extralight", "light", "normal", "medium", "semibold", "bold", "extrabold", "black"]);
 const DISPLAY = new Set(["block", "inline-block", "inline", "flex", "inline-flex", "grid", "inline-grid", "contents", "hidden", "table"]);
@@ -66,6 +67,8 @@ describe("class conflicts", () => {
   it("spots same-property pairs and lets refinements through", () => {
     expect(conflicts("text-fg text-fg-subtle")).toEqual(["text-fg ↔ text-fg-subtle"]);
     expect(conflicts("text-body-sm text-fg")).toEqual([]);
+    expect(conflicts("text-numeric text-fg")).toEqual([]);
+    expect(conflicts("text-numeric text-page-title")).toHaveLength(1);
     expect(conflicts("p-md px-sm")).toEqual([]);
     expect(conflicts("w-[18rem] p-md w-auto")).toEqual(["w-[18rem] ↔ w-auto"]);
     expect(conflicts("bg-primary data-selected:bg-primary-subtle")).toEqual([]);

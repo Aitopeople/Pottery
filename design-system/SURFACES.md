@@ -1,5 +1,7 @@
 # Surfaces and boundaries
 
+Use [Elevation, typography and interaction](FOUNDATIONS.md) to check visual depth and portal order separately. Compare press, busy and returning focus with matched data. Include 360px touch with double text size.
+
 Identify what the reader scans or moves as a unit. Start with one cue per boundary. After removing an edge, check that headings, reading order, targets and current state remain clear.
 
 ## Choosing a surface

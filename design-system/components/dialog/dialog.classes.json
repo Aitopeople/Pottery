@@ -1,7 +1,7 @@
 {
   "backdrop": "fixed inset-0 bg-overlay transition-opacity duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal",
   "viewport": "fixed inset-0 [container:pottery-dialog/size] flex items-center justify-center p-md",
-  "popup": "flex max-h-full w-full max-w-[32rem] data-[size=sm]:max-w-[24rem] data-[size=lg]:max-w-[44rem] flex-col wrap-anywhere rounded-(--dialog-radius) bg-surface-floating text-fg shadow-lg outline-hidden transition-[opacity,scale] duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal ring-1 ring-line",
+  "popup": "flex max-h-full w-full max-w-[32rem] data-[size=sm]:max-w-[24rem] data-[size=lg]:max-w-[44rem] flex-col wrap-anywhere rounded-(--dialog-radius) bg-surface-floating text-fg shadow-modal outline-hidden transition-[opacity,scale] duration-slow ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-normal ring-1 ring-line",
   "scroll": "min-h-0 -m-2xs p-2xs overflow-y-auto overscroll-contain",
   "title": "[@container_pottery-dialog_(min-height:28rem)]:sticky -top-2xs z-1 -mx-2xs -mt-2xs bg-surface-floating px-2xs pt-2xs pb-xs text-heading-sm font-semibold",
   "description": "text-body-sm text-fg-subtle",

@@ -40,7 +40,7 @@
 
 - 트리거의 최소 너비는 10rem과 사용 가능한 너비 중 작은 값이다. 너비가 부족하면 선택한 값이나 자리표시자는 줄을 바꿔 끝까지 보여준다.
 - 트리거: 최소 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 값과 화살표 사이 `spacing.sm`, 모서리 `component.select.radius`.
-- 팝업: 상하 패딩 `spacing.2xs`, `radius.md`, `shadow.md`, 트리거에서 4px 떨어진다.
+- 팝업: 상하 패딩 `spacing.2xs`, `radius.md`, `shadow.menu`, 트리거에서 4px 떨어진다.
 - 선택지: 상하 패딩 `spacing.xs`, 좌우 패딩 `spacing.sm`, 체크와 레이블 사이 `spacing.xs`.
 
 ```pottery-rules

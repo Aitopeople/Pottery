@@ -53,7 +53,7 @@ import {
 import { compactDiff, lineDiff } from "./diff.js";
 import { ChangeHistory, type ChangeDetail } from "./history.js";
 import { isUnder, pathKey, samePath, workingChanges, workingContents } from "./working.js";
-import { listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
+import { dashboardPreviews, listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
 import { t } from "./messages.js";
 import { allowedHosts, checkRequest, createSessionToken } from "./security.js";
 
@@ -397,7 +397,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       seeds: source.seeds,
       overrides: source.overrides,
       overridesHash: tokenHash(),
-      stories: [...listStories(config.root), ...listPages(config)],
+      stories: dashboardPreviews(config, lock),
       // In the request's language; the dashboard shows it until the config loads again.
       configError: configProblem ? (configProblem.kind === "load" ? t().configReloadFailed(configProblem.file, configProblem.message) : t().previewRestartFailed(configProblem.message)) : undefined,
       components: lock ? componentStatus(config.root, lock).map((c) => ({ name: c.name, version: c.entry.version, maturity: c.entry.maturity, implementation: c.entry.implementation, modified: c.modified, missing: c.missing })) : [],

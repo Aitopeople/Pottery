@@ -33,7 +33,7 @@ A menu of actions that opens when the trigger is pressed.
 
 ## Spacing
 
-- DropdownMenuContent is at least 10rem wide, 4px below the trigger, with `spacing.2xs` above and below the items, `component.dropdown-menu-content.radius` corners (`radius.md`), a `color.line.default` border and `shadow.md`.
+- DropdownMenuContent is at least 10rem wide, 4px below the trigger, with `spacing.2xs` above and below the items, `component.dropdown-menu-content.radius` corners (`radius.md`), a `color.line.default` border and `shadow.menu`.
 - DropdownMenuItem has `component.dropdown-menu-item.padding-x` side padding (`spacing.sm`, `spacing.xs` at compact density), `spacing.xs` top and bottom, and `spacing.xs` between an icon and the label.
 - DropdownMenuSeparator is a 1px `color.line.default` line with `spacing.2xs` around it.
 

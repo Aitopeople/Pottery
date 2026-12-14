@@ -33,7 +33,7 @@ None.
 
 ## Spacing
 
-- HoverCardContent is up to 18rem wide and scrolls within the available space, with `spacing.md` padding, `radius.md` corners, a `color.line.default` border and `shadow.md`, 6px from the link (`sideOffset`).
+- HoverCardContent is up to 18rem wide and scrolls within the available space, with `spacing.md` padding, `radius.md` corners, a `color.line.default` border and `shadow.menu`, 6px from the link (`sideOffset`).
 - Space the content inside yourself; the stories put `spacing.2xs` between the name and the details.
 
 ```pottery-rules

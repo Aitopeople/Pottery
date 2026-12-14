@@ -35,7 +35,7 @@ None.
 
 - Menubar has `spacing.3xs` padding and `spacing.3xs` between triggers, `radius.md` corners and a `color.line.default` border on `color.surface.default`.
 - MenubarTrigger has `spacing.sm` side padding, `spacing.2xs` top and bottom, and `radius.sm` corners.
-- MenubarContent opens 4px below its trigger, aligned to its start: at least 10rem wide, `spacing.2xs` above and below the items, `radius.md`, `color.line.default` border, `shadow.md`.
+- MenubarContent opens 4px below its trigger, aligned to its start: at least 10rem wide, `spacing.2xs` above and below the items, `radius.md`, `color.line.default` border, `shadow.menu`.
 - MenubarItem has `spacing.sm` side padding, `spacing.xs` top and bottom, and `spacing.xs` between an icon and the label.
 - MenubarSeparator is a 1px `color.line.default` line with `spacing.2xs` around it.
 

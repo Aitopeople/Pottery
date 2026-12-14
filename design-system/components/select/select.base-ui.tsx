@@ -38,7 +38,7 @@ export function Select({ options, placeholder = "Select", className, onValueChan
       <BaseSelect.Trigger data-slot="select" data-size={props.size ?? "md"} aria-label={props["aria-label"]} autoFocus={props.autoFocus} className={cn("cn-trigger", className)}>
         <BaseSelect.Value className="cn-value" placeholder={placeholder} />
         <BaseSelect.Icon className="cn-icon">
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+          <svg className="size-icon-md shrink-0" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="m5 6.5 3-3 3 3M5 9.5l3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </BaseSelect.Icon>
@@ -50,7 +50,7 @@ export function Select({ options, placeholder = "Select", className, onValueChan
               {options.map((option) => (
                 <BaseSelect.Item key={option.value} value={option.value} disabled={option.disabled} className="cn-item">
                   <BaseSelect.ItemIndicator className="cn-item-indicator">
-                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+                    <svg className="size-icon-sm shrink-0" viewBox="0 0 12 12" aria-hidden>
                       <path d="M2.5 6.25 5 8.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
                     </svg>
                   </BaseSelect.ItemIndicator>

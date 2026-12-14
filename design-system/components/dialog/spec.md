@@ -36,7 +36,7 @@ DialogContent accepts `size` (sm, md or lg) with maximum widths of 24, 32 and 44
 ## Spacing
 
 - The content scrolls inside the popup padding. Narrow screens use `spacing.sm` padding to leave more room for the body. Its title and actions stay in view as the body scrolls. When the available height is below 28rem at the current text size, the title and actions scroll with the content. Keyboard focus stays visible between any sticky bars. The actions wrap in their document order as space runs out.
-- DialogContent has `spacing.lg` padding, `radius.lg` corners and `shadow.lg`, and is at most 32rem wide. `spacing.md` keeps it off the screen edges.
+- DialogContent has `spacing.lg` padding, `radius.lg` corners and `shadow.modal`, and is at most 32rem wide. `spacing.md` keeps it off the screen edges.
 - DialogTitle includes `spacing.xs` of bottom padding to keep scrolled content clear of the text.
 - DialogFooter separates the buttons from the body with `spacing.md` of margin and `spacing.xs` of padding. It aligns buttons right, `spacing.sm` apart.
 - The backdrop is `color.overlay`.

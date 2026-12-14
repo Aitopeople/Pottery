@@ -50,7 +50,21 @@ export const Moving = first && destination ? {
   flow: move,
 } : {};
 export const MoveFailed = first && destination ? { render: () => <MoveExample />, flow: move } : {};
-export const MoveRetried = first && destination ? { ...MoveFailed, flow: () => [...move(), retry()] } : {};
+export const MoveRetried = first && destination ? {
+  ...MoveFailed,
+  flow: () => [...move(), retry()],
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: moveLabel(first.id) };
+    return [
+      { press: "Tab" }, { press: "Tab" }, { expectFocus: { role: "searchbox", name: searchLabel() } },
+      { press: "Tab" }, { expectFocus: { role: "button", name: selectedLabel() } },
+      { press: "Tab" }, { expectFocus: { role: "checkbox", name: selectLabel(first.id) } },
+      { press: "Tab" }, { expectFocus: trigger },
+      { press: "Shift+ArrowRight" }, { waitFor: retry().click }, { expectFocus: trigger },
+      { press: "Tab" }, { expectFocus: retry().click }, { press: "Enter" }, { expectFocus: trigger },
+    ];
+  },
+} : {};
 export const ReadOnly = first ? {
   args: { content: { ...content, tasks: [{ ...first, readOnly: true }, ...rest] } },
 } : {};

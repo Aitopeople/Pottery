@@ -54,7 +54,8 @@
       "text.body-sm",
       "text.label-sm",
       "spacing.3xs",
-      "spacing.xs"
+      "spacing.xs",
+      "spacing.touch"
     ],
     "client": true
   }

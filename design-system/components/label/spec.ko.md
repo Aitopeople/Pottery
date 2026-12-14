@@ -11,7 +11,7 @@
 
 ## 변형
 
-없음. `text.body-sm`, 중간 굵기, `color.fg.default` 모양 하나다.
+없음. `text.field-label`, 중간 굵기, `color.fg.default` 모양 하나다.
 
 ## 상태
 

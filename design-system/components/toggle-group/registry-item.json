@@ -53,7 +53,8 @@
       "text.body-sm",
       "transition-duration.instant",
       "ease.out",
-      "motion.scale-press"
+      "motion.scale-press",
+      "spacing.touch"
     ],
     "client": true
   }

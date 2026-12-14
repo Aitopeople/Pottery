@@ -17,10 +17,10 @@ describe("surface boundaries", () => {
   });
 
   it.each([
-    ["flat", [], ["border", "bg-surface-subtle", "shadow-sm", "shadow-md", "p-lg"]],
-    ["filled", ["bg-surface-subtle"], ["border", "shadow-sm", "shadow-md"]],
-    ["outlined", ["border-line"], ["shadow-sm", "shadow-md"]],
-    ["elevated", ["bg-surface-floating", "shadow-md"], ["border-line", "shadow-sm"]],
+    ["flat", [], ["border", "bg-surface-subtle", "shadow-sm", "shadow-md", "shadow-drag", "p-lg"]],
+    ["filled", ["bg-surface-subtle"], ["border", "shadow-sm", "shadow-md", "shadow-drag"]],
+    ["outlined", ["border-line"], ["shadow-sm", "shadow-md", "shadow-drag"]],
+    ["elevated", ["bg-surface-floating", "shadow-drag"], ["border-line", "shadow-sm"]],
   ] as const)("uses only the intended cues for %s cards", (variant, required, excluded) => {
     render(<Card variant={variant} className="grow">Report</Card>);
     const card = screen.getByText("Report");

@@ -1,5 +1,7 @@
-import { useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { ko } from "react-day-picker/locale";
+import { Button } from "@/components/ui/button";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Input } from "@/components/ui/input";
 import { MultiValueInput, SearchField, SearchPanel } from "@/components/ui/search-panel";
@@ -20,6 +22,9 @@ export function fromDay(text: string | undefined): Date | undefined {
 }
 
 export interface QueueSearchProps {
+  /** The conditions behind the current results, independent of the draft. */
+  applied?: QueueFilters;
+  defaultExpanded?: boolean;
   /** The conditions as they are being edited; they apply on Search. */
   value: QueueFilters;
   onChange: (value: QueueFilters) => void;
@@ -74,38 +79,88 @@ const rangeLabels = sample({
  * numbers they paste from a spreadsheet or a message, and a keyword. Conditions apply on Search, not on every
  * keystroke, because a queue's searches are deliberate and each one is a request to the server.
  */
-export function QueueSearch({ value, onChange, onSearch, onReset, text, bases, maxIds = 100 }: QueueSearchProps) {
+export function QueueSearch({ value, applied, defaultExpanded, onChange, onSearch, onReset, text, bases, maxIds = 100 }: QueueSearchProps) {
   const keywordId = useId();
+  const moreId = useId();
+  const more = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const unit = useRef<HTMLSpanElement>(null);
   const idsRef = useRef<HTMLTextAreaElement>(null);
+  const [override, setOverride] = useState(defaultExpanded);
+  const [wide, setWide] = useState(true);
+  const expanded = override ?? wide;
+  const Chevron = expanded ? ChevronUp : ChevronDown;
+  const focusIds = useRef(false);
+  useLayoutEffect(() => {
+    if (override !== undefined || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const width = bar.current!.getBoundingClientRect().width;
+      if (!width) return;
+      const narrow = width < 40 * unit.current!.getBoundingClientRect().width;
+      // Do not collapse a field while the user is typing or choosing a date.
+      if (narrow && (more.current?.contains(document.activeElement) || more.current?.querySelector('[aria-expanded="true"]'))) setOverride(true);
+      setWide(!narrow);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar.current!);
+    observer.observe(unit.current!);
+    measure();
+    return () => observer.disconnect();
+  }, [override]);
+  useLayoutEffect(() => {
+    if (expanded && focusIds.current) {
+      idsRef.current?.focus();
+      focusIds.current = false;
+    }
+  }, [expanded]);
   const search = () => {
     if (value.ids.length > maxIds) {
-      idsRef.current?.focus();
+      if (expanded) idsRef.current?.focus();
+      else {
+        focusIds.current = true;
+        setOverride(true);
+      }
       return;
     }
     onSearch();
   };
   const from = fromDay(value.from);
   const to = fromDay(value.to);
+  const count = applied ? [applied.q.trim(), applied.ids.length, applied.from || applied.to].filter(Boolean).length : 0;
+  const changed = applied && (value.q !== applied.q || value.from !== applied.from || value.to !== applied.to ||
+    value.basis !== applied.basis || JSON.stringify(value.ids) !== JSON.stringify(applied.ids));
   return (
-    <SearchPanel variant="filled" collapsible columns={2} onSearch={search} onReset={onReset} labels={panelLabels}>
-      <SearchField label={text.period} wide>
-        <DateRangePicker
-          aria-label={text.period}
-          className="w-full max-w-(--container-sm)"
-          value={from && to ? { from, to } : null}
-          onChange={(range) => onChange({ ...value, from: range ? toDay(range.from) : "", to: range ? toDay(range.to) : "" })}
-          presets="default"
-          basis={bases.length > 1 ? { options: bases, value: value.basis, onChange: (basis) => onChange({ ...value, basis }) } : undefined}
-          locale={sample({ en: undefined, ko })}
-          labels={rangeLabels}
-        />
-      </SearchField>
-      <SearchField label={text.ids.label}>
-        <MultiValueInput ref={idsRef} value={value.ids} onChange={(ids) => onChange({ ...value, ids })} placeholder={text.ids.placeholder} max={maxIds} labels={valueLabels} />
-      </SearchField>
-      <SearchField label={text.keyword.label} htmlFor={keywordId}>
+    <SearchPanel variant="filled" columns={2} onSearch={search} onReset={onReset} labels={panelLabels}>
+      <SearchField label={text.keyword.label} htmlFor={keywordId} wide>
         <Input id={keywordId} type="search" className="w-full" placeholder={text.keyword.placeholder} value={value.q} onChange={(e) => onChange({ ...value, q: e.target.value })} />
       </SearchField>
+      <div ref={bar} className="relative col-span-full flex flex-wrap items-center gap-xs px-md py-xs wrap-anywhere">
+        <span ref={unit} aria-hidden className="invisible absolute size-[1rem]" />
+        <Button type="button" size="sm" variant="secondary" aria-expanded={expanded} aria-controls={moreId} onClick={() => setOverride(!expanded)}>
+          {sample({ en: "Date and IDs", ko: "기간·번호" })}<Chevron aria-hidden />
+        </Button>
+        {applied && <span role="status" className="text-fg-subtle">
+          {sample({ en: `${count} ${count === 1 ? "filter" : "filters"} applied`, ko: `조건 ${count}개 적용` })}
+          {changed && sample({ en: " · Unapplied changes", ko: " · 변경 사항 미적용" })}
+        </span>}
+      </div>
+      <div ref={more} id={moreId} hidden={!expanded} className={expanded ? "contents" : undefined}>
+        <SearchField label={text.period}>
+          <DateRangePicker
+            aria-label={text.period}
+            className="w-full max-w-(--container-sm)"
+            value={from && to ? { from, to } : null}
+            onChange={(range) => onChange({ ...value, from: range ? toDay(range.from) : "", to: range ? toDay(range.to) : "" })}
+            presets="default"
+            basis={bases.length > 1 ? { options: bases, value: value.basis, onChange: (basis) => onChange({ ...value, basis }) } : undefined}
+            locale={sample({ en: undefined, ko })}
+            labels={rangeLabels}
+          />
+        </SearchField>
+        <SearchField label={text.ids.label}>
+          <MultiValueInput ref={idsRef} value={value.ids} onChange={(ids) => onChange({ ...value, ids })} placeholder={text.ids.placeholder} max={maxIds} labels={valueLabels} />
+        </SearchField>
+      </div>
     </SearchPanel>
   );
 }

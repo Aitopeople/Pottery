@@ -32,7 +32,7 @@
 
 ## 간격
 
-- 좌우 패딩 `spacing.xs`, 위아래 `spacing.2xs`, 모서리 `radius.sm`, 그림자 `shadow.sm`, 글자 `text.label-sm`이고, 트리거에서 6px 떨어진다.
+- 좌우 패딩 `spacing.xs`, 위아래 `spacing.2xs`, 모서리 `radius.sm`, 그림자 `shadow.hint`, 글자 `text.label-sm`이고, 트리거에서 6px 떨어진다.
 - 색은 반전된다. `color.surface.inverse` 배경에 `color.fg.inverse` 글자.
 
 ```pottery-rules

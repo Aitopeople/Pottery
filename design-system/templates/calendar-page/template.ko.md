@@ -59,8 +59,8 @@
 | 읽기 전용 일정표 | `ReadOnly` |
 | 예약 수정 | `EditBooking` |
 | 마감 수정 | `EditDeadline` |
-| 새 일정 | `NewEvent` |
-| 예약 충돌 | `Conflict` |
+| 새 일정 추가, 키보드로 마감 선택 후 제목으로 초점 이동 | `NewEvent` |
+| 예약 충돌 시 시작 시각으로 초점 이동, 키보드로 취소 후 일정 추가로 복귀 | `Conflict` |
 | 저장 중 | `Saving` |
 | 저장 실패 후 초안 유지 | `SaveFailed` |
 | 저장한 일정 선택 | `Saved` |

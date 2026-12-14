@@ -88,7 +88,7 @@ export function Stat({ label, value, format = "number", currency, previous, good
       <span data-slot="stat-label" className="text-label-sm text-fg-subtle">
         {label}
       </span>
-      <span data-slot="stat-value" className="text-heading-md font-semibold wrap-anywhere break-keep text-fg tabular-nums">
+      <span data-slot="stat-value" className="text-numeric font-semibold wrap-anywhere break-keep text-fg tabular-nums">
         {value == null ? (
           <>
             <span aria-hidden>—</span>

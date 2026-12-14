@@ -14,7 +14,7 @@ const header = "thead, [data-list-controls]";
 const controls = 'summary, button, a[href], [role="checkbox"], input:not([type="hidden"]), select, textarea, [tabindex="0"]';
 type Focus = { id?: string; control: number; portal: boolean };
 
-type ResponsiveProps<T> = RecordTableProps<T> & { primaryKeys?: string[] };
+type ResponsiveProps<T> = RecordTableProps<T> & { primaryKeys?: string[]; getRowLabel?: (row: T) => string };
 
 export function ResponsiveRecords<T>(props: ResponsiveProps<T>) {
   const host = useRef<HTMLDivElement>(null);
@@ -31,8 +31,10 @@ export function ResponsiveRecords<T>(props: ResponsiveProps<T>) {
     if (pending) {
       const group = pending.id === undefined ? root.querySelector(header)
         : root.querySelectorAll(records)[rows.findIndex(row => getRowId(row) === pending.id)];
+      const targets = group?.querySelectorAll<HTMLElement>(controls);
+      // The card's More fields disclosure has no equivalent in the table. Stay in its row.
       const target = pending.portal ? group?.querySelector<HTMLElement>('[aria-haspopup="menu"]')
-        : group?.querySelectorAll<HTMLElement>(controls)[pending.control];
+        : targets?.[pending.control] ?? targets?.[targets.length - 1];
       const focus = () => { if (document.activeElement === document.body) target?.focus(); };
       // Base UI releases the menu focus trap as the portal unmounts.
       if (pending.portal) queueMicrotask(focus);
@@ -75,19 +77,20 @@ export function ResponsiveRecords<T>(props: ResponsiveProps<T>) {
   );
 }
 
-function RecordCards<T>({ primaryKeys, columns, label, rows, getRowId, sort, onSortChange, selected = [], onSelectedChange, loading, loadingRows, loadingLabel }: ResponsiveProps<T>) {
+function RecordCards<T>({ primaryKeys, columns, label, rows, getRowId, getRowLabel, sort, onSortChange, selected = [], onSelectedChange, selectionDisabled, loading, loadingRows, loadingLabel }: ResponsiveProps<T>) {
   const labels = selectionLabels();
+  const more = sample({ en: "More fields", ko: "추가 정보" });
   const ids = rows.map(getRowId);
   const all = ids.length > 0 && ids.every(id => selected.includes(id));
   const sorts = columns.filter(col => col.sortable);
   return (
     <div className="flex flex-col gap-sm" aria-busy={loading || undefined}>
-      <div data-list-controls="" className="flex flex-wrap items-center gap-sm">
+      {(onSelectedChange || sorts.length > 0) && <div data-list-controls="" className="flex flex-wrap items-center gap-sm">
         {onSelectedChange && (
           <label className="flex items-center gap-xs text-body-sm">
-            <Checkbox aria-label={labels.selectAll} disabled={loading} checked={all}
+            <Checkbox aria-label={labels.selectAll} disabled={loading || selectionDisabled} checked={all}
               indeterminate={!all && ids.some(id => selected.includes(id))}
-              onCheckedChange={checked => onSelectedChange(checked ? ids : [])} />
+              onCheckedChange={checked => onSelectedChange(checked ? [...new Set([...selected, ...ids])] : selected.filter(id => !ids.includes(id)))} />
             {labels.selectAll}
           </label>
         )}
@@ -109,7 +112,7 @@ function RecordCards<T>({ primaryKeys, columns, label, rows, getRowId, sort, onS
             })}
           </div>
         )}
-      </div>
+      </div>}
       {loading ? (
         <>
           <span className="sr-only">{loadingLabel}</span>
@@ -123,7 +126,7 @@ function RecordCards<T>({ primaryKeys, columns, label, rows, getRowId, sort, onS
               <div key={col.key} className="flex flex-wrap items-baseline justify-between gap-x-md gap-y-3xs">
                 <dt className="flex items-center gap-xs text-fg-subtle">
                   {col === columns[0] && onSelectedChange && (
-                    <Checkbox checked={selected.includes(id)} aria-label={labels.selectRow(id)}
+                    <Checkbox disabled={selectionDisabled} checked={selected.includes(id)} aria-label={labels.selectRow(id)}
                       onCheckedChange={checked => onSelectedChange(checked ? [...selected, id] : selected.filter(s => s !== id))} />
                   )}
                   {col.header}
@@ -140,7 +143,10 @@ function RecordCards<T>({ primaryKeys, columns, label, rows, getRowId, sort, onS
                   </dl>
                   {details.length > 0 && (
                     <details className="text-body-sm wrap-anywhere">
-                      <summary className="cursor-pointer py-2xs">{sample({ en: "More fields", ko: "추가 정보" })}</summary>
+                      <summary aria-label={`${more} · ${getRowLabel?.(row) ?? id}`}
+                        className="min-h-control-md cursor-pointer py-xs pointer-coarse:min-h-touch focus-visible:outline-2 focus-visible:outline-focus">
+                        {more}
+                      </summary>
                       <dl className="flex flex-col gap-xs pt-xs">{details.map(field)}</dl>
                     </details>
                   )}

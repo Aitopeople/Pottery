@@ -1,6 +1,6 @@
 {
   "name": "@ptry/core",
-  "version": "0.5.5",
+  "version": "0.5.9",
   "description": "Pottery core: config, token generator, Drift engine, registry",
   "type": "module",
   "license": "MIT",

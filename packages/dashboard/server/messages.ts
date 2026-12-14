@@ -36,6 +36,10 @@ const en = {
   defaultExport: "Default",
   /** Text the preview iframe shows itself; sent to it as JSON, chosen by the `lang` query parameter. */
   runtime: {
+    setupHelp: "Check the preview providers and imports in ",
+    errorDetails: "Error details",
+    closeToast: "Close",
+    notifications: "Notifications",
     storyNotFound: "Story not found: ",
     pageNotFound: "Page not found: ",
     notComponent: "Not a component: ",
@@ -128,6 +132,10 @@ const ko: ServerMessages = {
   pagesSection: "화면",
   defaultExport: "기본",
   runtime: {
+    setupHelp: "다음 미리보기 설정 파일에서 Provider와 가져오기 경로를 확인하세요. ",
+    errorDetails: "오류 상세 보기",
+    closeToast: "닫기",
+    notifications: "알림",
     storyNotFound: "예제를 찾을 수 없다: ",
     pageNotFound: "페이지를 찾을 수 없다: ",
     notComponent: "컴포넌트가 아니다: ",

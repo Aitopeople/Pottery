@@ -33,7 +33,7 @@
 
 ## 간격
 
-- DrawerContent는 좌우 패딩 `spacing.lg`, 위 `spacing.sm`, 아래 `spacing.xl`, 위쪽 모서리 `radius.xl`, 그림자 `shadow.lg`, 너비는 최대 40rem이다.
+- DrawerContent는 좌우 패딩 `spacing.lg`, 위 `spacing.sm`, 아래 `spacing.xl`, 위쪽 모서리 `radius.xl`, 그림자 `shadow.modal`, 너비는 최대 40rem이다.
 - 손잡이는 `color.line.strong` 색의 `radius.max` 알약 모양이고, 제목 위 `spacing.md`에 있다.
 - DrawerDescription은 제목 아래 `spacing.xs`에 둔다.
 - 배경은 `color.overlay`.

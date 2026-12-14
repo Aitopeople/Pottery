@@ -86,6 +86,10 @@
 
 `pottery maturity --format json`은 이들을 `immersive` 아래에 보여 주고, 기준마다 요구되는 `level`을 적는다. `summary.immersive`가 이들을 세고, `summary.blocking`에 포함된다.
 
+## 0.5.9 개발본 · 2026-12-14
+
+등록 항목 103개 중 기계 검사 대상은 100개다. beta 86개는 디자인 검토 대기다. stable 1개는 utils다. 실험 단계 16개를 포함해 기존 등급을 유지한다. 아래는 당시의 집계다.
+
 ## 기본 세트 현황 (2026-12-08)
 
 컴포넌트 87개: beta 86개, stable 1개(`utils`). UI 컴포넌트는 모두 experimental → beta의 기계 기준을 통과하고(`pottery maturity`), 디자인 리뷰가 기록된 컴포넌트는 아직 없다:

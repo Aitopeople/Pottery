@@ -34,7 +34,9 @@ function valid(token: ResolvedToken, raw: string) {
     case "shadow": return shadow(v);
     case "color": return hex.test(v) || rgb.test(v);
     case "duration": return /^\d*\.?\d+m?s$/.test(v) && parseFloat(v) <= (v.endsWith("ms") ? 5000 : 5);
-    case "number": return /^\d*\.?\d+$/.test(v) && Number.isFinite(+v) && (!token.name.includes("opacity") || +v <= 1);
+    case "number":
+      if (token.namespace === "layer") return /^\d+$/.test(v) && Number.isSafeInteger(+v);
+      return /^\d*\.?\d+$/.test(v) && Number.isFinite(+v) && (!token.name.includes("opacity") || +v <= 1);
     case "cubicBezier": {
       const points = /^cubic-bezier\(([^)]+)\)$/i.exec(v)?.[1].split(",").map(x => x.trim());
       return points?.length === 4 && points.every((x, i) => /^-?\d*\.?\d+$/.test(x) && Number.isFinite(+x) && (i % 2 || (+x >= 0 && +x <= 1)));

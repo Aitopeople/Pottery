@@ -40,7 +40,7 @@ Picks one value from a list that opens in a popup.
 
 - The trigger has a minimum width of 10rem or the available width, whichever is smaller. The selected value or placeholder wraps to show all its text when space is tight.
 - Trigger: minimum height `spacing.control-md`, horizontal padding `spacing.sm`, `spacing.sm` between the value and the chevron, radius `component.select.radius`.
-- Popup: `spacing.2xs` vertical padding, `radius.md`, `shadow.md`, 4px from the trigger.
+- Popup: `spacing.2xs` vertical padding, `radius.md`, `shadow.menu`, 4px from the trigger.
 - Option: `spacing.xs` vertical and `spacing.sm` horizontal padding, `spacing.xs` between the check and the label.
 
 ```pottery-rules

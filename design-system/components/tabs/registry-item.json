@@ -57,7 +57,8 @@
       "transition-duration.normal",
       "ease.in-out",
       "color.primary.subtle",
-      "color.primary.fg"
+      "color.primary.fg",
+      "spacing.touch"
     ],
     "client": true
   }

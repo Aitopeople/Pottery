@@ -137,6 +137,22 @@ describe("density", () => {
   });
 });
 
+describe("interaction and typography roles", () => {
+  it("inherits project primitives, with explicit roles taking precedence in compact mode", () => {
+    const source = readTokenSource(templateDir);
+    source.seeds.density = "compact";
+    const css = renderTokensCss(generateTokens({
+      ...source,
+      overrides: { ...source.overrides, "shadow.md": "0 2px 8px #0004", "shadow.drag": "none", "text.body-md": "18px" },
+    }));
+    expect(css).toContain("--shadow-menu: 0 2px 8px #0004;");
+    expect(css).toContain("--shadow-drag: none;");
+    expect(css).toContain("--text-entry: 1.125rem;");
+    expect(css).toContain("--spacing-touch: 2.75rem;");
+    expect(css).toContain("--layer-menu: 10;");
+  });
+});
+
 describe("reduced motion", () => {
   const set = generateTokens(readTokenSource(templateDir));
 

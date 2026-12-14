@@ -45,7 +45,9 @@
       "text.label-sm",
       "transition-duration.fast",
       "transition-duration.instant",
-      "ease.out"
+      "ease.out",
+      "shadow.hint",
+      "layer.hint"
     ],
     "client": true
   }

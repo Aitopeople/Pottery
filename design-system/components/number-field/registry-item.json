@@ -51,7 +51,10 @@
       "radius.md",
       "text.body-sm",
       "color.danger.fg",
-      "color.fg.disabled"
+      "color.fg.disabled",
+      "spacing.touch",
+      "text.entry",
+      "spacing.icon-sm"
     ],
     "client": true
   }

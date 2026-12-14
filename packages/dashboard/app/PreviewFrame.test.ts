@@ -220,6 +220,46 @@ describe("PreviewFrame light and dark comparison", () => {
     expect(view.posted.at(-1)).toEqual({ type: "pottery:mode", colorScheme: "dark" });
   });
 
+  it("compares saved and draft themes in one scheme, keeping props, focus and the primary frame", () => {
+    localStorage.setItem("pottery.preview.scheme", "dark");
+    const args = { size: "lg" };
+    const css = ":root{--gap:12px}";
+    const view = mount({ args, css, compareThemes: true });
+    const toggle = container.querySelector<HTMLButtonElement>(".theme-compare")!;
+    toggle.focus();
+    act(() => toggle.click());
+    const draft = container.querySelectorAll("iframe")[1];
+    const messages: unknown[] = [];
+    vi.spyOn(draft.contentWindow!, "postMessage").mockImplementation((msg: unknown) => void messages.push(msg));
+    signal(draft);
+    expect(view.frame.title).toContain("Saved theme");
+    expect(draft.title).toContain("Draft theme");
+    expect(view.posted.at(-1)).toEqual({ type: "pottery:css", css: "" });
+    expect(messages).toContainEqual({ type: "pottery:css", css });
+    expect(messages).toContainEqual({ type: "pottery:args", args });
+    expect(messages).toContainEqual({ type: "pottery:mode", colorScheme: "dark" });
+    expect(container.querySelector('[aria-label="Show original values"]')).toBeNull();
+    click("Switch to light mode");
+    for (const sent of [view.posted, messages]) expect(sent.at(-1)).toEqual({ type: "pottery:mode", colorScheme: undefined });
+    view.setProps({ css: "updated", args, compareThemes: true });
+    expect(messages.at(-1)).toEqual({ type: "pottery:css", css: "updated" });
+    expect(view.posted).not.toContainEqual({ type: "pottery:css", css: "updated" });
+    act(() => toggle.click());
+    expect(document.activeElement).toBe(toggle);
+    expect(container.querySelector("iframe")).toBe(view.frame);
+    expect(view.posted.at(-1)).toEqual({ type: "pottery:css", css: "updated" });
+    expect(view.posted.filter(m => m.type === "pottery:args")).toHaveLength(1);
+    act(() => toggle.click());
+    click(compare);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(container.querySelectorAll("iframe")).toHaveLength(2);
+    expect(view.frame.title).toContain("Light");
+    act(() => toggle.click());
+    view.setProps({ compareThemes: true, args });
+    expect(container.querySelectorAll("iframe")).toHaveLength(1);
+    expect(container.querySelector(".theme-compare")).toBeNull();
+  });
+
   it("detects a lost story after a dark pane reload and retries that pane only", () => {
     vi.useFakeTimers();
     const view = mount();

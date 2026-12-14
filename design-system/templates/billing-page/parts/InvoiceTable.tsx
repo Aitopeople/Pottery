@@ -2,11 +2,11 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
 import { Empty } from "@/components/ui/empty";
 import { Pagination } from "@/components/ui/pagination";
 import { formatDate, formatRange } from "@/lib/format";
 import { sample } from "@/lib/sample";
+import { ResponsiveRecords } from "../../list-page/parts/ResponsiveRecords";
 import type { Invoice, InvoiceStatus } from "./types";
 import { downloadLabel, invoiceStatusLabels, money, sectionTitles } from "./words";
 
@@ -52,10 +52,13 @@ export function InvoiceTable({ invoices, currency, status = "ready", error, empt
         <Empty headingLevel={3} title={empty.title} description={empty.description} action={empty.action} />
       ) : (
         <>
-          <DataTable
-            aria-label={title}
-            labels={{ loading: sample({ en: "Loading invoices", ko: "청구서를 불러오고 있어요" }) }}
+          <ResponsiveRecords
+            label={title}
+            primaryKeys={["number", "amount", "status", "download"]}
+            loadingLabel={sample({ en: "Loading invoices", ko: "청구서를 불러오고 있어요" })}
+            onSortChange={() => {}}
             getRowId={(i) => i.id}
+            getRowLabel={(i) => i.number}
             rows={status === "loading" ? [] : rows}
             sort={null}
             loading={status === "loading"}

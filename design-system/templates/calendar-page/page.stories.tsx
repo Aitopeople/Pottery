@@ -49,8 +49,33 @@ export const Overnight = { args: { content: { ...fixture, initialDate: "2026-12-
 export const ReadOnly = { args: { ...args, readOnly: true } };
 export const EditBooking = { tags: ["reflow"], args, flow: editing };
 export const EditDeadline = { args, flow: () => [click(deadline.title), edit] };
-export const NewEvent = { args, flow: () => [add] };
-export const Conflict = { tags: ["reflow"], args, flow: () => [add, update, save] };
+export const NewEvent = {
+  args, flow: () => [add],
+  keyboardFlow: () => {
+    const title = { role: "textbox", name: update.fill.label };
+    const due = { role: "button", name: sample({ en: "Deadline", ko: "마감" }) };
+    return [
+      { press: "Tab" }, { expectFocus: add.click }, { press: "Enter" }, { expectFocus: title },
+      { press: "Shift+Tab" }, { expectFocus: due }, { press: "Enter" },
+      { press: "Tab" }, { expectFocus: title },
+    ];
+  },
+};
+export const Conflict = {
+  tags: ["reflow"], args, flow: () => [add, update, save],
+  keyboardFlow: () => {
+    const start = { role: "group", name: sample({ en: "Start time", ko: "시작 시각" }), within: true };
+    const end = { role: "group", name: sample({ en: "End time", ko: "종료 시각" }), within: true };
+    const cancel = { role: "button", name: sample({ en: "Cancel", ko: "취소" }) };
+    const tab = { press: "Tab" };
+    return [
+      tab, { expectFocus: add.click }, { press: "Enter" }, { expectFocus: { role: "textbox", name: update.fill.label } },
+      { press: "x" }, { press: "Enter" }, { expectFocus: start },
+      tab, tab, tab, tab, { expectFocus: end },
+      tab, tab, tab, { expectFocus: cancel }, { press: "Enter" }, { expectFocus: add.click },
+    ];
+  },
+};
 export const Saving = { args: { ...args, onSave: () => new Promise<void>(() => {}) }, flow: () => [...editing(), update, save] };
 export const SaveFailed = { args: { ...args, onSave: () => Promise.reject(new Error("Offline")) }, flow: () => [...editing(), update, save] };
 export const Saved = { args, flow: () => [...editing(), update, save, { waitFor: { role: "button", name: update.fill.value } }] };

@@ -32,7 +32,7 @@ None. Compose FieldLabel, FieldControl, FieldDescription and FieldError as neede
 
 - `spacing.2xs` between label, control, description and error.
 - FieldControl: height `spacing.control-md`, horizontal padding `spacing.sm`, radius `radius.md`.
-- FieldLabel uses `text.body-sm` medium; FieldDescription and FieldError use `text.label-sm`.
+- FieldLabel uses `text.body-sm` medium; FieldDescription and FieldError use `text.caption`.
 
 ```pottery-rules
 {

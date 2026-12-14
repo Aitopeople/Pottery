@@ -11,6 +11,11 @@ import type { ColumnSource, ListField } from "./types";
 /** The actions column's key. */
 export const ACTIONS = "actions";
 
+/** Always show the identifier beside its checkbox and leave the actions directly accessible. */
+export function cardKeys<T>({ fields }: ColumnSource<T>) {
+  return [...fields.filter((field, index) => !index || !field.secondaryOnCard).map(field => field.key), ACTIONS];
+}
+
 /** The field's value as plain text: what the search box looks through. */
 export function fieldText<T>(row: T, key: keyof T): string {
   const value = row[key];

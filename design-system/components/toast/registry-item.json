@@ -53,7 +53,9 @@
       "transition-duration.normal",
       "transition-duration.fast",
       "ease.out",
-      "motion.slide"
+      "motion.slide",
+      "shadow.notice",
+      "layer.notice"
     ],
     "client": true
   }

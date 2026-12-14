@@ -58,7 +58,13 @@
       "ease.out",
       "radius.sm",
       "spacing.3xs",
-      "color.surface.floating"
+      "color.surface.floating",
+      "shadow.menu",
+      "layer.menu",
+      "spacing.touch",
+      "text.entry",
+      "spacing.icon-sm",
+      "spacing.icon-md"
     ],
     "client": true
   }

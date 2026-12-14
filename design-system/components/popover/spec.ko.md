@@ -32,7 +32,7 @@
 
 ## 간격
 
-- PopoverContent는 최대 너비 18rem이며 가용 공간 안에서 스크롤한다. 패딩 `spacing.md`, 모서리 `radius.md`, 테두리 `color.line.default`, 그림자 `shadow.md`이고, 트리거에서 6px 떨어진다.
+- PopoverContent는 최대 너비 18rem이며 가용 공간 안에서 스크롤한다. 패딩 `spacing.md`, 모서리 `radius.md`, 테두리 `color.line.default`, 그림자 `shadow.menu`이고, 트리거에서 6px 떨어진다.
 - PopoverDescription은 제목 아래 `spacing.2xs`에 둔다.
 
 ```pottery-rules

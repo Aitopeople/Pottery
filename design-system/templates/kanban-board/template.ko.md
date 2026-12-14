@@ -56,6 +56,6 @@
 | 다음 단계로 이동 | `Moved` |
 | 이동 저장 중 | `Moving` |
 | 이동 실패 | `MoveFailed` |
-| 이동 재시도 성공 | `MoveRetried` |
+| 키보드로 이동 재시도 후 옮긴 작업으로 초점 복귀 | `MoveRetried` |
 | 읽기 전용 작업 | `ReadOnly` |
 | 긴 작업 제목 | `LongText` |

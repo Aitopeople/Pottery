@@ -49,3 +49,19 @@ export const IconOnly = {
 };
 export const FocusVisible = { args: { autoFocus: true } };
 export const Loading = { args: { loading: true, children: sample({ en: "Saving…", ko: "저장 중…" }) } };
+
+export const StateMatrix = {
+  tags: ["density-aware"],
+  render: () => (
+    <div className="flex flex-col gap-md">
+      {(["primary", "secondary", "ghost", "danger"] as const).map(variant => (
+        <div key={variant} className="flex flex-wrap items-center gap-sm">
+          <Button variant={variant}>{sample({ en: "Save", ko: "저장" })}</Button>
+          <Button variant={variant} loading>{sample({ en: "Saving…", ko: "저장 중…" })}</Button>
+          <Button variant={variant} disabled>{sample({ en: "Unavailable", ko: "사용 불가" })}</Button>
+        </div>
+      ))}
+      <Button variant="ghost" aria-pressed>{sample({ en: "Pinned", ko: "고정됨" })}</Button>
+    </div>
+  ),
+};

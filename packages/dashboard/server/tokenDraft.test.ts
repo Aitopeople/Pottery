@@ -14,6 +14,7 @@ it("checks the composited foreground and never approves an unknown backdrop", ()
 
 it.each([
   ["spacing.control-md", "0px"], ["spacing.control-sm", "40px"],
+  ["spacing.touch", "10px"], ["layer.menu", "1.2"],
   ["font-weight.medium", "heavy"], ["font-weight.medium", "1001"],
   ["component.checkbox.size", "0px"], ["shadow.sm", "0 1px -4px #fff"],
   ["ease.out", "cubic-bezier(2, 1, 0, 1)"], ["motion.reveal-opacity", "1.5"],
@@ -28,4 +29,9 @@ it("accepts zero padding, referenced dimensions and compact controls, and resets
   expect(draft.set.semantic.find(t => t.path === "component.button.radius")?.light).toBe("4px");
   expect(tokenDraft({ ...source, overrides: draft.overrides }, { "spacing.md": null }).overrides["spacing.md"]).toBeUndefined();
   expect(() => tokenDraft(source, {}, { space: { unit: 0 } })).toThrow();
+});
+
+it("accepts an integer popup layer and a touch control size", () => {
+  const edits = { "layer.menu": "12", "spacing.touch": "44px" };
+  expect(tokenDraft(source, edits).overrides).toMatchObject(edits);
 });

@@ -91,6 +91,8 @@ export interface PreviewFrameProps {
   showPicker?: boolean;
   /** Stylesheet with edited token values, applied on top of the built CSS. */
   css?: string;
+  /** Enabled by token editors only. A history preview may supply CSS for a past revision. */
+  compareThemes?: boolean;
   /** Edited story args. */
   args?: Record<string, unknown>;
   onStoryInfo?: (info: StoryInfo) => void;
@@ -158,6 +160,7 @@ export const PreviewFrame = memo(function PreviewFrame({
   onStoryChange,
   showPicker,
   css,
+  compareThemes = false,
   args,
   onStoryInfo,
   inspecting = false,
@@ -172,8 +175,11 @@ export const PreviewFrame = memo(function PreviewFrame({
   const t = useT().preview;
   const frame = useRef<HTMLIFrameElement>(null);
   const darkFrame = useRef<HTMLIFrameElement>(null);
-  const [compareModes, setCompareModes] = useState(false);
-  const comparing = compareModes && !inspecting && !selectedSrc;
+  const [comparison, setComparison] = useState<"modes" | "themes">();
+  const canCompare = !inspecting && !selectedSrc;
+  const modes = canCompare && comparison === "modes";
+  const themes = canCompare && comparison === "themes" && compareThemes && !!css;
+  const comparing = modes || themes;
   const [darkAttempt, setDarkAttempt] = useState(0);
   const [darkUnavailable, setDarkUnavailable] = useState(false);
   const darkAcknowledged = useRef(false);
@@ -267,7 +273,8 @@ export const PreviewFrame = memo(function PreviewFrame({
   const hasEdits = !!css;
   useEffect(() => {
     if (!hasEdits) setShowOriginal(false);
-  }, [hasEdits]);
+    if (!hasEdits || !compareThemes) setComparison(previous => previous === "themes" ? undefined : previous);
+  }, [hasEdits, compareThemes]);
 
   const handlers = useRef({ onStoryInfo, onSelect, onSelectionProps, onInspectError });
   useLayoutEffect(() => {
@@ -332,11 +339,11 @@ export const PreviewFrame = memo(function PreviewFrame({
   useLayoutEffect(() => {
     const el = wrap.current;
     if (el) setAvailable({ width: el.clientWidth, height: el.clientHeight });
-  }, [view, expanded, fullscreen, selectedSrc]);
+  }, [view, expanded, fullscreen, selectedSrc, comparing]);
 
   const settings = { story, args, css: showOriginal ? "" : css, speed, reduceMotion };
-  const post = useFrameMessages(frame, previewOrigin, ready, comparing ? "light" : scheme, settings);
-  useFrameMessages(darkFrame, previewOrigin, darkReady, "dark", settings);
+  const post = useFrameMessages(frame, previewOrigin, ready, modes ? "light" : scheme, themes ? { ...settings, css: "" } : settings);
+  useFrameMessages(darkFrame, previewOrigin, darkReady, modes ? "dark" : scheme, themes ? { ...settings, css } : settings);
   // A replay is an action, not a setting: a reloaded page (which draws the story fresh anyway) does not
   // get the last one again.
   const replayCount = replays + replay;
@@ -556,7 +563,7 @@ export const PreviewFrame = memo(function PreviewFrame({
           )}
         </div>
         <div className="toolbar-center">
-          {!comparing && <Hint content={dark ? t.lightMode : t.darkMode} side="bottom">
+          {!modes && <Hint content={dark ? t.lightMode : t.darkMode} side="bottom">
             <button className="tool-button" aria-label={dark ? t.lightMode : t.darkMode} onClick={() => {
                 // Picking what the system already shows goes back to following it, so a saved choice never pins the preview for good.
                 const next = dark ? "light" : "dark";
@@ -565,12 +572,16 @@ export const PreviewFrame = memo(function PreviewFrame({
               {dark ? <SunIcon /> : <MoonIcon />}
             </button>
           </Hint>}
-          {!inspecting && !selectedSrc && (
+          {canCompare && (
             <Hint content={t.compareModes} side="bottom">
-              <button type="button" className="tool-button" aria-label={t.compareModes} aria-pressed={comparing} onClick={() => setCompareModes(v => !v)}>
+              <button type="button" className="tool-button" aria-label={t.compareModes} aria-pressed={modes} onClick={() => setComparison(modes ? undefined : "modes")}>
                 <Columns2 size={18} aria-hidden />
               </button>
             </Hint>
+          )}
+          {canCompare && hasEdits && compareThemes && (
+            <button type="button" className="tool-button theme-compare" aria-pressed={themes}
+              onClick={() => setComparison(themes ? undefined : "themes")}>{t.compareThemes}</button>
           )}
           <Hint content={reduceMotion ? t.reduceMotionOff : t.reduceMotionOn} side="bottom">
             <button className="tool-button" aria-label={t.reduceMotion} aria-pressed={reduceMotion} onClick={() => setReduceMotion(!reduceMotion)}>
@@ -640,7 +651,7 @@ export const PreviewFrame = memo(function PreviewFrame({
           </Hint>
         </div>
         <div className="toolbar-side end">
-          {hasEdits && (
+          {hasEdits && !themes && (
             <label className="compare">
               <Switch checked={showOriginal} onChange={setShowOriginal} label={t.showOriginal} />
               {t.showOriginal}
@@ -650,7 +661,7 @@ export const PreviewFrame = memo(function PreviewFrame({
       </div>
       <div ref={canvas} className={`frame-wrap${comparing ? " compare-modes" : ""} ${mobile ? "mobile" : "desktop"}${!mobile && deskWidth ? " fixed-width" : ""}${hasEdits && !showOriginal ? " editing" : ""}`}>
         {(comparing ? [false, true] : [false]).map(secondary => {
-          const label = secondary ? t.darkPreview : t.lightPreview;
+          const label = themes ? (secondary ? t.editedTheme : t.savedTheme) : (secondary ? t.darkPreview : t.lightPreview);
           return (
             <div key={secondary ? "dark" : "primary"} className="preview-pane">
               {comparing && <div className="preview-mode">{label}</div>}
@@ -709,7 +720,7 @@ export const PreviewFrame = memo(function PreviewFrame({
       </div>
       {comparing && darkUnavailable && (
         <div className="notice warn stale-server" role="alert">
-          {t.darkPreview} · {t.offline} <button className="link" onClick={() => { setDarkReady(0); setDarkAttempt(n => n + 1); }}>{t.retry}</button>
+          {themes ? t.editedTheme : t.darkPreview} · {t.offline} <button className="link" onClick={() => { setDarkReady(0); setDarkAttempt(n => n + 1); }}>{t.retry}</button>
         </div>
       )}
       {unavailable && (
@@ -724,7 +735,7 @@ export const PreviewFrame = memo(function PreviewFrame({
           {t.staleServerAfter}
         </p>
       )}
-      {hasEdits && <p className="frame-note">{showOriginal ? t.showingOriginal : t.previewOnly}</p>}
+      {hasEdits && <p className="frame-note">{showOriginal && !themes ? t.showingOriginal : t.previewOnly}</p>}
     </div>
     </PortalContainer.Provider>
   );

@@ -28,6 +28,7 @@ What correct code looks like is in `pottery`, the floor in `pottery-a11y`, words
 - **R5** The review is not done by the context that built the change. A fresh reader catches what the builder explained away. Read original files and screenshots yourself. A builder's summary alone is insufficient.
 - **R6** Sort what is left into Blocking and Recommended. Blocking: a dark pattern (a consent or promotion sheet on entry, no way out or to decline, fake or duplicate buttons), a render, overflow or runtime error, a miss on the accessibility floor. Recommended: copy and polish.
 - **R7** Copy changes are proposals: show each as before and after with a one-line reason, and apply only those the user approves. Words carry meaning the reviewer may not know.
+- **R8** Pair before and after with the same story, data, language, viewport, input and scheme. Distinguish saved vs draft theme from code versions. Inspect a menu in a modal, Escape order and focus return. Inspect loading, selected and pressed states without motion. Report runtime failures, visual changes and approval separately.
 
 ## Steps
 

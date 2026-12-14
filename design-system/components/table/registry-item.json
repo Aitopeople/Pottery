@@ -54,7 +54,8 @@
       "color.fg.default",
       "font-weight.medium",
       "color.focus",
-      "radius.sm"
+      "radius.sm",
+      "text.table-header"
     ],
     "client": true
   }

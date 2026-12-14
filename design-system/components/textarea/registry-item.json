@@ -43,7 +43,8 @@
       "radius.md",
       "color.fg.disabled",
       "text.body-sm",
-      "color.surface.subtle"
+      "color.surface.subtle",
+      "text.entry"
     ]
   }
 }

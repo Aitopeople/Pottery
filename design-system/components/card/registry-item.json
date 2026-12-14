@@ -52,7 +52,9 @@
       "color.surface.raised",
       "color.surface.subtle",
       "color.surface.floating",
-      "shadow.md"
+      "shadow.md",
+      "shadow.drag",
+      "text.section-title"
     ]
   }
 }

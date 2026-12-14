@@ -124,6 +124,13 @@ describe("layout and size candidates", () => {
     expect(candidates(`<Container className="lg:px-[16px]" />`, "lg:px-[16px]")).toEqual(["*lg:px-(--layout-gutter-narrow)", "lg:px-md"]);
   });
 
+  it("keeps icon and hit-area dimensions available for sizing without suggesting them for generic spacing", () => {
+    expect(candidates(`<div className="gap-[16px]" />`, "gap-[16px]")).toEqual(["gap-md"]);
+    expect(candidates(`<div className="p-[44px]" />`, "p-[44px]")).not.toContain("p-touch");
+    expect(candidates(`<svg className="size-[16px]" />`, "size-[16px]", sizeRules)).toContain("size-icon-md");
+    expect(candidates(`<button className="h-[44px]" />`, "h-[44px]", sizeRules)).toContain("h-touch");
+  });
+
   it("treats layout.* and container.* in tokenRequired as the size category", () => {
     expect(sizeRules.tokenCategories.has("layout")).toBe(true);
     expect(rules.tokenCategories.has("layout")).toBe(false);

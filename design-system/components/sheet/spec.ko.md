@@ -33,7 +33,7 @@
 
 ## 간격
 
-- SheetContent는 화면 높이를 다 쓰고 너비는 최대 26rem, 패딩 `spacing.lg`, 그림자 `shadow.lg`다. 모서리는 둥글리지 않는다.
+- SheetContent는 화면 높이를 다 쓰고 너비는 최대 26rem, 패딩 `spacing.lg`, 그림자 `shadow.modal`다. 모서리는 둥글리지 않는다.
 - SheetDescription은 제목 아래 `spacing.xs`에 둔다.
 - SheetFooter는 아래에 붙고, 위로 `spacing.lg`를 띄우며 버튼 사이는 `spacing.sm`, 오른쪽 정렬이다.
 - 배경은 `color.overlay`.

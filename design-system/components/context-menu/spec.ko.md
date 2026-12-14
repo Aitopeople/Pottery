@@ -33,7 +33,7 @@
 
 ## 간격
 
-- ContextMenuContent는 최소 너비 10rem, 항목 위아래 `spacing.2xs`, 모서리 `radius.md`, 테두리 `color.line.default`, 그림자 `shadow.md`다.
+- ContextMenuContent는 최소 너비 10rem, 항목 위아래 `spacing.2xs`, 모서리 `radius.md`, 테두리 `color.line.default`, 그림자 `shadow.menu`다.
 - ContextMenuItem은 좌우 패딩 `spacing.sm`, 위아래 `spacing.xs`, 아이콘과 레이블 사이 `spacing.xs`다.
 - ContextMenuSeparator는 1px `color.line.default` 선이고 둘레에 `spacing.2xs`를 둔다.
 

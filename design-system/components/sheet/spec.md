@@ -33,7 +33,7 @@ A panel that slides in from the side of the screen, for detail views and long ed
 
 ## Spacing
 
-- SheetContent is full height and at most 26rem wide, with `spacing.lg` padding and `shadow.lg`. It has no corner radius.
+- SheetContent is full height and at most 26rem wide, with `spacing.lg` padding and `shadow.modal`. It has no corner radius.
 - SheetDescription sits `spacing.xs` below the title.
 - SheetFooter sticks to the bottom, with `spacing.lg` above it and `spacing.sm` between its buttons, aligned right.
 - The backdrop is `color.overlay`.

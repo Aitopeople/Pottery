@@ -33,7 +33,8 @@
     "tokens": [
       "text.body-sm",
       "color.fg.default",
-      "font-weight.medium"
+      "font-weight.medium",
+      "text.field-label"
     ]
   }
 }

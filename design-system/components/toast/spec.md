@@ -34,7 +34,7 @@ None. Every toast uses the inverted surface. A `type` passed to `add()` shows up
 ## Spacing
 
 - The viewport sits `spacing.md` from the bottom and inline end, up to 22rem wide. On narrow screens both sides keep that margin, and text wraps beside the close button. Toasts are `spacing.xs` apart.
-- Each toast has `spacing.md` padding, `radius.md` corners and `shadow.lg`, in `color.surface.inverse` with `color.fg.inverse`.
+- Each toast has `spacing.md` padding, `radius.md` corners and `shadow.notice`, in `color.surface.inverse` with `color.fg.inverse`.
 - The close button is a `spacing.control-sm` square.
 - `spacing.sm` separates the text from the close button; the description sits `spacing.3xs` below the title.
 

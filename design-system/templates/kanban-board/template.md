@@ -56,6 +56,6 @@ Use secondary fills for wide lanes. Outline tasks at rest and elevate only durin
 | Moved to the next stage | `Moved` |
 | Saving | `Moving` |
 | Move rejected | `MoveFailed` |
-| Retry succeeds | `MoveRetried` |
+| Retry succeeds, including keyboard movement and focus on the relocated task | `MoveRetried` |
 | Restricted task | `ReadOnly` |
 | Long task title | `LongText` |

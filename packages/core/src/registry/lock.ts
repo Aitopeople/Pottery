@@ -17,6 +17,8 @@ export interface LockEntry {
    * the same way otherwise.
    */
   kind?: "template" | "effect" | "recipe";
+  /** Installed entry points, independent of the currently available registry version. */
+  preview?: { page: string; story?: string; toast?: boolean };
   /**
    * Project-relative path → sha256 of the file as installed. A template file's provenance line
    * (registry/provenance.ts) is left out of the hash, so the line's own short hash is this one's start.

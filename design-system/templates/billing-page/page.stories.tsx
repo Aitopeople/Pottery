@@ -77,7 +77,7 @@ const toChange = [
 ];
 
 /** A paid plan, ordinary use, the card, and invoices all paid. */
-export const Default = {};
+export const Default = { tags: ["reflow"] };
 
 /** The free plan: in place of the payment method and an empty table, what changes on a paid plan. */
 export const FreePlan = { args: { content: with_({ plan: samples.free.plan, usage: samples.free.usage, paymentMethod: undefined, invoices: [] }) } };

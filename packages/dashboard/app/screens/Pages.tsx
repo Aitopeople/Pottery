@@ -14,7 +14,7 @@ interface PageFile {
   entries: StoryEntry[];
 }
 
-const isPage = (s: StoryEntry) => s.id.startsWith("page:");
+const isPage = (s: StoryEntry) => s.id.startsWith("page:") || !!s.pageFile;
 
 function pageFiles(stories: StoryEntry[]): Map<string, PageFile[]> {
   const files = new Map<string, PageFile>();
@@ -34,7 +34,8 @@ function pageFiles(stories: StoryEntry[]): Map<string, PageFile[]> {
  */
 export function PagesScreen({ state }: { state: DashboardState }) {
   const t = useT();
-  const pages = useMemo(() => state.stories.filter(isPage), [state.stories]);
+  const pages = useMemo(() => state.stories.filter(isPage).map(s =>
+    s.pageFile ? { ...s, file: s.pageFile, name: t.pages.example(s.name) } : s), [state.stories, t]);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(() => {
     const fromHash = idFromHash();

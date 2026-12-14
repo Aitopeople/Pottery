@@ -40,7 +40,7 @@
 ## 간격
 
 - 입력: 높이 `spacing.control-md`, 좌우 패딩 `spacing.sm`, 모서리 `radius.md`.
-- 팝업: 상하 패딩 `spacing.2xs`, `radius.md`, `shadow.md`, 입력에서 4px 떨어진다.
+- 팝업: 상하 패딩 `spacing.2xs`, `radius.md`, `shadow.menu`, 입력에서 4px 떨어진다.
 - 후보와 빈 결과 문구: 상하 패딩 `spacing.xs`, 좌우 패딩 `spacing.sm`.
 
 ```pottery-rules

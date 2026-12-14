@@ -23,7 +23,7 @@ This skill says what is required. How a component meets it is in its spec's Acce
 | Reflow at 360px and at 200% text | `pottery verify` screenshots and overflow findings |
 | Full text of text cut short | `pottery verify` flags clipped text; you check where the full text can be read |
 | Reduced motion | `pottery verify` under `motion:reduce` |
-| Keyboard order, focus return, announcements, error text | You, by trying it; `pottery verify` does not cover keyboard input yet |
+| Keyboard order, focus return, announcements, error text | `pottery verify` replays a declared `keyboardFlow` in the matching scenario. Manually check uncovered paths, focus visibility and spoken announcements |
 | Flashing, autoplaying media | You, by reading the code and watching it |
 
 ## Rules
@@ -41,6 +41,7 @@ This skill says what is required. How a component meets it is in its spec's Acce
 - **A11** Nothing flashes more than three times a second.
 - **A12** Media does not start making sound on its own: autoplay is off, or starts muted, and sound that lasts longer than three seconds has pause and volume controls.
 - **A13** Text cut short (`truncate`, `line-clamp-*`) keeps its full text within reach of a keyboard, a touch screen and a screen reader. Wrap it first, with `wrap-anywhere` for a long word with no spaces; cut it only where the full text is shown elsewhere on the same path, such as the detail a row opens. A `title` attribute alone does not count: only a hovering pointer can read it.
+- **A14** At 360px with a coarse pointer, measure the actual hit area. Aim for 44 CSS px for primary actions and 16px for text entry at default zoom. Keep compact desktop density separate. Check enlarged text, logical start/end in RTL and names of icon buttons. For a constrained grid record measured exceptions.
 
 ## Before you finish
 

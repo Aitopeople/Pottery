@@ -11,7 +11,7 @@ Names an input control with visible text.
 
 ## Variants
 
-None. One style: `text.body-sm`, medium weight, `color.fg.default`.
+None. One style: `text.field-label`, medium weight, `color.fg.default`.
 
 ## States
 

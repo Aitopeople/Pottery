@@ -7,12 +7,14 @@
       "description": "워크스페이스가 쓰는 서비스의 구독: 먼저 할 일(결제 실패, 한도 초과, 끝나 가는 체험이나 요금제), 지금 요금제와 다음 결제, 한도마다 숫자로 보는 사용량, 요약으로만 보이는 결제 수단, 청구서. 요금제는 무엇이 언제 바뀌는지 확인한 뒤에 바꾼다"
     }
   },
+  "dependencies": ["lucide-react"],
   "registryDependencies": [
     "page-shell",
     "card",
     "description-list",
     "meter",
     "data-table",
+    "checkbox",
     "table",
     "badge",
     "button",
@@ -40,6 +42,8 @@
     { "path": "parts/PlanOptions.tsx", "target": "billing-page/parts/PlanOptions.tsx", "type": "registry:component" },
     { "path": "parts/TaxDetails.tsx", "target": "billing-page/parts/TaxDetails.tsx", "type": "registry:component" },
     { "path": "../list-page/parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
+    { "path": "../list-page/parts/RecordTable.tsx", "target": "list-page/parts/RecordTable.tsx", "type": "registry:component" },
+    { "path": "../list-page/parts/ResponsiveRecords.tsx", "target": "list-page/parts/ResponsiveRecords.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "billing-page.stories.tsx", "type": "registry:example" }
   ],
   "meta": {
@@ -80,6 +84,8 @@
         "CurrentPlan": "required",
         "UsageMeters": "required",
         "InvoiceTable": "required",
+        "RecordTable": "required",
+        "ResponsiveRecords": "required",
         "BillingLoading": "required",
         "ListError": "required",
         "PaymentMethod": "optional",

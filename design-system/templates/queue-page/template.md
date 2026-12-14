@@ -21,6 +21,10 @@ Which requests are waiting, and how do I move them on?
 
 Group filters with a single fill. Retain field edges and selection cues.
 
+Below 40rem keep the keyword, applied filter count, Search and Reset visible. Date and IDs start collapsed unless `defaultSearchExpanded` overrides it. Each of keyword, period and ID list counts once. Keep drafts and the user's expansion choice through searches and resizes. An excessive ID list reopens the field and focuses it.
+
+Cards keep the request number, decision details, stage and actions together. Set `secondaryOnCard` for less urgent fields. Retry only the failed IDs with the original reason. Changing the selection dismisses that retry. A late response cannot reselect requests after a search or stage change.
+
 `PageShell` with the default width. Not to be changed on a page.
 
 - Header: the title (what waits here) and, at its end, `ImportAction` and `ExportAction`. No description: the tabs' counts are the numbers.
@@ -37,6 +41,7 @@ Group filters with a single fill. Retain field edges and selection cues.
 | `QueueSearch` | Required | `SearchPanel` with a period on a chosen date (`DateRangePicker` with `basis`), numbers pasted in bulk (`MultiValueInput`) and a keyword; applies on Search | Back-office work starts from a condition: yesterday's requests, these 40 order numbers. A search box alone cannot say which date or take a pasted column |
 | `QueueTabs` | Required | A tab per stage, in workflow order, each with how many match the search | People see where work piles up before they open it, and each stage is a place they come back to |
 | `RecordTable` (from `list-page`) | Required | The open stage's rows in DataTable's server mode, with checkboxes when the stage has moves | The same table as `list-page`, imported by path, so both pages keep one copy |
+| `ResponsiveRecords` | Required | Cards below 40rem, a table above | Keep the same search, sorting, selection and actions at both widths |
 | `FieldColumns` (from `list-page`) | Required | The content's fields as columns, each written by its kind | The column rules (wrapping, alignment, formatting, a stage in words) hold without being rewritten |
 | `BulkActions` (from `list-page`) | Required | How many are selected and the moves this stage allows, each saying what it does to how many | A queue is worked in batches; a move that names its count is never a surprise |
 | `BulkResult` | Required | After a move: how many moved and where; which did not, each by number with the server's reason; Try again | Some rows of a batch fail in real systems (a pickup that cannot be booked, an order already refunded). Without names and reasons people cannot fix them, and a success toast hides them |
@@ -91,7 +96,7 @@ Group filters with a single fill. Retain field edges and selection cues.
 | Error: what failed and Try again, inside the tab | `ErrorRetry` |
 | Long text: names, products and reasons of extreme length | `LongText` |
 | Another stage opened (flow) | `SwitchStage` |
-| Numbers pasted into the search and applied (flow) | `SearchByNumbers` |
+| Paste and search by ID, or collapse and reopen the fields by keyboard | `SearchByNumbers` |
 | Bulk move done: where the rows went (flow) | `BulkMoved` |
 | Bulk move, partial failure: each failed row with its reason, kept selected, Try again (flow) | `BulkPartialFailure` |
 | Bulk move request failed: nothing changed, Try again (flow) | `BulkRequestFailed` |

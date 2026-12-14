@@ -32,7 +32,7 @@ None. On PopoverContent, `align` (`start`, `center` or `end`; `center` by defaul
 
 ## Spacing
 
-- PopoverContent is up to 18rem wide and scrolls within the available space, with `spacing.md` padding, `radius.md` corners, a `color.line.default` border and `shadow.md`, 6px from the trigger.
+- PopoverContent is up to 18rem wide and scrolls within the available space, with `spacing.md` padding, `radius.md` corners, a `color.line.default` border and `shadow.menu`, 6px from the trigger.
 - PopoverDescription sits `spacing.2xs` below the title.
 
 ```pottery-rules

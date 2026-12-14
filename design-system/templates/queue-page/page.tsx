@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ExportDialogProps } from "@/components/ui/export-dialog";
 import type { ImportDialogProps } from "@/components/ui/import-dialog";
@@ -9,10 +9,10 @@ import { formatCount, josa } from "@/lib/format";
 import { sample } from "@/lib/sample";
 import { useTableQuery } from "@/lib/table-query";
 import { BulkActions } from "../list-page/parts/BulkActions";
-import { fieldColumns } from "../list-page/parts/FieldColumns";
+import { cardKeys, fieldColumns } from "../list-page/parts/FieldColumns";
 import { ListEmpty } from "../list-page/parts/ListEmpty";
 import { ListError } from "../list-page/parts/ListError";
-import { RecordTable } from "../list-page/parts/RecordTable";
+import { ResponsiveRecords } from "../list-page/parts/ResponsiveRecords";
 import { content as exampleContent, sampleFailures, type Row } from "./content";
 import { BulkResult } from "./parts/BulkResult";
 import { ExportAction } from "./parts/ExportAction";
@@ -46,6 +46,8 @@ export interface QueuePageProps {
   importFile?: File;
   /** The search when the address bar has none. */
   defaultFilters?: Partial<QueueFilters>;
+  /** Start with date and ID filters expanded or collapsed. Omit to adapt to available space. */
+  defaultSearchExpanded?: boolean;
   /** Rows per page. */
   pageSize?: number;
 }
@@ -66,7 +68,7 @@ async function sampleImport() {
 }
 
 /** What the last bulk move did, for BulkResult. */
-type Outcome = { move: QueueMove; reason?: string; asked: number } & ({ result: MoveResult } | { error: true });
+type Outcome = { move: QueueMove; reason?: string } & ({ result: MoveResult; asked: number } | { error: true; ids: string[] });
 
 const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -89,6 +91,7 @@ export function QueuePage({
   onDownloadTemplate = () => {},
   importFile,
   defaultFilters,
+  defaultSearchExpanded,
   pageSize = 10,
 }: QueuePageProps) {
   const { entity, text, statuses, moves, rowId, defaultSort, dateBases } = content;
@@ -128,16 +131,24 @@ export function QueuePage({
     if (status === "ready" && !fetching && page > pageCount) setPage(pageCount);
   }, [status, fetching, page, pageCount, setPage]);
 
-  // A new tab or search is a new set of rows: what was selected and reported belongs to the old one.
-  const changeTab = (next: string) => {
-    q.setTab(next);
+  // Include history navigation. Late responses may update the store, never another stage's actions.
+  const scope = useRef(0);
+  const resetSelection = () => {
+    scope.current++;
+    setAsking(null);
     setSelected([]);
     setOutcome(null);
   };
+  useLayoutEffect(resetSelection, [tab, applied]);
   const search = (next: QueueFilters) => {
+    resetSelection();
     q.setFilters(next);
-    setSelected([]);
-    setOutcome(null);
+  };
+  const select = (ids: string[]) => {
+    if (pending) return;
+    setSelected(ids);
+    // A new selection requires a new, explicit move and reason.
+    if (outcome && ("error" in outcome || outcome.result.failed.length)) setOutcome(null);
   };
 
   const { one, other } = entity.en;
@@ -155,15 +166,17 @@ export function QueuePage({
 
   /** Move the rows, then report: the moved ones leave the stage, the failed ones stay selected for Try again. */
   const run = async (move: QueueMove, ids: string[], reason?: string) => {
+    const origin = scope.current;
     setPending(true);
     try {
       const result = await onMove(ids, move, reason);
       // Your loader fetches again here (queryClient.invalidateQueries); the sample moves the rows in its store.
       setMovedTo((m) => ({ ...m, ...Object.fromEntries(result.moved.map((id) => [id, move.to])) }));
+      if (scope.current !== origin) return;
       setSelected(result.failed.map((f) => f.id));
       setOutcome({ move, reason, asked: ids.length, result });
     } catch {
-      setOutcome({ move, reason, asked: ids.length, error: true });
+      if (scope.current === origin) setOutcome({ move, reason, ids, error: true });
     } finally {
       setPending(false);
     }
@@ -172,7 +185,7 @@ export function QueuePage({
 
   const report = outcome && (() => {
     const to = stageLabel(outcome.move.to);
-    const retry = () => run(outcome.move, "error" in outcome ? selected : outcome.result.failed.map((f) => f.id), outcome.reason);
+    const retry = () => run(outcome.move, "error" in outcome ? outcome.ids : outcome.result.failed.map((f) => f.id), outcome.reason);
     const dismiss = () => setOutcome(null);
     if ("error" in outcome) {
       return (
@@ -243,6 +256,8 @@ export function QueuePage({
       ) : (
         <>
           <QueueSearch
+            applied={filters}
+            defaultExpanded={defaultSearchExpanded}
             value={draft}
             onChange={setDraft}
             onSearch={() => search(draft)}
@@ -258,7 +273,7 @@ export function QueuePage({
             stages={statuses}
             counts={status === "ready" ? counts : undefined}
             value={tab}
-            onValueChange={changeTab}
+            onValueChange={q.setTab}
           >
             {status === "error" ? (
               <ListError
@@ -284,6 +299,7 @@ export function QueuePage({
             ) : (
               <VStack gap="md">
                 {report}
+                {pending && !selected.length && <p role="status">{sample({ en: "Moving the previous selection…", ko: "앞서 선택한 항목을 옮기고 있어요…" })}</p>}
                 {selected.length > 0 && available.length > 0 && (
                   <BulkActions summary={pending ? sample({ en: `Moving ${count(selected.length)}…`, ko: `${josa(count(selected.length), "을/를")} 옮기고 있어요…` }) : formatCount(selected.length, selectedWords)}>
                     {available.map((move) => (
@@ -291,18 +307,20 @@ export function QueuePage({
                         {move.label(selected.length)}
                       </Button>
                     ))}
-                    <Button variant="ghost" size="sm" disabled={pending} onClick={() => setSelected([])}>
+                    <Button variant="ghost" size="sm" disabled={pending} onClick={() => select([])}>
                       {sample({ en: "Clear selection", ko: "선택 해제" })}
                     </Button>
                   </BulkActions>
                 )}
-                <RecordTable
+                <ResponsiveRecords
+                  primaryKeys={cardKeys(content)}
                   label={tableLabel}
                   columns={columns}
                   rows={status === "loading" ? [] : rows}
                   getRowId={rowId}
                   selected={available.length > 0 ? selected : undefined}
-                  onSelectedChange={available.length > 0 ? setSelected : undefined}
+                  selectionDisabled={pending}
+                  onSelectedChange={available.length > 0 ? select : undefined}
                   sort={sort}
                   onSortChange={q.setSort}
                   loading={status === "loading" || fetching}

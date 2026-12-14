@@ -52,7 +52,7 @@
 - 머리말 위에 `layout.page-top`, 내용 아래에 `layout.content-bottom`을 둔다.
 - 좌우 여백: `lg` 미만은 `layout.gutter-narrow`, `lg`부터는 `layout.gutter`. 머리말과 필터에는 늘 있고, 내용에는 `width="full"`일 때만 없다.
 - 최대 폭: `width="default"`는 `container.2xl`, `width="narrow"`는 `container.sm`이고 좌우 여백을 포함해 가운데에 둔다. `wide`와 `full`에는 없다.
-- 머리말: 제목과 작업 사이 `spacing.md`, 제목과 설명 사이 `spacing.2xs`, 메뉴 버튼과 제목 사이와 작업끼리는 `spacing.xs`. 제목은 `text.heading-md` semibold, `color.fg.default`. 설명은 `text.body-sm`, `color.fg.subtle`.
+- 머리말: 제목과 작업 사이 `spacing.md`, 제목과 설명 사이 `spacing.2xs`, 메뉴 버튼과 제목 사이와 작업끼리는 `spacing.xs`. 제목은 `text.page-title` semibold, `color.fg.default`. 설명은 `text.body-sm`, `color.fg.subtle`.
 - 필터 줄은 머리말 아래 `spacing.lg`에 두고, 필터끼리는 `spacing.sm`.
 - 내용은 머리말(또는 필터) 아래 `layout.section-gap`에서 시작하고, 구역 사이도 `layout.section-gap`이다. 그 간격은 PageShell이 맡으므로, 여기서는 Section 자식이 자기 페이지 수준 패딩을 뺀다.
 - 좁은 화면의 패널은 왼쪽 Sheet다. 사이드바가 가장자리까지 채우고, 닫기 버튼은 위와 끝에서 `spacing.xs` 떨어져 있다.

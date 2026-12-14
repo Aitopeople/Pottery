@@ -36,6 +36,8 @@ export interface RecordTableProps<T> {
   /** Turn selection on only when BulkActions has something to do with the selected rows. */
   selected?: string[];
   onSelectedChange?: (ids: string[]) => void;
+  /** Keep the selection visible while a bulk action is in flight. */
+  selectionDisabled?: boolean;
   /** The sort the rows arrive in, from the list's query; `null` for the loader's own order. */
   sort: DataTableSort | null;
   /** A `sortable` header was pressed: put the next sort in the query, and the loader answers with the rows in that order. */
@@ -54,7 +56,7 @@ export interface RecordTableProps<T> {
  * empty list is ListEmpty, outside the table, so the message is not squeezed into a cell under column headers
  * that describe nothing. The table scrolls sideways in its own container when its columns do not fit.
  */
-export function RecordTable<T>({ label, columns, rows, getRowId, selected, onSelectedChange, sort, onSortChange, loading, loadingRows, loadingLabel }: RecordTableProps<T>) {
+export function RecordTable<T>({ label, columns, rows, getRowId, selected, onSelectedChange, selectionDisabled, sort, onSortChange, loading, loadingRows, loadingLabel }: RecordTableProps<T>) {
   return (
     <DataTable
       aria-label={label}
@@ -65,6 +67,7 @@ export function RecordTable<T>({ label, columns, rows, getRowId, selected, onSel
       selectable={onSelectedChange !== undefined}
       selected={selected}
       onSelectedChange={onSelectedChange}
+      selectionDisabled={selectionDisabled}
       sort={sort}
       onSortChange={onSortChange}
       loading={loading}

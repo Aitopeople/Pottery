@@ -33,7 +33,7 @@ None. It always slides up from the bottom; the styles assume the Base UI default
 
 ## Spacing
 
-- DrawerContent has `spacing.lg` side padding, `spacing.sm` at the top and `spacing.xl` at the bottom, `radius.xl` top corners and `shadow.lg`, and is at most 40rem wide.
+- DrawerContent has `spacing.lg` side padding, `spacing.sm` at the top and `spacing.xl` at the bottom, `radius.xl` top corners and `shadow.modal`, and is at most 40rem wide.
 - The handle is a `radius.max` pill in `color.line.strong`, `spacing.md` above the title.
 - DrawerDescription sits `spacing.xs` below the title.
 - The backdrop is `color.overlay`.

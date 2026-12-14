@@ -158,6 +158,7 @@ export const en = {
       `${s.total} page template${s.total === 1 ? "" : "s"} · passing template lint ${s.passing} · beta/stable failing ${s.blocking}`,
   },
   install: {
+    unverifiedBase: (base: string) => `Local edits kept. The original at ${base} is missing or differs from pottery.lock. Review the files manually.`,
     noImplementation: (impl: string) => `no ${impl} implementation`,
     ownFile: "a hand-made file with the same name exists, so it was not installed (--overwrite replaces it)",
     blockedUI: "the component implementation was kept locally, so its companion files were also left unchanged",

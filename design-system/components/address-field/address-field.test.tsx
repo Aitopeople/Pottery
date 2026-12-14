@@ -29,6 +29,21 @@ function Demo({ onSearch = () => Promise.resolve(results), initial = { postcode:
 const status = () => document.querySelector('[data-slot="address-field-status"]')!;
 
 describe("AddressField keyboard", () => {
+  it("names each search input once, including multiple instances without explicit IDs", () => {
+    const props = { value: { postcode: "", address: "", detail: "" }, onChange: vi.fn(), onSearch: vi.fn() };
+    render(<><AddressField {...props} /><AddressField {...props} /><AddressField {...props} id="shipping" /></>);
+    const fields = screen.getAllByRole<HTMLInputElement>("searchbox", { name: "Search for an address" });
+    expect(fields).toHaveLength(3);
+    expect(new Set(fields.map(input => input.id)).size).toBe(3);
+    expect(fields[2].id).toBe("shipping");
+    for (const input of fields) {
+      expect(input.labels).toHaveLength(1);
+      expect(input.labels?.[0].htmlFor).toBe(input.id);
+      expect(input.hasAttribute("aria-labelledby")).toBe(false);
+      expect(document.getElementById(input.getAttribute("aria-describedby")!)?.textContent).toBe("Street, building or postcode");
+    }
+  });
+
   it("removes old results on edit and ignores a late reply after an empty search", async () => {
     const user = userEvent.setup();
     let reply!: (rows: AddressResult[]) => void;

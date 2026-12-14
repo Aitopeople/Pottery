@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { type DashboardState, type Edits, type ResolvedToken, type SeedsPatch } from "../api.ts";
 import { controlReference, dimensionLimits } from "../../server/dimensions.ts";
 import { tokenUsage } from "../catalog.ts";
@@ -7,6 +7,7 @@ import { COMMON_EASINGS, MOTION_NAMESPACES, normalizeBezier, parseBezier, parseD
 import { PreviewFrame } from "../PreviewFrame.tsx";
 import { ColorField, Hint, moveEditorTab, NumberInput, Select } from "../controls.tsx";
 import { useT, type Messages } from "../i18n.tsx";
+import { ThemeValue } from "./ThemeValue.tsx";
 import { TokenFooter, useTokenEditor, type TokenEditorProps } from "./TokenEditor.tsx";
 
 type Tab = "base" | "components" | "advanced";
@@ -102,7 +103,7 @@ function sameSeed(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; seeds: DashboardState["seeds"]; patch: SeedsPatch; setPatch: (p: SeedsPatch) => void }) {
+function BaseTab({ state, seeds, patch, setPatch, edits, setEdit }: { edits: Edits; setEdit: (path: string, value: Value) => void; state: DashboardState; seeds: DashboardState["seeds"]; patch: SeedsPatch; setPatch: (p: SeedsPatch) => void }) {
   const m = useT().theme;
   // A value set back to the saved one leaves the patch, like token edits do, so "1 change" and Apply
   // don't stay on for an edit that changes nothing.
@@ -160,12 +161,25 @@ function BaseTab({ state, seeds, patch, setPatch }: { state: DashboardState; see
         />
       </Section>
       <Section title={m.sections.typography}>
-        <Row label={m.sansFont} changed={changed("font", "sans")}>
-          <Select label={m.sansFont} value={seeds.font.sans} options={fontLabel(sansOptions(m), seeds.font.sans, m.customFont)} onChange={(v) => set("font", { sans: v })} />
-        </Row>
-        <Row label={m.monoFont} changed={changed("font", "mono")}>
-          <Select label={m.monoFont} value={seeds.font.mono} options={fontLabel(monoOptions(m), seeds.font.mono, m.customFont)} onChange={(v) => set("font", { mono: v })} />
-        </Row>
+        {(["sans", "mono"] as const).map(key => {
+          const path = "font." + key;
+          const token = state.tokens.semantic.find(t => t.path === path);
+          const edit = edits[path];
+          const active = edit === null ? undefined : edit ?? (token?.overridden ? token.light : undefined);
+          const value = typeof active === "object" ? active.light : active ?? seeds.font[key];
+          const label = key === "sans" ? m.sansFont : m.monoFont;
+          const options = key === "sans" ? sansOptions(m) : monoOptions(m);
+          return (
+            <Row key={key} label={label} changed={changed("font", key) || edit !== undefined}>
+              <Select label={label} value={value} options={fontLabel(options, value, m.customFont)} onChange={v => {
+                if (v === value || !options.some(o => o.value === v)) return;
+                // A saved token override otherwise masks the new base family.
+                if (token?.overridden || edit !== undefined) setEdit(path, token?.overridden ? null : undefined);
+                set("font", { [key]: v });
+              }} />
+            </Row>
+          );
+        })}
         <Row label={m.typeScale} changed={changed("type", "ratio")} hint={m.typeScaleHint}>
           <Select
             label={m.typeScale}
@@ -337,6 +351,10 @@ export function AdvancedRow({ error, token, current, edit, onEdit, usedBy, easin
   const dark = edit && typeof edit === "object" ? edit.dark : typeof edit === "string" ? edit : current.dark;
   const label = title ?? (token.name || token.namespace);
   const hint = `${token.cssVar}\n${token.description ?? ""}${token.reducedMotion !== undefined ? `\n${m.reducedMotionValue(token.reducedMotion)}` : ""}${usedBy ? `\n${m.usedBy(usedBy)}` : ""}`;
+  if (token.type === "shadow" || token.type === "fontFamily") {
+    const presets = token.name === "sans" ? sansOptions(m) : token.name === "mono" ? monoOptions(m) : [];
+    return <ThemeValue {...{ token, current, edit, label, hint, onEdit, error, presets }} />;
+  }
   const ms = token.type === "duration" ? parseDuration(light) : undefined;
   if (ms !== undefined) {
     return (
@@ -359,7 +377,7 @@ export function AdvancedRow({ error, token, current, edit, onEdit, usedBy, easin
           label={label}
           value={Number(light)}
           min={0}
-          step={0.01}
+          step={token.namespace === "layer" ? 1 : 0.01}
           onChange={(v) => {
             const text = String(Math.round(v * 1000) / 1000);
             onEdit(text === token.light ? undefined : text);
@@ -401,13 +419,26 @@ export function AdvancedRow({ error, token, current, edit, onEdit, usedBy, easin
   );
 }
 
-function AdvancedTab({ state, tokens, edits, setEdit, onReplay, fieldError }: { fieldError: (path: string) => string | undefined; state: DashboardState; tokens: ResolvedToken[]; edits: Edits; setEdit: (path: string, v: Value) => void; onReplay: () => void }) {
+function AdvancedTab({ ns, setNs, state, tokens, edits, setEdit, onReplay, fieldError, patch }: {
+  ns: string; setNs: (ns: typeof ADVANCED[number]) => void;
+  state: DashboardState; tokens: ResolvedToken[]; edits: Edits; patch: SeedsPatch;
+  setEdit: (path: string, v: Value) => void; onReplay: () => void;
+  fieldError: (path: string) => string | undefined;
+}) {
+  // Undoing a font edit must reveal the active base draft, including a changed seed.
+  function baseline(current: ResolvedToken) {
+    const saved = state.tokens.semantic.find(t => t.path === current.path) ?? current;
+    if (!saved.overridden && saved.namespace === "font" && (saved.name === "sans" || saved.name === "mono")) {
+      const family = patch.font?.[saved.name];
+      if (family) return { ...saved, light: family, dark: family };
+    }
+    return saved;
+  }
   const m = useT().theme;
   const users = useMemo(() => tokenUsage(state.catalog, tokens), [state.catalog, tokens]);
   const groupLabels = colorGroupLabel(m);
   const nsLabel = (n: string) => (m.namespaces as Record<string, string | undefined>)[n];
   const motionLabel = (n: string) => (m.motionGroups as Record<string, string | undefined>)[n] ?? n;
-  const [ns, setNs] = useState("color");
   const list = tokens.filter((t) => namespacesOf(ns).includes(t.namespace));
   const groups = new Map<string, ResolvedToken[]>();
   for (const t of list) {
@@ -449,7 +480,7 @@ function AdvancedTab({ state, tokens, edits, setEdit, onReplay, fieldError }: { 
           {items.map((t) => (
             <AdvancedRow
               key={t.path}
-              token={state.tokens.semantic.find((s) => s.path === t.path) ?? t}
+              token={baseline(t)}
               error={fieldError(t.path)}
               current={t}
               edit={edits[t.path]}
@@ -466,10 +497,28 @@ function AdvancedTab({ state, tokens, edits, setEdit, onReplay, fieldError }: { 
 
 // --- Screen -----------------------------------------------------------------------------------
 
+function themeLocation() {
+  const [, tab, name] = location.hash.split("/");
+  const active: Tab = tab === "advanced" || tab === "components" ? tab : "base";
+  return { tab: active, ns: ADVANCED.find(key => key === name) ?? "color" };
+}
+
 export function ThemeScreen(props: TokenEditorProps) {
   const { state } = props;
   const m = useT().theme;
-  const [tab, setTab] = useState<Tab>("base");
+  const [{ tab, ns }, setLocation] = useState(themeLocation);
+  useEffect(() => {
+    const read = () => {
+      if (location.hash.split("/")[0] === "#theme") setLocation(themeLocation());
+    };
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  const navigate = (tab: Tab, name = ns) => {
+    const path = tab === "advanced" ? "/advanced/" + name : tab === "components" ? "/components" : "";
+    history.replaceState(history.state, "", "#theme" + path);
+    setLocation({ tab, ns: name });
+  };
   const editor = useTokenEditor(props);
   const { edits, setEdit, patch, setPatch, tokens, previewCss, discard, changeCount } = editor;
   const [replay, setReplay] = useState(0);
@@ -506,22 +555,22 @@ export function ThemeScreen(props: TokenEditorProps) {
             ] as const
           ).map(([id, label]) => (
             <button key={id} id={`theme-tab-${id}`} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
-              aria-controls="theme-panel" onClick={() => setTab(id)}>
+              aria-controls="theme-panel" onClick={() => navigate(id)}>
               {label}
             </button>
           ))}
         </nav>
         <div className="editor-body" id="theme-panel" role="tabpanel" aria-labelledby={`theme-tab-${tab}`} tabIndex={0} inert={editor.busy}>
-          {tab === "base" && <BaseTab state={state} seeds={seeds} patch={patch} setPatch={setPatch} />}
+          {tab === "base" && <BaseTab state={state} seeds={seeds} patch={patch} setPatch={setPatch} edits={edits} setEdit={setEdit} />}
           {tab === "components" && <ComponentsTab state={state} tokens={tokens} edits={edits} setEdit={setEdit} />}
-          {tab === "advanced" && <AdvancedTab fieldError={editor.fieldError} state={state} tokens={tokens} edits={edits} setEdit={setEdit} onReplay={() => setReplay((n) => n + 1)} />}
+          {tab === "advanced" && <AdvancedTab patch={patch} ns={ns} setNs={name => navigate("advanced", name)} fieldError={editor.fieldError} state={state} tokens={tokens} edits={edits} setEdit={setEdit} onReplay={() => setReplay((n) => n + 1)} />}
         </div>
 
         <TokenFooter editor={editor} />
       </aside>
 
       <section className="canvas">
-        <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} story={story} onStoryChange={setStory} showPicker css={previewCss} replay={replay} />
+        <PreviewFrame previewUrl={state.previewUrl} stories={state.stories} story={story} onStoryChange={setStory} showPicker compareThemes css={previewCss} replay={replay} />
       </section>
     </div>
   );

@@ -44,6 +44,8 @@ export interface DataTableProps<T> {
   density?: React.ComponentProps<typeof Table>["density"];
   overflowMode?: React.ComponentProps<typeof Table>["overflowMode"];
   onSelectedChange?: (ids: string[]) => void;
+  /** Keep the selection visible while a bulk action is in flight. */
+  selectionDisabled?: boolean;
   /**
    * The sort, controlled: the table shows `rows` in the order given, so the server (or the page) sorts them.
    * `null` for none. Leave it out for client mode, where the table sorts `rows` itself.
@@ -155,8 +157,8 @@ export function DataTable<T>({
                 aria-label={l.selectAll}
                 checked={allChecked}
                 indeterminate={someChecked}
-                disabled={loading}
-                onCheckedChange={(checked) => setSelected(checked ? ids : [])}
+                disabled={loading || props.selectionDisabled}
+                onCheckedChange={(checked) => setSelected(checked ? [...new Set([...selected, ...ids])] : selected.filter(id => !ids.includes(id)))}
               />
             </TableHead>
           )}
@@ -223,6 +225,7 @@ export function DataTable<T>({
                     <Checkbox
                       aria-label={l.selectRow(id)}
                       checked={isSelected}
+                      disabled={props.selectionDisabled}
                       onCheckedChange={(checked) => setSelected(checked ? [...selected, id] : selected.filter((s) => s !== id))}
                     />
                   </TableCell>

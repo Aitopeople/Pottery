@@ -23,6 +23,16 @@ const en = {
     ],
   },
   add: {
+    dryRun: "Preview installation and local edits without writing files",
+    dryCopy: "--dry-run previews installations only. Omit --as to inspect the original item.",
+    dryRegistry: "No built registry found. Run pottery registry build in the design system before previewing.",
+    dryTitle: "Installation preview · no files written",
+    requested: "Requested",
+    dependency: "Dependency",
+    actions: { add: "Add", change: "Change", keep: "Keep", review: "Keep and review" },
+    localOverwrite: "Would replace a local file with --overwrite",
+    merge: "The package also changed this file. Compare all three versions before merging manually.",
+    compatibility: "Check the props used by the new code against the local implementation. This preview does not run a typecheck.",
     description:
       "Install components, effects, recipes, or a page template into the pages folder, with their state stories and record them in pottery.lock. With --as, copy one component or effect under a new name as the product's own code instead",
     system: "Design system path to use when there is no config file (trial adoption)",
@@ -261,6 +271,16 @@ const ko: CliMessages = {
     previewComment: ["// Pottery 미리보기 설정: 전역 스타일과 Provider를 여기서 감싼다.", "// .storybook/preview가 있으면 그 decorators를 대신 쓴다."],
   },
   add: {
+    dryRun: "파일을 쓰지 않고 설치 계획과 프로젝트 수정본을 확인한다",
+    dryCopy: "--dry-run은 설치 계획만 지원한다. 원래 항목을 확인하려면 --as를 뺀다.",
+    dryRegistry: "빌드된 레지스트리가 없다. 디자인 시스템에서 pottery registry build를 먼저 실행한다.",
+    dryTitle: "설치 미리보기 · 파일을 쓰지 않음",
+    requested: "직접 선택",
+    dependency: "의존 항목",
+    actions: { add: "추가", change: "변경", keep: "유지", review: "유지 후 확인" },
+    localOverwrite: "--overwrite로 프로젝트 파일을 덮어쓸 예정",
+    merge: "패키지에서도 이 파일을 변경했다. 직접 병합하기 전에 세 버전을 비교한다.",
+    compatibility: "새 코드가 사용하는 속성과 프로젝트 구현이 맞는지 확인한다. 미리보기에서는 타입 검사를 실행하지 않는다.",
     description:
       "컴포넌트, 효과, 레시피, 또는 페이지 템플릿을 pages 폴더에 상태별 예제와 함께 설치하고 pottery.lock에 기록한다. --as를 주면 설치하는 대신 컴포넌트나 효과 하나를 새 이름으로 복사해 제품의 코드로 둔다",
     system: "설정 파일이 없을 때(시험 도입) 쓸 디자인 시스템 경로",

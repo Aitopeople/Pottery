@@ -195,6 +195,8 @@ Choose **Compare light and dark modes** beside the theme switch. Both views shar
 
 The [surface guide](design-system/SURFACES.md) explains when to use space, fills, a single edge or elevation. In 0.5.5, choose a Card or Item `variant` explicitly to change one surface without restyling existing screens.
 
+In the 0.5.9 candidate, preview local changes with `pnpm pottery add kanban-board --dry-run`. Use the [foundations](design-system/FOUNDATIONS.md) and [dashboard](docs/dashboard.md) to compare the saved and draft themes on one screen.
+
 Upgrading the packages leaves previously copied components in place. Run `pnpm pottery add card item` to refresh them. When the installer keeps an edited implementation, it also keeps that component's stories and lock entry. Compare local edits with the original in `.pottery/base` and merge the changes you need before using new variants.
 
 In **Components → Button → Primary → Props**, change a value and reset just that field. Fixed comparisons link to an editable story when available. Props edits stay in the preview.

@@ -58,7 +58,8 @@
       "ease.out",
       "motion.slide",
       "color.surface.floating",
-      "color.line.default"
+      "color.line.default",
+      "shadow.modal"
     ],
     "client": true
   }

@@ -49,7 +49,11 @@
       "spacing.control-md",
       "spacing.sm",
       "text.body-sm",
-      "text.label-sm"
+      "text.label-sm",
+      "text.field-label",
+      "text.caption",
+      "spacing.touch",
+      "text.entry"
     ],
     "client": true
   }

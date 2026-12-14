@@ -1,8 +1,8 @@
 {
-  "input": "h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg",
-  "positioner": "z-10 outline-hidden",
-  "popup": "w-(--anchor-width) py-2xs rounded-md border border-line bg-surface-floating text-fg shadow-md outline-hidden transition-opacity duration-instant ease-out data-starting-style:opacity-0 data-ending-style:opacity-0",
+  "input": "h-control-md w-full min-w-0 rounded-md border border-line-strong bg-surface px-sm text-body-sm text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg pointer-coarse:min-h-touch pointer-coarse:text-entry",
+  "positioner": "z-(--layer-menu) outline-hidden",
+  "popup": "w-(--anchor-width) py-2xs rounded-md border border-line bg-surface-floating text-fg shadow-menu outline-hidden transition-opacity duration-instant ease-out data-starting-style:opacity-0 data-ending-style:opacity-0",
   "list": "max-h-[16rem] overflow-y-auto",
-  "item": "flex cursor-default items-center gap-xs px-sm py-xs text-body-sm forced-colors:data-highlighted:outline-2 forced-colors:data-highlighted:-outline-offset-2 select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled",
+  "item": "flex cursor-default items-center gap-xs px-sm py-xs text-body-sm forced-colors:data-highlighted:outline-2 forced-colors:data-highlighted:-outline-offset-2 select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled pointer-coarse:min-h-touch",
   "empty": "px-sm py-xs text-body-sm text-fg-subtle empty:hidden"
 }

@@ -271,6 +271,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
           story={target?.id ?? story}
           args={target ? undefined : args}
           onStoryInfo={onStoryInfo}
+          compareThemes
           css={editor.previewCss}
           inspecting={inspecting}
           onInspectingChange={target ? undefined : setInspecting}

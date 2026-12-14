@@ -10,7 +10,7 @@ const ranges: Record<string, [number, number]> = {
 
 export function dimensionLimits(path: string): [number, number?] {
   if (Object.hasOwn(ranges, path)) return ranges[path];
-  if (path.startsWith("spacing.control-") || controlReference(path)) return [24];
+  if (path === "spacing.touch" || path.startsWith("spacing.control-") || controlReference(path)) return [24];
   return [/^(text|breakpoint|container)\./.test(path) ? 1 : 0];
 }
 

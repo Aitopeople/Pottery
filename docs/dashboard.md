@@ -44,6 +44,18 @@ After editing a token, open **Preview impact** below it. Choose a component to l
 
 In a project that uses a package, run `pnpm pottery tokens check` after upgrading. It reports stale paths and contrast failures without updating the files. Review any manual CSS edits first, then use `pnpm pottery tokens build` to regenerate the theme.
 
+## Edit shadows and fonts
+
+- **Theme → Advanced → Shadow** (`#theme/advanced/shadow`). Expand a size or a role. Set horizontal and vertical offsets, blur and spread in pixels. Choose inset or turn the shadow off. Each scheme has its own color, opacity slider and percentage input. A role follows its displayed size until you give it a separate value. Use **Undo edit** for a draft or **Use default** for a saved override.
+- **Theme → Advanced → Font** (`#theme/advanced/font`). Select a preset and inspect the sample. Expand **Font order** to add a family first, move it or remove it. The browser uses available fonts in order. Load custom font files separately in your project. Picking a different base preset clears an override that would mask that choice.
+- **Edit CSS** exposes the full value in a wrapping editor. Changes remain a draft until you apply them. The component token inspector uses the same controls.
+
+## Compare the saved theme with a draft
+
+Edit a token in **Theme** or **Components** and choose **Compare themes**. The first preview shows the saved theme. The second shows your draft. Both use the same story, Props, language, device width and color mode. Switch to dark mode to see the change in both panes. Narrow windows stack the previews.
+
+Choose **Compare themes** again to return to one preview. The selected story, Props and draft stay in place. Switching to **Compare light and dark modes** reuses the same two previews. Only **Apply** writes the changes.
+
 ## Compare light and dark modes
 
 Choose **Compare light and dark modes** in the preview toolbar. The same story runs in two previews, side by side when space allows and stacked on narrow screens. Both receive edits to Props and tokens, the device size, playback speed, reduced motion and replay commands. **Show original** restores the saved theme in both previews while you compare.
@@ -63,7 +75,15 @@ On the **Components** screen, turn on **Pick element** and click any design-syst
 - Values computed in code (`disabled={selected.length === 0}`) are shown but not editable. An element drawn from a loop says how many instances one edit changes.
 - Drift findings on the element's opening tag are listed with the recommended replacement.
 
-Pages work too, no story needed. Exported components in `src/pages`, `src/app/**/page.tsx`, `src/routes`, `src/views` and `src/screens` appear on the **Pages** screen, where **Pick element** works the same way, and `pottery verify` renders them. Only components that need no props count as pages: a dialog or a row that takes required props (by its type in the same file) is a part of a page, so give it a story instead. Pages render without props, wrapped in the decorators from `.pottery/preview.tsx`, which is where a router or providers go. Change the locations with `preview.pages` in `pottery.config.ts`. Server components (async Next.js pages) do not render in the preview.
+## Preview pages and templates
+
+Exported components that work without props in `src/pages`, `src/app/**/page.tsx`, `src/routes`, `src/views` and `src/screens` appear on **Pages**. Adjust these locations with `preview.pages` in `pottery.config.ts`. **Pick element** works here too. Server components such as async Next.js pages cannot render in this preview.
+
+Before installing a template, run `pnpm pottery add kanban-board --dry-run`. Follow each dependency path and review files that would stay local. If the package and your team changed the same implementation, compare the installed original in `.pottery/base` with the project and package versions. A missing or unverified original requires manual review. The command needs a built registry and leaves the project untouched. The preview covers installations, so omit `--as` when reviewing an item you plan to copy. Run your project's typecheck after installation to confirm API compatibility.
+
+The dashboard uses `pottery.lock` to show template entry points and exclude their supporting parts. If a page needs inputs or its imported Props type cannot be checked locally, **Example** opens its installed `Default` story or the first available story. Run `pottery verify` on that story to check it. Direct page entries can be verified by page file. Both page entries and template stories use the page's own margins. Component examples keep their preview padding.
+
+Keep your router and providers in the project's preview decorators. Storybook preview settings take precedence over `preview.setup`. A template that needs toasts uses the installed `ToastProvider` in the preview. The project's existing provider keeps its viewport and labels. For a render error, check the displayed setup path and expand **Error details** to see the stack.
 
 How it works: the preview server tags every usage of a component from the components dir with `data-pottery-src="file:line:col"`. It does this only in the preview build, never in your app's own dev server or build. A DevTools hook captures React's dev-mode renderer, which provides `overrideProps` for live edits. Component implementations are never edited from here. Change those in the design system.
 

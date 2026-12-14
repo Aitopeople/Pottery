@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { buildRegistry, setLocale } from "@ptry/core";
@@ -61,6 +61,35 @@ function printed() {
   vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => void lines.push(args.join(" ")));
   return lines;
 }
+
+describe("pottery add --dry-run", () => {
+  it("reports a trial install without creating a config, lock, source or base", async () => {
+    setLocale("en");
+    const root = empty();
+    const lines = printed();
+    await runAdd(root, ["button"], { system: system(), dryRun: true });
+    expect(readdirSync(root)).toEqual([]);
+    expect(lines.join("\n")).toContain("Requested  button");
+    expect(lines.join("\n")).toContain("Dependency  button → utils");
+    expect(lines.join("\n")).toContain("Add  src/components/ui/button.tsx");
+  });
+
+  it("explains a local conflict in Korean and never builds a missing registry", async () => {
+    setLocale("ko");
+    const root = empty();
+    const source = empty();
+    const lines = printed();
+    await expect(runAdd(root, ["button"], { system: source, dryRun: true })).rejects.toThrow("pottery registry build");
+    expect(readdirSync(source)).toEqual([]);
+    await expect(runAdd(root, ["button"], { system: source, dryRun: true, as: "save-button" })).rejects.toThrow("--as");
+    expect(readdirSync(root)).toEqual([]);
+    write(join(root, "src/lib/utils.ts"), "// local");
+    await runAdd(root, ["button"], { system: system(), dryRun: true });
+    expect(lines.join("\n")).toContain("유지 후 확인  src/lib/utils.ts");
+    expect(lines.join("\n")).toContain("타입 검사");
+    expect(readFileSync(join(root, "src/lib/utils.ts"), "utf8")).toBe("// local");
+  });
+});
 
 describe("pottery add <name> --as <new-name>", () => {
   it("takes exactly one name, with or without the word effect", async () => {

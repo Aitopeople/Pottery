@@ -5,7 +5,7 @@ const surfaces = {
   flat: "",
   filled: "rounded-lg bg-surface-subtle p-lg",
   outlined: "rounded-lg border border-line bg-surface-raised p-lg",
-  elevated: "rounded-lg bg-surface-floating p-lg shadow-md border border-transparent forced-colors:border-current",
+  elevated: "rounded-lg bg-surface-floating p-lg shadow-drag border border-transparent forced-colors:border-current",
 } as const;
 
 export interface CardProps extends React.ComponentProps<"div"> {
@@ -29,7 +29,7 @@ export interface CardTitleProps extends React.ComponentProps<"h3"> {
 
 export function CardTitle({ headingLevel = 3, className, ...props }: CardTitleProps) {
   const Heading = `h${headingLevel}` as const;
-  return <Heading className={cn("text-heading-sm font-semibold", className)} {...props} />;
+  return <Heading className={cn("text-section-title font-semibold break-keep wrap-anywhere", className)} {...props} />;
 }
 
 export function CardDescription({ className, ...props }: React.ComponentProps<"p">) {

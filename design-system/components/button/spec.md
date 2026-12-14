@@ -30,6 +30,8 @@ Starts an action on the current screen: save, submit, open a dialog.
 
 - While pressed, the button shrinks to `motion.scale-press` over `transition-duration.instant` with `ease.out` and returns on release; hover colours change over the same duration. A disabled one does not shrink.
 - Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) `motion.scale-press` is 1, so it does not shrink.
+- Primary uses its pressed fill. Secondary, ghost and danger show an inset ring. Pending actions retain full opacity. Compare disabled and pending in `StateMatrix`.
+- On coarse pointers the minimum width and height, including icon-only controls, are `spacing.touch`.
 
 ## Accessibility
 

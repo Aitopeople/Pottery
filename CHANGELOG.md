@@ -2,6 +2,16 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
+## 0.5.9 — Unreleased
+
+This candidate includes the 0.5.6 through 0.5.8 development milestones.
+
+- **0.5.6 · Installation and previews.** Preview dependencies and retained files with `pottery add <name> --dry-run`. See installed template pages and compare saved and draft tokens with the same story and props. Protect nested toast providers.
+- **0.5.7 · Elevation and states.** Separate menu, modal, drag, tooltip and notification shadows from portal ordering. Retain press feedback with reduced motion and preserve the contrast of pending actions.
+- **0.5.8 · Type, icons and touch.** Add role-based text sizes and icon dimensions. Give primary controls larger coarse-pointer targets and entry fields a 16px default. Keep desktop compact behavior.
+- **0.5.9 · Workflows and verification.** Stack order, return and invoice records on narrow screens. Keep comparison tables available. Replay keyboard paths for calendar conflicts, board recovery and queue search. Add a delayed receipt example, comparison guidance and three-engine interaction checks. Human design approval is pending.
+- **Theme editor.** Edit shadow geometry, colors and opacity with light and dark samples. Preview font presets, reorder fallback families and expand the full CSS value.
+
 ## 0.5.5 — 2026-12-14
 
 This release includes the 0.5.2 through 0.5.4 development milestones.

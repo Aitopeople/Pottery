@@ -54,3 +54,18 @@ export const KoreanLineBreaking = {
     </div>
   ),
 };
+
+export const Roles = {
+  tags: ["density-aware"],
+  render: () => (
+    <div className="flex flex-col gap-sm wrap-anywhere">
+      <h1 className="text-page-title font-semibold">{sample({ en: "December sales", ko: "12월 매출" })}</h1>
+      <h2 className="text-section-title font-semibold">{sample({ en: "Online store", ko: "온라인 스토어" })}</h2>
+      <dl>
+        <dt className="text-field-label">{sample({ en: "Net sales", ko: "순 매출액" })}</dt>
+        <dd className="text-numeric tabular-nums">{sample({ en: "KRW 12,840,000", ko: "12,840,000원" })}</dd>
+      </dl>
+      <p className="text-caption text-fg-subtle">{sample({ en: "Through December 9, excluding refunds.", ko: "12월 9일까지 환불 건을 제외한 금액입니다." })}</p>
+    </div>
+  ),
+};

@@ -52,7 +52,7 @@ The frame a page starts from: a header with the page's one heading, its descript
 - The page has `layout.page-top` above the header and `layout.content-bottom` below the content.
 - Gutters: `layout.gutter-narrow` below `lg`, `layout.gutter` from `lg`. The header and filters always have them; the content has them except at `width="full"`.
 - Max width: `container.2xl` at `width="default"` and `container.sm` at `width="narrow"`, centred, gutters included; none at `wide` and `full`.
-- Header: `spacing.md` between the title and the actions, `spacing.2xs` between the title and the description, `spacing.xs` between the menu button and the title and between actions. The title is `text.heading-md` semibold in `color.fg.default`; the description `text.body-sm` in `color.fg.subtle`.
+- Header: `spacing.md` between the title and the actions, `spacing.2xs` between the title and the description, `spacing.xs` between the menu button and the title and between actions. The title is `text.page-title` semibold in `color.fg.default`; the description `text.body-sm` in `color.fg.subtle`.
 - The filters row sits `spacing.lg` under the header, with `spacing.sm` between filters.
 - The content starts `layout.section-gap` under the header (or the filters), with `layout.section-gap` between sections. A Section child drops its own page-level padding here, because PageShell owns that space.
 - The narrow panel is a left Sheet; the sidebar fills it edge to edge, and the close button sits `spacing.xs` from its top and end.

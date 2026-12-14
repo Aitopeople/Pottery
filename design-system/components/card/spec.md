@@ -14,7 +14,7 @@ Group information and actions about one subject.
 - `flat` → `Flat`. A heading and spacing connect content on one page. No padding or frame.
 - `filled` → `Filled`. Set apart a summary on a different background with `color.surface.subtle`.
 - `outlined` → `Outlined`. Give independent objects a single edge on `color.surface.raised`.
-- `elevated` → `Elevated`. Lift a moving object with `color.surface.floating` and `shadow.md`.
+- `elevated` → `Elevated`. Lift a moving object with `color.surface.floating` and `shadow.drag`.
 - Omitting `variant` preserves the original outline and `shadow.sm`. Choose explicitly in new screens.
 
 ## States

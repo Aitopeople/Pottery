@@ -30,6 +30,8 @@
 
 - 누르는 동안 버튼은 `transition-duration.instant` 동안 `ease.out`으로 `motion.scale-press`까지 줄었다가 떼면 돌아온다. hover 색도 같은 시간에 바뀐다. 비활성이면 줄지 않는다.
 - 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 `motion.scale-press`가 1이라 줄지 않는다.
+- `primary`는 눌림 색을 쓰고 `secondary`, `ghost`, `danger`는 안쪽 선으로 누름을 표시한다. 처리 중에는 불투명도를 유지한다. `StateMatrix`에서 비활성과 비교한다.
+- 거친 포인터에서는 아이콘 전용을 포함해 너비와 높이를 최소 `spacing.touch`로 한다.
 
 ## 접근성
 

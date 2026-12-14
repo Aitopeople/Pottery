@@ -108,7 +108,14 @@ export function suggestTokens(opts: {
   const extra = SPEC_ONLY_NAMESPACES[opts.category]?.find((ns) => recommendedPath?.startsWith(`${ns}.`));
   const tokens = [...namespaces, ...(extra ? [extra] : [])]
     .flatMap((ns) => [...(opts.theme.names.get(ns)?.values() ?? [])])
-    .filter((t) => !t.deprecated && (t.path === recommendedPath || !t.path.startsWith(`${extra}.`)));
+    .filter((t) => {
+      if (t.deprecated) return false;
+      if (t.path === recommendedPath) return true;
+      // Icon and hit-area dimensions share Tailwind's spacing namespace. A matching
+      // value alone does not make them appropriate for padding, margins or gaps.
+      if (opts.category === "spacing" && (t.path.startsWith("spacing.icon-") || t.path === "spacing.touch")) return false;
+      return !extra || !t.path.startsWith(`${extra}.`);
+    });
   const out: Candidate[] = [];
   const push = (token: ResolvedToken, reason: Candidate["reason"]) => {
     if (out.some((c) => c.token === token.path)) return;

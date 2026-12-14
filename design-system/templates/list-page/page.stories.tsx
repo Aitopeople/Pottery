@@ -10,7 +10,7 @@ import { sampleQuery } from "./parts/sampleQuery";
 export default {
   title: "Templates/List page",
   component: ListPage,
-  args: { content },
+  args: { content, responsive: "lookup" },
 };
 
 // The flows name rows, columns and actions from content, so they still work when content.ts is rewritten.
@@ -26,7 +26,8 @@ const sortField = content.fields.find((f) => f.sortable && f.key !== content.def
 const sortedTop = sortField && sampleQuery(content.rows, { page: 1, pageSize, sort: { key: sortField.key, direction: sortField.sortFirst ?? "asc" } }).rows[0];
 
 /** A first page of the records, newest first, pagination below. */
-export const Default = {};
+export const Default = { tags: ["reflow"] };
+export const ComparisonTable = { args: { responsive: false } };
 
 export const GroupedInvoices = { tags: ["reflow"], render: () => <InvoiceGroups /> };
 export const WorkLog = { tags: ["reflow"], render: () => <TimeSheet /> };

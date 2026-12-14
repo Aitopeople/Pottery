@@ -119,10 +119,10 @@ export const content: QueueContent<ReturnRequest> = {
   },
   fields: [
     { key: "id", header: sample({ en: "Request", ko: "요청번호" }), kind: "id" },
-    { key: "requestedAt", header: sample({ en: "Requested", ko: "요청 일시" }), kind: "datetime", sortable: true, sortFirst: "asc" },
+    { key: "requestedAt", header: sample({ en: "Requested", ko: "요청 일시" }), kind: "datetime", sortable: true, sortFirst: "asc", secondaryOnCard: true },
     { key: "type", header: sample({ en: "Type and order", ko: "구분·주문번호" }), kind: "text", secondary: "orderId" },
     { key: "product", header: sample({ en: "Product", ko: "상품" }), kind: "text", secondary: "option", searchable: true },
-    { key: "customer", header: sample({ en: "Customer", ko: "주문자" }), kind: "text", searchable: true },
+    { key: "customer", header: sample({ en: "Customer", ko: "주문자" }), kind: "text", searchable: true, secondaryOnCard: true },
     { key: "reason", header: sample({ en: "Reason", ko: "사유" }), kind: "text" },
     { key: "status", header: sample({ en: "Stage", ko: "처리 상태" }), kind: "status" },
   ],

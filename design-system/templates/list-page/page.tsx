@@ -8,7 +8,7 @@ import { sample } from "@/lib/sample";
 import { useTableQuery } from "@/lib/table-query";
 import { content as exampleContent, type Row } from "./content";
 import { BulkActions } from "./parts/BulkActions";
-import { fieldColumns, fieldText } from "./parts/FieldColumns";
+import { cardKeys, fieldColumns, fieldText } from "./parts/FieldColumns";
 import { ListEmpty } from "./parts/ListEmpty";
 import { ListError } from "./parts/ListError";
 import { ALL, ListToolbar } from "./parts/ListToolbar";
@@ -30,8 +30,8 @@ export interface ListPageProps {
   defaultQuery?: string;
   /** Rows per page. */
   pageSize?: number;
-  /** Switch to cards below 40rem and limit bulk selection to this page. */
-  responsive?: boolean;
+  /** "lookup" folds secondary fields on narrow screens. false keeps the table, true shows all fields with page-scoped selection. */
+  responsive?: boolean | "lookup";
 }
 
 /** The list's own filters in the URL: `?q=…&status=…`. */
@@ -47,12 +47,12 @@ const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
  * The page, sort, search and filter live in the URL (`useTableQuery`), so a reload, a shared link and Back
  * bring the same list back. The page never fetches: it passes `q.state` to the loader, and shows what comes back.
  */
-export function ListPage({ content = exampleContent, ...props }: ListPageProps) {
-  return <ListView content={content} {...props} />;
+export function ListPage({ content, responsive = content ? false : "lookup", ...props }: ListPageProps) {
+  return <ListView content={content ?? exampleContent} responsive={responsive} {...props} />;
 }
 
 /** The same list over another record type, as in the member story. */
-export function ListView<T>({ content, status = "ready", fetching = false, onRetry = () => {}, defaultQuery = "", pageSize = 8, responsive = false, summary, amount, filterLabels }:
+export function ListView<T>({ content, status = "ready", fetching = false, onRetry = () => {}, defaultQuery = "", pageSize = 8, responsive, summary, amount, filterLabels }:
   Omit<ListPageProps, "content"> & {
     content: ListContent<T>;
     summary?: (matched: T[]) => string;
@@ -94,7 +94,7 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
   const columns = fieldColumns(content);
   const selectable = bulkActions.length > 0 || !!amount;
   const Records = responsive ? ResponsiveRecords : RecordTable;
-  const { selected, setSelected } = useRecordSelection(responsive || amount ? {
+  const { selected, setSelected } = useRecordSelection(responsive === true || amount ? {
     query: q.state,
     refreshing: fetching && status === "ready" && selectable,
     ids: selectable && status === "ready" && !fetching ? rows.map(rowId) : [],
@@ -175,6 +175,7 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
             </BulkActions>
           )}
           <Records
+            primaryKeys={responsive === "lookup" ? cardKeys(content) : undefined}
             label={tableLabel}
             columns={columns}
             rows={status === "loading" ? [] : rows}

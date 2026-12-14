@@ -4,13 +4,13 @@
   "header": "border-b border-line [&_tr]:border-line",
   "body": "[&_tr:last-child]:border-b-0",
   "row": "border-b border-line-subtle transition-colors not-data-selected:hover:bg-surface-subtle data-selected:bg-primary-subtle data-selected:[&>:first-child]:border-s-2 data-selected:[&>:first-child]:border-s-line-interactive",
-  "head": "h-(--table-head-height) px-(--table-head-padding-x) align-middle font-medium whitespace-nowrap text-fg-subtle has-[[role=checkbox]]:pr-0",
-  "cell": "px-(--table-cell-padding) py-(--table-cell-padding-y) group-data-[density=compact]/table:py-[calc(var(--table-cell-padding-y)*0.5)] group-data-[density=spacious]/table:py-[calc(var(--table-cell-padding-y)*1.5)] align-middle has-[[role=checkbox]]:pr-0",
+  "head": "h-(--table-head-height) px-(--table-head-padding-x) align-middle font-medium whitespace-nowrap text-fg-subtle has-[[role=checkbox]]:pe-0 text-table-header",
+  "cell": "px-(--table-cell-padding) py-(--table-cell-padding-y) group-data-[density=compact]/table:py-[calc(var(--table-cell-padding-y)*0.5)] group-data-[density=spacious]/table:py-[calc(var(--table-cell-padding-y)*1.5)] align-middle has-[[role=checkbox]]:pe-0",
   "truncated": "block max-w-[16rem] truncate",
   "expanded": "block max-w-[16rem] whitespace-normal wrap-anywhere",
   "disclosure": "cursor-pointer text-start underline decoration-dotted underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
   "caption": "mt-sm text-body-sm text-fg-subtle",
   "align-left": "text-left",
   "align-center": "text-center",
-  "align-right": "text-right"
+  "align-right": "text-right tabular-nums"
 }

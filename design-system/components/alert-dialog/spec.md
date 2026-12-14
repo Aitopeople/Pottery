@@ -34,7 +34,7 @@ None. Put a Button in each AlertDialogClose; the destructive one takes `variant=
 ## Spacing
 
 - The content scrolls inside the popup padding. Narrow screens use `spacing.sm` padding to leave more room for the body. Its title and actions stay in view as the body scrolls. Very short viewports scroll the whole popup. The actions wrap in their document order as space runs out.
-- AlertDialogContent has `spacing.lg` padding, `radius.lg` corners and `shadow.lg`, and is at most 32rem wide. `spacing.md` keeps it off the screen edges.
+- AlertDialogContent has `spacing.lg` padding, `radius.lg` corners and `shadow.modal`, and is at most 32rem wide. `spacing.md` keeps it off the screen edges.
 - AlertDialogDescription sits `spacing.xs` below the title.
 - AlertDialogFooter sits `spacing.lg` below the content and spaces its buttons `spacing.sm` apart, aligned right.
 - The backdrop is `color.overlay`.

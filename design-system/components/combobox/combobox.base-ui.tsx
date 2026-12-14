@@ -117,7 +117,7 @@ function MultipleCombobox({ options, placeholder, emptyText = "No matches", labe
             <BaseCombobox.Chip key={option.value} className="cn-chip" aria-description={l.chipHint}>
               <span className="cn-chip-label">{option.label}</span>
               <BaseCombobox.ChipRemove className="cn-chip-remove" aria-label={l.remove(option.label)}>
-                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+                <svg className="size-icon-sm shrink-0" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
                   <path d="m3 3 6 6M9 3 3 9" strokeLinecap="round" />
                 </svg>
               </BaseCombobox.ChipRemove>
@@ -142,7 +142,7 @@ function MultipleCombobox({ options, placeholder, emptyText = "No matches", labe
 function ComboboxTrigger({ label }: { label: string }) {
   return (
     <BaseCombobox.Trigger className="cn-trigger" aria-label={label}>
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+      <svg className="size-icon-md shrink-0" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
         <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </BaseCombobox.Trigger>
@@ -159,7 +159,7 @@ function ComboboxPopup({ emptyText }: { emptyText: string }) {
             {(option: ComboboxOption) => (
               <BaseCombobox.Item key={option.value} value={option} className="cn-item">
                 <BaseCombobox.ItemIndicator className="cn-indicator">
-                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.75"><path d="M2.5 6.25 5 8.5l4.5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  <svg className="size-icon-sm shrink-0" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.75"><path d="M2.5 6.25 5 8.5l4.5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </BaseCombobox.ItemIndicator>
                 <span className="col-start-2">{option.label}</span>
               </BaseCombobox.Item>
