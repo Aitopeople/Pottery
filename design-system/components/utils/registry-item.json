@@ -59,7 +59,8 @@
       "mergeTableQuery",
       "expansion",
       "pseudoText",
-      "isComposing"
+      "isComposing",
+      "exposePopupTabStops"
     ]
   }
 }

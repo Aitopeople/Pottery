@@ -2,6 +2,10 @@
 
 A personal value (a phone number, an email, a date of birth) hidden until a person asks to see it and the product allows it. A refused reveal says so, and the value stays hidden.
 
+## Caller decisions
+
+Provide the masked form and server authorization. Only supply a value the current client is allowed to receive.
+
 ## Usage
 
 - Changing `value` ends the current reveal and invalidates any pending check. Use a stable `key` per record and field so equal values in different records each need permission. Keep React elements passed as `value` stable when their content is unchanged.
@@ -14,6 +18,10 @@ A personal value (a phone number, an email, a date of birth) hidden until a pers
 ## Variants
 
 - `in-description-list` — as a DescriptionList value, several on one page, each revealed on its own → `InDescriptionList`
+
+## Narrow screens
+
+Check both masked and revealed widths, denial text and the hide action. Keep sensitive values out of hidden descriptions.
 
 ## States
 

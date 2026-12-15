@@ -2,6 +2,10 @@
 
 A menu of actions that opens when the trigger is pressed.
 
+## Caller decisions
+
+Choose contextual actions, grouping and unavailable reasons. Use Select for a stored field value.
+
 ## Usage
 
 - Collects secondary actions for a row or screen. Put irreversible actions below a separator as `danger` items.
@@ -11,6 +15,10 @@ A menu of actions that opens when the trigger is pressed.
 ## Variants
 
 - `default` · `danger` — `variant` on DropdownMenuItem; `danger` (`color.danger.fg`) marks an irreversible action and goes below a separator → `Default`
+
+## Narrow screens
+
+Open at the bottom corner. Reach the last choice by keyboard and touch. Check re-entry after closing a submenu.
 
 ## States
 

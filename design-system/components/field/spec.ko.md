@@ -2,6 +2,10 @@
 
 레이블, 컨트롤, 도움말, 오류 문구를 하나의 입력 단위로 묶는다.
 
+## 사용자가 정하는 내용
+
+항상 남는 이름, 도움말과 검사 시점을 정한다. 여러 입력에 걸친 질문은 Fieldset을 쓴다.
+
 ## 사용
 
 - 보이는 레이블이 필요한 폼 컨트롤은 모두 감싼다. 텍스트는 FieldControl을, Select·Combobox·Autocomplete 같은 Base UI 컨트롤은 안에 둔다.
@@ -12,6 +16,10 @@
 ## 변형
 
 없음. FieldLabel, FieldControl, FieldDescription, FieldError를 필요한 만큼 조합한다.
+
+## 좁은 화면
+
+긴 이름은 입력 위로 올린다. 오류가 줄을 바꾸거나 사라진 뒤에도 입력과 오류의 시작선을 맞춘다.
 
 ## 상태
 

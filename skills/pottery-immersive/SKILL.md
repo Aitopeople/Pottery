@@ -23,6 +23,7 @@ An effect is a shader layer stacked inside `<EffectCanvas>` (`@/lib/effects`); a
 - **I6** Our tools only. The catalog first; when no stack makes the look, `defineEffect` with standard chunks only (below). No rendering, shader or scroll library from outside, such as three, gsap or lenis (Drift `immersive-import`), no WebGL context of your own (Drift `raw-webgl`), no shader code copied from another project.
 - **I7** Tokens and local files. Color props take token variables only (Drift `effect-color-literal`). Posters, masks, images and fonts are files in the project; nothing is fetched at runtime (Drift `effect-remote-asset`).
 - **I8** Look, then fix. Give the story of the page or section `tags: ["immersive"]`, run `pottery verify` on it, read the filmstrip and the effect findings, fix what they show, and run it again.
+- **I9** Also run the section with a failed asset, reduced motion and a short viewport. Follow keyboard and touch across its boundaries in both directions. The next action must stay reachable, text must survive missing media and the scene must release scroll. Verify cleanup on exit and re-entry before accepting a filmstrip.
 
 ## The stack
 
@@ -74,3 +75,4 @@ A page that tells a story as it scrolls uses one `ScrollScene` with a sticky sta
 | An import of `three`, `gsap`, `lenis`, `ogl` or a shader package; `getContext("webgl` | The catalog, or `defineEffect` (I6) |
 | `#`, `rgb(` or `oklch(` in a layer's color prop; `http` in a poster, mask or image | A token variable; a local file (I7) |
 | No story tagged `immersive`, or a filmstrip not looked at since the last edit | Tag it, run `pottery verify`, read the filmstrip (I8) |
+| Filmstrip passes while input is trapped | Disable the asset and cross the last scene by Tab and touch. Confirm the next control receives input (I9) |

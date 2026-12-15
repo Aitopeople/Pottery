@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findConfigFile, loadConfig, type ResolvedConfig } from "../config.js";
 import type { ContentTranslations } from "../i18n/index.js";
-import { libModules, type ComponentSource, type RegistryEffectEntry, type RegistryIndex, type RegistryRecipeEntry, type RegistryTemplateEntry } from "../registry/build.js";
+import { libModules, type ComponentRole, type ComponentSource, type RegistryEffectEntry, type RegistryIndex, type RegistryRecipeEntry, type RegistryTemplateEntry } from "../registry/build.js";
 import { exportedNames, normalizeEffectMeta, normalizeRecipeMeta, readCatalogItemSources, type CatalogItemKind, type EffectMeta, type RecipeMeta } from "../effects/source.js";
 import { readLock, type Lockfile } from "../registry/lock.js";
 import { generateTokens } from "../tokens/generate.js";
@@ -69,6 +69,7 @@ export interface CatalogComponent {
   description: string;
   i18n?: ContentTranslations;
   exports: string[];
+  roles?: ComponentRole[];
   /** Lib modules and the exports each holds (`@/lib/format` → `formatMoney`, …); see `RegistryIndex`. */
   modules?: Record<string, string[]>;
   /** Maturity of the implementation the project uses; undefined when the item has none. */
@@ -220,7 +221,7 @@ function registryItems(systemDir: string, registryDir: string): RegistryIndex["i
       const src = readJson<ComponentSource>(join(dir, d.name, "registry-item.json"));
       const lib = src.files.filter((f) => f.type === "registry:lib" && existsSync(join(dir, d.name, f.path)));
       const modules = libModules(lib.map((f) => ({ target: f.target, type: f.type, content: readFileSync(join(dir, d.name, f.path), "utf8") })), src.meta.exports);
-      return { name: src.name, title: src.title, description: src.description, i18n: src.i18n, implementations: src.meta.maturity, exports: src.meta.exports, ...(modules ? { modules } : {}) };
+      return { name: src.name, title: src.title, description: src.description, i18n: src.i18n, implementations: src.meta.maturity, exports: src.meta.exports, ...(src.meta.roles ? { roles: src.meta.roles } : {}), ...(modules ? { modules } : {}) };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -256,6 +257,7 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
     description: item.description,
     ...(item.i18n ? { i18n: item.i18n } : {}),
     exports: item.exports,
+    ...(item.roles ? { roles: item.roles } : {}),
     ...(item.modules ? { modules: item.modules } : {}),
     maturity: item.implementations[context.implementation],
     ...(context.config ? { installed: installed.has(item.name) } : {}),

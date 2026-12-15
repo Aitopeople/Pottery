@@ -17,6 +17,8 @@ Skills for coding agents working in a project that uses [Pottery](https://github
 | [`pottery-review`](pottery-review/SKILL.md) | procedure | Reviewing UI changes before they are shown or merged |
 | [`pottery-flow`](pottery-flow/SKILL.md) | procedure | Handling open decisions, multi-step workflows, shared changes and consequential actions through independent review |
 
+Start with the user’s task and the installed components. Search for an unfamiliar role with `pottery find --kind component <purpose>` and inspect the chosen part with `pottery info <name> --json --brief --spec`. The product supplies fields, actions and layout. Page templates are optional examples. Follow their composition and workflow checks when the user chooses one or the page already uses it.
+
 For an approved label or layout edit, use `pottery` and check the affected screen directly. For a defined single-page feature, use `pottery-build` and cover its states. Resolve missing business rules together before editing. Reuse checks only when inputs, targets and conditions still match.
 
 For an end-to-end request, `pottery-flow` records progress in `.pottery/work/<task>/flow.md`. You approve the brief, choose among variants when there is an open design question, and decide what to do with the final review. A concrete request can go straight to build and states, then to review.
@@ -25,7 +27,7 @@ Each skill has a Korean copy (`SKILL.ko.md`) for people; agents read `SKILL.md`.
 
 ## Install
 
-In a Pottery project, `pottery init` installs them into `.claude/skills`, and `pottery skills update` keeps them in step with the CLI. For another agent, `pottery skills add --dir <its skills folder>`, or:
+In a Pottery project, `pottery init` installs them into `.claude/skills`, and `pottery skills update` keeps them in step with the CLI. To inspect changes first, run `pottery skills update --dry-run --json`. Check `skipped` for team edits, `removed` for obsolete files and `installed` for missing or updated files. Previewing `pottery skills add --dry-run --hook` also leaves settings untouched. For another agent, use `pottery skills add --dir <its skills folder>`, or
 
 ```bash
 npx skills add Aitopeople/Pottery

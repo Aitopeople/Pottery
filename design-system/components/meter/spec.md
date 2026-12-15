@@ -2,6 +2,10 @@
 
 Shows the magnitude of a value within a known range: usage against a limit, a score. For tasks in progress, use Progress.
 
+## Caller decisions
+
+Set a bounded value, meaningful range and unit. Use Progress for completion of a task.
+
 ## Usage
 
 - Use for a measurement that stays put until something changes it: monthly sending limit used, storage used, a completeness score.
@@ -14,6 +18,10 @@ Shows the magnitude of a value within a known range: usage against a limit, a sc
 ## Variants
 
 None. The label and the percentage above the bar appear when `label` is set. With a status (see States), the value and the status words show even without `label`.
+
+## Narrow screens
+
+Let the label wrap while keeping the value and unit readable. Include an equivalent text value at high contrast.
 
 ## States
 

@@ -19,18 +19,22 @@ export interface ListEntity {
 /**
  * How a field's value is written in its cell. The kind carries the column rules: an `id` is monospaced and
  * never wraps; `text` wraps, Korean keeping its words whole; `money` and `number` are right-aligned and
- * formatted through `@/lib/format`; `date` and `datetime` never wrap; `status` is a Badge with words.
+ * formatted through `@/lib/format`; dates can reflow at large text sizes; `status` is a Badge with words.
  */
 export type ListFieldKind = "id" | "text" | "date" | "datetime" | "money" | "number" | "status";
 
 export interface ListField<T> {
+  /** Optional table geometry. Cards still use natural text flow. */
+  minWidth?: number;
+  flex?: number;
+  compare?: boolean;
   /** The row's property this column shows. */
   key: keyof T & string;
   header: string;
   kind: ListFieldKind;
   /** Keep this field in the row's disclosure on narrow screens. */
   secondaryOnCard?: boolean;
-  /** A second, quieter line under a `text` cell, such as the company under a person's name. */
+  /** Secondary text, joined to the primary value when present. */
   secondary?: keyof T & string;
   /** The search box looks through this field (and its secondary line). */
   searchable?: boolean;

@@ -23,3 +23,35 @@ export function isComposing(event: { nativeEvent?: unknown; isComposing?: boolea
   const native = (event.nativeEvent ?? event) as { isComposing?: boolean; keyCode?: number };
   return native.isComposing === true || native.keyCode === 229;
 }
+
+/**
+ * Base UI redirects Tab with temporary stops on each side of a popup and its portal owner.
+ * Keep keyboard redirection and the separate VoiceOver stops. A tabbable stop cannot also
+ * be aria-hidden. Only touch the guards belonging to this popup, even inside a dialog.
+ */
+export function exposePopupTabStops(positioner: HTMLElement | null, control?: HTMLElement | null) {
+  if (!positioner) return;
+  const doc = positioner.ownerDocument;
+  const popup = positioner.querySelector(':scope > :is([role="menu"],[data-slot="select-popup"])');
+  if (!popup) return;
+  const trigger = control ?? doc.getElementById(popup.getAttribute("aria-labelledby") ?? "");
+  const update = () => {
+    const portalId = positioner.closest("[data-base-ui-portal]")?.id || positioner.parentElement?.id;
+    const owner = portalId && Array.from(doc.querySelectorAll("span[aria-owns]")).find(el => el.getAttribute("aria-owns") === portalId);
+    for (const anchor of [popup, trigger, owner]) {
+      if (!anchor) continue;
+      for (const stop of [anchor.previousElementSibling, anchor.nextElementSibling]) {
+        if (!stop?.matches('[data-base-ui-focus-guard][tabindex="0"][aria-hidden="true"]')) continue;
+        // Inside a composite menubar only its active trigger may be tabbable. MenubarContent
+        // hands Tab to that trigger. Ordinary portals still need their outside stops.
+        if (stop.parentElement?.getAttribute("role") === "menubar") stop.setAttribute("tabindex", "-1");
+        else stop.removeAttribute("aria-hidden");
+      }
+    }
+  };
+  const observer = new MutationObserver(update);
+  observer.observe(positioner, { childList: true });
+  if (trigger?.parentElement) observer.observe(trigger.parentElement, { childList: true });
+  update();
+  return () => observer.disconnect();
+}

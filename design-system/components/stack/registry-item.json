@@ -8,5 +8,29 @@
     { "path": "stack.tsx", "target": "stack.tsx", "type": "registry:ui" },
     { "path": "stack.stories.tsx", "target": "stack.stories.tsx", "type": "registry:example" }
   ],
-  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Stack", "HStack", "VStack"], "tokens": ["spacing.*"] }
+  "meta": {
+    "owner": "@design-system", "maturity": { "base-ui": "beta" },
+    "roles": [
+      {
+        "export": "Stack",
+        "en": ["uniform spacing", "one dimensional layout"],
+        "ko": ["한 방향 간격", "일정한 항목 간격"],
+        "when": {"en": "Control sibling gaps on one axis at the parent. Use Grid to align across both axes.", "ko": "한 방향에서 형제 간격을 부모가 정한다. 행과 열을 함께 맞출 때는 Grid를 쓴다."}
+      },
+      {
+        "export": "VStack",
+        "en": ["vertical spacing", "stack vertically"],
+        "ko": ["세로 간격", "세로로 쌓기"],
+        "when": {"en": "Stack siblings vertically and allow content growth to move later items.", "ko": "항목을 위아래로 쌓는다. 내용이 늘어날 때 다음 항목이 밀릴 수 있게 한다."}
+      },
+      {
+        "export": "HStack",
+        "en": ["horizontal spacing", "stack horizontally"],
+        "ko": ["가로 간격", "가로로 나열"],
+        "when": {"en": "Place short items in a row. Consider Wrap when items should flow onto more lines.", "ko": "짧은 항목을 가로로 둔다. 여러 줄로 흐르는 묶음은 Wrap을 검토한다."}
+      }
+    ],
+    "exports": ["Stack", "HStack", "VStack"],
+    "tokens": ["spacing.*"]
+  }
 }

@@ -23,6 +23,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "FileUpload",
+        "en": ["drop files", "choose files", "file drop zone"],
+        "ko": ["파일 끌어 놓기", "파일 선택", "파일 업로드 영역"],
+        "when": {"en": "Allow both browsing and dropping files. Connect transfer and failure recovery in the caller.", "ko": "파일을 끌어 놓거나 직접 고를 수 있게 한다. 전송과 실패 복구는 호출부에 연결한다."}
+      }
+    ],
     "exports": [
       "FileUpload",
       "validateFiles"

@@ -109,6 +109,78 @@ export const Chip = ({ label }: Omit<ButtonProps, "tone" | "count"> & { label: s
     expect(extractPropsSchema(card, "Card")).toEqual([{ name: "className", type: "string" }]);
   });
 
+  it("keeps callback contracts out of the editor and distinguishes declarations from inferred props", () => {
+    const source = `
+      interface Shared { label: string; hidden: number; onClose?(): void }
+      type Props = Omit<Shared, "hidden"> & {
+        value: number | null;
+        onChange: (next: number) => void;
+        tone?: "plain" | "bright";
+      };
+      export function Picker({ className, tone = "plain", ...props }: Props & React.HTMLAttributes<HTMLDivElement>) {}
+    `;
+    expect(extractPropsSchema(source, "Picker").map(p => p.name)).toEqual(["label", "value", "tone", "className"]);
+    expect(extractPropsSchema(source, "Picker", { declarations: true })).toEqual([
+      { name: "label", type: "string", required: true, declaration: "label: string" },
+      { name: "onClose", type: "other", required: false, declaration: "onClose?(): void" },
+      { name: "value", type: "number", required: true, declaration: "value: number | null" },
+      { name: "onChange", type: "other", required: true, declaration: "onChange: (next: number) => void" },
+      { name: "tone", type: "select", options: ["plain", "bright"], default: "plain", required: false, declaration: 'tone?: "plain" | "bright"' },
+      { name: "className", type: "string" },
+    ]);
+    const partial = "type Row = { label: string }; export function Entry(props: Partial<Row>) {}";
+    expect(extractPropsSchema(partial, "Entry", { declarations: true })).toEqual([]);
+  });
+
+  it("keeps only common fields of every mode and ignores identically named nested definitions", () => {
+    const code = `
+      const tones = { warm: "", soft: "" };
+      type Size = "small" | "large";
+      interface Shared { size?: Size; tone?: keyof typeof tones; active: boolean }
+      interface One extends Shared { many?: false; value?: string; caption?: string }
+      interface Many extends Shared { many: true; value?: string[]; caption?: string }
+      type Options = (One | Many) & { required: number };
+      function hidden() {
+        interface Shared { unsafe: string }
+        const tones = { nested: true };
+        function Picker(props: Shared) {}
+      }
+      export function Picker({ size = "small" }: Options) {}
+      export function Generic<Size>({ size }: { size?: Size }) {}
+    `;
+    const fields = extractPropsSchema(code, "Picker");
+    expect(fields).toEqual([
+      { name: "caption", type: "string" },
+      { name: "size", type: "select", options: ["small", "large"], default: "small" },
+      { name: "tone", type: "select", options: ["warm", "soft"] },
+      { name: "active", type: "boolean" },
+      { name: "required", type: "number" },
+    ]);
+    expect(extractPropsSchema(code, "Generic")).toEqual([{ name: "size", type: "other" }]);
+    expect(extractPropsSchema(code, "Picker", { declarations: true }).filter(p => p.required).map(p => p.name)).toEqual(["active", "required"]);
+    expect(extractPropsSchema("type Nested = Nested | { x: string }; function X(p: Nested) {}", "X")).toEqual([]);
+    expect(extractPropsSchema("type X = { opt?: boolean } | { opt: boolean }; function Y(p: X) {}", "Y")).toEqual([]);
+  });
+
+  it("resolves local editor aliases safely without rewriting declarations", () => {
+    const source = `
+      type Short = "wrap" | "truncate";
+      export type OverflowMode = (Short | "fade") | Short;
+      type Click = () => void;
+      type Loop = Loop | "bad";
+      type Choice<T> = "guess";
+      export function Cell({ mode = "wrap" }: { mode?: OverflowMode | null; onClick?: Click; ext: NS.Short; recursive?: Loop; generic: Choice<string> }) {}
+    `;
+    const fields = extractPropsSchema(source, "Cell");
+    expect(fields).toEqual([
+      { name: "mode", type: "select", options: ["wrap", "truncate", "fade"], default: "wrap" },
+      { name: "ext", type: "other" }, { name: "recursive", type: "other" }, { name: "generic", type: "other" },
+    ]);
+    const props = extractPropsSchema(source, "Cell", { declarations: true });
+    expect(props[0]).toEqual({ ...fields[0], required: false, declaration: "mode?: OverflowMode | null" });
+    expect(props[1]).toMatchObject({ name: "onClick", type: "other", declaration: "onClick?: Click" });
+  });
+
   it("finds the components a page module exports", () => {
     const page = `import { memo } from "react";
 export default function OrdersPage() { return null; }

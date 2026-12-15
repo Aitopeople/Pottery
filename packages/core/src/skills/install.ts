@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { StampCache } from "../cache.js";
-import { BASE_DIR, readLock, writeLock, type Lockfile } from "../registry/lock.js";
+import { commitInstall, installSnapshot } from "../registry/commit.js";
+import { readLock, type Lockfile } from "../registry/lock.js";
 import { sha256 } from "../tokens/source.js";
-import { toPosix, writeFileAtomic } from "../util.js";
+import { toPosix } from "../util.js";
 import { readSkillDirs } from "./lint.js";
 
 /** Where `pottery skills add` puts skills unless told otherwise: Claude Code's project skills folder. */
@@ -63,99 +64,86 @@ function skillDirs(files: Record<string, string>, name: string): string[] {
   return [...new Set(Object.keys(files).map((rel) => skillDirOf(rel, name)))];
 }
 
-/**
- * Copy skills into the project, the way `pottery add` copies components: each file is recorded in
- * pottery.lock with its hash and the untouched copy goes to .pottery/base/, so a later update replaces
- * only files nobody edited. `names` defaults to every shipped skill.
- *
- * `dir` adds a copy for another agent: a skill already in `.claude/skills` stays there when it is also
- * installed into `.agents/skills`, and pottery.lock lists the files of both.
- */
-export function installSkills(root: string, source: SkillSource, options: { names?: string[]; dir?: string; overwrite?: boolean } = {}): SkillsResult {
-  const available = availableSkills(source);
-  const names = options.names?.length ? options.names : available;
-  for (const name of names) if (!available.includes(name)) throw new Error(`Unknown skill "${name}". Available: ${available.join(", ")}`);
-  const target = toPosix(options.dir ?? DEFAULT_SKILLS_DIR).replace(/\/$/, "");
-  const lock = readLock(root) ?? emptyLock();
-  const skills = (lock.skills ??= {});
-  const result: SkillsResult = { installed: [], skipped: [], removed: [] };
-
-  for (const name of names) {
-    const previous = skills[name];
-    const here = (rel: string) => rel.startsWith(`${target}/${name}/`);
-    // Copies in other folders are not this call's to touch: they stay on disk and in the lock.
-    const files: Record<string, string> = Object.fromEntries(Object.entries(previous?.files ?? {}).filter(([rel]) => !here(rel)));
-    const written: string[] = [];
-    for (const file of listFiles(join(source.dir, name))) {
-      const rel = `${target}/${name}/${file}`;
-      const content = normalize(readFileSync(join(source.dir, name, file), "utf8"));
-      const abs = join(root, rel);
-      const lockedHash = previous?.files[rel];
-      if (existsSync(abs) && !options.overwrite) {
-        const current = sha256(normalize(readFileSync(abs, "utf8")));
-        if (current !== sha256(content) && current !== lockedHash) {
-          if (lockedHash === undefined) result.skipped.push({ name, file: rel, reason: "own-file" });
-          else {
-            result.skipped.push({ name, file: rel, reason: "edited" });
-            files[rel] = lockedHash;
-          }
-          continue;
-        }
-      }
-      mkdirSync(dirname(abs), { recursive: true });
-      writeFileAtomic(abs, content);
-      const base = join(root, BASE_DIR, rel);
-      mkdirSync(dirname(base), { recursive: true });
-      writeFileAtomic(base, content);
-      files[rel] = sha256(content);
-      if (lockedHash !== files[rel]) written.push(rel);
-    }
-    // A file the new version dropped from this folder goes too, unless someone edited it.
-    for (const [rel, hash] of Object.entries(previous?.files ?? {})) {
-      if (rel in files) continue;
-      const abs = join(root, rel);
-      if (existsSync(abs) && sha256(normalize(readFileSync(abs, "utf8"))) !== hash) {
-        result.skipped.push({ name, file: rel, reason: "edited" });
-        files[rel] = hash;
-        continue;
-      }
-      rmSync(abs, { force: true });
-      rmSync(join(root, BASE_DIR, rel), { force: true });
-      result.removed.push(rel);
-    }
-    if (!previous && !Object.keys(files).length) continue;
-    skills[name] = { version: source.version, files };
-    if (written.length) result.installed.push({ name, files: written });
-  }
-  lock.skills = Object.fromEntries(Object.entries(skills).sort(([a], [b]) => a.localeCompare(b)));
-  writeLock(root, lock);
-  return result;
+export interface SkillInstallOptions {
+  names?: string[];
+  dir?: string;
+  overwrite?: boolean;
+  /** Inspect this attempt only. Always read again before installing. */
+  dryRun?: boolean;
 }
 
-/** Installed skills, from pottery.lock. */
+type UpdateOptions = Omit<SkillInstallOptions, "dir">;
+
+/** Install a copy without taking ownership of other agents' folders. */
+export function installSkills(root: string, source: SkillSource, options: SkillInstallOptions = {}): SkillsResult {
+  return applySkills(root, source, options, false);
+}
+
 export function installedSkills(lock: Lockfile | undefined): string[] {
   return Object.keys(lock?.skills ?? {});
 }
 
-/** Update every installed skill to the shipped version; edited files stay as they are. */
-export function updateSkills(root: string, source: SkillSource, options: { names?: string[]; overwrite?: boolean } = {}): SkillsResult {
-  const lock = readLock(root);
-  const installed = installedSkills(lock);
-  const names = options.names?.length ? options.names : installed;
+/** Update all installed copies as one transaction, keeping local edits. */
+export function updateSkills(root: string, source: SkillSource, options: UpdateOptions = {}): SkillsResult {
+  return applySkills(root, source, options, true);
+}
+
+function applySkills(root: string, source: SkillSource, options: SkillInstallOptions, update: boolean): SkillsResult {
+  const { expected, snapshot } = installSnapshot(root);
+  const lock = readLock(root) ?? emptyLock();
+  const original = JSON.stringify(lock);
   const result: SkillsResult = { installed: [], skipped: [], removed: [] };
-  if (!names.length) return result;
-  // Each skill is updated in every folder it was installed into.
-  const byDir = new Map<string, string[]>();
+  const available = availableSkills(source);
+  const names = new Set(options.names?.length ? options.names : update ? installedSkills(lock) : available);
+  if (!names.size) return result;
+  for (const name of names) if (!available.includes(name)) throw new Error(`Unknown skill "${name}". Available: ${available.join(", ")}`);
+  const skills = (lock.skills ??= {});
+  const target = toPosix(options.dir ?? DEFAULT_SKILLS_DIR).replace(/\/+$/, "");
+  const writes = new Map<string, string | undefined>();
+
   for (const name of names) {
-    const dirs = skillDirs(lock?.skills?.[name]?.files ?? {}, name);
-    for (const dir of dirs.length ? dirs : [DEFAULT_SKILLS_DIR]) byDir.set(dir, [...(byDir.get(dir) ?? []), name]);
+    const previous = skills[name]?.files ?? {};
+    const installed = skillDirs(previous, name);
+    const folders = update && installed.length ? installed : [target];
+    const files = { ...previous };
+    const shipped = listFiles(join(source.dir, name)).map(file => {
+      const content = normalize(readFileSync(join(source.dir, name, file), "utf8"));
+      return { file, content, hash: sha256(content) };
+    });
+    for (const folder of folders) {
+      const written: string[] = [];
+      const prefix = `${folder}/${name}/`;
+      const obsolete = new Set(Object.keys(previous).filter(path => path.startsWith(prefix)));
+      for (const { file, content, hash } of shipped) {
+        const rel = prefix + file;
+        obsolete.delete(rel);
+        const before = snapshot(join(root, rel));
+        const current = before === undefined ? undefined : sha256(normalize(before));
+        const locked = previous[rel];
+        if (current !== undefined && current !== hash && current !== locked && !options.overwrite) {
+          result.skipped.push({ name, file: rel, reason: locked === undefined ? "own-file" : "edited" });
+          continue;
+        }
+        writes.set(rel, content);
+        files[rel] = hash;
+        if (locked !== hash || current !== hash) written.push(rel);
+      }
+      for (const rel of obsolete) {
+        const before = snapshot(join(root, rel));
+        if (before !== undefined && sha256(normalize(before)) !== previous[rel]) {
+          result.skipped.push({ name, file: rel, reason: "edited" });
+          continue;
+        }
+        writes.set(rel, undefined);
+        delete files[rel];
+        result.removed.push(rel);
+      }
+      if (written.length) result.installed.push({ name, files: written });
+    }
+    if (skills[name] || Object.keys(files).length) skills[name] = { version: source.version, files };
   }
-  for (const [dir, group] of byDir) {
-    const r = installSkills(root, source, { names: group, dir, overwrite: options.overwrite });
-    result.installed.push(...r.installed);
-    result.skipped.push(...r.skipped);
-    result.removed.push(...r.removed);
-  }
+  lock.skills = Object.fromEntries(Object.entries(skills).sort(([a], [b]) => a.localeCompare(b)));
+  if (!options.dryRun) commitInstall(root, expected, writes, lock, original !== JSON.stringify(lock), "skills");
   return result;
 }
 

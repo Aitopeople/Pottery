@@ -2,6 +2,10 @@
 
 Turns a single setting on or off, and the change applies immediately.
 
+## Caller decisions
+
+Choose the setting, immediate effect and failure behavior. Use Checkbox for a choice applied on form submission.
+
 ## Usage
 
 - Use only for settings that apply as soon as they are toggled. For values that take effect after pressing a save button, use Checkbox.
@@ -12,6 +16,10 @@ Turns a single setting on or off, and the change applies immediately.
 ## Variants
 
 `size` selects sm, md or lg. At md the track fits two widths of `component.switch.thumb-size` plus padding.
+
+## Narrow screens
+
+Keep the switch close to its label, even with a long explanation. Test a failed update without changing the label or moving focus.
 
 ## States
 

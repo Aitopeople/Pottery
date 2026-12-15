@@ -23,7 +23,8 @@ export function PopoverContent({
   return (
     <Base.Portal>
       <Base.Positioner className="cn-positioner" align={align} sideOffset={sideOffset}>
-        <Base.Popup data-slot="popover" className={cn("cn-popup", fit ? "cn-size-fit" : "cn-size-default", className)} {...props} />
+        {/* Let Base UI manage Tab for text-only popups while preserving the first interactive child and explicit overrides. */}
+        <Base.Popup tabIndex={undefined} data-slot="popover" className={cn("cn-popup", fit ? "cn-size-fit" : "cn-size-default", className)} {...props} />
       </Base.Positioner>
     </Base.Portal>
   );

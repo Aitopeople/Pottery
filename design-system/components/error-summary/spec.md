@@ -2,6 +2,10 @@
 
 The errors of a submitted form, shown above the form. It takes focus when it appears, and each message is a link to its field. It follows the GOV.UK error summary pattern and NN/g's guidance on form errors.
 
+## Caller decisions
+
+Collect current issues in reading order and supply the affected field targets. Use Field for each inline error.
+
 ## Usage
 
 - Use it on a form with more than a couple of fields, after a submit that fails validation. Put it at the top of the form, above the first field, and render it only after a submit: `errors` empty renders nothing.
@@ -15,6 +19,10 @@ The errors of a submitted form, shown above the form. It takes focus when it app
 ## Variants
 
 - `single` — one error: the same heading and a list of one, so the summary always reads the same way → `SingleError`
+
+## Narrow screens
+
+Activate each summary link, including a field under a sticky header. Verify focus is visible at the destination.
 
 ## States
 

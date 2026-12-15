@@ -30,6 +30,14 @@
     "maturity": {
       "base-ui": "experimental"
     },
+    "roles": [
+      {
+        "export": "PasswordField",
+        "en": ["password entry", "reveal password", "password rules"],
+        "ko": ["비밀번호 입력", "암호 보기", "비밀번호 규칙"],
+        "when": {"en": "Mask entry and allow deliberate reveal. Show creation rules for new passwords.", "ko": "비밀번호를 감추고 필요할 때만 보여 준다. 새 비밀번호를 받을 때만 생성 규칙을 안내한다."}
+      }
+    ],
     "exports": [
       "PasswordField"
     ],

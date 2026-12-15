@@ -18,8 +18,8 @@ const WIDTH = {
 const GUTTER = "px-(--layout-gutter-narrow) lg:px-(--layout-gutter)";
 
 export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title"> {
-  /** The page's one heading, rendered as its h1. */
-  title: React.ReactNode;
+  /** Render a built-in h1. Omit when the caller supplies the page heading in children. */
+  title?: React.ReactNode;
   /** One line under the title. */
   description?: React.ReactNode;
   /** The header's end: the page's own actions. Wraps under the title when the page is narrow. */
@@ -27,18 +27,22 @@ export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title
   /** One row under the header for filters that change the whole page. */
   filters?: React.ReactNode;
   /**
-   * Navigation beside the content, from `lg` up. Below `lg` it moves into a panel from the left, opened by a
-   * menu button before the title. Without it the page is one column.
+   * Navigation beside the content from lg up. On narrow screens a menu button opens a panel
+   * from the inline start edge. Without navigation the page has one column.
    */
   sidebar?: React.ReactNode;
   /**
    * Centred widths use container.sm (narrow), container.md (md), container.lg (lg) or container.2xl (default).
-   * Use narrow for a short form without sidebar or filters. Wide keeps gutters, full removes content gutters.
+   * Wide keeps gutters, full removes content gutters.
    */
   width?: keyof typeof WIDTH;
+  /** Reserve the document scrollbar track while this page owns scrolling. Leave unset in embeds. */
+  scrollbarGutter?: "stable" | "both-edges";
   /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
   labels?: Partial<typeof defaultLabels>;
 }
+
+const hasContent = (node: React.ReactNode) => node != null && typeof node !== "boolean" && node !== "";
 
 function MenuIcon() {
   return (
@@ -57,15 +61,18 @@ function CloseIcon() {
 }
 
 /**
- * The frame every page template starts from: header, filters row, content width, gutters and the space
- * between sections. A page passes content; it never adds layout classes here.
+ * A main landmark with responsive gutters and optional navigation. The caller decides
+ * which header parts to include and the order of sections in the body.
  */
-export function PageShell({ title, description, actions, filters, sidebar, width = "default", labels, className, children, ...props }: PageShellProps) {
+export function PageShell({ title, description, actions, filters, sidebar, width = "default", scrollbarGutter, labels, className, children, ...props }: PageShellProps) {
   const l = { ...defaultLabels, ...labels };
   const [navOpen, setNavOpen] = React.useState(false);
   const menu = React.useRef<HTMLButtonElement>(null);
   const [direction, setDirection] = React.useState<"ltr" | "rtl">("ltr");
-  const hasSidebar = sidebar != null;
+  const hasSidebar = hasContent(sidebar);
+  const hasHeading = hasContent(title) || hasContent(description);
+  const hasHeader = hasHeading || hasContent(actions);
+  const hasFilters = hasContent(filters);
   // From lg up the sidebar is in its column, so a panel left open on a narrow window closes when it widens.
   React.useEffect(() => {
     if (!navOpen || typeof window.matchMedia !== "function") return;
@@ -81,49 +88,65 @@ export function PageShell({ title, description, actions, filters, sidebar, width
   };
   const main = (
     <main data-slot="page-shell-main" className={cn("mx-auto w-full min-w-0 pt-md md:pt-(--layout-page-top) pb-(--layout-content-bottom)", WIDTH[width])}>
-      <header data-slot="page-shell-header" className={cn("flex flex-wrap items-start justify-between gap-md", GUTTER)}>
-        <div className="flex min-w-0 grow basis-auto md:basis-[16rem] items-start gap-xs">
-          {hasSidebar && (
-            <Sheet open={navOpen} onOpenChange={open => {
-              if (open && menu.current) setDirection(getComputedStyle(menu.current).direction === "rtl" ? "rtl" : "ltr");
-              setNavOpen(open);
-            }}>
-              <SheetTrigger ref={menu} render={<Button iconOnly variant="ghost" aria-label={l.menu} className="shrink-0 lg:hidden" />}>
-                <MenuIcon />
-              </SheetTrigger>
-              <SheetContent dir={direction} side={direction === "rtl" ? "right" : "left"} onClick={closeOnLink}>
-                <SheetTitle className="sr-only">{l.navigation}</SheetTitle>
-                {/* The sidebar fills the panel edge to edge: the wrapper takes back the panel's padding, and the
-                    sidebar grows from its own width to the panel's. */}
-                <div data-slot="page-shell-nav" className="-m-lg flex flex-1 *:grow">
-                  {sidebar}
+      {(hasHeader || hasSidebar) && (
+        <header data-slot="page-shell-header" className={cn("flex flex-wrap items-start justify-between gap-md", !hasHeader && "lg:hidden", GUTTER)}>
+          {(hasSidebar || hasHeading) && (
+            <div className={cn("flex min-w-0 flex-wrap items-start gap-xs", hasHeading ? "grow basis-auto md:basis-[16rem]" : "lg:hidden")}>
+              {hasSidebar && (
+                <Sheet open={navOpen} onOpenChange={open => {
+                  if (open && menu.current) setDirection(getComputedStyle(menu.current).direction === "rtl" ? "rtl" : "ltr");
+                  setNavOpen(open);
+                }}>
+                  <SheetTrigger ref={menu} render={<Button iconOnly variant="ghost" aria-label={l.menu} className="shrink-0 lg:hidden" />}>
+                    <MenuIcon />
+                  </SheetTrigger>
+                  <SheetContent dir={direction} side={direction === "rtl" ? "right" : "left"} onClick={closeOnLink}>
+                    <SheetTitle className="sr-only">{l.navigation}</SheetTitle>
+                    {/* The sidebar fills the panel edge to edge: the wrapper takes back the panel's padding, and the
+                        sidebar grows from its own width to the panel's. */}
+                    <div data-slot="page-shell-nav" className="-m-lg flex flex-1 *:grow">
+                      {sidebar}
+                    </div>
+                    <SheetClose render={<Button iconOnly variant="ghost" size="sm" aria-label={l.close} className="absolute top-xs end-xs" />}>
+                      <CloseIcon />
+                    </SheetClose>
+                  </SheetContent>
+                </Sheet>
+              )}
+              {hasHeading && (
+                <div className="flex min-w-0 grow basis-[12rem] flex-col gap-2xs">
+                  {hasContent(title) && <h1 className="text-page-title font-semibold tracking-tight break-keep wrap-anywhere text-fg">{title}</h1>}
+                  {hasContent(description) && <p className="max-w-[65ch] text-body-sm wrap-anywhere text-fg-subtle">{description}</p>}
                 </div>
-                <SheetClose render={<Button iconOnly variant="ghost" size="sm" aria-label={l.close} className="absolute top-xs end-xs" />}>
-                  <CloseIcon />
-                </SheetClose>
-              </SheetContent>
-            </Sheet>
+              )}
+            </div>
           )}
-          <div className="flex min-w-0 flex-col gap-2xs">
-            <h1 className="text-page-title font-semibold tracking-tight break-keep wrap-anywhere text-fg">{title}</h1>
-            {description != null && <p className="max-w-[65ch] text-body-sm wrap-anywhere text-fg-subtle">{description}</p>}
-          </div>
-        </div>
-        {actions != null && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-xs">{actions}</div>}
-      </header>
-      {filters != null && (
-        <div data-slot="page-shell-filters" className={cn("mt-md flex flex-wrap items-center gap-xs md:mt-lg md:gap-sm", GUTTER)}>
+          {hasContent(actions) && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-xs">{actions}</div>}
+        </header>
+      )}
+      {hasFilters && (
+        <div data-slot="page-shell-filters" className={cn("flex flex-wrap items-center gap-xs md:gap-sm", hasHeader ? "mt-md md:mt-lg" : hasSidebar && "mt-md lg:mt-0", GUTTER)}>
           {filters}
         </div>
       )}
       {/* PageShell owns the space between sections, so a Section child drops its own page-level padding. */}
-      <div data-slot="page-shell-content" className={cn("mt-md md:mt-(--layout-section-gap) flex flex-col gap-(--layout-section-gap) *:data-[slot=section]:py-0!", width !== "full" && GUTTER)}>
+      <div data-slot="page-shell-content" className={cn(
+        "flex flex-col gap-(--layout-section-gap) *:data-[slot=section]:py-0!",
+        hasFilters || hasHeader ? "mt-md md:mt-(--layout-section-gap)" : hasSidebar && "mt-md lg:mt-0",
+        width !== "full" && GUTTER,
+      )}>
         {children}
       </div>
     </main>
   );
   return (
-    <div data-slot="page-shell" className={cn("min-h-full w-full", hasSidebar && "lg:grid lg:grid-cols-[auto_minmax(0,1fr)]", className)} {...props}>
+    <div data-slot="page-shell" className={cn(
+      "min-h-full w-full",
+      hasSidebar && "lg:grid lg:grid-cols-[auto_minmax(0,1fr)]",
+      scrollbarGutter === "stable" && "[html:has(&)]:[scrollbar-gutter:stable]",
+      scrollbarGutter === "both-edges" && "[html:has(&)]:[scrollbar-gutter:stable_both-edges]",
+      className,
+    )} {...props}>
       {hasSidebar && (
         <div data-slot="page-shell-sidebar" className="hidden lg:block">
           {sidebar}

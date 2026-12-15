@@ -14,8 +14,6 @@ created: <YYYY-MM-DD>
 | `pottery find` query | Closest hits |
 | --- | --- |
 | <words, by what the part does> | <names> |
-| <other words> | |
-| <in the other language> | |
 
 ## Near misses
 
@@ -46,6 +44,12 @@ created: <YYYY-MM-DD>
 | One-off | <the file, its story> | | <yes / no, and why> |
 | Recipe | <the file, the one-offs it replaces> | | |
 | Design-system component (or a proposal) | <what `pottery maturity` will ask for> | | |
+
+## Compatibility
+
+- Smallest failing use and alternate consumer
+- Existing owner of behavior and decisions left to the caller
+- Old call, reordered input, invalid case, added dependencies and measured size
 
 ## Recommendation
 

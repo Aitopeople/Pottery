@@ -2,6 +2,10 @@
 
 A hierarchical list whose branches expand and collapse, navigated with the arrow keys. Added with MUI and Ant Design as references.
 
+## Caller decisions
+
+Provide stable node IDs, hierarchy, selection and expansion behavior. Use Accordion for independent content regions.
+
 ## Usage
 
 - Use to browse and pick from a hierarchy several levels deep, such as product categories or folders.
@@ -13,6 +17,10 @@ A hierarchical list whose branches expand and collapse, navigated with the arrow
 ## Variants
 
 None. Depth comes from the data; each level is indented by 1.25rem.
+
+## Narrow screens
+
+Check a deep branch and long label. Keep the active node visible and return focus to its parent when collapsing a branch.
 
 ## States
 

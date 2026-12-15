@@ -2,6 +2,10 @@
 
 Shows the name of an icon-only button.
 
+## Caller decisions
+
+Supply a short optional explanation. Provide a visible label or Popover for necessary information.
+
 ## Usage
 
 - Use to show the name of an icon-only button. The button still needs an `aria-label` with the same text.
@@ -11,6 +15,10 @@ Shows the name of an icon-only button.
 ## Variants
 
 None. `side` (`top` by default, or `bottom`, `left`, `right`) sets placement, and `delay` (300ms by default) the hover delay.
+
+## Narrow screens
+
+Check focus and pointer at the screen edge. A touch user must be able to complete the same task without hovering.
 
 ## States
 

@@ -2,6 +2,10 @@
 
 A block of code or commands with its language and a copy button.
 
+## Caller decisions
+
+Supply the source, language and any copy behavior. Use Typography for inline code.
+
 ## Usage
 
 - Use for code or commands suggested by the agent, or any snippet the user is expected to copy and run.
@@ -12,6 +16,10 @@ A block of code or commands with its language and a copy button.
 ## Variants
 
 None. Pass `language` for the label in the header.
+
+## Narrow screens
+
+Keep long lines inside a local horizontal region with keyboard access. Copy the source without display-only breaks.
 
 ## States
 

@@ -2,6 +2,10 @@
 
 A citation number inside an agent's answer that links to its source.
 
+## Caller decisions
+
+Choose the citation order, source name and destination. Use a regular link for standalone navigation.
+
 ## Usage
 
 - Attach the evidence for an agent answer as a number at the end of the sentence it supports. Numbers follow the order of the source list.
@@ -11,6 +15,10 @@ A citation number inside an agent's answer that links to its source.
 ## Variants
 
 None. One look: a small `color.primary.subtle` pill with the number in `color.primary.fg`.
+
+## Narrow screens
+
+Keep the marker close to its sentence. Ensure adjacent citations can be reached independently by keyboard and touch.
 
 ## States
 

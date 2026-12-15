@@ -6,13 +6,30 @@ It has two modes. **Client mode** (the default) sorts the rows it is given. **Se
 
 ## Usage
 
+Keep `getRowId` unique and stable across sorting, filtering and pages. Give each column a persistent `key`. Replace changed row objects and arrays instead of mutating them in place. Selection and disclosure are keyed by ID. Reuse unchanged column definitions and callbacks for large lists. Use paging when rendering a whole list would delay the next interaction.
+
 - Use for a list of records that comes from data and shares the same columns, especially when users select rows for a bulk action.
 - Mark a column `sortable` when people look for the largest, newest or a name in it. With a few hundred rows or fewer, client mode sorts them; when the server holds more rows than the page shows, use server mode, or the table sorts only the page it has.
 - Paging is not built in: put Pagination under the table. In server mode, go back to page 1 when the sort changes (`useTableQuery` does).
 - Use Table instead when cells need free-form markup, the header has more than one row, or a column spans several.
 - Don't use it for a short list of people or things with actions: use Item.
 
+## Caller decisions
+
+The caller owns the schema, column names, order, alignment, visible fields, filters, actions, row IDs and detail content. No column key implies a business role. Choose stable, unique keys and preserve an accessible row name through `labels`.
+
+- Set `layout="fixed"` for paging. Widths depend only on the container and the visible columns. With no layout or sizing options the default stays `auto`. Sizing, resizing or pinning opts into fixed layout.
+- `width` fixes a track in CSS pixels, bounded by `minWidth` and `maxWidth`. The default minimum is 128px or a smaller explicit width, with a 32px floor. Flexible columns share leftover width by `flex` (default 1). All fixed tracks can leave space. When minima exceed the container, the table scrolls locally.
+- Toggle `hidden` in the caller. Keep one meaningful column visible. Use `sticky: "start" | "end"` on contiguous edge columns. Release pins when the remaining space cannot fit the widest unpinned column. Scroll to the far edge, then use Tab and Shift+Tab to reach each resize handle, sort action and disclosure. Combine `stickyHeader` and `maxHeight` for vertical scrolling.
+- Set `resizable` to drag or use arrows, Shift for larger steps, Home/End for bounds and Enter or double click to reset. Supply `columnWidths` with `onColumnWidthsChange` for controlled widths. Localize `labels.resize` and `labels.details`.
+- Prefer a single scan line. Fixed layout defaults to `truncate` for strings. Set `overflowMode` per column to `wrap`, `truncate` or `fade`. Keep essential numbers and controls readable. For optional information, supply `renderExpandedRow` and optionally `canExpand`. Expansion is keyed separately from selection. Use `defaultExpanded` or `expanded` with `onExpandedChange`.
+- For comparison preserve shared columns and expose optional fields with row details. For lookup, a compact list can reuse the same data and controls. Keep query, selection scope and pagination in the caller.
+
+- Use `reserveRows` for a minimum page height in single-line lists. It adds space without inserting records.
+
 ## Variants
+
+Fixed rows start at the rem equivalents of 36px, 40px and 48px for compact, regular and spacious. Large type and touch targets can increase height. → `Adjustable`
 
 `density` and `overflowMode` follow Table. Use `defaultSelected` for the initial selection, or pass `selected` with `onSelectedChange` to control it.
 
@@ -20,6 +37,10 @@ It has two modes. **Client mode** (the default) sorts the rows it is given. **Se
 - `align-right` — a column with `align: "right"`: right-aligned, tabular numbers; use it for amounts and counts → `Default`
 - `sortable` — a column with `sortable: true`: its header is a button that sorts by the column. The first press sorts in `sortFirst` (`"asc"` by default; `"desc"` for dates and amounts, newest and largest first), the second the other way, the third clears the sort. In client mode the table compares `sortValue(row)` (or `row[key]`): numbers and dates by size, text in natural order ("A-2" before "A-10"), missing values last → `Sortable`
 - `server` — `sort` passed (even `null`) with `onSortChange`: the sort is controlled and `rows` arrive sorted. The header shows the sort the page passed, not the one pressed, until the page passes the new one → `Server`
+
+## Narrow screens
+
+Use stable column widths for paging. Test the longest cell, numeric alignment, disclosure and the final action on both pages. Local horizontal scrolling must keep every column reachable.
 
 ## States
 

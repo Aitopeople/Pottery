@@ -82,7 +82,9 @@ cli
   .option("--dir <path>", m.skills.dir)
   .option("--overwrite", m.skills.overwrite)
   .option("--hook", m.skills.hook)
-  .action(async (action: string | undefined, names: string[], opts: { dir?: string; overwrite?: boolean; hook?: boolean }) => {
+  .option("--dry-run", m.skills.dryRun)
+  .option("--json", m.skills.json)
+  .action(async (action: string | undefined, names: string[], opts: Parameters<typeof runSkills>[3]) => {
     runSkills(process.cwd(), action ?? "list", names, opts, version);
   });
 
@@ -221,7 +223,9 @@ cli
   .option("--json", m.info.json)
   .option("--values", m.info.values)
   .option("--brief", m.info.brief)
-  .action(async (name: string | undefined, opts: { json?: boolean; values?: boolean; brief?: boolean }) => {
+  .option("--spec", m.info.spec)
+  .action(async (name: string | undefined, opts: { json?: boolean; values?: boolean; brief?: boolean; spec?: boolean }) => {
+    if (opts.spec && name === undefined) throw new Error(m.info.specComponent);
     const context = await lookupContext();
     if (name !== undefined) {
       const info = itemInfo(context, String(name), opts);
@@ -267,11 +271,12 @@ cli
 cli
   .command("verify [...targets]", m.verify.description)
   .option("--changed", m.verify.changed)
+  .option("--stress", m.verify.stress)
   .option("--base <ref>", m.verify.base)
   .option("--set <set>", m.verify.set, { default: "pr" })
   .option("--effect <name>", m.verify.effect)
   .option("--format <format>", "text | json", { default: "text" })
-  .action(async (targets: string[], opts: { changed?: boolean; base?: string; set: string; effect?: string; format: string }) => {
+  .action(async (targets: string[], opts: { changed?: boolean; stress?: boolean; base?: string; set: string; effect?: string; format: string }) => {
     if (opts.set !== "pr" && opts.set !== "full") throw new Error(m.verify.badSet(opts.set));
     if (opts.format !== "text" && opts.format !== "json") throw new Error(m.verify.badFormat(opts.format));
     const { runVerify, VerifySetupError } = await import("@ptry/dashboard");
@@ -280,7 +285,7 @@ cli
     const progress = opts.format === "text" && process.stderr.isTTY ? (done: number, total: number) => process.stderr.write(`\r${m.verify.progress(done, total)}`) : undefined;
     let report;
     try {
-      report = await runVerify({ root, targets, changed: opts.changed, base: opts.base, set: opts.set, effect: opts.effect, onProgress: progress });
+      report = await runVerify({ root, targets, stress: opts.stress, changed: opts.changed, base: opts.base, set: opts.set, effect: opts.effect, onProgress: progress });
     } catch (error) {
       if (!(error instanceof VerifySetupError)) throw error;
       const commands = playwrightCommands(detectPackageManager(root)?.name);
@@ -289,6 +294,7 @@ cli
         browser: () => m.verify.needBrowser(commands.install),
         git: () => m.verify.needGit,
         "no-targets": () => m.verify.noTargets(error.detail),
+        "no-conditions": () => m.verify.noConditions(error.detail),
         "no-effect": () => m.verify.noEffect(error.detail),
       };
       throw new Error(messages[error.reason]());

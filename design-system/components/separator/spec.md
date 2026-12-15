@@ -2,6 +2,10 @@
 
 A horizontal or vertical line that divides content.
 
+## Caller decisions
+
+Decide whether the separation conveys structure or is decorative. Prefer spacing within a single group.
+
 ## Usage
 
 - Use only when spacing alone can't separate content: between groups in a dense panel, or between inline items such as "Shipping | Payment".
@@ -11,6 +15,10 @@ A horizontal or vertical line that divides content.
 ## Variants
 
 - `horizontal` · `vertical` — `orientation`; `horizontal` (full width, 1px tall) is the default, `vertical` stretches to the height of its row → `Both`
+
+## Narrow screens
+
+Adapt orientation to the actual layout. Avoid a stranded vertical line when a row wraps into a column.
 
 ## States
 

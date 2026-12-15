@@ -23,9 +23,58 @@ Open the role picker in the member invitation dialog. Check pointer access to it
 - In Typography → Roles, compare text.page-title, text.section-title, text.field-label, text.caption, text.table-header and text.numeric. Heading ranks follow document structure. Wrap Korean at word boundaries first, allow long identifiers to break anywhere, and keep currency units readable. End-align comparison columns with tabular figures. Check logical spacing and reading order in RTL.
 - Choose spacing.icon-sm, md or lg for small indicators (12px), field controls (16px) or main navigation (20px). Start at a 1.5-unit stroke at 16px. Check optical centering and stroke weight at actual size. Hide decoration, name icon-only controls and mirror directional glyphs selectively.
 
+## Alignment and available width
+
+Decide what readers compare. PageShell owns the outer gutter, the parent layout separates sections, each surface owns its inset and Stack spaces its children. Compare edges at the same depth. Center icons on their control or one line of text. Align the first baselines of different type sizes. Align actions with the filter input, keeping the label, hint and error outside the measurement.
+
+| Reading task | Composition | Check |
+| --- | --- | --- |
+| Independent topics | `CardGroup align="independent"` | Each card keeps its natural height. |
+| Find actions in a list | `CardGroup align="footer"` | The last actions end at the same height within a row. |
+| Compare like values | `CardGroup align="compare"` or `StatGroup` | Descriptions and values start together despite different title lengths. |
+| Compare several fields | `DataTable layout="fixed"` | Column boundaries stay put when the next page has different content. |
+
+Open the Card stories `Independent`, `FooterAligned` and `Comparison` at the same width. The following pair shares rows under `compare`. The next pair and the single-column view size themselves independently.
+
+```text
+┌─────────────────┐   ┌─────────────────┐
+│ Today           │   │ All locations   │
+│                 │   │ this month      │
+│ As of 09:00     │   │ As of 09:00     │
+│ 23 visitors     │   │ 23 visitors     │
+│       Analytics │   │       Analytics │
+└─────────────────┘   └─────────────────┘
+```
+
+```tsx
+<CardGroup align="compare" columns={2}>
+  {metrics.map(metric => (
+    <Card key={metric.id} variant="filled">
+      <CardHeader>
+        <CardTitle>{metric.title}</CardTitle>
+        {metric.hint && <CardDescription>{metric.hint}</CardDescription>}
+      </CardHeader>
+      <CardContent>{metric.value}</CardContent>
+      <CardFooter>{metric.action}</CardFooter>
+    </Card>
+  ))}
+</CardGroup>
+```
+
+Resize the container through three, two and one columns. Keep each `GridItem` within the track count at every breakpoint. Mix optional hints, Korean text at 200%, long values, RTL, wrapping actions and compact density. Reuse outer insets, known headings, units and action space while loading. Leave room for unknown values to grow. Preserve descriptions and allow titles to wrap.
+
+## Scrolling and focus
+
+- In a vertically scrolling document, keep tables and tabs horizontally scrollable only as needed. In a constrained editor let one body shrink and scroll. Give independent panes accessible names and keyboard paths.
+- If the content edge shifts with list length, test `scrollbar-gutter: stable` on the actual scroller. For a document that owns scrolling, opt into `PageShell scrollbarGutter="stable"`. Reserve `both-edges` for symmetry. Compare classic and overlay scrollbars without compensating by a fixed pixel width.
+- Make the panel or its body the vertical scroller. Release sticky edges at short heights. Consider `Textarea autoGrow` for notes and pasted lists. Restore the background position and release its lock when the last overlay closes.
+- Reach the first and last items by wheel, touch and keyboard. Check focus behind sticky bars, scroll chaining, the software keyboard and safe areas. Measure the iframe and the outer document separately. The dashboard’s **Check layout** panel helps diagnose layout. Record device and screen reader checks separately.
+
 ## Input and states
+
+Size control groups from the space they occupy. Allow long labels to wrap while reserving room for input. Stack actions when short labels break at every letter. Native dates can lose their last digit without reporting overflow. Double text size, allow room for classic scrollbars and check the full date, picker and focus after additions or removals.
 
 1. At default zoom on coarse pointers, target spacing.touch (44px) for primary actions and month navigation, text.entry (16px) for entry. Set viewport and pointer independently. Measure constrained seven-column date cells separately. Keep desktop compact density independent.
 2. Inspect selected, pending and disabled controls in Button → StateMatrix. Preserve press feedback without motion through primary fill or an inset ring. Block repeated submission while preserving focus and legibility. Pair selection and errors with words or symbols.
-3. Keep identifiers, status, value and actions together for order, return and invoice lookup. Retain an identifiable scrolling table for column comparison. Label chart series and check state and focus contrast for each brand in both schemes.
+3. Keep the information needed to identify an item and choose the next action together on narrow screens. The caller chooses what to show and in which order. Retain an identifiable scrolling table for column comparison. Label chart series and check state and focus contrast for each brand in both schemes.
 4. Match data, locale, viewport, pointer, text scale and scheme for comparisons. Compare saved and draft themes on one code version. Capture versions from separate installs. Distinguish static loading from a delayed request. Record automated findings, visual differences and human approval separately.

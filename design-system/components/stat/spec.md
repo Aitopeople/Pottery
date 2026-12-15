@@ -1,15 +1,17 @@
 # Stat
 
-A headline number written from a raw value and a format, with the change from the period before and which direction is good news. StatGroup lays out a strip of them.
+Stat displays a numeric measure with an optional comparison and hint. StatGroup arranges related measures in the order supplied.
 
 ## Usage
 
-- Use for the few numbers a page leads with (revenue, orders, a refund rate), in a StatGroup at the top of a dashboard or above a list.
-- Pass the raw number and a `format`, never a formatted string: Stat writes it in the reader's language through `@/lib/format`. `percent` takes percentage points (2.4 is 2.4%).
-- Pass `previous` only when it is the same measure, in the same unit, for the period before. Say which period in the StatGroup's `label` or in `hint`.
-- Set `goodWhen` on every Stat whose good direction is not up: `"down"` for refunds, late shipments, errors; `"neutral"` when neither direction is news on its own.
-- Don't use it for progress toward a target (Meter or Progress), a trend over time (Chart), or a value in a table cell.
-- Up to six in a StatGroup. More numbers than that belong in a table.
+- Use Stat alone or in a named group when a numeric value needs a label. Use Meter or Progress for progress toward a target, and a chart for a series.
+- Pass a raw number or `null`. Built-in formats use the reader’s locale. `percent` takes percentage points (2.4 displays as 2.4%).
+
+## Caller decisions
+
+- Choose the measure, label, placement and precision. A custom `format(value, locale)` returns text with the unit. It also receives the absolute difference and zero for rounding. Let Stat add the change sign.
+- Compare like units. Supply `previous` only when a baseline exists. Name it in `labels.vsPrevious` or `hint`. Choose `goodWhen` for the meaning of the change. The default is `"up"`. Use `"neutral"` when neither direction is better.
+- Choose the number and order of measures. If users need to compare many values by row and column, consider a table.
 
 ## Variants
 
@@ -17,11 +19,16 @@ A headline number written from a raw value and a format, with the change from th
 - `compact` — `format="compact"`: shortened, "128.34만" in Korean, "1.3M" in English → `Formats`
 - `currency` — `format="currency"`: "48,200,000원" in Korean, "₩48,200,000" in English; `currency="USD"` changes the currency → `Formats`
 - `percent` — `format="percent"`: percentage points with one decimal at most, "2.4%"; its change is written in points ("−0.5%p", "−0.5 pp") → `Formats`
+- `custom-unit` — supply a formatter for a measure such as response time in milliseconds → `CustomUnit`
+
+## Narrow screens
+
+StatGroup shares label, value, change and hint positions per visual row. Test unequal labels, negative amounts and absent comparisons. A single column uses only the slots present.
 
 ## States
 
 - `default` — label, value, the change in words with its sign, and an optional hint → `Default`
-- `missing` — `value={null}`: a dash on screen, "No data" for screen readers, and no change → `Missing`
+- `missing` — `value={null}` or a non-finite number shows a dash on screen, "No data" for screen readers, and no change → `Missing`
 - `no-previous` — no `previous`: the number without a change line → `NoPrevious`
 - `good-when-down` — `goodWhen="down"`: a fall is in `color.success.fg`, a rise in `color.danger.fg` → `GoodWhenDown`
 - `good-when-neutral` — `goodWhen="neutral"`: the signed change is in `color.fg.subtle` whichever way it goes → `GoodWhenNeutral`
@@ -31,7 +38,7 @@ A headline number written from a raw value and a format, with the change from th
 
 ## Accessibility
 
-- Role: Stat is plain text in a `<div>`, read in order: label, value, change, hint. StatGroup is a `<section>` named by its `label` (`aria-label`), so it is a region landmark; name it for the period, such as "This month".
+- Role: Stat is plain text in a `<div>`, read in order: label, value, change, hint. StatGroup is a `<section>` named by its `label` (`aria-label`), so it is a region landmark; name it for the shared context.
 - The change is never colour alone: it is written as words and a signed amount, the same on screen and for screen readers, "vs previous +₩3,600,000" or, with Korean labels, "이전 대비 +3,600,000원". A fall uses the minus sign (−, U+2212), which most screen readers read as "minus". A word joiner keeps the sign on the same line as the amount.
 - The tone says whether the change is good news; it adds to the sign and the label, which already say what moved and which way. Pick labels that make the good direction obvious ("Refund rate", "Late shipments").
 - A missing value shows a dash hidden from screen readers (`aria-hidden`) and is read as "No data".
@@ -42,7 +49,7 @@ A headline number written from a raw value and a format, with the change from th
 ## Spacing
 
 - Stat: `component.stat.gap` (`spacing.3xs`) between label, value, change and hint. The value is `text.numeric` semibold in `color.fg.default`; the label, change and hint are `text.label-sm` in `color.fg.subtle`, with the signed amount in the tone colour.
-- StatGroup: `spacing.lg` between Stats, in columns at least 11rem wide that share the row: one or two on a phone, up to six on a wide page. A page never sizes Stats itself.
+- StatGroup uses `spacing.lg` between measures. Columns share the row with a minimum of 11rem or the available width, whichever is smaller.
 
 ```pottery-rules
 {

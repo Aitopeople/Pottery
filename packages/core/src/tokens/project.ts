@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import postcss from "postcss";
 import type { ResolvedConfig } from "../config.js";
-import { parseJson, stripBom, toPosix, writeFileAtomic } from "../util.js";
+import { commitFileChanges } from "../file-changes.js";
+import { parseJson, stripBom, toPosix } from "../util.js";
 import { assertUntouched, HandEditedError } from "./build.js";
 import { renderProjectCss } from "./css.js";
 import { generateTokens } from "./generate.js";
@@ -128,18 +129,5 @@ export function projectThemePlan(config: ResolvedConfig, next: TokenSource, forc
 }
 
 export function applyThemePlan(files: ThemeFile[]) {
-  const saved: ThemeFile[] = [];
-  try {
-    for (const file of files) {
-      mkdirSync(dirname(file.abs), { recursive: true });
-      writeFileAtomic(file.abs, file.after);
-      saved.push(file);
-    }
-  } catch (error) {
-    for (const f of saved.reverse()) {
-      if (f.created) unlinkSync(f.abs);
-      else writeFileAtomic(f.abs, f.before);
-    }
-    throw error;
-  }
+  commitFileChanges(files.map(({ abs, created, before, after }) => ({ abs, before: created ? undefined : before, after })));
 }

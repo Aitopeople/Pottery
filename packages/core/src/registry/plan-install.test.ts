@@ -61,7 +61,12 @@ describe("read-only installation plan", () => {
       ],
     });
     expect(installComponents(config, templates)).toEqual(plan.result);
-    expect(readLock(config.root)?.components["kanban-board"].preview?.page).toBe("src/pages/kanban-board.tsx");
+    // Neither template can load if the retained module no longer exports Card.
+    for (const name of templates) {
+      expect(plan.items.find(i => i.name === name)?.hold).toContain("Card");
+      expect(readLock(config.root)?.components[name]).toBeUndefined();
+      expect(existsSync(path("src/pages/" + name + ".tsx"))).toBe(false);
+    }
     expect(readLock(config.root)?.components.card.version).toBe("0.5.1");
     expect(readFileSync(path(card), "utf8")).toBe("// team edit");
     expect(readFileSync(path(story), "utf8")).toBe("// 0.5.1");
@@ -94,6 +99,7 @@ describe("read-only installation plan", () => {
     publish("0.5.5");
     const plan = planInstall(config, templates);
     const upgrade = plan.items[2].files[1].upgrade!;
+    for (const name of templates) expect(plan.items.find(i => i.name === name)?.hold).toContain("Card.variant");
     expect(upgrade.resolution).toBe("manual");
     expect(upgrade.comparisons).toMatchObject([
       { from: "original", to: "local", api: { added: ["Card.dense"] } },

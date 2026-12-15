@@ -31,6 +31,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Tabs",
+        "en": ["switch views", "tab navigation"],
+        "ko": ["보기 전환", "탭 탐색"],
+        "when": {"en": "Use labelled panels for peer views. For a single region use Collapsible.", "ko": "같은 수준의 보기를 이름 있는 패널로 전환한다. 한 영역만 여닫으면 Collapsible을 쓴다."}
+      }
+    ],
     "exports": [
       "Tabs",
       "TabsList",

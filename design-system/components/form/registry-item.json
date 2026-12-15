@@ -29,6 +29,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Form",
+        "en": ["submit form", "server validation errors"],
+        "ko": ["폼 제출", "서버 오류 연결", "제출 오류"],
+        "when": {"en": "Route submission errors to their fields. Pair with ErrorSummary for navigation across several errors.", "ko": "제출 결과를 입력과 연결한다. 여러 오류를 한곳에서 탐색하려면 ErrorSummary를 함께 쓴다."}
+      }
+    ],
     "exports": [
       "Form"
     ],

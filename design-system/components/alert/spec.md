@@ -2,6 +2,10 @@
 
 A message that stays on the page to communicate status or a warning.
 
+## Caller decisions
+
+Choose the consequence, urgency and next action. Use Toast for a transient update that does not require a response.
+
 ## Usage
 
 - Use for a status or warning about the current page or task that stays until the situation changes: a service notice, failed payments to retry, a completed settlement.
@@ -15,6 +19,10 @@ A message that stays on the page to communicate status or a warning.
 - `success` — a task finished as expected
 - `warning` — something needs attention soon but nothing failed yet
 - `danger` — something failed or needs action now → `Tones`
+
+## Narrow screens
+
+Keep recovery actions after the complete message. Avoid an icon taking the only readable column.
 
 ## States
 

@@ -31,6 +31,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Meter",
+        "en": ["usage indicator", "storage capacity", "bounded measurement"],
+        "ko": ["사용량 표시", "용량 측정", "범위 측정값"],
+        "when": {"en": "Show a measurement within known bounds. Use Progress to track the completion of work.", "ko": "현재 측정값을 범위 안에서 보여 준다. 진행 중인 작업의 완료율은 Progress를 쓴다."}
+      }
+    ],
     "exports": [
       "Meter"
     ],

@@ -2,6 +2,32 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
+## 0.7.1 — Unreleased
+
+This candidate includes the unpublished 0.7.0 work. Existing design review and maturity decisions remain in effect.
+
+- Choose independent, footer-aligned or comparison rows with CardGroup. StatGroup shares value positions. GridItem accepts responsive spans and PageShell supports optional scrollbar gutters. Keep short overlays, tabs, menus and bounded scroll areas reachable under text enlargement.
+- Try Editable, TagsInput, FilterBar and Overflow as experimental roles. Combobox covers multiple selection. Textarea can grow with wrapped input. Charts can expose values without hover. The dashboard and billing examples reserve space for known content while loading.
+- DataTable shares clipping measurements, preserves disclosure focus and reduces work for large selections. Use stable row IDs, immutable changes and explicit widths for comparisons.
+- In the dashboard, check layout, reveal a finding and copy display conditions. Compare unequal titles, reduced height, compact density, long text and RTL with the same examples.
+- Use `verify --stress` for layout conditions across the chosen targets. Inspect execution coverage, indirect dependencies and missing authored flows. Drift distinguishes provable layout problems from dynamic expressions requiring review.
+- Update bilingual role guidance, all twelve project skills, their checks and evaluation fixtures. Inspect `skills update --dry-run --json` for edited, missing and obsolete copies. All installed copies update together with rollback on failure. For existing UI copies, inspect `add --dry-run --json` and include shared dependencies.
+- Keep template callers, changed shared parts and their recorded originals together when an upgrade conflicts with a local implementation. The preview reports `items[].hold` and names any installed page to include in the same update.
+- Find all 105 UI items by task in English and Korean. Exact role phrases can point to an export such as `CardGroup`. Partial matches only affect ranking.
+- Size search fields from their panel, preserve native date space and stack actions when needed. Check short button labels and date controls in the preview and CLI. Keep the first keyboard action after a pointer opens a menu.
+- Roll back dashboard edits and generated token outputs if a file or undo record cannot be saved. Preserve concurrent edits and refuse stale history writes.
+
+## 0.7.0 — Unreleased
+
+This candidate includes the unpublished 0.6.9 work.
+
+- DragDrop moves one item with a pointer preview and an insertion line. Kanban supports reordering within a stage and moving between stages by pointer, menu or keyboard. Its optional onMove beforeId specifies an insertion point.
+- Start from component roles and caller decisions in Pottery skills and CLI. Use `info --json --brief --spec` for a single component contract. Check local changes, dependencies and callers before updating with `add --dry-run --json`.
+- Table and DataTable support stable width allocation, independent cell overflow, disclosure, sticky headers and columns, column visibility and resizing. Pagination can reserve focus while a request is pending. Existing unsized tables retain automatic layout.
+- Button supports flush text actions. PageShell accepts a caller-owned heading. Stat supports custom formatting. AddressField supports optional or omitted detail input and results without a postal code.
+- Compare two stories in one dashboard preview, inspect affected components and files and undo individual theme edits. Drift handles dynamic class fragments, static property keys and aliased component imports.
+- The list, queue, billing and member examples demonstrate responsive data access. Templates stay optional.
+
 ## 0.6.9 — Unreleased
 
 This candidate includes the 0.5.6 through 0.6.8 development milestones.

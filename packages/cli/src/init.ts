@@ -96,13 +96,40 @@ function reportUpgrade(upgrade: Upgrade) {
   if (clipped || upgrade.callers.length > 12) console.log(`    ${m.more}`);
 }
 
-function reportPlan(plan: InstallPlan, trial: boolean) {
+/** Read the final file decisions. A kept companion and an overwrite have very different consequences. */
+function installChecks(plan: InstallPlan) {
+  const checks: Record<keyof ReturnType<typeof t>["add"]["checks"], Set<string>> = {
+    preserveLocal: new Set(), compareLocal: new Set(), checkDependency: new Set(), checkApi: new Set(), inspectCallers: new Set(),
+  };
+  for (const item of plan.items) {
+    for (const { action, file, local, upgrade } of item.files) {
+      if (action === "change" && (local === "edited" || local === "untracked")) checks.preserveLocal.add(file);
+      if (action === "review" && file) {
+        checks.compareLocal.add(file);
+        if (item.paths.some(path => path.length > 1)) checks.checkDependency.add(file);
+      }
+      if (!upgrade || action === "keep" || local === "companion") continue;
+      if (upgrade.comparisons.some(({ api, lines }) => lines.length && (api.removed.length || api.changed.length || api.added.length || api.uncertain))) {
+        checks.checkApi.add(file);
+      }
+      for (const site of upgrade.callers) if (site.uncertain) checks.inspectCallers.add(site.file);
+    }
+  }
+  for (const site of plan.review) checks.inspectCallers.add(site.file);
+  return (Object.keys(checks) as (keyof typeof checks)[]).flatMap(action =>
+    checks[action].size ? [{ action, files: [...checks[action]] }] : []);
+}
+
+function reportPlan(plan: InstallPlan, trial: boolean, checks: ReturnType<typeof installChecks>) {
   const m = t().add;
   console.log(`${m.dryTitle} · v${plan.version}`);
+  for (const { action, files } of checks) console.log(`  ${m.checks[action]}\n    ${files.join(", ")}`);
   if (trial) console.log(`  ${m.actions.add}  pottery.config.ts`);
   for (const item of plan.items) {
-    const version = item.previous && item.previous !== plan.version ? ` · v${item.previous} → v${plan.version}` : "";
+    const version = item.hold && item.previous ? ` · v${item.previous}` :
+      item.previous && item.previous !== plan.version ? ` · v${item.previous} → v${plan.version}` : "";
     console.log(`\n${item.requested ? m.requested : m.dependency}  ${item.paths.map(path => path.join(" → ")).join(" · ")}${version}`);
+    if (item.hold) console.log(`  ! ${item.hold}`);
     if (item.dependencies) {
       for (const role of ["implementation", "shared", "examples"] as const) {
         const deps = [...item.dependencies.registry[role], ...item.dependencies.packages[role].map(name => "npm/" + name)];
@@ -110,21 +137,21 @@ function reportPlan(plan: InstallPlan, trial: boolean) {
       }
     }
     for (const file of item.files) {
-      const reason = file.reason ?? (file.local ? m.localOverwrite : "");
+      const reason = item.hold && file.local === "companion" ? "" : file.reason ?? (file.local ? m.localOverwrite : "");
       console.log(`  ${m.actions[file.action]}  ${file.file}${reason ? " · " + reason : ""}`);
       if (file.upgrade) reportUpgrade(file.upgrade);
     }
-    if (item.paths.some(path => path.length > 1) && item.files.some(file => file.action === "review")) console.log(`  ${m.compatibility}`);
   }
   for (const site of plan.review) console.log(`  ${m.uncertain}  ${site.file}${site.line ? ":" + site.line : ""} · ${m.review[site.reason]}`);
   if (plan.items.some(item => item.files.some(file => file.upgrade))) console.log(`\n${m.verify}`);
-  if (plan.items.some(item => item.files.some(file => file.action === "omit"))) console.log(m.restore(plan.items.filter(i => i.requested).map(i => i.name).join(" ")));
+  if (plan.items.some(item => !item.hold && item.files.some(file => file.action === "omit"))) console.log(m.restore(plan.items.filter(i => i.requested && !i.hold).map(i => i.name).join(" ")));
   if (plan.result.dependencies.length) console.log(m.dependencies(plan.result.dependencies.join(" ")));
 }
 
 function report(root: string, result: InstallResult): void {
   for (const c of result.installed) console.log(`  + ${c.name}${c.files.length ? `  (${c.files.join(", ")})` : ""}`);
   for (const s of result.skipped) console.log(`  ! ${s.name}${s.file ? ` ${s.file}` : ""}: ${s.reason}`);
+  if (result.skipped.some(s => s.file)) console.log(t().add.reviewSkipped);
   if (result.dependencies.length) console.log(t().add.dependencies(result.dependencies.join(" ")));
   const templates = result.installed.filter((i) => i.kind === "template").map((i) => i.name);
   if (templates.length) console.log(t().add.templateHint(templates.join(", ")));
@@ -231,8 +258,9 @@ export async function runAdd(root: string, names: string[], opts: InstallOptions
   if (opts.dryRun) {
     if (!existsSync(join(config.components.registry, "index.json"))) throw new Error(t().add.dryRegistry);
     const plan = planInstall(config, names, opts);
-    if (opts.json) console.log(JSON.stringify({ ...plan, createsConfig: trial }, null, 2));
-    else reportPlan(plan, trial);
+    const checks = installChecks(plan);
+    if (opts.json) console.log(JSON.stringify({ checks, ...plan, createsConfig: trial }, null, 2));
+    else reportPlan(plan, trial, checks);
     return;
   }
   ensureSystemBuilt(config.systemDir);

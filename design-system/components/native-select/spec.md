@@ -2,6 +2,10 @@
 
 The browser's own `<select>`, styled to match the other inputs.
 
+## Caller decisions
+
+Choose native option values, labels and form behavior. Use Select for a custom popup and Combobox for filtering.
+
 ## Usage
 
 - Use when there are many options or mobile is the main platform: the operating system's picker is fast and familiar there.
@@ -11,6 +15,10 @@ The browser's own `<select>`, styled to match the other inputs.
 ## Variants
 
 None. One style at `spacing.control-md` height; change the width with `className`.
+
+## Narrow screens
+
+Check the longest selected value in the native control and system picker. Provide the full value nearby if a platform clips it.
 
 ## States
 

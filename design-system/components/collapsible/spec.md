@@ -2,6 +2,10 @@
 
 A trigger that expands and collapses a single region.
 
+## Caller decisions
+
+Decide what is optional and how to name its trigger. Use Accordion for related expandable sections.
+
 ## Usage
 
 - Use to tuck away one secondary region, such as advanced filters or extra details under a summary.
@@ -11,6 +15,10 @@ A trigger that expands and collapses a single region.
 ## Variants
 
 None. Compose the panel content and the trigger label for each use.
+
+## Narrow screens
+
+Wrap the trigger. If a control inside closes the region, return focus to its trigger before removing content.
 
 ## States
 
@@ -35,7 +43,7 @@ None. Compose the panel content and the trigger label for each use.
 
 ## Spacing
 
-- Triggers have a minimum width and height of `spacing.lg` (24px by default).
+- Triggers have a minimum width and height of `spacing.lg` (24px by default) and use `spacing.touch` for coarse pointers. Keep the chevron at one em as the label wraps.
 - `spacing.xs` between the chevron and the label.
 - The trigger has `radius.sm` corners so the focus ring follows a rounded shape.
 - The panel adds no padding; space its content in the product (the stories use `spacing.xs` above it).

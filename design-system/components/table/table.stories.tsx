@@ -36,10 +36,11 @@ export const Default = {
   args: { density: "regular", overflowMode: "wrap", longText: false },
   argTypes: {
     density: { options: ["compact", "regular", "spacious"] },
-    overflowMode: { options: ["wrap", "truncate"] },
+    overflowMode: { options: ["wrap", "truncate", "fade"] },
+    layout: { options: ["auto", "fixed"] },
   },
   render: ({ longText, ...args }: React.ComponentProps<typeof Table> & { longText: boolean }) => (
-    <Table {...args}>
+    <Table {...args} className={args.layout === "fixed" ? "min-w-[24rem]" : undefined}>
       <TableCaption>{sample({ en: "Project budgets", ko: "프로젝트별 예산" })}</TableCaption>
       <TableHeader>
         <TableRow>
@@ -56,7 +57,7 @@ export const Default = {
                 ko: "다음 버전을 위한 웹사이트 접근성 및 내비게이션 개선 작업",
               }) : o.name}</TableCell>
             <TableCell>{o.owner}</TableCell>
-            <TableCell align="right">{formatMoney(o.total)}</TableCell>
+            <TableCell align="right" overflowMode="wrap">{formatMoney(o.total)}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -222,5 +223,29 @@ function ExpandableProjects({ initialProjectId }: { initialProjectId?: string })
   );
 }
 
-export const Expandable = { render: () => <ExpandableProjects /> };
+export const Expandable = {
+  render: () => <ExpandableProjects />,
+  keyboardFlow: () => {
+    const project = projects[0].name;
+    const show = { role: "button", name: sample({ en: "Show items", ko: "항목 보기" }) + " " + project, expanded: false };
+    return [
+      { press: "Tab" }, { press: "Tab" }, { expectFocus: { role: "button", name: sample({ en: "Total", ko: "합계" }) } },
+      { press: "Tab" }, { expectFocus: { role: "checkbox", name: sample({ en: "Select " + project, ko: project + " 선택" }) } },
+      { press: "Tab" }, { expectFocus: show }, { press: "Enter" },
+      { expectFocus: { role: "button", name: hideItems + " " + project, expanded: true } },
+      { press: "Tab" }, { expectFocus: { role: "button", name: hideItems } },
+      { press: "Escape" }, { expectFocus: show },
+    ];
+  },
+};
 export const Expanded = { render: () => <ExpandableProjects initialProjectId="web" /> };
+
+// Here the document scrolls vertically. In PageShell use scrollbarGutter="stable" on the shell.
+export const Faded = {
+  ...Default,
+  tags: ["reflow", "narrow"],
+  decorators: [(Story: React.ComponentType) => (
+    <div className="[html:has(&)]:[scrollbar-gutter:stable]"><Story /></div>
+  )],
+  args: { ...Default.args, layout: "fixed", overflowMode: "fade", longText: true },
+};

@@ -24,7 +24,7 @@ export interface QueueTabsProps {
 export function QueueTabs({ label, stages, counts, value, onValueChange, panelRef, children }: QueueTabsProps) {
   return (
     <Tabs value={value} onValueChange={(next) => onValueChange(String(next))}>
-      <TabsList aria-label={label} className="overflow-x-auto">
+      <TabsList aria-label={label}>
         {stages.map((stage) => (
           <TabsTab key={stage.value} value={stage.value} className="shrink-0 whitespace-nowrap">
             {stage.label}

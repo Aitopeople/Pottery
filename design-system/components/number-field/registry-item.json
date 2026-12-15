@@ -32,6 +32,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "NumberField",
+        "en": ["increment a number", "numeric stepper", "number with buttons"],
+        "ko": ["숫자 증감", "숫자 올리고 내리기", "숫자 입력 버튼"],
+        "when": {"en": "Step through quantities. Keep values with significant leading zeroes as text.", "ko": "증감에 의미가 있는 수를 받는다. 자릿수나 앞의 0이 중요한 값은 텍스트로 다룬다."}
+      }
+    ],
     "exports": [
       "NumberField"
     ],

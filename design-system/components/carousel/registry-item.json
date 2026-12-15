@@ -27,6 +27,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Carousel",
+        "en": ["slide navigation", "image slides", "horizontal slideshow"],
+        "ko": ["사진 넘기기", "가로 슬라이드", "슬라이드 탐색"],
+        "when": {"en": "Page through peer items one slide at a time. Provide controls for users who cannot swipe.", "ko": "동등한 항목을 한 장씩 넘긴다. 넘기는 동작을 버튼으로도 제공한다."}
+      }
+    ],
     "exports": [
       "Carousel",
       "CarouselItem"

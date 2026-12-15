@@ -65,6 +65,21 @@ describe("find and info with templates", () => {
 });
 
 describe("planBuild", () => {
+  it("keeps a whole component match ahead of incidental prefixes and library helpers", async () => {
+    const catalog = await systemCatalog(system());
+    const table = catalog.components.find(c => c.name === "table")!;
+    catalog.components.push(
+      { ...table, name: "tabs", title: "Tabs", exports: ["Tabs"] },
+      { ...table, name: "helpers", title: "Helpers", exports: ["useTable"], modules: { "@/lib/query": ["useTable"] } },
+    );
+    catalog.templates = catalog.templates?.map(t => ({ ...t, keywords: [...t.keywords, "일정표"] }));
+    for (const idea of ["table", "표"]) {
+      const plan = planBuild(catalog, idea);
+      expect(plan.components?.map(c => c.name)).toEqual(["table"]);
+      if (idea === "표") expect(plan.recommendation.name).toBe(PAGE_SHELL);
+    }
+  });
+
   it("recommends the best template, with two alternatives and its parts by role", async () => {
     const catalog = await systemCatalog(system());
     const plan = planBuild(catalog, "A searchable list of orders with filters");
@@ -151,6 +166,11 @@ describe("planBuild", () => {
     expect(plan.recommendation.name).toBe("record-list");
     expect(plan.uncovered).toEqual(["invoices", "due", "date", "picker"]);
     expect(plan.missing.map((h) => h.id)).toEqual(["date-picker"]);
+    expect(plan.components).toEqual(expect.arrayContaining([
+      expect.objectContaining({ name: "table", inspect: "pottery info table --json --brief --spec" }),
+      expect.objectContaining({ name: "date-picker" }),
+    ]));
+    expect(planBuild({ ...catalog, templates: [] }, plan.idea).components).toEqual(plan.components);
   });
 
   it("reads what the page is for from the idea's verb, not from the example domain's nouns", async () => {

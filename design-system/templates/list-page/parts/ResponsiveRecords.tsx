@@ -84,7 +84,8 @@ export function ResponsiveRecords<T>(props: ResponsiveProps<T>) {
   );
 }
 
-function RecordCards<T>({ primaryKeys, columns, label, rows, getRowId, getRowLabel, sort, onSortChange, selected = [], onSelectedChange, selectionDisabled, loading, loadingRows, loadingLabel }: ResponsiveProps<T>) {
+function RecordCards<T>({ primaryKeys, columns: definitions, label, rows, getRowId, getRowLabel, sort, onSortChange, selected = [], onSelectedChange, selectionDisabled, loading, loadingRows, loadingLabel }: ResponsiveProps<T>) {
+  const columns = definitions.filter(col => !col.hidden);
   const labels = selectionLabels();
   const more = sample({ en: "More fields", ko: "추가 정보" });
   const ids = rows.map(getRowId);

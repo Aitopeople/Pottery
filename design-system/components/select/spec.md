@@ -2,6 +2,10 @@
 
 Picks one value from a list that opens in a popup.
 
+## Caller decisions
+
+Provide option labels, values, ordering, availability and initial selection. Specify the empty choice and how changes affect dependent values.
+
 ## Usage
 
 - Use when there are 5 or more options or screen space is tight. For 4 or fewer, consider RadioGroup.
@@ -12,6 +16,10 @@ Picks one value from a list that opens in a popup.
 ## Variants
 
 `size` sets the minimum trigger height (sm, md or lg). Long values wrap.
+
+## Narrow screens
+
+Keep the chosen value identifiable with the popup closed. Open near an edge and check the longest option, last option and keyboard return.
 
 ## States
 

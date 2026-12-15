@@ -2,6 +2,10 @@
 
 A form field showing a date, with a Calendar that opens in a popover when pressed.
 
+## Caller decisions
+
+Choose the allowed dates, calendar conventions and stored date semantics. Use DateRangePicker for an interval.
+
 ## Usage
 
 - Use to pick a single date in a form: ship date, due date, a booking day.
@@ -13,6 +17,10 @@ A form field showing a date, with a Calendar that opens in a popover when presse
 ## Variants
 
 None. The trigger has a minimum height of `spacing.control-md`. Set its width with `className`.
+
+## Narrow screens
+
+Test an edge trigger with the calendar open. Keep the displayed date, selected day and return focus consistent after a month change.
 
 ## States
 

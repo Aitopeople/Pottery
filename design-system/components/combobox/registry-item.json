@@ -32,6 +32,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Combobox",
+        "en": ["multi select", "searchable multi select", "filter options", "searchable select"],
+        "ko": ["다중 선택", "검색 선택", "여러 항목 선택", "복수 선택", "선택지 검색"],
+        "when": {"en": "Choose from known options. Use multiple for several choices and TagsInput for free entries.", "ko": "목록에서 고른다. 복수 선택은 multiple, 자유 입력은 TagsInput을 쓴다."}
+      }
+    ],
     "exports": [
       "Combobox"
     ],

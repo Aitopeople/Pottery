@@ -12,8 +12,8 @@ export const Default = {
       <GridItem span={4}>
         <Cell label="span 4" />
       </GridItem>
-      <GridItem span={8}>
-        <Cell label="span 8" />
+      <GridItem span={{ base: 4, lg: 8 }}>
+        <Cell label="4 → 8" />
       </GridItem>
     </Grid>
   ),

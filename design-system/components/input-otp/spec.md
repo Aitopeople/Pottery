@@ -2,6 +2,10 @@
 
 An input for fixed-length codes such as verification codes, with one box per character.
 
+## Caller decisions
+
+Set code length, allowed characters, verification and expiry handling. Use Input for variable length text.
+
 ## Usage
 
 - Use for one-time codes and PINs of a known length (4–8 characters). Pasting is supported, so don't force people to enter each slot separately.
@@ -13,6 +17,10 @@ An input for fixed-length codes such as verification codes, with one box per cha
 
 - `length` — the number of slots; 6 by default, 4 for short codes → `FourDigits`
 - `mask` — `mask` prop; slots render as password inputs so typed characters are hidden → `Masked`
+
+## Narrow screens
+
+Check all positions and the active slot at enlarged text size. Preserve leading zeros during paste and replacement.
 
 ## States
 

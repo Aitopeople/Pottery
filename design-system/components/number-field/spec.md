@@ -2,6 +2,10 @@
 
 A number input with decrement and increment buttons on either side.
 
+## Caller decisions
+
+Set range, step, unit and rounding policy. Use Input for identifiers with meaningful leading zeros.
+
 ## Usage
 
 - Use for small-range integers such as quantities. For large numbers such as amounts, use Input with inputMode="numeric".
@@ -12,6 +16,10 @@ A number input with decrement and increment buttons on either side.
 ## Variants
 
 None. There is one size (`spacing.control-md` high); `className` goes on the frame around the buttons and the input.
+
+## Narrow screens
+
+Check negative and long localized values between both buttons. Keep the sign, unit and limits accessible.
 
 ## States
 

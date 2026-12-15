@@ -36,6 +36,8 @@ cd examples/order-table && pnpm pottery dev
 
 Use the [change-specific checks](AGENTS.md) for a work in progress. Group related edits, then test their combined effect. A new template should work as a standalone page with the project's preview providers as well as through its stories. For shared changes, name importing pages outside the changed directory explicitly. The `--changed` selector uses file and folder proximity.
 
+For long browser runs, the programmatic `runVerify` option `onRender(snapshot)` can record completed renders in a local journal. Keep snapshots and screenshots out of Git. Use the final report for coverage and filmstrip findings. An interrupted journal only covers the completed renders.
+
 ## Before you open a pull request
 
 CI runs these on Ubuntu and Windows with Node 22.18 and 26; run them locally first:
@@ -55,11 +57,19 @@ pnpm test:all
 - **Maturity.** New components start at `experimental`. Promotion follows the gates in [`design-system/MATURITY.md`](design-system/MATURITY.md).
 - **Skills.** A skill in `skills/<name>/` is knowledge (`## Rules`) or a procedure (`## Inputs`, `## Steps`, `## Done when`), opens with one judgment line as a quote, and ends with `## Before you finish`: a table of what to look for in the code and how to fix it. Rules have ids (`P1`, `B2`) and live in one skill; another skill names it instead of restating the rule. `SKILL.ko.md` mirrors the sections, rule ids and table rows. `pnpm test` checks all of this, and that every command, flag, Drift rule and skill a skill names exists. A change meant to make agents do better is measured with `skills/evals`.
 - **Skill handoffs.** [`pottery-flow`](skills/pottery-flow/SKILL.md) owns the order of shape, variants, build, states and independent review. Put each step's decisions in its own skill. Route open design choices to `pottery-variants` and missing parts to `pottery-extend`. The flow records approvals and reasons to skip a step in `.pottery/work/<task>/flow.md` so another session can resume.
-- **Rendering checks.** `pottery verify` needs Playwright's Chromium (`pnpm exec playwright install chromium`). Its browser test (`pnpm test:slow`) runs where Chromium is installed and is skipped in CI.
-- **Shared UI.** Mark representative tight layouts with `tags: ["reflow"]` to combine 360px touch, Korean and 200% text in one extra run. Include the open popup or a long value. Inspect line breaks, the last character, and the reachability of actions. Check 24px targets, keyboard focus, selection during hover and directional controls in RTL. A passing overflow check alone cannot prove these.
+- **Rendering checks.** `pottery verify` needs Playwright's Chromium (`pnpm exec playwright install chromium`). The Ubuntu Node 26 job installs and launches Chromium, then runs the browser tests as part of `pnpm test:all`. Jobs without the browser skip those cases. Check the actual executed totals and keep skips visible.
+- **Shared UI.** Mark representative tight layouts with `tags: ["reflow"]` to combine 360px touch, Korean and 200% text in one extra run. Include the open popup or a long value. Inspect line breaks, the last character, and the reachability of actions. Check 24px targets, keyboard focus, selection during hover and directional controls in RTL. Use `narrow` for 320×640 and `short` for 360×280 with Korean touch and enlarged text. `pnpm pottery verify --changed --stress` also exercises layout on untagged callers. Missing keyboard flows, service delays or engines remain gaps. Pair a regression with a failing example and a valid counterexample. For a row of cards, record the coordinates of the corresponding values and actions before and after the change. For a panel, actually reach its last control and confirm the page behind it stays put.
 - **Commits.** One topic per commit, an imperative subject line, and a body that says why.
 
 ## Releases
+
+Inspect what is installed. Run `pnpm --filter "./packages/*" --filter ./design-system pack --pack-destination <empty-dir>` and `pnpm exec node .github/scripts/check-packed.mjs <empty-dir>` after the build. The release workflow checks those same tarballs before publication. Use the packed dependencies in a clean offline app, then exercise upgrades with edited files. Keep per-run output outside the checkout.
+
+For a full UI inventory install every component and template with examples at the default paths. Run `pnpm exec pottery verify src/components/ui src/pages --set full --stress` in that app, then `pnpm exec node design-system/scripts/inventory.mjs <prior-registry/base-ui> <app> <new-output.json>` in the checkout. Keep the original report and screenshots. An observed render does not confer design approval. Inspect missing keyboard flows, review findings and evidence from consuming screens separately.
+
+For API compatibility, install the current UI and examples in a disposable consumer app and run `pnpm exec node design-system/scripts/contracts.mjs <old-base-ui> <candidate-base-ui> <app> <fresh-run-name>` in the checkout. From the app, run `pnpm exec tsc -p .pottery/cache/contracts-<fresh-run-name>/calls.json` and repeat with `exports.json`. Read the generated report for changed defaults, unions and optional props. Structural compatibility alone cannot verify behavior.
+
+For each locale, capture `info --brief --json` and `find card --json` from the previous and candidate CLIs with the same installed files, before running `add`. Run `pnpm exec node design-system/scripts/cli-contracts.mjs <old-info> <new-info> <old-find> <new-find>` in the checkout. Separate response bytes from model usage. Try a changed shared file, concurrent edit and a failed history write on disposable copies. Confirm that rollback retains user edits and that held calls still typecheck.
 
 Maintainers release by bumping the shared version in the four package manifests, adding a `CHANGELOG.md` entry, and pushing a `v<version>` tag; the Release workflow builds, tests and publishes to npm.
 

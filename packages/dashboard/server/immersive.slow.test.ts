@@ -46,6 +46,8 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     const report = await runVerify({ root: fixture, targets: [story("Good"), plain] });
     expect(report.onlyFor).toEqual({
       immersive: ["gpu:none", "cpu:slow", "motion:attr"], reflow: ["viewport:360 input:touch textScale:2 lang:ko"],
+      narrow: ["viewport:320 height:640 input:touch textScale:2 lang:ko"],
+      short: ["viewport:360 height:280 input:touch textScale:2 lang:ko"],
       "keyboard-flow": ["input:keyboard"], "density-aware": ["density:compact"],
       "data-loading": ["network:slow"],
     });

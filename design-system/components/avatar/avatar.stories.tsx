@@ -9,6 +9,12 @@ export default {
 };
 
 export const Initials = {};
+
+// A local, undecodable image keeps the failed load deterministic without any network request.
+export const FailedImage = {
+  tags: ["narrow", "reflow"],
+  args: { name: sample({ en: "👩🏾‍💻 Engineering", ko: "김하늘" }), src: "data:image/png;base64,AA==" },
+};
 // Korean demonstration, kept in every language: Hangul names show two initials, Latin names one.
 export const Sizes = {
   render: () => (

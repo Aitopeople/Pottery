@@ -2,6 +2,10 @@
 
 A form field showing a period, with a popover to pick it from presets, by typing two dates, or on a calendar that moves by month and year.
 
+## Caller decisions
+
+Define inclusive bounds, valid intervals and what to do with an incomplete range. Use DatePicker for one date.
+
 ## Usage
 
 - Use for a period that filters or scopes something: orders placed this month, payments in a settlement period, a report's date range.
@@ -17,6 +21,10 @@ A form field showing a period, with a popover to pick it from presets, by typing
 - `no-presets` — no `presets`: the inputs and the calendar only → `NoPresets`
 - `custom-presets` — a list of the product's own periods → `CustomPresets`
 - `basis` — `basis`: the basis list in front of the trigger → `WithBasis`
+
+## Narrow screens
+
+Keep both endpoints distinguishable when they wrap. Traverse the month boundary, cancel and reopen without silently changing the range.
 
 ## States
 

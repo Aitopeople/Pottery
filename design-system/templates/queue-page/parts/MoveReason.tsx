@@ -58,6 +58,7 @@ export function MoveReason({ open, onOpenChange, title, label, placeholder, conf
               {label}
             </label>
             <Textarea
+              autoGrow
               ref={input}
               required
               id={fieldId}

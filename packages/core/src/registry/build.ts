@@ -32,6 +32,34 @@ export interface ComponentReviews {
 }
 
 /** Authoring metadata: design-system/components/<name>/registry-item.json. */
+export interface ComponentRole {
+  /** An actual export from this item. Aliases explain an intent without fixing product fields. */
+  export: string;
+  en: string[];
+  ko: string[];
+  when: { en: string; ko: string };
+}
+
+export function validateComponentRoles(name: string, symbols: string[], roles?: ComponentRole[]) {
+  const aliases = new Set<string>();
+  if (roles === undefined) return;
+  if (!Array.isArray(roles)) throw Error(name + " roles must be an array");
+  for (const role of roles) {
+    if (!symbols.includes(role?.export)) throw Error(name + " role references unknown export " + role?.export);
+    for (const lang of ["en", "ko"] as const) {
+      if (!Array.isArray(role[lang]) || !role[lang].length || typeof role.when?.[lang] !== "string" || !role.when[lang].trim()) {
+        throw Error(name + " role needs aliases and guidance in " + lang);
+      }
+      for (const alias of role[lang]) {
+        if (typeof alias !== "string" || !alias.trim()) throw Error(name + " empty role in " + lang);
+        const key = lang + ":" + alias.normalize("NFC").toLowerCase().replace(/[\s_-]+/g, "");
+        if (aliases.has(key)) throw Error(name + " duplicate role alias " + alias);
+        aliases.add(key);
+      }
+    }
+  }
+}
+
 export interface ComponentSource {
   name: string;
   title: string;
@@ -58,6 +86,7 @@ export interface ComponentSource {
     classNameAccepts?: ClassNameAccepts;
     /** Export name → parts it requires (DialogContent requires DialogTitle). Drift's complete-composition checks it. */
     composition?: Record<string, CompositionRule>;
+    roles?: ComponentRole[];
   };
 }
 
@@ -87,6 +116,7 @@ export interface RegistryItem {
       i18n?: ContentTranslations | TemplateTranslations;
       classNameAccepts?: ClassNameAccepts;
       composition?: Record<string, CompositionRule>;
+      roles?: ComponentRole[];
       /** Page templates only. */
       template?: TemplateMeta;
       /** Catalog effects only (design-system/effects). */
@@ -156,6 +186,7 @@ export interface RegistryIndex {
     /** Read by Drift in a product, which has the built registry but not the sources. */
     classNameAccepts?: ClassNameAccepts;
     composition?: Record<string, CompositionRule>;
+    roles?: ComponentRole[];
   }[];
   /**
    * Page templates, apart from `items` so that everything reading `items` as components (init's
@@ -469,6 +500,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
   const items: RegistryItem[] = [];
 
   for (const { dir, src } of sources) {
+    validateComponentRoles(src.name, src.meta.exports, src.meta.roles);
     const classFile = join(dir, `${src.name}.classes.json`);
     const classes = existsSync(classFile) ? readJson<Record<string, string>>(classFile) : {};
     const implVersions: Record<string, string> = {};
@@ -510,6 +542,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
             ...(src.i18n ? { i18n: src.i18n } : {}),
             ...(accepts ? { classNameAccepts: accepts } : {}),
             ...(src.meta.composition ? { composition: src.meta.composition } : {}),
+            ...(src.meta.roles ? { roles: src.meta.roles } : {}),
           },
         },
       };
@@ -527,6 +560,7 @@ export function buildRegistry(systemDir: string): BuildRegistryResult {
       ...(src.meta.reviews ? { reviews: src.meta.reviews } : {}),
       ...(Object.keys(indexAccepts).length ? { classNameAccepts: indexAccepts } : {}),
       ...(src.meta.composition ? { composition: src.meta.composition } : {}),
+      ...(src.meta.roles ? { roles: src.meta.roles } : {}),
     });
   }
   index.items.sort((a, b) => a.name.localeCompare(b.name));

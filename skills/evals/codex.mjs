@@ -33,8 +33,13 @@ export function userSkillFiles(roots = [
   return [...files].sort();
 }
 
-export function codexArgs(model, { session, reviewTools = false, judging = false, userSkills = userSkillFiles() } = {}) {
-  const instructions = judging
+export function codexArgs(model, { session, reviewTools = false, judging = false, probe = false, userSkills = userSkillFiles() } = {}) {
+  if (probe) judging = true;
+  const instructions = probe === "assess"
+    ? "Use only the provided synthetic observations and Pottery excerpts. Never call tools or read files. Return only the requested JSON. Evaluate each claim independently."
+    : probe
+    ? "Use only the provided synthetic task, API list and Pottery excerpts. Never call tools or read files. Respond with just the complete TSX source. Treat the task as the only authority for content and order."
+    : judging
     ? "Use only the blinded run folders listed in the prompt. Inspect only the result artifacts. Do not look for configuration keys or task sources."
     : "Use only the project skills installed in .agents/skills for this task. The repository's master skills, evaluation harness, task specifications and other runs are outside the task. Use pnpm for package commands. Make product edits in the current project. Answer the user's request in Korean.";
   const args = ["exec", "--ignore-user-config", "--sandbox", judging ? "read-only" : "workspace-write", "--json",

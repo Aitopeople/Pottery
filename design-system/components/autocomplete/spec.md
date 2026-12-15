@@ -2,6 +2,10 @@
 
 A free-text input that suggests matching values while you type.
 
+## Caller decisions
+
+Choose suggestions and whether to request more. Use Combobox when only listed options are valid.
+
 ## Usage
 
 - Use when values outside the suggestions are also allowed: addresses, cities, tags, search terms.
@@ -13,6 +17,10 @@ A free-text input that suggests matching values while you type.
 ## Variants
 
 None. One input style at `spacing.control-md` height; change the width with `className`.
+
+## Narrow screens
+
+Check the last suggestion above the software keyboard and retain the typed text after dismissing it.
 
 ## States
 

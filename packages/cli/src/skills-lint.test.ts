@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { lintSkills } from "@ptry/core";
 import { describe, expect, it } from "vitest";
@@ -14,6 +14,19 @@ function cliCommands(): Record<string, string[]> {
   const names = [...help.split("Commands:")[1].split("For more info")[0].matchAll(/^\s{2}([a-z][\w-]*)/gm)].map((m) => m[1]);
   return Object.fromEntries(names.map((name) => [name, [...run(name, "--help").matchAll(/^\s{2}(?:-\w, )?(--[a-z][\w-]*)/gm)].map((m) => m[1])]));
 }
+
+it.each(["SKILL.md", "SKILL.ko.md"])("keeps component lookup independent of page examples in %s", file => {
+  const read = (skill: string) => readFileSync(join(repo, "skills", skill, file), "utf8");
+  const start = read("pottery");
+  const build = read("pottery-build");
+  expect(start).toContain("pottery find --kind component ");
+  expect(start).toContain("pottery info <name> --json --brief --spec");
+  expect(build.match(/^.*pottery find --kind template .*$/gm)).toEqual([expect.stringContaining("**B5**")]);
+  expect(build).not.toMatch(/`pottery build\b|`list-page`|`matched`/);
+  for (const skill of ["pottery-build", "pottery-extend", "pottery-review"]) {
+    expect(read(skill)).toContain("P13");
+  }
+});
 
 describe.runIf(existsSync(bin))("the skills in this repository", () => {
   const context = (input: string) => execFileSync(process.execPath, [join(repo, "packages/cli/skills/pottery/scripts/context.mjs")], { input, encoding: "utf8" });
@@ -45,6 +58,7 @@ describe.runIf(existsSync(bin))("the skills in this repository", () => {
   it("pass the skill format check against the built CLI", { timeout: 30_000 }, () => {
     const commands = cliCommands();
     expect(commands.verify).toContain("--changed");
+    expect(commands.verify).toContain("--stress");
     expect(commands.init).toContain("--no-skills");
     const { skills, problems } = lintSkills(join(repo, "skills"), { commands });
     expect(problems).toEqual([]);

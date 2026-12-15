@@ -31,6 +31,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "ScrollArea",
+        "en": ["bounded scroll", "scrollable region", "scroll viewport"],
+        "ko": ["내부 스크롤", "스크롤 영역", "높이 제한 스크롤"],
+        "when": {"en": "Constrain one independent region. Keep normal document content on the page scroll.", "ko": "독립 영역 하나의 높이를 제한한다. 일반 본문은 문서가 스크롤한다."}
+      }
+    ],
     "exports": [
       "ScrollArea"
     ],

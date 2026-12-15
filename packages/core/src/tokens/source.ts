@@ -43,6 +43,13 @@ function detectIndent(text: string): string | number {
   return match ? match[0] : 2;
 }
 
+/** Use the same formatting for the saved file and for a multi-file preview. */
+export function formatJsonPreserving(existing: string | undefined, data: unknown): string {
+  const indent = existing ? detectIndent(existing) : 2;
+  const text = JSON.stringify(data, null, indent) + "\n";
+  return existing?.includes("\r\n") ? text.replace(/\n/g, "\r\n") : text;
+}
+
 /**
  * Write JSON keeping key order and indentation, so a one-value change is a one-line diff.
  * Writes atomically: temp file, then rename. `expectedHash` guards against a file that
@@ -53,10 +60,7 @@ export function writeJsonPreserving(file: string, data: unknown, expectedHash?: 
   if (expectedHash && existing !== undefined && sha256(existing) !== expectedHash) {
     throw new Error(`${file} changed since it was read. Reload and try again.`);
   }
-  const indent = existing ? detectIndent(existing) : 2;
-  const eol = existing?.includes("\r\n") ? "\r\n" : "\n";
-  let text = JSON.stringify(data, null, indent) + "\n";
-  if (eol !== "\n") text = text.replace(/\n/g, eol);
+  const text = formatJsonPreserving(existing, data);
   mkdirSync(dirname(file), { recursive: true });
   writeFileAtomic(file, text);
 }

@@ -1,0 +1,79 @@
+{
+  "name": "drag-drop",
+  "title": "Drag and Drop",
+  "description": "Move one item between drop zones or reorder a vertical list with an isolated pointer preview and insertion indicator",
+  "i18n": {
+    "ko": {
+      "description": "드래그 앤 드롭으로 한 항목을 영역 사이에서 이동하거나 세로 목록 순서를 바꾼다. 손잡이, 미리보기, 삽입선을 제공한다"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "drag-drop.tsx",
+      "target": "drag-drop.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "drag-drop.stories.tsx",
+      "target": "drag-drop.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "roles": [
+      {
+        "export": "Sortable",
+        "en": ["reorder items", "sortable list", "move a card", "kanban drag"],
+        "ko": ["카드 이동", "항목 순서 변경", "목록 재정렬", "칸반 드래그", "드래그 정렬"],
+        "when": {"en": "Use a DragDrop scope with stable IDs and a single-item Draggable preview. Offer a non-drag action.", "ko": "DragDrop 안에서 고정 ID와 한 항목짜리 Draggable 미리보기를 쓴다. 끌기 외의 동작도 제공한다."}
+      },
+      {
+        "export": "Droppable",
+        "en": ["drop target", "transfer items"],
+        "ko": ["드롭 대상", "영역 간 이동"],
+        "when": {"en": "Use for an unordered destination. Choose Sortable for insertion positions.", "ko": "순서 없는 도착 영역에 쓴다. 삽입 위치가 필요하면 Sortable을 쓴다."}
+      },
+      {
+        "export": "Draggable",
+        "en": ["drag preview", "single draggable item"],
+        "ko": ["드래그 미리보기", "한 항목 끌기"],
+        "when": {"en": "Register a single item within DragDrop. Keep the preview to its content and omit controls and DOM IDs.", "ko": "DragDrop 안에서 한 항목에만 연결한다. 미리보기에는 그 항목의 내용만 두고 버튼과 DOM ID를 제외한다."}
+      },
+      {
+        "export": "DragHandle",
+        "en": ["drag handle", "touch grip"],
+        "ko": ["끌기 손잡이", "드래그 핸들"],
+        "when": {"en": "Offer a handle inside Draggable. Keep touch scrolling elsewhere and provide a move action without dragging.", "ko": "Draggable 안에 손잡이를 둔다. 나머지 영역의 터치 스크롤과 끌기 외 이동 수단도 유지한다."}
+      }
+    ],
+    "exports": [
+      "DragDrop",
+      "Draggable",
+      "DragHandle",
+      "Droppable",
+      "Sortable",
+      "DragOverlay",
+      "DropIndicator"
+    ],
+    "tokens": [
+      "spacing.touch",
+      "layer.hint",
+      "layer.notice",
+      "radius.lg",
+      "color.focus",
+      "color.surface.floating",
+      "color.fg.default",
+      "shadow.drag",
+      "spacing.xs"
+    ],
+    "client": true
+  }
+}

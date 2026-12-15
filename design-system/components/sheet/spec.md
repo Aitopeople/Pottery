@@ -2,6 +2,10 @@
 
 A panel that slides in from the side of the screen, for detail views and long edits.
 
+## Caller decisions
+
+Choose the anchored edge, task, trigger and dismissal rules. For a centered interruption use Dialog.
+
 ## Usage
 
 - Use to view or edit one item's details while the list stays in view.
@@ -12,6 +16,10 @@ A panel that slides in from the side of the screen, for detail views and long ed
 
 - `right` — slides in from the right edge; the default `side` → `Right`
 - `left` — `side="left"`, for navigation panels → `Left`
+
+## Narrow screens
+
+In a short viewport check title, first field, last action and dismissal. Scroll inside the sheet, then verify background scroll and trigger focus are restored.
 
 ## States
 

@@ -2,6 +2,10 @@
 
 Ties a label, a control, help text and an error message into one input unit.
 
+## Caller decisions
+
+Choose a persistent name, supporting text and validation timing. Use Fieldset for one question spanning several controls.
+
 ## Usage
 
 - Wrap every form control that needs a visible label: FieldControl for text, or Select, Combobox, Autocomplete and other Base UI controls placed inside.
@@ -12,6 +16,10 @@ Ties a label, a control, help text and an error message into one input unit.
 ## Variants
 
 None. Compose FieldLabel, FieldControl, FieldDescription and FieldError as needed.
+
+## Narrow screens
+
+Stack a long label above the input. Keep the control and error aligned after a message wraps or disappears.
 
 ## States
 

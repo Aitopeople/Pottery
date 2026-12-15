@@ -1,0 +1,88 @@
+import { readFileSync, realpathSync, statSync } from "node:fs";
+import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { moduleReference, parseModule, walk } from "../registry/analysis.js";
+import { toPosix } from "../util.js";
+
+export interface AffectedSources {
+  /** Project-relative roots that may consume a changed file, in caller order. */
+  affected: string[];
+  /** Conservatively included roots are not proof that all dynamic imports have been resolved. */
+  review: { file: string; reason: "syntax" | "dynamic" | "unresolved" | "outside-root" | "read" }[];
+}
+
+const extensions = [".tsx", ".ts", ".jsx", ".js", ".mts", ".mjs", ".cts", ".cjs"];
+const outside = (path: string) => isAbsolute(path) || path === ".." || toPosix(path).startsWith("../");
+
+/** Follow local imports, re-exports and literal dynamic imports without loading project code. */
+export function affectedSources(
+  root: string, entries: readonly string[], changed: readonly string[], aliases: Record<string, string> = {},
+): AffectedSources {
+  const unique = [...new Set(entries.map(toPosix))];
+  if (!changed.length) return { affected: [], review: [] };
+  const real = realpathSync(root);
+  const dirty = new Set(changed.map(toPosix));
+  const review: AffectedSources["review"] = [];
+  const seen = new Set<string>();
+  const parents = new Map<string, Set<string>>();
+  const pending = [...unique];
+  const prefix = Object.keys(aliases).sort((a, b) => b.length - a.length);
+  const candidate = (file: string) => {
+    if (dirty.has(file)) return true; // A deletion has no stat.
+    return !!statSync(resolve(root, file), { throwIfNoEntry: false })?.isFile();
+  };
+  const resolveLocal = (file: string, source: string): string | null | undefined => {
+    // A leading # may be a package import alias. Strip only a trailing asset query or fragment.
+    const name = source[0] === "#" ? "#" + source.slice(1).split(/[?#]/, 1)[0] : source.split(/[?#]/, 1)[0];
+    const key = prefix.find(k => name === k || name.startsWith(k + "/"));
+    const raw = key ? resolve(root, aliases[key], name.slice(key.length + 1))
+      : name.startsWith(".") ? resolve(root, dirname(file), name)
+      : name.startsWith("/") ? resolve(root, "." + name) : undefined;
+    if (!raw) return /^(?:@\/|~\/|#)/.test(source) ? undefined : null; // An external package is not a local dependency.
+    const path = toPosix(relative(root, raw));
+    if (outside(path) || path.split("/").includes("node_modules")) return undefined;
+    const stem = path.replace(/\.[cm]?jsx?$/, "");
+    const paths = new Set([path, ...extensions.map(ext => stem + ext), ...extensions.map(ext => path + "/index" + ext)]);
+    // Do not assume bundler extension precedence. Keep an ambiguous consumer with a reason.
+    const matches = [...paths].filter(candidate);
+    return matches.length === 1 ? matches[0] : undefined;
+  };
+
+  for (const file of pending) {
+    if (seen.has(file) || dirty.has(file)) continue;
+    seen.add(file);
+    const hold = (reason: AffectedSources["review"][number]["reason"]) => {
+      if (!dirty.has(file)) review.push({ file, reason });
+      dirty.add(file);
+    };
+    try {
+      const path = resolve(root, file);
+      if (outside(relative(root, path)) || outside(relative(real, realpathSync(path)))) {
+        hold("outside-root");
+        continue;
+      }
+      if (!extensions.some(ext => file.endsWith(ext))) continue;
+      const program = parseModule(file, readFileSync(path, "utf8"));
+      if (!program) {
+        hold("syntax");
+        continue;
+      }
+      walk(program, node => {
+        if (node.type === "CallExpression" && node.callee?.object?.type === "MetaProperty" && node.callee?.property?.name === "glob") hold("dynamic");
+        const ref = moduleReference(node);
+        if (!ref) return;
+        if (typeof ref.source !== "string") { hold("dynamic"); return; }
+        const dep = resolveLocal(file, ref.source);
+        if (dep === null) return;
+        if (!dep) { hold("unresolved"); return; }
+        if (!parents.has(dep)) parents.set(dep, new Set());
+        parents.get(dep)!.add(file);
+        if (!seen.has(dep)) pending.push(dep);
+      });
+    } catch {
+      hold("read");
+    }
+  }
+  // Set iteration visits newly added parents. It also terminates across re-export cycles.
+  for (const file of dirty) for (const importer of parents.get(file) ?? []) dirty.add(importer);
+  return { affected: unique.filter(file => dirty.has(file)), review };
+}

@@ -22,6 +22,8 @@ const forward = content.moves.find((m) => m.from.includes(content.defaultStatus)
 const withReason = content.moves.find((m) => m.from.includes(content.defaultStatus) && m.reason);
 
 const select = (id: string) => ({ click: { role: "checkbox", name: sample({ en: `Select ${id}`, ko: `${id} 선택` }) } });
+const jump = () => ({ role: "button", name: sample({ en: "Jump to results", ko: "목록 바로가기" }) });
+const dateToggle = () => ({ role: "button", name: sample({ en: "Date and IDs", ko: "기간·번호" }) });
 const actionsFor = (id: string) => sample({ en: `Actions for ${id}`, ko: `${id} 작업` });
 const tryAgain = { waitFor: { role: "button", name: sample({ en: "Try again", ko: "다시 시도" }) } };
 // A name that must match the whole text. The text is escaped: under lang:pseudo it comes back bracketed
@@ -34,11 +36,16 @@ export const Default = {
   keyboardFlow: () => {
     const first = select(front[0]).click;
     return [
-      ...Array.from({ length: 4 }, () => ({ press: "Tab" })),
-      { expectFocus: { role: "button", name: sample({ en: "Date and IDs", ko: "기간·번호" }) } },
-      ...Array.from({ length: 7 }, () => ({ press: "Tab" })),
-      { expectFocus: first }, { press: "Space" }, { expectFocus: first },
-      { press: "Space" }, { expectFocus: first },
+      { press: "Tab" }, { expectFocus: jump() },
+      { press: "Tab" }, { press: "Tab" }, { press: "Tab" }, { expectFocus: { role: "searchbox", name: content.text.keyword.label } },
+      { press: "Tab" }, { expectFocus: { ...dateToggle(), expanded: false } },
+      { press: "Tab" }, { expectFocus: { role: "button", name: sample({ en: "Search", ko: "검색" }) } },
+      { press: "Tab" }, { expectFocus: { role: "button", name: sample({ en: "Reset", ko: "초기화" }) } },
+      { press: "Tab" }, { press: "Tab" }, { press: "Tab" },
+      { expectFocus: { role: "checkbox", name: sample({ en: "Select all on this page", ko: "이 페이지 전체 선택" }), checked: false } },
+      { press: "Tab" }, { press: "Tab" }, { expectFocus: { ...first, checked: false } },
+      { press: "Space" }, { expectFocus: { ...first, checked: true } },
+      { press: "Space" }, { expectFocus: { ...first, checked: false } },
     ];
   },
 };
@@ -66,6 +73,10 @@ export const LongText = { args: { content: { ...content, rows: [...longRows, ...
 
 /** Another stage opened: its own rows, and the moves that stage allows. */
 export const SwitchStage = {
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: jump() },
+    { press: "Enter" }, { expectFocus: { ...select(front[0]).click, checked: false } },
+  ],
   flow: () => [
     { click: { role: "tab", name: next.label } },
     { waitFor: { role: "button", name: actionsFor(nextFirst) } },
@@ -76,12 +87,13 @@ export const SwitchStage = {
 export const SearchByNumbers = {
   args: { defaultSearchExpanded: true },
   keyboardFlow: () => {
-    const toggle = { role: "button", name: sample({ en: "Date and IDs", ko: "기간·번호" }) };
+    const toggle = dateToggle();
     return [
+      { press: "Tab" }, { expectFocus: jump() },
       { press: "Tab" }, { press: "Tab" }, { press: "Tab" }, { expectFocus: { role: "searchbox", name: content.text.keyword.label } },
-      { press: "Tab" }, { expectFocus: toggle }, { press: "Enter" },
+      { press: "Tab" }, { expectFocus: { ...toggle, expanded: true } }, { press: "Enter" },
       { press: "Tab" }, { expectFocus: { role: "button", name: sample({ en: "Search", ko: "검색" }) } },
-      { press: "Shift+Tab" }, { expectFocus: toggle }, { press: "Enter" }, { expectFocus: toggle },
+      { press: "Shift+Tab" }, { expectFocus: { ...toggle, expanded: false } }, { press: "Enter" }, { expectFocus: { ...toggle, expanded: true } },
     ];
   },
   flow: () => [

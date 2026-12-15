@@ -1,6 +1,11 @@
 import type { CoreMessages } from "./en.js";
 
 export const ko: CoreMessages = {
+  files: {
+    changed: file => `저장이 끝나기 전에 ${file} 파일이 바뀌었습니다. 내용을 확인한 뒤 다시 시도하세요.`,
+    duplicate: file => `${file} 파일에 변경이 중복되었습니다.`,
+    incomplete: (reason, files) => `${reason} 안전하게 복구하지 못한 파일을 확인하세요. ${files}`,
+  },
   drift: {
     arbitraryValue: (cls, category) => `임의값 ${cls}: ${category} 값은 토큰으로 써야 한다`,
     bareValue: (cls, value, category) => `${cls}: Tailwind는 이 숫자를 ${value} 그대로 쓴다. ${category} 값은 토큰으로 써야 한다`,
@@ -13,15 +18,17 @@ export const ko: CoreMessages = {
     parseError: (message) => `구문 오류로 이 파일을 검사하지 못했다: ${message}`,
     fixedTokenOverride: (prop, token) => `${prop}: 고정 토큰(${token})은 제품에서 재정의할 수 없다. extendable 토큰이나 Component 토큰을 쓴다`,
     hardcoded: (subject, value) => `${subject}: ${value} — 토큰 필수 속성에 값을 직접 썼다`,
+    gridSpan: (at, span, columns) => `${at}에서 GridItem이 ${columns}열 중 ${span}칸을 차지한다. 암시적 열이 생기지 않게 해당 구간의 span을 지정한다.`,
+    gridDynamic: "실제 화면에서 base, md, lg별 Grid 열 수와 GridItem의 span을 대조한다.",
     dynamicClass: "클래스를 정적으로 확정할 수 없다",
     dynamicStyle: (key) => `style.${key}: 값을 정적으로 확정할 수 없다`,
     transitionAll: (subject) =>
       `${subject}: 레이아웃·페인트 속성까지 모든 속성을 애니메이션한다. 바뀌는 속성만 적는다. 예: transition-[opacity,scale] 또는 transition-property: opacity, scale`,
     rawHtml: (name) => `<${name}>: 디자인 시스템 컴포넌트가 있는 원시 요소다`,
     layoutOnlyClassName: (cls, element, source) =>
-      `${cls}: ${element}의 모양을 바꾼다. className은 여백·크기·위치처럼 배치에만 쓴다. prop이나 variant를 쓰거나 ${source}에 추가한다`,
+      `${cls} 클래스가 ${element}의 모양을 바꾼다. className은 배치에 쓰고 ${source}의 속성과 변형을 확인한다.`,
     themeOverride: (cls) => `${cls}: 다크 모드에서만 색을 바꾼다. 토큰은 light-dark()로 라이트·다크를 이미 전환한다. 두 값을 가진 Semantic 토큰을 쓴다`,
-    reachIn: (cls, element, source) => `${cls}: ${element}의 내부를 밖에서 꾸민다. 내부는 컴포넌트가 맡는다. prop이나 variant를 쓰거나 ${source}에 추가한다`,
+    reachIn: (cls, element, source) => `${cls} 클래스가 ${element}의 내부를 밖에서 꾸민다. ${source}의 속성과 변형을 확인한다.`,
     iconButtonLabel: (element, empty) =>
       `<${element}>: 아이콘만 있고 접근 가능한 이름이 없다${empty ? ` (${empty}가 비어 있다)` : ""}. aria-label을 주거나 아이콘 옆에 글자(보이는 글자나 sr-only)를 둔다`,
     missingPart: (element, parts, props) =>
@@ -153,11 +160,16 @@ export const ko: CoreMessages = {
   install: {
     conflictingModes: "--minimal과 --examples 중 하나만 선택하세요.",
     changedDuringInstall: (path) => `설치 도중 ${path} 파일이 변경됐습니다. 다시 설치하기 전에 새 계획을 확인하세요.`,
-    installFailed: (reason, files) => `설치를 중단했습니다. ${reason} ${files ? "복원되지 않은 파일을 확인하세요. " + files : "설치 중 바뀐 파일을 복원했습니다."} pottery add에 --dry-run을 붙여 다시 확인하세요.`,
+    installFailed: (reason, files, scope) => `설치를 중단했습니다. ${reason} ${files ? "복원되지 않은 파일을 확인하세요. " + files : "설치 중 바뀐 파일을 복원했습니다."} ${scope === "skills" ? "pottery skills" : "pottery add"} 명령에 --dry-run을 붙여 다시 확인하세요.`,
     unverifiedBase: (base) => `프로젝트 수정본을 유지했다. 원본(${base})이 없거나 pottery.lock과 달라 직접 비교해야 한다.`,
     noImplementation: (impl) => `${impl} 구현 미제공`,
     ownFile: "같은 이름의 직접 만든 파일이 있어 설치하지 않았다 (--overwrite로 덮어쓴다)",
     blockedUI: "프로젝트의 컴포넌트 구현을 유지해 함께 쓰는 파일도 변경하지 않았다",
+    dependencyHold: (file: string, symbol: string, caller: string) => `유지한 ${file}에서 ${symbol}을 확인할 수 없어 ${caller} 설치를 보류했습니다. 의존 파일을 먼저 조정한 뒤 다시 실행하세요.`,
+    implementationHold: (file: string) => `${file}의 기존 구현과 새 구현을 함께 검토할 때까지 업데이트를 보류했습니다.`,
+    templateConflict: (file: string) => `템플릿 업데이트를 보류했습니다. ${file}의 프로젝트 수정과 새 버전 변경을 함께 검토한 뒤 다시 실행하세요.`,
+    templateShared: (file: string, page: string) => `업데이트가 보류된 ${page}와 ${file}을 함께 사용하므로 이 템플릿도 보류했습니다.`,
+    templateOutside: (file: string, page: string) => `템플릿 업데이트를 보류했습니다. 같은 add 명령에 ${page}도 포함해 ${file}을 함께 갱신하세요.`,
     teamEdited: (base) => `팀이 고친 파일이라 덮어쓰지 않았다. 설치 당시 원본(${base})과 비교하거나, --overwrite로 덮어쓴다`,
     copyUnknown: (name, components) => `"${name}"은(는) 이 디자인 시스템의 컴포넌트가 아니다. 컴포넌트: ${components}`,
     copyTemplate: (name) =>

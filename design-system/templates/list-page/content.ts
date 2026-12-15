@@ -85,9 +85,10 @@ export const content: ListContent<Order> = {
   fields: [
     { key: "id", header: sample({ en: "Order", ko: "주문번호" }), kind: "id", searchable: true },
     { key: "orderedAt", header: sample({ en: "Ordered", ko: "주문 일시" }), kind: "datetime", sortable: true, sortFirst: "desc", secondaryOnCard: true },
-    { key: "customer", header: sample({ en: "Customer", ko: "고객" }), kind: "text", secondary: "company", searchable: true, sortable: true, secondaryOnCard: true },
+    { key: "customer", header: sample({ en: "Customer", ko: "고객" }), kind: "text", searchable: true, sortable: true, secondaryOnCard: true },
+    { key: "company", header: sample({ en: "Company", ko: "회사" }), kind: "text", searchable: true, secondaryOnCard: true, flex: 2 },
     { key: "status", header: sample({ en: "Status", ko: "상태" }), kind: "status" },
-    { key: "total", header: sample({ en: "Total", ko: "결제 금액" }), kind: "money", sortable: true, sortFirst: "desc" },
+    { key: "total", header: sample({ en: "Total", ko: "결제 금액" }), kind: "money", compare: true, sortable: true, sortFirst: "desc" },
   ],
   rowId: (order) => order.id,
   defaultSort: { key: "orderedAt", direction: "desc" },

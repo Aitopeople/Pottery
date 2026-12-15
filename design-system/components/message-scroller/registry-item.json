@@ -29,6 +29,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "MessageScroller",
+        "en": ["keep scroll position", "chat history", "message history", "chat scroll"],
+        "ko": ["대화 스크롤", "채팅 기록", "대화 위치 유지", "스크롤 위치 유지"],
+        "when": {"en": "Retain reading position when history changes. For a plain viewport use ScrollArea.", "ko": "기록이 바뀌어도 읽던 위치를 지킨다. 일반 표시 영역은 ScrollArea를 쓴다."}
+      }
+    ],
     "exports": [
       "MessageScroller"
     ],

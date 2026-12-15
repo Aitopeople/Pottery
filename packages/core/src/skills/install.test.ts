@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as util from "../util.js";
 import { readLock } from "../registry/lock.js";
 import { installSkills, skillStatus, updateSkills, type SkillSource } from "./install.js";
 
@@ -129,5 +130,100 @@ describe("updateSkills and skillStatus", () => {
     updateSkills(root, source("0.3.0", { "pottery/SKILL.md": "two" }));
     expect(read(root, ".agents/skills/pottery/SKILL.md")).toBe("two");
     expect(existsSync(join(root, ".claude/skills/pottery/SKILL.md"))).toBe(false);
+  });
+});
+
+describe("skill installation evidence and recovery", () => {
+  const file = "pottery/SKILL.md";
+  const cwd = ".agents/skills";
+  const dir = ".claude/skills";
+
+  it("predicts all folders, additions, removals and skips without touching the checkout", () => {
+    const root = temp();
+    const v1 = source("0.7.0", { [file]: "one", "pottery/references/old.md": "old" });
+    const v2 = source("0.7.1", { [file]: "two", "pottery/references/new.md": "new" });
+    const first = installSkills(root, v1, { dryRun: true });
+    expect(existsSync(join(root, dir))).toBe(false);
+    expect(readLock(root)).toBeUndefined();
+    expect(installSkills(root, v1)).toEqual(first);
+    installSkills(root, v1, { dir: cwd });
+    write(join(root, cwd, file), "keep this");
+    const before = read(root, "pottery.lock");
+    const preview = updateSkills(root, v2, { dryRun: true });
+    expect(preview.skipped).toEqual([{ name: "pottery", file: cwd + "/" + file, reason: "edited" }]);
+    expect(preview.installed).toHaveLength(2);
+    expect(preview.removed).toHaveLength(2);
+    expect(read(root, "pottery.lock")).toBe(before);
+    expect(read(root, dir + "/" + file)).toBe("one");
+    expect(read(root, cwd + "/pottery/references/old.md")).toBe("old");
+    expect(updateSkills(root, v2)).toEqual(preview);
+    expect(read(root, cwd + "/" + file)).toBe("keep this");
+    expect(updateSkills(root, v2).installed).toEqual([]);
+  });
+
+  it("does not touch unchanged files or the lock, and counts a missing or overwritten file as restored", () => {
+    const root = temp();
+    const v1 = source("0.7.1", { [file]: "same\n" });
+    installSkills(root, v1);
+    const path = join(root, dir, file);
+    // Line ending changes do not turn an otherwise identical copy into a replacement.
+    write(path, "same\r\n");
+    const spy = vi.spyOn(util, "writeFileAtomic");
+    try {
+      expect(updateSkills(root, v1).installed).toEqual([]);
+      expect(spy).not.toHaveBeenCalled();
+      rmSync(path);
+      expect(updateSkills(root, v1).installed[0]?.files).toEqual([dir + "/" + file]);
+      expect(readFileSync(path, "utf8")).toBe("same\n");
+      write(path, "user");
+      expect(updateSkills(root, v1, { overwrite: true }).installed[0]?.files).toEqual([dir + "/" + file]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("rolls back the earlier folder and obsolete file if the second folder fails", () => {
+    const root = temp();
+    const old = "pottery/references/old.md";
+    const v1 = source("0.7.0", { [file]: "old", [old]: "keep" });
+    const v2 = source("0.7.1", { [file]: "new" });
+    installSkills(root, v1);
+    installSkills(root, v1, { dir: cwd });
+    const before = read(root, "pottery.lock");
+    const atomic = util.writeFileAtomic;
+    const spy = vi.spyOn(util, "writeFileAtomic").mockImplementation((dest, content) => {
+      if (dest === join(root, cwd, file)) throw Error("disk full");
+      atomic(dest, content);
+    });
+    try {
+      expect(() => updateSkills(root, v2)).toThrow(/disk full/);
+      for (const prefix of [dir, cwd]) for (const base of ["", ".pottery/base/"]) {
+        expect(read(root, base + prefix + "/" + file)).toBe("old");
+        expect(read(root, base + prefix + "/" + old)).toBe("keep");
+      }
+      expect(read(root, "pottery.lock")).toBe(before);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("checks the whole read set for concurrent edits and leaves them untouched", () => {
+    const root = temp();
+    const version = source("0.7.1", { [file]: "main", "pottery/references/more.md": "ref" });
+    const next = join(root, dir, "pottery/references/more.md");
+    const atomic = util.writeFileAtomic;
+    const spy = vi.spyOn(util, "writeFileAtomic").mockImplementation((dest, content) => {
+      atomic(dest, content);
+      if (dest === join(root, dir, file)) write(next, "inserted by editor");
+    });
+    try {
+      expect(() => installSkills(root, version)).toThrow();
+      expect(readFileSync(next, "utf8")).toBe("inserted by editor");
+      expect(existsSync(join(root, dir, file))).toBe(false);
+      expect(existsSync(join(root, ".pottery/base", dir, file))).toBe(false);
+      expect(readLock(root)).toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

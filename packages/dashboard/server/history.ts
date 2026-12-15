@@ -3,9 +3,9 @@
  * replacements) is recorded with the files' content before and after, so the 변경사항 screen can show
  * the change and revert it. Kept in .pottery/cache/history.json: local to this checkout, not committed.
  */
-import { existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { writeFileAtomic } from "@ptry/core";
+import { commitFileChanges, type FileChange } from "@ptry/core";
 import { compactDiff, lineDiff, type DiffLine } from "./diff.js";
 import { t } from "./messages.js";
 import { diffable, samePath } from "./working.js";
@@ -56,30 +56,44 @@ const LIMIT = 100;
 export class ChangeHistory {
   private entries: StoredEntry[] = [];
   private readonly file: string;
+  private saved?: string;
+  private unreadable = false;
   /** before/after never change once recorded, so each file diff is computed once per entry. */
   private readonly diffs = new Map<string, DiffLine[]>();
 
   constructor(root: string) {
     this.file = join(root, ".pottery", "cache", "history.json");
     try {
-      if (existsSync(this.file)) this.entries = JSON.parse(readFileSync(this.file, "utf8")) as StoredEntry[];
+      if (existsSync(this.file)) {
+        this.saved = readFileSync(this.file, "utf8");
+        const entries = JSON.parse(this.saved);
+        if (!Array.isArray(entries) || entries.some(e => !Array.isArray(e?.files))) throw Error(this.file);
+        this.entries = entries;
+      }
     } catch {
-      this.entries = [];
+      this.unreadable = true;
     }
   }
 
-  private save() {
-    mkdirSync(dirname(this.file), { recursive: true });
-    writeFileAtomic(this.file, JSON.stringify(this.entries.slice(0, LIMIT)));
+  private save(entries: StoredEntry[]) {
+    if (this.unreadable) throw new Error(t().history.unreadable);
+    const after = JSON.stringify(entries);
+    commitFileChanges([{ abs: this.file, before: this.saved, after }]);
+    this.saved = after;
+    this.entries = entries;
+  }
+
+  /** Keep generated outputs in the same write attempt, outside the editable diff history. */
+  apply(entry: Omit<StoredEntry, "id" | "at">, generated: FileChange[] = []) {
+    const files = entry.files.map(f => ({ abs: f.abs, before: f.created ? undefined : f.before, after: f.after }));
+    commitFileChanges([...files, ...generated], () => { this.record(entry); });
   }
 
   record(entry: Omit<StoredEntry, "id" | "at">): StoredEntry {
     const files = entry.files.filter((f) => f.before !== f.after);
     const stored: StoredEntry = { ...entry, files, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString() };
     if (!files.length) return stored;
-    this.entries.unshift(stored);
-    this.entries = this.entries.slice(0, LIMIT);
-    this.save();
+    this.save([stored, ...this.entries].slice(0, LIMIT));
     return stored;
   }
 
@@ -143,7 +157,7 @@ export class ChangeHistory {
   }
 
   /** Write the files back as they were. Refused when any of them changed after this write. */
-  revert(id: string, allowed: (abs: string) => boolean): StoredEntry {
+  revert(id: string, allowed: (abs: string) => boolean, regenerate?: (entry: StoredEntry) => FileChange[]): StoredEntry {
     const e = this.get(id);
     if (!e) throw new Error(t().history.notFound);
     if (e.revertedAt) throw new Error(t().history.alreadyReverted);
@@ -153,21 +167,14 @@ export class ChangeHistory {
     const moved = e.files.find((f) => this.current(f) !== f.after);
     if (moved) throw new Error(t().history.changedSince(moved.display));
     // Undo imports before removing their targets. A locked file must leave the entry retryable.
-    const restored: StoredFile[] = [];
-    try {
-      for (const f of [...e.files].reverse()) {
-        if (f.created && !f.before && ["pottery/theme.css", "pottery/theme.json"].includes(f.display) &&
-          samePath(f.abs, join(dirname(this.file), "../..", f.display))) unlinkSync(f.abs);
-        else writeFileAtomic(f.abs, f.before);
-        restored.push(f);
-      }
-      e.revertedAt = new Date().toISOString();
-      this.save();
-    } catch (error) {
-      delete e.revertedAt;
-      for (const f of restored.reverse()) writeFileAtomic(f.abs, f.after);
-      throw error;
-    }
-    return e;
+    const restored = [...e.files].reverse().map(f => {
+      const remove = f.created && !f.before && ["pottery/theme.css", "pottery/theme.json"].includes(f.display) &&
+        samePath(f.abs, join(dirname(this.file), "../..", f.display));
+      return { abs: f.abs, before: f.after, after: remove ? undefined : f.before };
+    });
+    const next = { ...e, revertedAt: new Date().toISOString() };
+    const generated = e.rebuild && regenerate ? regenerate(e) : [];
+    commitFileChanges([...restored, ...generated], () => this.save(this.entries.map(entry => entry === e ? next : entry)));
+    return next;
   }
 }

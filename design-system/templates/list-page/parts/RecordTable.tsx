@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/ui/data-table";
 import { formatMoney } from "@/lib/format";
 import { sample } from "@/lib/sample";
@@ -30,6 +31,7 @@ export function selectionLabels() {
 export interface RecordTableProps<T> {
   /** The table's name for screen readers: what the rows are. */
   label: string;
+  compareKeys?: string[];
   columns: DataTableColumn<T>[];
   rows: T[];
   getRowId: (row: T) => string;
@@ -46,6 +48,7 @@ export interface RecordTableProps<T> {
   loading?: boolean;
   /** How many skeleton rows the first load shows: one page's worth, so the pagination does not jump. */
   loadingRows?: number;
+  reserveRows?: number;
   /** What a screen reader hears in the table while it loads: "Loading …" with the records' name. */
   loadingLabel: string;
 }
@@ -56,16 +59,53 @@ export interface RecordTableProps<T> {
  * empty list is ListEmpty, outside the table, so the message is not squeezed into a cell under column headers
  * that describe nothing. The table scrolls sideways in its own container when its columns do not fit.
  */
-export function RecordTable<T>({ label, columns, rows, getRowId, selected, onSelectedChange, selectionDisabled, sort, onSortChange, loading, loadingRows, loadingLabel }: RecordTableProps<T>) {
+export function RecordTable<T>({ compareKeys, label, columns: definitions, rows, getRowId, selected, onSelectedChange, selectionDisabled, sort, onSortChange, loading, loadingRows, reserveRows, loadingLabel }: RecordTableProps<T>) {
+  const host = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  const [all, setAll] = useState(false);
+  const columns = definitions.filter(col => !col.hidden);
+  const enabled = columns.some((col, index) => index > 0 && compareKeys?.includes(col.key));
+  useLayoutEffect(() => {
+    const node = host.current;
+    if (!node || !enabled) return;
+    const measure = () => setNarrow(node.clientWidth > 0 && node.clientWidth < 640);
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    measure();
+    return () => observer.disconnect();
+  }, [enabled]);
+  const compact = enabled && narrow && !all;
+  const extra = columns.filter((col, i) => i > 0 && !compareKeys?.includes(col.key));
+  const visible = compact ? columns.filter(col => !extra.includes(col)).map((col, index) => ({
+    ...col, width: undefined, minWidth: index ? 126 : 102, flex: 1, overflowMode: "wrap" as const,
+  })) : columns;
+  const detail = (row: T) => (
+    <dl className="flex flex-col gap-xs">
+      {extra.map(col => (
+        <div key={col.key} className="flex flex-wrap justify-between gap-xs">
+          <dt className="text-fg-subtle">{col.header}</dt>
+          <dd className="min-w-0">{col.cell(row)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
   return (
-    <div className="min-w-0 rounded-md border border-line">
+    <div ref={host} className="min-w-0 rounded-md border border-line">
+      {enabled && narrow && (
+        <Button variant="ghost" size="sm" aria-expanded={all} onClick={() => setAll(v => !v)}>
+          {all ? sample({ en: "Compare key columns", ko: "주요 열 비교" }) : sample({ en: "Show all columns", ko: "모든 열 보기" })}
+        </Button>
+      )}
       <p className="hidden border-b border-line bg-surface-subtle px-md py-xs text-body-sm text-fg-subtle [div:has(>[data-scrollable])>&]:block">
         {sample({ en: "Scroll sideways for more columns", ko: "옆으로 스크롤하면 더 많은 열을 볼 수 있어요" })}
       </p>
       <DataTable
         aria-label={label}
-        labels={{ ...selectionLabels(), loading: loadingLabel }}
-        columns={columns}
+        layout="fixed"
+        reserveRows={narrow ? undefined : reserveRows}
+        labels={{ ...selectionLabels(), loading: loadingLabel, details: id => sample({ en: `More fields for ${id}`, ko: `${id} 추가 정보` }) }}
+        columns={visible}
+        renderExpandedRow={compact && extra.length ? detail : undefined}
         rows={rows}
         getRowId={getRowId}
         selectable={onSelectedChange !== undefined}

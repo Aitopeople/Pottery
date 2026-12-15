@@ -176,7 +176,10 @@ export const LongText = { args: { content: { ...content, rows: [...longRows, ...
 export const Sorted = sortField && sortedTop ? {
   args: { responsive: false },
   flow: () => [
-    { click: { role: "button", name: sortField.header } },
+    { click: {
+      role: "button", name: exactly(sortField.header),
+      reveal: { role: "button", name: sample({ en: "Show all columns", ko: "모든 열 보기" }) },
+    } },
     ...(lastAction ? [{ waitFor: { role: "button", name: actionsFor(content.rowId(sortedTop)) } }] : []),
   ],
 } : {};

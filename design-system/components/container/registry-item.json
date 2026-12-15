@@ -8,5 +8,17 @@
     { "path": "container.tsx", "target": "container.tsx", "type": "registry:ui" },
     { "path": "container.stories.tsx", "target": "container.stories.tsx", "type": "registry:example" }
   ],
-  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Container"], "tokens": ["container.md", "container.lg", "container.xl", "container.2xl", "layout.gutter", "layout.gutter-narrow"] }
+  "meta": {
+    "owner": "@design-system", "maturity": { "base-ui": "beta" },
+    "roles": [
+      {
+        "export": "Container",
+        "en": ["limit content width", "max content width", "horizontal margins"],
+        "ko": ["본문 폭 제한", "콘텐츠 최대 너비", "좌우 여백"],
+        "when": {"en": "Set the content width and side insets once. Check whether PageShell already supplies them.", "ko": "콘텐츠의 최대 폭과 좌우 여백을 정한다. PageShell이 이미 정한 여백을 반복하지 않는다."}
+      }
+    ],
+    "exports": ["Container"],
+    "tokens": ["container.md", "container.lg", "container.xl", "container.2xl", "layout.gutter", "layout.gutter-narrow"]
+  }
 }

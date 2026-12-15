@@ -9,5 +9,17 @@
     { "path": "checkbox.base-ui.tsx", "target": "checkbox.tsx", "type": "registry:ui", "implementation": "base-ui" },
     { "path": "checkbox.stories.tsx", "target": "checkbox.stories.tsx", "type": "registry:example" }
   ],
-  "meta": { "owner": "@design-system", "maturity": { "base-ui": "beta" }, "exports": ["Checkbox"], "tokens": ["component.checkbox.size", "color.primary", "color.line.strong", "color.on-primary", "color.surface.default", "color.focus", "component.checkbox.radius", "radius.sm", "color.danger.fg", "spacing.icon-sm"], "client": true }
+  "meta": {
+    "owner": "@design-system", "maturity": { "base-ui": "beta" },
+    "roles": [
+      {
+        "export": "Checkbox",
+        "en": ["partial selection", "select all checkbox", "indeterminate state"],
+        "ko": ["부분 선택", "전체 선택 체크", "체크 항목"],
+        "when": {"en": "Distinguish an individual choice from a partially selected group. Use Switch for an immediate setting.", "ko": "개별 체크와 일부만 선택된 상태를 구분한다. 즉시 적용되는 설정은 Switch를 쓴다."}
+      }
+    ],
+    "exports": ["Checkbox"],
+    "tokens": ["component.checkbox.size", "color.primary", "color.line.strong", "color.on-primary", "color.surface.default", "color.focus", "component.checkbox.radius", "radius.sm", "color.danger.fg", "spacing.icon-sm"], "client": true
+  }
 }

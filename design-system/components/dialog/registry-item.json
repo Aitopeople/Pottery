@@ -29,6 +29,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Dialog",
+        "en": ["modal window", "modal form", "edit dialog", "modal editor"],
+        "ko": ["모달 창", "모달 입력", "편집 대화상자", "모달 편집", "편집 창"],
+        "when": {"en": "Focus a task in a window. Use AlertDialog for a consequential confirmation.", "ko": "창에서 한 작업에 집중한다. 중대한 결과의 확인에는 AlertDialog를 쓴다."}
+      }
+    ],
     "exports": [
       "Dialog",
       "DialogTrigger",

@@ -48,32 +48,37 @@ export function TrendCard<S extends string>({ series, points }: TrendCardProps<S
           ))}
         </ToggleGroup>
       </Flex>
-      <div className="@container">
-        <ChartContainer className="@max-[14rem]:hidden" aria-label={title} height={CHART_HEIGHT}>
-          <AreaChart data={data} margin={{ top: 16, right: 18, bottom: 0, left: 4 }}>
-            <defs>
-              <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={chartColors[0]} stopOpacity={0.22} />
-                <stop offset="100%" stopColor={chartColors[0]} stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid vertical={false} strokeDasharray="3 4" />
-            <XAxis height={44} tickMargin={10} interval="preserveStartEnd" dataKey="day" tickLine={false} axisLine={false} minTickGap={24} />
-            <YAxis tickLine={false} axisLine={false} width="auto" tickFormatter={(v: number) => formatCompact(v)} />
-            <Tooltip formatter={(v) => write(Number(v))} />
-            <Area fill={"url(#" + fillId + ")"} activeDot={{ r: 5 }} isAnimationActive={false} dataKey="value" name={title} stroke={chartColors[0]} strokeWidth={2} dot={false} type="monotone" />
-          </AreaChart>
-        </ChartContainer>
-        {/* When the axes would crowd out the plot, keep every value for the active measure. */}
-        <dl className="hidden flex-col gap-sm text-body-sm tabular-nums wrap-anywhere @max-[14rem]:flex">
-          {data.map((point, i) => (
-            <div key={points[i].date.getTime()}>
-              <dt className="font-medium">{point.day}</dt>
-              <dd>{write(point.value)}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <ChartContainer
+        aria-label={title}
+        height={CHART_HEIGHT}
+        alternative={{
+          label: sample({ en: `Daily values for ${title}`, ko: `${title} 값 보기` }),
+          content: (
+            <dl className="flex flex-col gap-sm">
+              {data.map((point, i) => (
+                <div key={points[i].date.getTime()}>
+                  <dt className="font-medium">{point.day}</dt>
+                  <dd>{write(point.value)}</dd>
+                </div>
+              ))}
+            </dl>
+          ),
+        }}
+      >
+        <AreaChart data={data} margin={{ top: 16, right: 18, bottom: 0, left: 4 }}>
+          <defs>
+            <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={chartColors[0]} stopOpacity={0.22} />
+              <stop offset="100%" stopColor={chartColors[0]} stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid vertical={false} strokeDasharray="3 4" />
+          <XAxis height={44} tickMargin={10} interval="preserveStartEnd" dataKey="day" tickLine={false} axisLine={false} minTickGap={24} />
+          <YAxis tickLine={false} axisLine={false} width="auto" tickFormatter={(v: number) => formatCompact(v)} />
+          <Tooltip formatter={(v) => write(Number(v))} />
+          <Area fill={"url(#" + fillId + ")"} activeDot={{ r: 5 }} isAnimationActive={false} dataKey="value" name={title} stroke={chartColors[0]} strokeWidth={2} dot={false} type="monotone" />
+        </AreaChart>
+      </ChartContainer>
     </Card>
   );
 }

@@ -34,6 +34,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "DatePicker",
+        "en": ["single date input", "calendar popup", "choose a date"],
+        "ko": ["날짜 한 개 입력", "달력 팝업", "단일 날짜 선택", "날짜 입력"],
+        "when": {"en": "Choose one date from a field. Use DateRangePicker to set both ends of a period.", "ko": "한 날짜를 입력 칸에서 고른다. 시작과 끝을 함께 고르면 DateRangePicker를 쓴다."}
+      }
+    ],
     "exports": [
       "DatePicker"
     ],

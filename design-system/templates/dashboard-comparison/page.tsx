@@ -78,7 +78,7 @@ export function DashboardComparisonPage({ source, content = exampleContent, init
   const names = { a: nameOf(filters.a), b: nameOf(filters.b) };
 
   let body: React.ReactNode = null;
-  if (figures.status === "loading") body = <DashboardSkeleton kpis={totals?.length ?? 0} rows={gaps?.placeholderRows ?? 0} />;
+  if (figures.status === "loading") body = <DashboardSkeleton kpis={totals?.length ?? 0} labels={totals?.map(total => total.label(names.a))} title={measure.title} rows={gaps?.placeholderRows ?? 0} />;
   if (figures.status === "error") body = <LoadError title={content.loadError} onRetry={() => setAttempt((n) => n + 1)} />;
   if (figures.status === "ready") {
     const { a, b, groups } = figures.data;
@@ -116,7 +116,7 @@ export function DashboardComparisonPage({ source, content = exampleContent, init
   }
 
   return (
-    <PageShell
+    <PageShell scrollbarGutter="stable"
       title={content.title}
       description={sample({ en: `${names.a} vs ${names.b} · ${period.description}`, ko: `${josa(names.a, "과/와")} ${names.b} · ${period.description}` })}
       actions={

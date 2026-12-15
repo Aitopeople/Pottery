@@ -28,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Autocomplete",
+        "en": ["free input suggestions", "search suggestions", "free text suggestions", "suggested completions"],
+        "ko": ["자유 입력 추천", "검색어 추천", "자동 완성", "자유 입력 자동 완성", "추천 검색어"],
+        "when": {"en": "Allow a free answer with suggestions. Choose Combobox for a closed list.", "ko": "추천 외의 값도 입력할 수 있다. 목록 안에서만 고르면 Combobox를 쓴다."}
+      }
+    ],
     "exports": [
       "Autocomplete"
     ],

@@ -27,6 +27,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Accordion",
+        "en": ["expand sections", "collapsible list", "disclosure headings"],
+        "ko": ["여러 섹션 펼치기", "접이식 목록", "제목별로 접기"],
+        "when": {"en": "Keep the headings visible as their sections open. Use Collapsible for one disclosure.", "ko": "여러 제목을 유지하며 각 내용을 접는다. 한 곳만 열면 Collapsible을 쓴다."}
+      }
+    ],
     "exports": [
       "Accordion",
       "AccordionItem",

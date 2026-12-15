@@ -21,8 +21,8 @@ const defaultValueLabels = {
 
 // Complete class strings only, so Tailwind can find them in the source.
 const COLUMNS = {
-  1: "md:grid-cols-[minmax(7rem,max-content)_minmax(0,1fr)]",
-  2: "md:grid-cols-[minmax(7rem,max-content)_minmax(0,1fr)] lg:grid-cols-[minmax(7rem,max-content)_minmax(0,1fr)_minmax(7rem,max-content)_minmax(0,1fr)]",
+  1: "@[48rem]/search-panel:grid-cols-[minmax(7rem,max-content)_minmax(0,1fr)]",
+  2: "@[48rem]/search-panel:grid-cols-[minmax(7rem,max-content)_minmax(0,1fr)] @[64rem]/search-panel:grid-cols-[minmax(7rem,max-content)_minmax(0,1fr)_minmax(7rem,max-content)_minmax(0,1fr)]",
 } as const;
 
 /** Enter while an IME composition is open (Korean, Japanese, Chinese) commits the composition, not the form. */
@@ -41,7 +41,7 @@ export interface SearchPanelProps extends Omit<React.ComponentProps<"form">, "on
   /** With `collapsible`: open, controlled. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Fields per row from `lg` up. A field with `wide` takes a whole row. Default 1. */
+  /** Fields per row at panel widths of 64rem and up. A field with `wide` takes a whole row. Default 1. */
   columns?: keyof typeof COLUMNS;
   /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
   labels?: Partial<typeof defaultLabels>;
@@ -66,11 +66,11 @@ export function SearchPanel({ variant = "outlined", onSearch, onReset, collapsib
       <div data-slot="search-panel-fields" className={cn("grid grid-cols-1", COLUMNS[columns])}>
         {children}
       </div>
-      <div data-slot="search-panel-actions" className="flex flex-wrap justify-center gap-xs p-md">
-        <Button type="submit" className="min-w-[min(6rem,100%)] max-md:flex-1">
+      <div data-slot="search-panel-actions" className="flex flex-wrap justify-center gap-xs p-md @max-[12rem]/search-panel:px-xs @max-[8.5rem]/search-panel:px-2xs">
+        <Button type="submit" className="min-w-[min(6rem,100%)] @max-[48rem]/search-panel:grow @max-[48rem]/search-panel:basis-[min(6rem,100%)]">
           {l.search}
         </Button>
-        <Button type="button" variant="secondary" onClick={onReset} className="min-w-[min(6rem,100%)] max-md:flex-1">
+        <Button type="button" variant="secondary" onClick={onReset} className="min-w-[min(6rem,100%)] @max-[48rem]/search-panel:grow @max-[48rem]/search-panel:basis-[min(6rem,100%)]">
           {l.reset}
         </Button>
       </div>
@@ -86,11 +86,11 @@ export function SearchPanel({ variant = "outlined", onSearch, onReset, collapsib
       {...props}
       onSubmit={submit}
       onKeyDown={keyDown}
-      className={cn("group/search-panel rounded-lg text-body-sm text-fg", variant === "outlined" ? "border border-line bg-surface" : "bg-surface-subtle", className)}
+      className={cn("group/search-panel @container/search-panel min-w-0 rounded-lg text-body-sm text-fg", variant === "outlined" ? "border border-line bg-surface" : "bg-surface-subtle", className)}
     >
       {collapsible ? (
         <Collapsible defaultOpen={defaultOpen} open={open} onOpenChange={onOpenChange}>
-          <div data-slot="search-panel-header" className="flex items-center px-md py-sm">
+          <div data-slot="search-panel-header" className="flex items-center px-md py-sm @max-[12rem]/search-panel:px-xs @max-[8.5rem]/search-panel:px-2xs">
             <CollapsibleTrigger>{l.title}</CollapsibleTrigger>
           </div>
           <CollapsibleContent>
@@ -138,16 +138,16 @@ export function SearchField({ label, htmlFor, wide, className, children, ...prop
         aria-labelledby={control ? undefined : labelId}
         data-slot="search-field"
         className={cn(
-          "flex min-w-0 flex-col gap-xs border-b border-line group-data-[variant=filled]/search-panel:border-b-0 px-md py-sm md:col-span-2 md:grid md:grid-cols-subgrid md:gap-0 md:p-0",
-          wide && "lg:col-span-4",
+          "flex min-w-0 flex-col gap-xs border-b border-line group-data-[variant=filled]/search-panel:border-b-0 px-md py-sm @max-[12rem]/search-panel:px-xs @max-[8.5rem]/search-panel:px-2xs @[48rem]/search-panel:col-span-2 @[48rem]/search-panel:grid @[48rem]/search-panel:grid-cols-subgrid @[48rem]/search-panel:gap-0 @[48rem]/search-panel:p-0",
+          wide && "col-span-full",
           className,
         )}
         {...props}
       >
-        <label id={labelId} htmlFor={control} className="font-medium wrap-break-word text-fg md:flex md:items-center md:bg-surface-subtle md:px-md md:py-sm">
+        <label id={labelId} htmlFor={control} className="min-w-0 font-medium wrap-anywhere text-fg @[48rem]/search-panel:max-w-[12rem] @[48rem]/search-panel:flex @[48rem]/search-panel:items-center @[48rem]/search-panel:bg-surface-subtle @[48rem]/search-panel:px-md @[48rem]/search-panel:py-sm">
           {label}
         </label>
-        <div className={cn("flex min-w-0 flex-wrap items-center gap-xs *:max-w-full md:px-md md:py-sm", wide && "lg:col-span-3")}>{children}</div>
+        <div className={cn("flex min-w-0 flex-wrap items-center gap-xs *:max-w-full @[48rem]/search-panel:px-md @[48rem]/search-panel:py-sm", wide && "@[48rem]/search-panel:col-[2/-1]")}>{children}</div>
       </div>
     </SearchFieldContext.Provider>
   );
@@ -162,7 +162,7 @@ export function splitValues(text: string): { values: string[]; duplicates: numbe
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
-export interface MultiValueInputProps extends Omit<React.ComponentProps<"textarea">, "value" | "defaultValue" | "onChange"> {
+export interface MultiValueInputProps extends Omit<React.ComponentProps<typeof Textarea>, "value" | "defaultValue" | "onChange"> {
   /** The values read, controlled. Setting it from outside (a reset) rewrites the text, one value per line. */
   value?: string[];
   defaultValue?: string[];

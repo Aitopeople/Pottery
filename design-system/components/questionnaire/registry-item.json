@@ -29,6 +29,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Questionnaire",
+        "en": ["clarification question", "follow up choices"],
+        "ko": ["에이전트 되묻기", "후속 질문 선택지"],
+        "when": {"en": "Offer suggested answers and a way to write a response to an agent’s question.", "ko": "에이전트의 추가 질문에 선택지와 직접 답할 방법을 함께 제공한다."}
+      }
+    ],
     "exports": [
       "Questionnaire"
     ],

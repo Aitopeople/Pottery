@@ -215,6 +215,7 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
                 {emailsLabel()}
               </label>
               <MultiValueInput
+                autoGrow
                 ref={field}
                 id={fieldId}
                 value={emails}

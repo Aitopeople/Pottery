@@ -52,7 +52,7 @@ export function TimeSheet({ save = saveLocal }: { save?: SaveTime }) {
     </Stack>
   );
   return (
-    <PageShell title={sample({ en: "Time sheet", ko: "작업 시간표" })} filters={filters}>
+    <PageShell scrollbarGutter="stable" title={sample({ en: "Time sheet", ko: "작업 시간표" })} filters={filters}>
       <p role="status" className="empty:sr-only">{message}</p>
       <GroupedRecords visibility={visibility} matched={matched} group={row => row.project} label={projectName}
         value={row => row.minutes} format={duration} locked={!!editing}>

@@ -23,6 +23,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Box",
+        "en": ["token padding", "padded block"],
+        "ko": ["블록 안쪽 여백", "토큰 패딩"],
+        "when": {"en": "Set the inset of a single block. Put gaps between siblings on their layout parent.", "ko": "한 영역의 안쪽 여백을 정한다. 형제 사이 간격은 부모 배치에서 정한다."}
+      }
+    ],
     "exports": [
       "Box"
     ],

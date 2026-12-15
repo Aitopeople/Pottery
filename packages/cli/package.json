@@ -1,6 +1,6 @@
 {
   "name": "@ptry/cli",
-  "version": "0.6.9",
+  "version": "0.7.1",
   "description": "Pottery CLI: init, add, check, tokens build, dev",
   "type": "module",
   "license": "MIT",

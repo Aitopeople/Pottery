@@ -185,6 +185,7 @@ export const ChangePlan = {
     const choice = { role: "button", name: exactly(chooseLabel(up.name)) };
     const choices = options.filter(option => option.id !== content.plan.id);
     return [
+      { press: "Tab" }, { expectFocus: { role: "button", name: sample({ en: "Jump to invoices", ko: "청구서 바로가기" }) } },
       { press: "Tab" }, { expectFocus: { role: "button", name: changePlanLabel() } }, { press: "Enter" },
       { expectFocus: { role: "heading", name: sectionTitles().plans } },
       ...Array.from({ length: choices.indexOf(up) + 2 }, () => ({ press: "Tab" })),

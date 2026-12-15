@@ -2,6 +2,10 @@
 
 A time input with separate parts for the hour, minute and, on a 12-hour clock, AM/PM. Type into each part or choose values with the clock button.
 
+## Caller decisions
+
+Choose clock format, permitted times, time zone meaning and precision. Use DatePicker for a calendar day.
+
 ## Usage
 
 - Use for a time of day in a form: a pickup time, an opening hour, when a notice goes out.
@@ -15,6 +19,10 @@ A time input with separate parts for the hour, minute and, on a 12-hour clock, A
 - `hour-12` — the default in English and Korean: hour 1–12 and AM/PM → `WithValue`
 - `hour-24` — `hourCycle={24}`: hour 0–23, no AM/PM → `Hour24`
 - `minute-step` — `minuteStep={15}` → `MinuteStep`
+
+## Narrow screens
+
+Keep related time segments together. Check hour, minute, day period and the popup trigger with enlarged text.
 
 ## States
 

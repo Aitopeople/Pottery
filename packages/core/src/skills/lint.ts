@@ -94,6 +94,7 @@ interface Parsed {
   rules: { id: string; text: string; line: number }[];
   /** Rows of the "Before you finish" table, header excluded. */
   finishRows: number;
+  finishChecks: { cells: string[]; line: number }[];
   finishHeader?: string[];
   /** Inline code and fenced shell lines, with their line numbers. */
   code: { text: string; line: number }[];
@@ -110,7 +111,7 @@ const normalize = (text: string) =>
 
 function parseBody(body: string, firstLine: number, finishHeading: string): Parsed {
   const lines = body.split(/\r?\n/);
-  const parsed: Parsed = { headings: [], rules: [], finishRows: 0, code: [] };
+  const parsed: Parsed = { headings: [], rules: [], finishRows: 0, finishChecks: [], code: [] };
   let fence = false;
   let inFinish = false;
   let tableRow = 0;
@@ -142,12 +143,26 @@ function parseBody(body: string, firstLine: number, finishHeading: string): Pars
     if (inFinish && /^\s*\|/.test(line)) {
       const cells = line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
       if (tableRow === 0) parsed.finishHeader = cells;
-      else if (!cells.every((c) => /^:?-+:?$/.test(c))) parsed.finishRows++;
+      else if (!cells.every((c) => /^:?-+:?$/.test(c))) {
+        parsed.finishRows++;
+        parsed.finishChecks.push({ cells, line: n });
+      }
       tableRow++;
     }
     for (const m of line.matchAll(/`([^`]+)`/g)) parsed.code.push({ text: m[1], line: n });
   });
   return parsed;
+}
+
+/** Compare executable advice within a rule, allowing translated values and reordered flags. */
+function ruleCalls(text: string): string {
+  const calls = new Set<string>();
+  for (const [, code] of text.matchAll(/\x60(pottery[^\x60\n]*)\x60/g)) {
+    const command = /^pottery\s+([a-z][\w-]*)(.*)$/.exec(code);
+    if (command) calls.add([command[1], ...(command[2].match(/(?<=\s|^)--?[a-z][\w-]*/g) ?? []).sort()].join(" "));
+    else if (NAME.test(code)) calls.add(code);
+  }
+  return [...calls].sort().join(", ");
 }
 
 /** Read every skill folder under `dir` (a folder holding `SKILL.md`). */
@@ -231,10 +246,12 @@ export function lintSkills(dir: string, options: LintOptions): { skills: SkillDo
   // Everything a skill names must exist.
   const known = new Set(names);
   const drift = new Set<string>(options.driftRules ?? Object.keys(RECOMMENDED));
-  for (const skill of skills) {
-    const file = `${skill.name}/SKILL.md`;
-    const parsed = parsedEn.get(skill.name)!;
-    const body = readFileSync(join(dir, file), "utf8").split(/\r?\n/);
+  const checkBody = (skill: SkillDoc, file: string, parsed: Parsed, source: string) => {
+    const body = source.split(/\r?\n/);
+    for (const { cells, line } of parsed.finishChecks) {
+      if (cells.length !== 2 || cells.some(cell => !cell.trim())) report(file, line, "a finishing check needs both a symptom and a fix");
+    }
+    for (const rule of parsed.rules) if (!rule.text.trim()) report(file, rule.line, `rule ${rule.id} is empty`);
     for (const { text, line } of parsed.code) {
       const command = /^pottery\s+([a-z][\w-]*)(.*)$/.exec(text);
       if (command) {
@@ -255,6 +272,10 @@ export function lintSkills(dir: string, options: LintOptions): { skills: SkillDo
         else if (!existsSync(join(dir, skill.name, target))) report(file, i + 1, `link ${target} points at no file`);
       }
     });
+  };
+  for (const skill of skills) {
+    const file = `${skill.name}/SKILL.md`;
+    checkBody(skill, file, parsedEn.get(skill.name)!, readFileSync(join(dir, file), "utf8"));
   }
 
   // The Korean file mirrors the English one: same sections, the same rules, the same checks.
@@ -269,11 +290,17 @@ export function lintSkills(dir: string, options: LintOptions): { skills: SkillDo
     const text = readFileSync(ko, "utf8");
     const fm = parseFrontmatter(text);
     const parsed = parseBody(fm?.body ?? text, fm?.bodyLine ?? 1, "마치기 전에");
+    checkBody(skill, file, parsed, text);
     const count = (p: Parsed) => p.headings.filter((h) => h.level === 2).length;
     if (count(parsed) !== count(en)) report(file, 1, `${count(parsed)} sections; SKILL.md has ${count(en)}`);
     const enIds = en.rules.map((r) => r.id).join(",");
     const koIds = parsed.rules.map((r) => r.id).join(",");
     if (enIds !== koIds) report(file, 1, `rules ${koIds || "none"}; SKILL.md has ${enIds || "none"}`);
+    else for (const [index, rule] of parsed.rules.entries()) {
+      const expected = ruleCalls(en.rules[index].text);
+      const actual = ruleCalls(rule.text);
+      if (expected !== actual) report(file, rule.line, `rule ${rule.id} names different commands, flags or skills (${actual || "none"} vs ${expected || "none"})`);
+    }
     if (parsed.finishRows !== en.finishRows) report(file, 1, `"## 마치기 전에" has ${parsed.finishRows} rows; SKILL.md's "Before you finish" has ${en.finishRows}`);
   }
 

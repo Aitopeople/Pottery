@@ -1,5 +1,7 @@
 # Skill evals
 
+[Paired rule probes](pairs/README.md) compare generated interactions with a fixed API catalog and check decisions from supplied evidence. Use the project workflow below for open-ended tasks with tool access.
+
 The format check (`lintSkills`, run by `pnpm test`) proves a skill is well formed. It cannot prove the skill makes an agent's work better. These evals do that: the same prompt, run several times under each configuration, scored the same way.
 
 The method follows Astryx's vibe tests ([the post](https://github.com/meta/astryx/blob/main/apps/docsite/src/content/blog/posts/vibe-tests.md) and the [Vibe Tests wiki](https://github.com/meta/astryx/wiki/Vibe-Tests)):

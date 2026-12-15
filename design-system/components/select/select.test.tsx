@@ -27,6 +27,21 @@ describe("Select keyboard", () => {
     }
   });
 
+  it("exposes only its own temporary tab stops, including when opened on mount", async () => {
+    const user = userEvent.setup();
+    render(<><Select options={options} aria-label="Status" defaultOpen />
+      <button>After</button><div><span data-base-ui-focus-guard="" aria-hidden="true" tabIndex={0} data-testid="other" /></div></>);
+    await screen.findByRole("listbox");
+    await waitFor(() => {
+      const hidden = document.querySelectorAll('[data-base-ui-focus-guard][tabindex="0"][aria-hidden="true"]');
+      expect([...hidden]).toEqual([screen.getByTestId("other")]);
+    });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox")));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "After" }));
+  });
+
   it("moves through options with the arrow keys and picks with Enter, but not a disabled option", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();

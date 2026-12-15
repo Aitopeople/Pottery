@@ -1,7 +1,8 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
-import { Columns2 } from "lucide-react";
+import { Columns2, SlidersHorizontal } from "lucide-react";
+import { LabBar, LayoutMarks, useLabReport, useLayoutLab } from "./LayoutLabPanel.tsx";
 import { DEFAULT_DEVICE, DEVICES, deviceGroups, deviceName } from "./devices.ts";
 import { useLocale, useT } from "./i18n.tsx";
 import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon, ReduceMotionIcon, ReplayIcon, RotateIcon, SunIcon } from "./icons.tsx";
@@ -10,7 +11,7 @@ import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon
 const BEZEL = 12;
 
 /** Must match PREVIEW_PROTOCOL in server/preview.ts; a running preview server older than this page says so. */
-export const PREVIEW_PROTOCOL = 8;
+export const PREVIEW_PROTOCOL = 11;
 
 interface ViewSettings {
   mode: "desktop" | "mobile";
@@ -175,11 +176,17 @@ export const PreviewFrame = memo(function PreviewFrame({
   const t = useT().preview;
   const frame = useRef<HTMLIFrameElement>(null);
   const darkFrame = useRef<HTMLIFrameElement>(null);
-  const [comparison, setComparison] = useState<"modes" | "themes">();
+  const [comparison, setComparison] = useState<"modes" | "themes" | "states">();
+  const [otherId, setOtherId] = useState("");
   const canCompare = !inspecting && !selectedSrc;
   const modes = canCompare && comparison === "modes";
   const themes = canCompare && comparison === "themes" && compareThemes && !!css;
-  const comparing = modes || themes;
+  const primary = stories.find(s => s.id === story);
+  const states = stories.filter(s => s.id !== story && s.file === primary?.file && s.title === primary.title);
+  const other = states.find(s => s.id === otherId) ?? states[0];
+  const comparingStates = canCompare && comparison === "states" && !!other;
+  const secondStory = comparingStates ? other.id : story;
+  const comparing = modes || themes || comparingStates;
   const [darkAttempt, setDarkAttempt] = useState(0);
   const [darkUnavailable, setDarkUnavailable] = useState(false);
   const darkAcknowledged = useRef(false);
@@ -192,32 +199,59 @@ export const PreviewFrame = memo(function PreviewFrame({
   // 전체 화면: the browser's fullscreen for the preview; `expanded` is the window-filling fallback when
   // fullscreen is refused (for example inside a frame without allowfullscreen).
   const root = useRef<HTMLDivElement>(null);
+  const toolsId = useId();
+  const toolsToggle = useRef<HTMLButtonElement>(null);
+  const fullToggle = useRef<HTMLButtonElement>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const pendingFullscreen = useRef<number | null>(null);
   useEffect(() => {
+    const cancel = () => {
+      if (pendingFullscreen.current !== null) window.clearTimeout(pendingFullscreen.current);
+      pendingFullscreen.current = null;
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.isComposing) cancel();
+    };
     const onChange = () => {
       const on = !!root.current && document.fullscreenElement === root.current;
       setFullscreen(on);
-      if (on) setExpanded(false);
+      if (on) {
+        cancel();
+        setExpanded(false);
+      }
     };
     document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      window.removeEventListener("keydown", onKey);
+      cancel();
+    };
   }, []);
   const big = fullscreen || expanded;
   // Picking an element opens its editing panel, which fullscreen would hide: leave fullscreen first.
   useEffect(() => {
     if (fullscreen && inspecting && selectedSrc) void document.exitFullscreen();
+    if (expanded && selectedSrc && window.innerWidth <= 1060) setExpanded(false);
   }, [selectedSrc]);
   const toggleFullscreen = () => {
+    setToolsOpen(false);
     if (fullscreen) void document.exitFullscreen();
     else if (expanded) setExpanded(false);
     else if (root.current?.requestFullscreen) {
       const el = root.current;
-      el.requestFullscreen().catch(() => setExpanded(true));
-      // Some hosts (embedded browsers) neither grant nor refuse; fill the window instead after a moment.
-      setTimeout(() => {
-        if (document.fullscreenElement !== el) setExpanded(true);
-      }, 1000);
+      const fallback = () => {
+        // Ignore a late rejection after entry, Escape, or a newer attempt.
+        if (pendingFullscreen.current !== id) return;
+        pendingFullscreen.current = null;
+        if (document.fullscreenElement !== el && el.isConnected) setExpanded(true);
+      };
+      // Some embedded browsers neither grant nor refuse. Run the fallback at most once.
+      const id = window.setTimeout(fallback, 1000);
+      pendingFullscreen.current = id;
+      try { el.requestFullscreen().catch(fallback); } catch { fallback(); }
     } else setExpanded(true);
   };
   const [available, setAvailable] = useState({ width: 0, height: 0 });
@@ -230,7 +264,13 @@ export const PreviewFrame = memo(function PreviewFrame({
   // The iframe loads once; later story, token and mode changes travel by postMessage.
   // lang: stories show sample text in the dashboard's language, read when they load, so a language switch
   // reloads the page; the ready signal then sends the current story and every setting again.
-  const { locale } = useLocale();
+  const { locale: appLocale } = useLocale();
+  const { lab, setLab, compactCss, busy: labBusy, failed: labFailed } = useLayoutLab(story, !!css);
+  const locale = lab?.lang ?? appLocale;
+  const activeScheme = lab?.scheme ?? scheme;
+  const [issueIndex, setIssueIndex] = useState(0);
+  const [guides, setGuides] = useState(false);
+  useEffect(() => setIssueIndex(0), [story, secondStory, lab, comparison]);
   const [frameLoad, setFrameLoad] = useState({ id: story, attempt: 0 });
   const src = `${previewUrl}?story=${encodeURIComponent(frameLoad.id)}&lang=${locale}`;
   const [unavailable, setUnavailable] = useState(false);
@@ -243,7 +283,7 @@ export const PreviewFrame = memo(function PreviewFrame({
       if (!darkAcknowledged.current) setDarkUnavailable(true);
     }, 5000);
     return () => window.clearTimeout(timer);
-  }, [comparing, story, previewUrl, locale, darkAttempt, darkReady]);
+  }, [comparing, secondStory, previewUrl, locale, darkAttempt, darkReady]);
   const acknowledged = useRef(false);
   const retried = useRef(false);
   const reload = () => {
@@ -289,7 +329,7 @@ export const PreviewFrame = memo(function PreviewFrame({
       const other = darkFrame.current?.contentWindow;
       if (other && e.source === other) {
         if (data?.type === "pottery:ready") setDarkReady((n) => n + 1);
-        if (data?.type === "pottery:story" && data.id === story) {
+        if (data?.type === "pottery:story" && data.id === secondStory) {
           darkAcknowledged.current = true;
           setDarkUnavailable(false);
         }
@@ -326,7 +366,7 @@ export const PreviewFrame = memo(function PreviewFrame({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [previewOrigin, story]);
+  }, [previewOrigin, story, secondStory]);
 
   useLayoutEffect(() => {
     const el = wrap.current;
@@ -341,9 +381,18 @@ export const PreviewFrame = memo(function PreviewFrame({
     if (el) setAvailable({ width: el.clientWidth, height: el.clientHeight });
   }, [view, expanded, fullscreen, selectedSrc, comparing]);
 
-  const settings = { story, args, css: showOriginal ? "" : css, speed, reduceMotion };
-  const post = useFrameMessages(frame, previewOrigin, ready, modes ? "light" : scheme, themes ? { ...settings, css: "" } : settings);
-  useFrameMessages(darkFrame, previewOrigin, darkReady, modes ? "dark" : scheme, themes ? { ...settings, css } : settings);
+  const settings = { story, args, css: compactCss ?? (showOriginal ? "" : css), speed, reduceMotion };
+  const firstReport = useLabReport(frame, previewOrigin, ready, story, lab);
+  const secondReport = useLabReport(darkFrame, previewOrigin, darkReady, secondStory, comparing ? lab : undefined);
+  const panes = [{
+    label: comparingStates ? (primary?.name ?? "") : themes ? t.savedTheme : t.lightPreview, report: firstReport,
+  }];
+  if (comparing) panes.push({
+    label: comparingStates ? (other?.name ?? "") : themes ? t.editedTheme : t.darkPreview, report: secondReport,
+  });
+  const post = useFrameMessages(frame, previewOrigin, ready, modes ? "light" : activeScheme, themes ? { ...settings, css: "" } : settings);
+  useFrameMessages(darkFrame, previewOrigin, darkReady, modes ? "dark" : activeScheme,
+    comparingStates ? { ...settings, story: secondStory, args: undefined } : themes ? { ...settings, css } : settings);
   // A replay is an action, not a setting: a reloaded page (which draws the story fresh anyway) does not
   // get the last one again.
   const replayCount = replays + replay;
@@ -395,23 +444,63 @@ export const PreviewFrame = memo(function PreviewFrame({
       // As above.
     }
   }, [reduceMotion]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!expanded) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setExpanded(false);
+    // Native fullscreen excludes covered controls from the tab order. Mirror that behavior
+    // in an embedded dashboard while preserving the visible editor for desktop inspection.
+    const narrow = window.matchMedia("(max-width: 1060px)");
+    const restore = new Set<HTMLElement>();
+    const release = () => {
+      for (const el of restore) el.inert = false;
+      restore.clear();
+    };
+    const sync = () => {
+      release();
+      for (let el = root.current as HTMLElement | null; el?.parentElement && el.parentElement !== document.body; el = el.parentElement) {
+        for (const other of el.parentElement.children) {
+          if (!(other instanceof HTMLElement) || other === el || other.inert) continue;
+          if (selectedSrc && !narrow.matches && other.classList.contains("editor")) continue;
+          other.inert = true;
+          restore.add(other);
+        }
+      }
+      if (document.activeElement === document.body) fullToggle.current?.focus();
+    };
+    sync();
+    narrow.addEventListener("change", sync);
+    const dismiss = () => {
+      setExpanded(false);
+      fullToggle.current?.focus();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing && !e.repeat) dismiss();
+    };
+    const onEscape = (e: MessageEvent) => {
+      if (e.origin !== previewOrigin || !e.source || e.data?.type !== "pottery:escape") return;
+      if ((e.source === frame.current?.contentWindow && e.data.id === story) ||
+        (e.source === darkFrame.current?.contentWindow && e.data.id === secondStory)) dismiss();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [expanded]);
+    window.addEventListener("message", onEscape);
+    return () => {
+      release();
+      narrow.removeEventListener("change", sync);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("message", onEscape);
+    };
+  }, [expanded, selectedSrc, story, secondStory, previewOrigin]);
 
   const prefersDark = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
-  const dark = (scheme || (prefersDark ? "dark" : "light")) === "dark";
+  const dark = (activeScheme || (prefersDark ? "dark" : "light")) === "dark";
 
   const device = DEVICES.find((d) => d.id === view.device) ?? DEVICES[0];
-  const mobile = view.mode === "mobile";
+  const mobile = !lab && view.mode === "mobile";
   // Both modes are a canvas. Mobile shows a device at its real CSS size in a frame; desktop's "device" is
   // the canvas itself (no frame), so 맞춤 is 100% and zooming magnifies or shrinks the page.
   // Desktop: a chosen width (an old "1440x900" setting reads as 1440), scaled down only when wider than the pane.
-  const deskWidth = mobile ? undefined : parseInt(view.desktop ?? "", 10) || undefined;
-  const deskScale = deskWidth && available.width > 64 && deskWidth > available.width ? available.width / deskWidth : 1;
+  const deskWidth = lab?.width ?? (mobile ? undefined : parseInt(view.desktop ?? "", 10) || undefined);
+  const widthScale = deskWidth && available.width > 64 && deskWidth > available.width ? available.width / deskWidth : 1;
+  const deskScale = lab && available.height > 64 ? Math.min(widthScale, available.height / lab.height) : widthScale;
   // Mobile is a canvas: the device keeps its real CSS size and is scaled to fit, zoomed and moved.
   const screen = view.landscape ? (device.landscape ?? { width: device.height, height: device.width }) : { width: device.width, height: device.height };
   const fitScale =
@@ -540,9 +629,15 @@ export const PreviewFrame = memo(function PreviewFrame({
 
   return (
     // While a usage is selected, 크게 보기 leaves the editor panel visible so its props stay editable.
-    <PortalContainer.Provider value={fullscreen ? root.current : null}>
+    <PortalContainer.Provider value={big ? root.current : null}>
     <div ref={root} className={`preview${expanded ? " expanded" : ""}${expanded && selectedSrc ? " beside-editor" : ""}`}>
-      <div className="toolbar">
+      <div className="toolbar" onKeyDown={event => {
+        if (event.key !== "Escape" || event.defaultPrevented || !toolsOpen || !toolsToggle.current?.offsetWidth) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setToolsOpen(false);
+        toolsToggle.current.focus();
+      }}>
         <div className="toolbar-side">
           {onInspectingChange && (
             <Hint content={inspecting ? t.inspectOff : t.inspectOn} side="bottom">
@@ -567,7 +662,8 @@ export const PreviewFrame = memo(function PreviewFrame({
             <button className="tool-button" aria-label={dark ? t.lightMode : t.darkMode} onClick={() => {
                 // Picking what the system already shows goes back to following it, so a saved choice never pins the preview for good.
                 const next = dark ? "light" : "dark";
-                setScheme(next === (prefersDark ? "dark" : "light") ? "" : next);
+                if (lab) setLab({ ...lab, scheme: next });
+                else setScheme(next === (prefersDark ? "dark" : "light") ? "" : next);
               }}>
               {dark ? <SunIcon /> : <MoonIcon />}
             </button>
@@ -579,73 +675,88 @@ export const PreviewFrame = memo(function PreviewFrame({
               </button>
             </Hint>
           )}
+          {canCompare && other && (
+            <button type="button" className="tool-button state-compare" aria-pressed={comparingStates}
+              onClick={() => setComparison(comparingStates ? undefined : "states")}>{t.compareStates}</button>
+          )}
           {canCompare && hasEdits && compareThemes && (
             <button type="button" className="tool-button theme-compare" aria-pressed={themes}
               onClick={() => setComparison(themes ? undefined : "themes")}>{t.compareThemes}</button>
           )}
-          <Hint content={reduceMotion ? t.reduceMotionOff : t.reduceMotionOn} side="bottom">
-            <button className="tool-button" aria-label={t.reduceMotion} aria-pressed={reduceMotion} onClick={() => setReduceMotion(!reduceMotion)}>
-              <ReduceMotionIcon />
-            </button>
-          </Hint>
-          {/* "Slow it down before you call it done": a 150 ms transition is too quick to judge at full speed. */}
-          <Select
-            className={`speed-select${speed !== 1 ? " slowed" : ""}`}
-            label={t.playbackSpeed}
-            value={String(speed)}
-            onChange={(v) => setSpeed(Number(v))}
-            options={SPEEDS.map((r) => ({ label: t.speedOption(r), value: String(r) }))}
-            valueLabel={(v) => t.speedValue(Number(v))}
-          />
-          <Hint content={t.replayHint} side="bottom">
-            <button className="tool-button" aria-label={t.replay} onClick={() => setReplays((n) => n + 1)}>
-              <ReplayIcon />
-            </button>
-          </Hint>
-          <div className="mode-switch" role="group" aria-label={t.viewport}>
-            <Hint content={t.desktop} side="bottom">
-              <button aria-label={t.desktop} aria-pressed={!mobile} onClick={() => setView({ ...view, mode: "desktop" })}>
-                <DesktopIcon />
+          <button type="button" ref={toolsToggle} className="tool-button preview-tools-toggle" title={t.tools}
+            aria-label={t.tools} aria-expanded={toolsOpen} aria-controls={toolsId} onClick={() => setToolsOpen(!toolsOpen)}>
+            <SlidersHorizontal size={18} aria-hidden />
+          </button>
+          <div className="preview-tools" id={toolsId} data-open={toolsOpen} onFocusCapture={() => setToolsOpen(true)}>
+            <Hint content={reduceMotion ? t.reduceMotionOff : t.reduceMotionOn} side="bottom">
+              <button className="tool-button" aria-label={t.reduceMotion} aria-pressed={reduceMotion} onClick={() => setReduceMotion(!reduceMotion)}>
+                <ReduceMotionIcon />
               </button>
             </Hint>
-            <Hint content={t.mobile} side="bottom">
-              <button aria-label={t.mobile} aria-pressed={mobile} onClick={() => setView({ ...view, mode: "mobile" })}>
-                <PhoneIcon />
-              </button>
-            </Hint>
-          </div>
-          {!mobile && (
+            {/* "Slow it down before you call it done": a 150 ms transition is too quick to judge at full speed. */}
             <Select
-              className="device-select"
-              label={t.screenWidth}
-              value={deskWidth ? String(deskWidth) : "fit"}
-              onChange={(id) => setView({ ...view, desktop: id })}
-              options={[{ label: t.fitOption, value: "fit" }, ...DESKTOP_WIDTHS.map((d) => ({ label: d.label, value: String(d.width) }))]}
-              valueLabel={(id) => (id === "fit" ? t.fitWidth : t.widthValue(id, deskScale < 1 ? Math.round(deskScale * 100) : undefined))}
+              className={`speed-select${speed !== 1 ? " slowed" : ""}`}
+              label={t.playbackSpeed}
+              value={String(speed)}
+              onChange={(v) => setSpeed(Number(v))}
+              options={SPEEDS.map((r) => ({ label: t.speedOption(r), value: String(r) }))}
+              valueLabel={(v) => t.speedValue(Number(v))}
             />
-          )}
-          {mobile && (
-            <>
-              <Select
-                className="device-select"
-                label={t.device}
-                value={device.id}
-                onChange={(id) => setView({ ...view, device: id })}
-                groups={deviceGroups()}
-                valueLabel={(id) => {
-                  const d = DEVICES.find((x) => x.id === id);
-                  return d ? deviceName(d) : id;
-                }}
-              />
-              <Hint content={view.landscape ? t.rotatePortrait : t.rotateLandscape} side="bottom">
-                <button className="tool-button" aria-label={t.rotate} aria-pressed={view.landscape} onClick={() => setView({ ...view, landscape: !view.landscape })}>
-                  <RotateIcon />
+            <Hint content={t.replayHint} side="bottom">
+              <button className="tool-button" aria-label={t.replay} onClick={() => setReplays((n) => n + 1)}>
+                <ReplayIcon />
+              </button>
+            </Hint>
+            <button type="button" className="tool-button lab-toggle" aria-pressed={!!lab} disabled={!story}
+              onClick={() => setLab(lab ? undefined : {
+                width: 320, height: 640, large: true, rtl: false, lang: appLocale, compact: false,
+                scheme: dark ? "dark" : "light",
+              })}>{t.lab.name}</button>
+            {!lab && <div className="mode-switch" role="group" aria-label={t.viewport}>
+              <Hint content={t.desktop} side="bottom">
+                <button aria-label={t.desktop} aria-pressed={!mobile} onClick={() => setView({ ...view, mode: "desktop" })}>
+                  <DesktopIcon />
                 </button>
               </Hint>
-            </>
-          )}
+              <Hint content={t.mobile} side="bottom">
+                <button aria-label={t.mobile} aria-pressed={mobile} onClick={() => setView({ ...view, mode: "mobile" })}>
+                  <PhoneIcon />
+                </button>
+              </Hint>
+            </div>}
+            {!lab && !mobile && (
+              <Select
+                className="device-select"
+                label={t.screenWidth}
+                value={deskWidth ? String(deskWidth) : "fit"}
+                onChange={(id) => setView({ ...view, desktop: id })}
+                options={[{ label: t.fitOption, value: "fit" }, ...DESKTOP_WIDTHS.map((d) => ({ label: d.label, value: String(d.width) }))]}
+                valueLabel={(id) => (id === "fit" ? t.fitWidth : t.widthValue(id, deskScale < 1 ? Math.round(deskScale * 100) : undefined))}
+              />
+            )}
+            {mobile && (
+              <>
+                <Select
+                  className="device-select"
+                  label={t.device}
+                  value={device.id}
+                  onChange={(id) => setView({ ...view, device: id })}
+                  groups={deviceGroups()}
+                  valueLabel={(id) => {
+                    const d = DEVICES.find((x) => x.id === id);
+                    return d ? deviceName(d) : id;
+                  }}
+                />
+                <Hint content={view.landscape ? t.rotatePortrait : t.rotateLandscape} side="bottom">
+                  <button className="tool-button" aria-label={t.rotate} aria-pressed={view.landscape} onClick={() => setView({ ...view, landscape: !view.landscape })}>
+                    <RotateIcon />
+                  </button>
+                </Hint>
+              </>
+            )}
+          </div>
           <Hint content={big ? t.exitFullscreenHint : t.fullscreen} side="bottom">
-            <button className="tool-button" aria-label={big ? t.exitFullscreen : t.fullscreen} aria-pressed={big} onClick={toggleFullscreen}>
+            <button ref={fullToggle} type="button" className="tool-button" aria-label={big ? t.exitFullscreen : t.fullscreen} aria-pressed={big} onClick={toggleFullscreen}>
               {big ? <CollapseIcon /> : <ExpandIcon />}
             </button>
           </Hint>
@@ -659,12 +770,23 @@ export const PreviewFrame = memo(function PreviewFrame({
           )}
         </div>
       </div>
-      <div ref={canvas} className={`frame-wrap${comparing ? " compare-modes" : ""} ${mobile ? "mobile" : "desktop"}${!mobile && deskWidth ? " fixed-width" : ""}${hasEdits && !showOriginal ? " editing" : ""}`}>
+      {lab && <LabBar lab={lab} story={story} change={setLab} hasEdits={hasEdits}
+        busy={labBusy} failed={labFailed || unavailable || staleServer || (comparing && darkUnavailable)}
+        reports={panes} active={issueIndex} choose={setIssueIndex} guides={guides} toggleGuides={() => setGuides(!guides)}
+        reveal={(pane, revision, index) => (pane ? darkFrame : frame).current?.contentWindow?.postMessage(
+          { type: "pottery:reveal-issue", revision, index }, previewOrigin,
+        )} />}
+      <div ref={canvas} className={`frame-wrap${lab ? " checking" : ""}${comparing ? " compare-modes" : ""} ${mobile ? "mobile" : "desktop"}${!mobile && deskWidth ? " fixed-width" : ""}${hasEdits && !showOriginal ? " editing" : ""}`}>
         {(comparing ? [false, true] : [false]).map(secondary => {
-          const label = themes ? (secondary ? t.editedTheme : t.savedTheme) : (secondary ? t.darkPreview : t.lightPreview);
+          const label = comparingStates ? (secondary ? other.name : primary?.name) : themes ? (secondary ? t.editedTheme : t.savedTheme) : (secondary ? t.darkPreview : t.lightPreview);
           return (
             <div key={secondary ? "dark" : "primary"} className="preview-pane">
-              {comparing && <div className="preview-mode">{label}</div>}
+              {comparing && <div className="preview-mode">
+                {comparingStates && secondary ? (
+                  <Select label={t.compareStates} value={secondStory} onChange={setOtherId}
+                    options={states.map(s => ({ label: s.name, value: s.id }))} />
+                ) : label}
+              </div>}
               <div
                 ref={secondary ? undefined : wrap}
                 className={`frame-scroll${spaceHeld ? " pan-ready" : ""}${panning ? " panning" : ""}`}
@@ -677,17 +799,20 @@ export const PreviewFrame = memo(function PreviewFrame({
               >
                 <div
                   className="device-slot"
-                  style={mobile ? { width: (screen.width + BEZEL * 2) * scale, height: (screen.height + BEZEL * 2) * scale, transform: `translate(${pan.x}px, ${pan.y}px)` } : undefined}
+                  style={lab ? { width: lab.width * deskScale, height: lab.height * deskScale } : mobile ? { width: (screen.width + BEZEL * 2) * scale, height: (screen.height + BEZEL * 2) * scale, transform: `translate(${pan.x}px, ${pan.y}px)` } : undefined}
                 >
                   <div
                     className={`device${!mobile && deskWidth ? " fixed" : ""}`}
                     style={
                       mobile
                         ? { width: screen.width + BEZEL * 2, height: screen.height + BEZEL * 2, padding: BEZEL, borderRadius: device.radius ? device.radius + BEZEL : 20, transform: `scale(${scale})` }
-                        : { width: deskWidth ?? "100%", height: deskScale < 1 ? `${100 / deskScale}%` : "100%", transform: deskScale < 1 ? `scale(${deskScale})` : undefined }
+                        : { width: deskWidth ?? "100%", height: lab ? lab.height : deskScale < 1 ? `${100 / deskScale}%` : "100%", transform: deskScale < 1 ? `scale(${deskScale})` : undefined }
                     }
                   >
-                    <iframe key={secondary ? darkAttempt : frameLoad.attempt} ref={secondary ? darkFrame : frame} title={comparing ? t.frameTitle + " · " + label : t.frameTitle} src={secondary ? previewUrl + "?lang=" + locale : src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
+                    <iframe key={secondary ? darkAttempt : frameLoad.attempt} ref={secondary ? darkFrame : frame}
+                      onLoad={event => event.currentTarget.contentWindow?.postMessage({ type: "pottery:connect" }, previewOrigin)}
+                      title={comparing ? t.frameTitle + " · " + label : t.frameTitle} src={secondary ? previewUrl + "?lang=" + locale : src} style={mobile ? { width: screen.width, height: screen.height, borderRadius: device.radius } : undefined} />
+                    {lab && !labBusy && !labFailed && <LayoutMarks guides={guides} reports={panes.map(p => p.report)} pane={secondary ? 1 : 0} active={issueIndex} />}
                     {mobile && device.fold && <span className={`crease${view.landscape ? " horizontal" : ""}`} aria-hidden />}
                     {(spaceHeld || panning) && <span className="pan-shield" aria-hidden />}
                   </div>
@@ -720,7 +845,7 @@ export const PreviewFrame = memo(function PreviewFrame({
       </div>
       {comparing && darkUnavailable && (
         <div className="notice warn stale-server" role="alert">
-          {themes ? t.editedTheme : t.darkPreview} · {t.offline} <button className="link" onClick={() => { setDarkReady(0); setDarkAttempt(n => n + 1); }}>{t.retry}</button>
+          {comparingStates ? other.name : themes ? t.editedTheme : t.darkPreview} · {t.offline} <button className="link" onClick={() => { setDarkReady(0); setDarkAttempt(n => n + 1); }}>{t.retry}</button>
         </div>
       )}
       {unavailable && (

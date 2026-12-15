@@ -27,6 +27,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "HoverCard",
+        "en": ["link preview", "hover preview"],
+        "ko": ["링크 미리보기", "링크 위에 카드"],
+        "when": {"en": "Preview extra context for a link. Keep essential details accessible at the destination.", "ko": "링크의 추가 맥락을 미리 보여 준다. 필수 정보는 링크를 열어도 읽을 수 있게 한다."}
+      }
+    ],
     "exports": [
       "HoverCard",
       "HoverCardTrigger",

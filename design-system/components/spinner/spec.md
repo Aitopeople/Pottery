@@ -2,6 +2,10 @@
 
 A rotating indicator for short waits whose length and shape you don't know.
 
+## Caller decisions
+
+Supply the busy context, accessible status and stopping condition. Use Progress when the fraction is known.
+
 ## Usage
 
 - Use for waits of a second or more after an action (saving, sending) or while a small region loads.
@@ -12,6 +16,10 @@ A rotating indicator for short waits whose length and shape you don't know.
 ## Variants
 
 - `sm` · `md` · `lg` — sizes from `size`; `md` is the default → `Sizes`
+
+## Narrow screens
+
+Keep the busy control in place and its label readable. Check the same state with animation removed.
 
 ## States
 

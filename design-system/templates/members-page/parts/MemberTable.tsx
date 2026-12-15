@@ -10,6 +10,8 @@ export interface MemberColumn<T> {
   key: string;
   header: React.ReactNode;
   cell: (member: T) => React.ReactNode;
+  width?: number;
+  minWidth?: number;
   align?: "left" | "right";
 }
 
@@ -47,21 +49,19 @@ export function MemberTable<T extends Member>({ label, members, you, columns, lo
       columns={[
         {
           key: "person",
+          minWidth: 208,
           header: sample({ en: "Name", ko: "이름" }),
           cell: (m) => (
-            // A floor for the person: on a narrow screen the table scrolls sideways before an email breaks letter by letter.
-            <div className="flex min-w-[min(16rem,100%)] items-center gap-sm">
+            <div className="flex min-w-0 items-center gap-sm">
               <Avatar name={m.name} size="sm" decorative />
-              <div className="flex min-w-0 flex-col">
                 <span className="flex flex-wrap items-center gap-xs">
                   <span className="text-body-sm font-medium text-fg break-keep wrap-anywhere">{m.name}</span>
                   {m.id === you && <Badge tone="primary">{youLabel}</Badge>}
                 </span>
-                <span className="text-label-sm text-fg-subtle wrap-anywhere">{m.email}</span>
-              </div>
             </div>
           ),
         },
+        { key: "email", header: sample({ en: "Email", ko: "이메일" }), minWidth: 176, flex: 2, cell: m => m.email },
         ...columns,
       ]}
     />

@@ -1,4 +1,5 @@
 import type { CatalogTemplate, FindCatalog } from "../find/catalog.js";
+import { KO_NAMES } from "../find/glossary.js";
 import type { TemplateContextField } from "./source.js";
 import { find, parseQuery, scoreDoc, singular, templateDoc, tokenize, wordScores, type Doc, type FindHit, type QueryWord } from "../find/search.js";
 
@@ -80,6 +81,8 @@ export interface TemplatePick {
 
 export interface BuildPlan {
   idea: string;
+  /** Direct component matches for the whole request, independent of optional page examples. */
+  components?: { name: string; description?: string; inspect: string }[];
   /** The first pick: the best template, or PageShell when none fits. */
   recommendation: TemplatePick;
   /**
@@ -215,6 +218,19 @@ export function planBuild(catalog: FindCatalog, idea: string, options: BuildOpti
     return true;
   });
   const whole = idea.trim().toLowerCase();
+  // A prefix alone ("tab" in "table") or multiple mentions in a spec can score highly.
+  // Require a name, title or UI export match before ranking independent components.
+  const words = new Set(query.flatMap(q => q.variants.map(v => v.word)));
+  const candidates = catalog.components.filter(component => {
+    const lib = new Set(Object.values(component.modules ?? {}).flat());
+    const ui = component.exports.filter(name => !lib.has(name));
+    if (lib.size && !ui.length) return false;
+    return [component.name, component.title, ...ui, ...KO_NAMES[component.name] ?? []]
+      .some(name => tokenize(name).some(word => words.has(singular(word))));
+  });
+  const components = find({ ...catalog, components: candidates }, query.map(q => q.word).join(" "), { kind: "component", limit: 5, locale: options.locale })
+    .hits.filter(hit => !hit.deprecated && hit.score >= MIN_PART_SCORE)
+    .map(hit => ({ name: hit.id, description: hit.description, inspect: `pottery info ${hit.id} --json --brief --spec` }));
   const templates = catalog.templates ?? [];
   // Stable sort: equal scores keep the catalog's (alphabetical) order.
   const ranked = templates.map((t) => scoreTemplate(t, query, whole, terms)).sort((a, b) => b.score - a.score || b.fit - a.fit);
@@ -260,5 +276,5 @@ export function planBuild(catalog: FindCatalog, idea: string, options: BuildOpti
   const missing = uncovered.length
     ? find(catalog, uncovered.join(" "), { kind: "component", limit: 8, locale: options.locale }).hits.filter((h) => !have.has(h.id) && h.score >= MIN_PART_SCORE).slice(0, 5)
     : [];
-  return { idea, recommendation, alternatives, ...(fallback ? { fallback } : {}), uncovered, missing };
+  return { idea, components, recommendation, alternatives, ...(fallback ? { fallback } : {}), uncovered, missing };
 }

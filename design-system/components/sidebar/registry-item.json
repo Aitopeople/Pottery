@@ -27,6 +27,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Sidebar",
+        "en": ["side navigation", "collapsing sidebar", "left navigation"],
+        "ko": ["왼쪽 탐색 메뉴", "접히는 사이드바", "측면 탐색"],
+        "when": {"en": "Keep repeated navigation at the side. Provide a way to open the drawer on narrow screens.", "ko": "반복 탐색을 측면에 둔다. 좁은 화면에서는 Drawer로 전환할 수 있는 진입점을 둔다."}
+      }
+    ],
     "exports": [
       "Sidebar",
       "SidebarHeader",

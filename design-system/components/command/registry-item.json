@@ -27,6 +27,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Command",
+        "en": ["command palette", "search actions", "run a command"],
+        "ko": ["명령 검색", "명령 실행", "키보드 명령 팔레트"],
+        "when": {"en": "Search for an action to run or a destination to open. Use Combobox to choose a field value.", "ko": "검색한 항목을 실행하거나 이동한다. 입력값을 고르는 경우에는 Combobox를 쓴다."}
+      }
+    ],
     "exports": [
       "Command",
       "CommandInput",

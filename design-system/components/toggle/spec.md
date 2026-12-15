@@ -2,6 +2,10 @@
 
 A button that stays pressed or unpressed, for an on/off state such as Bold in an editor toolbar.
 
+## Caller decisions
+
+Choose the persistent pressed state and a stable name. Use Button for a command without persistent state.
+
 ## Usage
 
 - Use for buttons that have an on/off state, such as view modes or text formatting, where the state shows on the button itself.
@@ -12,6 +16,10 @@ A button that stays pressed or unpressed, for an on/off state such as Bold in an
 ## Variants
 
 Use `iconOnly` for a single icon. The toggle is a `spacing.control-md` square without label padding → `IconOnly`. Text and icon-with-text toggles keep their horizontal padding.
+
+## Narrow screens
+
+Preserve the hit area and a non-color selected cue in tight toolbars. Test both states at high contrast.
 
 ## States
 

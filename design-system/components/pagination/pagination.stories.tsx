@@ -25,3 +25,6 @@ export const Default = {
 export const FewPages = { render: () => <Controlled pageCount={3} /> };
 export const FirstPage = { render: () => <Pagination page={1} pageCount={12} onPageChange={() => {}} labels={labels} /> };
 export const LastPage = { render: () => <Pagination page={12} pageCount={12} onPageChange={() => {}} labels={labels} /> };
+
+export const Pending = { args: { page: 2, pageCount: 8, pending: true, onPageChange: () => {}, labels } };
+export const Summary = { args: { page: 2, pageCount: 8, visiblePages: 0, onPageChange: () => {}, labels } };

@@ -10,7 +10,11 @@ const COLS: Record<"base" | "md" | "lg", Record<Columns, string>> = {
   md: { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4", 5: "md:grid-cols-5", 6: "md:grid-cols-6", 7: "md:grid-cols-7", 8: "md:grid-cols-8", 9: "md:grid-cols-9", 10: "md:grid-cols-10", 11: "md:grid-cols-11", 12: "md:grid-cols-12" },
   lg: { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6", 7: "lg:grid-cols-7", 8: "lg:grid-cols-8", 9: "lg:grid-cols-9", 10: "lg:grid-cols-10", 11: "lg:grid-cols-11", 12: "lg:grid-cols-12" },
 };
-const SPAN: Record<Columns, string> = { 1: "col-span-1", 2: "col-span-2", 3: "col-span-3", 4: "col-span-4", 5: "col-span-5", 6: "col-span-6", 7: "col-span-7", 8: "col-span-8", 9: "col-span-9", 10: "col-span-10", 11: "col-span-11", 12: "col-span-12" };
+const SPAN: Record<"base" | "md" | "lg", Record<Columns, string>> = {
+  base: { 1: "col-span-1", 2: "col-span-2", 3: "col-span-3", 4: "col-span-4", 5: "col-span-5", 6: "col-span-6", 7: "col-span-7", 8: "col-span-8", 9: "col-span-9", 10: "col-span-10", 11: "col-span-11", 12: "col-span-12" },
+  md: { 1: "md:col-span-1", 2: "md:col-span-2", 3: "md:col-span-3", 4: "md:col-span-4", 5: "md:col-span-5", 6: "md:col-span-6", 7: "md:col-span-7", 8: "md:col-span-8", 9: "md:col-span-9", 10: "md:col-span-10", 11: "md:col-span-11", 12: "md:col-span-12" },
+  lg: { 1: "lg:col-span-1", 2: "lg:col-span-2", 3: "lg:col-span-3", 4: "lg:col-span-4", 5: "lg:col-span-5", 6: "lg:col-span-6", 7: "lg:col-span-7", 8: "lg:col-span-8", 9: "lg:col-span-9", 10: "lg:col-span-10", 11: "lg:col-span-11", 12: "lg:col-span-12" },
+};
 const GAP = {
   base: { "none": "gap-0", "3xs": "gap-3xs", "2xs": "gap-2xs", "xs": "gap-xs", "sm": "gap-sm", "md": "gap-md", "lg": "gap-lg", "xl": "gap-xl", "2xl": "gap-2xl", "3xl": "gap-3xl" },
   md: { "none": "md:gap-0", "3xs": "md:gap-3xs", "2xs": "md:gap-2xs", "xs": "md:gap-xs", "sm": "md:gap-sm", "md": "md:gap-md", "lg": "md:gap-lg", "xl": "md:gap-xl", "2xl": "md:gap-2xl", "3xl": "md:gap-3xl" },
@@ -33,6 +37,7 @@ export function Grid({ columns = { base: 4, md: 8, lg: 12 }, gap = "md", classNa
   return <div data-slot="grid" className={cn("grid", c.base && COLS.base[c.base], c.md && COLS.md[c.md], c.lg && COLS.lg[c.lg], responsive(GAP, gap), className)} {...props} />;
 }
 
-export function GridItem({ span, className, ...props }: React.ComponentProps<"div"> & { span?: Columns }) {
-  return <div data-slot="grid-item" className={cn(span && SPAN[span], className)} {...props} />;
+export function GridItem({ span, className, ...props }: React.ComponentProps<"div"> & { span?: Responsive<Columns> }) {
+  const sizes = typeof span === "number" ? { base: span } : span;
+  return <div data-slot="grid-item" className={cn("min-w-0", sizes?.base && SPAN.base[sizes.base], sizes?.md && SPAN.md[sizes.md], sizes?.lg && SPAN.lg[sizes.lg], className)} {...props} />;
 }

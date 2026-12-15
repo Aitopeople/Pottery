@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Select as BaseSelect } from "@base-ui/react/select";
-import { cn } from "@/lib/utils";
+import { cn, exposePopupTabStops } from "@/lib/utils";
 
 export interface SelectOption {
   label: string;
@@ -25,6 +25,9 @@ export interface SelectProps {
 }
 
 export function Select({ options, placeholder = "Select", className, onValueChange, ...props }: SelectProps) {
+  // With defaultOpen, the list and its temporary Tab stops mount before aria-controls is set.
+  const trigger = React.useRef<HTMLButtonElement>(null);
+  const popup = React.useCallback((el: HTMLElement | null) => exposePopupTabStops(el, trigger.current), []);
   return (
     <BaseSelect.Root
       items={options}
@@ -35,7 +38,7 @@ export function Select({ options, placeholder = "Select", className, onValueChan
       defaultOpen={props.defaultOpen}
       name={props.name}
     >
-      <BaseSelect.Trigger data-slot="select" data-size={props.size ?? "md"} aria-label={props["aria-label"]} autoFocus={props.autoFocus} className={cn("cn-trigger", className)}>
+      <BaseSelect.Trigger ref={trigger} data-slot="select" data-size={props.size ?? "md"} aria-label={props["aria-label"]} autoFocus={props.autoFocus} className={cn("cn-trigger", className)}>
         <BaseSelect.Value className="cn-value" placeholder={placeholder} />
         <BaseSelect.Icon className="cn-icon">
           <svg className="size-icon-md shrink-0" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -44,7 +47,7 @@ export function Select({ options, placeholder = "Select", className, onValueChan
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
-        <BaseSelect.Positioner className="cn-positioner" sideOffset={4}>
+        <BaseSelect.Positioner ref={popup} className="cn-positioner" sideOffset={4}>
           <BaseSelect.Popup data-slot="select-popup" className="cn-popup">
             <BaseSelect.List className="cn-list">
               {options.map((option) => (

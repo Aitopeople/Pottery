@@ -2,6 +2,10 @@
 
 A set of toggles in one frame. Select one item or allow several with `multiple`.
 
+## Caller decisions
+
+Choose exclusive or multiple selection and whether clearing is allowed. Use Tabs to change the displayed panel.
+
 ## Usage
 
 - Use for 2–4 short options, such as view modes. For choices inside a form, use Radio Group.
@@ -13,6 +17,10 @@ A set of toggles in one frame. Select one item or allow several with `multiple`.
 
 - `single` — the default: pressing an item unpresses the others → `Default`
 - `multiple` — `multiple` on ToggleGroup; any number of items can be pressed → `Multiple`
+
+## Narrow screens
+
+Options share the remaining width of each line. Check wrapped options with arrow keys. Preserve selection and visible focus when a label grows or an option disappears.
 
 ## States
 

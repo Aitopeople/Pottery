@@ -29,6 +29,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Item",
+        "en": ["list row", "row with actions", "media row"],
+        "ko": ["목록 한 줄", "아이콘과 설명 행", "목록 동작"],
+        "when": {"en": "Separate the content and actions of one row. Keep any row link separate from nested controls.", "ko": "한 행의 내용과 동작을 나눈다. 행 안의 버튼과 행 전체 링크가 중첩되지 않게 한다."}
+      }
+    ],
     "exports": [
       "Item",
       "ItemMedia",

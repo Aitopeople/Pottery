@@ -5,6 +5,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@/lib/utils";
 
 const defaultLabels = {
+  details: (id: string) => `Details for ${id}`,
+  resize: (label: string) => `Resize ${label}`,
   selectAll: "Select all rows",
   selectRow: (id: string) => `Select ${id}`,
   /** Read by screen readers while `loading` shows skeleton rows. */
@@ -23,7 +25,18 @@ export interface DataTableColumn<T> {
   key: string;
   header: React.ReactNode;
   cell: (row: T) => React.ReactNode;
-  align?: "left" | "right";
+  align?: "left" | "center" | "right";
+  /** CSS pixels. An explicit width takes precedence over flex. */
+  width?: number;
+  minWidth?: number;
+  maxWidth?: number;
+  flex?: number;
+  overflowMode?: React.ComponentProps<typeof Table>["overflowMode"];
+  sticky?: "start" | "end";
+  hidden?: boolean;
+  resizable?: boolean;
+  /** Accessible column name when header is a custom element. */
+  label?: string;
   className?: string;
   /** The header becomes a button that sorts by this column, and says how the table is sorted (`aria-sort`). */
   sortable?: boolean;
@@ -37,6 +50,17 @@ export interface DataTableProps<T> {
   columns: DataTableColumn<T>[];
   rows: T[];
   getRowId: (row: T) => string;
+  layout?: "auto" | "fixed";
+  stickyHeader?: boolean;
+  maxHeight?: React.CSSProperties["maxHeight"];
+  reserveRows?: number;
+  columnWidths?: Record<string, number>;
+  onColumnWidthsChange?: (widths: Record<string, number>) => void;
+  renderExpandedRow?: (row: T) => React.ReactNode;
+  canExpand?: (row: T) => boolean;
+  expanded?: string[];
+  defaultExpanded?: string[];
+  onExpandedChange?: (ids: string[]) => void;
   selectable?: boolean;
   selected?: string[];
   /** Starting selection when the table manages subsequent changes. */
@@ -110,8 +134,110 @@ function SortIcon({ direction }: { direction: DataTableSortDirection | null }) {
   );
 }
 
+/** Allocate remaining space by weight. A bound freezes that track before redistributing the rest. */
+function tracks<T>(columns: DataTableColumn<T>[], available: number, widths: Record<string, number>) {
+  const items = columns.map(col => {
+    const min = Math.max(32, col.minWidth ?? Math.min(col.width ?? 128, 128));
+    const max = Math.max(min, col.maxWidth ?? (col.resizable ? Math.max(2048, col.width ?? 0) : Infinity));
+    const override = Object.hasOwn(widths, col.key) ? widths[col.key] : undefined;
+    const size = Math.max(min, Math.min(max, override ?? col.width ?? min));
+    const weight = override == null && col.width == null ? Math.max(0, col.flex ?? 1) : 0;
+    return { min, max, size, weight };
+  });
+  let free = available - items.reduce((sum, item) => sum + item.size, 0);
+  while (free > 0.01) {
+    const open = items.filter(item => item.weight > 0 && item.size < item.max);
+    if (!open.length) break;
+    const total = open.reduce((sum, item) => sum + item.weight, 0);
+    const unit = free / total;
+    for (const item of open) {
+      const grow = Math.min(item.max - item.size, unit * item.weight);
+      item.size += grow;
+      free -= grow;
+    }
+  }
+  return items;
+}
+
+function ResizeHandle({ track, label, change }: {
+  track: ReturnType<typeof tracks>[number];
+  label: string;
+  change: (width?: number) => void;
+}) {
+  const handle = React.useRef<HTMLSpanElement>(null);
+  const drag = React.useRef<{ x: number; width: number } | null>(null);
+  const direction = (el: HTMLElement) => getComputedStyle(el).direction === "rtl" ? -1 : 1;
+  const { size, min, max } = track;
+  React.useLayoutEffect(() => {
+    if (!drag.current && handle.current === document.activeElement) {
+      handle.current?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+    }
+  }, [size]);
+  const resize = (next: number) => change(Math.max(min, Math.min(max, Math.round(next))));
+  return (
+    <span ref={handle} role="separator" tabIndex={0} className="cn-resize" aria-orientation="vertical"
+      aria-label={label} aria-valuenow={Math.round(size)} aria-valuemin={min} aria-valuemax={max}
+      onDoubleClick={() => change()}
+      onPointerDown={e => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { x: e.clientX, width: size };
+      }}
+      onPointerMove={e => {
+        if (drag.current && e.currentTarget.hasPointerCapture(e.pointerId)) {
+          resize(drag.current.width + (e.clientX - drag.current.x) * direction(e.currentTarget));
+        }
+      }}
+      onLostPointerCapture={() => { drag.current = null; }}
+      onKeyDown={e => {
+        const step = direction(e.currentTarget) * (e.shiftKey ? 32 : 8);
+        if (e.key === "ArrowLeft") resize(size - step);
+        else if (e.key === "ArrowRight") resize(size + step);
+        else if (e.key === "Home") resize(min);
+        else if (e.key === "End") resize(max);
+        else if (e.key === "Enter") change();
+        else return;
+        e.preventDefault();
+      }}
+    />
+  );
+}
+
+function useContainer(fixed: boolean) {
+  const ref = React.useRef<HTMLTableElement>(null);
+  const [available, setAvailable] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const container = ref.current?.parentElement;
+    if (!container || !fixed) return;
+    const measure = () => setAvailable(container.clientWidth);
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    measure();
+    return () => observer.disconnect();
+  }, [fixed]);
+  return { ref, available };
+}
+
+// Reuse inactive controls during row selection and sorting. Changing a label,
+// checked value, disabled state or cell content still renders that cell.
+const ValueCell = React.memo(TableCell);
+const SelectionCell = React.memo(function SelectionCell({ id, fixed, label, checked, disabled, change }: {
+  id: string;
+  fixed: boolean;
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  change: (id: string, checked: boolean) => void;
+}) {
+  return (
+    <TableCell data-control={fixed || undefined} align={fixed ? "center" : undefined} className="cn-select-cell">
+      <Checkbox aria-label={label} checked={checked} disabled={disabled} onCheckedChange={next => change(id, next)} />
+    </TableCell>
+  );
+});
+
 export function DataTable<T>({
-  columns,
+  columns: definitions,
   rows,
   getRowId,
   selectable,
@@ -124,12 +250,53 @@ export function DataTable<T>({
   ...props
 }: DataTableProps<T>) {
   const l = { ...defaultLabels, ...labels };
+  const uid = React.useId();
+  const columns = React.useMemo(() => definitions.filter(col => !col.hidden), [definitions]);
+  const fixed = props.layout ? props.layout === "fixed" : columns.some(col =>
+    col.width != null || col.minWidth != null || col.maxWidth != null || col.flex != null || col.resizable || col.sticky);
+  const { ref, available } = useContainer(fixed);
+  const [internalWidths, setWidths] = React.useState<Record<string, number>>({});
+  const widths = props.columnWidths ?? internalWidths;
+  const changeWidth = (key: string, value?: number) => {
+    const next = { ...widths };
+    if (value === undefined) delete next[key];
+    else next[key] = value;
+    if (!props.columnWidths) setWidths(next);
+    props.onColumnWidthsChange?.(next);
+  };
+  const [open, setOpen] = React.useState(props.defaultExpanded ?? []);
+  const expanded = props.expanded ?? open;
+  const toggle = (id: string) => {
+    const next = expanded.includes(id) ? expanded.filter(key => key !== id) : [...expanded, id];
+    if (!props.expanded) setOpen(next);
+    props.onExpandedChange?.(next);
+  };
+  const controls = Number(!!selectable) + Number(!!props.renderExpandedRow);
+  const sizes = tracks(columns, available - controls * 48, widths);
+  const width = sizes.reduce((sum, item) => sum + item.size, controls * 48);
+  // Keep any one unpinned track readable, including after a column resize.
+  const pinned = columns.reduce((sum, col, i) => sum + (col.sticky ? sizes[i]!.size : 0), 0);
+  const readable = columns.reduce((max, col, i) => col.sticky ? max : Math.max(max, sizes[i]!.size), 128);
+  const pins = columns.map((col, index): React.CSSProperties | undefined => {
+    if (!fixed || !col.sticky || pinned + readable > available) return;
+    const offset = columns.reduce((sum, other, i) =>
+      other.sticky === col.sticky && (col.sticky === "start" ? i < index : i > index)
+        ? sum + sizes[i]!.size : sum, 0);
+    return { position: "sticky", [col.sticky === "start" ? "insetInlineStart" : "insetInlineEnd"]: offset };
+  });
   const [innerSelected, setInnerSelected] = React.useState<string[]>(props.defaultSelected ?? []);
   const selected = props.selected ?? innerSelected;
   const setSelected = (ids: string[]) => {
     setInnerSelected(ids);
     props.onSelectedChange?.(ids);
   };
+
+  const latest = React.useRef({ selected, setSelected });
+  React.useLayoutEffect(() => { latest.current = { selected, setSelected }; });
+  const changeSelection = React.useCallback((id: string, checked: boolean) => {
+    const { selected, setSelected } = latest.current;
+    setSelected(checked ? [...selected, id] : selected.filter(s => s !== id));
+  }, []);
 
   // Controlled (`sort` passed, even as null): the rows arrive in order. Client mode: the table keeps and applies the sort.
   const controlledSort = props.sort !== undefined;
@@ -139,36 +306,54 @@ export function DataTable<T>({
     if (!controlledSort) setInnerSort(next);
     props.onSortChange?.(next);
   };
-  const shown = React.useMemo(() => (controlledSort ? rows : sortRows(rows, columns, innerSort)), [controlledSort, rows, columns, innerSort]);
+  const shown = React.useMemo(() => (controlledSort ? rows : sortRows(rows, definitions, innerSort)), [controlledSort, rows, definitions, innerSort]);
 
-  const ids = shown.map(getRowId);
-  const allChecked = ids.length > 0 && ids.every((id) => selected.includes(id));
-  const someChecked = !allChecked && ids.some((id) => selected.includes(id));
-  const colSpan = columns.length + (selectable ? 1 : 0);
+  const ids = shown.map(row => getRowId(row));
+  const selectedIds = new Set(selected);
+  const expandedIds = new Set(expanded);
+  const selectPage = (checked: boolean) => {
+    const page = new Set(ids);
+    setSelected(checked ? [...new Set([...selected, ...page])] : selected.filter(id => !page.has(id)));
+  };
+  const allChecked = ids.length > 0 && ids.every((id) => selectedIds.has(id));
+  const someChecked = !allChecked && ids.some((id) => selectedIds.has(id));
+  const colSpan = Math.max(1, columns.length + controls);
   const skeletonRows = Math.max(1, loadingRows ?? (shown.length || 5));
 
   return (
-    <Table density={props.density} overflowMode={props.overflowMode} aria-label={props["aria-label"]} aria-busy={loading || undefined} className={className}>
+    <Table ref={ref} layout={fixed ? "fixed" : "auto"} reserveRows={props.reserveRows} stickyHeader={props.stickyHeader} maxHeight={props.maxHeight}
+      style={fixed ? { width } : undefined}
+      density={props.density} overflowMode={props.overflowMode ?? (fixed ? "truncate" : "wrap")} aria-label={props["aria-label"]} aria-busy={loading || undefined} className={className}>
+      {fixed && (
+        <colgroup>
+          {selectable && <col style={{ width: 48 }} />}
+          {props.renderExpandedRow && <col style={{ width: 48 }} />}
+          {columns.map((col, i) => <col key={col.key} style={{ width: sizes[i]!.size }} />)}
+        </colgroup>
+      )}
       <TableHeader>
         <TableRow>
           {selectable && (
-            <TableHead className="cn-select-cell">
+            <TableHead data-control={fixed || undefined} align={fixed ? "center" : undefined} className="cn-select-cell">
               <Checkbox
                 aria-label={l.selectAll}
                 checked={allChecked}
                 indeterminate={someChecked}
-                disabled={loading || props.selectionDisabled}
-                onCheckedChange={(checked) => setSelected(checked ? [...new Set([...selected, ...ids])] : selected.filter(id => !ids.includes(id)))}
+                disabled={loading || !ids.length || props.selectionDisabled}
+                onCheckedChange={selectPage}
               />
             </TableHead>
           )}
-          {columns.map((col) => {
+          {props.renderExpandedRow && <TableHead aria-hidden="true" data-control="" align="center" className="cn-detail-cell" />}
+          {columns.map((col, i) => {
             const direction = sort?.key === col.key ? sort.direction : null;
             return (
               <TableHead
                 key={col.key}
-                align={col.align === "right" ? "right" : undefined}
+                align={col.align}
+                style={pins[i]}
                 aria-sort={col.sortable && direction ? (direction === "asc" ? "ascending" : "descending") : undefined}
+                data-resizable={fixed && col.resizable || undefined}
                 className={cn(col.align === "right" && "cn-numeric", col.className)}
               >
                 {col.sortable ? (
@@ -184,6 +369,10 @@ export function DataTable<T>({
                 ) : (
                   col.header
                 )}
+                {fixed && col.resizable && (
+                  <ResizeHandle track={sizes[i]!} label={l.resize(col.label ?? (typeof col.header === "string" ? col.header : col.key))}
+                    change={value => changeWidth(col.key, value)} />
+                )}
               </TableHead>
             );
           })}
@@ -194,12 +383,13 @@ export function DataTable<T>({
           Array.from({ length: skeletonRows }, (_, i) => (
             <TableRow key={`loading-${i}`} data-loading="">
               {selectable && (
-                <TableCell className="cn-select-cell">
+                <TableCell data-control={fixed || undefined} align={fixed ? "center" : undefined} className="cn-select-cell">
                   <Skeleton className="cn-skeleton-check" />
                 </TableCell>
               )}
+              {props.renderExpandedRow && <TableCell data-control="" align="center" className="cn-detail-cell" />}
               {columns.map((col, c) => (
-                <TableCell key={col.key} align={col.align === "right" ? "right" : undefined} className={col.className}>
+                <TableCell key={col.key} style={pins[c]} align={col.align} className={col.className}>
                   {i === 0 && c === 0 && <span className="sr-only">{l.loading}</span>}
                   <div className="cn-skeleton-line">
                     <Skeleton className={cn("cn-skeleton", col.align === "right" && "cn-skeleton-right")} />
@@ -215,27 +405,43 @@ export function DataTable<T>({
             </TableCell>
           </TableRow>
         ) : (
-          shown.map((row) => {
-            const id = getRowId(row);
-            const isSelected = selectable && selected.includes(id);
+          shown.map((row, index) => {
+            const id = ids[index]!;
+            const isSelected = !!selectable && selectedIds.has(id);
+            const expandable = !!props.renderExpandedRow && (props.canExpand?.(row) ?? true);
+            const visible = expandable && expandedIds.has(id);
+            const detailId = uid + "-" + encodeURIComponent(id);
             return (
-              <TableRow key={id} selected={isSelected}>
-                {selectable && (
-                  <TableCell className="cn-select-cell">
-                    <Checkbox
-                      aria-label={l.selectRow(id)}
-                      checked={isSelected}
-                      disabled={props.selectionDisabled}
-                      onCheckedChange={(checked) => setSelected(checked ? [...selected, id] : selected.filter((s) => s !== id))}
-                    />
-                  </TableCell>
+              <React.Fragment key={id}>
+                <TableRow selected={isSelected}>
+                  {selectable && (
+                    <SelectionCell id={id} fixed={fixed} label={l.selectRow(id)} checked={isSelected}
+                      disabled={props.selectionDisabled} change={changeSelection} />
+                  )}
+                  {props.renderExpandedRow && (
+                    <TableCell data-control="" align="center" className="cn-detail-cell">
+                      {expandable && (
+                        <button type="button" className="cn-expand" aria-expanded={visible}
+                          aria-controls={visible ? detailId : undefined} aria-label={l.details(id)} onClick={() => toggle(id)}>
+                          <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                            <path d={visible ? "M3 10l5-5 5 5" : "M3 6l5 5 5-5"} />
+                          </svg>
+                        </button>
+                      )}
+                    </TableCell>
+                  )}
+                  {columns.map((col, i) => (
+                    <ValueCell key={col.key} style={pins[i]} overflowMode={col.overflowMode} align={col.align} className={cn(col.align === "right" && "cn-numeric", col.className)}>
+                      {col.cell(row)}
+                    </ValueCell>
+                  ))}
+                </TableRow>
+                {visible && (
+                  <TableRow id={detailId}>
+                    <TableCell colSpan={colSpan} overflowMode="wrap"><div className="cn-detail">{props.renderExpandedRow?.(row)}</div></TableCell>
+                  </TableRow>
                 )}
-                {columns.map((col) => (
-                  <TableCell key={col.key} align={col.align === "right" ? "right" : undefined} className={cn(col.align === "right" && "cn-numeric", col.className)}>
-                    {col.cell(row)}
-                  </TableCell>
-                ))}
-              </TableRow>
+              </React.Fragment>
             );
           })
         )}

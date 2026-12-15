@@ -99,6 +99,45 @@ describe("tokenWrite", () => {
 });
 
 describe("find", () => {
+  it("uses several words from the same role for ranking and only a whole phrase for an import", () => {
+    const role = { export: "ToolbarGroup", en: ["group tools"], ko: ["도구 묶음"], when: { en: "Group tools.", ko: "관련 도구를 묶는다." } };
+    const bar = component("toolbar", "Commands", { exports: ["Toolbar", "ToolbarGroup"], roles: [role] });
+    const sample = { ...catalog, components: [component("group", "General group"), bar] };
+    const top = (q: string) => find(sample, q, { kind: "component", locale: "ko", limit: 1 }).hits[0];
+    expect(top("group").id).toBe("group");
+    expect(top("group tools").role?.export).toBe("ToolbarGroup");
+    expect(top("도구를 묶음으로").role?.export).toBe("ToolbarGroup");
+    const suggested = top("please group these tools");
+    expect(suggested.id).toBe("toolbar");
+    expect(suggested.role).toBeUndefined();
+    expect(suggested.write).toContain("{ Toolbar }");
+    expect(top("group group").id).toBe("group");
+    role.en[0] = "group";
+    expect(top("group tools").role).toBeUndefined();
+    expect(top("group").id).toBe("group");
+    expect(top("group").role).toBeUndefined();
+    role.en[0] = "unique phrase";
+    expect(top("unique phrase").role?.export).toBe("ToolbarGroup");
+    bar.exports.pop();
+    expect(top("unique phrase")?.role).toBeUndefined();
+  });
+
+  it("refreshes an edited description, locale or export in the same catalog", () => {
+    const item = structuredClone(catalog.components[0]);
+    const sample = { ...catalog, components: [item] };
+    const search = (q: string) => find(sample, q, { kind: "component", limit: 1, locale: "ko" }).hits[0];
+    expect(search("도자기검사어")).toBeUndefined();
+    item.spec.ko = "도자기검사어";
+    expect(search("도자기검사어").id).toBe(item.name);
+    item.spec.ko = "";
+    expect(search("도자기검사어")).toBeUndefined();
+    item.exports[0] = "OnlyFreshSymbol";
+    expect(search("OnlyFreshSymbol").write).toContain("OnlyFreshSymbol");
+    item.exports[0] = "DifferentName";
+    expect(search("OnlyFreshSymbol")).toBeUndefined();
+    expect(() => search("constructor")).not.toThrow();
+  });
+
   it("ranks the token whose whole name the query covers above longer names", () => {
     const result = find(catalog, "primary background", { kind: "token" });
     expect(ids(result).slice(0, 2)).toEqual(["color.primary.default", "color.primary.hover"]);

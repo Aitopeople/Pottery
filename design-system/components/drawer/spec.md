@@ -2,6 +2,10 @@
 
 A panel that slides up from the bottom of the screen, for secondary tasks on mobile.
 
+## Caller decisions
+
+Choose the task, entry point and dismissal policy. Use Sheet for an anchored side panel or Dialog for a centered prompt.
+
 ## Usage
 
 - Use for secondary tasks shown from the bottom of the screen on mobile: filters, sorting, a short form.
@@ -11,6 +15,10 @@ A panel that slides up from the bottom of the screen, for secondary tasks on mob
 ## Variants
 
 None. It always slides up from the bottom; the styles assume the Base UI default `swipeDirection` of `down`.
+
+## Narrow screens
+
+Test a short landscape window and a software keyboard. Scroll from the title to the last action and back without dragging the whole surface off screen.
 
 ## States
 

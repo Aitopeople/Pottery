@@ -2,6 +2,10 @@
 
 A password input: the characters are hidden as they are typed, a button after the input shows them, a notice says when Caps Lock is on, and an optional list says which rules a new password meets.
 
+## Caller decisions
+
+Define credential purpose, autocomplete hints and validation. Never include the value in feedback or logs.
+
 ## Usage
 
 - Turning off `revealable` while a password is visible hides it immediately. Turning the option back on leaves it hidden.
@@ -17,6 +21,10 @@ A password input: the characters are hidden as they are typed, a button after th
 ## Variants
 
 - `without-reveal` — `revealable={false}`: the input alone, with no button → `WithoutReveal`
+
+## Narrow screens
+
+Keep the reveal action reachable as text grows. Test the caret and keyboard when visibility changes.
 
 ## States
 

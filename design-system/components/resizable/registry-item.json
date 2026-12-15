@@ -30,6 +30,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "ResizablePanelGroup",
+        "en": ["resize panes", "split panels", "drag divider"],
+        "ko": ["패널 크기 조절", "경계 끌기", "분할 영역 너비"],
+        "when": {"en": "Provide a divider that works by dragging or keyboard. Set pane minimums and a narrow layout.", "ko": "패널 경계를 끌거나 키보드로 옮긴다. 양쪽의 최소 폭과 좁아질 때 전환 방식을 정한다."}
+      }
+    ],
     "exports": [
       "ResizablePanelGroup",
       "ResizablePanel",

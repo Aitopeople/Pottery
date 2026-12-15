@@ -23,15 +23,16 @@ A recipe here is a composition several screens of this product share, made of co
 
 ## Rules
 
-- **E1** Prove it is missing. Search `pottery find` at least three ways, by what the part does, in English and Korean. Read the Usage section of the two closest components' specs. Try `pottery-review` R1's order first: delete, what a component already does, an existing token. Write down the searches and why each near miss does not fit.
+- **E1** For a suspected gap, reuse `pottery` P1 results. Try another term or language if the role is still unclear. Read the closest specs and try `pottery-review` R1 and composition first. Record the searches and the specific missing behavior.
 - **E2** Name the gap: a part (no component does the job), a component variant or prop (the component exists), or a token (the value does not). A variant or token gap is never filled where the component is used (`pottery` P3, P4, P7): use what exists and write what is lost, or change the design system.
 - **E3** Count before choosing: this screen, other screens in the code, and the ledger. One or two uses make a one-off. The third use, or two with a third in an approved brief, makes a recipe.
-- **E4** A new look or a new behavior belongs to the design system. What needs a token that does not exist, or a role, a keyboard model or focus handling of its own (a star rating, a board whose cards are dragged), is never a one-off or a recipe.
-- **E5** The person decides. Write the evidence, the options and your recommendation, and stop. Using what exists is always one of the options. The record stays `status: draft` until the user chooses, and with nobody there to answer the work ends at the stop.
+- **E4** A reusable visual or interaction need belongs in the design system, including a missing token, role, keyboard model or focus behavior. Apply `pottery` P13. Show the same API with different content or actions before promoting a product pattern to a shared component.
+- **E5** Record existing options, evidence and recommendation. If the user has already chosen this scope, quote that decision in extend.md and proceed within it. For an open choice keep `status: draft`, offer existing parts too and wait for the decision before committing to the extension.
 - **E6** A one-off is small and says what it is: a file next to the screen that uses it, outside `config.components.dir`, built from an existing registry component or a composition of them, using the system's tokens, taking its data as props, with a story, a name that says its job, and a line in the ledger.
 - **E7** A recipe is made of what exists: no new token and no look of its own, a story, and one line on when not to use it. The earlier one-offs for the same job are replaced by it in the same change; left in place, the recipe is only a third copy.
 - **E8** A design-system component enters as experimental, and goes no further. Meet the gates `pottery maturity` reports; never raise its maturity or record a design review (`pottery-review` R3). In a project that cannot change its design system, write a proposal for its owners, and use what exists or a one-off meanwhile.
 - **E9** An exception has a reason and an end. A Drift exception is written only when the user agreed (`pottery-review` R2), with their reason and an `until=` date. Findings in new code never go into the baseline. Report the exception count from the summary line of `pottery check`.
+- **E10** Reproduce a gap in the smallest composition, then change the data, container or consumer. Locate the owner of sizing, selection, focus and recovery. Extend that owner only for shared behavior. For a new API compile an unchanged caller, an alternate field order and an invalid case. Record dependencies, bundle change and fallback.
 
 ## Steps
 
@@ -40,7 +41,7 @@ A recipe here is a composition several screens of this product share, made of co
 3. **Name and count.** Write the kind of gap (E2), the uses you counted (E3), and whether it needs a token or a behavior the system lacks (E4). Map each value it needs with `pottery find --value`.
 4. **Who can change the system.** From `pottery info --json`: inside the design system (`config` is null), or with `system.source` set, a component can be added. With `system.package` set it cannot be added from here, and that option becomes a proposal.
 5. **Options.** Write the rungs open to this gap, each with what it costs and what happens next, per [the ladder](references/ladder.md): use what exists (always), a one-off, a recipe, a design-system component. Recommend one, with the reason.
-6. **Stop.** Show extend.md in one message and wait (E5). When the same step has other questions pending (`pottery-build` B1), ask them together.
+6. **Decision.** Reuse a settled choice. For an open decision show extend.md and wait (E5). When the same step has other questions pending (`pottery-build` B1), ask them together.
 7. **Do it.** By the choice:
    - *Use what exists*: choose the candidate that preserves the person’s action. Compare whether the choices stay visible, how many actions selection takes, and what the component supports by keyboard. Write any lost behavior or appearance in values.md.
    - *One-off*: To start a one-off from the closest component, copy it under a new name: `pottery add button --as status-button`. The copy is the product's own code: it is not in `pottery.lock`, `pottery add` never touches it, and the original stays as it is. Move both `status-button.tsx` and `status-button.stories.tsx` from `config.components.dir` into the screen's own directory. Keep their provenance comments and change the story's import of `@/components/ui/status-button` to `./status-button`. Finish the one-off per E6, run `pottery check`, and run `pottery verify` on its story.
@@ -61,7 +62,7 @@ A recipe here is a composition several screens of this product share, made of co
 
 | Look for | Fix |
 | --- | --- |
-| A new component written after one `pottery find` | Three searches and the two closest specs first (E1) |
+| A new component without evidence that composition falls short | Record the closest candidates and missing behavior (E1) |
 | A class or `style` that gives a design-system component a look its props do not have, or an installed component edited to add a variant | Revert it; use what exists and write the loss, or change the design system (E2) |
 | An arbitrary value, or a token added in the product's own CSS | The nearest token, or a token in the design system (E2, E4) |
 | A `div` or `span` with `onClick`, a hand-written `role=` or key handling in a one-off or a recipe | New behavior is the design system's: the closest component, or a proposal (E4) |
@@ -72,3 +73,4 @@ A recipe here is a composition several screens of this product share, made of co
 | A maturity above experimental, or `reviews`, in a registry-item.json you wrote | Experimental; remove the review (E8) |
 | `pottery-ignore` without a reason or without `until=`, or a `--baseline` run after new code | The user's reason and a date; fix the finding, not the baseline (E9) |
 | A decision with no line in `.pottery/extensions.md` | Add it (step 9) |
+| A new shared prop names one example’s field | Vary the data and keep business choices in the caller. Test the previous consumer before shipping (E10) |

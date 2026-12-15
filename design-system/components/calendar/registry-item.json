@@ -30,6 +30,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Calendar",
+        "en": ["inline calendar", "visible calendar", "monthly date grid"],
+        "ko": ["인라인 달력", "달력에서 날짜 선택", "월별 달력"],
+        "when": {"en": "Keep the month visible. Use DatePicker when the calendar should open from an input.", "ko": "달력을 화면에 계속 표시한다. 입력을 눌러 열어야 하면 DatePicker를 쓴다."}
+      }
+    ],
     "exports": [
       "Calendar"
     ],

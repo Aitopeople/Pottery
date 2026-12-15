@@ -2,6 +2,10 @@
 
 Explains why there is nothing to show and what to do next.
 
+## Caller decisions
+
+Distinguish first use, no matches and cleared data. Supply an appropriate next action. Use Alert for failure.
+
 ## Usage
 
 - Use where a list, table or search result has no data: a new account, a filter with no matches, a cleared inbox.
@@ -12,6 +16,10 @@ Explains why there is nothing to show and what to do next.
 ## Variants
 
 - `with-action` — adds an `icon` in a circle above the title and an `action` (usually a Button) below the description
+
+## Narrow screens
+
+Keep the explanation and next action visible as a group. Shorten decorative space first in a short panel.
 
 ## States
 

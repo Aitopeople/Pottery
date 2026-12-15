@@ -2,6 +2,10 @@
 
 A dialog that exports a list's rows to a file: which rows, which columns, and, for personal data, why and with what password. The dialog runs the flow; the product makes the file.
 
+## Caller decisions
+
+Define the export scope, permission, actual file creation and retry policy. Use a direct Button for a simple download.
+
 ## Usage
 
 - Use on a list or queue page whose rows people take elsewhere: a courier's pickup list, a spreadsheet for accounting. In Korean back offices this is often called 엑셀 다운로드; the built-in text says Export, because the product decides the format (xlsx, csv) and names it if it wants to.
@@ -17,6 +21,10 @@ A dialog that exports a list's rows to a file: which rows, which columns, and, f
 - `plain` — rows and columns only → `Open`
 - `sensitive` — with the reason and the file password → `Sensitive`
 - `custom-trigger` — `trigger` replaces the default secondary button; its own children name it, or `labels.trigger` does → `CustomTrigger`
+
+## Narrow screens
+
+Show scope and count before confirmation. On failure keep the reason and retry action reachable with enlarged text.
 
 ## States
 

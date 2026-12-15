@@ -1,11 +1,21 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as React from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Expandable, Expanded } from "./table.stories";
 
 describe("Table alignment", () => {
+  it("reserves space for a local vertical scrollbar only when height is bounded", () => {
+    const { rerender } = render(<Table />);
+    const region = screen.getByRole("table").parentElement!;
+    expect(region.style.scrollbarGutter).toBe("");
+    rerender(<Table maxHeight="12rem" stickyHeader />);
+    expect(region.style.scrollbarGutter).toBe("stable");
+    rerender(<Table maxHeight="none" />);
+    expect(region.style.scrollbarGutter).toBe("");
+  });
+
   it("aligns heads left by default and right with align, with one text-align class each", () => {
     render(
       <Table>
@@ -129,6 +139,51 @@ describe("Table keyboard", () => {
       </TableBody>
     </Table>
   );
+
+  it("shares cell measurements, rechecks late fonts and releases every subscription", async () => {
+    const groups: Set<Element>[] = [];
+    const fonts = new EventTarget();
+    const original = Object.getOwnPropertyDescriptor(document, "fonts");
+    Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
+    const remove = vi.spyOn(fonts, "removeEventListener");
+    vi.stubGlobal("ResizeObserver", class {
+      nodes = new Set<Element>();
+      constructor() { groups.push(this.nodes); }
+      observe(node: Element) { this.nodes.add(node); }
+      unobserve(node: Element) { this.nodes.delete(node); }
+      disconnect() { this.nodes.clear(); }
+    });
+    try {
+      const view = render(<Table overflowMode="truncate"><TableBody>
+        {["One", "Two", "Three"].map(text => <TableRow key={text}><TableCell>{text}</TableCell></TableRow>)}
+      </TableBody></Table>);
+      expect(groups.filter(g => g.size === 3)).toHaveLength(1);
+      const target = screen.getByText("Two");
+      Object.defineProperty(target, "scrollWidth", { configurable: true, get: () => 220 });
+      Object.defineProperty(target, "clientWidth", { configurable: true, get: () => 120 });
+      const restore = widths(220, 120);
+      try {
+        act(() => { fonts.dispatchEvent(new Event("loadingdone")); });
+        const trigger = screen.getByRole("button", { name: "Two" });
+        trigger.focus();
+        restore();
+        act(() => { fonts.dispatchEvent(new Event("loadingdone")); });
+        expect(document.activeElement).toBe(trigger);
+        await userEvent.setup().tab();
+        expect(screen.queryByRole("button")).toBeNull();
+        expect(groups.find(g => g.size === 3)).toBeDefined();
+      } finally {
+        restore();
+      }
+      view.unmount();
+      expect(groups.every(g => g.size === 0)).toBe(true);
+      expect(remove).toHaveBeenCalledWith("loadingdone", expect.any(Function));
+    } finally {
+      vi.unstubAllGlobals();
+      if (original) Object.defineProperty(document, "fonts", original);
+      else Reflect.deleteProperty(document, "fonts");
+    }
+  });
 
   it("adds no Tab stop when the table fits", async () => {
     const restore = widths(300, 300);

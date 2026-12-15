@@ -12,6 +12,14 @@
   "meta": {
     "owner": "@design-system",
     "maturity": { "base-ui": "beta" },
+    "roles": [
+      {
+        "export": "Button",
+        "en": ["trigger an action", "icon button", "destructive button"],
+        "ko": ["단일 동작", "아이콘 버튼", "위험 동작 버튼"],
+        "when": {"en": "Trigger one action. Give icon-only controls an accessible action name.", "ko": "한 번 눌러 동작을 실행한다. 아이콘만 보일 때도 동작의 이름을 제공한다."}
+      }
+    ],
     "exports": ["Button"],
     "tokens": ["component.button.gap", "color.primary.fg", "color.primary.subtle", "color.primary", "color.on-primary", "color.line.strong", "spacing.control-md", "radius.md", "component.button.radius", "component.button.padding-x-sm", "component.button.padding-x-md", "component.button.padding-x-lg", "color.danger.default", "color.danger.fg", "color.fg.default", "color.focus", "color.surface.default", "color.surface.muted", "font-weight.medium", "spacing.control-lg", "spacing.control-sm", "spacing.2xs", "spacing.xs", "text.body-md", "text.body-sm", "transition-duration.instant", "ease.out", "motion.scale-press", "color.primary.hover", "color.primary.pressed", "spacing.touch"],
     "client": true

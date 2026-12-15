@@ -2,6 +2,10 @@
 
 One conversation entry: the sender's name and time, the message bubble, and optional actions under it.
 
+## Caller decisions
+
+Define speaker, time, body and available actions. Use Bubble for text alone, MessageScroller for the feed.
+
 ## Usage
 
 - Use for each turn in a chat with an agent, inside a MessageScroller.
@@ -14,6 +18,10 @@ One conversation entry: the sender's name and time, the message bubble, and opti
 - `user` — the person's message: right-aligned, primary bubble, no avatar
 - `assistant` — the agent's message: left-aligned, a decorative Avatar from `name` (hidden from screen readers, since the name is shown), surface-muted bubble
 - `actions` — a row of controls under the bubble → `WithActions`
+
+## Narrow screens
+
+Let sender and time wrap before squeezing the message. Check attachments and actions in both writing directions.
 
 ## States
 

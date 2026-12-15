@@ -32,6 +32,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "useToast",
+        "en": ["temporary notification", "brief feedback", "success notification", "temporary confirmation", "transient feedback"],
+        "ko": ["잠깐 알림", "완료 알림", "사라지는 알림", "일시 알림", "잠시 알리기"],
+        "when": {"en": "Trigger brief feedback inside ToastProvider. Keep persistent guidance in an Alert.", "ko": "ToastProvider 안에서 짧은 결과를 전한다. 계속 읽어야 하는 안내는 Alert로 남긴다."}
+      }
+    ],
     "exports": [
       "ToastProvider",
       "useToast"

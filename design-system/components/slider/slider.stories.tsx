@@ -14,7 +14,17 @@ export default {
   args: { defaultValue: 40, min: 0, max: 100, step: 1, disabled: false, "aria-label": sample({ en: "Volume", ko: "음량" }), className: "max-w-[20rem]" },
 };
 
-export const Default = {};
+export const Default = {
+  keyboardFlow: () => {
+    const thumb = { role: "slider", name: sample({ en: "Volume", ko: "음량" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...thumb, value: "40" } },
+      { press: "ArrowRight" }, { expectFocus: { ...thumb, value: "41" } },
+      { press: "End" }, { expectFocus: { ...thumb, value: "100" } },
+      { press: "Home" }, { expectFocus: { ...thumb, value: "0" } },
+    ];
+  },
+};
 export const Disabled = { args: { disabled: true } };
 
 /** Focuses the thumb on mount, as keyboard focus would. React applies `autoFocus` only to form controls. */

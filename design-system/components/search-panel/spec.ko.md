@@ -2,6 +2,10 @@
 
 백오피스 목록 위의 검색 조건 패널. 조건마다 라벨을 왼쪽 열에, 조건을 오른쪽 칸에 두고, 그 아래에 검색과 초기화 버튼을 둔다. `SearchField`는 조건 하나다. `MultiValueInput`은 엑셀에서 붙여 넣은 주문번호처럼 여러 값을 한 번에 받고, 몇 개를 읽었는지 알려 준다.
 
+## 사용자가 정하는 내용
+
+필드와 적용한 검색 조건, 초기화 값과 조회 요청을 정한다. 일괄 식별자는 MultiValueInput, 하나씩 지울 자유 입력은 TagsInput을 쓴다.
+
 ## 사용
 
 - 여러 조건을 한꺼번에 정한 다음 검색하는 목록 위에 쓴다. 한국 판매자센터나 관리 콘솔의 기간, 주문번호 목록, 상태, 검색어 같은 조건이다. 목록은 조건이 바뀔 때마다가 아니라 검색을 누를 때 바뀐다.
@@ -16,7 +20,7 @@
 - `variant="filled"` → `Filled`. 표 위의 조건은 `color.surface.subtle` 바탕으로 묶고 바깥선과 조건 사이 선을 생략한다.
 
 - `collapsible` — 머리글의 토글(`title` 문구)로 조건을 펼치고 접는다. `defaultOpen={false}`가 아니면 처음에 펼쳐져 있다 → `Collapsible`
-- `columns-2` — `columns={2}`. `lg`부터 한 줄에 필드 두 개. `wide`인 필드는 한 줄을 다 쓴다. 짧은 조건이 많을 때 쓴다 → `TwoColumns`
+- `columns-2` — `columns={2}`. 패널의 안쪽 폭이 64rem 이상이면 한 줄에 필드 두 개. `wide`인 필드는 한 줄을 다 쓴다. 짧은 조건이 많을 때 쓴다 → `TwoColumns`
 
 ## 상태
 
@@ -32,8 +36,8 @@
 
 ## 좁은 화면
 
-- `md`보다 좁으면 필드마다 한 열이다. 라벨이 컨트롤 위에 온다. 한 필드 안의 컨트롤은 필요한 만큼 여러 줄로 넘어간다.
-- `md`보다 좁으면 검색과 초기화가 패널 너비를 나눠 쓴다. `md`부터는 조건 아래 가운데에 놓인다.
+- 패널 안쪽 폭이 48rem 미만이면 필드마다 한 열이다. 라벨이 컨트롤 위에 온다. 한 필드 안의 컨트롤은 필요한 만큼 여러 줄로 넘어간다.
+- 패널 안쪽 폭이 48rem 미만이면 검색과 초기화가 너비를 나눠 쓰고, 각 버튼을 6rem씩 둘 수 없으면 한 줄에 하나씩 쌓는다. 넓을 때는 조건 아래 가운데에 둔다.
 
 ## 접근성
 
@@ -50,10 +54,10 @@
 
 - 아래 테두리와 구분선은 기본값 outlined에만 해당한다.
 - 패널 모서리 `radius.lg`, 테두리 `color.line.default`, 배경 `color.surface.default`, 글자 `text.body-sm`.
-- `md`부터 라벨 열은 최소 7rem에 가장 긴 라벨만큼 넓고, 배경은 `color.surface.subtle`, 위아래 `spacing.sm`, 양옆 `spacing.md`다. 조건 칸도 같은 여백이다. 필드 사이는 `color.line.default` 선으로 나눈다.
-- `md`보다 좁으면 필드는 위아래 `spacing.sm`, 양옆 `spacing.md`, 라벨과 컨트롤 사이 `spacing.xs`다.
+- 패널 안쪽 폭이 48rem 이상이면 라벨 열은 7~12rem 안에서 가장 긴 라벨에 맞춘다. 긴 라벨은 줄을 바꾼다. 배경은 `color.surface.subtle`, 위아래 `spacing.sm`, 양옆 `spacing.md`다. 조건 칸도 같은 여백이다. 필드 사이는 `color.line.default` 선으로 나눈다.
+- 패널 안쪽 폭이 48rem 미만이면 필드는 위아래 `spacing.sm`, 양옆 `spacing.md`, 라벨과 컨트롤 사이 `spacing.xs`다.
 - 필드 안 컨트롤 사이는 `spacing.xs`다.
-- 검색과 초기화: 둘레 `spacing.md`, 사이 `spacing.xs`, 각각 최소 너비 6rem.
+- 검색과 초기화의 둘레는 `spacing.md`, 사이는 `spacing.xs`다. 패널 안쪽 폭이 12rem 미만이면 머리글과 필드, 동작의 좌우 여백은 `spacing.xs`다. 8.5rem 미만은 `spacing.2xs`로 줄여 날짜 전체가 보이게 한다.
 - MultiValueInput의 개수 줄은 `text.label-sm`, `color.fg.subtle`이고 입력 아래 `spacing.2xs`에 있다.
 - 접는 머리글은 위아래 `spacing.sm`, 양옆 `spacing.md`이고, 조건은 `color.line.default` 선 아래로 펼쳐진다.
 

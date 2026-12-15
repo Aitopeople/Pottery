@@ -2,6 +2,10 @@
 
 The left-hand menu of the page layout pattern.
 
+## Caller decisions
+
+Define routes, current location, permitted destinations and persistence. PageShell can move navigation into a Sheet.
+
 ## Usage
 
 - Use for the product's main navigation between top-level pages, grouped by area.
@@ -12,6 +16,10 @@ The left-hand menu of the page layout pattern.
 ## Variants
 
 None. Compose SidebarHeader, SidebarContent with SidebarGroup and SidebarItem, and SidebarFooter.
+
+## Narrow screens
+
+Check the last destination in a short viewport. On widening, keep one reachable copy and restore the correct current location.
 
 ## States
 

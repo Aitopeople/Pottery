@@ -2,6 +2,10 @@
 
 Gives a list row a consistent structure: media, title and description, actions.
 
+## Caller decisions
+
+Choose the leading content, primary label, supporting detail and action. Use Table for aligned attributes across multiple records.
+
 ## Usage
 
 - Use for rows in a short list of people, files or integrations, each with a title, an optional description and an action or two.
@@ -14,6 +18,10 @@ Gives a list row a consistent structure: media, title and description, actions.
 - `plain` → `Plain`. Start here for repeated rows. Use `spacing.sm` above and below.
 - `muted` → `Muted`. Distinguish one row with `color.surface.subtle`. Give selection a separate cue.
 - `outlined` → `Outlined`. Enclose an independent row. This remains the default for existing screens.
+
+## Narrow screens
+
+Keep the identifying label readable when trailing actions wrap. Avoid nesting an action in a whole-row link.
 
 ## States
 

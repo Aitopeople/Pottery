@@ -49,6 +49,13 @@ export function formatBuild(plan: BuildPlan): string {
   const m = t().build;
   const lines: string[] = [];
   const { recommendation: first } = plan;
+  if (plan.components?.length) {
+    lines.push(m.components);
+    for (const component of plan.components) {
+      lines.push(`  ${component.name}  ${component.description ?? ""}`.trimEnd(), `    ${component.inspect}`);
+    }
+    lines.push("");
+  }
   let why = "";
   if (plan.fallback === "no-templates") why = `  (${m.noTemplates})`;
   else if (plan.fallback === "low-score") {

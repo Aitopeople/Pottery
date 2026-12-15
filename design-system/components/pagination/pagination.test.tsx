@@ -73,3 +73,20 @@ describe("Pagination keyboard", () => {
     expect(document.activeElement).toBe(previous); // still in the tab order while disabled
   });
 });
+
+it("holds focus and blocks repeat requests until a page arrives", async () => {
+  const onPageChange = vi.fn();
+  const user = userEvent.setup();
+  const props = { pageCount: 12, onPageChange, visiblePages: 0 };
+  const { rerender } = render(<Pagination {...props} page={3} />);
+  const next = screen.getByRole("button", { name: "Next page" });
+  expect(screen.getAllByRole("button")).toHaveLength(2);
+  await user.click(next);
+  rerender(<Pagination {...props} page={3} pending />);
+  expect(document.activeElement).toBe(next);
+  await user.keyboard("{Enter}");
+  expect(onPageChange).toHaveBeenCalledTimes(1);
+  rerender(<Pagination {...props} page={4} />);
+  expect(document.activeElement).toBe(next);
+  expect(screen.getByText("4 / 12").getAttribute("aria-live")).toBe("polite");
+});

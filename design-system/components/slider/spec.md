@@ -2,6 +2,10 @@
 
 Picks a value in a range by dragging a thumb along a track.
 
+## Caller decisions
+
+Set bounds, step, unit and the accessible value. Use NumberField when precise entry matters.
+
 ## Usage
 
 - Use when an approximate range matters more than an exact value, such as a discount rate or volume. If an exact value is needed, pair it with a Number Field.
@@ -13,6 +17,10 @@ Picks a value in a range by dragging a thumb along a track.
 
 None. The slider is horizontal and fills its container's width; constrain it with `className` (for example `max-w-…`).
 - `range` — two values, two thumbs; the fill runs between them → `Range`
+
+## Narrow screens
+
+Preserve room for both extremes and thumb targets. Confirm that scrolling beside the track still works and keys can reach both ends.
 
 ## States
 

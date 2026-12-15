@@ -23,6 +23,7 @@ export const Default = {
 };
 
 export const Open = {
+  tags: ["narrow", "short", "reflow"],
   render: () => (
     <ContextMenu defaultOpen>
       <ContextMenuTrigger className="flex h-[8rem] w-full max-w-[18rem] items-center justify-center rounded-lg border border-dashed border-line-strong text-body-sm text-fg-subtle">

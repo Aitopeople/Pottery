@@ -28,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Drawer",
+        "en": ["bottom sheet", "bottom panel", "mobile drawer"],
+        "ko": ["하단 패널", "아래에서 열기", "모바일 보조 패널"],
+        "when": {"en": "Open a supporting task from the bottom on a small screen. Use Sheet for a side panel.", "ko": "작은 화면의 아래에서 보조 작업을 연다. 옆으로 열면 Sheet를 쓴다."}
+      }
+    ],
     "exports": [
       "Drawer",
       "DrawerTrigger",

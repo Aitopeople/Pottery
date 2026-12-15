@@ -28,6 +28,7 @@ The voice belongs to the design system. `pottery info --json` gives it under `co
 - **C11** English uses sentence case. Leave room for text to grow: a translation of a short Korean label can be two and a half times longer (`pottery verify` shows it under `lang:pseudo`). Let `keep-all` break Korean lines; never put a `<br>` in copy.
 - **C12** A masked value shows that something is hidden and how much of it, not a blank: 010-****-5678, k***@example.com, the label still there. The control that reveals it says what it does (번호 보기, Show number), and a refused reveal says why and who can allow it.
 - **C13** Exporting personal data asks for a reason and, when the file is protected, a password, in words that say what each is for: the reason is kept as a record (다운로드 사유는 기록으로 남아요), and the password opens the file, so it is passed on another way than the file. The button names the result with its count (1,284건 내보내기, Export 1,284 rows); a password rule is said before it is broken, not only in the error.
+- **C14** Check actual adjacent labels in both languages. Mix one long value, one missing value and a negative or zero. After truncation or localization, confirm that the visible action and accessible name still identify the right item and that its sign and unit are recoverable. Keep private data out of the name.
 
 ## Before you finish
 
@@ -44,3 +45,4 @@ The voice belongs to the design system. `pottery info --json` gives it under `co
 | Title Case In English, or a `<br>` inside a string | Sentence case; let the line break (C11) |
 | A hidden value shown as an empty cell or "Hidden" only; a reveal button reading 확인 or Click | The masked form, and a button that says what it shows (C12) |
 | An export reason or password field with no word on why it is asked; an export button without the count | What it is for, and the count on the button (C13) |
+| Repeated “View” actions with no item context | Keep the visible verb in each accessible name, add safe context and verify the target after sorting (C14) |

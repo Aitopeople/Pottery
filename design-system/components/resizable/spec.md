@@ -2,6 +2,10 @@
 
 A group of panels that people resize by dragging the boundary between them, or with the keyboard.
 
+## Caller decisions
+
+Choose panel order, sensible bounds and whether to persist sizes. Use Grid for fixed proportions.
+
 ## Usage
 
 - Use for two (or more) regions whose ratio the user wants to set, such as list and detail, or editor and preview.
@@ -13,6 +17,10 @@ A group of panels that people resize by dragging the boundary between them, or w
 
 - `horizontal` — panels side by side; the handle is a vertical line → `Default`
 - `vertical` — `orientation="vertical"`: panels stacked; the handle is a horizontal line → `Vertical`
+
+## Narrow screens
+
+When minimum sizes no longer fit, switch orientation or expose one panel at a time. Keep a keyboard route to every panel.
 
 ## States
 

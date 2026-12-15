@@ -30,6 +30,14 @@
     "maturity": {
       "base-ui": "experimental"
     },
+    "roles": [
+      {
+        "export": "ErrorSummary",
+        "en": ["form errors", "validation summary", "invalid fields", "error navigation"],
+        "ko": ["입력 오류 모음", "폼 오류", "유효성 검사 요약", "입력 실패 요약", "오류 탐색"],
+        "when": {"en": "Link to affected controls. Use Field for the individual error at the input.", "ko": "오류가 난 조작으로 연결한다. 개별 입력 오류는 Field를 쓴다."}
+      }
+    ],
     "exports": [
       "ErrorSummary"
     ],

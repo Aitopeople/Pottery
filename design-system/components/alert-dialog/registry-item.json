@@ -28,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "AlertDialog",
+        "en": ["destructive confirmation", "confirm deletion", "irreversible action", "confirm removal"],
+        "ko": ["삭제 확인", "되돌릴 수 없는 작업 확인", "지우기 확인", "위험 작업 확인"],
+        "when": {"en": "Describe the consequence and a safe way back before committing.", "ko": "반영하기 전에 결과와 안전하게 돌아갈 방법을 알려 준다."}
+      }
+    ],
     "exports": [
       "AlertDialog",
       "AlertDialogTrigger",

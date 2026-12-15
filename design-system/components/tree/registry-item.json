@@ -27,6 +27,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Tree",
+        "en": ["hierarchical list", "navigate branches", "nested tree"],
+        "ko": ["계층 목록", "트리 탐색", "중첩 가지 펼치기"],
+        "when": {"en": "Expand branches and navigate a hierarchy with arrow keys. Use Accordion for independent sections.", "ko": "가지별로 펼치고 방향키로 탐색한다. 독립된 제목만 접으려면 Accordion을 쓴다."}
+      }
+    ],
     "exports": [
       "Tree"
     ],

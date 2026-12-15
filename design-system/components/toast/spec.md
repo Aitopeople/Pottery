@@ -2,6 +2,10 @@
 
 A notification that briefly reports the result of an action, then disappears.
 
+## Caller decisions
+
+Choose a short event, urgency and optional recovery. Keep a persistent Alert for information that must be acted on.
+
 ## Usage
 
 - Place one ToastProvider at the top of the app, then call `useToast().add({ title, description })` after an action.
@@ -11,6 +15,10 @@ A notification that briefly reports the result of an action, then disappears.
 ## Variants
 
 None. Every toast uses the inverted surface. A `type` passed to `add()` shows up as `data-type` but has no style of its own.
+
+## Narrow screens
+
+Check stacked messages, safe-area space and access to close. A toast must not obscure the focused control or the only recovery action.
 
 ## States
 

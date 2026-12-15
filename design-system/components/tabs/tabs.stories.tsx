@@ -4,6 +4,7 @@ import { sample } from "@/lib/sample";
 export default { title: "Navigation/Tabs", component: Tabs };
 
 export const Default = {
+  tags: ["narrow"],
   keyboardFlow: () => [
     { press: "Tab" },
     { expectFocus: { role: "tab", name: sample({ en: "Profile", ko: "프로필" }), selected: true } },

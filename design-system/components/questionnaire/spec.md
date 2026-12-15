@@ -2,6 +2,10 @@
 
 A question the agent asks back, with a few options and an optional free-text answer.
 
+## Caller decisions
+
+Choose the question, permitted answers and free-text policy. Use RadioGroup for an ordinary single-choice form field.
+
 ## Usage
 
 - Use when the agent needs a decision from the user before continuing. Offer 2–4 options, each a short action ("Reassign to another center").
@@ -14,6 +18,10 @@ A question the agent asks back, with a few options and an optional free-text ans
 
 - `allow-other` — the default: a `Write your own answer` field and a `Send` button under the options → `Default`
 - `options-only` — `allowOther={false}`: options only
+
+## Narrow screens
+
+Stack long answers, keep the selected one identifiable and ensure the keyboard leaves a route to submit or change the answer.
 
 ## States
 

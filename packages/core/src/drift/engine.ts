@@ -17,6 +17,7 @@ import { immersiveScope, loadImmersiveIndex, MOTION_CONFIG, type ImmersiveIndex 
 import { loadDriftRules, type DriftRules } from "./rules.js";
 import { parseSpecRules, type SpecRules } from "./suggest.js";
 import { buildThemeIndex, type ThemeIndex } from "./theme.js";
+import { classSources, type ClassInputs } from "./class-source.js";
 import { checkTsx } from "./tsx.js";
 import type { CheckReport, FileReport, Finding, ReviewCandidate } from "./types.js";
 import { loadUsageIndex, type UsageIndex } from "./usage.js";
@@ -141,6 +142,7 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
 
 /** One file's analysis before exceptions, installed-file filtering and the baseline are applied. */
 interface FileAnalysis {
+  classInputs?: ClassInputs;
   kind: "css" | "tsx";
   findings: Finding[];
   review: ReviewCandidate[];
@@ -176,7 +178,10 @@ export class CheckSession {
   analysis(abs: string, vars: string, compute: () => FileAnalysis | undefined): FileAnalysis | undefined {
     const stamp = fileStamp(abs);
     const hit = this.results.get(abs);
-    if (hit && hit.stamp === stamp && hit.env === this.envVersion && hit.vars === vars) return hit.analysis;
+    if (hit && hit.stamp === stamp && hit.env === this.envVersion && hit.vars === vars) {
+      const refs = hit.analysis?.classInputs;
+      if (!refs || [...refs].every(([file, before]) => fileStamp(file) === before)) return hit.analysis;
+    }
     const analysis = compute();
     this.results.set(abs, { stamp, env: this.envVersion, vars, analysis });
     return analysis;
@@ -235,7 +240,9 @@ function analyze(code: string, ctx: CheckContext): FileAnalysis | undefined {
 export function runCheckWith(env: CheckEnvironment, only?: string[], session?: CheckSession): CheckReport {
   const { config, theme, rules, spec, usage, copy, immersive } = env;
   const root = config.root;
-  const files = only ?? findFiles(root, config.drift.include, config.drift.exclude);
+  const scope = () => findFiles(root, config.drift.include, config.drift.exclude);
+  const files = only ?? scope();
+  const readClasses = classSources(root, only ? scope : () => files);
   const lock = readLock(root);
   const installed = installedFiles(lock);
   const copies = projectCopies(config, installed, session);
@@ -265,7 +272,12 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     const inSystem = installed.has(file) || (file.startsWith(`${config.components.dir}/`) && !copies.files.has(file));
     const appScreen = config.drift.appPaths.length > 0 && matchesAny(file, config.drift.appPaths);
     const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen };
-    const compute = () => analyze(readFileSync(abs, "utf8"), ctx);
+    const compute = () => {
+      const inputs: ClassInputs = new Map();
+      const out = analyze(readFileSync(abs, "utf8"), { ...ctx, readClass: readClasses(file, inputs) });
+      if (out && inputs.size) out.classInputs = inputs;
+      return out;
+    };
     const cached = session ? session.analysis(abs, varsKey, compute) : compute();
     const report: FileReport = { file, findings: [], review: [], components: [], tokens: [] };
     if (cached) {

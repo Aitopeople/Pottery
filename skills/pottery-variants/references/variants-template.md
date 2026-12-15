@@ -13,7 +13,7 @@ Brief: `.pottery/work/<task>/brief.md` (if there is one)
 
 ## Held the same
 
-- The brief, `src/variants/<task>/fixtures.ts`, the frame (<PageShell, or the template's name>), the copy, the tokens.
+- The brief, `src/variants/<task>/fixtures.ts`, the existing frame (if any), the copy, the tokens.
 - <Another axis that could have changed and did not, and why it was held>
 
 ## The variants

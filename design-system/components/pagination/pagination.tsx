@@ -7,6 +7,10 @@ const defaultLabels = { navigation: "Pagination", previous: "Previous", next: "N
 export interface PaginationProps {
   page: number;
   pageCount: number;
+  /** Hold keyboard focus and block duplicate requests until the current page arrives. */
+  pending?: boolean;
+  /** Maximum number of page buttons. Zero keeps just the summary and adjacent controls. */
+  visiblePages?: number;
   onPageChange: (page: number) => void;
   /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
   labels?: Partial<typeof defaultLabels>;
@@ -25,20 +29,22 @@ function windowOf(page: number, pageCount: number, size = 5): number[] {
  * Narrow containers drop the page numbers and keep Previous · 3 / 12 · Next; the numbers return from `sm` up.
  * Previous and Next stay focusable when disabled, so pressing Next onto the last page keeps focus on it.
  */
-export function Pagination({ page, pageCount, onPageChange, labels, className }: PaginationProps) {
+export function Pagination({ page, pageCount, onPageChange, pending = false, visiblePages = 5, labels, className }: PaginationProps) {
   const l = { ...defaultLabels, ...labels };
   return (
     <div data-slot="pagination" className={cn("cn-container", className)}>
-      <nav aria-label={l.navigation} className="cn-root">
-        <Button variant="ghost" size="sm" disabled={page <= 1} focusableWhenDisabled onClick={() => onPageChange(page - 1)} aria-label={l.previousPage}>
+      <nav aria-busy={pending || undefined} aria-label={l.navigation} className="cn-root">
+        <Button variant="ghost" size="sm" disabled={pending || page <= 1} focusableWhenDisabled onClick={() => onPageChange(page - 1)} aria-label={l.previousPage}>
           {l.previous}
         </Button>
         <span className="cn-pages">
-          {windowOf(page, pageCount).map((p) => (
+          {windowOf(page, pageCount, Math.max(0, Math.floor(visiblePages))).map((p) => (
             <Button
               key={p}
               variant="ghost"
               size="sm"
+              disabled={pending}
+              focusableWhenDisabled
               aria-current={p === page ? "page" : undefined}
               className="cn-page"
               onClick={() => onPageChange(p)}
@@ -47,10 +53,10 @@ export function Pagination({ page, pageCount, onPageChange, labels, className }:
             </Button>
           ))}
         </span>
-        <span className="cn-summary">
+        <span className="cn-summary" aria-live="polite" aria-atomic="true">
           {page} / {pageCount}
         </span>
-        <Button variant="ghost" size="sm" disabled={page >= pageCount} focusableWhenDisabled onClick={() => onPageChange(page + 1)} aria-label={l.nextPage}>
+        <Button variant="ghost" size="sm" disabled={pending || page >= pageCount} focusableWhenDisabled onClick={() => onPageChange(page + 1)} aria-label={l.nextPage}>
           {l.next}
         </Button>
       </nav>

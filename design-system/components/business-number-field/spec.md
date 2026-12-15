@@ -4,6 +4,10 @@ A Korean business registration number (사업자등록번호): ten digits shown 
 
 **Korea only.** The format and the check digit are the National Tax Service's. Don't use it for another country's tax or company number (a VAT number, an EIN, a company registration number); write a field for that number instead. On a form that serves several countries, show it only when the business is in Korea.
 
+## Caller decisions
+
+Choose when the identifier is required and how to validate the business. Use Input for other identifier formats.
+
 ## Usage
 
 - Replacing or clearing the number from the form discards the previous status and ignores any pending response for that number.
@@ -19,6 +23,10 @@ A Korean business registration number (사업자등록번호): ten digits shown 
 
 - `with-verify` — `onVerify` given: a Check status button beside the box, usable once the number passes the check digit → `WithVerify`
 - `invalid` — `invalid` and `error` from the form → `Invalid`
+
+## Narrow screens
+
+Keep leading zeros, grouping and the entire error visible after pasting. Check the caret at both ends.
 
 ## States
 

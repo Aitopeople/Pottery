@@ -27,8 +27,8 @@
 
 Pottery keeps a design system, the UI built from it and the checks between them in one workflow:
 
-- **A design system to start from** includes tokens, 100 components on Base UI and 17 page templates, copied into your project as source you own. Use it as it is or make it your own.
-- **A CLI** that installs components and templates, picks the template for a page, looks up the right component or token, and checks both the code (Drift) and the rendered screens (`verify`).
+- **A design system to start from** includes tokens, 101 components on Base UI and 17 page templates, copied into your project as source you own. Use it as it is or make it your own.
+- **A CLI** that finds components by role, installs components and optional templates, looks up tokens, and checks both the code (Drift) and the rendered screens (`verify`).
 - **A local dashboard** to edit tokens with a live preview, edit props on a page, and see where the code drifts from the system.
 - **Agent skills** that make a coding agent work the same way: look things up before writing them, use tokens, check its own screens.
 
@@ -101,16 +101,20 @@ pnpm 12 installs a version only once it has been public for a day. On the day of
 
 ## What you can do
 
-### Start a page from a template
+### Start from the component role
 
-Describe the page and Pottery names the template to start from:
+Run `pnpm pottery find --kind component "data table"`, then `pnpm pottery info data-table --json --brief --spec` for capabilities and caller decisions. The product chooses the fields, order and disclosure content.
+
+### Optional page examples
+
+For an existing template or a requested example, try the following commands.
 
 ```bash
 pnpm pottery build "return requests with status tabs and bulk approve"
 pnpm pottery add queue-page
 ```
 
-`build` works offline and without a model. It gives the best fit, two alternatives, what in each does not fit the idea, the context to fill in from your brief, and the components the pick lacks; when no template fits, it says to start from `PageShell` alone. `add` installs the template into `src/pages` with its parts, a story per state and one `content.ts`, the only file that knows the example's domain, so adapting the page means rewriting that file. Agents read `build --json`.
+`build` works offline and without a model. It suggests components and optional page examples with fit, limitations and context. `add` installs a template, parts, stories and sample content under `src/pages`. Connect product data, actions and permissions before shipping. Agents can read `build --json`.
 
 | Template | The question it answers |
 | --- | --- |
@@ -166,13 +170,21 @@ pnpm exec playwright install chromium
 pnpm pottery verify --changed
 ```
 
-`verify` renders stories and pages in Chromium at the widths, colour schemes, contrast and text sizes in the design system's `devices.ts`, in Korean, pseudo-translated (English padded to the length a translation may reach) and with reduced motion. It reports axe violations (contrast included), runtime errors, sideways overflow and text cut off in its box, with a screenshot of each run in `.pottery/cache/verify`. `--changed` takes the stories and pages next to what you changed.
+`verify` renders stories and pages in Chromium at the widths, colour schemes, contrast and text sizes in the design system's `devices.ts`, in Korean, pseudo-translated (English padded to the length a translation may reach) and with reduced motion. It reports axe violations (contrast included), runtime errors, sideways overflow and text cut off in its box, with a screenshot of each run in `.pottery/cache/verify`. `--changed` includes neighbouring stories, transitive consumers of local imports and re-exports, and possible callers with unresolved dynamic imports. A global stylesheet, preview setup, lockfile or project configuration change can select every story. Inspect `coverage.review` for uncertain dependencies. Name affected screens directly when an alias, external package or runtime data is outside this graph.
 
-Add `tags: ["reflow"]` to a story that shows where content might stop fitting, such as an open calendar or an attachment with a long filename. `verify` checks that story once more with Korean text at 200% on a 360px touch screen. Other stories keep their usual checks.
+Use `pnpm pottery verify --changed --stress` when editing a shared layout or checking a new screen without tags. For every selected target this expands the compact density and the Korean touch layouts with doubled text at 360px, 320×640 and 360×280. With `--set full`, the last two also run in installed Firefox and WebKit. Keyboard flows, slow data and immersive scenarios keep their own tags. Review `coverage` and `notChecked` before counting a pass. The next run replaces this local cache, so copy any evidence you need to keep.
+
+`coverage` in the JSON report separates available, selected and untested targets. Each condition records eligible and executed counts, missing browsers and missing tags. A run with no matches, including an empty tag selection, exits with a setup error. Check warnings and `notChecked` before reporting coverage. A disclosure warning needs proof that keyboard and touch can open the entire original value.
+
+Add `tags: ["reflow"]` to a story that shows where content might stop fitting, such as an open calendar or an attachment with a long filename. `verify` checks that story once more with Korean text at 200% on a 360px touch screen. Tag high-risk stories `narrow` for 320×640 and `short` for 360×280 under the same touch, Korean and 200% conditions. The full set repeats both in installed Firefox and WebKit. For a `fill` step with a shared group and field name, specify the field's `role` alongside `label` and `value`.
 
 Use `density-aware` to render with the project's compact tokens. Use `data-loading` for a story that makes real fetch or XHR requests. Each such request starts 800 ms later in that run. A simulated save with only a Promise does not exercise the network.
 
 Add a `keyboardFlow` to exercise the story without a pointer. Combine `press` and `expectFocus` steps, optionally waiting for an element with `waitFor`. See the [dialog](design-system/components/dialog/dialog.stories.tsx) and [tabs](design-system/components/tabs/tabs.stories.tsx) stories. The full set repeats keyboard flows in installed Firefox and WebKit. Check the report's `notChecked` field for missing coverage.
+
+To check the result at the focused control, add `expanded`, `checked` (including `"mixed"`) or `value` to `expectFocus`. See `MaxHeight` in [ScrollArea](design-system/components/scroll-area/scroll-area.stories.tsx). Tab into the viewport, press End and assert `scrollEdge: "bottom"`. Check `"top"` after Home. The assertion observes native scrolling without moving focus or the viewport. Use synthetic data in flows.
+
+If a Firefox tab crashes during an accessibility check, record both the Playwright and browser versions. This repository uses Playwright 1.66.0. Run `pnpm exec playwright install chromium firefox webkit` after updating to install the matching browsers.
 
 Stories tagged `immersive` (effects and scroll scenes) also run without a GPU, with the CPU slowed 4× and with reduced motion set by `<html data-motion="reduce">`. Verify reads the effects runtime and reports shaders that do not compile, budgets (contexts, passes, pixels, cost), a tier slower than declared, canvases that keep drawing under reduced motion, off screen or paused, a lost context that does not show the poster or come back, a blank effect, text over it below WCAG contrast, and requests to other origins. Each such story gets a filmstrip, stills over time and scroll in four conditions, in `.pottery/verify/<story>/filmstrip.png` with `filmstrip.json`.
 
@@ -187,6 +199,8 @@ export const RowActions = {
 };
 ```
 
+When a narrow layout folds a target, use `{ click: { role: "button", name: "Sort", reveal: { role: "button", name: "Show all columns" } } }`. The flow opens the named disclosure only if the target is hidden. The target itself must always be reached.
+
 Steps are `click`, `fill` (`label`, `value`), `select` (`label`, `option`), `press` (a key), `waitFor` and `scroll`: `{ scroll: { to: "bottom" } }` goes to `"top"`, `"bottom"`, `{ y }`, `{ progress }` (0–1 of the scroll range) or `{ role, name }`; `by: "wheel"` or `"keyboard"` scrolls with real input and reports a page that does not move, and `within: { role, name }` scrolls an element instead of the page.
 
 ### Edit in the dashboard
@@ -197,7 +211,9 @@ The [surface guide](design-system/SURFACES.md) explains when to use space, fills
 
 On small screens, expand the current sort or change a role on a member card. See the `Tasks` story in `list-page` for a team task list. In existing projects, run `pnpm exec pottery add list-page --dry-run` to check local edits and shared files. Theme v1 and installation defaults are unchanged.
 
-In the 0.6.9 candidate, use the [component editor](docs/dashboard.md) to try styles and states, locate project imports and trace token definitions. See the [foundations](design-system/FOUNDATIONS.md) for surface, type and interaction guidance.
+`pnpm pottery find --kind component "align card footers" --json` returns the `CardGroup` import and its selection guidance in `role.when`. Whole phrases can identify a specific export. Check the specs when only part of a longer request matches.
+
+In the 0.7.1 candidate, use `pnpm pottery info data-table --json --brief --spec` for the component role and caller decisions. Templates are optional. To inspect changes, use the [component editor](docs/dashboard.md) to try styles and states, locate project imports and trace token definitions. See the [foundations](design-system/FOUNDATIONS.md) for surface, type and interaction guidance.
 
 New templates use `width="md"` and `width="lg"` on `PageShell`. Existing widths and defaults still work. If you customized PageShell, preview `pnpm exec pottery add page-shell --dry-run` and merge both widths before updating templates.
 
@@ -207,11 +223,15 @@ New templates use `width="md"` and `width="lg"` on `PageShell`. Existing widths 
 
 Upgrading the packages leaves previously copied components in place. Run `pnpm pottery add card item` to refresh them. When the installer keeps an edited implementation, it also keeps that component's stories and lock entry. Compare local edits with the original in `.pottery/base` and merge the changes you need before using new variants.
 
+Check `items[].hold` in `pnpm exec pottery add list-page queue-page --dry-run --json`. When the same implementation changed locally and upstream, the installer holds the page, its base and other pages connected by changed parts. Include any missing owners of a changed part in the same command. Save local edits as a separate patch, restore only the conflicting file from its verified original, apply the upgrade and merge the patch back. Typecheck and exercise both pages. A blanket `--overwrite` can discard other edits.
+
 In **Components → Button → Primary → Props**, change a value and reset just that field. Fixed comparisons link to an editable story when available. Props edits stay in the preview.
 
 Use **Pick element** to edit JSX in a page. To adjust the gap between a Stat's label and value across the project, use **Components → Stat → Tokens**. Check the related files before applying. For a single layout, first look for a prop such as `gap` on that element.
 
 With `system.package`, the first theme edit creates `pottery/theme.json` and `pottery/theme.css` and imports the stylesheet in your global CSS. Commit all three files. Run `pnpm pottery tokens build` after editing the JSON manually or upgrading the package. With `system.source`, Apply edits the linked design system directly.
+
+If saving or undoing a theme, Props or Drift edit fails, the dashboard rolls back its own changes and preserves any intervening edits. Review files named in the error. If another dashboard changed the same project's history, stop the older server and reopen the project.
 
 Open **Components → Data Table → AllSelected → Tokens**. Change the cell padding and compare the preview with the original. Table shares this cell style. Shared tokens affect every use in the theme. Files change only when you apply the edits.
 
@@ -236,7 +256,7 @@ The table lists the skills in this repository. `pottery init` installs the skill
 | `pottery-review` | procedure | Drift, the floor, a copy pass, then the rendered screens; fixes the cheapest way first and reports Fixed, Blocking, Recommended and Not verified |
 | `pottery-flow` | procedure | Guides open design decisions, multi-step work, shared changes and consequential actions through independent review. Resumes from `.pottery/work/<task>/` |
 
-Knowledge skills load when the agent's task matches them; procedure skills are steps you or an agent call. `pottery skills update` updates them and leaves files you edited alone. For another agent, `pottery skills add --dir <its skills folder>` or `npx skills add Aitopeople/Pottery`.
+Knowledge skills load when the agent's task matches them; procedure skills are steps you or an agent call. Check for missing or edited files with `pottery skills list --json`. Inspect `pottery skills update --dry-run --json` for files to install, skip or remove. Run `pottery skills update` to update all registered folders together. The CLI preserves local edits. If a file changes during installation, it stops and tries to undo only its own writes. For another agent, `pottery skills add --dir <its skills folder>` or `npx skills add Aitopeople/Pottery`.
 
 For approved text or layout changes on one screen, check that screen in the affected languages and at narrow width. For a new page, resolve missing business rules before editing. Build, states and review can share results when the inputs, targets and conditions still match.
 
@@ -291,7 +311,7 @@ The dashboard and CLI speak English and Korean: the dashboard follows the browse
 | `packages/core` | Token generator, Drift engine, template recommendation, registry build and install. Every entry point calls it, so they give the same verdict |
 | `packages/cli` | The `pottery` command |
 | `packages/dashboard` | The local dashboard and `pottery verify`'s renderer |
-| `design-system` | The default design system with token sources, 100 components (Base UI), 17 page templates, Drift rules and device matrix |
+| `design-system` | The default design system with token sources, 101 components (Base UI), 17 page templates, Drift rules and device matrix |
 | `skills` | The agent skills the CLI ships, with Korean copies, and `evals` for measuring them |
 | `examples/order-table` | An order operations table in Vite + React + Tailwind v4, the first validation case |
 

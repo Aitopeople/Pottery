@@ -2,6 +2,10 @@
 
 Sets the maximum width and horizontal padding of page content, centred in the page.
 
+## Caller decisions
+
+Set a readable width and outer gutters. Use PageShell when the page also needs navigation or a main landmark.
+
 ## Usage
 
 - Wrap each page's content in one Container so every page shares the same width and edges.
@@ -14,6 +18,10 @@ Sets the maximum width and horizontal padding of page content, centred in the pa
 - `2xl` — the default, for page content (`container.2xl`, 1376px) → `Page`
 - `md` — forms, detail views and prose (`container.md`, 768px) → `Form`
 - `lg` · `xl` · `none` — `container.lg` (1024px), `container.xl` (1280px), or no maximum → `Sizes`
+
+## Narrow screens
+
+Use one owner for horizontal padding. Match the first text edge of neighboring sections and avoid adding gutters twice.
 
 ## States
 

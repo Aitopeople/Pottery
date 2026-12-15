@@ -25,6 +25,7 @@ Design-system components already move the way their spec's Motion section descri
 - **M8** Never wait for an animation with a timer. React to Base UI's open state or to `transitionend` and `animationend`.
 - **M9** An animation that runs two seconds or longer, or loops, is rare, and the person can pause or skip it; a loading indicator that stops when loading ends is the exception. Interface motion stays within `duration-slow`.
 - **M10** Compare hover with press under reduced motion. When scale stops, keep a visible cue such as a fill or inset ring. Check selected, busy and disabled controls separately. In forced colors, check the system outline without relying on shadows.
+- **M11** Interrupt a real transition with Escape, an opposite action or a second drag. Test normal and reduced motion. Expect one committed result per completed intent, no stale overlay and usable focus. For a move, only the active item may travel. Cancel must keep order. Check the final state even if no transition event fires.
 
 ## Check it
 
@@ -44,3 +45,4 @@ Watch it at 10% speed (DevTools, Animations panel) from start to end: no jump, n
 | An `animate-` class or transition on something used on every keystroke or row | Delete it (M1) |
 | A looping animation, or one of 2s or more, with no pause or skip | Add the control, or shorten it (M9) |
 | The new motion not watched slowed down, or no `motion:reduce` screenshot looked at | Do both (Check it) |
+| Final screenshot looks right after two actions | Check the moving layer during input, then count commits and visible overlays after interruption (M11) |

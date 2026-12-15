@@ -2,6 +2,10 @@
 
 Slides of equal weight that people browse horizontally, one at a time.
 
+## Caller decisions
+
+Choose slides, order, labels and navigation. Prefer a visible list for information people compare at once.
+
 ## Usage
 
 - Use only for browsing content of equal weight, such as notices or product images.
@@ -12,6 +16,10 @@ Slides of equal weight that people browse horizontally, one at a time.
 ## Variants
 
 - `loop` — `loop` on Carousel; the controls wrap from the last slide to the first, so neither is ever disabled
+
+## Narrow screens
+
+Keep navigation within reach without requiring a swipe. Vertical page scrolling must still start on a slide.
 
 ## States
 

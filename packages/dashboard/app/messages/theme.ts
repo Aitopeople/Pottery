@@ -116,6 +116,7 @@ export const en = {
   darkOf: (label: string) => `${label} dark`,
   usedBy: (list: string) => `Used by: ${list}`,
   applied: (files: string) => `Applied to ${files}`,
+  undoOne: "Undo",
   removed: "Removed",
   contrastFailures: (n: number, list: string, more: boolean) =>
     `${n} contrast ${n === 1 ? "failure" : "failures"}: ${list}${more ? " and more" : ""}`,
@@ -240,6 +241,7 @@ export const ko: typeof en = {
   darkOf: (label) => `${label} 다크`,
   usedBy: (list) => `사용: ${list}`,
   applied: (files) => `적용 완료 · ${files}`,
+  undoOne: "되돌리기",
   removed: "삭제",
   contrastFailures: (n, list, more) => `대비 기준 미달 ${n}건: ${list}${more ? " 외" : ""}`,
   toggleChanges: (n, open) => `변경 ${n}개 ${open ? "접기" : "보기"}`,

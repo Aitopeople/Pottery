@@ -2,6 +2,10 @@
 
 A month grid for picking a single date or a range, built on react-day-picker.
 
+## Caller decisions
+
+Choose allowed dates, selection mode and locale. Use DatePicker for a date input with a popup.
+
 ## Usage
 
 - Use when dates are laid out on the page: a booking screen, a shipping schedule, a range filter that stays open.
@@ -13,6 +17,10 @@ A month grid for picking a single date or a range, built on react-day-picker.
 
 - `single` — `mode="single"`, one date → `Default`
 - `range` — `mode="range"`; the ends use `color.primary.default`, the days between `color.primary.subtle` → `Range`
+
+## Narrow screens
+
+Check the longest month name, seven aligned day columns and focus when changing months at the edge.
 
 ## States
 

@@ -36,4 +36,6 @@ Preserve photos and logos. Gallery images and local effect posters accept an opt
 
 ## Review
 
+Compare a pair of cards with unequal titles and a table before and after paging. Keep the content, available width, direction and density constant between modes. A change to an outline, scrollbar or focus ring should leave the comparison lines and column boundaries in place. Check the selected state, drag insertion line and both ends of a long row with shadows disabled. For a faded cell, reveal and read the complete value using keyboard and touch.
+
 Compare the same story at the same width in both modes. Include selection with focus, open popups, errors and loading. Combine dark mode with narrow Korean layouts, larger text, keyboard use and high contrast. Try bright yellow, deep blue and neutral brand seeds. Record review results separately.

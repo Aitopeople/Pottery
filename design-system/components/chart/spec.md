@@ -2,6 +2,10 @@
 
 A wrapper that applies team tokens (color, type) to recharts charts.
 
+## Caller decisions
+
+Decide the question, series, units and accessible equivalent. Use Table when exact values are the primary task.
+
 ## Usage
 
 - Use to show a trend or a comparison across a handful of series, such as orders per day.
@@ -13,6 +17,10 @@ A wrapper that applies team tokens (color, type) to recharts charts.
 
 None. Choose the recharts chart type (BarChart, LineChart, …) inside ChartContainer.
 
+## Narrow screens
+
+At the smallest plot width, reduce tick frequency or show the same values as text. With `alternative={{ label, content }}`, a disclosure offers exact values at every width. Below 14rem of plot space, the plot itself hides only when an alternative was supplied. Name the measure in the button and update the list or table from the same data whenever the selection changes. Keep the key takeaway visible when collapsed. Preserve units and access without hover.
+
 ## States
 
 - `default` — a chart with data, axes and grid in token colors → `Bars`
@@ -22,6 +30,7 @@ None. Choose the recharts chart type (BarChart, LineChart, …) inside ChartCont
 
 - Role: a `<figure>`; describe what the chart shows with `aria-label` ("요일별 주문 수").
 - The plotted values are not exposed as text. Put the key numbers in the surrounding copy or a Table so screen-reader users get the same information.
+- Use Tab to reach the values button and Enter or Space to toggle it. Closing leaves focus on the button.
 - Keyboard: recharts' accessibility layer is on by default. The chart surface (`<svg role="application">`) is a tab stop; `←` and `→` move the tooltip between data points and `Enter` shows or hides it.
 - Focus: the chart surface shows a `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
 - Color: don't tell series apart by color alone; add a Legend or direct labels when there is more than one series.

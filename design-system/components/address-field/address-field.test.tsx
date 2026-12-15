@@ -9,11 +9,12 @@ const results: AddressResult[] = [
   { postcode: "06164", address: "서울특별시 강남구 테헤란로 521" },
 ];
 
-function Demo({ onSearch = () => Promise.resolve(results), initial = { postcode: "", address: "", detail: "" }, onChange }: { onSearch?: (q: string) => Promise<AddressResult[]>; initial?: AddressValue; onChange?: (v: AddressValue, r?: AddressResult) => void }) {
+function Demo({ onSearch = () => Promise.resolve(results), initial = { postcode: "", address: "", detail: "" }, onChange, ...props }: { initial?: AddressValue } & Partial<React.ComponentProps<typeof AddressField>>) {
   const [value, setValue] = React.useState(initial);
   return (
     <form onSubmit={(e) => { e.preventDefault(); throw new Error("the form must not submit"); }}>
       <AddressField
+        {...props}
         id="address"
         value={value}
         onChange={(v, r) => {
@@ -29,6 +30,41 @@ function Demo({ onSearch = () => Promise.resolve(results), initial = { postcode:
 const status = () => document.querySelector('[data-slot="address-field-status"]')!;
 
 describe("AddressField keyboard", () => {
+  it("finishes a selection without a postcode or detail and preserves the error target on change and cancel", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const props = { onChange, onSearch: async () => [{ address: "Harbor Walk" }] };
+    const { rerender } = render(<Demo {...props} detail="hidden" required />);
+    await user.type(screen.getByRole("searchbox"), "harbor{Enter}");
+    await screen.findByRole("button", { name: "Harbor Walk" });
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onChange).toHaveBeenCalledWith({ postcode: "", address: "Harbor Walk", detail: "" }, { postcode: "", address: "Harbor Walk" });
+    expect(status().textContent).toBe("Selected Harbor Walk");
+    expect(screen.queryByText("Postcode")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    const change = screen.getByRole("button", { name: "Change address" });
+    expect(document.activeElement).toBe(change);
+    expect(change.id).toBe("address");
+    rerender(<Demo {...props} detail="hidden" invalid error="Choose another location" />);
+    expect(document.getElementById(change.getAttribute("aria-describedby")!)?.textContent).toBe("Choose another location");
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+    expect(document.getElementById("address")).toBe(document.activeElement);
+    await user.keyboard("{Tab}{Tab}{Enter}");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change address" }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a required address have an optional detail while preserving the previous default", () => {
+    const initial = { postcode: "94103", address: "Market Street", detail: "" };
+    const { rerender } = render(<Demo required detail="optional" initial={initial} />);
+    expect(screen.getByRole("textbox").hasAttribute("aria-required")).toBe(false);
+    rerender(<Demo required initial={initial} />);
+    expect(screen.getByRole("textbox").getAttribute("aria-required")).toBe("true");
+    rerender(<Demo detail="required" initial={initial} />);
+    expect(screen.getByRole("textbox").getAttribute("aria-required")).toBe("true");
+  });
+
   it("names each search input once, including multiple instances without explicit IDs", () => {
     const props = { value: { postcode: "", address: "", detail: "" }, onChange: vi.fn(), onSearch: vi.fn() };
     render(<><AddressField {...props} /><AddressField {...props} /><AddressField {...props} id="shipping" /></>);

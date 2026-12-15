@@ -32,6 +32,14 @@
     "maturity": {
       "base-ui": "experimental"
     },
+    "roles": [
+      {
+        "export": "ImportDialog",
+        "en": ["import rows", "upload a dataset", "failed rows"],
+        "ko": ["파일 가져오기", "실패 행 확인", "행 일괄 가져오기"],
+        "when": {"en": "Guide selection through partial results. The product parses and persists the data.", "ko": "파일 선택부터 일부 실패 결과까지 보여 준다. 파일 해석과 저장은 제품이 맡는다."}
+      }
+    ],
     "exports": [
       "ImportDialog",
       "importDialogLabels"

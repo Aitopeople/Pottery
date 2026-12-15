@@ -2,6 +2,10 @@
 
 A page section. Section owns page-level vertical spacing, so pages share the same rhythm.
 
+## Caller decisions
+
+Choose the heading level, subject and actions. Let PageShell space top-level sections and Stack arrange elements within one.
+
 ## Usage
 
 - Use for the top-level regions of a page (summary, recent orders, settings groups), as direct siblings inside a Container.
@@ -12,6 +16,10 @@ A page section. Section owns page-level vertical spacing, so pages share the sam
 ## Variants
 
 None. Spacing depends only on position: the first and last sections get the page-top and content-bottom spacing.
+
+## Narrow screens
+
+Align the heading and first content edge across siblings. Wrap trailing actions below the heading without doubling the section gap.
 
 ## States
 

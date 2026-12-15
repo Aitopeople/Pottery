@@ -27,6 +27,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "ContextMenu",
+        "en": ["right click menu", "long press actions", "secondary click menu"],
+        "ko": ["우클릭 메뉴", "길게 누르는 메뉴", "오른쪽 클릭 메뉴"],
+        "when": {"en": "Open from a secondary click or long press on a target. Keep essential actions discoverable through a visible control.", "ko": "대상 위의 보조 클릭이나 길게 누르기로 연다. 핵심 동작에는 보이는 진입점도 둔다."}
+      }
+    ],
     "exports": [
       "ContextMenu",
       "ContextMenuTrigger",
@@ -45,7 +53,7 @@
       "spacing.sm",
       "spacing.xs",
       "spacing.2xs",
-      "text.body-sm",
+      "spacing.touch", "text.body-sm",
       "transition-duration.instant",
       "ease.out",
       "color.surface.floating",

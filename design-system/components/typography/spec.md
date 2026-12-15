@@ -2,6 +2,10 @@
 
 Text styles for headings, body and inline code. Pick font sizes only by text token name.
 
+## Caller decisions
+
+Choose semantic level independently of type size. Use Label for a form control and Kbd for keys.
+
 ## Usage
 
 - Use `Heading` for section titles, `Text` for paragraphs and supporting copy, and `Code` for identifiers inline in text (an order number, a token name).
@@ -15,6 +19,10 @@ Text styles for headings, body and inline code. Pick font sizes only by text tok
 - `text-size` — Text `size`: `lg` · `md` (default) · `sm` · `label` → `TextSizes`
 - `tone` — Text `tone`: `default` · `subtle` · `danger` · `success` → `Tones`
 - `code` — inline `Code` on `color.surface.muted` in `font.mono` → `Scale`
+
+## Narrow screens
+
+Test a long Korean heading, an unbroken string and twice the normal text size. Let line height grow with the font.
 
 ## States
 

@@ -1,14 +1,17 @@
-import { existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { existsSync } from "node:fs";
+import { join, relative } from "node:path";
 import type { ResolvedConfig } from "../config.js";
 import { coreMessages } from "../i18n/index.js";
 import { sha256 } from "../tokens/source.js";
 import { pagesDir } from "../templates/source.js";
-import { readJson, toPosix, writeFileAtomic } from "../util.js";
+import { readJson, toPosix } from "../util.js";
 import type { RegistryIndex, RegistryItem } from "./build.js";
 import { dependencyRoles, type DependencyRoles } from "./dependencies.js";
-import { BASE_DIR, LOCK_FILE, readLock, writeLock, type Lockfile } from "./lock.js";
+import { BASE_DIR, readLock, type Lockfile } from "./lock.js";
+import { commitInstall, installSnapshot } from "./commit.js";
 import { canCarryProvenance, lockHash, readProvenance, withProvenance } from "./provenance.js";
+import { holdUpdates, type ItemUpdate } from "./upgrade-holds.js";
+import { retainedImports, type IncomingModule } from "./retained-imports.js";
 import { callerTargets, compareUpgrade, inspectCallers, type ReviewSite, type Upgrade } from "./upgrade.js";
 
 export { dependencyRoles, type DependencyRoles } from "./dependencies.js";
@@ -28,7 +31,6 @@ export function readRegistryItem(registryDir: string, version: string, implement
 }
 
 const normalize = (text: string) => text.replace(/\r\n/g, "\n");
-const readOptional = (path: string) => existsSync(path) ? readFileSync(path, "utf8") : undefined;
 
 /** Rewrite the registry's own import paths to the project's alias. */
 export function rewriteImports(content: string, config: ResolvedConfig): string {
@@ -66,6 +68,8 @@ export interface InstallPlan {
     /** One shortest path from each requesting root, including shared dependencies. */
     paths: string[][];
     previous?: string;
+    /** A conflicting item or a consumer of unavailable exports stays at its previous version. */
+    hold?: string;
     dependencies?: DependencyRoles;
     files: InstallFile[];
   }[];
@@ -99,12 +103,7 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
   if (options.minimal && options.examples) throw new Error(coreMessages().install.conflictingModes);
   const index = readRegistryIndex(config.components.registry);
   const impl = config.components.primitives;
-  const expected = new Map<string, string | undefined>();
-  function snapshot(path: string) {
-    if (!expected.has(path)) expected.set(path, readOptional(path));
-    return expected.get(path);
-  }
-  snapshot(join(config.root, LOCK_FILE));
+  const { expected, snapshot } = installSnapshot(config.root);
   const lock: Lockfile = readLock(config.root) ?? { registry: { source: "", version: index.version }, components: {} };
   const originalLock = JSON.stringify(lock);
   lock.registry = { source: toPosix(relative(config.root, config.components.registry)), version: index.version };
@@ -115,6 +114,9 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
   // Several templates can ship the same part. Later decisions see earlier planned
   // files exactly as they would on disk, without creating intermediate copies.
   const writes = new Map<string, string>();
+  const updates = new Map<string, ItemUpdate>();
+  const modules = new Map<string, IncomingModule>();
+  const guard = retainedImports(config, modules);
   const queue = [...names];
   const seen = new Set<string>();
   while (queue.length) {
@@ -152,6 +154,8 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     result.dependencies.push(...(options.minimal ? [...roles.packages.implementation, ...roles.packages.shared] : item.dependencies));
 
     const files: Record<string, string> = { ...previous?.files };
+    const update: ItemUpdate = { previous, template: kind === "template", changes: new Set() };
+    updates.set(name, update);
     const written: string[] = [];
     const pending: { rel: string; content: string; hash: string; decision: InstallFile }[] = [];
     let blockedUI = false;
@@ -173,7 +177,14 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
       let hash = sha256(content);
       if (kind && canCarryProvenance(rel)) ({ content, hash } = withProvenance(content, { name, version: index.version, implementation: impl }));
       const abs = join(config.root, rel);
-      const before = writes.get(rel) ?? snapshot(abs);
+      const disk = snapshot(abs);
+      const before = writes.get(rel) ?? disk;
+      // Every owner sees the same on-disk baseline, even after another page planned the write.
+      const part = f.type !== "registry:example" && update.template;
+      if (disk === undefined || lockHash(disk) !== hash) {
+        modules.set(rel, { local: disk, incoming: content });
+        if (part) update.changes.add(rel);
+      }
       const decision: InstallFile = { file: rel, action: before === undefined ? "add" : before === content ? "keep" : "change" };
       decisions.push(decision);
       if (before !== undefined) {
@@ -202,6 +213,11 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
           if (!options.overwrite) {
             const restoring = options.examples && previous?.examples === "omitted" && lockedHash === hash;
             if (!kind && f.type === "registry:ui" && !restoring) blockedUI = true;
+            if (f.type !== "registry:example" && !restoring) {
+              guard.keep(rel);
+              if (lockedHash !== hash) update.conflict ??= rel;
+              else update.changes.delete(rel);
+            }
             decision.action = "review";
             const m = coreMessages().install;
             decision.reason = lockedHash === undefined ? m.ownFile
@@ -219,7 +235,8 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     // files, base and lock entry together even when the registry lists its stories first.
     if (blockedUI) {
       for (const { rel, decision } of pending) {
-        decision.action = "keep";
+        guard.keep(rel);
+        decision.action = decision.action === "add" ? "omit" : "keep";
         decision.local = "companion";
         decision.reason = coreMessages().install.blockedUI;
         result.skipped.push({ name, file: rel, reason: decision.reason });
@@ -247,6 +264,9 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     };
     if (written.length) result.installed.push({ name, files: written, ...(kind ? { kind } : {}) });
   }
+  // Include proposed callers in the dry run even when the dependency check holds their writes.
+  if (inspect) plan.review = inspectCallers(config, callerTargets(plan.items.flatMap(item => item.files)), writes);
+  holdUpdates(updates, plan, lock, writes, guard);
   const byName = new Map(plan.items.map(item => [item.name, item]));
   for (const root of new Set(names)) {
     const reached = new Set([root]);
@@ -262,8 +282,7 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     }
   }
   result.dependencies = missingDependencies(config.root, result.dependencies);
-  if (inspect) plan.review = inspectCallers(config, callerTargets(plan.items.flatMap(item => item.files)), writes);
-  return { plan, writes, lock, expected, lockChanged: originalLock !== JSON.stringify(lock) };
+  return { plan, writes, lock, expected, guard, lockChanged: originalLock !== JSON.stringify(lock) };
 }
 
 /** Inspect a fresh plan without writing the project, base copies or lock. */
@@ -274,52 +293,7 @@ export function planInstall(config: ResolvedConfig, names: string[], options: In
 export function installComponents(config: ResolvedConfig, names: string[], options: InstallOptions = {}): InstallResult {
   // Plan again at application time so an earlier preview can never authorize a later overwrite.
   const { plan, writes, lock, expected, lockChanged } = prepareInstall(config, names, options);
-  const changes = new Map<string, string>();
-  for (const [rel, content] of writes) {
-    for (const abs of [join(config.root, rel), join(config.root, BASE_DIR, rel)]) {
-      if (!expected.has(abs)) expected.set(abs, readOptional(abs));
-      if (expected.get(abs) !== content) changes.set(abs, content);
-    }
-  }
-  const completed: string[] = [];
-  const m = coreMessages().install;
-  function assertUnchanged(path: string) {
-    if (readOptional(path) !== expected.get(path)) throw new Error(m.changedDuringInstall(toPosix(relative(config.root, path))));
-  }
-  try {
-    for (const [abs, content] of changes) {
-      mkdirSync(dirname(abs), { recursive: true });
-      assertUnchanged(abs);
-      writeFileAtomic(abs, content);
-      completed.push(abs);
-    }
-    // A file may change after its own turn, including one the plan meant to keep.
-    // Recheck the entire read set before recording ownership in pottery.lock.
-    for (const [path, before] of expected) {
-      if (readOptional(path) !== (changes.get(path) ?? before)) {
-        throw new Error(m.changedDuringInstall(toPosix(relative(config.root, path))));
-      }
-    }
-    if (lockChanged) writeLock(config.root, lock);
-  } catch (error) {
-    // Only undo this attempt's own writes. Keep an editor's concurrent changes untouched.
-    const failed: string[] = [];
-    for (const path of completed.reverse()) {
-      try {
-        if (readOptional(path) !== changes.get(path)) {
-          failed.push(path);
-          continue;
-        }
-        const before = expected.get(path);
-        if (before === undefined) unlinkSync(path);
-        else writeFileAtomic(path, before);
-      } catch {
-        failed.push(path);
-      }
-    }
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new Error(m.installFailed(detail, failed.join(", ")), { cause: error });
-  }
+  commitInstall(config.root, expected, writes, lock, lockChanged, "components");
   return plan.result;
 }
 

@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { availableSkills, detectPackageManager, installSkills, skillStatus, updateSkills, type SkillSource, type SkillsResult } from "@ptry/core";
+import { availableSkills, detectPackageManager, installSkills, skillStatus, updateSkills, writeFileAtomic, type SkillInstallOptions, type SkillSource, type SkillsResult } from "@ptry/core";
 import { t } from "./messages.js";
 
 /** Skills ship inside @ptry/cli: the build copies the repository's skills/ folder next to dist/. */
@@ -39,7 +39,7 @@ interface Settings {
  * every one resumed after compaction) starts with the project's facts in context. Merges into the
  * project's settings and leaves everything else in them as it was.
  */
-export function installSessionHook(root: string): "added" | "present" {
+export function installSessionHook(root: string, dryRun = false): "added" | "present" {
   const file = join(root, SETTINGS_FILE);
   let settings: Settings = {};
   if (existsSync(file)) {
@@ -52,38 +52,57 @@ export function installSessionHook(root: string): "added" | "present" {
   const sessionStart = ((settings.hooks ??= {}).SessionStart ??= []);
   if (sessionStart.some((entry) => entry.hooks?.some((h) => /pottery\b.*\binfo\b/.test(h.command)))) return "present";
   sessionStart.push({ hooks: [{ type: "command", command: `${potteryCommand(root)} info --json --brief` }] });
+  if (dryRun) return "added";
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`);
+  writeFileAtomic(file, `${JSON.stringify(settings, null, 2)}\n`);
   return "added";
 }
 
-export function printSkillsResult(result: SkillsResult): void {
+export function printSkillsResult(result: SkillsResult, preview = false): void {
   const m = t().skills;
-  for (const s of result.installed) console.log(`  + ${s.name}  (${s.files.length} ${m.files})`);
+  for (const s of result.installed) {
+    console.log(`  + ${s.name}  (${s.files.length} ${m.files})`);
+    if (preview) for (const file of s.files) console.log("    " + file);
+  }
   for (const s of result.skipped) console.log(`  ! ${s.file}: ${s.reason === "edited" ? m.edited : m.ownFile}`);
   for (const f of result.removed) console.log(`  - ${f}`);
 }
 
 /** `pottery skills [list|add|update] [...names]`. */
-export function runSkills(root: string, action: string, names: string[], opts: { dir?: string; overwrite?: boolean; hook?: boolean }, version: string): void {
+export function runSkills(root: string, action: string, names: string[], opts: Omit<SkillInstallOptions, "names"> & { hook?: boolean; json?: boolean }, version: string): void {
   const m = t().skills;
   const source = skillSource(version);
   if (!existsSync(source.dir)) throw new Error(m.notShipped(source.dir));
   if (action === "list") {
     const status = new Map(skillStatus(root, source).map((s) => [s.name, s]));
-    for (const name of availableSkills(source)) {
+    const available = availableSkills(source);
+    if (opts.json) {
+      console.log(JSON.stringify({ available, installed: [...status.values()] }));
+      return;
+    }
+    for (const name of available) {
       const s = status.get(name);
       const state = !s ? m.notInstalled : [s.version, ...(s.outdated ? [m.updateAvailable(version)] : []), ...(s.modified.length ? [m.editedFiles(s.modified.join(", "))] : []), ...(s.missing.length ? [m.missingFiles(s.missing.join(", "))] : [])].join(" · ");
       console.log(`${name.padEnd(28)} ${state}`);
     }
-    for (const [name] of status) if (!availableSkills(source).includes(name)) console.log(`${name.padEnd(28)} ${m.noLongerShipped}`);
+    for (const [name] of status) if (!available.includes(name)) console.log(`${name.padEnd(28)} ${m.noLongerShipped}`);
     return;
   }
-  if (action === "add") printSkillsResult(installSkills(root, source, { names, dir: opts.dir, overwrite: opts.overwrite }));
-  else if (action === "update") {
-    const result = updateSkills(root, source, { names, overwrite: opts.overwrite });
-    if (!result.installed.length && !result.skipped.length && !result.removed.length) console.log(m.upToDate);
-    printSkillsResult(result);
-  } else throw new Error(m.badAction(action));
-  if (opts.hook) console.log(installSessionHook(root) === "added" ? m.hookAdded(SETTINGS_FILE) : m.hookPresent(SETTINGS_FILE));
+  if (action !== "add" && action !== "update") throw new Error(m.badAction(action));
+  // Validate a requested hook before installing skills. Preview never creates even the settings folder.
+  const planned = opts.hook ? installSessionHook(root, true) : undefined;
+  const options = { names, dryRun: opts.dryRun, overwrite: opts.overwrite };
+  const result = action === "add"
+    ? installSkills(root, source, { ...options, dir: opts.dir })
+    : updateSkills(root, source, options);
+  const hook = opts.dryRun ? planned : opts.hook ? installSessionHook(root) : undefined;
+  if (opts.json) {
+    console.log(JSON.stringify({ action, dryRun: !!opts.dryRun, ...result, hook }));
+    return;
+  }
+  if (opts.dryRun) console.log(m.preview);
+  if (!result.installed.length && !result.skipped.length && !result.removed.length) console.log(m.upToDate);
+  printSkillsResult(result, opts.dryRun);
+  if (hook) console.log(hook === "present" ? m.hookPresent(SETTINGS_FILE)
+    : opts.dryRun ? m.hookPreview(SETTINGS_FILE) : m.hookAdded(SETTINGS_FILE));
 }

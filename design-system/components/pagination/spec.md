@@ -2,6 +2,10 @@
 
 Moves between pages of a long table or list: Previous, five page numbers around the current page, a "3 / 12" summary and Next.
 
+## Caller decisions
+
+Choose page size, navigation labels and the source of page state. Set `pending` during requests to keep focus and prevent repeat requests. `visiblePages` defaults to 5. Zero keeps Previous, the summary and Next. → `Pending`, `Summary`
+
 ## Usage
 
 - Place it at the bottom right of a table (Table or Data Table) or a list whose rows span pages.
@@ -11,7 +15,11 @@ Moves between pages of a long table or list: Previous, five page numbers around 
 
 ## Variants
 
-None. Pagination fills the width of its row and aligns its buttons to the end. The layout follows that width: below container `sm` the page numbers are hidden and only Previous · 3 / 12 · Next is shown; from `sm` up the numbers return.
+Pagination fills the width of its row and aligns its buttons to the end. The layout follows that width: below container `sm` the page numbers are hidden and only Previous · 3 / 12 · Next is shown; from `sm` up the numbers return.
+
+## Narrow screens
+
+Keep previous, current and next reachable. Test first, middle and last pages with the longest count and after filtering down to one page.
 
 ## States
 

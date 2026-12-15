@@ -2,6 +2,10 @@
 
 The condition panel on top of a back-office list: each condition's label in a column beside its controls, with Search and Reset under them. `SearchField` is one condition; `MultiValueInput` takes many values at once, such as order numbers pasted from a spreadsheet, and says how many it read.
 
+## Caller decisions
+
+Define fields, applied query, reset values and the data request. Use MultiValueInput for bulk identifiers and TagsInput for individually removable free terms.
+
 ## Usage
 
 - Use above a list that people narrow with several conditions at once and then search, as in a Korean seller center or admin console: a period, a list of order numbers, statuses, a keyword. The list changes when Search is pressed, not on every change.
@@ -16,7 +20,7 @@ The condition panel on top of a back-office list: each condition's label in a co
 - `variant="filled"` → `Filled`. Group filters above a table on `color.surface.subtle` without a frame or inner rules.
 
 - `collapsible` — a header toggle (the `title` label) shows and hides the conditions; open at first unless `defaultOpen={false}` → `Collapsible`
-- `columns-2` — `columns={2}`: two fields per row from `lg` up; a field with `wide` takes the whole row. Use it for many short conditions → `TwoColumns`
+- `columns-2` — `columns={2}` places two fields per row when the inside of the panel is at least 64rem wide. A field with `wide` takes the whole row. Use it for many short conditions → `TwoColumns`
 
 ## States
 
@@ -32,8 +36,8 @@ The condition panel on top of a back-office list: each condition's label in a co
 
 ## Narrow screens
 
-- Below `md` each field is one column: the label above its controls. Controls in a field wrap onto more lines as they need.
-- Below `md` Search and Reset share the panel's width; from `md` they sit centered under the conditions.
+- Below an inner panel width of 48rem, each field puts its label above the controls. Controls in a field wrap onto more lines as they need.
+- Below 48rem Search and Reset share the available width and stack when they cannot fit 6rem each. In wider panels they sit centered below the conditions.
 
 ## Accessibility
 
@@ -50,10 +54,10 @@ The condition panel on top of a back-office list: each condition's label in a co
 
 - The following border and dividers apply only to the default outlined variant.
 - The outlined panel uses `radius.lg` corners, a `color.line.default` border, `color.surface.default`, text `text.body-sm`.
-- From `md`, the label column is at least 7rem and as wide as its longest label, on `color.surface.subtle`, with `spacing.sm` above and below and `spacing.md` on each side; the condition column has the same padding. Fields are separated by a `color.line.default` line.
-- Below `md`, a field has `spacing.sm` above and below, `spacing.md` on each side, and `spacing.xs` between the label and the controls.
+- From 48rem of inner panel width, the label column follows the longest label between 7rem and 12rem. Longer labels wrap. It uses `color.surface.subtle`, with `spacing.sm` above and below and `spacing.md` on each side. The condition column has the same padding. Fields are separated by a `color.line.default` line.
+- Below 48rem of panel width, a field has `spacing.sm` above and below, `spacing.md` on each side, and `spacing.xs` between the label and the controls.
 - Controls in a field sit `spacing.xs` apart.
-- Search and Reset: `spacing.md` around them, `spacing.xs` between them, each at least 6rem wide.
+- Search and Reset use `spacing.md` around them and `spacing.xs` between them. Below 12rem of inner width the header, fields and actions use `spacing.xs` side padding. Below 8.5rem it shrinks to `spacing.2xs` to keep dates readable.
 - MultiValueInput's count line is `text.label-sm` in `color.fg.subtle`, `spacing.2xs` under the input.
 - The collapsible header has `spacing.sm` above and below and `spacing.md` on each side; the conditions open under a `color.line.default` line.
 

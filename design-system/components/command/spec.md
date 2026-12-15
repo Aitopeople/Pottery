@@ -2,6 +2,10 @@
 
 A searchable palette for running commands or jumping to items, built on cmdk.
 
+## Caller decisions
+
+Choose allowed actions, keywords, shortcuts and destinations. Use Combobox for entering a field value.
+
 ## Usage
 
 - Use in feature-rich tools for fast navigation and actions: "go to orders", "export to Excel", an order number.
@@ -13,6 +17,10 @@ A searchable palette for running commands or jumping to items, built on cmdk.
 
 - `inline` — Command placed in the page or a popover → `Default`
 - `dialog` — CommandDialog: the same palette in a modal Dialog with no padding → `Dialog`
+
+## Narrow screens
+
+Keep the query and current result visible while the list scrolls. Test empty results and the last keyboard choice.
 
 ## States
 

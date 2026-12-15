@@ -2,6 +2,10 @@
 
 Shows the path from the top of the product to the current page.
 
+## Caller decisions
+
+Choose the hierarchy, current location and destinations. Use Tabs for peer views.
+
 ## Usage
 
 - Use on pages three or more levels deep, so people can go back up one or more levels.
@@ -12,6 +16,10 @@ Shows the path from the top of the product to the current page.
 ## Variants
 
 None. Pass BreadcrumbItem children; Breadcrumb draws the separators between them.
+
+## Narrow screens
+
+Preserve the current location and access to ancestors when collapsing intermediate levels.
 
 ## States
 

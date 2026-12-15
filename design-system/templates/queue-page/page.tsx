@@ -252,10 +252,15 @@ export function QueuePage({
   })();
 
   return (
-    <PageShell
+    <PageShell scrollbarGutter="stable"
       title={text.title}
       actions={
         <>
+          {status === "ready" && total > 0 && (
+            <Button variant="ghost" size="sm" onClick={returnToRows}>
+              {sample({ en: "Jump to results", ko: "목록 바로가기" })}
+            </Button>
+          )}
           <ImportAction title={text.import.title} description={text.import.description} onImport={onImport} onDownloadTemplate={onDownloadTemplate} defaultFile={importFile} />
           <ExportAction
             counts={{ page: rows.length, filtered: total, selected: selected.length }}
@@ -346,11 +351,13 @@ export function QueuePage({
                   sort={sort}
                   onSortChange={q.setSort}
                   loading={status === "loading" || fetching}
+                  reserveRows={pageCount > 1 ? q.state.pageSize : undefined}
                   loadingRows={status === "loading" ? q.state.pageSize : undefined}
                   loadingLabel={loadingLabel}
                 />
                 {status === "ready" && pageCount > 1 && (
                   <Pagination
+                    pending={fetching}
                     page={Math.min(page, pageCount)}
                     pageCount={pageCount}
                     onPageChange={setPage}

@@ -27,6 +27,7 @@ const en = {
   previewRestartFailed: (message: string) => `Could not restart the preview server: ${message}`,
   history: {
     notFound: "Change not found",
+    unreadable: "Could not read .pottery/cache/history.json. Check the file and restart the dashboard.",
     alreadyReverted: "Already reverted",
     outsideProject: (file: string) => `${file} is outside the project, so it was not reverted`,
     changedSince: (file: string) => `${file} changed again after this change, so it was not reverted`,
@@ -125,6 +126,7 @@ const ko: ServerMessages = {
   previewRestartFailed: (message) => `미리보기 서버를 다시 시작하지 못했다: ${message}`,
   history: {
     notFound: "변경 기록을 찾지 못했다",
+    unreadable: ".pottery/cache/history.json을 읽지 못했습니다. 파일을 확인한 뒤 대시보드를 다시 시작하세요.",
     alreadyReverted: "이미 되돌렸다",
     outsideProject: (file) => `${file}은 프로젝트 밖이라 되돌리지 않는다`,
     changedSince: (file) => `${file}이 이 변경 뒤에 다시 바뀌어 되돌리지 않았다`,

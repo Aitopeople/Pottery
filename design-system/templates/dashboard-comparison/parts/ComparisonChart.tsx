@@ -71,30 +71,35 @@ export function ComparisonChart<S extends string>({ measures, groups, names, met
           ))}
         </ToggleGroup>
       </Flex>
-      <div className="@container">
-        <ChartContainer className="@max-[14rem]:hidden" aria-label={sample({ en: `${title}: ${names.a} and ${names.b}`, ko: `${title}: ${josa(names.a, "과/와")} ${names.b}` })} height={CHART_HEIGHT}>
-          {/* Bars run sideways so category names of any length stay readable on a narrow screen. */}
-          <BarChart barGap={4} maxBarSize={18} data={data} layout="vertical" margin={{ top: 8, right: 18, bottom: 0, left: 4 }}>
-            <CartesianGrid horizontal={false} />
-            <XAxis height={44} tickMargin={10} interval="preserveStartEnd" type="number" minTickGap={16} tickLine={false} axisLine={false} tickFormatter={(v: number) => formatCompact(v)} />
-            <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} width="auto" interval={0} tickFormatter={fit} />
-            <Tooltip cursor={{ fill: "var(--color-surface-muted)" }} formatter={(v) => write(Number(v))} />
-            <Legend iconType="circle" iconSize={9} itemSorter="dataKey" formatter={(value) => <span className="text-fg">{value}</span>} />
-            <Bar isAnimationActive={false} dataKey="a" name={names.a} fill={chartColors[0]} radius={[0, 4, 4, 0]} />
-            <Bar isAnimationActive={false} dataKey="b" name={names.b} fill={chartColors[1]} radius={[0, 4, 4, 0]} />
-          </BarChart>
-        </ChartContainer>
-        {/* When the axes would crowd out the plot, keep every value for the active measure. */}
-        <dl className="hidden flex-col gap-sm text-body-sm tabular-nums wrap-anywhere @max-[14rem]:flex">
-          {data.map(group => (
-            <div key={group.name}>
-              <dt className="font-medium">{group.name}</dt>
-              <dd>{names.a} · {write(group.a)}</dd>
-              <dd>{names.b} · {write(group.b)}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <ChartContainer
+        aria-label={sample({ en: `${title}: ${names.a} and ${names.b}`, ko: `${title}: ${josa(names.a, "과/와")} ${names.b}` })}
+        height={CHART_HEIGHT}
+        alternative={{
+          label: sample({ en: `Compare ${title} by group`, ko: `${title} 값 비교하기` }),
+          content: (
+            <dl className="flex flex-col gap-sm">
+              {data.map(group => (
+                <div key={group.name}>
+                  <dt className="font-medium">{group.name}</dt>
+                  <dd>{names.a} · {write(group.a)}</dd>
+                  <dd>{names.b} · {write(group.b)}</dd>
+                </div>
+              ))}
+            </dl>
+          ),
+        }}
+      >
+        {/* Bars run sideways so category names of any length stay readable on a narrow screen. */}
+        <BarChart barGap={4} maxBarSize={18} data={data} layout="vertical" margin={{ top: 8, right: 18, bottom: 0, left: 4 }}>
+          <CartesianGrid horizontal={false} />
+          <XAxis height={44} tickMargin={10} interval="preserveStartEnd" type="number" minTickGap={16} tickLine={false} axisLine={false} tickFormatter={(v: number) => formatCompact(v)} />
+          <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} width="auto" interval={0} tickFormatter={fit} />
+          <Tooltip cursor={{ fill: "var(--color-surface-muted)" }} formatter={(v) => write(Number(v))} />
+          <Legend iconType="circle" iconSize={9} itemSorter="dataKey" formatter={(value) => <span className="text-fg">{value}</span>} />
+          <Bar isAnimationActive={false} dataKey="a" name={names.a} fill={chartColors[0]} radius={[0, 4, 4, 0]} />
+          <Bar isAnimationActive={false} dataKey="b" name={names.b} fill={chartColors[1]} radius={[0, 4, 4, 0]} />
+        </BarChart>
+      </ChartContainer>
     </Card>
   );
 }

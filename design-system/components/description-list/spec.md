@@ -2,6 +2,10 @@
 
 Terms and their values: the fields of one record, read rather than edited, such as a member's email, plan and joined date. One column, or two once the list itself is wide enough.
 
+## Caller decisions
+
+Define terms, values, their order and missing-value wording. Use Table to compare repeated records across columns.
+
 ## Usage
 
 - Use it on a detail page or in a side panel to show what a record is: a few to a dozen terms, each with one value.
@@ -16,6 +20,10 @@ Terms and their values: the fields of one record, read rather than edited, such 
 - `auto` — `columns="auto"`, the default: one column, two once the list's own width reaches `container.md` (48rem). It follows the space the list gets, not the viewport → `Default`
 - `one-column` — `columns={1}`: always stacked, for a narrow card or values that read best one under another → `OneColumn`
 - `full-span` — `span="full"` on an item: it takes the whole row in two columns → `FullSpan`
+
+## Narrow screens
+
+Place a wide value below its term when needed. Keep each pair together across wrapped text and optional rows.
 
 ## States
 

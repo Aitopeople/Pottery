@@ -31,6 +31,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Avatar",
+        "en": ["profile picture", "initials fallback"],
+        "ko": ["프로필 사진", "이니셜 표시"],
+        "when": {"en": "Provide a fallback name or initials that still identify the subject when the image fails.", "ko": "이미지를 불러오지 못할 때도 대상을 알아볼 대체 이름이나 이니셜을 정한다."}
+      }
+    ],
     "exports": [
       "Avatar"
     ],

@@ -180,6 +180,25 @@ pnpm pottery check --fix
     ]);
   });
 
+  it("finds a lost flag, stale link and empty correction even when both languages have the same counts", () => {
+    const english = knowledge("pottery", ["- **P1** Inspect `pottery verify --changed`."]);
+    const korean = knowledgeKo(["- **P1** `pottery verify`로 [검사](references/old.md)."]).replace("| 토큰 |", "|  |");
+    const dir = setup({ "pottery/SKILL.md": english, "pottery/SKILL.ko.md": korean });
+    expect(messages(dir)).toEqual([
+      "pottery/SKILL.ko.md: link references/old.md points at no file",
+      "pottery/SKILL.ko.md: rule P1 names different commands, flags or skills (verify vs verify --changed)",
+      "pottery/SKILL.ko.md: a finishing check needs both a symptom and a fix",
+    ]);
+  });
+
+  it("allows translated arguments, equivalent flag order and reordered prose", () => {
+    const dir = setup({
+      "pottery/SKILL.md": knowledge("pottery", ["- **P1** Check `pottery find --value 12 --kind token size`."]),
+      "pottery/SKILL.ko.md": knowledgeKo(["- **P1** 크기는 `pottery find --kind token --value 12 크기`로 조회한다."]),
+    });
+    expect(messages(dir)).toEqual([]);
+  });
+
   it("keeps the Korean copy in step", () => {
     const rules = ["- **P1** One rule.", "- **P2** Another."];
     const dir = setup({ "pottery/SKILL.md": knowledge("pottery", rules), "pottery/SKILL.ko.md": "# 이름\n\n> 근거.\n\n## 규칙\n\n- **P1** 하나.\n" });

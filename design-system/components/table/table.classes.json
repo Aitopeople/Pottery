@@ -1,16 +1,19 @@
 {
   "container": "relative w-full overflow-x-auto rounded-sm outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
   "table": "group/table w-full caption-bottom border-collapse text-body-sm text-fg",
-  "header": "border-b border-line [&_tr]:border-line",
+  "header": "border-b border-line [&_tr]:border-line group-data-[sticky-header]/table:sticky group-data-[sticky-header]/table:top-0 group-data-[sticky-header]/table:z-20 group-data-[sticky-header]/table:bg-surface",
   "body": "[&_tr:last-child]:border-b-0",
-  "row": "border-b border-line-subtle transition-colors not-data-selected:hover:bg-surface-subtle data-selected:bg-primary-subtle data-selected:[&>:first-child]:border-s-2 data-selected:[&>:first-child]:border-s-line-interactive",
-  "head": "h-(--table-head-height) px-(--table-head-padding-x) align-middle font-medium whitespace-nowrap text-fg-subtle has-[[role=checkbox]]:pe-0 text-table-header",
-  "cell": "px-(--table-cell-padding) py-(--table-cell-padding-y) group-data-[density=compact]/table:py-[calc(var(--table-cell-padding-y)*0.5)] group-data-[density=spacious]/table:py-[calc(var(--table-cell-padding-y)*1.5)] align-middle has-[[role=checkbox]]:pe-0",
-  "truncated": "block max-w-[16rem] truncate",
-  "expanded": "block max-w-[16rem] whitespace-normal wrap-anywhere",
-  "disclosure": "cursor-pointer text-start underline decoration-dotted underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+  "row": "border-b border-line-subtle transition-colors not-data-selected:hover:bg-surface-subtle data-selected:bg-primary-subtle data-selected:[&>:first-child]:relative data-selected:[&>:first-child]:before:absolute data-selected:[&>:first-child]:before:inset-y-0 data-selected:[&>:first-child]:before:start-0 data-selected:[&>:first-child]:before:border-s-2 data-selected:[&>:first-child]:before:border-s-line-interactive",
+  "head": "data-resizable:relative data-resizable:pe-(--spacing-sm) data-resizable:pointer-coarse:pe-(--spacing-lg) group-data-[narrow]/table:data-resizable:pe-(--spacing-sm) group-data-[narrow]/table:data-resizable:pointer-coarse:pe-(--spacing-lg) h-(--table-head-height) px-(--table-head-padding-x) align-middle font-medium whitespace-nowrap group-data-[layout=fixed]/table:whitespace-normal group-data-[layout=fixed]/table:wrap-anywhere text-fg-subtle has-[[role=checkbox]]:pe-0 text-table-header group-data-[narrow]/table:px-3xs data-control:px-0 group-data-[narrow]/table:data-control:px-0",
+  "cell": "px-(--table-cell-padding) group-data-[auto-density=regular]/table:py-(--table-cell-padding-y) group-data-[auto-density=compact]/table:py-[calc(var(--table-cell-padding-y)*0.5)] group-data-[auto-density=spacious]/table:py-[calc(var(--table-cell-padding-y)*1.5)] align-middle has-[[role=checkbox]]:pe-0 group-data-[layout=fixed]/table:wrap-anywhere group-data-[layout=fixed]/table:py-0 group-data-[fixed-density=regular]/table:h-[2.5rem] group-data-[fixed-density=compact]/table:h-[2.25rem] group-data-[fixed-density=spacious]/table:h-[3rem] group-data-[layout=fixed]/table:pointer-coarse:[&:has(button,[role=checkbox])]:h-touch group-data-[narrow]/table:px-3xs data-control:px-0 group-data-[narrow]/table:data-control:px-0",
+  "truncated": "block max-w-[16rem] truncate group-data-[layout=fixed]/table:max-w-full",
+  "expanded": "block max-w-[16rem] whitespace-normal wrap-anywhere group-data-[layout=fixed]/table:max-w-full",
+  "disclosure": "cursor-pointer text-start underline decoration-dotted underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-w-full pointer-coarse:min-h-touch",
   "caption": "mt-sm text-body-sm text-fg-subtle",
   "align-left": "text-left",
   "align-center": "text-center",
-  "align-right": "text-right tabular-nums"
+  "align-right": "text-right tabular-nums",
+  "fixed": "table-fixed",
+  "fade": "block max-w-[16rem] whitespace-nowrap overflow-hidden mask-r-from-70% rtl:mask-r-from-100% rtl:mask-l-from-70% forced-colors:mask-none forced-colors:text-ellipsis group-data-[layout=fixed]/table:max-w-full",
+  "pin": "z-10 bg-surface in-data-selected:bg-primary-subtle"
 }

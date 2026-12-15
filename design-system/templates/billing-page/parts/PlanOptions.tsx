@@ -3,7 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardGroup, CardHeader, CardTitle } from "@/components/ui/card";
 import { josa } from "@/lib/format";
 import { sample } from "@/lib/sample";
 import { actionRow } from "./BillingNotice";
@@ -85,35 +85,37 @@ export const PlanOptions = forwardRef<HTMLHeadingElement, PlanOptionsProps>(func
           </Button>
         </div>
       </div>
-      <ul className="grid grid-cols-1 gap-md md:grid-cols-2 lg:grid-cols-3">
+      <CardGroup role="list" align="compare" columns={plans.options.length === 2 ? 2 : plans.options.length === 4 ? 4 : 3}>
         {plans.options.map((option) => {
           const isCurrent = option.id === current.id;
           return (
-            <li key={option.id} aria-current={isCurrent ? "true" : undefined} className="flex">
-              <Card variant="outlined" className="w-full">
-                <div className="flex flex-wrap items-center gap-xs">
-                  <h3 className="text-body-md font-semibold text-fg break-keep wrap-break-word">{option.name}</h3>
+            <Card key={option.id} role="listitem" aria-current={isCurrent ? "true" : undefined} variant="outlined">
+              <CardHeader>
+                <div className="flex min-w-0 flex-wrap items-center gap-xs self-start">
+                  <CardTitle>{option.name}</CardTitle>
                   {isCurrent && <Badge tone="primary">{sample({ en: "Current plan", ko: "지금 요금제" })}</Badge>}
                 </div>
-                <p className="text-body-sm font-medium text-fg break-keep">{price(option)}</p>
+                <CardDescription className="break-keep"><strong className="text-fg tabular-nums">{price(option)}</strong></CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-sm">
                 <p className="text-body-sm text-fg-subtle break-keep">{option.summary}</p>
                 <ul className="flex list-disc flex-col gap-3xs ps-md text-body-sm text-fg break-keep">
                   {option.features.map((f) => (
                     <li key={f}>{f}</li>
                   ))}
                 </ul>
-                {!isCurrent && (
-                  <div className={`mt-auto ${actionRow}`}>
-                    <Button variant={direction(current, option) === "up" ? "primary" : "secondary"} size="sm" onClick={() => ask(option)}>
-                      {chooseLabel(option.name)}
-                    </Button>
-                  </div>
-                )}
-              </Card>
-            </li>
+              </CardContent>
+              {!isCurrent && (
+                <CardFooter className={actionRow}>
+                  <Button variant={direction(current, option) === "up" ? "primary" : "secondary"} size="sm" onClick={() => ask(option)}>
+                    {chooseLabel(option.name)}
+                  </Button>
+                </CardFooter>
+              )}
+            </Card>
           );
         })}
-      </ul>
+      </CardGroup>
       <AlertDialog
         open={target !== null}
         onOpenChange={(open) => {

@@ -40,7 +40,8 @@ export default {
   component: DataTable,
   argTypes: {
     density: { options: ["compact", "regular", "spacious"] },
-    overflowMode: { options: ["wrap", "truncate"] },
+    overflowMode: { options: ["wrap", "truncate", "fade"] },
+    layout: { options: ["auto", "fixed"] },
   },
   args: {
     density: "regular", overflowMode: "wrap", selectable: false, loading: false,
@@ -53,7 +54,20 @@ export default {
 };
 
 export const Default = { tags: ["density-aware"] };
-export const Selectable = { args: { selectable: true, defaultSelected: ["TASK-0013"] } };
+export const Selectable = {
+  args: { selectable: true, defaultSelected: ["TASK-0013"] },
+  keyboardFlow: () => {
+    const all = { role: "checkbox", name: sample({ en: "Select all rows", ko: "전체 선택" }) };
+    const row = { role: "checkbox", name: sample({ en: "Select TASK-0012", ko: "TASK-0012 선택" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...all, checked: "mixed" } },
+      { press: "Space" }, { expectFocus: { ...all, checked: true } },
+      { press: "Tab" }, { expectFocus: { ...row, checked: true } },
+      { press: "Space" }, { expectFocus: { ...row, checked: false } },
+      { press: "Shift+Tab" }, { expectFocus: { ...all, checked: "mixed" } },
+    ];
+  },
+};
 export const Empty = { args: { rows: [], empty: sample({ en: "No tasks match these filters", ko: "조건에 맞는 작업이 없어요" }) } };
 export const AllSelected = { args: { selectable: true, defaultSelected: ["TASK-0012", "TASK-0013", "TASK-0014"] } };
 
@@ -143,3 +157,32 @@ export const ServerSortPending = {
   render: () => <ServerTable />,
   flow: () => [{ click: { role: "button", name: sample({ en: "Total hours", ko: "총 작업 시간" }) } }],
 };
+
+function AdjustableTable() {
+  const [show, setShow] = React.useState(true);
+  const [widths, change] = React.useState<Record<string, number>>({});
+  return (
+    <>
+      <label>
+        <input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /> {sample({ en: "Show status", ko: "상태 열 표시" })}
+      </label>
+      <DataTable
+        aria-label={sample({ en: "Tasks", ko: "작업 목록" })}
+        layout="fixed" stickyHeader maxHeight="12rem" columnWidths={widths} onColumnWidthsChange={change}
+        columns={columns.map(col => ({
+          ...col, hidden: col.key === "status" && !show,
+          minWidth: col.key === "assignee" ? 144 : 132,
+          sticky: col.key === "id" ? "start" : undefined, sortable: col.key === "total",
+          resizable: col.key !== "status", overflowMode: col.key === "assignee" ? "fade" : "wrap",
+        }))}
+        rows={rows.map((row, i) => i ? row : { ...row, assignee: row.assignee + sample({ en: " · Accessibility and internationalization", ko: " · 접근성 및 다국어 지원 담당" }) })}
+        getRowId={row => row.id}
+        renderExpandedRow={row => <p>{row.id} · {row.assignee}</p>}
+        labels={sample({ en: undefined, ko: { resize: (label: string) => label + " 너비 조절", details: (id: string) => id + " 추가 정보" } })}
+      />
+    </>
+  );
+}
+
+export const Adjustable = { tags: ["reflow", "narrow", "short", "density-aware"], render: () => <AdjustableTable /> };
+export const Fixed = { args: { layout: "fixed", overflowMode: "truncate" }, tags: ["density-aware"] };

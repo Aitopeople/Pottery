@@ -6,7 +6,7 @@ import { tokenDraft } from "./tokenDraft.js";
 import { replaceInLine } from "./edit.js";
 import type { ViteDevServer } from "vite";
 import {
-  buildTokens,
+  planTokenOutputs,
   CheckSession,
   CONFIG_FILES,
   fileStamp,
@@ -32,8 +32,8 @@ import {
   generateTokens,
   loadConfig,
   previewCss,
-  writeOverrides,
-  writeSeeds,
+  formatJsonPreserving,
+  parseJson,
   type SeedsPatch,
   readLock,
   readRegistryIndex,
@@ -43,11 +43,9 @@ import {
   sha256,
   readProjectTokens,
   projectThemePlan,
-  applyThemePlan,
   usesProjectTheme,
   runCheckWith,
   TOKEN_FILES,
-  writeFileAtomic,
   type ResolvedConfig,
 } from "@ptry/core";
 import { compactDiff, lineDiff } from "./diff.js";
@@ -58,7 +56,7 @@ import { t } from "./messages.js";
 import { allowedHosts, checkRequest, createSessionToken } from "./security.js";
 
 export { changedFiles, DEFAULT_MATRIX, FILMSTRIP_DIR, loadMatrix, OUTPUT_DIR, planConditions, runVerify, selectTargets, VerifySetupError } from "./verify.js";
-export type { Condition, DeviceMatrix, FlowStep, ScrollTarget, VerifyFinding, VerifyOptions, VerifyReport, VerifyRun, VerifySet } from "./verify.js";
+export type { Condition, DeviceMatrix, FlowStep, ScrollTarget, VerifyCoverage, VerifyFinding, VerifyOptions, VerifyReport, VerifyRun, VerifySet } from "./verify.js";
 export type { FilmstripJson, Measured } from "./immersive.js";
 
 export interface DashboardOptions {
@@ -315,7 +313,35 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
   const seedsFile = () => join(config.systemDir, TOKEN_FILES.seeds);
   const tokenHash = () => usesProjectTheme(config) ? projectThemeHash(config)
     : sha256([fileHash(seedsFile()), fileHash(overridesFile())].join("|"));
-  const readOr = (file: string, fallback: string) => (existsSync(file) ? readFileSync(file, "utf8") : fallback);
+  const sourceFiles = (edits: Edits, seeds: SeedsPatch | undefined, draft: ReturnType<typeof validatedDraft>) => {
+    const edit = (name: string, value: unknown) => {
+      const abs = join(config.systemDir, name);
+      const created = !existsSync(abs);
+      const before = created ? "{}\n" : readFileSync(abs, "utf8");
+      return { abs, name, display: display(abs), created, before, after: formatJsonPreserving(before, value) };
+    };
+    return [
+      ...(seeds && Object.keys(seeds).length ? [edit(TOKEN_FILES.seeds, draft.nextSeeds)] : []),
+      ...(Object.keys(edits).length ? [edit(TOKEN_FILES.overrides, draft.overrides)] : []),
+    ];
+  };
+
+  // Render the same prior set for the preview and for an undo. Do not persist generated outputs in history.
+  const tokensBefore = (entry: { files: { abs: string; display: string; before: string; created?: boolean }[] }) => {
+    const content = (abs: string) => entry.files.find(f => f.abs === abs)?.before;
+    const source = readProjectTokens(config.systemDir, config, content(join(config.root, PROJECT_THEME)) || undefined);
+    if (usesProjectTheme(config)) {
+      const initial = entry.files.some(f => f.display === PROJECT_THEME && f.created);
+      return generateTokens(initial ? readProjectTokens(config.systemDir) : source);
+    }
+    const seeds = content(seedsFile());
+    const overrides = content(overridesFile());
+    return generateTokens({
+      ...source,
+      seeds: seeds ? parseJson<typeof source.seeds>(seeds, seedsFile()) : source.seeds,
+      overrides: overrides ? parseJson<typeof source.overrides>(overrides, overridesFile()) : source.overrides,
+    });
+  };
 
   // One check session for the server's life: the state, Drift, inspect and replace routes all reuse
   // the analysis of files that did not change, instead of re-reading and re-parsing the whole project.
@@ -410,7 +436,8 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     "POST /api/tokens/preview": async (req) => {
       const { edits = {}, seeds } = await readBody<{ edits?: Edits; seeds?: SeedsPatch }>(req);
       const source = readProjectTokens(config.systemDir, config);
-      const { set, overrides, nextSeeds } = validatedDraft(source, edits, seeds);
+      const draft = validatedDraft(source, edits, seeds);
+      const { set, overrides, nextSeeds } = draft;
       if (usesProjectTheme(config)) {
         const { files } = projectThemePlan(config, { ...source, overrides, seeds: nextSeeds });
         return {
@@ -421,26 +448,21 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
           generated: [],
         };
       }
-      const diffs: { file: string; lines: ReturnType<typeof compactDiff> }[] = [];
-      if (Object.keys(edits).length) {
-        diffs.push({ file: TOKEN_FILES.overrides, lines: compactDiff(lineDiff(readOr(overridesFile(), "{}\n"), JSON.stringify(overrides, null, 2) + "\n")) });
-      }
-      if (seeds && Object.keys(seeds).length) {
-        diffs.push({ file: TOKEN_FILES.seeds, lines: compactDiff(lineDiff(readOr(seedsFile(), ""), JSON.stringify(nextSeeds, null, 2) + "\n")) });
-      }
+      const diffs = sourceFiles(edits, seeds, draft).map(f => ({ file: f.name, lines: compactDiff(lineDiff(f.before, f.after)) }));
       return {
         css: previewCss(set),
         tokens: localizeTokens(set).semantic,
         contrast: set.contrast.filter((c) => !c.pass),
         diffs,
-        generated: ["tokens/generated/primitive.json", "tokens/generated/semantic.json", "tokens/pottery.resolver.json", "dist/tokens.css"],
+        generated: Object.values(GENERATED_FILES),
       };
     },
 
     "POST /api/tokens/apply": async (req) => {
       const { edits = {}, seeds, hash } = await readBody<{ edits?: Edits; seeds?: SeedsPatch; hash?: string }>(req);
       const source = readProjectTokens(config.systemDir, config);
-      const { set, overrides, nextSeeds } = validatedDraft(source, edits, seeds);
+      const draft = validatedDraft(source, edits, seeds);
+      const { set, overrides, nextSeeds } = draft;
       const failures = set.contrast.filter((c) => !c.pass);
       if (failures.length) throw new HttpError(409, t().contrastBlocked, { contrast: failures });
       if (hash && tokenHash() !== hash) {
@@ -460,33 +482,13 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const title = details.length === 1 ? t().tokenChangeTitle(details[0].label) : t().tokensChangeTitle(details.length);
       if (usesProjectTheme(config)) {
         const { files } = projectThemePlan(config, { ...source, overrides, seeds: nextSeeds });
-        applyThemePlan(files);
-        history.record({ kind: "tokens", title, details, files });
+        history.apply({ kind: "tokens", title, details, files });
         return { files: files.map(f => f.display), overridesHash: tokenHash() };
       }
-      const changed: string[] = [];
-      const beforeSeeds = readOr(seedsFile(), "");
-      const beforeOverrides = readOr(overridesFile(), "{}\n");
-      if (seeds && Object.keys(seeds).length) {
-        writeSeeds(config.systemDir, seeds);
-        changed.push(TOKEN_FILES.seeds);
-      }
-      if (Object.keys(edits).length) {
-        writeOverrides(config.systemDir, edits, fileHash(overridesFile()));
-        changed.push(TOKEN_FILES.overrides);
-      }
-      const result = buildTokens(config.systemDir);
-      history.record({
-        kind: "tokens",
-        title,
-        details,
-        files: [
-          { display: display(seedsFile()), abs: seedsFile(), before: beforeSeeds, after: readOr(seedsFile(), "") },
-          { display: display(overridesFile()), abs: overridesFile(), before: beforeOverrides, after: readOr(overridesFile(), "{}\n") },
-        ],
-        rebuild: true,
-      });
-      return { files: [...changed, ...result.files], overridesHash: tokenHash() };
+      const files = sourceFiles(edits, seeds, draft);
+      const outputs = planTokenOutputs(config.systemDir, set);
+      history.apply({ kind: "tokens", title, details, files, rebuild: true }, outputs);
+      return { files: [...files.map(f => f.name), ...outputs.map(f => f.display)], overridesHash: tokenHash() };
     },
 
     "GET /api/drift": async () => drift(),
@@ -532,7 +534,6 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
         throw error;
       }
       if (after !== before) {
-        writeFileAtomic(abs, after);
         const attrs = (ref.kind === "jsx" ? readJsxElement(before, ref.line, ref.column)?.attributes : readStoryArgs(before, ref.story)) ?? [];
         const old = (k: string) => attrs.find((a) => a.name === k);
         const beforeProps: Record<string, string | number | boolean | null> = {};
@@ -540,7 +541,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
           const a = old(k);
           beforeProps[k] = a?.kind === "literal" ? (a.value ?? null) : null;
         }
-        history.record({
+        history.apply({
           kind: "props",
           title: t().propsChangeTitle(body.name, Object.keys(body.props).join(", ")),
           details: Object.entries(body.props).map(([k, v]) => ({ label: k, from: old(k) ? old(k)!.source : t().none, to: v === null ? t().removedDefault : show(v) })),
@@ -580,13 +581,12 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
 
     "POST /api/changes/revert": async (req) => {
       const { id } = await readBody<{ id: string }>(req);
-      let entry;
       try {
-        entry = history.revert(id, abs => inScope(abs) && !(usesProjectTheme(config) && isUnder(abs, config.systemDir)));
+        history.revert(id, abs => inScope(abs) && !(usesProjectTheme(config) && isUnder(abs, config.systemDir)),
+          entry => usesProjectTheme(config) ? [] : planTokenOutputs(config.systemDir, tokensBefore(entry)));
       } catch (error) {
         throw new HttpError(409, (error as Error).message);
       }
-      if (entry.rebuild && !usesProjectTheme(config)) buildTokens(config.systemDir);
       return { id };
     },
 
@@ -594,16 +594,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     "GET /api/changes/before-css": async (_req, url) => {
       const entry = history.get(url.searchParams.get("id") ?? "");
       if (!entry || entry.kind !== "tokens") throw new HttpError(404, t().notTokenChange);
-      const content = (abs: string) => entry.files.find((f) => f.abs === abs)?.before;
-      const source = readProjectTokens(config.systemDir, config, content(join(config.root, PROJECT_THEME)) || undefined);
-      if (usesProjectTheme(config)) {
-        const initial = entry.files.some(f => f.display === PROJECT_THEME && f.created);
-        return { css: previewCss(generateTokens(initial ? readProjectTokens(config.systemDir) : source)) };
-      }
-      const seeds = content(seedsFile());
-      const overrides = content(overridesFile());
-      const set = generateTokens({ ...source, seeds: seeds ? JSON.parse(seeds) : source.seeds, overrides: overrides ? JSON.parse(overrides) : source.overrides });
-      return { css: previewCss(set) };
+      return { css: previewCss(tokensBefore(entry)) };
     },
 
     "POST /api/drift/replace": async (req) => {
@@ -621,8 +612,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const before = text;
       parts[(body.line - 1) * 2] = next;
       const after = parts.join("");
-      writeFileAtomic(abs, after);
-      history.record({
+      history.apply({
         kind: "drift",
         title: `${body.from} → ${body.to}`,
         details: [{ label: `${body.file}:${body.line}`, from: body.from, to: body.to }],

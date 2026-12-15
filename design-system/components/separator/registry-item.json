@@ -31,6 +31,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Separator",
+        "en": ["horizontal divider", "vertical divider", "separate groups"],
+        "ko": ["가로 구분선", "세로 구분선", "영역 구분"],
+        "when": {"en": "Add a divider when spacing leaves groups unclear. Decide whether it conveys structure.", "ko": "묶음 간의 경계가 간격만으로 불명확할 때 쓴다. 장식인지 구조인지 구분한다."}
+      }
+    ],
     "exports": [
       "Separator"
     ],

@@ -32,6 +32,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Popover",
+        "en": ["anchored panel", "inline popup", "anchored editor"],
+        "ko": ["버튼 옆 입력", "기준점 옆 패널", "작은 편집 창"],
+        "when": {"en": "Keep a brief interaction close to its trigger. For a short hint, use Tooltip.", "ko": "트리거 곁에서 짧은 상호작용을 마친다. 이름만 보충하면 Tooltip으로 충분하다."}
+      }
+    ],
     "exports": [
       "Popover",
       "PopoverTrigger",

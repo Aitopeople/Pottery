@@ -2,6 +2,10 @@
 
 Shows where the user is in a task split into steps. Added with MUI and Ant Design as references.
 
+## Caller decisions
+
+Choose step names, order, completion criteria and whether earlier steps can be revisited. Use Tabs for independent views.
+
 ## Usage
 
 - Use for tasks with 3–5 steps that happen in order, such as an order's fulfilment or a setup flow.
@@ -13,6 +17,10 @@ Shows where the user is in a task split into steps. Added with MUI and Ant Desig
 ## Variants
 
 Steps form a vertical list below the sm container width, with each name beside its circle. From sm up the list runs horizontally and names wrap within their step.
+
+## Narrow screens
+
+Keep the current step and its name visible. Check the longest completed and upcoming names with enlarged text.
 
 ## States
 

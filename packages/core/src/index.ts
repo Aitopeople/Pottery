@@ -1,5 +1,6 @@
 export * from "./config.js";
 export * from "./util.js";
+export { commitFileChanges, type FileChange } from "./file-changes.js";
 export * from "./cache.js";
 export * from "./i18n/index.js";
 
@@ -30,6 +31,7 @@ export * from "./registry/install.js";
 export * from "./registry/provenance.js";
 export * from "./registry/copy.js";
 export * from "./source/jsx.js";
+export * from "./source/affected.js";
 export * from "./maturity/gates.js";
 
 export * from "./find/catalog.js";

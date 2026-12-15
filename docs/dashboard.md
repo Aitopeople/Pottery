@@ -3,6 +3,10 @@
 `pnpm pottery dev` runs a local dashboard at http://127.0.0.1:4100, with the component preview at
 http://127.0.0.1:4101. It reads the project's `pottery.config.ts` and writes only what you apply.
 
+Select **Compare states** to choose a second story from the same component file and title. Both panes follow theme edits, viewport and motion settings. The second story keeps its own props. Switch to theme or mode comparison to view the same story in both panes.
+
+Open the change count to review draft values, related components and source files. Undo a single entry to return to the saved project while retaining unrelated edits. Restore on a token removes its override. Check the diff before applying changes. File references are static candidates and may include indirect users.
+
 | Screen | What it does |
 | --- | --- |
 | **Theme** | Preview color, spacing, layout and radius changes. Apply writes to your project when using a package and to the linked design system when using source. |
@@ -21,6 +25,19 @@ The dashboard and CLI speak English and Korean. The dashboard follows the browse
 Open **Value source** below a control to trace its saved definition. Fixing a component dimension keeps its current pixel value when its source changes. **Restore definition** reconnects the original expression for the active density. **Undo change** returns to the saved project value. Editing a color in one mode keeps the other mode's reference. Layer order and breakpoints are read-only.
 
 After a minimal installation the dashboard lists the command to add omitted examples. A shared component can come from an older local copy. Check its source and run the project's typecheck before relying on registry props.
+
+## Check layout
+
+1. In Components, open **Card → Comparison**. Choose **Check layout** and set the preview to 820 × 575, Korean, left to right and 100% text. Compare **Independent**, **FooterAligned** and **Stress** at the same width. The height and width are CSS pixels inside the preview. Zooming the canvas only changes the displayed scale.
+2. Turn on **Guides**. Blue lines mark corresponding slots and table columns. Dashed outlines locate scroll regions. Change the width until a column drops, then try **Text 200%**, **Long text**, **Right to left** and **Compact**. Compact is unavailable while editing a theme draft.
+3. Use **Previous finding**, **Next finding** and **Show location**. Compare both panes when working with two stories or modes. If measurement fails or is still in progress, wait for a usable report before drawing conclusions. A review warning about a truncated table cell needs a keyboard and touch check of the full value.
+4. **Copy conditions** records the active example, dimensions, text scale, sample language, direction, density and theme mode on this local server. Reopen it in the same project. Reproduce edits, data and interactions separately. Drafts, form values, selection, open menus and comparison panes are excluded.
+
+The check measures declared alignment, document overflow, clipping, scroll regions and focus in the live preview. For keyboard, touch and additional browsers use `pnpm exec pottery verify <targets> --stress --set full` and inspect the report's coverage. A scenario without an authored keyboard flow still needs a keyboard check. A clean measurement covers the current state only.
+
+On narrow or short screens, open **Preview tools** to change dimensions, motion or layout checks. When full screen is unavailable, the expanded view keeps its controls in the window. Escape closes a dialog in the preview first. Press it again to return from the expanded view to its trigger.
+
+Try **Search Panel → Searched** at 320 × 640 with Korean text at 200%. Check both end digits and the picker on the native date fields, and read the Search and Reset labels. A narrow date warning asks for a visual check because a browser can clip its own internal controls without reporting overflow. In **Tags Input → AtLimit**, verify that the pending tag and feedback remain together after earlier rows wrap. To check scrolling in the editor, change several tokens, reach the final change and verify that Apply remains reachable.
 
 ## Edit props in a story
 
@@ -75,6 +92,8 @@ The two pages have separate local UI state. Open the same menu in each to compar
 The Props tab previews story arguments. To edit a usage, open its page and pick the element. Component styles apply wherever those styles are referenced. After editing a token, expand the related files list to see direct token references and imports of affected components. This static list excludes installed component files and tests. Conditional rendering and wrapper components can change which pages actually show a change.
 
 With `system.package`, Apply stores your settings in `pottery/theme.json`, generates `pottery/theme.css` and adds its import after the existing imports in the configured global stylesheet. Commit the two files and the import together. Run `pnpm pottery tokens build` after an upgrade or manual JSON edit. With `system.source`, Apply writes the linked system's overrides and seeds and rebuilds its token outputs.
+
+Changes to tokens, Props and Drift replacements are saved with a local undo record. If writing a file or recording the change fails, the dashboard restores only the files that still contain its own edits. Keep newer work in any file named in the error. If another dashboard updated `.pottery/cache/history.json`, close the older server and reopen the project before retrying. If that file is unreadable, preserve a copy and check its contents and permissions first. The local history is not a crash recovery log.
 
 On the **Components** screen, turn on **Pick element** and click any design-system component in the preview (Pages/Order Table is the useful one). The editor panel then shows that usage:
 

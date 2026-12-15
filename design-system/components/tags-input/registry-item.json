@@ -1,0 +1,58 @@
+{
+  "name": "tags-input",
+  "title": "Tags input",
+  "description": "Free text entries with paste, individual removal and a recoverable limit",
+  "i18n": {
+    "ko": {
+      "description": "자유롭게 입력한 항목을 붙여넣거나 개별 삭제한다. 개수를 초과한 항목은 남겨 둔다"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "input",
+    "label",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "tags-input.tsx",
+      "target": "tags-input.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "tags-input.stories.tsx",
+      "target": "tags-input.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "roles": [
+      {
+        "export": "TagsInput",
+        "en": ["free tags", "free text chips", "tag entry", "custom tags", "enter tags"],
+        "ko": ["태그 입력", "자유 입력 태그", "태그 붙여넣기", "태그 추가", "여러 태그 입력"],
+        "when": {"en": "Enter free text as removable entries. Choose Combobox for predefined options.", "ko": "자유롭게 쓴 항목을 개별 삭제한다. 목록에서 고를 때는 Combobox를 쓴다."}
+      }
+    ],
+    "exports": [
+      "TagsInput"
+    ],
+    "tokens": [
+      "spacing.2xs",
+      "spacing.xs",
+      "spacing.icon-sm",
+      "radius.md",
+      "text.body-sm",
+      "text.label-sm",
+      "color.surface.subtle",
+      "color.fg.default",
+      "color.danger.fg",
+      "color.fg.subtle"
+    ],
+    "client": true
+  }
+}

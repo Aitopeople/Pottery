@@ -13,6 +13,20 @@ function Nav() {
 }
 
 describe("PageShell", () => {
+  it("keeps the caller’s heading and section order without reserving space for omitted slots", () => {
+    render(
+      <PageShell width="narrow" actions={false} sidebar={false} filters={false}>
+        <p>Notes</p>
+        <h1>Night trains</h1>
+      </PageShell>,
+    );
+    const main = screen.getByRole("main");
+    expect(main.querySelector('header, [data-slot="page-shell-filters"]')).toBeNull();
+    expect(main.querySelector('[data-slot="page-shell-content"]')?.className).not.toContain("mt-");
+    expect(screen.getByRole("heading", { level: 1 }).previousElementSibling?.textContent).toBe("Notes");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("renders the title as the page's one h1, with the description, actions and filters", () => {
     render(
       <PageShell title="Orders" description="23 orders today" actions={<button type="button">New order</button>} filters={<input aria-label="Search" />}>
@@ -56,6 +70,20 @@ describe("PageShell", () => {
 });
 
 describe("PageShell keyboard", () => {
+  it("keeps narrow navigation and filters usable without the built-in title", async () => {
+    const user = userEvent.setup();
+    render(<PageShell width="narrow" sidebar={<Nav />} filters={<button>Year</button>}><h1>Archive</h1></PageShell>);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    const menu = screen.getByRole("button", { name: "Open navigation" });
+    menu.focus();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("dialog", { name: "Navigation" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement).toBe(menu));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Year" }));
+  });
+
   it("opens the narrow navigation with Enter, keeps focus inside, and closes with Escape back to the menu button", async () => {
     const user = userEvent.setup();
     render(<PageShell title="Orders" sidebar={<Nav />} labels={{ menu: "메뉴 열기", navigation: "메뉴", close: "메뉴 닫기" }} />);

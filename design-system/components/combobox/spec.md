@@ -2,6 +2,10 @@
 
 A text input that filters a fixed list of options as you type, then picks one, or several with `multiple`.
 
+## Caller decisions
+
+Define the allowed values, label identity and single or multiple selection. Use Autocomplete for a free answer, TagsInput for several free entries.
+
 ## Usage
 
 - Use when there are enough options that search is needed (roughly 10 or more, or names people know by heart).
@@ -16,6 +20,10 @@ A text input that filters a fixed list of options as you type, then picks one, o
 - `multiple` — `multiple`; each chosen option is a chip inside the input, before the text, and the list stays open after each pick → `Multiple`
 
 One input style at `spacing.control-md` height (taller when the chips wrap); change the width with `className`.
+
+## Narrow screens
+
+Wrap selected chips. Filter to a different option and then clear the query. Check that the previous selection and the last remove action remain available.
 
 ## States
 

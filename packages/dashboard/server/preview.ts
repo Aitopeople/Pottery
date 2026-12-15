@@ -13,7 +13,7 @@ export const PREVIEW_PATH = "/__pottery/preview";
  * `pottery dev` starts, while the dashboard page reloads from disk, so after an update the two can
  * differ until the server restarts. Bump together with PREVIEW_PROTOCOL in app/PreviewFrame.tsx.
  */
-export const PREVIEW_PROTOCOL = 8;
+export const PREVIEW_PROTOCOL = 11;
 const VIRTUAL_ID = "virtual:pottery-preview";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const INSPECT_ID = "virtual:pottery-inspect";
@@ -22,6 +22,7 @@ const RESOLVED_INSPECT_ID = "\0" + INSPECT_ID;
 const RUNTIME_DIR = [new URL("../../runtime/", import.meta.url), new URL("../runtime/", import.meta.url)].map((u) => fileURLToPath(u)).find((dir) => existsSync(join(dir, "inspect.js")))!;
 const INSPECT_RUNTIME = join(RUNTIME_DIR, "inspect.js");
 const ARGS_ID = "virtual:pottery-args";
+const LAYOUT_ID = "virtual:pottery-layout";
 const MOTION_ID = "virtual:pottery-motion";
 const RESOLVED_MOTION_ID = "\0" + MOTION_ID;
 const MOTION_RUNTIME = join(RUNTIME_DIR, "motion.js");
@@ -167,6 +168,7 @@ import { createElement, Fragment, Component } from "react";
 import { createRoot } from "react-dom/client";
 import { setupInspect } from "${INSPECT_ID}";
 import { storyControls } from "${ARGS_ID}";
+import { measureLayout, focusVisibility, setupLayoutLab } from "${LAYOUT_ID}";
 import { setupMotion } from "${MOTION_ID}";
 import "/${toPosix(config.styles.global)}";
 ${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"}
@@ -178,6 +180,8 @@ const toastModules = import.meta.glob(${JSON.stringify(toastFile)});
 const previewSetup = ${JSON.stringify(previewSetup)};
 // The page sets the dashboard's language (?lang=) before this module runs; the preview's own few messages use it too.
 const L = ${JSON.stringify(catalogs)}[window.__POTTERY_LOCALE__ === "ko" ? "ko" : "en"].runtime;
+window.__POTTERY_LAYOUT__ = measureLayout;
+window.__POTTERY_FOCUS__ = focusVisibility;
 const rootEl = document.getElementById("root");
 const root = createRoot(rootEl);
 
@@ -209,10 +213,18 @@ let overrides = {};
 // Each render request takes a number; an import that resolves after a newer request is dropped.
 let renderSeq = 0;
 
-const post = (msg) => { for (const o of window.__POTTERY_PARENTS__) window.parent.postMessage(msg, o); };
+// Direct previews have no editor. An iframe has one parent, even when the dev server accepts
+// several loopback names. Under no-referrer the editor supplies a handshake on iframe load.
+let editorOrigin;
+if (window.parent !== window && document.referrer) {
+  const origin = new URL(document.referrer).origin;
+  if (window.__POTTERY_PARENTS__.includes(origin)) editorOrigin = origin;
+}
+const post = (msg) => { if (editorOrigin) window.parent.postMessage(msg, editorOrigin); };
 window.__POTTERY_TEXT__ = L;
 const inspect = setupInspect(post);
 const motion = setupMotion(window);
+const layout = setupLayoutLab(post, () => currentId);
 
 async function render(id, nextOverrides) {
   if (id !== currentId) { overrides = {}; inspect.reset(); }
@@ -230,7 +242,11 @@ async function render(id, nextOverrides) {
   if (seq !== renderSeq) return;
   const meta = mod.default || {};
   rootEl.style.padding = typeof meta.title === "string" && meta.title.startsWith("Templates/") ? "0" : "24px";
-  const story = mod[name] || {};
+  if (!Object.hasOwn(mod, name) || !mod[name]) {
+    root.render(createElement("p", { "data-pottery-error": "" }, L.storyNotFound + id));
+    return;
+  }
+  const story = mod[name];
   const { args, controls } = storyControls(mod, story, overrides);
   const flow = flowOf(story);
   window.__POTTERY_FLOW__ = flow;
@@ -311,15 +327,30 @@ window.addEventListener("wheel", (e) => {
   post({ type: "pottery:zoom-wheel", deltaY: e.deltaY, x: e.clientX, y: e.clientY });
 }, { passive: false });
 
+// Keyboard events do not bubble from an iframe. Give the story's own popup or drag first refusal.
+if (window.parent !== window) window.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || event.isComposing || event.repeat) return;
+  const id = currentId;
+  setTimeout(() => {
+    if (!event.defaultPrevented && currentId === id) post({ type: "pottery:escape", id });
+  }, 0);
+});
+
 window.addEventListener("message", (event) => {
-  if (!window.__POTTERY_PARENTS__.includes(event.origin)) return;
+  if (window.parent === window || event.source !== window.parent || !window.__POTTERY_PARENTS__.includes(event.origin)) return;
   const msg = event.data || {};
+  if (msg.type === "pottery:connect" && !editorOrigin) {
+    editorOrigin = event.origin;
+    post({ type: "pottery:ready", protocol: ${PREVIEW_PROTOCOL} });
+  }
+  if (event.origin !== editorOrigin) return;
   if (msg.type === "pottery:render") render(msg.id);
   if (msg.type === "pottery:args" && currentId) render(currentId, msg.args || {});
   if (msg.type === "pottery:css") applyCss(msg.css);
   // Draw the story again from scratch (a new boundary key remounts it, edited args kept), so animations
   // that run on mount play again after a duration or easing changed.
   if (msg.type === "pottery:replay" && currentId) { attempt++; render(currentId); }
+  layout(msg);
   inspect.handle(msg);
   motion.handle(msg);
   if (msg.type === "pottery:mode") {
@@ -401,6 +432,7 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
       if (id === VIRTUAL_ID) return RESOLVED_ID;
       if (id === INSPECT_ID) return RESOLVED_INSPECT_ID;
       if (id === ARGS_ID) return "\0" + ARGS_ID;
+      if (id === LAYOUT_ID) return "\0" + LAYOUT_ID;
       if (id === MOTION_ID) return RESOLVED_MOTION_ID;
       return undefined;
     },
@@ -408,6 +440,7 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
       if (id === RESOLVED_ID) return runtimeSource(config);
       if (id === RESOLVED_INSPECT_ID) return readFileSync(INSPECT_RUNTIME, "utf8");
       if (id === "\0" + ARGS_ID) return readFileSync(join(RUNTIME_DIR, "args.js"), "utf8");
+      if (id === "\0" + LAYOUT_ID) return readFileSync(join(RUNTIME_DIR, "layout.js"), "utf8");
       if (id === RESOLVED_MOTION_ID) return readFileSync(MOTION_RUNTIME, "utf8");
       return undefined;
     },

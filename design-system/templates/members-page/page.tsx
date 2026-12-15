@@ -240,7 +240,7 @@ export function MembersPage({
   const contacts = new Map(content.contacts.map((c) => [c.member, c]));
   const columns: MemberColumn<Row>[] = [
     {
-      key: "role",
+      key: "role", minWidth: 184,
       header: sample({ en: "Role", ko: "역할" }),
       cell: (m) => (
         <RoleControl
@@ -260,7 +260,7 @@ export function MembersPage({
     ...(contacts.size > 0
       ? [
           {
-            key: "contact",
+            key: "contact", minWidth: 168,
             header: contactHeader(),
             cell: (m: Row) => {
               const c = contacts.get(m.id);
@@ -272,7 +272,7 @@ export function MembersPage({
     ...(can.remove
       ? [
           {
-            key: "actions",
+            key: "actions", width: 76,
             header: <span className="sr-only">{sample({ en: "Actions", ko: "작업" })}</span>,
             align: "right" as const,
             cell: (m: Row) => {
@@ -311,7 +311,7 @@ export function MembersPage({
   const counts: Record<Tab, number | undefined> = { members: members.length, invites: invites.length, roles: undefined };
 
   return (
-    <PageShell title={text.title} description={entity.place} actions={can.invite && <Button onClick={openInvite}><UserPlus aria-hidden size={16} />{inviteLabel(entity)}</Button>}>
+    <PageShell scrollbarGutter="stable" title={text.title} description={entity.place} actions={can.invite && <Button onClick={openInvite}><UserPlus aria-hidden size={16} />{inviteLabel(entity)}</Button>}>
       {!manages && (
         <Alert tone="info">
           <AlertDescription>
@@ -335,7 +335,7 @@ export function MembersPage({
         </Alert>
       )}
       <Tabs value={tab} onValueChange={(next) => q.setTab(String(next))}>
-        <TabsList aria-label={sample({ en: `${labels.members}, invitations and roles`, ko: `${labels.members}, 초대, 역할` })} className="overflow-x-auto">
+        <TabsList aria-label={sample({ en: `${labels.members}, invitations and roles`, ko: `${labels.members}, 초대, 역할` })}>
           {tabs.map((t) => (
             <TabsTab key={t} value={t} className="shrink-0 whitespace-nowrap">
               {labels[t]}

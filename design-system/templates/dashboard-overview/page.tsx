@@ -73,7 +73,7 @@ export function DashboardOverviewPage({ source, content = exampleContent, initia
   const period = periods.find((p) => p.value === filters.period) ?? periods[0];
 
   return (
-    <PageShell
+    <PageShell scrollbarGutter="stable"
       title={content.title}
       description={period.description}
       actions={
@@ -88,7 +88,7 @@ export function DashboardOverviewPage({ source, content = exampleContent, initia
         </div>
       }
     >
-      {figures.status === "loading" && <DashboardSkeleton kpis={kpis.length} rows={breakdown?.placeholderRows ?? 0} />}
+      {figures.status === "loading" && <DashboardSkeleton kpis={kpis.length} labels={kpis.map(kpi => kpi.label)} hints={kpis.map(kpi => kpi.hint)} title={series[0]?.title} rows={breakdown?.placeholderRows ?? 0} />}
       {figures.status === "error" && <LoadError title={content.loadError} onRetry={() => setAttempt((n) => n + 1)} />}
       {figures.status === "ready" && (
         <>

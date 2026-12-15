@@ -35,11 +35,14 @@ export interface AddressValue {
 }
 
 export interface AddressResult {
+  /** Normalized to an empty string for results without a postcode. */
   postcode: string;
   address: string;
   /** A second line that helps tell results apart: the lot-number address, a building name, a district. */
   extra?: string;
 }
+
+type AddressMatch = AddressResult | Omit<AddressResult, "postcode">;
 
 export interface AddressFieldProps {
   value: AddressValue;
@@ -49,12 +52,12 @@ export interface AddressFieldProps {
    * Looks the query up with the product's address provider (Kakao, juso.go.kr, Google Places …) and resolves
    * to the matches. A rejection is shown as a failed search the person can try again.
    */
-  onSearch: (query: string) => Promise<AddressResult[]>;
+  onSearch: (query: string) => Promise<AddressMatch[]>;
   /** The legend. Defaults to `labels.legend`. */
   label?: React.ReactNode;
   /**
    * Put on the control that needs input next: the search box until an address is picked, then the detail
-   * box. An ErrorSummary link to `#id` lands there.
+   * box or the Change address button when detail is hidden. An ErrorSummary link to `#id` lands there.
    */
   id?: string;
   invalid?: boolean;
@@ -62,6 +65,8 @@ export interface AddressFieldProps {
   error?: React.ReactNode;
   disabled?: boolean;
   required?: boolean;
+  /** Defaults to following required. Hide the input when selecting an address completes the task. */
+  detail?: "optional" | "required" | "hidden";
   className?: string;
   /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
   labels?: Partial<typeof defaultLabels>;
@@ -73,10 +78,9 @@ type Search = { status: "idle" } | { status: "empty-query" } | { status: "search
 const composing = (event: React.KeyboardEvent) => event.nativeEvent.isComposing || event.keyCode === 229;
 
 /**
- * An address in three steps, with no provider built in: search, pick a result, then type the detail. The
- * product's `onSearch` does the lookup.
+ * Search and select an address with the product's own lookup and detail policy.
  */
-export function AddressField({ value, onChange, onSearch, label, id, invalid, error, disabled, required, className, labels }: AddressFieldProps) {
+export function AddressField({ value, onChange, onSearch, label, id, invalid, error, disabled, required, detail, className, labels }: AddressFieldProps) {
   const l = { ...defaultLabels, ...labels };
   const [changing, setChanging] = React.useState(false);
   const [query, setQuery] = React.useState("");
@@ -85,12 +89,15 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
   const request = React.useRef(0);
   const focusNext = React.useRef<"detail" | "search" | "change" | null>(null);
   const searchId = React.useId();
+  const errorId = React.useId();
   const searchRef = React.useRef<HTMLInputElement>(null);
   const detailRef = React.useRef<HTMLInputElement>(null);
   const changeRef = React.useRef<HTMLButtonElement>(null);
   const listRef = React.useRef<HTMLUListElement>(null);
 
   const picking = changing || value.address === "";
+  const showDetail = detail !== "hidden";
+  const needsDetail = detail === "required" || (detail == null && required);
 
   React.useLayoutEffect(() => {
     setSearch(previous => previous.status === "idle" ? previous : { status: "idle" });
@@ -114,8 +121,11 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
     }
     setSearch({ status: "searching", query: q });
     try {
-      const results = await onSearch(q);
-      if (current === request.current) setSearch({ status: "done", results });
+      const matches = await onSearch(q);
+      if (current === request.current) {
+        const results = matches.map(match => "postcode" in match ? match : { ...match, postcode: "" });
+        setSearch({ status: "done", results });
+      }
     } catch {
       if (current === request.current) setSearch({ status: "failed", query: q });
     }
@@ -127,8 +137,8 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
     setChanging(false);
     setSearch({ status: "idle" });
     setQuery("");
-    setAnnouncement(l.selected(`${result.postcode} ${result.address}`));
-    focusNext.current = "detail";
+    setAnnouncement(l.selected([result.postcode, result.address].filter(Boolean).join(" ")));
+    focusNext.current = showDetail ? "detail" : "change";
   };
 
   const startChange = () => {
@@ -163,7 +173,7 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
 
   return (
     <fieldset data-slot="address-field" data-state={picking ? "searching" : "picked"} disabled={disabled} className={cn("flex min-w-0 flex-col gap-sm", className)}>
-      <legend className="mb-2xs text-body-sm font-medium text-fg">
+      <legend className="mb-2xs max-w-full text-body-sm font-medium wrap-anywhere text-fg">
         {label ?? l.legend}
       </legend>
 
@@ -195,7 +205,7 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
                   resultButtons()[0]?.focus();
                 }
               }}
-              className="grow basis-48"
+              className="grow basis-[12rem]"
             />
             <Button variant="secondary" loading={search.status === "searching"} onClick={() => void run(query)}>
               {l.searchButton}
@@ -206,28 +216,41 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
         </Field>
       ) : (
         <>
-          <div data-slot="address-field-picked" className="flex flex-wrap items-start justify-between gap-sm rounded-md border border-line bg-surface-subtle px-sm py-xs">
-            <p className="flex min-w-0 grow basis-48 flex-col gap-3xs">
-              <span className="text-label-sm text-fg-subtle">
-                {l.postcode} <span className="tabular-nums">{value.postcode}</span>
-              </span>
+          <div data-slot="address-field-picked" className={cn("flex flex-wrap items-start justify-between gap-sm rounded-md border bg-surface-subtle px-sm py-xs", !showDetail && invalid ? "border-danger-fg" : "border-line")}>
+            <p className="flex min-w-0 grow basis-[12rem] flex-col gap-3xs">
+              {value.postcode && (
+                <span className="text-label-sm wrap-anywhere text-fg-subtle">
+                  {l.postcode} <span className="tabular-nums">{value.postcode}</span>
+                </span>
+              )}
               <span className="text-body-sm wrap-anywhere text-fg">{value.address}</span>
             </p>
-            <Button ref={changeRef} variant="secondary" size="sm" onClick={startChange}>
+            <Button
+              ref={changeRef}
+              variant="secondary"
+              size="sm"
+              id={showDetail ? undefined : id}
+              aria-describedby={!showDetail && error != null ? errorId : undefined}
+              onClick={startChange}
+            >
               {l.change}
             </Button>
           </div>
-          <Field invalid={invalid} className="flex flex-col gap-2xs">
-            <FieldLabel>{l.detail}</FieldLabel>
-            <Input ref={detailRef} id={id} autoComplete="address-line2" aria-required={required || undefined} value={value.detail} onValueChange={(detail) => onChange({ ...value, detail })} />
-            <FieldDescription>{l.detailHint}</FieldDescription>
-            {error != null && <FieldError match>{error}</FieldError>}
-          </Field>
+          {showDetail ? (
+            <Field invalid={invalid} className="flex flex-col gap-2xs">
+              <FieldLabel>{l.detail}</FieldLabel>
+              <Input ref={detailRef} id={id} autoComplete="address-line2" aria-required={needsDetail || undefined} value={value.detail} onValueChange={(detail) => onChange({ ...value, detail })} />
+              <FieldDescription>{l.detailHint}</FieldDescription>
+              {error != null && <FieldError match>{error}</FieldError>}
+            </Field>
+          ) : error != null && (
+            <p id={errorId} className="text-caption wrap-anywhere text-danger-fg">{error}</p>
+          )}
         </>
       )}
 
       {/* One place in the tree in both steps, so what it says is announced: counts, failures, the pick. */}
-      <p role="status" data-slot="address-field-status" className={cn("text-label-sm", problem ? "text-danger-fg" : "text-fg-subtle", search.status === "idle" && "sr-only")}>
+      <p role="status" data-slot="address-field-status" className={cn("text-label-sm wrap-anywhere", problem ? "text-danger-fg" : "text-fg-subtle", search.status === "idle" && "sr-only")}>
         {status}
       </p>
 
@@ -236,15 +259,15 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
           {results.length > 0 && (
             <ul ref={listRef} aria-label={l.resultsList} data-slot="address-field-results" className="flex flex-col divide-y divide-line overflow-hidden rounded-md border border-line">
               {results.map((result, index) => (
-                <li key={`${result.postcode} ${result.address}`}>
+                <li key={`${result.postcode} ${result.address} ${index}`}>
                   <button
                     type="button"
                     onClick={() => pick(result)}
                     onKeyDown={(event) => onResultKey(event, index)}
-                    className="flex w-full flex-col gap-3xs px-sm py-xs text-start transition-colors duration-instant hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus"
+                    className="flex w-full flex-col justify-center gap-3xs px-sm py-xs text-start transition-colors duration-instant hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus pointer-coarse:min-h-touch"
                   >
                     <span className="text-body-sm wrap-anywhere text-fg">
-                      <span className="font-medium tabular-nums">{result.postcode}</span>{" "}
+                      {result.postcode && <span className="font-medium tabular-nums">{result.postcode} </span>}
                       {result.address}
                     </span>
                     {result.extra && <span className="text-label-sm wrap-anywhere text-fg-subtle">{result.extra}</span>}

@@ -2,6 +2,10 @@
 
 Divides content about the same subject into views on the same screen.
 
+## Caller decisions
+
+Provide panel labels, stable values and the initial selection. Decide whether the URL owns that selection. Use links for navigation to separate destinations.
+
 ## Usage
 
 - Use to show different aspects of the same subject separately, such as an order's details, shipping and history.
@@ -15,6 +19,10 @@ Divides content about the same subject into views on the same screen.
 
 - `horizontal` — the default: tabs in a row, the indicator under the selected one → `Default`
 - `vertical` — `orientation="vertical"` on Tabs: the list stands left of the panels with the indicator on its right edge, and `↑`/`↓` move between tabs → `Vertical`
+
+## Narrow screens
+
+Keep each tab readable. Let a long horizontal tab list scroll inside its own region. Check Home, End and arrow keys bring the active tab and focus ring into view.
 
 ## States
 

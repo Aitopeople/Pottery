@@ -540,7 +540,7 @@ export function ThemeScreen(props: TokenEditorProps) {
   }, [active, editor.panel]);
   const { edits, setEdit, patch, setPatch, tokens, previewCss, discard, changeCount } = editor;
   const [replay, setReplay] = useState(0);
-  const [story, setStory] = useState(() => state.stories.find((s) => s.title.startsWith("Pages/"))?.id ?? state.stories[0]?.id ?? "");
+  const [story, setStory] = useState(() => state.stories.find(s => s.file.includes("components/ui/") && s.name === "Default")?.id ?? state.stories[0]?.id ?? "");
 
   const seeds = useMemo(() => {
     const merged = structuredClone(state.seeds);

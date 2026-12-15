@@ -28,6 +28,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "InputOTP",
+        "en": ["verification code", "one time passcode", "fixed length code"],
+        "ko": ["인증 코드 입력", "인증번호 입력", "한 자리씩 입력"],
+        "when": {"en": "Accept a fixed number of characters. Preserve leading zeroes and allow pasting the entire code.", "ko": "자리 수가 정해진 코드를 받는다. 앞의 0을 보존하고 한 번에 붙여넣을 수 있게 한다."}
+      }
+    ],
     "exports": [
       "InputOTP"
     ],

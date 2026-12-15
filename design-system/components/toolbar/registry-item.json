@@ -31,6 +31,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Toolbar",
+        "en": ["editor tools", "navigate tools with arrows"],
+        "ko": ["편집 도구 모음", "화살표로 도구 이동"],
+        "when": {"en": "Let arrow keys move among related tools. Use ButtonGroup for a visual grouping alone.", "ko": "관련 도구를 모아 방향키로 이동한다. 버튼을 시각적으로만 붙이면 ButtonGroup을 쓴다."}
+      }
+    ],
     "exports": [
       "Toolbar",
       "ToolbarButton",

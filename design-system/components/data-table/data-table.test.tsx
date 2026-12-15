@@ -67,6 +67,28 @@ describe("DataTable keyboard", () => {
     expect(second.getAttribute("aria-checked")).toBe("false");
   });
 
+  it("keeps hidden ids and uses the latest controlled selection, labels and listener", async () => {
+    const user = userEvent.setup();
+    const previous = vi.fn();
+    const next = vi.fn();
+    const props = { columns, rows, getRowId: (row: Row) => row.id, selectable: true };
+    const view = render(<DataTable {...props} selected={["other"]} onSelectedChange={previous} />);
+    const target = screen.getByRole("checkbox", { name: "Select A-1" });
+    view.rerender(<DataTable {...props} selected={["outside", "A-2"]} onSelectedChange={next} />);
+    await user.click(target);
+    expect(next).toHaveBeenLastCalledWith(["outside", "A-2", "A-1"]);
+    expect(previous).not.toHaveBeenCalled();
+    expect(target.getAttribute("aria-checked")).toBe("false");
+    view.rerender(<DataTable {...props} selected={["outside", "A-1", "A-2"]} onSelectedChange={next}
+      labels={{ selectRow: id => id + " 선택" }} />);
+    expect(screen.getByRole("checkbox", { name: "A-1 선택", checked: true })).toBe(target);
+    await user.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+    expect(next).toHaveBeenLastCalledWith(["outside"]);
+    view.rerender(<DataTable {...props} selectionDisabled onSelectedChange={next} />);
+    await user.click(target);
+    expect(next).toHaveBeenCalledTimes(2);
+  });
+
   it("does not toggle a checkbox with Enter", async () => {
     const user = userEvent.setup();
     const onSelectedChange = vi.fn();
@@ -184,5 +206,66 @@ describe("DataTable loading", () => {
   it("takes loadingRows over the row count", () => {
     render(<DataTable aria-label="항목" columns={sortColumns} rows={items} getRowId={(r) => r.id} loading loadingRows={20} />);
     expect(screen.getByRole("table").querySelectorAll("tbody tr[data-loading]")).toHaveLength(20);
+  });
+});
+
+describe("fixed layout", () => {
+  const props = { layout: "fixed" as const, rows, columns, getRowId: (r: Row) => r.id };
+  it("retains widths, disclosure and selection by key and recomputes the visible span", async () => {
+    const user = userEvent.setup();
+    const renderExpandedRow = (r: Row) => "More " + r.id;
+    const data = { ...props, selectable: true, renderExpandedRow, canExpand: (r: Row) => r.id === "A-1" };
+    const more = { ...columns[0]!, key: "extra", header: "Extra", width: 96 };
+    const { rerender } = render(<DataTable {...data} columns={[...columns, more]} />);
+    const size = () => Array.from(document.querySelectorAll("col"), el => el.style.width);
+    expect(size()).toEqual(["48px", "48px", "128px", "96px"]);
+    expect(screen.queryByLabelText("Details for A-2")).toBeNull();
+    const button = screen.getByRole("button", { name: "Details for A-1" });
+    await user.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(document.getElementById(button.getAttribute("aria-controls")!)?.textContent).toBe("More A-1");
+    await user.click(screen.getByLabelText("Select A-2"));
+    rerender(<DataTable {...data} rows={[...rows].reverse()} columns={[...columns, { ...more, hidden: true }]} />);
+    expect(screen.getByText("More A-1").closest("td")?.colSpan).toBe(3);
+    expect(screen.getByLabelText("Select A-2").getAttribute("aria-checked")).toBe("true");
+    expect(size()).toEqual(["48px", "48px", "128px"]);
+    await user.click(button);
+    expect(screen.queryByText("More A-1")).toBeNull();
+  });
+
+  it("reserves short page space on the scroll container without adding rows", () => {
+    render(<DataTable {...props} reserveRows={8} />);
+    const table = screen.getByRole("table");
+    expect(table.parentElement?.style.minHeight).toContain("--spacing-control-md");
+    expect(table.parentElement?.style.minHeight).toContain("20rem");
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(rows.length);
+  });
+
+  it("sizes by constraints and container, including pending and empty states", async () => {
+    const client = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(720);
+    try {
+      const data = { ...props, columns: [
+        { ...columns[0]!, minWidth: 120, maxWidth: 160, resizable: true },
+        { ...columns[0]!, minWidth: 100, key: "b", flex: 2 },
+        { ...columns[0]!, minWidth: 100, key: "c" },
+      ] };
+      const user = userEvent.setup();
+      const { rerender } = render(<DataTable {...data} />);
+      const size = () => Array.from(document.querySelectorAll("col"), el => el.style.width);
+      expect(size()).toEqual(["160px", "340px", "220px"]);
+      const handle = screen.getByRole("separator", { name: "Resize 이름" });
+      handle.focus();
+      await user.keyboard("{ArrowLeft}");
+      expect(size()[0]).toBe("152px");
+      await user.keyboard("{Home}{ArrowLeft}");
+      expect(size()[0]).toBe("120px");
+      await user.keyboard("{End}{ArrowRight}");
+      expect(size()[0]).toBe("160px");
+      await user.keyboard("{Enter}");
+      for (const loading of [true, false]) {
+        rerender(<DataTable {...data} loading={loading} rows={[]} />);
+        expect(size()).toEqual(["160px", "340px", "220px"]);
+      }
+    } finally { client.mockRestore(); }
   });
 });

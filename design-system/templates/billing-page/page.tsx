@@ -120,6 +120,7 @@ export function BillingPage({
     return () => { revision.current++; };
   }, [manage, status, content.plan.id, !!changePlan, !!resumePlan, !!retryPayment]);
   const failureId = useId();
+  const invoicesRef = useRef<HTMLDivElement>(null);
   const planHeading = useRef<HTMLHeadingElement>(null);
   const plansHeading = useRef<HTMLHeadingElement>(null);
 
@@ -257,7 +258,14 @@ export function BillingPage({
       };
 
   return (
-    <PageShell width="lg" title={content.text.title} description={content.text.description}>
+    <PageShell scrollbarGutter="stable" width="lg" title={content.text.title} description={content.text.description}
+      actions={status !== "error" && <Button variant="secondary" size="sm" disabled={status === "loading"} onClick={() => {
+        const target = invoicesRef.current;
+        if (!target) return;
+        const action = target.querySelector<HTMLElement>('[data-record] button:not(:disabled), tbody button:not(:disabled)');
+        (action ?? target).focus({ preventScroll: true });
+        (action ?? target).scrollIntoView({ block: action ? "center" : "start" });
+      }}>{sample({ en: "Jump to invoices", ko: "청구서 바로가기" })}</Button>}>
       {!manage && (
         <Alert tone="info">
           <AlertDescription className="break-keep">
@@ -280,7 +288,16 @@ export function BillingPage({
           />
         </div>
       ) : status === "loading" ? (
-        <BillingLoading measures={usage.length} paymentMethod={paymentMethod !== undefined} status={sample({ en: "Loading billing", ko: "결제 정보를 불러오고 있어요" })} />
+        <BillingLoading
+          measures={usage.length}
+          terms={1 + [plan.next, plan.trialEndsAt, plan.cancelsAt, scheduled].filter(Boolean).length}
+          changePlan={!!canChange}
+          paymentMethod={!free && paymentMethod !== undefined}
+          updateMethod={manage && !!onUpdatePaymentMethod}
+          taxDetails={!free && content.taxDetails.length > 0}
+          editTax={manage && !!onEditTaxDetails}
+          status={sample({ en: "Loading billing", ko: "결제 정보를 불러오고 있어요" })}
+        />
       ) : (
         <>
           <BillingNotice notices={notices} />
@@ -307,23 +324,25 @@ export function BillingPage({
               {content.taxDetails[0] && <TaxDetails details={content.taxDetails[0]} onEdit={manage ? onEditTaxDetails : undefined} />}
             </div>
           )}
-          <InvoiceTable
-            invoices={invoices}
-            currency={code}
-            status={invoicesStatus}
-            error={
-              <div className={errorFits}>
-                <ListError
-                  title={sample({ en: "Couldn't load the invoices", ko: "청구서를 불러오지 못했어요" })}
-                  description={sample({ en: "The plan and usage above are up to date. Try loading the invoices again.", ko: "위의 요금제와 사용량은 최신이에요. 청구서를 다시 불러와 주세요." })}
-                  onRetry={onRetryInvoices}
-                />
-              </div>
-            }
-            empty={empty}
-            onDownload={onDownloadInvoice}
-            pageSize={invoicePageSize}
-          />
+          <div ref={invoicesRef} tabIndex={-1} className="min-w-0">
+            <InvoiceTable
+              invoices={invoices}
+              currency={code}
+              status={invoicesStatus}
+              error={
+                <div className={errorFits}>
+                  <ListError
+                    title={sample({ en: "Couldn't load the invoices", ko: "청구서를 불러오지 못했어요" })}
+                    description={sample({ en: "The plan and usage above are up to date. Try loading the invoices again.", ko: "위의 요금제와 사용량은 최신이에요. 청구서를 다시 불러와 주세요." })}
+                    onRetry={onRetryInvoices}
+                  />
+                </div>
+              }
+              empty={empty}
+              onDownload={onDownloadInvoice}
+              pageSize={invoicePageSize}
+            />
+          </div>
         </>
       )}
     </PageShell>

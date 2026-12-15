@@ -2,6 +2,10 @@
 
 제목, 본문, 인라인 코드의 글자 스타일. 글자 크기는 text 토큰 이름으로만 고른다.
 
+## 사용자가 정하는 내용
+
+글자 크기와 별개로 의미에 맞는 요소를 정한다. 폼 이름은 Label, 키는 Kbd를 쓴다.
+
 ## 사용
 
 - 구역 제목에는 `Heading`, 문단과 보조 설명에는 `Text`, 문장 속 식별자(주문번호, 토큰 이름)에는 `Code`를 쓴다.
@@ -15,6 +19,10 @@
 - `text-size` — Text `size`: `lg` · `md`(기본) · `sm` · `label` → `TextSizes`
 - `tone` — Text `tone`: `default` · `subtle` · `danger` · `success` → `Tones`
 - `code` — `color.surface.muted` 위 `font.mono`로 쓰는 인라인 `Code` → `Scale`
+
+## 좁은 화면
+
+긴 한글 제목, 띄어쓰기 없는 문자열과 글자 두 배를 시험한다. 글자 크기에 맞춰 행 높이도 늘린다.
 
 ## 상태
 

@@ -22,6 +22,7 @@ export const Default = {
 };
 
 export const Open = {
+  tags: ["narrow", "short", "reflow"],
   render: () => (
     <DropdownMenu defaultOpen>
       <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>

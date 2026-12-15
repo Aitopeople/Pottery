@@ -2,6 +2,10 @@
 
 An input with icons, units or buttons attached before or after it, inside one bordered frame.
 
+## Caller decisions
+
+Choose which prefix, suffix or adjacent action belongs to one field. Use Fieldset for several separately named fields.
+
 ## Usage
 
 - Use only for elements tied to the input, such as a search icon, unit or copy button.
@@ -14,6 +18,10 @@ An input with icons, units or buttons attached before or after it, inside one bo
 - `leading` — an InputGroupAddon before the input, such as a search icon → `Default`
 - `trailing` — an InputGroupAddon after the input, such as a unit → `Default`
 - `with-button` — a small ghost Button in a trailing addon, such as Copy → `WithButton`
+
+## Narrow screens
+
+Keep room for a readable value and caret. Move a verbose action below the field before the input collapses.
 
 ## States
 

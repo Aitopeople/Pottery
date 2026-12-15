@@ -36,6 +36,7 @@ export const WithValue = {
 };
 export const Disabled = { args: { disabled: true } };
 export const Open = {
+  tags: ["narrow", "short", "reflow"],
   args: {
     defaultOpen: true,
     defaultValue: "todo",

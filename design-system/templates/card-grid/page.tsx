@@ -66,7 +66,7 @@ export function CardGridPage({ content = example, status = "ready", onRetry, fav
   }
 
   return (
-    <PageShell
+    <PageShell scrollbarGutter="stable"
       title={content.title}
       description={<span role="status">{status === "loading" ? sample({ en: "Loading items…", ko: "목록을 불러오고 있어요…" }) : status === "ready" ? count : ""}</span>}
       filters={!empty && (

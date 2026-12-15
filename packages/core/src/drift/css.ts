@@ -12,6 +12,8 @@ import type { Finding, RuleId } from "./types.js";
 import type { UsageIndex } from "./usage.js";
 
 export interface CheckContext {
+  /** Resolve named, immutable class literals from sibling source files in this check. */
+  readClass?: import("./bindings.js").ReadClass;
   file: string;
   theme: ThemeIndex;
   rules: DriftRules;

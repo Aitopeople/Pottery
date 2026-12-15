@@ -90,9 +90,9 @@ export function InvoiceTable({ invoices, currency, status = "ready", error, empt
             loading={status === "loading"}
             loadingRows={3}
             columns={[
-              { key: "issuedAt", header: sample({ en: "Date", ko: "발행일" }), cell: (i) => <span className="wrap-anywhere">{formatDate(i.issuedAt, "long")}</span> },
+              { key: "issuedAt", minWidth: 156, header: sample({ en: "Date", ko: "발행일" }), cell: (i) => <span className="wrap-anywhere">{formatDate(i.issuedAt, "long")}</span> },
               { key: "number", header: sample({ en: "Number", ko: "번호" }), cell: (i) => <span className="wrap-anywhere tabular-nums">{i.number}</span> },
-              { key: "period", header: sample({ en: "Period", ko: "기간" }), cell: (i) => <span className="wrap-anywhere">{formatRange(i.period.start, i.period.end)}</span> },
+              { key: "period", minWidth: 196, header: sample({ en: "Period", ko: "기간" }), cell: (i) => <span className="wrap-anywhere">{formatRange(i.period.start, i.period.end)}</span> },
               {
                 key: "amount",
                 header: sample({ en: "Amount", ko: "금액" }),
@@ -104,6 +104,7 @@ export function InvoiceTable({ invoices, currency, status = "ready", error, empt
                 ? [
                     {
                       key: "download",
+                      width: 160,
                       header: <span className="sr-only">{sample({ en: "Download", ko: "내려받기" })}</span>,
                       align: "right" as const,
                       cell: (i: Invoice) => {

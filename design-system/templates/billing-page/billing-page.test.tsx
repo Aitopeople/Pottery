@@ -261,6 +261,7 @@ describe("billing-page: the other conditions", () => {
   it("never says there are no invoices while they load", () => {
     renderStory(mod, "Loading");
     expect(screen.getByRole("status", { name: "Loading billing" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Jump to invoices" }).hasAttribute("disabled")).toBe(true);
     expect(screen.queryByText("No invoices yet")).toBeNull();
     renderStory(story({ invoicesStatus: "loading", content: withContent({ invoices: [] }) }), "Case");
     expect(screen.queryByText("No invoices yet")).toBeNull();

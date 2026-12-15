@@ -2,6 +2,10 @@
 
 Sets the spacing between sibling elements in one place, in one direction. Don't put margins on the children.
 
+## Caller decisions
+
+Choose direction, gap and whether the sequence can wrap. Use Grid when separate rows need the same column boundaries.
+
 ## Usage
 
 - Use for elements in a single column or row with even spacing: form fields, a card's contents, a row of filters.
@@ -15,6 +19,10 @@ Sets the spacing between sibling elements in one place, in one direction. Don't 
 - `row` — HStack, or `direction="row"`: children left to right, centred on the cross axis
 
 Alignment (`align`, `justify`) and `wrap` adjust a stack without changing its look enough to need their own story.
+
+## Narrow screens
+
+Switch a crowded action row to a wrapped or vertical sequence while preserving the reading and keyboard order.
 
 ## States
 

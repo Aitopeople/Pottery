@@ -5,7 +5,7 @@ import { sample } from "@/lib/sample";
 export default {
   title: "Actions/Button",
   component: Button,
-  args: { size: "md", variant: "primary", disabled: false, loading: false, children: sample({ en: "Save", ko: "저장" }) },
+  args: { size: "md", variant: "primary", flush: false, disabled: false, loading: false, children: sample({ en: "Save", ko: "저장" }) },
   argTypes: {
     variant: { options: ["primary", "secondary", "ghost", "danger"] },
     size: { options: ["sm", "md", "lg"] },
@@ -15,6 +15,7 @@ export default {
 export const Primary = { tags: ["density-aware"], args: { variant: "primary" } };
 export const Secondary = { args: { variant: "secondary" } };
 export const Ghost = { args: { variant: "ghost" } };
+export const Flush = { args: { variant: "ghost", flush: true } };
 export const Danger = { args: { variant: "danger", children: sample({ en: "Delete", ko: "삭제" }) } };
 export const Disabled = { args: { disabled: true } };
 export const Sizes = {

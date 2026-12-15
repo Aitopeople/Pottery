@@ -78,9 +78,9 @@ Use the default `PageShell` width for the standalone list. Use `width="wide"` fo
 - **The page never fetches.** It keeps the list's state in `useTableQuery` and passes `q.state` to the loader (React Query, SWR, a route loader); the loader's pending, error and fetching flags are the page's `status` and `fetching`. `sampleQuery` stands in for the server in the template and goes when your loader comes in. Sorting, searching and paging on the server is what lets the page hold real data; a page that sorts its rows in the browser breaks the first time the list has more than one page.
 - **The list's state is in the URL.** People share a filtered list, reload it and come back to it with Back; a list that forgets its page and search on reload sends them to the top. Only what differs from the defaults is written, so a plain link stays plain.
 - **Make a column sortable when people look for its top or bottom:** the newest, the largest, a name in order. Dates and amounts sort newest or largest first (`sortFirst: "desc"`). The order the list opens in is `defaultSort`.
-- **Columns follow how people scan a row: what it is, when, who, state, how much, then actions.** The identifying column comes first because every row action and checkbox names the row by it.
-- **Five to seven columns.** More than that and the table scrolls sideways on a laptop; move the rest to the record's detail page, which the row opens.
-- **Text wraps; it is not cut off.** A truncated name with the full text in `title` cannot be read by keyboard, touch or screen reader (`pottery-a11y` A13). Korean keeps words whole; a word longer than its column widens the table, which scrolls in its own container.
+- Preserve the caller’s fields and order. The sample puts customer and company in separate columns. Choose the count for the task and available space.
+- Start with one line and stable track widths. Press a clipped string to read it. Cards show the full text.
+- Below 640px the comparison example keeps the first field and fields marked `compare`. Expand a row for other values or switch to all columns.
 - **Numbers, money and dates go through `@/lib/format` and money is right-aligned.** So columns of amounts line up and read the same in both languages.
 - **A status is a Badge with words,** never a coloured dot alone (`pottery-a11y` A8).
 - **One search box and at most three filters in the toolbar.** Each filter is a decision people make often; rare ones go to a filter panel, not the row.

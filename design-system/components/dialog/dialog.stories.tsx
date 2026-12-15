@@ -39,6 +39,7 @@ export const Default = {
 };
 
 export const Open = {
+  tags: ["short"],
   render: () => (
     <Dialog defaultOpen>
       <DialogTrigger render={<Button variant="secondary" />}>{sample({ en: "Add note", ko: "메모 추가" })}</DialogTrigger>

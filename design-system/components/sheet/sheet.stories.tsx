@@ -8,6 +8,16 @@ export default {
 };
 
 export const Right = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: sample({ en: "Event details", ko: "일정 상세" }) };
+    const panel = { role: "dialog", name: sample({ en: "Design review", ko: "디자인 리뷰" }), within: true };
+    return [
+      { press: "Tab" }, { expectFocus: trigger },
+      { press: "Enter" }, { expectFocus: panel },
+      { press: "Tab" }, { expectFocus: panel }, { press: "Shift+Tab" }, { expectFocus: panel },
+      { press: "Escape" }, { expectFocus: trigger },
+    ];
+  },
   render: () => (
     <Sheet>
       <SheetTrigger render={<Button variant="secondary" />}>{sample({ en: "Event details", ko: "일정 상세" })}</SheetTrigger>
@@ -23,6 +33,8 @@ export const Right = {
 };
 
 export const Left = {
+  flow: () => [{ click: { role: "button", name: sample({ en: "Agenda", ko: "안건" }) } }],
+  tags: ["short"],
   render: () => (
     <Sheet>
       <SheetTrigger render={<Button variant="secondary" />}>{sample({ en: "Agenda", ko: "안건" })}</SheetTrigger>
@@ -38,6 +50,7 @@ export const Left = {
 };
 
 export const Open = {
+  tags: ["short"],
   render: () => (
     <Sheet defaultOpen>
       <SheetTrigger render={<Button variant="secondary" />}>{sample({ en: "Event details", ko: "일정 상세" })}</SheetTrigger>

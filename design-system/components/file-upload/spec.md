@@ -2,6 +2,10 @@
 
 A drop zone that also opens the file dialog, with a list of the chosen files.
 
+## Caller decisions
+
+Determine accepted file types, limits, upload service and retry semantics. ImportDialog handles a full bulk import.
+
 ## Usage
 
 - Use to attach files to a form: order spreadsheets, invoices, images. Added with reference to MUI and Ant Design.
@@ -14,6 +18,10 @@ A drop zone that also opens the file dialog, with a list of the chosen files.
 
 - `multiple` — the default; each pick or drop adds to the list → `Default`
 - `single` — `multiple={false}` accepts one valid replacement and rejects a batch → `Single`
+
+## Narrow screens
+
+Offer the file chooser without requiring drag. Keep a rejected filename, the reason and a replacement action accessible.
 
 ## States
 

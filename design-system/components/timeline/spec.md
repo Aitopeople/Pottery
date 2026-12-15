@@ -2,6 +2,10 @@
 
 What happened to one record, newest first: who did what, and when. A marker and a line tie the events together.
 
+## Caller decisions
+
+Decide event order, timestamps, actor names and detail access. Use Stepper for stages of one unfinished task.
+
 ## Usage
 
 - Use it on a detail page for a record's history: an account's changes, an order's steps, a request's replies.
@@ -15,6 +19,10 @@ What happened to one record, newest first: who did what, and when. A marker and 
 ## Variants
 
 - `no-actor` — an item without `actor`: the time alone, for automatic events → `NoActor`
+
+## Narrow screens
+
+Anchor a marker to the first line of each event. Wrap the timestamp and actor without crossing the connecting line.
 
 ## States
 

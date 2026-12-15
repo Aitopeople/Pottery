@@ -2,6 +2,10 @@
 
 A speech bubble that holds the text of one chat message.
 
+## Caller decisions
+
+Supply the message and speaker context. Use Message to add identity, time or actions.
+
 ## Usage
 
 - Use for the body of one turn in a conversation. In a chat, use Message, which adds the sender's name, avatar and actions around a Bubble.
@@ -13,6 +17,10 @@ A speech bubble that holds the text of one chat message.
 
 - `user` — right-aligned (`ml-auto`) in `color.primary` with `color.on-primary` text; the bottom-right corner is tightened to `radius.sm`
 - `assistant` — the default: left-aligned in `color.surface.muted` with `color.fg.default` text; the bottom-left corner is tightened to `radius.sm`
+
+## Narrow screens
+
+Wrap unbroken links without forcing an outer horizontal scroller. Keep the message readable at twice the text size.
 
 ## States
 

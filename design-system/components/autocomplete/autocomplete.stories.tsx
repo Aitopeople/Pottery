@@ -18,7 +18,10 @@ export default {
 };
 
 export const Default = {};
-export const Open = { args: { defaultOpen: true } };
+export const Open = {
+  tags: ["narrow", "short", "reflow"],
+  args: { defaultOpen: true },
+};
 export const Empty = { args: { defaultOpen: true, items: [] } };
 export const FocusVisible = { args: { autoFocus: true } };
 export const Disabled = { args: { disabled: true } };

@@ -76,7 +76,8 @@ export function ListDetail({ title, filters, actions, description, ids, children
   const trigger = (key: string) => (
     <Button
       size="sm"
-      className="tabular-nums [td_&]:whitespace-nowrap"
+      flush
+      className="max-w-full tabular-nums whitespace-normal wrap-anywhere"
       variant={key === id ? "primary" : "ghost"}
       aria-current={key === id ? "true" : undefined}
       ref={(node) => { if (node) triggers.current.set(key, node); else triggers.current.delete(key); }}
@@ -87,7 +88,7 @@ export function ListDetail({ title, filters, actions, description, ids, children
   );
 
   return (
-    <PageShell width="wide" title={<span ref={heading} tabIndex={-1}>{title}</span>}
+    <PageShell scrollbarGutter="stable" width="wide" title={<span ref={heading} tabIndex={-1}>{title}</span>}
       description={description} actions={id ? undefined : actions} filters={id ? undefined : filters}>
       <div className="@container">
         <div className="flex items-start gap-lg">

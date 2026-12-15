@@ -12,7 +12,7 @@ import { readTransitions, transitionContext, type TransitionRecord, WATCH_TRANSI
 // `pnpm test:slow` and CI run it; `pnpm test` does not.
 const example = join(resolve(import.meta.dirname, "../../.."), "examples/order-table");
 
-/** Playwright and its Chromium are optional; CI runs without them, so this renders only where they are installed. */
+/** Playwright and its Chromium are optional; CI explicitly installs Chromium on Linux with Node 26. */
 function chromiumInstalled(): boolean {
   try {
     const { chromium } = createRequire(import.meta.url)("playwright") as { chromium: { executablePath(): string } };
@@ -105,6 +105,28 @@ describe.runIf(chromiumInstalled())("a flow's scroll step", () => {
     expect(wrongFocus?.message).toContain("unexpected focus");
     const wrongSelection = await runFlow(page, [{ press: "Tab" }, { expectFocus: expected }], false);
     expect(wrongSelection?.message).toContain("unexpected selection");
+  });
+
+  it("checks actual values, checkbox states and expansion at the focused control", async () => {
+    await load('<input aria-label="Draft" value="kept"><input type="checkbox" aria-label="One"><button aria-expanded="false">More</button>');
+    const draft = { role: "textbox", name: "Draft" };
+    const box = { role: "checkbox", name: "One" };
+    const more = { role: "button", name: "More" };
+    expect(await runFlow(page, [{ press: "Tab" }, { expectFocus: { ...draft, value: "kept" } }], false)).toBeNull();
+    expect((await runFlow(page, [{ expectFocus: { ...draft, value: "" } }], false))?.message).toContain("unexpected value");
+    expect(await runFlow(page, [{ press: "Tab" }, { press: "Space" }, { expectFocus: { ...box, checked: true } }], false)).toBeNull();
+    expect((await runFlow(page, [{ expectFocus: { ...box, checked: false } }], false))?.message).toContain("unexpected checked");
+    expect(await runFlow(page, [{ press: "Tab" }, { expectFocus: { ...more, expanded: false } }], false)).toBeNull();
+    expect((await runFlow(page, [{ expectFocus: { ...more, expanded: true } }], false))?.message).toContain("unexpected expansion");
+  });
+
+  it("cannot certify an unreachable scroll edge on a non-scrolling or stuck viewport", async () => {
+    const viewport = { role: "region", name: "Panel", scrollEdge: "bottom" as const };
+    await load('<section aria-label="Panel" tabindex="0">Short</section>');
+    expect((await runFlow(page, [{ press: "Tab" }, { expectFocus: viewport }], false))?.message).toContain("no vertical scroll range");
+    await load('<section aria-label="Panel" tabindex="0" style="overflow:auto;height:90px"><div style="height:600px"></div></section>');
+    expect((await runFlow(page, [{ press: "Tab" }, { expectFocus: viewport }], false))?.message).toContain("scroll did not reach bottom");
+    expect(await runFlow(page, [{ press: "End" }, { expectFocus: viewport }], false)).toBeNull();
   });
 
   it("reports a wheel that does not move the page", { timeout: 30_000 }, async () => {
@@ -273,9 +295,29 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
     const condition = "viewport:360 input:touch textScale:2 lang:ko";
     const tagged = "src/components/ui/attachment.stories.tsx::Removable";
     const portal = "src/components/ui/command.stories.tsx::Dialog";
-    const report = await runVerify({ root: example, targets: [tagged, portal], conditions: [condition] });
+    const rendered: string[] = [];
+    const report = await runVerify({ root: example, targets: [tagged, portal], conditions: [condition],
+      onRender(snapshot) {
+        rendered.push(snapshot.target);
+        snapshot.findings.push({ kind: "flow", severity: "error", message: "only on the copy" });
+      },
+    });
+    expect(rendered).toEqual([tagged]);
     expect(report.runs.map((r) => [r.target, r.condition])).toEqual([[tagged, condition]]);
+    expect(report.coverage).toMatchObject({
+      selected: 2, untested: [portal], conditions: [
+        { label: condition, tag: "reflow", eligible: 1, executed: 1, withoutTag: 1, missing: 0, unavailable: false },
+      ],
+    });
     expect(report.runs[0].findings).toEqual([]);
+  });
+
+  it("rejects unmatched explicit targets and an empty tagged run", { timeout: 60_000 }, async () => {
+    const portal = "src/components/ui/command.stories.tsx::Dialog";
+    await expect(runVerify({ root: example, targets: [portal, "missing"] })).rejects.toMatchObject({ reason: "no-targets", detail: "missing" });
+    await expect(runVerify({ root: example, targets: [portal], conditions: ["fake"] })).rejects.toMatchObject({ reason: "no-conditions" });
+    await expect(runVerify({ root: example, targets: [portal], conditions: ["viewport:360 input:touch textScale:2 lang:ko"] }))
+      .rejects.toMatchObject({ reason: "no-conditions" });
   });
 
   it("plays a story's flow in every condition and checks where it leads", { timeout: 180_000 }, async () => {
@@ -368,6 +410,16 @@ it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboa
     await button.waitFor({ state: "visible" });
     await expect.poll(curve).toBe("8px");
     expect(JSON.parse(readFileSync(overrides, "utf8"))["component.button.radius"]).toBe("{radius.lg}");
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(server.url + "#changes");
+    const detail = page.locator(".change-preview-card");
+    await detail.getByRole("button", { name: "Compare light and dark modes" }).click();
+    await detail.locator("iframe").nth(1).waitFor();
+    const clearance = () => detail.evaluate(el => {
+      const preview = el.querySelector(".frame-wrap")!.getBoundingClientRect();
+      return el.nextElementSibling!.getBoundingClientRect().top - preview.bottom;
+    });
+    expect(await clearance()).toBeGreaterThanOrEqual(0);
     expect(errors).toEqual([]);
   } finally {
     await browser.close();

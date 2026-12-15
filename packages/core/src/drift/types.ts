@@ -18,6 +18,7 @@ export type RuleId =
   | "no-reach-in-selectors"
   | "icon-button-label"
   | "complete-composition"
+  | "grid-span"
   | "copy-terms"
   | "hardcoded-josa"
   | "locale-free-format"

@@ -2,6 +2,10 @@
 
 Names an input control with visible text.
 
+## Caller decisions
+
+Choose the visible name and its control. Use Field to also associate help and errors.
+
 ## Usage
 
 - Use for a control that is not inside a Field: a NativeSelect, a Switch row, a custom control. Link it with `htmlFor` pointing at the control's `id`, or wrap the control in the Label.
@@ -12,6 +16,10 @@ Names an input control with visible text.
 ## Variants
 
 None. One style: `text.field-label`, medium weight, `color.fg.default`.
+
+## Narrow screens
+
+Keep the full label and target associated after wrapping. Tap the last line and check the resulting focus or selection.
 
 ## States
 

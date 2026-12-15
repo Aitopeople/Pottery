@@ -2,6 +2,10 @@
 
 The scrolling conversation area: it follows new messages while the reader is at the bottom and keeps their place when they scroll up.
 
+## Caller decisions
+
+Choose message order, identity and when to request history. Keep reading position distinct from following the newest entry.
+
 ## Usage
 
 - Use as the container for a chat's Message list. Give it a fixed height (or a flex parent that bounds it) and an `aria-label`.
@@ -11,6 +15,10 @@ The scrolling conversation area: it follows new messages while the reader is at 
 ## Variants
 
 None. Pass Message elements as children; the parent sets height, border and radius through `className`.
+
+## Narrow screens
+
+After the composer or keyboard changes height, keep the first visible message anchored. Test incoming content while scrolled away from the end.
 
 ## States
 

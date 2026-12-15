@@ -74,7 +74,7 @@ describe("pottery add --dry-run", () => {
     expect(readdirSync(root)).toEqual([]);
     expect(lines).toHaveLength(1);
     const plan = JSON.parse(lines[0]);
-    expect(plan).toMatchObject({ createsConfig: true, mode: "minimal" });
+    expect(plan).toMatchObject({ checks: [], createsConfig: true, mode: "minimal" });
     expect(plan.items[0].dependencies.registry.implementation).toEqual(["utils"]);
     expect(plan.items[0].files.map((file: { action: string }) => file.action)).toEqual(["add", "omit"]);
     await runAdd(root, ["button"], { system: source, minimal: true });
@@ -97,7 +97,37 @@ describe("pottery add --dry-run", () => {
     buildRegistry(source);
     await runAdd(root, ["button"], { dryRun: true });
     const output = lines.join("\n");
+    expect(output).toContain("병합 전에 프로젝트 수정본과 새 버전을 비교한다.");
     for (const text of ["검증된 원본 → 프로젝트 수정본", "검증된 원본 → 새 버전", "+Button.disabled", "src/pages/demo.tsx:2", "타입 검사"]) expect(output).toContain(text);
+  });
+
+  it("distinguishes a retained dependency, an overwritten edit and a held companion before applying anything", async () => {
+    setLocale("en");
+    const root = empty();
+    const source = system();
+    const lines = printed();
+    await runAdd(root, ["button"], { system: source });
+    const edited = "src/components/ui/button.tsx";
+    const dependency = "src/lib/utils.ts";
+    const page = "src/pages/example.tsx";
+    write(join(root, edited), "export function Button(props: { local: boolean }) {}");
+    write(join(root, dependency), "export const cn = () => 'custom';");
+    write(join(root, page), 'import { Button } from "@/components/ui/button"; export const Save = () => <Button {...props} />;');
+    await runAdd(root, ["button"], { dryRun: true, json: true });
+    const kept = JSON.parse(lines.at(-1)!);
+    expect(kept.checks).toEqual([
+      { action: "compareLocal", files: [edited, dependency] },
+      { action: "checkDependency", files: [dependency] },
+      { action: "checkApi", files: [edited] },
+      { action: "inspectCallers", files: expect.arrayContaining([page, "src/components/ui/button.stories.tsx"]) },
+    ]);
+    await runAdd(root, ["button"], { dryRun: true, overwrite: true, json: true });
+    const forced = JSON.parse(lines.at(-1)!);
+    expect(forced.checks[0]).toEqual({ action: "preserveLocal", files: [edited, dependency] });
+    expect(forced.checks.map((c: { action: string }) => c.action)).not.toContain("compareLocal");
+    expect(readFileSync(join(root, dependency), "utf8")).toContain("custom");
+    await runAdd(root, ["button"], {});
+    expect(lines.join("\n")).toContain("with --dry-run to compare retained files");
   });
   it("reports a trial install without creating a config, lock, source or base", async () => {
     setLocale("en");

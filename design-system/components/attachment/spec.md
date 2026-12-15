@@ -2,6 +2,10 @@
 
 A file attached to a message: its type, name and size, upload progress, and an optional remove button.
 
+## Caller decisions
+
+Supply the file description, progress source and permitted actions. FileUpload owns choosing new files.
+
 ## Usage
 
 - Use for a file the user has attached to a message or prompt, before or after sending.
@@ -12,6 +16,10 @@ A file attached to a message: its type, name and size, upload progress, and an o
 ## Variants
 
 - `removable` — `onRemove` adds a remove button at the end, an inline SVG ✕
+
+## Narrow screens
+
+Check a long filename, its extension and remove action together. Preserve access to the full name.
 
 ## States
 

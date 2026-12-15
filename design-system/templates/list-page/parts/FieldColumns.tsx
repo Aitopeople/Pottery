@@ -1,7 +1,6 @@
 import type * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import type { DataTableColumn } from "@/components/ui/data-table";
-import { VStack } from "@/components/ui/stack";
 import { formatStatValue } from "@/components/ui/stat";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { sample } from "@/lib/sample";
@@ -26,28 +25,22 @@ function writeCell<T>(field: ListField<T>, row: T, statuses: ColumnSource<T>["st
   const value = row[field.key] as unknown;
   switch (field.kind) {
     case "id":
-      return <span className="font-mono whitespace-nowrap">{String(value)}</span>;
+      return <span className="font-mono wrap-anywhere">{String(value)}</span>;
     case "date":
-      return <span className="whitespace-nowrap">{formatDate(value as Date)}</span>;
+      return <span className="wrap-anywhere">{formatDate(value as Date)}</span>;
     case "datetime":
-      return <span className="whitespace-nowrap">{formatDateTime(value as Date)}</span>;
+      return <span className="wrap-anywhere">{formatDateTime(value as Date)}</span>;
     case "money":
-      return <span className="whitespace-nowrap tabular-nums">{formatMoney(value as number)}</span>;
+      return <span className="wrap-anywhere tabular-nums">{formatMoney(value as number)}</span>;
     case "number":
-      return <span className="whitespace-nowrap tabular-nums">{formatStatValue(value as number)}</span>;
+      return <span className="wrap-anywhere tabular-nums">{formatStatValue(value as number)}</span>;
     case "status": {
       const status = statuses?.find((s) => s.value === value);
       return <Badge tone={status?.tone}>{status?.label ?? String(value)}</Badge>;
     }
     default: {
-      if (!field.secondary) return <span className="break-keep wrap-break-word">{String(value ?? "")}</span>;
-      const second = fieldText(row, field.secondary);
-      return (
-        <VStack gap="3xs">
-          <span className="break-keep wrap-break-word">{String(value ?? "")}</span>
-          {second && <span className="break-keep wrap-break-word text-fg-subtle">{second}</span>}
-        </VStack>
-      );
+      const second = field.secondary && fieldText(row, field.secondary);
+      return second ? [value, second].join(" · ") : String(value ?? "");
     }
   }
 }
@@ -55,9 +48,7 @@ function writeCell<T>(field: ListField<T>, row: T, statuses: ColumnSource<T>["st
 /**
  * The content's fields as table columns, with the rules every column follows:
  * - The identifying column comes first, and the row's action button names it.
- * - Text that can be long wraps, Korean keeping its words whole, instead of being cut off: a `title`
- *   tooltip cannot be read by keyboard, touch or screen reader. A word longer than the column widens the
- *   table, which then scrolls sideways in its own container.
+ * - Plain text stays readable through the cell disclosure. Cards show the full string.
  * - Money and counts are right-aligned and formatted with `@/lib/format`.
  * - A status is a Badge with words, never colour alone.
  * - The actions column is the last one, with a header only screen readers hear.
@@ -68,6 +59,8 @@ function writeCell<T>(field: ListField<T>, row: T, statuses: ColumnSource<T>["st
 export function fieldColumns<T>(content: ColumnSource<T>): DataTableColumn<T>[] {
   const columns: DataTableColumn<T>[] = content.fields.map((field) => ({
     key: field.key,
+    minWidth: field.minWidth ?? ({ datetime: 204, date: 148, id: 168, money: 144, number: 112, status: 120, text: 132 })[field.kind],
+    flex: field.flex,
     header: field.header,
     align: field.align ?? (field.kind === "money" || field.kind === "number" ? "right" : undefined),
     sortable: field.sortable,
@@ -78,6 +71,7 @@ export function fieldColumns<T>(content: ColumnSource<T>): DataTableColumn<T>[] 
   if (actions?.length) {
     columns.push({
       key: ACTIONS,
+      width: 72,
       header: <span className="sr-only">{sample({ en: "Actions", ko: "작업" })}</span>,
       align: "right",
       cell: (row) => {

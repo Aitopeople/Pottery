@@ -2,6 +2,10 @@
 
 Collects short input or a confirmation on top of the current screen.
 
+## Caller decisions
+
+Supply the purpose, title, content, initial focus and completion or cancellation behavior. Decide what happens to an unfinished draft on close.
+
 ## Usage
 
 - Use for a short task that pauses the current one: a few fields, a choice, a confirmation.
@@ -14,6 +18,12 @@ DialogContent accepts `size` (sm, md or lg) with maximum widths of 24, 32 and 44
 
 - `flush` — `flush` on DialogContent: no padding, so the content runs to the edges (CommandDialog uses it). Use it instead of `p-0` in `className`, which would conflict with the dialog's own padding.
 - `still` — `still` on DialogContent: the popup fades without scaling, for a dialog opened many times a day from the keyboard (CommandDialog uses it).
+
+## Narrow screens
+
+Use `<DialogContent size="sm">` for a smaller prompt. A width such as `max-w-sm` can pick up the spacing token and clip the entire panel. Check both title and last action after changing size.
+
+At 360×280 with enlarged text reach the title, last field and final action in both directions. Reuse the dialog scrollport before adding a ScrollArea. Check sticky bars and focus return.
 
 ## States
 

@@ -143,7 +143,13 @@ export const Default = {
 /** Open, without `sensitive`: rows by scope with their counts, and columns with a parent checkbox. "Selected rows" is picked because it has rows. */
 export const Open = {
   ...Default,
-  keyboardFlow: undefined,
+  keyboardFlow: () => {
+    const dialog = { role: "dialog", name: labels().title, within: true };
+    return [
+      { press: "Tab" }, { expectFocus: dialog }, { press: "Shift+Tab" }, { expectFocus: dialog },
+      { press: "Escape" }, { expectFocus: { role: "button", name: labels().trigger } },
+    ];
+  },
   args: { ...Default.args, defaultOpen: true },
 };
 

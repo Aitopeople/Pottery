@@ -30,6 +30,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Message",
+        "en": ["conversation entry", "chat message", "sender and time"],
+        "ko": ["대화 한 줄", "발신자와 시간"],
+        "when": {"en": "Group the sender, time and content of one turn. Let MessageScroller manage the transcript.", "ko": "누가 언제 보냈는지와 본문을 함께 표시한다. 대화 전체의 스크롤은 MessageScroller가 맡는다."}
+      }
+    ],
     "exports": [
       "Message"
     ],

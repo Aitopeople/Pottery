@@ -72,6 +72,52 @@ describe("CheckSession", () => {
     expect(runCheckWith(await session.environment(config), undefined, session).findings).toEqual([]);
   });
 
+  it("checks imported literal class lists at the use site and invalidates the dependent on edits, ambiguity and deletion", async () => {
+    const { root, file, config } = project();
+    const session = new CheckSession();
+    const env = await session.environment(config);
+    const source = join(root, "src", "layout.ts");
+    const other = join(root, "src", "layout.tsx");
+    const app = 'import { actions as row } from "./layout";\nexport const A = () => <div className={row} />;\n';
+    write(file, app);
+    const check = () => runCheckWith(env, ["src/a.tsx"], session);
+    expect(check().summary.review).toBe(1);
+    write(source, 'export const actions = "flex gap-xs" as const;');
+    expect(check().summary.review).toBe(0);
+    expect(check().findings).toEqual([]);
+    write(source, 'export const actions = "flex p-[13px]";');
+    expect(check().findings).toMatchObject([{ rule: "arbitrary-value", text: "p-[13px]", file: "src/a.tsx", line: 2, column: app.split("\n")[1].indexOf("row") + 1 }]);
+    write(other, 'export const actions = "flex";');
+    expect(check().summary.review).toBe(1);
+    rmSync(other);
+    expect(check().findings).toHaveLength(1);
+    write(source, 'export const actions = compute();');
+    expect(check().summary.review).toBe(1);
+    write(source, 'export const actions = "gap-sm";');
+    expect(check().summary.review).toBe(0);
+    rmSync(source);
+    expect(check().summary.review).toBe(1);
+  });
+
+  it("never runs imported class modules and keeps excluded, re-exported and type-only bindings under review", async () => {
+    const { root, file, config } = project();
+    const session = new CheckSession();
+    const env = await session.environment(config);
+    write(join(root, "src", "known.ts"), 'throw Error("must not run"); export const value = "p-[17px]";');
+    write(join(root, "src", "indirect.ts"), 'export { value } from "./known";');
+    write(join(root, "excluded.ts"), 'export const value = "p-md";');
+    write(file, `
+      import { value as allowed } from "./known";
+      import type { value as type } from "./known";
+      import { value as indirect } from "./indirect";
+      import { value as excluded } from "../excluded";
+      import { value as unknown } from "./unknown";
+      export const A = () => <div className={cn(allowed, type, indirect, excluded, unknown)} />;`);
+    const report = runCheckWith(env);
+    expect(report.findings.map(f => f.text)).toEqual(["p-[17px]"]);
+    expect(report.files.flatMap(f => f.review.map(r => r.text))).toEqual(["type", "indirect", "excluded", "unknown"]);
+  });
+
   it("does not let one report's edits leak into the next", async () => {
     const { config } = project();
     const session = new CheckSession();

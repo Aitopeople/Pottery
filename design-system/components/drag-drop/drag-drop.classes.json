@@ -1,0 +1,10 @@
+{
+  "zone": "relative min-w-0",
+  "item": "relative min-w-0 data-dragging:opacity-30",
+  "grab": "cursor-grab select-none",
+  "handle": "inline-flex shrink-0 touch-none cursor-grab in-data-drag-disabled:cursor-default in-data-drag-disabled:touch-auto items-center justify-center select-none pointer-coarse:min-h-touch pointer-coarse:min-w-touch",
+  "indicator": "pointer-events-none absolute inset-x-0 z-(--layer-hint) border-t-[3px] border-focus forced-colors:border-current before:absolute before:start-0 before:-translate-y-1/2 before:size-xs before:rounded-full before:bg-focus after:absolute after:end-0 after:-translate-y-1/2 after:size-xs after:rounded-full after:bg-focus",
+  "start": "top-0",
+  "end": "bottom-0",
+  "overlay": "pointer-events-none fixed top-0 left-0 z-(--layer-notice) overflow-hidden rounded-lg bg-surface-floating text-fg shadow-drag select-none forced-colors:border forced-colors:border-current"
+}

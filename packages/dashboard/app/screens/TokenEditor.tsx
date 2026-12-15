@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { api, ApiError, type DashboardState, type Edits, type PreviewResult, type SeedsPatch } from "../api.ts";
+import { tokenUsage, relatedFiles } from "../catalog.ts";
 import { Diff } from "../Diff.tsx";
 import { colorEditsCss } from "../instantCss.ts";
 import { latestRequest } from "../latest.ts";
@@ -11,6 +12,18 @@ export interface TokenEditorProps {
   onApplied: (message: string) => void;
   onConflict: () => void;
   onDraft: (state: "clean" | "dirty" | "saving") => void;
+}
+
+export function withoutSeed(patch: SeedsPatch, path: string): SeedsPatch {
+  const [key, ...rest] = path.split(".");
+  const next: Record<string, unknown> = { ...patch };
+  if (rest.length) {
+    const fields = { ...(next[key] as Record<string, unknown>) };
+    delete fields[rest.join(".")];
+    if (Object.keys(fields).length) return { ...patch, [key]: fields };
+  }
+  delete next[key];
+  return next;
 }
 
 export function useTokenEditor({ state, onApplied, onConflict, onDraft }: TokenEditorProps) {
@@ -120,48 +133,80 @@ export function useTokenEditor({ state, onApplied, onConflict, onDraft }: TokenE
       ? previewError.message : undefined;
 
   // While the next preview is pending the previous CSS may still be visible. Only save a validated snapshot.
-  return { changeCount, seedChanges, edits, setEdit, patch, setPatch, tokens, previewCss, preview, current,
+  return { state, changeCount, seedChanges, edits, setEdit, patch, setPatch, tokens, previewCss, preview, current,
     panel, reset, discard: () => { focusPanel(); reset(); }, apply, busy, fieldError, error: previewError?.message ?? saveError, showChanges, setShowChanges };
 }
 
 export function TokenFooter({ editor, onDiscard }: { editor: ReturnType<typeof useTokenEditor>; onDiscard?: () => void }) {
   const { theme: m, components } = useT();
   const { changeCount, seedChanges, edits, preview, current, busy, error, apply, showChanges, setShowChanges } = editor;
+  const { state, tokens, setPatch, setEdit, panel } = editor;
+  const toggle = useRef<HTMLButtonElement>(null);
+  const summary = useId();
+  const usage = useMemo(() => showChanges && changeCount ? tokenUsage(state.catalog, tokens) : null,
+    [state.catalog, tokens, showChanges, changeCount]);
   if (!changeCount) return null;
+  const undo = (label: string, action: () => void) => (
+    <button type="button" className="link" disabled={busy} aria-label={components.tokenReset(label)} onClick={() => {
+      if (changeCount === 1) {
+        const root = panel.current;
+        (root?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ?? root)?.focus();
+        setShowChanges(false);
+      } else toggle.current?.focus();
+      action();
+    }}>{m.undoOne}</button>
+  );
   const local = Object.keys(edits).filter(path => path.startsWith("component.")).length;
   return (
     <footer className="editor-foot">
-      <div className="token-destination">{components.changeScope(local, changeCount - local)}</div>
-      {current && !!preview?.diffs.length && (
-        <div className="token-destination">{components.saveTo} · {preview.diffs.map(d => d.file).join(", ")}</div>
-      )}
-      {showChanges && (
-        <div className="changes">
-          {seedChanges.map((c) => (
-            <div key={c} className="change">
-              <code>seeds.{c}</code>
-            </div>
-          ))}
-          {Object.entries(edits).map(([path, v]) => (
-            <div key={path} className="change">
-              <code>{path}</code> → <strong>{v === null ? m.removed : typeof v === "string" ? v : `${v.light} / ${v.dark}`}</strong>
-            </div>
-          ))}
-          {current && preview?.diffs.map((d) => <Diff key={d.file} file={d.file} lines={d.lines} />)}
-        </div>
-      )}
-      {current && preview && preview.contrast.length > 0 && (
-        <div role="alert" className="notice error">
-          {m.contrastFailures(
-            preview.contrast.length,
-            preview.contrast.slice(0, 3).map((c) => `${c.foreground} (${c.mode}) ${c.ratio}:1`).join(", "),
-            preview.contrast.length > 3,
-          )}
-        </div>
-      )}
-      {error && <div className="notice error" role="alert">{error}</div>}
+      <div id={summary} className="edit-summary" role="region" aria-label={m.toggleChanges(changeCount, false)} tabIndex={0}>
+        <div className="token-destination">{components.changeScope(local, changeCount - local)}</div>
+        {current && !!preview?.diffs.length && (
+          <div className="token-destination">{components.saveTo} · {preview.diffs.map(d => d.file).join(", ")}</div>
+        )}
+        {showChanges && (
+          <div className="changes">
+            {seedChanges.map((c) => (
+              <div key={c} className="change">
+                <code>seeds.{c}</code> {undo("seeds." + c, () => setPatch(prev => withoutSeed(prev, c)))}
+              </div>
+            ))}
+            {Object.entries(edits).map(([path, v]) => {
+              const saved = state.tokens.semantic.find(token => token.path === path);
+              const users = usage?.(path).all ?? [];
+              const files = relatedFiles(state.references, path, users);
+              const display = (value: { light: string; dark: string }) => value.light === value.dark
+                ? value.light : [m.light + " " + value.light, m.dark + " " + value.dark].join(" / ");
+              return (
+                <div key={path} className="change">
+                  <code>{path}</code> {undo(path, () => setEdit(path, undefined))}
+                  <div>{saved && display(saved)} → <strong>{v === null ? m.removed : typeof v === "string" ? v : display(v)}</strong></div>
+                  {(users.length > 0 || files.length > 0) && (
+                    <details className="token-files">
+                      <summary>{components.useCount(users.length)} · {components.relatedFiles(files.length)}</summary>
+                      {users.length > 0 && <p>{users.map(item => item.title).join(", ")}</p>}
+                      {files.map(file => <code key={file}>{file}</code>)}
+                    </details>
+                  )}
+                </div>
+              );
+            })}
+            {current && preview?.diffs.map((d) => <Diff key={d.file} file={d.file} lines={d.lines} />)}
+          </div>
+        )}
+        {current && preview && preview.contrast.length > 0 && (
+          <div role="alert" className="notice error">
+            {m.contrastFailures(
+              preview.contrast.length,
+              preview.contrast.slice(0, 3).map((c) => `${c.foreground} (${c.mode}) ${c.ratio}:1`).join(", "),
+              preview.contrast.length > 3,
+            )}
+          </div>
+        )}
+        {error && <div className="notice error" role="alert">{error}</div>}
+      </div>
       <div className="foot-bar">
-        <button className="link" onClick={() => setShowChanges((v) => !v)}>
+        <button ref={toggle} className="link" aria-controls={summary} aria-expanded={showChanges} onClick={() => setShowChanges((v) => !v)}>
           {m.toggleChanges(changeCount, showChanges)}
         </button>
         {onDiscard && <button className="link" disabled={busy} onClick={onDiscard}>{m.discard}</button>}

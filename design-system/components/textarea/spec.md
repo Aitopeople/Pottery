@@ -2,6 +2,10 @@
 
 A multi-line text input for notes, messages and descriptions.
 
+## Caller decisions
+
+Choose the prompt, length limits and persistence of drafts. Use Input for a single line.
+
 ## Usage
 
 - Use for input of three or more lines. For a single line, use Input.
@@ -11,7 +15,11 @@ A multi-line text input for notes, messages and descriptions.
 
 ## Variants
 
-None. There is one style; height follows `rows` (minimum 80px) and it fills its container's width.
+The default height follows `rows` with a minimum of 5rem. In an already scrolling dialog, set `autoGrow` for notes, pasted lists or long hints. The field fills the available width. It uses the row count as a minimum and grows with wrapped text, including the placeholder. Browsers without CSS `field-sizing: content` keep native rows and scrolling. A capped editor needs a deliberate second scroll region and a check that its last line is reachable.
+
+## Narrow screens
+
+Check the last line after paste, composition and a validation error. Keep the caret reachable above the software keyboard.
 
 ## States
 

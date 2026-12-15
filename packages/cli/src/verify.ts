@@ -16,7 +16,7 @@ export function playwrightCommands(manager: string | undefined): { add: string; 
 }
 
 const describe = (f: VerifyFinding) => {
-  const head = f.kind === "axe" ? `axe ${f.rule}` : f.kind;
+  const head = f.rule ? `${f.kind} ${f.rule}` : f.kind;
   const nodes = f.nodes?.length ? `  ${f.nodes.join(", ")}` : "";
   return `${head}  ${f.message}${nodes}`;
 };
@@ -28,6 +28,7 @@ const describe = (f: VerifyFinding) => {
 function targetLines(report: VerifyReport, target: string, keep: (f: VerifyFinding) => boolean, clean: string): string[] {
   const m = t().verify;
   const runs = report.runs.filter((r) => r.target === target);
+  if (!runs.length) return [`– ${target}  ${m.noRuns}`];
   const grouped = new Map<string, { finding: VerifyFinding; conditions: string[] }>();
   for (const run of runs) {
     for (const finding of run.findings.filter(keep)) {
@@ -57,6 +58,11 @@ export function formatVerify(report: VerifyReport): string {
   if (report.effect !== undefined) return formatEffect(report, report.effect);
   const m = t().verify;
   const lines = [m.header(report.summary.targets, report.conditions.length, report.summary.runs), `${m.conditions}: ${report.conditions.join(", ")}`];
+  const coverage = report.coverage;
+  if (coverage) {
+    lines.push(m.coverage(coverage.selected, coverage.available, coverage.untested.length));
+    if (coverage.review.length) lines.push(m.dependencies(coverage.review.length));
+  }
   for (const [tag, conditions] of Object.entries(report.onlyFor ?? {})) lines.push(`${m.onlyFor(tag)}: ${conditions.join(", ")}`);
   if (report.notChecked.length) lines.push(`${m.notChecked}: ${report.notChecked.join(", ")}`);
   lines.push("");

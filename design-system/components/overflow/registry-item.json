@@ -1,0 +1,48 @@
+{
+  "name": "overflow",
+  "title": "Overflow",
+  "description": "Keep actions in priority order and move those that do not fit into a keyboard menu",
+  "i18n": {
+    "ko": {
+      "description": "공간에 맞춰 앞쪽 동작은 그대로 두고 나머지는 키보드로 조작할 수 있는 메뉴에 담는다"
+    }
+  },
+  "registryDependencies": [
+    "utils",
+    "button",
+    "dropdown-menu"
+  ],
+  "files": [
+    {
+      "path": "overflow.tsx",
+      "target": "overflow.tsx",
+      "type": "registry:ui"
+    },
+    {
+      "path": "overflow.stories.tsx",
+      "target": "overflow.stories.tsx",
+      "type": "registry:example"
+    }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": {
+      "base-ui": "experimental"
+    },
+    "roles": [
+      {
+        "export": "Overflow",
+        "en": ["overflow menu", "overflow actions", "responsive actions", "more actions", "extra actions"],
+        "ko": ["넘치는 버튼", "더보기 메뉴", "반응형 작업", "작업 더보기", "더보기 버튼", "접히는 버튼"],
+        "when": {"en": "Keep the first actions visible as space allows. Move the rest into one menu.", "ko": "앞쪽 동작을 공간이 허용하는 만큼 보이고 나머지는 메뉴 하나에 담는다."}
+      }
+    ],
+    "exports": [
+      "Overflow"
+    ],
+    "tokens": [
+      "spacing.xs"
+    ],
+    "client": true
+  }
+}

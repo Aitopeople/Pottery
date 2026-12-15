@@ -2,6 +2,10 @@
 
 A column grid for page-level layout: 4 columns by default, 8 from `md`, 12 from `lg`.
 
+## Caller decisions
+
+Choose columns and item spans together at each breakpoint. SimpleGrid fits equal cells by available width.
+
 ## Usage
 
 - Use for column layout at the page-layout level, where regions span a set number of columns (`GridItem span`).
@@ -11,7 +15,11 @@ A column grid for page-level layout: 4 columns by default, 8 from `md`, 12 from 
 
 ## Variants
 
-None. `columns` sets the column count (1–12), as one number or `{ base, md, lg }`; the default is `{ base: 4, md: 8, lg: 12 }`. `GridItem span` (1–12) sets how many columns an item covers.
+None. `columns` sets the column count (1–12), as one number or `{ base, md, lg }`; the default is `{ base: 4, md: 8, lg: 12 }`. `GridItem span` sets how many columns an item covers, as a number (1–12) or `{ base, md, lg }`.
+
+## Narrow screens
+
+Use a responsive span such as `span={{ base: 1, md: 2 }}` with matching columns. An omitted breakpoint inherits the previous value. A span larger than the active column count creates implicit tracks.
 
 ## States
 

@@ -27,6 +27,14 @@
     "maturity": {
       "base-ui": "experimental"
     },
+    "roles": [
+      {
+        "export": "Timeline",
+        "en": ["event history", "activity log"],
+        "ko": ["변경 이력", "활동 내역", "사건 순서"],
+        "when": {"en": "Read a chronological history for one subject. Use Stepper to show the current stage of work.", "ko": "한 대상에 일어난 일을 시간순으로 읽는다. 현재 진행 위치를 보여 줄 때는 Stepper를 쓴다."}
+      }
+    ],
     "exports": [
       "Timeline",
       "TimelineItem"

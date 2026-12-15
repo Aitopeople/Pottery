@@ -2,6 +2,10 @@
 
 A dialog that adds rows in bulk from a file: download the template, choose the filled-in file, upload it, and see what was imported and what wasn't. The dialog runs the flow; the product reads the file and saves the rows.
 
+## Caller decisions
+
+Supply format, template, parsing, commit and partial failure policy. Use FileUpload for choosing files alone.
+
 ## Usage
 
 - Use on a list or queue page where people add or update many records at once: tracking numbers for a day's returns, a product price list. In Korean back offices this is often called 엑셀 일괄 등록; the built-in text says Import, because the product decides the format and sets `accept` (`.xlsx,.csv`).
@@ -15,6 +19,10 @@ A dialog that adds rows in bulk from a file: download the template, choose the f
 
 - `with-template` — the template step, then the file → `Open`
 - `no-template` — without `onDownloadTemplate`, only the file → `NoTemplate`
+
+## Narrow screens
+
+Reach failed rows and recovery from the last step with the keyboard. Preserve file identity when replacing a rejected upload.
 
 ## States
 

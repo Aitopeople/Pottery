@@ -62,7 +62,7 @@ export function InboxPage({ content = example, status = "ready", onReadChange, o
   };
 
   return (
-    <PageShell
+    <PageShell scrollbarGutter="stable"
       width="lg"
       title={content.title}
       description={status === "loading"

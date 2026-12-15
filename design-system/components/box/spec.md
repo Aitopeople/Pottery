@@ -2,6 +2,10 @@
 
 A general-purpose block that takes padding only as spacing token names. Arbitrary px values are not accepted.
 
+## Caller decisions
+
+Choose the native element and its purpose. Use Stack for a sequence and Card for an independent unit.
+
 ## Usage
 
 - Use for a block that needs padding from the spacing scale and nothing else: a panel body, a padded wrapper around custom content.
@@ -12,6 +16,10 @@ A general-purpose block that takes padding only as spacing token names. Arbitrar
 ## Variants
 
 None. Padding comes from `p`, `px` and `py`; background, border, radius, shadow and text colour and style come from `className`.
+
+## Narrow screens
+
+Let children shrink within flex or grid before adding overflow. Check focus outlines at the edges.
 
 ## States
 

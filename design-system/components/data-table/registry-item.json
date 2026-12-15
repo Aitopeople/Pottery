@@ -1,8 +1,8 @@
 {
   "name": "data-table",
   "title": "Data Table",
-  "description": "A table rendered from column definitions and row data, with row selection, sorting in client or server mode, skeleton loading and an empty state",
-  "i18n": { "ko": { "description": "열 정의와 행 데이터로 그리는 표. 행 선택, 클라이언트·서버 모드 정렬, Skeleton 로딩, 빈 상태를 지원한다" } },
+  "description": "A table rendered from column definitions and row data, with stable widths, column resizing, sticky headers and columns, disclosure, selection, sorting, loading and empty states",
+  "i18n": { "ko": { "description": "열 정의와 행 데이터로 그리는 표. 열 너비 유지·크기 조절·고정, 상세 행 펼침, 선택·정렬·로딩·빈 상태를 지원한다" } },
   "registryDependencies": ["utils", "table", "checkbox", "skeleton", "badge"],
   "files": [
     { "path": "data-table.tsx", "target": "data-table.tsx", "type": "registry:ui" },
@@ -11,8 +11,16 @@
   "meta": {
     "owner": "@design-system",
     "maturity": { "base-ui": "beta" },
+    "roles": [
+      {
+        "export": "DataTable",
+        "en": ["fixed columns", "paginated table", "expandable rows", "sortable table", "collapsible table", "stable column widths", "table pagination"],
+        "ko": ["표 열 고정", "열 너비 유지", "표 페이지네이션", "행 펼치기", "표 상세 행", "정렬 가능한 표", "표 정렬", "열 폭 유지", "페이지 있는 표"],
+        "when": {"en": "Use fixed layout for stable widths. The caller owns the fields, sort choices and detail content.", "ko": "너비를 유지하려면 fixed를 쓴다. 필드, 정렬 여부와 상세 내용은 사용처가 정한다."}
+      }
+    ],
     "exports": ["DataTable", "nextSort"],
-    "tokens": ["component.table-cell.padding-y", "component.table-head.height", "spacing.lg", "spacing.md", "spacing.2xs", "color.primary.subtle", "component.table-cell.padding", "component.table-head.padding-x", "spacing.control-md", "color.fg.subtle", "color.fg.default", "color.focus", "radius.sm", "font-weight.medium"],
+    "tokens": ["component.table-cell.padding-y", "component.table-head.height", "spacing.lg", "spacing.md", "spacing.2xs", "color.primary.subtle", "component.table-cell.padding", "component.table-head.padding-x", "spacing.control-md", "color.fg.subtle", "color.fg.default", "color.focus", "radius.sm", "font-weight.medium", "spacing.touch", "spacing.sm", "color.surface.default", "color.surface.subtle", "color.line.interactive"],
     "client": true
   }
 }

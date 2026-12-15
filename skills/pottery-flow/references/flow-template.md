@@ -15,6 +15,13 @@ give the reason. Keep pending decisions in their active stage. -->
 | Stage | Status | Evidence or reason | Date |
 | --- | --- | --- | --- |
 
+## Verification
+
+<!-- One row per risk (F11). Link the actual evidence instead of pasting logs. State why any case was skipped, blocked or inapplicable. -->
+
+| Consumer and input | Action | Expected | Observed | Outcome and evidence |
+| --- | --- | --- | --- | --- |
+
 ## Assumptions
 
 <!-- Record the assumptions to carry into the final report. -->

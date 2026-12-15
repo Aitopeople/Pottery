@@ -2,6 +2,10 @@
 
 날짜 하나나 기간을 고르는 월 단위 달력. react-day-picker로 만들었다.
 
+## 사용자가 정하는 내용
+
+허용 날짜, 선택 방식과 언어를 정한다. 입력과 팝업이 필요한 날짜 선택은 DatePicker를 쓴다.
+
 ## 사용
 
 - 날짜를 화면에 펼쳐 둘 때 쓴다: 예약 화면, 배송 일정, 계속 열려 있는 기간 필터.
@@ -13,6 +17,10 @@
 
 - `single` — `mode="single"`, 날짜 하나 → `Default`
 - `range` — `mode="range"`. 양 끝은 `color.primary.default`, 사이 날짜는 `color.primary.subtle` → `Range`
+
+## 좁은 화면
+
+가장 긴 월 이름, 일곱 요일의 열 정렬과 경계에서 달을 넘길 때의 초점을 확인한다.
 
 ## 상태
 

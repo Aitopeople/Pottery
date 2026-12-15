@@ -2,6 +2,10 @@
 
 A record of the steps an agent took, in order, with each step's status and optional details.
 
+## Caller decisions
+
+Supply the steps, status changes, disclosure policy and safe details. Use Timeline for a record history.
+
 ## Usage
 
 - Use to show what the agent did, in order, while it works and afterwards, so the user can check its reasoning or see where it failed.
@@ -12,6 +16,10 @@ A record of the steps an agent took, in order, with each step's status and optio
 ## Variants
 
 None. Each step's look comes from its `status` (see States).
+
+## Narrow screens
+
+Wrap step names and localize scrolling for wide details. Preserve reading position when a later step finishes.
 
 ## States
 

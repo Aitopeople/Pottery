@@ -23,9 +23,21 @@ export default {
   },
 };
 
-export const Default = {};
+export const Default = {
+  keyboardFlow: () => {
+    const input = { role: "combobox", name: sample({ en: "Team", ko: "팀" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...input, expanded: false } },
+      { press: "ArrowDown" }, { expectFocus: { ...input, expanded: true } },
+      { press: "Escape" }, { expectFocus: { ...input, expanded: false } },
+    ];
+  },
+};
 export const WithValue = { args: { defaultValue: teams[1] } };
-export const Open = { args: { defaultOpen: true, defaultValue: teams[0] } };
+export const Open = {
+  tags: ["narrow", "short", "reflow"],
+  args: { defaultOpen: true, defaultValue: teams[0] },
+};
 export const Empty = { args: { defaultOpen: true, options: [] } };
 export const FocusVisible = { args: { autoFocus: true } };
 export const Disabled = { args: { disabled: true } };

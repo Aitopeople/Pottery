@@ -10,11 +10,25 @@ Shows data compared across rows and columns, built from plain table parts.
 - If you need row selection or an empty state from column definitions, use Data Table. Put Pagination under either one when the rows span pages.
 - Don't use a table for layout or for a single record's fields: use Grid, or a list of Items.
 
+## Caller decisions
+
+Choose the headers, order, values, alignment, and disclosure content. Use `layout="fixed"` and a `colgroup` to keep boundaries stable across pages. The default is native `auto`. For constrained height, combine `stickyHeader` with `maxHeight`. `TableCell.overflowMode` overrides the table setting. Use `wrap` for essential text. `truncate` and `fade` expose clipped strings through a button that opens and closes the full text. Keep interactive children visible. Recheck text after width and font changes. When the full value fits again, a focused disclosure remains until focus moves.
+
+Budget enough width to read each field, including insets. The three equal columns in `Faded` use a 24rem minimum as an example. Choose your own widths for different content. Under 640px of available space a fixed table reduces cell insets. Keep the full value of essential numbers visible. Expand a clipped label and verify that its lines fit the cell without covering a neighbour.
+
+A height limit reserves a scrollbar gutter on the table container. The header scrolls with the data when pinning leaves too little room to operate controls. If expanding a cell makes the document scroll, opt into `PageShell scrollbarGutter="stable"` at the page level. For a separate scrolling parent, test `scrollbar-gutter: stable` on that element. Table itself leaves document gutters unchanged.
+
 ## Variants
+
+Fixed rows start at the rem equivalents of 36px, 40px and 48px for compact, regular and spacious. Large type and touch targets can increase height. → `Faded`
 
 `density` adjusts vertical padding (compact, regular or spacious). `component.table-cell.padding-y` follows cell padding until changed. With `overflowMode="truncate"`, press a shortened text cell to expand it. Custom content stays visible.
 
 Set `align` on TableHead and TableCell. Headers align left by default. Use `align="right"` for numeric columns and `className` for widths.
+
+## Narrow screens
+
+Keep comparison columns reachable within a local horizontal scroll region. For paging, set stable widths and compare header boundaries with short and long rows. Preserve full values behind any truncation.
 
 ## States
 

@@ -24,6 +24,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "ButtonGroup",
+        "en": ["joined buttons", "connected actions", "attached buttons"],
+        "ko": ["붙인 버튼", "연결된 버튼", "버튼 한 묶음"],
+        "when": {"en": "Join related actions. Use ToggleGroup when users are choosing which options stay pressed.", "ko": "가까운 동작을 붙여 놓는다. 선택 상태를 관리하려면 ToggleGroup을 검토한다."}
+      }
+    ],
     "exports": [
       "ButtonGroup"
     ],

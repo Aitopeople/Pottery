@@ -1,5 +1,10 @@
 /** English messages for @ptry/core. `ko.ts` must have the same shape (typed as `CoreMessages`). */
 export const en = {
+  files: {
+    changed: (file: string) => `${file} changed before saving finished. Review it and try again.`,
+    duplicate: (file: string) => `Conflicting changes for the same file ${file}`,
+    incomplete: (reason: string, files: string) => `${reason} Check files that could not be restored safely. ${files}`,
+  },
   drift: {
     arbitraryValue: (cls: string, category: string) => `Arbitrary value ${cls}: ${category} values must use a token`,
     bareValue: (cls: string, value: string, category: string) => `${cls}: Tailwind reads the number as a raw ${value}; ${category} values must use a token`,
@@ -14,17 +19,19 @@ export const en = {
     fixedTokenOverride: (prop: string, token: string) =>
       `${prop}: fixed token (${token}) cannot be redefined in a product. Use an extendable token or a Component token`,
     hardcoded: (subject: string, value: string) => `${subject}: ${value} — hardcoded value on a property that requires a token`,
+    gridSpan: (at: string, span: number, columns: number) => `GridItem spans ${span} of ${columns} columns at ${at}. Set span for that breakpoint to avoid implicit tracks.`,
+    gridDynamic: "Check GridItem span against Grid columns at base, md and lg in the rendered view.",
     dynamicClass: "Class cannot be determined statically",
     dynamicStyle: (key: string) => `style.${key}: value cannot be determined statically`,
     transitionAll: (subject: string) =>
       `${subject}: animates every property, layout and paint ones included. Name the properties that change, e.g. transition-[opacity,scale] or transition-property: opacity, scale`,
     rawHtml: (name: string) => `<${name}>: raw element with a design-system component available`,
     layoutOnlyClassName: (cls: string, element: string, source: string) =>
-      `${cls} restyles ${element} instead of placing it: className is for margin, size and position. Use a prop or variant, or add one in ${source}`,
+      `${cls} changes the appearance of ${element}. Keep className for placement and check the props and variants in ${source}.`,
     themeOverride: (cls: string) =>
       `${cls}: sets a colour for dark mode only. Tokens already switch between light and dark with light-dark(); use a semantic token that has both values`,
     reachIn: (cls: string, element: string, source: string) =>
-      `${cls} styles the inside of ${element} from outside; the component owns its internals. Use a prop or variant, or add one in ${source}`,
+      `${cls} styles the internals of ${element}. Check the props and variants in ${source}.`,
     iconButtonLabel: (element: string, empty?: string) =>
       `<${element}> shows only an icon and has no accessible name${empty ? ` (${empty} is empty)` : ""}: add aria-label, or text (visible or sr-only) next to the icon`,
     missingPart: (element: string, parts: string[], props: string[]) =>
@@ -160,11 +167,16 @@ export const en = {
   install: {
     conflictingModes: "Choose either --minimal or --examples.",
     changedDuringInstall: (path: string) => `${path} changed during installation. Review the new plan before retrying.`,
-    installFailed: (reason: string, files: string) => `Installation stopped. ${reason} ${files ? "Check files that could not be restored: " + files : "File changes were rolled back."} Run pottery add again with --dry-run.`,
+    installFailed: (reason: string, files: string, scope: "components" | "skills" = "components") => `Installation stopped. ${reason} ${files ? "Check files that could not be restored: " + files : "File changes were rolled back."} Repeat the ${scope === "skills" ? "pottery skills" : "pottery add"} command with --dry-run.`,
     unverifiedBase: (base: string) => `Local edits kept. The original at ${base} is missing or differs from pottery.lock. Review the files manually.`,
     noImplementation: (impl: string) => `no ${impl} implementation`,
     ownFile: "a hand-made file with the same name exists, so it was not installed (--overwrite replaces it)",
     blockedUI: "the component implementation was kept locally, so its companion files were also left unchanged",
+    dependencyHold: (file: string, symbol: string, caller: string) => `Held ${caller}. Could not verify ${symbol} in the retained ${file}. Reconcile the dependency before retrying.`,
+    implementationHold: (file: string) => `Update held. Reconcile the local and incoming implementation of ${file} before retrying.`,
+    templateConflict: (file: string) => `Template update held. Reconcile the project and incoming versions of ${file} together before retrying.`,
+    templateShared: (file: string, page: string) => `Template update held because ${file} is shared with the pending ${page} update.`,
+    templateOutside: (file: string, page: string) => `Template update held. Include ${page} in the same add command to upgrade ${file} together.`,
     teamEdited: (base: string) => `edited by the team, so it was not overwritten. Compare it with the installed original at ${base}, or pass --overwrite to replace it`,
     copyUnknown: (name: string, components: string) => `"${name}" is not a component of this design system. Components: ${components}`,
     copyTemplate: (name: string) =>

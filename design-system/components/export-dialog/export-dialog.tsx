@@ -443,6 +443,7 @@ function ExportForm({
                   {l.reason}
                 </label>
                 <Textarea
+                  autoGrow
                   ref={refs.reason}
                   id={`${id}-reason`}
                   value={reason}

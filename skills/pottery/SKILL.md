@@ -19,7 +19,7 @@ Choose the smallest safe scope before opening more skills. Honor a requested rev
 - **Feature.** Use `pottery-build` and relevant states. Read each relevant spec once. Resolve missing requirements under B6 before editing. Keep a concrete change to an existing demo within its simulated scope and disclose assumptions.
 - **Higher risk.** Use `pottery-flow` for an open goal, a multi-step or consequential action (money, access, deletion), a shared change or an explicit end-to-end review. Keep its independent review and decision points.
 
-Use the session’s existing `pottery info --json --brief` once. Otherwise pipe that command to `pnpm exec node <this skill directory>/scripts/context.mjs` for just the working set. With the example app use `pnpm --silent pottery info --json --brief | pnpm exec node .agents/skills/pottery/scripts/context.mjs` (adjust the skill path). If unavailable, read the original brief.
+Reuse current project settings and checks. For one known component, start with `pottery info <name> --json --brief --spec` where supported. Read the role, usage, states and caller decisions once. If unavailable, check the local spec and implementation. When project context is missing, pipe `pottery info --json --brief` to `pnpm exec node <this skill directory>/scripts/context.mjs` for just the working set. With the example app use `pnpm --silent pottery info --json --brief | pnpm exec node .agents/skills/pottery/scripts/context.mjs` (adjust the skill path). If unavailable, read the original brief.
 
 - `schema` is not 1, or an entry in `skills` is `outdated`: these skills were written for another CLI. Say so, suggest `pottery skills update`, and go on carefully.
 - `config` is null: you are inside the design system. Components are changed here, and `rules.verify` lists this repository's checks.
@@ -27,11 +27,11 @@ Use the session’s existing `pottery info --json --brief` once. Otherwise pipe 
 - Query only needed specs and tokens. For namespace details, select `tokens.namespaces` (`write`, `writeFor`) from the original JSON locally. Keep long command output on disk and read relevant fields only.
 - `rules.verify` is what to run before you finish.
 
-Look one thing up with `pottery find <words>`, in English or Korean. Map a design value to a token with `pottery find --value 16px`. A component's `spec.md` in the design system says when to use it, which variant fits which job, its states, and the token for each spot.
+Map a design value to a token with `pottery find --value 16px`. A component's `spec.md` in the design system says when to use it, which variant fits which job, its states, and the token for each spot.
 
 ## Rules
 
-- **P1** Look before you write. Search `pottery find <what it does>` before writing a component. Installed: import it through `config.components.alias`. Available but not installed: `pottery add <name>`. If the registry has no match, stop and use `pottery-extend` to show the options and ask the user to choose.
+- **P1** Match each action or display role to installed components first. For each unresolved role, try `pottery find --kind component <purpose>` once in English or Korean. Check `role.when` for the named export. Compare specs for partial or ambiguous matches. Reuse results across stages. Import through `config.components.alias` or add a missing dependency with `pottery add <name>`. If composition still leaves a gap, use `pottery-extend` for the user’s decision.
 - **P2** Read the component's spec before using it, and choose the variant, size and props it names for the job. When no variant fits, say so instead of restyling one.
 - **P3** `className` on a design-system component places it (margin, width, flex and grid item, position) and does nothing else (Drift `layout-only-classname`). Its look comes from props and variants, and its insides belong to it (Drift `no-reach-in-selectors`).
 - **P4** Colors, spacing, radii, font sizes, shadows and durations are tokens. Turn a design value into one with `pottery find --value`. Never write an arbitrary value such as `p-[13px]`, `#2f6fed` or `duration-[250ms]`, or a primitive such as `var(--palette-neutral-90)`. When asked to compare values for a shared token, identify the token and the screens it affects. Point to the design system’s token source and the dashboard’s Theme screen to preview changes. Keep invented values out of mockups and screenshots too.
@@ -39,15 +39,19 @@ Look one thing up with `pottery find <words>`, in English or Korean. Map a desig
 - **P6** Use the design-system component for every element in `rules.rawHtml`, not the raw element.
 - **P7** Do not edit installed component files in `config.components.dir` to change one screen. A change every screen needs belongs in the design system: tell the user.
 - **P8** Stories and example pages write their text with `sample({ en, ko })` when `config.locales` lists both languages. Product screens follow the project's own i18n; when it has none, ask which languages ship before writing copy.
-- **P9** After the last relevant edit run `rules.verify` once. For UI changes also run `pottery verify <targets>` on affected pages and stories, or `pottery verify --changed` for local coverage. Changed-file matching misses consumers in other folders. Name those explicitly without `--changed`. Widen to the full affected set when dependencies are uncertain. Fix errors. Copy the actual command and literal summary line from each run, including warnings. Identify skipped or unavailable checks. Zero targets proves nothing.
+- **P9** After the last relevant edit run `rules.verify` once. For UI changes also run `pottery verify <targets>` on affected pages and stories, or `pottery verify --changed` for neighbours and local importers. Check `coverage.review` and untested conditions. For dependencies outside this graph, name all affected screens without `--changed` or widen to the full set. Fix errors. Copy the actual command and literal summary line from each run, including warnings. Identify skipped or unavailable checks. Zero targets proves nothing.
 - **P10** Share one set of results across build, states and review. Reuse only complete evidence for identical inputs (including dependencies, tokens, configuration and preview), targets and conditions. Inspect the reports and screenshots. On any uncertainty or change, rerun the affected checks. Editing work notes alone leaves results current.
 - **P11** Start with headings, alignment and space. Use a fill to mark a distinct region, a quiet rule between hard-to-track rows, or a single outline for an independent object that needs an edge. Reserve elevation for overlap or movement. Avoid drawing the same boundary twice. Preserve required input edges, selection and focus. Where the installed spec supports them, explicitly choose `Item variant="plain"` for repeated rows and `Card variant="flat"` for a summary on the same surface.
-- **P12** Before updating installed files, use `pottery add <name> --dry-run` where supported. Check retained dependencies against new props before applying. Keep project edits. On small screens keep the identifier, status, value and main action together. Use stacked records for lookups and a scrollable table for column comparisons.
+- **P12** Before updating, use `pottery add <name> --dry-run` where supported. Check retained files against incoming calls. For shared edits, preview all affected owners together. Preserve project changes and report held items separately.
+- **P13** Shared components own semantics, keyboard and focus behavior, states and token defaults. Callers supply content and actions. Preserve the user’s fields, labels, order, alignment, sorting and page structure. A field can associate an error with its input while the product decides what is valid. A table can expose sorting while the caller chooses sortable columns. Treat stories and templates as examples.
+- **P14** For each risky promise, name a witness and a control. A witness is an input that would show the failure even if types, Drift and axe pass. A control is a similar valid case the check must allow. Record the relevant action, expected observation and actual result once under P10. If no failing version exists, label a constructed example as such.
+- **P15** Use the component's documented size first. Keep DialogContent at its default or set `size="sm"` for a smaller prompt. Do not set a dialog width with `max-w-sm`. In Pottery, sizing names shared by spacing and container resolve to spacing. For a separate page region use a width owner or an explicit container token such as `max-w-(--container-sm)`. Inspect actual width and click the final action (Drift `off-theme-class`).
 
 ## Before you finish
 
 | Look for | Fix |
 | --- | --- |
+| A shared component that assumes a particular record shape, section order or business rule | Move the decision to the caller and test a different composition (P13) |
 | `-[` or `[#` in a class; `px`, `#`, `ms` or `rgb(` in `style={{…}}` or CSS | The token from `pottery find --value <value>` (P4) |
 | `var(--palette-` | A semantic token for the same value (P4) |
 | Color, border, radius, shadow, text or padding classes on a design-system component | The prop or variant its spec names; keep placement only (P3) |
@@ -58,3 +62,5 @@ Look one thing up with `pottery find <words>`, in English or Korean. Map a desig
 | Story or example text in one language | `sample({ en, ko })` (P8) |
 | `pottery check` not run since the last edit | Run it and fix what it reports (P9) |
 | A result reported from memory | Copy the current evidence or rerun the affected check (P9–P10) |
+| Only short matching data passed | Pair the risky input with a valid exception and trace both to the caller (P14) |
+| A narrow panel with a familiar sizing shorthand | Check computed width and reachable controls. Prefer its size prop or remove the override (P15) |

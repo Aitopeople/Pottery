@@ -2,6 +2,10 @@
 
 A menu of actions that opens on right-click or long press.
 
+## Caller decisions
+
+Choose available actions for the target and provide the same actions from a visible trigger such as DropdownMenu.
+
 ## Usage
 
 - Use only when the same actions are also available from a visible button. Right-click is hard to discover, and keyboard users cannot open it.
@@ -11,6 +15,10 @@ A menu of actions that opens on right-click or long press.
 ## Variants
 
 - `default` · `danger` — `variant` on ContextMenuItem; `danger` (`color.danger.fg`) marks an irreversible action and goes below a separator → `Default`
+
+## Narrow screens
+
+Test an edge target and the visible touch alternative. Restore focus to the same item after dismissal or the next one after deletion.
 
 ## States
 

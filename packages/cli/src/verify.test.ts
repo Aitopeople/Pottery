@@ -46,6 +46,21 @@ describe("formatVerify", () => {
     expect(formatVerify(mixed)).toContain("대상 2개 × 조건 3개 + 태그 추가 1회 = 7회");
   });
 
+  it("does not mark a selected story with zero executed conditions as clean", () => {
+    const unrun = report.targets[0];
+    const partial = {
+      ...report, runs: report.runs.filter(run => run.target !== unrun),
+      coverage: { available: 5, selected: 2, outsideSelection: 3, untested: [unrun], conditions: [],
+        review: [{ file: "x.ts", reason: "dynamic" }], shared: false },
+    };
+    const text = formatVerify(partial);
+    expect(text).not.toContain("✓ " + unrun);
+    expect(text).toContain("No condition ran");
+    expect(text).toContain("1 uncertain import");
+    setLocale("ko");
+    expect(formatVerify(partial)).toContain("실행한 조건 없음");
+  });
+
   it("prints a finding once with the conditions it appeared under, errors first", () => {
     const text = formatVerify(report);
     expect(text).toContain("2 targets × 3 conditions = 6 runs");

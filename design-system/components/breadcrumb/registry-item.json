@@ -23,6 +23,14 @@
     "maturity": {
       "base-ui": "beta"
     },
+    "roles": [
+      {
+        "export": "Breadcrumb",
+        "en": ["current path", "ancestor navigation"],
+        "ko": ["현재 경로", "상위 경로 이동", "탐색 경로"],
+        "when": {"en": "Show ancestors in order. Distinguish the current page from links to its parents.", "ko": "현재 위치와 상위 경로를 순서대로 보여 준다. 현재 위치와 이동 가능한 링크를 구분한다."}
+      }
+    ],
     "exports": [
       "Breadcrumb",
       "BreadcrumbItem",

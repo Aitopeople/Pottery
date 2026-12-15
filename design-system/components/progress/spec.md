@@ -2,6 +2,10 @@
 
 Shows how far a task with an end has progressed. For fixed measurements (capacity, score), use Meter.
 
+## Caller decisions
+
+Choose the task name and whether completion is known. Use Meter for a value that does not represent work completed.
+
 ## Usage
 
 - Use for a task that runs for a while and reports how far it has got: uploading files, printing invoices in bulk, importing rows.
@@ -12,6 +16,10 @@ Shows how far a task with an end has progressed. For fixed measurements (capacit
 ## Variants
 
 None. The label and the percentage above the bar appear when `label` is set.
+
+## Narrow screens
+
+Keep the task label and completion text available when the track narrows. Test unknown, zero and complete separately.
 
 ## States
 

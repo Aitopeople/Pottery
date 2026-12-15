@@ -25,7 +25,7 @@ When <situation>, I want to <motivation>, so I can <outcome>.
 Places, what can be done in each, and where it leads. Words only.
 
 - **<Place>**
-  - <Affordance> → <place it leads to> · component: <name from `pottery find`, or "none">
+  - <Affordance> → <place it leads to> · component: <name or composition under P1, or "none">
 
 ## States to cover
 
@@ -39,6 +39,8 @@ Places, what can be done in each, and where it leads. Words only.
 ## Done means
 
 - <An outcome someone can observe: "an operator can refund one order in under 30 seconds">
+
+- Under <long, omitted or late content>, <observable order, alignment or action target> remains true.
 
 ## Parts that exist
 

@@ -2,6 +2,10 @@
 
 Selects multiple items in a list, or turns a single setting on and off. Use `indeterminate` when only some children of a parent item are selected.
 
+## Caller decisions
+
+Define the option or set represented, its accessible label and the scope of any bulk action. Derive mixed state from that scope.
+
 ## Usage
 
 - Use for independent yes/no choices that take effect when the form is saved, such as accepting terms or picking rows in a table.
@@ -12,6 +16,10 @@ Selects multiple items in a list, or turns a single setting on and off. Use `ind
 ## Variants
 
 `size` selects sm, md or lg. The md box follows `component.checkbox.size`. Put the label beside the box.
+
+## Narrow screens
+
+Wrap the associated label beside the control. Check that tapping its final line changes the intended option.
 
 ## States
 

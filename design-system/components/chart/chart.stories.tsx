@@ -16,7 +16,22 @@ export default { title: "Data Display/Chart", component: ChartContainer };
 
 export const Bars = {
   render: () => (
-    <ChartContainer aria-label={sample({ en: "Visitors by weekday", ko: "요일별 방문자 수" })} className="max-w-[28rem]">
+    <ChartContainer
+      aria-label={sample({ en: "Visitors by weekday", ko: "요일별 방문자 수" })}
+      className="max-w-[28rem]"
+      alternative={{
+        label: sample({ en: "Daily visitor counts", ko: "요일별 방문자 수 보기" }),
+        content: (
+          <dl className="flex flex-col gap-xs">
+            {data.map(({ day, visitors }) => (
+              <div className="flex flex-wrap justify-between gap-xs" key={day}>
+                <dt>{day}</dt><dd>{visitors}</dd>
+              </div>
+            ))}
+          </dl>
+        ),
+      }}
+    >
       <BarChart data={data} margin={{ top: 16, right: 12, bottom: 8, left: 4 }}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="day" tickLine={false} axisLine={false} />

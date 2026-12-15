@@ -394,6 +394,9 @@ export interface PropSchema {
   options?: string[];
   default?: PropValue;
   description?: string;
+  /** Opt-in source facts for registry consumers. Absent for inferred fields such as className. */
+  required?: boolean;
+  declaration?: string;
 }
 
 /**
@@ -401,21 +404,33 @@ export interface PropSchema {
  * type alias or literal, following local `extends`, `Omit` and intersections), select options from
  * string unions and `keyof typeof <const object>`, and defaults from the parameter destructuring.
  * Props inherited from libraries are not visible here; the editor adds them from the live values.
+ * With declarations, retain non-editable callbacks and the TypeScript spelling of each local field.
  */
-export function extractPropsSchema(code: string, component: string): PropSchema[] {
+export function extractPropsSchema(code: string, component: string, options: { declarations?: boolean } = {}): PropSchema[] {
   const ast = parseTsx(code);
   const types = new Map<string, Node>();
+  const aliases = new Map<string, Node>();
   const consts = new Map<string, Node>();
   let fn: Node | undefined;
-  walk(ast.program, (n) => {
-    if (n.type === "TSInterfaceDeclaration" || n.type === "TSTypeAliasDeclaration") types.set(n.id.name, n);
-    if (n.type === "FunctionDeclaration" && n.id?.name === component) fn ??= n;
-    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) {
+  // A function's local types and values cannot define the module's public signature.
+  for (const item of ast.program.body as Node[]) {
+    const decl = item.type === "ExportNamedDeclaration" || item.type === "ExportDefaultDeclaration" ? item.declaration : item;
+    if (!decl) continue;
+    if (decl.type === "TSInterfaceDeclaration" || decl.type === "TSTypeAliasDeclaration") types.set(decl.id.name, decl);
+    if (decl.type === "TSTypeAliasDeclaration" && !decl.typeParameters) aliases.set(decl.id.name, decl.typeAnnotation);
+    if (decl.type === "FunctionDeclaration" && decl.id?.name === component) fn = decl;
+    if (decl.type !== "VariableDeclaration") continue;
+    for (const n of decl.declarations as Node[]) {
+      if (n.id.type !== "Identifier" || !n.init) continue;
       const init = unwrap(n.init);
-      consts.set(n.id.name, init);
-      if (n.id.name === component && (init.type === "ArrowFunctionExpression" || init.type === "FunctionExpression")) fn ??= init;
+      if (decl.kind === "const") consts.set(n.id.name, init);
+      if (n.id.name === component && (init.type === "ArrowFunctionExpression" || init.type === "FunctionExpression")) fn = init;
     }
-  });
+  }
+  const shadowed = (decl: Node | undefined) => {
+    for (const param of decl?.typeParameters?.params ?? []) aliases.delete(param.name?.name ?? param.name);
+  };
+  shadowed(fn);
   const param = fn?.params?.[0] as Node | undefined;
   if (!param) return [];
 
@@ -430,44 +445,66 @@ export function extractPropsSchema(code: string, component: string): PropSchema[
     }
   }
 
-  const members = new Map<string, Node>();
   const omitted = new Set<string>();
-  const seen = new Set<string>();
-  const collect = (type: Node | undefined, omit: Set<string>): void => {
-    if (!type) return;
-    if (type.type === "TSTypeLiteral") {
-      for (const m of type.members as Node[]) addMember(m, omit);
+  const active = new Set<Node>();
+  const cache = new Map<Node, Map<string, Node>>();
+  const declaration = (m: Node) => m.start == null || m.end == null ? undefined :
+    code.slice(m.start, m.end).trim().replace(/[,;]$/, "");
+  const membersOf = (type?: Node): Map<string, Node> => {
+    const result = new Map<string, Node>();
+    if (!type || active.has(type)) return result;
+    const saved = cache.get(type);
+    if (saved) return saved;
+    active.add(type);
+    const merge = (source: Map<string, Node>) => {
+      for (const [key, m] of source) if (!result.has(key)) result.set(key, m);
+    };
+    if (type.type === "TSTypeLiteral" || type.type === "TSInterfaceDeclaration") {
+      for (const m of (type.members ?? type.body.body) as Node[]) {
+        if (m.type !== "TSPropertySignature" && !(options.declarations && m.type === "TSMethodSignature")) continue;
+        if (m.computed) continue;
+        const key = m.key.type === "Identifier" ? m.key.name : m.key.type === "StringLiteral" ? m.key.value : undefined;
+        if (key && !result.has(key)) result.set(key, m);
+      }
+      for (const base of type.extends ?? []) merge(membersOf(base));
     } else if (type.type === "TSIntersectionType") {
-      for (const t of type.types as Node[]) collect(t, omit);
+      for (const t of type.types as Node[]) merge(membersOf(t));
+    } else if (type.type === "TSParenthesizedType") {
+      merge(membersOf(type.typeAnnotation));
+    } else if (type.type === "TSUnionType") {
+      // Only identical fields across every branch are safe to edit without switching modes.
+      // Never flatten discriminants or combine mutually exclusive value and callback props.
+      const [first, ...others] = (type.types as Node[]).map(membersOf);
+      for (const [key, m] of first ?? []) {
+        if (others.every(branch => {
+          const other = branch.get(key);
+          return other && (other === m || (declaration(m) != null && declaration(other) === declaration(m)));
+        })) result.set(key, m);
+      }
     } else if (type.type === "TSTypeReference" || type.type === "TSInterfaceHeritage") {
       const ref = type.type === "TSTypeReference" ? type.typeName : type.expression;
       const name = ref.type === "Identifier" ? ref.name : undefined;
       const params = ((type.typeArguments ?? type.typeParameters)?.params ?? []) as Node[];
       if (name === "Omit" && params[0]) {
-        const keys = new Set(omit);
-        for (const k of literalStrings(params[1])) keys.add(k);
-        collect(params[0], keys);
-      } else if (name && types.has(name) && !seen.has(name)) {
-        seen.add(name);
+        merge(membersOf(params[0]));
+        for (const key of literalStrings(params[1])) {
+          result.delete(key);
+          omitted.add(key);
+        }
+      } else if (name && types.has(name)) {
         const decl = types.get(name)!;
-        if (decl.type === "TSInterfaceDeclaration") {
-          for (const m of decl.body.body as Node[]) addMember(m, omit);
-          for (const h of (decl.extends ?? []) as Node[]) collect(h, omit);
-        } else collect(decl.typeAnnotation, omit);
-      } else if (params[0]) {
-        // Wrappers like WithClass<…>: the wrapped type carries the props.
-        collect(params[0], omit);
+        shadowed(decl);
+        merge(membersOf(decl.type === "TSInterfaceDeclaration" ? decl : decl.typeAnnotation));
+      } else if (params[0] && !options.declarations) {
+        // A component wrapper can change optionality. Avoid inferring declarations through it.
+        merge(membersOf(params[0]));
       }
     }
+    active.delete(type);
+    cache.set(type, result);
+    return result;
   };
-  const addMember = (m: Node, omit: Set<string>) => {
-    if (m.type !== "TSPropertySignature") return;
-    const key = m.key.type === "Identifier" ? m.key.name : m.key.type === "StringLiteral" ? m.key.value : undefined;
-    if (!key) return;
-    if (omit.has(key)) omitted.add(key);
-    else if (!members.has(key)) members.set(key, m);
-  };
-  collect(param.typeAnnotation?.typeAnnotation, new Set());
+  const members = membersOf(param.typeAnnotation?.typeAnnotation);
 
   // Parts typed as plain DOM or library props still take className when they destructure it.
   if (!members.has("className") && !omitted.has("className") && param.type === "ObjectPattern" && (param.properties as Node[]).some((p) => propKey(p) === "className")) {
@@ -477,12 +514,16 @@ export function extractPropsSchema(code: string, component: string): PropSchema[
   const out: PropSchema[] = [];
   for (const [name, m] of members) {
     const t = m.typeAnnotation?.typeAnnotation as Node | undefined;
-    const schema = describeType(t, consts);
-    if (!schema) continue;
+    const schema = m.type === "TSMethodSignature" ? undefined : describeType(propType(t, aliases), consts);
+    if (!schema && !options.declarations) continue;
     const comment = (m.leadingComments as Node[] | undefined)?.map((c) => c.value).join("\n");
     out.push({
       name,
-      ...schema,
+      ...schema ?? { type: "other" },
+      ...(options.declarations && m.start != null && m.end != null ? {
+        required: !m.optional,
+        declaration: declaration(m),
+      } : {}),
       ...(defaults.has(name) ? { default: defaults.get(name) } : {}),
       ...(comment ? { description: comment.replace(/^\s*\*+\s?/gm, "").replace(/\s+/g, " ").trim() } : {}),
     });
@@ -495,6 +536,35 @@ function literalStrings(type: Node | undefined): string[] {
   if (type.type === "TSLiteralType" && type.literal.type === "StringLiteral") return [type.literal.value];
   if (type.type === "TSUnionType") return (type.types as Node[]).flatMap(literalStrings);
   return [];
+}
+
+/** Expand a local, non-generic prop alias without losing its source spelling.
+ * Keep cycles, imported types, and wrappers we cannot resolve opaque. */
+function propType(node: Node | undefined, aliases: Map<string, Node>): Node | undefined {
+  if (!node || !aliases.size) return node;
+  const parts: Node[] = [];
+  const expanded = new Set<string>();
+  const resolving = new Set<string>();
+  const pending: (Node | string)[] = [node];
+  while (pending.length) {
+    const t = pending.pop()!;
+    if (typeof t === "string") {
+      resolving.delete(t);
+      continue;
+    }
+    if (t.type === "TSParenthesizedType") pending.push(t.typeAnnotation);
+    else if (t.type === "TSUnionType") pending.push(...[...t.types].reverse());
+    else if (t.type === "TSTypeReference" && t.typeName.type === "Identifier" &&
+      !t.typeArguments && !t.typeParameters && aliases.has(t.typeName.name)) {
+      const name = t.typeName.name;
+      if (resolving.has(name)) return node;
+      if (expanded.has(name)) continue;
+      expanded.add(name);
+      resolving.add(name);
+      pending.push(name, aliases.get(name)!);
+    } else parts.push(t);
+  }
+  return parts.length > 1 ? { type: "TSUnionType", types: parts } : parts[0] ?? node;
 }
 
 function describeType(t: Node | undefined, consts: Map<string, Node>): Pick<PropSchema, "type" | "options"> | undefined {
@@ -512,9 +582,10 @@ function describeType(t: Node | undefined, consts: Map<string, Node>): Pick<Prop
       return t.literal.type === "StringLiteral" ? { type: "select", options: [t.literal.value] } : { type: "other" };
     case "TSUnionType": {
       const parts = (t.types as Node[]).filter((p) => p.type !== "TSUndefinedKeyword" && p.type !== "TSNullKeyword");
+      if (!parts.length) return { type: "other" };
       if (parts.every((p) => p.type === "TSLiteralType" && p.literal.type === "BooleanLiteral")) return { type: "boolean" };
       const strings = literalStrings({ type: "TSUnionType", types: parts });
-      if (strings.length === parts.length) return { type: "select", options: strings };
+      if (strings.length === parts.length) return { type: "select", options: [...new Set(strings)] };
       if (parts.length === 1) return describeType(parts[0], consts);
       if (parts.some((p) => p.type === "TSFunctionType")) return undefined;
       return { type: "other" };

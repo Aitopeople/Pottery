@@ -90,19 +90,31 @@ it("only accepts internal drags, including into an empty stage, and ignores canc
   render(<KanbanBoard content={{ ...content, tasks: [task] }} onMove={onMove} />);
   const source = screen.getByRole("article", { name: task.title });
   const destination = column(target.label);
-  const dataTransfer = { setData: vi.fn() };
-  fireEvent.drop(destination, { dataTransfer });
-  fireEvent.dragStart(source, { dataTransfer });
-  fireEvent.dragOver(destination, { dataTransfer });
-  expect(destination.getAttribute("data-over")).toBe("true");
-  fireEvent.dragEnd(source, { dataTransfer });
-  fireEvent.drop(destination, { dataTransfer });
-  expect(onMove).not.toHaveBeenCalled();
-  fireEvent.dragStart(source, { dataTransfer });
-  fireEvent.drop(column(origin.label), { dataTransfer });
-  expect(onMove).not.toHaveBeenCalled();
-  fireEvent.dragOver(destination, { dataTransfer });
-  fireEvent.drop(destination, { dataTransfer });
+  const point = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+  const zone = destination.querySelector("[data-drop-zone]")!;
+  Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => zone });
+  const pointer = { pointerId: 7, isPrimary: true, button: 0, clientX: 10, clientY: 10 };
+  const start = () => {
+    fireEvent.pointerDown(source, pointer);
+    fireEvent.pointerMove(document, { ...pointer, clientX: 150 });
+  };
+  try {
+    fireEvent.drop(destination);
+    expect(fireEvent.dragStart(source)).toBe(false);
+    start();
+    await waitFor(() => expect(zone.getAttribute("data-over")).toBe("true"));
+    const ghost = document.querySelector('[data-slot="drag-overlay"]')!;
+    expect(ghost.textContent).toContain(task.title);
+    expect(ghost.querySelector("button, input, article, section, [id]")).toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.pointerUp(document, pointer);
+    expect(onMove).not.toHaveBeenCalled();
+    start();
+    fireEvent.pointerUp(document, { ...pointer, clientX: 150 });
+  } finally {
+    if (point) Object.defineProperty(document, "elementFromPoint", point);
+    else Reflect.deleteProperty(document, "elementFromPoint");
+  }
   await waitFor(() => expect(titles(target.label)).toEqual([task.title]));
   expect(onMove).toHaveBeenCalledExactlyOnceWith(change);
   expect(action()).toBe(document.activeElement);
@@ -175,4 +187,53 @@ it("ignores a late move after write access was lost and a newer move started", a
   rerender(board(true));
   rerender(board(false));
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("reorders by keyboard and menu without changing selection or moving a second card", async () => {
+  const user = userEvent.setup();
+  const onMove = vi.fn(async () => {});
+  render(<KanbanBoard onMove={onMove} />);
+  const other = titles(target.label);
+  await user.click(screen.getByRole("checkbox", { name: selectLabel(second.id) }));
+  action().focus();
+  await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+  expect(titles(origin.label)).toEqual([second.title, task.title]);
+  expect(document.activeElement).toBe(action());
+  await user.click(action());
+  await user.click(await screen.findByRole("menuitem", { name: "Move up" }));
+  expect(titles(origin.label)).toEqual([task.title, second.title]);
+  expect(titles(target.label)).toEqual(other);
+  expect(onMove.mock.calls).toEqual([[{ ...change, to: origin.id }], [{ ...change, to: origin.id, beforeId: second.id }]]);
+  expect(screen.getByRole("checkbox", { name: selectLabel(second.id) }).getAttribute("aria-checked")).toBe("true");
+});
+
+it("retains failure feedback and retry when a search hides the saving card", async () => {
+  const user = userEvent.setup();
+  let fail!: () => void;
+  const onMove = vi.fn(async () => {}).mockImplementationOnce(() => new Promise<void>((_, reject) => { fail = reject; }));
+  render(<KanbanBoard onMove={onMove} />);
+  action().focus();
+  await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+  const search = screen.getByRole("searchbox");
+  await user.type(search, second.id);
+  fail();
+  expect((await screen.findByRole("alert")).textContent).toContain(task.id);
+  expect(document.activeElement).toBe(search);
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  expect(onMove.mock.calls).toEqual([[change], [change]]);
+  expect(document.activeElement).toBe(search);
+  await user.clear(search);
+  expect(titles(target.label).at(-1)).toBe(task.title);
+});
+
+it("retires an obsolete retry when the server publishes a new order", async () => {
+  const user = userEvent.setup();
+  const onMove = vi.fn().mockRejectedValue(new Error());
+  const { rerender } = render(<KanbanBoard content={{ ...content, tasks: [task, second] }} onMove={onMove} />);
+  action().focus();
+  await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+  await screen.findByRole("alert");
+  rerender(<KanbanBoard content={{ ...content, tasks: [second, task] }} onMove={onMove} />);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(titles(origin.label)).toEqual([second.title, task.title]);
 });

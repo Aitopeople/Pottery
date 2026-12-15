@@ -198,6 +198,7 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
             </BulkActions>
           )}
           <Records
+            compareKeys={responsive === false ? fields.filter(f => f.compare).map(f => f.key) : undefined}
             primaryKeys={responsive === "lookup" ? cardKeys(content) : undefined}
             label={tableLabel}
             columns={columns}
@@ -208,11 +209,13 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
             sort={q.state.sort}
             onSortChange={q.setSort}
             loading={status === "loading" || fetching}
+            reserveRows={pageCount > 1 ? q.state.pageSize : undefined}
             loadingRows={status === "loading" ? q.state.pageSize : undefined}
             loadingLabel={loadingLabel}
           />
           {!active && status === "ready" && pageCount > 1 && (
             <Pagination
+              pending={fetching}
               page={Math.min(page, pageCount)}
               pageCount={pageCount}
               onPageChange={setPage}
@@ -230,5 +233,5 @@ export function ListView<T>({ content, status = "ready", fetching = false, onRet
   }
   return loadDetail
     ? <ListDetail {...header} ids={rows.map(rowId)} load={loadDetail} suspended={status !== "ready" || fetching}>{list}</ListDetail>
-    : <PageShell {...header}>{list()}</PageShell>;
+    : <PageShell scrollbarGutter="stable" {...header}>{list()}</PageShell>;
 }
