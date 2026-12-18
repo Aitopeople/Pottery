@@ -4,6 +4,11 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 
 ## 0.7.3 — Unreleased
 
+- The work log example keeps unsaved minutes and assignee available to copy if editing permission changes during a save. Closing the draft returns focus to the read-only entry.
+- The unified search template uses text entered before hydration for its first results. Private searches stay out of the URL. Type filters wrap to fit enlarged labels, and clearing a search brings the focused field back into view. Set `searchLabel` to keep a descriptive accessible name with a shorter placeholder. Existing content still uses the placeholder as its name.
+- The motion guide explains how a host can keep each scene paused across navigation and preserve content when WebGL is unavailable.
+- Drift now honors `tailwind.themeReset: false` in the team's rules. It checks product utilities against the Tailwind theme loaded by `styles.global` while keeping system components on the strict token check.
+
 - Check existing width utilities and theme resets with `pottery init --preflight` before importing tokens. Drift follows inline custom properties within their JSX scope.
 - Added local Grid spans, Stack child sizing, Card height modes, AppSurface, wrapped and fitted tab lists, labeled Select triggers with option descriptions and PaginationLinks for URL navigation.
 - Preview and verify now check narrow reading areas, impossible grid gaps, selected tab visibility and header overlap with dialog buttons.
@@ -12,7 +17,8 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 
 - Review installation blockers, callers and follow-up checks in `add --dry-run --json`. Apply a reviewed plan with `--expect <revision>`. Set `components.libDir` before installing helpers in projects that already own `src/lib`.
 - Inspect the latest local component or copy operation with `pottery recovery`. Restore it explicitly by ID, including the lock and base files. Later edits block the restore. The Changes screen previews impacts and recovery without writing.
-- Updated the twelve bundled skills in both languages to separate installation, local edits and verification evidence. Product trials are still in progress.
+- Updated the twelve bundled skills in both languages to separate installation, local edits and verification evidence.
+- Verified two successive design system updates on local copies of two products, from 0.4.0 to 0.5.1 and then to the local 0.7.3 candidate. Checked that local edits survived interruption recovery, rollback and reapplication.
 
 ## 0.7.2 — Unreleased
 
