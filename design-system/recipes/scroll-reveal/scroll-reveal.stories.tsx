@@ -69,6 +69,9 @@ export const Scroll = {
  */
 export const Keyboard = {
   render: () => <Page />,
+  keyboardFlow: () => features().flatMap(item => [
+    { press: "Tab" }, { expectFocus: { role: "button", name: readAbout(item.title) } },
+  ]),
   flow: () => [{ press: "Tab" }, { press: "Tab" }, { press: "Tab" }, { press: "Tab" }],
 };
 

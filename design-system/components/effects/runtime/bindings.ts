@@ -1,7 +1,7 @@
 /**
  * Bindings: a prop that lists a binding in `bindable` may take `{ bind: … }` instead of a value, and the
- * runtime fills it every frame. Scroll is read once per frame (`scrollY`); scene offsets are measured only on
- * resize and when a scene enters. Nothing here reads styles or layout in the frame loop.
+ * runtime fills it every frame. Share scrollY and scene geometry between the canvas and DOM.
+ * Re-read the active scene once per scroll position, including when content above it has moved.
  *
  * Under reduced motion: `time` stops on the still (the clock does that), `intro` is 1, `pointer` and
  * `scroll-velocity` are off (their `to[0]`), `scroll` takes its end value.
@@ -85,8 +85,7 @@ export function readScroll(now: number): Readonly<ScrollRead> {
 
 // ---------------------------------------------------------------------------------------------------------
 // Scenes: elements whose progress feeds `scroll` bindings and Ctx.progress. `ScrollScene` registers its root
-// by id; a canvas without a scene measures itself. Offsets are document positions, measured on resize, when
-// the element changes size, and when it enters the viewport — never in the frame loop.
+// by id. A canvas without a scene measures itself. Repeated reads at rest reuse document positions.
 
 export type SceneMode =
   /** A pinned scene: 0 when its top reaches the viewport's top, 1 when its bottom reaches the viewport's bottom. */
@@ -100,20 +99,31 @@ interface SceneEntry {
   start: number;
   end: number;
   measured: boolean;
+  y?: number;
+  top?: number;
   refs: number;
   cleanup: () => void;
 }
 
 const scenes = new Map<string, SceneEntry>();
 let resizeAttached = false;
+const layoutListeners = new Set<(id: string) => void>();
+
+/** Position changes (such as an image loading above a scene) can occur without scroll input. */
+export function onSceneLayout(listener: (id: string) => void): () => void {
+  layoutListeners.add(listener);
+  return () => { layoutListeners.delete(listener); };
+}
 
 function onWindowResize(): void {
   for (const s of scenes.values()) measure(s);
 }
 
-function measure(s: SceneEntry): void {
+function measure(s: SceneEntry, y = window.scrollY): void {
   const rect = s.el.getBoundingClientRect();
-  const top = rect.top + window.scrollY;
+  const top = rect.top + y;
+  s.y = y;
+  s.top = top;
   const vh = window.innerHeight;
   if (s.mode === "pin") {
     s.start = top;
@@ -140,10 +150,16 @@ export function registerScene(id: string, el: Element, mode: SceneMode = "pin"):
     resizeAttached = true;
   }
   const entry: SceneEntry = { el, mode, start: 0, end: 1, measured: false, refs: 1, cleanup: () => {} };
-  const io = typeof IntersectionObserver === "function" ? new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && measure(entry)) : null;
-  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => measure(entry)) : null;
+  const refresh = () => {
+    const { start, end } = entry;
+    measure(entry);
+    if (entry.start !== start || entry.end !== end) for (const listener of layoutListeners) listener(id);
+  };
+  const io = typeof IntersectionObserver === "function" ? new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && refresh()) : null;
+  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(refresh) : null;
   io?.observe(el);
   ro?.observe(el);
+  if (typeof document !== "undefined" && document.body) ro?.observe(document.body);
   entry.cleanup = () => {
     io?.disconnect();
     ro?.disconnect();
@@ -162,6 +178,14 @@ function release(id: string): void {
     window.removeEventListener("resize", onWindowResize);
     resizeAttached = false;
   }
+}
+
+/** For live reads only. sceneProgress remains a pure query at arbitrary scroll positions. */
+export function readScene(id: string, y: number): { top: number; progress: number } | null {
+  const s = scenes.get(id);
+  if (!s) return null;
+  if (s.y !== y) measure(s, y);
+  return { top: s.top ?? 0, progress: sceneProgress(id, y) ?? 0 };
 }
 
 /** A scene's progress at `scrollY`, 0–1; null when no scene has that id. */

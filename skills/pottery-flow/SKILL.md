@@ -17,7 +17,9 @@ metadata:
 
 ## Rules
 
-- **F1** Work in order: shape → variants → build → states → review. Read only the active skill. Check its completion conditions before moving on. Only the screenshot inspection can carry over from step 4 to 5. Record any unavailable checks.
+- Keep page URLs, reload and Back working for linked lists. Keep transient search paging local and reset it when the query changes.
+
+- **F1** Work in order: shape → variants → build → states → review. Read only the active skill. Check its completion conditions before moving on. Only the screenshot inspection can carry over from step 4 to 5. Record any unavailable checks. For adoption, keep install, theme, dependency and skill changes separate. Recheck the last operation before proceeding after an interruption.
 - **F2** Read the evidence on disk. Look for `status: approved` in `brief.md`, `status: chosen` in `variants.md` (or a recorded reason for skipping each), and the four sections in `review.md`. A stage name or chat summary alone cannot establish a decision.
 - **F3** Record the user's words in `flow.md` when marking an approval, a choice or acceptance. A correction or an answer to a scope question alone keeps the decision open. For a draft brief, apply S5 of `pottery-shape` and stay at `shape` until the user approves the brief. Clarify an ambiguous answer. With nobody to answer, end the turn at the decision.
 - **F4** At a decision, send one message with the question, the artifact's path, the options, your recommendation and reason, and what follows the answer. End the turn there.
@@ -27,7 +29,8 @@ metadata:
 - **F8** Give review to a fresh context with the task, its base ref, its work folder and the installed `pottery-review/SKILL.md` path. Keep the builder's conversation and rationale out of the handoff.
 - **F9** Fix a check or verify error in its stage and rerun the check. If the same error survives two fixes, stop and report the error and both attempts. If Blocking findings survive two review/fix rounds, stop and show the user what remains and what was tried.
 - **F10** Report the final `pottery check` and `pottery verify` results according to `pottery` P9, including what was not verified. Commit only on request. Keep the flow local and leave registry design review to the human reviewer under `pottery-review` R3.
-- **F11** Carry one record per risk from the task to review. Include the consumer, fixture, trigger, expected observation, actual outcome and evidence path. Mark skipped, blocked and inapplicable separately, with reasons. If a shared source, setup, fixture or probe changes, reopen affected consumers even if the story did not change. Keep unrelated evidence under P10.
+- **F11** Carry one record per risk from the task to review. Include the consumer, fixture, trigger, expected observation, actual outcome and evidence path. Mark skipped, blocked and inapplicable separately, with reasons. If a shared source, setup, fixture or probe changes, reopen affected consumers even if the story did not change. Keep unrelated evidence under P10. Record planned scope, fresh renders, retained evidence and gaps separately. Respect deferred checks across handoffs.
+- **F12** For immersive work pass the scene, seed, timing, input path, original filmstrip and missing device checks to review. Preserve the failed run beside the control. Do not reuse live evidence.
 
 ## Steps
 

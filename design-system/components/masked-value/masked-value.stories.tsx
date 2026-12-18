@@ -42,6 +42,14 @@ export const Default = {
 
 /** Show was allowed: the full value, and a Hide button in its place. */
 export const Revealed = {
+  keyboardFlow: () => {
+    const reveal = { role: "button", name: show() };
+    return [
+      { press: "Tab" }, { expectFocus: reveal },
+      { press: "Enter" }, { expectFocus: { role: "button", name: labels().hide } },
+      { press: "Enter" }, { expectFocus: reveal },
+    ];
+  },
   render: () => phone(allows),
   flow: () => [{ click: { role: "button", name: show() } }, { waitFor: { role: "button", name: sample({ en: "Hide", ko: "숨기기" }) } }],
 };

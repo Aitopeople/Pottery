@@ -13,7 +13,7 @@ export const PREVIEW_PATH = "/__pottery/preview";
  * `pottery dev` starts, while the dashboard page reloads from disk, so after an update the two can
  * differ until the server restarts. Bump together with PREVIEW_PROTOCOL in app/PreviewFrame.tsx.
  */
-export const PREVIEW_PROTOCOL = 11;
+export const PREVIEW_PROTOCOL = 13;
 const VIRTUAL_ID = "virtual:pottery-preview";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const INSPECT_ID = "virtual:pottery-inspect";
@@ -23,6 +23,7 @@ const RUNTIME_DIR = [new URL("../../runtime/", import.meta.url), new URL("../run
 const INSPECT_RUNTIME = join(RUNTIME_DIR, "inspect.js");
 const ARGS_ID = "virtual:pottery-args";
 const LAYOUT_ID = "virtual:pottery-layout";
+const EFFECT_EDITOR_ID = "virtual:pottery-effect-editor";
 const MOTION_ID = "virtual:pottery-motion";
 const RESOLVED_MOTION_ID = "\0" + MOTION_ID;
 const MOTION_RUNTIME = join(RUNTIME_DIR, "motion.js");
@@ -170,6 +171,7 @@ import { setupInspect } from "${INSPECT_ID}";
 import { storyControls } from "${ARGS_ID}";
 import { measureLayout, focusVisibility, setupLayoutLab } from "${LAYOUT_ID}";
 import { setupMotion } from "${MOTION_ID}";
+import { setupEffectEditor } from "${EFFECT_EDITOR_ID}";
 import "/${toPosix(config.styles.global)}";
 ${setupModule ? `import * as setup from "${setupModule}";` : "const setup = {};"}
 
@@ -224,10 +226,47 @@ const post = (msg) => { if (editorOrigin) window.parent.postMessage(msg, editorO
 window.__POTTERY_TEXT__ = L;
 const inspect = setupInspect(post);
 const motion = setupMotion(window);
+const editor = window.parent === window ? null : setupEffectEditor(window, post, () => currentId);
 const layout = setupLayoutLab(post, () => currentId);
+let sceneFrame = null;
+let lastSample = -Infinity;
+let sampleTimer;
+function sampleFrame(canvas) {
+  editor?.sample();
+  if (canvas.state !== "live" || !canvas.rendered || canvas !== window.__POTTERY_EFFECTS__?.canvases[0]) return;
+  const now = performance.now();
+  clearTimeout(sampleTimer);
+  if (now - lastSample < 150) {
+    sampleTimer = setTimeout(() => sampleFrame(canvas), 150 - (now - lastSample));
+    return;
+  }
+  lastSample = now;
+  post({ type: "pottery:sample", id: currentId, time: canvas.rendered.time, progress: canvas.rendered.progress });
+}
+function showFrame(frame) {
+  const probe = window.__POTTERY_EFFECTS__;
+  if (!probe?.preview || !probe.canvases.length) return;
+  const stage = rootEl.querySelector('[data-slot="scroll-scene"][data-layout="scene"], [data-effect-scroll="pin"]');
+  if (stage) {
+    const box = stage.getBoundingClientRect();
+    const pass = stage.dataset.mode === "pass";
+    const start = window.scrollY + box.top - (pass ? innerHeight : 0);
+    const distance = Math.max(0, box.height + (pass ? innerHeight : -innerHeight));
+    window.scrollTo({ top: start + distance * frame.progress, behavior: "instant" });
+  }
+  probe.preview(frame);
+  editor?.sample();
+}
+window.addEventListener("pottery:effects", () => {
+  const probe = window.__POTTERY_EFFECTS__;
+  const active = !!probe?.preview && !!probe.canvases.length;
+  if (probe) probe.onDraw = active ? sampleFrame : undefined;
+  if (active && sceneFrame) showFrame(sceneFrame);
+  post({ type: "pottery:effects", id: currentId, active });
+});
 
 async function render(id, nextOverrides) {
-  if (id !== currentId) { overrides = {}; inspect.reset(); }
+  if (id !== currentId) { overrides = {}; sceneFrame = null; editor?.reset(); inspect.reset(); }
   if (nextOverrides) overrides = nextOverrides;
   currentId = id;
   const seq = ++renderSeq;
@@ -345,8 +384,17 @@ window.addEventListener("message", (event) => {
   }
   if (event.origin !== editorOrigin) return;
   if (msg.type === "pottery:render") render(msg.id);
+  if (msg.type === "pottery:tune" && currentId && msg.id === currentId) editor?.tune(msg.values);
+  if (msg.type === "pottery:effects" && currentId && msg.id === currentId) {
+    const actual = window.__POTTERY_EFFECTS__?.canvases[0]?.rendered;
+    const frame = msg.mode === "pause" ? { mode: "still", time: actual?.time ?? 0, progress: actual?.progress ?? 0 } : msg;
+    if (!["still", "live", "poster"].includes(frame.mode) || !Number.isFinite(frame.time) || !Number.isFinite(frame.progress)) return;
+    sceneFrame = { mode: frame.mode, time: Math.max(0, frame.time), progress: Math.min(1, Math.max(0, frame.progress)) };
+    if (msg.mode === "pause") post({ type: "pottery:paused", id: currentId, ...sceneFrame });
+    else showFrame(sceneFrame);
+  }
   if (msg.type === "pottery:args" && currentId) render(currentId, msg.args || {});
-  if (msg.type === "pottery:css") applyCss(msg.css);
+  if (msg.type === "pottery:css") { applyCss(msg.css); editor?.theme(); }
   // Draw the story again from scratch (a new boundary key remounts it, edited args kept), so animations
   // that run on mount play again after a duration or easing changed.
   if (msg.type === "pottery:replay" && currentId) { attempt++; render(currentId); }
@@ -356,6 +404,7 @@ window.addEventListener("message", (event) => {
   if (msg.type === "pottery:mode") {
     const html = document.documentElement;
     if (msg.colorScheme) html.dataset.colorScheme = msg.colorScheme; else delete html.dataset.colorScheme;
+    editor?.theme();
   }
 });
 
@@ -432,6 +481,7 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
       if (id === VIRTUAL_ID) return RESOLVED_ID;
       if (id === INSPECT_ID) return RESOLVED_INSPECT_ID;
       if (id === ARGS_ID) return "\0" + ARGS_ID;
+      if (id === EFFECT_EDITOR_ID) return "\0" + EFFECT_EDITOR_ID;
       if (id === LAYOUT_ID) return "\0" + LAYOUT_ID;
       if (id === MOTION_ID) return RESOLVED_MOTION_ID;
       return undefined;
@@ -440,6 +490,7 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
       if (id === RESOLVED_ID) return runtimeSource(config);
       if (id === RESOLVED_INSPECT_ID) return readFileSync(INSPECT_RUNTIME, "utf8");
       if (id === "\0" + ARGS_ID) return readFileSync(join(RUNTIME_DIR, "args.js"), "utf8");
+      if (id === "\0" + EFFECT_EDITOR_ID) return readFileSync(join(RUNTIME_DIR, "effect-editor.js"), "utf8");
       if (id === "\0" + LAYOUT_ID) return readFileSync(join(RUNTIME_DIR, "layout.js"), "utf8");
       if (id === RESOLVED_MOTION_ID) return readFileSync(MOTION_RUNTIME, "utf8");
       return undefined;

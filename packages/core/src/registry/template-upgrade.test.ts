@@ -13,7 +13,7 @@ const shared = "src/pages/shared/Table.tsx";
 const own = "src/pages/alpha/Panel.tsx";
 const extra = "src/pages/alpha/Extra.tsx";
 
-function fixture() {
+function fixture(initial = pages) {
   const root = temp("pottery-page-upgrade-");
   const config = resolveConfig(root, { system: { source: temp("pottery-registry-") } });
   const dir = config.components.registry;
@@ -41,9 +41,50 @@ function fixture() {
     }
   }
   publish("1");
-  installComponents(config, pages);
+  installComponents(config, initial);
   return { config, read, path, entries, publish };
 }
+
+it.each([["beta", "alpha"], ["alpha", "beta"]].map(names => ({ names })))(
+  "installs a new page alongside the old owner of a clean shared part in either order: $names", ({ names }) => {
+    const { config, read, publish, entries } = fixture(["alpha"]);
+    publish("2");
+    const plan = planInstall(config, names);
+    expect(plan.result.skipped).toEqual([]);
+    expect(installComponents(config, names)).toEqual(plan.result);
+    const files = entries();
+    expect(files.beta.files[shared]).toBe(files.alpha.files[shared]);
+    expect(files.beta.version).toBe("2");
+    expect(read(shared)).toContain("// 2");
+    expect(read(".pottery/base/" + shared)).toBe(read(shared));
+    const again = planInstall(config, [...names].reverse());
+    expect(again.items.flatMap(i => i.files).every(f => f.action === "keep")).toBe(true);
+  },
+);
+
+it("requires the existing owner when the first install of another page changes a shared part", () => {
+  const { config, read, publish, entries } = fixture(["alpha"]);
+  const before = read(shared);
+  publish("2");
+  const plan = planInstall(config, ["beta"]);
+  expect(plan.items[0].hold).toContain("alpha");
+  expect(installComponents(config, ["beta"])).toEqual(plan.result);
+  expect(entries().beta).toBeUndefined();
+  expect(read(shared)).toBe(before);
+});
+
+it("does not claim an edited shared part on first install of another owner", () => {
+  const { config, read, path, publish, entries } = fixture(["alpha"]);
+  const before = read(shared);
+  write(path(shared), "// team table");
+  publish("2");
+  const result = installComponents(config, ["beta", "alpha"]);
+  expect(result.installed).toEqual([]);
+  expect(entries().beta).toBeUndefined();
+  expect(entries().alpha.version).toBe("1");
+  expect(read(shared)).toBe("// team table");
+  expect(read(".pottery/base/" + shared)).toBe(before);
+});
 
 it.each([pages, [...pages].reverse()].map(names => ({ names })))("holds shared upgrades independent of request order $names", ({ names }) => {
   const { config, read, path, entries, publish } = fixture();

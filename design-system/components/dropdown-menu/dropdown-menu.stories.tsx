@@ -8,6 +8,15 @@ export default {
 };
 
 export const Default = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: sample({ en: "More actions", ko: "더보기" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...trigger, expanded: false } },
+      { press: "Enter" }, { expectFocus: { role: "menuitem", name: sample({ en: "Rename", ko: "이름 변경" }) } },
+      { press: "End" }, { expectFocus: { role: "menuitem", name: sample({ en: "Delete", ko: "삭제" }) } },
+      { press: "Escape" }, { expectFocus: { ...trigger, expanded: false } },
+    ];
+  },
   render: () => (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="secondary" />}>{sample({ en: "More actions", ko: "더보기" })}</DropdownMenuTrigger>

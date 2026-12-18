@@ -70,6 +70,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
     const fromHash = idFromHash();
     return state.stories.some((s) => s.id === fromHash) ? fromHash : (state.stories[0]?.id ?? "");
   });
+  const [effectsPanel, setEffectsPanel] = useState<HTMLDivElement | null>(null);
   const [info, setInfo] = useState<StoryInfo | undefined>();
   const [args, setArgs] = useState<Record<string, unknown>>({});
   const entry = state.stories.find((s) => s.id === story);
@@ -213,8 +214,9 @@ export function ComponentsScreen(props: TokenEditorProps) {
               <section className="ed-section">
                 {editable.length > 0 && <p className="ed-note">{t.components.previewOnly}</p>}
                 {info?.flowSteps ? <p className="ed-note">{t.components.flowNote(info.flowSteps)}</p> : null}
+                <div ref={setEffectsPanel} className="effect-slot" />
                 {editable.length === 0 ? (
-                  <p className="ed-note">
+                  <p className="ed-note empty-props">
                     {story.startsWith("page:")
                       ? t.components.noPropsPage
                       : info?.hasRender
@@ -301,6 +303,7 @@ export function ComponentsScreen(props: TokenEditorProps) {
         )}
         <PreviewFrame
           previewUrl={state.previewUrl}
+          effectsPanel={effectsPanel}
           stories={state.stories}
           story={target?.id ?? story}
           args={target ? undefined : args}

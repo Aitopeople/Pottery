@@ -29,7 +29,13 @@
 
 ## 변형
 
-고정 배분의 기본 행 높이는 compact 36px, regular 40px, spacious 48px에 해당하는 rem 값이다. 글자 확대와 터치 조작에는 더 높아질 수 있다. → `Adjustable`
+자동 배치에서는 짧은 배지나 식별자가 글자 단위로 쪼개지는지 확인한다. 예시처럼 해당 열의 `className`에 최소 폭을 지정할 수 있다. 고정 배치는 `minWidth`를 쓴다.
+
+버튼 전용 열은 열 정의에 `control: true`와 `align: "center"`를 지정하면 헤더와 셀의 좌우 여백이 사라진다. 2배 글자와 터치에서 버튼이 들어갈 폭을 따로 확보한다.
+
+열 너비와 밀도를 따로 정한다. 기본 표면은 `plain`이다. `surface="quiet"`는 헤더 음영을 줄이고 `outlined`는 외곽선을 그린다. `inset`은 여백 없는 부모의 모서리를 이어받는다. 정적 행에는 호버가 없다. `highlightOnHover`는 본문 행 추적용으로 TableRow 또는 DataTable에서 켠다. 클릭 동작은 별도로 제공한다.
+
+두 배치의 최소 행 높이는 compact 36px, regular 44px, spacious 52px에 해당하는 rem 값이다. 글자 확대와 터치 조작에는 더 높아질 수 있다. → `Adjustable`
 
 `density`와 `overflowMode`는 Table을 따른다. 초기 선택은 `defaultSelected`로 지정한다. 선택을 직접 관리할 때는 `selected`와 `onSelectedChange`를 함께 준다.
 
@@ -70,8 +76,8 @@
 ## 간격
 
 - 정렬 버튼의 최소 너비와 높이는 `spacing.lg`(기본 24px)다.
-- 셀은 Table을 따른다: `component.table-cell.padding` (`spacing.md`, compact 밀도에서는 `spacing.sm`), 헤더 높이 `spacing.control-md`.
-- 체크박스 열은 너비 2.75rem에 오른쪽 패딩이 없어서, 첫 데이터 열이 가깝게 붙는다.
+- 셀은 Table을 따른다: `component.table-cell.padding` (`spacing.md`, compact 밀도에서는 `spacing.sm`), 헤더 높이 `spacing.control-lg`.
+- 체크박스 열은 좌우 여백 없이 가운데 정렬한다.
 - 빈 행은 높이 8rem, 가운데 정렬, 글자색 `color.fg.subtle`.
 - 정렬 가능한 머리글의 버튼은 글자 양옆으로 `spacing.2xs`만큼 넓고(음수 여백으로 글자는 열과 맞춘다), 글자와 화살표 사이는 `spacing.2xs`다. 화살표는 `color.fg.subtle`, 정렬된 열에서는 `color.fg.default`다. 오른쪽 정렬 열에서는 화살표가 앞에 와서 글자가 숫자와 줄을 맞춘다.
 - Skeleton 칸은 한 줄 높이(`1lh`)에 높이 0.75rem, 최대 너비 8rem인 막대를 둬서, 로딩 행이 데이터 행과 같은 높이다.

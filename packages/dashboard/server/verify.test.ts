@@ -53,15 +53,17 @@ describe("coverage of an affected project", () => {
     return { id: `${file}::Default`, file, title: path, name: "Default" };
   });
 
-  it("keeps transitive consumers alongside every neighbour and distinguishes unrelated changes", () => {
+  it("keeps transitive consumers and skips unrelated flat-folder neighbours and distinguishes unrelated changes", () => {
     const result = changedScope(config, entries, ["src/components/ui/table.tsx"]);
-    expect(result).toEqual({ selected: entries, review: [], shared: false });
+    expect(result).toEqual({ selected: entries.slice(0, 2), review: [], shared: false });
+    expect(changedScope(config, entries, ["src/components/ui/table.stories.tsx"]).selected).toEqual([entries[1]]);
+    expect(changedScope(config, entries, ["src/components/ui/layout-helper.ts"]).selected).toEqual(entries.slice(1));
     expect(changedScope(config, entries, ["src/lib/other.ts"])).toEqual({ selected: [], review: [], shared: false });
     const gallery = { ...entries[0], file: "src/pages/gallery.stories.tsx" };
     expect(changedScope(config, [gallery], ["src/lib/other.ts"])).toEqual({
       selected: [gallery], review: [{ file: gallery.file, reason: "dynamic" }], shared: false,
     });
-    for (const file of ["src/providers.tsx", "src/tokens.css", "pottery.config.ts", "pnpm-lock.yaml"]) {
+    for (const file of ["src/providers.tsx", "src/tokens/colors.json", ".env.local", "src/tokens.css", "pottery.config.ts", "pnpm-lock.yaml"]) {
       expect(changedScope(config, entries, [file])).toEqual({ selected: entries, review: [], shared: true });
     }
   });
@@ -266,11 +268,48 @@ describe("planConditions", () => {
     ]);
     expect(conditions.find((c) => c.label === "engine:webkit")).toMatchObject({ engine: "webkit", viewport: 1280 });
     expect(labels.filter((l) => l.startsWith("engine:"))).toEqual(["engine:webkit", "engine:firefox"]);
-    expect(conditions.filter(c => c.input === "keyboard").map(c => c.engine)).toEqual(["chromium", "webkit", "firefox"]);
+    for (const lang of ["en", "ko"]) {
+      const keys = conditions.filter(c => c.input === "keyboard" && c.lang === lang);
+      expect(keys.map(c => c.engine)).toEqual(["chromium", "webkit", "firefox"]);
+      expect(keys.every(c => c.only === "keyboard-flow")).toBe(true);
+    }
+    expect(labels).toContain("input:keyboard lang:ko engine:firefox");
+  });
+
+  it("keeps tag-specific keyboard overlaps distinct from the general keyboard flow", () => {
+    const matrix = { ...DEFAULT_MATRIX, overlaps: [{ input: "keyboard", lang: "ko", only: "short" }] };
+    for (const stress of [false, true]) {
+      const keys = planConditions(matrix, "full", stress).conditions
+        .filter(c => c.engine === "chromium" && c.lang === "ko" && c.input === "keyboard");
+      expect(keys.map(c => c.only)).toEqual(["short", "keyboard-flow"]);
+      expect(new Set(keys.map(c => c.label)).size).toBe(2);
+    }
+  });
+
+  it("respects the project's keyboard language and engines without duplicating overlaps or adding PR runs", () => {
+    const baseline = { ...DEFAULT_MATRIX.baseline, lang: "ko" };
+    const matrix = {
+      ...DEFAULT_MATRIX, baseline, sets: { full: { engines: ["chromium", "webkit"], scope: "all" } },
+      overlaps: [{ lang: "en", input: "keyboard" }],
+    };
+    const keys = (set: "pr" | "full") => planConditions(matrix, set, true).conditions
+      .filter(c => c.input === "keyboard").map(c => c.engine + "/" + c.lang).sort();
+    expect(keys("pr")).toEqual(["chromium/ko"]);
+    expect(keys("full")).toEqual(["chromium/en", "chromium/ko", "webkit/en", "webkit/ko"]);
+    const none = planConditions({ baseline, oneAxis: [] }, "full", true);
+    expect(none.conditions.some(c => c.input === "keyboard")).toBe(false);
   });
 });
 
 describe("pool", () => {
+  it("queues a newly discovered failing condition before unrelated checks", async () => {
+    const seen: string[] = [];
+    await pool(["baseline", "later"], 1, async (name, queue) => {
+      seen.push(name);
+      if (name === "baseline") queue("failed keyboard", true);
+    });
+    expect(seen).toEqual(["baseline", "failed keyboard", "later"]);
+  });
   it("runs jobs a few at a time, takes jobs queued while it runs, and keeps the queue's order", async () => {
     let active = 0;
     let most = 0;

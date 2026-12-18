@@ -251,6 +251,7 @@ function registryTemplates(systemDir: string, registryDir: string): RegistryTemp
 /** Tokens, components, page templates, effects and recipes to search. `specs: false` skips reading spec files (info lists components without them). */
 export function loadCatalog(context: PotteryContext, tokens: TokenSet = generateTokens(readProjectTokens(context.systemDir, context.config)), options: { specs?: boolean } = {}): FindCatalog {
   const installed = new Set(Object.keys(context.lock?.components ?? {}));
+  const lib = context.config?.raw.components?.libDir;
   const components = registryItems(context.systemDir, context.registryDir).map((item) => ({
     name: item.name,
     title: item.title,
@@ -258,7 +259,8 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
     ...(item.i18n ? { i18n: item.i18n } : {}),
     exports: item.exports,
     ...(item.roles ? { roles: item.roles } : {}),
-    ...(item.modules ? { modules: item.modules } : {}),
+    ...(item.modules ? { modules: lib ? Object.fromEntries(Object.entries(item.modules).map(([path, names]) =>
+      [path.replace(/^@\/lib\//, "@" + lib.slice(3) + "/"), names])) : item.modules } : {}),
     maturity: item.implementations[context.implementation],
     ...(context.config ? { installed: installed.has(item.name) } : {}),
     spec: options.specs === false ? { en: "", ko: "" } : readSpec(context.systemDir, item.name),

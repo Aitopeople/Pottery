@@ -10,9 +10,9 @@ light is never on top of text): a glow over the surface and a band on the border
 on `--spotlight-x` / `--spotlight-y`. The border band is the same gradient masked to a 1px ring. Colours are
 `--color-primary` mixed with transparency, so they follow light and dark.
 
+Reduced motion, pointer cancellation and window blur clear the glow. Keyboard focus stays visible.
 Pointer listeners exist only while `(hover: hover) and (pointer: fine)` matches; touch events are ignored even
-then. Layout is read in the event, and the custom properties are written once per frame. One `AbortController`
-removes every listener, and the frame, when the pointer stops being fine or the card unmounts.
+then. While hovered, `useFinePointerPosition` reads the card and writes its local coordinates once per input, scroll or resize frame. Leaving or losing the fine pointer removes tracking.
 
 ## Props
 
@@ -27,7 +27,7 @@ removes every listener, and the frame, when the pointer stops being fine or the 
 | Mouse or pen over the card | The surface and border light up around the pointer; leaving fades it out (`duration-normal`) |
 | Touch, or a pointer that cannot hover | No listeners: a static card |
 | Keyboard focus inside the card | The border lights from the centre |
-| Reduced motion | The light still follows the pointer: nothing moves on its own or changes place |
+| Reduced motion | The light stops tracking the pointer. Keyboard focus remains visible |
 | Assistive technology | The layers are `aria-hidden`; the card reads as its content |
 
 ## Use it

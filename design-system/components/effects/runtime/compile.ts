@@ -59,6 +59,17 @@ function propsMatch(effect: Pick<EffectDefinition, "props">, layerProps: Record<
   });
 }
 
+/** Re-evaluate at plan time even when the program key is unchanged. A bound control can start moving later. */
+function usesClock({ code, node, tier }: Info): boolean {
+  const { effect, props } = node;
+  if (!code.reads.has("time") && !(effect.cpu && !effect.cpuInput && tier !== "T0")) return false;
+  return !effect.timeInputs || effect.timeInputs.some((key) => !propsMatch(effect, props, { [key]: 0 }));
+}
+
+function followsPointer({ code, node }: Info): boolean {
+  return (code.readsPointer || node.effect.cpuInput === "pointer") && pointerApplies(node.effect, node.props);
+}
+
 /** Whether an effect's GLSL reads `c.pointer`. False for code the compiler cannot read (its error is planTree's to report). */
 export function readsPointer(effect: EffectDefinition, std: StdRegistry = STD): boolean {
   try {
@@ -341,7 +352,7 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
           if (!ok) throw err(`prop "${name}" is part of the shader's source and needs a ${spec.type === "enum" ? `value from ${spec.options.join(", ")}` : spec.type}`);
         }
       }
-      info.changes = code.readsChanging || reveal !== "none" || bound || (!!effect.cpu && effect.tier !== "T0");
+      info.changes = usesClock(info) || followsPointer(info) || code.reads.has("progress") || code.reads.has("reveal") || reveal !== "none" || bound;
       checkLoops(info);
       return info;
     });
@@ -695,7 +706,15 @@ export function planTree(layers: LayerNode[], env: CompileEnv, std: StdRegistry 
   // A preprocess input is keyed without its layer id: its sampler name already says where it goes.
   const inputKey = (i: { sampler: string; from: string }) => `${i.sampler}<${i.from.startsWith("pre:") ? "pre" : i.from}`;
   const key = hash(specs.map((s) => `${s.id}|${s.scale}|${JSON.stringify(s.target)}|${s.inputs.map(inputKey).join(",")}|${s.fragment}`).join("\n"));
-  return { key, tier, cost, passes: specs, animated: [...used].some((L) => L.changes), warnings };
+  const activity = { time: false, pointer: false, progress: false, reveal: false };
+  for (const layer of used) {
+    const { code, reveal } = layer;
+    activity.time ||= usesClock(layer);
+    activity.pointer ||= followsPointer(layer);
+    activity.progress ||= code.reads.has("progress");
+    activity.reveal ||= code.reads.has("reveal") || reveal !== "none";
+  }
+  return { key, tier, cost, passes: specs, activity, animated: [...used].some((L) => L.changes), warnings };
 }
 
 // ---------------------------------------------------------------------------------------------------------

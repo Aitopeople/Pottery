@@ -4,6 +4,14 @@ import { sample } from "@/lib/sample";
 export default { title: "Data Display/Accordion", component: Accordion };
 
 export const Default = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: sample({ en: "When are my changes saved?", ko: "변경 사항은 언제 저장되나요?" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...trigger, expanded: true } },
+      { press: "Space" }, { expectFocus: { ...trigger, expanded: false } },
+      { press: "Enter" }, { expectFocus: { ...trigger, expanded: true } },
+    ];
+  },
   args: { multiple: false, disabled: false },
   render: (args: import("react").ComponentProps<typeof Accordion>) => (
     <Accordion {...args} className="max-w-[32rem]" defaultValue={["autosave"]}>

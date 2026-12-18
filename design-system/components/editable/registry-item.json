@@ -41,6 +41,7 @@
       "Editable"
     ],
     "tokens": [
+      "font-weight.medium",
       "spacing.xs",
       "text.body-sm",
       "text.label-sm",

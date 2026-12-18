@@ -160,16 +160,21 @@ export const ko: CoreMessages = {
   install: {
     conflictingModes: "--minimal과 --examples 중 하나만 선택하세요.",
     changedDuringInstall: (path) => `설치 도중 ${path} 파일이 변경됐습니다. 다시 설치하기 전에 새 계획을 확인하세요.`,
-    installFailed: (reason, files, scope) => `설치를 중단했습니다. ${reason} ${files ? "복원되지 않은 파일을 확인하세요. " + files : "설치 중 바뀐 파일을 복원했습니다."} ${scope === "skills" ? "pottery skills" : "pottery add"} 명령에 --dry-run을 붙여 다시 확인하세요.`,
+    installFailed: (reason, files, scope) => {
+      const recovery = files ? "복원되지 않은 파일을 확인하세요. " + files : "설치 중 바뀐 파일을 복원했습니다.";
+      const next = scope === "copy" ? "복사 위치와 의존 파일을 확인한 뒤 다시 실행하세요."
+        : `${scope === "skills" ? "pottery skills" : "pottery add"} 명령에 --dry-run을 붙여 다시 확인하세요.`;
+      return `설치를 중단했습니다. ${reason} ${recovery} ${next}`;
+    },
     unverifiedBase: (base) => `프로젝트 수정본을 유지했다. 원본(${base})이 없거나 pottery.lock과 달라 직접 비교해야 한다.`,
     noImplementation: (impl) => `${impl} 구현 미제공`,
     ownFile: "같은 이름의 직접 만든 파일이 있어 설치하지 않았다 (--overwrite로 덮어쓴다)",
     blockedUI: "프로젝트의 컴포넌트 구현을 유지해 함께 쓰는 파일도 변경하지 않았다",
-    dependencyHold: (file: string, symbol: string, caller: string) => `유지한 ${file}에서 ${symbol}을 확인할 수 없어 ${caller} 설치를 보류했습니다. 의존 파일을 먼저 조정한 뒤 다시 실행하세요.`,
+    dependencyHold: (file: string, symbol: string, caller: string) => `기존 ${file}에서 ${symbol} 항목을 확인할 수 없어 ${caller} 설치를 보류했습니다. 의존 파일을 먼저 조정한 뒤 다시 실행하세요.`,
     implementationHold: (file: string) => `${file}의 기존 구현과 새 구현을 함께 검토할 때까지 업데이트를 보류했습니다.`,
     templateConflict: (file: string) => `템플릿 업데이트를 보류했습니다. ${file}의 프로젝트 수정과 새 버전 변경을 함께 검토한 뒤 다시 실행하세요.`,
-    templateShared: (file: string, page: string) => `업데이트가 보류된 ${page}와 ${file}을 함께 사용하므로 이 템플릿도 보류했습니다.`,
-    templateOutside: (file: string, page: string) => `템플릿 업데이트를 보류했습니다. 같은 add 명령에 ${page}도 포함해 ${file}을 함께 갱신하세요.`,
+    templateShared: (file: string, page: string) => `${page} 업데이트가 보류되어 ${file} 파일을 함께 사용하는 이 템플릿도 보류했습니다.`,
+    templateOutside: (file: string, page: string) => `템플릿 업데이트를 보류했습니다. 같은 add 명령에 ${page}도 포함해 ${file} 파일을 함께 갱신하세요.`,
     teamEdited: (base) => `팀이 고친 파일이라 덮어쓰지 않았다. 설치 당시 원본(${base})과 비교하거나, --overwrite로 덮어쓴다`,
     copyUnknown: (name, components) => `"${name}"은(는) 이 디자인 시스템의 컴포넌트가 아니다. 컴포넌트: ${components}`,
     copyTemplate: (name) =>

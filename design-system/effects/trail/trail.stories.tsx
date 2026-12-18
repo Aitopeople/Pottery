@@ -19,7 +19,7 @@ const field = defineEffect({
   glsl: /* glsl */ `
 vec4 effect(Ctx c) {
   vec2 p = coord_aspect(c.uv, c.aspect);
-  float t = 0.5 + 0.5 * sin(p.x * 2.5 + p.y * 1.5 + c.time * 0.4);
+  float t = 0.5 + 0.5 * sin(p.x * 2.5 + p.y * 1.5);
   return vec4(color_oklabToLinear(mix(p_colors[0].xyz, p_colors[1].xyz, t)), 1.0);
 }
 `,

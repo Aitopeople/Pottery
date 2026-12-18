@@ -12,11 +12,14 @@ export function Tabs({ className, size = "md", variant = "line", ...props }: Wit
   return <Base.Root data-slot="tabs" data-size={size} data-variant={variant} className={cn("cn-root", className)} {...props} />;
 }
 
-export function TabsList({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.List>>) {
+export function TabsList({ className, children, layout = "scroll", ...props }: WithClass<React.ComponentProps<typeof Base.List>> & {
+  /** Horizontal lists only. Wrap and fit paint selection on each tab itself. */
+  layout?: "scroll" | "fit" | "wrap";
+}) {
   return (
-    <Base.List data-slot="tabs-list" className={cn("cn-list", className)} {...props}>
+    <Base.List data-slot="tabs-list" data-layout={layout} className={cn("cn-list", className)} {...props}>
       {children}
-      <Base.Indicator className="cn-indicator" />
+      <Base.Indicator data-slot="tabs-indicator" className="cn-indicator" />
     </Base.List>
   );
 }

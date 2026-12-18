@@ -17,6 +17,7 @@ Edit a single value in place. Choose a form for several related fields. Pass `va
 ## Narrow screens
 
 Allow the value and actions to wrap. Check long unbroken text, error, cancel and save at 320px and 200% text.
+At 360×280 and 200% text, reject a save from the input, then from the Save button with keyboard and touch. Keep the active control and error in view when both fit. A late response must leave focus and scrolling alone after the user moves on.
 
 ## States
 

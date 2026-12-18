@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Pagination } from "@/components/ui/pagination";
+import { Pagination, PaginationLinks } from "@/components/ui/pagination";
 
 function Controlled({ initial, pageCount }: { initial: number; pageCount: number }) {
   const [page, setPage] = React.useState(initial);
@@ -89,4 +89,18 @@ it("holds focus and blocks repeat requests until a page arrives", async () => {
   rerender(<Pagination {...props} page={4} />);
   expect(document.activeElement).toBe(next);
   expect(screen.getByText("4 / 12").getAttribute("aria-live")).toBe("polite");
+});
+
+it("preserves native URLs, gaps and current page through a router adapter", () => {
+  const href = (page: number) => "/items/" + page;
+  const view = render(<PaginationLinks page={8} pageCount={16} href={href} renderLink={props => <a {...props} />} />);
+  expect(current()?.getAttribute("href")).toBe("/items/8");
+  expect(screen.getByRole("link", { name: "Previous page" }).getAttribute("rel")).toBe("prev");
+  expect(screen.getByRole("link", { name: "Next page" }).getAttribute("href")).toBe("/items/9");
+  expect(screen.getAllByText("…")).toHaveLength(2);
+  view.rerender(<PaginationLinks page={1} pageCount={2} href={href} />);
+  expect(screen.queryByRole("link", { name: "Previous page" })).toBeNull();
+  expect(screen.getAllByRole("link")).toHaveLength(3);
+  view.rerender(<PaginationLinks page={1} pageCount={1} href={href} />);
+  expect(screen.queryByRole("navigation")).toBeNull();
 });

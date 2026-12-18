@@ -1,5 +1,5 @@
 import * as React from "react";
-import { formatCompact, formatLocale, formatMoney, type FormatLocale } from "@/lib/format";
+import { formatCompact, formatLocale, formatMoney, numberGroups, type FormatLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = { noChange: "No change", vsPrevious: "vs previous", missing: "No data" };
@@ -82,6 +82,12 @@ export interface StatProps extends Omit<React.ComponentProps<"div">, "children">
 
 const TONE = { good: "text-success-fg", bad: "text-danger-fg", neutral: "text-fg-subtle" } as const;
 
+function valueLines(text: string) {
+  return numberGroups(text).map((part, i) => (
+    <React.Fragment key={i}>{i > 0 && <wbr />}{part}</React.Fragment>
+  ));
+}
+
 /** One headline number: label, value, the change from the period before and a hint. */
 export function Stat({ label, value, format = "number", currency, previous, goodWhen = "up", hint, labels, className, ...props }: StatProps) {
   const l = { ...defaultLabels, ...labels };
@@ -98,7 +104,7 @@ export function Stat({ label, value, format = "number", currency, previous, good
             <span className="sr-only">{l.missing}</span>
           </>
         ) : (
-          formatStatValue(value, format, { currency }).replace(/^([−+\-])/u, "$1\u2060")
+          valueLines(formatStatValue(value, format, { currency }).replace(/^([−+\-])/u, "$1\u2060"))
         )}
       </span>
       {change != null && (
@@ -108,7 +114,7 @@ export function Stat({ label, value, format = "number", currency, previous, good
           ) : (
             <>
               {/* A word joiner keeps the sign on the amount's line: "+" and "₩" may otherwise break apart. */}
-              {l.vsPrevious} <span className={TONE[change.tone]}>{`${change.text.slice(0, 1)}\u2060${change.text.slice(1)}`}</span>
+              {l.vsPrevious} <span className={TONE[change.tone]}>{valueLines(`${change.text.slice(0, 1)}\u2060${change.text.slice(1)}`)}</span>
             </>
           )}
         </span>

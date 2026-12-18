@@ -3,5 +3,7 @@
   "root": "flex flex-wrap items-center justify-end gap-2xs",
   "page": "min-w-[2.25rem] tabular-nums",
   "summary": "px-xs text-body-sm text-fg-subtle tabular-nums whitespace-nowrap",
-  "pages": "hidden @sm:flex @sm:items-center @sm:gap-2xs"
+  "pages": "hidden @sm:flex @sm:items-center @sm:gap-2xs",
+  "links": "flex flex-wrap items-center justify-center gap-2xs",
+  "link": "inline-flex min-h-[2.25rem] min-w-[2.25rem] items-center justify-center rounded-sm px-xs text-body-sm tabular-nums hover:underline aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary-fg aria-[current=page]:underline focus-visible:outline-2"
 }

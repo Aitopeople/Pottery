@@ -49,6 +49,7 @@
       "PopoverClose"
     ],
     "tokens": [
+      "color.focus",
       "color.fg.default",
       "color.fg.subtle",
       "color.line.default",

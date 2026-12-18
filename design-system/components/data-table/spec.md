@@ -29,7 +29,13 @@ The caller owns the schema, column names, order, alignment, visible fields, filt
 
 ## Variants
 
-Fixed rows start at the rem equivalents of 36px, 40px and 48px for compact, regular and spacious. Large type and touch targets can increase height. → `Adjustable`
+In auto layout check that short badges and identifiers stay readable. Set a minimum width in that column’s `className` as in the example. In fixed layout use `minWidth`.
+
+For a dedicated button column use `control: true` and `align: "center"` to remove horizontal insets from header and cells. Budget for the complete touch target at double text size.
+
+Choose width and density independently. The default surface is `plain`. Use `surface="quiet"` for a subdued header, `outlined` for a standalone frame and `inset` to inherit a flush parent’s corners. Static rows have no hover. Opt into visual tracking with `highlightOnHover` on a body TableRow or DataTable. Provide any action separately.
+
+Rows in either layout start at the rem equivalents of 36px, 44px and 52px for compact, regular and spacious. Large type and touch targets can increase height. → `Adjustable`
 
 `density` and `overflowMode` follow Table. Use `defaultSelected` for the initial selection, or pass `selected` with `onSelectedChange` to control it.
 
@@ -70,8 +76,8 @@ Use stable column widths for paging. Test the longest cell, numeric alignment, d
 ## Spacing
 
 - Sort buttons have a minimum width and height of `spacing.lg` (24px by default).
-- Cells follow Table: `component.table-cell.padding` (`spacing.md`, `spacing.sm` at compact density) and header height `spacing.control-md`.
-- The checkbox column is 2.75rem wide with no right padding, so the first data column sits close to it.
+- Cells follow Table: `component.table-cell.padding` (`spacing.md`, `spacing.sm` at compact density) and header height `spacing.control-lg`.
+- Center the checkbox in its own control column with zero horizontal padding.
 - The empty row is 8rem tall, centered, in `color.fg.subtle`.
 - A sortable header's button reaches `spacing.2xs` past the text on each side (the negative margin keeps the text in line with the column), with `spacing.2xs` between the text and the arrow. The arrow is `color.fg.subtle`, and `color.fg.default` on the sorted column. In a right-aligned column the arrow comes first, so the text lines up with the numbers.
 - A skeleton cell is one line tall (`1lh`), with a bar 0.75rem high and at most 8rem wide, so loading rows are as tall as data rows.

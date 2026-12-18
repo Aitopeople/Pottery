@@ -23,6 +23,35 @@ function setup(onSelectedChange = vi.fn()) {
   };
 }
 
+describe("DataTable presentation", () => {
+  it("keeps an explicit control track aligned during loading and after data arrives", () => {
+    const props = { rows, getRowId: (row: Row) => row.id,
+      columns: [{ ...columns[0]!, control: true, align: "center" as const, width: 96 }] };
+    const { rerender } = render(<DataTable {...props} loading />);
+    const table = screen.getByRole("table");
+    expect(table.querySelectorAll("th[data-control],td[data-control]")).toHaveLength(rows.length + 1);
+    rerender(<DataTable {...props} />);
+    expect(table.querySelectorAll("td[data-control].text-center")).toHaveLength(rows.length);
+  });
+
+  it("keeps data-row tracking separate from sorting, details and loading", () => {
+    const props = { rows, columns, getRowId: (r: Row) => r.id };
+    const { rerender } = render(<DataTable {...props} />);
+    const table = screen.getByRole("table");
+    expect(table.querySelector("[data-highlight]")).toBeNull();
+    rerender(<DataTable {...props} highlightOnHover surface="outlined" layout="fixed" density="compact"
+      renderExpandedRow={row => row.id} defaultExpanded={["A-1"]} />);
+    expect(table.parentElement?.dataset.surface).toBe("outlined");
+    expect(table.dataset.density).toBe("compact");
+    expect(table.querySelectorAll("tbody tr[data-highlight]")).toHaveLength(2);
+    expect(table.querySelector("thead [data-highlight]")).toBeNull();
+    rerender(<DataTable {...props} highlightOnHover loading />);
+    expect(table.querySelector("[data-highlight]")).toBeNull();
+    rerender(<DataTable {...props} highlightOnHover rows={[]} empty="Empty" />);
+    expect(table.querySelector("[data-highlight]")).toBeNull();
+  });
+});
+
 describe("DataTable keyboard", () => {
   it("moves through the select-all and row checkboxes with Tab, in reading order", async () => {
     const user = userEvent.setup();
@@ -236,8 +265,8 @@ describe("fixed layout", () => {
   it("reserves short page space on the scroll container without adding rows", () => {
     render(<DataTable {...props} reserveRows={8} />);
     const table = screen.getByRole("table");
-    expect(table.parentElement?.style.minHeight).toContain("--spacing-control-md");
-    expect(table.parentElement?.style.minHeight).toContain("20rem");
+    expect(table.parentElement?.style.minHeight).toContain("--spacing-control-lg");
+    expect(table.parentElement?.style.minHeight).toContain("22rem");
     expect(table.querySelectorAll("tbody tr")).toHaveLength(rows.length);
   });
 

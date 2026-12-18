@@ -8,6 +8,7 @@ import {
   copyComponent,
   copyEffect,
   findConfigFile,
+  findFiles,
   DEFAULT_SKILLS_DIR,
   installComponents,
   planInstall,
@@ -123,6 +124,7 @@ function installChecks(plan: InstallPlan) {
 function reportPlan(plan: InstallPlan, trial: boolean, checks: ReturnType<typeof installChecks>) {
   const m = t().add;
   console.log(`${m.dryTitle} · v${plan.version}`);
+  if (!trial) console.log(`  --expect ${plan.revision}`);
   for (const { action, files } of checks) console.log(`  ${m.checks[action]}\n    ${files.join(", ")}`);
   if (trial) console.log(`  ${m.actions.add}  pottery.config.ts`);
   for (const item of plan.items) {
@@ -158,11 +160,48 @@ function report(root: string, result: InstallResult): void {
   console.log(`\npottery.lock: ${toPosix(relative(process.cwd(), join(root, "pottery.lock"))) || "pottery.lock"}`);
 }
 
+/** Read-only hints from authored files. A dynamic class still needs a rendered check. */
+export function adoptionReport(root: string, system: string) {
+  const source = readFileSync(join(system, "dist/tokens.css"), "utf8");
+  const spacing = new Set(Array.from(source.matchAll(/--spacing-([\w-]+)\s*:/g), m => m[1]));
+  const containers = new Set(Array.from(source.matchAll(/--container-([\w-]+)\s*:/g), m => m[1]));
+  const files = findFiles(root, ["{src,app,pages,components,styles}/**/*.{js,jsx,ts,tsx,css,mdx}", "*.css"], ["**/generated/**"]);
+  const collisions: { file: string; line: number; utility: string; variable: string; declared: boolean }[] = [];
+  const styles: string[] = [];
+  for (const file of files) {
+    if (file.endsWith(".css")) {
+      const code = readFileSync(join(root, file), "utf8");
+      if (/@theme\b|@import\s+["']tailwindcss/.test(code)) styles.push(file);
+      for (const m of code.matchAll(/--container-([\w-]+)\s*:/g)) containers.add(m[1]);
+    }
+  }
+  for (const file of files) {
+    const code = readFileSync(join(root, file), "utf8");
+    for (const [i, line] of code.split("\n").entries()) {
+      for (const m of line.matchAll(/(?:^|[\s"'`:])((?:min-|max-)?w-([\w-]+))(?=$|[\s!"'`])/g)) {
+        const name = m[2]!;
+        if (spacing.has(name) && (containers.has(name) || /^(?:xs|sm|md|lg|\d*xl)$/.test(name)))
+          collisions.push({ file, line: i + 1, utility: m[1]!, variable: "--container-" + name, declared: false });
+      }
+    }
+  }
+  for (const entry of collisions) entry.declared = containers.has(entry.variable.slice("--container-".length));
+  return { files: files.length, resetsTheme: /--\*\s*:\s*initial/.test(source), styles, collisions };
+}
+
 export async function runInit(
   root: string,
-  opts: { system?: string; package?: string; components?: string; existing?: boolean; skills?: boolean; hook?: boolean },
+  opts: { system?: string; package?: string; components?: string; existing?: boolean; preflight?: boolean; skills?: boolean; hook?: boolean },
   version = "0.0.0",
 ): Promise<void> {
+  if (opts.preflight) {
+    if (!findConfigFile(root) && !opts.system && !opts.package) throw new Error(t().init.needSystem);
+    const config = findConfigFile(root) ? await loadConfig(root) : resolveConfig(root, {
+      system: opts.system ? { source: opts.system } : { package: opts.package! },
+    });
+    console.log(JSON.stringify(adoptionReport(root, config.systemDir), null, 2));
+    return;
+  }
   if (opts.existing) {
     throw new Error(t().init.existingUnsupported);
   }
@@ -244,6 +283,7 @@ export async function runAdd(root: string, names: string[], opts: InstallOptions
   let config;
   if (opts.dryRun && opts.as !== undefined) throw new Error(t().add.dryCopy);
   const trial = !findConfigFile(root);
+  if (opts.expect !== undefined && (trial || opts.dryRun || opts.as !== undefined)) throw new Error(t().recovery.guardedOnly);
   if (!trial) config = await loadConfig(root);
   else {
     // Trial adoption: no init. Write the minimal config and take the team token package as is.

@@ -47,6 +47,7 @@ export const metaballs = defineEffect({
   tier: "T1",
   description: { en: "Soft blobs that drift and melt into each other", ko: "떠다니다 서로 녹아드는 말랑한 방울" },
   mood: ["playful", "fluid", "friendly", "soft"],
+  timeInputs: ["speed"],
   props: {
     colors: { type: "colors", default: ["--color-primary", "--color-info", "--color-graphic-2"], min: 1, max: 8 },
     count: { type: "int", default: 6, range: [1, 8] },

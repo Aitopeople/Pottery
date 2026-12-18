@@ -19,6 +19,7 @@ export const silk = defineEffect({
   tier: "T1",
   description: { en: "A sheet of satin folding slowly under a studio light", ko: "스튜디오 조명 아래 천천히 접히는 새틴 한 장" },
   mood: ["luxurious", "calm", "premium", "fluid"],
+  timeInputs: ["speed"],
   props: {
     colors: { type: "colors", default: ["--color-primary", "--color-info"], min: 1, max: 8 },
     detail: { type: "int", default: 5, range: [1, 8] },

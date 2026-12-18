@@ -25,7 +25,7 @@
 
 - `default` — 내용이 넘치는 고정 높이 목록 → `Default`
 - 스크롤바는 평소에는 숨어 있다가 포인터가 영역 위에 있거나 스크롤하는 동안 나타난다(`data-hovering`, `data-scrolling`). 포인터와 스크롤 상호작용이라 스토리가 없다.
-- `MaxHeight`에서 Tab으로 뷰포트에 들어가면 `color.focus` 링이 보인다. End로 끝까지, Home으로 처음까지 이동한다.
+- `max-height` — Tab으로 뷰포트에 들어가면 `color.focus` 링이 보인다. End로 끝까지, Home으로 처음까지 이동한다 → `MaxHeight`
 
 ## 접근성
 

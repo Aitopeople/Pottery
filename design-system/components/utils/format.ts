@@ -20,6 +20,12 @@ export function formatLocale(locale?: FormatLocale): FormatLocale {
 
 const tag = (locale: FormatLocale) => (locale === "ko" ? "ko-KR" : "en-US");
 
+/** Preferred line breaks in formatted Korean and English amounts. Keep the
+ * separator with the previous group, without changing copied or spoken text. */
+export function numberGroups(text: string): string[] {
+  return text.split(/(?<=\d,)(?=\d{3}(?!\d))/u);
+}
+
 /** Money: "1,234,567원" in Korean, "₩1,234,567" in English. Other currencies use `Intl` as is. */
 export function formatMoney(amount: number, options: { currency?: string; locale?: FormatLocale } = {}): string {
   const locale = formatLocale(options.locale);

@@ -1,11 +1,13 @@
 // The HTTP server serves the compiled SPA alongside its own module.
 import { startDashboard, type DashboardServer } from "../dist/server/index.js";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readFileSync } from "node:fs";
+import { testRun } from "../../../scripts/test-temp.mjs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { setLocale } from "@ptry/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { runFlow, runVerify, SETTLE } from "./verify.js";
+import { closeDashboard, runVerify } from "../test/verify.js";
+import { verifyInto, runFlow, SETTLE } from "./verify.js";
 import { readTransitions, transitionContext, type TransitionRecord, WATCH_TRANSITIONS } from "./view-transition.js";
 
 // Slow: starts the example's dev server and Chromium, and renders a story under every condition.
@@ -118,6 +120,34 @@ describe.runIf(chromiumInstalled())("a flow's scroll step", () => {
     expect((await runFlow(page, [{ expectFocus: { ...box, checked: false } }], false))?.message).toContain("unexpected checked");
     expect(await runFlow(page, [{ press: "Tab" }, { expectFocus: { ...more, expanded: false } }], false)).toBeNull();
     expect((await runFlow(page, [{ expectFocus: { ...more, expanded: true } }], false))?.message).toContain("unexpected expansion");
+  });
+
+  it("distinguishes a pressed toggle, a mixed selection and a button with no toggle state", async () => {
+    await load('<button aria-pressed="false" onclick="this.setAttribute(\'aria-pressed\',\'true\')">Bold</button><button aria-pressed="mixed">Group</button><button>Plain</button>');
+    const bold = { role: "button", name: "Bold", pressed: true };
+    expect((await runFlow(page, [{ press: "Tab" }, { expectFocus: bold }], false))?.message).toContain("unexpected pressed state");
+    expect(await runFlow(page, [{ press: "Space" }, { expectFocus: bold }], false)).toBeNull();
+    expect(await runFlow(page, [{ press: "Tab" }, { expectFocus: { role: "button", name: "Group", pressed: "mixed" } }], false)).toBeNull();
+    const plain = { role: "button", name: "Plain", pressed: false };
+    expect((await runFlow(page, [{ press: "Tab" }, { expectFocus: plain }], false))?.message).toContain("unexpected pressed state");
+  });
+
+  it("waits for the exiting dialog before resolving a same-name trigger and still rejects permanent duplicates", async () => {
+    const trigger = { role: "button", name: "Discard" };
+    await load(`
+      <style>@keyframes leave {to {opacity:0}}</style>
+      <button id="trigger">Discard</button>
+      <div role="alertdialog" onanimationend="this.remove(); document.querySelector('#trigger').focus()">
+        <button onkeydown="if(event.key==='Escape') this.parentNode.style.animation='leave 180ms'">Cancel</button>
+        <button>Discard</button>
+      </div>
+    `);
+    expect(await runFlow(page, [
+      { press: "Tab" }, { press: "Tab" }, { expectFocus: { role: "button", name: "Cancel" } },
+      { press: "Escape" }, { expectFocus: trigger },
+    ], false)).toBeNull();
+    await load("<button>Discard</button><button>Discard</button>");
+    expect((await runFlow(page, [{ press: "Tab" }, { expectFocus: trigger }], false))?.message).toContain("strict mode");
   });
 
   it("cannot certify an unreachable scroll edge on a non-scrolling or stuck viewport", async () => {
@@ -279,6 +309,25 @@ describe.runIf(chromiumInstalled())("view transitions", () => {
 });
 
 describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
+  it("resumes a cancelled checkpoint without rendering the same clean evidence again", { timeout: 90000 }, async () => {
+    const copy = testRun("system");
+    const id = "src/components/ui/button.stories.tsx::Primary";
+    const options = { root: example, targets: [id], conditions: ["baseline"], resume: "fixed-button-v1" };
+    try {
+      await expect(verifyInto({ ...options, onRender() { throw new Error("cancel example"); } }, copy.dir))
+        .rejects.toThrow("cancel example");
+      const observed: string[] = [];
+      const report = await verifyInto({ ...options, onRender(run) { observed.push(run.target); } }, copy.dir);
+      expect(report.reuse).toEqual({ rendered: 0, reused: 1 });
+      expect(observed).toEqual([]);
+      expect(existsSync(join(copy.dir, report.runs[0].screenshot))).toBe(true);
+      expect(report.coverage?.conditions[0]).toMatchObject({ executed: 0, reused: 1, missing: 0 });
+      const changed = await verifyInto({ ...options, conditions: ["lang:ko"] }, copy.dir);
+      expect(changed.reuse).toEqual({ rendered: 1, reused: 0 });
+      expect(existsSync(join(copy.dir, report.runs[0].screenshot))).toBe(true);
+    } finally { copy.close(); }
+  });
+
   it("renders a story under every condition, with a screenshot each, and reports what it found", { timeout: 180_000 }, async () => {
     const id = "src/components/ui/button.stories.tsx::Primary";
     const report = await runVerify({ root: example, targets: [id] });
@@ -286,9 +335,9 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
     expect(report.runs).toHaveLength(report.conditions.length);
     for (const run of report.runs) {
       expect(run.findings.filter((f) => f.kind === "render" || f.kind === "exception"), run.condition).toEqual([]);
-      expect(existsSync(join(example, run.screenshot))).toBe(true);
+      expect(existsSync(join(report.root, run.screenshot))).toBe(true);
     }
-    expect(existsSync(join(example, report.output, "report.json"))).toBe(true);
+    expect(existsSync(join(report.root, report.output, "report.json"))).toBe(true);
   });
 
   it("checks only matching stories when reflow is the sole condition", { timeout: 60_000 }, async () => {
@@ -333,15 +382,15 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
 // Exercise the live editor against a disposable copy. Never write into the example or the shared theme.
 it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboard changes", { timeout: 90_000 }, async () => {
   const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
-  const cache = join(example, ".pottery", "cache");
-  mkdirSync(cache, { recursive: true });
-  const dir = mkdtempSync(join(cache, "editor-"));
+  const copy = testRun("dashboard");
+  const dir = copy.dir;
   const root = join(dir, "examples/order-table");
   const system = join(dir, "design-system");
   const overrides = join(system, "tokens/overrides.json");
-  const browser = await chromium.launch();
+  let browser: import("playwright").Browser | undefined;
   let server: DashboardServer | undefined;
   try {
+    browser = await chromium.launch();
     for (const file of ["tokens", "registry", "dist/tokens.css", "package.json"]) {
       cpSync(resolve(example, "../../design-system", file), join(system, file), { recursive: true });
     }
@@ -422,8 +471,6 @@ it.runIf(chromiumInstalled())("edits, resets and persists only validated dashboa
     expect(await clearance()).toBeGreaterThanOrEqual(0);
     expect(errors).toEqual([]);
   } finally {
-    await browser.close();
-    await server?.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeDashboard(copy, browser?.close(), server?.close());
   }
 });

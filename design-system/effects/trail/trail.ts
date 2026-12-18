@@ -23,13 +23,19 @@ export const trail = defineEffect({
   },
   uses: ["sdf.capsule", "color.oklab"],
   extra: { segment: { type: "vec4" }, on: { type: "float" }, decay: { type: "float" } },
+  cpuInput: "pointer",
   cpu: (props, frame, state) => {
-    const has = frame.pointer[0] !== -1 || frame.pointer[1] !== -1;
+    const has = frame.pointer[0] >= 0 && frame.pointer[1] >= 0;
     const now: [number, number] | null = has ? [frame.pointer[0] * frame.res[0], frame.pointer[1] * frame.res[1]] : null;
-    const last = (state.last as [number, number] | null | undefined) ?? now;
+    const last = state.last as [number, number] | null | undefined;
     state.last = now;
-    const decay = Math.exp(-Math.max(0, frame.dt) / props.fade);
-    if (!now || !last) return { segment: [-1e4, -1e4, -1e4, -1e4], on: 0, decay };
+    const moved = now && last && Math.hypot(now[0] - last[0], now[1] - last[1]) > 0.01;
+    const remaining = moved ? 5 * props.fade : Math.max(0, Number(state.remaining ?? 0) - frame.dt);
+    state.remaining = remaining;
+    if (remaining > 0) frame.requestFrame?.();
+    const decay = remaining === 0 && state.fading ? 0 : Math.exp(-Math.max(0, frame.dt) / props.fade);
+    state.fading = remaining > 0;
+    if (!moved || !now || !last) return { segment: [-1e4, -1e4, -1e4, -1e4], on: 0, decay };
     return { segment: [last[0], last[1], now[0], now[1]], on: 1, decay };
   },
   glsl: /* glsl */ `

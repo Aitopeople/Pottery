@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { formatCompact, formatCount, formatDate, formatDateTime, formatLocale, formatMoney, formatRange, formatRelative, josa } from "@/lib/format";
+import { formatCompact, formatCount, formatDate, formatDateTime, formatLocale, formatMoney, formatRange, formatRelative, josa, numberGroups } from "@/lib/format";
+
+it("keeps signed amounts, decimal places and units intact across preferred line breaks", () => {
+  expect(numberGroups("-₩1,234,567.89")).toEqual(["-₩1,", "234,", "567.89"]);
+  expect(numberGroups("1,312,900원")).toEqual(["1,", "312,", "900원"]);
+  expect(numberGroups("4857.73만")).toEqual(["4857.73만"]);
+  expect(numberGroups("1,25")).toEqual(["1,25"]);
+});
 
 const day = new Date(2015, 6, 16, 21, 41);
 // ICU versions differ in the spaces they use (narrow no-break before PM, thin around a range dash).

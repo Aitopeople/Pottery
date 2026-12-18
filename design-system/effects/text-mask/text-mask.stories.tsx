@@ -38,7 +38,7 @@ const copy = {
 /** A hero heading: the canvas draws the field inside its letters; the text under it is hidden once it does. */
 const Hero = (props: { children: ReactNode }) => (
   <section className="relative isolate flex min-h-[20rem] w-full flex-col items-center justify-center gap-md overflow-hidden rounded-xl bg-surface-subtle px-lg py-2xl text-center">
-    <EffectCanvas className="absolute inset-0 -z-10">{props.children}</EffectCanvas>
+    <EffectCanvas poster="--color-surface-subtle" className="absolute inset-0 -z-10">{props.children}</EffectCanvas>
     <h1 data-effect-anchor="title" className="text-display-md font-bold text-fg data-effect-live:text-transparent">
       {copy.title}
     </h1>

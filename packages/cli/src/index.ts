@@ -18,6 +18,8 @@ import {
   formatMaturityReport,
   formatReport,
   getLocale,
+  installRecovery,
+  restoreInstall,
   HandEditedError,
   loadCatalog,
   loadCheckEnvironment,
@@ -37,7 +39,7 @@ import { runAdd, runInit } from "./init.js";
 import { formatFind, formatInfo, formatJson } from "./lookup.js";
 import { describeItem, itemInfo } from "./itemInfo.js";
 import { formatBuild } from "./plan.js";
-import { formatVerify, playwrightCommands } from "./verify.js";
+import { formatVerify, playwrightCommands, resumeKey } from "./verify.js";
 import { runSkills, skillSource } from "./skills.js";
 import { t } from "./messages.js";
 
@@ -70,10 +72,11 @@ cli
   .option("--system <path>", m.init.system)
   .option("--package <name>", m.init.package)
   .option("--components <names>", m.init.components)
+  .option("--preflight", m.init.preflight)
   .option("--existing", m.init.existing)
   .option("--no-skills", m.init.noSkills)
   .option("--hook", m.init.hook)
-  .action(async (opts: { system?: string; package?: string; components?: string; existing?: boolean; skills: boolean; hook?: boolean }) => {
+  .action(async (opts: { system?: string; package?: string; components?: string; existing?: boolean; preflight?: boolean; skills: boolean; hook?: boolean }) => {
     await runInit(process.cwd(), opts, version);
   });
 
@@ -93,12 +96,34 @@ cli
   .option("--system <path>", m.add.system)
   .option("--overwrite", m.add.overwrite)
   .option("--dry-run", m.add.dryRun)
+  .option("--expect <revision>", m.recovery.expect)
   .option("--json", m.add.json)
   .option("--minimal", m.add.minimal)
   .option("--examples", m.add.examples)
   .option("--as <name>", m.add.as)
   .action(async (names: string[], opts: Parameters<typeof runAdd>[2]) => {
     await runAdd(process.cwd(), names, opts);
+  });
+
+cli
+  .command("recovery", m.recovery.description)
+  .option("--apply <id>", m.recovery.apply)
+  .option("--json", m.recovery.json)
+  .action((opts: { apply?: string; json?: boolean }) => {
+    const root = process.cwd();
+    const text = t().recovery;
+    if (opts.apply !== undefined) {
+      const result = restoreInstall(root, opts.apply);
+      console.log(opts.json ? JSON.stringify(result, null, 2) : text.done(result.restored.length));
+      return;
+    }
+    const operation = installRecovery(root);
+    if (opts.json) return console.log(JSON.stringify(operation ?? null, null, 2));
+    if (!operation) return console.log(text.empty);
+    console.log(text[operation.state] + " · " + operation.scope + " · " + operation.at);
+    for (const f of operation.files) console.log("  " + text[f.action] + "  " + f.path);
+    console.log(text.limits);
+    console.log(operation.conflicts.length ? text.blocked : "pnpm exec pottery recovery --apply " + operation.id);
   });
 
 cli
@@ -271,21 +296,40 @@ cli
 cli
   .command("verify [...targets]", m.verify.description)
   .option("--changed", m.verify.changed)
+  .option("--plan", m.verify.plan)
+  .option("--quick", m.verify.quick)
+  .option("--resume <key>", m.verify.resume)
   .option("--stress", m.verify.stress)
   .option("--base <ref>", m.verify.base)
   .option("--set <set>", m.verify.set, { default: "pr" })
   .option("--effect <name>", m.verify.effect)
   .option("--format <format>", "text | json", { default: "text" })
-  .action(async (targets: string[], opts: { changed?: boolean; stress?: boolean; base?: string; set: string; effect?: string; format: string }) => {
+  .action(async (targets: string[], opts: { changed?: boolean; plan?: boolean; quick?: boolean; resume?: string; stress?: boolean; base?: string; set: string; effect?: string; format: string }) => {
     if (opts.set !== "pr" && opts.set !== "full") throw new Error(m.verify.badSet(opts.set));
     if (opts.format !== "text" && opts.format !== "json") throw new Error(m.verify.badFormat(opts.format));
-    const { runVerify, VerifySetupError } = await import("@ptry/dashboard");
+    const { runVerify, planVerify, VerifySetupError } = await import("@ptry/dashboard");
     const root = process.cwd();
     // Progress goes to stderr and only to a terminal, so piped JSON stays clean.
-    const progress = opts.format === "text" && process.stderr.isTTY ? (done: number, total: number) => process.stderr.write(`\r${m.verify.progress(done, total)}`) : undefined;
+    const progress = !opts.plan && opts.format === "text" && process.stderr.isTTY ? (done: number, total: number) => process.stderr.write(`\r${m.verify.progress(done, total)}`) : undefined;
     let report;
     try {
-      report = await runVerify({ root, targets, stress: opts.stress, changed: opts.changed, base: opts.base, set: opts.set, effect: opts.effect, onProgress: progress });
+      const args = { root, targets, stress: opts.stress, changed: opts.changed, base: opts.base, set: opts.set,
+        quick: opts.quick, resume: resumeKey(process.argv.slice(2)), effect: opts.effect } as const;
+      if (opts.plan) {
+        const plan = await planVerify(args);
+        if (opts.format === "json") console.log(formatJson(plan));
+        else {
+          const mib = (bytes: number) => Math.ceil(bytes / 1048576);
+          console.log(m.verify.estimate(plan.selected, plan.available, plan.estimatedRuns, plan.unknown.length));
+          console.log(m.verify.space(mib(plan.rawViewportBytes), plan.estimatedPngBytes === null ? null : mib(plan.estimatedPngBytes), plan.pngSamples));
+          if (opts.quick && !plan.quick) console.log(m.verify.widened);
+          if (plan.review.length) console.log(m.verify.dependencies(plan.review.length));
+          if (plan.notChecked.length) console.log(m.verify.notChecked + ": " + plan.notChecked.join(", "));
+          for (const item of plan.targets) console.log(`${item.conditions.length} × ${item.id}`);
+        }
+        return;
+      }
+      report = await runVerify({ ...args, onProgress: progress });
     } catch (error) {
       if (!(error instanceof VerifySetupError)) throw error;
       const commands = playwrightCommands(detectPackageManager(root)?.name);
@@ -296,11 +340,14 @@ cli
         "no-targets": () => m.verify.noTargets(error.detail),
         "no-conditions": () => m.verify.noConditions(error.detail),
         "no-effect": () => m.verify.noEffect(error.detail),
+        options: () => m.verify.options(error.detail),
+        inputs: () => m.verify.inputs,
       };
       throw new Error(messages[error.reason]());
     } finally {
       if (progress) process.stderr.write("\r\x1b[K");
     }
+    if (opts.format === "text" && opts.quick && !report.quick) console.log(m.verify.widened);
     console.log(opts.format === "json" ? formatJson(report) : formatVerify(report));
     process.exitCode = report.summary.errors > 0 ? 1 : 0;
   });
@@ -313,6 +360,9 @@ cli.version(version);
 try {
   const parsed = cli.parse(process.argv, { run: false });
   if (!cli.matchedCommand && parsed.args.length) throw new Error(m.unknownCommand(parsed.args[0]));
+  if (cli.matchedCommand?.name === "verify" && resumeKey(process.argv.slice(2))?.trim() === "") {
+    throw new Error(m.verify.options("empty-key"));
+  }
   await cli.runMatchedCommand();
 } catch (error) {
   if (error instanceof HandEditedError) console.error(error.message);

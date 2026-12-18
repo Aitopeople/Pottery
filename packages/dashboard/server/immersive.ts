@@ -51,6 +51,8 @@ export interface ProbeCanvas {
   contexts: number;
   compileMs: number | null;
   frameMs: number | null;
+  rendered?: { time: number; progress: number; count: number; reduced: boolean } | null;
+  throttle?: { governor: number; budget: number };
   idle: boolean;
   /** The canvas reads the pointer (a pointer binding, `Ctx.pointer`, a trail). False on a runtime that does not say. */
   pointer: boolean;
@@ -94,6 +96,10 @@ export const READ_PROBE = `(() => {
         id: String(c.id), state: String(c.state), tier: String(c.tier), passes: num(c.passes) ?? 0, cost: num(c.cost) ?? 0,
         renderScale: num(c.renderScale) ?? 1, pixels: num(c.pixels) ?? 0, contexts: num(c.contexts) ?? 0,
         compileMs: num(c.compileMs), frameMs: num(c.frameMs), idle: !!c.idle, pointer: c.pointer === true,
+        ...(c.rendered === undefined ? {} : { rendered: c.rendered && [c.rendered.time, c.rendered.progress, c.rendered.count].every(Number.isFinite)
+          ? { time: c.rendered.time, progress: c.rendered.progress, count: c.rendered.count, reduced: c.rendered.reduced === true } : null }),
+        ...(c.throttle && [c.throttle.governor, c.throttle.budget].every(Number.isFinite)
+          ? { throttle: { governor: c.throttle.governor, budget: c.throttle.budget } } : {}),
         timing: c.timing && [c.timing.frame, c.timing.baseline, c.timing.sync].every((x) => Array.isArray(x) && x.length && x.every((n) => typeof n === "number" && isFinite(n))) ? { frame: [...c.timing.frame], baseline: [...c.timing.baseline], sync: [...c.timing.sync] } : null,
         layers: Array.isArray(c.layers) ? c.layers.map((l) => ({ id: String(l.id), effect: String(l.effect), tier: String(l.tier), budget: String(l.budget ?? l.tier), visible: l.visible !== false })) : [],
         reason: typeof c.reason === "string" ? c.reason : null,
@@ -145,14 +151,30 @@ function waitForState([id, states, timeout]: [string, string[], number]): Promis
   });
 }
 
-/** Waits in the page until every canvas in `ids` reports idle (or the time runs out); returns the ones that do not. */
+/** Require both an idle clock and a stable submission count. Old probes expose only the clock. */
 function waitForIdle([ids, timeout]: [string[], number]): Promise<string[]> {
   return new Promise((resolve) => {
+    if (!ids.length) return resolve([]);
     const end = performance.now() + timeout;
+    const samples = new Map<string, { count: number; since: number }>();
     const tick = () => {
-      const probe = (window as unknown as { __POTTERY_EFFECTS__?: { canvases: { id: string; idle: boolean }[] } }).__POTTERY_EFFECTS__;
-      const busy = ids.filter((id) => !probe?.canvases.find((c) => String(c.id) === id)?.idle);
-      if (!busy.length || performance.now() > end) resolve(busy);
+      const probe = (window as unknown as { __POTTERY_EFFECTS__?: { canvases: Pick<ProbeCanvas, "id" | "idle" | "rendered">[] } }).__POTTERY_EFFECTS__;
+      const now = performance.now();
+      const busy = ids.filter((id) => {
+        const c = probe?.canvases.find((c) => String(c.id) === id);
+        if (!c?.idle) {
+          samples.delete(id);
+          return true;
+        }
+        if (!c.rendered) return false;
+        const last = samples.get(id);
+        if (last?.count !== c.rendered.count) {
+          samples.set(id, { count: c.rendered.count, since: now });
+          return true;
+        }
+        return now - last.since < 120;
+      });
+      if (!busy.length || now > end) resolve(busy);
       else setTimeout(tick, 25);
     };
     tick();
@@ -447,18 +469,53 @@ export async function reducedIdleFindings(page: FxPage, probe: Probe): Promise<V
   return busy.length ? [{ kind: "effect-idle", severity: "error", message: t().verify.idleReduced(busy.join(", ")), nodes: busy }] : [];
 }
 
-/** Every pause toggle pressed: no canvas keeps a frame loop. The toggles are released afterwards. */
-export async function pausedIdleFindings(page: FxPage, probe: Probe): Promise<VerifyFinding[]> {
-  const pressed = await page.evaluate<number>(`(() => {
-    const toggles = [...document.querySelectorAll('[aria-pressed="false"]')].filter((el) => el.hasAttribute("data-pottery-pause") || el.getAttribute("data-slot") === "pause-toggle" || /^(pause animation|애니메이션 일시정지)$/i.test((el.getAttribute("aria-label") || el.textContent || "").trim()));
-    for (const el of toggles) { el.setAttribute("data-pottery-paused", ""); el.click(); }
-    return toggles.length;
+/** Exercise real hit testing. Calling element.click() also succeeds through a covering overlay. */
+export async function pausedIdleFindings(page: FxPage & Pick<PwPage, "locator">, probe: Probe, touch = false): Promise<VerifyFinding[]> {
+  const targets = await page.evaluate<{ ids: string[]; x: number; y: number }>(`(() => {
+    const controls = [...document.querySelectorAll('[aria-pressed="false"]')].filter((el) =>
+      el.getClientRects().length && getComputedStyle(el).visibility === "visible" &&
+      (el.hasAttribute("data-pottery-pause") || el.getAttribute("data-slot") === "pause-toggle" ||
+        /^(pause animation|애니메이션 일시정지)$/i.test((el.getAttribute("aria-label") || el.textContent || "").trim())));
+    return { ids: controls.map((el, i) => {
+      el.setAttribute("data-pottery-check-pause", i);
+      return el.closest("[data-effect-id]")?.dataset.effectId || el.getAttribute("aria-label") || "#" + i;
+    }), x: scrollX, y: scrollY };
   })()`);
-  if (!pressed) return [];
-  const busy = await page.evaluate(waitForIdle, [probe.canvases.map((c) => c.id), 1500] as [string[], number]);
-  await page.evaluate(`(() => { for (const el of document.querySelectorAll("[data-pottery-paused]")) { el.removeAttribute("data-pottery-paused"); el.click(); } })()`);
-  await page.evaluate(frames(2));
-  return busy.length ? [{ kind: "effect-idle", severity: "error", message: t().verify.idlePaused(busy.join(", ")), nodes: busy }] : [];
+  if (!targets.ids.length) return [];
+  const findings: VerifyFinding[] = [];
+  const pressed: number[] = [];
+  const press = async (i: number, pause: boolean) => {
+    const selector = `[data-pottery-check-pause="${i}"]`;
+    const control = page.locator(selector);
+    try {
+      if (touch) await control.tap({ timeout: 1500 });
+      else await control.click({ timeout: 1500 });
+      await page.evaluate(frames(2));
+      if (await page.evaluate((sel) => document.querySelector(sel)?.getAttribute("aria-pressed"), selector) === String(pause)) return true;
+    } catch {
+      // A covered or detached control is itself a failure. Always restore the other controls below.
+    }
+    const id = targets.ids[i];
+    findings.push({ kind: "effect-control", severity: "error", message: t().verify.pauseControl(id, pause), nodes: [id] });
+    return false;
+  };
+  try {
+    for (let i = 0; i < targets.ids.length; i++) {
+      if (await press(i, true)) pressed.push(i);
+    }
+    if (pressed.length === targets.ids.length) {
+      const busy = await page.evaluate(waitForIdle, [probe.canvases.map((c) => c.id), 1500] as [string[], number]);
+      if (busy.length) findings.push({ kind: "effect-idle", severity: "error", message: t().verify.idlePaused(busy.join(", ")), nodes: busy });
+    }
+  } finally {
+    for (const i of pressed.reverse()) await press(i, false);
+    await page.evaluate(({ x, y }) => {
+      for (const el of document.querySelectorAll("[data-pottery-check-pause]")) el.removeAttribute("data-pottery-check-pause");
+      window.scrollTo({ left: x, top: y, behavior: "instant" });
+    }, targets);
+    await page.evaluate(frames(2));
+  }
+  return findings;
 }
 
 /**
@@ -686,7 +743,15 @@ export interface FilmstripText {
   min: number;
 }
 
+export type CanvasReading = Pick<ProbeCanvas, "id" | "state" | "tier" | "renderScale" | "reason" | "rendered" | "throttle">;
+
+export function canvasReadings(canvases: ProbeCanvas[]): CanvasReading[] {
+  return canvases.map(({ id, state, tier, renderScale, reason, rendered, throttle }) =>
+    ({ id, state, tier, renderScale, reason, rendered, throttle }));
+}
+
 export interface FilmstripFrame {
+  canvases?: CanvasReading[];
   condition: string;
   time: number;
   progress: number;
@@ -763,10 +828,10 @@ export interface FilmstripRow {
 }
 
 /** Text drawn over a canvas, with what decides its contrast. Runs in the page. */
-const TEXT_OVER = `(() => {
+const textOver = (selector: "canvas" | "[data-slot=effect-poster]") => `(() => {
   const vw = innerWidth, vh = innerHeight;
   const clip = (r) => { const x = Math.max(0, r.left), y = Math.max(0, r.top), x2 = Math.min(vw, r.right), y2 = Math.min(vh, r.bottom); return x2 > x && y2 > y ? { x, y, width: x2 - x, height: y2 - y } : null; };
-  const boxes = [...document.querySelectorAll("canvas")].filter((c) => c.checkVisibility()).map((c) => (c.closest("[data-effect-id]") || c).getBoundingClientRect());
+  const boxes = [...document.querySelectorAll("${selector}")].filter((c) => c.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map((c) => (c.closest("[data-effect-id]") || c).getBoundingClientRect());
   // An effect whose element has no size draws nothing anywhere (a layout bug), unlike one scrolled out of view.
   const empty = boxes.filter((r) => r.width < 1 || r.height < 1).length;
   const areas = boxes.map(clip).filter(Boolean);
@@ -800,6 +865,34 @@ const TEXT_OVER = `(() => {
 /** Hides every glyph (not the boxes behind them), so a second screenshot shows what the text sits on. */
 const HIDE_TEXT = `(() => { const s = document.createElement("style"); s.id = "pottery-hide-text"; s.textContent = "*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; text-decoration-color: transparent !important; caret-color: transparent !important; transition: none !important; }"; document.head.append(s); })()`;
 const SHOW_TEXT = `document.getElementById("pottery-hide-text")?.remove()`;
+
+/** The no-GPU path has no canvas pixels. Check the DOM copy against the real
+ * poster, including gradients and images that a CSS-only color check can miss.
+ * No extra screenshot unless a visible text box actually overlaps a poster. */
+export async function posterTextFindings(page: FxPage): Promise<VerifyFinding[]> {
+  const over = await page.evaluate<Captured["over"]>(textOver("[data-slot=effect-poster]"));
+  if (!over.texts.length) return [];
+  await page.evaluate(HIDE_TEXT);
+  try {
+    await page.evaluate(frames(1));
+    const under = decodePng(await page.screenshot({}));
+    const k = under.width / Math.max(1, over.width);
+    const m = t().verify;
+    const findings: VerifyFinding[] = [];
+    for (const { selector, rect: r, color, min } of over.texts) {
+      const pixels = pixelsIn(under, { x: r.x * k, y: r.y * k, width: r.width * k, height: r.height * k });
+      const contrast = textContrast(color, pixels);
+      if (contrast !== null && contrast < min) findings.push({
+        kind: "text-over-effect", severity: "error", rule: "poster-contrast", nodes: [selector],
+        message: m.textOver(Math.floor(contrast * 100) / 100, min, m.noGpuPoster),
+      });
+    }
+    return findings;
+  } finally {
+    await page.evaluate(SHOW_TEXT);
+  }
+}
+
 /** Only the canvases, on the page's own background: what the effect itself draws, for the blank check. */
 const ONLY_CANVAS = `(() => { const s = document.createElement("style"); s.id = "pottery-only-canvas"; s.textContent = "* { visibility: hidden !important; transition: none !important; } canvas { visibility: visible !important; }"; document.head.append(s); })()`;
 const ALL_BACK = `document.getElementById("pottery-only-canvas")?.remove()`;
@@ -922,7 +1015,7 @@ export async function captureStill(
   try {
     const probe = await readProbe(page);
     const shot = decodePng(await page.screenshot({}));
-    const over = await page.evaluate<Captured["over"]>(TEXT_OVER);
+    const over = await page.evaluate<Captured["over"]>(textOver("canvas"));
     await page.evaluate(HIDE_TEXT);
     await page.evaluate(frames(1));
     const under = decodePng(await page.screenshot({}));
@@ -971,6 +1064,7 @@ export function describeStill(still: StillAt, condition: string, captured: Captu
   const drawn = over.areas.flatMap((a) => pixelsIn(effect, px(a)));
   return {
     condition,
+    ...(canvases.length ? { canvases: canvasReadings(canvases) } : {}),
     time: still.time,
     progress: still.progress,
     pointer: still.pointer ?? null,
@@ -1051,6 +1145,17 @@ export function pointerFindings(frames: Pick<FilmstripFrame, "condition" | "time
 export function stillFindings(frames: Omit<FilmstripFrame, "file">[]): VerifyFinding[] {
   const m = t().verify;
   const out: VerifyFinding[] = [];
+  for (const frame of frames) {
+    for (const c of frame.canvases ?? []) {
+      // Undefined means a legacy runtime, null means no frame was submitted.
+      if (c.state !== "still" || c.rendered === undefined) continue;
+      const actual = c.rendered;
+      const expected = actual?.reduced || frame.condition === "motion:reduce" ? 1 : frame.progress;
+      if (!actual || actual.time !== frame.time || Math.abs(actual.progress - expected) > 0.001) {
+        out.push({ kind: "effect-frame", severity: "error", nodes: [c.id], message: m.frameMismatch(c.id, at(frame), actual ? at(actual) : "—") });
+      }
+    }
+  }
   const blank = frames.filter((f) => f.blank);
   if (blank.length) out.push({ kind: "effect-not-blank", severity: "error", message: m.blank(blank.map(at).join(", ")) });
   const worst = new Map<string, { contrast: number; min: number; frame: Omit<FilmstripFrame, "file"> }>();

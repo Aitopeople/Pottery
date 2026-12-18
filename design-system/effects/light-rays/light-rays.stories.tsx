@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { EffectCanvas } from "@/lib/effects";
+import { EffectHero, ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import { sample } from "@/lib/sample";
 import { LightRays } from "./light-rays";
 
@@ -20,17 +20,7 @@ const copy = {
  * A hero on the page's own background: the source sits just above the top edge and the shafts fall toward the
  * copy, fading before they reach it. The source leans toward a fine pointer (`follow`).
  */
-const Hero = () => (
-  <section className="relative isolate flex min-h-[28rem] w-full flex-col items-center justify-end overflow-hidden rounded-xl bg-surface px-lg pt-3xl pb-2xl">
-    <EffectCanvas className="absolute inset-0 -z-10">
-      <LightRays />
-    </EffectCanvas>
-    <div className="flex max-w-(--container-sm) flex-col items-center gap-md text-center">
-      <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
-      <p className="text-body-lg text-fg">{copy.body}</p>
-    </div>
-  </section>
-);
+const Hero = () => <EffectHero {...copy}><LightRays /></EffectHero>;
 
 export const Default = { render: () => <Hero /> };
 
@@ -45,7 +35,7 @@ export const ReducedMotion = {
 
 const Panel = (props: { children: ReactNode }) => (
   <div className="relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface">
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
   </div>
 );
 
@@ -100,8 +90,10 @@ export const SourceOnPointer = {
 /** The light gets stronger as the canvas passes through the viewport. */
 export const ScrollBound = {
   render: () => (
-    <Panel>
-      <LightRays intensity={{ bind: "scroll", to: [0.2, 1.6] }} />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <LightRays intensity={{ bind: "scroll", to: [0.2, 1.6] }} />
+      </Panel>
+    </ScrollStudy>
   ),
 };

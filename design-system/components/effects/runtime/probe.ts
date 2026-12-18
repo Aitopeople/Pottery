@@ -19,6 +19,10 @@ export interface ProbeCanvas {
   contexts: number;
   compileMs: number;
   frameMs: number | null;
+  /** Last submitted frame, before the layer time offset. Absent on older runtimes. */
+  rendered?: { time: number; progress: number; count: number; reduced: boolean } | null;
+  /** Separate governor pressure from the shared pixel budget. */
+  throttle?: { governor: number; budget: number };
   /**
    * A still's timed draws, in ms, for verify's tier ratio: the canvas's frame (`frame`) beside the baseline pass
    * (`baseline`, a flat gradient with one sin through the same compiler tail, on the same canvas) and that pass
@@ -40,7 +44,7 @@ export interface ProbeCanvas {
    * (lower than `tier` for a configuration in the effect's `budgetWhen`).
    */
   layers: ProbeLayer[];
-  /** Why the canvas is `unavailable`: `no-webgl2`, `no-context`, `context-lost`, `compile`, `out-of-memory`; null otherwise. */
+  /** Includes texture failures and deliberate poster modes (forced-colors or preview). */
   reason: string | null;
   /** The compile error at the author's line when `reason` is `compile` and it could be located. */
   error: ProbeError | null;
@@ -63,7 +67,16 @@ export interface ProbeError {
   message: string;
 }
 
+export interface PreviewFrame {
+  mode: "poster" | "still" | "live";
+  time: number;
+  progress: number;
+}
+
 export interface EffectsProbe {
+  /** The embedded editor can sample submitted frames without scheduling its own loop. */
+  onDraw?: (canvas: ProbeCanvas) => void;
+  preview?(frame: PreviewFrame): void;
   canvases: ProbeCanvas[];
   /** Live WebGL contexts on the page. */
   contexts: number;
@@ -103,11 +116,13 @@ declare global {
   interface Window {
     __POTTERY_EFFECTS__?: EffectsProbe;
     __POTTERY_STILL__?: StillInput;
+
   }
 }
 
 export interface ProbeSource {
   readonly entry: ProbeCanvas;
+  preview?(frame: PreviewFrame): void;
   /** 1 while the canvas holds a context. */
   readonly contexts: number;
   loseContext(): void;
@@ -121,6 +136,9 @@ function probe(): EffectsProbe | null {
   if (!window.__POTTERY_EFFECTS__) {
     const p: EffectsProbe = {
       canvases: [],
+      preview(frame) {
+        for (const s of sources.values()) s.preview?.(frame);
+      },
       get contexts() {
         let n = 0;
         for (const s of sources.values()) n += s.contexts;
@@ -143,10 +161,12 @@ export function registerProbe(source: ProbeSource): () => void {
   if (!p) return () => {};
   sources.set(source.entry.id, source);
   p.canvases.push(source.entry);
+  if (window.parent !== window) queueMicrotask(() => window.dispatchEvent(new Event("pottery:effects")));
   return () => {
     sources.delete(source.entry.id);
     const i = p.canvases.indexOf(source.entry);
     if (i >= 0) p.canvases.splice(i, 1);
+    if (window.parent !== window) queueMicrotask(() => window.dispatchEvent(new Event("pottery:effects")));
   };
 }
 

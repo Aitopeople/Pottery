@@ -47,17 +47,17 @@ export function Trace({ steps, labels, defaultOpen, className }: TraceProps) {
                 aria-expanded={open === i}
                 aria-controls={open === i ? id + i : undefined}
                 onClick={() => setOpen(open === i ? undefined : i)}
-                className={"flex min-h-(--spacing-lg) min-w-(--spacing-lg) items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
+                className={"flex flex-wrap min-h-(--spacing-lg) min-w-(--spacing-lg) items-center justify-between gap-sm rounded-sm text-left text-body-sm text-fg " + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"}
               >
                 <StepText step={s} status={l[s.status]} />
               </button>
             ) : (
-              <div className="flex items-center justify-between gap-sm text-body-sm text-fg">
+              <div className="flex flex-wrap items-center justify-between gap-sm text-body-sm text-fg">
                 <StepText step={s} status={l[s.status]} />
               </div>
             )}
             {s.detail && open === i && (
-              <p id={id + i} className="mt-2xs rounded-sm bg-surface-subtle p-xs font-mono text-label-sm text-fg-subtle">
+              <p id={id + i} className="mt-2xs wrap-anywhere rounded-sm bg-surface-subtle p-xs font-mono text-label-sm text-fg-subtle">
                 {s.detail}
               </p>
             )}
@@ -72,13 +72,13 @@ export function Trace({ steps, labels, defaultOpen, className }: TraceProps) {
 function StepText({ step, status }: { step: TraceStep; status: string }) {
   return (
     <>
-      <span className={cn(step.status === "pending" && "text-fg-subtle")}>
+      <span data-slot="trace-title" className={cn("min-w-0 wrap-anywhere", step.status === "pending" && "text-fg-subtle")}>
         {step.title}
         <span className="sr-only">{", " + status}</span>
       </span>
       {/* A space between title and duration in the accessible name; the flex container drops it visually. */}
       {step.duration && " "}
-      {step.duration && <span className="shrink-0 text-label-sm text-fg-subtle tabular-nums">{step.duration}</span>}
+      {step.duration && <span data-slot="trace-duration" className="min-w-0 max-w-full wrap-anywhere text-label-sm text-fg-subtle tabular-nums">{step.duration}</span>}
     </>
   );
 }

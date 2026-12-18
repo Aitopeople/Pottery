@@ -55,3 +55,50 @@ export function exposePopupTabStops(positioner: HTMLElement | null, control?: HT
   update();
   return () => observer.disconnect();
 }
+
+/**
+ * Keep the focused control visible if the panel or the text changes size after
+ * native focus scrolling. Never move the document, or chase a deliberate scroll.
+ */
+export function revealPanelFocus({ currentTarget: panel, target }: { currentTarget: HTMLElement; target: EventTarget }) {
+  const win = panel.ownerDocument.defaultView;
+  if (!win || !(target instanceof win.Element) || target === panel || !panel.contains(target)) return;
+  const view = win;
+  const control = target;
+
+  let frame = 0;
+  const observer = typeof view.ResizeObserver === "function" ? new view.ResizeObserver(schedule) : undefined;
+  function stop() {
+    observer?.disconnect();
+    view.cancelAnimationFrame(frame);
+    control.removeEventListener("blur", stop);
+  }
+  function schedule() {
+    if (!frame) frame = view.requestAnimationFrame(reveal);
+  }
+  function reveal() {
+    frame = 0;
+    if (!panel.isConnected || !panel.contains(control) || !control.matches(":focus")) return stop();
+    if (!control.matches(":focus-visible") || panel.scrollHeight <= panel.clientHeight) return;
+    const rect = control.getBoundingClientRect();
+    // Hidden focus guards and controls awaiting layout have no visible box to center.
+    if (rect.height <= 1 || rect.width <= 1) return;
+    let { top, bottom } = panel.getBoundingClientRect();
+    for (const bar of panel.querySelectorAll<HTMLElement>("[data-dialog-edge]")) {
+      if (bar.contains(control) || view.getComputedStyle(bar).position !== "sticky") continue;
+      const edge = bar.getBoundingClientRect();
+      if (bar.dataset.dialogEdge === "top") top = Math.max(top, edge.bottom);
+      else bottom = Math.min(bottom, edge.top);
+    }
+    const style = view.getComputedStyle(control);
+    const ring = Math.max(0, (parseFloat(style.outlineWidth) || 0) + (parseFloat(style.outlineOffset) || 0));
+    if (rect.top - ring >= top && rect.bottom + ring <= bottom) return;
+    const space = bottom - top;
+    if (space > 0) panel.scrollTop += rect.top - top - Math.max(ring, (space - rect.height) / 2);
+  }
+
+  control.addEventListener("blur", stop, { once: true });
+  observer?.observe(panel);
+  observer?.observe(control);
+  schedule();
+}

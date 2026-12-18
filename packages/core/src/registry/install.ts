@@ -1,7 +1,7 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { ResolvedConfig } from "../config.js";
-import { coreMessages } from "../i18n/index.js";
+import { coreMessages, pick } from "../i18n/index.js";
 import { sha256 } from "../tokens/source.js";
 import { pagesDir } from "../templates/source.js";
 import { readJson, toPosix } from "../util.js";
@@ -10,7 +10,7 @@ import { dependencyRoles, type DependencyRoles } from "./dependencies.js";
 import { BASE_DIR, readLock, type Lockfile } from "./lock.js";
 import { commitInstall, installSnapshot } from "./commit.js";
 import { canCarryProvenance, lockHash, readProvenance, withProvenance } from "./provenance.js";
-import { holdUpdates, type ItemUpdate } from "./upgrade-holds.js";
+import { holdUpdates, templatePartHashes, type ItemUpdate } from "./upgrade-holds.js";
 import { retainedImports, type IncomingModule } from "./retained-imports.js";
 import { callerTargets, compareUpgrade, inspectCallers, type ReviewSite, type Upgrade } from "./upgrade.js";
 
@@ -34,7 +34,9 @@ const normalize = (text: string) => text.replace(/\r\n/g, "\n");
 
 /** Rewrite the registry's own import paths to the project's alias. */
 export function rewriteImports(content: string, config: ResolvedConfig): string {
-  return content.replaceAll('"@/components/ui/', `"${config.components.alias}/`);
+  const lib = config.raw.components?.libDir ?? "src/lib";
+  return content.replace(/(["'])@\/(components\/ui|lib)\//g, (_, quote, kind) =>
+    quote + (kind === "lib" ? "@" + lib.slice(3) : config.components.alias) + "/");
 }
 
 /** What an installed item is when it is not a component. */
@@ -59,6 +61,8 @@ export interface InstallFile {
 }
 
 export interface InstallPlan {
+  /** Binds an optional guarded apply to the reviewed inputs and proposed output. */
+  revision: string;
   version: string;
   mode: "minimal" | "examples";
   review: ReviewSite[];
@@ -70,6 +74,7 @@ export interface InstallPlan {
     previous?: string;
     /** A conflicting item or a consumer of unavailable exports stays at its previous version. */
     hold?: string;
+    blocker?: { code: "local-conflict" | "missing-owner" | "shared-conflict" | "missing-binding"; file: string; owner?: string; dependency?: string; binding?: string };
     dependencies?: DependencyRoles;
     files: InstallFile[];
   }[];
@@ -77,6 +82,7 @@ export interface InstallPlan {
 }
 
 export interface InstallOptions {
+  expect?: string;
   overwrite?: boolean;
   minimal?: boolean;
   /** Explicitly restore omitted stories, including when their original implementation was edited locally. */
@@ -91,7 +97,7 @@ export interface InstallOptions {
  */
 export function installTarget(config: ResolvedConfig, itemType: string, fileType: string, target: string): string {
   if (itemType === "registry:block") return toPosix(join(pagesDir(config.preview.pages), target));
-  return toPosix(join(fileType === "registry:lib" ? "src/lib" : config.components.dir, target));
+  return toPosix(join(fileType === "registry:lib" ? config.raw.components?.libDir ?? "src/lib" : config.components.dir, target));
 }
 
 /**
@@ -109,12 +115,14 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
   lock.registry = { source: toPosix(relative(config.root, config.components.registry)), version: index.version };
 
   const result: InstallResult = { installed: [], skipped: [], dependencies: [] };
-  const plan: InstallPlan = { version: index.version, mode: options.minimal ? "minimal" : "examples", review: [], items: [], result };
+  const plan: InstallPlan = { revision: "", version: index.version, mode: options.minimal ? "minimal" : "examples", review: [], items: [], result };
   const dependencies = new Map<string, string[]>();
   // Several templates can ship the same part. Later decisions see earlier planned
   // files exactly as they would on disk, without creating intermediate copies.
   const writes = new Map<string, string>();
   const updates = new Map<string, ItemUpdate>();
+  const inputs = new Map<string, string>();
+  const shared = templatePartHashes(lock);
   const modules = new Map<string, IncomingModule>();
   const guard = retainedImports(config, modules);
   const queue = [...names];
@@ -144,6 +152,7 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
       continue;
     }
     const item = readRegistryItem(config.components.registry, index.version, impl, name);
+    inputs.set(name, sha256(JSON.stringify(item)));
     const roles = dependencyRoles(item);
     planned.dependencies = roles;
     // Keep declaration order by default. For minimal installs include implementation imports
@@ -198,7 +207,10 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
             decision.action = "keep";
           }
         }
-        const lockedHash = previous?.files[rel];
+        // A new template can arrive before a previous owner in the same add. Recognize
+        // only its unchanged, tracked part. holdUpdates still checks every absent owner.
+        const sharedOriginal = part && f.type === "registry:component" && shared.get(rel) === current;
+        const lockedHash = previous?.files[rel] ?? (sharedOriginal ? current : undefined);
         const base = toPosix(join(BASE_DIR, rel));
         if (current !== hash) {
           const original = lockedHash === undefined ? undefined : snapshot(join(config.root, base));
@@ -282,6 +294,18 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
     }
   }
   result.dependencies = missingDependencies(config.root, result.dependencies);
+  // Include every mirror, even if the implementation is already current.
+  for (const file of writes.keys()) snapshot(join(config.root, BASE_DIR, file));
+  // The receipt must be locale independent. No human messages or raw file contents in the CLI token.
+  plan.revision = sha256(JSON.stringify([
+    names, plan.mode, !!options.overwrite, !!options.examples, lock,
+    [...expected].map(([abs, text]) => [toPosix(relative(config.root, abs)), text]),
+    [...inputs], [...writes], result.dependencies, plan.review,
+    plan.items.map(item => [item.name, item.blocker, item.files.map(f => [f.action, f.upgrade?.callers])]),
+  ]));
+  if (options.expect !== undefined && options.expect !== plan.revision) {
+    throw new Error(pick({ en: "The installation plan changed. Run add --dry-run again.", ko: "설치 계획이 바뀌었습니다. add --dry-run으로 다시 확인하세요." }));
+  }
   return { plan, writes, lock, expected, guard, lockChanged: originalLock !== JSON.stringify(lock) };
 }
 
@@ -292,8 +316,28 @@ export function planInstall(config: ResolvedConfig, names: string[], options: In
 
 export function installComponents(config: ResolvedConfig, names: string[], options: InstallOptions = {}): InstallResult {
   // Plan again at application time so an earlier preview can never authorize a later overwrite.
-  const { plan, writes, lock, expected, lockChanged } = prepareInstall(config, names, options);
+  const { plan, writes, lock, expected, lockChanged } = prepareInstall(config, names, options, options.expect !== undefined);
   commitInstall(config.root, expected, writes, lock, lockChanged, "components");
+  return plan.result;
+}
+
+/** Apply a renamed copy and its registry dependencies together. Only the copy may be overwritten. */
+export function installCopy(
+  config: ResolvedConfig, dependencies: string[], files: { rel: string; body: string }[], overwrite = false,
+): InstallResult {
+  const copies = files.map(({ rel, body }) => {
+    const abs = join(config.root, rel);
+    return { abs, before: existsSync(abs) ? readFileSync(abs, "utf8") : undefined, after: body };
+  });
+  const conflicts = files.filter((_, i) => copies[i].before !== undefined);
+  if (conflicts.length && !overwrite) throw new Error(coreMessages().install.copyInTheWay(conflicts.map(f => f.rel).join(", ")));
+
+  const { plan, writes, lock, expected, guard, lockChanged } = prepareInstall(config, dependencies, {});
+  for (const { rel, body } of files) {
+    const problem = guard.problem(rel, body);
+    if (problem) throw new Error(problem.reason);
+  }
+  commitInstall(config.root, expected, writes, lock, dependencies.length > 0 && lockChanged, "copy", copies);
   return plan.result;
 }
 

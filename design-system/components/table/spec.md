@@ -14,15 +14,17 @@ Shows data compared across rows and columns, built from plain table parts.
 
 Choose the headers, order, values, alignment, and disclosure content. Use `layout="fixed"` and a `colgroup` to keep boundaries stable across pages. The default is native `auto`. For constrained height, combine `stickyHeader` with `maxHeight`. `TableCell.overflowMode` overrides the table setting. Use `wrap` for essential text. `truncate` and `fade` expose clipped strings through a button that opens and closes the full text. Keep interactive children visible. Recheck text after width and font changes. When the full value fits again, a focused disclosure remains until focus moves.
 
-Budget enough width to read each field, including insets. The three equal columns in `Faded` use a 24rem minimum as an example. Choose your own widths for different content. Under 640px of available space a fixed table reduces cell insets. Keep the full value of essential numbers visible. Expand a clipped label and verify that its lines fit the cell without covering a neighbour.
+Budget enough width to read each field, including insets. The three equal columns in `Faded` use a 24rem minimum as an example. Choose your own widths for different content. Keep the full value of essential numbers visible. Expand a clipped label and verify that its lines fit the cell without covering a neighbour.
 
 A height limit reserves a scrollbar gutter on the table container. The header scrolls with the data when pinning leaves too little room to operate controls. If expanding a cell makes the document scroll, opt into `PageShell scrollbarGutter="stable"` at the page level. For a separate scrolling parent, test `scrollbar-gutter: stable` on that element. Table itself leaves document gutters unchanged.
 
 ## Variants
 
-Fixed rows start at the rem equivalents of 36px, 40px and 48px for compact, regular and spacious. Large type and touch targets can increase height. → `Faded`
+Choose width and density independently. The default surface is `plain`. Use `surface="quiet"` for a subdued header, `outlined` for a standalone frame and `inset` to inherit a flush parent’s corners. Static rows have no hover. Opt into visual tracking with `highlightOnHover` on a body TableRow or DataTable. Provide any action separately.
 
-`density` adjusts vertical padding (compact, regular or spacious). `component.table-cell.padding-y` follows cell padding until changed. With `overflowMode="truncate"`, press a shortened text cell to expand it. Custom content stays visible.
+Rows in either layout start at the rem equivalents of 36px, 44px and 52px for compact, regular and spacious. Large type and touch targets can increase height. → `Faded`
+
+`density` adjusts vertical padding (compact, regular or spacious). `component.table-cell.padding-y` defaults to spacing.xs and may be linked to horizontal padding. With `overflowMode="truncate"`, press a shortened text cell to expand it. Custom content stays visible.
 
 Set `align` on TableHead and TableCell. Headers align left by default. Use `align="right"` for numeric columns and `className` for widths.
 
@@ -53,7 +55,7 @@ Keep comparison columns reachable within a local horizontal scroll region. For p
 ## Spacing
 
 - Cell padding is `component.table-cell.padding` (`spacing.md`, `spacing.sm` at compact density).
-- Header cell height is `spacing.control-md`; horizontal padding is `component.table-head.padding-x` (`spacing.md`, `spacing.sm` at compact density).
+- Header cell height is `spacing.control-lg`; horizontal padding is `component.table-head.padding-x` (`spacing.md`, `spacing.sm` at compact density).
 - `spacing.sm` between the table and the caption below it.
 - A head or cell that holds a checkbox has no end padding, so a selection column stays narrow.
 - Text uses `text.body-sm`. The header ends with `color.line.default`. Repeated rows use `color.line.subtle`, with `color.line.interactive` at the start of a selected row.
@@ -61,7 +63,7 @@ Keep comparison columns reachable within a local horizontal scroll region. For p
 ```pottery-rules
 {
   "TableCell": { "padding": "spacing.md" },
-  "TableHead": { "padding": "spacing.md", "height": "spacing.control-md" },
+  "TableHead": { "padding": "spacing.md", "height": "spacing.control-lg" },
   "TableCaption": { "margin": "spacing.sm" }
 }
 ```

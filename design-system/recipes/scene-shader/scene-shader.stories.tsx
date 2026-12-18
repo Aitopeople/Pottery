@@ -8,47 +8,65 @@ export default {
   tags: ["immersive"],
 };
 
-/**
- * Rays for these stories: light fanning from above the stage over a two-color ramp. `intensity` and the
- * ramp's `offset` take scroll bindings. Written for this file only.
- */
+/** One pass. Scroll raises the sun and shifts the three ridgelines at different rates. */
 const Rays = layer(
   defineEffect({
     name: "scene-shader-story-rays",
     kind: "generator",
     tier: "T1",
-    description: { en: "Rays from above over a two-color ramp", ko: "두 색 램프 위로 위에서 퍼지는 빛줄기" },
+    themes: { light: "own" },
+    description: { en: "First light over the hills", ko: "산등성이 위로 비치는 첫 햇살" },
     props: {
-      colors: { type: "colors", default: ["--color-surface-inverse", "--color-primary", "--color-info"], min: 3, max: 3 },
+      colors: { type: "colors", default: ["--color-decor-1-soft", "--color-decor-glow", "--color-decor-3-soft", "--color-surface", "--color-surface-inverse"], min: 5, max: 5 },
       intensity: { type: "number", default: 1, range: [0, 1], bindable: ["scroll"] },
       offset: { type: "number", default: 0, range: [0, 1], bindable: ["scroll"] },
     },
     uses: ["color.oklab"],
     glsl: /* glsl */ `
+float ridge(float x) {
+  return 0.057 * sin(x * 4.7) + 0.024 * cos(x * 11.0) + 0.009 * sin(x * 25.0);
+}
+
 vec4 effect(Ctx c) {
-  vec2 p = (c.uv - vec2(0.5, 1.15)) * vec2(c.aspect, 1.0);
-  float a = atan(p.x, -p.y);
-  float rays = 0.5 + 0.5 * cos(a * 14.0 + p_offset * 3.1415927);
-  float light = clamp(rays * exp(-length(p) * 1.2) * p_intensity * 1.4, 0.0, 1.0);
-  vec3 base = mix(p_colors[0].xyz, p_colors[1].xyz, clamp(0.25 + 0.5 * p_offset - 0.3 * c.uv.y, 0.0, 1.0));
-  return vec4(color_oklabToLinear(mix(base, p_colors[2].xyz, light)), 1.0);
+  vec2 p = vec2((c.uv.x - 0.5) * c.aspect, c.uv.y);
+  float aa = 1.5 / max(c.res.y, 1.0);
+  vec3 light = mix(p_colors[3].xyz, p_colors[4].xyz, c.dark);
+  vec3 shade = mix(p_colors[4].xyz, p_colors[3].xyz, c.dark);
+  vec3 ink = mix(shade, p_colors[1].xyz, 0.45);
+  vec3 sky = mix(p_colors[2].xyz, p_colors[0].xyz, smoothstep(0.45, 0.95, p.y));
+  vec2 sun = p - vec2(0.07 * c.aspect, 0.56 + p_offset * 0.21);
+  float d = length(sun);
+  float radius = min(0.094, c.aspect * 0.16);
+  float halo = exp(-max(0.0, d - radius) * 5.5);
+  vec3 col = mix(sky, light, halo * (0.36 + 0.28 * p_intensity));
+  col = mix(col, light, 1.0 - smoothstep(radius - aa, radius + aa, d));
+  for (int i = 0; i < 3; ++i) {
+    float k = float(i);
+    float edge = 0.55 - 0.104 * k + ridge(p.x + k * 2.1 + (0.028 + 0.035 * k) * p_offset);
+    vec3 hill = mix(ink, sky, 0.49 - k * 0.18 + 0.17 * smoothstep(edge - 0.18, edge, p.y));
+    col = mix(col, hill, 1.0 - smoothstep(edge - aa, edge + aa, p.y));
+  }
+  return vec4(color_oklabToLinear(col), 1.0);
 }
 `,
   }),
 );
 
 const Scene = (props: { grain?: number }) => (
-  <ShaderScene id="glow" grain={props.grain} layers={<Rays intensity={sceneBinding("glow", [0.1, 1], [0, 0.8], "out")} offset={sceneBinding("glow", [0, 1])} />}>
-    <SceneLayer range={[0, 0.6]} from={{ y: 0 }} to={{ y: "-6vh" }} className="absolute inset-x-0 bottom-0 flex justify-center p-lg">
-      <div className="flex flex-col items-center gap-xs rounded-lg bg-surface p-lg text-center shadow-md">
-        <h2 className="text-display-md text-fg">{sample({ en: "Morning light", ko: "아침 햇살" })}</h2>
-        <p className="text-body-lg text-fg-subtle">{sample({ en: "The rays strengthen as you scroll.", ko: "스크롤할수록 빛줄기가 강해진다." })}</p>
-        <a href="#light" className="text-body-md text-primary underline">
-          {sample({ en: "See the series", ko: "연작 보기" })}
-        </a>
-      </div>
-    </SceneLayer>
-  </ShaderScene>
+  <>
+    <ShaderScene id="glow" grain={props.grain} layers={<Rays intensity={sceneBinding("glow", [0.1, 1], [0, 0.8], "out")} offset={sceneBinding("glow", [0, 1])} />}>
+      <SceneLayer range={[0, 1]} from={{ y: 0 }} to={{ y: "-3svh" }} className={props.grain ? "absolute inset-x-0 bottom-0 flex justify-center px-xs pb-3xl sm:px-md" : "absolute inset-x-0 bottom-0 flex justify-center px-xs pb-lg sm:px-md sm:pb-3xl"}>
+        <div className="flex max-w-full flex-col items-center gap-sm rounded-xl bg-surface px-sm py-md sm:px-lg text-center text-balance [overflow-wrap:anywhere]">
+          <h2 className="text-heading-lg sm:text-display-md font-semibold text-fg">{sample({ en: "First light", ko: "아침 햇살" })}</h2>
+          <p className="text-body-md text-fg-subtle">{sample({ en: "The sun rises over three ridges.", ko: "세 겹의 산등성이 위로 해가 떠오릅니다." })}</p>
+          <a tabIndex={0} href="#light" className="text-body-md text-primary-fg underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+            {sample({ en: "Skip to the series", ko: "장면 건너뛰고 연작 보기" })}
+          </a>
+        </div>
+      </SceneLayer>
+    </ShaderScene>
+    <h2 id="light" tabIndex={-1} className="py-xl text-heading-lg [overflow-wrap:anywhere] sm:text-display-md font-semibold text-fg">{sample({ en: "Mountain studies", ko: "산의 빛 연작" })}</h2>
+  </>
 );
 
 export const Default = { render: () => <Scene /> };
@@ -71,6 +89,11 @@ export const WithGrain = { render: () => <Scene grain={0.05} /> };
 /** Keyboard scrolling drives the shader; Tab reaches the link and the pause control. */
 export const Keyboard = {
   render: () => <Scene grain={0.05} />,
+  keyboardFlow: () => [
+    { waitFor: { role: "button", name: sample({ en: "Pause animation", ko: "애니메이션 일시정지" }) } },
+    { press: "Tab" }, { expectFocus: { role: "button", name: sample({ en: "Pause animation", ko: "애니메이션 일시정지" }) } },
+    { press: "Tab" }, { expectFocus: { role: "link", name: sample({ en: "Skip to the series", ko: "장면 건너뛰고 연작 보기" }) } },
+  ],
   flow: () => [{ scroll: { to: { progress: 0.5 }, by: "keyboard" } }, { press: "Tab" }, { press: "Tab" }],
 };
 

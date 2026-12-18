@@ -20,8 +20,7 @@
 카드 위 포인터의 위치가 -1에서 1 사이의 `--tilt-x`, `--tilt-y`가 되고, 프레임마다 한 번 카드에 쓴다.
 `TiltCardMedia`가 그 값을 물려받는다. 그 `transform`은 `calc(var(--tilt-*) * var(--motion-tilt) * 1deg)`를 쓴
 `perspective(60rem) rotateX(…) rotateY(…)`이며, 포인터 아래쪽이 물러난다. 포인터가 카드 어디에 있든 그림이
-돈다. 상자 크기는 포인터가 들어올 때 잰다. 카드 자체는 돌지 않으니 크기가 바뀌지 않는다. 따라갈 때는 `duration-instant`,
-평평하게 돌아올 때는 `duration-slow`를 쓴다. `AbortController` 하나가 모든 리스너와 프레임을 정리한다.
+돈다. `useFinePointerPosition`은 포인터가 머무는 동안 입력, 스크롤, 크기 변경이 있는 프레임마다 카드의 현재 위치를 한 번 잰다. 포인터가 멈춰 있어도 같은 지점을 따라간다. 따라갈 때는 `duration-instant`, 평평하게 돌아올 때는 `duration-slow`를 쓴다. 포인터가 떠나거나 입력이 취소되거나 창이 초점을 잃거나 동작 줄이기를 켜면 추적을 멈춘다.
 
 ## Props
 

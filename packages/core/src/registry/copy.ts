@@ -1,12 +1,10 @@
-import { existsSync, mkdirSync } from "node:fs";
-import { dirname, join, posix } from "node:path";
+import { posix } from "node:path";
 import { parse } from "@babel/parser";
 import type { ResolvedConfig } from "../config.js";
 import { parserPlugins } from "../drift/tsx.js";
 import { camelCase, pascalCase } from "../effects/source.js";
 import { coreMessages } from "../i18n/index.js";
-import { toPosix, writeFileAtomic } from "../util.js";
-import { installComponents, installTarget, missingDependencies, readRegistryIndex, readRegistryItem, rewriteImports, type InstallResult } from "./install.js";
+import { installCopy, installTarget, missingDependencies, readRegistryIndex, readRegistryItem, rewriteImports, type InstallResult } from "./install.js";
 import { canCarryProvenance, copyLine } from "./provenance.js";
 
 /**
@@ -374,24 +372,15 @@ export function copyComponent(config: ResolvedConfig, from: string, name: string
   const kept = sources.find((f) => renameTarget(f.target, from, name) === f.target);
   if (kept) throw new Error(m.copyKeepsPath(from, kept.target));
   const renamed = renameComponent(sources, from, name);
-  const files = renamed.files.map((f) => ({ ...f, rel: installTarget(config, item.type, f.type, f.target) }));
-  // Nothing is written, not even a dependency, when a file is in the way.
-  const inTheWay = files.filter((f) => existsSync(join(config.root, f.rel)));
-  if (inTheWay.length && !options.overwrite) throw new Error(m.copyInTheWay(inTheWay.map((f) => f.rel).join(", ")));
-
-  const dependencies: InstallResult = item.registryDependencies.length ? installComponents(config, item.registryDependencies) : { installed: [], skipped: [], dependencies: [] };
-  dependencies.dependencies = missingDependencies(config.root, [...new Set([...item.dependencies, ...dependencies.dependencies])]);
-
   const header = copyLine({ name, from, version: index.version, implementation: impl }, "component");
-  const written: string[] = [];
-  for (const f of files) {
+  const files = renamed.files.map(f => {
+    const rel = installTarget(config, item.type, f.type, f.target);
     let body = rewriteImports(f.content, config);
     if (config.rsc && item.meta.pottery.client && f.type === "registry:ui" && !body.startsWith('"use client"')) body = `"use client";\n\n${body}`;
-    const abs = join(config.root, f.rel);
-    mkdirSync(dirname(abs), { recursive: true });
-    writeFileAtomic(abs, canCarryProvenance(f.rel) ? `${header}\n${body}` : body);
-    written.push(toPosix(f.rel));
-  }
+    return { rel, body: canCarryProvenance(rel) ? `${header}\n${body}` : body };
+  });
+  const dependencies = installCopy(config, item.registryDependencies, files, options.overwrite);
+  dependencies.dependencies = missingDependencies(config.root, [...new Set([...item.dependencies, ...dependencies.dependencies])]);
   const exports = (item.meta.pottery.exports ?? []).map((e) => renamed.identifiers[e] ?? e);
-  return { name, from, version: index.version, files: written, exports, dependencies };
+  return { name, from, version: index.version, files: files.map(f => f.rel), exports, dependencies };
 }

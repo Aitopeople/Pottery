@@ -8,6 +8,15 @@ export default {
   argTypes: { size: { options: ["sm", "md", "lg"] }, variant: { options: ["soft", "outline"] }, tone: { options: ["neutral", "primary", "success", "warning", "danger", "info"] } },
 };
 
+export const LongLabel = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <div className="max-w-[12rem]" data-pottery-contain="">
+      <Badge>{sample({ en: "Awaiting administrator approval", ko: "관리자 최종 승인 대기 중" })}</Badge>
+    </div>
+  ),
+};
+
 export const Neutral = { args: { tone: "neutral" } };
 export const Tones = {
   render: () => (

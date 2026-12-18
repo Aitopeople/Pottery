@@ -32,6 +32,7 @@ export function PendingInvites({ label, invites, roles, now, manage, busy, onRes
   const roleLabel = (value: string) => roles.find((r) => r.value === value)?.label ?? value;
   return (
     <DataTable
+      surface="outlined"
       aria-label={label}
       labels={{ loading: loadingLabel }}
       getRowId={(i) => i.id}

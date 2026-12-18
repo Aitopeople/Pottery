@@ -16,7 +16,7 @@ const Scene = () => (
   <div className="bg-surface">
     <TextScrub id="manifesto" text={sentence()} textClassName="md:w-3/5" />
     <div className="flex justify-center p-lg">
-      <a href="#about" className="text-body-lg text-primary underline">
+      <a tabIndex={0} href="#about" className="text-body-lg text-primary underline">
         {sample({ en: "About us", ko: "회사 소개" })}
       </a>
     </div>
@@ -40,6 +40,9 @@ export const Scrolled = {
 /** Keyboard scrolling drives the scene (Page Down, Space, End); Tab then reaches the link after it. */
 export const Keyboard = {
   render: () => <Scene />,
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: { role: "link", name: sample({ en: "About us", ko: "회사 소개" }) } },
+  ],
   flow: () => [{ scroll: { to: { progress: 0.5 }, by: "keyboard" } }, { press: "Tab" }],
 };
 

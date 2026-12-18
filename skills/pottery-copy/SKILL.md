@@ -16,7 +16,7 @@ The voice belongs to the design system. `pottery info --json` gives it under `co
 ## Rules
 
 - **C1** Write in the design system's speech level, the same on every screen (Drift `copy-terms` flags the other one). With 해요체, drop the honorific -시-: write 할 수 있어요 and 삭제할까요?, not 하실 수 있어요 or 삭제하시겠어요?. When a question sounds abrupt without it, make the information the subject. Write 돼요, not 되어요.
-- **C2** Write actively, with the person as the one acting: 보냈어요, 저장했어요, not 완료되었어요. Use the passive only for something that expires or ends, an effect on the person (연체, 해지), or reassurance.
+- **C2** Write actively, with the person as the one acting: 보냈어요, 저장했어요, not 완료되었어요. Use the passive only for something that expires or ends, an effect on the person (연체, 해지), or reassurance. For partial updates, name what changed, what was held and the first safe action. Do not claim that restoring installed files also reverts dependencies.
 - **C3** When the meaning is the same, say what can be done rather than what cannot. When something is blocked, say why and what to do instead.
 - **C4** Use the words people say: no jargon, stiff Sino-Korean (불가능 → 할 수 없어요), abbreviations, slang or stacked nouns. Cut words that change nothing, sentences that repeat the title, and what the person already knows.
 - **C5** One message per sentence. With three or more conditions or numbers, split the sentence or list them on lines.
@@ -29,6 +29,7 @@ The voice belongs to the design system. `pottery info --json` gives it under `co
 - **C12** A masked value shows that something is hidden and how much of it, not a blank: 010-****-5678, k***@example.com, the label still there. The control that reveals it says what it does (번호 보기, Show number), and a refused reveal says why and who can allow it.
 - **C13** Exporting personal data asks for a reason and, when the file is protected, a password, in words that say what each is for: the reason is kept as a record (다운로드 사유는 기록으로 남아요), and the password opens the file, so it is passed on another way than the file. The button names the result with its count (1,284건 내보내기, Export 1,284 rows); a password rule is said before it is broken, not only in the error.
 - **C14** Check actual adjacent labels in both languages. Mix one long value, one missing value and a negative or zero. After truncation or localization, confirm that the visible action and accessible name still identify the right item and that its sign and unit are recoverable. Keep private data out of the name.
+- **C15** Use a stable accessible name and pressed state for a pause toggle. A separate play or skip command names its action or destination. Describe the content even when a shader is absent.
 
 ## Before you finish
 

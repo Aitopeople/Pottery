@@ -1,5 +1,7 @@
 # Pagination
 
+Use PaginationLinks with href for shareable pages. Forward all anchor props from renderLink. Use Pagination with onPageChange for transient results.
+
 Moves between pages of a long table or list: Previous, five page numbers around the current page, a "3 / 12" summary and Next.
 
 ## Caller decisions

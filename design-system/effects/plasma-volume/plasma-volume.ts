@@ -14,8 +14,9 @@ export const plasmaVolume = defineEffect({
   tier: "T2",
   description: { en: "Glowing sheets of plasma twisting through depth", ko: "깊이 속에서 비틀리며 빛나는 플라즈마 막" },
   mood: ["dramatic", "futuristic", "energetic", "night"],
+  timeInputs: ["speed"],
   props: {
-    colors: { type: "colors", default: ["--color-graphic-1", "--color-graphic-2", "--color-graphic-3"], min: 1, max: 3 },
+    colors: { type: "colors", default: ["--color-graphic-1", "--color-info", "--color-graphic-3"], min: 1, max: 3 },
     density: { type: "number", default: 0.5, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },
     twist: { type: "number", default: 0.4, range: [-1, 1], step: 0.01, bindable: ["pointer", "scroll"] },
     center: { type: "vec2", default: [0.5, 0.7], range: [-0.5, 1.5] },
@@ -59,7 +60,7 @@ vec4 effect(Ctx c) {
     float h = clamp(d * 0.17, 0.025, 0.25);
     float glow = k * k / (k * k + d * d);
     glow *= glow;
-    float w = glow / (1.0 + 1.4 * dot(xy, xy)) * smoothstep(5.2, 2.2, z);
+    float w = glow / (1.0 + 1.4 * dot(xy, xy)) * (1.0 - smoothstep(2.2, 5.2, z));
     vec3 col = mix(mix(c0, c1, 0.5 + 0.5 * s.x), c2, smoothstep(1.2, 3.8, z) * (0.6 + 0.4 * co.z));
     light += col * (w * h);
     z += h;
@@ -68,7 +69,7 @@ vec4 effect(Ctx c) {
     v = vec2(v.x - v.y * th, v.y + v.x * th) * (1.0 - 0.5 * th * th);
   }
   // A soft orb around the center: the volume glows there and fades out well before the canvas edges.
-  light *= gain * 0.07 * smoothstep(0.62, 0.06, length(p));
+  light *= gain * 0.115 * (1.0 - smoothstep(0.06, 0.62, length(p)));
 
   vec4 col;
   if (c.dark > 0.5) {
@@ -77,8 +78,8 @@ vec4 effect(Ctx c) {
   } else {
     // Ink: the light's own color, deepened, with how much light there is as coverage.
     float lum = dot(light, vec3(0.2126, 0.7152, 0.0722));
-    float ia = clamp(1.0 - exp(-lum * 2.2), 0.0, 0.85);
-    vec3 hue = light / max(lum, 1e-4) * 0.3;
+    float ia = clamp(1.0 - exp(-lum * 5.25), 0.0, 0.92);
+    vec3 hue = light / max(lum, 1e-4) * 0.23;
     col = vec4(min(hue, vec3(1.0)) * ia, ia);
   }
   return col;

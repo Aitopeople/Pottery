@@ -8,6 +8,15 @@ export default {
 };
 
 export const Default = {
+  keyboardFlow: () => {
+    const task = { role: "checkbox", name: sample({ en: "To do", ko: "할 일" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...task, checked: true } },
+      { press: "Space" }, { expectFocus: { ...task, checked: false } },
+      { press: "Tab" }, { press: "Space" },
+      { expectFocus: { role: "checkbox", name: sample({ en: "In progress", ko: "진행 중" }), checked: true } },
+    ];
+  },
   render: () => (
     <CheckboxGroup name="status" defaultValue={["todo"]} aria-label={sample({ en: "Statuses to show", ko: "표시할 상태" })}>
       <CheckboxGroupItem value="todo">{sample({ en: "To do", ko: "할 일" })}</CheckboxGroupItem>

@@ -20,6 +20,7 @@
 | --- | --- |
 | `useReducedMotionPreference(ref?)` | `prefers-reduced-motion: reduce`이거나, `ref` 요소·조상·`<body>`·`<html>`에 `data-motion="reduce"`가 있으면 true. `ref`가 없으면 페이지 전체를 읽는다. `useSyncExternalStore`로 구독한다 |
 | `readReducedMotion(el?)` | 같은 판단을 React 밖(이벤트 핸들러, effect)에서 한 번 한다 |
+| `useFinePointerPosition(ref, apply)` | 정밀 포인터가 머무는 동안 입력·스크롤·크기 변경을 프레임당 한 번씩 읽는다. 콜백은 요소와 로컬 CSS 픽셀 좌표 및 크기를 받는다. 추적 종료 시 좌표는 `null`이다. 텍스트와 컨트롤은 움직이지 않는다. |
 | `usePlayback(ref, { paused?, rootMargin? })` | 요소가 화면 안에 있고(IntersectionObserver), 탭이 보이고, 동작 줄이기가 아니고, `paused`가 아니면 true |
 | `<PauseToggle>`, `pauseLabels` | 하나뿐인 일시정지 컨트롤(일시정지 컨트롤 참고) |
 | `spring.gentle`, `spring.snappy` | Motion의 `transition` 형태로 쓴 스프링 타이밍 |

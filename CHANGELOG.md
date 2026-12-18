@@ -2,7 +2,34 @@
 
 All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system`) share one version.
 
+## 0.7.3 — Unreleased
+
+- Check existing width utilities and theme resets with `pottery init --preflight` before importing tokens. Drift follows inline custom properties within their JSX scope.
+- Added local Grid spans, Stack child sizing, Card height modes, AppSurface, wrapped and fitted tab lists, labeled Select triggers with option descriptions and PaginationLinks for URL navigation.
+- Preview and verify now check narrow reading areas, impossible grid gaps, selected tab visibility and header overlap with dialog buttons.
+
+- Table and DataTable now share density across auto and fixed layouts, with explicit surfaces and opt-in row highlighting. Table cell vertical padding defaults to spacing.xs, independent of horizontal padding. Check custom themes, short pages and wrapped cells on upgrade. Dashboard and verify flag missing insets and column overflow.
+
+- Review installation blockers, callers and follow-up checks in `add --dry-run --json`. Apply a reviewed plan with `--expect <revision>`. Set `components.libDir` before installing helpers in projects that already own `src/lib`.
+- Inspect the latest local component or copy operation with `pottery recovery`. Restore it explicitly by ID, including the lock and base files. Later edits block the restore. The Changes screen previews impacts and recovery without writing.
+- Updated the twelve bundled skills in both languages to separate installation, local edits and verification evidence. Product trials are still in progress.
+
+## 0.7.2 — Unreleased
+
+This development candidate includes the unpublished 0.7.1 work.
+
+- Keep rolling numbers, long badges and trace details within narrow containers. Share number grouping with Stat and thin the example chart's tick labels as space shrinks.
+- Detect content crossing a parent’s padding, exercise explicit keyboard paths in 16 motion recipes and keep focused stage controls visible. Expand rendering details on demand in the dashboard.
+- Separate time-driven shaders from pointer and scroll input. Stop idle work, retain a scene's pause in the current tab, and preserve the poster and DOM source through texture failures and forced colors.
+- Release clipped scroll stages into document flow, follow RTL keyboard focus and cancel stale pointer and navigation state. The shader example now follows sunrise across three ridges.
+- Compare stills, live playback and the poster in the dashboard. Inspect submitted time and scroll progress, GPU scaling, pixel budget and fallback reasons in targeted verification. Updated English and Korean guidance across the twelve Pottery skills.
+- Rework the bright-pass filter and halo in Bloom, add directional RGB separation to Chromatic and shape Aurora with moving folds and fine rays. Compare filters against a stationary source. Add Light Trails, Progressive Blur and the optional Edge Glint recipe.
+- Adjust layers in the dashboard, compare initial and edited settings at a shared frame and copy changed props. Handle forced colors, unavailable WebGL and user-selected posters without leaving dead controls.
+- Stop clocks when animated inputs reach zero. Follow a stationary pointer during scroll, clear slow strokes, keep links reachable in scrolling scenes and let keyboard focus take priority over hover. Check pause by activation, submitted frame counts and fallback text contrast in targeted verification. Render the documented channel separation and soft edge examples in both color schemes.
+
 ## 0.7.1 — Unreleased
+
+- Preview render counts with `verify --plan`. Changed files select paired stories and transitive consumers. Use `--quick` for intermediate checks and `--resume <key>` to retain matching local evidence. Reports distinguish reused screenshots from fresh renders.
 
 This candidate includes the unpublished 0.7.0 work. Existing design review and maturity decisions remain in effect.
 
@@ -13,6 +40,9 @@ This candidate includes the unpublished 0.7.0 work. Existing design review and m
 - Use `verify --stress` for layout conditions across the chosen targets. Inspect execution coverage, indirect dependencies and missing authored flows. Drift distinguishes provable layout problems from dynamic expressions requiring review.
 - Update bilingual role guidance, all twelve project skills, their checks and evaluation fixtures. Inspect `skills update --dry-run --json` for edited, missing and obsolete copies. All installed copies update together with rollback on failure. For existing UI copies, inspect `add --dry-run --json` and include shared dependencies.
 - Keep template callers, changed shared parts and their recorded originals together when an upgrade conflicts with a local implementation. The preview reports `items[].hold` and names any installed page to include in the same update.
+- Check retained exports and declared props before adding callers or renamed copies. Roll back a failed copy together with its dependencies. Recognize clean shared modules regardless of which page is requested first.
+- Keep the active control visible after an inline save fails. Provide an equivalent keyboard menu for the context menu example, label command search and check pressed, expanded and checked states across keyboard flows. The default full matrix replays keyboard flows in English and Korean, including the time picker's locale-specific focus order.
+- Recheck focused controls when an open panel or text changes size. Detect partial clipping after keyboard steps and on initially focused dialog controls.
 - Find all 105 UI items by task in English and Korean. Exact role phrases can point to an export such as `CardGroup`. Partial matches only affect ranking.
 - Size search fields from their panel, preserve native date space and stack actions when needed. Check short button labels and date controls in the preview and CLI. Keep the first keyboard action after a pointer opens a menu.
 - Roll back dashboard edits and generated token outputs if a file or undo record cannot be saved. Preserve concurrent edits and refuse stale history writes.

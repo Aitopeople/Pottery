@@ -8,6 +8,15 @@ allowed (`skills/pottery-motion`); core components stay on CSS. Shader layers ar
 This file is the contract the recipe work is built against: the folder, the registry metadata, the shared
 motion base, `ScrollScene` and the scene recipes. Change it only together with everything that reads it.
 
+## Playback and input recovery
+
+Keep the heading and a skip destination in the document. A pinned stage that cannot fit its
+content switches to list layout (`data-unpinned="overflow"`). On resize it checks the stage again.
+Reduced motion unpins immediately. Test short viewports with text at 200%, RTL focus in both
+directions, and a return from another route. Tilt and spotlight release the pointer on cancellation,
+blur and reduced motion. Keep the actual links and buttons on the stationary surface.
+A scene id also identifies the canvas pause choice in the current tab.
+
 ## Principles
 
 | Principle | What it means |
@@ -67,6 +76,7 @@ renders under `data-motion="reduce"` (the maturity gate, `design-system/MATURITY
 | Export | Contract |
 | --- | --- |
 | `useReducedMotionPreference()` | True for `prefers-reduced-motion: reduce` or an ancestor with `data-motion="reduce"`. Subscribes with `useSyncExternalStore`; the server snapshot renders the final state |
+| `useFinePointerPosition(ref, apply)` | CSS pixel coordinates on pointer movement, scroll and resize while hovered. The callback receives the host and a local point, or null when the response ends |
 | `usePlayback(ref)` | True when the element is in view, the tab is visible, motion is not reduced and the user has not paused |
 | `<PotteryMotionConfig>` | Wraps Motion's `MotionConfig` with `reducedMotion` from the hook. Recipes that use Motion render under it |
 | `<PauseToggle>` | Defined here (`@/lib/pause-toggle`) and rendered by effect canvases too: Base UI Toggle, `aria-pressed`, en/ko labels |
@@ -90,7 +100,7 @@ renders under `data-motion="reduce"` (the maturity gate, `design-system/MATURITY
 
 | Part | Contract |
 | --- | --- |
-| Progress for shaders | The effects runtime reads `scrollY` once per frame and maps it with the scene's offsets, which are measured on resize and when the scene enters. `<EffectCanvas scene>` gets it as `Ctx.progress` and `scroll` bindings |
+| Progress for shaders | The runtime shares one scene measurement per scroll position and refreshes it on layout changes. Content above the scene can move it without resizing it. `<EffectCanvas scene>` gets it as `Ctx.progress` and `scroll` bindings |
 | Progress for DOM | `SceneLayer` writes a CSS scroll-driven animation on a `view-timeline` named after the scene: only `transform`, `opacity`, `filter`. Where scroll timelines are missing, the same values come from the runtime's scroll value through one style write per frame |
 | Steps | The current step is the one whose center last crossed the stage's center; `data-step` on the scene, and `onStep` |
 | Reduced motion | No sticky stage; layers render at their `to` (or final step) state, one after another; canvases show their end still |
@@ -113,7 +123,9 @@ renders under `data-motion="reduce"` (the maturity gate, `design-system/MATURITY
 ## Interaction recipes
 
 `scroll-reveal`, `scroll-progress`, `marquee`, `spotlight-card`, `tilt-card`, `split-text`, `number-roll`,
-`motion-highlight`, `route-transition`, `motion-sheet`, `motion-reorder`.
+`motion-highlight`, `route-transition`, `motion-sheet`, `motion-reorder`, `edge-glint`.
+
+Use `edge-glint` for one decorative sweep on focus, a fine hover or an explicit change of `active`. Keep the real focus indicator. A `marquee` containing actions uses one stationary list. Do not clone links. For a stack, only the card itself takes input. On a short viewport, let oversized steps scroll naturally and keep the actual focused control in view.
 
 `tilt-card` is allowed only on marketing surfaces, for a decorative picture: fine pointer only, off under
 reduced motion, at most `--motion-tilt` degrees, and only the picture (`TiltCardMedia`) tilts; the card, its

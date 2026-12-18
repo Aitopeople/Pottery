@@ -6,15 +6,7 @@ tube now and then. It reads any shape layer through `shape`: a heading's letters
 
 ## What it draws
 
-From the shape's signed distance `d` (`p_shape(c)`): the tube is the band `|d| < width / 2` along the outline
-(or the whole shape when `width` is 0), antialiased with `sdf.aastep`. Outside it, a halo falls off as two
-exponentials (a tight one for the glow near the glass, a wide one for the light in the air) and reaches nothing at
-twice `glow`. The core burns nearly to white and the halo keeps the token color at 0.6 of its light beside the
-glass, so the tube stands out of its own glow; light adds in linear RGB. The buzz is a
-deterministic hash of 15 steps a second and the seed: in a few steps the tube dims, so two canvases with different
-seeds do not flicker together.
-
-Split: a generator that reads a shape. Techniques: signed distance glow.
+The signed distance to the shape gives the outline. `width={0}` fills it. The near halo falls off rapidly, then a dimmer reflection extends to twice `glow`. A seeded envelope may lower brightness once per half-second. It returns smoothly to full intensity at both ends and never reduces the multiplier by more than 26% even at the maximum setting.
 
 ## Props
 
@@ -25,13 +17,11 @@ Split: a generator that reads a shape. Techniques: signed distance glow.
 | `width` | 0–48 | 3 | — | Tube width in CSS px; 0 lights the whole shape |
 | `glow` | 2–80 | 22 | `scroll`, `intro`, `pointer` | Halo radius in CSS px; it reaches nothing at twice this. Keep the shape's `pad` at least twice this |
 | `intensity` | 0–3 | 1 | `scroll`, `intro`, `pointer` | Brightness; 0 is off |
-| `flicker` | 0–1 | 0.15 | — | How often and how deep the tube dims; 0 is steady |
+| `flicker` | 0–1 | 0.15 | — | Depth of each dip. Set to 0 for steady light |
 
 ## Budget
 
-Generator, tier T1, one pass with the shape it reads (folded in, no pass of its own). It reads `time` for the buzz, so
-the canvas runs its frame loop at 30 fps even with `flicker={0}` (the compiler sees that the code reads time, not
-that the value makes it idle). Under reduced motion the clock stops on the still.
+T1 generator, one pass with the shape. `flicker={0}` stops this layer's clock. Other layers and bindings may keep drawing.
 
 ## Light theme
 
@@ -41,15 +31,7 @@ wall in the canvas: `--color-surface-inverse` in the light theme and `--color-su
 
 ## Accessibility
 
-The text or logo stays in the DOM through `text-mask` or `svg-mask`. What the canvas draws has to be read too.
-With the default `width` the letters are a line along their outline and their inside is glow, not ink, so no
-measurement can call them text of 3:1: `pottery verify` always asks someone to look at the still
-(`text-in-effect`). The line itself measured up to 6.2:1 against the glow beside it on the light theme's wall and
-4.8:1 on the dark theme's. `width={0}` lights the whole letter, which measured 3.5:1 or more against its halo:
-enough for large text (24 px, or 18.66 px bold), not for anything smaller. `intensity` above 1 brightens the halo
-while the core is already near white, so it lowers that contrast. A flicker of 15 steps a second is under the
-three-flashes-a-second threshold only because each dip is short and rare; keep `flicker` at 0.3 or below and
-never make the whole section flash. The canvas runs for more than 5 seconds, so the pause control appears.
+Keep meaningful text in HTML and check the rendered core and surrounding light against the actual background. Use a steady fill for legibility. Reduced motion shows a still. Provide pause for continuous motion and avoid several animated lights together.
 
 ## Use it
 

@@ -11,15 +11,16 @@ export const Default = {
     { press: "ArrowRight" }, { press: "Enter" },
     { expectFocus: { role: "tab", name: sample({ en: "Notifications", ko: "알림" }), selected: true } },
   ],
-  args: { orientation: "horizontal", size: "md", variant: "line" },
+  args: { layout: "scroll", orientation: "horizontal", size: "md", variant: "line" },
   argTypes: {
+    layout: { options: ["scroll", "fit", "wrap"] },
     orientation: { options: ["horizontal", "vertical"] },
     size: { options: ["sm", "md", "lg"] },
     variant: { options: ["line", "pill"] },
   },
-  render: (args: import("react").ComponentProps<typeof Tabs>) => (
+  render: ({ layout, ...args }: import("react").ComponentProps<typeof Tabs> & Pick<import("react").ComponentProps<typeof TabsList>, "layout">) => (
     <Tabs {...args} defaultValue="info" className="max-w-[32rem]">
-      <TabsList>
+      <TabsList layout={layout}>
         <TabsTab value="info">{sample({ en: "Profile", ko: "프로필" })}</TabsTab>
         <TabsTab value="notifications">{sample({ en: "Notifications", ko: "알림" })}</TabsTab>
         <TabsTab value="log">{sample({ en: "Activity", ko: "활동" })}</TabsTab>
@@ -78,4 +79,16 @@ export const Vertical = {
       <TabsPanel value="log">{sample({ en: "Signed in today at 10:51", ko: "오늘 10:51에 로그인했어요." })}</TabsPanel>
     </Tabs>
   ),
+};
+
+export const Wrapped = {
+  ...Default,
+  args: { ...Default.args, layout: "wrap", variant: "pill" },
+  tags: ["reflow", "narrow"],
+};
+
+export const Fitted = {
+  ...Default,
+  args: { ...Default.args, layout: "fit" },
+  tags: ["reflow", "narrow"],
 };

@@ -10,7 +10,15 @@ export default {
   args: { readOnly: false, placeholder: sample({ en: "Write a note", ko: "메모를 입력하세요" }), "aria-label": sample({ en: "Note", ko: "메모" }), rows: 3 },
 };
 
-export const Default = {};
+export const Default = {
+  keyboardFlow: () => {
+    const field = { role: "textbox", name: sample({ en: "Note", ko: "메모" }) };
+    return [
+      { press: "Tab" }, { press: "x" }, { press: "y" }, { expectFocus: { ...field, value: "xy" } },
+      { press: "Backspace" }, { expectFocus: { ...field, value: "x" } },
+    ];
+  },
+};
 export const LongHint = {
   tags: ["reflow", "narrow", "short"],
   args: { autoGrow: true, rows: 2, placeholder: sample({

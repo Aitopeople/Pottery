@@ -34,6 +34,7 @@
       "useReducedMotionPreference",
       "readReducedMotion",
       "usePlayback",
+      "useFinePointerPosition",
       "PauseToggle",
       "pauseLabels",
       "spring",

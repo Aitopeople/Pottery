@@ -41,6 +41,7 @@
       "CollapsibleContent"
     ],
     "tokens": [
+      "spacing.touch",
       "spacing.lg",
       "spacing.xs",
       "radius.sm",

@@ -43,7 +43,7 @@ export function evidence(targets, runs, exists) {
 
 export function inventory(previous, app, report) {
   const root = resolve(app);
-  if (resolve(report.root) !== root || report.set !== "full" || !report.stress) {
+  if (resolve(report.root) !== root || report.set !== "full" || !report.stress || report.quick || report.reuse || report.runs.some(r => r.reused)) {
     throw Error("Expected the full stress report for this installation");
   }
   const system = join(root, "node_modules/@ptry/design-system");

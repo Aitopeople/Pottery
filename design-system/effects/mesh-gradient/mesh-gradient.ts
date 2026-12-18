@@ -49,6 +49,7 @@ export const meshGradient = defineEffect({
   tier: "T1",
   description: { en: "Soft color fields drifting into each other", ko: "부드러운 색면이 서로 흘러드는 그라디언트" },
   mood: ["calm", "premium", "soft", "airy"],
+  timeInputs: ["speed"],
   props: {
     colors: { type: "colors", default: ["--color-decor-1-soft", "--color-decor-2", "--color-decor-2-soft", "--color-decor-3", "--color-decor-1-soft", "--color-decor-2"], min: 2, max: 8 },
     count: { type: "int", default: 6, range: [2, 8] },

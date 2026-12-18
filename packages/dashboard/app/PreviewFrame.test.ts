@@ -83,6 +83,27 @@ function mount(props: Partial<PreviewFrameProps> & { inline?: boolean } = {}) {
 }
 
 describe("PreviewFrame renders", () => {
+  it("only shows controls for the current effect and can pause again after replay", () => {
+    const { frame, posted, setProps } = mount();
+    const signal = (data: object) => act(() => window.dispatchEvent(new MessageEvent("message", {
+      origin: new URL(PREVIEW).origin, source: frame.contentWindow!, data: { id: stories[0].id, ...data },
+    })));
+    const bar = () => container.querySelector<HTMLElement>(".effect-controls");
+    expect(bar()).toBeNull();
+    signal({ type: "pottery:effects", active: true });
+    const click = (text: string) => act(() => [...bar()!.querySelectorAll("button")].find(b => b.textContent === text)!.click());
+    click("Pause");
+    signal({ type: "pottery:paused", time: 1200, progress: 0.5 });
+    expect(bar()!.textContent).toContain("1.20 s");
+    expect(bar()!.textContent).toContain("50%");
+    click("Poster");
+    expect(posted.at(-1)).toMatchObject({ mode: "poster", time: 1200, progress: 0.5 });
+    click("Play");
+    click("Pause");
+    expect(posted.filter(m => "mode" in m && m.mode === "pause")).toHaveLength(2);
+    setProps({ story: "other::B" });
+    expect(bar()).toBeNull();
+  });
   it("cancels a pending fullscreen fallback with Escape before a late refusal", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
     vi.useFakeTimers();

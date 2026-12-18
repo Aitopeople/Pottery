@@ -3,6 +3,9 @@
 A number whose digits roll to the new value when it changes: a KPI that updates, a price as a plan is picked,
 a counter. Only the digits that changed move, and only when the value changes.
 
+Prefer a break after a thousands separator when space is tight. Digits can wrap inside a group if the group itself cannot fit.
+Expose the full formatted value once. Check a long amount before and after an update at double text at 320px, 360px and near the wrap point.
+
 ## How it works
 
 The value is written as text first, the way `@/lib/format` writes it: grouped digits (`1,234,567`), compact

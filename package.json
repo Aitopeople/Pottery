@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "pnpm --filter \"./packages/*\" run build && node design-system/scripts/build.mjs",
+    "clean:temp": "node scripts/test-temp.mjs",
     "test": "vitest run --project packages --project design-system",
     "test:changed": "vitest run --changed --project packages --project design-system",
     "test:slow": "vitest run --project slow",

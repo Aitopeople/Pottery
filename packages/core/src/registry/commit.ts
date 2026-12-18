@@ -1,9 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { coreMessages } from "../i18n/index.js";
-import { commitFileChanges, FileChangedError, IncompleteRollbackError } from "../file-changes.js";
+import { FileChangedError, IncompleteRollbackError, type FileChange } from "../file-changes.js";
 import { toPosix } from "../util.js";
-import { BASE_DIR, LOCK_FILE, writeLock, type Lockfile } from "./lock.js";
+import { formatJsonPreserving } from "../tokens/source.js";
+import { commitRecoverable } from "./recovery.js";
+import { BASE_DIR, LOCK_FILE, sortedLock, type Lockfile } from "./lock.js";
 
 const readOptional = (path: string) => existsSync(path) ? readFileSync(path, "utf8") : undefined;
 
@@ -25,7 +27,8 @@ export function commitInstall(
   writes: ReadonlyMap<string, string | undefined>,
   lock: Lockfile,
   lockChanged: boolean,
-  scope: "components" | "skills",
+  scope: "components" | "skills" | "copy",
+  copies: readonly FileChange[] = [],
 ) {
   const changes = new Map<string, string | undefined>();
   for (const [rel, content] of writes) {
@@ -39,7 +42,12 @@ export function commitInstall(
   }
   const files = Array.from(expected, ([abs, before]) => ({ abs, before, after: changes.has(abs) ? changes.get(abs) : before }));
   try {
-    commitFileChanges(files, () => { if (lockChanged) writeLock(root, lock); });
+    // A project-owned copy participates in rollback, but has neither a base nor a lock entry.
+    const lockFile = files.find(f => f.abs === join(root, LOCK_FILE));
+    if (!lockFile || changes.has(lockFile.abs)) throw new Error("Invalid installation lock target");
+    if (lockChanged) lockFile.after = formatJsonPreserving(lockFile.before, sortedLock(lock));
+    // Commit the lock last. A crash before the completion marker still has a recoverable lock image.
+    commitRecoverable(root, [...files.filter(f => f !== lockFile), ...copies, lockFile], scope);
   } catch (error) {
     const m = coreMessages().install;
     const cause = error instanceof IncompleteRollbackError ? error.cause : error;

@@ -26,6 +26,8 @@ export interface DataTableColumn<T> {
   header: React.ReactNode;
   cell: (row: T) => React.ReactNode;
   align?: "left" | "center" | "right";
+  /** For a dedicated control track. Budget the full target width, including zoom. */
+  control?: boolean;
   /** CSS pixels. An explicit width takes precedence over flex. */
   width?: number;
   minWidth?: number;
@@ -65,6 +67,8 @@ export interface DataTableProps<T> {
   selected?: string[];
   /** Starting selection when the table manages subsequent changes. */
   defaultSelected?: string[];
+  surface?: React.ComponentProps<typeof Table>["surface"];
+  highlightOnHover?: boolean;
   density?: React.ComponentProps<typeof Table>["density"];
   overflowMode?: React.ComponentProps<typeof Table>["overflowMode"];
   onSelectedChange?: (ids: string[]) => void;
@@ -221,16 +225,15 @@ function useContainer(fixed: boolean) {
 // Reuse inactive controls during row selection and sorting. Changing a label,
 // checked value, disabled state or cell content still renders that cell.
 const ValueCell = React.memo(TableCell);
-const SelectionCell = React.memo(function SelectionCell({ id, fixed, label, checked, disabled, change }: {
+const SelectionCell = React.memo(function SelectionCell({ id, label, checked, disabled, change }: {
   id: string;
-  fixed: boolean;
   label: string;
   checked: boolean;
   disabled?: boolean;
   change: (id: string, checked: boolean) => void;
 }) {
   return (
-    <TableCell data-control={fixed || undefined} align={fixed ? "center" : undefined} className="cn-select-cell">
+    <TableCell data-control="" align="center" className="cn-select-cell">
       <Checkbox aria-label={label} checked={checked} disabled={disabled} onCheckedChange={next => change(id, next)} />
     </TableCell>
   );
@@ -321,7 +324,7 @@ export function DataTable<T>({
   const skeletonRows = Math.max(1, loadingRows ?? (shown.length || 5));
 
   return (
-    <Table ref={ref} layout={fixed ? "fixed" : "auto"} reserveRows={props.reserveRows} stickyHeader={props.stickyHeader} maxHeight={props.maxHeight}
+    <Table ref={ref} surface={props.surface} layout={fixed ? "fixed" : "auto"} reserveRows={props.reserveRows} stickyHeader={props.stickyHeader} maxHeight={props.maxHeight}
       style={fixed ? { width } : undefined}
       density={props.density} overflowMode={props.overflowMode ?? (fixed ? "truncate" : "wrap")} aria-label={props["aria-label"]} aria-busy={loading || undefined} className={className}>
       {fixed && (
@@ -334,7 +337,7 @@ export function DataTable<T>({
       <TableHeader>
         <TableRow>
           {selectable && (
-            <TableHead data-control={fixed || undefined} align={fixed ? "center" : undefined} className="cn-select-cell">
+            <TableHead data-control="" align="center" className="cn-select-cell">
               <Checkbox
                 aria-label={l.selectAll}
                 checked={allChecked}
@@ -350,6 +353,7 @@ export function DataTable<T>({
             return (
               <TableHead
                 key={col.key}
+                data-control={col.control || undefined}
                 align={col.align}
                 style={pins[i]}
                 aria-sort={col.sortable && direction ? (direction === "asc" ? "ascending" : "descending") : undefined}
@@ -383,13 +387,13 @@ export function DataTable<T>({
           Array.from({ length: skeletonRows }, (_, i) => (
             <TableRow key={`loading-${i}`} data-loading="">
               {selectable && (
-                <TableCell data-control={fixed || undefined} align={fixed ? "center" : undefined} className="cn-select-cell">
+                <TableCell data-control="" align="center" className="cn-select-cell">
                   <Skeleton className="cn-skeleton-check" />
                 </TableCell>
               )}
               {props.renderExpandedRow && <TableCell data-control="" align="center" className="cn-detail-cell" />}
               {columns.map((col, c) => (
-                <TableCell key={col.key} style={pins[c]} align={col.align} className={col.className}>
+                <TableCell key={col.key} data-control={col.control || undefined} style={pins[c]} align={col.align} className={col.className}>
                   {i === 0 && c === 0 && <span className="sr-only">{l.loading}</span>}
                   <div className="cn-skeleton-line">
                     <Skeleton className={cn("cn-skeleton", col.align === "right" && "cn-skeleton-right")} />
@@ -413,9 +417,9 @@ export function DataTable<T>({
             const detailId = uid + "-" + encodeURIComponent(id);
             return (
               <React.Fragment key={id}>
-                <TableRow selected={isSelected}>
+                <TableRow selected={isSelected} highlightOnHover={props.highlightOnHover}>
                   {selectable && (
-                    <SelectionCell id={id} fixed={fixed} label={l.selectRow(id)} checked={isSelected}
+                    <SelectionCell id={id} label={l.selectRow(id)} checked={isSelected}
                       disabled={props.selectionDisabled} change={changeSelection} />
                   )}
                   {props.renderExpandedRow && (
@@ -431,7 +435,7 @@ export function DataTable<T>({
                     </TableCell>
                   )}
                   {columns.map((col, i) => (
-                    <ValueCell key={col.key} style={pins[i]} overflowMode={col.overflowMode} align={col.align} className={cn(col.align === "right" && "cn-numeric", col.className)}>
+                    <ValueCell key={col.key} data-control={col.control || undefined} style={pins[i]} overflowMode={col.overflowMode} align={col.align} className={cn(col.align === "right" && "cn-numeric", col.className)}>
                       {col.cell(row)}
                     </ValueCell>
                   ))}

@@ -39,6 +39,11 @@
       "Skeleton"
     ],
     "tokens": [
+      "text.body-md",
+      "text.body-sm",
+      "text.label-sm",
+      "text.numeric",
+      "text.section-title",
       "color.surface.muted",
       "radius.md",
       "animate.pulse",

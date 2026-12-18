@@ -1,5 +1,6 @@
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import type { ReactNode } from "react";
-import { defineEffect, EffectCanvas, layer } from "@/lib/effects";
+import { defineEffect, layer } from "@/lib/effects";
 import { ShapeCapsule } from "./shape-capsule";
 
 // A shape draws nothing worth seeing on its own: these stories cut a slow color field with it (`mask`).
@@ -28,7 +29,7 @@ const Field = layer(field);
 
 const Panel = (props: { children: ReactNode }) => (
   <div className="relative h-[18rem] w-full overflow-hidden rounded-xl bg-surface-subtle">
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
   </div>
 );
 
@@ -67,10 +68,12 @@ export const Stroke = {
 /** A thin line that swells into a wide band as the canvas passes through the viewport: `radius` bound to scroll. */
 export const ScrollBound = {
   render: () => (
-    <Panel>
-      <ShapeCapsule id="bar" visible={false} from={[0.15, 0.5]} to={[0.85, 0.5]} radius={{ bind: "scroll", to: [0.01, 0.3] }} />
-      <Field mask="bar" />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <ShapeCapsule id="bar" visible={false} from={[0.15, 0.5]} to={[0.85, 0.5]} radius={{ bind: "scroll", to: [0.01, 0.3] }} />
+        <Field mask="bar" />
+      </Panel>
+    </ScrollStudy>
   ),
 };
 

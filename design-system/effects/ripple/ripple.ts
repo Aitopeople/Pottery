@@ -12,6 +12,7 @@ export const ripple = defineEffect({
   tier: "T1",
   description: { en: "Concentric waves pushing the layers below out from a point, the pointer or a scroll-driven front", ko: "한 점, 포인터 또는 스크롤이 미는 파면에서 아래 레이어를 밀어내는 동심 물결" },
   mood: ["water", "playful", "calm", "interactive"],
+  timeInputs: ["speed"],
   props: {
     center: { type: "vec2", default: [0.5, 0.5], range: [0, 1] },
     follow: { type: "boolean", default: false },

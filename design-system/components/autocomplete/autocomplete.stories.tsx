@@ -17,7 +17,17 @@ export default {
   },
 };
 
-export const Default = {};
+export const Default = {
+  keyboardFlow: () => {
+    const city = { role: "combobox", name: sample({ en: "City", ko: "도시" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...city, expanded: false } },
+      { press: "ArrowDown" }, { expectFocus: { ...city, expanded: true } },
+      { press: "ArrowDown" }, { press: "Enter" },
+      { expectFocus: { ...city, expanded: false, value: sample({ en: "Seoul", ko: "서울특별시" }) } },
+    ];
+  },
+};
 export const Open = {
   tags: ["narrow", "short", "reflow"],
   args: { defaultOpen: true },

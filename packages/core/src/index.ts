@@ -27,11 +27,18 @@ export * from "./drift/usage.js";
 
 export * from "./registry/build.js";
 export * from "./registry/lock.js";
-export * from "./registry/install.js";
+export { installRecovery, restoreInstall, type InstallRecovery } from "./registry/recovery.js";
+export {
+  compactDiff, dependencyRoles, installComponents, installTarget, lineDiff, missingDependencies, planInstall,
+  readRegistryIndex, readRegistryItem, rewriteImports, satisfiesRange, splitDependency,
+  type ApiChanges, type DependencyRoles, type DiffLine, type InstallFile, type InstallOptions, type InstallPlan,
+  type InstallResult, type ItemKind, type ReviewSite, type Upgrade,
+} from "./registry/install.js";
 export * from "./registry/provenance.js";
 export * from "./registry/copy.js";
 export * from "./source/jsx.js";
 export * from "./source/affected.js";
+export { storyConditionHints } from "./source/story-conditions.js";
 export * from "./maturity/gates.js";
 
 export * from "./find/catalog.js";

@@ -21,14 +21,17 @@ export const pointerStir = defineEffect({
   },
   uses: ["sdf.capsule"],
   extra: { points: { type: "vec4[]", size: 16 }, count: { type: "int" } },
+  cpuInput: "pointer",
   cpu: (props, frame, state) => {
     const trail = trailIn(state);
     trail.step(frame.pointer, frame.res, frame.dt, 12, props.life);
+    if (trail.count > 1) frame.requestFrame?.();
     return { points: trail.uniform(), count: trail.count };
   },
   glsl: /* glsl */ `
 vec2 effect(Ctx c, vec2 uv) {
   vec2 push = vec2(0.0);
+  float weight = 0.0;
   for (int i = 0; i < 15; i++) {
     if (i + 1 >= x_count) break;
     vec4 a = x_points[i];
@@ -45,9 +48,11 @@ vec2 effect(Ctx c, vec2 uv) {
     // path itself, so the two sides never tear apart along it.
     float side = clamp(dot(c.px - mix(b.xy, a.xy, s.y), across) / (0.35 * p_radius), -1.0, 1.0);
     push += (dir + across * side * p_swirl) * w;
+    weight += w;
   }
   // Sample from behind the motion: what was there is carried forward.
-  return uv - push * p_strength * 0.35 * p_radius / c.res;
+  // Overlapping capsules must not multiply the displacement by the sample count.
+  return uv - push * (p_strength * 0.85 * p_radius / (1.0 + weight)) / c.res;
 }
 `,
   still: { frame: 0 },

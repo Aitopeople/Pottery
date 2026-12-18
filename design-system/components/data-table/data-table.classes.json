@@ -1,18 +1,18 @@
 {
-  "select-cell": "w-[2.75rem]",
+  "select-cell": "w-[3rem] leading-[0] [&>[role=checkbox]]:align-top group-data-[layout=auto]/table:min-w-[3rem]",
   "empty": "h-[8rem]",
   "empty-text": "text-fg-subtle",
   "numeric": "tabular-nums",
-  "sort-button": "-mx-2xs group-data-[narrow]/table:mx-0 inline-flex min-h-(--spacing-lg) min-w-(--spacing-lg) max-w-full items-center gap-2xs rounded-sm px-2xs font-medium text-fg-subtle transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+  "sort-button": "-mx-2xs inline-flex min-h-(--spacing-lg) min-w-(--spacing-lg) max-w-full items-center gap-2xs rounded-sm px-2xs font-semibold text-fg-subtle transition-colors hover:text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
   "sort-button-right": "flex-row-reverse",
   "sort-icon": "shrink-0 text-fg-subtle",
   "sort-icon-active": "shrink-0 text-fg",
   "skeleton": "h-[0.75rem] w-full max-w-[8rem]",
   "skeleton-right": "ml-auto",
-  "skeleton-check": "size-[1.125rem]",
+  "skeleton-check": "size-[1.125rem] mx-auto",
   "skeleton-line": "flex h-lh items-center",
   "resize": "absolute inset-y-0 end-0 flex w-(--spacing-sm) cursor-col-resize touch-none items-center justify-center select-none after:h-1/2 after:border-e after:border-line-interactive hover:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus pointer-coarse:w-(--spacing-lg)",
-  "detail-cell": "w-[3rem]",
+  "detail-cell": "w-[3rem] group-data-[layout=auto]/table:min-w-[3rem]",
   "expand": "inline-flex h-control-md w-full items-center justify-center rounded-sm hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:min-h-touch",
   "detail": "py-sm wrap-anywhere"
 }

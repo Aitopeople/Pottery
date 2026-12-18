@@ -27,6 +27,7 @@ export const cursorLight = defineEffect({
   },
   uses: ["color.oklab"],
   extra: { light: { type: "vec3" } },
+  cpuInput: "pointer",
   cpu: (props, frame, state) => {
     const rest = props.position;
     if (!props.follow) return { light: [rest[0], rest[1], props.strength] };
@@ -36,6 +37,7 @@ export const cursorLight = defineEffect({
     presence += ((has ? 1 : 0) - presence) * k;
     if (presence < 1e-3) presence = 0;
     state.presence = presence;
+    if (Math.abs((has ? 1 : 0) - presence) > 1e-3) frame.requestFrame?.();
     // While fading out, the light stays where the pointer left.
     if (has) state.at = [frame.pointer[0], frame.pointer[1]];
     const at = (state.at as [number, number] | undefined) ?? [rest[0], rest[1]];

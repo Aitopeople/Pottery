@@ -17,6 +17,9 @@ A test compiles every row (`design-system/test/immersive-skill.test.ts`), so a n
 | --- | --- | --- | --- | --- | --- | --- |
 | Mesh blobs | `mesh-gradient`, `grain` | T1 | 1 | 2 | ok | `swirl` to `pointer` or `scroll`; `distortion` to `intro` |
 | Aurora curtain | `aurora`, `grain`, `vignette` | T1 | 1 | 2 | ok | `reach` lifts the hems under a fine pointer with no binding; `height` to `intro`; `amplitude` to `pointer` or `scroll` |
+| Moving paths | `light-trails` | T1 | 1 | 1 | ok | Set `speed={0}` and bind `progress` to `scroll` for travel controlled by the reader |
+| Soft edge | `dot-field` (`size={0.16} speed={0} push={0}`), `progressive-blur` | T2 | 2 | 4 | ok | Check the edges of the dots and restore `radius={0}`. Keep text in HTML |
+| Split channels | `line-waves` (`speed={0} pull={0} width={1.5} glow={0.2}`), `chromatic` (`mode="directional" angle={90}`) | T1 | 2 | 2 | ok | Split across the lines and compare with `amount={0}`. Use a sharp edge for this check |
 | God rays hero | `mesh-gradient`, `light-rays` (`blend="screen"`), `grain` | T1 | 1 | 3 | ok | `follow` leans the source toward the pointer; `origin` to `pointer`; `intensity` to `scroll` or `intro` |
 | Flowing ink | `flow-field` (`levels={2}`), `gradient-map`, `grain` | T2 | 2 | 4 | ok | `warp` to `scroll`, `intro` or `pointer` |
 | Silk and chrome | `silk`, `bloom`, `tone` (`tonemap="aces"`) | T2 | 2 | 4 | ok | `light` to `pointer`; `sheen` to `intro` or `scroll` |
@@ -30,6 +33,8 @@ A test compiles every row (`design-system/test/immersive-skill.test.ts`), so a n
 | Neon sign | `text-mask` (`id="title" visible={false}`), `neon` (`shape="title"`), `bloom` | T2 | 2 | 5 | ok | `intensity` (neon or bloom) to `intro` or `scroll` |
 | Line bundle | `line-waves`, `bloom` | T2 | 2 | 4 | ok | `spread` to `intro`; `amplitude` to `scroll` or `pointer`. Without `bloom` it is T1, 1 pass, cost 1 |
 | Scroll reveal hero | `mesh-gradient`, `ripple`, `reveal` | T1 | 1 | 3 | ok | `open` (reveal) and `reach` (ripple) to `scroll`; any generator can take `mesh-gradient`'s place |
+
+For a brief highlight on a control, place `<EdgeGlint />` as a direct child of the positioned control. Keep the focus indicator on the control itself.
 
 ## Looks the catalog does not make yet
 

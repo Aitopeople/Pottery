@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { testRun } from "../../../../scripts/test-temp.mjs";
 import { removeTemp, temp, write } from "../../test/template-system.js";
 import { resolveConfig } from "../config.js";
 import { buildRegistry } from "../registry/build.js";
@@ -23,21 +24,10 @@ const tsc = join(dirname(createRequire(import.meta.url).resolve("typescript/pack
  * design-system/node_modules the ordinary way. A product in the OS temp folder linked to them by a junction
  * compiled here but not on the Windows runner, whose checkout is on another drive than its temp folder.
  */
-const productsDir = join(repoSystem, ".test-products");
-const products: string[] = [];
+let product: ReturnType<typeof testRun> | undefined;
 
-afterEach(() => {
-  for (const p of products.splice(0)) rmSync(p, { recursive: true, force: true });
-  if (existsSync(productsDir)) rmSync(productsDir, { recursive: true, force: true });
-  removeTemp();
-});
-
-function product(): string {
-  mkdirSync(productsDir, { recursive: true });
-  const dir = mkdtempSync(join(productsDir, "pottery-fx-product-"));
-  products.push(dir);
-  return dir;
-}
+afterEach(removeTemp);
+afterEach(() => { product?.close(); });
 
 function systemCopy(): string {
   const dir = temp("pottery-ds-");
@@ -59,7 +49,8 @@ describe("grain and scroll-progress from the design system", () => {
     });
     expect(index.recipes?.find((r) => r.name === "scroll-progress")).toMatchObject({ exports: ["ScrollProgress"], recipe: { surface: "marketing", weight: "light", loops: false, needs: [] } });
 
-    const root = product();
+    product = testRun("product");
+    const root = product.dir;
     const config = resolveConfig(root, { system: { source: systemDir } });
     const result = installComponents(config, ["grain", "scroll-progress"]);
     expect(result.installed.map((i) => i.name).sort()).toEqual(["effects", "grain", "motion-base", "scroll-progress", "toggle", "utils"]);

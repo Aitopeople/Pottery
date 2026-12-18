@@ -460,6 +460,15 @@ describe("thirdPartyFindings", () => {
 describe("filmstrip", () => {
   const frame = (time: number, progress: number, over: object = {}) => ({ condition: "default", time, progress, pointer: null, passes: 1, tier: "T1", renderScale: 1, blank: false, text: [], drawnText: [], ...over });
 
+  it("distinguishes a requested frame from an actual draw, reduced final state and an old probe", () => {
+    const sample = (time: number, progress: number, reduced = false) =>
+      frame(1200, 0.5, { canvases: [canvas({ state: "still", rendered: { time, progress, reduced, count: 1 } })] });
+    expect(stillFindings([sample(1200, 0.5), sample(1200, 1, true), frame(0, 0)])).toEqual([]);
+    expect(stillFindings([sample(0, 0.5), sample(1200, 0), frame(0, 0, {
+      canvases: [canvas({ state: "still", rendered: null })],
+    })]).map(f => f.kind)).toEqual(["effect-frame", "effect-frame", "effect-frame"]);
+  });
+
   it("takes the README's times at progress 0, then its scroll positions", () => {
     expect(filmstripStills()).toEqual([
       { time: 0, progress: 0 },

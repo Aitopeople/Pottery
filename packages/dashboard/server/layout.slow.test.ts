@@ -17,6 +17,28 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
   });
   afterAll(() => browser?.close());
 
+  it("detects a missing selected style even with correct ARIA and no overflow", async () => {
+    const pills = (style: string) => `<div data-slot="tabs" data-variant="pill"><div data-slot="tabs-list">
+      <button role="tab" aria-selected="true" style="${style}">One</button>
+      <button role="tab" aria-selected="false">Two</button></div></div>`;
+    expect(await check(pills(""))).toMatchObject([{ rule: "tab-selection", severity: "warn" }]);
+    expect(await check(pills("background: navy; color: white"))).toEqual([]);
+  });
+
+  it("catches collapsed reading areas, detached markers, impossible gaps and header occlusion", async () => {
+    const sample = (bad: boolean) => `
+      <main style="width:${bad ? 40 : 280}px">A private reading area with several words</main>
+      <div data-slot="grid" style="display:grid;width:80px;column-gap:${bad ? 50 : 10}px;grid-template-columns:repeat(3,1fr);height:20px"></div>
+      <div data-slot="tabs-list" style="position:relative"><button role="tab" aria-selected="true">First</button>
+      <div aria-hidden="true" data-slot="tabs-indicator" style="position:absolute;bottom:0;left:${bad ? 100 : 0}px;width:30px;height:2px"></div></div>
+      <div role="dialog" style="position:fixed;inset:0"><button>Close</button></div>
+      <header style="position:fixed;top:0;left:0;width:100%;height:32px;z-index:${bad ? 20 : -1}"></header>`;
+    const issues = await check(sample(true));
+    expect(issues.map(i => i.rule)).toEqual(expect.arrayContaining(["reading-width", "grid-gaps", "tab-marker", "dialog-covered"]));
+    expect(JSON.stringify(issues)).not.toContain("private");
+    expect(await check(sample(false))).toEqual([]);
+  });
+
   it("rejects overflow after a disclosure expands, even with visible overflow", async () => {
     const sample = (size: number) => `<div id="root"><button data-slot="table-disclosure" aria-expanded="true">
       <span style="display:block;width:${size}px;white-space:nowrap">private content</span></button></div>`;
@@ -26,12 +48,87 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
     expect(await check(sample(200))).toEqual([]);
   });
 
+  it("distinguishes collapsed cell insets and column overflow from a locally scrolling table", async () => {
+    const sample = (padding: string, width: number) => `<div style="width:180px;overflow:auto">
+      <table data-slot="table" data-density="regular" style="table-layout:fixed;width:400px">
+        <tbody><tr><td data-slot="table-cell" style="padding:${padding}"><button style="width:${width}px">private</button></td>
+        <td data-slot="table-cell" data-control style="padding:0">✓</td></tr></tbody>
+      </table></div>`;
+    for (const padding of ["0 16px", "8px 2px"]) {
+      expect(await check(sample(padding, 84))).toMatchObject([{ rule: "table-spacing", severity: "warn" }]);
+    }
+    const findings = await check(sample("8px 16px", 250));
+    expect(findings).toMatchObject([{ rule: "table-cell-overflow", severity: "error" }]);
+    const badge = (width: number) => sample("8px 16px", 84).replace(/<button.*?<\/button>/,
+      `<span data-slot="badge" style="display:block;width:${width}px;line-height:20px;overflow-wrap:anywhere">Processing</span>`);
+    expect(await check(badge(18))).toMatchObject([{ rule: "table-badge-wrap", severity: "warn" }]);
+    expect(await check(badge(130))).toEqual([]);
+    const control = sample("8px 16px", 84).replace("✓", '<button style="width:250px">✓</button>');
+    expect(await check(control)).toMatchObject([{ rule: "table-cell-overflow", severity: "error" }]);
+    expect(JSON.stringify(findings)).not.toContain("private");
+    expect(await check(sample("8px 16px", 84))).toEqual([]);
+  });
+
   async function check(html: string) {
     await page.setContent(html);
     // Install exactly the module served to the preview, without touching the user's project.
     await page.addScriptTag({ type: "module", content: source + "\nwindow.__POTTERY_LAYOUT__ = measureLayout; window.__POTTERY_FOCUS__ = focusVisibility;" });
     return page.evaluate<VerifyFinding[]>("window.__POTTERY_LAYOUT__()");
   }
+
+  it("checks the content box even when the document fits, without reporting private values", async () => {
+    const frame = (content: string, attrs = "") =>
+      `<div id="root" style="margin:40px"><div data-slot="card" style="width:150px;padding:20px" ${attrs}>${content}</div></div>`;
+    const value = '<span data-slot="number-roll" style="display:inline-block;width:165px">secret</span>';
+    for (const dir of ["ltr", "rtl"]) {
+      const issues = await check(frame(value, `dir="${dir}"`));
+      expect(issues).toMatchObject([{ rule: "content-bounds", severity: "error", nodes: ["card", "number-roll"] }]);
+      expect(JSON.stringify(issues)).not.toContain("secret");
+    }
+    const custom = frame(`<dl><dd style="margin:0">${value}</dd></dl>`).replace('data-slot="card"', 'data-pottery-contain');
+    expect(await check(custom)).toMatchObject([{ rule: "content-bounds" }]);
+    expect(await check(frame('<button style="width:100px;overflow:visible;white-space:nowrap">longunbrokencontentthatcannotwrap</button>'))).toMatchObject([{ rule: "content-bounds" }]);
+    expect(await check(frame('<div style="overflow:auto">' + value + '</div>'))).toEqual([]);
+    expect(await check(frame('<div style="overflow:auto;width:180px">' + value + '</div>'))).toMatchObject([{ rule: "content-bounds" }]);
+    expect(await check(frame('<div aria-hidden="true" style="width:180px">art</div><div style="overflow-wrap:anywhere">longunbrokencontentthatwraps</div>'))).toEqual([]);
+    expect(await check(frame('<div style="white-space:nowrap">longunbrokencontentthatcannotwrap</div>'))).toMatchObject([{ rule: "content-bounds" }]);
+  });
+
+  it("detects partial focus clipping without moving a scrollport or requiring an oversized control to fit", async () => {
+    const focus = () => page.evaluate<string | null>("window.__POTTERY_FOCUS__()");
+    await check(`<div id="root" style="height:80px;overflow:auto">
+      <div style="height:65px"></div><button style="height:40px">Update</button></div>`);
+    await page.locator("button").evaluate(el => el.focus({ preventScroll: true }));
+    expect(await focus()).toMatch(/partially clipped/);
+    expect(await page.locator("#root").evaluate(el => el.scrollTop)).toBe(0);
+    await page.locator("#root").evaluate(el => { el.scrollTop = el.scrollHeight; });
+    expect(await focus()).toBeNull();
+    await page.locator("button").evaluate(el => { el.style.height = "150px"; });
+    expect(await focus()).toBeNull();
+    await check('<button style="position:fixed;top:260px;left:18px;height:44px">Save</button>');
+    await page.locator("button").evaluate(el => el.focus({ preventScroll: true }));
+    expect(await focus()).toMatch(/partially clipped/);
+  });
+
+  it("checks both sticky dialog edges without flagging controls in the bar itself", async () => {
+    await check(`<div id="root" style="height:180px;overflow:auto">
+      <div data-dialog-edge="top" style="position:sticky;top:0;height:50px;background:white">Title</div>
+      <div style="height:60px"></div><button id="field" style="display:block;height:40px">Update</button>
+      <div style="height:80px"></div>
+      <div data-dialog-edge="bottom" style="position:sticky;bottom:0;height:50px;background:white">
+        <button id="save">Save</button>
+      </div></div>`);
+    const focus = () => page.evaluate<string | null>("window.__POTTERY_FOCUS__()");
+    await page.locator("#field").evaluate(el => el.focus({ preventScroll: true }));
+    expect(await focus()).toMatch(/partially clipped/);
+    await page.locator("#root").evaluate(el => { el.scrollTop = 40; });
+    expect(await focus()).toBeNull();
+    await page.locator("#root").evaluate(el => { el.scrollTop = 80; });
+    expect(await focus()).toMatch(/partially clipped/);
+    expect(await page.locator("#root").evaluate(el => el.scrollTop)).toBe(80);
+    await page.locator("#save").evaluate(el => el.focus({ preventScroll: true }));
+    expect(await focus()).toBeNull();
+  });
 
   it("retains truncation warnings and distinguishes a usable control from hidden text", async () => {
     const text = '<span style="display:block;width:30px;overflow:hidden;white-space:nowrap">Sensitive private content</span>';

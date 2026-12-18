@@ -17,6 +17,11 @@ const WIDTH = {
 
 const GUTTER = "px-(--layout-gutter-narrow) lg:px-(--layout-gutter)";
 
+/** Bound existing sticky headers to the app surface. Keep body portals outside this layer. */
+export function AppSurface({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="app-surface" className={cn("isolate min-w-0", className)} {...props} />;
+}
+
 export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title"> {
   /** Render a built-in h1. Omit when the caller supplies the page heading in children. */
   title?: React.ReactNode;
@@ -141,7 +146,7 @@ export function PageShell({ title, description, actions, filters, sidebar, width
   );
   return (
     <div data-slot="page-shell" className={cn(
-      "min-h-full w-full",
+      "min-h-full w-full isolate",
       hasSidebar && "lg:grid lg:grid-cols-[auto_minmax(0,1fr)]",
       scrollbarGutter === "stable" && "[html:has(&)]:[scrollbar-gutter:stable]",
       scrollbarGutter === "both-edges" && "[html:has(&)]:[scrollbar-gutter:stable_both-edges]",

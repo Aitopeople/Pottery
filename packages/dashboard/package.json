@@ -1,6 +1,6 @@
 {
   "name": "@ptry/dashboard",
-  "version": "0.7.1",
+  "version": "0.7.3",
   "description": "Pottery local dashboard: token editing, preview, Drift, project explorer",
   "type": "module",
   "license": "MIT",

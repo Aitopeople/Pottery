@@ -63,3 +63,38 @@ export function Pagination({ page, pageCount, onPageChange, pending = false, vis
     </div>
   );
 }
+
+type PageAnchor = React.ComponentPropsWithoutRef<"a"> & { href: string };
+
+export interface PaginationLinksProps extends Pick<PaginationProps, "page" | "pageCount" | "labels" | "className"> {
+  href: (page: number) => string;
+  renderLink?: (props: PageAnchor) => React.ReactNode;
+}
+
+/** URL-backed pagination. A router adapter must forward the href and anchor attributes. */
+export function PaginationLinks({ page, pageCount, href, labels, className, renderLink }: PaginationLinksProps) {
+  if (pageCount <= 1) return null;
+  const l = { ...defaultLabels, ...labels };
+  const pages = Array.from(new Set([1, ...windowOf(page, pageCount), pageCount]));
+  function link(target: number, rel?: "prev" | "next") {
+    const props: PageAnchor = {
+      href: href(target), rel, className: "cn-link",
+      "aria-current": !rel && target === page ? "page" : undefined,
+      "aria-label": rel === "prev" ? l.previousPage : rel === "next" ? l.nextPage : undefined,
+      children: rel === "prev" ? l.previous : rel === "next" ? l.next : target,
+    };
+    return renderLink ? renderLink(props) : <a {...props} />;
+  }
+  return (
+    <nav data-slot="pagination-links" aria-label={l.navigation} className={cn("cn-links", className)}>
+      {page > 1 && link(page - 1, "prev")}
+      {pages.map((target, i) => (
+        <React.Fragment key={target}>
+          {i > 0 && pages[i - 1]! + 1 < target && <span aria-hidden="true">…</span>}
+          {link(target)}
+        </React.Fragment>
+      ))}
+      {page < pageCount && link(page + 1, "next")}
+    </nav>
+  );
+}

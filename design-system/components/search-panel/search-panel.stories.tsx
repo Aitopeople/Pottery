@@ -179,7 +179,17 @@ export const Filled = { tags: ["reflow"], render: () => <TaskSearch variant="fil
 export const Collapsible = { tags: ["reflow"], render: () => <TaskSearch collapsible /> };
 
 /** Collapsed: only the header shows; the toggle says it is collapsed (`aria-expanded`). */
-export const Collapsed = { render: () => <TaskSearch collapsible defaultOpen={false} /> };
+export const Collapsed = {
+  keyboardFlow: () => {
+    const toggle = { role: "button", name: panelLabels().title };
+    return [
+      { press: "Tab" }, { expectFocus: { ...toggle, expanded: false } },
+      { press: "Enter" }, { expectFocus: { ...toggle, expanded: true } },
+      { press: "Enter" }, { expectFocus: { ...toggle, expanded: false } },
+    ];
+  },
+  render: () => <TaskSearch collapsible defaultOpen={false} />,
+};
 
 /** Task IDs already entered, one per line: the input says how many it read. */
 export const ValuesRead = {

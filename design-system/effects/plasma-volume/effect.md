@@ -22,7 +22,7 @@ mapping.
 
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
-| `colors` | 1–3 token variables | `--color-graphic-1`, `--color-graphic-2`, `--color-graphic-3` | — | Two sides of the sheets, and the color of the depths |
+| `colors` | 1–3 token variables | `--color-graphic-1`, `--color-info`, `--color-graphic-3` | — | Two sides of the sheets, and the color of the depths |
 | `density` | 0–1 | 0.5 | `scroll`, `intro` | Thickness and brightness of the sheets: thin filaments to a dense glow |
 | `twist` | −1–1 | 0.4 | `pointer`, `scroll` | How much the volume corkscrews with depth; negative turns the other way |
 | `center` | each axis −0.5–1.5 (canvas uv, y up) | `[0.5, 0.7]` | — | Where the orb sits; above the middle by default so copy fits below |
@@ -30,11 +30,7 @@ mapping.
 
 ## Budget
 
-Generator, tier **T2**: up to 40 marching steps are too many for a full-resolution pass (T1 allows 24 loop steps; T2
-64), so the field renders at half resolution into its own pass and is upscaled: two passes. Measured on
-SwiftShader at 1280×720, field and composite together: about 15–16× the baseline (T2 allows 64×). In
-`pottery verify` on this machine's GPU it measured T1, below the declared T2. At most one T2 layer per viewport.
-The still is at 1.2 s with a 4 s `firstFrameOffset`.
+T2 generator. March up to 40 steps at half resolution and upscale in a second pass. Use only one T2 layer in the viewport. Set `speed={0}` to stop the flow. The still is at 1.2 s, initial offset 4 s.
 
 ## Bindings
 
@@ -45,9 +41,7 @@ The still is at 1.2 s with a 4 s `firstFrameOffset`.
 
 ## Light theme
 
-`themes: { light: "ink" }`. In a light theme the same light is drawn as ink: its own hue, deepened, with
-1 − e^(−1.6·luminance) as coverage (at most 80 %), so the densest sheets read as dark, saturated strokes on the
-page. In a dark theme it is light, with alpha a little below the light so it adds to the page.
+Ink coverage is 1 − exp(−5.25 × luminance), capped at 92%. Normalize the hue by luminance to keep detail on paper. Dark mode tone maps the light itself. The same smooth radial falloff fades both before the edge.
 
 ## Accessibility
 

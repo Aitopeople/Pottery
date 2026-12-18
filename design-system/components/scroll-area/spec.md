@@ -25,7 +25,7 @@ Use height or max-height on the root and allow its flex or grid parent to shrink
 
 - `default` — a fixed-height list that overflows → `Default`
 - The scrollbar is hidden at rest and fades in while the pointer is over the area or while it scrolls (`data-hovering`, `data-scrolling`). These are pointer and scroll interactions, so they have no story.
-- In `MaxHeight`, Tab into the viewport to see the `color.focus` ring. End reaches the bottom and Home returns to the top.
+- `max-height` — Tab shows the `color.focus` ring on the viewport. End reaches the bottom and Home returns to the top → `MaxHeight`
 
 ## Accessibility
 

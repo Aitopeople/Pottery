@@ -34,7 +34,7 @@ const Title = () => (
   <>
     <h2 className="text-display-md text-fg">{sample({ en: "Studio, full screen", ko: "스튜디오, 전체 화면으로" })}</h2>
     <p className="text-body-lg text-fg-subtle">{sample({ en: "Scroll to open the canvas.", ko: "스크롤하면 캔버스가 열린다." })}</p>
-    <a href="#studio" className="text-body-md text-primary underline">
+    <a tabIndex={0} href="#studio" className="text-body-md text-primary underline">
       {sample({ en: "Open the studio", ko: "스튜디오 열기" })}
     </a>
   </>
@@ -63,6 +63,9 @@ export const Scrolled = {
 /** Tab reaches the title's link at once: it never leaves the stage. Keyboard scrolling moves the scene. */
 export const Keyboard = {
   render: () => <Scene />,
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: { role: "link", name: sample({ en: "Open the studio", ko: "스튜디오 열기" }) } },
+  ],
   flow: () => [{ press: "Tab" }, { scroll: { to: "bottom", by: "keyboard" } }],
 };
 

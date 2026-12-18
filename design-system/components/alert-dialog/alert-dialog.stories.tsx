@@ -8,6 +8,14 @@ export default {
 };
 
 export const Default = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: sample({ en: "Discard changes", ko: "변경 사항 버리기" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...trigger, expanded: false } },
+      { press: "Enter" }, { expectFocus: { role: "button", name: sample({ en: "Cancel", ko: "취소" }) } },
+      { press: "Escape" }, { expectFocus: { ...trigger, expanded: false } },
+    ];
+  },
   render: () => (
     <AlertDialog>
       <AlertDialogTrigger render={<Button variant="danger" />}>{sample({ en: "Discard changes", ko: "변경 사항 버리기" })}</AlertDialogTrigger>

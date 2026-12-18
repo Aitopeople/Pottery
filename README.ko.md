@@ -205,7 +205,9 @@ pnpm pottery verify --changed
 - 의사 번역(번역됐을 때 늘어날 길이만큼 영어를 늘린 것)
 - 동작 줄이기
 
-그리고 접근성 위반(axe, 대비 포함), 실행 오류, 가로로 넘친 화면, 칸 안에서 잘린 글자를 알려 줘요. 실행할 때마다 스크린샷을 `.pottery/cache/verify`에 남겨요. `--changed`는 바꾼 파일과 같은 폴더의 대상, 로컬 import·재내보내기를 거쳐 쓰는 화면과 동적 참조 등으로 영향이 불확실한 화면도 포함해요. 공통 스타일, 미리보기 설정, 잠금 파일과 프로젝트 설정을 바꾸면 전체가 선택될 수 있어요. `coverage.review`에서 불확실한 참조를 확인하세요. 추적하지 못한 별칭, 외부 패키지나 실행 중 데이터의 영향은 해당 화면을 직접 지정해 검사하세요.
+그리고 접근성 위반(axe, 대비 포함), 실행 오류, 가로로 넘친 화면, 칸 안에서 잘린 글자를 알려 줘요. 실행할 때마다 스크린샷을 `.pottery/cache/verify`에 남겨요. `--changed`는 바꾼 파일에 대응하는 예제와 페이지(대응 파일이 없으면 같은 폴더), 로컬 import·재내보내기를 거쳐 쓰는 화면과 동적 참조 등으로 영향이 불확실한 화면도 포함해요. 공통 스타일, 미리보기 설정, 잠금 파일과 프로젝트 설정을 바꾸면 전체가 선택될 수 있어요. `coverage.review`에서 불확실한 참조를 확인하세요. 추적하지 못한 별칭, 외부 패키지나 실행 중 데이터의 영향은 해당 화면을 직접 지정해 검사하세요.
+
+`pnpm pottery verify --changed --plan`으로 비용을 먼저 살펴보세요. 중간 확인은 `--quick`으로 하고 리뷰 전에는 일반 검사를 완료하세요. 입력이 고정된 경우 처음부터 `--resume <키>`를 붙이면 완료한 근거를 `.pottery/cache/verify-runs`에 보존해요. 외부 데이터·의존성·환경이 바뀌면 키도 변경하세요. [검증 단계](CONTRIBUTING.md#choosing-checks-during-development)에서 차이를 볼 수 있어요.
 
 공용 레이아웃을 바꾸거나 태그가 없는 새 화면을 점검할 때는 `pnpm pottery verify --changed --stress`를 쓰세요. 선택한 모든 대상에서 compact 밀도와 한국어 터치·글자 2배 조건(360px, 320×640, 360×280)을 실행해요. `--set full`까지 주면 마지막 두 조건은 설치된 Firefox와 WebKit에서도 실행해요. 키보드 흐름·느린 데이터·몰입형 효과는 해당 태그가 필요해요. 다음 실행에서 캐시가 교체되므로 보관할 자료는 따로 복사해 두세요.
 
@@ -215,9 +217,9 @@ JSON 보고서의 `coverage`에서 전체·선택·미실행 대상과 조건별
 
 밀도에 따라 크기가 달라지면 `density-aware` 태그로 프로젝트의 compact 토큰을 적용해 검사해요. 실제 fetch나 XHR 요청이 있는 스토리에는 `data-loading`을 붙이세요. 이 조건에서는 각 요청을 800ms 늦게 시작해요. Promise만 사용한 모의 저장은 네트워크 검증에 포함되지 않아요.
 
-키보드만으로 작업할 수 있는지 확인하려면 `keyboardFlow`에 `press`와 `expectFocus` 단계를 적으세요. 요소가 나타날 때까지 `waitFor`로 기다릴 수 있어요. [대화상자](design-system/components/dialog/dialog.stories.tsx)와 [탭](design-system/components/tabs/tabs.stories.tsx) 예제를 참고하세요. 전체 검사에서는 설치된 Firefox와 WebKit에서도 같은 키보드 흐름을 실행해요. 빠진 조건은 보고서의 `notChecked`에서 확인하세요.
+키보드만으로 작업할 수 있는지 확인하려면 `keyboardFlow`에 `press`와 `expectFocus` 단계를 적으세요. 요소가 나타날 때까지 `waitFor`로 기다릴 수 있어요. [대화상자](design-system/components/dialog/dialog.stories.tsx)와 [탭](design-system/components/tabs/tabs.stories.tsx) 예제를 참고하세요. 기본 설정에서 `--set full`은 Chromium과 설치된 Firefox·WebKit에서 각 흐름을 한국어와 영어로 실행해요. [시간 선택](design-system/components/time-field/time-field.stories.tsx)처럼 언어에 따라 표시 순서가 다르면 초점 순서도 각각 확인하세요. 빠진 조건은 보고서의 `notChecked`에서 확인하세요.
 
-초점이 맞더라도 결과가 다를 수 있어요. `expectFocus`에 `expanded`, `checked`(부분 선택은 `"mixed"`), `value`를 지정하면 펼침·선택·입력값까지 확인해요. [ScrollArea](design-system/components/scroll-area/scroll-area.stories.tsx)의 `MaxHeight`처럼 Tab으로 들어가 End를 누른 뒤 `scrollEdge: "bottom"`으로 실제 도달 여부를 검사하세요. Home 다음에는 `"top"`을 사용하세요. 검사기가 직접 초점을 주거나 스크롤을 옮기지 않아요. 테스트 데이터에는 가상 값만 쓰세요.
+초점이 맞더라도 결과가 다를 수 있어요. `expectFocus`에 `expanded`, `checked`, `pressed`, `value`를 지정하면 펼침·선택·입력값까지 확인해요. `checked`와 `pressed`는 부분 선택인 `"mixed"`도 지원합니다. 상태 속성이 없는 경우와 `false`는 구분합니다. [ScrollArea](design-system/components/scroll-area/scroll-area.stories.tsx)의 `MaxHeight`처럼 Tab으로 들어가 End를 누른 뒤 `scrollEdge: "bottom"`으로 실제 도달 여부를 검사하세요. Home 다음에는 `"top"`을 사용하세요. 검사기가 직접 초점을 주거나 스크롤을 옮기지 않아요. 테스트 데이터에는 가상 값만 쓰세요.
 
 Firefox에서 접근성 검사 도중 탭이 종료된다면 Playwright와 브라우저 버전을 함께 기록하세요. 이 저장소의 기준은 Playwright 1.66.0이에요. 의존성을 바꾼 뒤에는 `pnpm exec playwright install chromium firefox webkit`으로 브라우저도 맞추세요.
 
@@ -253,12 +255,16 @@ export const RowActions = {
 새 템플릿에서 `PageShell`의 `width="md"`와 `width="lg"`를 사용합니다. 기존 폭과 기본값은 그대로입니다. 직접 고친 PageShell은 `pnpm exec pottery add page-shell --dry-run`으로 변경점을 확인하고 두 폭을 먼저 반영하세요.
 
 - `pnpm exec pottery info button --json --brief`로 Button의 Props와 스토리, 의존성만 좁혀 봅니다. 허용 참조와 실제 값이 필요하면 `--brief` 대신 `--values`를 사용하세요.
-- `pnpm exec pottery add page-shell --minimal --dry-run --json`으로 구현에 필요한 파일, 로컬 변경과 호출부를 확인합니다. 적용할 때는 `--dry-run --json`을 뺍니다.
+- 설정이 있는 프로젝트에서 `pnpm exec pottery add page-shell --minimal --dry-run --json`으로 호출부, 보류 이유와 후속 검사를 확인하세요. 반환된 revision을 `pnpm exec pottery add page-shell --minimal --expect <revision>`에 넣어 적용합니다. 계획이 달라지면 다시 검토하세요.
+- 앱에 이미 `src/lib/utils.ts`가 있다면 첫 설치 전에 `components.libDir`을 `"src/pottery/lib"`로 지정하고 `@/`를 `src/`에 연결하세요. 기존 파일은 이동하지 않습니다.
+- 신뢰하는 작업 폴더에서 `pnpm exec pottery recovery --json`으로 복구할 파일을 확인하세요. `pnpm exec pottery recovery --apply <id>`는 중단됐거나 마지막으로 완료된 컴포넌트 설치 또는 복사 한 건을 되돌립니다. 충돌이 하나라도 있으면 전체 복구를 보류합니다. `.pottery/cache/install`에는 변경 전 파일 내용이 있으므로 로컬에만 보관하세요. 패키지 매니저 작업과 스킬·테마 변경은 별도로 관리합니다.
 - 기본 설치에는 예시가 포함됩니다. 최소 설치 후에는 `pnpm exec pottery add page-shell --examples`로 예시를 추가합니다. 수정한 파일의 병합은 직접 결정하고 프로젝트 타입 검사를 실행하세요.
 
 이미 복사한 컴포넌트는 패키지만 올려도 바뀌지 않아요. `pnpm pottery add card item`으로 다시 가져오세요. 직접 고친 구현을 유지할 때는 해당 컴포넌트의 스토리와 설치 기록도 함께 유지해요. 새 변형을 쓰기 전에 `.pottery/base`의 원본과 팀이 수정한 부분을 비교하고 필요한 변경을 병합하세요.
 
 템플릿을 업데이트할 때는 `pnpm exec pottery add list-page queue-page --dry-run --json`의 `items[].hold`를 확인하세요. 직접 고친 구현을 새 버전에서도 바꿨거나, 변경될 파일을 다른 설치 화면과 공유하면 관련 화면과 원본을 함께 보류합니다. 누락된 화면을 같은 명령에 포함하세요. 충돌이 있으면 팀 수정을 별도 패치로 보관하고 해당 파일만 검증된 원본으로 되돌려 업데이트한 뒤 수정을 다시 병합하세요. 프로젝트 타입 검사와 두 화면의 동작을 확인하세요. 일괄 `--overwrite`는 다른 수정까지 지울 수 있습니다.
+
+기존 모듈에 새 코드가 쓰는 내보내기나 명시된 속성이 없어도 설치를 보류할 수 있습니다. 안내에 나온 파일과 호출부를 함께 확인하세요. `--as` 복사는 의존 파일을 먼저 확인하며, 쓰기에 실패하면 복사본과 의존 파일을 함께 복구합니다. 이때 `--overwrite`는 복사 대상에만 적용됩니다. 동적 호출과 프로젝트의 재내보내기는 타입 검사로 확인하세요.
 
 **컴포넌트 → Button → Primary → Props**에서 속성을 바꾸고 항목별로 되돌려 보세요. 비교용 예시에 편집 가능한 다른 예시가 연결돼 있으면 바로 이동할 수 있어요. Props 변경은 미리보기에만 반영돼요. 실제 페이지의 JSX를 고칠 때는 **요소 선택**을 사용하세요.
 

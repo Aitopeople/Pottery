@@ -4,6 +4,14 @@ import { sample } from "@/lib/sample";
 export default { title: "Actions/Toggle Group", component: ToggleGroup };
 
 export const Default = {
+  keyboardFlow: () => {
+    const board = { role: "button", name: sample({ en: "Board", ko: "보드" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { role: "button", name: sample({ en: "List", ko: "목록" }), pressed: true } },
+      { press: "ArrowRight" }, { expectFocus: { ...board, pressed: false } },
+      { press: "Space" }, { expectFocus: { ...board, pressed: true } },
+    ];
+  },
   args: { multiple: false, disabled: false },
   render: (args: import("react").ComponentProps<typeof ToggleGroup>) => (
     <ToggleGroup {...args} defaultValue={["list"]} aria-label={sample({ en: "View", ko: "보기 방식" })}>

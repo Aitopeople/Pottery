@@ -2247,7 +2247,7 @@
       },
       "padding-y": {
         "$type": "dimension",
-        "$value": "{component.table-cell.padding}",
+        "$value": "{spacing.xs}",
         "$description": "Cell vertical padding",
         "$extensions": {
           "pottery": {
@@ -2279,7 +2279,7 @@
       },
       "height": {
         "$type": "dimension",
-        "$value": "{spacing.control-md}",
+        "$value": "{spacing.control-lg}",
         "$description": "Header height",
         "$extensions": {
           "pottery": {

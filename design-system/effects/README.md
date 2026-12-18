@@ -99,6 +99,8 @@ export const MeshGradient = layer(meshGradient);
 | `compileTime: true` | The value is part of the shader's source (a style choice, a count that changes the loop's shape). Changing it recompiles |
 | `recompile: { crosses: x }` | Recompile only when the value crosses `x` (a feature that is off at 0). Not allowed on a prop that has a binding |
 | `bindable` | Which bindings the prop accepts (`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`). Default: none |
+| `showWhen` | Prop metadata such as `{ prop: "mode", equals: "directional" }`. The dashboard shows the control only for that option of an always-visible enum. The value is preserved when hidden |
+| `timeInputs` | Effect metadata naming the numeric props driving automatic playback. When all are zero this layer stops the clock. A binding counts as potentially active. Omit for an unconditional clock. This never disables input, a settling CPU response or a different layer |
 | `uses` | The standard chunks the GLSL may call. Nothing else is included |
 | `cpu` / `extra` | Values that are the same for every pixel are computed on the CPU once per frame and sent as `x_<name>`. `cpu(props, frame, state)`: `state` is an object kept for the layer while it is mounted (a pointer trail keeps its points there) |
 | `preprocess` | CPU work done once, outside the frame loop, and cached page-wide: text or an SVG turned into a field texture (below) |
@@ -142,8 +144,9 @@ preprocess: {
 }
 ```
 
-A preprocess texture is plain RGBA8 without mipmaps; until `make` resolves it reads as `(1, 0, 0, 0)` (far
-outside, for a distance in R), and a still waits for it. While the canvas draws from a texture, `measure`'s
+A preprocess texture is RGBA8 without mipmaps. While it loads, keep the poster and the DOM source.
+On failure the canvas reports `texture` and sleeps. Changing the source key retries preparation.
+Once a complete frame is submitted, the source returned by `measure` as
 `element` carries `data-effect-live`, so the page can hide its own copy of the text or logo only then
 (`data-effect-live:text-transparent`: the letters go; the element, its selection and its focus ring stay. `invisible`
 or `display: none` would stop the canvas drawing it). `runtime/preprocess.ts` holds the helpers: `findAnchor` (the element marked
@@ -159,7 +162,7 @@ B coverage) and `anchorPreprocess` (a shape placed on an element's box).
 | `shape` | `float effect(Ctx c)` (signed distance in px) | nothing | yes | circle, rounded box, text mask |
 | `pointwise` | `vec4 effect(Ctx c, vec4 below)` | the color below, at this pixel | yes | grain, vignette, duotone, tone, halftone, reveal |
 | `warp` | `vec2 effect(Ctx c, vec2 uv)` | coordinates | yes; consecutive warps fold into one | swirl, ripple, polar |
-| `gather` | `vec4 effect(Ctx c, sampler2D below)`; with `input.sharp: "inline"`, `vec4 effect(Ctx c, vec4 below, sampler2D field)` | neighbours below | no: what is below renders to a texture first | pixelate, chromatic, bloom, fluted glass |
+| `gather` | `vec4 effect(Ctx c, sampler2D below)`; with `input.sharp: "inline"`, `vec4 effect(Ctx c, vec4 below, sampler2D field)` | neighbours below | no: what is below renders to a texture first | pixelate, chromatic, bloom, fluted glass, progressive blur |
 | `history` | `vec4 effect(Ctx c, sampler2D below, sampler2D prev)` | the previous frame | no: ping-pong buffers | trail, simulations (later) |
 
 ### A gather's input
@@ -206,7 +209,7 @@ struct Ctx {
   float time;     // seconds, wrapped to [0, 1000)
   float seed;
   float reveal;   // 0→1, the intro binding
-  float progress; // 0→1, the canvas's scroll scene, 0 when it has none
+  float progress; // 0→1, the scene or the canvas’s own pass through the viewport
   vec2 pointer;   // uv of the smoothed pointer; (-1,-1) when there is none
   float dark;     // 1 in a dark theme
 };
@@ -293,7 +296,7 @@ type Ease = "linear" | "in" | "out" | "in-out";
 Units: `smoothing` and `decay` are time constants in ms; a numeric `duration` is ms (`fast` = 1200, `slow` =
 2400); `scroll-velocity` maps 0–3000 px/s to `to`. A `scroll` binding without a scene, and `Ctx.progress` on
 a canvas without one, follow the canvas's own pass through the viewport: 0 when its top meets the viewport's
-bottom, 1 when its bottom leaves the top.
+bottom, 1 when its bottom leaves the top. A missing named scene uses that same fallback. A reduced layout holds the end state.
 
 On a `vec2` prop every binding gives a vec2. `time`, `scroll`, `intro` and `scroll-velocity` have one number and
 give it to both axes. `pointer` drives the axis it names (`xy`: both), and each axis rests at the prop's default
@@ -306,10 +309,11 @@ Bindings never read styles in the frame loop: no `getComputedStyle`, no `getBoun
 
 ```tsx
 <EffectCanvas
-  poster="tokens"           // "tokens" | "still" | { src: "/local/path.webp" }
+  poster="tokens"           // "tokens" | "still" | "--color-surface" | { src: "/local/path.webp" }
   label={undefined}         // a string makes it role="img"; without one it is aria-hidden
   scene="hero"              // the ScrollScene whose progress feeds `scroll` bindings and Ctx.progress
-  pauseControl="auto"       // "auto": shown when the canvas moves on its own for more than 5 s; "always"; "none"
+  pauseControl="auto"       // "auto" for autonomous playback, "none" for an external control
+  pauseKey="launch-hero"    // optional per-tab pause memory, defaults to scene
   seed={0}                  // Ctx.seed, so two canvases of one effect can differ
   className="absolute inset-0"
 >
@@ -324,10 +328,17 @@ The container carries `data-slot="effect-canvas"`, `data-effect-id` (the probe's
 - `poster="tokens"` paints a CSS gradient of the same colors; `"still"` will use a still frame that
   `pottery build` renders (phase 2: until then it paints the token gradient and sets `data-poster="still"`); a
   `src` must be a local file.
+- For a text or SVG source, pair its DOM foreground with a solid poster such as `poster="--color-surface"`. A gradient made from the ink or light of the shader can hide that same ink when WebGL is unavailable. `onAvailabilityChange` reports whether effect-dependent controls can run. Avoid removing focused controls during a short recompile.
 - When several layers set `still` or `firstFrameOffset`, the canvas uses the largest of each.
 - `<PauseToggle>` is a Base UI Toggle with `aria-pressed`. Its name stays "Pause animation" / "애니메이션
   일시정지" in both states, as the Toggle spec asks; while paused its tooltip says "Play animation" /
-  "애니메이션 재생". The choice is not stored.
+  "애니메이션 재생". Give independent canvases distinct keys. Without a key or session storage,
+  the choice lasts until unmount. Reduced motion and forced colors preserve the user's pause.
+- Direct scroll and pointer input wake a resting canvas. A CPU step that reads only the pointer
+  can declare `cpuInput: "pointer"` and call `frame.requestFrame?.()` while its response is settling.
+  GLSL time and time bindings still drive autonomous playback. A finite reveal stops at its end.
+- Forced colors release the context and show the DOM with its poster. Keep all actions in the
+  foreground. Check that a positioned caption cannot cover the pause button.
 
 ## Budgets
 
@@ -335,18 +346,27 @@ Measured on SwiftShader (the CPU renderer verify uses) and an Intel Iris Xe at 1
 
 ### Tiers
 
-Costs are multiples of the **baseline pass**: a flat gradient with one `sin` that the runtime compiles like any
-layer, so it carries the tail every effect carries (the uniform block, sRGB, premultiplied alpha, the dither),
-drawn on the same canvas in turn with the frame. On SwiftShader at 1280×720 the tail is about half of that pass.
-These numbers rank effects against each other and catch a regression; they are not frame times on a person's
-device.
+Use a tier to plan a composition before rendering it. The dashboard shows the highest declared
+tier among the layers the canvas draws. The compiler counts actual passes separately. A layer's
+page cost is a weight (T0 = 0, T1 = 1, T2 = 3, T3 = 5). A matching `budgetWhen` can lower that
+weight while keeping the layer's rendering strategy.
 
-| Tier | What | Cost at full resolution | Applied automatically |
-| --- | --- | --- | --- |
-| T0 | Does not move | — (drawn once, whatever that one frame costs) | Renders once; no frame loop |
-| T1 | One pass at full resolution | ≤ 8× | Full resolution |
-| T2 | A low-resolution field plus a composite | ≤ 32× | The field renders at 0.5× (0.35× allowed), upscaled; grain and dither at full resolution; governor on |
-| T3 | Simulation, 3D marching, more than one gather | > 32× or several passes | Explicit opt-in; on a coarse pointer the poster |
+| Tier | Intended work | Page cost | Verification |
+| --- | --- | ---: | --- |
+| T0 | Static canvas | 0 | Check that it rests after drawing |
+| T1 | Standard field or filter | 1 | Budget 8× per layer |
+| T2 | Costlier field or filter, with adaptive resolution | 3 | Budget 32× per layer |
+| T3 | Exceptional work such as simulation, by explicit request | 5 | Review on target devices and provide a poster for coarse pointers |
+
+T2 generators render a half-size field. A gather sets its own input scale. For example, Bloom
+uses a half-size field and Progressive Blur uses a full-size input. Both can take two passes over
+a generator. Chromatic can also take two passes and remain T1.
+
+To catch regressions, compare the time to draw the **whole canvas** with a baseline pass on the
+same renderer. The baseline is a flat gradient with one `sin`, compiled with the same uniform block,
+sRGB conversion, premultiplied alpha and dither. On SwiftShader at 1280×720 those shared steps
+take about half the baseline time. The ratio describes relative work on that renderer. Check frame
+pacing and battery use separately on the target device.
 
 8× and 32× hold effects where the plan's 16× and 64× did when they were measured against a bare gradient with
 no tail (decided 2026-12-10). `std/costs.ts`, the cost lines in `std/REFERENCE.md` and the technique cards are
@@ -359,17 +379,17 @@ rounds of the baseline over one pixel (what a read-back costs), the baseline pas
 read-back is set aside and the drawing scaled to 1280×720. The canvas's ratio is the median of the hundred
 frame-to-baseline ratios of ten stills, with their quartiles, so a load that slows both leaves it where it was.
 
-A canvas is held to the sum of the caps of the budget tiers of the layers it draws (`budgetWhen` counts), less
-one baseline for each layer folded into a pass with another (a pass pays the tail once), and to 32× at most. A
-T3 layer leaves it unbounded. What verify reports (`effect-tier`, a warning):
+For a composition, count 8× for a T0 or T1 layer and 32× for a T2 layer after `budgetWhen`. Subtract
+one baseline for each layer folded into another pass. Cap the result at 32×. A T3 layer leaves it unbounded.
+For instance, a T1 generator and Chromatic in two passes allow 16×. The same generator and Bloom allow 32×.
+`pottery verify` reports an `effect-tier` warning for the following cases.
 
-- a canvas over that ceiling by more than a quarter, or whose lower quartile is over it too. Up to a quarter
-  over it is **at the edge**: recorded in `filmstrip.json` and in `--effect`'s output, not warned about, so the
-  same canvas does not pass one run and warn the next. A measurement only raises a tier: a T2 canvas is timed as
-  it runs, its field at half resolution, so a ratio under 8 does not make it T1;
-- a canvas declared T0 that keeps a frame loop on the live page. T0 is not a cost: a T0 canvas is T0 while it
-  draws once, and its one frame may cost anything;
-- a still the runtime did not time, in which case no tier is measured rather than a low one.
+- The median exceeds the ceiling by more than 25% or the lower quartile exceeds the ceiling.
+  Smaller overruns with a lower quartile inside the ceiling are recorded as **at the edge** in
+  `filmstrip.json` and in `--effect` output. A measurement can raise the tier. A low value keeps
+  the declared tier because the benchmark includes the optimizations already applied.
+- A T0 canvas keeps a frame loop on the live page. The check is whether it rests after drawing.
+- Timing is missing for a still. The measured tier remains unknown.
 
 ### Numbers
 
@@ -388,7 +408,7 @@ T3 layer leaves it unbounded. What verify reports (`effect-tier`, a warning):
 | Ray marching | 64 steps (T3: 128), with an early exit |
 | Texture reads per pass | 8 |
 | Loops | constant bounds; at most 24 steps in T0/T1, 64 in T2, 128 in T3, nested loops multiplied. A count set by a prop loops to a constant ≤ 8 and is gated at runtime, so changing it does not recompile. Trails keep 16 points (15 segments) |
-| Blur and bloom | bloom reads the mip chain of the texture below it: levels 3–6 at full resolution (2–5 of a half-resolution field) in two trilinear reads. A gather can ask for a half-resolution, prefiltered, mipmapped field beside the sharp image (`input`, under Layer kinds): measured with bloom's reads moved to it, 28.9× falls to 9–13×; the catalog's bloom does not use it yet. Large blurs use a dual filter of 4 + 4 passes. No wide separable gaussian |
+| Blur and bloom | `bloom` first isolates linear luminance with a soft knee in a half-resolution mipmapped field. The sharp source supplies the local highlight. Four central and four axial samples form the broader halo. A generator takes two passes. `progressive-blur` keeps the sharp area of a full-resolution input and widens its filter toward one edge. Neither layer reads the clock. |
 | Uniforms | one uniform block per program, ≤ 16 KB (the WebGL2 minimum; desktops report 64 KB). Over it, a compile error that says to use fewer layers |
 
 ### Governor
@@ -419,6 +439,16 @@ scale it back by ×1.1; after three round trips the scale stays.
   `scroll` takes the scene's end value. `prefers-reduced-transparency` swaps glass and blur for opaque fills.
 - **Pause**: the toggle stops the clock; the canvas keeps its frame.
 - **Errors**: the runtime logs to the console with the prefix `[effects] <canvas id>:`, once per message.
+
+## Inspecting a change
+
+Use a story with a source that exposes the property being changed. `EffectStudy` lets a reader remove the filter from the same scene. In the dashboard use Compare settings to see the authored stack and the edit at matching time and progress. These are separate checks. Keep a crisp edge for channel separation, isolated highlights on a dark field for bloom and a detailed foreground for blur. Keep captions and controls outside the artwork.
+
+The optional dashboard editor reads the layer definitions through the preview bridge. It changes only the mounted preview. A bound prop remains read-only. Do not put editor dependencies in a production canvas.
+
+Run `pnpm exec node design-system/scripts/verify-immersive.mjs <dashboard-port> <profiles...>` against a Korean install with the relevant stories. Select `filters` or `editor` for layer changes, `mobile` for touch edits and narrow control placement, `fallback` for user-selected posters, forced colors and unavailable WebGL, `idle` for clocks, `pointer`, `glint` or `links` for input and `scroll` or `scenes` for geometry. Use real input for velocity, settling and keyboard or pointer checks. A still cannot demonstrate those behaviors. In the no-GPU run the verifier reads overlapping DOM text against the visible poster. A low contrast result is a `text-over-effect` error with rule `poster-contrast`. Inspect icons and offscreen text separately.
+
+After building, run `pnpm exec vitest run --project slow design-system/test/immersive-looks.slow.test.ts` for changes to the channel separation or soft edge examples in `pottery-immersive`. This checks their documented layers with and without the filter in light and dark Chromium. A skipped test gives no rendering evidence.
 
 ## Stills and verify
 
@@ -488,7 +518,7 @@ pointer?: [u, v]                                  // the pointer has rested here
   report.
 
 - Checks (`docs/plans/…` §7): `effect-compile`, `effect-budget`, `effect-tier`, `effect-compile-time`,
-  `effect-idle`, `context-loss`, `effect-not-blank`, `text-over-effect`, `text-in-effect`, `pointer-responds`,
+  `effect-idle`, `effect-control`, `effect-frame`, `context-loss`, `effect-not-blank`, `text-over-effect`, `text-in-effect`, `pointer-responds`,
   `pointer-gated`, `view-transition`, `no-third-party`.
 
 ## Internal interfaces
@@ -512,6 +542,7 @@ interface Plan {
   tier: "T0" | "T1" | "T2" | "T3";       // the highest layer tier: how the canvas renders
   cost: number;                          // T1 = 1, T2 = 3, T3 = 5, summed over each layer's budget tier (budgetWhen)
   passes: PassSpec[];                    // in draw order; the last draws to the screen
+  activity?: { time: boolean; pointer: boolean; progress: boolean; reveal: boolean };
   animated: boolean;                     // false: render once, no frame loop
   warnings: EffectCompileError[];        // e.g. a color literal
 }
@@ -551,7 +582,9 @@ interface EffectsProbe {
               timing: { frame: number[]; baseline: number[]; sync: number[] } | null; // a still's timed rounds (ms)
               pointer: boolean;          // the canvas responds to the pointer
               layers: { id: string; effect: string; tier: Tier; budget: Tier; visible: boolean }[];
-              reason: string | null;     // when unavailable: no-webgl2, no-context, context-lost, compile, out-of-memory
+              rendered?: { time: number; progress: number; count: number; reduced: boolean } | null;
+              throttle?: { governor: number; budget: number };
+              reason: string | null;     // includes texture, forced-colors, preview and context failures
               error: { layer: string; effect: string; line: number; column: number; message: string } | null }[];
   contexts: number;                      // live WebGL contexts on the page
   loseContext(id: string): void;         // WEBGL_lose_context; the runtime restores it after 500 ms. verify loses the
@@ -567,8 +600,12 @@ together; it is null on a live canvas and before the still is timed. `idle` is t
 
 `pointer` is true when a layer's GLSL reads `c.pointer`, a layer's cpu step has read `frame.pointer`, or a prop
 is bound to the pointer. A cpu step is known only once it has run, so read it after the first frame (for a
-still, once `frameMs` is set). It says the canvas reads the pointer, not that the pointer is on: a coarse
-pointer or reduced motion turns it off without changing this. `layers` lists every layer depth first, with the
+still, once `frameMs` is set). The probe reports false on a coarse pointer and under reduced motion.
+`rendered` records the last submitted draw, with time in ms before the layer offset. An absent field
+means an older probe. Null means no frame. Compare each still with its requested time and progress.
+The reduced layout ends at progress 1. `effect-frame` reports a missing or mismatched draw on a still.
+The two throttle factors identify GPU frame pressure and the page's pixel budget separately.
+`layers` lists every layer depth first, with the
 tier it renders as and the tier it counts as in the page budget (`budget`, lower than `tier` for a configuration
 in the effect's `budgetWhen`); `visible` is false for a layer that is only read as a mask or a shape. `cost`
 sums the budget tiers of the layers the plan draws.

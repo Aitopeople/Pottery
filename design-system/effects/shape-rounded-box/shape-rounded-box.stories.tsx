@@ -1,5 +1,6 @@
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import type { ReactNode } from "react";
-import { defineEffect, EffectCanvas, layer } from "@/lib/effects";
+import { defineEffect, layer } from "@/lib/effects";
 import { sample } from "@/lib/sample";
 import { ShapeRoundedBox } from "./shape-rounded-box";
 
@@ -30,7 +31,7 @@ const Field = layer(field);
 /** `children` are the canvas's layers; `content` is page content in front of it. */
 const Panel = (props: { children: ReactNode; content?: ReactNode; className?: string }) => (
   <div className={`relative h-[18rem] w-full overflow-hidden rounded-xl bg-surface-subtle ${props.className ?? ""}`}>
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
     {props.content}
   </div>
 );
@@ -96,9 +97,11 @@ export const Anchored = {
 /** The corners round from square into a pill as the canvas passes through the viewport (the radius stops at half the shorter side). */
 export const ScrollBound = {
   render: () => (
-    <Panel>
-      <ShapeRoundedBox id="open" visible={false} size={[0.8, 0.4]} radius={{ bind: "scroll", to: [0, 0.4] }} />
-      <Field mask="open" />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <ShapeRoundedBox id="open" visible={false} size={[0.8, 0.4]} radius={{ bind: "scroll", to: [0, 0.4] }} />
+        <Field mask="open" />
+      </Panel>
+    </ScrollStudy>
   ),
 };

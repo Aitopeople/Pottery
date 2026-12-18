@@ -7,16 +7,29 @@ type OverflowMode = "wrap" | "truncate" | "fade";
 const Overflow = React.createContext<OverflowMode>("wrap");
 
 /** Whether the container's content is wider than it, and the table caption's id if it has one; kept up to date on resize. */
-function useScrollState(ref: React.RefObject<HTMLElement | null>) {
-  const [state, setState] = React.useState<{ scrolls: boolean; caption?: string; fitsHeader: boolean; narrow: boolean }>({ scrolls: false, fitsHeader: true, narrow: false });
+function useScrollState(ref: React.RefObject<HTMLElement | null>, reserveRows?: number) {
+  const [state, setState] = React.useState<{ scrolls: boolean; reservedHeight?: number; caption?: string; fitsHeader: boolean }>({ scrolls: false, fitsHeader: true });
   React.useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const table = el.querySelector<HTMLTableElement>(":scope > table");
     const measure = () => {
       const fitsHeader = !table?.tHead || el.scrollHeight <= el.clientHeight + 1 || table.tHead.offsetHeight + 44 <= el.clientHeight;
-      const next = { narrow: el.clientWidth > 0 && el.clientWidth < 640, fitsHeader, scrolls: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1, caption: el.querySelector(":scope > table > caption")?.id || undefined };
-      setState((prev) => (prev.scrolls === next.scrolls && prev.caption === next.caption && prev.fitsHeader === next.fitsHeader && prev.narrow === next.narrow ? prev : next));
+      // A button can raise every row above its density floor. On a short page
+      // reserve the missing tracks at the smallest actual row height.
+      const body = table?.tBodies[0];
+      let reservedHeight: number | undefined;
+      if (reserveRows && table && body?.rows.length && body.rows.length < reserveRows) {
+        const heights = Array.from(body.rows, row => row.getBoundingClientRect().height).filter(h => h > 0);
+        if (heights.length) {
+          // Do not multiply the height of an empty state or a long expanded row.
+          const base = parseFloat(getComputedStyle(el.ownerDocument.documentElement).fontSize);
+          const track = Math.min(Math.round(Math.min(...heights)), base * 4);
+          reservedHeight = table.getBoundingClientRect().height + (reserveRows - heights.length) * track;
+        }
+      }
+      const next = { reservedHeight, fitsHeader, scrolls: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1, caption: el.querySelector(":scope > table > caption")?.id || undefined };
+      setState((prev) => (prev.reservedHeight === next.reservedHeight && prev.scrolls === next.scrolls && prev.caption === next.caption && prev.fitsHeader === next.fitsHeader ? prev : next));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -24,7 +37,7 @@ function useScrollState(ref: React.RefObject<HTMLElement | null>) {
     if (table) observer.observe(table);
     if (table?.tHead) observer.observe(table.tHead);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, reserveRows]);
   return state;
 }
 
@@ -74,6 +87,8 @@ function revealTableFocus({ target, currentTarget: view }: React.FocusEvent<HTML
  * the table's aria-label, aria-labelledby or caption. A table that fits adds no stop to the Tab order.
  */
 export interface TableProps extends React.ComponentProps<"table"> {
+  /** Use inset when the parent owns the outline and corners. */
+  surface?: "plain" | "quiet" | "inset" | "outlined";
   density?: "compact" | "regular" | "spacious";
   overflowMode?: OverflowMode;
   layout?: "auto" | "fixed";
@@ -83,22 +98,25 @@ export interface TableProps extends React.ComponentProps<"table"> {
   reserveRows?: number;
 }
 
-export function Table({ className, density = "regular", overflowMode = "wrap", layout = "auto", stickyHeader, maxHeight, reserveRows, ...props }: TableProps) {
+const rowRem = { compact: 2.25, regular: 2.75, spacious: 3.25 };
+
+export function Table({ className, surface = "plain", density = "regular", overflowMode = "wrap", layout = "auto", stickyHeader, maxHeight, reserveRows, ...props }: TableProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const captionId = React.useId();
-  const { scrolls, caption, fitsHeader, narrow } = useScrollState(ref);
-  const minHeight = layout === "fixed" && reserveRows && reserveRows > 0 && maxHeight == null
-    ? "calc(var(--spacing-control-md, 2.25rem) + " + reserveRows * ({ compact: 2.25, regular: 2.5, spacious: 3 })[density] + "rem)"
+  const reserve = layout === "fixed" && reserveRows && reserveRows > 0 && maxHeight == null ? reserveRows : undefined;
+  const { scrolls, caption, fitsHeader, reservedHeight } = useScrollState(ref, reserve);
+  const minHeight = reserve
+    ? reservedHeight ?? "calc(var(--spacing-control-lg, 2.5rem) + " + reserve * rowRem[density] + "rem)"
     : undefined;
   const name = props["aria-label"];
   const labelledBy = props["aria-labelledby"] ?? caption;
   const region = scrolls ? { tabIndex: 0, ...(name || labelledBy ? { role: "region", "aria-label": name, "aria-labelledby": name ? undefined : labelledBy } : {}) } : {};
   return (
     <CaptionId.Provider value={captionId}>
-      <div ref={ref} data-slot="table-container" onFocusCapture={revealTableFocus}
+      <div ref={ref} data-slot="table-container" data-surface={surface} onFocusCapture={revealTableFocus}
         style={{ maxHeight, minHeight, scrollbarGutter: maxHeight != null && maxHeight !== "none" ? "stable" : undefined }} data-scrollable={scrolls ? "" : undefined} className="cn-container" {...region}>
         <Overflow.Provider value={overflowMode}>
-          <table data-slot="table" data-narrow={layout === "fixed" && narrow || undefined} data-density={density} data-layout={layout} data-auto-density={layout === "auto" ? density : undefined} data-fixed-density={layout === "fixed" ? density : undefined} data-sticky-header={stickyHeader && fitsHeader || undefined} className={cn("cn-table", layout === "fixed" && "cn-fixed", className)} {...props} />
+          <table data-slot="table" data-surface={surface} data-density={density} data-layout={layout} data-sticky-header={stickyHeader && fitsHeader || undefined} className={cn("cn-table", layout === "fixed" && "cn-fixed", className)} {...props} />
         </Overflow.Provider>
       </div>
     </CaptionId.Provider>
@@ -115,17 +133,19 @@ export function TableBody({ className, ...props }: React.ComponentProps<"tbody">
 
 export interface TableRowProps extends React.ComponentProps<"tr"> {
   selected?: boolean;
+  /** Visual tracking only. Does not make a row clickable. */
+  highlightOnHover?: boolean;
 }
 
-export function TableRow({ selected, className, ...props }: TableRowProps) {
-  return <tr data-slot="table-row" data-selected={selected ? "" : undefined} className={cn("cn-row", className)} {...props} />;
+export function TableRow({ selected, highlightOnHover, className, ...props }: TableRowProps) {
+  return <tr data-slot="table-row" data-highlight={highlightOnHover || undefined} data-selected={selected ? "" : undefined} className={cn("cn-row", className)} {...props} />;
 }
 
 const aligns = { left: "cn-align-left", center: "cn-align-center", right: "cn-align-right" } as const;
 
 /** `align` sets the text alignment; right-align amounts and counts. Headers are left-aligned by default. */
 export function TableHead({ className, align = "left", ...props }: React.ComponentProps<"th"> & { align?: keyof typeof aligns }) {
-  return <th data-slot="table-head" className={cn("cn-head", props.style?.position === "sticky" && "cn-pin", aligns[align], className)} {...props} />;
+  return <th data-slot="table-head" className={cn("cn-head", props.scope === "row" ? "cn-row-head" : "cn-col-head", props.style?.position === "sticky" && "cn-head-pin", aligns[align], className)} {...props} />;
 }
 
 // One observer per document. Each cell still receives its own width changes.

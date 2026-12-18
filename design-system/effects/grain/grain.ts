@@ -12,6 +12,7 @@ export const grain = defineEffect({
   tier: "T1",
   description: { en: "Film grain over the layers below, or over the page when nothing is below", ko: "아래 레이어 위에, 아래가 비어 있으면 페이지 위에 얹는 필름 그레인" },
   mood: ["analog", "editorial", "warm", "texture"],
+  timeInputs: ["amount"],
   props: {
     amount: { type: "number", default: 0.06, range: [0, 0.3], step: 0.01, bindable: ["scroll", "intro"] },
   },

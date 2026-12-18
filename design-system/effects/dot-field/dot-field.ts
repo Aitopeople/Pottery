@@ -15,6 +15,7 @@ export const dotField = defineEffect({
   tier: "T1",
   description: { en: "A grid of dots that parts around the pointer", ko: "포인터 주위로 비켜나는 점 격자" },
   mood: ["technical", "minimal", "playful", "precise"],
+  timeInputs: ["speed"],
   props: {
     colors: { type: "colors", default: ["--color-line-strong", "--color-primary"], min: 1, max: 8 },
     spacing: { type: "number", default: 24, range: [8, 64], step: 1 },

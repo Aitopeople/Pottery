@@ -1,7 +1,7 @@
 import { setLocale } from "@ptry/core";
 import type { VerifyReport } from "@ptry/dashboard";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { formatVerify, playwrightCommands } from "./verify.js";
+import { formatVerify, playwrightCommands, resumeKey } from "./verify.js";
 
 beforeEach(() => setLocale("en"));
 afterEach(() => setLocale("en"));
@@ -38,7 +38,22 @@ const report: VerifyReport = {
   summary: { targets: 2, runs: 6, errors: 1, warnings: 3 },
 };
 
+it("keeps numeric checkpoint revisions distinct and ignores arguments after --", () => {
+  expect(resumeKey(["verify", "--resume", "00123"])).toBe("00123");
+  expect(resumeKey(["verify", "--resume=123"])).toBe("123");
+  expect(resumeKey(["verify", "--resume=1", "--resume=2"])).toBe("");
+  expect(resumeKey(["verify", "--resume", "--plan"])).toBe("");
+  expect(resumeKey(["verify", "--resume="])).toBe("");
+  expect(resumeKey(["verify", "--", "--resume", "12"])).toBeUndefined();
+});
+
 describe("formatVerify", () => {
+  it("separates reused evidence from new renders in both languages", () => {
+    const resumed = { ...report, reuse: { rendered: 2, reused: 4 } };
+    expect(formatVerify(resumed)).toContain("Fresh renders 2 · reused 4");
+    setLocale("ko");
+    expect(formatVerify(resumed)).toContain("신규 렌더링 2회 · 재사용 4회");
+  });
   it("counts extra runs separately when only some stories have a tag", () => {
     const mixed = { ...report, summary: { ...report.summary, runs: 7 } };
     expect(formatVerify(mixed)).toContain("2 targets × 3 conditions + 1 tagged run = 7 runs");

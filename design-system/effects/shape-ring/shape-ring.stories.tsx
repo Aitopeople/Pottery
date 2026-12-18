@@ -1,5 +1,6 @@
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import type { ReactNode } from "react";
-import { defineEffect, EffectCanvas, layer } from "@/lib/effects";
+import { defineEffect, layer } from "@/lib/effects";
 import { ShapeRing } from "./shape-ring";
 
 // A shape draws nothing worth seeing on its own: these stories cut a slow color field with it (`mask`).
@@ -28,7 +29,7 @@ const Field = layer(field);
 
 const Panel = (props: { children: ReactNode }) => (
   <div className="relative h-[18rem] w-full overflow-hidden rounded-xl bg-surface-subtle">
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
   </div>
 );
 
@@ -70,11 +71,13 @@ export const Arc = {
  */
 export const ScrollProgress = {
   render: () => (
-    <Panel>
-      <ShapeRing id="track" visible={false} thickness={0.012} />
-      <ShapeRing id="progress" visible={false} thickness={0.05} with="track" arc={{ bind: "scroll", to: [0, 360] }} angle={{ bind: "scroll", to: [90, -90] }} />
-      <Field mask="progress" />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <ShapeRing id="track" visible={false} thickness={0.012} />
+        <ShapeRing id="progress" visible={false} thickness={0.05} with="track" arc={{ bind: "scroll", to: [0, 360] }} angle={{ bind: "scroll", to: [90, -90] }} />
+        <Field mask="progress" />
+      </Panel>
+    </ScrollStudy>
   ),
 };
 

@@ -11,6 +11,8 @@ import {
   CONFIG_FILES,
   fileStamp,
   componentStatus,
+  installRecovery,
+  planInstall,
   findConfigFile,
   GENERATED_FILES,
   gitShowHead,
@@ -55,7 +57,7 @@ import { dashboardPreviews, listPages, listStories, PREVIEW_PATH, startPreviewSe
 import { t } from "./messages.js";
 import { allowedHosts, checkRequest, createSessionToken } from "./security.js";
 
-export { changedFiles, DEFAULT_MATRIX, FILMSTRIP_DIR, loadMatrix, OUTPUT_DIR, planConditions, runVerify, selectTargets, VerifySetupError } from "./verify.js";
+export { changedFiles, DEFAULT_MATRIX, FILMSTRIP_DIR, loadMatrix, OUTPUT_DIR, planConditions, planVerify, runVerify, selectTargets, VerifySetupError } from "./verify.js";
 export type { Condition, DeviceMatrix, FlowStep, ScrollTarget, VerifyCoverage, VerifyFinding, VerifyOptions, VerifyReport, VerifyRun, VerifySet } from "./verify.js";
 export type { FilmstripJson, Measured } from "./immersive.js";
 
@@ -566,6 +568,24 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       return { file: last.files[0]?.display };
     },
 
+    "GET /api/installation": async (_req, url) => {
+      const name = url.searchParams.get("name");
+      if (!name) return { recovery: installRecovery(config.root) ?? null };
+      const lock = readLock(config.root);
+      if (!lock || !Object.hasOwn(lock.components, name)) throw new HttpError(404, "Unknown installed item");
+      const minimal = lock.components[name].examples === "omitted";
+      const plan = planInstall(config, [name], { minimal });
+      // Reuse core decisions. Never send comparison bodies or stored originals here.
+      return {
+        version: plan.version, mode: plan.mode, revision: plan.revision,
+        items: plan.items.map(({ name, hold, blocker, paths, files }) => ({
+          name, hold, blocker, paths, files: files.map(({ file, action, local, base, upgrade }) => ({
+            file, action, local, base, callers: upgrade?.callers.map(c => c.file),
+          })),
+        })),
+        review: plan.review,
+      };
+    },
     "GET /api/changes": async () => ({ entries: history.list(), working: otherChanges() }),
 
     /** Diff of one uncommitted file from the "그 밖에" list, against HEAD. */

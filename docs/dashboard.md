@@ -26,7 +26,52 @@ Open **Value source** below a control to trace its saved definition. Fixing a co
 
 After a minimal installation the dashboard lists the command to add omitted examples. A shared component can come from an older local copy. Check its source and run the project's typecheck before relying on registry props.
 
+## Adjust and compare shader effects
+
+Open **Components → Chromatic → Default**. In **Props → Adjust effects**, move **Separation** or
+type a value. Switch **Mode** to **Directional** to set the angle. Press Escape while typing to
+return to the value at focus. The per-field reset restores the story value. **Reset changes**
+clears edits across layers of this story. Edits are local to the preview and clear on story change.
+Full screen moves the controls next to the preview timeline.
+
+- **Show source** in a filter example removes the filter from its sample image. Toggle again to
+  restore it. For a visible comparison try Bloom on the bright rim or Progressive Blur on the water.
+- **Compare settings** holds the same time and progress for the adjusted and initial layers.
+  A light and dark comparison shares the edits across both themes. A comparison with a different
+  story keeps the other story's own settings.
+- When there is more than one layer, choose a layer before editing. Bound inputs are read-only.
+  **Copy changes** returns JSON for the selected layer, including the complete vector, ramp or
+  color list for a changed channel. If clipboard access fails, select the text shown in the panel.
+- A forced color scheme or a renderer failure switches to the fallback. Controls that require
+  the renderer are disabled. A static illustration in a filter example is a placeholder.
+  The tier, pass count, render scale and idle indicator describe the selected canvas.
+
+The tier badge helps you plan combinations. It shows the highest declared rendering tier on the
+canvas. The pass count shows how many drawing steps the compiler planned. For example, a generator
+with Chromatic and a generator with Bloom can each take two passes. Their tiers can differ.
+`pottery verify` separately measures the whole canvas against a baseline on the same renderer.
+See [rendering budgets](../design-system/effects/README.md#tiers) for the page weights and the
+meaning of a measured ratio. Check frame pacing on the device you intend to support.
+
+### Compare shader frames
+
+Open a story with a current `EffectCanvas`. The shader controls appear after a canvas registers.
+Pause to sample the first canvas or set time and scroll to hold a specific still. Turn Poster on
+to see the fallback and off to return to that still. Play resumes from the selected time and Restart
+returns to the beginning. A user's own pause remains in force. When comparing themes both panes
+receive the same request. Scrolling follows the first active scene. Live canvas clocks may differ.
+
+Run `pnpm exec pottery verify <story-id>` for fresh evidence. Compare the requested time and
+progress with each canvas in `filmstrip.json`. Check `runs[].canvases` for the live tier, render
+scale, governor, pixel budget and fallback reason. A still does not test a real pointer or keyboard.
+
+Expand **Rendering details** to inspect the current tier, pass count and render scale. The tier estimates rendering work. Measure battery use and frame rate separately on the target device. Fallback and compilation status remain visible while the details are closed.
+
 ## Check layout
+
+In Data Table → Default change `rowCount` (0, 1, 3), `longText`, loading and selection. Compare both Table defaults with the same density, layout, surface and overflow mode. Check the 639px and 640px container boundary, a single row against a taller sibling, and a short last page. Check `table-badge-wrap` when a badge spans more than two lines. A `table-spacing` warning indicates missing vertical padding or under 4px horizontal insets on ordinary cells. A `table-cell-overflow` error means content extends past a visible cell. Test full text, keyboard and touch access separately.
+
+A `content-bounds` finding identifies content crossing a container's inner horizontal edges, even when the page fits. Cards, metrics, traces, timeline items and masked values are checked automatically. Set `data-pottery-contain` on a custom story container to check its padding. An inner scroll area must fit, but its scrollable content can extend beyond its viewport. Check chart labels, rounded corners and intentional overlays visually.
 
 1. In Components, open **Card → Comparison**. Choose **Check layout** and set the preview to 820 × 575, Korean, left to right and 100% text. Compare **Independent**, **FooterAligned** and **Stress** at the same width. The height and width are CSS pixels inside the preview. Zooming the canvas only changes the displayed scale.
 2. Turn on **Guides**. Blue lines mark corresponding slots and table columns. Dashed outlines locate scroll regions. Change the width until a column drops, then try **Text 200%**, **Long text**, **Right to left** and **Compact**. Compact is unavailable while editing a theme draft.
@@ -34,6 +79,8 @@ After a minimal installation the dashboard lists the command to add omitted exam
 4. **Copy conditions** records the active example, dimensions, text scale, sample language, direction, density and theme mode on this local server. Reopen it in the same project. Reproduce edits, data and interactions separately. Drafts, form values, selection, open menus and comparison panes are excluded.
 
 The check measures declared alignment, document overflow, clipping, scroll regions and focus in the live preview. For keyboard, touch and additional browsers use `pnpm exec pottery verify <targets> --stress --set full` and inspect the report's coverage. A scenario without an authored keyboard flow still needs a keyboard check. A clean measurement covers the current state only.
+
+Before starting a batch, run `pnpm exec pottery verify --changed --plan` in the installed project. Use `--format json` to inspect each story's estimated conditions. An estimate has no coverage. Compare it with the [actual verification report](../CONTRIBUTING.md#choosing-checks-during-development), including any missing tags, unavailable engines and retained screenshots.
 
 On narrow or short screens, open **Preview tools** to change dimensions, motion or layout checks. When full screen is unavailable, the expanded view keeps its controls in the window. Escape closes a dialog in the preview first. Press it again to return from the expanded view to its trigger.
 
@@ -60,7 +107,7 @@ Use the story picker or the previous and next buttons to compare states with the
 - **Component styles** changes the token a slot uses. Table and Data Table share the same cell style.
 - **Shared tokens** changes values throughout the theme. For example, editing the value of `spacing.md` changes every use of that spacing. Hover or focus the component count to see direct matches and indirect references in the current draft. These counts describe the catalog, not the number of instances on screen.
 
-**Cell vertical padding** follows the horizontal setting until you choose another value. Select **Match horizontal** to link the two again. The editor checks the draft before writing either source file. Control heights must be at least 24px and increase from small through large. Ordinary spacing can be zero.
+**Cell vertical padding** starts at spacing.xs. Select **Match horizontal** to link both axes. The editor checks the draft before writing either source file. Control heights must be at least 24px and increase from small through large. Ordinary spacing can be zero.
 - Switch stories within the component to check other states. Undo a single edit or use **Discard** to cancel the draft. Only **Apply** writes the theme overrides and rebuilds the CSS. Review the changes before applying, especially after a file conflict.
 
 ### Check other components before applying
@@ -92,6 +139,8 @@ The two pages have separate local UI state. Open the same menu in each to compar
 The Props tab previews story arguments. To edit a usage, open its page and pick the element. Component styles apply wherever those styles are referenced. After editing a token, expand the related files list to see direct token references and imports of affected components. This static list excludes installed component files and tests. Conditional rendering and wrapper components can change which pages actually show a change.
 
 With `system.package`, Apply stores your settings in `pottery/theme.json`, generates `pottery/theme.css` and adds its import after the existing imports in the configured global stylesheet. Commit the two files and the import together. Run `pnpm pottery tokens build` after an upgrade or manual JSON edit. With `system.source`, Apply writes the linked system's overrides and seeds and rebuilds its token outputs.
+
+In **Changes → Installation and recovery**, select an installed item to preview its next update. Check the file list, callers and held items. Review the recovery record separately. It covers the most recent local component install or copy and gives priority to an interrupted operation. The panel only reads files. Use `pnpm exec pottery recovery --json` from the same project to recheck the paths and conflicts before explicitly running `pnpm exec pottery recovery --apply <id>`. If anything changed, inspect again. Keep the previous file contents under `.pottery/cache/install` out of source control.
 
 Changes to tokens, Props and Drift replacements are saved with a local undo record. If writing a file or recording the change fails, the dashboard restores only the files that still contain its own edits. Keep newer work in any file named in the error. If another dashboard updated `.pottery/cache/history.json`, close the older server and reopen the project before retrying. If that file is unreadable, preserve a copy and check its contents and permissions first. The local history is not a crash recovery log.
 
@@ -128,3 +177,19 @@ cd examples/order-table && pnpm pottery dev
 3. In **Drift**, the cell using `p-[16px]` shows up twice: as an arbitrary value, and as `layout-only-classname`, because TableCell pads itself and a padding class fights its own. The recommendation is to delete the class: Table's `spec.md` names `spacing.md` for cell padding, which the cell already applies, so the cell goes from 16px to 20px with the rest. `p-md` is still offered (its previous value matched), but it would keep the warning.
 4. Apply the recommendation; the recheck clears both findings.
 5. `pnpm pottery check` gives the same result and exits 0.
+
+## Adopting components in an existing app
+
+Run `pnpm exec pottery init --preflight` in a configured app or pass `--system <path>` before setup.
+The JSON report lists authored CSS entry points, theme reset detection and possible spacing/container name collisions by path and line. It reads static utility names. It cannot resolve runtime composition or infer the final CSS cascade. Inspect the actual computed width before importing tokens. For example, preserve the host's `--container-3xl` and reference it with `max-w-(--container-3xl)` when spacing also defines 3xl. For a host without utility CSS, scope the adapter to the installed controls and retain the host theme.
+
+Compare the same content and available width in both versions.
+
+- In **Grid → Container** resize the containing panel and check the 42rem and 56rem transitions. In **Card → PanelHeight** switch between independent height and stretch.
+- In **Tabs → Wrapped** and **Fitted** move with arrows and activate with Enter. Inspect the active style after focus leaves. In **Select → Described** check the label, hint, typeahead and closed value.
+- In **Pagination → Links** inspect the href and current page. In a product check reload, Back and open in a new tab. For local search check reset and focus after clearing.
+- With a sticky header, open the sheet, activate Close and check Escape and focus return. Inspect both pointer and keyboard paths.
+
+Preview and verify share these checks. A long reading block below six font widths inside a parent at least twelve font widths wide is a warning. Add `data-pottery-reading` to a custom reading region. Grid gaps consuming the entire width and a header covering a dialog button center are errors. A detached indicator or identical computed selected and peer styles is a warning. Check custom pseudo-elements, hover and transitions manually. These checks do not evaluate brand or approve a design.
+
+Installation recovery stores one latest completed operation. Review the current ID after every write. To evaluate two changes, test restore and reapply for the first before starting the second. Keep a separate product snapshot for older states, package versions, host styles and theme files.

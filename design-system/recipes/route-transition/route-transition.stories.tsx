@@ -47,7 +47,7 @@ function Shell(props: { helper?: boolean }) {
     <div className="flex w-full max-w-(--container-md) gap-xl">
       <nav aria-label={sample({ en: "Store", ko: "스토어" })} className="flex w-1/3 flex-col gap-3xs">
         {IDS.map((id) => (
-          <a
+          <a tabIndex={0}
             key={id}
             href={`#${id}`}
             aria-current={id === page ? "page" : undefined}
@@ -89,6 +89,12 @@ export const Navigate = {
 /** The same from the keyboard: Tab to Orders, Enter. Focus lands on the new heading, not back at the top. */
 export const Keyboard = {
   render: () => <Shell />,
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: { role: "link", name: pages().overview.label } },
+    { press: "Tab" }, { expectFocus: { role: "link", name: orders() } },
+    { press: "Enter" }, { waitFor: { role: "heading", name: orders() } },
+    { expectFocus: { role: "heading", name: orders() } },
+  ],
   flow: () => [{ press: "Tab" }, { press: "Tab" }, { press: "Enter" }],
 };
 

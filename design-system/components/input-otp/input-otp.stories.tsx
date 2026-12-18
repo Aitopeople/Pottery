@@ -32,7 +32,18 @@ export default {
   decorators: [Labelled],
 };
 
-export const Default = { tags: ["reflow"] };
+export const Default = {
+  keyboardFlow: () => {
+    const first = { role: "textbox", name: sample({ en: "Verification code", ko: "인증번호" }) };
+    return [
+      { press: "Tab" }, { expectFocus: first },
+      { press: "1" }, { press: "2" },
+      { expectFocus: { role: "textbox", name: sample({ en: "Digit 3", ko: "3번째 자리" }) } },
+      { press: "Backspace" }, { expectFocus: { role: "textbox", name: sample({ en: "Digit 2", ko: "2번째 자리" }) } },
+    ];
+  },
+  tags: ["reflow"],
+};
 export const FourDigits = { args: { length: 4 } };
 export const Filled = { tags: ["reflow"], args: { defaultValue: "482915" } };
 export const Masked = { args: { mask: true, defaultValue: "4829" } };

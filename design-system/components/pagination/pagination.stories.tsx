@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Pagination } from "@/components/ui/pagination";
+import { Pagination, PaginationLinks } from "@/components/ui/pagination";
 import { sample } from "@/lib/sample";
 
 const labels = sample({
@@ -28,3 +28,5 @@ export const LastPage = { render: () => <Pagination page={12} pageCount={12} onP
 
 export const Pending = { args: { page: 2, pageCount: 8, pending: true, onPageChange: () => {}, labels } };
 export const Summary = { args: { page: 2, pageCount: 8, visiblePages: 0, onPageChange: () => {}, labels } };
+
+export const Links = { render: () => <PaginationLinks page={8} pageCount={16} labels={labels} href={page => `?page=${page}`} /> };

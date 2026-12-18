@@ -14,6 +14,8 @@ export interface PotteryConfig {
     dir?: string;
     /** Import alias that points at `dir`, used in installed files and to detect usage. */
     alias?: string;
+    /** Isolate installed helpers in a separate src/<namespace>/lib folder using the @/ source alias. */
+    libDir?: string;
     primitives?: Primitives;
     /** Registry location (directory or URL). Defaults to the design system's built registry. */
     registry?: string;
@@ -79,6 +81,10 @@ export function resolveConfig(root: string, raw: PotteryConfig, configFile?: str
   } else throw new Error("pottery config: set system.source or system.package");
 
   // "./src/components/ui/" and "src/components/ui" name the same folder; prefix checks need one form.
+  const libDir = raw.components?.libDir;
+  if (libDir !== undefined && !/^src\/(?:[\w-]+\/)*lib$/.test(libDir)) {
+    throw new Error("components.libDir must be src/lib or a namespaced path such as src/pottery/lib");
+  }
   const componentsDir = (raw.components?.dir ?? "src/components/ui").replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
   return {
     root,

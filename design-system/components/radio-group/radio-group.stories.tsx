@@ -9,6 +9,15 @@ export default {
 };
 
 export const Default = {
+  keyboardFlow: () => {
+    const system = { role: "radio", name: sample({ en: "System default", ko: "시스템 설정" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...system, checked: true } },
+      { press: "ArrowRight" },
+      { expectFocus: { role: "radio", name: sample({ en: "Light", ko: "라이트" }), checked: true } },
+      { press: "ArrowLeft" }, { expectFocus: { ...system, checked: true } },
+    ];
+  },
   args: { defaultValue: "system", disabled: false },
   argTypes: { defaultValue: { options: ["system", "light", "dark"] } },
   render: (args: import("react").ComponentProps<typeof RadioGroup>) => (

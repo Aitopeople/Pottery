@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type ChangeEntry, type DashboardState, type DiffLine, type WorkingChange } from "../api.ts";
+import { Installation } from "./Installation.tsx";
 import { useChanges } from "../changes.ts";
 import { Diff } from "../Diff.tsx";
 import { messages, useT } from "../i18n.tsx";
@@ -226,6 +227,10 @@ export function ChangesScreen({ state, onChanged }: { state: DashboardState; onC
           <h2>{t.title}</h2>
         </header>
         <div className="editor-body change-list">
+          <button type="button" className={"change-row" + (selected === "installation" || nothing ? " selected" : "")}
+            onClick={() => setSelected("installation")} aria-pressed={selected === "installation" || !!nothing}>
+            <ComponentsIcon width={16} height={16} /> {t.install.title}
+          </button>
           {error && <p className="notice error">{error}</p>}
           {!entries ? (
             <p className="ed-note">{t.loading}</p>
@@ -293,7 +298,9 @@ export function ChangesScreen({ state, onChanged }: { state: DashboardState; onC
         </div>
       </aside>
       <section className="canvas detail-canvas">
-        {entry ? (
+        {(selected === "installation" || nothing) ? (
+          <Installation components={state.components} snapshot={data} />
+        ) : entry ? (
           <ChangeDetail
             key={entry.id}
             entry={entry}

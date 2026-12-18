@@ -57,11 +57,12 @@ export function CardGroup({ align = "independent", columns = 3, children, classN
 export interface CardProps extends React.ComponentProps<"div"> {
   /** Omit to retain the original framed card with a small shadow. */
   variant?: keyof typeof surfaces;
+  heightMode?: "content" | "stretch";
 }
 
-export function Card({ variant, className, ...props }: CardProps) {
+export function Card({ variant, heightMode, className, ...props }: CardProps) {
   const surface = variant === undefined ? "rounded-lg border border-line bg-surface-raised p-lg shadow-sm" : surfaces[variant];
-  return <div data-slot="card" data-variant={variant} className={cn("flex min-w-0 flex-col gap-md text-fg", surface, className)} {...props} />;
+  return <div data-slot="card" data-variant={variant} className={cn("flex min-w-0 flex-col gap-md text-fg", surface, heightMode === "content" && "self-start", heightMode === "stretch" && "self-stretch", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {

@@ -9,6 +9,13 @@ export default {
 };
 
 export const Default = {
+  keyboardFlow: () => {
+    const email = { role: "textbox", name: sample({ en: "Contact email", ko: "담당자 이메일" }) };
+    return [
+      { press: "Tab" }, { expectFocus: email },
+      { press: "Tab" }, { press: "Enter" }, { expectFocus: email },
+    ];
+  },
   render: () => (
     <Form className="max-w-[24rem]" onSubmit={(e) => e.preventDefault()}>
       <Field name="email">

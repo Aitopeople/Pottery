@@ -38,7 +38,7 @@ export function BreakdownTable<S extends string>({ text, series, rows }: Breakdo
         <CardTitle headingLevel={2}>{title}</CardTitle>
         <CardDescription>{text.description}</CardDescription>
       </CardHeader>
-      <Table aria-label={title}>
+      <Table surface="plain" aria-label={title}>
         <TableHeader>
           <TableRow>
             <TableHead>{text.group}</TableHead>
@@ -53,13 +53,13 @@ export function BreakdownTable<S extends string>({ text, series, rows }: Breakdo
         <TableBody>
           {sorted.map((row) => (
             <TableRow key={row.name}>
-              <TableCell>{row.name}</TableCell>
+              <TableHead scope="row">{row.name}</TableHead>
               {series.map((s) => (
-                <TableCell key={s.key} align="right">
+                <TableCell key={s.key} align="right" className="whitespace-nowrap">
                   {write(s, row.values[s.key])}
                 </TableCell>
               ))}
-              {compares && <TableCell align="right">{change(row)}</TableCell>}
+              {compares && <TableCell align="right" className="whitespace-nowrap">{change(row)}</TableCell>}
             </TableRow>
           ))}
         </TableBody>

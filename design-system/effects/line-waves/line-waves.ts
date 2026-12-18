@@ -16,6 +16,7 @@ export const lineWaves = defineEffect({
   tier: "T1",
   description: { en: "Thin lines of light waving across a section", ko: "구획을 가로질러 일렁이는 가는 빛의 선" },
   mood: ["calm", "technical", "elegant", "night"],
+  timeInputs: ["speed"],
   props: {
     colors: { type: "colors", default: ["--color-graphic-3", "--color-graphic-2", "--color-graphic-1"], min: 1, max: 8 },
     count: { type: "int", default: 7, range: [1, 12] },

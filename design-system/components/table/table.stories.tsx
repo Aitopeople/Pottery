@@ -33,13 +33,15 @@ export default {
 };
 
 export const Default = {
-  args: { density: "regular", overflowMode: "wrap", longText: false },
+  tags: ["density-aware"],
+  args: { layout: "auto", surface: "plain", highlightOnHover: false, density: "regular", overflowMode: "wrap", longText: false },
   argTypes: {
+    surface: { options: ["plain", "quiet", "outlined", "inset"] },
     density: { options: ["compact", "regular", "spacious"] },
     overflowMode: { options: ["wrap", "truncate", "fade"] },
     layout: { options: ["auto", "fixed"] },
   },
-  render: ({ longText, ...args }: React.ComponentProps<typeof Table> & { longText: boolean }) => (
+  render: ({ longText, highlightOnHover, ...args }: React.ComponentProps<typeof Table> & { longText: boolean; highlightOnHover: boolean }) => (
     <Table {...args} className={args.layout === "fixed" ? "min-w-[24rem]" : undefined}>
       <TableCaption>{sample({ en: "Project budgets", ko: "프로젝트별 예산" })}</TableCaption>
       <TableHeader>
@@ -51,7 +53,7 @@ export const Default = {
       </TableHeader>
       <TableBody>
         {projects.map((o, i) => (
-          <TableRow key={o.id} selected={i === 1}>
+          <TableRow key={o.id} highlightOnHover={highlightOnHover}>
             <TableCell>{longText && i === 0 ? sample({
                 en: "Website accessibility and navigation improvements for the next release",
                 ko: "다음 버전을 위한 웹사이트 접근성 및 내비게이션 개선 작업",

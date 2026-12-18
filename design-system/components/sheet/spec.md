@@ -19,7 +19,7 @@ Choose the anchored edge, task, trigger and dismissal rules. For a centered inte
 
 ## Narrow screens
 
-In a short viewport check title, first field, last action and dismissal. Scroll inside the sheet, then verify background scroll and trigger focus are restored.
+In a short viewport check title, first field, last action and dismissal. Scroll inside the sheet, then verify background scroll and trigger focus are restored. Resize the open panel while a control has focus. When it fits, the whole control should remain visible without moving focus.
 
 ## States
 

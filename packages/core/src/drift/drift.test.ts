@@ -405,3 +405,16 @@ describe("candidates for variables", () => {
     expect(editDistance("--gap", "--spacing-md", 1)).toBe(2);
   });
 });
+
+it("detects a project container shadowed by spacing and scopes inline properties to their subtree", () => {
+  const ctx = ctxFor();
+  ctx.localVars.add("--container-3xl");
+  const { findings } = checkTsx(`<section>
+    <div className="max-w-3xl" style={{ "--local-track": "2rem" } as React.CSSProperties}>
+      <span className="h-(--local-track) max-w-(--container-3xl)" />
+    </div>
+    <span className="h-(--local-track)" />
+  </section>`, ctx);
+  expect(findings.filter(f => f.rule === "off-theme-class").map(f => f.text)).toEqual(["max-w-3xl"]);
+  expect(findings.filter(f => f.rule === "unknown-token").map(f => f.line)).toEqual([5]);
+});

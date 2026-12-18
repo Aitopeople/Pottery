@@ -55,3 +55,17 @@ export const Invalid = {
     </Field>
   ),
 };
+
+export const Described = {
+  tags: ["reflow", "narrow"],
+  render: () => (
+    <div className="flex max-w-[22rem] flex-col gap-xs">
+      <label id="status-label" htmlFor="status-choice">{sample({ en: "Status", ko: "작업 상태" })}</label>
+      <Select id="status-choice" aria-labelledby="status-label" aria-describedby="status-help"
+        defaultValue="todo" options={statuses.map((option, i) => i ? option : {
+          ...option, description: sample({ en: "Ready to begin when assigned", ko: "담당자를 정하면 시작할 수 있어요" }),
+        })} />
+      <p id="status-help">{sample({ en: "Choose the current step", ko: "현재 단계를 골라 주세요" })}</p>
+    </div>
+  ),
+};

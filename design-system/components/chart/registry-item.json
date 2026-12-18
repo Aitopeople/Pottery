@@ -42,6 +42,8 @@
       "chartColors"
     ],
     "tokens": [
+      "spacing.sm",
+      "text.body-sm",
       "color.graphic.1",
       "color.graphic.2",
       "color.graphic.3",

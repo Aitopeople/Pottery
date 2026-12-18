@@ -5,7 +5,7 @@ import { NumberRoll } from "./number-roll";
 
 export default {
   title: "Recipes/Number roll",
-  tags: ["immersive"],
+  tags: ["immersive", "reflow", "narrow"],
 };
 
 const STEPS = [1284500, 1312900, 1290400, 1377250];
@@ -20,17 +20,17 @@ function Kpi(props: { motion?: "reduce" }) {
   const [step, setStep] = React.useState(0);
   const value = STEPS[step % STEPS.length];
   return (
-    <div data-motion={props.motion} className="flex w-full max-w-(--container-sm) flex-col gap-md rounded-lg border border-line bg-surface p-lg">
-      <dl className="grid gap-md sm:grid-cols-2">
+    <div data-pottery-contain="" data-motion={props.motion} className="flex w-full max-w-(--container-sm) flex-col gap-md rounded-lg border border-line bg-surface p-sm sm:p-lg">
+      <dl className="grid grid-cols-1 gap-md sm:grid-cols-2">
         <div className="flex flex-col gap-2xs">
           <dt className="text-body-sm text-fg-subtle">{sample({ en: "Revenue", ko: "매출" })}</dt>
-          <dd className="text-heading-lg font-bold text-fg">
+          <dd className="text-heading-sm font-bold sm:text-heading-lg text-fg">
             <NumberRoll value={value} format="money" />
           </dd>
         </div>
         <div className="flex flex-col gap-2xs">
           <dt className="text-body-sm text-fg-subtle">{sample({ en: "Visitors", ko: "방문자" })}</dt>
-          <dd className="text-heading-lg font-bold text-fg">
+          <dd className="text-heading-sm font-bold sm:text-heading-lg text-fg">
             <NumberRoll value={value * 37} format="compact" />
           </dd>
         </div>
@@ -53,6 +53,10 @@ export const Changed = {
 /** The same change from the keyboard: Tab to the button, Enter. */
 export const Keyboard = {
   render: () => <Kpi />,
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: { role: "button", name: next() } },
+    { press: "Enter" }, { expectFocus: { role: "button", name: next() } },
+  ],
   flow: () => [{ press: "Tab" }, { press: "Enter" }],
 };
 

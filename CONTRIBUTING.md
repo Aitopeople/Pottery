@@ -22,6 +22,7 @@ Commit source files, including `registry-item.json` and the tracked token JSON. 
 | `pnpm test:changed` | Only the tests that import a file changed since the last commit: use it while you work |
 | `pnpm test:slow` | The tests that start a browser or a dev server (`*.slow.test.ts`) |
 | `pnpm test:all` | Everything; CI runs this |
+| `pnpm clean:temp` | Remove abandoned marked test directories for this checkout. Test startup also does this. Shared caches, profiles and unmarked files stay in place. |
 | `pnpm test:failed` | The tests that failed last time |
 
 pnpm 12 does not install a package version until it has been public for a day (`minimumReleaseAge`). A version released today fails to resolve until tomorrow; leave the setting on.
@@ -34,9 +35,27 @@ cd examples/order-table && pnpm pottery dev
 
 ## Choosing checks during development
 
-Use the [change-specific checks](AGENTS.md) for a work in progress. Group related edits, then test their combined effect. A new template should work as a standalone page with the project's preview providers as well as through its stories. For shared changes, name importing pages outside the changed directory explicitly. The `--changed` selector uses file and folder proximity.
+Use the [change-specific checks](AGENTS.md) for a work in progress. Run commands in the consumer. Batch related edits and keep both the standalone page and the story with its providers in scope.
+
+| Stage | Example | Evidence |
+| --- | --- | --- |
+| Plan | `pnpm exec pottery verify --changed --plan --format json` | Selected ids, estimated conditions before reuse, unresolved hints and expected image cost. No browser or screenshot writes. |
+| Quick | `pnpm exec pottery verify --changed --quick` | Intermediate checks with the default baseline, 360px touch, Korean, contrast and text size, plus locked and tagged probes. Review skipped conditions. |
+| Affected | `pnpm exec pottery verify --changed --base main` | Paired files, local importers and re-exports. Unpaired files retain folder fallback. For external aliases or data, name the consumers directly without Git filters. |
+| Regression | `pnpm exec pottery verify src/components/ui/dialog.stories.tsx --set full --stress` | Widen only the affected scope. Compare the original failure and a valid control. Confirm keyboard, cancellation and recovery separately. |
+| Release | Follow the inventory instructions below | Use fresh runs. Development checkpoints and quick checks cannot certify the release. |
+
+A plan reads project configuration and the device matrix, then estimates tags without running stories. It includes both branches of conditional tags and all possible tags on unknown examples. PNG estimates sample up to 128 previous screenshots in the ordinary output. Raw viewport size assumes four bytes per pixel. Neither includes full-page height, filmstrips or temporary dependency copies.
+
+For a deterministic local fixture append `--resume <key>` from the first run. Use a non-secret revision identifying installed packages and all external inputs. Change it when any untracked dependency, server response, time-dependent data or environment changes. Omit it for live data or uncertain inputs. Preserve `.pottery/cache/verify-runs` with its original screenshots. Reports can reference earlier runs there. The default output remains `.pottery/cache/verify`. Ordinary checks replace that folder, so retain evidence before running again. The queue prioritizes previously failing conditions within the new scope. Warnings, errors, missing or modified screenshots and immersive checks need fresh renders. Inspect `reuse`, `coverage` and `notChecked` separately.
 
 For long browser runs, the programmatic `runVerify` option `onRender(snapshot)` can record completed renders in a local journal. Keep snapshots and screenshots out of Git. Use the final report for coverage and filmstrip findings. An interrupted journal only covers the completed renders.
+
+When a value can outgrow a custom panel, mark its owner with `data-pottery-contain` in the story. Inspect the actual content edges at double text. Include a fitting case and an intentional scroller. For a keyboard story, provide `keyboardFlow` with `press` and `expectFocus` steps. Confirm that the plan selects `input:keyboard` and that the browser actually ran it. A story name alone provides no coverage.
+
+### Testing local installation changes
+
+Use a disposable consumer outside the checkout. Keep its dependency lock, exclude private settings and use synthetic content. Run `pnpm exec pottery add badge --minimal --dry-run --json` in a configured consumer. Inspect the files and callers, then repeat the same selection with `--expect <revision>` in place of preview flags. Verify that a later edit blocks `recovery --apply` and that a fresh `recovery --json` distinguishes pending and completed changes. In a separate run stop the child process after the lock write. Compare the files, mirrors, lock and theme before and after restoration. Preserve the timing and failure of any interrupted or timed-out check alongside its rerun. Keep recovery records out of shared artifacts.
 
 ## Before you open a pull request
 

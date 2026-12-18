@@ -33,3 +33,9 @@
 ## 간격
 
 동작 사이와 메뉴 버튼 앞에 같은 `spacing.xs`를 둔다.
+
+```pottery-rules
+{
+  "Overflow": { "gap": "spacing.xs" }
+}
+```

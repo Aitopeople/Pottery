@@ -35,7 +35,17 @@ export default {
   args: { items: categories, defaultExpanded: ["fashion"], selected: "top", "aria-label": sample({ en: "Categories", ko: "카테고리" }), className: "max-w-[16rem]" },
 };
 
-export const Default = {};
+export const Default = {
+  keyboardFlow: () => {
+    const branch = { role: "treeitem", name: sample({ en: "Shoes", ko: "신발" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { role: "treeitem", name: sample({ en: "Tops", ko: "상의" }), selected: true } },
+      { press: "ArrowDown" }, { press: "ArrowDown" }, { expectFocus: { ...branch, expanded: false } },
+      { press: "ArrowRight" }, { expectFocus: { ...branch, expanded: true } },
+      { press: "ArrowLeft" }, { expectFocus: { ...branch, expanded: false } },
+    ];
+  },
+};
 
 export const Collapsed = { args: { defaultExpanded: [], selected: undefined } };
 

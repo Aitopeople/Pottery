@@ -14,6 +14,10 @@ export class PointerTrail {
   count = 0;
   /** ms each point has lived. */
   private ages = new Float32Array(TRAIL_POINTS);
+  // The moving head is not a committed sample. Keep the last crossing and the distance left over
+  // even when a high refresh rate delivers the whole stroke in sub-spacing movements.
+  private anchor: [x: number, y: number, age: number] | null = null;
+  private carry = 0;
 
   /**
    * Step the trail. `pointer` is Ctx.pointer (uv, y up, (-1, -1) when there is none), `res` the canvas size in CSS px.
@@ -30,19 +34,41 @@ export class PointerTrail {
       n++;
     }
     this.count = n;
-    const has = pointer[0] >= 0 && pointer[1] >= 0 && pointer[0] !== -1;
-    if (has) {
+    if (pointer[0] < 0 || pointer[1] < 0) {
+      // Age out the old stroke, but never connect it to the next entry.
+      this.anchor = null;
+    } else {
       const x = pointer[0] * res[0];
       const y = pointer[1] * res[1];
-      const hx = this.points[0];
-      const hy = this.points[1];
-      if (this.count === 0 || Math.hypot(x - hx, y - hy) >= spacing) {
+      if (!this.count || !this.anchor) {
+        this.clear();
+        this.anchor = [x, y, 0];
         this.unshift(x, y);
       } else {
-        // The head follows the pointer; it stays young while the pointer moves.
+        // Age the fixed sample independently of the live head. Small moves can
+        // keep the head fresh for many frames before the next crossing.
+        this.anchor[2] += dt;
+        const hx = this.points[0], hy = this.points[1];
+        const distance = Math.hypot(x - hx, y - hy);
+        const step = Math.max(1, spacing);
+        // UV → CSS pixel conversion can land just below an exact crossing.
+        const crossings = Math.floor((this.carry + distance) / step + 1e-7);
+        // A large jump may cross many samples. Only the newest 16 can survive.
+        for (let k = Math.max(1, crossings - TRAIL_POINTS + 1); k <= crossings; k++) {
+          const t = Math.min(1, (k * step - this.carry) / distance);
+          const [ax, ay, age] = this.anchor;
+          if (age < life) {
+            this.points[0] = ax;
+            this.points[1] = ay;
+            this.ages[0] = age;
+            this.unshift(x, y);
+          }
+          this.anchor = [hx + t * (x - hx), hy + t * (y - hy), (1 - t) * dt];
+        }
+        this.carry = Math.max(0, this.carry + distance - crossings * step);
         this.points[0] = x;
         this.points[1] = y;
-        if (Math.hypot(x - hx, y - hy) > 0.5) this.ages[0] = 0;
+        if (distance > 0.01) this.ages[0] = 0;
       }
     }
     for (let i = 0; i < this.count; i++) this.points[i * 4 + 2] = this.ages[i] / life;
@@ -70,6 +96,8 @@ export class PointerTrail {
 
   clear(): void {
     this.count = 0;
+    this.anchor = null;
+    this.carry = 0;
   }
 }
 

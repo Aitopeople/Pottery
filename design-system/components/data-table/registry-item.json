@@ -20,7 +20,7 @@
       }
     ],
     "exports": ["DataTable", "nextSort"],
-    "tokens": ["component.table-cell.padding-y", "component.table-head.height", "spacing.lg", "spacing.md", "spacing.2xs", "color.primary.subtle", "component.table-cell.padding", "component.table-head.padding-x", "spacing.control-md", "color.fg.subtle", "color.fg.default", "color.focus", "radius.sm", "font-weight.medium", "spacing.touch", "spacing.sm", "color.surface.default", "color.surface.subtle", "color.line.interactive"],
+    "tokens": ["component.table-cell.padding-y", "component.table-head.height", "spacing.lg", "spacing.md", "spacing.2xs", "color.primary.subtle", "component.table-cell.padding", "component.table-head.padding-x", "spacing.control-md", "color.fg.subtle", "color.fg.default", "color.focus", "radius.sm", "font-weight.semibold", "spacing.touch", "spacing.sm", "color.surface.default", "color.surface.subtle", "color.line.interactive"],
     "client": true
   }
 }

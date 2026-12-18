@@ -18,7 +18,7 @@ const Section = () => (
     <div className="flex min-h-svh flex-col items-center justify-center gap-sm p-xl text-center">
       <h2 className="text-display-md text-fg">{sample({ en: "Depth without distraction", ko: "산만하지 않은 깊이" })}</h2>
       <p className="text-body-lg text-fg-subtle">{sample({ en: "Shapes drift at their own pace; the words stay put.", ko: "도형은 저마다의 속도로 흐르고, 글은 제자리에 있다." })}</p>
-      <a href="#depth" className="text-body-md text-primary underline">
+      <a tabIndex={0} href="#depth" className="text-body-md text-primary underline">
         {sample({ en: "Read more", ko: "더 읽기" })}
       </a>
     </div>
@@ -51,6 +51,9 @@ export const Scrolled = {
 /** Tab reaches the link; the page scrolls it into view natively, since the content never moves. */
 export const Keyboard = {
   render: () => <Page />,
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: { role: "link", name: sample({ en: "Read more", ko: "더 읽기" }) } },
+  ],
   flow: () => [{ press: "Tab" }],
 };
 

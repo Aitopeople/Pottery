@@ -366,7 +366,14 @@ export function defineEffect<const P extends PropsSpec = {}, const X extends Rea
   if (!spec.description?.en || !spec.description?.ko) throw specError(name, "description needs en and ko");
   if (typeof spec.glsl !== "string" || !spec.glsl.trim()) throw specError(name, "glsl is empty");
   const props = (spec.props ?? {}) as P;
-  for (const [prop, ps] of Object.entries(props)) checkProp(name, prop, ps);
+  for (const [prop, ps] of Object.entries(props)) {
+    checkProp(name, prop, ps);
+    if (ps.showWhen !== undefined) {
+      const controlling = props[ps.showWhen?.prop];
+      if (controlling?.type !== "enum" || controlling.showWhen !== undefined || !controlling.options.includes(ps.showWhen.equals))
+        throw specError(name, `${prop}.showWhen needs an option of an always visible enum`);
+    }
+  }
   const extra = (spec.extra ?? {}) as X;
   for (const [x, xs] of Object.entries(extra)) {
     if (!IDENT.test(x)) throw specError(name, `extra "${x}": names are camelCase letters and digits`);
@@ -393,12 +400,20 @@ export function defineEffect<const P extends PropsSpec = {}, const X extends Rea
   if (spec.themes?.light !== undefined && !THEME_LOOKS.has(spec.themes.light)) throw specError(name, `unknown themes.light "${spec.themes.light}"`);
   checkBudgetWhen(name, spec.tier, props, spec.budgetWhen);
   checkPointerWhen(name, props, spec.pointerWhen);
+  if (spec.timeInputs !== undefined) {
+    if (!Array.isArray(spec.timeInputs) || !spec.timeInputs.length) throw specError(name, "timeInputs needs at least one numeric prop");
+    for (const key of spec.timeInputs) {
+      const prop = props[key];
+      if (prop?.type !== "number" && prop?.type !== "int") throw specError(name, `timeInputs: "${key}" must be a numeric prop`);
+    }
+  }
   if (spec.firstFrameOffset !== undefined && !(spec.firstFrameOffset >= 0)) throw specError(name, "firstFrameOffset must be ≥ 0");
   if (spec.still && !(spec.still.frame >= 0)) throw specError(name, "still.frame must be ≥ 0 (ms)");
   const def = {
     ...spec,
     props,
     extra,
+    ...(spec.timeInputs ? { timeInputs: Object.freeze([...spec.timeInputs]) } : {}),
     uses: Object.freeze([...(spec.uses ?? [])]),
     mood: Object.freeze([...(spec.mood ?? [])]),
   } as DefinedEffect<P>;

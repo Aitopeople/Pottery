@@ -68,7 +68,7 @@ export function retainedImports(config: ResolvedConfig, modules: Map<string, Inc
         const dep = kept.get(path);
         if (!dep) continue;
         const key = dep.missing ? [...keys].find(k => dep.missing!.has(k)) : [...keys][0];
-        if (key) return coreMessages().install.dependencyHold(dep.file, key, file);
+        if (key) return { dependency: dep.file, binding: key, reason: coreMessages().install.dependencyHold(dep.file, key, file) };
       }
     },
   };

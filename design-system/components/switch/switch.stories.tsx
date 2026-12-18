@@ -10,7 +10,16 @@ export default {
   args: { size: "md", defaultChecked: false, disabled: false, "aria-label": sample({ en: "Email notifications", ko: "이메일 알림" }) },
 };
 
-export const Off = {};
+export const Off = {
+  keyboardFlow: () => {
+    const control = { role: "switch", name: sample({ en: "Email notifications", ko: "이메일 알림" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...control, checked: false } },
+      { press: "Space" }, { expectFocus: { ...control, checked: true } },
+      { press: "Space" }, { expectFocus: { ...control, checked: false } },
+    ];
+  },
+};
 export const On = { args: { defaultChecked: true } };
 export const Disabled = { args: { disabled: true } };
 

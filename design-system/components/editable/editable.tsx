@@ -35,6 +35,7 @@ export function Editable({ label, value, defaultValue = "", onSave, onValueChang
   const errorId = React.useId();
   const root = React.useRef<HTMLDivElement>(null);
   const input = React.useRef<HTMLInputElement>(null);
+  const notice = React.useRef<HTMLParagraphElement>(null);
   const trigger = React.useRef<HTMLButtonElement>(null);
   const restore = React.useRef(false);
   const conflict = !!draft && current !== draft.base;
@@ -61,6 +62,17 @@ export function Editable({ label, value, defaultValue = "", onSave, onValueChang
     } else if (restore.current) trigger.current?.focus();
     restore.current = false;
   }, [!!draft, disabled]);
+
+  React.useLayoutEffect(() => {
+    // A wrapped error can push the still-focused Save button below a short viewport.
+    // Show the message first and give the current control priority if both cannot fit.
+    const group = root.current;
+    const active = group?.ownerDocument.activeElement;
+    if (!group || !active || !group.contains(active) || (!error && !saving)) return;
+    const nearest = { block: "nearest", inline: "nearest", behavior: "instant" } as const;
+    notice.current?.scrollIntoView?.(nearest);
+    active.scrollIntoView?.(nearest);
+  }, [error, saving]);
 
   const close = () => {
     request.current?.abort();
@@ -125,10 +137,11 @@ export function Editable({ label, value, defaultValue = "", onSave, onValueChang
               event.preventDefault();
               void submit();
             }} />
-          {error && <p role="alert" id={errorId} className="text-label-sm text-danger-fg">{error}</p>}
+          {error && <p ref={notice} role="alert" id={errorId} className="scroll-my-xs text-label-sm text-danger-fg">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-xs">
             <Button type="button" variant="ghost" size="sm" onClick={close}>{l.cancel}</Button>
-            <Button type="button" size="sm" disabled={conflict} loading={saving} onClick={() => void submit()}>{saving ? l.saving : l.save}</Button>
+            <Button type="button" size="sm" className="scroll-my-xs" disabled={conflict} focusableWhenDisabled={conflict}
+              loading={saving} onClick={() => void submit()}>{saving ? l.saving : l.save}</Button>
           </div>
         </>
       ) : (

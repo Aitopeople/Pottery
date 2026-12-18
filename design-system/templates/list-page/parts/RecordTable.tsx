@@ -77,7 +77,7 @@ export function RecordTable<T>({ compareKeys, label, columns: definitions, rows,
   const compact = enabled && narrow && !all;
   const extra = columns.filter((col, i) => i > 0 && !compareKeys?.includes(col.key));
   const visible = compact ? columns.filter(col => !extra.includes(col)).map((col, index) => ({
-    ...col, width: undefined, minWidth: index ? 126 : 102, flex: 1, overflowMode: "wrap" as const,
+    ...col, width: undefined, minWidth: index ? 140 : 124, flex: 1, overflowMode: "wrap" as const,
   })) : columns;
   const detail = (row: T) => (
     <dl className="flex flex-col gap-xs">
@@ -100,6 +100,7 @@ export function RecordTable<T>({ compareKeys, label, columns: definitions, rows,
         {sample({ en: "Scroll sideways for more columns", ko: "옆으로 스크롤하면 더 많은 열을 볼 수 있어요" })}
       </p>
       <DataTable
+        surface="inset"
         aria-label={label}
         layout="fixed"
         reserveRows={narrow ? undefined : reserveRows}

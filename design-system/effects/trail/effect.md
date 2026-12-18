@@ -26,11 +26,7 @@ Split: a history layer with a cpu step. Techniques: feedback buffer with time-ba
 
 ## Budget
 
-History, tier T2, opt-in: the layers below render to a texture, the trail keeps its own ping-pong pair of
-buffers, and the screen pass shows it (three passes in all, the most a canvas may have). It has a cpu step, so the
-canvas runs its frame loop continuously while it is on screen: 60 fps on a fine pointer, 30 elsewhere. The plan sets the feedback
-buffer at 128² RGBA16F; it renders at the canvas's render size here, so a sharp stroke stays sharp, at the cost
-of a full-size buffer pair.
+T2 history, three passes including the source and final display. Two full-size buffers alternate. Ink requires motion between consecutive positions. At rest the stroke fades for five times `fade`, the final frame clears any residue, and the layer stops requesting frames.
 
 ## Accessibility
 

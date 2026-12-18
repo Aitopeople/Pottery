@@ -1,7 +1,7 @@
 // A read-only, single-turn instrument. Unlike run.mjs it never gives workers the repository.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -26,9 +26,13 @@ export function readRules(dir, names = ["pottery", "pottery-build", "pottery-sta
 export function runIsolated(model, input, probe = true) {
   // Empty repository for the CLI's trusted-source check. No project or parent skill files.
   const cwd = mkdtempSync(join(tmpdir(), "pottery-probe-"));
-  const init = spawnSync("git", ["init", "-q"], { cwd, windowsHide: true });
-  if (init.status !== 0) throw Error("Could not initialize an empty evaluation directory");
-  return runOne(model, input, cwd, 240000, probe);
+  try {
+    const init = spawnSync("git", ["init", "-q"], { cwd, windowsHide: true });
+    if (init.status !== 0) throw Error("Could not initialize an empty evaluation directory");
+    return runOne(model, input, cwd, 240000, probe);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true, maxRetries: 3, retryDelay: 120 });
+  }
 }
 
 export function runOne(model, input, cwd, timeout, probe = true) {

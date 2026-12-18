@@ -8,6 +8,31 @@ import { anchors, bloom, blur, circle, domainWarp, fakeStd, gradient, grain, L, 
 const env: CompileEnv = { coarse: false, floatTargets: true };
 const plan = (layers: LayerNode[], e: CompileEnv = env) => planTree(layers, e, fakeStd);
 const screen = (p: Plan) => p.passes[p.passes.length - 1];
+
+describe("clock inputs", () => {
+  const gated = defineEffect({
+    name: "drift", tier: "T1", kind: "generator", description: { en: "Drift", ko: "흐름" },
+    props: {
+      speed: { type: "number", range: [0, 1], default: 1 },
+      twinkle: { type: "number", range: [0, 1], default: 0, bindable: ["scroll"] },
+    },
+    timeInputs: ["speed", "twinkle"],
+    glsl: "vec4 effect(Ctx c) { return vec4(sin(c.time * (p_speed + p_twinkle))); }",
+  });
+  it("changes scheduling without changing the shader, preserving independent clocks and bindings", () => {
+    const stopped = plan([L(gated, { speed: 0 })]);
+    expect(stopped.activity?.time).toBe(false);
+    expect(stopped.key).toBe(plan([L(gated)]).key);
+    expect(plan([L(gated)]).activity?.time).toBe(true);
+    expect(plan([L(gated, { speed: 0, twinkle: 0.2 })]).activity?.time).toBe(true);
+    expect(plan([L(gated, { speed: 0, twinkle: { bind: "scroll", to: [0, 1] } })]).activity?.time).toBe(true);
+    expect(plan([L(gated, { speed: 0 }, { id: "base" }), L(gated, {}, { id: "other" })]).activity?.time).toBe(true);
+  });
+  it("rejects empty or misspelled time dependencies", () => {
+    expect(() => defineEffect({ ...gated, timeInputs: [] })).toThrow(/timeInputs/);
+    expect(() => defineEffect({ ...gated, timeInputs: ["sped"] })).toThrow(/timeInputs/);
+  });
+});
 /** main()'s statements, without the compiler's prologue and output lines. */
 const body = (fragment: string) => fragment.slice(fragment.indexOf("void main()"));
 
@@ -209,6 +234,8 @@ describe("caching and animation", () => {
     expect(plan([L(gradient), L(vignette)]).animated).toBe(false);
     expect(plan([L(gradient), L(swirl, { amount: { bind: "pointer", axis: "x", to: [0, 2] } })]).animated).toBe(true);
     expect(plan([L(anchors)]).animated).toBe(true);
+    expect(plan([L(anchors)]).activity?.time).toBe(true);
+    expect(plan([L(gradient), L(swirl, { amount: { bind: "pointer", axis: "x", to: [0, 2] } })]).activity?.time).toBe(false);
   });
 
   it("keeps the key when colors, speeds or ids change and changes it with the structure", () => {

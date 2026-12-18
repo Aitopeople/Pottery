@@ -1,11 +1,11 @@
 {
   "name": "marquee",
   "title": "Marquee",
-  "description": "A logo rail that scrolls sideways on its own: the copy is aria-hidden and inert, it pauses on hover, focus, off screen and in a hidden tab, has a pause toggle, and is a static list under reduced motion",
+  "description": "A pausable logo rail with an inert decorative copy. Interactive children and reduced motion use one stationary, wrapping list",
   "i18n": {
     "ko": {
       "title": "마키",
-      "description": "스스로 옆으로 흐르는 로고 띠. 복제본은 aria-hidden과 inert이고, 호버·포커스·화면 밖·숨은 탭에서 멈추며, 일시정지 토글이 있고, 동작 줄이기에서는 정적인 목록이다"
+      "description": "멈출 수 있는 장식용 로고 띠. 복제본은 입력을 받지 않는다. 링크나 버튼이 있거나 동작 줄이기를 켜면 줄바꿈하는 정적 목록 하나로 표시한다"
     }
   },
   "registryDependencies": ["utils", "motion-base"],

@@ -1,14 +1,12 @@
 # Marquee
 
-A logo rail that scrolls sideways on its own, for a marketing page's "trusted by" row. CSS keyframes on two
-copies of the list; the motion base decides when it may play.
+A marketing rail for logos and names. Decorative items may move. Interactive items always use one stationary, wrapping list.
 
 ## How it works
 
-Two identical lists sit side by side and each moves by its own width (`translate: -100%`; `100%` in
-right-to-left text, through `:dir(rtl)`), so the copy takes the first list's place and the loop has no seam.
-Each list is at least as wide as the rail and ends with the gap between its items. The second list is
-`aria-hidden` and `inert`: a screen reader reads the items once and Tab reaches each link once.
+Start with a single list. Check rendered descendants for links and controls, including custom components and late arrivals. If any are present, keep this list in place with no fade, copy or pause toggle. A press and its release then land on the same element.
+
+Only decorative lists loop. Two identical lists move by their own width, reversing direction for right-to-left text. The copy is `aria-hidden` and `inert`.
 
 The animation is paused unless `data-playing` is set. `usePlayback` sets it only while the rail is on screen,
 the tab is visible, motion is not reduced and the pause toggle is off. It is also paused while a fine pointer
@@ -31,7 +29,7 @@ is over the rail or focus is inside it. The edge fade is a mask (alpha only).
 | --- | --- |
 | Off screen, hidden tab, toggle pressed | Paused on its current frame |
 | Fine pointer over it, focus inside it | Paused |
-| Focus on an item (a logo link) | Stopped and laid out flat, so the focused item is in view |
+| A link or control in the list | One stationary list before the first interaction. Each action has a single tab stop |
 | Reduced motion | One static list that wraps; no copy, no fade, no toggle |
 | Server and hydration render | The static list; the rail starts once it is seen |
 | Right-to-left text | Moves the other way: `reverse` means toward the line's end in either direction |

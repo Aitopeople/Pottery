@@ -54,7 +54,7 @@ describe("bloom", () => {
 
   it("compiles with every non-default prop value, with 8-bit targets and on a coarse pointer", () => {
     for (const target of [env, { coarse: true, floatTargets: false }]) {
-      const plan = planTree([node(field), self({"radius":1})], target);
+      const plan = planTree([node(field), self({ radius: 1, intensity: 1.4, threshold: 0.18, knee: 0.06 })], target);
       expect(plan.passes).toHaveLength(2);
       expect(plan.warnings).toEqual([]);
     }
@@ -91,8 +91,13 @@ describe("bloom", () => {
     // The threshold applies as the field is written, before its mipmaps are built.
     expect(fieldPass.fragment).toMatch(/_prefilter\(pottery_ctx/);
     const body = screen.fragment.slice(screen.fragment.indexOf("// layer"));
-    // Two trilinear reads of the field stand for four mip levels; the image below is computed here, not read.
-    expect(body.match(/pottery_textureLod\(/g)).toHaveLength(2);
+    // The local glow reuses the sharp source. Four central and four axial
+    // reads reach the pass limit even before another filter is added.
+    expect(body.match(/pottery_textureLod\(/g)).toHaveLength(8);
+    expect(body).toContain("l1_prefilter(c, below)");
+    expect(body.match(/l1_halo\(field,/g)).toHaveLength(1);
+    expect(body).toContain("l1_weight(");
+    expect(body).toContain("1.0 - l1_p_radius");
     expect(body).not.toMatch(/pottery_texture\(/);
   });
 });

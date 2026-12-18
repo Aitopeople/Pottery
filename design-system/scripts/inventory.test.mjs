@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { DEFAULT_MATRIX, planConditions } from "../../packages/dashboard/dist/server/verify.js";
-import { evidence } from "./inventory.mjs";
+import { evidence, inventory } from "./inventory.mjs";
 
 const plan = planConditions(DEFAULT_MATRIX, "full", true).conditions;
 const story = "card.stories.tsx::Stress";
@@ -8,6 +8,14 @@ const runs = plan.filter(c => !c.only).map(({ label }) => ({
   target: story, condition: label, screenshot: label + ".png", findings: [],
 }));
 const exists = () => true;
+
+it("keeps resumed or quick development reports out of release evidence", () => {
+  const root = process.cwd();
+  const report = { root, set: "full", stress: true, runs };
+  for (const change of [{quick: true}, {reuse: {reused: 1}}, {runs: [{...runs[0], reused: true}]}]) {
+    expect(() => inventory({}, root, {...report, ...change})).toThrow(/full stress report/);
+  }
+});
 
 it("never counts an absent, duplicated or partially captured state as observed", () => {
   expect(evidence([], [], exists).status).toBe("incomplete");
@@ -25,7 +33,9 @@ it("does not infer keyboard coverage from touch and rendering, even with all lay
   const partial = evidence([story], [...runs, keys[0]], exists);
   expect(partial.status).toBe("incomplete");
   expect(partial.missing.map(m => m.condition)).toContain("input:keyboard engine:firefox");
-  expect(evidence([story], runs.concat(keys), exists).keyboard).toHaveLength(3);
+  expect(partial.missing.map(m => m.condition)).toContain("input:keyboard lang:ko engine:firefox");
+  expect(evidence([story], runs.concat(keys.slice(0, 3)), exists).status).toBe("incomplete");
+  expect(evidence([story], runs.concat(keys), exists).keyboard).toHaveLength(6);
 });
 
 it("retains warnings and errors even if an image could not be saved", () => {

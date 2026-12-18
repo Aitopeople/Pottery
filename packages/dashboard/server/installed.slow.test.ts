@@ -1,11 +1,13 @@
 // Installed, compiled classes and the real preview. A jsdom story test cannot see a 28px shift.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, writeFileSync } from "node:fs";
+import { testRun } from "../../../scripts/test-temp.mjs";
 import { join, resolve } from "node:path";
 import { buildThemeIndex, checkTsx, generateTokens, readTokenSource, resolveRules } from "@ptry/core";
 import { chromium, type Browser, type Page } from "playwright";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startDashboard, type DashboardServer } from "../dist/server/index.js";
+import { closeDashboard } from "../test/verify.js";
 import type { VerifyFinding } from "./verify.js";
 
 const repo = resolve(import.meta.dirname, "../../..");
@@ -26,13 +28,13 @@ const gridProof = [
 describe.runIf(existsSync(chromium.executablePath()))("UI installed by the release CLI", () => {
   let browser: Browser;
   let server: DashboardServer;
+  let copy: ReturnType<typeof testRun> | undefined;
   let dir: string;
   let page: Page;
   let errors: string[];
   beforeAll(async () => {
-    const cache = join(example, ".pottery/cache");
-    mkdirSync(cache, { recursive: true });
-    dir = mkdtempSync(join(cache, "installed-"));
+    copy = testRun("dashboard");
+    dir = copy.dir;
     const root = join(dir, "examples/order-table");
     for (const file of ["tokens", "registry", "dist/tokens.css", "package.json"]) {
       cpSync(join(repo, "design-system", file), join(dir, "design-system", file), { recursive: true });
@@ -42,16 +44,14 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
     }
     execFileSync(process.execPath, [join(repo, "packages/cli/dist/index.js"), "add", "--examples",
       "data-table", "table", "overflow", "search-panel", "tags-input", "menubar", "popover", "textarea", "drag-drop", "card", "grid", "stat", "tabs", "drawer", "sheet", "scroll-area", "list-page", "kanban-board",
-      "dashboard-overview", "dashboard-comparison", "billing-page", "direction", "card-grid"], { cwd: root });
+      "dashboard-overview", "dashboard-comparison", "billing-page", "direction", "card-grid", "editable", "dialog"], { cwd: root });
     writeFileSync(join(root, "src/pages/grid-proof.stories.tsx"), gridProof, { flag: "wx" });
     server = await startDashboard({ root, port: 5800 + 2 * Math.floor(Math.random() * 250) });
     browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   }, 90_000);
 
   afterAll(async () => {
-    await browser?.close();
-    await server?.close();
-    if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 120 });
+    await closeDashboard(copy, browser?.close(), server?.close());
   }, 30_000);
 
   beforeEach(async () => {
@@ -92,6 +92,73 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
   }
   const issues = () => page.evaluate<VerifyFinding[]>("window.__POTTERY_LAYOUT__()");
   const check = async () => expect((await issues()).filter(i => i.severity === "error")).toEqual([]);
+
+  it.each(["dialog::Default", "sheet::Right"])("keeps focus inside %s when an open panel shrinks", { timeout: 36_000 }, async story => {
+    await open(story, 360, 800, 200);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    const popup = page.getByRole("dialog");
+    await popup.waitFor();
+    await settle();
+    const active = await popup.locator("input:focus,button:focus").elementHandle();
+    expect(active).toBeTruthy();
+    await page.setViewportSize({ width: 360, height: 280 });
+    // Re-focusing or clicking would let the browser fix the scroll offset for us.
+    await expect.poll(() => active!.evaluate(el => {
+      const scroll = el.closest('[data-slot="dialog-scroll"],[data-slot="sheet"]')!;
+      const rect = el.getBoundingClientRect(), view = scroll.getBoundingClientRect();
+      return el === document.activeElement && rect.top >= view.top - 1 && rect.bottom <= view.bottom + 1;
+    })).toBe(true);
+    expect(await page.evaluate("window.__POTTERY_FOCUS__()")).toBeNull();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // A reader can still scroll back to the heading without the observer snapping back.
+    const scroll = popup.locator('[data-slot="dialog-scroll"]').or(page.locator('[data-slot="sheet"]'));
+    await scroll.evaluate(el => { el.scrollTop = 0; });
+    await settle();
+    expect(await scroll.evaluate(el => el.scrollTop)).toBe(0);
+    await page.keyboard.press("Escape");
+    await popup.waitFor({ state: "hidden" });
+    await expect.poll(() => page.getByRole("button").first().evaluate(el => el === document.activeElement)).toBe(true);
+  });
+
+  it("keeps a rejected edit and its focused control in view after the error wraps", { timeout: 36_000 }, async () => {
+    await page.close();
+    await openPage(true);
+    await open("editable::Failed", 360, 280, 200);
+    const input = page.getByRole("textbox", { name: "표시 이름" });
+    const save = page.getByRole("button", { name: "저장", exact: true });
+    const trigger = page.getByRole("button", { name: "수정 표시 이름" });
+    await page.keyboard.press("Tab");
+    for (const source of ["button", "tap", "input"]) {
+      expect(await trigger.evaluate(el => el === document.activeElement)).toBe(true);
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("y");
+      if (source === "button") {
+        await page.keyboard.press("Tab");
+        await page.keyboard.press("Tab");
+        expect(await save.evaluate(el => el === document.activeElement)).toBe(true);
+      }
+      if (source === "tap") await save.tap();
+      else await page.keyboard.press("Enter");
+      const alert = page.getByRole("alert");
+      await alert.waitFor();
+      await settle();
+      expect(await input.inputValue()).toBe("y");
+      // Locator clicks and focus() would automatically scroll the problem out of sight.
+      const focused = source === "input" ? input : save;
+      expect(await focused.evaluate(el => el === document.activeElement)).toBe(true);
+      for (const item of [focused, alert]) {
+        expect(await item.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return r.top >= -1 && r.bottom <= window.innerHeight + 1;
+        }), source).toBe(true);
+      }
+      await check();
+      await page.keyboard.press("Escape");
+      await settle();
+    }
+    expect(await trigger.evaluate(el => el === document.activeElement)).toBe(true);
+  });
 
   it("keeps focus and the uncommitted tag visible when prior rows grow above it", { timeout: 36_000 }, async () => {
     await page.close();

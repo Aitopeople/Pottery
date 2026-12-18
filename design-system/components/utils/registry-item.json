@@ -60,7 +60,8 @@
       "expansion",
       "pseudoText",
       "isComposing",
-      "exposePopupTabStops"
+      "exposePopupTabStops",
+      "revealPanelFocus"
     ]
   }
 }

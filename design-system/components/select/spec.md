@@ -1,5 +1,7 @@
 # Select
 
+Forward a label via id or aria-labelledby and a hint via aria-describedby. Use option.description for supplementary text. Keep labels distinct without it.
+
 Picks one value from a list that opens in a popup.
 
 ## Caller decisions

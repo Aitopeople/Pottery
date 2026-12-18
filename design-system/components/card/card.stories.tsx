@@ -107,3 +107,20 @@ export const Stress = {
     );
   },
 };
+
+export const PanelHeight = {
+  args: { heightMode: "content" },
+  argTypes: { heightMode: { options: ["content", "stretch"] } },
+  render: ({ heightMode }: CardProps) => (
+    <div className="grid grid-cols-1 items-stretch gap-md sm:grid-cols-2">
+      <Card heightMode={heightMode}>
+        <CardTitle>{sample({ en: "Short summary", ko: "짧은 요약" })}</CardTitle>
+      </Card>
+      <Card>
+        <CardTitle>{sample({ en: "Next actions", ko: "다음 작업" })}</CardTitle>
+        <CardDescription>{sample({ en: "Review the updated entries and choose the changes to keep.", ko: "바뀐 항목을 검토하고 유지할 내용을 선택하세요." })}</CardDescription>
+        <Button>{sample({ en: "Review changes", ko: "변경 검토" })}</Button>
+      </Card>
+    </div>
+  ),
+};

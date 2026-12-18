@@ -52,6 +52,125 @@ export function measureLayout(doc = document, onIssue, onGuide) {
     report("document-width", html.scrollWidth + "px > " + width + "px", first, "error", "overflow");
   }
 
+  // Check the cell itself, not the width of an intentionally scrolling table.
+  // One sample per table and rule keeps long datasets out of reports.
+  for (const table of doc.querySelectorAll('table[data-slot="table"][data-density]')) {
+    if (!shown(table)) continue;
+    let tight, spill, stackedBadge;
+    for (const cell of table.querySelectorAll(':scope > tbody > tr > td[data-slot="table-cell"]')) {
+      if (cell.colSpan !== 1 || !shown(cell)) continue;
+      const css = win.getComputedStyle(cell);
+      if (!tight && !cell.hasAttribute("data-control") && (Math.min(parseFloat(css.paddingTop), parseFloat(css.paddingBottom)) < 1 ||
+          Math.min(parseFloat(css.paddingLeft), parseFloat(css.paddingRight)) < 4)) tight = cell;
+      if (!spill && css.overflowX === "visible" && cell.scrollWidth > cell.clientWidth + 1) spill = cell;
+      if (!stackedBadge) {
+        const badge = cell.querySelector(':scope > [data-slot="badge"]');
+        if (badge && shown(badge)) {
+          const style = win.getComputedStyle(badge);
+          const height = badge.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+          if (height > parseFloat(style.lineHeight) * 2 + 1) stackedBadge = badge;
+        }
+      }
+      if (spill && tight && stackedBadge) break;
+    }
+    if (stackedBadge) report("table-badge-wrap", "check badge wrapping beyond two lines", [table, stackedBadge], "warn");
+    if (tight) report("table-spacing", "check table cell insets", [table, tight], "warn");
+    if (spill) report("table-cell-overflow", "content extends beyond its column", [table, spill]);
+  }
+
+  for (const el of doc.querySelectorAll("main,main [class*='max-w-'],[data-slot=page-shell-content],[data-pottery-reading]")) {
+    if (!shown(el) || (el.textContent || "").trim().length < 30) continue;
+    if (el.matches("button,a,svg,input,span,img,[role=tab]")) continue;
+    const em = parseFloat(win.getComputedStyle(el).fontSize);
+    if (rect(el).width < 6 * em && el.parentElement?.clientWidth >= 12 * em)
+      report("reading-width", "check reading width and theme aliases", [el], "warn");
+  }
+  for (const grid of doc.querySelectorAll("[data-slot=grid]")) {
+    if (!shown(grid)) continue;
+    const style = win.getComputedStyle(grid);
+    const tracks = style.gridTemplateColumns.match(/[\d.]+px/g) || [];
+    if (tracks.length > 1 && (tracks.length - 1) * parseFloat(style.columnGap) >= grid.clientWidth)
+      report("grid-gaps", "grid gaps consume the available width", [grid]);
+  }
+  for (const list of doc.querySelectorAll("[data-slot=tabs-list]")) {
+    const tab = list.querySelector("[role=tab][aria-selected=true]");
+    const marker = list.querySelector("[data-slot=tabs-indicator]");
+    if (!shown(tab)) continue;
+    const root = list.closest("[data-slot=tabs]");
+    const selfPainted = root?.dataset.variant === "pill" ||
+      (list.dataset.orientation === "horizontal" && ["wrap", "fit"].includes(list.dataset.layout));
+    if (selfPainted) {
+      const peer = list.querySelector('[role=tab][aria-selected=false]:not([aria-disabled=true]):not(:disabled)');
+      if (shown(peer)) {
+        const a = win.getComputedStyle(tab), b = win.getComputedStyle(peer);
+        const same = ["backgroundColor", "color", "boxShadow", "fontWeight", "textDecorationLine", "borderBottomColor"]
+          .every(key => a[key] === b[key]);
+        if (same) report("tab-selection", "selected tab has no distinct style", [list, tab], "warn");
+      }
+      continue;
+    }
+    if (!marker || !marker.getClientRects().length || win.getComputedStyle(marker).visibility !== "visible") continue;
+    const a = rect(tab), b = rect(marker);
+    if (!b.width || !b.height || marker.getAnimations?.().some(anim => anim.playState === "running")) continue;
+    if (b.right < a.left - 2 || b.left > a.right + 2 || b.top > a.bottom + 2 || b.bottom < a.top - 2)
+      report("tab-marker", "selected tab and indicator are separated", [list, tab], "warn");
+  }
+  const dialogs = Array.from(doc.querySelectorAll('[role="dialog"],dialog[open],[role="alertdialog"]')).filter(shown);
+  const top = dialogs.at(-1);
+  if (top) {
+    for (const button of top.querySelectorAll("button:not(:disabled):not([aria-disabled=true])")) {
+      if (!shown(button) || win.getComputedStyle(button).pointerEvents === "none") continue;
+      const box = rect(button);
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      if (x < 0 || y < 0 || x >= win.innerWidth || y >= win.innerHeight) continue;
+      const hit = doc.elementFromPoint(x, y);
+      if (hit && !top.contains(hit) && hit.closest("header,[data-slot=page-shell-header],[role=banner]")) {
+        report("dialog-covered", "header covers a dialog action", [top, button]);
+        break;
+      }
+    }
+  }
+
+  // A value can breach a card without ever reaching the viewport edge.
+  // Test visible content, not shadows or full-bleed decorative boxes. A
+  // nested scroller owns its contents, but its viewport must still fit.
+  const ownerSelector = '[data-pottery-contain],[data-slot="card"],[data-slot="stat"],[data-slot="trace"],[data-slot="timeline-item"],[data-slot="masked-value"]';
+  const content = 'a[href],button,input,textarea,select,[data-slot="number-roll"],[data-slot="badge"]';
+  const range = doc.createRange();
+  for (const owner of doc.querySelectorAll(ownerSelector)) {
+    if (!shown(owner) || !owner.clientWidth) continue;
+    const box = rect(owner);
+    const style = win.getComputedStyle(owner);
+    if (/auto|scroll/.test(style.overflowX) || style.display === "inline") continue;
+    const scale = box.width / (owner.offsetWidth || box.width);
+    const start = box.left + (owner.clientLeft + parseFloat(style.paddingLeft)) * scale;
+    const end = box.left + (owner.clientLeft + owner.clientWidth - parseFloat(style.paddingRight)) * scale;
+    let worst = 1, offender;
+    const check = (el, bounds) => {
+      const delta = Math.max(start - bounds.left, bounds.right - end);
+      if (bounds.width > 0 && delta > worst) { worst = delta; offender = el; }
+    };
+    const visit = el => {
+      for (const child of el.childNodes) {
+        if (child.nodeType === 3 && child.textContent.trim()) {
+          range.selectNodeContents(child);
+          check(el, range.getBoundingClientRect());
+        }
+        if (child.nodeType !== 1 || child.namespaceURI !== "http://www.w3.org/1999/xhtml" ||
+            child.matches("script,style,template,[hidden],[inert],[aria-hidden=true],.sr-only")) continue;
+        const css = win.getComputedStyle(child);
+        if (css.display === "none" || css.visibility === "hidden" || /absolute|fixed/.test(css.position)) continue;
+        const scroll = /auto|scroll/.test(css.overflowX);
+        const nested = child.matches(ownerSelector);
+        const leaf = child.matches(content);
+        if (scroll || nested || leaf) check(child, rect(child));
+        if (!scroll && !nested && css.overflowX === "visible") visit(child);
+      }
+    };
+    visit(owner);
+    if (offender) report("content-bounds", "content outside container by " + Math.ceil(worst) + "px", [owner, offender]);
+  }
+
   const clipped = [], collapsed = [], expanded = [];
   for (const el of doc.querySelectorAll("#root *, [data-base-ui-portal] *")) {
     if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
@@ -257,16 +376,47 @@ export function measureLayout(doc = document, onIssue, onGuide) {
   return issues;
 }
 
-// Only run just after a keyboard step. The user can intentionally scroll away from a focused control.
+// Check initial focus or a keyboard step. A later scroll away from the control may be deliberate.
 export function focusVisibility(doc = document) {
   const el = doc.activeElement;
   if (!el || el === doc.body || el === doc.documentElement) return null;
   const win = doc.defaultView;
   const r = el.getBoundingClientRect();
   if (r.width <= 1 || r.height <= 1 || win.getComputedStyle(el).pointerEvents === "none") return null;
-  const left = Math.max(0, r.left), right = Math.min(win.innerWidth, r.right);
-  const top = Math.max(0, r.top), bottom = Math.min(win.innerHeight, r.bottom);
-  if (right <= left || bottom <= top) return "outside viewport";
+  let x0 = 0, x1 = win.innerWidth, y0 = 0, y1 = win.innerHeight;
+  for (let node = el; node && node !== doc.body; node = node.parentElement) {
+    const style = win.getComputedStyle(node);
+    if (node !== el && style.display !== "contents") {
+      const b = node.getBoundingClientRect();
+      if (style.overflowX !== "visible" && node.clientWidth) {
+        x0 = Math.max(x0, b.left + node.clientLeft);
+        x1 = Math.min(x1, b.left + node.clientLeft + node.clientWidth);
+      }
+      if (style.overflowY !== "visible" && node.clientHeight) {
+        y0 = Math.max(y0, b.top + node.clientTop);
+        y1 = Math.min(y1, b.top + node.clientTop + node.clientHeight);
+      }
+    }
+    if (style.position === "fixed") break;
+  }
+  const left = Math.max(x0, r.left), right = Math.min(x1, r.right);
+  const start = Math.max(y0, r.top), end = Math.min(y1, r.bottom);
+  if (right <= left || end <= start) return "outside viewport";
+  // Sticky dialog bars are siblings, not clipping ancestors. Only subtract an edge
+  // that actually paints over the control, never the bar containing focus.
+  const inset = Math.min(1, (end - start) / 2);
+  for (const y of [start + inset, end - inset]) {
+    const bar = doc.elementFromPoint((left + right) / 2, y)?.closest("[data-dialog-edge]");
+    if (!bar || bar.contains(el) || el.contains(bar) || win.getComputedStyle(bar).position !== "sticky") continue;
+    const edge = bar.getBoundingClientRect();
+    if (bar.dataset.dialogEdge === "top") y0 = Math.max(y0, edge.bottom);
+    if (bar.dataset.dialogEdge === "bottom") y1 = Math.min(y1, edge.top);
+  }
+  const top = Math.max(y0, r.top), bottom = Math.min(y1, r.bottom);
+  if (bottom <= top) return "no visible focus sample";
+  // A single visible pixel is insufficient when the control would fit in the scrollport.
+  if ((r.width <= x1 - x0 + 1 && right - left < r.width - 1) ||
+      (r.height <= y1 - y0 + 1 && bottom - top < r.height - 1)) return "partially clipped";
   for (const x of [0.5, 0.1, 0.9]) for (const y of [0.5, 0.1, 0.9]) {
     const hit = doc.elementFromPoint(left + x * (right - left), top + y * (bottom - top));
     if (hit && (el.contains(hit) || hit.contains(el) || hit.closest("label")?.control === el)) return null;

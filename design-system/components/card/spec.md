@@ -1,5 +1,7 @@
 # Card
 
+In a grid use heightMode content for independent panels or stretch for aligned comparisons. Check both short and long neighbors.
+
 Group information and actions about one subject.
 
 ## Caller decisions

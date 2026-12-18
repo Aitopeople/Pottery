@@ -25,13 +25,15 @@ export interface StackProps extends React.ComponentProps<"div"> {
   align?: keyof typeof ALIGN;
   justify?: keyof typeof JUSTIFY;
   wrap?: boolean;
+  /** Let non-icon children shrink inside a constrained panel. */
+  shrinkChildren?: boolean;
 }
 
-export function Stack({ direction = "column", gap = "md", align, justify, wrap, className, ...props }: StackProps) {
+export function Stack({ direction = "column", gap = "md", align, justify, wrap, shrinkChildren, className, ...props }: StackProps) {
   return (
     <div
       data-slot="stack"
-      className={cn("flex", DIRECTION[direction], gapClasses(gap), align && ALIGN[align], justify && JUSTIFY[justify], wrap && "flex-wrap", className)}
+      className={cn("flex min-w-0", shrinkChildren && "[&>:not(svg)]:min-w-0 [&>:not(svg)]:max-w-full", DIRECTION[direction], gapClasses(gap), align && ALIGN[align], justify && JUSTIFY[justify], wrap && "flex-wrap", className)}
       {...props}
     />
   );

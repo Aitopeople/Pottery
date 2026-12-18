@@ -167,7 +167,12 @@ export const en = {
   install: {
     conflictingModes: "Choose either --minimal or --examples.",
     changedDuringInstall: (path: string) => `${path} changed during installation. Review the new plan before retrying.`,
-    installFailed: (reason: string, files: string, scope: "components" | "skills" = "components") => `Installation stopped. ${reason} ${files ? "Check files that could not be restored: " + files : "File changes were rolled back."} Repeat the ${scope === "skills" ? "pottery skills" : "pottery add"} command with --dry-run.`,
+    installFailed: (reason: string, files: string, scope: "components" | "skills" | "copy" = "components") => {
+      const recovery = files ? "Check files that could not be restored: " + files : "File changes were rolled back.";
+      const next = scope === "copy" ? "Check the copy destination and its dependencies before retrying."
+        : `Repeat the ${scope === "skills" ? "pottery skills" : "pottery add"} command with --dry-run.`;
+      return `Installation stopped. ${reason} ${recovery} ${next}`;
+    },
     unverifiedBase: (base: string) => `Local edits kept. The original at ${base} is missing or differs from pottery.lock. Review the files manually.`,
     noImplementation: (impl: string) => `no ${impl} implementation`,
     ownFile: "a hand-made file with the same name exists, so it was not installed (--overwrite replaces it)",

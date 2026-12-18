@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { affectedSources, generateTokens, loadConfig, previewCss, readProjectTokens, toPosix, type ResolvedConfig } from "@ptry/core";
+import { affectedSources, CONFIG_FILES, storyConditionHints, generateTokens, loadConfig, previewCss, readProjectTokens, toPosix, type ResolvedConfig } from "@ptry/core";
 import {
   assembleFilmstrip,
   budgetFindings,
@@ -15,6 +15,8 @@ import {
   contextLossFindings,
   describeStill,
   FILMSTRIP_CONDITIONS,
+  canvasReadings,
+  type CanvasReading,
   type FilmstripRow,
   filmstripStills,
   IMMERSIVE,
@@ -28,6 +30,7 @@ import {
   offscreenIdleFindings,
   pausedIdleFindings,
   pointerIdleFindings,
+  posterTextFindings,
   pointerStills,
   readProbe,
   reducedIdleFindings,
@@ -42,6 +45,7 @@ import {
   WATCH_STATES,
 } from "./immersive.js";
 import { encodePng } from "./png.js";
+import { verificationFingerprint, verificationHistory } from "./verify-history.js";
 import { t } from "./messages.js";
 import { listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
 import { readTransitions, transitionContext, transitionFindings, WATCH_TRANSITIONS } from "./view-transition.js";
@@ -100,10 +104,12 @@ export interface VerifyFinding {
     | "flow"
     // Immersive stories (design-system/effects/README.md, Stills and verify):
     | "effect-compile"
+    | "effect-frame"
     | "effect-budget"
     | "effect-tier"
     | "effect-compile-time"
     | "effect-idle"
+    | "effect-control"
     | "context-loss"
     | "effect-not-blank"
     | "text-over-effect"
@@ -122,17 +128,22 @@ export interface VerifyFinding {
 }
 
 export interface VerifyRun {
+  canvases?: CanvasReading[];
   target: string;
   file: string;
   condition: string;
   /** Relative to the project root. */
   screenshot: string;
+  /** Retained successful render, never counted as a fresh execution. */
+  reused?: true;
   findings: VerifyFinding[];
 }
 
 export interface VerifyReport {
   root: string;
   set: VerifySet;
+  quick?: true;
+  reuse?: { rendered: number; reused: number };
   /** Layout stress runs regardless of authored tags. */
   stress?: true;
   conditions: string[];
@@ -147,7 +158,7 @@ export interface VerifyReport {
   /** `--effect`: the effect whose stories these are. */
   effect?: string;
   /** The filmstrip of each immersive story (README, Stills and verify), relative to the project root, with what its default row measured. */
-  filmstrips: { target: string; png: string; json: string; measured: Measured }[];
+  filmstrips: { target: string; png: string; json: string; measured: Measured; samples?: { time: number; progress: number; canvases: CanvasReading[] }[] }[];
   /** Folder with the screenshots and report.json, relative to the project root. */
   output: string;
   summary: { targets: number; runs: number; errors: number; warnings: number };
@@ -162,7 +173,11 @@ export interface VerifyOptions {
    * says otherwise: the loop of writing an effect, looking at it and fixing it.
    */
   effect?: string;
-  /** Only targets next to uncommitted changes (and, with `base`, changes since that ref). */
+  /** Intermediate PR check. Keep locked conditions, authored flows and tagged probes. */
+  quick?: boolean;
+  /** Stable identity for external inputs (fixtures, installed dependencies and environment). */
+  resume?: string;
+  /** Include changed modules, paired stories and transitive consumers. */
   changed?: boolean;
   base?: string;
   set?: VerifySet;
@@ -180,7 +195,7 @@ export interface VerifyOptions {
 /** Why verify could not start; the CLI turns it into a message in the user's language. */
 export class VerifySetupError extends Error {
   constructor(
-    readonly reason: "playwright" | "browser" | "git" | "no-targets" | "no-effect" | "no-conditions",
+    readonly reason: "playwright" | "browser" | "git" | "no-targets" | "no-effect" | "no-conditions" | "options" | "inputs",
     readonly detail = "",
   ) {
     super(`${reason}${detail ? `: ${detail}` : ""}`);
@@ -251,10 +266,10 @@ export function planConditions(matrix: DeviceMatrix, set: VerifySet, stress = fa
   const base: Record<string, string | number> = { lang: "en", motion: "full", gpu: "auto", cpu: "normal", ...matrix.baseline };
   const conditions: Condition[] = [];
   const notChecked: string[] = [];
-  const add = (axes: Record<string, string | number>) => {
-    const label = axisLabel(axes);
+  const add = (axes: Record<string, string | number>, label = axisLabel(axes)) => {
     const { only: tag = axes.input === "keyboard" ? "keyboard-flow" : undefined, ...rest } = axes;
-    const only = stress && ["reflow", "narrow", "short", "density-aware"].includes(String(tag)) ? undefined : tag;
+    // Stress widens layout probes, never a keyboard scenario requiring specific steps.
+    const only = stress && axes.input !== "keyboard" && ["reflow", "narrow", "short", "density-aware"].includes(String(tag)) ? undefined : tag;
     const merged = { ...base, ...rest };
     const unsupported = Object.entries(merged).filter(([k, v]) => !SUPPORTED[k]?.(v));
     if (unsupported.length) return void notChecked.push(only === undefined ? label || "baseline" : `${label} (${only})`);
@@ -270,8 +285,25 @@ export function planConditions(matrix: DeviceMatrix, set: VerifySet, stress = fa
       for (const axes of POTTERY_AXES.filter(axis => axis.height)) add({ ...axes, engine });
     }
     for (const engine of engines) if (engine !== base.engine) add({ engine });
-    if (conditions.some(c => c.label === "input:keyboard")) {
-      for (const engine of engines) if (engine !== base.engine) add({ input: "keyboard", engine });
+    if (conditions.some(c => c.label === "input:keyboard" && c.only === "keyboard-flow")) {
+      // A translated control can have a different focus order (e.g. AM/PM before the hour).
+      // Keep existing labels for the baseline language and reuse matching project overlaps.
+      const keyboardEngines = new Set([base.engine, ...engines]);
+      for (const lang of new Set([base.lang, "en", "ko"])) {
+        for (const engine of keyboardEngines) {
+          const axes: Record<string, string | number> = { input: "keyboard" };
+          if (lang !== base.lang) axes.lang = lang;
+          if (engine !== base.engine) axes.engine = engine;
+          const values = { ...base, ...axes };
+          const planned = conditions.some(c => c.only === "keyboard-flow" && Object.entries(c).every(
+            ([key, value]) => key === "label" || key === "only" || values[key] === value,
+          ));
+          if (planned) continue;
+          // A project may already use this label for a narrower tag. Keep its evidence separate.
+          const label = axisLabel(axes);
+          add(axes, conditions.some(c => c.label === label) ? label + " (keyboard-flow)" : label);
+        }
+      }
     }
   }
   return { conditions, notChecked };
@@ -320,13 +352,15 @@ export function selectTargets(entries: StoryEntry[], { targets = [], changed }: 
   });
 }
 
-/** The original neighbours stay in scope. Add transitive callers and shared runtime inputs. */
+/** Pair known stems in flat installs. Retain folder fallback for unpaired conventional layouts. */
 export function changedScope(config: Pick<ResolvedConfig, "root" | "components" | "styles" | "preview">,
   entries: StoryEntry[], changed: string[]) {
   const { components, preview } = config;
   const shared = [config.styles.global, preview.setup, preview.viteConfig].filter((f): f is string => !!f)
     .map(f => toPosix(relative(config.root, resolve(config.root, f))));
   const all = changed.some(file => shared.includes(file)
+    || /^(?:devices\.[cm]?[jt]s|(?:public|\.storybook)\/)/.test(file)
+    || /(^|\/)(?:tokens|providers?|themes?)(?:\/|\.)|(?:^|\/)\.env(?:\.|$)|^(?:yarn\.lock|package-lock\.json|pnpm-workspace\.yaml)$/i.test(file)
     || /^(?:package\.json|pnpm-lock\.yaml|pottery\.lock|(?:tsconfig(?:\..*)?\.json)|(?:pottery|vite|tailwind|postcss)\.config\.[cm]?[jt]s|\.storybook\/preview\.[cm]?[jt]sx?|\.pottery\/preview\.[jt]sx?)$/.test(file)
     || /\.(?:css|less|s[ac]ss)$/.test(file));
   if (all) return { selected: entries, review: [], shared: true };
@@ -340,11 +374,25 @@ export function changedScope(config: Pick<ResolvedConfig, "root" | "components" 
     alias.pop();
     path.pop();
   }
-  const source = affectedSources(config.root, entries.map(entry => entry.file), changed, aliases);
+  const setup = [...new Set([...shared, ...CONFIG_FILES, ".pottery/preview.tsx", ".pottery/preview.jsx",
+    ...["ts", "mts", "js", "mjs"].map(ext => "vite.config." + ext),
+    ...["tsx", "ts", "jsx", "js", "mjs"].map(ext => ".storybook/preview." + ext)])]
+    .filter(f => /\.[cm]?[jt]sx?$/.test(f) && existsSync(resolve(config.root, f)));
+  const source = affectedSources(config.root, [...entries.map(entry => entry.file), ...setup], changed, aliases);
   const imported = new Set(source.affected);
-  const nearby = new Set(selectTargets(entries, { changed }));
+  if (setup.some(file => imported.has(file))) return { selected: entries, review: source.review, shared: true };
+
+  const stem = (file: string) => file.replace(/(?:\.stories)?\.[cm]?[jt]sx?$/, "");
+  const known = new Set(entries.map(e => stem(e.file)));
+  const paired = new Set<string>();
+  const fallback: string[] = [];
+  for (const file of changed.map(toPosix)) {
+    if (known.has(stem(file))) paired.add(stem(file));
+    else fallback.push(file);
+  }
+  const nearby = new Set(selectTargets(entries, { changed: fallback }));
   return {
-    selected: entries.filter(entry => nearby.has(entry) || imported.has(entry.file)),
+    selected: entries.filter(e => paired.has(stem(e.file)) || nearby.has(e) || imported.has(e.file)),
     review: source.review, shared: false,
   };
 }
@@ -361,6 +409,7 @@ export interface VerifyCoverage {
     tag?: string;
     eligible: number;
     executed: number;
+    reused?: number;
     withoutTag: number;
     missing: number;
     unavailable: boolean;
@@ -372,9 +421,11 @@ export function coverageFor(entries: StoryEntry[], targets: StoryEntry[], condit
   runs: VerifyRun[], tags: Map<string, string[]>, installed: string[], review: VerifyCoverage["review"] = [], shared = false): VerifyCoverage {
   const ran = new Set(runs.map(run => run.target));
   const counts = new Map<string, Set<string>>();
+  const cached = new Map<string, Set<string>>();
   for (const run of runs) {
-    if (!counts.has(run.condition)) counts.set(run.condition, new Set());
-    counts.get(run.condition)!.add(run.target);
+    const bucket = run.reused ? cached : counts;
+    if (!bucket.has(run.condition)) bucket.set(run.condition, new Set());
+    bucket.get(run.condition)!.add(run.target);
   }
   return {
     available: entries.length, selected: targets.length, outsideSelection: entries.length - targets.length,
@@ -382,8 +433,9 @@ export function coverageFor(entries: StoryEntry[], targets: StoryEntry[], condit
     conditions: conditions.map(({ label, only, engine }) => {
       const eligible = only ? targets.filter(t => tags.get(t.id)?.includes(only)).length : targets.length;
       const executed = counts.get(label)?.size ?? 0;
+      const reused = cached.get(label)?.size ?? 0;
       return { label, ...(only ? { tag: only } : {}), eligible, executed, withoutTag: targets.length - eligible,
-        missing: Math.max(0, eligible - executed), unavailable: !installed.includes(engine) };
+        ...(reused ? { reused } : {}), missing: Math.max(0, eligible - executed - reused), unavailable: !installed.includes(engine) };
     }),
   };
 }
@@ -416,6 +468,7 @@ export interface PwPage {
   screenshot(options: { path?: string; fullPage?: boolean; clip?: { x: number; y: number; width: number; height: number } }): Promise<Uint8Array>;
   addInitScript(script: string): Promise<void>;
   close(): Promise<void>;
+  locator(selector: string): PwLocator;
   getByRole(role: string, options: { name: string | RegExp; exact?: boolean }): PwLocator;
   getByLabel(text: string | RegExp): PwLocator;
   keyboard: { press(key: string): Promise<void> };
@@ -520,7 +573,7 @@ export type PointerTarget = { x: number; y: number } | { role: string; name: Flo
 export type FlowStep =
   | { expectFocus: {
       role: string; name: FlowName; within?: boolean; selected?: boolean; text?: string;
-      expanded?: boolean; checked?: boolean | "mixed"; value?: string; scrollEdge?: "top" | "bottom";
+      expanded?: boolean; checked?: boolean | "mixed"; pressed?: boolean | "mixed"; value?: string; scrollEdge?: "top" | "bottom";
     } }
   /** At a compact breakpoint, a disclosure may have to be opened first. The named target is always required. */
   | { click: { role: string; name: FlowName; reveal?: { role: string; name: FlowName } } }
@@ -740,9 +793,14 @@ export async function runFlow(page: FlowPage, steps: FlowStep[], touch: boolean)
     try {
       if ("expectFocus" in step) {
         const expected = step.expectFocus;
-        const target = page.getByRole(expected.role, { name: toName(expected.name), exact: true });
-        await target.waitFor({ state: "visible", ...options });
+        // During an exit transition a dialog action and its trigger can both match.
+        // Settle first, then require the same unique, visible and focused target as usual.
         await page.evaluate(SETTLE);
+        const target = page.getByRole(expected.role, { name: toName(expected.name), exact: true });
+        if (!(await target.isVisible())) {
+          await target.waitFor({ state: "visible", ...options });
+          await page.evaluate(SETTLE);
+        }
         const mismatch = await target.evaluate(async (el, goal) => {
           if (goal.scrollEdge) {
             // Observe native scrolling. Do not focus the scroller or move it from the assertion.
@@ -758,6 +816,7 @@ export async function runFlow(page: FlowPage, steps: FlowStep[], touch: boolean)
           if (goal.within ? !el.contains(focused) : el !== focused) return "unexpected focus";
           if (goal.selected !== undefined && el.getAttribute("aria-selected") !== String(goal.selected)) return "unexpected selection";
           if (goal.expanded !== undefined && el.getAttribute("aria-expanded") !== String(goal.expanded)) return "unexpected expansion";
+          if (goal.pressed !== undefined && el.getAttribute("aria-pressed") !== String(goal.pressed)) return "unexpected pressed state";
           if (goal.checked !== undefined) {
             const state = el instanceof HTMLInputElement && ["checkbox", "radio"].includes(el.type)
               ? (el.indeterminate ? "mixed" : String(el.checked))
@@ -920,6 +979,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   let transition: FilmstripRow | undefined;
   let stillsLater = false;
   let restless: string[] = [];
+  let canvases: CanvasReading[] | undefined;
   const { open, playFlow } = storyOpener(baseUrl, target, condition);
   const stills = storyOpener(baseUrl, target, condition, true);
   try {
@@ -968,12 +1028,23 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     if (failed) findings.push({ kind: "render", severity: "error", message: failed });
     if (!failed) {
       findings.push(...await page.evaluate<VerifyFinding[]>("window.__POTTERY_LAYOUT__()"));
+      // An initially open panel can be focused before text zoom changes its layout.
+      // After a flow, check only explicit focus steps so a deliberate scroll remains valid.
+      if (condition.input !== "keyboard") {
+        const focus = await page.evaluate<string | null>(`(() => {
+          const el = document.activeElement;
+          if (window.__POTTERY_FLOW__ || !el?.matches(":focus-visible") || !el.closest('[role="dialog"],[role="alertdialog"]')) return null;
+          return window.__POTTERY_FOCUS__();
+        })()`);
+        if (focus) findings.push({ kind: "flow", severity: "error", rule: "focus-obscured", message: "initial focus " + focus });
+      }
       await page.addScriptTag({ path: axePath });
       const violations = await page.evaluate<{ id: string; impact: string | null; help: string; nodes: string[] }[]>(AXE_RUN);
       for (const v of violations) findings.push({ kind: "axe", severity: v.impact === "critical" || v.impact === "serious" ? "error" : "warn", rule: v.id, message: v.help, nodes: v.nodes });
     }
     // The effects runtime's probe, on immersive stories; a page without one skips these checks.
     const probe = immersive && !failed ? await readProbe(page) : null;
+    if (probe?.canvases.length) canvases = canvasReadings(probe.canvases);
     const plain = condition.gpu === "auto" && condition.cpu === "normal";
     if (probe) {
       findings.push(...compileFindings(probe), ...budgetFindings(probe, { coarse: condition.input === "touch", viewportHeight: condition.height ?? viewportHeight(condition.viewport) }));
@@ -982,11 +1053,12 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     }
     mkdirSync(join(root, dirname(screenshot)), { recursive: true });
     await page.screenshot({ path: join(root, screenshot), fullPage: true });
+    if (immersive && !failed && condition.gpu === "none") findings.push(...await posterTextFindings(page));
     // These change the page (pause, scroll, lose the context), so they run after its screenshot.
     if (probe && condition.label === "baseline") {
       restless = await restlessCanvases(page, probe);
       if (condition.input !== "touch") findings.push(...(await pointerIdleFindings(page, probe)));
-      findings.push(...(await pausedIdleFindings(page, probe)), ...(await offscreenIdleFindings(page)));
+      findings.push(...(await pausedIdleFindings(page, probe, condition.input === "touch")), ...(await offscreenIdleFindings(page)));
       findings.push(...(await contextLossFindings(page, probe)));
     }
     if (immersive) findings.push(...thirdPartyFindings(requests, new URL(baseUrl).origin));
@@ -1007,7 +1079,7 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
   } finally {
     await context.close();
   }
-  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, findings }, tags, filmstrip, transition, stillsLater, restless };
+  return { run: { target: target.id, file: target.file, condition: condition.label, screenshot, ...(canvases && { canvases }), findings }, tags, filmstrip, transition, stillsLater, restless };
 }
 
 /** The default filmstrip row of one story and its tier measurement, taken with nothing else drawing. */
@@ -1070,22 +1142,31 @@ async function captureFilmstripRow(
  * Run jobs with at most `limit` at a time. A job may queue more (a story's tagged conditions are known
  * once its first run has read its tags); results come back in the order the jobs were queued.
  */
-export async function pool<J, T>(initial: J[], limit: number, job: (item: J, queue: (more: J) => void) => Promise<T>): Promise<T[]> {
+export async function pool<J, T>(initial: J[], limit: number, job: (item: J, queue: (more: J, urgent?: boolean) => void) => Promise<T>): Promise<T[]> {
   const items = [...initial];
   const results: T[] = [];
   let next = 0;
   let running = 0;
   const waiting: (() => void)[] = [];
   const wake = () => waiting.splice(0).forEach((resolve) => resolve());
-  const queue = (more: J) => (items.push(more), wake());
-  await Promise.all(
+  const queue = (more: J, urgent = false) => {
+    if (urgent) items.splice(next, 0, more);
+    else items.push(more);
+    wake();
+  };
+  let cancelled = false;
+  const workers = await Promise.allSettled(
     Array.from({ length: limit }, async () => {
       for (;;) {
+        if (cancelled) return;
         if (next < items.length) {
           const i = next++;
           running++;
           try {
             results[i] = await job(items[i], queue);
+          } catch (error) {
+            cancelled = true;
+            throw error;
           } finally {
             running--;
             wake();
@@ -1097,14 +1178,23 @@ export async function pool<J, T>(initial: J[], limit: number, job: (item: J, que
       }
     }),
   );
+  const failure = workers.find(worker => worker.status === "rejected");
+  if (failure) throw failure.reason;
   return results;
 }
 
-export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
+async function prepareVerify(options: VerifyOptions) {
+  if (options.quick && (options.stress || options.set === "full" || options.effect !== undefined || options.conditions)) {
+    throw new VerifySetupError("options", "--quick");
+  }
+  if (options.resume !== undefined) {
+    if (typeof options.resume !== "string" || !options.resume.trim()) throw new VerifySetupError("options", "empty-key");
+    if (options.effect !== undefined) throw new VerifySetupError("options", "--resume");
+  }
   const config: ResolvedConfig = await loadConfig(options.root);
   const set = options.set ?? "pr";
   const all = [...listStories(config.root), ...listPages(config)];
-  const changed = options.changed || options.base ? changedFiles(config.root, options.base) : undefined;
+  const changed = options.changed || options.base || (options.quick && !options.targets?.length) ? changedFiles(config.root, options.base) : undefined;
   const own = options.effect === undefined ? all : effectTargets(all, options.effect);
   if (options.effect !== undefined && !own.length) throw new VerifySetupError("no-effect", effectFileName(options.effect));
   const missing = options.targets?.filter(name => !selectTargets(own, { targets: [name] }).length);
@@ -1116,27 +1206,92 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
   // An effect is looked at under the filmstrip's conditions: the default, dark, reduced motion, a phone.
   const only = options.conditions ?? (options.effect === undefined || options.stress ? undefined : Object.keys(FILMSTRIP_CONDITIONS));
 
-  const { conditions, notChecked } = planConditions(await loadMatrix(config.systemDir), set, options.stress);
+  const matrix = await loadMatrix(config.systemDir);
+  const { conditions, notChecked } = planConditions(matrix, set, options.stress);
+  const quick = !!options.quick && !scope?.shared && !scope?.review.length;
+  const requested = conditions.filter(c => {
+    if (only) return only.includes(c.label);
+    if (!quick || c.only || matrix.locked?.includes(c.label) ||
+        ["baseline", "viewport:360 input:touch", "lang:ko", "contrast:high", "textScale:2", "input:keyboard"].includes(c.label)) return true;
+    notChecked.push(c.label + " (--quick)");
+    return false;
+  });
+  const unknown = only?.filter(label => !conditions.some(c => c.label === label));
+  if (unknown?.length || !requested.length) throw new VerifySetupError("no-conditions", (unknown ?? []).join(", "));
+  return { config, set, all, targets, scope, only, conditions, requested, notChecked, quick };
+}
+
+/** Estimate before launching browsers. Never import a story or trust hints as execution evidence. */
+export async function planVerify(options: VerifyOptions) {
+  const { config, all, targets, scope, requested, notChecked, set, quick } = await prepareVerify(options);
+  const files = new Map<string, Map<string, string[]>>();
+  const unknown: string[] = [];
+  let estimatedRuns = 0, rawBytes = 0;
+  const rows = targets.map(({ id, file, name }) => {
+    if (!id.startsWith("page:") && !files.has(file)) files.set(file, storyConditionHints(file, readFileSync(join(config.root, file), "utf8")));
+    const tags = id.startsWith("page:") ? [] : files.get(file)!.get(name);
+    if (!tags) unknown.push(id);
+    const conditions = requested.filter(c => !c.only || !tags || tags.includes(c.only));
+    estimatedRuns += conditions.length;
+    for (const c of conditions) rawBytes += c.viewport * (c.height ?? viewportHeight(c.viewport)) * 4;
+    return { id, conditions: conditions.map(c => c.label) };
+  });
+  // Sample only the verifier's own directory. PNG sizes vary with page height and content.
+  const samples: number[] = [];
+  const cache = join(config.root, OUTPUT_DIR);
+  if (existsSync(cache)) {
+    for (const folder of readdirSync(cache, { withFileTypes: true })) {
+      if (!folder.isDirectory()) continue;
+      for (const f of readdirSync(join(cache, folder.name), { withFileTypes: true })) {
+        if (f.isFile() && f.name.endsWith(".png")) samples.push(statSync(join(cache, folder.name, f.name)).size);
+        if (samples.length >= 128) break;
+      }
+      if (samples.length >= 128) break;
+    }
+  }
+  const estimatedPngBytes = samples.length ? Math.ceil(estimatedRuns * samples.reduce((a, b) => a + b, 0) / samples.length) : null;
+  return { plan: true, set, quick, stress: !!options.stress, available: all.length, selected: targets.length,
+    shared: !!scope?.shared, review: scope?.review ?? [], notChecked, unknown, targets: rows, estimatedRuns,
+    rawViewportBytes: rawBytes, estimatedPngBytes, pngSamples: samples.length };
+}
+
+export function runVerify(options: VerifyOptions): Promise<VerifyReport> {
+  return verifyInto(options);
+}
+
+/** Browser tests use an empty private directory so they never replace a user's last report. */
+export async function verifyInto(options: VerifyOptions, evidenceRoot?: string): Promise<VerifyReport> {
+  const { config, set, all, targets, scope, only, conditions, requested, notChecked, quick } = await prepareVerify(options);
   const playwright = await loadPlaywright(config.root);
-  const engines = [...new Set(conditions.map((c) => c.engine))];
+  const engines = [...new Set<Condition["engine"]>(["chromium", ...requested.map((c) => c.engine)])];
   const installed = engines.filter((engine) => existsSync(playwright[engine].executablePath()));
   if (!installed.includes("chromium")) throw new VerifySetupError("browser", "chromium");
   for (const engine of engines) if (!installed.includes(engine)) notChecked.push(`engine:${engine} (not installed)`);
-  const requested = conditions.filter(c => !only || only.includes(c.label));
-  const unknown = only?.filter(label => !conditions.some(c => c.label === label));
-  if (unknown?.length) throw new VerifySetupError("no-conditions", unknown.join(", "));
   const runnable = requested.filter(c => installed.includes(c.engine));
   if (!runnable.length) throw new VerifySetupError("no-conditions", only?.join(", "));
 
-  const out = OUTPUT_DIR;
+  const evidence = evidenceRoot ?? config.root;
+  const fingerprint = () => verificationFingerprint(config, {
+    set, quick, stress: options.stress, targets: targets.map(t => t.id), requested, installed,
+    port: options.port,
+  }, installed.map(e => playwright[e].executablePath()));
+  const stamp = options.resume ? fingerprint() : undefined;
+  const history = verificationHistory(evidence, OUTPUT_DIR, options.resume, stamp);
+  const out = history.output;
   const browsers = new Map<Condition["engine"], PwBrowser>();
   let server: Awaited<ReturnType<typeof startPreviewServer>> | undefined;
-  try {
-    // Colors are measured from screenshots (contrast, blankness): keep them sRGB whatever the display's profile is.
-    for (const engine of installed) browsers.set(engine, await playwright[engine].launch(engine === "chromium" ? { args: ["--force-color-profile=srgb"] } : {}));
+  let ready: Promise<void> | undefined;
+  let baseUrl = "";
+  // A complete checkpoint must not launch browsers or warm Vite. Share one startup on concurrent misses.
+  const start = () => ready ??= (async () => {
+    for (const engine of installed) {
+      browsers.set(engine, await playwright[engine].launch(engine === "chromium" ? { args: ["--force-color-profile=srgb"] } : {}));
+    }
     server = await startPreviewServer(config, options.port ?? 4180, []);
-    const port = (server.httpServer?.address() as AddressInfo).port;
-    const baseUrl = `http://127.0.0.1:${port}`;
+    baseUrl = `http://127.0.0.1:${(server.httpServer?.address() as AddressInfo).port}`;
+  })();
+  try {
+    if (!options.resume) await start();
     // Conditions limited to a tag run once a story's first run has shown it carries the tag.
     const always = runnable.filter((c) => !c.only);
     const tagged = runnable.filter((c) => c.only);
@@ -1146,6 +1301,7 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
     const declared = new Map<string, string[]>();
     const probe = tagged[0];
     if (!always.length && probe) {
+      await start();
       const matches = await pool(targets, 3, async (target) => {
         const context = await contextFor(browsers.get(probe.engine)!, probe);
         try {
@@ -1161,9 +1317,11 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
       jobs.push(...matches.flat());
     }
     if (!jobs.length) throw new VerifySetupError("no-conditions", runnable.map(c => c.label).join(", "));
+    const priority = (job: typeof jobs[number]) => history.priority(job.target.id, job.condition.label, job.first);
+    jobs.sort((a, b) => priority(a) - priority(b));
     let done = 0;
     // A selection matching no tagged stories must leave the last usable evidence intact.
-    rmSync(join(config.root, out), { recursive: true, force: true });
+    if (!evidenceRoot && !options.resume) rmSync(join(evidence, out), { recursive: true, force: true });
     let total = jobs.length;
     let compact: string | undefined;
     const compactCss = () => {
@@ -1175,16 +1333,19 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
     const folders = evidenceNames(all.map(t => t.id));
     const files = evidenceNames(conditions.map(c => c.label));
     const results = await pool(jobs, 3, async ({ target, condition, first }, queue) => {
-      const screenshot = `${out}/${folders.get(target.id)}/${files.get(condition.label)}.png`;
-      const result = await runOne(browsers.get(condition.engine)!, baseUrl, target, condition, AXE_PATH, screenshot, config.root, compactCss);
+      const suffix = `${folders.get(target.id)}/${files.get(condition.label)}.png`;
+      const cached = history.lookup(target.id, condition.label, suffix);
+      if (!cached) await start();
+      const result: RunResult = cached ?? await runOne(browsers.get(condition.engine)!, baseUrl, target, condition, AXE_PATH, out + "/" + suffix, evidence, compactCss);
+      if (!cached) history.record(result.run, result.tags);
       if (first) {
         declared.set(target.id, result.tags);
         for (const extra of tagged.filter((c) => result.tags.includes(c.only!))) {
-          queue({ target, condition: extra, first: false });
+          queue({ target, condition: extra, first: false }, history.priority(target.id, extra.label, false) === 0);
           total++;
         }
       }
-      options.onRender?.(structuredClone(result.run));
+      if (!cached) options.onRender?.(structuredClone(result.run));
       options.onProgress?.(++done, total);
       return { ...result, order: [targets.indexOf(target), runnable.indexOf(condition)] };
     });
@@ -1194,6 +1355,10 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
       const target = targets.find((t) => t.id === result.run.target)!;
       const condition = runnable.find((c) => c.label === result.run.condition)!;
       await runStills(browsers.get(condition.engine)!, baseUrl, target, condition, result);
+    }
+    if (stamp && fingerprint() !== stamp) {
+      history.invalidate();
+      throw new VerifySetupError("inputs");
     }
     const runs = results.map((r) => r.run);
     const coverage = coverageFor(all, targets, requested, runs, declared, installed, scope?.review, scope?.shared);
@@ -1207,18 +1372,22 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
     for (const target of targets) {
       const rows = results.filter((r) => r.run.target === target.id).flatMap((r) => [r.filmstrip, r.transition].filter((x): x is FilmstripRow => !!x));
       if (!rows.length) continue;
-      const dir = `${FILMSTRIP_DIR}/${folders.get(target.id)}`;
-      rmSync(join(config.root, dir), { recursive: true, force: true });
-      mkdirSync(join(config.root, dir), { recursive: true });
+      const dir = `${options.resume ? out + "/filmstrips" : FILMSTRIP_DIR}/${folders.get(target.id)}`;
+      if (!evidenceRoot) rmSync(join(evidence, dir), { recursive: true, force: true });
+      mkdirSync(join(evidence, dir), { recursive: true });
       const { image, json } = assembleFilmstrip(target.id, rows);
-      writeFileSync(join(config.root, dir, "filmstrip.png"), encodePng(image));
-      writeFileSync(join(config.root, dir, "filmstrip.json"), `${JSON.stringify(json, null, 2)}\n`);
-      filmstrips.push({ target: target.id, png: `${dir}/filmstrip.png`, json: `${dir}/filmstrip.json`, measured: json.measured });
+      writeFileSync(join(evidence, dir, "filmstrip.png"), encodePng(image));
+      writeFileSync(join(evidence, dir, "filmstrip.json"), `${JSON.stringify(json, null, 2)}\n`);
+      const samples = json.frames.flatMap(({ condition, pointer, time, progress, canvases }) =>
+        condition === "default" && !pointer && canvases?.length ? [{ time, progress, canvases }] : []);
+      filmstrips.push({ target: target.id, png: `${dir}/filmstrip.png`, json: `${dir}/filmstrip.json`, measured: json.measured, ...(samples.length && { samples }) });
     }
     const report: VerifyReport = {
-      root: config.root,
+      root: evidence,
       set,
       ...(options.stress ? { stress: true as const } : {}),
+      ...(quick ? { quick: true as const } : {}),
+      ...(options.resume ? { reuse: { rendered: runs.filter(r => !r.reused).length, reused: runs.filter(r => r.reused).length } } : {}),
       ...(options.effect === undefined ? {} : { effect: effectFileName(options.effect) }),
       conditions: always.map((c) => c.label),
       onlyFor: Object.fromEntries([...new Set(tagged.map((c) => c.only!))].map((tag) => [tag, tagged.filter((c) => c.only === tag).map((c) => c.label)])),
@@ -1235,11 +1404,12 @@ export async function runVerify(options: VerifyOptions): Promise<VerifyReport> {
         warnings: findings.filter((f) => f.severity === "warn").length,
       },
     };
-    mkdirSync(join(config.root, out), { recursive: true });
-    writeFileSync(join(config.root, out, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+    mkdirSync(join(evidence, out), { recursive: true });
+    writeFileSync(join(evidence, out, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
     return report;
   } finally {
-    await server?.close();
-    for (const browser of browsers.values()) await browser.close();
+    const closed = await Promise.allSettled([server?.close(), ...Array.from(browsers.values(), browser => browser.close())]);
+    const failure = closed.find(result => result.status === "rejected");
+    if (failure) throw failure.reason;
   }
 }

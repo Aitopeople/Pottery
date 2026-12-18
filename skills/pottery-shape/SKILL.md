@@ -20,13 +20,16 @@ For an open request to deliver a working screen, start `pottery-flow` when avail
 
 ## Rules
 
+- Base panel layouts on available width. Pair Grid container with GridItem containerSpan and decide whether adjacent cards should stretch.
+
 - **S1** Describe places, actions and outcomes in words. Keep explicit design choices as constraints. Leave open choices for variants or build.
-- **S2** Respect a stated time budget. If the job does not fit, identify the trade-off and ask before cutting a requested outcome. With no agreed limit, preserve the requested scope and label estimates as assumptions.
+- **S2** Respect a stated time budget. If the job does not fit, identify the trade-off and ask before cutting a requested outcome. With no agreed limit, preserve the requested scope and label estimates as assumptions. Record one working task and the local choices it depends on before changing an existing screen. Keep its vocabulary and authority boundaries.
 - **S3** "Not doing" lists at least one thing, and always the dark patterns: no consent or promotion sheet on entry, no screen without a way out or a way to decline, no fake or duplicate buttons.
 - **S4** Derive the breadboard from the task. For each affordance name the component or composition under `pottery` P1, or write "none". Record any requested template as a constraint under `pottery-build` B5.
 - **S5** Show the brief and ask for approval of the whole draft separately from its open questions. If the reply only settles a detail, even one you recommended, update the affected actor, actions, outcomes and exclusions. Remove settled questions, show the revised `status: draft` and stop for approval before making variants or editing the product. Mark it `approved` when the user accepts the brief or explicitly asks to proceed with it.
 - **S6** A named action, object and result can go straight to build within the current workflow. First resolve any missing business facts under `pottery-build` B6. A concrete request can still need independent review. Shape an open goal, competing solutions, work spanning several screens or flows, or a requested brief.
 - **S7** Write the observable constraint alongside the task. For reading, decide what must remain in order. For comparison, name the values that must share a line. For an action, specify which item changes and where the person returns. Use the caller's words. Only ask if the answer changes the task.
+- **S8** For an immersive section identify what motion explains, what remains without it and where the person can pause or skip it. Keep the task possible with the poster alone.
 
 ## Steps
 

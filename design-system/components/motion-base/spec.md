@@ -21,6 +21,7 @@ dependency.
 | --- | --- |
 | `useReducedMotionPreference(ref?)` | True under `prefers-reduced-motion: reduce`, or with `data-motion="reduce"` on `ref`'s element, an ancestor, `<body>` or `<html>`. Without `ref` it reads the page. Subscribes with `useSyncExternalStore` |
 | `readReducedMotion(el?)` | The same test, once, outside React (in an event handler or an effect) |
+| `useFinePointerPosition(ref, apply)` | While a fine pointer hovers, read input, scroll and resize once per frame. The callback receives the element and local CSS pixel coordinates and size, then null when tracking ends. Keep text and controls stationary. |
 | `usePlayback(ref, { paused?, rootMargin? })` | True when the element is in view (IntersectionObserver), the tab is visible, motion is not reduced and `paused` is not set |
 | `<PauseToggle>`, `pauseLabels` | The one pause control (see Pause control) |
 | `spring.gentle`, `spring.snappy` | Spring timings in Motion's `transition` shape |

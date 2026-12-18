@@ -19,6 +19,9 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 메시 블롭 | `mesh-gradient`, `grain` | T1 | 1 | 2 | ok | `swirl`을 `pointer`나 `scroll`에, `distortion`을 `intro`에 |
 | 오로라 커튼 | `aurora`, `grain`, `vignette` | T1 | 1 | 2 | ok | `reach`는 바인딩 없이 fine 포인터 아래에서 자락을 들어 올린다. `height`를 `intro`에, `amplitude`를 `pointer`나 `scroll`에 |
+| 움직이는 궤적 | `light-trails` | T1 | 1 | 1 | ok | `speed={0}`으로 두고 `progress`를 `scroll`에 연결해 사용자가 직접 진행하게 한다 |
+| 부드러운 가장자리 | `dot-field` (`size={0.16} speed={0} push={0}`), `progressive-blur` | T2 | 2 | 4 | ok | 점의 가장자리를 보고 `radius={0}`으로 복원한다. 글은 HTML로 둔다 |
+| 색 분리 | `line-waves` (`speed={0} pull={0} width={1.5} glow={0.2}`), `chromatic` (`mode="directional" angle={90}`) | T1 | 2 | 2 | ok | 선을 가로지르는 분리와 `amount={0}`을 비교한다. 부드러운 그라디언트만으로 판정하지 않는다 |
 | 신의 빛줄기 히어로 | `mesh-gradient`, `light-rays` (`blend="screen"`), `grain` | T1 | 1 | 3 | ok | `follow`는 광원을 포인터 쪽으로 기울인다. `origin`을 `pointer`에, `intensity`를 `scroll`이나 `intro`에 |
 | 흐르는 잉크 | `flow-field` (`levels={2}`), `gradient-map`, `grain` | T2 | 2 | 4 | ok | `warp`를 `scroll`, `intro`, `pointer`에 |
 | 실크·크롬 | `silk`, `bloom`, `tone` (`tonemap="aces"`) | T2 | 2 | 4 | ok | `light`를 `pointer`에, `sheen`을 `intro`나 `scroll`에 |
@@ -32,6 +35,8 @@
 | 네온 사인 | `text-mask` (`id="title" visible={false}`), `neon` (`shape="title"`), `bloom` | T2 | 2 | 5 | ok | `intensity`(neon이나 bloom)를 `intro`나 `scroll`에 |
 | 선 다발 | `line-waves`, `bloom` | T2 | 2 | 4 | ok | `spread`를 `intro`에, `amplitude`를 `scroll`이나 `pointer`에. `bloom`을 빼면 T1, 패스 1, 비용 1이다 |
 | 스크롤 리빌 히어로 | `mesh-gradient`, `ripple`, `reveal` | T1 | 1 | 3 | ok | `open`(reveal)과 `reach`(ripple)를 `scroll`에. `mesh-gradient` 자리에는 어떤 생성기든 올 수 있다 |
+
+컨트롤 가장자리에 잠깐 빛을 주려면 위치 기준이 있는 컨트롤의 직계 자식으로 `<EdgeGlint />`를 넣는다. 초점 표시는 컨트롤 자체에 남긴다.
 
 ## 카탈로그로 아직 만들지 못하는 룩
 

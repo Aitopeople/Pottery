@@ -21,13 +21,14 @@ The choice of a variant is the second decision point, after the brief (`pottery-
 ## Rules
 
 - **V1** One axis. Before building, name the axis (structure, density, emphasis or flow, as [the axes](references/axes.md) define them) and write the question it answers in one sentence. The variants differ on that axis only: the brief, the data, the frame, the copy and the tokens are the same in all of them.
-- **V2** Open decisions only. What a token, a component's spec or the approved brief already settles is not an axis. Keep explicit choices fixed. Return to `pottery-shape` if the job changes. With fewer than three options worth shipping, say so and show two, or none. Never pad the count. For a shared token, follow P4 of `pottery` before drawing any mockup. Explain where to preview the system-wide change and stop.
+- **V2** Open decisions only. What a token, a component's spec or the approved brief already settles is not an axis. Keep explicit choices fixed. Return to `pottery-shape` if the job changes. With fewer than three options worth shipping, say so and show two, or none. Never pad the count. For a shared token, follow P4 of `pottery` before drawing any mockup. Explain where to preview the system-wide change and stop. Use the same content, task and state for the existing screen and the candidate. Include the cost of changing a familiar workflow.
 - **V3** Each variant says when it wins and what it gives up, one line each, in the brief's terms: who does this, how often, on which device. A variant built to be turned down is left out.
 - **V4** Same parts. Variants are made of registry components and tokens, by the rules of `pottery` and `pottery-build`. No new token, component variant or component to make one look different; a variant that needs one waits for `pottery-extend`.
 - **V5** Use one fixture for the normal path and one shared stress case that can change the decision. For density compare unequal labels and a missing optional part at the same narrow width. Keep working content intact. Send the remaining states to `pottery-states`.
 - **V6** Use one `pottery verify` run covering all options. Fix errors, then operate the same task in each. Compare the decision criterion, such as the number of steps to read a full value. Report blocked paths, screenshot paths, findings and the literal summary under `pottery` P9.
 - **V7** Stop. Show the variants with your recommendation and its reason, and wait. `variants.md` stays `status: draft` until the user chooses; then it is `chosen`, with their reason in their words. With nobody there to answer, end at the stop: never go on with your own pick.
 - **V8** Only the chosen one stays. Move it to where the screen belongs and delete the other variants and the variants stories. A mix ("B with A's filter row") is built and shown once more. After two rounds without a choice, what is open is the brief: go back to `pottery-shape`.
+- **V9** Pair the proposed motion with a still at the same size and copy. Compare where the eye lands and whether the next action stays in reach through the brightest frame.
 
 ## Steps
 

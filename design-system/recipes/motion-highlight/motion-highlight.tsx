@@ -56,7 +56,7 @@ export function MotionHighlight({ value = null, follow = "value", speed = "snapp
   const reduced = useReducedMotionPreference(ref);
   const transition = reduced || speed === "instant" ? instant : spring[speed];
   const pointer = follow === "pointer";
-  const current = pointer ? (hovered ?? focused ?? value) : value;
+  const current = pointer ? (focused ?? hovered ?? value) : value;
 
   const register = React.useCallback((item: Element, v: string) => {
     items.current.set(item, v);
@@ -95,6 +95,7 @@ export function MotionHighlight({ value = null, follow = "value", speed = "snapp
                 : undefined
             }
             onPointerLeave={pointer ? () => setHovered(null) : undefined}
+            onPointerCancel={pointer ? () => setHovered(null) : undefined}
             onFocus={pointer ? (e) => setFocused(focusVisible(e.target) ? itemOf(e.target) : null) : undefined}
             onBlur={
               pointer

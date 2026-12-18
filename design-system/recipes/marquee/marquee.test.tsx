@@ -52,6 +52,23 @@ const Rail = (props: { reduce?: boolean }) => (
 const rail = () => document.querySelector<HTMLElement>('[data-slot="marquee"]')!;
 
 describe("Marquee", () => {
+  it("keeps nested links stationary before pointerdown and removes their duplicate hit targets", async () => {
+    const Link = () => <a href="#studio">Studio</a>;
+    const user = userEvent.setup();
+    const { rerender } = render(<Marquee label="Studios"><Link /></Marquee>);
+    onScreen(true);
+    expect(document.querySelectorAll('a[href="#studio"]')).toHaveLength(1);
+    expect(rail().dataset.playing).toBeUndefined();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(rail().dataset.interactive).toBe("true");
+    expect(rail().dataset.reduced).toBeUndefined();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("link"));
+    rerender(<Marquee label="Studios"><span>Studio</span></Marquee>);
+    await act(async () => {});
+    expect(rail().dataset.playing).toBe("true");
+  });
+
   it("reads the list once: one named list, and a copy that is aria-hidden and inert", () => {
     render(<Rail />);
     const lists = document.querySelectorAll('[data-slot="marquee-list"]');

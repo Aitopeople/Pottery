@@ -36,7 +36,11 @@ describe("trail", () => {
   it("paints the segment from the last pointer position to this one, and nothing without a pointer", () => {
     const state: Record<string, unknown> = {};
     expect(cpu(props, frame(), state)).toMatchObject({ on: 0 });
-    cpu(props, frame({ pointer: [0.1, 0.5] }), state);
+    expect(cpu(props, frame({ pointer: [0.1, 0.5] }), state)).toMatchObject({ on: 0 });
     expect(cpu(props, frame({ pointer: [0.2, 0.5] }), state)).toMatchObject({ on: 1, segment: [40, 100, 80, 100] });
+    expect(cpu(props, frame({ pointer: [0.2, 0.5] }), state)).toMatchObject({ on: 0 });
+    expect(cpu(props, frame({ pointer: [0.2, 0.5], dt: 3600 }), state)).toMatchObject({ on: 0, decay: 0 });
+    expect(cpu(props, frame(), state)).toMatchObject({ on: 0 });
+    expect(cpu(props, frame({ pointer: [0.9, 0.5] }), state)).toMatchObject({ on: 0 });
   });
 });

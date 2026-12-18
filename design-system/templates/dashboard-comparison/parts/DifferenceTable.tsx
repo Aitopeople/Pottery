@@ -32,7 +32,7 @@ export function DifferenceTable<S extends string>({ text, measure, groups, names
         <CardTitle headingLevel={2}>{title}</CardTitle>
         <CardDescription>{text.description(names.a, names.b)}</CardDescription>
       </CardHeader>
-      <Table aria-label={title}>
+      <Table surface="plain" aria-label={title}>
         <TableHeader>
           <TableRow>
             <TableHead>{text.group}</TableHead>
@@ -44,10 +44,10 @@ export function DifferenceTable<S extends string>({ text, measure, groups, names
         <TableBody>
           {sorted.map((g) => (
             <TableRow key={g.name}>
-              <TableCell>{g.name}</TableCell>
-              <TableCell align="right">{money(g.a[key])}</TableCell>
-              <TableCell align="right">{money(g.b[key])}</TableCell>
-              <TableCell align="right">{write(gap(g))}</TableCell>
+              <TableHead scope="row">{g.name}</TableHead>
+              <TableCell align="right" className="whitespace-nowrap">{money(g.a[key])}</TableCell>
+              <TableCell align="right" className="whitespace-nowrap">{money(g.b[key])}</TableCell>
+              <TableCell align="right" className="whitespace-nowrap">{write(gap(g))}</TableCell>
             </TableRow>
           ))}
         </TableBody>

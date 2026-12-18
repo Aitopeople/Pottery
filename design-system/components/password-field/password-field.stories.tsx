@@ -56,7 +56,17 @@ export const Default = {
 };
 
 /** A typed password, hidden. */
-export const Filled = { render: () => <Demo initial={ALL} /> };
+export const Filled = {
+  keyboardFlow: () => {
+    const toggle = { role: "button", name: show() };
+    return [
+      { press: "Tab" }, { press: "Tab" }, { expectFocus: { ...toggle, pressed: false } },
+      { press: "Space" }, { expectFocus: { ...toggle, pressed: true } },
+      { press: "Space" }, { expectFocus: { ...toggle, pressed: false } },
+    ];
+  },
+  render: () => <Demo initial={ALL} />,
+};
 
 /** The button is pressed: the characters show, and the button keeps its name. */
 export const Revealed = {

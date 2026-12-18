@@ -1,7 +1,9 @@
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import type { PropValue, Selection, StoryEntry, StoryInfo } from "./api.ts";
 import { Hint, PortalContainer, Select, Switch } from "./controls.tsx";
 import { Columns2, SlidersHorizontal } from "lucide-react";
+import { EffectEditor, type EffectDraft, type EffectLayers, type EffectStats } from "./EffectEditor.tsx";
 import { LabBar, LayoutMarks, useLabReport, useLayoutLab } from "./LayoutLabPanel.tsx";
 import { DEFAULT_DEVICE, DEVICES, deviceGroups, deviceName } from "./devices.ts";
 import { useLocale, useT } from "./i18n.tsx";
@@ -11,7 +13,10 @@ import { CollapseIcon, DesktopIcon, ExpandIcon, InspectIcon, MoonIcon, PhoneIcon
 const BEZEL = 12;
 
 /** Must match PREVIEW_PROTOCOL in server/preview.ts; a running preview server older than this page says so. */
-export const PREVIEW_PROTOCOL = 11;
+export const PREVIEW_PROTOCOL = 13;
+
+type SceneFrame = { mode: "live" | "still" | "poster"; time: number; progress: number };
+const initialFrame: SceneFrame = { mode: "live", time: 0, progress: 0 };
 
 interface ViewSettings {
   mode: "desktop" | "mobile";
@@ -84,6 +89,8 @@ function loadReduceMotion(): boolean {
 }
 
 export interface PreviewFrameProps {
+  /** Reuse the editor column for layer controls when the Props tab is visible. */
+  effectsPanel?: HTMLElement | null;
   previewUrl: string;
   stories: StoryEntry[];
   story: string;
@@ -155,6 +162,7 @@ function useFrameMessages(
  * so a screen that passes a new function each render does not re-subscribe the message listener.
  */
 export const PreviewFrame = memo(function PreviewFrame({
+  effectsPanel,
   previewUrl,
   stories,
   story,
@@ -176,7 +184,7 @@ export const PreviewFrame = memo(function PreviewFrame({
   const t = useT().preview;
   const frame = useRef<HTMLIFrameElement>(null);
   const darkFrame = useRef<HTMLIFrameElement>(null);
-  const [comparison, setComparison] = useState<"modes" | "themes" | "states">();
+  const [comparison, setComparison] = useState<"modes" | "themes" | "states" | "effects">();
   const [otherId, setOtherId] = useState("");
   const canCompare = !inspecting && !selectedSrc;
   const modes = canCompare && comparison === "modes";
@@ -186,7 +194,8 @@ export const PreviewFrame = memo(function PreviewFrame({
   const other = states.find(s => s.id === otherId) ?? states[0];
   const comparingStates = canCompare && comparison === "states" && !!other;
   const secondStory = comparingStates ? other.id : story;
-  const comparing = modes || themes || comparingStates;
+  const comparingEffects = canCompare && comparison === "effects";
+  const comparing = modes || themes || comparingStates || comparingEffects;
   const [darkAttempt, setDarkAttempt] = useState(0);
   const [darkUnavailable, setDarkUnavailable] = useState(false);
   const darkAcknowledged = useRef(false);
@@ -316,6 +325,21 @@ export const PreviewFrame = memo(function PreviewFrame({
     if (!hasEdits || !compareThemes) setComparison(previous => previous === "themes" ? undefined : previous);
   }, [hasEdits, compareThemes]);
 
+  const [effectsStory, setEffectsStory] = useState<string>();
+  const [effectLayers, setEffectLayers] = useState<EffectLayers>({ layers: [], tokens: [] });
+  const [effectDraft, setEffectDraft] = useState<EffectDraft>({});
+  const [effectStats, setEffectStats] = useState<EffectStats[]>([]);
+  const [sceneFrame, setSceneFrame] = useState<SceneFrame>();
+  const [sample, setSample] = useState<SceneFrame>();
+  useLayoutEffect(() => {
+    setEffectsStory(undefined);
+    setEffectLayers({ layers: [], tokens: [] });
+    setEffectStats([]);
+    setEffectDraft({});
+    setComparison(c => c === "effects" ? undefined : c);
+    setSceneFrame(undefined);
+    setSample(undefined);
+  }, [story]);
   const handlers = useRef({ onStoryInfo, onSelect, onSelectionProps, onInspectError });
   useLayoutEffect(() => {
     handlers.current = { onStoryInfo, onSelect, onSelectionProps, onInspectError };
@@ -341,6 +365,19 @@ export const PreviewFrame = memo(function PreviewFrame({
         return;
       }
       if (e.source && e.source !== frame.current?.contentWindow) return;
+      if (e.source && data?.id === story) {
+        if (data.type === "pottery:effects") setEffectsStory(e.data.active ? story : undefined);
+        if (data.type === "pottery:effect-layers" && Array.isArray(e.data.layers) && Array.isArray(e.data.tokens)) {
+          setEffectLayers({ layers: e.data.layers, tokens: e.data.tokens });
+        }
+        if (data.type === "pottery:effect-stats" && Array.isArray(e.data.summary)) setEffectStats(e.data.summary);
+        if (data.type === "pottery:sample" && Number.isFinite(e.data.time) && Number.isFinite(e.data.progress)) {
+          setSample({ mode: "live", time: e.data.time, progress: e.data.progress });
+        }
+        if (data.type === "pottery:paused" && Number.isFinite(e.data.time) && Number.isFinite(e.data.progress)) {
+          setSceneFrame({ mode: "still", time: e.data.time, progress: e.data.progress });
+        }
+      }
       const on = handlers.current;
       if (data?.type === "pottery:ready") {
         acknowledged.current = false;
@@ -385,16 +422,44 @@ export const PreviewFrame = memo(function PreviewFrame({
   const firstReport = useLabReport(frame, previewOrigin, ready, story, lab);
   const secondReport = useLabReport(darkFrame, previewOrigin, darkReady, secondStory, comparing ? lab : undefined);
   const panes = [{
-    label: comparingStates ? (primary?.name ?? "") : themes ? t.savedTheme : t.lightPreview, report: firstReport,
+    label: comparingEffects ? t.effects.edited : comparingStates ? (primary?.name ?? "") : themes ? t.savedTheme : t.lightPreview, report: firstReport,
   }];
   if (comparing) panes.push({
-    label: comparingStates ? (other?.name ?? "") : themes ? t.editedTheme : t.darkPreview, report: secondReport,
+    label: comparingEffects ? t.effects.original : comparingStates ? (other?.name ?? "") : themes ? t.editedTheme : t.darkPreview, report: secondReport,
   });
   const post = useFrameMessages(frame, previewOrigin, ready, modes ? "light" : activeScheme, themes ? { ...settings, css: "" } : settings);
   useFrameMessages(darkFrame, previewOrigin, darkReady, modes ? "dark" : activeScheme,
     comparingStates ? { ...settings, story: secondStory, args: undefined } : themes ? { ...settings, css } : settings);
   // A replay is an action, not a setting: a reloaded page (which draws the story fresh anyway) does not
   // get the last one again.
+  const fx = t.effects;
+  const dock = !big && effectsPanel;
+  const current = sceneFrame && sceneFrame.mode !== "live" ? sceneFrame : sample ?? sceneFrame ?? initialFrame;
+  const forced = effectStats.some(stat => stat.reason === "forced-colors");
+  const noRenderer = effectStats.length > 0 && effectStats.every(stat => stat.state === "unavailable" || stat.reason === "forced-colors");
+  const controls = <EffectEditor key={story} target={story.split("/").pop()?.split(".stories.")[0]} {...effectLayers} docked={!!dock} values={effectDraft} stats={effectStats} change={setEffectDraft}
+    comparing={comparingEffects} compare={!canCompare ? undefined : () => {
+      if (!comparingEffects && current.mode === "live") {
+        frame.current?.contentWindow?.postMessage({ type: "pottery:effects", id: story, mode: "pause" }, previewOrigin);
+      }
+      setComparison(comparingEffects ? undefined : "effects");
+    }} />;
+  useEffect(() => {
+    if (!sceneFrame || !story || effectsStory !== story) return;
+    const message = { type: "pottery:effects", ...sceneFrame };
+    frame.current?.contentWindow?.postMessage({ ...message, id: story }, previewOrigin);
+    if (comparing) darkFrame.current?.contentWindow?.postMessage({ ...message, id: secondStory }, previewOrigin);
+  }, [sceneFrame, story, effectsStory, secondStory, comparing, previewOrigin, ready, darkReady]);
+  useEffect(() => {
+    if (!story || effectsStory !== story) return;
+    const edit = { type: "pottery:tune", id: story, values: effectDraft };
+    frame.current?.contentWindow?.postMessage(edit, previewOrigin);
+    // Theme and appearance comparisons share edits. A second story owns its
+    // own controls, and the settings comparison keeps the original untouched.
+    if (comparing) darkFrame.current?.contentWindow?.postMessage({
+      ...edit, id: secondStory, values: comparingEffects || comparingStates ? {} : effectDraft,
+    }, previewOrigin);
+  }, [story, secondStory, effectsStory, effectDraft, comparing, comparingEffects, comparingStates, previewOrigin, ready, darkReady]);
   const replayCount = replays + replay;
   const replayed = useRef(replayCount);
   useEffect(() => {
@@ -770,6 +835,31 @@ export const PreviewFrame = memo(function PreviewFrame({
           )}
         </div>
       </div>
+      {story && effectsStory === story && (
+        <div className="layout-lab effect-controls" role="group" aria-label={fx.name}>
+          {noRenderer ? <span role="status">{forced ? fx.contrast : fx.unavailable}</span> : <div className="lab-controls">
+            <button type="button" onClick={() => current.mode === "live"
+              ? frame.current?.contentWindow?.postMessage({ type: "pottery:effects", id: story, mode: "pause" }, previewOrigin)
+              : setSceneFrame({ ...current, mode: "live" })}>{current.mode === "live" ? fx.pause : fx.play}</button>
+            <button type="button" onClick={() => setSceneFrame({ ...initialFrame })}>{fx.reset}</button>
+            <button type="button" aria-pressed={current.mode === "poster"}
+              onClick={() => setSceneFrame({ ...current, mode: current.mode === "poster" ? "still" : "poster" })}>{fx.poster}</button>
+            <span className="effect-mode">{fx[current.mode]}</span>
+            <label>{fx.time}
+              <input type="range" min={0} max={Math.max(10000, Math.ceil(current.time))} step={1}
+                value={Math.round(current.time)} aria-label={fx.time} aria-valuetext={`${(current.time / 1000).toFixed(2)} s`}
+                onChange={e => setSceneFrame({ ...current, mode: "still", time: e.target.valueAsNumber })} />
+              <span>{(current.time / 1000).toFixed(2)} s</span>
+            </label>
+            <label>{fx.position}
+              <input type="range" min={0} max={100} value={Math.round(current.progress * 100)} aria-label={fx.position}
+                onChange={e => setSceneFrame({ ...current, mode: "still", progress: e.target.valueAsNumber / 100 })} />
+              <span>{Math.round(current.progress * 100)}%</span>
+            </label>
+          </div>}
+          {dock ? createPortal(controls, dock) : controls}
+        </div>
+      )}
       {lab && <LabBar lab={lab} story={story} change={setLab} hasEdits={hasEdits}
         busy={labBusy} failed={labFailed || unavailable || staleServer || (comparing && darkUnavailable)}
         reports={panes} active={issueIndex} choose={setIssueIndex} guides={guides} toggleGuides={() => setGuides(!guides)}
@@ -778,7 +868,7 @@ export const PreviewFrame = memo(function PreviewFrame({
         )} />}
       <div ref={canvas} className={`frame-wrap${lab ? " checking" : ""}${comparing ? " compare-modes" : ""} ${mobile ? "mobile" : "desktop"}${!mobile && deskWidth ? " fixed-width" : ""}${hasEdits && !showOriginal ? " editing" : ""}`}>
         {(comparing ? [false, true] : [false]).map(secondary => {
-          const label = comparingStates ? (secondary ? other.name : primary?.name) : themes ? (secondary ? t.editedTheme : t.savedTheme) : (secondary ? t.darkPreview : t.lightPreview);
+          const label = comparingEffects ? (secondary ? fx.original : fx.edited) : comparingStates ? (secondary ? other.name : primary?.name) : themes ? (secondary ? t.editedTheme : t.savedTheme) : (secondary ? t.darkPreview : t.lightPreview);
           return (
             <div key={secondary ? "dark" : "primary"} className="preview-pane">
               {comparing && <div className="preview-mode">
@@ -845,7 +935,7 @@ export const PreviewFrame = memo(function PreviewFrame({
       </div>
       {comparing && darkUnavailable && (
         <div className="notice warn stale-server" role="alert">
-          {comparingStates ? other.name : themes ? t.editedTheme : t.darkPreview} · {t.offline} <button className="link" onClick={() => { setDarkReady(0); setDarkAttempt(n => n + 1); }}>{t.retry}</button>
+          {comparingEffects ? fx.original : comparingStates ? other.name : themes ? t.editedTheme : t.darkPreview} · {t.offline} <button className="link" onClick={() => { setDarkReady(0); setDarkAttempt(n => n + 1); }}>{t.retry}</button>
         </div>
       )}
       {unavailable && (

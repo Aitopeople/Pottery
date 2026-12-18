@@ -71,9 +71,10 @@ export function fieldColumns<T>(content: ColumnSource<T>): DataTableColumn<T>[] 
   if (actions?.length) {
     columns.push({
       key: ACTIONS,
-      width: 72,
+      width: 96,
+      control: true,
       header: <span className="sr-only">{sample({ en: "Actions", ko: "작업" })}</span>,
-      align: "right",
+      align: "center",
       cell: (row) => {
         const id = content.rowId(row);
         return (

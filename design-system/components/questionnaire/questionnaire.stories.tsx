@@ -16,7 +16,15 @@ export default {
   },
 };
 
-export const Default = {};
+export const Default = {
+  keyboardFlow: () => {
+    const option = { role: "button", name: sample({ en: "Key points", ko: "핵심 요약" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...option, pressed: false } },
+      { press: "Space" }, { expectFocus: { ...option, pressed: true } },
+    ];
+  },
+};
 
 export const OptionsOnly = { args: { allowOther: false } };
 

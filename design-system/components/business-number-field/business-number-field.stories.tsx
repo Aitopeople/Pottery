@@ -67,6 +67,13 @@ export const Filled = { render: () => <Demo initial={VALID} /> };
 
 /** Left with fewer than ten digits: says how many are needed, on blur. */
 export const Incomplete = {
+  keyboardFlow: () => {
+    const field = { role: "textbox", name: label() };
+    return [
+      { press: "Tab" }, { press: "1" }, { press: "2" }, { press: "3" },
+      { press: "4" }, { press: "5" }, { expectFocus: { ...field, value: "123-45" } },
+    ];
+  },
   render: () => <Demo />,
   flow: () => [{ fill: { label: label(), value: "12345" } }, { press: "Tab" }],
 };

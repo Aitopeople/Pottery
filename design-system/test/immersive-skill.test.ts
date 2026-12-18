@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { planTree, type LayerNode } from "@/lib/effects";
 import { loadCatalog, pascal, SKILL_DIR } from "./effects-catalog";
+import { parseLooks, type Look, type LookLayer } from "./immersive-looks";
 
 /**
  * What the `pottery-immersive` skill writes by hand about the catalog has to be what the catalog is
@@ -23,41 +24,7 @@ const recipeNames = new Set(catalog.recipes.map((r) => r.name));
 
 const COMMON = new Set(["id", "blend", "opacity", "visible", "mask", "maskMode"]);
 
-interface LookLayer {
-  name: string;
-  props: Record<string, unknown>;
-}
-interface Look {
-  look: string;
-  layers: LookLayer[];
-  cells: string[];
-}
-
-/** Rows of the first table under a `## <heading>`, as cells. */
-function table(markdown: string, heading: string): string[][] {
-  const section = markdown.split(/^## /m).find((s) => s.startsWith(`${heading}\n`));
-  if (!section) throw new Error(`no "## ${heading}" section`);
-  return section
-    .split("\n")
-    .filter((l) => l.startsWith("|"))
-    .slice(2)
-    .map((l) => l.replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim()));
-}
-
-/**
- * A layers cell: `` `flow-field` (`levels={2}`), `gradient-map`, `grain` ``. Each layer is an effect name in
- * backticks, then its props in one more pair when it sets any: `name={json}` or `name="text"`.
- */
-function parseLayers(cell: string): LookLayer[] {
-  return [...cell.matchAll(/`([a-z][a-z0-9-]*)`(?:\s*\(`([^`]*)`\))?/g)].map((m) => ({
-    name: m[1],
-    props: Object.fromEntries([...(m[2] ?? "").matchAll(/(\w+)=(?:\{([^}]*)\}|"([^"]*)")/g)].map((p) => [p[1], p[2] !== undefined ? JSON.parse(p[2]) : p[3]])),
-  }));
-}
-
-function looks(file: string, heading: string, layersColumn: number): Look[] {
-  return table(read(file), heading).map((cells) => ({ look: cells[0], layers: parseLayers(cells[layersColumn]), cells }));
-}
+const looks = (file: string, heading: string, column: number) => parseLooks(read(file), heading, column);
 
 /** The stack as the canvas would hand it to the compiler: bottom to top, common props apart from the effect's own. */
 function tree(layers: LookLayer[]): LayerNode[] {
@@ -77,8 +44,24 @@ function expectKnown(layers: LookLayer[], where: string) {
   for (const layer of layers) {
     const def = byName.get(layer.name);
     expect(def, `${where}: \`${layer.name}\` is not a catalog effect`).toBeDefined();
-    for (const prop of Object.keys(layer.props)) {
-      if (!COMMON.has(prop)) expect(Object.keys(def!.props), `${where}: \`${layer.name}\` has no prop \`${prop}\``).toContain(prop);
+    for (const [prop, value] of Object.entries(layer.props)) {
+      if (COMMON.has(prop)) continue;
+      const spec = def!.props[prop];
+      const label = `${where}: ${layer.name}.${prop}`;
+      expect(spec, label).toBeDefined();
+      if (spec.type === "enum") expect(spec.options, label).toContain(value);
+      if (spec.type === "number" || spec.type === "int") {
+        expect(Number.isFinite(value), label).toBe(true);
+        if (spec.type === "int") expect(Number.isInteger(value), label).toBe(true);
+        if (spec.range) {
+          expect(value, label).toBeGreaterThanOrEqual(spec.range[0]);
+          expect(value, label).toBeLessThanOrEqual(spec.range[1]);
+        }
+      }
+      if (spec.showWhen) {
+        const { prop: control, equals } = spec.showWhen;
+        expect(layer.props[control] ?? def!.props[control].default, label + " is hidden").toBe(equals);
+      }
     }
   }
 }

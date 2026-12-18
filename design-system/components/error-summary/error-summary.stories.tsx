@@ -50,6 +50,14 @@ function EventForm({ submitted = false, title: heading = title(), headingLevel }
 
 /** Three fields failed on submit: the summary is above the form and has focus; each message links to its field. */
 export const Default = {
+  keyboardFlow: () => {
+    const first = { role: "textbox", name: fields()[0]!.label };
+    return [
+      { press: "Tab" }, { expectFocus: { role: "link", name: fields()[0]!.message } },
+      { press: "Enter" }, { expectFocus: first },
+      { press: "x" }, { expectFocus: { ...first, value: "x" } },
+    ];
+  },
   args: { title: title(), headingLevel: 2 },
   argTypes: { headingLevel: { options: [2, 3] } },
   render: (args: React.ComponentProps<typeof EventForm>) => <EventForm submitted {...args} />,

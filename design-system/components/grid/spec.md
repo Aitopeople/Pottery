@@ -1,5 +1,7 @@
 # Grid
 
+Grid container uses local width. Pair it with GridItem containerSpan (1–12). Below 42rem items fill one track, from 42rem spans up to six take half, and from 56rem each span uses the twelve-track grid. Use columns and span for viewport sizing.
+
 A column grid for page-level layout: 4 columns by default, 8 from `md`, 12 from `lg`.
 
 ## Caller decisions

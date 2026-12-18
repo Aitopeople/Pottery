@@ -42,10 +42,7 @@ and had 52–78 % of its area under 3:1. Keep such a ramp for a shape that says 
 
 ## Budget
 
-Generator, tier T2: it renders at half resolution into its own pass and is upscaled onto the screen pass (two
-passes). Put `mask` on the layer with the same shape: the screen pass then cuts the upscaled metal with a
-full-resolution edge. One simplex noise and three ramp reads per pixel, inside the shape only. It reads `time`, so
-the canvas runs at 30 fps; under reduced motion it holds its still (1.8 s in). The governor is on.
+T2 generator, a half-size field and the screen pass. Use the same shape for the full-size mask to retain edge detail. Both the moving bands and the noise use `speed`. Zero stops both. Reduced motion uses the 1.8 s still.
 
 ## Accessibility
 

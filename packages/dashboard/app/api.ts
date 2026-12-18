@@ -179,6 +179,12 @@ export const api = {
   inspect: (body: { src: string; component?: string; module?: string }) => call<InspectResult>("POST", "/api/source/inspect", body),
   saveProps: (body: { src: string; name: string; props: Record<string, PropValue> }) => call<{ file: string; diff: DiffLine[] }>("POST", "/api/source/props", body),
   undoSource: () => call<{ file: string }>("POST", "/api/source/undo"),
+  recovery: () => call<{ recovery: import("@ptry/core").InstallRecovery | null }>("GET", "/api/installation"),
+  installPlan: (name: string) => call<{
+    version: string; mode: string; revision: string; review: { file: string }[];
+    items: { name: string; paths: string[][]; hold?: string; blocker?: { file: string; dependency?: string };
+      files: { file: string; action: import("@ptry/core").InstallFile["action"]; local?: string; base?: string; callers?: string[] }[] }[];
+  }>("GET", "/api/installation?name=" + encodeURIComponent(name)),
   changes: () => call<{ entries: ChangeEntry[]; working: { available: boolean; files: WorkingChange[] } }>("GET", "/api/changes"),
   workingDiff: (rel: string) => call<{ diff?: DiffLine[]; skipped?: "binary" | "large" }>("GET", `/api/changes/working-diff?rel=${encodeURIComponent(rel)}`),
   revertChange: (id: string) => call<{ id: string }>("POST", "/api/changes/revert", { id }),

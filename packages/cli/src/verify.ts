@@ -1,6 +1,19 @@
 import type { VerifyFinding, VerifyReport } from "@ptry/dashboard";
 import { t } from "./messages.js";
 
+/** The argument parser coerces numeric strings, but "00123" and "123" are distinct revisions. */
+export function resumeKey(argv: string[]): string | undefined {
+  let key: string | undefined;
+  for (let i = 0; i < argv.length && argv[i] !== "--"; i++) {
+    const arg = argv[i];
+    if (arg !== "--resume" && !arg.startsWith("--resume=")) continue;
+    if (key !== undefined) return "";
+    key = arg === "--resume" ? argv[++i] ?? "" : arg.slice("--resume=".length);
+    if (arg === "--resume" && key.startsWith("--")) return "";
+  }
+  return key;
+}
+
 /** The add and browser-install lines for the project's package manager. */
 export function playwrightCommands(manager: string | undefined): { add: string; install: string } {
   switch (manager) {
@@ -54,10 +67,29 @@ function targetLines(report: VerifyReport, target: string, keep: (f: VerifyFindi
  * `pottery verify` for people. A finding that shows up under several conditions is printed once with
  * all of them, so a contrast problem in dark mode reads as one line, not one per viewport.
  */
+function frameLines(report: VerifyReport): string[] {
+  const m = t().verify;
+  const point = (x: { time: number; progress: number }) => `${Math.round(x.time)}ms·${Math.round(x.progress * 100)}%`;
+  const lines: string[] = [];
+  for (const f of report.filmstrips ?? []) {
+    const samples = f.samples?.flatMap(sample => sample.canvases.map(c =>
+      `${c.id} ${point(sample)}→${c.rendered ? point(c.rendered) : "—"} ${c.tier} ×${c.renderScale}${c.reason ? " " + c.reason : ""}`));
+    if (samples?.length) lines.push(`  ${f.target} · ${m.frames}  ${samples.join(" | ")}`);
+  }
+  for (const run of report.runs) for (const c of run.canvases ?? []) {
+    if (!c.reason && !c.throttle) continue;
+    const scale = c.throttle ? `${m.pressure} ${c.throttle.governor} / ${c.throttle.budget}` : "";
+    if (run.condition === "baseline" || c.reason || c.renderScale < 1)
+      lines.push(`  ${run.target} · ${run.condition} · ${c.id} ${c.state} ${c.tier} ${c.reason ? m.fallback + " " + c.reason : scale}`);
+  }
+  return lines;
+}
+
 export function formatVerify(report: VerifyReport): string {
   if (report.effect !== undefined) return formatEffect(report, report.effect);
   const m = t().verify;
   const lines = [m.header(report.summary.targets, report.conditions.length, report.summary.runs), `${m.conditions}: ${report.conditions.join(", ")}`];
+  if (report.reuse) lines.push(m.reuse(report.reuse.rendered, report.reuse.reused));
   const coverage = report.coverage;
   if (coverage) {
     lines.push(m.coverage(coverage.selected, coverage.available, coverage.untested.length));
@@ -69,7 +101,7 @@ export function formatVerify(report: VerifyReport): string {
   for (const target of report.targets) lines.push(...targetLines(report, target, () => true, m.clean));
   lines.push("", m.summary(report.summary.errors, report.summary.warnings), m.screenshots(report.output));
   if (report.filmstrips?.length) lines.push(m.filmstrips(report.filmstrips.map((f) => f.png).join(", ")));
-  lines.push(m.lookHint);
+  lines.push(...frameLines(report), m.lookHint);
   return lines.join("\n");
 }
 
@@ -106,6 +138,7 @@ export function formatEffect(report: VerifyReport, effect: string): string {
 
   lines.push("", m.effectFilmstrip);
   for (const f of report.filmstrips) lines.push(`  ${f.png}`);
+  lines.push(...frameLines(report));
   section(m.effectOther, null, m.clean);
   lines.push("", m.summary(report.summary.errors, report.summary.warnings), m.screenshots(report.output), m.effectLookHint);
   return lines.join("\n");

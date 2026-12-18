@@ -1,5 +1,7 @@
 # Select
 
+id 또는 aria-labelledby로 이름을 연결하고 aria-describedby로 도움말을 연결한다. option.description은 부연 설명이다. 이름만으로도 각 항목을 구분한다.
+
 팝업으로 열리는 목록에서 값 하나를 고른다.
 
 ## 사용자가 정하는 내용

@@ -50,7 +50,7 @@ export function TextScrub({ id, text, as: Tag = "h2", length = "250vh", textClas
     <ScrollScene id={id} length={length} className={className} {...props}>
       <SceneStage className="flex items-center justify-center">
         <div className="p-lg">
-        <Tag className={cn("text-display-md text-fg", textClassName)}>
+        <Tag className={cn("text-display-md text-fg [overflow-wrap:anywhere]", textClassName)}>
           <span className="sr-only">{text}</span>
           <span aria-hidden="true">
             {parts.map((part, k) => {

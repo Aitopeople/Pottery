@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "541ee7e868bb46d92340f437c7ae25141fcf2db78627665849006e6e63f3e9e0"
+    "sha256": "aebbd4b3a3af920cf8016ae49316297f53308a1a040b682fa86394ba954d3c2a"
   },
   "color": {
     "surface": {
@@ -1783,7 +1783,7 @@
       },
       "padding-y": {
         "$type": "dimension",
-        "$value": "16px",
+        "$value": "8px",
         "$description": "Cell vertical padding",
         "$extensions": {
           "pottery": {
@@ -1813,7 +1813,7 @@
       },
       "height": {
         "$type": "dimension",
-        "$value": "36px",
+        "$value": "40px",
         "$description": "Header height",
         "$extensions": {
           "pottery": {

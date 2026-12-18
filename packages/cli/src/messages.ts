@@ -1,9 +1,23 @@
 import { getLocale, type Locale } from "@ptry/core";
 
 const en = {
+  recovery: {
+    description: "Inspect the latest installation or resume an interrupted recovery",
+    expect: "Only apply the add plan matching the revision from --dry-run",
+    guardedOnly: "Use --expect when applying a reviewed add plan in a configured project, without --as.",
+    apply: "Restore the reviewed installation by id, including its base files and lock",
+    json: "Print the operation and paths as JSON",
+    completed: "Latest installation", interrupted: "Interrupted installation", restoring: "Interrupted recovery",
+    remove: "Remove", restore: "Restore", unchanged: "Already restored", conflict: "Conflict",
+    empty: "No installation to restore.",
+    blocked: "Keep your edits. Resolve the listed conflicts before restoring this operation.",
+    limits: "Check these paths first. Package dependencies, theme edits and project configuration are separate.",
+    done: (count: number) => `Restored the installation. Changed ${count} files. Run the project typecheck and verify the affected screens.`,
+  },
   langOption: "Output language: en | ko (default: POTTERY_LANG, then the system language)",
   badLang: (value: string) => `--lang must be en or ko: ${value}`,
   init: {
+    preflight: "Inspect CSS width collisions and theme resets before adoption without writing files",
     description: "Adopt the design system: config file, foundations (tokens, global.css, cn) and the chosen components",
     system: "Path to the design system repository (system.source)",
     package: "Design system package name (system.package)",
@@ -238,7 +252,18 @@ const en = {
   verify: {
     description: "Render stories and pages in a browser under the device matrix: axe (contrast included), runtime errors, sideways overflow, screenshots",
     stress: "Run compact and enlarged Korean touch layouts for every selected target, including untagged stories",
-    changed: "Check neighbouring stories, pages and transitive local consumers of uncommitted changes",
+    changed: "Check changed stories, paired components, pages and local importers",
+    plan: "Estimate targets, renders and screenshot size without starting a browser",
+    quick: "Intermediate PR check with locked and tagged conditions. Defaults to changed targets",
+    widened: "Shared inputs or uncertain imports expanded the quick check to the PR conditions.",
+    resume: "Keep checkpoints for deterministic fixtures. Change the key when external inputs change",
+    options: (flag: string): string => flag === "empty-key" ? "Enter one non-empty key for --resume." : flag === "--quick" ? "Use --quick only for PR checks without --stress or --effect." : "Use --resume <key> without --effect.",
+    inputs: "Verification inputs changed during this run. Start again with a fresh key.",
+    estimate: (selected: number, available: number, runs: number, unknown: number) =>
+      `Plan only · ${selected}/${available} targets · ~${runs} renders before reuse · ${unknown} unknown tag sets. Runtime coverage may differ.`,
+    space: (raw: number, png: number | null, samples: number) =>
+      `Raw viewport ${raw} MiB · PNG ${png === null ? "unknown" : "~" + png + " MiB"} (${samples} prior samples). Full pages and filmstrips may use more.`,
+    reuse: (fresh: number, reused: number) => `Fresh renders ${fresh} · reused ${reused} · see runs[].screenshot for original images`,
     base: "Also include changes since this git ref (for a branch: --base main)",
     set: "Matrix set: pr (Chromium, one axis at a time) or full (also overlaps and other engines)",
     effect: "Only this effect's stories, under the filmstrip's conditions: its compile errors, filmstrip and measured tier",
@@ -271,6 +296,7 @@ const en = {
     screenshots: (dir: string) => `Screenshots and report.json: ${dir}`,
     filmstrips: (files: string) => `Filmstrips of immersive stories (stills over time and scroll, with filmstrip.json beside each): ${files}`,
     lookHint: "Look at the screenshots before saying the UI is right: a clean run proves only what is listed above.",
+    frames: "Requested → rendered (ms, scroll)", pressure: "governor / budget", fallback: "fallback",
     effectHeader: (name: string, stories: number, conditions: number, runs: number) => `pottery verify --effect ${name}: ${stories} stories × ${conditions} conditions = ${runs} runs`,
     effectCompile: "Compile",
     effectCompiled: "every program compiled",
@@ -292,9 +318,23 @@ type Widen<T> = T extends string ? string : T extends readonly string[] ? string
 type CliMessages = Widen<typeof en>;
 
 const ko: CliMessages = {
+  recovery: {
+    description: "마지막 설치를 확인하거나 중단된 작업을 복구합니다",
+    expect: "--dry-run에서 확인한 계획과 일치할 때만 설치합니다",
+    guardedOnly: "설정이 있는 프로젝트에서 확인한 add 계획을 적용할 때 --as 없이 --expect를 사용하세요.",
+    apply: "확인한 작업 ID로 기준 사본과 잠금 기록까지 복구합니다",
+    json: "작업과 파일 경로를 JSON으로 출력합니다",
+    completed: "최근 설치", interrupted: "중단된 설치", restoring: "중단된 복구",
+    remove: "삭제", restore: "복원", unchanged: "이미 복원됨", conflict: "충돌",
+    empty: "복구할 설치 작업이 없습니다.",
+    blocked: "수정한 파일을 보존했습니다. 표시된 충돌을 해결한 뒤 다시 확인하세요.",
+    limits: "대상 경로를 먼저 확인하세요. 패키지 의존성, 테마 편집과 프로젝트 설정은 별도로 관리합니다.",
+    done: (count) => `설치 작업을 복구했습니다. 변경된 파일 ${count}개에 대해 프로젝트 타입과 영향받은 화면을 확인하세요.`,
+  },
   langOption: "출력 언어: en | ko (기본: POTTERY_LANG, 없으면 시스템 언어)",
   badLang: (value) => `--lang은 en 또는 ko다: ${value}`,
   init: {
+    preflight: "설치 전 CSS 너비 이름 충돌과 테마 초기화 영향을 파일 변경 없이 확인",
     description: "정식 편입: 설정 파일, 파운데이션(토큰·global.css·cn), 선택한 컴포넌트를 설치한다",
     system: "디자인 시스템 저장소 경로 (system.source)",
     package: "디자인 시스템 패키지 이름 (system.package)",
@@ -525,7 +565,18 @@ const ko: CliMessages = {
   verify: {
     description: "스토리와 페이지를 디바이스 매트릭스대로 브라우저에서 그려 본다: axe(대비 포함), 실행 오류, 가로 넘침, 스크린샷",
     stress: "태그와 관계없이 선택한 모든 화면에 compact와 글자 2배 한국어 터치 조건 적용",
-    changed: "커밋하지 않은 변경 근처의 예제·페이지와 파일을 가져다 쓰는 화면까지 확인",
+    changed: "변경한 예제, 대응 컴포넌트, 페이지와 직간접 사용처 검사",
+    plan: "브라우저 실행 없이 대상, 예상 렌더링 횟수와 스크린샷 용량 계산",
+    quick: "개발 중 필수·태그 조건을 유지하는 간이 검사. 대상을 생략하면 변경분 선택",
+    widened: "공유 입력 또는 불확실한 참조가 있어 일반 PR 조건으로 넓혔습니다.",
+    resume: "입력이 고정된 예제의 완료 기록 보관. 외부 입력이 달라지면 키 변경",
+    options: (flag) => flag === "empty-key" ? "--resume에 빈 값이 아닌 키 하나를 입력한다." : flag === "--quick" ? "--quick은 --stress와 --effect가 없는 pr 검사에만 쓸 수 있다." : "--resume <키>는 --effect 없이 사용한다.",
+    inputs: "검사 도중 입력이 달라졌다. 새 키로 다시 검사한다.",
+    estimate: (selected, available, runs, unknown) =>
+      `실행 전 계획 · 대상 ${selected}/${available}개 · 재사용 전 약 ${runs}회 · 태그 불명 ${unknown}개. 실제 검사 범위는 달라질 수 있다.`,
+    space: (raw, png, samples) =>
+      `화면 원본 ${raw} MiB · PNG ${png === null ? "추정 불가" : "약 " + png + " MiB"} (이전 표본 ${samples}개). 전체 페이지와 필름스트립은 더 클 수 있다.`,
+    reuse: (fresh, reused) => `신규 렌더링 ${fresh}회 · 재사용 ${reused}회 · 원본 위치는 runs[].screenshot 참고`,
     base: "이 git 참조 이후의 변경도 넣는다 (브랜치라면 --base main)",
     set: "매트릭스 묶음: pr(Chromium, 한 번에 한 축) 또는 full(겹침과 다른 엔진까지)",
     effect: "이 효과의 스토리만 필름스트립 조건에서 확인한다: 컴파일 오류, 필름스트립, 측정한 티어",
@@ -558,6 +609,7 @@ const ko: CliMessages = {
     screenshots: (dir) => `스크린샷과 report.json: ${dir}`,
     filmstrips: (files) => `몰입형 스토리의 필름스트립(시간과 스크롤에 따른 정지 프레임, 옆에 filmstrip.json): ${files}`,
     lookHint: "UI가 맞다고 말하기 전에 스크린샷을 본다. 문제 없음은 위에 적힌 조건만 증명한다.",
+    frames: "목표 → 실제 (ms, 스크롤)", pressure: "부하 조절 / 픽셀 예산", fallback: "대체 사유",
     effectHeader: (name, stories, conditions, runs) => `pottery verify --effect ${name}: 스토리 ${stories}개 × 조건 ${conditions}개 = ${runs}회`,
     effectCompile: "컴파일",
     effectCompiled: "모든 프로그램이 컴파일됐다",

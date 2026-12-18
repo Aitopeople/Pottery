@@ -13,6 +13,7 @@ export const flowField = defineEffect({
   tier: "T2",
   description: { en: "Ink-like folds of color that flow and curl", ko: "잉크처럼 흐르고 말려 드는 색의 주름" },
   mood: ["fluid", "organic", "dramatic", "premium"],
+  timeInputs: ["speed"],
   props: {
     colors: { type: "colors", default: ["--color-decor-1-soft", "--color-decor-2", "--color-decor-2-soft", "--color-decor-1"], min: 2, max: 8 },
     scale: { type: "number", default: 1.6, range: [0.5, 4], step: 0.01 },

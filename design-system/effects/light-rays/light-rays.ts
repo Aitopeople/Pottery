@@ -16,6 +16,7 @@ export const lightRays = defineEffect({
   tier: "T1",
   description: { en: "Shafts of light fanning out from a source", ko: "광원에서 부채꼴로 퍼지는 빛줄기" },
   mood: ["dramatic", "cinematic", "hopeful", "atmospheric"],
+  timeInputs: ["speed"],
   props: {
     colors: { type: "colors", default: ["--color-graphic-2", "--color-graphic-1"], min: 1, max: 4 },
     origin: { type: "vec2", default: [0.5, 1.1], range: [-0.5, 1.5], bindable: ["pointer", "scroll", "intro"] },

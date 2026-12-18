@@ -46,6 +46,8 @@ function Visual() {
   );
 }
 
+const linkName = (title: string) => sample({ en: `How it works · ${title}`, ko: `작동 방식 · ${title}` });
+
 const steps = () => [
   { id: "connect", title: sample({ en: "Connect", ko: "연결" }), body: sample({ en: "Link the accounts you already use.", ko: "이미 쓰는 계정을 연결한다." }) },
   { id: "sort", title: sample({ en: "Sort", ko: "정리" }), body: sample({ en: "Rules file every receipt where it belongs.", ko: "규칙이 영수증을 제자리에 넣는다." }) },
@@ -59,7 +61,7 @@ const Scene = () => (
         <StepCard>
           <h3 className="text-heading-lg text-fg">{s.title}</h3>
           <p className="text-body-lg text-fg-subtle">{s.body}</p>
-          <a href={`#${s.id}`} className="text-body-md text-primary underline">
+          <a tabIndex={0} aria-label={linkName(s.title)} href={`#${s.id}`} className="text-body-md text-primary underline">
             {sample({ en: "How it works", ko: "작동 방식" })}
           </a>
         </StepCard>
@@ -85,6 +87,9 @@ export const Scrolled = {
 /** Tab through the steps' links: each focused step is brought to the stage's center and selects its preset. */
 export const Keyboard = {
   render: () => <Scene />,
+  keyboardFlow: () => steps().flatMap(item => [
+    { press: "Tab" }, { expectFocus: { role: "link", name: linkName(item.title) } },
+  ]),
   flow: () => [{ press: "Tab" }, { press: "Tab" }, { press: "Tab" }],
 };
 

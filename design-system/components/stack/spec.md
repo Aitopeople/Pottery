@@ -1,5 +1,7 @@
 # Stack
 
+Use shrinkChildren for flexible children with long text. Keep a minimum target for actions and check the actual panel width.
+
 Sets the spacing between sibling elements in one place, in one direction. Don't put margins on the children.
 
 ## Caller decisions

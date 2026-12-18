@@ -33,3 +33,9 @@ Provide a group `label` and translated `moreLabel`. Tab reaches actions and the 
 ## Spacing
 
 Use `spacing.xs` between actions and reserve the same gap before the trigger.
+
+```pottery-rules
+{
+  "Overflow": { "gap": "spacing.xs" }
+}
+```

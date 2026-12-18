@@ -59,6 +59,16 @@ describe("NumberRoll", () => {
     expect(columns()[3]).toBe(ones);
   });
 
+  it("keeps separators and units with their groups without changing the accessible value", () => {
+    render(<NumberRoll value={1312900} format="money" locale="ko" />);
+    const root = document.querySelector('[data-slot="number-roll"]')!;
+    const groups = root.querySelector('[aria-hidden="true"]')!.children;
+    expect(Array.from(groups, el => el.querySelectorAll('[data-slot="number-roll-digit"]').length)).toEqual([1, 3, 3]);
+    expect(groups[0].textContent).toMatch(/,$/);
+    expect(groups[2].textContent).toMatch(/원$/);
+    expect(root.querySelector(".sr-only")!.textContent).toBe("1,312,900원");
+  });
+
   it("under reduced motion the new value is there at once", async () => {
     document.documentElement.dataset.motion = "reduce";
     const { rerender } = render(<NumberRoll value={12} locale="en" />);

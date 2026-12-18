@@ -88,7 +88,7 @@ function Nav(props: { motion?: "reduce" }) {
         <ul className="flex flex-col gap-3xs">
           {pages().map((p) => (
             <li key={p.id}>
-              <a
+              <a tabIndex={0}
                 href={`#${p.id}`}
                 aria-current={p.id === "orders" ? "page" : undefined}
                 className="relative isolate flex h-control-md items-center rounded-md px-sm text-body-sm font-medium text-fg-subtle outline-focus aria-[current=page]:text-fg focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -115,6 +115,11 @@ export const Changed = {
 /** The same move from the keyboard: Tab into the group (Day), the arrow key to Week and Month, Enter. */
 export const Keyboard = {
   render: () => <Periods />,
+  keyboardFlow: () => [
+    { press: "Tab" }, { expectFocus: { role: "button", name: periods()[0].label } },
+    { press: "ArrowRight" }, { press: "ArrowRight" }, { press: "Enter" },
+    { expectFocus: { role: "button", name: month(), pressed: true } },
+  ],
   flow: () => [{ press: "Tab" }, { press: "ArrowRight" }, { press: "ArrowRight" }, { press: "Enter" }],
 };
 

@@ -59,6 +59,14 @@ export default {
 };
 
 export const Default = {
+  keyboardFlow: () => {
+    const trigger = { role: "button", name: `${sample({ en: "Date created", ko: "생성일" })}, ${labels.placeholder}` };
+    return [
+      { press: "Tab" }, { expectFocus: { ...trigger, expanded: false } },
+      { press: "Enter" }, { expectFocus: { role: "button", name: labels.today } },
+      { press: "Escape" }, { expectFocus: { ...trigger, expanded: false } },
+    ];
+  },
   args: { disabled: false, invalid: false, showPresets: true },
   argTypes: { showPresets: { control: "boolean" } },
   render: ({ showPresets, ...args }: React.ComponentProps<typeof DateRangePicker> & { showPresets: boolean }) => (

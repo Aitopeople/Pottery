@@ -1,7 +1,7 @@
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { removeTemp, temp } from "../../test/template-system.js";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { buildTokens, HandEditedError } from "./build.js";
 import { contrastExact, contrastRatio, generateScale } from "./color.js";
 import { previewCss, renderTokensCss } from "./css.js";
@@ -10,8 +10,10 @@ import { readTokenSource, writeOverrides } from "./source.js";
 
 const templateDir = resolve(import.meta.dirname, "../../../../design-system");
 
+afterEach(removeTemp);
+
 function tempSystem(): string {
-  const dir = mkdtempSync(join(tmpdir(), "pottery-tokens-"));
+  const dir = temp("pottery-tokens-");
   cpSync(join(templateDir, "tokens"), join(dir, "tokens"), { recursive: true });
   return dir;
 }

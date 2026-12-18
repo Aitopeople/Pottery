@@ -90,4 +90,26 @@ describe("Editable", () => {
     await act(async () => finish());
     expect(document.activeElement).toBe(button("Next"));
   });
+
+  it("does not scroll the user back into a draft after a late rejection", async () => {
+    let fail!: () => void;
+    render(<><Editable label="Name" onSave={() => new Promise<void>((_, reject) => { fail = reject; })} /><button>Next</button></>);
+    enter("draft");
+    await userEvent.setup().click(button("Save"));
+    const next = button("Next");
+    next.focus();
+    const scroll = vi.fn();
+    const previous = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scroll });
+    try {
+      await act(async () => fail());
+      expect(document.activeElement).toBe(next);
+      expect(scroll).not.toHaveBeenCalled();
+      expect(text().value).toBe("draft");
+      expect(screen.getByRole("alert")).toBeTruthy();
+    } finally {
+      if (previous) Object.defineProperty(Element.prototype, "scrollIntoView", previous);
+      else Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
 });

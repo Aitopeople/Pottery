@@ -560,7 +560,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
     else if (n.type === "ObjectExpression") for (const p of n.properties) if (p.type === "ObjectProperty") collectVariantStrings(p.value, out);
   };
 
-  const checkClasses = (strings: StaticString[], element?: string) => {
+  const checkClasses = (strings: StaticString[], element?: string, vars = ctx.localVars) => {
     const specElement = element && (systemElement(element)?.name ?? element);
     eachClass(strings, (cls, line, column) => {
       if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) return;
@@ -578,7 +578,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           element,
         });
       }
-      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars, (property, value) => isAllowedValue(ctx.rules, property, value));
+      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, vars, (property, value) => isAllowedValue(ctx.rules, property, value));
       if (!verdict) return;
       if (verdict.token) tokens.add(verdict.token.path);
       if (!verdict.rule) return;
@@ -730,7 +730,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
     }
   };
 
-  const walk = (n: Node, element?: string): void => {
+  const walk = (n: Node, element?: string, vars = ctx.localVars): void => {
     if (!n || typeof n.type !== "string") return;
     if (n.type === "ImportDeclaration") {
       imports.push({
@@ -758,13 +758,27 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       checkIconButton(n, name);
       checkComposition(n, name);
       checkGrid(n, name);
+      // An inline custom property is local to this element and its JSX subtree.
+      // Do not allow a declaration on a sibling to mask an unresolved token.
+      const style = open.attributes.find((a: Node) => a.type === "JSXAttribute" && a.name.name === "style");
+      let value = style?.value?.expression;
+      while (value?.type === "TSAsExpression" || value?.type === "TSSatisfiesExpression") value = value.expression;
+      let scope = vars;
+      if (value?.type === "ObjectExpression") {
+        for (const prop of value.properties) {
+          if (prop.type !== "ObjectProperty" || prop.key.type !== "StringLiteral" ||
+              !/^--[\w-]+$/.test(prop.key.value) || prop.value.type === "NullLiteral") continue;
+          if (scope === vars) scope = new Set(vars);
+          scope.add(prop.key.value);
+        }
+      }
       for (const attr of open.attributes) {
         if (attr.type !== "JSXAttribute") continue;
         const attrName = attr.name.name;
         if (attrName === "className" || attrName === "class") {
           const strings: StaticString[] = [];
           collectClasses(attr.value, strings);
-          checkClasses(strings, name);
+          checkClasses(strings, name, scope);
           // With `render={<Button />}` the className lands on the rendered element, so that one decides.
           const rendered = renderedElement(open);
           const target = rendered === undefined ? systemElement(name) : rendered && systemElement(rendered);
@@ -775,7 +789,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           walk(attr.value, name);
         }
       }
-      for (const child of n.children) walk(child, name);
+      for (const child of n.children) walk(child, name, scope);
       return;
     }
     if (n.type === "CallExpression" && n.callee.type === "Identifier" && VARIANT_FNS.has(n.callee.name)) {
@@ -786,8 +800,8 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
     for (const key of Object.keys(n)) {
       if (key === "loc" || key === "comments" || key === "leadingComments" || key === "trailingComments" || key === "innerComments") continue;
       const value = n[key];
-      if (Array.isArray(value)) for (const v of value) walk(v, element);
-      else if (value && typeof value === "object" && typeof value.type === "string") walk(value, element);
+      if (Array.isArray(value)) for (const v of value) walk(v, element, vars);
+      else if (value && typeof value === "object" && typeof value.type === "string") walk(value, element, vars);
     }
   };
   walk(ast);

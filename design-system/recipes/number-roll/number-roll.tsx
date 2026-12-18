@@ -1,7 +1,7 @@
 import * as React from "react";
 import { motion } from "motion/react";
 import { PotteryMotionConfig } from "@/components/ui/recipes/motion-config";
-import { formatCompact, formatLocale, formatMoney, type FormatLocale } from "@/lib/format";
+import { formatCompact, formatLocale, formatMoney, numberGroups, type FormatLocale } from "@/lib/format";
 import { useSpring, type SpringTransition } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -64,11 +64,10 @@ export function NumberRoll({ value, format = "number", locale, currency, live = 
   const ref = React.useRef<HTMLSpanElement>(null);
   const transition = useSpring("gentle", ref);
   const text = formatRollValue(value, format, locale, currency);
-  // By code point: formatted numbers have no character made of several (no emoji, no combining marks).
-  const chars = Array.from(text, (c) => c);
+  const groups = numberGroups(text);
   return (
     <PotteryMotionConfig scope={ref}>
-      <span ref={ref} data-slot="number-roll" className={cn("inline-flex tabular-nums", className)} {...props}>
+      <span ref={ref} data-slot="number-roll" className={cn("inline-flex min-w-0 max-w-full tabular-nums", className)} {...props}>
         {/* React 19 hoists this into <head> once, however many numbers the page renders. */}
         <style href="pottery-number-roll" precedence="default">
           {CSS}
@@ -76,11 +75,18 @@ export function NumberRoll({ value, format = "number", locale, currency, live = 
         <span className="sr-only" aria-live={live === "polite" ? "polite" : undefined}>
           {text}
         </span>
-        <span aria-hidden="true" className="inline-flex">
-          {chars.map((c, i) => {
-            // Keyed from the right, so the ones stay the ones when the number grows a digit.
-            const key = chars.length - i;
-            return IS_DIGIT.test(c) ? <Digit key={`d${key}`} digit={Number(c)} transition={transition} /> : <span key={`c${key}`}>{c}</span>;
+        <span aria-hidden="true" className="flex min-w-0 flex-wrap">
+          {groups.map((group, index) => {
+            const chars = Array.from(group);
+            // Group from the right too, so 999 → 1,000 retains the ones column.
+            return (
+              <span key={groups.length - index} className="flex min-w-0 max-w-full flex-wrap">
+                {chars.map((c, i) => {
+                  const key = chars.length - i;
+                  return IS_DIGIT.test(c) ? <Digit key={`d${key}`} digit={Number(c)} transition={transition} /> : <span key={`c${key}`}>{c}</span>;
+                })}
+              </span>
+            );
           })}
         </span>
       </span>

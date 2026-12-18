@@ -79,6 +79,7 @@ export function ErrorSummary({ errors, title, description, headingLevel = 2, foc
             <li key={error.id}>
               <a
                 href={`#${error.id}`}
+                tabIndex={0}
                 onClick={(event) => goTo(event, error.id)}
                 className="inline-flex min-h-(--spacing-lg) min-w-(--spacing-lg) max-w-full items-center rounded-sm text-body-sm font-medium underline underline-offset-4 wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >

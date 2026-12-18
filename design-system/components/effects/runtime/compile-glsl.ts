@@ -329,6 +329,7 @@ export interface AuthorCode {
   extras: Set<string>;
   /** Reads c.time, c.pointer, c.progress or c.reveal. */
   readsChanging: boolean;
+  reads: ReadonlySet<string>;
   /** Reads c.pointer. */
   readsPointer: boolean;
   /** Calls textureLod: its input gets mipmaps. */
@@ -455,6 +456,7 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   const rename = new Set<string>(g.names);
   const warnings: AuthorCode["warnings"] = [];
   let readsChanging = false;
+  const reads = new Set<string>();
   let readsPointer = false;
   let readsDark: Token | undefined;
   let usesLod = false;
@@ -472,7 +474,10 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
     if (t.kind !== "id") continue;
     const member = prev?.text === ".";
     if (member) {
-      if (CHANGING.has(t.text)) readsChanging = true;
+      if (CHANGING.has(t.text)) {
+        readsChanging = true;
+        reads.add(t.text);
+      }
       if (t.text === "pointer") readsPointer = true;
       if (t.text === "reveal" && revealed)
         throw fail(def, t, `the runtime applies reveal "${def.reveal}" to this layer, so reading c.reveal applies it twice: remove it, or declare reveal: "none" to place the intro by hand`);
@@ -575,7 +580,7 @@ function analyse(def: EffectDefinition, std: StdRegistry): AuthorCode {
   if (def.themes?.light && !readsDark) throw fail(def, null, `themes.light is "${def.themes.light}", but the GLSL never reads c.dark: draw the light theme's picture, or remove themes`);
 
   const loops = readLoops(def, tokens.filter((t) => !t.pp));
-  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, readsPointer, usesLod, hasPrefilter: prefilters.length > 0, textures, hasEdge: edges.length > 0, loops, warnings };
+  return { def, src, tokens, directives, rename, consts: g.consts, props, extras, readsChanging, reads, readsPointer, usesLod, hasPrefilter: prefilters.length > 0, textures, hasEdge: edges.length > 0, loops, warnings };
 }
 
 function readBound(toks: Token[]): Bound | undefined {

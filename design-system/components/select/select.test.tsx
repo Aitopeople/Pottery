@@ -117,3 +117,17 @@ describe("Select states", () => {
     expect(trigger.className).toContain("data-invalid:border-danger-fg");
   });
 });
+
+it("labels the trigger externally and keeps supplementary text out of its value", async () => {
+  const user = userEvent.setup();
+  render(<><label htmlFor="choice" id="name">Status</label><p id="help">Pick one</p>
+    <Select id="choice" aria-labelledby="name" aria-describedby="help" aria-invalid="true"
+      options={[{ value: "ready", label: "Ready", description: "Available today", icon: <span>✓</span> }]} /></>);
+  const trigger = screen.getByRole("combobox", { name: "Status" });
+  expect(trigger.id).toBe("choice");
+  expect(trigger.getAttribute("aria-describedby")).toBe("help");
+  expect(trigger.getAttribute("aria-invalid")).toBe("true");
+  await user.click(trigger);
+  await user.click(await screen.findByText("Available today"));
+  expect(trigger.textContent).toBe("Ready");
+});

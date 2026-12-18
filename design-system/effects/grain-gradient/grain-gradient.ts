@@ -14,6 +14,7 @@ export const grainGradient = defineEffect({
   tier: "T1",
   description: { en: "Banded color shapes with grainy, printed edges", ko: "거친 인쇄 질감의 경계로 나뉜 색 띠 도형" },
   mood: ["editorial", "analog", "bold", "texture"],
+  timeInputs: ["speed"],
   props: {
     shape: { type: "enum", options: ["wave", "ripple", "blob", "sphere"], default: "wave", compileTime: true },
     colors: { type: "colors", default: ["--color-surface", "--color-decor-1-soft", "--color-decor-2", "--color-primary"], min: 2, max: 8 },

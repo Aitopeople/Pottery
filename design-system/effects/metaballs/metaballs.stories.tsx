@@ -1,5 +1,5 @@
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import type { ReactNode } from "react";
-import { EffectCanvas } from "@/lib/effects";
 import { sample } from "@/lib/sample";
 import { Metaballs } from "./metaballs";
 
@@ -21,15 +21,15 @@ const copy = {
  * no text sits on the saturated blobs. A fine pointer over the panel is one more blob.
  */
 const Hero = () => (
-  <section className="grid w-full items-center gap-xl overflow-hidden rounded-xl bg-surface p-xl md:grid-cols-2">
-    <div className="flex flex-col gap-md">
+  <section className="@container flex w-full flex-wrap items-center gap-xl overflow-hidden rounded-xl bg-surface p-xl">
+    <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-md">
       <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
       <p className="text-body-lg text-fg">{copy.body}</p>
     </div>
-    <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-surface-subtle">
-      <EffectCanvas className="absolute inset-0">
+    <div className="relative mx-auto aspect-square max-h-[24rem] min-w-0 flex-[1_1_16rem] overflow-hidden rounded-lg bg-surface-subtle">
+      <StudyCanvas className="absolute inset-0">
         <Metaballs />
-      </EffectCanvas>
+      </StudyCanvas>
     </div>
   </section>
 );
@@ -47,7 +47,7 @@ export const ReducedMotion = {
 
 const Panel = (props: { children: ReactNode }) => (
   <div className="relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface">
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
   </div>
 );
 
@@ -99,8 +99,10 @@ export const GrowOnIntro = {
 /** The blobs grow gooier as the canvas passes through the viewport. */
 export const ScrollBound = {
   render: () => (
-    <Panel>
-      <Metaballs count={8} size={0.16} gooeyness={{ bind: "scroll", to: [0, 1] }} />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <Metaballs count={8} size={0.16} gooeyness={{ bind: "scroll", to: [0, 1] }} />
+      </Panel>
+    </ScrollStudy>
   ),
 };

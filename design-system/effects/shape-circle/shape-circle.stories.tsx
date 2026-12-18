@@ -1,5 +1,6 @@
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import type { ReactNode } from "react";
-import { defineEffect, EffectCanvas, layer } from "@/lib/effects";
+import { defineEffect, layer } from "@/lib/effects";
 import { sample } from "@/lib/sample";
 import { ShapeCircle } from "./shape-circle";
 
@@ -30,7 +31,7 @@ const Field = layer(field);
 /** `children` are the canvas's layers; `content` is page content in front of it. */
 const Panel = (props: { children: ReactNode; content?: ReactNode; className?: string }) => (
   <div className={`relative h-[18rem] w-full overflow-hidden rounded-xl bg-surface-subtle ${props.className ?? ""}`}>
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
     {props.content}
   </div>
 );
@@ -114,9 +115,11 @@ export const Anchored = {
 /** The radius grows from nothing to most of the panel as the canvas passes through the viewport. */
 export const ScrollBound = {
   render: () => (
-    <Panel>
-      <ShapeCircle id="grow" visible={false} radius={{ bind: "scroll", to: [0.05, 0.6] }} />
-      <Field mask="grow" />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <ShapeCircle id="grow" visible={false} radius={{ bind: "scroll", to: [0.05, 0.6] }} />
+        <Field mask="grow" />
+      </Panel>
+    </ScrollStudy>
   ),
 };

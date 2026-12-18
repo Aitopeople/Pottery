@@ -6,6 +6,8 @@ export default {
   tags: ["immersive"],
 };
 
+const linkName = (title: string) => sample({ en: `See the makers · ${title}`, ko: `만든 사람 보기 · ${title}` });
+
 const items = () => [
   { id: "ceramics", title: sample({ en: "Ceramics", ko: "도자기" }), body: sample({ en: "Hand-thrown bowls and cups.", ko: "손으로 빚은 그릇과 잔." }) },
   { id: "textiles", title: sample({ en: "Textiles", ko: "직물" }), body: sample({ en: "Linen woven on old looms.", ko: "오래된 베틀로 짠 리넨." }) },
@@ -21,7 +23,7 @@ const Scene = () => (
         <HorizontalItem key={it.id}>
           <h3 className="text-heading-md text-fg">{it.title}</h3>
           <p className="text-body-md text-fg-subtle">{it.body}</p>
-          <a href={`#${it.id}`} className="text-body-md text-primary underline">
+          <a tabIndex={0} aria-label={linkName(it.title)} href={`#${it.id}`} className="text-body-md text-primary underline">
             {sample({ en: "See the makers", ko: "만든 사람 보기" })}
           </a>
         </HorizontalItem>
@@ -47,6 +49,9 @@ export const Scrolled = {
 /** Tab along the track: each focused item is scrolled to the stage's center. */
 export const Keyboard = {
   render: () => <Scene />,
+  keyboardFlow: () => items().flatMap(item => [
+    { press: "Tab" }, { expectFocus: { role: "link", name: linkName(item.title) } },
+  ]),
   flow: () => [{ press: "Tab" }, { press: "Tab" }, { press: "Tab" }, { press: "Tab" }, { press: "Tab" }],
 };
 

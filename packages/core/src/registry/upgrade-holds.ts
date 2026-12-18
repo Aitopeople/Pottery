@@ -11,6 +11,19 @@ export interface ItemUpdate {
   conflict?: string;
 }
 
+/** Capture ownership before the first planned write. New consumers may share an existing
+ * page's module, but disagreeing records cannot establish an unchanged original. */
+export function templatePartHashes(lock: Lockfile) {
+  const hashes = new Map<string, string | undefined>();
+  for (const entry of Object.values(lock.components)) {
+    if (entry.kind !== "template") continue;
+    for (const [file, hash] of Object.entries(entry.files)) {
+      hashes.set(file, hashes.has(file) && hashes.get(file) !== hash ? undefined : hash);
+    }
+  }
+  return hashes;
+}
+
 /** Shared page modules and missing bindings can both connect otherwise independent upgrades. */
 export function holdUpdates(
   updates: Map<string, ItemUpdate>, plan: InstallPlan, lock: Lockfile, writes: Map<string, string>,
@@ -19,11 +32,11 @@ export function holdUpdates(
   if (!updates.size) return;
   const m = coreMessages().install;
   const owners = new Map<string, Set<string>>();
-  const holds = new Map<string, { file: string; reason: string }>();
+  const holds = new Map<string, NonNullable<InstallPlan["items"][number]["blocker"]> & { reason: string }>();
   for (const [name, update] of updates) {
     if (update.conflict) {
       const file = update.conflict;
-      holds.set(name, { file, reason: update.template ? m.templateConflict(file) : m.implementationHold(file) });
+      holds.set(name, { file, code: "local-conflict", reason: update.template ? m.templateConflict(file) : m.implementationHold(file) });
     }
     for (const file of update.changes) {
       if (!owners.has(file)) owners.set(file, new Set());
@@ -36,7 +49,7 @@ export function holdUpdates(
     for (const [file, hash] of Object.entries(entry.files)) {
       for (const name of owners.get(file) ?? []) {
         if (lock.components[name]?.files[file] !== hash && !holds.has(name)) {
-          holds.set(name, { file, reason: m.templateOutside(file, page) });
+          holds.set(name, { file, code: "missing-owner", owner: page, reason: m.templateOutside(file, page) });
         }
       }
     }
@@ -52,7 +65,7 @@ export function holdUpdates(
       for (const decision of items.get(page)!.files) guard.keep(decision.file);
       for (const file of updates.get(page)!.changes) {
         for (const name of owners.get(file)!) {
-          if (!holds.has(name)) holds.set(name, { file, reason: m.templateShared(file, page) });
+          if (!holds.has(name)) holds.set(name, { file, code: "shared-conflict", owner: page, reason: m.templateShared(file, page) });
         }
       }
     }
@@ -60,9 +73,9 @@ export function holdUpdates(
       if (holds.has(item.name)) continue;
       for (const { file, action } of item.files) {
         if (action !== "change" && action !== "add") continue;
-        const reason = guard.problem(file, writes.get(file)!);
-        if (!reason) continue;
-        holds.set(item.name, { file, reason });
+        const issue = guard.problem(file, writes.get(file)!);
+        if (!issue) continue;
+        holds.set(item.name, { file, code: "missing-binding", ...issue });
         break;
       }
     }
@@ -76,10 +89,12 @@ export function holdUpdates(
     const previous = updates.get(item.name)!.previous;
     if (previous) lock.components[item.name] = previous;
     else delete lock.components[item.name];
-    item.hold = hold.reason;
+    const { reason, ...blocker } = hold;
+    item.hold = reason;
+    item.blocker = blocker;
     const existing = plan.result.skipped.find(s => s.name === item.name && s.file === hold.file);
     if (existing) existing.reason += " " + hold.reason;
-    else plan.result.skipped.push({ name: item.name, ...hold });
+    else plan.result.skipped.push({ name: item.name, file: hold.file, reason });
     for (const decision of item.files) {
       kept.add(decision.file);
       writes.delete(decision.file);

@@ -1,5 +1,5 @@
+import { ScrollStudy, StudyCanvas } from "@/lib/effects/showcase";
 import type { ReactNode } from "react";
-import { EffectCanvas } from "@/lib/effects";
 import { sample } from "@/lib/sample";
 import { LineWaves } from "./line-waves";
 
@@ -22,12 +22,12 @@ const copy = {
  */
 const Hero = () => (
   <section className="relative isolate flex min-h-[28rem] w-full flex-col items-center overflow-hidden rounded-xl bg-surface px-lg pt-2xl pb-3xl">
-    <EffectCanvas className="absolute inset-x-0 bottom-0 -z-10 h-3/5">
+    <StudyCanvas className="absolute inset-x-0 bottom-0 -z-10 h-3/5">
       <LineWaves />
-    </EffectCanvas>
+    </StudyCanvas>
     <div className="flex max-w-(--container-sm) flex-col items-center gap-md text-center">
-      <h1 className="text-display-md font-semibold text-fg">{copy.title}</h1>
-      <p className="text-body-lg text-fg">{copy.body}</p>
+      <h1 className="text-display-md text-balance break-keep [overflow-wrap:anywhere] font-semibold text-fg">{copy.title}</h1>
+      <p className="text-body-lg text-pretty break-keep [overflow-wrap:anywhere] text-fg">{copy.body}</p>
     </div>
   </section>
 );
@@ -45,7 +45,7 @@ export const ReducedMotion = {
 
 const Panel = (props: { children: ReactNode }) => (
   <div className="relative h-[20rem] w-full overflow-hidden rounded-xl bg-surface">
-    <EffectCanvas className="absolute inset-0">{props.children}</EffectCanvas>
+    <StudyCanvas className="absolute inset-0">{props.children}</StudyCanvas>
   </div>
 );
 
@@ -97,8 +97,10 @@ export const OpenOnIntro = {
 /** The waves grow as the canvas passes through the viewport. */
 export const ScrollBound = {
   render: () => (
-    <Panel>
-      <LineWaves amplitude={{ bind: "scroll", to: [0.1, 1] }} />
-    </Panel>
+    <ScrollStudy>
+      <Panel>
+        <LineWaves amplitude={{ bind: "scroll", to: [0.1, 1] }} />
+      </Panel>
+    </ScrollStudy>
   ),
 };

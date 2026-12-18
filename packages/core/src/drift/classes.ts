@@ -195,7 +195,7 @@ export function classifyClass(
   if (prefix === "from" || prefix === "via" || prefix === "to") if (/^\d+%$/.test(name)) return undefined;
 
   // Tailwind v4 looks up sizing names in --spacing-* before --container-*, so `max-w-2xl` silently becomes 48px.
-  if (family.category === "layout" && hasName(theme, "spacing", name) && hasName(theme, "container", name)) {
+  if (family.category === "layout" && hasName(theme, "spacing", name) && (hasName(theme, "container", name) || localVars.has("--container-" + name))) {
     return {
       ...base,
       rule: "off-theme-class",

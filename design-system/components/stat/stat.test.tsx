@@ -85,7 +85,8 @@ describe("Stat", () => {
     // The word joiner after the sign keeps it on the amount's line; it is silent.
     expect(change.textContent).toBe("이전 대비 +\u20603,600,000원");
     expect(change.textContent?.replace("\u2060", "")).toBe("이전 대비 +3,600,000원");
-    expect(screen.getByText("48,200,000원")).toBeTruthy();
+    expect(screen.getByText("48,200,000원").querySelectorAll("wbr")).toHaveLength(2);
+    expect(change.querySelectorAll("wbr")).toHaveLength(2);
     expect(document.querySelector('[data-slot="stat"]')?.getAttribute("data-tone")).toBe("good");
   });
 

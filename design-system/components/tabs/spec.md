@@ -1,5 +1,7 @@
 # Tabs
 
+TabsList layout defaults to scroll. Use fit for a few short labels or wrap for multiple rows. Check the selected tab after resizing and keyboard movement.
+
 Divides content about the same subject into views on the same screen.
 
 ## Caller decisions

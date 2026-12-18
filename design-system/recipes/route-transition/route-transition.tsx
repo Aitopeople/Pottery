@@ -103,6 +103,8 @@ interface StartViewTransition {
   (update: () => void): { updateCallbackDone: Promise<void>; finished: Promise<void> };
 }
 
+let navigation = 0;
+
 export interface RouteTransitionOptions {
   /** View transition types for CSS (`:active-view-transition-type()`), where the browser supports them. */
   types?: string[];
@@ -121,11 +123,13 @@ export interface RouteTransitionOptions {
  * finished or was skipped; never rejects for a skipped transition.
  */
 export function routeTransition(update: () => void, options: RouteTransitionOptions = {}): Promise<void> {
+  const generation = ++navigation;
   const { types = [], focus = mainHeading } = options;
   const commit = () => flushSync(update);
-  const done = () => land(null, focus);
+  const done = () => { if (generation === navigation) land(null, focus); };
   const start = (document as Document & { startViewTransition?: StartViewTransition }).startViewTransition?.bind(document);
   if (!start) {
+    document.documentElement.removeAttribute("data-pottery-route-transition");
     commit();
     done();
     return Promise.resolve();
@@ -138,10 +142,15 @@ export function routeTransition(update: () => void, options: RouteTransitionOpti
     // The options form (with types) is Chrome 125+ and Safari 18.2+; older engines take only the callback.
     transition = start({ update: commit, types });
   } catch {
-    transition = start(commit);
+    try {
+      transition = start(commit);
+    } catch (error) {
+      if (generation === navigation) root.removeAttribute("data-pottery-route-transition");
+      throw error;
+    }
   }
-  transition.updateCallbackDone.then(done, done);
+  transition.updateCallbackDone.then(done, () => undefined);
   return transition.finished
     .catch(() => undefined)
-    .finally(() => root.removeAttribute("data-pottery-route-transition"));
+    .finally(() => { if (generation === navigation) root.removeAttribute("data-pottery-route-transition"); });
 }

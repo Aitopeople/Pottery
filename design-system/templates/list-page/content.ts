@@ -87,7 +87,7 @@ export const content: ListContent<Order> = {
     { key: "orderedAt", header: sample({ en: "Ordered", ko: "주문 일시" }), kind: "datetime", sortable: true, sortFirst: "desc", secondaryOnCard: true },
     { key: "customer", header: sample({ en: "Customer", ko: "고객" }), kind: "text", searchable: true, sortable: true, secondaryOnCard: true },
     { key: "company", header: sample({ en: "Company", ko: "회사" }), kind: "text", searchable: true, secondaryOnCard: true, flex: 2 },
-    { key: "status", header: sample({ en: "Status", ko: "상태" }), kind: "status" },
+    { key: "status", header: sample({ en: "Status", ko: "상태" }), kind: "status", minWidth: 216, flex: 0 },
     { key: "total", header: sample({ en: "Total", ko: "결제 금액" }), kind: "money", compare: true, sortable: true, sortFirst: "desc" },
   ],
   rowId: (order) => order.id,

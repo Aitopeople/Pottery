@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Drawer as Base } from "@base-ui/react/drawer";
-import { cn } from "@/lib/utils";
+import { cn, revealPanelFocus } from "@/lib/utils";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
@@ -13,7 +13,11 @@ export function DrawerContent({ className, children, ...props }: WithClass<React
     <Base.Portal>
       <Base.Backdrop className="cn-backdrop" />
       <Base.Viewport className="cn-viewport">
-        <Base.Popup data-slot="drawer" className={cn("cn-popup", className)} {...props}>
+        <Base.Popup data-slot="drawer" className={cn("cn-popup", className)} {...props}
+          onFocusCapture={event => {
+            revealPanelFocus(event);
+            props.onFocusCapture?.(event);
+          }}>
           <div className="cn-handle" aria-hidden />
           {children}
         </Base.Popup>

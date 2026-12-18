@@ -86,6 +86,14 @@ describe("MotionHighlight", () => {
     expect(highlighted()).toEqual(["week"]);
   });
 
+  it("prioritises keyboard focus when a stationary pointer is still over a different item", async () => {
+    const user = userEvent.setup();
+    render(<Picker follow="pointer" />);
+    hover(screen.getByRole("button", { name: "month" }));
+    await user.tab();
+    expect(highlighted()).toEqual(["day"]);
+  });
+
   it("follow=pointer: ignores touch, so a tap only selects", () => {
     render(<Picker follow="pointer" />);
     hover(screen.getByRole("button", { name: "day" }), "touch");

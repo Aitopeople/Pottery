@@ -66,7 +66,7 @@ const Scene = (props: { onStep?: (id: string) => void }) => (
           <article className="flex w-full flex-col gap-sm rounded-lg bg-surface p-lg shadow-md md:w-2/5">
             <h3 className="text-heading-md text-fg">{s.title}</h3>
             <p className="text-body-md text-fg-subtle">{s.body}</p>
-            <a href={`#${s.id}`} className="text-body-md text-primary underline">
+            <a tabIndex={0} href={`#${s.id}`} className="text-body-md text-primary underline">
               {s.link}
             </a>
           </article>
@@ -99,6 +99,9 @@ export const Wheel = {
 /** Tab into the steps: each focused link brings its step to the stage's center. */
 export const Keyboard = {
   render: () => <Scene />,
+  keyboardFlow: () => copy.steps().flatMap(item => [
+    { press: "Tab" }, { expectFocus: { role: "link", name: item.link } },
+  ]),
   flow: () => [{ press: "Tab" }, { press: "Tab" }, { press: "Tab" }],
 };
 

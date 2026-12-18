@@ -132,6 +132,26 @@ describe("EffectCanvas", () => {
     expect(poster.style.background).toContain("var(--color-warning-500)");
   });
 
+  it("uses a solid theme token for readable sources and reports when comparisons are available", () => {
+    const availability = vi.fn();
+    const { container, rerender } = render(
+      <EffectCanvas poster="--color-surface-inverse" onAvailabilityChange={availability}><Glow /></EffectCanvas>,
+    );
+    const poster = () => (container.querySelector('[data-slot="effect-poster"]') as HTMLElement).style.background;
+    expect(poster()).toBe("var(--color-surface-inverse, var(--color-surface))");
+    expect(availability).toHaveBeenLastCalledWith(false);
+    live();
+    expect(availability).toHaveBeenLastCalledWith(true);
+    live({ state: "compiling" });
+    expect(availability).toHaveBeenLastCalledWith(true);
+    live({ state: "unavailable" });
+    expect(availability).toHaveBeenLastCalledWith(false);
+    live({ state: "still" });
+    expect(availability).toHaveBeenLastCalledWith(true);
+    rerender(<EffectCanvas poster="--color-x), url(invalid)"><Glow /></EffectCanvas>);
+    expect(poster()).toBe("var(--color-warning-500)");
+  });
+
   it("uses a local poster image and refuses a remote one", () => {
     const { container, rerender } = render(
       <EffectCanvas poster={{ src: "/posters/hero.webp" }}>
@@ -182,6 +202,20 @@ describe("EffectCanvas", () => {
     // Same name in both states; the tooltip says what a press does now.
     expect(toggle.getAttribute("aria-label")).toBe("Pause animation");
     expect(toggle?.getAttribute("title")).toBe("Play animation");
+  });
+
+  it("restores only the matching scene's explicit pause after navigation", async () => {
+    const first = render(<EffectCanvas scene="orbit"><MeshGradient /></EffectCanvas>);
+    live();
+    await userEvent.click(screen.getByRole("button"));
+    first.unmount();
+    const next = render(<EffectCanvas scene="other"><MeshGradient /></EffectCanvas>);
+    expect(mounts.at(-1)!.options.paused).toBe(false);
+    next.rerender(<EffectCanvas scene="orbit"><MeshGradient /></EffectCanvas>);
+    expect(mounts.at(-1)!.options.paused).toBe(true);
+    live({ state: "paused" });
+    await userEvent.click(screen.getByRole("button"));
+    expect(sessionStorage.getItem("pottery.effect.paused.orbit")).toBeNull();
   });
 
   it("renders no toggle with pauseControl none", () => {

@@ -31,7 +31,7 @@ const Rail = (props: { motion?: "reduce"; reverse?: boolean; links?: boolean }) 
     <Marquee label={label()} reverse={props.reverse}>
       {names().map((name) =>
         props.links ? (
-          <a key={name} href={`#${name}`} className="rounded-sm outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          <a tabIndex={0} key={name} href={`#${name}`} className="rounded-sm outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
             <Logo name={name} />
           </a>
         ) : (
@@ -50,10 +50,16 @@ export const Reverse = { render: () => <Rail reverse /> };
 /** Tab reaches the pause toggle; Enter pauses the rail, and the toggle reads as pressed. */
 export const Keyboard = {
   render: () => <Rail />,
+  keyboardFlow: () => [
+    { press: "Tab" },
+    { expectFocus: { role: "button", name: sample({ en: "Pause animation", ko: "애니메이션 일시정지" }), pressed: false } },
+    { press: "Enter" },
+    { expectFocus: { role: "button", name: sample({ en: "Pause animation", ko: "애니메이션 일시정지" }), pressed: true } },
+  ],
   flow: () => [{ press: "Tab" }, { press: "Enter" }],
 };
 
-/** Logos that are links: focus inside the rail stops it and lays the list out flat, so the focused logo is in view. */
+/** Links stay in one wrapping list so the same item receives both the pointer press and the click. */
 export const FocusedLink = {
   render: () => <Rail links />,
   flow: () => [{ press: "Tab" }, { press: "Tab" }],

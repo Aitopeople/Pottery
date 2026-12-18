@@ -190,6 +190,10 @@ function propNotes(spec: PropSpec, lang: Lang): string[] {
   if (crosses !== undefined) {
     notes.push(ko ? `${num(crosses)}에서는 꺼져 있어 비용이 없다. ${num(crosses)}을 넘나들면 다시 컴파일한다` : `off at ${num(crosses)}, where it costs nothing; crossing ${num(crosses)} recompiles`);
   }
+  if (spec.showWhen) {
+    const condition = `${code(spec.showWhen.prop)} = ${code(spec.showWhen.equals)}`;
+    notes.push(ko ? `${condition}일 때 표시` : `shown when ${condition}`);
+  }
   if (spec.description) notes.push(spec.description[lang]);
   return notes;
 }
@@ -266,6 +270,10 @@ export function renderCatalog(lang: Lang, source: CatalogSource): string {
     for (const { def, item } of group) {
       out.push(`#### ${code(def.name)}`, "");
       out.push(`${code(`<${pascal(def.name)}>`)} · ${def.kind} · ${tierCell(def, lang)} · ${t("passes").toLowerCase()} ${item.meta.effect.passes}. ${describe(item, def, lang).replace(/\.$/, "")}.`, "");
+      if (def.timeInputs?.length) {
+        const inputs = list(def.timeInputs.map(code));
+        out.push(lang === "ko" ? `이 레이어의 자동 재생을 멈추려면 ${inputs} 값을 모두 0으로 둔다.` : `Set all of ${inputs} to 0 to stop this layer's clock.`, "");
+      }
       const props = Object.entries(def.props);
       if (!props.length) out.push(t("noProps"));
       for (const [name, spec] of props) {

@@ -10,7 +10,16 @@ export default {
   args: { size: "md", defaultChecked: false, disabled: false, indeterminate: false, "aria-label": sample({ en: "Select", ko: "선택" }) },
 };
 
-export const Unchecked = {};
+export const Unchecked = {
+  keyboardFlow: () => {
+    const box = { role: "checkbox", name: sample({ en: "Select", ko: "선택" }) };
+    return [
+      { press: "Tab" }, { expectFocus: { ...box, checked: false } },
+      { press: "Space" }, { expectFocus: { ...box, checked: true } },
+      { press: "Space" }, { expectFocus: { ...box, checked: false } },
+    ];
+  },
+};
 export const Checked = { args: { defaultChecked: true } };
 export const Indeterminate = { args: { indeterminate: true } };
 export const Disabled = { args: { disabled: true, defaultChecked: true } };

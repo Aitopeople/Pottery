@@ -3,9 +3,10 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { setLocale } from "@ptry/core";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { FilmstripJson } from "./immersive.js";
+import { pausedIdleFindings, posterTextFindings, type FilmstripJson, type Probe } from "./immersive.js";
 import { decodePng } from "./png.js";
-import { runVerify, type VerifyReport } from "./verify.js";
+import { runVerify } from "../test/verify.js";
+import type { VerifyReport } from "./verify.js";
 
 // Slow: starts the fixture's dev server and Chromium. The fixture (test/fixtures/immersive) draws with a
 // tiny raw-WebGL2 stand-in for the effects runtime that keeps the probe and still contract; each broken
@@ -31,6 +32,52 @@ function kinds(report: VerifyReport, target: string): Record<string, string[]> {
 
 describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
   beforeAll(() => setLocale("en"));
+
+  it("checks the visible fallback copy over a poster even when no canvas exists", { timeout: 30_000 }, async () => {
+    const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 360, height: 280 }, deviceScaleFactor: 2 });
+      await page.setContent(`<section style="isolation:isolate">
+        <div data-slot="effect-poster" style="position:absolute;inset:0;background:linear-gradient(90deg,black,white 35%,white 65%,black);z-index:-1"></div>
+        <h2 style="text-align:center;color:white;font-size:32px">밤</h2></section>`);
+      expect(await posterTextFindings(page)).toMatchObject([{ kind: "text-over-effect", rule: "poster-contrast", severity: "error", nodes: ["h2"] }]);
+      expect(await page.locator("#pottery-hide-text").count()).toBe(0);
+      await page.locator("[data-slot=effect-poster]").evaluate(el => { el.style.background = "black"; });
+      expect(await posterTextFindings(page)).toEqual([]);
+      await page.locator("[data-slot=effect-poster]").evaluate(el => { el.style.cssText += ";background:white;visibility:hidden"; });
+      expect(await posterTextFindings(page)).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("checks pause through a real hit and catches submissions after an idle claim", { timeout: 30_000 }, async () => {
+    const { chromium } = createRequire(import.meta.url)("playwright") as typeof import("playwright");
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ hasTouch: true });
+      await page.setContent(`
+        <button aria-label="Pause animation" aria-pressed="false"
+          onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') === 'false')">Pause</button>
+        <div style="position:fixed;inset:0"></div>
+        <script>
+          window.__POTTERY_EFFECTS__ = { canvases: [{ id: "a", idle: true, rendered: { count: 1 } }] };
+        </script>`);
+      const probe = { canvases: [{ id: "a" }] } as Probe;
+      const check = (touch = false) => pausedIdleFindings(page, probe, touch);
+      expect((await check()).map(f => f.kind)).toEqual(["effect-control"]);
+      expect(await page.locator("[data-pottery-check-pause]").count()).toBe(0);
+      await page.locator("div").evaluate(el => el.remove());
+      expect(await check(true)).toEqual([]);
+      expect(await page.locator("button").getAttribute("aria-pressed")).toBe("false");
+      await page.evaluate("setInterval(() => window.__POTTERY_EFFECTS__.canvases[0].rendered.count++, 20)");
+      expect((await check()).map(f => f.kind)).toEqual(["effect-idle"]);
+      expect(await page.locator("button").getAttribute("aria-pressed")).toBe("false");
+    } finally {
+      await browser.close();
+    }
+  });
 
   it("isolates compact CSS and delayed data requests from keyboard flows", { timeout: 90_000 }, async () => {
     const targets = ["Network", "Compact", "Regular"].map(name => `src/interaction.stories.tsx::${name}`);
@@ -59,7 +106,7 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     for (const run of report.runs) expect(run.findings, `${run.target} ${run.condition}`).toEqual([]);
 
     expect(report.filmstrips).toMatchObject([{ target: story("Good"), png: ".pottery/verify/src_fx.stories.tsx_Good/filmstrip.png", json: ".pottery/verify/src_fx.stories.tsx_Good/filmstrip.json" }]);
-    const json = JSON.parse(readFileSync(join(fixture, report.filmstrips[0].json), "utf8")) as FilmstripJson;
+    const json = JSON.parse(readFileSync(join(report.root, report.filmstrips[0].json), "utf8")) as FilmstripJson;
     // The report carries what the filmstrip measured, so a reader of the report need not open the file.
     expect(report.filmstrips[0].measured).toEqual(json.measured);
     expect(json.story).toBe(story("Good"));
@@ -86,7 +133,7 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     expect(json.measured.q1).toBeLessThanOrEqual(json.measured.ratio!);
     expect(json.measured.q3).toBeGreaterThanOrEqual(json.measured.ratio!);
     // Rows of seven 320 px tiles with 8 px gaps; the 360 px row is a phone screen scaled to 320 wide.
-    const png = decodePng(readFileSync(join(fixture, report.filmstrips[0].png)));
+    const png = decodePng(readFileSync(join(report.root, report.filmstrips[0].png)));
     expect([png.width, png.height]).toEqual([8 + 7 * (320 + 8), 8 + 3 * (225 + 8) + (711 + 8)]);
   });
 
@@ -126,7 +173,7 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     expect(measured("Heavy").ratio).toBeGreaterThan(20);
     // A story without the runtime still gets its filmstrip; there is just no probe to read.
     const noProbe = report.filmstrips.find((f) => f.target === story("NoProbe"))!;
-    const json = JSON.parse(readFileSync(join(fixture, noProbe.json), "utf8")) as FilmstripJson;
+    const json = JSON.parse(readFileSync(join(report.root, noProbe.json), "utf8")) as FilmstripJson;
     expect(json.frames[0]).toMatchObject({ passes: null, tier: null, blank: null });
     expect(json.measured).toEqual({ msPerFrame: null, baselineMs: null, ratio: null, q1: null, q3: null, pairs: 0, ceiling: null, band: null, declared: null, tier: null, compileMs: null });
   });
@@ -142,7 +189,7 @@ describe.runIf(chromiumInstalled())("immersive stories in a browser", () => {
     expect(report.runs.find((r) => r.target === story("PointerRestless") && r.condition === "baseline")!.findings.map((f) => f.message)).toEqual(["still drawing frames 4 s after the pointer stopped: hero"]);
 
     // Ten tiles a row: the seven every story has, then the pointer at three places, each with how much it changed.
-    const json = JSON.parse(readFileSync(join(fixture, report.filmstrips.find((f) => f.target === story("PointerLight"))!.json), "utf8")) as FilmstripJson;
+    const json = JSON.parse(readFileSync(join(report.root, report.filmstrips.find((f) => f.target === story("PointerLight"))!.json), "utf8")) as FilmstripJson;
     expect(json.frames).toHaveLength(3 * 10);
     const row = (condition: string) => json.frames.filter((f) => f.condition === condition);
     expect(row("default").map((f) => f.pointer)).toEqual([null, null, null, null, null, null, null, [0.25, 0.5], [0.5, 0.5], [0.75, 0.65]]);

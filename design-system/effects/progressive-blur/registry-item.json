@@ -1,0 +1,28 @@
+{
+  "name": "progressive-blur",
+  "title": "Progressive blur",
+  "description": "Soften one edge of the layers below and keep the rest in focus",
+  "i18n": {
+    "ko": {
+      "title": "점진적 흐림",
+      "description": "아래 레이어의 한쪽 가장자리를 서서히 흐리게 하고 나머지는 선명하게 유지한다"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "progressive-blur.ts", "target": "effects/progressive-blur.ts", "type": "registry:ui" },
+    { "path": "progressive-blur.stories.tsx", "target": "effects/progressive-blur.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "gather",
+      "tier": "T2",
+      "passes": 2,
+      "mood": ["soft", "depth", "focus", "glass"],
+      "bindable": { "radius": ["scroll", "intro", "pointer"], "extent": ["scroll", "intro"] },
+      "uses": []
+    }
+  }
+}

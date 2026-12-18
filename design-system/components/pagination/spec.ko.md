@@ -1,5 +1,7 @@
 # Pagination
 
+주소로 공유할 때는 PaginationLinks에 href를 전달한다. renderLink에서 링크 속성을 모두 유지한다. 임시 결과에는 Pagination과 onPageChange를 쓴다.
+
 긴 표나 목록의 페이지를 오간다: 이전, 현재 페이지 주변 번호 다섯 개, "3 / 12" 요약, 다음.
 
 ## 사용자가 정하는 내용

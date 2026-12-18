@@ -39,6 +39,8 @@ export interface RampStop {
 }
 
 interface PropBase {
+  /** Show the control only for this choice of an enum. Does not change the shader or the supplied value. */
+  showWhen?: { prop: string; equals: string };
   /** Shown in the spec and to the agent. */
   description?: { en: string; ko: string };
 }
@@ -125,6 +127,8 @@ export interface ExtraSpec {
 
 /** What the `cpu` step is given each frame. */
 export interface FrameInfo {
+  /** An input-driven CPU step can request one more frame to finish easing. */
+  requestFrame?: () => void;
   /** Seconds, wrapped to [0, 1000). */
   time: number;
   frame: number;
@@ -193,6 +197,14 @@ export interface EffectSpec {
    * there.
    */
   cpu?: (props: Record<string, unknown>, frame: FrameInfo, state: Record<string, unknown>) => Record<string, unknown>;
+  /** Opt a CPU step into input-driven updates instead of permanent autoplay. */
+  cpuInput?: "pointer";
+  /**
+   * Numeric controls for time-dependent work in both GLSL and the CPU step. When all are literal zero,
+   * the layer no longer needs the clock. Other layers, bindings, reveal and input can still request frames.
+   * Omit for unconditional animation. Binding values are treated as potentially nonzero.
+   */
+  timeInputs?: readonly string[];
   /** CPU work done once and cached, read as `t_<name>` textures and `x_<name>` extras. */
   preprocess?: PreprocessSpec;
   extra?: Readonly<Record<string, ExtraSpec>>;
@@ -390,6 +402,8 @@ export interface Plan {
   passes: PassSpec[];
   /** false: render once, no frame loop. */
   animated: boolean;
+  /** Present on compiled plans. Cache invalidation and autonomous playback are separate. */
+  activity?: { time: boolean; pointer: boolean; progress: boolean; reveal: boolean };
   /** Not in the README: what verify and the dev console show. */
   warnings: EffectCompileWarning[];
 }

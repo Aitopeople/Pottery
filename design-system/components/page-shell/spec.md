@@ -1,5 +1,7 @@
 # Page shell
 
+AppSurface isolates an existing shell with a sticky header. Keep body portals outside it and test the topmost dialog control and focus return.
+
 PageShell provides a main landmark, responsive content width, gutters and section spacing. It can also place navigation beside the content and move it into a panel on smaller screens.
 
 ## Usage

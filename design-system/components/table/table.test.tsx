@@ -6,6 +6,24 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { Expandable, Expanded } from "./table.stories";
 
 describe("Table alignment", () => {
+  it.each([["compact", "2.25rem"], ["regular", "2.75rem"], ["spacious", "3.25rem"]] as const)(
+    "preserves %s row geometry and cell classes when only column layout changes",
+    (density, height) => {
+      const view = (layout: "auto" | "fixed") => <Table density={density} layout={layout} surface="inset">
+        <TableBody><TableRow><TableCell>내용</TableCell></TableRow></TableBody>
+      </Table>;
+      const { rerender } = render(view("auto"));
+      const cell = screen.getByRole("cell");
+      const before = cell.className;
+      rerender(view("fixed"));
+      expect(cell.className).toBe(before);
+      expect(cell.className).toContain("--table-cell-padding-y");
+      expect(cell.className).not.toContain("py-0");
+      expect(screen.getByRole("table").dataset.density).toBe(density);
+      expect(cell.className).toContain("group-data-[density=" + density + "]/table:h-[" + height + "]");
+    },
+  );
+
   it("reserves space for a local vertical scrollbar only when height is bounded", () => {
     const { rerender } = render(<Table />);
     const region = screen.getByRole("table").parentElement!;
