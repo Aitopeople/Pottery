@@ -120,9 +120,18 @@ export const TimeConflict = {
   flow: () => [...editTime(), { waitFor: { role: "button", name: sample({ en: "Keep latest", ko: "최신 값 유지" }) } }],
 };
 export const TimePermissionChanged = {
-  tags: ["reflow"],
+  tags: ["reflow", "narrow", "density-aware"],
   render: () => <TimeSheet save={firstResponse("forbidden")} />,
-  flow: () => editTime(),
+  flow: () => [...editTime(), { waitFor: { role: "button", name: sample({ en: "Close", ko: "닫기" }) } }],
+  keyboardFlow: () => [
+    ...Array.from({ length: 5 }, () => ({ press: "Tab" })),
+    { expectFocus: { role: "button", name: sample({ en: "Edit A-01", ko: "A-01 수정" }) } },
+    { press: "Enter" }, { press: "End" }, { press: "5" }, { press: "Enter" },
+    { expectFocus: { role: "alert", name: "" } }, { press: "Tab" },
+    { expectFocus: { role: "textbox", name: sample({ en: "Minutes", ko: "작업 시간(분)" }), value: "305" } },
+    { press: "Tab" }, { press: "Tab" },
+    { expectFocus: { role: "button", name: sample({ en: "Close", ko: "닫기" }) } },
+  ],
 };
 
 /** Compare columns in the table, then open consecutive records without losing the list. */
