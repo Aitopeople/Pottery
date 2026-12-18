@@ -15,13 +15,15 @@ export interface SearchRecord {
 export interface SearchContent {
   title: string;
   placeholder: string;
+  searchLabel?: string;
   kinds: readonly SearchKind[];
   records: readonly SearchRecord[];
 }
 
 export const content: SearchContent = {
   title: sample({ en: "Search workspace", ko: "워크스페이스 검색" }),
-  placeholder: sample({ en: "Search all types", ko: "전체 검색" }),
+  placeholder: sample({ en: "Search", ko: "전체 검색" }),
+  searchLabel: sample({ en: "Search all types", ko: "전체 검색" }),
   kinds: [
     { id: "project", label: sample({ en: "Projects", ko: "프로젝트" }), icon: "folder" },
     { id: "doc", label: sample({ en: "Documents", ko: "문서" }), icon: "document" },

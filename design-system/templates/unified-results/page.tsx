@@ -30,12 +30,18 @@ function readFilters() {
 export function SearchResultsPage({ content = example, syncUrl = false, onOpen, status = "ready", onRetry }: SearchResultsProps) {
   const [filters, setFilters] = useState({ q: "", kind: "" });
   const input = useRef<HTMLInputElement>(null);
+  const firstLoad = useRef(true);
   const { records, kinds } = content;
   const kind = kinds.some(k => k.id === filters.kind) ? filters.kind : "";
   useEffect(() => {
-    if (!syncUrl) return;
+    // The server renders an empty field. Only the first mount can adopt text typed
+    // before hydration. Never publish a private query when syncUrl changes later.
+    const typed = firstLoad.current && input.current?.value;
+    firstLoad.current = false;
     const restore = () => setFilters(readFilters());
-    restore();
+    if (typed) update(typed, syncUrl ? readFilters().kind : "");
+    else if (syncUrl) restore();
+    if (!syncUrl) return;
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, [syncUrl]);
@@ -62,19 +68,20 @@ export function SearchResultsPage({ content = example, syncUrl = false, onOpen, 
   const count = formatCount(visible.length, { en: { one: "result", other: "results" }, ko: { noun: "검색 결과", counter: "건" } });
   const reset = () => {
     update(matched.length ? filters.q : "", "");
-    input.current?.focus();
+    input.current?.focus({ preventScroll: true });
+    input.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   };
   return (
     <PageShell scrollbarGutter="stable" width="md" title={content.title} filters={
       <Stack gap="sm" className="w-full min-w-0">
-        <InputGroup>
-          <InputGroupAddon><Search size={18} aria-hidden /></InputGroupAddon>
-          <InputGroupInput ref={input} type="search" aria-label={content.placeholder} placeholder={content.placeholder}
+        <InputGroup className="@container">
+          <InputGroupAddon className="@max-[14rem]:hidden"><Search size={18} aria-hidden /></InputGroupAddon>
+          <InputGroupInput ref={input} type="search" className="scroll-my-xs" aria-label={content.searchLabel || content.placeholder} placeholder={content.placeholder}
             value={filters.q} onChange={e => update(e.target.value, kind)} />
         </InputGroup>
         <Stack direction="row" wrap gap="xs" role="group" aria-label={sample({ en: "Result type", ko: "결과 유형" })}>
           {options.map(option => (
-            <Button key={option.id} size="sm" className="grow basis-1/3 md:grow-0 md:basis-auto" variant="ghost" aria-pressed={option.id === kind} onClick={() => update(filters.q, option.id)}>
+            <Button key={option.id} size="sm" className="grow basis-auto md:grow-0" variant="ghost" aria-pressed={option.id === kind} onClick={() => update(filters.q, option.id)}>
               {option.label}{" "}
               {ready && <span className="ms-2xs rounded-sm bg-surface-subtle px-2xs text-label-sm text-fg tabular-nums">{option.id ? matched.filter(r => r.kind === option.id).length : matched.length}</span>}
             </Button>

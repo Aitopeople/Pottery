@@ -14,7 +14,7 @@ Where can I find a project, document or task across my workspace?
 
 ## Frame
 
-Separate repeated matches by icon, title and spacing.
+Separate repeated matches by icon, title and spacing. When the field or list is narrower than 14rem, hide its decorative icons to leave room for text.
 
 `PageShell` keeps the query and type buttons above a single list. Counts reflect the query across all types, even when one type is selected.
 
@@ -29,7 +29,8 @@ Separate repeated matches by icon, title and spacing.
 | Context | content.ts | Example here | Required |
 | --- | --- | --- | --- |
 | Scope | `title` | Search workspace | yes |
-| Search label | `placeholder` | Search all types | yes |
+| Search hint | `placeholder` | Search | yes |
+| Search label | `searchLabel` | Search all types | defaults to the hint |
 | Result types | `kinds` | Projects, documents and tasks | yes |
 | Ordered records | `records` | Design week and related material | yes |
 

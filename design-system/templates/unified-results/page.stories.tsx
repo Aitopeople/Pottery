@@ -15,7 +15,7 @@ export const ErrorRetry = { render: () => <RetryExample /> };
 export const Recovered = { ...ErrorRetry, flow: () => [{ click: { role: "button", name: sample({ en: "Try again", ko: "다시 시도" }) } }] };
 export const EmptyFirstUse = { args: { content: { ...content, records: [] } } };
 export const NoResults = {
-  flow: () => [{ fill: { label: content.placeholder, value: sample({ en: "Unpublished", ko: "미공개" }) } }],
+  flow: () => [{ fill: { label: content.searchLabel || content.placeholder, value: sample({ en: "Unpublished", ko: "미공개" }) } }],
 };
 const [first, ...rest] = content.records;
 const other = content.kinds.find(k => k.id !== first?.kind);
