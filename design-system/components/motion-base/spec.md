@@ -46,8 +46,12 @@ dependency.
 
 - `usePlayback` is false on the server and until the element is first seen. A recipe stops its loop when it
   turns false and keeps the last frame; it does not reset.
-- `paused` comes from the recipe's own state, set by `<PauseToggle onPressedChange>`. The choice is not
-  stored, as the effects runtime does.
+- Pass the same state to `<PauseToggle pressed onPressedChange>` and `usePlayback(ref, { paused })`.
+  To keep a user's choice when they come back, hold it per scene above the route and restore it before
+  starting the loop. The hook does not store it. Keep the control clear of text and sticky actions.
+- When WebGL is unavailable or motion is reduced, keep the content and links usable without the canvas.
+  Hide controls for unavailable scenes. On unmount, release listeners and GPU resources even if an
+  asynchronous scene finishes loading after the user leaves.
 - Without IntersectionObserver the element counts as in view; the other three conditions still apply.
 
 ## Pause control
