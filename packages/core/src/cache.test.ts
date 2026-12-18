@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { fileStamp, gitHeadId, StampCache } from "./cache.js";
 import { resolveConfig } from "./config.js";
 import { CheckSession, runCheckWith } from "./drift/engine.js";
+import { resolveRules } from "./drift/rules.js";
 
 const systemDir = resolve(import.meta.dirname, "../../../design-system");
 const dirs: string[] = [];
@@ -70,6 +71,66 @@ describe("CheckSession", () => {
 
     write(file, 'export const A = () => <div className="p-md" />;\n');
     expect(runCheckWith(await session.environment(config), undefined, session).findings).toEqual([]);
+  });
+
+  it("checks only the active Tailwind theme when a team keeps the product scale", async () => {
+    const { root, file, config } = project();
+    config.styles.global = "src/global.css";
+    const session = new CheckSession();
+    const env = await session.environment(config);
+    const global = join(root, "src/global.css");
+    const colors = join(root, "src/colors.css");
+    const tw = join(root, "node_modules/tailwindcss");
+    mkdirSync(tw, { recursive: true });
+    write(join(tw, "theme.css"), "@theme default { --spacing: .25rem; --text-sm: .875rem; --color-teal-800: teal; }");
+    write(global, '@import "tailwindcss" source("../"); @import "./colors.css";');
+    write(colors, "@theme inline { --color-card: var(--card); } :root { --card: white; --color-plain: red; }");
+    write(join(root, "src/unused.css"), "@theme { --color-unused: red; }");
+    write(file, '<div className="text-sm -mt-2 gap-1.5 hover:bg-teal-800/50 bg-card bg-plain bg-unused bg-typo gap-1.2 max-w-sm p-[13px]" />');
+    const check = (rules = env.rules) => runCheckWith({ ...env, rules }, ["src/a.tsx"], session).findings.map(f => f.text);
+    const strict = check();
+    expect(strict).toHaveLength(11);
+    const mixed = resolveRules({ tailwind: { themeReset: false } });
+    const invalid = ["bg-plain", "bg-unused", "bg-typo", "gap-1.2", "max-w-sm", "p-[13px]"];
+    expect(check(mixed)).toEqual(invalid);
+    expect(check()).toEqual(strict);
+    write(colors, ":root { --color-card: white; --card: white; --color-plain: red; }");
+    expect(check(mixed)).toEqual(["bg-card", ...invalid]);
+    write(colors, "@theme { --color-*: initial; --color-card: white; }");
+    expect(check(mixed)).toEqual(["hover:bg-teal-800/50", ...invalid]);
+    write(colors, "@theme { --spacing-*: initial; --color-card: white; }");
+    expect(check(mixed)).toEqual(["-mt-2", "gap-1.5", ...invalid]);
+    write(colors, "@theme { --*: initial; }");
+    expect(check(mixed)).toEqual(strict);
+    write(global, '@import "tailwindcss"; @import "team/tokens.css";');
+    config.raw.system = { package: "team" };
+    expect(check(mixed)).toEqual(strict);
+  });
+
+  it("keeps the system strict and checks product @apply and scheme overrides against the same theme", async () => {
+    const { root, file, config } = project();
+    config.styles.global = "src/global.css";
+    const session = new CheckSession();
+    const env = await session.environment(config);
+    const rules = resolveRules({ tailwind: { themeReset: false } });
+    mkdirSync(join(root, config.components.dir), { recursive: true });
+    write(join(root, config.components.dir, "example.tsx"), '<div className="bg-card" />');
+    write(file, '<div className="dark:bg-card text-sm bg-card/oops -p-4 p-1.25 h-news w-news max-w-feature" />');
+    write(join(root, "src/global.css"), [
+      "@theme { --color-card: white; --text-sm: 1rem; --spacing: .25rem; --container-news: 30rem; }",
+      "@theme { --spacing-feature: 1rem; --container-feature: 40rem; }",
+      ".box { @apply bg-card text-sm gap-3 bg-typo; }",
+    ].join("\n"));
+    const report = runCheckWith({ ...env, rules }, undefined, session);
+    expect(report.findings.map(f => [f.rule, f.text])).toEqual([
+      ["no-theme-overrides", "dark:bg-card"],
+      ["off-theme-class", "bg-card/oops"],
+      ["off-theme-class", "-p-4"],
+      ["off-theme-class", "h-news"],
+      ["off-theme-class", "max-w-feature"],
+      ["off-theme-class", "bg-card"],
+      ["off-theme-class", "bg-typo"],
+    ]);
   });
 
   it("checks imported literal class lists at the use site and invalidates the dependent on edits, ambiguity and deletion", async () => {

@@ -100,6 +100,23 @@ for (const [prefixes, family] of FAMILIES) {
 }
 const PREFIXES = [...FAMILY_BY_PREFIX.keys()].sort((a, b) => b.length - a.length);
 
+// Tailwind v4 derives numeric spacing utilities from --spacing in quarter steps.
+const SPACING_MULTIPLE = /^(?:0|[1-9]\d*)(?:\.(?:25|5|75))?$/;
+
+function productUtility(vars: ReadonlySet<string>, family: Family, prefix: string, rest: string, negative: boolean): boolean {
+  if (negative && family.property !== "margin" && family.property !== "inset" && !prefix.startsWith("space-")) return false;
+  const [name, modifier, extra] = rest.split("/");
+  if (!name || name.includes("--") || extra !== undefined) return false;
+  if (family.namespaces.includes("spacing") && vars.has("--spacing") && SPACING_MULTIPLE.test(rest)) return true;
+  return family.namespaces.some(ns => {
+    if (ns === "breakpoint" || (ns === "container" && !["w", "min-w", "max-w"].includes(prefix))) return false;
+    if (!vars.has(`--${ns}-${name}`)) return false;
+    if (modifier === undefined) return true;
+    if (ns === "color") return SPACING_MULTIPLE.test(modifier) || vars.has(`--opacity-${modifier}`);
+    return ns === "text" && (vars.has(`--leading-${modifier}`) || (vars.has("--spacing") && SPACING_MULTIPLE.test(modifier)));
+  });
+}
+
 export interface ClassVerdict {
   rule?: RuleId;
   category: TokenCategory;
@@ -155,7 +172,9 @@ export function classifyClass(
   allowed?: (property: string, value: string) => boolean,
 ): ClassVerdict | undefined {
   let { utility } = splitVariants(cls);
-  utility = utility.replace(/^!/, "").replace(/!$/, "").replace(/^-/, "");
+  utility = utility.replace(/^!/, "").replace(/!$/, "");
+  const negative = utility.startsWith("-");
+  if (negative) utility = utility.slice(1);
 
   // Not a token question: no token replaces it, so it is reported whatever the token categories are.
   if (utility === "transition-all" || utility === "transition-[all]") {
@@ -195,7 +214,9 @@ export function classifyClass(
   if (prefix === "from" || prefix === "via" || prefix === "to") if (/^\d+%$/.test(name)) return undefined;
 
   // Tailwind v4 looks up sizing names in --spacing-* before --container-*, so `max-w-2xl` silently becomes 48px.
-  if (family.category === "layout" && hasName(theme, "spacing", name) && (hasName(theme, "container", name) || localVars.has("--container-" + name))) {
+  if (family.category === "layout"
+    && (hasName(theme, "spacing", name) || theme.productVars?.has(`--spacing-${name}`))
+    && (hasName(theme, "container", name) || theme.productVars?.has(`--container-${name}`) || localVars.has(`--container-${name}`))) {
     return {
       ...base,
       rule: "off-theme-class",
@@ -210,6 +231,9 @@ export function classifyClass(
       return { ...base, category: ns === "text" ? "font-size" : family.category, token };
     }
   }
+  // A CSS variable on :root alone does not register a Tailwind utility. Only use
+  // names from the product's @theme, after checking Pottery collisions and deprecations.
+  if (theme.productVars && productUtility(theme.productVars, family, prefix, rest, negative)) return undefined;
   if (family.bare && /^\d+$/.test(name)) {
     if (!tokenCategories.has(family.category)) return undefined;
     const value = family.bare(name);

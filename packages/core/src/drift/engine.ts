@@ -17,6 +17,7 @@ import { immersiveScope, loadImmersiveIndex, MOTION_CONFIG, type ImmersiveIndex 
 import { loadDriftRules, type DriftRules } from "./rules.js";
 import { parseSpecRules, type SpecRules } from "./suggest.js";
 import { buildThemeIndex, type ThemeIndex } from "./theme.js";
+import { productTheme, type ThemeStep } from "./product-theme.js";
 import { classSources, type ClassInputs } from "./class-source.js";
 import { checkTsx } from "./tsx.js";
 import type { CheckReport, FileReport, Finding, ReviewCandidate } from "./types.js";
@@ -162,6 +163,7 @@ export class CheckSession {
   private envVersion = 0;
   private readonly results = new Map<string, { stamp: string; env: number; vars: string; analysis: FileAnalysis | undefined }>();
   /** @internal */ readonly cssVars = new StampCache<string[]>();
+  /** @internal */ readonly themeSteps = new StampCache<ThemeStep[]>();
   /** @internal */ readonly motionConfig = new StampCache<boolean>();
   /** @internal */ readonly copies = new StampCache<boolean>();
 
@@ -263,7 +265,10 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
   }
   // A new or removed project variable can change verdicts in any file, and so can a new or removed copy
   // (what it exports stops or starts being a design-system component), so both are part of each file's key.
+  const productVars = rules.themeReset === false ? productTheme(config, new Set(cssFiles), session?.themeSteps) : undefined;
+  const product = productVars ? { ...theme, productVars } : theme;
   const varsKey = session ? `${[...localVars].sort().join(",")}|${[...copies.items].sort().join(",")}` : "";
+  const productKey = session && productVars ? `${varsKey}|${[...productVars].sort().join(",")}` : varsKey;
 
   const reports: FileReport[] = [];
   const allTokens = new Set<string>();
@@ -271,14 +276,14 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     const abs = join(root, file);
     const inSystem = installed.has(file) || (file.startsWith(`${config.components.dir}/`) && !copies.files.has(file));
     const appScreen = config.drift.appPaths.length > 0 && matchesAny(file, config.drift.appPaths);
-    const ctx: CheckContext = { file, theme, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen };
+    const ctx: CheckContext = { file, theme: inSystem ? theme : product, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen };
     const compute = () => {
       const inputs: ClassInputs = new Map();
       const out = analyze(readFileSync(abs, "utf8"), { ...ctx, readClass: readClasses(file, inputs) });
       if (out && inputs.size) out.classInputs = inputs;
       return out;
     };
-    const cached = session ? session.analysis(abs, varsKey, compute) : compute();
+    const cached = session ? session.analysis(abs, inSystem ? varsKey : productKey, compute) : compute();
     const report: FileReport = { file, findings: [], review: [], components: [], tokens: [] };
     if (cached) {
       // Exceptions, the installed-file filter and the baseline mark findings in place, and exception

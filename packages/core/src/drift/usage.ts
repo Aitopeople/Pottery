@@ -87,7 +87,7 @@ export function isThemeOverride(cls: string, theme: ThemeIndex): boolean {
   const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((--[\w-]+)\)$/.exec(rest)?.[1];
   if (arbitrary !== undefined) return COLOR_VALUE.test(arbitrary.replace(/^color:/, "")) || arbitrary.startsWith("--color");
   const name = rest.split("/")[0];
-  return !!hasName(theme, "color", name) || /^(transparent|current|white|black)$/.test(name) || /^[a-z]+-\d{2,3}$/.test(name);
+  return !!hasName(theme, "color", name) || !!theme.productVars?.has(`--color-${name}`) || /^(transparent|current|white|black)$/.test(name) || /^[a-z]+-\d{2,3}$/.test(name);
 }
 
 /** Drop nested `[…]` and `(…)` groups, innermost first, so only the outer selector is left. */
@@ -140,8 +140,8 @@ export function restyleGroup(cls: string, theme: ThemeIndex): ClassGroup | undef
     const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((--[\w-]+)\)$/.exec(rest)?.[1];
     if (arbitrary !== undefined) return COLOR_VALUE.test(arbitrary) || arbitrary.startsWith("--color") ? "color" : "typography";
     const name = rest.split("/")[0];
-    if (hasName(theme, "text", name)) return "typography";
-    if (hasName(theme, "color", name) || /^(transparent|current|inherit|white|black)$/.test(name) || /-\d+$/.test(name)) return "color";
+    if (hasName(theme, "text", name) || theme.productVars?.has(`--text-${name}`)) return "typography";
+    if (hasName(theme, "color", name) || theme.productVars?.has(`--color-${name}`) || /^(transparent|current|inherit|white|black)$/.test(name) || /-\d+$/.test(name)) return "color";
     return "typography";
   }
   return undefined;

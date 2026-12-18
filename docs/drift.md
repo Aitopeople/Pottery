@@ -5,6 +5,23 @@ errors, for CI) and the dashboard's **Drift** screen shows the same findings wit
 come first: colours, spacing, radius, font sizes, durations and easings written by hand instead of with a
 token. The rules below check how the code uses the design system.
 
+## Tailwind themes in existing products
+
+By default, `off-theme-class` checks utilities against the design system's tokens. If the team keeps a
+product's Tailwind v4 theme, set `tailwind.themeReset` to `false` in the design system's `drift-rules.ts`.
+Point `styles.global` in the product's `pottery.config.ts` at the stylesheet that loads that theme.
+Changing the rule affects analysis only. An actual `@theme { --*: initial; }` still clears the defaults.
+
+Drift follows relative CSS imports in the project and reads the installed Tailwind theme when the
+entry imports `tailwindcss` or its theme sheet. For example, `@theme inline { --color-card: var(--card); }`
+registers `bg-card`. Declaring `--card` on `:root` alone does not. Numeric spacing such as `gap-2`
+requires the base `--spacing` or a matching named value. The same check applies to JSX and `@apply`.
+System components keep the strict check. Arbitrary values, dark-only overrides and spacing names
+that collide with container widths still have their own checks.
+
+This is a static check of theme names. It does not run plugins, evaluate conditional imports or
+measure the cascade. Inspect the rendered element when multiple themes or scopes affect a screen.
+
 ## Usage rules
 
 Besides values, Drift checks how product code uses the design system's components. A component counts as the design system's when it is imported from the configured components alias or folder (`@/components/ui/<name>`); raw elements and the project's own components are not checked by these rules. A copy made with `pottery add <name> --as <new-name>` is the project's own, though it sits in that folder: its files start with `// pottery: <new-name> started as a copy of …`, and Drift checks them as product code. Change a rule's level in `drift-rules.ts`.

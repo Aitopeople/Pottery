@@ -9,9 +9,9 @@ export const en = {
     arbitraryValue: (cls: string, category: string) => `Arbitrary value ${cls}: ${category} values must use a token`,
     bareValue: (cls: string, value: string, category: string) => `${cls}: Tailwind reads the number as a raw ${value}; ${category} values must use a token`,
     spacingShadowsContainer: (cls: string, name: string, prefix: string) =>
-      `${cls}: Tailwind reads this name as spacing.${name}. For a container width, use ${prefix}-(--container-${name})`,
+      `${cls}: spacing.${name} shares a name with a container. Check the rendered width or use ${prefix}-(--container-${name}) for the container`,
     deprecatedToken: (path: string, replacement?: string) => `Deprecated token ${path}${replacement ? ` (use ${replacement})` : ""}`,
-    offThemeUtility: (cls: string) => `${cls}: not a utility in the team's tokens, so no style is generated`,
+    offThemeUtility: (cls: string) => `${cls}: no matching token in the checked theme. Check the name and the product stylesheet`,
     primitiveVar: (subject: string) => `${subject}: references a Primitive variable directly. Use a Semantic token`,
     unknownVar: (subject: string) => `${subject}: variable is not in the token source`,
     deprecatedVar: (subject: string) => `${subject}: deprecated token`,

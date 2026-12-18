@@ -13,6 +13,7 @@ export interface DriftRulesFile {
    */
   severityByCategory?: Partial<Record<TokenCategory, Severity>>;
   tailwind?: {
+    /** Set false for teams that keep a product's Tailwind theme alongside their tokens. */
     themeReset?: boolean;
     arbitraryValues?: "token-categories" | "all" | "off";
     allowArbitrary?: string[];
@@ -132,6 +133,7 @@ export function isAllowedValue(rules: Pick<DriftRules, "allow" | "allowByPropert
 export const DEFAULT_RAW_HTML = ["button", "input", "select", "textarea", "dialog"];
 
 export interface DriftRules {
+  themeReset?: boolean;
   severity: Record<RuleId, Severity>;
   severityByCategory: Partial<Record<TokenCategory, Severity>>;
   arbitraryValues: "token-categories" | "all" | "off";
@@ -166,6 +168,7 @@ export function resolveRules(file: DriftRulesFile = {}): DriftRules {
     category: categoryOf(pattern),
   }));
   return {
+    themeReset: file.tailwind?.themeReset ?? true,
     severity: { ...RECOMMENDED, ...file.severity },
     severityByCategory: { ...DEFAULT_SEVERITY_BY_CATEGORY, ...file.severityByCategory },
     arbitraryValues: file.tailwind?.arbitraryValues ?? "token-categories",

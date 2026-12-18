@@ -1,6 +1,8 @@
 import type { ResolvedToken, TokenSet } from "../tokens/types.js";
 
 export interface ThemeIndex {
+  /** Additional Tailwind names for product code. These are not Pottery token usages. */
+  productVars?: ReadonlySet<string>;
   /** namespace → utility name → token. */
   names: Map<string, Map<string, ResolvedToken>>;
   /** CSS variable → semantic token. */
