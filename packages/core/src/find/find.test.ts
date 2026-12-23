@@ -99,6 +99,29 @@ describe("tokenWrite", () => {
 });
 
 describe("find", () => {
+  it("uses an action and its row or column together without inventing an export match", () => {
+    const role = {
+      export: "RecordsDetail", en: ["expandable rows", "sortable columns", "searchable options", "scrollable list"], ko: ["표 상세 행", "열 정렬", "한 영역 접기"],
+      when: { en: "Inspect records.", ko: "내역을 확인한다." },
+    };
+    const records = component("records", "Orders", { exports: ["Records", "RecordsDetail"], roles: [role] });
+    const sample = { ...catalog, components: [records] };
+    const suggest = (query: string) => find(sample, query, { kind: "component" }).hits[0];
+    for (const q of ["expand a row below", "sort these columns", "search these options", "scroll the list", "행을 열어 상세 보기", "열을 정렬하고 싶어요"]) {
+      const hit = suggest(q);
+      expect(hit?.id, q).toBe("records");
+      expect(hit.role).toBeUndefined();
+      expect(hit.write).toContain("{ Records }");
+    }
+    for (const q of ["행을 행", "표 행", "여행 상세 보기", "행 정렬", "한 영역", "expand expandable", "expand columns"]) {
+      expect(suggest(q), q).toBeUndefined();
+    }
+    expect(suggest("expandable rows").role?.export).toBe("RecordsDetail");
+    expect(suggest("표 상세 행").role?.export).toBe("RecordsDetail");
+    role.ko[0] = "목록 상세 보기";
+    expect(suggest("행을 상세")).toBeUndefined();
+  });
+
   it("uses several words from the same role for ranking and only a whole phrase for an import", () => {
     const role = { export: "ToolbarGroup", en: ["group tools"], ko: ["도구 묶음"], when: { en: "Group tools.", ko: "관련 도구를 묶는다." } };
     const bar = component("toolbar", "Commands", { exports: ["Toolbar", "ToolbarGroup"], roles: [role] });
@@ -197,6 +220,84 @@ describe("find", () => {
 
   it("returns nothing for words nothing contains", () => {
     expect(find(catalog, "zebra").hits).toEqual([]);
+  });
+
+  it("ignores one incidental description or spec match in a longer request", () => {
+    const sample = { ...catalog, components: [
+      component("period", "Bucket of time"),
+      component("marker", "An annotation"),
+      component("history", "Recorded interval", { spec: { en: "Detailed chronology", ko: "" } }),
+    ] };
+    const search = (q: string) => find(sample, q, { kind: "component" }).hits;
+    expect(search("lunar interval of planets")).toEqual([]);
+    expect(search("lunar chronology of planets")).toEqual([]);
+    expect(search("rotation interval of Mars")).toEqual([]);
+    expect(search("mark")[0].id).toBe("marker");
+    expect(search("interval")).toHaveLength(1);
+    expect(search("monthly interval")[0].id).toBe("history");
+    expect(search("lunar recorded interval")[0].id).toBe("history");
+    expect(search("annual period report")[0].id).toBe("period");
+    expect(search("period")[0].id).toBe("period");
+  });
+
+  it("uses only valid role phrases and keeps an exact alias ahead of related suggestions", () => {
+    const first = { export: "Chip", en: ["show notification"], ko: ["알림 표시"], when: { en: "Short.", ko: "짧게." } };
+    const second = { ...first, export: "Banner", en: ["persistent notice"], ko: ["지속 알림"] };
+    const sample = { ...catalog, components: [
+      component("chip", "", { roles: [first] }),
+      component("banner", "", { roles: [second] }),
+    ] };
+    const search = (query: string) => find(sample, query, { kind: "component", limit: 1 });
+    expect(search("show notification")).toMatchObject({ ambiguous: false, hits: [{ id: "chip", role: { export: "Chip" } }] });
+    expect(search("display notification").alternatives).toEqual(expect.arrayContaining(["chip", "banner"]));
+    second.export = "Missing";
+    expect(search("display notification").ambiguous).toBe(false);
+    second.export = "Banner";
+    second.en = ["single item", "choose value"];
+    second.ko = ["단일 항목", "값 선택"];
+    expect(search("display notification").ambiguous).toBe(false);
+    expect(search("pick one item").hits).toEqual([]);
+  });
+
+  it("keeps real choices visible at limit one and respects concrete interaction cues", async () => {
+    const real = loadCatalog((await loadContext(systemDir))!);
+    const lookup = (query: string) => find(real, query, { kind: "component", limit: 1 });
+    for (const [q, choices] of [
+      ["pick one option in the list", ["select", "radio-group"]],
+      ["항목 중 하나를 고르기", ["select", "radio-group"]],
+      ["display a notification for the user", ["alert", "toast"]],
+      ["날짜를 고르려면", ["date-picker", "calendar"]],
+      ["pick a date for a trip", ["date-picker", "calendar"]],
+    ] as const) {
+      const result = lookup(q);
+      expect(result.ambiguous, q).toBe(true);
+      expect(result.alternatives.sort(), q).toEqual([...choices].sort());
+      expect(result.hits).toHaveLength(1);
+      expect(result.hits[0].role).toBeUndefined();
+    }
+    for (const [q, id] of Object.entries({
+      "choose one value from a dropdown": "select",
+      "choose one visible option": "radio-group",
+      "choose one option via radio buttons": "radio-group",
+      "pick one value from a native select": "native-select",
+      "pick one file from the list": "file-upload",
+      "목록에서 검색해서 하나 고르기": "combobox",
+      "reorder items in a list": "drag-drop",
+      "목록에서 항목 순서 변경": "drag-drop",
+      "pick a range of dates": "date-range-picker",
+      "팝업으로 날짜 고르기": "date-picker",
+      "달력에서 날짜 선택": "calendar",
+      "persistent notification": "alert",
+      "지속적인 알림 보여주기": "alert",
+      "show a temporary notification": "toast",
+      "본문에 알림 표시": "alert",
+      "잠깐 알림": "toast",
+    })) {
+      const result = lookup(q);
+      expect(result.hits[0]?.id, q).toBe(id);
+      expect(result.ambiguous, q).toBe(false);
+    }
+    expect(lookup("orbital period of Mars").hits).toEqual([]);
   });
 });
 
@@ -316,5 +417,53 @@ describe("the default design system", () => {
     expect(write("format money")).toBe('import { formatMoney } from "@/lib/format"');
     expect(write("table query")).toBe('import { useTableQuery } from "@/lib/table-query"');
     expect(write("define effect")).toBe('import { defineEffect } from "@/lib/effects"');
+  });
+});
+
+describe("GLSL chunks", () => {
+  const chunk = (name: string, description: string, signature: string) => ({ name, description, signatures: [signature] });
+  const chunks = [
+    chunk("noise.simplex2", "2D simplex noise: smoother than value noise", "float noise_simplex2(vec2 p)"),
+    chunk("sdf.box", "Exact signed distance to an axis-aligned rectangle", "float sdf_box(vec2 p, vec2 size)"),
+    chunk("color.ramp", "A color ramp of up to 8 stops", "vec4 color_ramp(vec4 stops[8], int n, float t)"),
+  ];
+
+  it("gives the id for uses and the prototype to call", () => {
+    expect(find({ ...catalog, chunks }, "simplex noise")).toMatchObject({
+      ambiguous: false,
+      hits: [{ kind: "chunk", id: "noise.simplex2", write: 'uses: ["noise.simplex2"]', also: ["float noise_simplex2(vec2 p)"] }],
+    });
+    expect(find({ ...catalog, chunks }, "noise_simplex2").hits[0].id).toBe("noise.simplex2");
+    expect(ids(find({ ...catalog, chunks }, "box", { kind: "chunk" }))).toEqual(["sdf.box"]);
+  });
+
+  it("stays under every part of the interface that answers the query, and out of longer requests", () => {
+    const boxes = { ...catalog, chunks, components: [component("panel", "A box around content"), component("checkbox", "A box to tick")] };
+    const hits = find(boxes, "box").hits;
+    expect(hits.map((h) => h.id).at(-1)).toBe("sdf.box");
+    expect(hits).toHaveLength(3);
+    expect(find(boxes, "box for an address").hits.some((h) => h.kind === "chunk")).toBe(false);
+    // Nothing that answered before moves, and nothing new makes a pick ambiguous.
+    for (const q of ["primary background", "button", "date picker", "색", "달력"]) {
+      const before = find(catalog, q);
+      const after = find({ ...catalog, chunks }, q);
+      expect(after.hits.filter((h) => h.kind !== "chunk"), q).toEqual(before.hits.slice(0, after.hits.filter((h) => h.kind !== "chunk").length));
+      expect(after.ambiguous, q).toBe(before.ambiguous);
+    }
+  });
+
+  it("reads them from the reference the design system ships, in both languages", async () => {
+    const real = loadCatalog((await loadContext(systemDir))!);
+    expect(real.chunks!.length).toBeGreaterThan(30);
+    for (const c of real.chunks!) {
+      expect(c.description, c.name).not.toBe("");
+      expect(c.i18n?.ko?.description, c.name).toMatch(/[가-힣]/);
+      expect(c.signatures.length, c.name).toBeGreaterThan(0);
+    }
+    for (const q of ["simplex noise", "심플렉스 노이즈"]) expect(find(real, q).hits[0], q).toMatchObject({ kind: "chunk", id: "noise.simplex2" });
+    expect(find(real, "voronoi").hits[0].id).toBe("noise.voronoi");
+    for (const q of ["button", "box", "circle", "rounded box", "color", "vignette", "grain", "card", "progress ring", "text color", "avatar", "trail", "image fit"]) {
+      expect(find(real, q).hits[0]?.kind, q).not.toBe("chunk");
+    }
   });
 });
