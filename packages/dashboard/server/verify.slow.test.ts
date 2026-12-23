@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { setLocale } from "@ptry/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDashboard, runVerify } from "../test/verify.js";
-import { verifyInto, runFlow, SETTLE } from "./verify.js";
+import { AXE_RUN, verifyInto, runFlow, SETTLE } from "./verify.js";
 import { readTransitions, transitionContext, type TransitionRecord, WATCH_TRANSITIONS } from "./view-transition.js";
 
 // Slow: starts the example's dev server and Chromium, and renders a story under every condition.
@@ -42,6 +42,24 @@ describe.runIf(chromiumInstalled())("SETTLE", () => {
       expect(await page.evaluate(() => getComputedStyle(document.querySelector("h1")!).opacity)).toBe("1");
       // Before the filter this ran out the 1.5 s deadline every time.
       expect(took).toBeLessThan(1_000);
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
+describe.runIf(chromiumInstalled())("AXE_RUN", () => {
+  it("skips Base UI's focus guards in aria-hidden-focus, and nothing else", { timeout: 60_000 }, async () => {
+    const require = createRequire(import.meta.url);
+    const { chromium } = require("playwright") as typeof import("playwright");
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.setContent(`<!doctype html><html lang="en"><title>Guards</title>
+        <span data-base-ui-focus-guard aria-hidden="true" tabindex="0"></span><span id="other" aria-hidden="true" tabindex="0"></span>`);
+      await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+      const found = await page.evaluate<{ id: string; nodes: string[] }[]>(AXE_RUN);
+      expect(found.map((v) => [v.id, v.nodes])).toEqual([["aria-hidden-focus", ["#other"]]]);
     } finally {
       await browser.close();
     }
@@ -374,7 +392,8 @@ describe.runIf(chromiumInstalled())("runVerify in a browser", () => {
     // then waits for a menu item: a flow that did not open the menu is reported as a flow error.
     const id = "src/pages/order-table.stories.tsx::RowActions";
     const report = await runVerify({ root: example, targets: [id] });
-    expect(report.runs).toHaveLength(report.conditions.length);
+    // A page story also runs with only the page's language set, which `conditions` leaves out like every tagged one.
+    expect(report.runs.map((r) => r.condition).sort()).toEqual([...report.conditions, "lang:page"].sort());
     for (const run of report.runs) expect(run.findings.filter((f) => f.severity === "error"), run.condition).toEqual([]);
   });
 });

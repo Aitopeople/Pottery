@@ -1,7 +1,37 @@
 // @vitest-environment jsdom
-import { expect, it } from "vitest";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
 import type { CheckReport } from "./api.ts";
-import { filterDrift } from "./screens/Drift.tsx";
+import { DriftScreen, filterDrift } from "./screens/Drift.tsx";
+
+it("counts a finding that another one already sums up only once", () => {
+  const report = {
+    findings: [
+      { file: "src/a.tsx", severity: "warn", rule: "experimental-usage", message: "tour and stat are experimental" },
+      { file: "src/b.tsx", severity: "warn", rule: "experimental-usage", grouped: true },
+    ],
+    review: [],
+  } as unknown as CheckReport;
+  expect(filterDrift(report, "", "", "")).toMatchObject({ active: [report.findings[0]], count: 1, total: 1 });
+});
+
+it("shows the rule levels the project changed, with their reasons", async () => {
+  const report: CheckReport = {
+    root: "/p", generatedAt: "", findings: [], review: [], unusedTokens: [],
+    ruleOverrides: [{ rule: "raw-html", from: "error", to: "warn", reason: "Legacy pages move in March" }],
+    summary: { files: 1, errors: 0, warnings: 0, baseline: 0, exceptions: 0, review: 0 },
+  } as unknown as CheckReport;
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify(report), { headers: { "content-type": "application/json" } }));
+  const box = document.createElement("div");
+  const root = createRoot(box);
+  await act(async () => root.render(createElement(DriftScreen, { root: "/p", onChanged: () => undefined })));
+  expect(box.textContent).toContain("Raw HTML");
+  expect(box.textContent).toContain("Legacy pages move in March");
+  act(() => root.unmount());
+  vi.unstubAllGlobals();
+});
 
 it("filters active findings without changing verdicts, counting baselines or mixing review with errors", () => {
   const report = {

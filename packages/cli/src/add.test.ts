@@ -201,7 +201,7 @@ describe("pottery add <name> --as <new-name>", () => {
     await runAdd(empty(), ["button"], { system: system(), as: "status-button" });
     expect(lines[2]).toContain("  + status-button  (button의 복사본: 이제 이 프로젝트의 컴포넌트이고, pottery add는 건드리지 않는다)");
     expect(lines[3]).toBe(
-      "\n다음: @/components/ui/status-button에서 StatusButton을(를) export한다. 화면에 필요한 모양으로 고친 뒤 pottery check와 pottery verify src/components/ui/status-button.stories.tsx를 실행한다.",
+      "\n다음: @/components/ui/status-button에서 StatusButton을 export한다. 화면에 필요한 모양으로 고친 뒤 pottery check와 pottery verify src/components/ui/status-button.stories.tsx를 실행한다.",
     );
   });
 

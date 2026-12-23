@@ -32,7 +32,7 @@ reduced motion bound values take their end value, so nothing moves.
 
 ## Use it
 
-- Over `neon`, `starfield`, `light-rays` or bright dots, so light sources glow.
+- Over `neon`, `starfield`, `light-trails` or bright dots, so light sources glow.
 - With `tone` (`tonemap="aces"`) above it for strong glows that roll off instead of clipping.
 - `intensity` bound to `intro` for a glow that rises as the section appears.
 

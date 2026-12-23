@@ -15,6 +15,7 @@ export default {
 };
 
 export const Default = {};
+export const NoExtension = { args: { name: "README", size: "2 KB" } };
 export const Uploading = { args: { progress: 42 } };
 
 export const Removable = { tags: ["reflow"], args: { onRemove: () => {} } };

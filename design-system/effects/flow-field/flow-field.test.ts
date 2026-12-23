@@ -18,9 +18,11 @@ describe("flow-field", () => {
     expect(planTree([node({ levels: 1 })], env).key).not.toBe(planTree([node({ levels: 2 })], env).key);
   });
 
-  it("could not be declared T1: the compiler keeps domain warping to T2 fields", () => {
+  it("belongs in T2: the compiler warns about domain warping at full resolution", () => {
     const asT1 = defineEffect({ ...effect, name: "flow-field-t1", tier: "T1", budgetWhen: undefined } as Parameters<typeof defineEffect>[0]) as unknown as EffectDefinition;
-    expect(() => planTree([node({}, asT1)], env)).toThrow(/warp/);
+    const costly = (e?: EffectDefinition) => planTree([node({}, e)], env).warnings.filter((w) => w.cost).map((w) => w.message);
+    expect(costly()).toEqual([]);
+    expect(costly(asT1)).toEqual([expect.stringContaining("noise.warp1"), expect.stringContaining("noise.warp2")]);
   });
 
   it("counts one level as T1 in the page budget, while it still renders as a T2 field", () => {

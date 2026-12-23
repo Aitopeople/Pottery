@@ -53,7 +53,7 @@
     "prepack": "node scripts/prepack.mjs",
     "test": "vitest run",
     "maturity": "pottery maturity",
-    "typecheck": "tsc -p tsconfig.effects.json"
+    "typecheck": "node scripts/typecheck.mjs"
   },
   "devDependencies": {
     "@base-ui/react": "^1.9.0",

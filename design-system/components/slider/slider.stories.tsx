@@ -42,6 +42,8 @@ export const FocusVisible = {
   ),
 };
 
+export const Vertical = { args: { orientation: "vertical", className: "h-[12rem]" } };
+
 /** Two values make a range with two thumbs, named "minimum" and "maximum" after the slider's label. */
 export const Range = {
   args: {

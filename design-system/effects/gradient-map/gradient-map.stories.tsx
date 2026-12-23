@@ -27,7 +27,7 @@ export const Default = {
 export const Duotone = {
   render: () => (
     <Stage>
-      <GradientMap stops={[{ color: "--color-surface-inverse", at: 0 }, { color: "--color-graphic-2", at: 1 }]} />
+      <GradientMap stops={[{ color: "--color-surface-inverse", at: 0 }, { color: "--color-glow-2", at: 1 }]} />
     </Stage>
   ),
 };
@@ -36,7 +36,7 @@ export const Duotone = {
 export const Stepped = {
   render: () => (
     <Stage>
-      <GradientMap stepped stops={[{ color: "--color-surface-inverse", at: 0 }, { color: "--color-primary-hover", at: 0.25 }, { color: "--color-primary", at: 0.5 }, { color: "--color-graphic-2", at: 0.75 }, { color: "--color-primary-subtle", at: 1 }]} />
+      <GradientMap stepped stops={[{ color: "--color-surface-inverse", at: 0 }, { color: "--color-primary-hover", at: 0.25 }, { color: "--color-primary", at: 0.5 }, { color: "--color-glow-2", at: 0.75 }, { color: "--color-primary-subtle", at: 1 }]} />
     </Stage>
   ),
 };

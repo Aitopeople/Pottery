@@ -14,7 +14,7 @@ export function formatText(report: CheckReport): string {
   const lines: string[] = [];
   const byFile = new Map<string, Finding[]>();
   for (const f of report.findings) {
-    if (isSuppressed(f) || f.baseline) continue;
+    if (isSuppressed(f) || f.baseline || f.grouped) continue;
     byFile.set(f.file, [...(byFile.get(f.file) ?? []), f]);
   }
   for (const [file, findings] of byFile) {
@@ -28,27 +28,35 @@ export function formatText(report: CheckReport): string {
     }
     lines.push("");
   }
+  if (report.ruleOverrides) {
+    lines.push(m.ruleOverrides);
+    for (const o of report.ruleOverrides) lines.push(`  ${o.rule}  ${o.from} → ${o.to}  ${o.reason}`);
+    lines.push("");
+  }
   lines.push(m.summary(report.summary));
   return lines.join("\n");
 }
 
 export function formatGithub(report: CheckReport): string {
-  return report.findings
-    .filter((f) => !isSuppressed(f) && !f.baseline)
-    .map((f) => `::${f.severity === "error" ? "error" : "warning"} file=${f.file},line=${f.line},col=${f.column},title=pottery ${f.rule}::${f.message}`)
-    .join("\n");
+  return [
+    ...report.findings
+      .filter((f) => !isSuppressed(f) && !f.baseline && !f.grouped)
+      .map((f) => `::${f.severity === "error" ? "error" : "warning"} file=${f.file},line=${f.line},col=${f.column},title=pottery ${f.rule}::${f.message}`),
+    ...(report.ruleOverrides ?? []).map((o) => `::notice title=pottery ${o.rule} ${o.from} → ${o.to}::${o.reason.replace(/\s+/g, " ")}`),
+  ].join("\n");
 }
 
 export function formatSarif(report: CheckReport): string {
-  const rules = [...new Set(report.findings.map((f) => f.rule))];
+  const overrides = new Map((report.ruleOverrides ?? []).map((o) => [o.rule, o]));
+  const rules = [...new Set([...report.findings.map((f) => f.rule), ...overrides.keys()])];
   return JSON.stringify(
     {
       version: "2.1.0",
       $schema: "https://json.schemastore.org/sarif-2.1.0.json",
       runs: [
         {
-          tool: { driver: { name: "pottery", rules: rules.map((id) => ({ id })) } },
-          results: report.findings.map((f) => ({
+          tool: { driver: { name: "pottery", rules: rules.map((id) => ({ id, ...(overrides.has(id) ? { properties: { override: overrides.get(id) } } : {}) })) } },
+          results: report.findings.filter((f) => !f.grouped).map((f) => ({
             ruleId: f.rule,
             level: f.severity === "error" ? "error" : "warning",
             message: { text: f.message },

@@ -4,7 +4,7 @@
   "description": "A responsive project gallery with search, category filters, favorites and a detail view that returns focus to the card",
   "i18n": { "ko": { "description": "검색, 분야 필터, 즐겨찾기와 상세 보기를 갖추고 닫으면 원래 카드로 돌아오는 반응형 프로젝트 갤러리" } },
   "dependencies": ["lucide-react"],
-  "registryDependencies": ["page-shell", "grid", "card", "aspect-ratio", "stack", "input", "label", "select", "toggle", "button", "dialog", "alert", "empty", "skeleton", "utils"],
+  "registryDependencies": ["page-shell", "grid", "card", "aspect-ratio", "stack", "input", "label", "select", "toggle", "button", "dialog", "alert", "empty", "skeleton", "pottery-provider", "utils"],
   "files": [
     { "path": "page.tsx", "target": "card-grid.tsx", "type": "registry:page" },
     { "path": "content.ts", "target": "card-grid/content.ts", "type": "registry:component" },

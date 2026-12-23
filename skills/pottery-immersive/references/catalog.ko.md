@@ -2,13 +2,13 @@
 
 <!-- 효과마다의 `defineEffect`와 `registry-item.json`(`design-system/effects/*/`), 레시피마다의 `registry-item.json`(`design-system/recipes/*/`)에서 `node design-system/scripts/effects-catalog.mjs`로 생성했다. 직접 고치지 말고 효과나 레시피를 고친다. -->
 
-Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 스킬과 함께 온 CLI 시점의 목록이므로, 프로젝트의 레지스트리는 다를 수 있다. `pottery find --kind effect`와 `pottery find --kind recipe`가 그 프로젝트에 있는 것을 보여 주고, 효과마다의 `effect.md`가 쓰지 않을 때를 말한다.
+Pottery 기본 디자인 시스템의 효과 39개와 레시피 20개다. 이 스킬과 함께 온 CLI 시점의 목록이므로, 프로젝트의 레지스트리는 다를 수 있다. `pottery find --kind effect`와 `pottery find --kind recipe`가 그 프로젝트에 있는 것을 보여 주고, 효과마다의 `effect.md`가 쓰지 않을 때를 말한다.
 
 읽는 법:
 
 - **종류**는 레이어가 무엇을 읽는지, 그래서 비용이 얼마인지를 말한다. `generator`, `shape`, `pointwise`, `warp`는 셰이더 하나로 접힌다. `gather`는 아래 레이어를 먼저 텍스처로 그리고(패스 하나 추가), `history`는 이전 프레임을 유지한다(패스 둘 추가).
-- **등급**: T0은 움직이지 않고, T1은 전체 해상도 패스 하나, T2는 절반 해상도 필드, T3는 명시적 opt-in이다. 페이지 비용은 레이어마다 T1 = 1, T2 = 3, T3 = 5로 더한다(T0 = 0).
-- 등급 옆의 "`levels={1}`일 때 T1" 같은 표시는 그 설정일 때 페이지 예산에서 낮은 등급으로 센다는 뜻이다(비용, 그리고 뷰포트당 T2 하나 규칙). 그릴 때는 여전히 원래 등급으로 그린다.
+- **등급**: T0은 움직이지 않고, T1은 전체 해상도 패스 하나, T2는 절반 해상도 필드, T3는 명시적 opt-in이다. 비용은 레이어마다 T1 = 1, T2 = 3, T3 = 5로 더한다(T0 = 0).
+- 등급 옆의 "`levels={1}`일 때 T1" 같은 표시는 그 설정일 때 예산에서 낮은 등급으로 센다는 뜻이다(비용, 그리고 뷰포트당 T2 하나 규칙). 그릴 때는 여전히 원래 등급으로 그린다.
 - **라이트 테마**: `ink`는 라이트 테마에서 어둠 위의 빛 대신 종이 위의 잉크로 그린다. `own`은 그 효과만의 다른 처리가 있다. `—`는 두 테마에서 같은 그림이라는 뜻이다. 토큰 색으로 면을 채우는 효과는 토큰을 따라 테마가 바뀌지만, 빛을 그리는 효과(글로우, 광선, 네온)는 두 테마 모두에서 어두운 면 위에 둔다.
 - **패스**는 그 효과 하나만 캔버스에 있을 때의 수다. 쌓은 결과의 패스 수는 `data-passes`와 필름스트립이 말한다.
 - prop은 `이름` 범위(기본값) 순으로 적는다. **바인딩**은 그 prop이 값 대신 받을 수 있는 바인딩이다(`time`, `pointer`, `scroll`, `intro`, `scroll-velocity`). 적혀 있지 않으면 값만 받는다.
@@ -22,16 +22,17 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 | 효과 | 종류 | 등급 | 패스 | 라이트 테마 | 분위기 | 그리는 것 |
 | --- | --- | --- | ---: | --- | --- | --- |
 | `aurora` | generator | T1 | 1 | `ink` | dreamy, night, calm, atmospheric | 구획 위쪽을 흔들리며 가로지르는 빛의 커튼 |
+| `aurora-volume` | generator | T2 | 2 | `ink` | dramatic, night, dreamy, atmospheric | 밤하늘에 깊이 있게 겹쳐 서는 접힌 빛의 커튼 |
 | `dot-field` | generator | T1 | 1 | — | technical, minimal, playful, precise | 포인터 주위로 비켜나는 점 격자 |
 | `flow-field` | generator | T2; `levels={1}`일 때 T1 | 2 | — | fluid, organic, dramatic, premium | 잉크처럼 흐르고 말려 드는 색의 주름 |
 | `grain-gradient` | generator | T1 | 1 | — | editorial, analog, bold, texture | 거친 인쇄 질감의 경계로 나뉜 색 띠 도형 |
-| `light-rays` | generator | T1 | 1 | `ink` | dramatic, cinematic, hopeful, atmospheric | 광원에서 부채꼴로 퍼지는 빛줄기 |
 | `light-trails` | generator | T1 | 1 | `ink` | light, technical, flow, speed | 곡선을 따라 흐르며 꼬리가 부드럽게 사라지는 빛줄기 |
 | `line-waves` | generator | T1 | 1 | `ink` | calm, technical, elegant, night | 구획을 가로질러 일렁이는 가는 빛의 선 |
 | `liquid-metal` | generator | T2 | 2 | — | premium, futuristic, bold, metal | 도형 위를 흐르며 윤곽을 따라 휘는 크롬 띠 |
 | `mesh-gradient` | generator | T1 | 1 | — | calm, premium, soft, airy | 부드러운 색면이 서로 흘러드는 그라디언트 |
 | `metaballs` | generator | T1 | 1 | — | playful, fluid, friendly, soft | 떠다니다 서로 녹아드는 말랑한 방울 |
 | `neon` | generator | T1 | 1 | — | night, retro, bold, glow | 도형 윤곽을 따라 켜진 네온관. 하얗게 달아오른 코어, 색이 있는 헤일로, 선택적 깜빡임 |
+| `overprint` | generator | T1 | 1 | `own` | print, graphic, editorial, playful | 해와 두 능선을 잉크 두 판으로 찍고, 겹친 곳에 셋째 색이 나온다 |
 | `paper-texture` | generator | T0 | 1 | — | warm, crafted, editorial, calm | 결과 섬유와 접힌 자국이 있는 정지된 종이 한 장 |
 | `plasma-volume` | generator | T2 | 2 | `ink` | dramatic, futuristic, energetic, night | 깊이 속에서 비틀리며 빛나는 플라즈마 막 |
 | `silk` | generator | T1 | 1 | `own` | luxurious, calm, premium, fluid | 스튜디오 조명 아래 천천히 접히는 새틴 한 장 |
@@ -70,12 +71,28 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 
 이 레이어의 자동 재생을 멈추려면 `speed` 값을 모두 0으로 둔다.
 
-- `colors`: 색 토큰 2–8개 (`--color-graphic-3`, `--color-info`, `--color-graphic-1`)
+- `colors`: 색 토큰 2–8개 (`--color-glow-3`, `--color-info`, `--color-glow-1`)
 - `amplitude`: 0–1 (0.5). 바인딩: `pointer`, `scroll`, `intro`
 - `softness`: 0–1 (0.35)
 - `height`: 0.1–1 (0.6). 바인딩: `scroll`, `intro`
 - `reach`: 0–1 (0.5)
 - `rays`: 0–1 (0.5). 세로 광선의 높이 변화
+- `speed`: 0–2 (0.5)
+
+- 라이트 테마에서는 어둠 위의 빛 대신 종이 위의 잉크로 그린다. 두 테마의 페이지 모두에 쓸 수 있다.
+
+#### `aurora-volume`
+
+`<AuroraVolume>` · generator · T2 · 패스 2. 밤하늘에 깊이 있게 겹쳐 서는 접힌 빛의 커튼.
+
+이 레이어의 자동 재생을 멈추려면 `speed` 값을 모두 0으로 둔다.
+
+- `colors`: 색 토큰 1–3개 (`--color-glow-3`, `--color-info`, `--color-glow-1`)
+- `height`: 0.1–1 (0.6). 바인딩: `scroll`, `intro`
+- `folds`: 0–1 (0.7). 바인딩: `pointer`, `scroll`
+- `rays`: 0–1 (0.6). 가는 세로 광선의 명암
+- `brightness`: 0–2 (1). 바인딩: `scroll`, `intro`
+- `haze`: 0–1 (0.2)
 - `speed`: 0–2 (0.5)
 
 - 라이트 테마에서는 어둠 위의 빛 대신 종이 위의 잉크로 그린다. 두 테마의 페이지 모두에 쓸 수 있다.
@@ -100,13 +117,13 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 
 이 레이어의 자동 재생을 멈추려면 `speed` 값을 모두 0으로 둔다.
 
-- `colors`: 색 토큰 2–8개 (`--color-decor-1-soft`, `--color-decor-2`, `--color-decor-2-soft`, `--color-decor-1`)
+- `colors`: 색 토큰 2–8개 (`--color-decor-1-soft`, `--color-surface`, `--color-decor-1`, `--color-decor-2`)
 - `scale`: 0.5–4 (1.6)
 - `warp`: 0–3 (1.4). 바인딩: `scroll`, `intro`, `pointer`
 - `levels`: 1–2, 정수 (2). 컴파일 시점
 - `speed`: 0–2 (0.4)
 
-- 설정이 `levels={1}`일 때는 페이지 예산에서 T1로 센다(비용과 뷰포트당 T2 하나 규칙). 그릴 때는 T2 그대로다.
+- 설정이 `levels={1}`일 때는 예산에서 T1로 센다(비용과 뷰포트당 T2 하나 규칙). 그릴 때는 T2 그대로다.
 
 #### `grain-gradient`
 
@@ -121,30 +138,13 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 - `grain`: 0–1 (0.5). 바인딩: `scroll`, `intro`
 - `speed`: 0–2 (0.5)
 
-#### `light-rays`
-
-`<LightRays>` · generator · T1 · 패스 1. 광원에서 부채꼴로 퍼지는 빛줄기.
-
-이 레이어의 자동 재생을 멈추려면 `speed` 값을 모두 0으로 둔다.
-
-- `colors`: 색 토큰 1–4개 (`--color-graphic-2`, `--color-graphic-1`)
-- `origin`: [x, y] -0.5–1.5 ([0.5, 1.1]). 바인딩: `pointer`, `scroll`, `intro`
-- `spread`: 0–1 (0.45). 바인딩: `scroll`, `intro`
-- `intensity`: 0–2 (1). 바인딩: `scroll`, `intro`, `pointer`
-- `bloom`: 0–1 (0.5)
-- `density`: 0–1 (0.5)
-- `follow`: 0–1 (0.3)
-- `speed`: 0–2 (0.5)
-
-- 라이트 테마에서는 어둠 위의 빛 대신 종이 위의 잉크로 그린다. 두 테마의 페이지 모두에 쓸 수 있다.
-
 #### `light-trails`
 
 `<LightTrails>` · generator · T1 · 패스 1. 곡선을 따라 흐르며 꼬리가 부드럽게 사라지는 빛줄기.
 
 이 레이어의 자동 재생을 멈추려면 `speed` 값을 모두 0으로 둔다.
 
-- `colors`: 색 토큰 1–6개 (`--color-graphic-1`, `--color-info`, `--color-graphic-3`)
+- `colors`: 색 토큰 1–6개 (`--color-glow-1`, `--color-info`, `--color-glow-3`)
 - `count`: 3–24, 정수 (14)
 - `width`: 0.5–4 (1.2)
 - `bend`: 0–1 (0.65). 바인딩: `pointer`, `scroll`, `intro`
@@ -160,7 +160,7 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 
 이 레이어의 자동 재생을 멈추려면 `speed` 값을 모두 0으로 둔다.
 
-- `colors`: 색 토큰 1–8개 (`--color-graphic-3`, `--color-graphic-2`, `--color-graphic-1`)
+- `colors`: 색 토큰 1–8개 (`--color-glow-3`, `--color-glow-2`, `--color-glow-1`)
 - `count`: 1–12, 정수 (7)
 - `amplitude`: 0–1 (0.5). 바인딩: `pointer`, `scroll`, `intro`
 - `spread`: 0–1 (0.35). 바인딩: `scroll`, `intro`
@@ -178,7 +178,7 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 이 레이어의 자동 재생을 멈추려면 `speed` 값을 모두 0으로 둔다.
 
 - `shape`: 같은 캔버스에 있는 shape 레이어의 `id`. 금속이 채우는 shape 레이어
-- `stops`: `{ color, at }` 정지점 2–8개 (`--color-fg` 위치 0, `--color-fg-subtle` 위치 0.3, `--color-fg` 위치 0.5, `--color-fg-subtle` 위치 0.78, `--color-fg` 위치 1). 띠 한 주기. 처음과 끝을 같은 색으로 두면 이음매 없이 반복된다
+- `stops`: `{ color, at }` 정지점 2–8개 (`--color-fg` 위치 0, `--color-fg` 위치 0.5, `--color-fg-subtle` 위치 0.72, `--color-fg-subtle` 위치 0.86, `--color-fg` 위치 1). 띠 한 주기. 처음과 끝을 같은 색으로 두면 이음매 없이 반복된다
 - `repetition`: 0.5–12 (3). 캔버스 높이에 들어가는 띠 주기 수
 - `bend`: 0–4 (1.6). 띠가 윤곽을 따라 안쪽으로 휘는 정도
 - `distortion`: 0–1.5 (0.35). 바인딩: `scroll`, `intro`, `pointer`; 노이즈가 띠를 일렁이게 하는 정도
@@ -196,11 +196,11 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 
 이 레이어의 자동 재생을 멈추려면 `speed` 값을 모두 0으로 둔다.
 
-- `colors`: 색 토큰 2–8개 (`--color-decor-1-soft`, `--color-decor-2`, `--color-decor-2-soft`, `--color-decor-3`, `--color-decor-1-soft`, `--color-decor-2`)
-- `count`: 2–8, 정수 (6)
-- `swirl`: -1–1 (0.35). 바인딩: `pointer`, `scroll`
-- `distortion`: 0–1 (0.6). 바인딩: `scroll`, `intro`
-- `speed`: 0–2 (0.4)
+- `colors`: 색 토큰 2–8개 (`--color-decor-1-soft`, `--color-surface`, `--color-decor-1`, `--color-decor-2`)
+- `count`: 2–8, 정수 (4)
+- `swirl`: -1–1 (0.1). 바인딩: `pointer`, `scroll`
+- `distortion`: 0–1 (0.8). 바인딩: `scroll`, `intro`
+- `speed`: 0–2 (0.6)
 
 #### `metaballs`
 
@@ -208,10 +208,10 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 
 이 레이어의 자동 재생을 멈추려면 `speed` 값을 모두 0으로 둔다.
 
-- `colors`: 색 토큰 1–8개 (`--color-primary`, `--color-info`, `--color-graphic-2`)
-- `count`: 1–8, 정수 (6)
-- `size`: 0.04–0.3 (0.1). 바인딩: `scroll`, `intro`
-- `gooeyness`: 0–1 (0.5). 바인딩: `scroll`, `intro`
+- `colors`: 색 토큰 1–8개 (`--color-primary`, `--color-info`, `--color-glow-2`)
+- `count`: 1–8, 정수 (8)
+- `size`: 0.04–0.3 (0.12). 바인딩: `scroll`, `intro`
+- `gooeyness`: 0–1 (0.7). 바인딩: `scroll`, `intro`
 - `reach`: 0–1 (0.6)
 - `speed`: 0–2 (0.4)
 
@@ -231,6 +231,17 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 - shape 레이어를 읽는다: `shape`에 그 레이어의 `id`를 준다. 없으면 그릴 윤곽이 없다.
 - 함께 설치된다: `shape-rounded-box`, `text-mask`.
 
+#### `overprint`
+
+`<Overprint>` · generator · T1 · 패스 1. 해와 두 능선을 잉크 두 판으로 찍고, 겹친 곳에 셋째 색이 나온다.
+
+- `colors`: 색 토큰 2–2개 (`--color-graphic-5`, `--color-graphic-1`)
+- `second`: 0–1 (1). 바인딩: `scroll`, `intro`
+- `slip`: 0–40 (5). 바인딩: `scroll`, `intro`
+- `size`: 4–40 (9)
+
+- 라이트 테마에서는 이 효과만의 다른 그림을 그린다. 두 테마의 페이지 모두에 쓸 수 있다.
+
 #### `paper-texture`
 
 `<PaperTexture>` · generator · T0 · 패스 1. 결과 섬유와 접힌 자국이 있는 정지된 종이 한 장.
@@ -248,7 +259,7 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 
 이 레이어의 자동 재생을 멈추려면 `speed` 값을 모두 0으로 둔다.
 
-- `colors`: 색 토큰 1–3개 (`--color-graphic-1`, `--color-info`, `--color-graphic-3`)
+- `colors`: 색 토큰 1–3개 (`--color-glow-1`, `--color-info`, `--color-glow-3`)
 - `density`: 0–1 (0.5). 바인딩: `scroll`, `intro`
 - `twist`: -1–1 (0.4). 바인딩: `pointer`, `scroll`
 - `center`: [x, y] -0.5–1.5 ([0.5, 0.7])
@@ -370,8 +381,8 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 `<CursorLight>` · pointwise · T1 · 패스 1. 아래 레이어 위에서 포인터를 따라다니는 부드러운 빛.
 
 - `color`: 색 토큰 하나 (`--color-decor-glow`). 빛의 색. glow 토큰이나 다른 진한 토큰을 쓴다. subtle 토큰은 다크 테마에서 어두워진다
-- `radius`: 20–1200 (240). 바인딩: `scroll`, `intro`; 빛의 반지름(CSS px)
-- `strength`: 0–2 (0.8). 바인딩: `pointer`, `scroll`, `intro`
+- `radius`: 20–1200 (260). 바인딩: `scroll`, `intro`; 빛이 끝나는 거리(CSS px)
+- `strength`: 0–2 (0.9). 바인딩: `pointer`, `scroll`, `intro`
 - `follow`: `true` | `false` (`true`). 포인터 위에 놓인다. false면 position에 고정한다
 - `position`: [x, y] ([0.5, 0.6]). 바인딩: `pointer`, `scroll`, `intro`; 빛이 머무는 위치(uv, y 위쪽)
 - `idle`: 0–1 (0). 포인터가 없을 때 쉬는 자리의 세기(비율)
@@ -393,6 +404,7 @@ Pottery 기본 디자인 시스템의 효과 38개와 레시피 20개다. 이 �
 - `low`: 0–1 (0)
 - `high`: 0–1 (1)
 - `stepped`: `true` | `false` (`false`)
+- `invert`: `true` | `false` (`false`). 네거티브. 어두운 곳이 램프의 밝은 끝 색을 받는다
 
 #### `grain`
 

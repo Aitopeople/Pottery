@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { describe, expect, it } from "vitest";
+import { DOCS } from "./docs";
 import { CHUNK_IDS, chunkOrder, chunkSymbols, chunksCalledBy, isChunkId, STD } from "./index";
 import { RANGE_KO, renderReference } from "./reference";
 
 describe("standard chunks", () => {
   it("has exactly the chunks of the contract's table", () => {
-    expect(CHUNK_IDS).toHaveLength(46);
+    expect(CHUNK_IDS).toHaveLength(45);
     for (const id of CHUNK_IDS) expect(id).toMatch(/^(coord|noise|pattern|sdf|color|finish|composite)\.[a-z][A-Za-z0-9]*$/);
   });
 
@@ -55,7 +56,7 @@ describe("standard chunks", () => {
   it("never hashes with fract(sin(...))", () => {
     for (const id of CHUNK_IDS) {
       expect(STD[id].glsl, id).not.toMatch(/fract\s*\(\s*sin/);
-      expect(STD[id].doc.example.glsl, id).not.toMatch(/fract\s*\(\s*sin/);
+      expect(DOCS[id].example.glsl, id).not.toMatch(/fract\s*\(\s*sin/);
     }
   });
 
@@ -71,7 +72,7 @@ describe("standard chunks", () => {
 
   it("documents every chunk in both languages", () => {
     for (const id of CHUNK_IDS) {
-      const d = STD[id].doc;
+      const d = DOCS[id];
       for (const t of [d.summary, d.returns.text, d.cost.ops, ...d.mistakes, ...d.params.map((p) => p.text)]) {
         expect(t.en.trim(), id).not.toBe("");
         expect(t.ko.trim(), id).not.toBe("");
@@ -82,7 +83,7 @@ describe("standard chunks", () => {
       expect(d.mistakes.length, id).toBeGreaterThanOrEqual(2);
       expect(d.example.glsl, id).toMatch(/return\b/);
     }
-    expect(STD["noise.warp2"].doc.tier?.en).toMatch(/T2/);
+    expect(DOCS["noise.warp2"].tier?.en).toMatch(/T2/);
   });
 
   it("has REFERENCE.md and REFERENCE.ko.md generated from the current docs", () => {
@@ -96,7 +97,7 @@ describe("standard chunks", () => {
     // Words that read the same in both references: color spaces, GLSL and unit names.
     const shared = new Set(["linear", "premultiplied", "straight", "rgb", "rgba", "oklab", "bool", "min", "rad", "px", "halfsize", "width", "glow"]);
     for (const id of CHUNK_IDS) {
-      const d = STD[id].doc;
+      const d = DOCS[id];
       for (const r of [d.returns.range, ...d.params.map((p) => p.range)]) {
         const words = (r.match(/[A-Za-z]{3,}/g) ?? []).filter((w) => !shared.has(w.toLowerCase()));
         if (words.length) expect(RANGE_KO[r], `${id}: "${r}"`).toBeDefined();
@@ -104,7 +105,22 @@ describe("standard chunks", () => {
     }
   });
 
+  it("keeps the docs out of what a product installs, and installs everything the rest imports", () => {
+    // Beside the shaders, the docs were 33 KB (gzip) of every page with an effect.
+    const root = join(import.meta.dirname, "..");
+    const item = JSON.parse(readFileSync(join(root, "registry-item.json"), "utf8")) as { files: { path: string }[] };
+    const installed = new Set(item.files.map((f) => f.path));
+    for (const file of ["docs", "costs", "reference", "testing"]) expect(installed).not.toContain(`std/${file}.ts`);
+    for (const path of [...installed].filter((f) => /\.tsx?$/.test(f))) {
+      const code = readFileSync(join(root, path), "utf8");
+      for (const [, from] of code.matchAll(/(?:from|import)\s+"(\.[^"]+)"/g)) {
+        const target = posix.join(posix.dirname(path), from);
+        expect([`${target}.ts`, `${target}.tsx`, target].some((f) => installed.has(f)), `${path} imports ${from}, which is not installed`).toBe(true);
+      }
+    }
+  });
+
   it("has a measured cost for every chunk", () => {
-    for (const id of CHUNK_IDS) expect(STD[id].doc.cost.relative, id).toBeGreaterThan(0);
+    for (const id of CHUNK_IDS) expect(DOCS[id].cost.relative, id).toBeGreaterThan(0);
   });
 });

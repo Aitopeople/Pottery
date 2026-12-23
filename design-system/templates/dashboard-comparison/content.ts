@@ -1,5 +1,4 @@
-import { formatDate, formatRange } from "@/lib/format";
-import { sample } from "@/lib/sample";
+import type { Format } from "@/lib/format";
 import type { ComparisonContent, ComparisonData, ComparisonFilterValues } from "./parts/types";
 
 // Project costs and completed tasks by category. Work on the help center began on December 1.
@@ -10,57 +9,58 @@ export type MeasureKey = "cost" | "tasks";
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d);
 
-export const content: ComparisonContent<MeasureKey> = {
-  title: sample({ en: "Project costs", ko: "프로젝트 비용 비교" }),
-  loadError: sample({ en: "Couldn't load the figures to compare", ko: "비교할 숫자를 불러오지 못했어요" }),
+/** The page in the reader's language. A product with one language can write plain strings. */
+export const contentIn = (f: Format): ComparisonContent<MeasureKey> => ({
+  title: f.text({ en: "Project costs", ko: "프로젝트 비용 비교" }),
+  loadError: f.text({ en: "Couldn't load the figures to compare", ko: "비교할 숫자를 불러오지 못했어요" }),
   periods: [
     {
       value: "this-month",
-      label: sample({ en: "This month", ko: "이번 달" }),
-      description: sample({ en: `December to date, through ${formatDate(day(2026, 12, 9), "short")}`, ko: `12월 누적 (${formatDate(day(2026, 12, 9), "short")}까지)` }),
+      label: f.text({ en: "This month", ko: "이번 달" }),
+      description: f.text({ en: `December to date, through ${f.day(day(2026, 12, 9), "short")}`, ko: `12월 누적 (${f.day(day(2026, 12, 9), "short")}까지)` }),
     },
-    { value: "last-month", label: sample({ en: "Last month", ko: "지난달" }), description: formatRange(day(2026, 11, 1), day(2026, 11, 30)) },
-    { value: "last-90-days", label: sample({ en: "Last 90 days", ko: "최근 90일" }), description: formatRange(day(2026, 9, 11), day(2026, 12, 9)) },
+    { value: "last-month", label: f.text({ en: "Last month", ko: "지난달" }), description: f.days(day(2026, 11, 1), day(2026, 11, 30)) },
+    { value: "last-90-days", label: f.text({ en: "Last 90 days", ko: "최근 90일" }), description: f.days(day(2026, 9, 11), day(2026, 12, 9)) },
   ],
   sides: {
     options: [
-      { value: "web", label: sample({ en: "Website", ko: "웹사이트" }) },
-      { value: "app", label: sample({ en: "Mobile app", ko: "모바일 앱" }) },
-      { value: "help", label: sample({ en: "Help center", ko: "도움말 센터" }) },
+      { value: "web", label: f.text({ en: "Website", ko: "웹사이트" }) },
+      { value: "app", label: f.text({ en: "Mobile app", ko: "모바일 앱" }) },
+      { value: "help", label: f.text({ en: "Help center", ko: "도움말 센터" }) },
     ],
-    labelA: sample({ en: "First project", ko: "첫 번째 프로젝트" }),
-    labelB: sample({ en: "Compared with", ko: "비교할 프로젝트" }),
+    labelA: f.text({ en: "First project", ko: "첫 번째 프로젝트" }),
+    labelB: f.text({ en: "Compared with", ko: "비교할 프로젝트" }),
   },
   measures: [
-    { key: "cost", label: sample({ en: "Cost", ko: "비용" }), title: sample({ en: "Cost by category", ko: "카테고리별 비용" }), format: { kind: "currency" } },
+    { key: "cost", label: f.text({ en: "Cost", ko: "비용" }), title: f.text({ en: "Cost by category", ko: "카테고리별 비용" }), format: { kind: "currency" } },
     {
       key: "tasks",
-      label: sample({ en: "Tasks", ko: "작업 수" }),
-      title: sample({ en: "Tasks by category", ko: "카테고리별 작업 수" }),
+      label: f.text({ en: "Tasks", ko: "작업 수" }),
+      title: f.text({ en: "Tasks by category", ko: "카테고리별 작업 수" }),
       format: { kind: "count", words: { en: { one: "task", other: "tasks" }, ko: { noun: "작업", counter: "건" } } },
     },
   ],
   totals: [
-    { label: (side) => sample({ en: `Cost, ${side}`, ko: `${side} 비용` }), format: "currency", value: (t) => t.cost },
-    { label: (side) => sample({ en: `Tasks, ${side}`, ko: `${side} 작업 수` }), format: "number", value: (t) => t.tasks },
+    { label: (side) => f.text({ en: `Cost, ${side}`, ko: `${side} 비용` }), format: "currency", value: (t) => t.cost },
+    { label: (side) => f.text({ en: `Tasks, ${side}`, ko: `${side} 작업 수` }), format: "number", value: (t) => t.tasks },
     {
-      label: (side) => sample({ en: `Cost per task, ${side}`, ko: `${side} 작업당 비용` }),
+      label: (side) => f.text({ en: `Cost per task, ${side}`, ko: `${side} 작업당 비용` }),
       format: "currency",
       value: (t) => (t.tasks ? Math.round(t.cost / t.tasks) : null),
     },
   ],
   gaps: {
-    title: sample({ en: "Cost gap by category", ko: "카테고리별 비용 차이" }),
-    description: (a, b) => sample({ en: `${a} minus ${b}, widest gap first`, ko: `${a} − ${b} · 차이가 큰 순서` }),
-    group: sample({ en: "Category", ko: "카테고리" }),
+    title: f.text({ en: "Cost gap by category", ko: "카테고리별 비용 차이" }),
+    description: (a, b) => f.text({ en: `${a} minus ${b}, widest gap first`, ko: `${a} − ${b} · 차이가 큰 순서` }),
+    group: f.text({ en: "Category", ko: "카테고리" }),
     placeholderRows: 6,
   },
   empty: {
     when: "tasks",
-    title: (side) => sample({ en: `${side} had no tasks in this period`, ko: `이 기간에는 ${side} 작업이 없어요` }),
-    description: sample({ en: "There is nothing to compare yet. Pick another project or a later period.", ko: "아직 비교할 숫자가 없어요. 다른 프로젝트나 다른 기간을 골라 보세요." }),
+    title: (side) => f.text({ en: `${side} had no tasks in this period`, ko: `이 기간에는 ${side} 작업이 없어요` }),
+    description: f.text({ en: "There is nothing to compare yet. Pick another project or a later period.", ko: "아직 비교할 숫자가 없어요. 다른 프로젝트나 다른 기간을 골라 보세요." }),
   },
-};
+});
 
 // Sample figures. Each side's totals are the sum of its categories, so the totals, the chart and the
 // table agree.
@@ -104,15 +104,15 @@ function side(period: string, key: string, scale: number) {
   return { cost, tasks, byCategory: split(cost, shares, 1000), tasksByCategory: split(tasks, shares, 1) };
 }
 
-/** The sample figures for one choice of filters; `scale` makes a larger project. */
-export function sampleFigures({ period, a, b }: ComparisonFilterValues, scale = 1): ComparisonData<MeasureKey> {
+/** The sample figures for one choice of filters, with their names in the reader's language; `scale` makes a larger project. */
+export function sampleFigures(f: Format, { period, a, b }: ComparisonFilterValues, scale = 1): ComparisonData<MeasureKey> {
   const sa = side(period, a, scale);
   const sb = side(period, b, scale);
   return {
     a: { cost: sa.cost, tasks: sa.tasks },
     b: { cost: sb.cost, tasks: sb.tasks },
     groups: CATEGORIES.map((c, i) => ({
-      name: sample({ en: c.en, ko: c.ko }),
+      name: f.text({ en: c.en, ko: c.ko }),
       a: { cost: sa.byCategory[i], tasks: sa.tasksByCategory[i] },
       b: { cost: sb.byCategory[i], tasks: sb.tasksByCategory[i] },
     })),

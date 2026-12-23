@@ -6,7 +6,7 @@ import type { SelectOption } from "@/components/ui/select";
  * only content.ts knows the example domain.
  */
 
-/** Count words in both languages, as `formatCount` takes them: the English singular and plural, the Korean noun and its counter. */
+/** Count words in both languages, as `f.count` takes them: the English singular and plural, the Korean noun and its counter. */
 export interface CountWords {
   en: { one: string; other: string };
   ko: { noun: string; counter: string };

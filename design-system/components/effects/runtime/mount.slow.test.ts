@@ -176,6 +176,45 @@ describe.runIf(chromiumInstalled())("the effects runtime in a browser", () => {
     await page.close();
   });
 
+  it("draws a canvas with edges at the screen's pixels and its soft passes at the base", { timeout: 60_000 }, async () => {
+    const { chromium } = require("playwright") as typeof import("playwright");
+    // A real scale factor: an emulated one leaves `devicePixelContentBoxSize` in CSS pixels.
+    const sharp = await chromium.launch({ args: ["--force-device-scale-factor=2", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+    try {
+      const draw = async (edges: boolean) => {
+        const page = await sharp.newPage({ viewport: null });
+        await page.setContent(PAGE(script));
+        const plan: Plan = { ...PLAN, key: `edges-${edges}`, passes: PLAN.passes.map((p) => (edges && p.target === "screen" ? { ...p, edges: true as const } : p)) };
+        const drawn = await page.evaluate((plan) => {
+          const w = window as unknown as { mountEffect: (el: HTMLElement, o: object) => unknown };
+          window.__POTTERY_STILL__ = { frame: 1200, progress: 0 };
+          const viewports: string[] = [];
+          const original = WebGL2RenderingContext.prototype.viewport;
+          WebGL2RenderingContext.prototype.viewport = function (x, y, width, height) {
+            viewports.push(`${width}×${height}`);
+            original.call(this, x, y, width, height);
+          };
+          w.mountEffect(document.getElementById("fx")!, { id: "fx", nodes: [], planner: () => plan, seed: 1 });
+          return new Promise<{ dpr: number; viewports: string[]; scale: number; edges?: boolean }>((done) => {
+            const wait = () => {
+              const canvas = window.__POTTERY_EFFECTS__?.canvases[0];
+              if (canvas?.state === "still") done({ dpr: devicePixelRatio, viewports: viewports.slice(0, 2), scale: canvas.renderScale, edges: canvas.edges });
+              else requestAnimationFrame(wait);
+            };
+            wait();
+          });
+        }, plan);
+        await page.close();
+        return drawn;
+      };
+      // 320×200 CSS px. The field pass is half its base size both times.
+      expect(await draw(false)).toEqual({ dpr: 2, viewports: ["240×150", "480×300"], scale: 1, edges: false });
+      expect(await draw(true)).toEqual({ dpr: 2, viewports: ["240×150", "640×400"], scale: 1, edges: true });
+    } finally {
+      await sharp.close();
+    }
+  });
+
   it("renders __POTTERY_STILL__ once, the same pixels every time, with no frame loop", { timeout: 60_000 }, async () => {
     const still = { frame: 1200, progress: 0 };
     const a = await open(still);

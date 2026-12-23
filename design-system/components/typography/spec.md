@@ -10,12 +10,13 @@ Choose semantic level independently of type size. Use Label for a form control a
 
 - Use `Heading` for section titles, `Text` for paragraphs and supporting copy, and `Code` for identifiers inline in text (an order number, a token name).
 - Heading level (`level`) and size (`size`) are set separately: `level` for document structure, `size` for visual size. A small heading can still be an `h2`.
+- On landing, product and campaign pages use `display-xl` for the first title and `display-lg` for section titles. They grow with the window and balance their lines. Keep `display` and below on screens people work in.
 - Use CodeBlock for multi-line code, Kbd for keys, and Label for form field labels.
 - Don't set sizes with arbitrary classes (`text-[15px]`): pick the nearest text token.
 
 ## Variants
 
-- `heading-size` — Heading `size`: `display` · `lg` · `md` (default) · `sm` → `Scale`
+- `heading-size` — Heading `size`: `display-xl` · `display-lg` · `display` · `lg` · `md` (default) · `sm` → `Scale`, `LandingScale`
 - `text-size` — Text `size`: `lg` · `md` (default) · `sm` · `label` → `TextSizes`
 - `tone` — Text `tone`: `default` · `subtle` · `danger` · `success` → `Tones`
 - `code` — inline `Code` on `color.surface.muted` in `font.mono` → `Scale`
@@ -40,7 +41,7 @@ Test a long Korean heading, an unbroken string and twice the normal text size. L
 
 ## Spacing
 
-- Sizes are `text.display-md`, `text.heading-lg`, `text.heading-md`, `text.heading-sm` for Heading and `text.body-lg`, `text.body-md`, `text.body-sm`, `text.label-sm` for Text.
+- Sizes are `text.display-xl`, `text.display-lg`, `text.display-md`, `text.heading-lg`, `text.heading-md`, `text.heading-sm` for Heading and `text.body-lg`, `text.body-md`, `text.body-sm`, `text.label-sm` for Text.
 - `Code` has `spacing.2xs` horizontal padding and `radius.sm`.
 - Space between headings and paragraphs comes from the layout (Stack `gap`), not from the text components.
 

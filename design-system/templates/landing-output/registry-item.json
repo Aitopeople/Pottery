@@ -1,0 +1,55 @@
+{
+  "name": "landing-output",
+  "title": "Landing: the result first",
+  "description": "A landing page that opens with the product's own output, one switch that changes it and the sum behind its main number",
+  "i18n": {
+    "ko": {
+      "title": "결과물을 앞세운 랜딩",
+      "description": "제품이 만들어 주는 결과물로 시작하고, 값을 바꾸는 스위치와 그 숫자가 나온 계산을 함께 보여 주는 랜딩 페이지"
+    }
+  },
+  "registryDependencies": ["button", "card", "container", "number-roll", "pottery-provider", "scroll-reveal", "switch", "table", "typography"],
+  "files": [
+    { "path": "page.tsx", "target": "landing-output.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "landing-output/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "landing-output/parts/types.ts", "type": "registry:component" },
+    { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },
+    { "path": "../shared/parts/LandingFrame.tsx", "target": "shared/parts/LandingFrame.tsx", "type": "registry:component" },
+    { "path": "parts/WorkSheet.tsx", "target": "landing-output/parts/WorkSheet.tsx", "type": "registry:component" },
+    { "path": "parts/ReasonSum.tsx", "target": "landing-output/parts/ReasonSum.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "landing-output.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "workflow": {
+        "en": {"task": "See what the product produces", "success": "The numbers change with the switch", "recovery": "Turn the switch off to return to the first numbers"},
+        "ko": {"task": "제품이 만드는 결과 확인", "success": "스위치에 따라 숫자가 바뀜", "recovery": "스위치를 끄면 처음 숫자로 돌아감"},
+        "stories": ["Default", "AdjustmentOn"]
+      },
+      "question": "What would this product hand me, and why should I believe it?",
+      "surface": "marketing",
+      "keywords": ["landing page", "landing", "marketing page", "product page", "our product", "product introduction", "home page of a product", "랜딩 페이지", "랜딩", "제품 소개", "제품 소개 페이지", "소개 페이지", "마케팅 페이지", "결과물 소개"],
+      "notFor": [
+        { "when": "a product people understand by moving a control", "instead": "landing-demo" },
+        { "when": "one date, one place and a sign-up", "instead": "landing-event" },
+        { "when": "a page about one moment in the day", "instead": "landing-moment" },
+        { "when": "comparing plans and prices", "instead": "page-shell" },
+        { "when": "a dashboard people work in", "instead": "dashboard-overview" }
+      ],
+      "parts": {"WorkSheet": "required", "ReasonSum": "optional"},
+      "context": [
+        { "key": "brand", "required": true, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
+        { "key": "theme", "required": false, "en": "The page's own color tokens and whether it holds one scheme", "ko": "이 페이지만 쓰는 색 토큰과 한 가지 테마로 고정할지" },
+        { "key": "nav", "required": true, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
+        { "key": "hero", "required": true, "en": "The headline around the live number, and the action", "ko": "숫자가 들어가는 제목과 행동" },
+        { "key": "sheet", "required": true, "en": "The output: its rows, the lead row and what the switch changes", "ko": "결과물의 행, 제목에 쓸 행, 스위치가 바꾸는 값" },
+        { "key": "reasons", "required": false, "en": "The terms that add up to the lead number", "ko": "그 숫자를 이루는 항목" },
+        { "key": "closing", "required": true, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
+        { "key": "footer", "required": true, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
+      ],
+      "sampleTerms": ["Proofsheet", "salt roll", "ciabatta", "dough", "반죽표", "소금빵", "치아바타", "빵집"]
+    }
+  }
+}

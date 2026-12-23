@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { PageShell } from "@/components/ui/page-shell";
-import { sample } from "@/lib/sample";
-import { ListError } from "./ListError";
+import { useFormat } from "@/components/ui/pottery-provider";
+import { ListError } from "../../shared/parts/ListError";
 
 type Answer = { content: ReactNode } | "forbidden" | "missing";
 
@@ -25,6 +25,7 @@ const readDetail = () => typeof window === "undefined" ? null : new URLSearchPar
 
 /** One history entry per visit to the detail pane, even after comparing several records. */
 export function ListDetail({ title, filters, actions, description, ids, children, load, suspended }: ListDetailProps) {
+  const f = useFormat();
   const [requested, setId] = useState(readDetail);
   const id = suspended ? null : requested;
   const heading = useRef<HTMLSpanElement>(null);
@@ -93,6 +94,7 @@ export function ListDetail({ title, filters, actions, description, ids, children
       <div className="@container">
         <div className="flex items-start gap-lg">
           <div className={id ? "hidden min-w-0 flex-1 @md:block" : "min-w-0 flex-1"}>
+            {/* eslint-disable-next-line react-hooks/refs -- a render prop: trigger and open read the refs only on a press or a mount */}
             {children(trigger, id, open)}
           </div>
           {id && (
@@ -100,8 +102,8 @@ export function ListDetail({ title, filters, actions, description, ids, children
               <Card variant="filled">
                 <DetailBody key={id} id={id} load={load} />
                 <div className="flex flex-wrap gap-sm">
-                  <Button variant="secondary" onClick={back}>{sample({ en: "Back to list", ko: "목록으로 돌아가기" })}</Button>
-                  {next && <Button onClick={() => open(next)}>{sample({ en: `Next: ${next}`, ko: `다음 ${next}` })}</Button>}
+                  <Button variant="secondary" onClick={back}>{f.text({ en: "Back to list", ko: "목록으로 돌아가기" })}</Button>
+                  {next && <Button onClick={() => open(next)}>{f.text({ en: `Next: ${next}`, ko: `다음 ${next}` })}</Button>}
                 </div>
               </Card>
             </div>
@@ -113,6 +115,7 @@ export function ListDetail({ title, filters, actions, description, ids, children
 }
 
 function DetailBody({ id, load }: Pick<ListDetailProps, "load"> & { id: string }) {
+  const f = useFormat();
   const heading = useRef<HTMLHeadingElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ source: typeof load; value: Answer | "error" } | null>(null);
@@ -136,17 +139,17 @@ function DetailBody({ id, load }: Pick<ListDetailProps, "load"> & { id: string }
       <CardTitle ref={heading} headingLevel={2} tabIndex={-1}>{id}</CardTitle>
       <CardContent>
         {answer === null ? (
-          <p role="status">{sample({ en: "Loading details", ko: "상세 정보를 불러오고 있어요" })}</p>
+          <p role="status">{f.text({ en: "Loading details", ko: "상세 정보를 불러오고 있어요" })}</p>
         ) : answer === "error" ? (
           <ListError
-            title={sample({ en: "Couldn't load details", ko: "상세 정보를 불러오지 못했어요" })}
-            description={sample({ en: "Check your connection and try again.", ko: "연결을 확인하고 다시 시도해 주세요." })}
+            title={f.text({ en: "Couldn't load details", ko: "상세 정보를 불러오지 못했어요" })}
+            description={f.text({ en: "Check your connection and try again.", ko: "연결을 확인하고 다시 시도해 주세요." })}
             onRetry={() => { setResult(null); setAttempt((n) => n + 1); }}
           />
         ) : answer === "forbidden" ? (
-          <p role="alert">{sample({ en: "You don't have permission to view this record.", ko: "이 항목을 볼 권한이 없어요." })}</p>
+          <p role="alert">{f.text({ en: "You don't have permission to view this record.", ko: "이 항목을 볼 권한이 없어요." })}</p>
         ) : answer === "missing" ? (
-          <p role="alert">{sample({ en: "This record is no longer available.", ko: "더 이상 볼 수 없는 항목이에요." })}</p>
+          <p role="alert">{f.text({ en: "This record is no longer available.", ko: "더 이상 볼 수 없는 항목이에요." })}</p>
         ) : answer.content}
       </CardContent>
     </>

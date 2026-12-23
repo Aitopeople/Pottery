@@ -1,13 +1,17 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import { content } from "./content";
+import { PotteryProvider } from "@/components/ui/pottery-provider";
+import { createFormat } from "@/lib/format";
+import { contentIn } from "./content";
 import { KanbanBoard } from "./page";
 import { moveLabel, selectLabel } from "./parts/TaskCard";
 
+const f = createFormat();
+const content = contentIn(f);
 const [task, second] = content.tasks;
 const [origin, target] = content.stages;
-const action = () => screen.getByRole("button", { name: moveLabel(task.id) });
+const action = () => screen.getByRole("button", { name: moveLabel(f, task.id) });
 const column = (name: string) => screen.getByRole("region", { name });
 const titles = (name: string) => within(column(name)).getAllByRole("heading", { level: 3 }).map(node => node.textContent);
 const menuItem = () => screen.findByRole("menuitem", { name: target.label });
@@ -17,7 +21,7 @@ it("keeps filters, selection and saved moves when switching between board and li
   const user = userEvent.setup();
   render(<KanbanBoard />);
   const search = screen.getByRole("searchbox");
-  const checkbox = () => screen.getByRole("checkbox", { name: selectLabel(task.id) });
+  const checkbox = () => screen.getByRole("checkbox", { name: selectLabel(f, task.id) });
   await user.type(search, task.team!);
   // Two team matches and one task with the team name in its title.
   expect(screen.getByRole("status").textContent).toBe("3 tasks");
@@ -194,7 +198,7 @@ it("reorders by keyboard and menu without changing selection or moving a second 
   const onMove = vi.fn(async () => {});
   render(<KanbanBoard onMove={onMove} />);
   const other = titles(target.label);
-  await user.click(screen.getByRole("checkbox", { name: selectLabel(second.id) }));
+  await user.click(screen.getByRole("checkbox", { name: selectLabel(f, second.id) }));
   action().focus();
   await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
   expect(titles(origin.label)).toEqual([second.title, task.title]);
@@ -204,7 +208,7 @@ it("reorders by keyboard and menu without changing selection or moving a second 
   expect(titles(origin.label)).toEqual([task.title, second.title]);
   expect(titles(target.label)).toEqual(other);
   expect(onMove.mock.calls).toEqual([[{ ...change, to: origin.id }], [{ ...change, to: origin.id, beforeId: second.id }]]);
-  expect(screen.getByRole("checkbox", { name: selectLabel(second.id) }).getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByRole("checkbox", { name: selectLabel(f, second.id) }).getAttribute("aria-checked")).toBe("true");
 });
 
 it("retains failure feedback and retry when a search hides the saving card", async () => {
@@ -236,4 +240,22 @@ it("retires an obsolete retry when the server publishes a new order", async () =
   rerender(<KanbanBoard content={{ ...content, tasks: [second, task] }} onMove={onMove} />);
   expect(screen.queryByRole("alert")).toBeNull();
   expect(titles(origin.label)).toEqual([second.title, task.title]);
+});
+
+/** Everything the page says: its text, and the names and hints only some readers get. */
+const said = () => [document.body.textContent, ...[...document.querySelectorAll("[aria-label], [placeholder]")].flatMap((n) => [n.getAttribute("aria-label"), n.getAttribute("placeholder")])].join(" ");
+
+it("writes everything in Korean on a Korean page", () => {
+  document.documentElement.lang = "ko";
+  try {
+    // A due date is a calendar date, so the app's time zone does not move it.
+    render(<PotteryProvider timeZone="America/New_York"><KanbanBoard /></PotteryProvider>);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("공방 개방 행사 준비");
+    expect(screen.getByRole("status").textContent).toBe("작업 6개");
+    expect(within(screen.getByRole("article", { name: "오전 체험용 점토 소분하기" })).getByText("12월 16일")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "이동 ST-31" })).toBeTruthy();
+    expect(said().replace(/ST-\d+|Shift/g, "")).not.toMatch(/[a-z]{2}/i);
+  } finally {
+    document.documentElement.lang = "en";
+  }
 });

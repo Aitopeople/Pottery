@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { TimeField } from "@/components/ui/time-field";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Form } from "@/components/ui/form";
 
 const part = (name: string) => screen.getByRole("spinbutton", { name });
 const shown = () => screen.getAllByRole("spinbutton").map((s) => s.textContent).join(" ");
@@ -110,7 +111,7 @@ describe("TimeField clock", () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<form aria-label="Schedule"><Field><FieldLabel>Start</FieldLabel>
-      <TimeField name="start" locale="ko" minuteStep={15} onChange={onChange} labels={{ period: "오전/오후", pm: "오후", hour: "시", minute: "분" }} />
+      <TimeField name="start" locale="ko" minuteStep={15} onChange={onChange} />
     </Field></form>);
     const form = screen.getByRole("form") as HTMLFormElement;
     const open = screen.getByRole("button", { name: "시간 선택" });
@@ -122,7 +123,7 @@ describe("TimeField clock", () => {
     expect(onChange).toHaveBeenLastCalledWith("21:45");
     expect(new FormData(form).get("start")).toBe("21:45");
     await user.click(screen.getByRole("combobox", { name: "분" }));
-    const empty = await screen.findByRole("option", { name: "Empty" });
+    const empty = await screen.findByRole("option", { name: "비어 있음" });
     expect(screen.queryByRole("option", { name: "46" })).toBeNull();
     await user.click(empty);
     expect(onChange).toHaveBeenLastCalledWith(null);
@@ -162,7 +163,63 @@ describe("TimeField clock", () => {
   });
 });
 
+describe("TimeField in a form", () => {
+  it("goes back to its default value when the form is reset", async () => {
+    const user = userEvent.setup();
+    render(
+      <form aria-label="Pickup">
+        <TimeField aria-label="Pickup time" locale="en" name="pickup" defaultValue="14:30" />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const form = screen.getByRole("form") as HTMLFormElement;
+    screen.getByRole("spinbutton", { name: "Hour" }).focus();
+    await user.keyboard("9");
+    expect(new FormData(form).get("pickup")).toBe("21:30");
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(new FormData(form).get("pickup")).toBe("14:30");
+    expect(shown()).toBe("2 30 PM");
+  });
+
+  it("blocks a required empty time and sends focus to the first empty part", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(
+      <Form onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+        <Field name="pickup">
+          <FieldLabel>Pickup time</FieldLabel>
+          <TimeField locale="en" required />
+          <FieldError match="valueMissing">Enter a pickup time</FieldError>
+        </Field>
+        <button>Save</button>
+      </Form>,
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(await screen.findByText("Enter a pickup time")).toBeTruthy();
+    const hour = screen.getByRole("spinbutton", { name: "Hour" });
+    expect(document.activeElement).toBe(hour);
+    expect(hour.getAttribute("aria-required")).toBe("true");
+    await user.keyboard("930p");
+    await waitFor(() => expect(screen.queryByText("Enter a pickup time")).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("TimeField in a Field", () => {
+  it("focuses the first empty part when its label is pressed", async () => {
+    const user = userEvent.setup();
+    render(
+      <Field>
+        <FieldLabel>Pickup time</FieldLabel>
+        <TimeField locale="en" />
+      </Field>,
+    );
+    await user.click(screen.getByText("Pickup time"));
+    expect(document.activeElement).toBe(screen.getByRole("spinbutton", { name: "Hour" }));
+  });
+
   it("is named by FieldLabel and described by FieldDescription", () => {
     render(
       <Field>

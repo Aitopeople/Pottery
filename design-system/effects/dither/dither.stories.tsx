@@ -14,7 +14,7 @@ function Stage({ children }: { children: ReactNode }) {
   return <EffectStudy source="lake" heading={heading}>{children}</EffectStudy>;
 }
 
-/** The default: a 4×4 Bayer matrix over three token colors, 2-device-pixel cells. */
+/** The default: a 4×4 Bayer matrix over three token colors, 2 px cells. */
 export const Default = {
   render: () => (
     <Stage>
@@ -27,7 +27,7 @@ export const Default = {
 export const TwoTone = {
   render: () => (
     <Stage>
-      <Dither colors={["--color-surface-inverse", "--color-graphic-2"]} />
+      <Dither colors={["--color-surface-inverse", "--color-glow-2"]} />
     </Stage>
   ),
 };
@@ -50,7 +50,7 @@ export const Bayer8 = {
   ),
 };
 
-/** Cells of 6 device pixels: a chunky, low-resolution look. */
+/** Cells of 6 px: a chunky, low-resolution look. */
 export const BigPixels = {
   render: () => (
     <Stage>

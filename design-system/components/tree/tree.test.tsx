@@ -79,19 +79,37 @@ describe("Tree keyboard", () => {
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
-  it("gives the Tab stop to the closest visible ancestor when the selected item is in a closed branch", async () => {
+  it("opens the branches above the selected item, now and when the selection or the items change", async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<Tree items={items} defaultExpanded={["fashion"]} selected="sneakers" aria-label="Categories" />);
-    await user.tab();
-    expect(document.activeElement).toBe(item("Shoes"));
-    await user.keyboard("{ArrowRight}{ArrowRight}");
-    expect(document.activeElement).toBe(item("Sneakers"));
+    const { rerender } = render(<Tree items={items} selected="sneakers" aria-label="Categories" />);
     expect(item("Sneakers").getAttribute("aria-selected")).toBe("true");
-    unmount();
-
-    render(<Tree items={items} selected="sneakers" aria-label="Categories" />);
     await user.tab();
-    expect(document.activeElement).toBe(item("Fashion"));
+    expect(document.activeElement).toBe(item("Sneakers"));
+
+    // Closing a branch by hand stays closed while the selection is the same.
+    await user.click(item("Fashion"));
+    rerender(<Tree items={[...items]} selected="sneakers" aria-label="Categories" />);
+    expect(screen.queryByRole("treeitem", { name: "Sneakers" })).toBeNull();
+    rerender(<Tree items={items} selected="top" aria-label="Categories" />);
+    expect(item("Tops").getAttribute("aria-selected")).toBe("true");
+
+    rerender(<Tree key="late" items={[]} selected="sneakers" aria-label="Categories" />);
+    rerender(<Tree key="late" items={items} selected="sneakers" aria-label="Categories" />);
+    expect(item("Sneakers")).toBeTruthy();
+  });
+
+  it("swaps the left and right arrows in right-to-left text", async () => {
+    const user = userEvent.setup();
+    render(<div dir="rtl" style={{ direction: "rtl" }}><Tree items={items} aria-label="Categories" /></div>);
+    await user.tab();
+    await user.keyboard("{ArrowRight}");
+    expect(item("Fashion").getAttribute("aria-expanded")).toBe("false");
+    await user.keyboard("{ArrowLeft}");
+    expect(item("Fashion").getAttribute("aria-expanded")).toBe("true");
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(item("Tops"));
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(item("Fashion").getAttribute("aria-expanded")).toBe("false");
   });
 
   it("jumps to the first and last visible item with Home and End, and to an item by typing its first letters", async () => {
@@ -115,5 +133,16 @@ describe("Tree keyboard", () => {
     render(<Tree items={items} aria-label="Categories" />);
     expect(item("Fashion").textContent).toBe("Fashion");
     expect(item("Fashion").querySelector("[aria-hidden] svg")).not.toBeNull();
+  });
+});
+
+describe("Tree selection from outside", () => {
+  it("takes the Tab stop to the newly selected item", async () => {
+    const user = userEvent.setup();
+    const items = [{ id: "a", label: "A" }, { id: "b", label: "B" }];
+    const { rerender } = render(<Tree items={items} selected="a" aria-label="Pages" />);
+    rerender(<Tree items={items} selected="b" aria-label="Pages" />);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "B" }));
   });
 });

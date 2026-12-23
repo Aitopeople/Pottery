@@ -22,7 +22,7 @@ mapping.
 
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
-| `colors` | 1–3 token variables | `--color-graphic-1`, `--color-info`, `--color-graphic-3` | — | Two sides of the sheets, and the color of the depths |
+| `colors` | 1–3 token variables | `--color-glow-1`, `--color-info`, `--color-glow-3` | — | Two sides of the sheets, and the color of the depths |
 | `density` | 0–1 | 0.5 | `scroll`, `intro` | Thickness and brightness of the sheets: thin filaments to a dense glow |
 | `twist` | −1–1 | 0.4 | `pointer`, `scroll` | How much the volume corkscrews with depth; negative turns the other way |
 | `center` | each axis −0.5–1.5 (canvas uv, y up) | `[0.5, 0.7]` | — | Where the orb sits; above the middle by default so copy fits below |

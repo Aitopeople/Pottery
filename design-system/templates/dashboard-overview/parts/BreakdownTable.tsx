@@ -1,8 +1,6 @@
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatStatValue } from "@/components/ui/stat";
-import { formatMoney } from "@/lib/format";
-import { sample } from "@/lib/sample";
 import type { BreakdownRow, DashboardContent, SeriesDefinition } from "./types";
 
 export interface BreakdownTableProps<S extends string> {
@@ -13,14 +11,14 @@ export interface BreakdownTableProps<S extends string> {
   rows: BreakdownRow<S>[];
 }
 
-/** Money as money; a count as a plain number in the reader's language, the way Stat writes it. */
-const write = <S extends string>(series: SeriesDefinition<S>, value: number) => (series.format.kind === "currency" ? formatMoney(value) : formatStatValue(value));
-
 /**
  * The detail under the answer, for exploring: where the headline number came from. Its rows add up to the
  * headline number, so it has no total row; the total is already the first number on the page.
  */
 export function BreakdownTable<S extends string>({ text, series, rows }: BreakdownTableProps<S>) {
+  const f = useFormat();
+  // Money as money; a count as a plain number, the way Stat writes it.
+  const write = (measure: SeriesDefinition<S>, value: number) => (measure.format.kind === "currency" ? f.money(value) : f.number(value));
   const title = text.title;
   const [main] = series;
   // A change column only when the period has one to compare with; a column of dashes says nothing.
@@ -28,7 +26,7 @@ export function BreakdownTable<S extends string>({ text, series, rows }: Breakdo
   const change = (row: BreakdownRow<S>) => {
     if (row.previous == null) return text.isNew;
     const diff = row.values[main.key] - row.previous;
-    if (diff === 0) return sample({ en: "No change", ko: "변화 없음" });
+    if (diff === 0) return f.text({ en: "No change", ko: "변화 없음" });
     return `${diff > 0 ? "+" : "−"}${write(main, Math.abs(diff))}`;
   };
   const sorted = [...rows].sort((a, b) => b.values[main.key] - a.values[main.key]);

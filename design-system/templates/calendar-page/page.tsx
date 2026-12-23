@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Grid } from "@/components/ui/grid";
 import { PageShell } from "@/components/ui/page-shell";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VStack } from "@/components/ui/stack";
-import { sample } from "@/lib/sample";
-import { content as example } from "./content";
+import { contentIn } from "./content";
 import { Agenda } from "./parts/Agenda";
 import { EventEditor } from "./parts/EventEditor";
 import { ScheduleMonth } from "./parts/ScheduleMonth";
@@ -17,12 +17,15 @@ import type { CalendarContent, CalendarPageProps, ScheduleEntry } from "./parts/
 
 export type { CalendarPageProps, CalendarContent, ScheduleEntry } from "./parts/types";
 
-export function CalendarPage({ content = example, ...props }: CalendarPageProps = {}) {
+export function CalendarPage({ content: given, ...props }: CalendarPageProps = {}) {
+  const f = useFormat();
+  const content = useMemo(() => given ?? contentIn(f), [given, f]);
   // Supply a separate React key for each resource. A change of zone also resets civil dates.
   return <Schedule key={content.timeZone + "/" + content.initialDate} content={content} {...props} />;
 }
 
 function Schedule({ content, status = "ready", readOnly, defaultView = "calendar", onSave, onRetry }: CalendarPageProps & { content: CalendarContent }) {
+  const f = useFormat();
   const [view, setView] = useState(defaultView);
   const [day, setDay] = useState(content.initialDate);
   const [selected, setSelected] = useState<string>();
@@ -32,7 +35,7 @@ function Schedule({ content, status = "ready", readOnly, defaultView = "calendar
   const [notice, setNotice] = useState("");
   const entries = onSave ? content.entries : local ?? content.entries;
   const zone = content.timeZone;
-  const slots = useMemo(() => schedule(entries, zone), [entries, zone]);
+  const slots = useMemo(() => schedule(f, entries, zone), [f, entries, zone]);
   const calendar = view === "calendar";
   const ready = status === "ready";
   const adding = editing === "new";
@@ -41,18 +44,16 @@ function Schedule({ content, status = "ready", readOnly, defaultView = "calendar
   const changed = !!current && editing !== undefined && editing !== "new" && (
     current.title !== editing.title || current.start !== editing.start || current.end !== editing.end || current.kind !== editing.kind
   );
+  if (unavailable) {
+    setEditing(undefined);
+    setSelected(undefined);
+    setNotice(f.text({ en: "Editing is no longer available.", ko: "더 이상 일정을 수정할 수 없어요." }));
+  }
   // Ignore late responses after access changes, removal or leaving this resource.
   const revision = useRef(0);
-  useLayoutEffect(() => {
-    if (unavailable) {
-      setEditing(undefined);
-      setSelected(undefined);
-      setNotice(sample({ en: "Editing is no longer available.", ko: "더 이상 일정을 수정할 수 없어요." }));
-    }
-    return () => { revision.current++; };
-  }, [unavailable, editing]);
-  const create = sample({ en: "Add event", ko: "일정 추가" });
-  const edit = sample({ en: "Edit event", ko: "일정 수정" });
+  useLayoutEffect(() => () => { revision.current += 1; }, [editing]);
+  const create = f.text({ en: "Add event", ko: "일정 추가" });
+  const edit = f.text({ en: "Edit event", ko: "일정 수정" });
 
   function resetNotice() {
     setNotice("");
@@ -74,9 +75,9 @@ function Schedule({ content, status = "ready", readOnly, defaultView = "calendar
     else setLocal(adding ? [...entries, next] : entries.map(entry => entry.id === next.id ? next : entry));
     if (request !== revision.current) return;
     setSelected(next.id);
-    const [updated] = schedule([next], zone);
+    const [updated] = schedule(f, [next], zone);
     if (!onDay(updated, day)) setDay(updated.day);
-    setNotice(sample({ en: "Event saved.", ko: "일정을 저장했어요." }));
+    setNotice(f.text({ en: "Event saved.", ko: "일정을 저장했어요." }));
     setEditing(undefined);
     setFocus("row");
   }
@@ -99,7 +100,7 @@ function Schedule({ content, status = "ready", readOnly, defaultView = "calendar
       width="lg"
       title={content.title}
       description={status === "loading"
-        ? <span role="status">{sample({ en: "Loading events…", ko: "일정을 불러오고 있어요…" })}</span>
+        ? <span role="status">{f.text({ en: "Loading events…", ko: "일정을 불러오고 있어요…" })}</span>
         : <span className="wrap-anywhere">{zone}</span>}
       actions={ready && !readOnly ? (
         <Button autoFocus={focus === "add"} onClick={() => { resetNotice(); setEditing("new"); }}>
@@ -109,10 +110,10 @@ function Schedule({ content, status = "ready", readOnly, defaultView = "calendar
       filters={ready && entries.length > 0 ? (
         <>
           <Button variant="ghost" aria-pressed={calendar} onClick={() => { resetNotice(); setView("calendar"); }}>
-            <CalendarDays aria-hidden size={16} />{sample({ en: "Calendar", ko: "달력" })}
+            <CalendarDays aria-hidden size={16} />{f.text({ en: "Calendar", ko: "달력" })}
           </Button>
           <Button variant="ghost" aria-pressed={!calendar} onClick={() => { resetNotice(); setView("list"); }}>
-            <List aria-hidden size={16} />{sample({ en: "List", ko: "목록" })}
+            <List aria-hidden size={16} />{f.text({ en: "List", ko: "목록" })}
           </Button>
         </>
       ) : undefined}
@@ -123,13 +124,13 @@ function Schedule({ content, status = "ready", readOnly, defaultView = "calendar
         </VStack>
       ) : status === "error" ? (
         <Alert tone="danger">
-          <AlertTitle>{sample({ en: "Couldn't load the schedule", ko: "일정을 불러오지 못했어요" })}</AlertTitle>
-          <AlertDescription>{sample({ en: "Check your connection and try again.", ko: "연결 상태를 확인하고 다시 시도해 주세요." })}</AlertDescription>
-          {onRetry && <div className="mt-xs"><Button variant="secondary" onClick={onRetry}>{sample({ en: "Try again", ko: "다시 시도" })}</Button></div>}
+          <AlertTitle>{f.text({ en: "Couldn't load the schedule", ko: "일정을 불러오지 못했어요" })}</AlertTitle>
+          <AlertDescription>{f.text({ en: "Check your connection and try again.", ko: "연결 상태를 확인하고 다시 시도해 주세요." })}</AlertDescription>
+          {onRetry && <div className="mt-xs"><Button variant="secondary" onClick={onRetry}>{f.text({ en: "Try again", ko: "다시 시도" })}</Button></div>}
         </Alert>
       ) : !entries.length ? (
-        <Empty headingLevel={2} icon={<CalendarDays />} title={sample({ en: "No events yet", ko: "아직 일정이 없어요" })}
-          description={sample({ en: "Bookings and deadlines will appear here.", ko: "예약과 마감 일정이 여기에 표시돼요." })} />
+        <Empty headingLevel={2} icon={<CalendarDays />} title={f.text({ en: "No events yet", ko: "아직 일정이 없어요" })}
+          description={f.text({ en: "Bookings and deadlines will appear here.", ko: "예약과 마감 일정이 여기에 표시돼요." })} />
       ) : calendar ? (
         <Grid columns={{ base: 1, md: 2 }} gap={{ base: "md", md: "xl" }}>
           <div className="min-w-0 self-start rounded-lg bg-surface-subtle p-xs md:p-md">

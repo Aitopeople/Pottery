@@ -5,7 +5,7 @@ Stat displays a numeric measure with an optional comparison and hint. StatGroup 
 ## Usage
 
 - Use Stat alone or in a named group when a numeric value needs a label. Use Meter or Progress for progress toward a target, and a chart for a series.
-- Pass a raw number or `null`. Built-in formats use the reader’s locale. `percent` takes percentage points (2.4 displays as 2.4%).
+- Pass a raw number or `null`. Built-in formats use the PotteryProvider's language, or `locale`. `percent` takes percentage points (2.4 displays as 2.4%).
 
 ## Caller decisions
 
@@ -39,11 +39,11 @@ StatGroup shares label, value, change and hint positions per visual row. Test un
 ## Accessibility
 
 - Role: Stat is plain text in a `<div>`, read in order: label, value, change, hint. StatGroup is a `<section>` named by its `label` (`aria-label`), so it is a region landmark; name it for the shared context.
-- The change is never colour alone: it is written as words and a signed amount, the same on screen and for screen readers, "vs previous +₩3,600,000" or, with Korean labels, "이전 대비 +3,600,000원". A fall uses the minus sign (−, U+2212), which most screen readers read as "minus". A word joiner keeps the sign on the same line as the amount.
+- The change is never colour alone: it is written as words and a signed amount, the same on screen and for screen readers, "vs previous +₩3,600,000" or, in Korean, "이전 대비 +3,600,000원". A fall uses the minus sign (−, U+2212), which most screen readers read as "minus". A word joiner keeps the sign on the same line as the amount.
 - The tone says whether the change is good news; it adds to the sign and the label, which already say what moved and which way. Pick labels that make the good direction obvious ("Refund rate", "Late shipments").
 - A missing value shows a dash hidden from screen readers (`aria-hidden`) and is read as "No data".
 - Keyboard: none; Stat is not focusable. Focus: no focus style of its own.
-- Built-in text: English by default (`No change`, `vs previous`, `No data`); pass `labels` with only the entries to change, e.g. `labels={{ noChange: "이전과 같음", vsPrevious: "이전 대비", missing: "값 없음" }}`.
+- Built-in text: "No change", "vs previous" and "No data", or "변화 없음", "이전 대비" and "값 없음" in Korean. Pass `labels` with only the entries to change, e.g. `labels={{ vsPrevious: "vs last week" }}`.
 - Numbers use tabular figures, so values line up when they update.
 
 ## Spacing

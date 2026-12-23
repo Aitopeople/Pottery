@@ -32,6 +32,7 @@
     "empty",
     "alert",
     "toast",
+    "pottery-provider",
     "utils"
   ],
   "files": [
@@ -48,12 +49,12 @@
     { "path": "parts/RoleTable.tsx", "target": "members-page/parts/RoleTable.tsx", "type": "registry:component" },
     { "path": "parts/SeatUsage.tsx", "target": "members-page/parts/SeatUsage.tsx", "type": "registry:component" },
     { "path": "parts/MemberContact.tsx", "target": "members-page/parts/MemberContact.tsx", "type": "registry:component" },
-    { "path": "../list-page/parts/types.ts", "target": "list-page/parts/types.ts", "type": "registry:component" },
-    { "path": "../list-page/parts/ListEmpty.tsx", "target": "list-page/parts/ListEmpty.tsx", "type": "registry:component" },
-    { "path": "../list-page/parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
-    { "path": "../list-page/parts/RecordTable.tsx", "target": "list-page/parts/RecordTable.tsx", "type": "registry:component" },
-    { "path": "../list-page/parts/ResponsiveRecords.tsx", "target": "list-page/parts/ResponsiveRecords.tsx", "type": "registry:component" },
-    { "path": "../list-page/parts/ListToolbar.tsx", "target": "list-page/parts/ListToolbar.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/list/types.ts", "target": "shared/parts/list/types.ts", "type": "registry:component" },
+    { "path": "../shared/parts/ListEmpty.tsx", "target": "shared/parts/ListEmpty.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/ListError.tsx", "target": "shared/parts/ListError.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/RecordTable.tsx", "target": "shared/parts/RecordTable.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/ResponsiveRecords.tsx", "target": "shared/parts/ResponsiveRecords.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/ListToolbar.tsx", "target": "shared/parts/ListToolbar.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "members-page.stories.tsx", "type": "registry:example" }
   ],
   "meta": {

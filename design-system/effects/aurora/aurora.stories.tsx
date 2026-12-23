@@ -70,7 +70,7 @@ export const SharpHems = {
 export const BrandColors = {
   render: () => (
     <Panel>
-      <Aurora colors={["--color-primary", "--color-info", "--color-graphic-2", "--color-graphic-3"]} />
+      <Aurora colors={["--color-primary", "--color-info", "--color-glow-2", "--color-glow-3"]} />
     </Panel>
   ),
 };

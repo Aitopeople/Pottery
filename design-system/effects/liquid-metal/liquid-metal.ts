@@ -21,9 +21,9 @@ export const liquidMetal = defineEffect({
       type: "ramp",
       default: [
         { color: "--color-fg", at: 0 },
-        { color: "--color-fg-subtle", at: 0.3 },
         { color: "--color-fg", at: 0.5 },
-        { color: "--color-fg-subtle", at: 0.78 },
+        { color: "--color-fg-subtle", at: 0.72 },
+        { color: "--color-fg-subtle", at: 0.86 },
         { color: "--color-fg", at: 1 },
       ],
       min: 2,

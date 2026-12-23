@@ -1,0 +1,29 @@
+{
+  "name": "overprint",
+  "title": "Overprint",
+  "description": "A sun and two ridges printed from two ink plates, with a third color where they overlap",
+  "i18n": {
+    "ko": {
+      "title": "겹쳐 찍기",
+      "description": "해와 두 능선을 잉크 두 판으로 찍고, 겹친 곳에 셋째 색이 나온다"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "overprint.ts", "target": "effects/overprint.ts", "type": "registry:ui" },
+    { "path": "overprint.stories.tsx", "target": "effects/overprint.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T1",
+      "passes": 1,
+      "mood": ["print", "graphic", "editorial", "playful"],
+      "bindable": { "second": ["scroll", "intro"], "slip": ["scroll", "intro"] },
+      "uses": ["noise.fbm", "sdf.circle", "sdf.aastep", "finish.halftoneCell", "color.oklab"],
+      "themes": { "light": "own" }
+    }
+  }
+}

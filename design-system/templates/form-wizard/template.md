@@ -39,16 +39,16 @@ Use `PageShell width="md"` to keep each step in a single column.
 | Part | Required, optional or example | What it shows | Why |
 | --- | --- | --- | --- |
 | `WizardSteps` | Required | The Stepper: every step, the current one, the finished ones (each a button back to it) and a step that needs another look, said in words | People need to see how many steps there are and where they are (NN/g); a refused value has to point at its step |
-| `StepForm` | Required | One step's sections and fields, with form-page's `FormSection`, `FormFields` and `validate` | A field's rules (its label, optional marked, its error tied to it, a summary link) are written once, in form-page |
+| `StepForm` | Required | One step's sections and fields, with the shared `FormSection`, `FormFields` and `validate` | A field's rules (its label, optional marked, its error tied to it, a summary link) are written once, for form-page too |
 | `StepBar` | Required | The primary button naming where it goes ("Next: Payout account", "Back to review", the task's last act), Back (Cancel on the first step), and "Save and finish later" with `saveStep` | A label that says the action beats a bare "Next" (NN/g); `SaveBar` has no way back, so the wizard has its own bar |
 | `ReviewStep` | Required | Every step's values again, read rather than edited (`DescriptionList`), each step with Edit, what happens once sent, and the button named for the act | People look at the whole once before sending; a value the service refused is marked at its value, so they see which and where |
-| `SaveError` (from `settings-page`) | Required | A step that could not be saved, or values that could not be sent; the input is still there | A failure must not look like success or lose what was typed |
-| `DiscardChanges` (from `form-page`) | Required | A confirm when Cancel would throw away input not yet kept, Keep editing first | Without saved drafts, the page is the only place the input lives |
+| `SaveError` (shared) | Required | A step that could not be saved, or values that could not be sent; the input is still there | A failure must not look like success or lose what was typed |
+| `DiscardChanges` (shared) | Required | A confirm when Cancel would throw away input not yet kept, Keep editing first | Without saved drafts, the page is the only place the input lives |
 | `ResumeNotice` | Optional | That this is a saved draft, from when, which step it carries on from, and Start over | A draft that opens without a word looks like someone else's input. Drop it when the task takes two minutes and is not saved |
 | `WizardDone` | Optional | What happens now (a check that takes days), what to do meanwhile, and the way out | A setup task often ends waiting on a check. When it is done at once, a toast and moving on are enough |
-| `SettingsLoading` (from `settings-page`) | Optional | The first step's legends over Skeleton fields while a saved draft loads | Without saved drafts there is nothing to load |
-| `ListError` (from `list-page`) | Optional | The draft could not be loaded, and Try again | An empty first step would look like the draft was lost |
-| `BusinessIdentity` | Example | A business registration number (`BusinessNumberField`) and its status, looked up with the product's `onVerify`; in the Korean example's first step only | Shows how a regional field and a provider slot plug in: from `sample({ en: [], ko: [...] })`, with the product's own lookup |
+| `SettingsLoading` (shared) | Optional | The first step's legends over Skeleton fields while a saved draft loads | Without saved drafts there is nothing to load |
+| `ListError` (shared) | Optional | The draft could not be loaded, and Try again | An empty first step would look like the draft was lost |
+| `BusinessIdentity` | Example | A business registration number (`BusinessNumberField`) and its status, looked up with the product's `onVerify`; in the Korean example's first step only | Shows how a regional field and a provider slot plug in: from `f.text({ en: [], ko: [...] })`, with the product's own lookup |
 
 ## Context
 
@@ -63,7 +63,7 @@ Use `PageShell width="md"` to keep each step in a single column.
 
 ## Composition
 
-- **Adapt `content.ts`, not the parts.** The task, the steps with their sections, fields, rules and messages, the starting values, how a value reads on the review, the last button and what happens after are all there; the page writes its own sentences ("Next: Payout account", "Edit Payout account") from them through `parts/words.ts`. A step, rule or message the brief does not give is asked about or marked as an assumption, never kept from the example.
+- **Adapt `content.ts`, not the parts.** The task, the steps with their sections, fields, rules and messages, the starting values, how a value reads on the review, the last button and what happens after are all there; the page writes its own sentences ("Next: Payout account", "Edit Payout account") from them through `parts/words.ts`. A step, rule or message the brief does not give is asked about or marked as an assumption, never kept from the example. `contentIn(f)` writes it in the reader's language; a product with one language can write plain strings.
 - **Choose a wizard for the task, not for the number of fields.** Steps fit a task done once in a while where a later question needs an earlier answer, or where one screen would not say where to start. A long form people fill often is a `form-page`.
 - **Three to five steps, the last one a review.** Each step is one group people can finish in a minute: two to six fields in a section, a section or two a step. Never branch on an answer, and never more than five.
 - **Name the step in the button.** The primary button says where it goes ("Next: Payout account"); on a step opened from the review it says "Back to review"; on the review it names the act ("Apply for payouts"). Back comes after it, Cancel on the first step.
@@ -75,9 +75,9 @@ Use `PageShell width="md"` to keep each step in a single column.
 - **Keep credentials out of storage.** Omit secrets in the `saveStep` adapter. For exact resumption set `draft.resumeAt` to `saved-step`. Mask secrets with `review.show`. On submission, missing required values return the user to their step without losing other entries. Exercise a restored review with the secret absent.
 - **Without saved drafts, protect the input.** Cancel asks first (`DiscardChanges`) when anything typed is not kept; with nothing typed it leaves at once.
 - **Say what happens after.** A task that waits on a check ends with `WizardDone`: what happens now, how long it takes, the way out. One that is done at once ends with a toast and `onDone`.
-- **Regional fields are parts with a provider slot.** The business number is the Korean example's (`content.identity` is `sample({ en: [], ko: [...] })`) and is looked up with the product's `verifyBusiness`; an address uses form-page's `PostalAddress` with the product's search. They render only where the region needs them.
+- **Regional fields are parts with a provider slot.** The business number is the Korean example's (`content.identity` is `f.text({ en: [], ko: [...] })`) and is looked up with the product's `verifyBusiness`; an address uses the shared `PostalAddress` with the product's search. They render only where the region needs them.
 - **The page never fetches or stores.** It calls `saveStep` and `submit` and shows what they answer; a rejected promise means the service could not be reached, a resolved `{ errors }` means it refused values.
-- **Parts shared with other templates are imported by path, not copied.** `FormSection`, `FormFields`, `validate` and `DiscardChanges` come from `../form-page/parts`, `SaveError` and `SettingsLoading` from `../settings-page/parts`, `ListError` from `../list-page/parts`.
+- **Parts shared with other templates are imported by path, not copied.** `FormSection`, `FormFields`, `validate`, `DiscardChanges`, `SaveError`, `SettingsLoading` and `ListError` come from `../shared/parts`, so a fix there reaches every page that uses them.
 
 ## States
 

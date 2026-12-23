@@ -29,7 +29,6 @@ Pottery's effect sources credit Paper Shaders (Apache-2.0) for the following des
 | --- | --- | --- |
 | `mesh-gradient` | Inverse-distance color weights, two sine warps near the center and a radius-dependent swirl. / 거리에 반비례하는 색 가중치, 중심 부근의 사인 워프 두 번, 반경에 따른 회전을 쓴다. | [Mesh Gradient](https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/mesh-gradient.ts) |
 | `grain-gradient` | Add grain to a warped shape field before reducing it to color bands. / 워프한 도형의 필드에 그레인을 더한 뒤 색 띠로 나눈다. | [Grain Gradient](https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/grain-gradient.ts) |
-| `light-rays` | Combine angular noise with pulses that travel out from a light source. / 광원 둘레의 각도에 따른 노이즈와 바깥쪽으로 퍼지는 맥동을 곱한다. | [God Rays](https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/god-rays.ts) |
 | `liquid-metal` and mask preprocessing / 마스크 전처리 | Use a Poisson edge gradient to shape metallic bands. Pottery computes the edge gradient in its text and SVG mask preprocessing. / 푸아송 방정식으로 구한 가장자리 그라디언트로 금속 띠를 휘게 한다. Pottery에서는 텍스트·SVG 마스크를 전처리할 때 이 그라디언트를 구한다. | [Liquid Metal](https://github.com/paper-design/shaders/blob/main/packages/shaders/src/shaders/liquid-metal.ts) |
 
 Paper Shaders also inspired the name and look of `fluted-glass`. Pottery's version refracts the underlying layer through a single flute profile.

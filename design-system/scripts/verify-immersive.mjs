@@ -265,7 +265,7 @@ async function editor(page) {
   await button(ui(page), "변경값 복사").click();
   await button(ui(page), "변경값 복사됨").waitFor();
   const props = JSON.parse(await page.evaluate(() => window.copiedEffect));
-  assert.deepEqual(props, { colors: ["--color-warning", "--color-info", "--color-graphic-1"] });
+  assert.deepEqual(props, { colors: ["--color-warning", "--color-info", "--color-glow-1"] });
   await button(page, "라이트·다크 모드 비교").click();
   const split = page.locator(".preview-pane iframe").nth(1);
   await split.waitFor();
@@ -371,8 +371,8 @@ async function fallback(page) {
 }
 
 async function idle(page) {
-  for (const name of ["neon", "liquid-metal", "grain", "ripple", "light-trails", "aurora", "dot-field", "flow-field", "grain-gradient",
-    "light-rays", "line-waves", "mesh-gradient", "metaballs", "plasma-volume", "silk", "starfield"]) {
+  for (const name of ["neon", "liquid-metal", "grain", "ripple", "light-trails", "aurora", "aurora-volume", "dot-field", "flow-field", "grain-gradient",
+    "line-waves", "mesh-gradient", "metaballs", "plasma-volume", "silk", "starfield"]) {
     const frame = await dashboard(page, name);
     const toggles = canvas(frame).locator('[data-slot="pause-toggle"]');
     await toggles.waitFor();

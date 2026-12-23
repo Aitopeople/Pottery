@@ -9,6 +9,7 @@
   },
   "registryDependencies": [
     "utils",
+    "pottery-provider",
     "button",
     "input"
   ],

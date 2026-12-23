@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
-import { formatDateTime } from "@/lib/format";
+import { useFormat } from "@/components/ui/pottery-provider";
 
 export interface MaintenanceWindowProps {
   /** The heading: "Maintenance window". */
@@ -14,10 +14,11 @@ export interface MaintenanceWindowProps {
 }
 
 /**
- * When maintenance started and when the product expects to be back, in the reader's language and time zone.
+ * When maintenance started and when the product expects to be back, in the reader's language and the app's time zone.
  * An end nobody knows is said plainly, never guessed.
  */
 export function MaintenanceWindow({ title, terms, from, until, unknownEnd }: MaintenanceWindowProps) {
+  const f = useFormat();
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-sm">
@@ -26,9 +27,9 @@ export function MaintenanceWindow({ title, terms, from, until, unknownEnd }: Mai
       </h2>
       <DescriptionList>
         <DescriptionItem term={terms.started}>
-          <time dateTime={from.toISOString()}>{formatDateTime(from)}</time>
+          <time dateTime={from.toISOString()}>{f.dateTime(from)}</time>
         </DescriptionItem>
-        <DescriptionItem term={terms.expectedBack}>{until ? <time dateTime={until.toISOString()}>{formatDateTime(until)}</time> : unknownEnd}</DescriptionItem>
+        <DescriptionItem term={terms.expectedBack}>{until ? <time dateTime={until.toISOString()}>{f.dateTime(until)}</time> : unknownEnd}</DescriptionItem>
       </DescriptionList>
     </section>
   );

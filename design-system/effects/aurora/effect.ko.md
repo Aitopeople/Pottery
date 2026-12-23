@@ -13,7 +13,7 @@
 
 | Prop | 범위 | 기본값 | 바인딩 | 하는 일 |
 | --- | --- | --- | --- | --- |
-| `colors` | 토큰 변수 2–8개 | `--color-graphic-3`, `--color-info`, `--color-graphic-1` | — | 램프. 첫 색이 밑단, 마지막 색이 위 |
+| `colors` | 토큰 변수 2–8개 | `--color-glow-3`, `--color-info`, `--color-glow-1` | — | 램프. 첫 색이 밑단, 마지막 색이 위 |
 | `amplitude` | 0–1 | 0.5 | `pointer`, `scroll`, `intro` | 밑단이 접히고 커튼이 흔들리는 폭 |
 | `softness` | 0–1 | 0.35 | — | 밑단 아래 가장자리의 부드러움. 0은 날카로운 코로나 경계, 1은 안개 |
 | `height` | 0.1–1 | 0.6 | `scroll`, `intro` | 커튼이 밑단 위로 뻗는 높이 |

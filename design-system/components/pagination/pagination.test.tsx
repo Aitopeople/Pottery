@@ -104,3 +104,20 @@ it("preserves native URLs, gaps and current page through a router adapter", () =
   view.rerender(<PaginationLinks page={1} pageCount={1} href={href} />);
   expect(screen.queryByRole("navigation")).toBeNull();
 });
+
+it.each([0, 1, 3])("shows no position and disables both buttons with zero pages, on page %i", async (page) => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  const { rerender } = render(<Pagination page={page} pageCount={0} onPageChange={onPageChange} />);
+  const nav = screen.getByRole("navigation", { name: "Pagination" });
+  expect(nav.textContent).toBe("PreviousNext");
+  for (const name of ["Previous page", "Next page"]) {
+    expect(screen.getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");
+    await user.click(screen.getByRole("button", { name }));
+  }
+  expect(onPageChange).not.toHaveBeenCalled();
+  // The live region stays in place, so the first real position is announced.
+  const live = nav.querySelector("[aria-live]");
+  rerender(<Pagination page={1} pageCount={2} onPageChange={onPageChange} />);
+  expect(screen.getByText("1 / 2")).toBe(live);
+});

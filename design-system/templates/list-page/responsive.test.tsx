@@ -1,10 +1,13 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { formatMoney } from "@/lib/format";
-import { content } from "./content";
+import { createFormat, formatMoney } from "@/lib/format";
+import { contentIn } from "./content";
 import { ListPage, ListView } from "./page";
-import { memberExample } from "./parts/MemberExample";
+import { memberExampleIn } from "./parts/MemberExample";
+
+const f = createFormat();
+const content = contentIn(f);
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -93,7 +96,7 @@ it("drops removed IDs, old pages and old searches without reviving hidden select
 it("shares masked fields, grade filtering and totals across layouts before pagination", async () => {
   const width = containerWidth();
   history.replaceState(null, "", "/?status=VIP");
-  render(<ListView {...memberExample} responsive pageSize={1} />);
+  render(<ListView {...memberExampleIn(f)} responsive pageSize={1} />);
   for (const size of [640, 360, 700]) {
     width(size);
     const list = within(screen.getByRole(size < 640 ? "list" : "table", { name: "Members" }));

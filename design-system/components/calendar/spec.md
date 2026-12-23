@@ -36,7 +36,7 @@ Check the longest month name, seven aligned day columns and focus when changing 
 - Keyboard: `Tab` goes to the previous and next month buttons, then into the grid on the selected day (or today); only one day is in the Tab order. `ArrowLeft`/`ArrowRight` move a day, `ArrowUp`/`ArrowDown` a week, `Home`/`End` to the start or end of the week (the week starts on the locale's first day; Sunday in both English and Korean), `PageUp`/`PageDown` a month, `Shift`+`PageUp`/`PageDown` a year. `Enter` or `Space` selects the focused day. Disabled days are skipped.
 - Day buttons and the previous and next month buttons show a 2px `color.focus` ring with a 2px offset on `:focus-visible`. `autoFocus` focuses the selected day (or today) on mount.
 - Name: the grid and day names come from react-day-picker's locale. Give the surrounding region a heading or label when the calendar's purpose isn't obvious.
-- Built-in text: English by default (month and weekday names, "Go to the Previous Month", "Today, …"). For another language pass `locale` from `react-day-picker/locale`, e.g. `locale={ko}`; pass react-day-picker's `labels` to change only the screen-reader text.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language (month and weekday names, "Go to the Previous Month", "Today, …"). "Today" is the date in the PotteryProvider's time zone. For another language pass `locale` from `react-day-picker/locale`, e.g. `locale={ja}`; pass react-day-picker's `labels` to change only the screen-reader text.
 
 ## Spacing
 

@@ -116,7 +116,7 @@ renders under `data-motion="reduce"` (the maturity gate, `design-system/MATURITY
 | `scene-horizontal` | Vertical progress drives a track's `translateX`; items are focusable and scroll into view on focus |
 | `scene-steps` | A sticky visual and step text; each step selects a preset of effect props, interpolated between steps |
 | `scene-text-scrub` | Words go from a muted token to the text token by progress; the accessible name is the sentence as written |
-| `scene-shader` | Progress drives effect props directly (ray intensity, ripple, a ramp's offset) |
+| `scene-shader` | Progress drives effect props directly (an aurora's height, ripple, a ramp's offset) |
 | `section-tone-shift` | Effect palette and background tokens interpolate to the next section's at the boundary |
 | `parallax-depth` | Three decorative DOM layers move at different rates; text and controls never move |
 

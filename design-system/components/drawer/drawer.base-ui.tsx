@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Drawer as Base } from "@base-ui/react/drawer";
 import { cn, revealPanelFocus } from "@/lib/utils";
+import { RegionPortal } from "@/lib/region-portal";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
@@ -10,7 +11,7 @@ export const DrawerClose = Base.Close;
 
 export function DrawerContent({ className, children, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>>) {
   return (
-    <Base.Portal>
+    <RegionPortal of={Base.Portal}>
       <Base.Backdrop className="cn-backdrop" />
       <Base.Viewport className="cn-viewport">
         <Base.Popup data-slot="drawer" className={cn("cn-popup", className)} {...props}
@@ -22,7 +23,7 @@ export function DrawerContent({ className, children, ...props }: WithClass<React
           {children}
         </Base.Popup>
       </Base.Viewport>
-    </Base.Portal>
+    </RegionPortal>
   );
 }
 

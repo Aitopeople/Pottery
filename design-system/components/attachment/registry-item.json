@@ -4,7 +4,8 @@
   "description": "A file attached to a message; shows progress while uploading",
   "i18n": { "ko": { "description": "메시지에 붙인 파일. 올리는 중이면 진행률을 보여준다" } },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -51,6 +52,7 @@
       "color.focus",
       "font-weight.medium",
       "font-weight.semibold"
-    ]
+    ],
+    "client": true
   }
 }

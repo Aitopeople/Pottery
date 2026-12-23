@@ -36,7 +36,7 @@ Jacobian, anisotropic (Kajiya-Kay) highlight, Schlick Fresnel, OKLab hue.
 
 Generator, tier **T1**: one pass at full resolution. Measured on SwiftShader at 1280×720 as the canvas's compiled
 pass: about 10× the baseline at `detail` 5 (9.7× and 10.1× in two sets of three runs) and 11.8× at 8; T1 allows
-16×. Each warp step is four sines and cosines, about 0.7×. The two highlights share one `exp` and the Fresnel
+24× on this scale. Each warp step is four sines and cosines, about 0.7×. The two highlights share one `exp` and the Fresnel
 term is multiplied out; without that the same shader measured 10.6× and 14.2× at full resolution.
 
 The plan lists silk as T2, a half-resolution field and a composite: 6.7× on SwiftShader, at the price of a second
@@ -76,8 +76,8 @@ light, dark, reduced motion and at 360 px.
 ## When not to use
 
 - With text directly over the cloth and no scrim: the moving highlights cross any line of text.
-- Stacked with another heavy T1 generator (`aurora`, `starfield`) on a canvas that has to stay within T1: tiers
-  are measured per canvas, and two such layers pass 16×.
+- Stacked with another heavy T1 generator (`aurora`, `starfield`) on a canvas that has to stay within T1: together
+  they take about 4 ms on a weak integrated GPU, past T1's 3.2.
 - On app screens or dashboards: it is a mood, not information, and it keeps moving.
 - When the brand is flat and graphic: the cloth is photographic in feel and clashes with flat illustration.
 

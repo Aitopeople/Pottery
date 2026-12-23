@@ -23,7 +23,7 @@ What correct code looks like is in `pottery`, the floor in `pottery-a11y`, words
 
 - Compare the same data and panel width before and after adoption. Check computed width, active tab position and click targets under sticky headers. Record remaining overrides.
 
-- **R1** Fix in this order and stop at the first that works: delete (a class, a wrapper, an override); use what the component or the platform already does (a prop, a variant, a native attribute); use an existing token; change a value; add something. When an addition is needed, list the proposed token, variant or component under Recommended. Pass that item to `pottery-extend` for the user's decision.
+- **R1** Fix in this order and stop at the first that works: delete (a class, a wrapper, an override); use what the component or the platform already does (a prop, a variant, a native attribute); use an existing token; change a value; add something. When an addition is needed, list the proposed token, variant or component under Recommended. Pass that item to `pottery-extend` for the user's decision. If nothing needs fixing, say so and stop. Never change a sound screen only to make it look different.
 - **R2** Do not silence a finding. Add a `pottery-ignore drift <rule>: <reason>` comment or a baseline entry only when the user agreed, with the reason they gave.
 - **R3** Never mark a design-system component as design-reviewed. `meta.reviews.design` in its registry-item.json is set by a person who reviewed it.
 - **R4** Every finding in the report points at evidence: a file and line, a Drift or axe rule, or a screenshot path. Without one it is an impression; leave it out or say it is one.

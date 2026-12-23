@@ -37,11 +37,24 @@ const LEADING_SYMBOLS = /^[^\p{L}\p{N}]+/u;
 const COMPARATIVE = "faster|quicker|slower|more|better|cheaper|smaller|bigger|larger|less|fewer|higher|lower|easier|productive|efficient";
 const MULTIPLIER_CLAIM = `${COMPARATIVE}|growth|roi|revenue|conversions?|engagement|speed|performance|savings?|productivity|output`;
 const PERCENT_CLAIM = `${COMPARATIVE}|growth|uptime|accura(?:cy|te)|satisf(?:action|ied)|reliab(?:ility|le)|productivity|efficiency|increase|reduction|improvement|of (?:users|customers|teams|companies|developers)`;
+/** A number too large to be a count on the screen, in digits or in words. */
+const BIG = "(?:\\d{1,3}(?:,\\d{3})+|\\d{4,}|\\d[\\d.]*\\s?(?:k|m|thousand|million)\\b)";
+const VAGUE = "(?:tens of |hundreds of )?(?:hundreds|thousands|millions) of";
+const AUDIENCE = "(?:(?!of\\b)[a-z-]+\\s+){0,2}(?:users|customers|teams|companies|developers|designers|creators|businesses|brands|organi[sz]ations|startups|people|professionals|merchants)";
+const BIG_KO = "(?:\\d{1,3}(?:,\\d{3})+|\\d{4,}|\\d[\\d,.]*\\s?(?:천|만|억)|수\\s?(?:백|천|십만|백만|만))\\+?";
+/** 만 명이, 만 팀이, 만 개 팀이, 만 개 이상의 기업이, 만 명의 사용자가. */
+const AUDIENCE_KO = "(?:(?:개|명|곳|분)?\\s?(?:이상)?(?:의)?\\s?(?:팀|기업|회사|고객|사용자|브랜드|개발자|디자이너|사람)(?:들)?|(?:명|곳|분)(?:\\s?이상)?)";
 const METRIC: RegExp[] = [
   new RegExp(`\\b\\d+(?:\\.\\d+)?\\s?[x×]\\s+(?:${MULTIPLIER_CLAIM})\\b`, "i"),
   new RegExp(`\\b\\d+(?:\\.\\d+)?\\s?%\\s+(?:${PERCENT_CLAIM})\\b`, "i"),
   /\d+(?:\.\d+)?\s?배\s?(?:더\s?)?(?:빠르|빠른|빨라|많은|많이|높은|높아|높여|늘|증가|향상|절약|저렴|싸|효율|성장|작|가벼|쉬)/u,
   /\d+(?:\.\d+)?\s?%\s?(?:더\s?)?(?:빠르|빠른|빨라|향상|증가|감소|절감|개선|성장|단축|높은|높아|낮은|낮아|효율|만족)/u,
+  // An audience nobody counted: "Trusted by 10,000+ teams", "1만 개 팀이 선택했어요". A small count ("Used by 3 projects",
+  // "3명의 사용자가 선택되었어요") and a plan's limit ("For 100+ users") are data.
+  new RegExp(`\\b(?:trusted|loved|used|chosen) by (?:over |more than )?(?:(?:${BIG}|\\d+(?=\\+))\\+?|${VAGUE})\\s+${AUDIENCE}\\b`, "i"),
+  new RegExp(`\\bjoin (?:over |more than )?(?:${BIG}\\+?|${VAGUE})\\s+${AUDIENCE}\\b`, "i"),
+  new RegExp(`(?<!\\b(?:for|to|with|of|per)\\s)(?<![\\d,.])(?:${BIG}|\\d{3})\\+\\s+${AUDIENCE}\\b`, "i"),
+  new RegExp(`(?<![\\d,.])${BIG_KO}\\s?(?:여\\s?)?${AUDIENCE_KO}(?:이|가)\\s?(?:이미\\s?|함께\\s?)?(?:선택(?!되|돼|됨|된|한 (?:항목|파일|행))|신뢰|사랑|믿|추천|사용(?!되|돼|됨|된)|쓰고|쓰는)`, "u"),
   /(?:가동률|가용성|만족도|정확도|정확률|전환율|생산성|효율성?|업타임)\s?\d+(?:\.\d+)?\s?%/u,
 ];
 

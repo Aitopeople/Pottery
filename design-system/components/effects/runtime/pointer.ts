@@ -104,11 +104,3 @@ export class Smoothed2 {
     this.y = y;
   }
 }
-
-/** Reset for tests. */
-export function resetPointerForTests(): void {
-  state.x = 0;
-  state.y = 0;
-  state.inside = false;
-  state.version = 0;
-}

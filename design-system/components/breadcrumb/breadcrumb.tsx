@@ -1,10 +1,14 @@
 import * as React from "react";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
+const text = { en: { name: "Breadcrumb" }, ko: { name: "현재 위치" } };
+
 export function Breadcrumb({ className, children, ...props }: React.ComponentProps<"nav">) {
+  const { name } = useLabels(text);
   const items = React.Children.toArray(children);
   return (
-    <nav aria-label="Breadcrumb" data-slot="breadcrumb" className={className} {...props}>
+    <nav aria-label={name} data-slot="breadcrumb" className={className} {...props}>
       <ol className="flex flex-wrap items-center gap-xs text-body-sm text-fg-subtle">
         {items.map((child, i) => (
           <React.Fragment key={i}>

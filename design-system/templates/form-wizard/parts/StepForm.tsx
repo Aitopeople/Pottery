@@ -1,9 +1,9 @@
 import type { AddressResult } from "@/components/ui/address-field";
 import type { BusinessVerifyResult } from "@/components/ui/business-number-field";
-import { FormFields } from "../../form-page/parts/FormFields";
-import { FormSection } from "../../form-page/parts/FormSection";
-import type { FieldErrors } from "../../form-page/parts/types";
-import { fieldId, type Draft } from "../../form-page/parts/validate";
+import { FormFields } from "../../shared/parts/FormFields";
+import { FormSection } from "../../shared/parts/FormSection";
+import type { FieldErrors } from "../../shared/parts/form/types";
+import { fieldId, type Draft } from "../../shared/parts/validate";
 import { BusinessIdentity } from "./BusinessIdentity";
 import type { WizardIdentity, WizardStep } from "./types";
 

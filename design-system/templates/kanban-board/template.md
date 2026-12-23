@@ -39,7 +39,7 @@ Use secondary fills for wide lanes. Outline tasks at rest and elevate only durin
 - Set `defaultView="list"` for a compact start. Search matches ID, title and team. The selected-only filter intersects the search. The count and every column use the same matches. Clear filters to find selections outside the current results.
 - Drag a card or grip with a mouse. On touch, use the grip. Only that card moves at the insertion line, regardless of selection. Escape or release outside to cancel. In both views, use Move or Shift with left or right to append to another stage. On the board, use Move or Shift with up or down to reorder within a stage.
 - Moves are local by default. Pass `onMove({ id, from, to, beforeId })` to save. Equal stages mean a reorder. Insert before the specified ID or append if omitted. The page waits for success before moving a task and blocks duplicate moves while saving. A rejected promise keeps the original order and offers a retry. Pass `readOnly` on a task to prevent moves and check permissions again on the server.
-- Supply the complete board in `content`. Keep local moves and selections for this board's lifetime. Change the page's React key when replacing the board or reloading an authoritative snapshot. Use `status` and `onRetry` for loading and recovery.
+- Supply the complete board in `content`. `contentIn(f)` returns the example in the reader's language; a product with one language can write plain strings. Pass `due` as a calendar date (local midnight). Keep local moves and selections for this board's lifetime. Change the page's React key when replacing the board or reloading an authoritative snapshot. Use `status` and `onRetry` for loading and recovery.
 
 ## States
 

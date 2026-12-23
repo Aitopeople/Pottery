@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { TagsInput } from "@/components/ui/tags-input";
 
@@ -84,5 +85,61 @@ describe("TagsInput", () => {
     await user.click(remove("base"));
     expect(formEntries()).toEqual([]);
     expect(change).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TagsInput draft on submit", () => {
+  function Form({ onSave, ...props }: Partial<React.ComponentProps<typeof TagsInput>> & { onSave: (sent: unknown[], tags: string[]) => void }) {
+    const [tags, setTags] = React.useState(["base"]);
+    return (
+      <form onSubmit={(event) => { event.preventDefault(); onSave(new FormData(event.currentTarget).getAll("topic"), tags); }}>
+        <TagsInput label="Topics" name="topic" value={tags} onValueChange={setTags} {...props} />
+        <button type="submit">Save</button>
+      </form>
+    );
+  }
+  const save = () => screen.getByRole("button", { name: "Save" });
+
+  it("adds the remaining text before the form's own handler reads the tags", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(<Form onSave={onSave} />);
+    await user.type(field(), " left over ");
+    await user.click(save());
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(["base", "left over"], ["base", "left over"]);
+    expect(field().value).toBe("");
+    expect(document.activeElement).toBe(save());
+  });
+
+  it("stops the submit and says why when the text does not fit", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(<Form onSave={onSave} max={1} />);
+    await user.type(field(), "extra");
+    await user.click(save());
+    expect(onSave).not.toHaveBeenCalled();
+    expect(field().value).toBe("extra");
+    expect(field().getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("status").textContent).toContain("Limit of 1");
+    expect(document.activeElement).toBe(field());
+    await user.clear(field());
+    await user.click(save());
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("submits when the text only repeats a tag, and ignores blank or disabled text", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    const { rerender } = render(<Form onSave={onSave} />);
+    await user.type(field(), "base");
+    await user.click(save());
+    expect(onSave).toHaveBeenLastCalledWith(["base"], ["base"]);
+    await user.type(field(), "  ");
+    await user.click(save());
+    expect(onSave).toHaveBeenLastCalledWith(["base"], ["base"]);
+    await user.type(field(), "late");
+    rerender(<Form onSave={onSave} disabled />);
+    await user.click(save());
+    expect(onSave).toHaveBeenLastCalledWith([], ["base"]);
   });
 });

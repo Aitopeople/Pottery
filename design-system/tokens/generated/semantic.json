@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "aebbd4b3a3af920cf8016ae49316297f53308a1a040b682fa86394ba954d3c2a"
+    "sha256": "6c1f14aa2f9ac18dd0edae0780f5ab75e3ccfc85a295da05c0c5bc3ab4db961f"
   },
   "color": {
     "surface": {
@@ -686,12 +686,12 @@
       },
       "2": {
         "$type": "color",
-        "$value": "#875200",
+        "$value": "#9a5a00",
         "$description": "Chart series 2",
         "$extensions": {
           "pottery": {
             "modes": {
-              "dark": "#e6993c"
+              "dark": "#b7752b"
             },
             "i18n": {
               "ko": {
@@ -703,8 +703,112 @@
       },
       "3": {
         "$type": "color",
-        "$value": "#198749",
+        "$value": "#004121",
         "$description": "Chart series 3",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#77e5a2"
+            },
+            "i18n": {
+              "ko": {
+                "description": "차트 계열 3"
+              }
+            }
+          }
+        }
+      },
+      "4": {
+        "$type": "color",
+        "$value": "#441475",
+        "$description": "Chart series 4",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#c2a7f6"
+            },
+            "i18n": {
+              "ko": {
+                "description": "차트 계열 4"
+              }
+            }
+          }
+        }
+      },
+      "5": {
+        "$type": "color",
+        "$value": "#881e5b",
+        "$description": "Chart series 5",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#e65aa5"
+            },
+            "i18n": {
+              "ko": {
+                "description": "차트 계열 5"
+              }
+            }
+          }
+        }
+      },
+      "6": {
+        "$type": "color",
+        "$value": "#227982",
+        "$description": "Chart series 6",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#bcf8fe"
+            },
+            "i18n": {
+              "ko": {
+                "description": "차트 계열 6"
+              }
+            }
+          }
+        }
+      }
+    },
+    "glow": {
+      "1": {
+        "$type": "color",
+        "$value": "#2e6eec",
+        "$description": "Light and ink an effect draws, first hue. No text on it: it is as bright in the dark theme as in the light one",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#4f8bff"
+            },
+            "i18n": {
+              "ko": {
+                "description": "효과가 그리는 빛과 잉크, 첫째 색상. 어두운 테마에서도 밝기가 비슷해 위에 글자를 올리지 않는다"
+              }
+            }
+          }
+        }
+      },
+      "2": {
+        "$type": "color",
+        "$value": "#875200",
+        "$description": "Light and ink an effect draws, second hue. No text on it: it is as bright in the dark theme as in the light one",
+        "$extensions": {
+          "pottery": {
+            "modes": {
+              "dark": "#e6993c"
+            },
+            "i18n": {
+              "ko": {
+                "description": "효과가 그리는 빛과 잉크, 둘째 색상. 어두운 테마에서도 밝기가 비슷해 위에 글자를 올리지 않는다"
+              }
+            }
+          }
+        }
+      },
+      "3": {
+        "$type": "color",
+        "$value": "#198749",
+        "$description": "Light and ink an effect draws, third hue. No text on it: it is as bright in the dark theme as in the light one",
         "$extensions": {
           "pottery": {
             "modes": {
@@ -712,7 +816,7 @@
             },
             "i18n": {
               "ko": {
-                "description": "차트 계열 3"
+                "description": "효과가 그리는 빛과 잉크, 셋째 색상. 어두운 테마에서도 밝기가 비슷해 위에 글자를 올리지 않는다"
               }
             }
           }
@@ -936,6 +1040,20 @@
       "$type": "dimension",
       "$value": "64px"
     },
+    "section": {
+      "$type": "dimension",
+      "$value": "clamp(4rem, 2.343rem + 7.072vw, 8rem)",
+      "$description": "Space between the sections of a landing, product or campaign page: 64px on a phone to 128px from 1280px",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "소개 화면의 구역 사이 간격. 휴대폰에서 64px, 1280px부터 128px"
+            }
+          }
+        }
+      }
+    },
     "control-sm": {
       "$type": "dimension",
       "$value": "32px",
@@ -1139,6 +1257,34 @@
     "display-md": {
       "$type": "dimension",
       "$value": "32px"
+    },
+    "display-lg": {
+      "$type": "dimension",
+      "$value": "clamp(1.75rem, 1.232rem + 2.21vw, 3rem)",
+      "$description": "Section title on a landing, product or campaign page: 28px on a phone to 48px from 1280px",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "소개 화면의 구역 제목. 휴대폰에서 28px, 1280px부터 48px"
+            }
+          }
+        }
+      }
+    },
+    "display-xl": {
+      "$type": "dimension",
+      "$value": "clamp(2.5rem, 1.671rem + 3.536vw, 4.5rem)",
+      "$description": "First title of a landing, product or campaign page: 40px on a phone to 72px from 1280px",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "소개 화면의 첫 제목. 휴대폰에서 40px, 1280px부터 72px"
+            }
+          }
+        }
+      }
     },
     "page-title": {
       "$type": "dimension",
@@ -2161,6 +2307,20 @@
           "i18n": {
             "ko": {
               "description": "큰 화면 요소 등장: 다이얼로그, 드로어, 시트. 인터페이스 모션의 상한"
+            }
+          }
+        }
+      }
+    },
+    "reveal": {
+      "$type": "duration",
+      "$value": "700ms",
+      "$description": "Content of a landing, product or campaign page appearing once. Never for interface motion",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "소개 화면의 내용이 한 번 등장할 때. 조작 화면의 움직임에는 쓰지 않는다"
             }
           }
         }

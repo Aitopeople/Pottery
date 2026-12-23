@@ -15,7 +15,7 @@ describe("silk", () => {
 
   it("changes detail, colors and speed without recompiling", () => {
     const a = planTree([node()], env).key;
-    expect(planTree([node({ detail: 8, speed: 1, scale: 2, colors: ["--color-graphic-3"] })], env).key).toBe(a);
+    expect(planTree([node({ detail: 8, speed: 1, scale: 2, colors: ["--color-glow-3"] })], env).key).toBe(a);
   });
 
   it("takes bindings on sheen and light without changing the program", () => {

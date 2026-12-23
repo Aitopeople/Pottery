@@ -50,7 +50,7 @@ export function ScrollStudy({ children, velocity = false }: { children: React.Re
 
 // Story-only test images. The field stays still while a filter changes. No remote asset, second
 // canvas, or background animation that could conceal a broken filter or keep its clock running.
-const palette = ["--color-surface", "--color-surface-inverse", "--color-graphic-1", "--color-graphic-2", "--color-graphic-3"] as const;
+const palette = ["--color-surface", "--color-surface-inverse", "--color-glow-1", "--color-glow-2", "--color-glow-3"] as const;
 function study(name: string, glsl: string) {
   return layer(defineEffect({
     name: "study-" + name,
@@ -164,9 +164,9 @@ function StudyPoster({ source }: { source: keyof typeof sources }) {
       viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" fill="none">
       <defs>
         <linearGradient id={id} x1="0" x2={source === "lake" ? 0 : 1} y2={source === "lake" ? 1 : 0}>
-          <stop stopColor="var(--color-graphic-1)" />
+          <stop stopColor="var(--color-glow-1)" />
           <stop offset=".52" stopColor={paper} />
-          <stop offset="1" stopColor="var(--color-graphic-2)" />
+          <stop offset="1" stopColor="var(--color-glow-2)" />
         </linearGradient>
       </defs>
       <rect width="640" height="360" fill={ink} />
@@ -202,9 +202,11 @@ function StudyPoster({ source }: { source: keyof typeof sources }) {
 export function EffectStudy({ source = "lake", heading, children }: { source?: keyof typeof sources; heading: string; children: React.ReactNode }) {
   const [original, setOriginal] = React.useState(false);
   const [available, setAvailable] = React.useState(false);
-  const Field = sources[source];
   // A notification that the first frame is ready must not rebuild the scene.
-  const layers = React.useMemo(() => <><Field />{!original && children}</>, [Field, original, children]);
+  const layers = React.useMemo(() => {
+    const Field = sources[source];
+    return <><Field />{!original && children}</>;
+  }, [source, original, children]);
   return (
     <figure className="flex w-full flex-col gap-sm" data-effect-study={source}>
       <div className="relative isolate aspect-16/9 min-h-[14rem] w-full overflow-hidden rounded-xl bg-surface-subtle">

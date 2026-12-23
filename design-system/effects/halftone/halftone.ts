@@ -11,6 +11,7 @@ export const halftone = defineEffect({
   name: "halftone",
   kind: "pointwise",
   tier: "T1",
+  edges: true,
   description: { en: "A printed dot screen over the layers below: ink on paper, the colors below, or CMYK", ko: "아래 레이어 위에 인쇄 망점을 얹는다. 종이 위 잉크, 아래 색 그대로, 또는 CMYK" },
   mood: ["print", "retro", "editorial", "graphic", "comic"],
   props: {

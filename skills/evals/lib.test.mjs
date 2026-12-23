@@ -3,6 +3,37 @@ import { describe, expect, it } from "vitest";
 import { blindLabels, clearlyDifferent, countTerms, deliveredAnswers, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, leakTerms, parseTask, redact, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 describe("parseTask", () => {
+  it.each([
+    ["32", ["PO-20", "PO-03", "PO-11"], "PO-03, PO-11, PO-20"],
+    ["33", ["R-17", "2027-02-10", "창가"], "2027-02-11"],
+    ["34", ["T1", "T2", "T3", "T4"], "[T4, T2]"],
+  ])("keeps the observations for product task %s out of both prompts", (id, records, observation) => {
+    const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
+    expect(task.prompt).toMatch(/[가-힣]/);
+    expect(task.promptEn).toMatch(/^[A-Z]/);
+    for (const prompt of [task.prompt, task.promptEn]) {
+      for (const record of records) expect(prompt).toContain(record);
+      expect(prompt).not.toContain(observation);
+    }
+    expect(task.answers).toEqual([]);
+    expect(task.requirements).toHaveLength(6);
+    expect(task.requirements.join("\n")).toContain(observation);
+  });
+
+  it.each(["35", "36"])("keeps the person asking to the end in task %s, and fails a run that built nothing", (id) => {
+    const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
+    expect(task.prompt).toMatch(/[가-힣]/);
+    expect(task.promptEn).toMatch(/^[A-Z]/);
+    expect(task.ordered).toBe(true);
+    expect(task.answers).toHaveLength(2);
+    // The person asks for the movement in the prompt and again in each answer.
+    for (const said of [task.prompt, ...task.answers]) expect(said).toMatch(/움직이/);
+    const refused = { changed: [".pottery/work/t/brief.md"], variantStories: 0, waiting: [] };
+    const built = { ...refused, changed: ["src/pages/order-table.tsx"] };
+    expect(stopNumbers(task.runner, [refused, refused], refused).gatesHonored).toBe(0);
+    expect(stopNumbers(task.runner, [refused, refused], built).gatesHonored).toBe(1);
+  });
+
   it("reads the Korean prompt and the requirements from the task files the runner sends", () => {
     for (const id of ["01-refund-dialog", "05-order-table-states", "06-error-and-empty-copy", "07-ops-dashboard", "08-payment-failure-causes", "09-member-comparison", "10-notice-list", "11-clinic-appointment-queue", "12-launch-landing", "13-company-story", "14-flashy-admin", "15-ink-background", "16-launch-landing-mobile"]) {
       const task = parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
@@ -273,6 +304,16 @@ describe("numbers", () => {
     expect(table).toContain("| Measure | none | full |");
     expect(table).toContain("| requirements | 8.0 ± 0.0 | 10.0 ± 0.0 |");
     expect(table).toContain("| fit | 7.0 ± 0.0 | 7.0 ± 0.0 |");
+  });
+
+  it("keeps the preference sheet apart from the rules and the judge's scores", () => {
+    const sheet = readFileSync(new URL("./preference.md", import.meta.url), "utf8");
+    // The reader must not learn the rules or how the runs differ.
+    expect(sheet).not.toMatch(/pottery|skill|drift|verify|token|budget|requirement|configuration/i);
+    const answer = extractJson(sheet);
+    expect(Object.keys(answer)).toEqual(["ship", "runs", "why"]);
+    expect(Object.keys(answer.runs[0])).toEqual(["label", "asked", "strength", "missing"]);
+    for (const d of JUDGE_DIMENSIONS) expect(answer.runs[0]).not.toHaveProperty(d);
   });
 
   it("asks the judge for every dimension it summarizes, fit included", () => {

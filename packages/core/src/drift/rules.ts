@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { fileStamp } from "../cache.js";
-import type { RuleId, Severity, TokenCategory } from "./types.js";
+import type { RuleId, RuleOverrideReport, Severity, TokenCategory } from "./types.js";
 
 export interface DriftRulesFile {
   extends?: "recommended";
@@ -27,6 +27,26 @@ export interface DriftRulesFile {
   rawHtml?: string[];
   exceptions?: { requireReason?: boolean; reportUnused?: boolean; countNativeDisables?: boolean };
   baseline?: string;
+}
+
+/** A rule's level in one product (`drift.rules` in pottery.config.ts), and why it differs from the design system's. */
+export interface RuleOverride {
+  severity: Severity;
+  reason: string;
+}
+export type RuleOverrides = Partial<Record<RuleId, RuleOverride>>;
+
+/** Checks `drift.rules` when the config loads: a misspelled rule or a missing reason must not change a level quietly. */
+export function parseRuleOverrides(value: unknown): RuleOverrides {
+  if (value === undefined) return {};
+  const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+  if (!record(value)) throw new Error('drift.rules must be an object such as { "raw-html": { severity: "warn", reason: "…" } }');
+  for (const [rule, entry] of Object.entries(value)) {
+    if (!Object.hasOwn(RECOMMENDED, rule)) throw new Error(`drift.rules: there is no rule named "${rule}"`);
+    if (!record(entry) || !["off", "warn", "error"].includes(entry.severity as string)) throw new Error(`drift.rules["${rule}"].severity must be "off", "warn" or "error"`);
+    if (typeof entry.reason !== "string" || !entry.reason.trim()) throw new Error(`drift.rules["${rule}"].reason is required: say why this product changes the level`);
+  }
+  return value as RuleOverrides;
 }
 
 export const RECOMMENDED: Record<RuleId, Severity> = {
@@ -136,6 +156,8 @@ export interface DriftRules {
   themeReset?: boolean;
   severity: Record<RuleId, Severity>;
   severityByCategory: Partial<Record<TokenCategory, Severity>>;
+  /** Levels the product changed, with the design system's level and the reason. Reports list them. */
+  overrides: RuleOverrideReport[];
   arbitraryValues: "token-categories" | "all" | "off";
   allowArbitrary: Set<string>;
   ignoreClasses: RegExp[];
@@ -171,6 +193,7 @@ export function resolveRules(file: DriftRulesFile = {}): DriftRules {
     themeReset: file.tailwind?.themeReset ?? true,
     severity: { ...RECOMMENDED, ...file.severity },
     severityByCategory: { ...DEFAULT_SEVERITY_BY_CATEGORY, ...file.severityByCategory },
+    overrides: [],
     arbitraryValues: file.tailwind?.arbitraryValues ?? "token-categories",
     allowArbitrary: new Set(file.tailwind?.allowArbitrary ?? []),
     ignoreClasses: (file.tailwind?.ignoreClasses ?? []).map(globToRegExp),
@@ -212,11 +235,39 @@ export async function loadDriftRules(systemDir: string): Promise<DriftRules> {
   return resolveRules();
 }
 
+/** The design system's rules with the product's levels on top. The rules passed in are shared between checks and stay as they are. */
+export function applyRuleOverrides(rules: DriftRules, changed: RuleOverrides = {}): DriftRules {
+  const overrides = (Object.entries(changed) as [RuleId, RuleOverride][]).map(([rule, { severity, reason }]) => ({ rule, from: rules.severity[rule], to: severity, reason: reason.trim() }));
+  if (!overrides.length) return rules;
+  return { ...rules, overrides, severity: { ...rules.severity, ...Object.fromEntries(overrides.map((o) => [o.rule, o.to])) } };
+}
+
 /** A finding's level: the category's, for a value that bypasses tokens, unless the rule itself is off. */
 export function severityOf(rules: DriftRules, rule: RuleId, category?: TokenCategory): Severity {
   const level = rules.severity[rule];
   if (level === "off" || !category || (rule !== "hardcoded" && rule !== "arbitrary-value")) return level;
+  // The product named this rule, so its level holds for every category.
+  if (rules.overrides.some((o) => o.rule === rule)) return level;
   return rules.severityByCategory[category] ?? level;
+}
+
+/**
+ * A raw color inside a longer value (a gradient's stop, a shadow's glow) is a warning at most: the value has no one
+ * token to swap in, and Pottery started looking for them after teams had already set their level.
+ */
+export function embeddedSeverity(rules: DriftRules, rule: "hardcoded" | "arbitrary-value"): Severity {
+  const level = severityOf(rules, rule, "color");
+  return level === "error" ? "warn" : level;
+}
+
+/**
+ * A class's level. One that makes no CSS (`sm:flex`, `tracking-tight`) is a warning at most as well: Pottery used to
+ * pass it, and the screen stays as it is until someone picks a name the theme has.
+ */
+export function verdictSeverity(rules: DriftRules, verdict: { rule?: RuleId; category: TokenCategory; embedded?: boolean; noCss?: boolean }): Severity {
+  if (verdict.embedded) return embeddedSeverity(rules, "arbitrary-value");
+  const level = severityOf(rules, verdict.rule!, verdict.category);
+  return verdict.noCss && level === "error" ? "warn" : level;
 }
 
 export function requiredCategory(rules: DriftRules, property: string): TokenCategory | undefined {

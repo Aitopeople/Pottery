@@ -32,7 +32,7 @@ Use the default `PageShell` width for the standalone list. Use `width="wide"` fo
 - Filters row: `ListToolbar`, search and one filter. It is not shown on first use, when there is nothing to search.
 - Content, in this order: `BulkActions` (only while rows are selected), then exactly one of `ListError`, `ListEmpty` or `RecordTable`, then pagination (only when there is more than one page). `RecordTable` shows its own skeleton rows while rows load, the first time and after each new page, sort or search.
 - Every state shows in the table's place, so the header and toolbar never move.
-- The page, sort, search and filter live in the URL (`useTableQuery` from `@/lib/table-query`, `sync: "url"`): a reload, a shared link and Back bring the same list back.
+- The page, sort, search and filter live in the URL (`useTableQuery` from `@/lib/table-query`, `sync: "url"`): a reload, a shared link and Back bring the same list back. In an app with a client-side router pass it as `router`, or a link to `?q=kim` changes the address and not the list.
 
 ## Parts
 
@@ -74,7 +74,7 @@ Use the default `PageShell` width for the standalone list. Use `width="wide"` fo
 - Return `forbidden` only when the user can still read the row but can no longer edit it. The editor keeps the draft available to copy. If read access ends, the app must remove the data from view. The app’s storage layer checks authorization and revisions and prevents retries from applying the same change twice.
 - For consecutive lookups, use `ListDetail` with a stable loader that checks access on each request and changes with the account. Opening adds one history entry. The next record replaces it. Back restores the last row or the heading. A direct link must also offer Back to list. Keep only a safe record ID in `detail`. Drop unused examples and their stories when adapting the list.
 
-- **Adapt `content.ts`, not the parts.** The record, its fields, statuses and actions are all in `content.ts`; the page writes its own sentences ("Loading orders", "Search orders") from `entity`. A field the brief does not name is asked about or marked as an assumption, never kept from the example.
+- **Adapt `content.ts`, not the parts.** The record, its fields, statuses and actions are all in `content.ts`; the page writes its own sentences ("Loading orders", "Search orders") from `entity`. A field the brief does not name is asked about or marked as an assumption, never kept from the example. `contentIn(f)` writes it in the reader's language; a product with one language can write plain strings.
 
 - **The page never fetches.** It keeps the list's state in `useTableQuery` and passes `q.state` to the loader (React Query, SWR, a route loader); the loader's pending, error and fetching flags are the page's `status` and `fetching`. `sampleQuery` stands in for the server in the template and goes when your loader comes in. Sorting, searching and paging on the server is what lets the page hold real data; a page that sorts its rows in the browser breaks the first time the list has more than one page.
 - **The list's state is in the URL.** People share a filtered list, reload it and come back to it with Back; a list that forgets its page and search on reload sends them to the top. Only what differs from the defaults is written, so a plain link stays plain.
@@ -82,7 +82,7 @@ Use the default `PageShell` width for the standalone list. Use `width="wide"` fo
 - Preserve the caller’s fields and order. The sample puts customer and company in separate columns. Choose the count for the task and available space.
 - Start with one line and stable track widths. Press a clipped string to read it. Cards show the full text.
 - Below 640px the comparison example keeps the first field and fields marked `compare`. Expand a row for other values or switch to all columns.
-- **Numbers, money and dates go through `@/lib/format` and money is right-aligned.** So columns of amounts line up and read the same in both languages.
+- **Numbers, money and dates go through `useFormat()` and money is right-aligned.** So columns of amounts line up and read the same in both languages. `datetime` and `date` fields are moments in the PotteryProvider's time zone. A `day` field is a calendar date that no time zone moves.
 - **A status is a Badge with words,** never a coloured dot alone (`pottery-a11y` A8).
 - **One search box and at most three filters in the toolbar.** Each filter is a decision people make often; rare ones go to a filter panel, not the row.
 - **The empty message stands outside the table.** No results repeats the search (shortened when it is very long; the full text stays in the box) and offers to clear it; first use says what will appear and offers the first action.

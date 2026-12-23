@@ -66,6 +66,7 @@ pnpm build
 node .github/scripts/check-generated.mjs
 cd design-system && node ../packages/cli/dist/index.js maturity && cd ..
 pnpm typecheck
+pnpm lint
 pnpm test:all
 ```
 

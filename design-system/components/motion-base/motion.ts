@@ -173,6 +173,7 @@ export function usePlayback(ref: React.RefObject<Element | null>, options: Playb
     if (!el) return;
     // Without IntersectionObserver nothing can say it is off screen; the other conditions still apply.
     if (typeof IntersectionObserver !== "function") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a fallback that runs once, for an element that exists only after mount
       setInView(true);
       return;
     }

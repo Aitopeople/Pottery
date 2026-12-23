@@ -1,0 +1,29 @@
+{
+  "name": "aurora-volume",
+  "title": "Aurora volume",
+  "description": "Folded curtains of light that stand in depth across a night sky",
+  "i18n": {
+    "ko": {
+      "title": "입체 오로라",
+      "description": "밤하늘에 깊이 있게 겹쳐 서는 접힌 빛의 커튼"
+    }
+  },
+  "registryDependencies": ["effects"],
+  "files": [
+    { "path": "aurora-volume.ts", "target": "effects/aurora-volume.ts", "type": "registry:ui" },
+    { "path": "aurora-volume.stories.tsx", "target": "effects/aurora-volume.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "effect": {
+      "kind": "generator",
+      "tier": "T2",
+      "passes": 2,
+      "mood": ["dramatic", "night", "dreamy", "atmospheric"],
+      "bindable": { "height": ["scroll", "intro"], "folds": ["pointer", "scroll"], "brightness": ["scroll", "intro"] },
+      "uses": ["noise.value2", "color.oklab", "finish.tonemap"],
+      "themes": { "light": "ink" }
+    }
+  }
+}

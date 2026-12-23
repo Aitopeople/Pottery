@@ -390,19 +390,24 @@ describe("what the compiler rejects", () => {
     expect(at(w)).toEqual([3, 3]);
   });
 
-  it("loops above the tier's bound, nested loops multiplied", () => {
-    const glsl = `const int N = 6;\nvec4 effect(Ctx c) {\n  float s = 0.0;\n  for (int i = 0; i < 5; i++) {\n    for (int j = 0; j < N; j++) s += 1.0;\n  }\n  return vec4(s);\n}`;
-    const e = compileError(() => plan([L(effectWith(glsl))]));
-    expect(e.message).toContain("30 steps (5 × 6); a T1 effect may run 24");
-    expect(at(e)).toEqual([5, 5]);
-    expect(() => plan([L(effectWith(glsl, { tier: "T2" }))])).not.toThrow();
+  it("a loop no effect may run", () => {
+    const e = compileError(() => plan([L(effectWith(`vec4 effect(Ctx c) {\n  float s = 0.0;\n  for (int i = 0; i < 257; i++) s += 1.0;\n  return vec4(s);\n}`, { tier: "T3" }))]));
+    expect(e.message).toContain("257 steps; no effect may run more than 256");
+    expect(at(e)).toEqual([3, 3]);
   });
 
-  it("a domain warp chunk in a full-resolution layer", () => {
+  it("not loops above the tier's bound, nested loops multiplied: those are a cost warning", () => {
+    const glsl = `const int N = 6;\nvec4 effect(Ctx c) {\n  float s = 0.0;\n  for (int i = 0; i < 5; i++) {\n    for (int j = 0; j < N; j++) s += 1.0;\n  }\n  return vec4(s);\n}`;
+    const [w, ...rest] = plan([L(effectWith(glsl))]).warnings;
+    expect(rest).toEqual([]);
+    expect(w).toMatchObject({ line: 5, column: 5, cost: true, message: expect.stringContaining("30 steps (5 × 6); a T1 effect is meant to stay within 24") });
+    expect(plan([L(effectWith(glsl, { tier: "T2" }))]).warnings).toEqual([]);
+  });
+
+  it("not a domain warp chunk in a full-resolution layer: that is a cost warning", () => {
     const fx = (tier: "T1" | "T2") => effectWith(`vec4 effect(Ctx c) { return vec4(0.0); }`, { uses: ["noise.warp1"], tier });
-    const e = compileError(() => planTree([L(fx("T1"))], env, STD));
-    expect(e.message).toContain('declare tier "T2"');
-    expect(() => planTree([L(fx("T2"))], env, STD)).not.toThrow();
+    expect(planTree([L(fx("T1"))], env, STD).warnings).toEqual([expect.objectContaining({ cost: true, message: expect.stringContaining('declare tier "T2"') })]);
+    expect(planTree([L(fx("T2"))], env, STD).warnings).toEqual([]);
   });
 
   it("allows a loop over a compile-time prop, and counts it with the layer's value", () => {
@@ -531,6 +536,32 @@ describe("output", () => {
       expect(main[main.length - 2].trim()).toBe(DITHER_LINE);
       expect(main[main.length - 1]).toBe("}");
     }
+  });
+
+  describe("light in a dark theme", () => {
+    const ink = effectWith("vec4 effect(Ctx c) { return vec4(c.dark); }", { themes: { light: "ink" } });
+    const tube = effectWith("vec4 effect(Ctx c) { return vec4(1.0); }", { lit: true });
+    const paint = effectWith("vec4 effect(Ctx c) { return vec4(1.0); }");
+    const own = effectWith("vec4 effect(Ctx c) { return vec4(c.dark); }", { themes: { light: "own" } });
+    const main = (layers: LayerNode[]) => screen(plan(layers)).fragment.split("void main() {")[1];
+
+    it("goes to the screen as computed, for an ink effect and one declared lit, faded by its own opacity", () => {
+      for (const effect of [ink, tube]) expect(main([L(effect)])).toMatch(/pottery_out = pottery_litScreen\(v\d+\);/);
+      expect(main([L(ink, {}, { opacity: 0.5 })])).toMatch(/pottery_out = pottery_litScreen\(v\d+\) \* \(l0_c_opacity\);/);
+    });
+
+    it("is converted where it is drawn, before what lies over it", () => {
+      expect(main([L(ink), L(paint)])).toMatch(/pottery_lit\(v\d+, 0\.0\);[\s\S]*pottery_out = pottery_encode\(/);
+      expect(main([L(paint), L(ink)])).toMatch(/pottery_lit\(v\d+, v\d+\.a\);/);
+    });
+
+    it("leaves coverage alone: paint at half opacity, an effect with its own light theme, and grain-like layers", () => {
+      for (const layers of [[L(paint, {}, { opacity: 0.5 })], [L(own)], [L(mesh), L(vignette)]]) expect(screen(plan(layers)).fragment).not.toContain("pottery_lit");
+    });
+
+    it("takes lit on a generator only", () => {
+      expect(() => effectWith("vec4 effect(Ctx c, vec4 below) { return below; }", { kind: "pointwise", lit: true })).toThrow(/lit describes a generator's own light/);
+    });
   });
 
   it("encodes intermediate targets as x/(1+x) without float targets and decodes every read", () => {
@@ -822,6 +853,26 @@ vec4 effect(Ctx c, vec4 below, sampler2D field) {
     expect(plan([L(glow())]).warnings).toEqual([]);
     // Blending two levels, a fraction is what the read is for.
     expect(plan([L(effectWith("vec4 effect(Ctx c, sampler2D below) { return textureLod(below, c.uv, 2.5); }", { kind: "gather", input: { mipmaps: "linear" } }))]).warnings).toEqual([]);
+  });
+});
+
+describe("which passes hold edges", () => {
+  const marks = (layers: LayerNode[]) => plan(layers).passes.map((p) => p.edges ?? false);
+  const dots = () => effectWith("vec4 effect(Ctx c) { return vec4(step(0.5, fract(c.uv.x * 40.0))); }", { name: "dots", edges: true });
+
+  it("marks none in a canvas of soft fields", () => {
+    expect(marks([L(mesh), L(grain)])).toEqual([false]);
+    expect(marks([L(mesh), L(blur)])).toEqual([false, false]);
+  });
+
+  it("marks the pass that draws a shape or an effect declared with edges, and what reads it", () => {
+    expect(marks([L(mesh), L(circle)])).toEqual([true]);
+    expect(marks([L(dots())])).toEqual([true]);
+    expect(marks([L(dots()), L(blur)])).toEqual([true, true]);
+  });
+
+  it("leaves the soft field below an edge alone", () => {
+    expect(marks([L(mesh), L(blur), L(dots())])).toEqual([false, true]);
   });
 });
 

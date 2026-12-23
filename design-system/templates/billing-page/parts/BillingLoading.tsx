@@ -2,6 +2,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VStack } from "@/components/ui/stack";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { sectionTitles } from "./words";
 
 export interface BillingLoadingProps {
@@ -44,7 +45,8 @@ function Action() {
  * the page.
  */
 export function BillingLoading({ measures, paymentMethod, status, terms = 2, taxDetails, changePlan, updateMethod, editTax }: BillingLoadingProps) {
-  const titles = sectionTitles();
+  const f = useFormat();
+  const titles = sectionTitles(f);
   return (
     <>
       <span role="status" aria-label={status} className="sr-only">

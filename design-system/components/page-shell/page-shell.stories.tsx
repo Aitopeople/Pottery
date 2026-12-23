@@ -89,7 +89,7 @@ export const CustomHeading = {
     <PageShell width="narrow">
       <article className="flex min-w-0 flex-col gap-sm wrap-anywhere">
         <p className="text-label-sm text-fg-subtle">{sample({ en: "Field notes", ko: "현장 기록" })}</p>
-        <h1 className="text-page-title font-semibold tracking-tight text-fg">
+        <h1 className="text-page-title font-semibold text-fg">
           {sample({ en: "How the city sounds before sunrise", ko: "해가 뜨기 전 도시에서 들리는 소리" })}
         </h1>
         <p className="text-body-sm text-fg">{sample({ en: "The first train crossed the bridge just before dawn.", ko: "동이 트기 직전에 첫차가 다리를 건넜어요." })}</p>

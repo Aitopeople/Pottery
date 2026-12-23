@@ -81,7 +81,7 @@ export const BrandDisc = {
         stops={[
           { color: "--color-primary", at: 0 },
           { color: "--color-primary-subtle", at: 0.35 },
-          { color: "--color-graphic-2", at: 0.6 },
+          { color: "--color-glow-2", at: 0.6 },
           { color: "--color-primary", at: 1 },
         ]}
       />

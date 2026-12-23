@@ -1,6 +1,36 @@
 export type ClassValue = string | number | null | undefined | false | ClassValue[] | Record<string, unknown>;
 
-/** Join class values. Later classes are appended; the design system avoids conflicting utilities instead of merging them. */
+// The layout a caller may set on a component: size, margin and place in a flex or grid row. Each key names
+// what it replaces besides itself, so a later `m-0` also drops an earlier `mt-md`.
+const LAYOUT: Record<string, string[]> = {
+  size: ["w", "h"],
+  m: ["mx", "my", "mt", "mr", "mb", "ml", "ms", "me"],
+  mx: ["mr", "ml", "ms", "me"],
+  my: ["mt", "mb"],
+};
+const LAYOUT_CLASS = /^((?:(?:[^\s[\]():]|\[[^\]]*\]|\([^)]*\))+:)*)(!?)-?(min-w|max-w|min-h|max-h|size|basis|grow|shrink|self|order|w|h|m[xytrblse]?)(?:-|!?$)/;
+
+/** Keep the last class of each layout property under the same variants: Tailwind orders its stylesheet, not the class list. */
+function lastLayoutWins(classes: string[]): string[] {
+  const set = new Set<string>();
+  return classes.filter(Boolean).reduceRight<string[]>((kept, cls) => {
+    const match = LAYOUT_CLASS.exec(cls);
+    if (match) {
+      const scope = match[1]! + (match[2] || cls.endsWith("!") ? "!" : "");
+      const property = match[3]!;
+      if (set.has(scope + property)) return kept;
+      for (const name of [property, ...(LAYOUT[property] ?? [])]) set.add(scope + name);
+    }
+    kept.unshift(cls);
+    return kept;
+  }, []);
+}
+
+/**
+ * Join class values. For layout (width, height, margin, flex and grid placement) a later class replaces an
+ * earlier one, so `className="w-[10rem]"` beats a component's own `w-full`. Color, type, padding and other
+ * looks are joined as they are: components offer props for those.
+ */
 export function cn(...inputs: ClassValue[]): string {
   const out: string[] = [];
   const walk = (value: ClassValue) => {
@@ -10,7 +40,8 @@ export function cn(...inputs: ClassValue[]): string {
     else for (const [key, on] of Object.entries(value)) if (on) out.push(key);
   };
   inputs.forEach(walk);
-  return out.join(" ");
+  const joined = out.join(" ");
+  return out.length > 1 ? lastLayoutWins(joined.split(/\s+/)).join(" ") : joined;
 }
 
 /**
@@ -22,38 +53,6 @@ export function cn(...inputs: ClassValue[]): string {
 export function isComposing(event: { nativeEvent?: unknown; isComposing?: boolean; keyCode?: number }): boolean {
   const native = (event.nativeEvent ?? event) as { isComposing?: boolean; keyCode?: number };
   return native.isComposing === true || native.keyCode === 229;
-}
-
-/**
- * Base UI redirects Tab with temporary stops on each side of a popup and its portal owner.
- * Keep keyboard redirection and the separate VoiceOver stops. A tabbable stop cannot also
- * be aria-hidden. Only touch the guards belonging to this popup, even inside a dialog.
- */
-export function exposePopupTabStops(positioner: HTMLElement | null, control?: HTMLElement | null) {
-  if (!positioner) return;
-  const doc = positioner.ownerDocument;
-  const popup = positioner.querySelector(':scope > :is([role="menu"],[data-slot="select-popup"])');
-  if (!popup) return;
-  const trigger = control ?? doc.getElementById(popup.getAttribute("aria-labelledby") ?? "");
-  const update = () => {
-    const portalId = positioner.closest("[data-base-ui-portal]")?.id || positioner.parentElement?.id;
-    const owner = portalId && Array.from(doc.querySelectorAll("span[aria-owns]")).find(el => el.getAttribute("aria-owns") === portalId);
-    for (const anchor of [popup, trigger, owner]) {
-      if (!anchor) continue;
-      for (const stop of [anchor.previousElementSibling, anchor.nextElementSibling]) {
-        if (!stop?.matches('[data-base-ui-focus-guard][tabindex="0"][aria-hidden="true"]')) continue;
-        // Inside a composite menubar only its active trigger may be tabbable. MenubarContent
-        // hands Tab to that trigger. Ordinary portals still need their outside stops.
-        if (stop.parentElement?.getAttribute("role") === "menubar") stop.setAttribute("tabindex", "-1");
-        else stop.removeAttribute("aria-hidden");
-      }
-    }
-  };
-  const observer = new MutationObserver(update);
-  observer.observe(positioner, { childList: true });
-  if (trigger?.parentElement) observer.observe(trigger.parentElement, { childList: true });
-  update();
-  return () => observer.disconnect();
 }
 
 /**

@@ -22,6 +22,10 @@ export function ScrollArea({ className, children, "aria-label": label, "aria-lab
       <Base.Scrollbar className="cn-scrollbar">
         <Base.Thumb className="cn-thumb" />
       </Base.Scrollbar>
+      <Base.Scrollbar orientation="horizontal" className="cn-scrollbar">
+        <Base.Thumb className="cn-thumb" />
+      </Base.Scrollbar>
+      <Base.Corner />
     </Base.Root>
   );
 }

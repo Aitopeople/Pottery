@@ -1,5 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
-import { isComposing, revealPanelFocus } from "@/lib/utils";
+import { cn, isComposing, revealPanelFocus } from "@/lib/utils";
+
+describe("cn", () => {
+  it("lets a later layout class replace an earlier one under the same variants", () => {
+    expect(cn("h-control-md w-full min-w-0 px-sm", "w-[10rem]")).toBe("h-control-md min-w-0 px-sm w-[10rem]");
+    expect(cn("w-full h-control-md", "size-touch")).toBe("size-touch");
+    expect(cn("mt-md mx-auto", "-mt-2xs")).toBe("mx-auto -mt-2xs");
+    expect(cn("mt-md mx-auto", "m-0")).toBe("m-0");
+    expect(cn("m-md", "mt-0")).toBe("m-md mt-0");
+    expect(cn("data-[size=sm]:pointer-coarse:w-full", "data-[size=sm]:pointer-coarse:w-(--panel-width)")).toBe("data-[size=sm]:pointer-coarse:w-(--panel-width)");
+    expect(cn("shrink-0 grow", ["grow-0", { shrink: true }])).toBe("grow-0 shrink");
+  });
+
+  it("keeps other variants, important classes and every look", () => {
+    expect(cn("w-full md:w-auto", "w-[10rem]")).toBe("md:w-auto w-[10rem]");
+    expect(cn("w-full!", "w-auto")).toBe("w-full! w-auto");
+    expect(cn("p-md text-fg max-w-full", "p-sm text-fg-subtle w-full")).toBe("p-md text-fg max-w-full p-sm text-fg-subtle w-full");
+    expect(cn("order-first", undefined, false, "flex-1 block")).toBe("order-first flex-1 block");
+    expect(cn("w-full  w-auto")).toBe("w-full  w-auto");
+  });
+});
 
 describe("revealPanelFocus", () => {
   it("does not scroll to a focus guard with no visible box", async () => {

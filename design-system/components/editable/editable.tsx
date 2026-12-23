@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn, isComposing } from "@/lib/utils";
 
 const english = {
@@ -8,6 +9,12 @@ const english = {
   failed: "Couldn’t save. Your draft is here. Try again.",
   conflict: "The value changed elsewhere. Copy your draft or cancel to see the latest value.",
 };
+const korean: typeof english = {
+  edit: "수정", save: "저장", cancel: "취소", saving: "저장 중…", empty: "값 없음",
+  failed: "저장하지 못했어요. 작성한 내용은 남아 있어요. 다시 시도해 주세요.",
+  conflict: "다른 곳에서 값이 바뀌었어요. 작성한 내용을 복사하거나 취소해서 새 값을 확인하세요.",
+};
+const allLabels = { en: english, ko: korean };
 
 export interface EditableProps {
   label: string;
@@ -24,7 +31,7 @@ export interface EditableProps {
 }
 
 export function Editable({ label, value, defaultValue = "", onSave, onValueChange, validate, disabled = false, labels, className }: EditableProps) {
-  const l = { ...english, ...labels };
+  const l = useLabels(allLabels, labels);
   const [local, setLocal] = React.useState(defaultValue);
   const current = value ?? local;
   const [draft, setDraft] = React.useState<{ base: string; text: string } | null>(null);
@@ -38,30 +45,35 @@ export function Editable({ label, value, defaultValue = "", onSave, onValueChang
   const notice = React.useRef<HTMLParagraphElement>(null);
   const trigger = React.useRef<HTMLButtonElement>(null);
   const restore = React.useRef(false);
-  const conflict = !!draft && current !== draft.base;
+  // Not when the source already holds the draft: the owner may apply it inside onSave.
+  const conflict = !!draft && current !== draft.base && current !== draft.text;
   const error = conflict ? l.conflict : problem;
 
+  // A different source value or a permission change invalidates an in-flight save.
+  const invalidated = conflict || disabled;
+  if (invalidated && saving) setSaving(false);
+  if (disabled && draft) setDraft(null);
+  if (disabled && problem) setProblem(undefined);
   React.useLayoutEffect(() => {
-    // A different source value, a permission change or an unmount invalidates an in-flight save.
-    setSaving(false);
-    if (disabled) {
-      setDraft(null);
-      setProblem(undefined);
-    }
-    return () => {
-      const pending = request.current;
-      request.current = null;
-      pending?.abort();
-    };
-  }, [current, disabled]);
+    if (!invalidated) return;
+    request.current?.abort();
+    request.current = null;
+  }, [invalidated]);
 
+  React.useLayoutEffect(() => () => {
+    const pending = request.current;
+    request.current = null;
+    pending?.abort();
+  }, []);
+
+  const editing = !!draft && !disabled;
   React.useLayoutEffect(() => {
-    if (draft && !disabled) {
+    if (editing) {
       input.current?.focus();
       input.current?.select();
     } else if (restore.current) trigger.current?.focus();
     restore.current = false;
-  }, [!!draft, disabled]);
+  }, [editing]);
 
   React.useLayoutEffect(() => {
     // A wrapped error can push the still-focused Save button below a short viewport.
@@ -129,7 +141,7 @@ export function Editable({ label, value, defaultValue = "", onSave, onValueChang
           <Input ref={input} aria-labelledby={labelId} aria-invalid={!!error} aria-describedby={error ? errorId : undefined}
             readOnly={saving || conflict} value={draft.text}
             onChange={event => {
-              setDraft({ ...draft, text: event.currentTarget.value });
+              setDraft({ base: current, text: event.currentTarget.value });
               setProblem(undefined);
             }}
             onKeyDown={event => {

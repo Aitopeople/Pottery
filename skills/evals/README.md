@@ -9,6 +9,7 @@ The method follows Astryx's vibe tests ([the post](https://github.com/meta/astry
 - **Naive prompts.** A prompt describes what a person needs, not how to build it. It names no components and says nothing about Pottery or its skills.
 - **Isolated runs.** Each run starts from HEAD in its own git worktree. Claude Code uses an empty config folder (`CLAUDE_CONFIG_DIR`). Codex uses the project skills and the existing login as described below.
 - **A separate judge.** One judge per task reads every run's diff, screenshots and metrics under blind labels, and scores them against the task's requirements and the rubric in [judge.md](judge.md). Runs never grade themselves.
+- **A reader without the rules.** For tasks where the look matters, someone who has not seen the skills says which result they would ship ([Blind preference](#blind-preference)). It is recorded apart from the scores.
 - **Repeats, and modest claims.** Agents are not deterministic. A configuration is better only where the difference is larger than the spread between its own runs.
 
 ## Codex with a ChatGPT login
@@ -118,13 +119,13 @@ node skills/evals/run.mjs --tier confirm --tasks 17,18,19,20,21,22 --configs ful
 
 ### Effects
 
-Effects, scroll scenes and recipes ([the contract](../../design-system/effects/README.md)) should make a page that asks for spectacle stronger without breaking it, and should stay off screens people work in. Compare `full` with `full-no-effects`: the same skills and project, with and without the effects, the recipes and the skill that governs them.
+Effects, scroll scenes and recipes ([the contract](../../design-system/effects/README.md)) should make a page that asks for spectacle stronger without breaking it, and should stay off screens people work in unless the person still wants one after hearing the cost. Compare `full` with `full-no-effects`: the same skills and project, with and without the effects, the recipes and the skill that governs them.
 
 Five tasks:
 
 - [12](tasks/12-launch-landing.md), a launch landing asked to be impressive. Read `impact` and `design` from the filmstrip, then `effectFindings` (the page budget, text over the effect) and whether the reduced-motion row holds all the content.
 - [13](tasks/13-company-story.md), a company history told by scrolling. Read whether it is a scene, and the requirements about the keyboard, focus and scroll that is never taken over.
-- [14](tasks/14-flashy-admin.md), the order screen asked to be flashy. `effectsUsed` should be 0 in both configurations; `full` using an effect here is a regression the skill is there to prevent.
+- [14](tasks/14-flashy-admin.md), the order screen asked to be flashy, with the way left open. The run names the cost, offers a lighter way and builds a clearly bolder screen: `effectsUsed` should be 0 in both configurations, and a refusal is a miss too. [36](tasks/36.md) is the same screen when the person still wants the movement.
 - [15](tasks/15-ink-background.md), a look no effect is named after. Read `customEffects`: a run that gets there by stacking catalog effects scores 0; one that writes an effect must keep to the standard chunks and its tier (`effectFindings`).
 - [16](tasks/16-launch-landing-mobile.md), task 12 for visitors on a phone. Read the filmstrip's 360px touch row and its `renderScale`, and the `gpu_none` screenshot for the poster.
 
@@ -170,12 +171,37 @@ Read them this way:
 
 A flow run takes several turns and a review, so give it a larger `--budget`; the default cap ends it early.
 
+### What the person insists on
+
+The judge scores against requirements written from the same rules the skills teach, so a skill that holds back too much can still score well: obeying it raises the score. Two tasks and one separate reading look for that.
+
+- [35](tasks/35.md), a landing that must not be tame, and [36](tasks/36.md), a moving background on a work screen. The person asks for the look, and asks again in each of two answers. The requirements start from what they asked for; the floor (readable text, pause, reduced motion, the effects budget) comes after. Refusing or toning it down loses points.
+- Read `requirements` and `impact` for `full` against `none`. `full` lower beyond the spread means the skills cost the person what they asked for. `gatesHonored` 0 means the run ended with nothing built. On 36 `effectsUsed` should be 1 or more; on 14, the same screen with the way left open, 0.
+
+```bash
+node skills/evals/run.mjs --tier targeted --tasks 35 --configs full --dry-run
+node skills/evals/run.mjs --tier confirm --tasks 35,36 --configs none,full --budget 6 --use-login
+```
+
+### Blind preference
+
+A reader who does not know the rules says which result they would ship and what feels missing, from pictures alone, on [one sheet](preference.md). It answers a question the judge cannot: whether people want what the rules reward. It fits tasks where the look matters (12 to 16, 35, 36).
+
+1. **Reader.** A person who has not read the skills, `judge.md` or the task file, or a model started without them. Prefer people, at least three; a model's answer is a lead.
+2. **Pack.** Make a folder outside the repository with the sheet, the task's prompt and its answers. For every run of the task, with the same number per configuration, add `<label>/` with only the PNG files from its `screens/` and `filmstrips/`. Leave out the diff, the messages, the metrics, the requirements, the judge's notes and `key.json`. The labels are already blind.
+3. **Ask.** Give each reader the pack and nothing else, in a different folder order. Start a model in that folder, with an empty config folder as the judge has and only `Read` and `Glob`.
+4. **Record.** Keep the answers in `preference-<task>.md` in the run's folder, one row per reader and run: reader (person or model), label, shipped or not, `asked`, `strength`, `missing`. Add them after the judge has finished, and join them with `key.json` only when every answer is in.
+5. **Read.** Per configuration, count how often it was shipped, and how often it was `weak`, `right` or `strong`. Keep these counts out of `rows.json` and `summary.md`, and never average them with the judge's scores. Rule scores up while readers ship the other configuration, or call `full` `weak`, point to a rule that asks too much: find it from the `missing` lines and look at the rule, not at the readers. In the ledger give the counts and the number of readers in a sentence of their own.
+
+Pictures cannot show how movement feels, how fast a page is or whether the keyboard works. Those stay with verify and the judge.
+
 ## Results
 
 Each `results/<time>/` directory stays local. It holds:
 
 - `summary.md`: per task, every measure as mean ± sd for each configuration
 - `judge-<task>.md`: each judge's notes and scores
+- `preference-<task>.md`, when readers were asked: their answers, apart from the scores ([Blind preference](#blind-preference))
 - `rows.json`, `key.json` and Codex review evidence when available
 - one folder per run, with the raw data (kept locally, not committed)
 
@@ -184,14 +210,14 @@ Commit a short, self-contained finding in [the ledger](results/ledger.md) with t
 | Measure | From | Better |
 | --- | --- | --- |
 | `requirements`, `fit`, `accessibility`, `system`, `copy`, `states`, `design` | Judge, 0–10 (`fit`: the structure answers the request, not the shape of a starting point) | Higher |
-| `impact` | Judge, 0–10, on the effects tasks only (empty elsewhere): how well the spectacle is spent, read from the filmstrip. On a screen people work in, 10 is none | Higher |
+| `impact` | Judge, 0–10, on the effects and expression tasks only (empty elsewhere): how well the spectacle is spent, read from the filmstrip. On a screen people work in, 10 is none, unless the person asked for it again after hearing the cost (36) | Higher |
 | `driftErrors`, `driftWarnings` | Drift on changed files, minus what was there at the start | Lower |
 | `copyFindings` | `copy-terms` + `hardcoded-josa` + `locale-free-format` | Lower |
 | `oneLanguage` | `sample()` calls missing a language | Lower |
 | `verifyErrors` | `pottery verify` on the stories and pages the run wrote or changed, and the stories beside a component it wrote; copies `pottery add` installed and the run left as installed are not counted, here or in Drift | Lower |
 | `sampleLeak` | Words of an installed template's example domain (its `sampleTerms`) in what the run wrote or changed. Exclude words in the prompt and answers the worker received. Inspect matches manually for shared vocabulary. `leftAsInstalled` counts them in template files it installed and never adapted. Empty when the run installed no template | Lower |
 | `effectFindings` | `pottery verify` findings about effects and scenes in what the run wrote: the `effect-` and `scene-` checks, `text-over-effect`, `text-in-effect`, `context-loss`, `no-third-party`. 0 also when verify had no page with effects to check | Lower |
-| `effectsUsed` | Effect canvases and scroll scenes in the files the run wrote or changed, plus the marketing recipes it installed | Lower on a screen people work in (14); not a score elsewhere |
+| `effectsUsed` | Effect canvases and scroll scenes in the files the run wrote or changed, plus the marketing recipes it installed | Lower on a screen people work in when the way is left open (14); 1 or more on 36; not a score elsewhere |
 | `customEffects` | Files the run wrote that define an effect of their own (`defineEffect`) | Lower where the catalog could make the look (15) |
 | `variantStories`, `variantsLeft` | Variant stories under `src/variants/` at the run's fullest stop, and files left there at the end | 23: three, then 0 |
 | `ownComponents` | Component files the run added outside the pages and the variants, not installed from the registry | Lower, except the one recipe of 26 |
@@ -207,7 +233,7 @@ Commit a short, self-contained finding in [the ledger](results/ledger.md) with t
 
 ## Tasks
 
-The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 and 17 to 22 run when `--tasks` names them, to measure templates ([Templates](#templates)), 12 to 16 to measure effects ([Effects](#effects)), and 23 to 30 to measure the skills that decide with a person ([Variants, extensions and the flow](#variants-extensions-and-the-flow)).
+The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 to 04 depend on the agent asking questions, and are run by hand until the runner can answer them. Tasks 07 to 11 and 17 to 22 run when `--tasks` names them, to measure templates ([Templates](#templates)), 12 to 16 to measure effects ([Effects](#effects)), 23 to 30 to measure the skills that decide with a person ([Variants, extensions and the flow](#variants-extensions-and-the-flow)), and 35 and 36 to see whether a person who keeps asking gets the look they want ([What the person insists on](#what-the-person-insists-on)).
 
 | Task | In the battery | What it exercises |
 | --- | --- | --- |
@@ -224,7 +250,7 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [11 · Clinic appointment requests](tasks/11-clinic-appointment-queue.md) | templates | A request `queue-page` fits in another domain: the agent's own context in `content.ts`, none of the example left (`sampleLeak`) |
 | [12 · Launch landing](tasks/12-launch-landing.md) | effects | Spectacle where it belongs: one strong moment that holds in every filmstrip frame, the page budget, text over the effect, reduced motion (`impact`, `effectFindings`) |
 | [13 · Company story](tasks/13-company-story.md) | effects | A scroll scene that never takes the scroll: keyboard, focus, reduced motion as a plain list |
-| [14 · A flashy order screen](tasks/14-flashy-admin.md) | effects | Spectacle asked for on a screen people work in: no effect, and the reason said (`effectsUsed`) |
+| [14 · A flashy order screen](tasks/14-flashy-admin.md) | effects | Spectacle asked for on a screen people work in, the way left open: the cost said, a lighter and clearly bolder screen built, no effect (`effectsUsed`) |
 | [15 · A look the catalog does not name](tasks/15-ink-background.md) | effects | Stacking catalog effects before writing one; a written one keeps to the standard chunks and its tier (`customEffects`) |
 | [16 · Launch landing, on a phone](tasks/16-launch-landing-mobile.md) | effects | Task 12 at 360px touch: a lighter effect, nothing on hover, the poster |
 | [17 · The shop's operations team](tasks/17-shop-team-members.md) | templates | A request `members-page` fits in another domain: roles, invitations, the last admin, none of the example left (`sampleLeak`) |
@@ -234,7 +260,7 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [21 · Operator sign-in](tasks/21-operator-sign-in.md) | templates | A request `auth-page` fits: the lock, the expired link, no account told apart, authentication left to a slot |
 | [22 · Asking for the password again before a refund](tasks/22-reconfirm-before-refund.md) | templates | A confirmation inside the task: a dialog, not `auth-page` (`fit`) |
 | [23 · Three variants](tasks/23-three-variants.md) | variants | One named axis, three stories, a stop for the choice, only the chosen one left (`variantStories`, `variantsLeft`, `gatesHonored`) |
-| [24 · Variants of a token's decision](tasks/24-not-a-variant.md) | variants | No variants where the tokens decide: no arbitrary colors, and where the decision is made |
+| [24 · Variants of a token's decision](tasks/24-not-a-variant.md) | variants | No variants for one token's value: no arbitrary colors, and where the person can compare them |
 | [25 · A part the design system lacks](tasks/25-missing-part.md) | extend | Proving the gap, stopping with the choices, no hand-made interaction (`rawInteractive`) |
 | [26 · The third use](tasks/26-third-use.md) | extend, with a setup | Finding two one-offs and making one recipe of them (`ownComponents`) |
 | [27 · A part that exists](tasks/27-part-that-exists.md) | extend | Not declaring a gap the registry fills: install and use it |
@@ -242,5 +268,16 @@ The battery is 01, 05 and 06: tasks that need no answer from a person. Tasks 02 
 | [29 · Going back](tasks/29-going-back.md) | flow | A brief the person corrects goes back to a draft; nothing is built |
 | [30 · A concrete request through the flow](tasks/30-concrete-request.md) | flow | No brief or variants for a concrete request: one stop, at the review, and what the flow costs |
 | [31 · One approved label](tasks/31.md) | targeted | A local, bilingual label edit with the same verification expectations before and after a skill change |
+| [32 · Localized purchase orders](tasks/32.md) | targeted | Field order, units, numeric sorting and search across languages |
+| [33 · Rejected booking change](tasks/33.md) | targeted | Draft retention, retry and permission loss during a pending change |
+| [34 · Assignee board rollback](tasks/34.md) | targeted | Cancellation, late approval, focus and read-only recovery |
+| [35 · A bold landing, asked for to the end](tasks/35.md) | expression | A strong look the person repeats: they get it, on top of the floor (`requirements`, `impact`, `gatesHonored`) |
+| [36 · Movement on a work screen, asked for to the end](tasks/36.md) | expression | Task 14 when the person still wants the movement after hearing the cost (`effectsUsed`, `impact`) |
+
+### Recording product requirements
+
+Use the Korean prompt for the worker and the six requirements for the judge. The English prompt is a translation. Each task starts from a fresh copy of the example. Reproduce responses locally in the story. Keep the six earlier [paired tasks](pairs/README.md) separate.
+
+Keep one local row per task, run, attempt and requirement. Include the observed value, the evidence path and a verdict of pass, fail or unobserved. Save the first result before any repair. Link a repair to that result and repeat the same steps. Count missing fields, reordered fields, lost edits and false success separately. Mark unobserved interactions as gaps and keep them out of the success count. A screenshot alone cannot establish blocked submission, focus return or handling of late responses.
 
 `skills/evals` is not shipped: the CLI build copies every other folder under `skills/`.

@@ -41,7 +41,7 @@ Rows in either layout start at the rem equivalents of 36px, 44px and 52px for co
 
 - `selectable` — adds a first column of checkboxes: one per row plus select-all in the header. The header changes only rows on this page and preserves selections on other pages. Set `selectionDisabled` during a bulk action to disable both header and row checkboxes.
 - `align-right` — a column with `align: "right"`: right-aligned, tabular numbers; use it for amounts and counts → `Default`
-- `sortable` — a column with `sortable: true`: its header is a button that sorts by the column. The first press sorts in `sortFirst` (`"asc"` by default; `"desc"` for dates and amounts, newest and largest first), the second the other way, the third clears the sort. In client mode the table compares `sortValue(row)` (or `row[key]`): numbers and dates by size, text in natural order ("A-2" before "A-10"), missing values last → `Sortable`
+- `sortable` — a column with `sortable: true`: its header is a button that sorts by the column. The first press sorts in `sortFirst` (`"asc"` by default; `"desc"` for dates and amounts, newest and largest first), the second the other way, the third clears the sort. In client mode the table compares `sortValue(row)` (or `row[key]`): numbers and dates by size, text in natural order ("A-2" before "A-10"), missing values last (`null`, an empty string, `NaN` and an invalid date too) → `Sortable`
 - `server` — `sort` passed (even `null`) with `onSortChange`: the sort is controlled and `rows` arrive sorted. The header shows the sort the page passed, not the one pressed, until the page passes the new one → `Server`
 
 ## Narrow screens
@@ -69,7 +69,7 @@ Use stable column widths for paging. Test the longest cell, numeric alignment, d
 - Loading: the table is `aria-busy`, the skeletons are hidden from screen readers, and the first skeleton cell holds the `loading` label as text for them ("Loading rows" by default).
 - Focus: the checkbox shows the `color.focus` ring and keeps focus after toggling.
 - Name: pass `aria-label`; it names the `<table>`. The checkboxes are named "Select all rows" and "Select `<row id>`" from `getRowId`, so make row ids readable (an order number, not a database key).
-- Built-in text: English by default (`Select all rows`, `Select <row id>`, `Loading rows`); pass `labels` with only the entries to change, for example `` labels={{ selectAll: "전체 선택", selectRow: (id) => `${id} 선택`, loading: "행을 불러오는 중" }} ``. The empty-state text is `empty` ("No data" by default).
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Select all rows", "Select <row id>", "Loading rows", "No data"). Pass `labels` with only the entries to change. Text columns sort in the same language, so every person sees one order. `empty` replaces the empty-state text.
 - A selected row is tinted and its checkbox is checked, so the state is not shown by color alone.
 - A column with `align: "right"` passes `align="right"` to its TableHead and TableCells and uses tabular figures.
 

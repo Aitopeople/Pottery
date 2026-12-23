@@ -29,7 +29,7 @@ defineEffect({
   tier: "T1",
   description: { en: "Layered aurora curtains with a noisy hem", ko: "밑단이 흔들리는 겹 오로라 커튼" },
   props: {
-    colors: { type: "colors", default: ["--color-graphic-1", "--color-info"], min: 2, max: 2 },
+    colors: { type: "colors", default: ["--color-glow-1", "--color-info"], min: 2, max: 2 },
     height: { type: "number", default: 0.45, range: [0.1, 1] },
     intensity: { type: "number", default: 1.2, range: [0.2, 3] },
     speed: { type: "number", default: 0.5, range: [0, 2] },

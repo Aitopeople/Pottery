@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { backLabel, cancelLabel, saveLaterLabel, savingLabel } from "./words";
 
 export interface StepBarProps {
@@ -23,6 +24,7 @@ export interface StepBarProps {
  * incomplete: pressing it shows what is missing. While a step is saved it stays focusable, so focus is not lost.
  */
 export function StepBar({ label, pendingLabel, pending, first, onBack, onSaveLater, savingLater = false }: StepBarProps) {
+  const f = useFormat();
   const busy = pending || savingLater;
   return (
     <div className="flex flex-wrap items-center gap-xs">
@@ -30,11 +32,11 @@ export function StepBar({ label, pendingLabel, pending, first, onBack, onSaveLat
         {pending ? pendingLabel : label}
       </Button>
       <Button type="button" variant="secondary" onClick={onBack} disabled={busy} focusableWhenDisabled>
-        {first ? cancelLabel() : backLabel()}
+        {first ? cancelLabel(f) : backLabel(f)}
       </Button>
       {onSaveLater && (
         <Button type="button" variant="ghost" onClick={onSaveLater} disabled={busy} focusableWhenDisabled>
-          {savingLater ? savingLabel() : saveLaterLabel()}
+          {savingLater ? savingLabel(f) : saveLaterLabel(f)}
         </Button>
       )}
     </div>

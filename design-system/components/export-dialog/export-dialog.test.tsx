@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
   ExportDialog,
@@ -328,4 +329,44 @@ describe("ExportDialog keyboard", () => {
         .getAttribute("aria-checked"),
     ).toBe("true");
   });
+});
+
+it("keeps its submit from the form it is placed in", async () => {
+  const user = userEvent.setup();
+  const outer = vi.fn((event: React.FormEvent) => event.preventDefault());
+  const onExport = vi.fn(async () => {});
+  render(
+    <form onSubmit={outer}>
+      <ExportDialog scopes={scopes} columns={columns} onExport={onExport} />
+    </form>,
+  );
+  await user.click(screen.getByRole("button", { name: "Export" }));
+  await screen.findByRole("dialog");
+  await user.click(screen.getByRole("button", { name: "Export 3 rows" }));
+  expect(onExport).toHaveBeenCalledTimes(1);
+  expect(outer).not.toHaveBeenCalled();
+});
+
+it("clears a password error once the password meets the rule, and a mismatch once both match", async () => {
+  const user = userEvent.setup();
+  render(
+    <ExportDialog defaultOpen scopes={scopes} columns={columns} sensitive={{ password: true }} onExport={async () => {}} />,
+  );
+  await screen.findByRole("dialog");
+  const password = screen.getByLabelText("File password");
+  const confirm = screen.getByLabelText("Confirm password");
+  const invalid = "Use at least 8 characters, with letters and numbers.";
+  await user.type(password, "short{Enter}");
+  expect(screen.getByText(invalid)).toBeTruthy();
+  await user.type(password, "1");
+  expect(screen.getByText(invalid)).toBeTruthy();
+  await user.type(password, "23");
+  expect(screen.queryByText(invalid)).toBeNull();
+  expect(password.getAttribute("aria-invalid")).toBeNull();
+
+  await user.type(confirm, "short12{Enter}");
+  expect(screen.getByText(/The passwords don't match/)).toBeTruthy();
+  await user.type(password, "{Backspace}");
+  // "short12" is too short for the rule, but the two now match.
+  expect(screen.queryByText(/The passwords don't match/)).toBeNull();
 });

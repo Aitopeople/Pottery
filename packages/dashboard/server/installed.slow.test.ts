@@ -591,9 +591,13 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
   });
 
   it("does not strand focus behind a pinned column and keeps disclosure widths stable", { timeout: 65_000 }, async () => {
+    const host = page.locator("[data-slot=table-container]");
+    const pinned = () => host.locator("th").nth(1).evaluate(el => getComputedStyle(el).position);
+    // Too narrow to show the pinned column beside the widest other one: the pin is released.
+    await open("data-table::Adjustable", 360, 760, 200);
+    expect(await pinned()).not.toBe("sticky");
     for (const direction of ["ltr", "rtl"]) {
-      await open("data-table::Adjustable", 360, 760, 200);
-      const host = page.locator("[data-slot=table-container]");
+      await open("data-table::Adjustable", 440, 760, 200);
       await host.focus();
       await host.evaluate((el, dir) => {
         el.dir = dir;
@@ -604,7 +608,7 @@ describe.runIf(existsSync(chromium.executablePath()))("UI installed by the relea
         el.clientWidth, ...Array.from(el.querySelectorAll("th"), cell => cell.getBoundingClientRect().width),
       ]);
       expect(await host.evaluate(el => Math.abs(el.scrollLeft))).toBeGreaterThan(100);
-      expect(await host.locator("th").nth(1).evaluate(el => getComputedStyle(el).position)).toBe("sticky");
+      expect(await pinned()).toBe("sticky");
       const sizes = await geometry();
       for (const key of ["Tab", "Tab", "Tab", "Shift+Tab", "Tab", "Tab", "Tab", "Tab"]) {
         await page.keyboard.press(key);

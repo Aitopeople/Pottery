@@ -1,4 +1,5 @@
 import { Select } from "@/components/ui/select";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { roleFor } from "./words";
 import type { MemberRole } from "./types";
 
@@ -22,6 +23,7 @@ export interface RoleControlProps {
  * cannot change, the role is plain text and the reason is under it in words; never a control that does nothing.
  */
 export function RoleControl({ name, value, roles, editable, locked, pending, onChange }: RoleControlProps) {
+  const f = useFormat();
   const label = roles.find((r) => r.value === value)?.label ?? value;
   if (!editable || locked) {
     return (
@@ -33,7 +35,7 @@ export function RoleControl({ name, value, roles, editable, locked, pending, onC
   }
   return (
     <Select
-      aria-label={roleFor(name)}
+      aria-label={roleFor(f, name)}
       options={roles.map((r) => ({ value: r.value, label: r.label }))}
       value={value}
       disabled={pending}

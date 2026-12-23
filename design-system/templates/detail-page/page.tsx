@@ -1,12 +1,12 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageShell } from "@/components/ui/page-shell";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { useToast } from "@/components/ui/toast";
 import { josa } from "@/lib/format";
-import { sample } from "@/lib/sample";
-import { ListError } from "../list-page/parts/ListError";
-import { StatusActions } from "../status-page/parts/StatusActions";
-import { content as exampleContent, type Entry } from "./content";
+import { ListError } from "../shared/parts/ListError";
+import { StatusActions } from "../shared/parts/StatusActions";
+import { contentIn, type Entry } from "./content";
 import { ActivityTimeline } from "./parts/ActivityTimeline";
 import { DetailLoading } from "./parts/DetailLoading";
 import { FieldSection } from "./parts/FieldSection";
@@ -52,29 +52,33 @@ const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
  * notice that a move is done.
  */
 export function DetailPage(props: DetailPageProps) {
-  const content = props.content ?? exampleContent;
+  const f = useFormat();
+  const content = useMemo(() => props.content ?? contentIn(f), [props.content, f]);
   // A new record needs its own permission checks, even when a field has the same value.
-  return <RecordPage key={content.recordId(content.record)} {...props} />;
+  return <RecordPage key={content.recordId(content.record)} {...props} content={content} />;
 }
 
 function RecordPage({
-  content = exampleContent,
+  content,
   status = "ready",
   onRetry = () => {},
   activityStatus = "ready",
   onRetryActivity = () => {},
   transition,
   onReveal,
-}: DetailPageProps) {
+}: DetailPageProps & { content: DetailContent<Entry> }) {
+  const f = useFormat();
   const toast = useToast();
   const [record, setRecord] = useState(content.record);
   const [failure, setFailure] = useState<string | null>(null);
   const failureId = useId();
   // Another record (a new address, another story) replaces the one shown.
-  useEffect(() => {
+  const [loaded, setLoaded] = useState(content.record);
+  if (loaded !== content.record) {
+    setLoaded(content.record);
     setRecord(content.record);
     setFailure(null);
-  }, [content.record]);
+  }
 
   const { entity, text, statuses, statusField } = content;
   // The page's own sentences, written from what the record is.
@@ -96,13 +100,13 @@ function RecordPage({
       <PageShell width="lg" title={text.heading} description={status === "loading" ? " " : undefined}>
         {status === "loading" ? (
           <DetailLoading
-            status={sample({ en: `Loading ${one}`, ko: `${josa(noun, "을/를")} 불러오고 있어요` })}
+            status={f.text({ en: `Loading ${one}`, ko: `${josa(noun, "을/를")} 불러오고 있어요` })}
             sections={content.sections.map((s) => ({ title: s.title, fields: s.fields.length }))}
           />
         ) : (
           <ListError
-            title={sample({ en: `Couldn't load this ${one}`, ko: `${josa(noun, "을/를")} 불러오지 못했어요` })}
-            description={sample({
+            title={f.text({ en: `Couldn't load this ${one}`, ko: `${josa(noun, "을/를")} 불러오지 못했어요` })}
+            description={f.text({
               en: "The connection to the server was lost. Check your network and try again.",
               ko: "서버와 연결이 끊겼어요. 네트워크를 확인하고 다시 시도해 주세요.",
             })}
@@ -131,12 +135,12 @@ function RecordPage({
         <RecordSummary
           status={current}
           recordId={content.recordId(record)}
-          recordIdLabel={sample({ en: `${capitalize(one)} ID`, ko: `${noun} 번호` })}
+          recordIdLabel={f.text({ en: `${capitalize(one)} ID`, ko: `${noun} 번호` })}
         />
       }
       actions={
         open.length > 0 && (
-          <TransitionActions transitions={open} run={run} onFailed={(t) => setFailure(t.failed)} cancel={sample({ en: "Go back", ko: "돌아가기" })} />
+          <TransitionActions transitions={open} run={run} onFailed={(t) => setFailure(t.failed)} cancel={f.text({ en: "Go back", ko: "돌아가기" })} />
         )
       }
     >
@@ -158,10 +162,10 @@ function RecordPage({
           empty={content.activity.empty}
           events={content.activity.events}
           status={activityStatus}
-          loadingText={sample({ en: `Loading ${content.activity.title.toLowerCase()}`, ko: `${josa(content.activity.title, "을/를")} 불러오고 있어요` })}
+          loadingText={f.text({ en: `Loading ${content.activity.title.toLowerCase()}`, ko: `${josa(content.activity.title, "을/를")} 불러오고 있어요` })}
           errorText={{
-            title: sample({ en: `Couldn't load ${content.activity.title.toLowerCase()}`, ko: `${josa(content.activity.title, "을/를")} 불러오지 못했어요` }),
-            description: sample({
+            title: f.text({ en: `Couldn't load ${content.activity.title.toLowerCase()}`, ko: `${josa(content.activity.title, "을/를")} 불러오지 못했어요` }),
+            description: f.text({
               en: `The rest of this ${one} is up to date. Try loading it again.`,
               ko: `나머지 ${noun} 정보는 최신이에요. 다시 불러와 보세요.`,
             }),

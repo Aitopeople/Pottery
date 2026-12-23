@@ -3,10 +3,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
-import { sample } from "@/lib/sample";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { actionRow } from "./BillingNotice";
 import type { BillingContent } from "./types";
-import { changePlanLabel, day, money, perPeriod, sectionTitles } from "./words";
+import { changePlanLabel, day, perPeriod, sectionTitles } from "./words";
 
 export interface CurrentPlanProps {
   plan: BillingContent["plan"];
@@ -23,9 +23,10 @@ export interface CurrentPlanProps {
  * another plan is here, since this is where people look for it.
  */
 export const CurrentPlan = forwardRef<HTMLHeadingElement, CurrentPlanProps>(function CurrentPlan({ plan, currency, scheduled, onChangePlan }, ref) {
-  const titles = sectionTitles();
+  const f = useFormat();
+  const titles = sectionTitles(f);
   const free = plan.price === 0;
-  const price = free ? sample({ en: "Free", ko: "무료" }) : `${perPeriod(money(plan.price, currency.code), plan.period)} (${currency.tax})`;
+  const price = free ? f.text({ en: "Free", ko: "무료" }) : `${perPeriod(f, f.money(plan.price, currency.code), plan.period)} (${currency.tax})`;
   return (
     <Card variant="filled">
       <div className="flex flex-wrap items-start justify-between gap-sm">
@@ -35,36 +36,36 @@ export const CurrentPlan = forwardRef<HTMLHeadingElement, CurrentPlanProps>(func
           </CardTitle>
           <p className="flex flex-wrap items-center gap-xs">
             <span className="text-heading-md font-semibold text-primary-fg break-keep wrap-break-word">{plan.name}</span>
-            {plan.trialEndsAt && <Badge tone="info">{sample({ en: "Trial", ko: "체험 중" })}</Badge>}
-            {plan.cancelsAt && <Badge tone="warning">{sample({ en: "Canceled", ko: "해지 예정" })}</Badge>}
+            {plan.trialEndsAt && <Badge tone="info">{f.text({ en: "Trial", ko: "체험 중" })}</Badge>}
+            {plan.cancelsAt && <Badge tone="warning">{f.text({ en: "Canceled", ko: "해지 예정" })}</Badge>}
           </p>
         </CardHeader>
         {onChangePlan && (
           <div className={actionRow}>
             <Button variant="secondary" size="sm" onClick={onChangePlan}>
-              {changePlanLabel()}
+              {changePlanLabel(f)}
             </Button>
           </div>
         )}
       </div>
       <DescriptionList>
-        <DescriptionItem term={sample({ en: "Price", ko: "요금" })}>
+        <DescriptionItem term={f.text({ en: "Price", ko: "요금" })}>
           <span className="break-keep wrap-break-word">{price}</span>
         </DescriptionItem>
         {plan.next && (
-          <DescriptionItem term={sample({ en: "Next payment", ko: "다음 결제" })}>
-            {sample({ en: `${money(plan.next.amount, currency.code)} on ${day(plan.next.at)}`, ko: `${day(plan.next.at)}, ${money(plan.next.amount, currency.code)}` })}
+          <DescriptionItem term={f.text({ en: "Next payment", ko: "다음 결제" })}>
+            {f.text({ en: `${f.money(plan.next.amount, currency.code)} on ${day(f, plan.next.at)}`, ko: `${day(f, plan.next.at)}, ${f.money(plan.next.amount, currency.code)}` })}
           </DescriptionItem>
         )}
-        {plan.trialEndsAt && <DescriptionItem term={sample({ en: "Trial ends", ko: "체험 종료" })}>{day(plan.trialEndsAt)}</DescriptionItem>}
+        {plan.trialEndsAt && <DescriptionItem term={f.text({ en: "Trial ends", ko: "체험 종료" })}>{day(f, plan.trialEndsAt)}</DescriptionItem>}
         {plan.cancelsAt && (
-          <DescriptionItem term={sample({ en: "Ends", ko: "종료" })}>
-            {sample({ en: `${day(plan.cancelsAt)}, with nothing more charged`, ko: `${day(plan.cancelsAt)}, 더 결제되지 않아요` })}
+          <DescriptionItem term={f.text({ en: "Ends", ko: "종료" })}>
+            {f.text({ en: `${day(f, plan.cancelsAt)}, with nothing more charged`, ko: `${day(f, plan.cancelsAt)}, 더 결제되지 않아요` })}
           </DescriptionItem>
         )}
         {scheduled && (
-          <DescriptionItem term={sample({ en: "Changes to", ko: "바뀔 요금제" })}>
-            {sample({ en: `${scheduled.name} from ${day(scheduled.at)}`, ko: `${day(scheduled.at)}부터 ${scheduled.name}` })}
+          <DescriptionItem term={f.text({ en: "Changes to", ko: "바뀔 요금제" })}>
+            {f.text({ en: `${scheduled.name} from ${day(f, scheduled.at)}`, ko: `${day(f, scheduled.at)}부터 ${scheduled.name}` })}
           </DescriptionItem>
         )}
       </DescriptionList>

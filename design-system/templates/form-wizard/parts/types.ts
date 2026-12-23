@@ -1,4 +1,4 @@
-import type { FormGroup } from "../../form-page/parts/types";
+import type { FormGroup } from "../../shared/parts/form/types";
 
 /*
  * The shape of a form wizard's content (content.ts). Generic over the values the task collects, so a project's
@@ -66,7 +66,7 @@ export interface WizardContent<V> {
    * without it a toast with `title` is enough and the product moves on (`onDone`).
    */
   done: { title: string; description: string; next?: string[]; action: string };
-  /** Regional values with a part of their own: `sample({ en: [], ko: [...] })` in the example. */
+  /** Regional values with a part of their own: `f.text({ en: [], ko: [...] })` in the example. */
   identity: WizardIdentity<V>[];
 }
 

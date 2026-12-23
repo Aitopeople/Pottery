@@ -61,7 +61,7 @@ export const Filaments = {
 export const Corkscrew = {
   render: () => (
     <Panel>
-      <PlasmaVolume twist={1} center={[0.5, 0.5]} colors={["--color-primary", "--color-info", "--color-graphic-2"]} />
+      <PlasmaVolume twist={1} center={[0.5, 0.5]} colors={["--color-primary", "--color-info", "--color-glow-2"]} />
     </Panel>
   ),
 };

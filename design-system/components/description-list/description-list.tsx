@@ -1,7 +1,10 @@
 import * as React from "react";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = { empty: "Not provided" };
+const koreanLabels: typeof defaultLabels = { empty: "입력되지 않음" };
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 const LabelsContext = React.createContext(defaultLabels);
 
@@ -11,7 +14,7 @@ export interface DescriptionListProps extends React.ComponentProps<"dl"> {
    * column, for a narrow panel or values that read best stacked.
    */
   columns?: "auto" | 1;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
 }
 
@@ -20,7 +23,7 @@ export interface DescriptionListProps extends React.ComponentProps<"dl"> {
  * date. One or two columns by the space it gets.
  */
 export function DescriptionList({ columns = "auto", labels, className, children, ...props }: DescriptionListProps) {
-  const l = React.useMemo(() => ({ ...defaultLabels, ...labels }), [labels]);
+  const l = useLabels(allLabels, labels);
   return (
     // The wrapper is the container the columns follow, so a list in a side panel stays one column.
     <div data-slot="description-list" data-columns={columns} className={cn("@container", className)}>

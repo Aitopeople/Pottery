@@ -2,6 +2,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const count = (n: number) => new Intl.NumberFormat("en-US").format(n);
@@ -25,6 +26,26 @@ const defaultLabels = {
   detailHint: "Apartment, unit or floor",
   selected: (address: string) => `Selected ${address}`,
 };
+const koreanLabels: typeof defaultLabels = {
+  legend: "주소",
+  search: "주소 검색",
+  searchHint: "도로명, 건물명 또는 우편번호",
+  searchButton: "검색",
+  searching: "검색하는 중…",
+  results: (n) => `주소 ${new Intl.NumberFormat("ko-KR").format(n)}개를 찾았어요`,
+  resultsList: "찾은 주소",
+  noResults: "찾은 주소가 없어요. 맞춤법을 확인하거나 도로명이나 우편번호로 검색해 보세요.",
+  emptyQuery: "검색할 도로명, 건물명 또는 우편번호를 입력해 주세요.",
+  failed: "주소를 검색하지 못했어요. 다시 시도해 주세요.",
+  retry: "다시 시도",
+  cancel: "지금 주소 유지",
+  postcode: "우편번호",
+  change: "주소 변경",
+  detail: "상세 주소",
+  detailHint: "동, 호수, 층",
+  selected: (address) => `${address} 주소를 골랐어요`,
+};
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export interface AddressValue {
   postcode: string;
@@ -68,7 +89,7 @@ export interface AddressFieldProps {
   /** Defaults to following required. Hide the input when selecting an address completes the task. */
   detail?: "optional" | "required" | "hidden";
   className?: string;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
 }
 
@@ -81,7 +102,7 @@ const composing = (event: React.KeyboardEvent) => event.nativeEvent.isComposing 
  * Search and select an address with the product's own lookup and detail policy.
  */
 export function AddressField({ value, onChange, onSearch, label, id, invalid, error, disabled, required, detail, className, labels }: AddressFieldProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const [changing, setChanging] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [search, setSearch] = React.useState<Search>({ status: "idle" });
@@ -99,10 +120,14 @@ export function AddressField({ value, onChange, onSearch, label, id, invalid, er
   const showDetail = detail !== "hidden";
   const needsDetail = detail === "required" || (detail == null && required);
 
-  React.useLayoutEffect(() => {
-    setSearch(previous => previous.status === "idle" ? previous : { status: "idle" });
-    return () => { request.current++; };
-  }, [disabled, value.address, value.postcode]);
+  // Another address, or a change of access, ends the search and drops its late answer.
+  const subject = JSON.stringify([!!disabled, value.address, value.postcode]);
+  const [searched, setSearched] = React.useState(subject);
+  if (searched !== subject) {
+    setSearched(subject);
+    setSearch({ status: "idle" });
+  }
+  React.useLayoutEffect(() => () => { request.current += 1; }, [subject]);
   // Focus moves after the step it belongs to has rendered: the detail box after a pick, and so on.
   React.useEffect(() => {
     if (!focusNext.current) return;

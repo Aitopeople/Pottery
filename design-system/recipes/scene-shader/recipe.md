@@ -1,10 +1,10 @@
 # Scene: shader
 
-A pinned stage whose shader is driven directly by the scene's progress: ray intensity, a ripple, a ramp's
-offset. The effect's props take `scroll` bindings on the scene, and the runtime reads `scrollY` once per frame.
+A pinned stage whose shader is driven directly by the scene's progress: an aurora's height, a ripple, a
+ramp's offset. The effect's props take `scroll` bindings on the scene, and the runtime reads `scrollY` once per frame.
 
 ```tsx
-<ShaderScene id="glow" grain={0.05} layers={<LightRays intensity={sceneBinding("glow", [0.2, 1])} />}>
+<ShaderScene id="glow" grain={0.05} layers={<Aurora height={sceneBinding("glow", [0.2, 1])} />}>
   <SceneLayer …><div className="rounded-lg bg-surface p-lg">…</div></SceneLayer>
 </ShaderScene>
 ```

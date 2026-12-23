@@ -25,6 +25,7 @@
     "skeleton",
     "stack",
     "toast",
+    "pottery-provider",
     "utils"
   ],
   "files": [
@@ -41,9 +42,9 @@
     { "path": "parts/PaymentMethod.tsx", "target": "billing-page/parts/PaymentMethod.tsx", "type": "registry:component" },
     { "path": "parts/PlanOptions.tsx", "target": "billing-page/parts/PlanOptions.tsx", "type": "registry:component" },
     { "path": "parts/TaxDetails.tsx", "target": "billing-page/parts/TaxDetails.tsx", "type": "registry:component" },
-    { "path": "../list-page/parts/ListError.tsx", "target": "list-page/parts/ListError.tsx", "type": "registry:component" },
-    { "path": "../list-page/parts/RecordTable.tsx", "target": "list-page/parts/RecordTable.tsx", "type": "registry:component" },
-    { "path": "../list-page/parts/ResponsiveRecords.tsx", "target": "list-page/parts/ResponsiveRecords.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/ListError.tsx", "target": "shared/parts/ListError.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/RecordTable.tsx", "target": "shared/parts/RecordTable.tsx", "type": "registry:component" },
+    { "path": "../shared/parts/ResponsiveRecords.tsx", "target": "shared/parts/ResponsiveRecords.tsx", "type": "registry:component" },
     { "path": "page.stories.tsx", "target": "billing-page.stories.tsx", "type": "registry:example" }
   ],
   "meta": {

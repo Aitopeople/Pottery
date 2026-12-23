@@ -34,7 +34,7 @@
 ## 접근성
 
 - 역할: InputGroup은 일반 `<div>`, InputGroupAddon은 `<span>`이고 역할이 없다. InputGroupInput은 네이티브 `<input>`(Base UI Input)이라 Field 안에서 FieldLabel과 함께 쓸 수 있다.
-- 키보드: `Tab`은 텍스트·아이콘 애드온을 건너뛰고 입력에 온다. 애드온 안의 버튼은 입력 다음의 별도 `Tab` 정지점이다.
+- 키보드: `Tab`은 텍스트·아이콘 애드온을 건너뛰고 입력에 온다. 애드온 안의 버튼은 입력 다음의 별도 `Tab` 정지점이다. 한국어처럼 IME로 글자를 조합하는 중에 누른 `Enter`는 `onKeyDown`에 전달하지 않는다.
 - 포커스: `:focus-within`에서 `color.focus` 링, 두께 2px, 틀 테두리 위로 1px 안쪽. 입력을 클릭해도 보인다.
 - 이름: InputGroupInput에 FieldLabel, `<label htmlFor>`, 또는 `aria-label`로 이름을 준다. 애드온 텍스트는 이름에 들어가지 않으므로 중요한 단위는 레이블에 넣는다("무게(kg)"). 장식용 아이콘은 `aria-hidden`, 아이콘만 있는 버튼은 `aria-label`을 준다.
 

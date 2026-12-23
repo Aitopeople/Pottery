@@ -7,6 +7,9 @@
       "description": "브라우저 기본 select. 모바일과 긴 목록에 맞다"
     }
   },
+  "dependencies": [
+    "@base-ui/react"
+  ],
   "registryDependencies": [
     "utils"
   ],
@@ -52,6 +55,7 @@
       "color.danger.fg",
       "color.fg.disabled",
       "text.body-sm"
-    ]
+    ],
+    "client": true
   }
 }

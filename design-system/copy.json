@@ -75,6 +75,16 @@
       "pattern": "\\boops\\b",
       "use": "What happened, plainly",
       "why": { "en": "Plain words; a cute apology does not tell anyone what to do.", "ko": "쉬운 말로 쓴다. 귀여운 사과는 무엇을 해야 하는지 알려 주지 않는다." }
+    },
+    {
+      "pattern": "혁신적|차원이 다른|끊김 없는 경험|한 차원 높은|압도적|새로운 패러다임",
+      "use": "What it does, in a fact (주문 200건을 한 화면에서 확인해요)",
+      "why": { "en": "Praise fits any product: say what this one does.", "ko": "칭찬은 어느 제품에나 붙는다. 이 제품이 하는 일을 말한다." }
+    },
+    {
+      "pattern": "\\b(?:(?:super|turbo)charg(?:e[sd]?|ing)|unleash(?:e[sd]|ing)?|revolutioni[sz](?:e[sd]?|ing)|game[- ]chang(?:er|ing)|next[- ]level (?:performance|productivity|experience|design|quality|growth|results|speed)|cutting[- ]edge|best[- ]in[- ]class|world[- ]class)\\b",
+      "use": "What it does, in a fact (See 200 orders on one screen)",
+      "why": { "en": "Praise fits any product: say what this one does.", "ko": "칭찬은 어느 제품에나 붙는다. 이 제품이 하는 일을 말한다." }
     }
   ]
 }

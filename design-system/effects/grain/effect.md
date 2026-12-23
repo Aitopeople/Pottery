@@ -5,7 +5,7 @@ below. It takes the digital flatness off a gradient or a photo-like field.
 
 ## What it draws
 
-A random value per cell of 1.5 device pixels, new 24 times a second (`noise.hash`, the PCG integer hash).
+A random value per cell of 1.5 CSS pixels, the same size on every display, new 24 times a second (`noise.hash`, the PCG integer hash).
 Over a layer, the grain shifts the color's square root and squares it back, so it reads the same in shadows
 and highlights. Where nothing is below, it draws black and white specks whose opacity is the grain's strength,
 so `<EffectCanvas><Grain /></EffectCanvas>` over a section adds grain to whatever the section shows.

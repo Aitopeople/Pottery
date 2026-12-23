@@ -16,7 +16,7 @@ Choose the headers, order, values, alignment, and disclosure content. Use `layou
 
 Budget enough width to read each field, including insets. The three equal columns in `Faded` use a 24rem minimum as an example. Choose your own widths for different content. Keep the full value of essential numbers visible. Expand a clipped label and verify that its lines fit the cell without covering a neighbour.
 
-A height limit reserves a scrollbar gutter on the table container. The header scrolls with the data when pinning leaves too little room to operate controls. If expanding a cell makes the document scroll, opt into `PageShell scrollbarGutter="stable"` at the page level. For a separate scrolling parent, test `scrollbar-gutter: stable` on that element. Table itself leaves document gutters unchanged.
+A height limit reserves a scrollbar gutter on the table container. The header scrolls with the data when pinning leaves too little room to operate controls. The sticky header and pinned columns stack only within the table, so dialogs, menus and popovers always cover them. They take the color of the Card, Dialog, Sheet, Drawer or Popover around the table; on a surface of your own set `--surface-here` to its color. If expanding a cell makes the document scroll, opt into `PageShell scrollbarGutter="stable"` at the page level. For a separate scrolling parent, test `scrollbar-gutter: stable` on that element. Table itself leaves document gutters unchanged.
 
 ## Variants
 

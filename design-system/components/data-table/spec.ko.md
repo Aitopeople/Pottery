@@ -41,7 +41,7 @@
 
 - `selectable` — 첫 열에 체크박스를 둔다. 행마다 하나, 헤더에 전체 선택 하나. 전체 선택과 해제는 현재 표의 행만 바꾸며 다른 페이지의 선택은 보존한다. 일괄 작업 중에는 `selectionDisabled`로 전체와 개별 선택을 함께 잠근다.
 - `align-right` — `align: "right"`인 열. 오른쪽 정렬에 고정폭 숫자를 쓴다. 금액과 개수에 쓴다 → `Default`
-- `sortable` — `sortable: true`인 열. 머리글이 그 열로 정렬하는 버튼이 된다. 처음 누르면 `sortFirst` 방향(기본 `"asc"`, 날짜와 금액은 최신순·큰 순인 `"desc"`)으로, 두 번째는 반대로, 세 번째는 정렬을 푼다. 클라이언트 모드는 `sortValue(row)`(없으면 `row[key]`)를 비교한다. 숫자와 날짜는 크기로, 글자는 자연 순서("A-2"가 "A-10"보다 앞)로, 빈 값은 맨 뒤로 → `Sortable`
+- `sortable` — `sortable: true`인 열. 머리글이 그 열로 정렬하는 버튼이 된다. 처음 누르면 `sortFirst` 방향(기본 `"asc"`, 날짜와 금액은 최신순·큰 순인 `"desc"`)으로, 두 번째는 반대로, 세 번째는 정렬을 푼다. 클라이언트 모드는 `sortValue(row)`(없으면 `row[key]`)를 비교한다. 숫자와 날짜는 크기로, 글자는 자연 순서("A-2"가 "A-10"보다 앞)로, 빈 값(`null`, 빈 글자, `NaN`, 잘못된 날짜)은 맨 뒤로 → `Sortable`
 - `server` — `sort`(`null`이어도)와 `onSortChange`를 넘긴다. 정렬은 제어형이고 `rows`는 정렬된 채로 온다. 머리글은 누른 정렬이 아니라 페이지가 넘긴 정렬을 보여 주고, 페이지가 새 정렬을 넘기면 바뀐다 → `Server`
 
 ## 좁은 화면
@@ -69,7 +69,7 @@
 - 로딩: 표는 `aria-busy`이고 Skeleton은 스크린 리더에서 숨긴다. 첫 Skeleton 칸에 `loading` 문구(기본 "Loading rows")를 스크린 리더용 글자로 둔다.
 - 포커스: 체크박스에 `color.focus` 링이 보이고, 전환한 뒤에도 포커스가 그대로 남는다.
 - 이름: `aria-label`을 넘긴다. `<table>`의 이름이 된다. 체크박스 이름은 "Select all rows"와 `getRowId`로 만든 "Select `<행 id>`"이므로, 행 id는 읽을 수 있는 값(DB 키가 아닌 주문번호 등)으로 정한다.
-- 내장 문구: 영어가 기본이다(`Select all rows`, `Select <행 id>`, `Loading rows`). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `` labels={{ selectAll: "전체 선택", selectRow: (id) => `${id} 선택`, loading: "행을 불러오는 중" }} `` 빈 표 문구는 `empty`다(기본 "No data").
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다("전체 선택", "<행 id> 선택", "행을 불러오는 중", "데이터가 없어요"). 바꿀 항목만 `labels`로 넘긴다. 글자 열도 같은 언어의 순서로 정렬해, 누가 보든 순서가 같다. 빈 표의 내용은 `empty`로 바꾼다.
 - 선택된 행은 배경이 칠해지고 체크박스도 체크되므로, 색만으로 상태를 나타내지 않는다.
 - `align: "right"`인 열은 TableHead와 TableCell에 `align="right"`를 넘기고 고정폭 숫자를 쓴다.
 

@@ -10,6 +10,7 @@ export const neon = defineEffect({
   name: "neon",
   kind: "generator",
   tier: "T1",
+  edges: true,
   description: { en: "A neon tube along a shape's outline: white-hot core, colored halo, optional flicker", ko: "도형 윤곽을 따라 켜진 네온관. 하얗게 달아오른 코어, 색이 있는 헤일로, 선택적 깜빡임" },
   mood: ["night", "retro", "bold", "glow"],
   timeInputs: ["flicker"],
@@ -54,6 +55,7 @@ vec4 effect(Ctx c) {
 `,
   still: { frame: 0 },
   reveal: "alpha",
+  lit: true,
 });
 
 /** `<Neon shape="title" color="--color-primary" />` above a `<TextMask id="title" visible={false} />`. */

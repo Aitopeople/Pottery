@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Toggle } from "@base-ui/react/toggle";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { formatLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +40,7 @@ export interface PauseToggleProps extends Omit<React.ComponentProps<typeof Toggl
  * would conflict.
  */
 export function PauseToggle({ labels, className, pressed, ...props }: PauseToggleProps) {
-  const l = pauseLabels(labels);
+  const l = useLabels(LABELS, labels);
   return (
     <Toggle
       data-slot="pause-toggle"

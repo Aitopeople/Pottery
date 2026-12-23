@@ -8,7 +8,8 @@ layer: each frame reads its own previous frame.
 Each frame: read what is below now and the trail's previous frame, move the previous frame toward what is below by
 `exp(−dt/τ)` with τ = `fade` (dt from the clock, so the stroke takes the same time to fade at 30, 60 or 120 fps),
 then paint the capsule from the last pointer position to this one on top, `width` px wide with an edge feathered
-by `softness`. Where what is below moves, the trail also carries its motion for about τ, a short echo.
+by `softness`. Where the stroke overlaps itself the stronger ink stays, so its edges are as even as its middle.
+Where what is below moves, the trail also carries its motion for about τ, a short echo.
 
 Nothing is painted without a fine pointer: on touch and under reduced motion the trail shows what is below
 unchanged.

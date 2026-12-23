@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { particle } from "./josa.ts";
 
 export const en = {
   rules: {
@@ -70,6 +71,8 @@ export const en = {
   reviewHeading: "Needs review (not a verdict)",
   exceptionsHeading: (n: number) => (n === 1 ? "1 exception" : `${n} exceptions`),
   exceptionReason: (reason: string | undefined) => `Reason: ${reason ?? ""}`,
+  changedRules: "Rule levels changed in pottery.config.ts",
+  levels: { error: "Error", warn: "Warning", off: "Off" },
   unusedTokens: (n: number) => (n === 1 ? "1 unused token" : `${n} unused tokens`),
 };
 
@@ -121,9 +124,9 @@ export const ko: typeof en = {
   group: "묶어 보기", file: "파일", rule: "규칙", component: "요소", other: "기타",
   clear: "필터 초기화", empty: "일치하는 결과가 없어요. 필터를 변경하거나 초기화해 보세요.",
   matched: (n, total) => `전체 ${total}건 중 ${n}건`,
-  confirmReplace: (location, text, replacement) => [location, "의 ", text, "를 ", replacement, "로 바꾼다."],
-  confirmRemove: (location, text) => [location, "의 ", text, "를 삭제한다."],
-  confirmValueChange: (change) => ["화면 값이 ", change, "로 바뀐다. 미리보기에서 확인한 뒤 Apply한다."],
+  confirmReplace: (location, text, replacement) => [location, "의 ", text, particle(text, "을/를"), " ", replacement, particle(replacement, "으로/로"), " 바꾼다."],
+  confirmRemove: (location, text) => [location, "의 ", text, particle(text, "을/를"), " 삭제한다."],
+  confirmValueChange: (change) => ["화면 값이 ", change, particle(change, "으로/로"), " 바뀐다. 미리보기에서 확인한 뒤 Apply한다."],
   cancel: "취소",
   applying: "적용 중…",
   apply: "Apply",
@@ -134,5 +137,7 @@ export const ko: typeof en = {
   reviewHeading: "검토 후보 (판정 아님)",
   exceptionsHeading: (n) => `예외 ${n}건`,
   exceptionReason: (reason) => `사유: ${reason ?? ""}`,
+  changedRules: "pottery.config.ts에서 바꾼 규칙 단계",
+  levels: { error: "오류", warn: "경고", off: "끔" },
   unusedTokens: (n) => `미사용 토큰 ${n}개`,
 };

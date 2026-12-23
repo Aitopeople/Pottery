@@ -8,7 +8,7 @@ Supply a stable record `key`, label, initial value, validation and save policy. 
 
 ## Usage
 
-Edit a single value in place. Choose a form for several related fields. Pass `value` with `onValueChange` or start with `defaultValue`. `validate` returns an error string or undefined. `onSave(next, previous, signal)` resolves before `onValueChange`. Reject to keep the text for retry. Change the key when switching records, even if they have the same value.
+Edit a single value in place. Choose a form for several related fields. Pass `value` with `onValueChange` or start with `defaultValue`. `validate` returns an error string or undefined. `onSave(next, previous, signal)` resolves before `onValueChange`. Reject to keep the text for retry. `onSave` may apply the new value to `value` itself, for example optimistically; only a value that differs from the draft counts as a conflict. Change the key when switching records, even if they have the same value.
 
 ## Variants
 
@@ -31,6 +31,7 @@ At 360×280 and 200% text, reject a save from the input, then from the Save butt
 ## Accessibility
 
 The group and text input share a visible name. Enter saves after composition, Escape cancels. Errors are announced and linked to the field. Return focus to Edit if still inside. Localize `labels`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language (the buttons, "No value" and the errors). Pass `labels` with only the entries to change.
 
 ## Spacing
 

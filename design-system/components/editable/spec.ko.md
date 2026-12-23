@@ -8,7 +8,7 @@
 
 ## 사용
 
-한 값을 그 자리에서 고친다. 연관된 여러 값은 폼으로 묶는다. `value`와 `onValueChange`를 함께 주거나 `defaultValue`로 시작한다. `validate`가 오류 문구나 undefined를 반환한다. `onSave(next, previous, signal)`가 성공해야 `onValueChange`를 부른다. 실패하면 작성한 내용이 남는다. 값이 같은 다른 레코드로 바꿀 때도 키를 바꾼다.
+한 값을 그 자리에서 고친다. 연관된 여러 값은 폼으로 묶는다. `value`와 `onValueChange`를 함께 주거나 `defaultValue`로 시작한다. `validate`가 오류 문구나 undefined를 반환한다. `onSave(next, previous, signal)`가 성공해야 `onValueChange`를 부른다. 실패하면 작성한 내용이 남는다. `onSave` 안에서 `value`를 새 값으로 먼저 바꿔도 된다. 작성한 내용과 다른 값으로 바뀔 때만 충돌로 본다. 값이 같은 다른 레코드로 바꿀 때도 키를 바꾼다.
 
 ## 변형
 
@@ -31,6 +31,7 @@
 ## 접근성
 
 그룹과 입력의 이름은 화면의 이름을 같이 쓴다. 조합이 끝난 뒤 Enter로 저장하고 Escape로 취소한다. 입력과 연결한 오류를 알리고 내부에 초점이 남았다면 수정 버튼으로 돌려준다. `labels`를 번역한다.
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다(버튼과 "값 없음", 오류). 바꿀 항목만 `labels`로 넘긴다.
 
 ## 간격
 

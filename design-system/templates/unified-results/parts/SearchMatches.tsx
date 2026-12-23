@@ -1,7 +1,7 @@
 import { ArrowUpRight, FileText, Folder, SquareCheck } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { sample } from "@/lib/sample";
+import { useFormat } from "@/components/ui/pottery-provider";
 import type { SearchKind, SearchRecord } from "../content";
 
 const icons = { folder: Folder, document: FileText, task: SquareCheck };
@@ -12,6 +12,7 @@ export function SearchMatches({ records, kinds, onOpen }: {
   kinds: readonly SearchKind[];
   onOpen?: (entry: SearchRecord) => void;
 }) {
+  const f = useFormat();
   return (
     <ul className="@container divide-y divide-line-subtle">
       {records.map(record => {
@@ -26,7 +27,7 @@ export function SearchMatches({ records, kinds, onOpen }: {
               <span className="text-body-md font-semibold">{record.title}</span>
               <span className="text-body-sm font-regular text-fg-subtle @max-[14rem]:text-balance">{record.summary}</span>
             </span>
-            <span className="sr-only">{sample({ en: "Open", ko: "열기" })}</span>
+            <span className="sr-only">{f.text({ en: "Open", ko: "열기" })}</span>
             <ArrowUpRight size={18} className="shrink-0 text-fg-subtle rtl:-scale-x-100" aria-hidden />
           </span>
         );
@@ -39,7 +40,7 @@ export function SearchMatches({ records, kinds, onOpen }: {
                   <DialogTitle><span className="wrap-anywhere">{record.title}</span></DialogTitle>
                   <DialogDescription><span className="wrap-anywhere">{record.path}</span></DialogDescription>
                   <p className="mt-md wrap-anywhere">{record.summary}</p>
-                  <DialogFooter><DialogClose render={<Button />}>{sample({ en: "Close", ko: "닫기" })}</DialogClose></DialogFooter>
+                  <DialogFooter><DialogClose render={<Button />}>{f.text({ en: "Close", ko: "닫기" })}</DialogClose></DialogFooter>
                 </DialogContent>
               </Dialog>
             )}

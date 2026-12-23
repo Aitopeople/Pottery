@@ -1,8 +1,9 @@
 import { LockKeyhole } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/ui/page-shell";
-import { content as exampleContent } from "./content";
+import { useFormat } from "@/components/ui/pottery-provider";
+import { contentIn } from "./content";
 import { AuthLinks } from "./parts/AuthLinks";
 import { AuthNotice } from "./parts/AuthNotice";
 import { CodeForm } from "./parts/CodeForm";
@@ -25,7 +26,9 @@ export function AuthPage(props: AuthPageProps) {
   return <AuthScreen key={JSON.stringify([props.kind, props.reason, props.link])} {...props} />;
 }
 
-function AuthScreen({ kind: entry, reason: initialReason, link, content = exampleContent, signIn, requestReset, setPassword, verifyCode, resendCode }: AuthPageProps) {
+function AuthScreen({ kind: entry, reason: initialReason, link, content: given, signIn, requestReset, setPassword, verifyCode, resendCode }: AuthPageProps) {
+  const f = useFormat();
+  const content = useMemo(() => given ?? contentIn(f), [given, f]);
   const [kind, setKind] = useState(entry);
   const [reason, setReason] = useState(initialReason);
   const [expired, setExpired] = useState(link === "expired");
@@ -49,7 +52,7 @@ function AuthScreen({ kind: entry, reason: initialReason, link, content = exampl
     <div className="flex min-h-dvh items-center justify-center bg-surface-subtle px-sm py-lg">
       <div className="w-full min-w-0 max-w-[29rem] rounded-lg bg-surface-raised shadow-sm">
         <PageShell width="narrow"
-          title={<span className="flex flex-col items-start gap-md" ref={heading} tabIndex={-1}><span className="rounded-lg bg-primary-subtle p-sm text-primary-fg"><LockKeyhole aria-hidden /></span>{authTitles()[kind]}</span>} description={content.product.name}>
+          title={<span className="flex flex-col items-start gap-md" ref={heading} tabIndex={-1}><span className="rounded-lg bg-primary-subtle p-sm text-primary-fg"><LockKeyhole aria-hidden /></span>{authTitles(f)[kind]}</span>} description={content.product.name}>
           <div className="flex min-w-0 flex-col gap-md wrap-anywhere">
             {done ? (
               <>

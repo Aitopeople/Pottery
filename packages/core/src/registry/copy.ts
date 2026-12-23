@@ -4,7 +4,7 @@ import type { ResolvedConfig } from "../config.js";
 import { parserPlugins } from "../drift/tsx.js";
 import { camelCase, pascalCase } from "../effects/source.js";
 import { coreMessages } from "../i18n/index.js";
-import { installCopy, installTarget, missingDependencies, readRegistryIndex, readRegistryItem, rewriteImports, type InstallResult } from "./install.js";
+import { installCopy, installTarget, missingDependencies, readRegistryIndex, readRegistryItem, rewriteImports, withClientDirective, type InstallResult } from "./install.js";
 import { canCarryProvenance, copyLine } from "./provenance.js";
 
 /**
@@ -375,8 +375,7 @@ export function copyComponent(config: ResolvedConfig, from: string, name: string
   const header = copyLine({ name, from, version: index.version, implementation: impl }, "component");
   const files = renamed.files.map(f => {
     const rel = installTarget(config, item.type, f.type, f.target);
-    let body = rewriteImports(f.content, config);
-    if (config.rsc && item.meta.pottery.client && f.type === "registry:ui" && !body.startsWith('"use client"')) body = `"use client";\n\n${body}`;
+    const body = withClientDirective(config, item, f.type, rewriteImports(f.content, config), f.target);
     return { rel, body: canCarryProvenance(rel) ? `${header}\n${body}` : body };
   });
   const dependencies = installCopy(config, item.registryDependencies, files, options.overwrite);

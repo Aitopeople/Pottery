@@ -1,8 +1,12 @@
 import * as React from "react";
-import { formatCompact, formatLocale, formatMoney, numberGroups, type FormatLocale } from "@/lib/format";
+import { useLabels, useLocale } from "@/components/ui/pottery-provider";
+import { formatCompact, formatLocale, formatMoney, formatNumber, numberGroups, type FormatLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const defaultLabels = { noChange: "No change", vsPrevious: "vs previous", missing: "No data" };
+const text = {
+  en: { noChange: "No change", vsPrevious: "vs previous", missing: "No data" },
+  ko: { noChange: "변화 없음", vsPrevious: "이전 대비", missing: "값 없음" },
+};
 
 export type StatFormat = "number" | "compact" | "currency" | "percent";
 type StatFormatter = (value: number, locale: FormatLocale) => string;
@@ -13,8 +17,6 @@ export interface StatFormatOptions {
   /** The language to write in; defaults to the preview's or the page's (see `formatLocale`). */
   locale?: FormatLocale;
 }
-
-const tag = (locale: FormatLocale) => (locale === "ko" ? "ko-KR" : "en-US");
 
 /**
  * A Stat's number as it is shown: `number` "1,204", `compact` "1.2만" / "12K", `currency` "48,200,000원" /
@@ -29,9 +31,9 @@ export function formatStatValue(value: number, format: StatFormat | StatFormatte
     case "compact":
       return formatCompact(value, locale);
     case "percent":
-      return `${new Intl.NumberFormat(tag(locale), { maximumFractionDigits: 1 }).format(value)}%`;
+      return `${formatNumber(value, locale, { maximumFractionDigits: 1 })}%`;
     default:
-      return new Intl.NumberFormat(tag(locale)).format(value);
+      return formatNumber(value, locale);
   }
 }
 
@@ -54,7 +56,7 @@ export function statChange(value: number | null | undefined, previous: number | 
   const locale = formatLocale(options.locale);
   const diff = value - previous;
   if (!Number.isFinite(diff)) return null;
-  const amount = (n: number) => (format === "percent" ? `${new Intl.NumberFormat(tag(locale), { maximumFractionDigits: 1 }).format(n)}${locale === "ko" ? "%p" : " pp"}` : formatStatValue(n, format, { ...options, locale }));
+  const amount = (n: number) => (format === "percent" ? `${formatNumber(n, locale, { maximumFractionDigits: 1 })}${locale === "ko" ? "%p" : " pp"}` : formatStatValue(n, format, { ...options, locale }));
   const written = amount(Math.abs(diff));
   if (diff === 0 || written === amount(0)) return { direction: "flat", tone: "neutral", text: written };
   const direction = diff > 0 ? "up" : "down";
@@ -76,8 +78,10 @@ export interface StatProps extends Omit<React.ComponentProps<"div">, "children">
   goodWhen?: "up" | "down" | "neutral";
   /** One short line under the number. */
   hint?: React.ReactNode;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
-  labels?: Partial<typeof defaultLabels>;
+  /** The language to write in; the PotteryProvider's or the page's by default. */
+  locale?: FormatLocale;
+  /** Built-in text, in the current language. Pass only the entries to change. */
+  labels?: Partial<(typeof text)["en"]>;
 }
 
 const TONE = { good: "text-success-fg", bad: "text-danger-fg", neutral: "text-fg-subtle" } as const;
@@ -89,22 +93,23 @@ function valueLines(text: string) {
 }
 
 /** One headline number: label, value, the change from the period before and a hint. */
-export function Stat({ label, value, format = "number", currency, previous, goodWhen = "up", hint, labels, className, ...props }: StatProps) {
-  const l = { ...defaultLabels, ...labels };
-  const change = statChange(value, previous, { format, currency, goodWhen });
+export function Stat({ label, value, format = "number", currency, previous, goodWhen = "up", hint, locale: localeProp, labels, className, ...props }: StatProps) {
+  const locale = useLocale(localeProp);
+  const l = useLabels(text, labels, locale);
+  const change = statChange(value, previous, { format, currency, goodWhen, locale });
   return (
     <div data-slot="stat" data-direction={change?.direction} data-tone={change?.tone} className={cn("flex min-w-0 flex-col gap-(--stat-gap)", className)} {...props}>
       <span data-slot="stat-label" className="text-label-sm font-medium wrap-anywhere text-fg-subtle">
         {label}
       </span>
-      <span data-slot="stat-value" className="text-numeric font-semibold tracking-tight wrap-anywhere break-keep text-fg tabular-nums">
+      <span data-slot="stat-value" className="text-numeric font-semibold wrap-anywhere break-keep text-fg tabular-nums">
         {value == null || !Number.isFinite(value) ? (
           <>
             <span aria-hidden>—</span>
             <span className="sr-only">{l.missing}</span>
           </>
         ) : (
-          valueLines(formatStatValue(value, format, { currency }).replace(/^([−+\-])/u, "$1\u2060"))
+          valueLines(formatStatValue(value, format, { currency, locale }).replace(/^([−+\-])/u, "$1\u2060"))
         )}
       </span>
       {change != null && (

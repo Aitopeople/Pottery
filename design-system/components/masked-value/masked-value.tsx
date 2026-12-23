@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = {
@@ -10,6 +11,15 @@ const defaultLabels = {
   refused: "You don't have permission to see this.",
   failed: "Couldn't check your permission. Try again.",
 };
+const koreanLabels: typeof defaultLabels = {
+  reveal: "보기",
+  hide: "숨기기",
+  checking: "확인하는 중…",
+  hidden: "가려짐",
+  refused: "볼 수 있는 권한이 없어요.",
+  failed: "권한을 확인하지 못했어요. 다시 시도해 주세요.",
+};
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export type MaskedValueState = "hidden" | "checking" | "revealed" | "refused" | "failed";
 
@@ -29,7 +39,7 @@ export interface MaskedValueProps extends Omit<React.ComponentProps<"span">, "ch
   name?: string;
   /** Called when the person hides the value again. */
   onHide?: () => void;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
 }
 
@@ -38,7 +48,7 @@ export interface MaskedValueProps extends Omit<React.ComponentProps<"span">, "ch
  * A refused reveal says so; the value stays hidden.
  */
 export function MaskedValue({ value, masked, onReveal, maskedLabel, name, onHide, labels, className, ...props }: MaskedValueProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   // A grant belongs to one value. Drop it before rendering a replacement, even if the
   // previous check is still pending. Key the component by record for equal values.
   const [check, setCheck] = React.useState<{ value: React.ReactNode; state: MaskedValueState }>({ value, state: "hidden" });

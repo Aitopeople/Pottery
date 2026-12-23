@@ -12,6 +12,7 @@
   ],
   "registryDependencies": [
     "utils",
+    "pottery-provider",
     "button",
     "popover",
     "select",

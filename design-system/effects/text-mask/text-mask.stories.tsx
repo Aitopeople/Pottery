@@ -12,7 +12,7 @@ export default {
 
 // Two text colors sweeping across the heading. The letters are text, so the field keeps to tokens made for text on
 // a surface (`*-fg`): every point of the sweep clears 4.5:1 on the section in both themes. A chart color such as
-// `--color-graphic-2` does not change with the theme and measured 2.1:1 here in the light one.
+// `--color-glow-2` does not change with the theme and measured 2.1:1 here in the light one.
 const field = defineEffect({
   name: "text-mask-story-field",
   kind: "generator",

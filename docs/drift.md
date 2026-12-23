@@ -5,6 +5,33 @@ errors, for CI) and the dashboard's **Drift** screen shows the same findings wit
 come first: colours, spacing, radius, font sizes, durations and easings written by hand instead of with a
 token. The rules below check how the code uses the design system.
 
+## Classes outside the theme
+
+Pottery's `tokens.css` clears Tailwind's default theme, so a class works only when the tokens or your own `@theme` name
+the value it reads. `off-theme-class` is an error for a color, spacing, size, radius or type name nobody declared
+(`bg-blue-500`). It is a warning at most for other classes that make no CSS: a breakpoint or container variant (`sm:`,
+`max-sm:`, `@xs:`), `tracking-tight`, `leading-snug`, `blur-xl`, `animate-bounce`, `aspect-video`, `basis-48`. The message
+names the missing variable. Drift skips classes, `@utility` and `@custom-variant` names defined in the project's
+stylesheets or in a CSS package the entry imports. When a stylesheet loads a `@plugin` (other than Tailwind's typography
+and forms), a `@config` or a sheet Drift cannot read, it leaves these warnings out.
+
+Add a token of your own in the `@theme` of the stylesheet `styles.global` names, after the Pottery import:
+
+```css
+@theme {
+  --text-poster: 4rem;
+  --spacing-band: 6rem;
+  --breakpoint-sm: 40rem;
+}
+```
+
+`text-poster`, `py-band` and `sm:` then pass in product code. Raw values such as `text-[4rem]` are still reported. Use a new
+name: to change the value of a token Pottery already has, edit the theme in the dashboard (`pottery/theme.json`) or the design
+system.
+
+`max-w-3xs` to `max-w-7xl` and `max-w-prose` have Tailwind's usual widths (`max-w-md` is 28rem). In `w-`, `min-w-`, `basis-` and
+the other size utilities the same names are spacing (`w-md` is 1rem), so Drift reports those that a container shares.
+
 ## Tailwind themes in existing products
 
 By default, `off-theme-class` checks utilities against the design system's tokens. If the team keeps a
@@ -13,7 +40,7 @@ Point `styles.global` in the product's `pottery.config.ts` at the stylesheet tha
 Changing the rule affects analysis only. An actual `@theme { --*: initial; }` still clears the defaults.
 
 Drift follows relative CSS imports in the project and reads the installed Tailwind theme when the
-entry imports `tailwindcss` or its theme sheet. For example, `@theme inline { --color-card: var(--card); }`
+entry imports `tailwindcss` or its theme sheet. Classes are then not reported for making no CSS. For example, `@theme inline { --color-card: var(--card); }`
 registers `bg-card`. Declaring `--card` on `:root` alone does not. Numeric spacing such as `gap-2`
 requires the base `--spacing` or a matching named value. The same check applies to JSX and `@apply`.
 System components keep the strict check. Arbitrary values, dark-only overrides and spacing names
@@ -21,6 +48,14 @@ that collide with container widths still have their own checks.
 
 This is a static check of theme names. It does not run plugins, evaluate conditional imports or
 measure the cascade. Inspect the rendered element when multiple themes or scopes affect a screen.
+
+## Raw colors inside longer values
+
+A raw color that is the whole value (`bg-[#8b5cf6]`, `color: #fff`) is `arbitrary-value` or `hardcoded`, an error by
+default. One inside a longer value is the same rule as a warning at most, because no single token replaces it: a stop in
+a gradient, the color of a shadow or a border shorthand, a mix with `color-mix()`. Write the color as a variable
+(`shadow-[0_0_20px_var(--color-primary)]`). Drift reads classes, inline styles and stylesheets, and leaves out masks,
+`url(#id)`, quoted text, a variable's fallback and a color computed from data. Add a value to `css.allow` to accept it.
 
 ## Usage rules
 
@@ -41,7 +76,7 @@ The design system's voice lives in `copy.json` next to its tokens: the Korean sp
 
 | Rule | Level | Flags | Allows |
 | --- | --- | --- | --- |
-| `copy-terms` | warn | A term from `copy.json` (`하실 수`, `오류가 발생했습니다`, `click here`, `successfully`, …), with what to write instead and why. A Korean sentence that ends in the other speech level: `없습니다` in a 해요체 design system. | Code strings (class names, ids, `data-*`), and 합니다체 when `ko.formalForWarnings` is on. |
+| `copy-terms` | warn | A term from `copy.json` (`하실 수`, `오류가 발생했습니다`, `click here`, `successfully`, …), including praise that fits any product (`supercharge`, `world-class`, `혁신적`, `압도적`), with what to write instead and why. A Korean sentence that ends in the other speech level: `없습니다` in a 해요체 design system. | Code strings (class names, ids, `data-*`), and 합니다체 when `ko.formalForWarnings` is on. |
 | `hardcoded-josa` | warn | A particle whose form depends on the word before it, glued to an inserted value: `` `${name}을` ``, `{item}를`. Use `josa(value, "을/를")` from `@/lib/format`. | Words that only start like a particle (`${n}이번`, `${n}가지`), and particles that never change (의, 도, 만). |
 | `locale-free-format` | warn | `toLocaleString()`, `toLocaleDateString()` and `toLocaleTimeString()` without a locale; money written by hand after a value (`` `${n}원` ``, `{n}원`); a date put together from `getMonth()`, `getDate()` and the like. Use `@/lib/format`. | A locale passed explicitly, and words that start with 원 (`원짜리`). |
 
@@ -53,7 +88,7 @@ Signs of a page nobody finished writing, which generated screens show most often
 | --- | --- | --- | --- |
 | `filler-copy` | warn | Filler text: lorem ipsum, a generic label with a number as the whole text or its start (`Item 1`, `Feature one:`, `항목 1`, `기능 하나`), a lone `Test` or `테스트`, and `placeholder text`, `sample content`, `예시 텍스트`, `더미 콘텐츠` and the like. Write the real words, or realistic text in `sample({ en, ko })`. | The same words inside real copy (`Step 1 of 3`, `Add item 2 to the cart`, `Test connection`, `내용이 없어요`), code strings, and code values in sample data (`id`, `status`, `href`, …). |
 | `emoji-icon` | warn | An emoji standing in for an icon in a heading (`h1`–`h6`, `Heading`, a design-system `…Title`, `PageShell`'s `title`), a button (`<button>`, Button, Toggle, ToggleGroupItem) or a menu item (`…MenuItem`, `MenubarItem`, `CommandItem`, `role="menuitem"`): `<h2>🚀 Launch</h2>`. Screen readers read its name and it looks different on every platform; use a `lucide-react` icon with `aria-hidden`. | Emoji in running text and badges, and text symbols that are not emoji by default (`©`, `→`, `✓`). |
-| `invented-metric` | warn | A number written into copy as a boast: a multiplier or a percentage followed by a claim (`10× faster`, `3x more features`, `99.9% uptime`, `40% fewer tickets`, `95% of customers`, `3배 빠른`, `30% 단축`, `만족도 98%`). | A number inserted from data (`{ratio}× faster`, `` `${pct}% uptime` ``, `@/lib/format` output), and a multiplier or percentage that claims nothing (`2×` playback, `1920x1080`, `40% done`, `50% off`, `업로드 40% 완료`). |
+| `invented-metric` | warn | A number written into copy as a boast: a multiplier or a percentage followed by a claim, or a large audience nobody counted (`10× faster`, `3x more features`, `99.9% uptime`, `40% fewer tickets`, `95% of customers`, `3배 빠른`, `30% 단축`, `만족도 98%`, `Trusted by 10,000+ teams`, `1만 개 팀이 선택했어요`). | A number inserted from data (`{ratio}× faster`, `` `${pct}% uptime` ``, `@/lib/format` output), and a multiplier or percentage that claims nothing (`2×` playback, `1920x1080`, `40% done`, `50% off`, `업로드 40% 완료`). Small counts and plan limits (`5+ teams`, `For 100+ users`, `3명의 사용자가 선택되었어요`). |
 | `formatted-number-prop` | warn | A string passed as `value` or `previous` to `Stat` (`@/components/ui/stat`): a literal (`value="₩48,200,000"`), a template, a `format…()` call, `String()`, `toFixed()` or `toLocaleString()`. The message gives the raw number and the `format` to pass when it can read them back (`value={48200000}` with `format="currency"`). | A number, `null`, and a variable or expression Drift cannot tell is a string. A component named `Stat` from anywhere else. |
 
 ## Effects, scroll and motion rules
@@ -81,7 +116,7 @@ An **effect layer** is a JSX element imported from `<alias>/effects/<name>` (`@/
 | `global-side-effect` | error | Assigning a global handler (`window.on…`, `document.on…`) and writing `document.body.style` (a property, `setProperty`, `Object.assign`). The write outlives the component and fights other components. | `addEventListener`, element styles, handlers on elements, restoring a saved value (`= prevOverflow`, `= ""`), and the cursor, which `cursor-hidden` reports. |
 | `effect-hidden-by-opacity` | warn | A layer with `opacity={0}` (or `"0"`): it still draws every frame. Use `visible={false}`, which costs nothing and still works as a mask. | Partial opacity, `visible={false}`, and `opacity` on anything that is not a layer. |
 | `effect-nesting` | warn | A layer with child layers at the bottom of its stack, with no `blend` other than `normal`, no `mask`, `transform` or opacity below 1: with nothing below it, the children placed before it as siblings give the same picture in a flatter tree. | A nested scope with a layer below it, a blend, a mask, a transform or opacity, and a hidden parent. |
-| `effect-page-budget` | warn | From the layers in the file's `EffectCanvas`es (hidden ones left out): a total cost over 8 (T1 = 1, T2 = 3, T3 = 5), a second T2 layer in one canvas (one per viewport), or a second T3 layer in the file. | Layers whose tier is unknown, layers inside `.map()` or a `? :` branch (not counted), and one T2 in each of several canvases. |
+| `effect-page-budget` | warn | From the layers in the file's `EffectCanvas`es (hidden ones left out): a cost over 6 in one canvas (T1 = 1, T2 = 3, T3 = 5), a second T2 layer in one canvas (one per viewport), or a second T3 layer in the file. | Layers whose tier is unknown, layers inside `.map()` or a `? :` branch (not counted), one T2 in each of several canvases, and what several canvases cost together: `pottery verify` checks that, for those that can be on screen at once. |
 | `scene-in-app` | warn | On an app screen (above): a `ScrollScene`, and an import of a recipe whose `recipe.surface` is `marketing` (or a `scene-*`, `parallax-*` or `section-tone-shift` recipe before the index says so). | Marketing pages, recipes with `surface: "app"` (`number-roll`), and pages from a template whose surface is `marketing`. |
 | `scroll-style-read` | warn | `getBoundingClientRect()` or `getComputedStyle()` inside a `requestAnimationFrame` loop (a callback that schedules itself) or a scroll handler (`addEventListener("scroll", …)`, `onScroll`), including a frame scheduled from the scroll handler: a layout on every frame. | Reads on resize, in `ResizeObserver`/`IntersectionObserver`, in click handlers, and in a one-shot frame (measure after mount). |
 | `motion-config-reduced` | warn | A value import from `motion` or `framer-motion` while no file in the project renders `<PotteryMotionConfig>` or `<MotionConfig reducedMotion=…>`: Motion then ignores reduced motion. Checked over every source file, since the provider usually sits in the app's root. | Type-only imports, recipes (they render under their own config), and the motion base, whose definition of `PotteryMotionConfig` does not count as rendering it. |
@@ -89,6 +124,18 @@ An **effect layer** is a JSX element imported from `<alias>/effects/<name>` (`@/
 | `pointer-effect-ungated` | warn | `onPointerMove`/`onMouseMove` or a `pointermove`/`mousemove` listener whose handler writes a transform, a position, a CSS variable (`style.setProperty`) or a Motion value, in a file with no `pointerType` check and no `(pointer: fine)` or `(hover: hover)` query. | Any such gate in the file, and handlers that only read the pointer (a slider's value). |
 | `naive-text-split` | warn | Text cut into UTF-16 units and rendered piece by piece: `.split("")`, `[...text]` or `Array.from(text)` whose result is `.map`ped to JSX, directly or through a variable. It breaks emoji, flags and combining marks; use `Intl.Segmenter`. | `Intl.Segmenter`, word splits (`.split(" ")`), splits that are not rendered, and spreads of values whose name is not text-like (`[...items]`, `Array.from(rows)`). |
 | `raf-without-cleanup` | warn | A `useEffect`/`useLayoutEffect` that starts a `requestAnimationFrame` loop (a function that schedules itself) and never calls `cancelAnimationFrame`: the loop runs on after unmount. | `cancelAnimationFrame` anywhere in the effect, a cleanup that flips a flag the loop reads, and one-shot frames. |
+
+## Changing a rule's level
+
+A design system sets its levels in `drift-rules.ts`. A product can change one in `pottery.config.ts`, and must say why:
+
+```ts
+drift: { rules: { "raw-html": { severity: "off", reason: "Legacy admin pages move in March" } } }
+```
+
+`severity` is `off`, `warn` or `error`. A missing reason or an unknown rule name stops the check. Every report lists the changed levels with their reasons, in the terminal, JSON, GitHub, SARIF and the dashboard.
+
+`experimental-usage` reports once per check and names every experimental item it found. The baseline and JSON still hold each import.
 
 ## How Drift picks a replacement
 

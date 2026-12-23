@@ -31,3 +31,9 @@ describe("Attachment keyboard", () => {
     expect(remove.textContent).toBe("");
   });
 });
+
+it.each(["README", ".gitignore", "notes."])("shows a file icon instead of letters for %s, which has no extension", (name) => {
+  const { container } = render(<Attachment name={name} />);
+  expect(container.textContent).toBe(name);
+  expect(container.querySelector("svg[aria-hidden]")).toBeTruthy();
+});

@@ -1,6 +1,6 @@
 import { CheckIcon, MinusIcon } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { sample } from "@/lib/sample";
+import { useFormat } from "@/components/ui/pottery-provider";
 import type { MemberPermission, MemberRole } from "./types";
 import { rolesTableLabel } from "./words";
 
@@ -15,8 +15,9 @@ export interface RoleTableProps {
  * may do is another page (a role editor), not this table.
  */
 export function RoleTable({ roles, permissions }: RoleTableProps) {
-  const yes = sample({ en: "Can", ko: "가능" });
-  const no = sample({ en: "Can't", ko: "불가" });
+  const f = useFormat();
+  const yes = f.text({ en: "Can", ko: "가능" });
+  const no = f.text({ en: "Can't", ko: "불가" });
   return (
     <div className="flex flex-col gap-lg">
       <dl className="flex flex-col gap-sm">
@@ -27,10 +28,10 @@ export function RoleTable({ roles, permissions }: RoleTableProps) {
           </div>
         ))}
       </dl>
-      <Table surface="outlined" aria-label={rolesTableLabel()}>
+      <Table surface="outlined" aria-label={rolesTableLabel(f)}>
         <TableHeader>
           <TableRow>
-            <TableHead>{sample({ en: "Permission", ko: "권한" })}</TableHead>
+            <TableHead>{f.text({ en: "Permission", ko: "권한" })}</TableHead>
             {roles.map((r) => (
               <TableHead align="center" key={r.value} className="whitespace-nowrap">
                 {r.label}

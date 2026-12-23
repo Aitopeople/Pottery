@@ -20,8 +20,8 @@
         "when": {"en": "Expose actions from a visible trigger. Consider Select to change a field value.", "ko": "보이는 트리거에서 동작을 고른다. 폼의 값을 바꾸려면 Select를 검토한다."}
       }
     ],
-    "exports": ["DropdownMenu", "DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuItem", "DropdownMenuSeparator"],
-    "tokens": ["color.primary.fg", "color.primary.subtle", "color.fg.default", "color.fg.disabled", "color.danger.fg", "color.line.default", "shadow.md", "radius.md", "component.dropdown-menu-content.radius", "component.dropdown-menu-item.padding-x", "spacing.sm", "spacing.xs", "spacing.2xs", "spacing.touch", "text.body-sm", "transition-duration.fast", "transition-duration.instant", "ease.out", "motion.offset-enter", "color.surface.floating", "shadow.menu", "layer.menu"],
+    "exports": ["DropdownMenu", "DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuItem", "DropdownMenuSeparator", "DropdownMenuCheckboxItem", "DropdownMenuRadioGroup", "DropdownMenuRadioItem", "DropdownMenuSub", "DropdownMenuSubTrigger", "DropdownMenuSubContent"],
+    "tokens": ["color.primary.fg", "color.primary.subtle", "color.fg.default", "color.fg.disabled", "color.danger.fg", "color.danger.subtle", "color.line.default", "shadow.md", "radius.md", "component.dropdown-menu-content.radius", "component.dropdown-menu-item.padding-x", "spacing.sm", "spacing.xs", "spacing.2xs", "spacing.touch", "spacing.icon-sm", "text.body-sm", "transition-duration.fast", "transition-duration.instant", "ease.out", "motion.offset-enter", "color.surface.floating", "shadow.menu", "layer.menu"],
     "client": true
   }
 }

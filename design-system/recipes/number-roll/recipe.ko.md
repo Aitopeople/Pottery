@@ -27,7 +27,7 @@
 | --- | --- | --- | --- |
 | `value` | 숫자 | | 숫자. 바뀌면 바뀐 자리가 굴러간다 |
 | `format` | `number`, `compact`, `money`, `(value, locale) => string` | `number` | 쓰는 방식 |
-| `locale` | `en`, `ko` | 페이지 언어 | 쓸 언어 |
+| `locale` | `en`, `ko` | PotteryProvider나 페이지의 언어 | 쓸 언어 |
 | `currency` | ISO 코드 | `KRW` | `format="money"`일 때 |
 | `live` | `off`, `polite` | `off` | 바뀐 값을 스크린 리더에 알린다 |
 | `className` 등 | | | `span`이 받는 모든 것. 주변의 글꼴, 크기, 색을 물려받는다 |

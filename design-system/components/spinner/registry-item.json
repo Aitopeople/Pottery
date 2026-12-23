@@ -8,7 +8,8 @@
     }
   },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -44,6 +45,7 @@
       "spacing.lg",
       "spacing.xl",
       "animate.spin"
-    ]
+    ],
+    "client": true
   }
 }

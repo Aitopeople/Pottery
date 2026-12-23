@@ -164,3 +164,47 @@ describe("Command IME", () => {
     expect(onSelect).toHaveBeenCalledWith("Orders");
   });
 });
+
+it("searches when a Korean syllable is finished, not at each letter of it", () => {
+  const onValueChange = vi.fn();
+  render(
+    <Command label="Commands">
+      <CommandInput onValueChange={onValueChange} />
+      <CommandList>
+        <CommandEmpty>No results</CommandEmpty>
+        <CommandItem>김하늘</CommandItem>
+        <CommandItem>이도윤</CommandItem>
+      </CommandList>
+    </Command>,
+  );
+  const input = screen.getByRole("combobox") as HTMLInputElement;
+  const shown = () => screen.getAllByRole("option").map((o) => o.textContent);
+  fireEvent.compositionStart(input);
+  for (const value of ["ㄱ", "기", "김"]) {
+    fireEvent.input(input, { target: { value }, isComposing: true });
+    expect(input.value).toBe(value);
+    expect(shown()).toEqual(["김하늘", "이도윤"]);
+  }
+  expect(onValueChange).not.toHaveBeenCalled();
+  fireEvent.compositionEnd(input);
+  expect(onValueChange).toHaveBeenCalledExactlyOnceWith("김");
+  expect(input.value).toBe("김");
+  expect(shown()).toEqual(["김하늘"]);
+  fireEvent.input(input, { target: { value: "" } });
+  expect(shown()).toEqual(["김하늘", "이도윤"]);
+});
+
+it("useCommandShortcut reads the key's place when a Korean layout types a letter that is not Latin", () => {
+  const onOpen = vi.fn();
+  function App() {
+    useCommandShortcut(onOpen);
+    return null;
+  }
+  render(<App />);
+  fireEvent.keyDown(document.body, { key: "ㅏ", code: "KeyK", ctrlKey: true });
+  expect(onOpen).toHaveBeenCalledTimes(1);
+  // Dvorak types "t" there: Ctrl+T is not this shortcut.
+  fireEvent.keyDown(document.body, { key: "t", code: "KeyK", ctrlKey: true });
+  fireEvent.keyDown(document.body, { key: "ㅏ", code: "KeyK" });
+  expect(onOpen).toHaveBeenCalledTimes(1);
+});

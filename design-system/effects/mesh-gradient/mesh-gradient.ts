@@ -37,7 +37,7 @@ export function meshAnchors(seed: number, time: number, aspect: number): [number
 
 /**
  * Mesh gradient: up to eight token colors on points that drift across the canvas, blended by inverse distance
- * in OKLab so every midpoint stays vivid. Two sine warps, strongest in the middle, bend the field, and a swirl
+ * in OKLab so every midpoint stays vivid. Two sine warps, strongest in the middle, fold the field, and a swirl
  * that grows with the radius turns it. Spec: effect.md.
  *
  * Structure after Paper Shaders' mesh-gradient (Apache-2.0, paper.design): the 1/d^3.5 weights, two
@@ -51,15 +51,15 @@ export const meshGradient = defineEffect({
   mood: ["calm", "premium", "soft", "airy"],
   timeInputs: ["speed"],
   props: {
-    colors: { type: "colors", default: ["--color-decor-1-soft", "--color-decor-2", "--color-decor-2-soft", "--color-decor-3", "--color-decor-1-soft", "--color-decor-2"], min: 2, max: 8 },
-    count: { type: "int", default: 6, range: [2, 8] },
-    swirl: { type: "number", default: 0.35, range: [-1, 1], step: 0.01, bindable: ["pointer", "scroll"] },
-    distortion: { type: "number", default: 0.6, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },
-    speed: { type: "number", default: 0.4, range: [0, 2], step: 0.01 },
+    colors: { type: "colors", default: ["--color-decor-1-soft", "--color-surface", "--color-decor-1", "--color-decor-2"], min: 2, max: 8 },
+    count: { type: "int", default: 4, range: [2, 8] },
+    swirl: { type: "number", default: 0.1, range: [-1, 1], step: 0.01, bindable: ["pointer", "scroll"] },
+    distortion: { type: "number", default: 0.8, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },
+    speed: { type: "number", default: 0.6, range: [0, 2], step: 0.01 },
   },
   uses: ["coord.aspect", "coord.rotate2", "color.oklab"],
   cpu: (props, frame) => ({
-    anchors: meshAnchors(frame.seed, frame.time * Number(props.speed ?? 0.4), frame.res[0] / Math.max(1, frame.res[1])),
+    anchors: meshAnchors(frame.seed, frame.time * Number(props.speed ?? 0.6), frame.res[0] / Math.max(1, frame.res[1])),
   }),
   extra: { anchors: { type: "vec2[]", size: 8 } },
   glsl: /* glsl */ `
@@ -67,11 +67,11 @@ vec4 effect(Ctx c) {
   float t = c.time * p_speed;
   vec2 p = coord_aspect(c.uv, c.aspect);
 
-  // Two sine warps, weighted toward the middle so the edges stay calm.
-  float center = exp(-1.4 * dot(p, p));
-  float w = p_distortion * center;
-  p += w * 0.22 * vec2(sin(p.y * 3.1 + t * 0.9 + 1.3), cos(p.x * 2.6 - t * 0.7 + 0.4));
-  p += w * 0.1 * vec2(sin(p.y * 6.3 - t * 1.1 + 2.1), cos(p.x * 5.7 + t * 0.8 + 3.7));
+  // Two bends, strongest in the middle and gone at the far edges. The first pushes the field
+  // sideways, the second pushes the result across it, so a color stretches into a long fold instead of being nudged.
+  float bend = p_distortion * exp(-1.1 * dot(p, p));
+  p += bend * 0.7 * vec2(0.96, 0.28) * sin(3.6 * p.y + 0.6 * p.x + t * 0.8 + 0.6);
+  p += bend * 0.5 * vec2(-0.28, 0.96) * sin(2.4 * p.x + 0.8 * p.y - t * 0.6 + 2.2);
 
   // A swirl that grows with the radius: the middle holds, the rim turns.
   p = coord_rotate2(p, p_swirl * 2.4 * length(p));
@@ -85,7 +85,7 @@ vec4 effect(Ctx c) {
     if (i >= p_count) break;
     vec2 d = p - x_anchors[i];
     // The floor keeps each point a soft disc instead of a pinched spot.
-    float d2 = dot(d, d) + 0.012;
+    float d2 = dot(d, d) + 0.004;
     float w = 1.0 / (d2 * d2 * inversesqrt(sqrt(d2)));
     lab += w * p_colors[i % n].xyz;
     wsum += w;

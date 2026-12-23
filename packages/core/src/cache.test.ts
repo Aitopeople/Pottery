@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { fileStamp, gitHeadId, StampCache } from "./cache.js";
 import { resolveConfig } from "./config.js";
 import { CheckSession, runCheckWith } from "./drift/engine.js";
+import { withLocale } from "./i18n/index.js";
 import { resolveRules } from "./drift/rules.js";
 
 const systemDir = resolve(import.meta.dirname, "../../../design-system");
@@ -86,12 +87,14 @@ describe("CheckSession", () => {
     write(global, '@import "tailwindcss" source("../"); @import "./colors.css";');
     write(colors, "@theme inline { --color-card: var(--card); } :root { --card: white; --color-plain: red; }");
     write(join(root, "src/unused.css"), "@theme { --color-unused: red; }");
-    write(file, '<div className="text-sm -mt-2 gap-1.5 hover:bg-teal-800/50 bg-card bg-plain bg-unused bg-typo gap-1.2 max-w-sm p-[13px]" />');
+    write(file, '<div className="text-sm -mt-2 gap-1.5 hover:bg-teal-800/50 bg-card bg-plain bg-unused bg-typo gap-1.2 w-sm p-[13px]" />');
     const check = (rules = env.rules) => runCheckWith({ ...env, rules }, ["src/a.tsx"], session).findings.map(f => f.text);
     const strict = check();
-    expect(strict).toHaveLength(11);
+    // bg-card is the product's own @theme name; Tailwind's defaults are not.
+    expect(strict).toHaveLength(10);
+    const all = strict.toSpliced(strict.indexOf("bg-plain"), 0, "bg-card");
     const mixed = resolveRules({ tailwind: { themeReset: false } });
-    const invalid = ["bg-plain", "bg-unused", "bg-typo", "gap-1.2", "max-w-sm", "p-[13px]"];
+    const invalid = ["bg-plain", "bg-unused", "bg-typo", "gap-1.2", "w-sm", "p-[13px]"];
     expect(check(mixed)).toEqual(invalid);
     expect(check()).toEqual(strict);
     write(colors, ":root { --color-card: white; --card: white; --color-plain: red; }");
@@ -101,10 +104,10 @@ describe("CheckSession", () => {
     write(colors, "@theme { --spacing-*: initial; --color-card: white; }");
     expect(check(mixed)).toEqual(["-mt-2", "gap-1.5", ...invalid]);
     write(colors, "@theme { --*: initial; }");
-    expect(check(mixed)).toEqual(strict);
+    expect(check(mixed)).toEqual(all);
     write(global, '@import "tailwindcss"; @import "team/tokens.css";');
     config.raw.system = { package: "team" };
-    expect(check(mixed)).toEqual(strict);
+    expect(check(mixed)).toEqual(all);
   });
 
   it("keeps the system strict and checks product @apply and scheme overrides against the same theme", async () => {
@@ -189,6 +192,17 @@ describe("CheckSession", () => {
     const second = runCheckWith(env, undefined, session);
     expect(second.findings[0].message).not.toBe("changed by a caller");
     expect(second.findings[0].baseline).toBeUndefined();
+  });
+
+  it("answers each language in its own words from one session", async () => {
+    const { config } = project();
+    const session = new CheckSession();
+    const env = await session.environment(config);
+    const message = (locale: "en" | "ko") => withLocale(locale, () => runCheckWith(env, undefined, session).findings[0].message);
+    const ko = message("ko");
+    expect(ko).toMatch(/[가-힣]/);
+    expect(message("en")).not.toMatch(/[가-힣]/);
+    expect(message("ko")).toBe(ko);
   });
 
   it("re-checks every file when a project CSS variable appears", async () => {

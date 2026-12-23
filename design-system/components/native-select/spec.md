@@ -33,7 +33,7 @@ Check the longest selected value in the native control and system picker. Provid
 - Role: native `<select>` (`combobox` role in the accessibility tree), so screen readers and the platform picker handle the options.
 - Keyboard: `Tab` focuses it. The browser handles the rest: `ArrowUp`/`ArrowDown` change the option (or open the list, depending on the platform), `Alt`+`ArrowDown` or `Space` opens the list, typing a letter jumps to a matching option, `Escape` closes.
 - Focus: `color.focus` outline, 2px, inset by 1px, on `:focus-visible` only.
-- Name: pass `aria-label`, or point a Label at it with `htmlFor`/`id`. Pair `aria-invalid` with a visible error message linked by `aria-describedby`.
+- Name: inside a Field it takes FieldLabel, FieldDescription, FieldError, `name` and the disabled state on its own. Elsewhere pass `aria-label`, or point a Label at it with `htmlFor`/`id`, and pair `aria-invalid` with a visible error message linked by `aria-describedby`.
 - The chevron is decorative (`aria-hidden`).
 
 ## Spacing

@@ -48,7 +48,7 @@ Use `PageShell width="narrow"` without filters or a sidebar. Keep the way back c
 
 ## Composition
 
-- **Adapt `content.ts`, not the parts.** Where home is, who grants access, where support and outage news live, and how each case is worded are in `content.ts`. A link the brief does not give is left out (the page still offers home), never kept from the example.
+- **Adapt `content.ts`, not the parts.** Where home is, who grants access, where support and outage news live, and how each case is worded are in `content.ts`. `contentIn(f)` returns it in the reader's language; a product with one language can write plain strings. A link the brief does not give is left out (the page still offers home), never kept from the example.
 
 - **Say what happened, then why, then where to go,** in that order and in plain words. The code goes under "For support", not in the h1: "404" answers nobody's question.
 - **Never blame the person.** A server error says it is not their doing; a 404 says the address may be wrong without saying they typed it wrong.

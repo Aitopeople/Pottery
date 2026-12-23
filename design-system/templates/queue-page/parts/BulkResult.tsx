@@ -1,8 +1,8 @@
 import { useId, useLayoutEffect, useRef } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { HStack } from "@/components/ui/stack";
-import { sample } from "@/lib/sample";
 
 export interface BulkResultProps {
   /** `success`: every row moved. `warning`: some did. `danger`: none did, or the request itself failed. */
@@ -26,6 +26,7 @@ export interface BulkResultProps {
  * stage. A partial failure is never reported as success, and never as a bare error with no rows named.
  */
 export function BulkResult({ tone, title, description, failures = [], onRetry, retrying, onDismiss }: BulkResultProps) {
+  const f = useFormat();
   const titleId = useId();
   const action = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -42,9 +43,9 @@ export function BulkResult({ tone, title, description, failures = [], onRetry, r
       {description && <AlertDescription>{description}</AlertDescription>}
       {failures.length > 0 && (
         <ul className="mt-xs flex list-disc flex-col gap-3xs ps-md text-body-sm">
-          {failures.map((f) => (
-            <li key={f.id}>
-              <span className="font-mono wrap-anywhere">{f.id}</span>: <span className="break-keep wrap-break-word">{f.reason}</span>
+          {failures.map((failure) => (
+            <li key={failure.id}>
+              <span className="font-mono wrap-anywhere">{failure.id}</span>: <span className="break-keep wrap-break-word">{failure.reason}</span>
             </li>
           ))}
         </ul>
@@ -52,11 +53,11 @@ export function BulkResult({ tone, title, description, failures = [], onRetry, r
       <HStack gap="xs" wrap className="mt-xs">
         {onRetry && (
           <Button ref={action} variant="secondary" size="sm" onClick={onRetry} loading={retrying}>
-            {sample({ en: "Try again", ko: "다시 시도" })}
+            {f.text({ en: "Try again", ko: "다시 시도" })}
           </Button>
         )}
         <Button ref={onRetry ? undefined : action} variant="ghost" size="sm" onClick={onDismiss} disabled={retrying}>
-          {sample({ en: "Dismiss", ko: "닫기" })}
+          {f.text({ en: "Dismiss", ko: "닫기" })}
         </Button>
       </HStack>
     </Alert>

@@ -3,24 +3,27 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { play, type Step } from "../../test/play";
 import { renderStory, storyNames, type StoryModule } from "../../test/stories";
-import { content } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn } from "./content";
 import { CalendarPage, type ScheduleEntry } from "./page";
 import * as stories from "./page.stories";
 import { localParts, onDay, overlaps, schedule, toInstant } from "./parts/schedule";
 
+const f = createFormat();
+const content = contentIn(f);
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const booking = content.entries.find(row => row.id === "sound")!;
 const overnight = content.entries.find(row => row.id === "night")!;
 const zone = content.timeZone;
 
 it("switches dates in the schedule's zone and treats midnight as an exclusive boundary", () => {
-  const [seoul] = schedule([overnight], zone);
-  const [utc] = schedule([overnight], "UTC");
+  const [seoul] = schedule(f, [overnight], zone);
+  const [utc] = schedule(f, [overnight], "UTC");
   expect(onDay(seoul, "2026-12-14")).toBe(true);
   expect(onDay(seoul, "2026-12-15")).toBe(true);
   expect(onDay(utc, "2026-12-15")).toBe(false);
   const untilMidnight: ScheduleEntry = { ...overnight, kind: "booking", end: "2026-12-15T00:00:00+09:00" };
-  expect(onDay(schedule([untilMidnight], zone)[0], "2026-12-15")).toBe(false);
+  expect(onDay(schedule(f, [untilMidnight], zone)[0], "2026-12-15")).toBe(false);
   expect(localParts("2027-01-01T06:45:00Z", "America/Los_Angeles")).toEqual({ day: "2026-12-31", time: "22:45" });
   expect(toInstant("2026-12-31", "22:45", "America/Los_Angeles")).toBe("2027-01-01T06:45:00.000Z");
 });
@@ -161,5 +164,26 @@ it("plays all state transitions", async () => {
       expect(screen.queryByRole("alert")).toBeNull();
     }
     view.unmount();
+  }
+});
+
+/** Everything the page says: its text, and the names and hints only some readers get. */
+const said = () => [document.body.textContent, ...[...document.querySelectorAll("[aria-label], [placeholder]")].flatMap((n) => [n.getAttribute("aria-label"), n.getAttribute("placeholder")])].join(" ");
+
+it("writes everything in Korean on a Korean page", async () => {
+  document.documentElement.lang = "ko";
+  try {
+    const user = userEvent.setup();
+    render(<CalendarPage />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("녹음실 일정");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("2026년 12월 14일");
+    expect(screen.getByText("오전 9:30 – 오전 10:00")).toBeTruthy();
+    // The zone's IANA name is all that is not Korean.
+    expect(said().replaceAll("Asia/Seoul", "")).not.toMatch(/[a-z]{2}/i);
+    await user.click(button("일정 추가"));
+    expect(screen.getByLabelText("일정 제목")).toBeTruthy();
+    expect(said().replaceAll("Asia/Seoul", "")).not.toMatch(/[a-z]{2}/i);
+  } finally {
+    document.documentElement.lang = "en";
   }
 });

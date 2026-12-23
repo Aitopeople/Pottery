@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Field } from "@base-ui/react/field";
 import { cn, isComposing } from "@/lib/utils";
 
 // WebKit can size an empty, auto-growing field to the placeholder lines alone,
@@ -59,20 +60,24 @@ export function Textarea({ className, onKeyDown, autoGrow = false, rows, style, 
   React.useLayoutEffect(() => {
     if (autoGrow && props.placeholder && input.current) return keepHintVisible(input.current);
   }, [autoGrow, props.placeholder, rows, style?.minHeight]);
+  // Field.Control takes the label, help text, error and disabled state of a Field around it. Its types are an input's.
+  const control = props as unknown as React.ComponentProps<typeof Field.Control>;
   return (
-    <textarea
+    <Field.Control
+      render={<textarea rows={rows} />}
       ref={input}
       data-slot="textarea"
-      rows={rows}
       style={autoGrow ? { minHeight, ...style } : style}
       className={cn(autoGrow && "field-sizing-content", "min-h-[5rem] w-full min-w-0 rounded-md border border-line-strong bg-surface [&[readonly]:enabled]:bg-surface-subtle [&[readonly]:enabled]:border-dashed px-sm text-body-sm pointer-coarse:text-entry text-fg transition-colors placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-focus data-disabled:cursor-not-allowed data-disabled:bg-surface-muted data-disabled:text-fg-disabled data-invalid:border-danger-fg aria-[invalid=true]:border-danger-fg py-xs disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-disabled", className)}
       // A message box that sends on Enter must not send while a Korean (or any IME) composition is
       // open: the Enter that commits the last syllable does not reach the handler passed here.
       onKeyDown={(event) => {
         if (event.key === "Enter" && isComposing(event)) return;
-        onKeyDown?.(event);
+        (onKeyDown as React.KeyboardEventHandler<HTMLElement> | undefined)?.(event);
       }}
-      {...props}
+      {...control}
+      // A name passed here wins over the Field's label.
+      {...(props["aria-label"] ? { "aria-labelledby": props["aria-labelledby"] } : undefined)}
     />
   );
 }

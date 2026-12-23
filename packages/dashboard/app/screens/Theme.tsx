@@ -92,6 +92,12 @@ const RATIOS = [
   { label: "1.25 — Major Third", value: "1.25" },
   { label: "1.333 — Perfect Fourth", value: "1.333" },
 ];
+/** The smallest and largest text the scale gives, and whether the 12px floor (`MIN_FONT_SIZE` in core) holds a small step. */
+export function typeRange(base: number, ratio: number): [number, number, boolean] {
+  const smallest = Math.round(base / ratio ** 2);
+  const floor = Math.min(12, base);
+  return [Math.max(smallest, floor), Math.round(base * ratio ** 6), smallest < floor];
+}
 const COLOR_SEEDS = ["primary", "neutral", "danger", "warning", "success", "info"] as const;
 
 function fontLabel(options: { label: string; value: string }[], value: string, custom: string) {
@@ -181,7 +187,7 @@ function BaseTab({ state, seeds, patch, setPatch, edits, setEdit }: { edits: Edi
             </Row>
           );
         })}
-        <Row label={m.typeScale} changed={changed("type", "ratio")} hint={m.typeScaleHint}>
+        <Row label={m.typeScale} changed={changed("type", "ratio")} hint={m.typeScaleHint(...typeRange(seeds.type.base, seeds.type.ratio))}>
           <Select
             label={m.typeScale}
             value={String(seeds.type.ratio)}

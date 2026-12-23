@@ -2,10 +2,10 @@ import postcss, { type Declaration, type Root } from "postcss";
 import type { CopyRules } from "../copy/copy.js";
 import { coreMessages } from "../i18n/index.js";
 import { isColor } from "../tokens/color.js";
-import { classifyClass, classifyVar, messageFor, referencedVars, swapVar } from "./classes.js";
+import { classifyClass, classifyVar, messageFor, rawColorsIn, referencedVars, swapVar } from "./classes.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { checkImmersiveCss, type ImmersiveIndex } from "./immersive.js";
-import { isAllowedValue, requiredCategory, severityOf, type DriftRules } from "./rules.js";
+import { embeddedSeverity, isAllowedValue, requiredCategory, severityOf, verdictSeverity, type DriftRules } from "./rules.js";
 import { suggestForVar, suggestTokens, type SpecRules } from "./suggest.js";
 import type { ThemeIndex } from "./theme.js";
 import type { Finding, RuleId } from "./types.js";
@@ -224,7 +224,13 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
     }
 
     const category = requiredCategory(ctx.rules, prop);
-    if (!category) return;
+    if (!category) {
+      // A gradient, a shadow or a border shorthand: no token stands for the whole value, but its color has one.
+      if (!ctx.rules.tokenCategories.has("color") || isAllowedValue(ctx.rules, prop, decl.value)) return;
+      if (rawColorsIn(prop, decl.value).every((c) => isAllowedValue(ctx.rules, prop, c))) return;
+      push(decl, "hardcoded", coreMessages().drift.embeddedColor(prop, decl.value), { category: "color", severity: embeddedSeverity(ctx.rules, "hardcoded") });
+      return;
+    }
     const allowed = new Set([...ctx.rules.allow, ...(ctx.rules.allowByProperty[prop] ?? [])]);
     if (category === "motion") {
       // `transition: opacity 150ms, transform 150ms` repeats one value; it is one swap.
@@ -269,14 +275,14 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
       if (!verdict.rule) continue;
       findings.push({
         rule: verdict.rule,
-        severity: severityOf(ctx.rules, verdict.rule, verdict.category),
+        severity: verdictSeverity(ctx.rules, verdict),
         file: ctx.file,
         line: rule.source?.start?.line ?? 0,
         column: rule.source?.start?.column ?? 0,
         message: verdict.message ?? cls,
         text: cls,
         category: verdict.category,
-        property: verdict.property,
+        property: verdict.property || undefined,
       });
     }
   });

@@ -32,6 +32,11 @@
       "path": "table-query.ts",
       "target": "table-query.ts",
       "type": "registry:lib"
+    },
+    {
+      "path": "region-portal.tsx",
+      "target": "region-portal.tsx",
+      "type": "registry:lib"
     }
   ],
   "meta": {
@@ -44,6 +49,10 @@
       "sample",
       "sampleLocale",
       "formatLocale",
+      "languageOf",
+      "calendarDay",
+      "formatNumber",
+      "createFormat",
       "formatMoney",
       "formatCompact",
       "formatDate",
@@ -60,8 +69,8 @@
       "expansion",
       "pseudoText",
       "isComposing",
-      "exposePopupTabStops",
-      "revealPanelFocus"
+      "revealPanelFocus",
+      "RegionPortal"
     ]
   }
 }

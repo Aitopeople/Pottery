@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DT_MAX_MS, FrameClock, clampDt, wrapTime, type FrameTick, type Scheduler } from "./clock";
+import { DT_MAX_MS, FrameClock, clampDt, refreshInterval, refreshesPerFrame, wrapTime, type FrameTick, type Scheduler } from "./clock";
 
 /** A scheduler the test steps by hand, one display refresh at a time. */
 function manual(refreshMs = 1000 / 60) {
@@ -100,6 +100,39 @@ describe("frame loop", () => {
     clock.set(visible);
     m.step(60);
     expect(drawn()).toBe(60);
+  });
+
+  it.each([
+    [50, 50, 25],
+    [59.94, 59.94, 29.97],
+    [75, 75, 37.5],
+    [90, 45, 30],
+    [100, 50, 100 / 3],
+    [120, 60, 30],
+    [144, 72, 36],
+    [165, 55, 33],
+    [240, 60, 30],
+  ])("stays in step with a %i Hz display: %f fps for 60, %f for 30", (hz, fast, slow) => {
+    for (const [target, rate] of [[60, fast], [30, slow]] as const) {
+      const { m, clock, ticks } = setup();
+      clock.setContinuous(true);
+      clock.setFps(target);
+      clock.set(visible);
+      m.step(30, 1000 / hz);
+      ticks.length = 0;
+      m.step(hz * 2, 1000 / hz);
+      const dts = ticks.filter((t) => t.draw).slice(1).map((t) => t.dt);
+      expect(1000 / dts[0]).toBeCloseTo(rate, 1);
+      expect(Math.max(...dts) - Math.min(...dts)).toBeLessThan(0.01);
+    }
+  });
+
+  it("reads the display's rate through missed refreshes and rounded timestamps", () => {
+    expect(refreshInterval([])).toBeCloseTo(1000 / 60);
+    const missed = Array.from({ length: 24 }, (_, i) => (i % 3 ? 2 : 1) * (1000 / 144));
+    expect(refreshInterval(missed)).toBeCloseTo(1000 / 144);
+    const rounded = Array.from({ length: 24 }, (_, i) => Math.round(((i + 1) * 1000) / 144) - Math.round((i * 1000) / 144));
+    expect(refreshesPerFrame(refreshInterval(rounded), 60)).toBe(2);
   });
 
   it("does not jump after a long stall", () => {

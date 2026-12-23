@@ -37,7 +37,7 @@ Wrap step names and localize scrolling for wide details. Preserve reading positi
 - Keyboard: `Tab` moves between steps that have details (others are skipped); `Enter` or `Space` opens a step's detail and closes it again. Opening another step closes the first.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. Focus stays on the title when its detail opens.
 - Name: the step title, then its status as visually hidden text ("Look up orders, Done"), then `duration` when given. The status icon itself is `aria-hidden`.
-- Built-in text: English by default (`Done`, `In progress`, `Failed`, `Not started`); pass `labels` with only the entries to change, e.g. `labels={{ done: "완료", running: "진행 중", error: "실패", pending: "대기" }}`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Done", "In progress", "Failed", "Not started"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

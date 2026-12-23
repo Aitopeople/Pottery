@@ -13,6 +13,7 @@ export const dotField = defineEffect({
   name: "dot-field",
   kind: "generator",
   tier: "T1",
+  edges: true,
   description: { en: "A grid of dots that parts around the pointer", ko: "포인터 주위로 비켜나는 점 격자" },
   mood: ["technical", "minimal", "playful", "precise"],
   timeInputs: ["speed"],

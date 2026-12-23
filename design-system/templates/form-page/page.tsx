@@ -4,17 +4,17 @@ import { Button } from "@/components/ui/button";
 import { ErrorSummary } from "@/components/ui/error-summary";
 import { PageShell } from "@/components/ui/page-shell";
 import { useToast } from "@/components/ui/toast";
-import { sample } from "@/lib/sample";
-import { ListError } from "../list-page/parts/ListError";
-import { SaveBar } from "../settings-page/parts/SaveBar";
-import { SaveError } from "../settings-page/parts/SaveError";
-import { SettingsLoading } from "../settings-page/parts/SettingsLoading";
-import { content as exampleContent, type Values } from "./content";
-import { DiscardChanges } from "./parts/DiscardChanges";
-import { FormFields } from "./parts/FormFields";
-import { FormSection } from "./parts/FormSection";
+import { useFormat } from "@/components/ui/pottery-provider";
+import { ListError } from "../shared/parts/ListError";
+import { SaveBar } from "../shared/parts/SaveBar";
+import { SaveError } from "../shared/parts/SaveError";
+import { SettingsLoading } from "../shared/parts/SettingsLoading";
+import { contentIn, type Values } from "./content";
+import { DiscardChanges } from "../shared/parts/DiscardChanges";
+import { FormFields } from "../shared/parts/FormFields";
+import { FormSection } from "../shared/parts/FormSection";
 import type { FieldErrors, FormContent } from "./parts/types";
-import { fieldId, fromDraft, toDraft, validateAll, validateField, type Draft } from "./parts/validate";
+import { fieldId, fromDraft, toDraft, validateAll, validateField, type Draft } from "../shared/parts/validate";
 
 /** What sending the record answers: nothing when it was kept, messages by field name when the server refused a value. It throws when it could not send. */
 export type SaveRecord = (record: Values) => Promise<void | { errors: FieldErrors<Values> }>;
@@ -45,19 +45,21 @@ export interface FormPageProps {
  * form, which takes focus and links to each field. Everything about the record comes from `content`. Needs a
  * ToastProvider around the app, for the saved notice.
  */
-export function FormPage({ content = exampleContent, record, status = "ready", onRetry = () => {}, ...props }: FormPageProps) {
+export function FormPage({ content: given, record, status = "ready", onRetry = () => {}, ...props }: FormPageProps) {
+  const f = useFormat();
+  const content = useMemo(() => given ?? contentIn(f), [given, f]);
   const mode = record ? "edit" : "create";
   return (
     <PageShell width="lg" title={content.title[mode]} description={record ? content.description.edit(record) : content.description.create}>
       {status === "loading" ? (
         <SettingsLoading
-          status={sample({ en: `Loading the ${content.entity.one}`, ko: `${content.entity.one} 정보를 불러오고 있어요` })}
+          status={f.text({ en: `Loading the ${content.entity.one}`, ko: `${content.entity.one} 정보를 불러오고 있어요` })}
           sections={content.sections.map((s) => ({ legend: s.legend, fields: s.fields.length }))}
         />
       ) : status === "error" ? (
         <ListError
-          title={sample({ en: `Couldn't load the ${content.entity.one}`, ko: `${content.entity.one} 정보를 불러오지 못했어요` })}
-          description={sample({
+          title={f.text({ en: `Couldn't load the ${content.entity.one}`, ko: `${content.entity.one} 정보를 불러오지 못했어요` })}
+          description={f.text({
             en: "The connection to the server was lost. Check your network and try again.",
             ko: "서버와 연결이 끊겼어요. 네트워크를 확인하고 다시 시도해 주세요.",
           })}
@@ -72,6 +74,7 @@ export function FormPage({ content = exampleContent, record, status = "ready", o
 }
 
 function RecordForm({ content, record, save, onSaved = () => {}, onCancel = () => {}, searchAddress }: Omit<FormPageProps, "status" | "onRetry"> & { content: FormContent<Values> }) {
+  const f = useFormat();
   const mode = record ? "edit" : "create";
   const base = record ?? content.newValues;
   const fields = useMemo(() => content.sections.flatMap((s) => s.fields), [content]);
@@ -90,19 +93,19 @@ function RecordForm({ content, record, save, onSaved = () => {}, onCancel = () =
 
   const show = (next: FieldErrors<Values>) => {
     setErrors(next);
-    setSummary(fields.flatMap((f) => (next[f.name] ? [{ id: fieldId(f.name), message: next[f.name]! }] : [])));
+    setSummary(fields.flatMap(({ name }) => (next[name] ? [{ id: fieldId(name), message: next[name]! }] : [])));
   };
 
   const change = (name: string, value: unknown) => {
     setDraft((d) => ({ ...d, [name]: value }));
     // A field already marked wrong is checked again as it changes, so the mark goes as soon as it is fixed.
-    const field = fields.find((f) => f.name === name);
+    const field = fields.find((item) => item.name === name);
     if (field && errors[field.name]) setErrors((e) => ({ ...e, [name]: validateField(field, value) }));
   };
 
   /** A typed field is checked when focus leaves it; an empty one only after a submit, so tabbing through stays quiet. */
   const blur = (name: string) => {
-    const field = fields.find((f) => f.name === name);
+    const field = fields.find((item) => item.name === name);
     if (!field) return;
     const message = validateField(field, draft[name]);
     const empty = String(draft[name] ?? "").trim() === "";
@@ -146,7 +149,7 @@ function RecordForm({ content, record, save, onSaved = () => {}, onCancel = () =
       <ErrorSummary
         errors={summary}
         focusKey={submits}
-        title={sample({ en: "Check what you entered", ko: "입력한 내용을 확인해 주세요" })}
+        title={f.text({ en: "Check what you entered", ko: "입력한 내용을 확인해 주세요" })}
       />
       {content.sections.map((section) => (
         <FormSection key={section.id} legend={section.legend} description={section.description} disabled={sending}>
@@ -156,7 +159,7 @@ function RecordForm({ content, record, save, onSaved = () => {}, onCancel = () =
       {failed && <SaveError />}
       <SaveBar saving={sending} label={content.submit[mode].label} savingLabel={content.submit[mode].pending}>
         <Button type="button" variant="secondary" onClick={cancel} disabled={sending}>
-          {sample({ en: "Cancel", ko: "취소" })}
+          {f.text({ en: "Cancel", ko: "취소" })}
         </Button>
       </SaveBar>
       <DiscardChanges open={confirmLeave} onOpenChange={setConfirmLeave} onDiscard={onCancel} />

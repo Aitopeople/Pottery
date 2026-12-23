@@ -1,4 +1,3 @@
-import * as React from "react";
 import { Avatar as Base } from "@base-ui/react/avatar";
 import { cn } from "@/lib/utils";
 

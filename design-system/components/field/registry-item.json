@@ -17,6 +17,11 @@
       "implementation": "base-ui"
     },
     {
+      "path": "form-value.tsx",
+      "target": "form-value.tsx",
+      "type": "registry:ui"
+    },
+    {
       "path": "field.stories.tsx",
       "target": "field.stories.tsx",
       "type": "registry:example"
@@ -40,7 +45,9 @@
       "FieldLabel",
       "FieldControl",
       "FieldDescription",
-      "FieldError"
+      "FieldError",
+      "FormValue",
+      "useFormReset"
     ],
     "tokens": [
       "spacing.2xs",

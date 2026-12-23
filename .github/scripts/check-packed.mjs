@@ -9,7 +9,7 @@ if (!dest) throw new Error("Usage: pnpm exec node .github/scripts/check-packed.m
 const version = JSON.parse(readFileSync("design-system/package.json", "utf8")).version;
 const required = {
   core: ["dist/index.js", "dist/index.d.ts"],
-  cli: ["dist/index.js"],
+  cli: ["dist/index.js", "dist/config.js", "dist/config.d.ts"],
   dashboard: ["dist/server/index.js", "dist/server/index.d.ts", "dist/app/index.html"],
   "design-system": ["dist/tokens.css", "drift-rules.js", "registry/index.json", "tokens/seeds.json", "copy.json"],
 };

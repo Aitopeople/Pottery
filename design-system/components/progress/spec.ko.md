@@ -34,7 +34,7 @@
 - 포커스: 없음.
 - 이름: `label`은 Base UI `Progress.Label`을 그리고, `aria-labelledby`로 막대의 이름이 된다. 보이는 `label`이 없으면 `aria-label`을 준다 → `BarOnly`. 둘 중 하나는 있어야 한다.
 - 진행 변화는 그때그때 알리지 않는다. 작업이 끝나면 `role="status"` 영역이나 Toast로 알린다.
-- 내장 문구: 미확정 막대는 기본으로 "Indeterminate progress"로 읽힌다(`aria-valuetext`). `labels={{ indeterminate: "진행 중" }}`로 바꾼다.
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다(미확정 막대는 `aria-valuetext`로 "진행 중"이라고 읽힌다). 바꿀 항목만 `labels`로 넘긴다.
 
 ## 간격
 

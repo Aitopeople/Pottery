@@ -1,7 +1,7 @@
 ---
 status: draft
 task: <kebab-case-name>
-axis: <structure | density | emphasis | flow>
+axis: <structure | density | emphasis | flow | mood>
 question: <the one question this axis answers, in the brief's terms>
 chosen:
 created: <YYYY-MM-DD>
@@ -13,7 +13,7 @@ Brief: `.pottery/work/<task>/brief.md` (if there is one)
 
 ## Held the same
 
-- The brief, `src/variants/<task>/fixtures.ts`, the existing frame (if any), the copy, the tokens.
+- The brief, `src/variants/<task>/fixtures.ts`, the existing frame (if any), the copy, the tokens (mood: all but each variant's draft theme, whose values go under "What differs").
 - <Another axis that could have changed and did not, and why it was held>
 
 ## The variants

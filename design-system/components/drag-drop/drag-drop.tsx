@@ -220,7 +220,8 @@ export function DragDrop({ children, disabled = false, onMove, canDrop }: DragDr
       {children}
       {active && createPortal(
         <DragOverlay ref={overlay} width={active.bounds.width} height={active.bounds.height}>{active.preview}</DragOverlay>,
-        active.source.ownerDocument.body,
+        // In the source's own section, so the preview keeps its theme.
+        active.source.closest("body [data-color-scheme]") ?? active.source.ownerDocument.body,
       )}
     </Context.Provider>
   );

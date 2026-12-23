@@ -2,9 +2,8 @@ import type * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
-import { formatStatValue } from "@/components/ui/stat";
-import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
-import { sample } from "@/lib/sample";
+import { useFormat } from "@/components/ui/pottery-provider";
+import type { Format } from "@/lib/format";
 import { PersonalValue } from "./PersonalValue";
 import type { DetailField, DetailStatus } from "./types";
 
@@ -22,7 +21,7 @@ export interface FieldSectionProps<T> {
 const isBlank = (value: unknown) => value == null || value === "";
 
 /** One field's value, written by its kind. Nothing (null, undefined, "") is left to DescriptionItem's dash. */
-function fieldValue<T>(field: DetailField<T>, record: T, statuses: DetailStatus[], onReveal?: FieldSectionProps<T>["onReveal"]): React.ReactNode {
+function fieldValue<T>(f: Format, field: DetailField<T>, record: T, statuses: DetailStatus[], onReveal?: FieldSectionProps<T>["onReveal"]): React.ReactNode {
   if (field.cell) return field.cell(record);
   const value = record[field.key] as unknown;
   if (isBlank(value)) return null;
@@ -33,16 +32,18 @@ function fieldValue<T>(field: DetailField<T>, record: T, statuses: DetailStatus[
   switch (field.kind) {
     case "id":
       return <span className="font-mono">{String(value)}</span>;
+    case "day":
+      return <span>{f.day(value as Date)}</span>;
     case "date":
-      return <time dateTime={(value as Date).toISOString()}>{formatDate(value as Date)}</time>;
+      return <time dateTime={(value as Date).toISOString()}>{f.date(value as Date)}</time>;
     case "datetime":
-      return <time dateTime={(value as Date).toISOString()}>{formatDateTime(value as Date)}</time>;
+      return <time dateTime={(value as Date).toISOString()}>{f.dateTime(value as Date)}</time>;
     case "money":
-      return <span className="tabular-nums">{formatMoney(value as number)}</span>;
+      return <span className="tabular-nums">{f.money(value as number)}</span>;
     case "number":
-      return <span className="tabular-nums">{formatStatValue(value as number, "number")}</span>;
+      return <span className="tabular-nums">{f.number(value as number)}</span>;
     case "boolean": {
-      const words = field.yesNo ?? sample({ en: { yes: "Yes", no: "No" }, ko: { yes: "예", no: "아니요" } });
+      const words = field.yesNo ?? f.text({ en: { yes: "Yes", no: "No" }, ko: { yes: "예", no: "아니요" } });
       return value ? words.yes : words.no;
     }
     case "status": {
@@ -60,16 +61,17 @@ function fieldValue<T>(field: DetailField<T>, record: T, statuses: DetailStatus[
  * follow the same rules on every page.
  */
 export function FieldSection<T>({ title, fields, record, statuses, onReveal }: FieldSectionProps<T>) {
+  const f = useFormat();
   return (
     <Card variant="flat">
       <CardHeader>
         <CardTitle headingLevel={2}>{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <DescriptionList labels={sample({ en: undefined, ko: { empty: "없음" } })}>
+        <DescriptionList labels={f.text({ en: undefined, ko: { empty: "없음" } })}>
           {fields.map((field) => (
             <DescriptionItem key={field.key} term={field.term} span={field.span ?? "auto"}>
-              {fieldValue(field, record, statuses, onReveal)}
+              {fieldValue(f, field, record, statuses, onReveal)}
             </DescriptionItem>
           ))}
         </DescriptionList>

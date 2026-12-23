@@ -53,6 +53,8 @@ export interface ProbeCanvas {
   frameMs: number | null;
   rendered?: { time: number; progress: number; count: number; reduced: boolean } | null;
   throttle?: { governor: number; budget: number };
+  /** The canvas draws edges (text, dots, lines). Undefined on a runtime that does not say. */
+  edges?: boolean;
   idle: boolean;
   /** The canvas reads the pointer (a pointer binding, `Ctx.pointer`, a trail). False on a runtime that does not say. */
   pointer: boolean;
@@ -68,6 +70,13 @@ export interface ProbeCanvas {
   rect: { x: number; y: number; width: number; height: number } | null;
   /** The container's top in document px. */
   top: number | null;
+  /**
+   * Where in the document the canvas can be on screen, in px: its own box, the block a sticky ancestor travels in,
+   * or the scroller it moves inside. Null when it can be on screen at any scroll position (fixed) or is not known.
+   */
+  span?: { top: number; bottom: number } | null;
+  /** What the compiler says costs more than a layer's tier is meant to. Empty on a runtime that does not say. */
+  warnings?: { layer: string | null; effect: string | null; line: number | null; message: string }[];
 }
 
 export interface Probe {
@@ -85,6 +94,20 @@ export const READ_PROBE = `(() => {
   // The container of a canvas: the one marked with its id, or, on a page with one canvas, the one container.
   const hosts = document.querySelectorAll('[data-slot="effect-canvas"][data-state], [data-effect-id]');
   const hostOf = (id) => document.querySelector('[data-effect-id="' + CSS.escape(id) + '"]') || (p.canvases.length === 1 && hosts.length === 1 ? hosts[0] : null);
+  const spanOf = (el) => {
+    const box = (n) => { const r = n.getBoundingClientRect(); return { top: r.top + scrollY, bottom: r.bottom + scrollY }; };
+    let span = box(el);
+    for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.position === "fixed") return null;
+      if (n !== el && /auto|scroll/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 1) span = box(n);
+      if (s.position === "sticky" && n.parentElement) {
+        const b = box(n.parentElement);
+        span = { top: Math.min(span.top, b.top), bottom: Math.max(span.bottom, b.bottom) };
+      }
+    }
+    return span;
+  };
   return {
     contexts: num(p.contexts) ?? 0,
     restore: typeof p.restoreContext === "function",
@@ -100,12 +123,15 @@ export const READ_PROBE = `(() => {
           ? { time: c.rendered.time, progress: c.rendered.progress, count: c.rendered.count, reduced: c.rendered.reduced === true } : null }),
         ...(c.throttle && [c.throttle.governor, c.throttle.budget].every(Number.isFinite)
           ? { throttle: { governor: c.throttle.governor, budget: c.throttle.budget } } : {}),
+        ...(typeof c.edges === "boolean" ? { edges: c.edges } : {}),
         timing: c.timing && [c.timing.frame, c.timing.baseline, c.timing.sync].every((x) => Array.isArray(x) && x.length && x.every((n) => typeof n === "number" && isFinite(n))) ? { frame: [...c.timing.frame], baseline: [...c.timing.baseline], sync: [...c.timing.sync] } : null,
         layers: Array.isArray(c.layers) ? c.layers.map((l) => ({ id: String(l.id), effect: String(l.effect), tier: String(l.tier), budget: String(l.budget ?? l.tier), visible: l.visible !== false })) : [],
         reason: typeof c.reason === "string" ? c.reason : null,
         error: e ? { layer: e.layer ?? null, effect: e.effect ?? null, line: num(e.line), column: num(e.column), message: String(e.message ?? e) } : null,
         rect: r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null,
         top: r ? r.top + scrollY : null,
+        span: el ? spanOf(el) : null,
+        warnings: Array.isArray(c.warnings) ? c.warnings.map((w) => ({ layer: w.layer ?? null, effect: w.effect ?? null, line: num(w.line), message: String(w.message ?? w) })) : [],
       };
     }),
   };
@@ -186,31 +212,76 @@ const frames = (n: number) => `new Promise((r) => { const step = (k) => (k ? req
 // ---------------------------------------------------------------------------------------------------
 // Checks on the probe alone
 
-/** Budgets from the README: contexts, passes per canvas, pixels per page, page cost, T3 per page, T2 per viewport. */
-export const BUDGET = { contexts: 2, passes: 3, pixelsFine: 2_400_000, pixelsCoarse: 1_200_000, cost: 8, t3: 1 };
+/** Budgets from the README: contexts, passes per canvas, pixels per page (and what canvases with edges may add on a high-density screen), cost on screen together and in one canvas, T3 per page, T2 per viewport. */
+export const BUDGET = { contexts: 2, passes: 3, pixelsFine: 2_400_000, pixelsCoarse: 1_200_000, pixelsDetail: 3840 * 2160, detailSide: 4096, cost: 8, canvasCost: 6, t3: 1 };
 
-export function budgetFindings(probe: Probe, { coarse, viewportHeight }: { coarse: boolean; viewportHeight: number }): VerifyFinding[] {
+/** Where a canvas can be on screen; null: at any scroll position. A canvas with no height is never on screen (undefined). */
+function spanOf(c: ProbeCanvas): { top: number; bottom: number } | null | undefined {
+  if (c.rect && c.rect.height <= 0) return undefined;
+  if (c.span !== undefined) return c.span;
+  return c.rect && c.top !== null ? { top: c.top, bottom: c.top + c.rect.height } : null;
+}
+
+/** The canvases that cost the most at one scroll position. Canvases off screen are stopped and cost nothing. */
+export function costliestTogether(canvases: ProbeCanvas[], viewportHeight: number): { cost: number; ids: string[] } {
+  const seen = canvases.map((c) => ({ c, span: spanOf(c) })).filter((x) => x.span !== undefined);
+  const sum = (list: typeof seen) => ({ cost: list.reduce((n, x) => n + x.c.cost, 0), ids: list.map((x) => x.c.id) });
+  let worst = sum(seen.filter((x) => x.span === null));
+  // The set on screen is largest just before its topmost canvas leaves: try the bottom of each.
+  for (const { span: edge } of seen) {
+    if (!edge) continue;
+    const here = sum(seen.filter(({ span }) => !span || (span.bottom >= edge.bottom && span.top < edge.bottom + viewportHeight)));
+    if (here.cost > worst.cost) worst = here;
+  }
+  return worst;
+}
+
+/** Whether a canvas takes the viewport's one T2 place: by its layers' budget tiers, as `budgetWhen` lowers them, or its own tier when it lists none. */
+const holdsT2 = (c: Pick<ProbeCanvas, "tier" | "layers">) => {
+  const drawn = c.layers.filter((l) => l.visible);
+  return drawn.length ? drawn.some((l) => l.budget === "T2") : c.tier === "T2";
+};
+
+export function budgetFindings(probe: Probe, { coarse, viewportHeight, deviceScale = 1 }: { coarse: boolean; viewportHeight: number; deviceScale?: number }): VerifyFinding[] {
   const m = t().verify;
   const out: VerifyFinding[] = [];
   const add = (message: string, nodes?: string[]) => out.push({ kind: "effect-budget", severity: "error", message, ...(nodes?.length ? { nodes } : {}) });
   if (probe.contexts > BUDGET.contexts) add(m.budgetContexts(probe.contexts, BUDGET.contexts));
   for (const c of probe.canvases) if (c.passes > BUDGET.passes) add(m.budgetPasses(c.id, c.passes, BUDGET.passes), [c.id]);
   const pixels = probe.canvases.reduce((sum, c) => sum + c.pixels, 0);
-  const pixelBudget = coarse ? BUDGET.pixelsCoarse : BUDGET.pixelsFine;
+  const pixelBudget = coarse ? BUDGET.pixelsCoarse : BUDGET.pixelsFine + (deviceScale > 1 ? BUDGET.pixelsDetail : 0);
   if (pixels > pixelBudget) add(m.budgetPixels(pixels, pixelBudget));
-  const cost = probe.canvases.reduce((sum, c) => sum + c.cost, 0);
-  if (cost > BUDGET.cost) add(m.budgetCost(cost, BUDGET.cost));
+  for (const c of probe.canvases) if (c.cost > BUDGET.canvasCost) add(m.budgetCanvasCost(c.id, c.cost, BUDGET.canvasCost), [c.id]);
+  const together = costliestTogether(probe.canvases, viewportHeight);
+  if (together.ids.length > 1 && together.cost > BUDGET.cost) add(m.budgetCost(together.cost, BUDGET.cost), together.ids);
   const t3 = probe.canvases.filter((c) => c.tier === "T3");
   if (t3.length > BUDGET.t3) add(m.budgetT3(t3.length), t3.map((c) => c.id));
-  // Two T2 canvases closer than a viewport's height can be on screen together.
-  const t2 = probe.canvases.filter((c) => c.tier === "T2" && c.top !== null && c.rect && c.rect.height > 0).sort((a, b) => a.top! - b.top!);
-  for (let i = 1; i < t2.length; i++) {
-    if (t2[i].top! < t2[i - 1].top! + t2[i - 1].rect!.height + viewportHeight) {
-      add(m.budgetT2(t2[i - 1].id, t2[i].id), [t2[i - 1].id, t2[i].id]);
-      break;
+  // Two T2 canvases closer than a viewport's height can be on screen together. One whose place is not known is not judged.
+  const t2 = probe.canvases.filter((c) => holdsT2(c) && c.top !== null && c.rect && c.rect.height > 0).sort((a, b) => a.top! - b.top!);
+  pairs: for (let i = 1; i < t2.length; i++) {
+    for (let j = i - 1; j >= 0; j--) {
+      const [a, b] = [spanOf(t2[j]), spanOf(t2[i])];
+      if (a && b && Math.max(a.top, b.top) >= Math.min(a.bottom, b.bottom) + viewportHeight) continue;
+      add(m.budgetT2(t2[j].id, t2[i].id), [t2[j].id, t2[i].id]);
+      break pairs;
     }
   }
   return out;
+}
+
+/** A canvas this close to the resolution it asked for looks the same. */
+const SHARP = 0.99;
+
+/**
+ * Canvases with edges that the pixel budget keeps below a high-density screen's resolution, so their letters, dots
+ * or lines are soft next to the page's text. What the governor takes on a slow GPU is not counted: that is one device's.
+ */
+export function softEdgeFindings(probe: Probe, deviceScale: number): VerifyFinding[] {
+  if (deviceScale <= 1) return [];
+  const m = t().verify;
+  return probe.canvases
+    .filter((c) => c.edges && c.pixels > 0 && c.throttle && c.throttle.budget < SHARP)
+    .map((c) => ({ kind: "effect-budget", severity: "warn", message: m.softEdges(c.id, Math.round(c.throttle!.budget * 100), deviceScale, BUDGET.pixelsDetail, BUDGET.detailSide), nodes: [c.id] }));
 }
 
 /** Console errors from the effects runtime: an EffectCompileError, or a line it prefixes with `[effects]`. */
@@ -252,12 +323,14 @@ export function compileTimeFindings(probe: Probe, states: { id: string | null; s
  * The tiers' ceilings, as multiples of the baseline pass: a flat gradient with one sin that the runtime
  * compiles like any layer, so it carries the same tail (the uniform block, sRGB, premultiplied alpha, the
  * dither), drawn on the same canvas in turn with the frame (README, Budgets). On SwiftShader at 1280×720.
- * The numbers rank effects against each other and catch a regression; they are not frame times on a
- * person's device. 8 and 32 hold effects where the plan's 16 and 64 did when those were measured against
- * a bare gradient with no tail: the tail is about as costly as the gradient itself, so the same effect
- * measures about half as many baselines here (decided 2026-12-10).
+ * They stand in for the budgets in real time, 3.2 ms for T1 and 6.4 ms for a canvas on a weak integrated GPU,
+ * which a CPU renderer cannot measure: it overprices texture reads and underprices long loops, by up to eight
+ * times against each other. 12 sits between the costliest T1 effect within 3.2 ms (9.3×) and the cheapest shader
+ * over it (13.3×); 48 between the costliest stack within 6.4 ms (30.6×) and a raymarch far over it (79.5×). What a
+ * loop hides from it the compiler's warnings catch (`compileWarningFindings`). Measured 2026-12-23 with scripts/effects-gpu-cost.mjs;
+ * they were 8 and 32 before that, set on SwiftShader alone.
  */
-export const TIER_RATIO = { T1: 8, T2: 32 } as const;
+export const TIER_RATIO = { T1: 12, T2: 48 } as const;
 export const tierOf = (ratio: number): Tier => (ratio <= TIER_RATIO.T1 ? "T1" : ratio <= TIER_RATIO.T2 ? "T2" : "T3");
 /** What a canvas may cost at most, whatever is stacked in it: T2's ceiling. */
 export const CANVAS_CEILING = TIER_RATIO.T2;
@@ -310,7 +383,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /**
  * What a canvas's layers allow it to cost: the sum of the ceilings of the budget tiers of the layers it
- * draws (T0 and T1 8×, T2 32×; `budget` is lower than `tier` for a configuration in the effect's
+ * draws (T0 and T1 12×, T2 48×; `budget` is lower than `tier` for a configuration in the effect's
  * `budgetWhen`), less one baseline for every layer folded into a pass with another (each ceiling includes
  * the tail, and a pass pays it once), and never more than `CANVAS_CEILING`. A T3 layer is not bounded. A
  * runtime that does not list its layers is held to the canvas's own tier.
@@ -414,6 +487,19 @@ export function tierFindings(measures: TierMeasure[]): VerifyFinding[] {
   return out;
 }
 
+/** Layers built to cost more than their tier is meant to, as the compiler sees them: a long loop, a warp at full resolution. */
+export function compileWarningFindings(probe: Probe): VerifyFinding[] {
+  const m = t().verify;
+  return probe.canvases.flatMap((c) =>
+    (c.warnings ?? []).map((w): VerifyFinding => ({
+      kind: "effect-tier",
+      severity: "warn",
+      message: m.effectCostly(c.id, [w.effect, w.layer].filter(Boolean).join(" / ") + (w.line ? `:${w.line}` : ""), w.message),
+      nodes: [c.id],
+    })),
+  );
+}
+
 /** The T0 canvases that still keep a frame loop on a live page: T0 means drawn once. Waits as the idle checks do. */
 export async function restlessCanvases(page: Pick<PwPage, "evaluate">, probe: Probe): Promise<string[]> {
   const once = probe.canvases.filter((c) => c.tier === "T0" && (c.state === "live" || c.state === "paused")).map((c) => c.id);
@@ -469,6 +555,16 @@ export async function reducedIdleFindings(page: FxPage, probe: Probe): Promise<V
   return busy.length ? [{ kind: "effect-idle", severity: "error", message: t().verify.idleReduced(busy.join(", ")), nodes: busy }] : [];
 }
 
+/**
+ * How long a pause control may take to be hit. A real click takes about 13 frames (steady position, hit test,
+ * move, press), and a scene on the CPU renderer may draw only one or two a second: slow is not broken.
+ */
+async function controlTimeout(page: FxPage): Promise<number> {
+  const start = performance.now();
+  await page.evaluate(frames(2));
+  return Math.min(30_000, Math.max(1_500, (performance.now() - start) * 8));
+}
+
 /** Exercise real hit testing. Calling element.click() also succeeds through a covering overlay. */
 export async function pausedIdleFindings(page: FxPage & Pick<PwPage, "locator">, probe: Probe, touch = false): Promise<VerifyFinding[]> {
   const targets = await page.evaluate<{ ids: string[]; x: number; y: number }>(`(() => {
@@ -484,12 +580,13 @@ export async function pausedIdleFindings(page: FxPage & Pick<PwPage, "locator">,
   if (!targets.ids.length) return [];
   const findings: VerifyFinding[] = [];
   const pressed: number[] = [];
+  const timeout = await controlTimeout(page);
   const press = async (i: number, pause: boolean) => {
     const selector = `[data-pottery-check-pause="${i}"]`;
     const control = page.locator(selector);
     try {
-      if (touch) await control.tap({ timeout: 1500 });
-      else await control.click({ timeout: 1500 });
+      if (touch) await control.tap({ timeout });
+      else await control.click({ timeout });
       await page.evaluate(frames(2));
       if (await page.evaluate((sel) => document.querySelector(sel)?.getAttribute("aria-pressed"), selector) === String(pause)) return true;
     } catch {
@@ -828,14 +925,32 @@ export interface FilmstripRow {
 }
 
 /** Text drawn over a canvas, with what decides its contrast. Runs in the page. */
-const textOver = (selector: "canvas" | "[data-slot=effect-poster]") => `(() => {
+export const textOver = (selector: "canvas" | "[data-slot=effect-poster]") => `(() => {
   const vw = innerWidth, vh = innerHeight;
   const clip = (r) => { const x = Math.max(0, r.left), y = Math.max(0, r.top), x2 = Math.min(vw, r.right), y2 = Math.min(vh, r.bottom); return x2 > x && y2 > y ? { x, y, width: x2 - x, height: y2 - y } : null; };
-  const boxes = [...document.querySelectorAll("${selector}")].filter((c) => c.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map((c) => (c.closest("[data-effect-id]") || c).getBoundingClientRect());
+  // What the boxes around it leave of an element: a scene cuts its canvas off below the stage, where no one sees it.
+  const within = (el) => {
+    const r = el.getBoundingClientRect();
+    let left = r.left, top = r.top, right = r.right, bottom = r.bottom, position = getComputedStyle(el).position;
+    for (let n = el.parentElement; n && n !== document.body && position !== "fixed"; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (position === "absolute" && s.position === "static" && s.transform === "none") continue;
+      const b = n.getBoundingClientRect();
+      if (s.overflowX !== "visible") { left = Math.max(left, b.left); right = Math.min(right, b.right); }
+      if (s.overflowY !== "visible") { top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom); }
+      position = s.position;
+    }
+    return { left, top, right, bottom };
+  };
+  const shown = [...document.querySelectorAll("${selector}")].filter((c) => c.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map((c) => c.closest("[data-effect-id]") || c);
+  const boxes = shown.map((c) => c.getBoundingClientRect());
   // An effect whose element has no size draws nothing anywhere (a layout bug), unlike one scrolled out of view.
   const empty = boxes.filter((r) => r.width < 1 || r.height < 1).length;
-  const areas = boxes.map(clip).filter(Boolean);
-  if (!areas.length) return { width: vw, areas, empty, texts: [] };
+  const seen = shown.map((c) => clip(within(c)));
+  const areas = seen.filter(Boolean);
+  // Blankness is judged where a fair part is in view. The last strip of an effect that fades out toward its edge is one color by design.
+  const judged = seen.filter((a, i) => a && a.width * a.height >= 0.25 * Math.min(vw, boxes[i].width) * Math.min(vh, boxes[i].height));
+  if (!areas.length) return { width: vw, areas, judged, empty, texts: [] };
   const meet = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
   const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const rgba = (color) => { paint.clearRect(0, 0, 1, 1); paint.fillStyle = "#000"; paint.fillStyle = color; paint.fillRect(0, 0, 1, 1); const d = paint.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
@@ -859,7 +974,7 @@ const textOver = (selector: "canvas" | "[data-slot=effect-poster]") => `(() => {
     texts.push({ selector: describe(el), text: el.textContent.trim().slice(0, 40), rect: box, color, min: size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5 });
     if (texts.length === 40) break;
   }
-  return { width: vw, areas, empty, texts };
+  return { width: vw, areas, judged, empty, texts };
 })()`;
 
 /** Hides every glyph (not the boxes behind them), so a second screenshot shows what the text sits on. */
@@ -973,7 +1088,7 @@ export interface Captured {
   shot: Image;
   under: Image;
   effect: Image;
-  over: { width: number; areas: { x: number; y: number; width: number; height: number }[]; empty?: number; texts: { selector: string; text: string; rect: { x: number; y: number; width: number; height: number }; color: [number, number, number, number]; min: number }[] };
+  over: { width: number; areas: { x: number; y: number; width: number; height: number }[]; judged?: { x: number; y: number; width: number; height: number }[]; empty?: number; texts: { selector: string; text: string; rect: { x: number; y: number; width: number; height: number }; color: [number, number, number, number]; min: number }[] };
   /**
    * When the canvas draws text or a graphic from the page: those sources, the DOM copies alone painted black
    * and white, and the same still with the sources taken out of the canvas (null when none could be).
@@ -1061,7 +1176,8 @@ export function describeStill(still: StillAt, condition: string, captured: Captu
   const scale = shot.width / Math.max(1, over.width);
   const px = (r: { x: number; y: number; width: number; height: number }) => ({ x: r.x * scale, y: r.y * scale, width: r.width * scale, height: r.height * scale });
   const canvases = probe?.canvases ?? [];
-  const drawn = over.areas.flatMap((a) => pixelsIn(effect, px(a)));
+  const judged = over.judged ?? over.areas;
+  const drawn = judged.flatMap((a) => pixelsIn(effect, px(a)));
   return {
     condition,
     ...(canvases.length ? { canvases: canvasReadings(canvases) } : {}),
@@ -1074,7 +1190,7 @@ export function describeStill(still: StillAt, condition: string, captured: Captu
     renderScale: canvases.length ? Math.min(...canvases.map((c) => c.renderScale)) : null,
     // A canvas showing its poster (no GPU, a failed compile) has no still to judge. One whose element has no
     // size is blank wherever it is; one scrolled out of view is not judged.
-    blank: !probe || canvases.some((c) => c.state === "still" || c.state === "live") ? ((over.empty ?? 0) > 0 ? true : over.areas.length ? isBlank(drawn) : null) : null,
+    blank: !probe || canvases.some((c) => c.state === "still" || c.state === "live") ? ((over.empty ?? 0) > 0 ? true : judged.length ? isBlank(drawn) : null) : null,
     text: over.texts
       .map((x) => ({ selector: x.selector, contrast: textContrast(x.color, pixelsIn(under, px(x.rect))), min: x.min }))
       .filter((x): x is FilmstripText => x.contrast !== null)

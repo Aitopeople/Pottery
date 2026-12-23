@@ -23,7 +23,6 @@ The looks are the rows of the plan's [look table](../../../docs/plans/몰입형%
 | --- | --- |
 | Mesh blob (메시 블롭) | [idw-points](idw-points.md), then [fbm](fbm.md) for an organic edge |
 | Aurora curtain (오로라 커튼) | [ribbons](ribbons.md), [palettes](palettes.md) for the hue sweep, [curve-glow](curve-glow.md) for bright hems |
-| God-ray hero (신의 빛줄기 히어로) | [polar-rays](polar-rays.md) over [idw-points](idw-points.md) |
 | Flowing ink (흐르는 잉크) | [domain-warp](domain-warp.md), [palettes](palettes.md) |
 | Silk and chrome (실크·크롬) | [tri-warp](tri-warp.md), [palettes](palettes.md) |
 | Volumetric light (볼류메트릭 빛) | [volumetric](volumetric.md) |
@@ -41,7 +40,7 @@ The looks are the rows of the plan's [look table](../../../docs/plans/몰입형%
 
 | Part | Cards |
 | --- | --- |
-| Generator | [idw-points](idw-points.md), [fbm](fbm.md), [ribbons](ribbons.md), [polar-rays](polar-rays.md), [metaballs](metaballs.md), [hash-cells](hash-cells.md), [curve-glow](curve-glow.md), [tri-warp](tri-warp.md), [volumetric](volumetric.md) |
+| Generator | [idw-points](idw-points.md), [fbm](fbm.md), [ribbons](ribbons.md), [metaballs](metaballs.md), [hash-cells](hash-cells.md), [curve-glow](curve-glow.md), [tri-warp](tri-warp.md), [volumetric](volumetric.md) |
 | Warp | [domain-warp](domain-warp.md), [tri-warp](tri-warp.md) |
 | Color mapping | [palettes](palettes.md), [halftone-dither](halftone-dither.md) |
 | Shape and mask | [sdf-ops](sdf-ops.md), [reveal-masks](reveal-masks.md), [metaballs](metaballs.md) |
@@ -50,9 +49,9 @@ The looks are the rows of the plan's [look table](../../../docs/plans/몰입형%
 
 Measured for each whole sketch on SwiftShader at 1280×720 (`techniques.slow.test.ts` prints the table), as a
 multiple of the flat baseline: the median of three runs, which differ by about 10%. That baseline is a bare
-gradient with no tail, the scale `std/costs.ts` uses, on which T1 allows about 16× and T2 about 64× (its field
-renders at half resolution). verify measures against the baseline pass with the tail, where the caps are 8× and
-32× (the effects README, Budgets).
+gradient with no tail, the scale `std/costs.ts` uses, on which T1 allows about 24× and T2 about 96× (its field
+renders at half resolution). verify measures against the baseline pass with the tail, where the caps are 12× and
+48× (the effects README, Budgets).
 
 | Card | Kind | Tier | Passes | Cost |
 | --- | --- | --- | ---: | ---: |
@@ -60,7 +59,6 @@ renders at half resolution). verify measures against the baseline pass with the 
 | [fbm](fbm.md) | generator | T1 | 1 | 11.7× |
 | [domain-warp](domain-warp.md) | generator | T2 | 2 | 15.8× |
 | [ribbons](ribbons.md) | generator | T1 | 1 | 7.7× |
-| [polar-rays](polar-rays.md) | generator | T1 | 1 | 5.5× |
 | [metaballs](metaballs.md) | generator | T1 | 1 | 7.3× |
 | [hash-cells](hash-cells.md) | generator | T1 | 1 | 13.7× |
 | [curve-glow](curve-glow.md) | generator | T1 | 1 | 9.4× |

@@ -9,8 +9,35 @@ export const DT_MIN_MS = 0.5;
 export const DT_MAX_MS = 100;
 /** Ctx.time is wrapped to [0, 1000) s on the CPU: highp floats keep their precision. */
 export const TIME_WRAP_S = 1000;
-/** A frame within this many ms of the cap's interval still draws: rAF timestamps jitter. */
-const CAP_SLACK_MS = 2;
+/** Until the display's refresh interval is known. */
+const DEFAULT_REFRESH_MS = 1000 / 60;
+/** Gaps between callbacks kept to tell the refresh interval, and how many are enough. */
+const GAPS = 24;
+const MIN_GAPS = 8;
+/** A longer gap is a stall, not a refresh. */
+const MAX_GAP_MS = 50;
+/** How far over the target rate a canvas may draw to stay in step with the display. */
+const OVER_TARGET = 1.35;
+
+/**
+ * Draw on every n-th refresh. Frames stay evenly spaced only at a whole fraction of the display's rate, so take the
+ * first one at or above the target when it is at most about a third over (75 Hz: 75 for 60, 37.5 for 30), else the
+ * next one down (90 Hz: 45 for 60).
+ */
+export function refreshesPerFrame(refreshMs: number, fps: number): number {
+  const ratio = 1000 / refreshMs / fps;
+  const n = Math.max(1, Math.floor(ratio + 0.05));
+  return ratio / n > OVER_TARGET ? n + 1 : n;
+}
+
+/** The display's refresh interval from the gaps between callbacks: missed refreshes only lengthen some of them. */
+export function refreshInterval(gaps: readonly number[]): number {
+  if (gaps.length < MIN_GAPS) return DEFAULT_REFRESH_MS;
+  const sorted = [...gaps].sort((a, b) => a - b);
+  // The mean of the single gaps, not one of them: some browsers round timestamps to a millisecond.
+  const single = sorted.filter((g) => g <= sorted[Math.floor(sorted.length / 4)] * 1.5);
+  return single.reduce((a, b) => a + b, 0) / single.length;
+}
 
 export function clampDt(ms: number): number {
   return Math.min(DT_MAX_MS, Math.max(DT_MIN_MS, ms));
@@ -68,21 +95,25 @@ export class FrameClock {
   offsetMs = 0;
   /** The plan animates on its own. */
   continuous = false;
-  /** 30 with only time bindings, 60 with a live pointer or scroll binding. */
+  /** The target: 30 with only time bindings, 60 with a live pointer or scroll binding. */
   fps: 30 | 60 = 30;
   frames = 0;
 
   readonly gates: Gates = { onScreen: false, pageVisible: true, ready: false, paused: false, reduced: false, still: false };
   private rafId: number | null = null;
   private lastDraw: number | null = null;
+  private lastTick: number | null = null;
+  private readonly gaps: number[] = [];
   private pending = false;
   private wantsMore = false;
   private destroyed = false;
+  private readonly onFrame: FrameHandler;
+  private readonly scheduler: Scheduler;
 
-  constructor(
-    private readonly onFrame: FrameHandler,
-    private readonly scheduler: Scheduler = browserScheduler,
-  ) {}
+  constructor(onFrame: FrameHandler, scheduler: Scheduler = browserScheduler) {
+    this.onFrame = onFrame;
+    this.scheduler = scheduler;
+  }
 
   /** Ctx.time in seconds, wrapped. */
   get time(): number {
@@ -161,15 +192,24 @@ export class FrameClock {
       this.rafId = null;
       this.lastDraw = null;
     }
+    if (this.rafId === null) this.lastTick = null;
   }
 
   private readonly tick = (now: number): void => {
     this.rafId = null;
-    if (!this.wanted) return;
-    const interval = 1000 / this.fps;
+    if (!this.wanted) {
+      this.lastTick = null;
+      return;
+    }
+    const gap = this.lastTick === null ? 0 : now - this.lastTick;
+    this.lastTick = now;
+    if (gap > 0 && gap <= MAX_GAP_MS && this.gaps.push(gap) > GAPS) this.gaps.shift();
+    const refresh = refreshInterval(this.gaps);
+    // Half a refresh early: timestamps jitter.
+    const interval = (refreshesPerFrame(refresh, this.fps) - 0.5) * refresh;
     const sinceDraw = this.lastDraw === null ? Infinity : now - this.lastDraw;
     // The cap applies to continuous motion; an asked-for frame (a prop change) draws at once.
-    const draw = this.pending || sinceDraw >= interval - CAP_SLACK_MS;
+    const draw = this.pending || sinceDraw >= interval;
     let dt = 0;
     if (draw) {
       dt = this.lastDraw === null ? 0 : clampDt(sinceDraw);

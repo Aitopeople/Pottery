@@ -3,8 +3,11 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import type { CopyFile } from "./copy/copy.js";
+import { parseRuleOverrides, type RuleOverrides } from "./drift/rules.js";
+import { readLock } from "./registry/lock.js";
+import { readJson } from "./util.js";
 
-export type Primitives = "base-ui" | "radix" | "react-aria";
+export type Primitives = "base-ui";
 
 export interface PotteryConfig {
   /** Where the team design system lives. `source` is a local path; `package` an installed package. */
@@ -17,7 +20,7 @@ export interface PotteryConfig {
     /** Isolate installed helpers in a separate src/<namespace>/lib folder using the @/ source alias. */
     libDir?: string;
     primitives?: Primitives;
-    /** Registry location (directory or URL). Defaults to the design system's built registry. */
+    /** Registry folder. Defaults to the design system's built registry. */
     registry?: string;
   };
   styles?: { global?: string };
@@ -25,14 +28,16 @@ export interface PotteryConfig {
    * `appPaths`: globs for the project's app screens (dashboards, admin, settings). Drift's `scene-in-app`
    * warns when a scroll scene or a marketing recipe is used there; pages built from an app template count
    * without being listed.
+   * `rules`: this product's level for a rule, with the reason reports show: `{ "raw-html": { severity: "off", reason: "…" } }`.
    */
-  drift?: { include?: string[]; exclude?: string[]; appPaths?: string[] };
+  drift?: { include?: string[]; exclude?: string[]; appPaths?: string[]; rules?: RuleOverrides };
   /**
    * `pages`: globs for page files the dashboard renders directly, no story needed. Their exported
    * components render without props, wrapped in the preview setup's decorators (routers, providers).
    */
   preview?: { setup?: string; viteConfig?: string; pages?: string[] };
   inspect?: { url?: string };
+  /** Put `"use client"` on installed files that need it. `pottery init` turns this on in a Next.js project. */
   rsc?: boolean;
   /** The product's voice on top of the design system's copy.json: Korean speech level and extra terms. */
   copy?: CopyFile;
@@ -44,7 +49,7 @@ export interface ResolvedConfig {
   systemDir: string;
   components: { dir: string; alias: string; primitives: Primitives; registry: string };
   styles: { global: string };
-  drift: { include: string[]; exclude: string[]; appPaths: string[] };
+  drift: { include: string[]; exclude: string[]; appPaths: string[]; rules: RuleOverrides };
   preview: { setup?: string; viteConfig?: string; pages: string[] };
   inspect: { url?: string };
   rsc: boolean;
@@ -71,6 +76,28 @@ export const DEFAULT_DRIFT_EXCLUDE = ["**/node_modules/**", "**/dist/**", "**/*.
 /** Where pages usually live: Vite/React Router layouts, Next.js app router, views and screens. */
 export const DEFAULT_PAGE_GLOBS = ["src/pages/**/*.tsx", "src/app/**/page.tsx", "src/routes/**/*.tsx", "src/views/**/*.tsx", "src/screens/**/*.tsx"];
 
+/**
+ * Next.js serves every file under src/pages as a route, so a template's parts, stories and data cannot go there.
+ * src/screens is not routed; the product's own route file imports the page from it.
+ */
+export const NEXT_PAGE_GLOBS = ["src/screens/**/*.tsx", ...DEFAULT_PAGE_GLOBS.filter((glob) => !glob.startsWith("src/screens/"))];
+
+export function isNextProject(root: string): boolean {
+  const file = join(root, "package.json");
+  if (!existsSync(file)) return false;
+  const pkg = readJson<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(file);
+  return !!(pkg.dependencies?.next ?? pkg.devDependencies?.next);
+}
+
+/** A product that already has templates under src/pages keeps them there: pottery.lock and .pottery/base name those paths. */
+function defaultPageGlobs(root: string): string[] {
+  if (!isNextProject(root)) return DEFAULT_PAGE_GLOBS;
+  const installed = Object.values(readLock(root)?.components ?? {}).some(
+    (entry) => entry.kind === "template" && Object.keys(entry.files).some((file) => file.startsWith("src/pages/")),
+  );
+  return installed ? DEFAULT_PAGE_GLOBS : NEXT_PAGE_GLOBS;
+}
+
 export function resolveConfig(root: string, raw: PotteryConfig, configFile?: string): ResolvedConfig {
   const abs = (p: string) => (isAbsolute(p) ? p : resolve(root, p));
   let systemDir: string;
@@ -85,6 +112,8 @@ export function resolveConfig(root: string, raw: PotteryConfig, configFile?: str
   if (libDir !== undefined && !/^src\/(?:[\w-]+\/)*lib$/.test(libDir)) {
     throw new Error("components.libDir must be src/lib or a namespaced path such as src/pottery/lib");
   }
+  const registry = raw.components?.registry;
+  if (registry && /^[a-z][a-z\d+.-]*:\/\//i.test(registry)) throw new Error(`components.registry must be a folder path, not a URL: ${registry}`);
   const componentsDir = (raw.components?.dir ?? "src/components/ui").replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
   return {
     root,
@@ -94,15 +123,16 @@ export function resolveConfig(root: string, raw: PotteryConfig, configFile?: str
       dir: componentsDir,
       alias: raw.components?.alias ?? "@/components/ui",
       primitives: raw.components?.primitives ?? "base-ui",
-      registry: raw.components?.registry ? abs(raw.components.registry) : join(systemDir, "registry"),
+      registry: registry ? abs(registry) : join(systemDir, "registry"),
     },
     styles: { global: raw.styles?.global ?? "src/styles/global.css" },
     drift: {
       include: raw.drift?.include ?? DEFAULT_DRIFT_INCLUDE,
       exclude: [...DEFAULT_DRIFT_EXCLUDE, ...(raw.drift?.exclude ?? [])],
       appPaths: raw.drift?.appPaths ?? [],
+      rules: parseRuleOverrides(raw.drift?.rules),
     },
-    preview: { ...raw.preview, pages: raw.preview?.pages ?? DEFAULT_PAGE_GLOBS },
+    preview: { ...raw.preview, pages: raw.preview?.pages ?? defaultPageGlobs(root) },
     inspect: raw.inspect ?? {},
     rsc: raw.rsc ?? false,
     raw,

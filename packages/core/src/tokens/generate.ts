@@ -17,6 +17,8 @@ const SPACE_STEPS: Record<string, number> = {
   "0": 0, h: 0.5, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "8": 8, "10": 10, "12": 12, "16": 16,
 };
 const FONT_STEPS = ["n2", "n1", "0", "1", "2", "3", "4", "5", "6"];
+/** The steps below the base stop here: a steep ratio would take labels to 9px. */
+export const MIN_FONT_SIZE = 12;
 const RADIUS_BY_SHAPE: Record<Seeds["shape"]["radius"], number[]> = {
   square: [0, 0, 2, 2, 4],
   medium: [0, 4, 6, 8, 12],
@@ -41,7 +43,8 @@ export function generatePrimitives(seeds: Seeds): Record<string, string> {
   for (const [key, mult] of Object.entries(SPACE_STEPS)) out[`space.${key}`] = `${mult * seeds.space.unit}px`;
   FONT_STEPS.forEach((key, i) => {
     const step = i - 2;
-    out[`font-size.${key}`] = `${Math.round(seeds.type.base * Math.pow(seeds.type.ratio, step))}px`;
+    const size = Math.round(seeds.type.base * Math.pow(seeds.type.ratio, step));
+    out[`font-size.${key}`] = `${step < 0 ? Math.max(size, Math.min(MIN_FONT_SIZE, seeds.type.base)) : size}px`;
   });
   RADIUS_BY_SHAPE[seeds.shape.radius].forEach((px, i) => (out[`radius-scale.${i}`] = `${px}px`));
   for (const [size, px] of Object.entries(CONTROL_BY_DENSITY[seeds.density])) out[`control.${size}`] = `${px}px`;

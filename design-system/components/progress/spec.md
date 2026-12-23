@@ -34,7 +34,7 @@ Keep the task label and completion text available when the track narrows. Test u
 - Focus: none.
 - Name: `label` renders Base UI `Progress.Label`, which names the bar through `aria-labelledby`. Without a visible `label`, pass `aria-label` → `BarOnly`; one of the two is needed.
 - Progress changes are not announced as they happen. When the task finishes, say so in a `role="status"` region or a Toast.
-- Built-in text: an indeterminate bar reads "Indeterminate progress" (`aria-valuetext`) by default; pass `labels={{ indeterminate: "진행 중" }}` to change it.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language (an indeterminate bar reads "Indeterminate progress" through `aria-valuetext`). Pass `labels` with only the entries to change.
 
 ## Spacing
 

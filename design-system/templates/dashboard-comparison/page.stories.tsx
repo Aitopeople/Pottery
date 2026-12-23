@@ -1,21 +1,24 @@
-import { sample } from "@/lib/sample";
-import { content, sampleFigures, samples } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn, sampleFigures, samples } from "./content";
 import { DashboardComparisonPage, type ComparisonData, type ComparisonSource } from "./page";
 
-const answersNow: ComparisonSource = (filters) => sampleFigures(filters);
+const f = createFormat();
+const content = contentIn(f);
+
+const answersNow: ComparisonSource = (filters) => sampleFigures(f, filters);
 /** Never answers: the page stays in its loading state. */
 const neverAnswers: ComparisonSource = () => new Promise<ComparisonData>(() => undefined);
 /** Answers the first time, then never again: the state right after a filter changes. */
 const slowAfterFirst = (): ComparisonSource => {
   let calls = 0;
-  return (filters) => (calls++ === 0 ? sampleFigures(filters) : new Promise<ComparisonData>(() => undefined));
+  return (filters) => (calls++ === 0 ? sampleFigures(f, filters) : new Promise<ComparisonData>(() => undefined));
 };
 /** Fails every time. */
 const fails: ComparisonSource = () => Promise.reject(new Error("The service timed out"));
 /** Fails the first time and answers when the person tries again. */
 const failsOnce = (): ComparisonSource => {
   let calls = 0;
-  return (filters) => (calls++ === 0 ? Promise.reject(new Error("The service timed out")) : sampleFigures(filters));
+  return (filters) => (calls++ === 0 ? Promise.reject(new Error("The service timed out")) : sampleFigures(f, filters));
 };
 
 // The flows name what they pick and wait for from content, so they still work when content.ts is rewritten.
@@ -58,8 +61,8 @@ export const SideChanged = {
 export const ChangePending = {
   render: () => <DashboardComparisonPage source={slowAfterFirst()} content={content} />,
   flow: () => [
-    { select: { label: sample({ en: "Period", ko: "기간" }), option: content.periods[2].label } },
-    { waitFor: { role: "status", name: sample({ en: "Loading the figures…", ko: "숫자를 불러오고 있어요…" }) } },
+    { select: { label: f.text({ en: "Period", ko: "기간" }), option: content.periods[2].label } },
+    { waitFor: { role: "status", name: f.text({ en: "Loading the figures…", ko: "숫자를 불러오고 있어요…" }) } },
   ],
 };
 
@@ -78,7 +81,7 @@ export const LoadFailed = {
 export const RetryAfterFailure = {
   render: () => <DashboardComparisonPage source={failsOnce()} content={content} />,
   flow: () => [
-    { click: { role: "button", name: sample({ en: "Try again", ko: "다시 시도" }) } },
+    { click: { role: "button", name: f.text({ en: "Try again", ko: "다시 시도" }) } },
     { waitFor: { role: "table", name: gapTable } },
   ],
 };
@@ -91,6 +94,6 @@ export const OneSideEmpty = {
 /** A much bigger business over a long period: totals in the billions. */
 export const BigNumbers = {
   render: () => (
-    <DashboardComparisonPage source={(filters) => sampleFigures(filters, samples.bigNumbers.scale)} content={content} initialFilters={samples.bigNumbers.filters} />
+    <DashboardComparisonPage source={(filters) => sampleFigures(f, filters, samples.bigNumbers.scale)} content={content} initialFilters={samples.bigNumbers.filters} />
   ),
 };

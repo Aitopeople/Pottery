@@ -8,7 +8,7 @@ The levels and gates below follow what established systems do: GitHub Primer's l
 
 | Level | What it promises a product team | How it shows up |
 | --- | --- | --- |
-| **experimental** | Nothing yet. The API and look may change or the component may be dropped in any release. Use it for prototypes, or on a non-critical screen whose owner accepts the risk. | Drift `experimental-usage` warns at each import in product code. The dashboard shows an amber pill. |
+| **experimental** | Nothing yet. The API and look may change or the component may be dropped in any release. Use it for prototypes, or on a non-critical screen whose owner accepts the risk. | Drift `experimental-usage` warns once per check, naming every experimental item that product code imports. The dashboard shows an amber pill. |
 | **beta** | Safe in production. API changes are rare and ship with a migration note. | Blue pill in the dashboard, with a grey "Review pending" pill until the design review is recorded. Drift is silent. |
 | **stable** | No breaking change to exports or props without a new major version and a migration note or codemod. Docs and accessibility review are complete. | Green pill in the dashboard. Drift is silent. |
 | **deprecated** | Will be removed. Has a replacement and a removal date. | Drift `deprecated-usage` warns at each import. The dashboard shows a red pill. |

@@ -121,7 +121,7 @@ if (lock) {
 // Effects and scenes in what the run wrote: canvases and scroll scenes in its own files, the marketing
 // recipes it installed, and the effects it wrote itself (a file that calls defineEffect and is not an
 // untouched installed copy; `pottery add effect <name> --as <new>` copies are the run's own code).
-// `used` is what an app screen should have none of.
+// `used` is what an app screen should have none of, unless the person asked for it knowing the cost.
 function recipeSurface(name) {
   const system = lock?.registry?.source ? join(root, lock.registry.source, "..") : null;
   const indexFile = lock?.registry?.source ? join(root, lock.registry.source, "index.json") : null;

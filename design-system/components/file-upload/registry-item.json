@@ -4,7 +4,9 @@
   "description": "A drop zone or file picker for uploading files, with a file list",
   "i18n": { "ko": { "description": "끌어다 놓거나 골라서 파일을 올리는 영역과 파일 목록" } },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "field",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -51,6 +53,7 @@
       "color.surface.muted",
       "color.fg.default",
       "color.fg.subtle",
+      "color.fg.disabled",
       "color.focus",
       "color.danger.fg",
       "color.primary.default",

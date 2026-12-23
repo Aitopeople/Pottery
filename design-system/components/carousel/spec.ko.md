@@ -19,26 +19,30 @@
 
 ## 좁은 화면
 
-밀지 않아도 탐색할 수 있게 한다. 슬라이드 위에서도 페이지를 세로로 스크롤할 수 있어야 한다.
+밀지 않아도 탐색할 수 있게 한다. 슬라이드 위에서도 페이지를 세로로 스크롤할 수 있어야 한다. 오른쪽에서 왼쪽으로 읽는 페이지에서는 순서, 끄는 방향, 화살표가 뒤집힌다.
 
 ## 상태
 
 - `default` — 첫 장이 보인다. 돌아갈 장이 생길 때까지 이전 버튼이, 마지막 장에서는 다음 버튼이 비활성화된다 → `Default`
 - 밀기와 끌기로도 장을 넘긴다. 포인터 상호작용이라 스토리가 없다.
 
+## 모션
+
+- 버튼을 누르면 다음 장이 미끄러져 들어온다. 동작 줄이기(시스템 설정, 또는 상위 요소의 `data-motion="reduce"`)에서는 바로 바뀐다.
+
 ## 접근성
 
-- 역할: `aria-roledescription="carousel"`인 region이다. `aria-label`로 이름을 준다. CarouselItem은 `aria-roledescription="slide"`인 `role="group"`이고, "1 / 3"처럼 `aria-label`을 준다.
+- 역할: `aria-roledescription`이 "carousel"(한국어 페이지는 "캐러셀")인 region이다. `aria-label`로 이름을 준다. CarouselItem은 `aria-roledescription` "slide"("슬라이드")인 `role="group"`이고, "1 / 3"처럼 `aria-label`을 준다.
 - 컨트롤: "Previous slide", "Next slide" 레이블을 가진 secondary `sm` Button 두 개이며, 내용은 스크린 리더에서 숨긴 인라인 SVG 화살표다.
-- 내장 문구: 영어가 기본이다("Previous slide", "Next slide"). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ previous: "이전", next: "다음" }}`
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다("이전", "다음"). 바꿀 항목만 `labels`로 넘긴다.
 - 키보드: `Tab`으로 이전, 다음 버튼에 간다. `Enter`와 `Space`로 한 장씩 넘긴다. 슬라이드 위에서 화살표 키로 넘기는 기능은 없다.
 - 포커스: 양 끝에서 버튼이 비활성화되어도 포커스를 유지하므로(`focusableWhenDisabled`, `aria-disabled`) 키보드 사용자가 페이지 맨 앞으로 튕기지 않는다. `:focus-visible`에서 Button의 `color.focus` 링이 보인다.
 - 화면 밖으로 넘어간 슬라이드는 `inert`가 된다. 그 안의 링크와 버튼은 탭 순서에서 빠지고 스크린 리더도 건너뛴다. Embla가 어떤 장이 보이는지 재기 전까지는 모든 장에 닿을 수 있다.
 
 ## 간격
 
-- 슬라이드 사이는 `spacing.md` 간격(CarouselItem의 왼쪽 패딩을 트랙이 상쇄한다).
-- 컨트롤은 슬라이드 아래 `spacing.sm`에 오른쪽 정렬로 두고, 버튼 사이는 `spacing.xs`.
+- 슬라이드 사이는 `spacing.md` 간격(CarouselItem의 시작 쪽 패딩을 트랙이 상쇄한다).
+- 컨트롤은 슬라이드 아래 `spacing.sm`에 끝 쪽으로 정렬해 두고, 버튼 사이는 `spacing.xs`.
 
 ```pottery-rules
 {

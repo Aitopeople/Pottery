@@ -87,8 +87,8 @@ describe("the look table", () => {
     const t2 = row.layers.filter((l) => budgetTier(l) === "T2" && l.props.visible !== false).length;
     const [, , tier, passes, cost, budget] = row.cells;
     expect({ tier, passes, cost }).toEqual({ tier: plan.tier, passes: String(plan.passes.length), cost: String(plan.cost) });
-    // README, Budgets: 3 passes per canvas, one T2 layer per viewport. A row over either says so.
-    const over = [...(plan.passes.length > 3 ? ["passes"] : []), ...(t2 > 1 ? ["T2"] : [])];
+    // README, Budgets: 3 passes and a cost of 6 per canvas, one T2 layer per viewport. A row over any says so.
+    const over = [...(plan.passes.length > 3 ? ["passes"] : []), ...(plan.cost > 6 ? ["cost"] : []), ...(t2 > 1 ? ["T2"] : [])];
     if (over.length) for (const word of over) expect(budget, `${row.look} is over the ${word} budget and must say so`).toContain(word);
     else expect(budget, `${row.look} is within budget`).toBe("ok");
   });

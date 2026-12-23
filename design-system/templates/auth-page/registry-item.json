@@ -17,6 +17,7 @@
     "input",
     "password-field",
     "input-otp",
+    "pottery-provider",
     "utils"
   ],
   "files": [

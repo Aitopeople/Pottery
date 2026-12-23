@@ -1,15 +1,21 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { play, type Step } from "../../test/play.ts";
 import { renderStory, storyNames, type StoryModule } from "../../test/stories.tsx";
-import { content, samples, type Values } from "./content";
-import type { SaveStep, SubmitValues } from "./page";
+import { PotteryProvider } from "@/components/ui/pottery-provider";
+import { ToastProvider } from "@/components/ui/toast";
+import { createFormat } from "@/lib/format";
+import { contentIn, samplesIn, type Values } from "./content";
+import { FormWizard, type SaveStep, type SubmitValues } from "./page";
 import * as stories from "./page.stories";
 import { fieldsOf } from "./parts/steps";
 import { backToReviewLabel, cancelLabel, editLabel, nextLabel, resumedTitle, startOverLabel } from "./parts/words";
 import item from "./registry-item.json";
 
+const f = createFormat();
+const content = contentIn(f);
+const samples = samplesIn(f);
 const mod = stories as unknown as StoryModule;
 const setLocale = (value?: string) => {
   if (value === undefined) delete (globalThis as { __POTTERY_LOCALE__?: unknown }).__POTTERY_LOCALE__;
@@ -25,7 +31,7 @@ const filled = { ...content, initialValues: { ...content.initialValues, ...sampl
 const labelOf = (name: string) => content.steps.flatMap(fieldsOf).find((f) => f.name === name)!.label;
 const stepOf = (name: string) => content.steps.findIndex((s) => fieldsOf(s).some((f) => f.name === name));
 const story = (args: Record<string, unknown>) => ({ ...mod, Case: { args } }) as StoryModule;
-const next = (i: number) => screen.getByRole("button", { name: exact(nextLabel(titles[i + 1])) });
+const next = (i: number) => screen.getByRole("button", { name: exact(nextLabel(f, titles[i + 1])) });
 const heading = (i: number) => screen.findByRole("heading", { level: 2, name: exact(titles[i]) });
 
 describe("form-wizard: the Korean example's part", () => {
@@ -40,7 +46,7 @@ describe("form-wizard: the Korean example's part", () => {
     setLocale("ko");
     vi.resetModules();
     const korean = (await import("./page.stories")) as unknown as StoryModule;
-    const koContent = (await import("./content")).content;
+    const koContent = (await import("./content")).contentIn(createFormat());
     const user = userEvent.setup();
     renderStory(korean, "FirstStep");
     expect(document.querySelector('[data-slot="business-number-field"]')).not.toBeNull();
@@ -75,7 +81,7 @@ describe("form-wizard: a value the service refuses belongs to an earlier step", 
     expect(field.closest('[data-slot="field"]')?.textContent).toContain(samples.refused.message);
     // The value stays as typed, and the way on goes straight back to the review.
     expect((field as HTMLInputElement).value).toBe(String(samples.complete[name as keyof Values]));
-    await user.click(screen.getByRole("button", { name: backToReviewLabel() }));
+    await user.click(screen.getByRole("button", { name: backToReviewLabel(f) }));
     expect(await heading(content.steps.length)).toBeTruthy();
   });
 
@@ -87,7 +93,7 @@ describe("form-wizard: a value the service refuses belongs to an earlier step", 
     for (let i = 0; i < content.steps.length; i++) await user.click(next(i));
     await user.click(screen.getByRole("button", { name: content.submit.label }));
     await screen.findByRole("link", { name: samples.refused.message });
-    await user.click(screen.getByRole("button", { name: backToReviewLabel() }));
+    await user.click(screen.getByRole("button", { name: backToReviewLabel(f) }));
     await heading(content.steps.length);
     // Stepper: the step reads as needing another look, and the review says which value.
     const target = stepOf(name);
@@ -122,7 +128,7 @@ describe("form-wizard: progress kept, or asked about", () => {
   it("resumes a draft at its first unfinished step, with its values, and says it is a resumed draft", async () => {
     const user = userEvent.setup();
     renderStory(mod, "Resumed");
-    expect(screen.getByRole("status", { name: resumedTitle() })).toBeTruthy();
+    expect(screen.getByRole("status", { name: resumedTitle(f) })).toBeTruthy();
     // The draft names the schedule step, but the account was left half done: it carries on there.
     expect(screen.getByRole("heading", { level: 2, name: exact(titles[1]) })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Completed,/ }).textContent).toContain(titles[0]);
@@ -130,8 +136,8 @@ describe("form-wizard: progress kept, or asked about", () => {
     await user.click(screen.getByRole("button", { name: /^Back$/ }));
     expect((screen.getByLabelText(labelled(labelOf("legalName"))) as HTMLInputElement).value).toBe(samples.draft.values.legalName);
     // Start over empties the steps and drops the notice.
-    await user.click(screen.getByRole("button", { name: startOverLabel() }));
-    expect(screen.queryByRole("status", { name: resumedTitle() })).toBeNull();
+    await user.click(screen.getByRole("button", { name: startOverLabel(f) }));
+    expect(screen.queryByRole("status", { name: resumedTitle(f) })).toBeNull();
     expect((screen.getByLabelText(labelled(labelOf("legalName"))) as HTMLInputElement).value).toBe("");
   });
 
@@ -141,7 +147,7 @@ describe("form-wizard: progress kept, or asked about", () => {
     renderStory(story({ onCancel }), "Case");
     expect(screen.queryByRole("button", { name: /Save and finish later/ })).toBeNull();
     await user.type(screen.getByLabelText(labelled(labelOf(samples.changed.name))), "x");
-    await user.click(screen.getByRole("button", { name: exact(cancelLabel()) }));
+    await user.click(screen.getByRole("button", { name: exact(cancelLabel(f)) }));
     const dialog = await screen.findByRole("alertdialog", { name: "Discard your changes?" });
     expect(onCancel).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Discard" }));
@@ -152,7 +158,7 @@ describe("form-wizard: progress kept, or asked about", () => {
     const onCancel = vi.fn();
     const user = userEvent.setup();
     renderStory(story({ onCancel }), "Case");
-    await user.click(screen.getByRole("button", { name: exact(cancelLabel()) }));
+    await user.click(screen.getByRole("button", { name: exact(cancelLabel(f)) }));
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
@@ -161,11 +167,29 @@ describe("form-wizard: progress kept, or asked about", () => {
     const user = userEvent.setup();
     renderStory(story({ content: filled }), "Case");
     for (let i = 0; i < content.steps.length; i++) await user.click(next(i));
-    await user.click(await screen.findByRole("button", { name: editLabel(titles[1]) }));
+    await user.click(await screen.findByRole("button", { name: editLabel(f, titles[1]) }));
     expect(await heading(1)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: backToReviewLabel() }));
+    await user.click(screen.getByRole("button", { name: backToReviewLabel(f) }));
     expect(await heading(content.steps.length)).toBeTruthy();
   });
+});
+
+it("form-wizard on a product's Korean page writes Korean text and the draft's date in the app's time zone", async () => {
+  document.documentElement.lang = "ko";
+  try {
+    const user = userEvent.setup();
+    // 00:20 on the 10th in Seoul, still the 9th in UTC.
+    const draft = { values: { ...samples.complete, businessNumber: "3148700007" }, step: "review", savedAt: new Date(Date.UTC(2026, 11, 9, 15, 20)) };
+    render(<PotteryProvider timeZone="Asia/Seoul"><ToastProvider><FormWizard draft={draft} saveStep={async () => {}} submit={async () => {}} /></ToastProvider></PotteryProvider>);
+    const text = () => document.body.textContent!;
+    for (const ko of ["정산 계좌 등록", "2026년 12월 10일에 저장했어요", "4단계 중 4단계", "법인사업자", "끝자리 7731", "정산 신청하기", "저장하고 나중에 하기"]) expect(text()).toContain(ko);
+    await user.click(screen.getByRole("button", { name: "사업자 정보 수정" }));
+    expect(screen.getByRole("button", { name: "확인으로 돌아가기" })).toBeTruthy();
+    expect(text().match(/\b(Payouts?|Step|Review|Edit|Next|Back|Cancel|Save|Business|Bank|Completed|optional|Dec)\b/g)).toBeNull();
+  } finally {
+    cleanup();
+    document.documentElement.lang = "";
+  }
 });
 
 /*
@@ -178,7 +202,8 @@ describe("form-wizard: the flows find their targets in another task's content", 
   vi.resetModules();
   vi.doMock("./content", () => import("./test/courier-content"));
   const courier = (await import("./page.stories")) as unknown as StoryModule;
-  const { content: courierContent, samples: courierSamples } = await import("./test/courier-content");
+  const courierModule = await import("./test/courier-content");
+  const [courierContent, courierSamples] = [courierModule.contentIn(f), courierModule.samplesIn(f)];
   vi.doUnmock("./content");
   vi.resetModules();
   const flows = storyNames(courier).filter((name) => typeof (courier[name] as { flow?: unknown }).flow === "function");
@@ -197,7 +222,7 @@ describe("form-wizard: the flows find their targets in another task's content", 
     expect(screen.getAllByText("Enter the API key").length).toBeGreaterThan(0);
     expect((screen.getByLabelText(labelled("Customer code")) as HTMLInputElement).value).toBe(values.customerCode);
     await user.type(screen.getByLabelText(labelled("API key")), apiKey);
-    await user.click(screen.getByRole("button", { name: backToReviewLabel() }));
+    await user.click(screen.getByRole("button", { name: backToReviewLabel(f) }));
     expect(document.body.textContent).not.toContain(apiKey);
     await user.click(connect());
     expect(submit).toHaveBeenCalledWith(courierSamples.complete);

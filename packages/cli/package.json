@@ -27,6 +27,8 @@
   "bin": {
     "pottery": "./dist/index.js"
   },
+  "main": "./dist/config.js",
+  "types": "./dist/config.d.ts",
   "files": [
     "dist",
     "skills",

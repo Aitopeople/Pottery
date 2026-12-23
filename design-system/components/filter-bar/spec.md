@@ -27,6 +27,7 @@ Allow fields, actions and applied labels to reflow in reading order. Check an un
 ## Accessibility
 
 Label every field. Enter submits after composition. Removing an applied filter moves focus to Apply. Translate `labels` and announce the result count beside the results.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Apply", "Reset", "Applied filters"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

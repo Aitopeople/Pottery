@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { NativeSelect } from "@/components/ui/native-select";
 
 const options = [
@@ -35,4 +36,30 @@ describe("NativeSelect keyboard", () => {
     await user.tab({ shift: true });
     expect(document.activeElement).toBe(document.body);
   });
+});
+
+it("takes the label, help text, error and disabled state of the Field around it", async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const view = (disabled: boolean, id?: string) => (
+    <Field name="carrier" invalid={!disabled} disabled={disabled}>
+      <FieldLabel>Carrier</FieldLabel>
+      <NativeSelect id={id} defaultValue="hj" onChange={(event) => onChange(event.target.value)}>{options}</NativeSelect>
+      <FieldDescription>Who collects it</FieldDescription>
+      <FieldError match>Choose a carrier</FieldError>
+    </Field>
+  );
+  const { rerender } = render(view(false));
+  const select = screen.getByRole("combobox", { name: "Carrier" }) as HTMLSelectElement;
+  expect([select.tagName, select.value, select.name]).toEqual(["SELECT", "hj", "carrier"]);
+  const help = select.getAttribute("aria-describedby")!.split(" ").map((x) => document.getElementById(x)?.textContent);
+  expect(help).toEqual(["Who collects it", "Choose a carrier"]);
+  expect(select.getAttribute("aria-invalid")).toBe("true");
+  await user.selectOptions(select, "cj");
+  expect(onChange).toHaveBeenCalledExactlyOnceWith("cj");
+  expect(select.value).toBe("cj");
+  rerender(view(false, "carrier-id"));
+  expect(screen.getByRole("combobox", { name: "Carrier" }).id).toBe("carrier-id");
+  rerender(view(true));
+  expect(select.disabled).toBe(true);
 });

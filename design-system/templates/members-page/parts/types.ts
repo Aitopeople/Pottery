@@ -1,4 +1,4 @@
-import type { ListEntity } from "../../list-page/parts/types";
+import type { ListEntity } from "../../shared/parts/list/types";
 
 /*
  * The shape of a members page's content (content.ts). Generic over the member, so a project's own people
@@ -44,13 +44,14 @@ export interface MemberRole {
 }
 
 /**
- * A column besides the person and the role. `since` writes a moment as time ago ("3 days ago"), `date` as a
- * date, `text` as it is; a missing value says so in words.
+ * A column besides the person and the role. `since` writes a moment as time ago ("3 days ago"), `date` as the
+ * date it falls on in the app's time zone, `text` as it is; a missing value says so in words.
  */
 export interface MemberField<T> {
   key: keyof T & string;
   header: string;
-  kind: "text" | "date" | "since";
+  /** `date` and `since` are moments, in the PotteryProvider's time zone; `day` is a calendar date, which no time zone moves. */
+  kind: "text" | "day" | "date" | "since";
   /** The search box looks through this field too (name and email always are). */
   searchable?: boolean;
 }
@@ -63,10 +64,12 @@ export interface MemberPermission {
   roles: string[];
 }
 
-/** A personal value of a member shown behind MaskedValue (the Korean example's phone numbers). */
+/**
+ * A personal value of a member shown behind MaskedValue (the Korean example's phone numbers). Mask it on the
+ * server: whatever is loaded with the page can be read there, hidden or not.
+ */
 export interface MemberContactValue {
   member: string;
-  value: string;
   /** What shows while hidden: "010-****-7730". */
   masked: string;
 }
@@ -97,7 +100,7 @@ export interface MembersContent<T extends Member = Member> {
   invite: { defaultRole: string; expiresInDays: number };
   /** The plan's seats. Pending invitations hold a seat until they are accepted or expire. Without it seats are not counted. */
   seats?: { limit: number };
-  /** Personal values behind MaskedValue, by member: the Korean example's phone numbers. Empty in English. */
+  /** Masked personal values, by member: the Korean example's phone numbers. Empty in English. `revealContact` gives the full one. */
   contacts: MemberContactValue[];
   members: T[];
   invites: Invite[];
@@ -117,4 +120,9 @@ export interface MembersServices {
   removeMember: (memberId: string) => Promise<void>;
   resendInvite: (inviteId: string) => Promise<void>;
   revokeInvite: (inviteId: string) => Promise<void>;
+  /**
+   * A member's full contact. The server checks that the viewer may see it, logs the view, and answers the value, or
+   * `null` when they may not. Without it contacts stay masked.
+   */
+  revealContact?: (memberId: string) => Promise<string | null>;
 }

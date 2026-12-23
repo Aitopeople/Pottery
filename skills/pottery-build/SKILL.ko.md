@@ -12,7 +12,7 @@ Pottery 화면이나 컴포넌트를 만들 때 쓴다. 새 페이지에 빠진 
 
 - 만들 것, 다음 중 하나: `.pottery/work/<작업>/brief.md`의 승인된 브리프(`status: approved`. 초안이면 사용자에게 돌려보낸다, `pottery-shape` 참고), Figma 프레임(Figma 도구가 연결돼 있으면 디자인 컨텍스트, 변수, 스크린샷을 읽는다), 이미지, 글로 쓴 설명.
 - `pottery-flow`에서 제품 화면을 만드는 중이면 `flow.md`에서 고른 시안이나 시안을 생략한 이유를 먼저 확인한다. 그 결정이 빠졌으면 화면을 수정하기 전에 시안 단계로 돌아간다. 시안을 만들었다면 `variants.md`의 `status: chosen`과 고른 뷰를 확인한다. 선택이 초안이면 `pottery-variants`로 돌아간다.
-- 둘 곳: `preview.pages` 폴더 중 하나의 페이지(기본 `src/pages`, 대시보드 페이지 화면에 보인다) 또는 컴포넌트. 분명하지 않으면 묻는다.
+- 둘 곳: `preview.pages` 폴더 중 하나의 페이지(기본 `src/pages`, Next.js 프로젝트는 `src/screens`, 대시보드 페이지 화면에 보인다) 또는 컴포넌트. 분명하지 않으면 묻는다.
 - kebab-case로 쓴 짧은 작업 이름. 기록은 `.pottery/work/<작업>/`에 남기고 변경과 함께 커밋한다.
 
 ## 규칙

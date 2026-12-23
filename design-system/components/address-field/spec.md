@@ -90,7 +90,7 @@ Keep the chosen address and detail entry in reading order. Return focus after lo
 - Keyboard: Enter in the search box searches and never submits the surrounding form; the Enter that ends an IME composition (Korean, Japanese) only confirms the composition. ↓ moves from the box into the results, ↑ and ↓ move between them (↑ from the first goes back to the box), Enter or Space picks.
 - After selection, focus and the field ID move to the detail input, or to Change address if detail is hidden. In the latter case `aria-describedby` associates the button with any form error. Change address focuses search. Keep current address returns focus to Change address.
 - A `role="status"` line, in the same place in both steps, announces searching, the count of results, no results, a failure and the address picked.
-- Built-in text: English by default; pass `labels` with only the entries to change. Counts and the pick are functions: `results: (n) => \`주소 ${n}개를 찾았어요\``, `selected: (address) => \`${address} 주소를 골랐어요\``.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Search for an address", the hints, the results and the errors). Pass `labels` with only the entries to change; `results` and `selected` are functions that place the count and the address.
 
 ## Spacing
 

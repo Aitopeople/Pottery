@@ -14,7 +14,7 @@ export const aurora = defineEffect({
   mood: ["dreamy", "night", "calm", "atmospheric"],
   timeInputs: ["speed"],
   props: {
-    colors: { type: "colors", default: ["--color-graphic-3", "--color-info", "--color-graphic-1"], min: 2, max: 8 },
+    colors: { type: "colors", default: ["--color-glow-3", "--color-info", "--color-glow-1"], min: 2, max: 8 },
     amplitude: { type: "number", default: 0.5, range: [0, 1], step: 0.01, bindable: ["pointer", "scroll", "intro"] },
     softness: { type: "number", default: 0.35, range: [0, 1], step: 0.01 },
     height: { type: "number", default: 0.6, range: [0.1, 1], step: 0.01, bindable: ["scroll", "intro"] },

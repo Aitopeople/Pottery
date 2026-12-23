@@ -2,6 +2,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = {
@@ -17,6 +18,20 @@ const defaultLabels = {
   unregistered: "The National Tax Service has no business with this number.",
   verifyFailed: "Couldn't check the business status. Try again.",
 };
+const koreanLabels: typeof defaultLabels = {
+  label: "사업자등록번호",
+  hint: "사업자등록증에 적힌 숫자 10자리",
+  incomplete: "사업자등록번호 10자리를 모두 입력해 주세요.",
+  checksum: "올바른 사업자등록번호가 아니에요. 사업자등록증의 번호와 같은지 확인해 주세요.",
+  verify: "상태 조회",
+  verifying: "사업자 상태를 조회하고 있어요…",
+  active: "계속사업자예요.",
+  suspended: "휴업 중인 사업자예요.",
+  closed: "폐업한 사업자예요.",
+  unregistered: "국세청에 등록되지 않은 번호예요.",
+  verifyFailed: "사업자 상태를 조회하지 못했어요. 다시 시도해 주세요.",
+};
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 /** Keeps the digits only, ten at most. */
 export function businessNumberDigits(text: string): string {
@@ -31,10 +46,10 @@ export function formatBusinessNumber(text: string): string {
 
 const WEIGHTS = [1, 3, 7, 1, 3, 7, 1, 3, 5];
 
-/** Whether ten digits pass the National Tax Service check digit. It says nothing about whether the business exists. */
+/** Whether ten digits, not all zero, pass the National Tax Service check digit. It says nothing about whether the business exists. */
 export function isValidBusinessNumber(text: string): boolean {
   const d = text.replace(/\D/g, "");
-  if (d.length !== 10) return false;
+  if (d.length !== 10 || /^0+$/.test(d)) return false;
   const n = [...d].map(Number);
   let sum = WEIGHTS.reduce((total, w, i) => total + n[i] * w, 0);
   sum += Math.floor((n[8] * 5) / 10);
@@ -69,7 +84,7 @@ export interface BusinessNumberFieldProps {
   /** Called on blur with whether the digits pass the check digit. */
   onValidityChange?: (valid: boolean) => void;
   className?: string;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
 }
 
@@ -82,19 +97,22 @@ const TONE: Record<BusinessVerifyResult["status"], string> = { active: "text-suc
  * tested when the field loses focus. Looking up whether the business is open is the product's `onVerify`.
  */
 export function BusinessNumberField({ value, onChange, onVerify, label, id, name, error, invalid, disabled, required, onValidityChange, className, labels }: BusinessNumberFieldProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const digits = businessNumberDigits(value);
   const [problem, setProblem] = React.useState<"incomplete" | "checksum" | null>(null);
   const [check, setCheck] = React.useState<Check>({ state: "none" });
   const request = React.useRef(0);
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const caret = React.useRef<number | null>(null);
+  const caret = React.useRef<{ digits: number; pastHyphen: boolean } | null>(null);
+  const [, restoreCaret] = React.useReducer((n: number) => n + 1, 0);
   // A form reset or a different record can replace the number without an input event.
-  React.useLayoutEffect(() => {
-    setCheck((current) => current.state === "none" ? current : { state: "none" });
+  const [checked, setChecked] = React.useState(digits);
+  if (checked !== digits) {
+    setChecked(digits);
+    setCheck({ state: "none" });
     if (!digits || isValidBusinessNumber(digits)) setProblem(null);
-    return () => void request.current++;
-  }, [digits]);
+  }
+  React.useLayoutEffect(() => () => { request.current += 1; }, [digits]);
 
   // Put the caret back after the same number of digits once the hyphens move.
   React.useLayoutEffect(() => {
@@ -102,16 +120,22 @@ export function BusinessNumberField({ value, onChange, onVerify, label, id, name
     if (caret.current == null || !input || document.activeElement !== input) return;
     let seen = 0;
     let at = 0;
-    while (at < input.value.length && seen < caret.current) if (/\d/.test(input.value[at++])) seen++;
+    while (at < input.value.length && seen < caret.current.digits) if (/\d/.test(input.value[at++])) seen++;
+    if (caret.current.pastHyphen && input.value[at] === "-") at++;
     input.setSelectionRange(at, at);
     caret.current = null;
   });
 
-  const change = (text: string) => {
+  const change = (text: string, event: Event) => {
     const input = inputRef.current;
     const before = input?.selectionStart ?? text.length;
-    caret.current = businessNumberDigits(text.slice(0, before)).length;
-    onChange(businessNumberDigits(text));
+    const next = businessNumberDigits(text);
+    // Deleting only a hyphen changes no digit, so the parent does not render: render here, or React puts the
+    // old text back with the caret at the end. Delete then steps over the hyphen, as Backspace does.
+    const same = next === digits;
+    caret.current = { digits: businessNumberDigits(text.slice(0, before)).length, pastHyphen: same && (event as InputEvent).inputType === "deleteContentForward" };
+    if (same) restoreCaret();
+    onChange(next);
   };
 
   const blur = () => {
@@ -153,7 +177,7 @@ export function BusinessNumberField({ value, onChange, onVerify, label, id, name
           aria-required={required || undefined}
           placeholder="000-00-00000"
           value={formatBusinessNumber(digits)}
-          onValueChange={change}
+          onValueChange={(text, details) => change(text, details.event)}
           onBlur={blur}
           className="grow basis-[calc(12ch+2*var(--spacing-sm)+2px)] tabular-nums"
         />

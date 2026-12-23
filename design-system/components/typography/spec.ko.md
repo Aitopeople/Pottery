@@ -10,12 +10,13 @@
 
 - 구역 제목에는 `Heading`, 문단과 보조 설명에는 `Text`, 문장 속 식별자(주문번호, 토큰 이름)에는 `Code`를 쓴다.
 - 제목 단계(`level`)와 크기(`size`)는 따로 정한다: 문서 구조는 `level`, 보이는 크기는 `size`. 작은 제목도 `h2`일 수 있다.
+- 소개, 제품, 캠페인 화면의 첫 제목에는 `display-xl`, 구역 제목에는 `display-lg`를 쓴다. 화면 폭에 따라 커지고 줄 길이를 고르게 나눈다. 업무 화면에는 `display` 이하를 쓴다.
 - 여러 줄 코드에는 CodeBlock, 키에는 Kbd, 폼 필드 이름에는 Label을 쓴다.
 - 임의 클래스(`text-[15px]`)로 크기를 정하지 않는다. 가장 가까운 text 토큰을 고른다.
 
 ## 변형
 
-- `heading-size` — Heading `size`: `display` · `lg` · `md`(기본) · `sm` → `Scale`
+- `heading-size` — Heading `size`: `display-xl` · `display-lg` · `display` · `lg` · `md`(기본) · `sm` → `Scale`, `LandingScale`
 - `text-size` — Text `size`: `lg` · `md`(기본) · `sm` · `label` → `TextSizes`
 - `tone` — Text `tone`: `default` · `subtle` · `danger` · `success` → `Tones`
 - `code` — `color.surface.muted` 위 `font.mono`로 쓰는 인라인 `Code` → `Scale`
@@ -40,7 +41,7 @@
 
 ## 간격
 
-- 크기는 Heading이 `text.display-md`, `text.heading-lg`, `text.heading-md`, `text.heading-sm`, Text가 `text.body-lg`, `text.body-md`, `text.body-sm`, `text.label-sm`.
+- 크기는 Heading이 `text.display-xl`, `text.display-lg`, `text.display-md`, `text.heading-lg`, `text.heading-md`, `text.heading-sm`, Text가 `text.body-lg`, `text.body-md`, `text.body-sm`, `text.label-sm`.
 - `Code`는 좌우 패딩 `spacing.2xs`, 모서리 `radius.sm`.
 - 제목과 문단 사이 간격은 글자 컴포넌트가 아니라 레이아웃(Stack의 `gap`)에서 정한다.
 

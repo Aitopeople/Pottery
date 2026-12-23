@@ -1,0 +1,55 @@
+{
+  "name": "landing-demo",
+  "title": "Landing: try it here",
+  "description": "A landing page whose first screen is a working control: people move it, see the effect, then read what the product does not do",
+  "i18n": {
+    "ko": {
+      "title": "직접 써 보는 랜딩",
+      "description": "첫 화면에서 제품의 조작부를 직접 움직여 보는 랜딩 페이지. 달라지는 모습을 본 다음 제품이 하지 않는 일까지 읽는다"
+    }
+  },
+  "registryDependencies": ["button", "container", "effects", "line-waves", "pottery-provider", "scroll-reveal", "slider", "table", "typography"],
+  "files": [
+    { "path": "page.tsx", "target": "landing-demo.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "landing-demo/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "landing-demo/parts/types.ts", "type": "registry:component" },
+    { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },
+    { "path": "../shared/parts/LandingFrame.tsx", "target": "shared/parts/LandingFrame.tsx", "type": "registry:component" },
+    { "path": "parts/LiveDemo.tsx", "target": "landing-demo/parts/LiveDemo.tsx", "type": "registry:component" },
+    { "path": "parts/LimitTable.tsx", "target": "landing-demo/parts/LimitTable.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "landing-demo.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "workflow": {
+        "en": {"task": "Try the product's control", "success": "The picture and the value follow the slider", "recovery": "Move the slider back to compare"},
+        "ko": {"task": "제품의 조작부 써 보기", "success": "그림과 값이 슬라이더를 따라 바뀜", "recovery": "슬라이더를 되돌려 비교"},
+        "stories": ["Default", "VoiceOnly"]
+      },
+      "question": "What does it do when I try it, and where does it stop?",
+      "surface": "marketing",
+      "keywords": ["interactive demo", "live demo", "try it", "playground", "app landing", "체험형", "데모", "앱 소개", "인터랙티브", "직접 써 보기"],
+      "notFor": [
+        { "when": "a product whose value is a table or a report", "instead": "landing-output" },
+        { "when": "one date, one place and a sign-up", "instead": "landing-event" },
+        { "when": "a page about one moment in the day", "instead": "landing-moment" },
+        { "when": "saving real settings", "instead": "settings-page" },
+        { "when": "a walkthrough in several steps", "instead": "form-wizard" }
+      ],
+      "parts": {"LiveDemo": "required", "LimitTable": "optional"},
+      "context": [
+        { "key": "brand", "required": true, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
+        { "key": "theme", "required": false, "en": "The page's own color tokens and whether it holds one scheme", "ko": "이 페이지만 쓰는 색 토큰과 한 가지 테마로 고정할지" },
+        { "key": "nav", "required": true, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
+        { "key": "hero", "required": true, "en": "What changes for the person, and the action", "ko": "쓰는 사람에게 달라지는 점과 행동" },
+        { "key": "demo", "required": true, "en": "What the control changes, and where it starts", "ko": "조작부가 바꾸는 것과 시작 값" },
+        { "key": "limits", "required": false, "en": "What the product does to each case, limits included", "ko": "경우마다 제품이 하는 일과 한계" },
+        { "key": "closing", "required": true, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
+        { "key": "footer", "required": true, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
+      ],
+      "sampleTerms": ["Only Voice", "coffee grinder", "café", "목소리만", "그라인더", "카페"]
+    }
+  }
+}

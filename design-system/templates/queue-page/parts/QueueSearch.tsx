@@ -4,8 +4,8 @@ import { ko } from "react-day-picker/locale";
 import { Button } from "@/components/ui/button";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Input } from "@/components/ui/input";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { MultiValueInput, SearchField, SearchPanel } from "@/components/ui/search-panel";
-import { sample } from "@/lib/sample";
 
 /** The search panel's conditions, as they sit in the URL. Dates are `YYYY-MM-DD`; empty means none. */
 export type QueueFilters = { q: string; ids: string[]; basis: string; from: string; to: string };
@@ -43,18 +43,16 @@ export interface QueueSearchProps {
   maxIds?: number;
 }
 
-// The components' built-in text is English; the Korean is passed in. `sample` also lets the pseudo-language
-// preview stretch the English.
-const panelLabels = sample({ en: { title: "Search filters", search: "Search", reset: "Reset" }, ko: { title: "검색 조건", search: "검색", reset: "초기화" } });
-const valueLabels = sample({
+const panelLabels = { en: { title: "Search filters", search: "Search", reset: "Reset" }, ko: { title: "검색 조건", search: "검색", reset: "초기화" } };
+const valueLabels = {
   en: undefined,
   ko: {
     hint: "쉼표, 띄어쓰기, 줄바꿈으로 여러 개를 넣어요",
     count: (count: number, duplicates: number) => `${count}개${duplicates ? `, 중복 ${duplicates}개 제외` : ""}`,
     tooMany: (count: number, max: number) => `${count}개를 넣었어요. 한 번에 ${max}개까지 검색해요`,
   },
-});
-const rangeLabels = sample({
+};
+const rangeLabels = {
   en: undefined,
   ko: {
     placeholder: "기간 선택",
@@ -72,7 +70,7 @@ const rangeLabels = sample({
     basis: "기간 기준",
     clear: "지우기",
   },
-});
+};
 
 /**
  * The condition panel above a back-office queue: a period on a date people choose (requested, ordered), the
@@ -80,6 +78,7 @@ const rangeLabels = sample({
  * keystroke, because a queue's searches are deliberate and each one is a request to the server.
  */
 export function QueueSearch({ value, applied, defaultExpanded, onChange, onSearch, onReset, text, bases, maxIds = 100 }: QueueSearchProps) {
+  const f = useFormat();
   const keywordId = useId();
   const moreId = useId();
   const more = useRef<HTMLDivElement>(null);
@@ -131,18 +130,18 @@ export function QueueSearch({ value, applied, defaultExpanded, onChange, onSearc
   const changed = applied && (value.q !== applied.q || value.from !== applied.from || value.to !== applied.to ||
     value.basis !== applied.basis || JSON.stringify(value.ids) !== JSON.stringify(applied.ids));
   return (
-    <SearchPanel variant="filled" columns={2} onSearch={search} onReset={onReset} labels={panelLabels}>
+    <SearchPanel variant="filled" columns={2} onSearch={search} onReset={onReset} labels={f.text(panelLabels)}>
       <SearchField label={text.keyword.label} htmlFor={keywordId} wide>
         <Input id={keywordId} type="search" className="w-full" placeholder={text.keyword.placeholder} value={value.q} onChange={(e) => onChange({ ...value, q: e.target.value })} />
       </SearchField>
       <div ref={bar} className="relative col-span-full flex flex-wrap items-center gap-xs px-md py-xs wrap-anywhere">
         <span ref={unit} aria-hidden className="invisible absolute size-[1rem]" />
         <Button type="button" size="sm" variant="secondary" aria-expanded={expanded} aria-controls={moreId} onClick={() => setOverride(!expanded)}>
-          {sample({ en: "Date and IDs", ko: "기간·번호" })}<Chevron aria-hidden />
+          {f.text({ en: "Date and IDs", ko: "기간·번호" })}<Chevron aria-hidden />
         </Button>
         {applied && <span role="status" className="text-fg-subtle">
-          {sample({ en: `${count} ${count === 1 ? "filter" : "filters"} applied`, ko: `조건 ${count}개 적용` })}
-          {changed && sample({ en: " · Unapplied changes", ko: " · 변경 사항 미적용" })}
+          {f.text({ en: `${count} ${count === 1 ? "filter" : "filters"} applied`, ko: `조건 ${count}개 적용` })}
+          {changed && f.text({ en: " · Unapplied changes", ko: " · 변경 사항 미적용" })}
         </span>}
       </div>
       <div ref={more} id={moreId} hidden={!expanded} className={expanded ? "contents" : undefined}>
@@ -154,12 +153,12 @@ export function QueueSearch({ value, applied, defaultExpanded, onChange, onSearc
             onChange={(range) => onChange({ ...value, from: range ? toDay(range.from) : "", to: range ? toDay(range.to) : "" })}
             presets="default"
             basis={bases.length > 1 ? { options: bases, value: value.basis, onChange: (basis) => onChange({ ...value, basis }) } : undefined}
-            locale={sample({ en: undefined, ko })}
-            labels={rangeLabels}
+            locale={f.text({ en: undefined, ko })}
+            labels={f.text(rangeLabels)}
           />
         </SearchField>
         <SearchField label={text.ids.label}>
-          <MultiValueInput ref={idsRef} value={value.ids} onChange={(ids) => onChange({ ...value, ids })} placeholder={text.ids.placeholder} max={maxIds} labels={valueLabels} />
+          <MultiValueInput ref={idsRef} value={value.ids} onChange={(ids) => onChange({ ...value, ids })} placeholder={text.ids.placeholder} max={maxIds} labels={f.text(valueLabels)} />
         </SearchField>
       </div>
     </SearchPanel>

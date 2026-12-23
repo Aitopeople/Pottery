@@ -4,13 +4,14 @@ import type { BusinessVerifyResult } from "@/components/ui/business-number-field
 import { ErrorSummary } from "@/components/ui/error-summary";
 import { PageShell } from "@/components/ui/page-shell";
 import { useToast } from "@/components/ui/toast";
-import { DiscardChanges } from "../form-page/parts/DiscardChanges";
-import type { FieldErrors } from "../form-page/parts/types";
-import { fieldId, validateField, type Draft } from "../form-page/parts/validate";
-import { ListError } from "../list-page/parts/ListError";
-import { SaveError } from "../settings-page/parts/SaveError";
-import { SettingsLoading } from "../settings-page/parts/SettingsLoading";
-import { content as exampleContent, type Values } from "./content";
+import { useFormat } from "@/components/ui/pottery-provider";
+import { DiscardChanges } from "../shared/parts/DiscardChanges";
+import type { FieldErrors } from "../shared/parts/form/types";
+import { fieldId, validateField, type Draft } from "../shared/parts/validate";
+import { ListError } from "../shared/parts/ListError";
+import { SaveError } from "../shared/parts/SaveError";
+import { SettingsLoading } from "../shared/parts/SettingsLoading";
+import { contentIn, type Values } from "./content";
 import { checkIdentity } from "./parts/BusinessIdentity";
 import { ResumeNotice } from "./parts/ResumeNotice";
 import { type ReviewSection, ReviewStep } from "./parts/ReviewStep";
@@ -80,14 +81,16 @@ export interface FormWizardProps {
  * are sent once, from the review; a value the service refuses goes back to its field, on its step, and the page
  * sends people there. Everything about the task comes from `content`. Needs a ToastProvider around the app.
  */
-export function FormWizard({ content = exampleContent, status = "ready", onRetry = () => {}, ...props }: FormWizardProps) {
+export function FormWizard({ content: given, status = "ready", onRetry = () => {}, ...props }: FormWizardProps) {
+  const f = useFormat();
+  const content = useMemo(() => given ?? contentIn(f), [given, f]);
   return (
     <PageShell width="md" title={content.task.title} description={content.task.description}>
       <div className="flex max-w-(--container-md) flex-col gap-lg">
         {status === "loading" ? (
-          <SettingsLoading status={loadingStatus()} sections={content.steps[0].sections.map((s) => ({ legend: s.legend, fields: s.fields.length }))} />
+          <SettingsLoading status={loadingStatus(f)} sections={content.steps[0].sections.map((s) => ({ legend: s.legend, fields: s.fields.length }))} />
         ) : status === "error" ? (
-          <ListError title={loadErrorTitle()} description={loadErrorBody()} onRetry={onRetry} />
+          <ListError title={loadErrorTitle(f)} description={loadErrorBody(f)} onRetry={onRetry} />
         ) : (
           // Mounted once the draft is here, so the steps start from it.
           <Wizard key={props.draft ? props.draft.savedAt.getTime() : "new"} content={content} {...props} />
@@ -110,6 +113,7 @@ function Wizard({
   searchAddress,
   verifyBusiness,
 }: Omit<FormWizardProps, "status" | "onRetry"> & { content: WizardContent<Values> }) {
+  const f = useFormat();
   const toast = useToast();
   const review = content.steps.length;
   const titles = [...content.steps.map((s) => s.title), content.review.title];
@@ -181,7 +185,7 @@ function Wizard({
     setValues((v) => ({ ...v, [name]: value }));
     // A field already marked wrong is checked again as it changes, so the mark goes as soon as it is fixed.
     if (!errors[name as keyof Values]) return;
-    const field = content.steps.flatMap(fieldsOf).find((f) => f.name === name);
+    const field = content.steps.flatMap(fieldsOf).find((item) => item.name === name);
     const regional = content.identity.find((i) => i.name === name);
     const message = field ? validateField(field, value) : regional ? checkIdentity(regional, value) : undefined;
     setErrors((e) => ({ ...e, [name]: message }));
@@ -189,7 +193,7 @@ function Wizard({
 
   /** A typed field is checked when focus leaves it; an empty one only once Next was pressed on the step, so tabbing through stays quiet. */
   const blur = (name: string) => {
-    const field = content.steps.flatMap(fieldsOf).find((f) => f.name === name);
+    const field = content.steps.flatMap(fieldsOf).find((item) => item.name === name);
     if (!field) return;
     const message = validateField(field, values[name]);
     const empty = String(values[name] ?? "").trim() === "";
@@ -287,7 +291,7 @@ function Wizard({
       const result = await saveStep(index === review ? "review" : content.steps[index].id, fromWizardDraft(content, values));
       if (result && "errors" in result) return show(index, result.errors as FieldErrors<Values>, true);
       setKept(JSON.stringify(values));
-      toast.add({ title: savedForLaterToast() });
+      toast.add({ title: savedForLaterToast(f) });
       onSaveLater();
     } catch {
       setFailed("save");
@@ -302,7 +306,7 @@ function Wizard({
     setUnplaced([]);
     setTried(new Set());
     setResumed(false);
-    toast.add({ title: startedOverToast() });
+    toast.add({ title: startedOverToast(f) });
     goTo(0, { fromReview: false });
   };
 
@@ -323,14 +327,14 @@ function Wizard({
   const reviewSections: ReviewSection[] = content.steps.map((s) => ({
     title: s.title,
     items: s.sections.flatMap((section) => [
-      ...section.fields.map((f) => ({ name: f.name as string, label: f.label, value: showValue(content, f, values, fromWizardDraft(content, values)), error: errors[f.name] })),
+      ...section.fields.map((field) => ({ name: field.name as string, label: field.label, value: showValue(f, content, field, values, fromWizardDraft(content, values)), error: errors[field.name] })),
       ...content.identity
         .filter((i) => i.step === s.id && i.section === section.id)
         .map((i) => ({ name: i.name as string, label: i.label, value: showIdentity(values[i.name]), error: errors[i.name] })),
     ]),
   }));
-  const label = index === review ? content.submit.label : fromReview ? backToReviewLabel() : nextLabel(titles[index + 1]);
-  const pendingLabel = index === review ? content.submit.pending : savingLabel();
+  const label = index === review ? content.submit.label : fromReview ? backToReviewLabel(f) : nextLabel(f, titles[index + 1]);
+  const pendingLabel = index === review ? content.submit.pending : savingLabel(f);
 
   return (
     <>
@@ -340,14 +344,14 @@ function Wizard({
       </div>
       <form noValidate onSubmit={next} className="flex flex-col gap-lg">
         <div className="flex flex-col gap-2xs">
-          <p className="text-label-sm font-medium text-primary-fg">{stepOf(index, titles.length)}</p>
+          <p className="text-label-sm font-medium text-primary-fg">{stepOf(f, index, titles.length)}</p>
           <h2 ref={heading} tabIndex={-1} className="text-heading-sm font-semibold text-fg focus:outline-none">
             {titles[index]}
           </h2>
           {(step ? step.description : content.review.description) && <p className="text-body-sm text-fg-subtle">{step ? step.description : content.review.description}</p>}
         </div>
         {summary.length > 0 && (
-          <ErrorSummary key={index} errors={summary} focusKey={presses} title={checkTitle()} description={refused ? refusedNote() : undefined} />
+          <ErrorSummary key={index} errors={summary} focusKey={presses} title={checkTitle(f)} description={refused ? refusedNote(f) : undefined} />
         )}
         {step ? (
           <StepForm
@@ -364,7 +368,7 @@ function Wizard({
         ) : (
           <ReviewStep sections={reviewSections} onEdit={(i) => goTo(i, { fromReview: true })} outcome={content.task.outcome} unplaced={unplaced} disabled={pending !== null} />
         )}
-        {failed && <SaveError title={failed === "submit" ? refusedTitle() : undefined} description={failed === "save" ? stepSaveFailed() : submitFailed()} />}
+        {failed && <SaveError title={failed === "submit" ? refusedTitle(f) : undefined} description={failed === "save" ? stepSaveFailed(f) : submitFailed(f)} />}
         <StepBar
           label={label}
           pendingLabel={pendingLabel}

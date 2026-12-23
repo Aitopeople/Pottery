@@ -2,7 +2,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Form } from "@/components/ui/form";
 
 describe("DatePicker keyboard", () => {
   it("opens with Enter on the selected day, picks another with the arrows and Enter, and returns focus", async () => {
@@ -47,6 +48,75 @@ describe("DatePicker keyboard", () => {
     );
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "On" }));
+  });
+});
+
+describe("DatePicker value", () => {
+  it("keeps the chosen date when it is pressed again, and clears it with Clear", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<DatePicker aria-label="Ship date" defaultValue={new Date(2026, 11, 9)} onChange={onChange} />);
+    const trigger = screen.getByRole("button", { name: "Ship date, Dec 9, 2026" });
+    await user.click(trigger);
+    await user.click(await screen.findByRole("button", { name: /^9, / }));
+    expect(trigger.textContent).toBe("Dec 9, 2026");
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(trigger);
+    await user.click(await screen.findByRole("button", { name: "Clear" }));
+    expect(onChange).toHaveBeenLastCalledWith(undefined);
+    expect(trigger.textContent).toBe("Pick a date");
+  });
+
+  it("submits under name, resets with the form, and blocks a required empty date", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const { rerender } = render(
+      <form aria-label="Order">
+        <DatePicker aria-label="Ship date" name="ship" defaultValue={new Date(2026, 11, 9)} />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const form = screen.getByRole("form") as HTMLFormElement;
+    await user.click(screen.getByRole("button", { name: /^Ship date/ }));
+    await user.click(await screen.findByRole("button", { name: /^10, / }));
+    expect(new FormData(form).get("ship")).toBe("2026-12-10");
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(new FormData(form).get("ship")).toBe("2026-12-09");
+
+    rerender(
+      <Form onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+        <Field name="due">
+          <FieldLabel>Due date</FieldLabel>
+          <DatePicker required />
+          <FieldError match="valueMissing">Pick a due date</FieldError>
+        </Field>
+        <button>Save</button>
+      </Form>,
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(await screen.findByText("Pick a due date")).toBeTruthy();
+    const trigger = screen.getByRole("button", { name: "Due date Pick a date" });
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.getByText("Due date").getAttribute("for")).toBe(trigger.id);
+    expect(document.querySelectorAll(`[id="${trigger.id}"]`)).toHaveLength(1);
+    await user.click(trigger);
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    await user.click(await screen.findByRole("button", { name: /^15, / }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the calendar popup after the field, and follows the page's language", async () => {
+    document.documentElement.lang = "ko";
+    try {
+      render(<DatePicker aria-label="출고일" defaultOpen value={new Date(2026, 11, 9)} />);
+      expect(await screen.findByRole("dialog", { name: "출고일" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "출고일, 2026. 12. 9." })).toBeTruthy();
+      expect(screen.getByRole("button", { name: /^9, 2026년 12월 9일/ })).toBeTruthy();
+    } finally {
+      document.documentElement.lang = "";
+    }
   });
 });
 
@@ -112,6 +182,21 @@ describe("DatePicker in a Field", () => {
       </Field>,
     );
     expect(screen.getByRole("button", { name: "Ship date Dec 9, 2026" })).toBe(trigger);
+  });
+});
+
+describe("DatePicker without a name", () => {
+  it("stays out of the values its Form submits", async () => {
+    const user = userEvent.setup();
+    const onFormSubmit = vi.fn();
+    render(
+      <Form onFormSubmit={onFormSubmit}>
+        <Field name="due"><FieldLabel>Due date</FieldLabel><DatePicker defaultValue={new Date(2026, 11, 9)} /></Field>
+        <button>Save</button>
+      </Form>,
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onFormSubmit.mock.calls[0]?.[0]).toEqual({});
   });
 });
 

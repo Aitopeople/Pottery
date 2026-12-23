@@ -91,3 +91,17 @@ it("returns keyboard focus to a preview and delegates navigation when supplied",
   expect(open).toHaveBeenCalledWith(expect.objectContaining({ kind: "doc", id: "2" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+it("writes the page in the page's language, with no preview", () => {
+  document.documentElement.lang = "ko";
+  try {
+    const { container } = render(<SearchResultsPage />);
+    expect(screen.getByRole("status").textContent).toBe("검색 결과 5건");
+    expect(screen.getByRole("searchbox", { name: "전체 검색" })).toBeTruthy();
+    expect(screen.getByText("전시 안내서")).toBeTruthy();
+    const words = Array.from(container.querySelectorAll("*"), (node) => [node.getAttribute("aria-label"), node.getAttribute("placeholder")]).flat();
+    expect([container.textContent, ...words].join(" ").match(/[A-Za-z]{3,}/g)).toBeNull();
+  } finally {
+    document.documentElement.lang = "";
+  }
+});

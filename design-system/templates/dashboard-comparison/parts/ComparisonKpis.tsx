@@ -1,5 +1,5 @@
+import { useFormat } from "@/components/ui/pottery-provider";
 import { formatStatValue, Stat, StatGroup } from "@/components/ui/stat";
-import { sample } from "@/lib/sample";
 import type { ComparedTotal } from "./types";
 
 export interface ComparisonKpisProps<S extends string> {
@@ -19,7 +19,8 @@ export interface ComparisonKpisProps<S extends string> {
  * without the chart. Neither side is "good", so the change has no tone.
  */
 export function ComparisonKpis<S extends string>({ totals, a, b, names, label }: ComparisonKpisProps<S>) {
-  const labels = { noChange: sample({ en: "Same", ko: "같음" }), vsPrevious: sample({ en: `vs ${names.b}`, ko: `${names.b} 대비` }) };
+  const f = useFormat();
+  const labels = { noChange: f.text({ en: "Same", ko: "같음" }), vsPrevious: f.text({ en: `vs ${names.b}`, ko: `${names.b} 대비` }) };
   return (
     <div className="rounded-lg bg-surface-subtle p-md md:p-lg">
       <StatGroup label={label}>
@@ -33,7 +34,7 @@ export function ComparisonKpis<S extends string>({ totals, a, b, names, label }:
               value={total.value(a)}
               previous={valueB}
               goodWhen="neutral"
-              hint={valueB == null ? undefined : `${names.b}: ${formatStatValue(valueB, total.format)}`}
+              hint={valueB == null ? undefined : `${names.b}: ${formatStatValue(valueB, total.format, { locale: f.locale })}`}
               labels={labels}
             />
           );

@@ -8,7 +8,8 @@
     }
   },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -59,6 +60,7 @@
       "text.heading-md",
       "text.label-sm",
       "text.numeric"
-    ]
+    ],
+    "client": true
   }
 }

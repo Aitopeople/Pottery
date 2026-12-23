@@ -16,7 +16,6 @@ export const CARD_NAMES = [
   "fbm",
   "domain-warp",
   "ribbons",
-  "polar-rays",
   "metaballs",
   "hash-cells",
   "curve-glow",

@@ -55,8 +55,10 @@ describe("classifyClass", () => {
   });
 
   it("flags sizing names that Tailwind resolves to spacing instead of container", () => {
-    expect(verdict("max-w-2xl")).toBe("off-theme-class");
     expect(verdict("w-md")).toBe("off-theme-class");
+    expect(verdict("min-w-2xl")).toBe("off-theme-class");
+    // max-w has its own scale in tokens.css.
+    expect(verdict("max-w-2xl")).toBeUndefined();
   });
 
   it("flags primitive variables", () => {
@@ -140,7 +142,8 @@ describe("layout and size candidates", () => {
   it("suggests spacing, layout and container tokens for arbitrary sizes", () => {
     expect(candidates(`<Button className="md:h-[36px]" />`, "md:h-[36px]", sizeRules)).toEqual(["*md:h-control-md"]);
     expect(candidates(`<div className="max-w-[1376px]" />`, "max-w-[1376px]", sizeRules)).toEqual(["max-w-(--container-2xl)"]);
-    // spacing.2xl by name would be max-w-2xl, which Drift flags because container has a 2xl too.
+    // max-w-2xl and max-w-xs by name are 42rem and 20rem, not spacing.
+    expect(candidates(`<div className="max-w-[8px]" />`, "max-w-[8px]", sizeRules)).toEqual(["max-w-(--spacing-xs)"]);
     expect(candidates(`<div className="max-w-[48px]" />`, "max-w-[48px]", sizeRules)).toEqual(["max-w-(--spacing-2xl)", "max-w-(--layout-section-gap)"]);
     expect(candidates(`<div className="max-w-[1000px]" />`, "max-w-[1000px]", sizeRules)).toEqual(["max-w-(--container-lg)"]); // nearest
   });
@@ -410,11 +413,56 @@ it("detects a project container shadowed by spacing and scopes inline properties
   const ctx = ctxFor();
   ctx.localVars.add("--container-3xl");
   const { findings } = checkTsx(`<section>
-    <div className="max-w-3xl" style={{ "--local-track": "2rem" } as React.CSSProperties}>
+    <div className="w-3xl" style={{ "--local-track": "2rem" } as React.CSSProperties}>
       <span className="h-(--local-track) max-w-(--container-3xl)" />
     </div>
     <span className="h-(--local-track)" />
   </section>`, ctx);
-  expect(findings.filter(f => f.rule === "off-theme-class").map(f => f.text)).toEqual(["max-w-3xl"]);
+  expect(findings.filter(f => f.rule === "off-theme-class").map(f => f.text)).toEqual(["w-3xl"]);
   expect(findings.filter(f => f.rule === "unknown-token").map(f => f.line)).toEqual([5]);
+});
+
+describe("raw colors inside longer values", () => {
+  const found = (code: string) => checkTsx(code, ctxFor()).findings.map((f) => `${f.rule}:${f.severity}`);
+  const cls = (name: string) => `<div className="${name}" />`;
+  // A warning at most: no one token replaces the whole value.
+  it.each([
+    "shadow-[0_0_20px_rgba(139,92,246,0.5)]",
+    "bg-[linear-gradient(90deg,#8b5cf6,#3b82f6)]",
+    "bg-[linear-gradient(90deg,red,blue)]",
+    "bg-[linear-gradient(90deg,var(--color-primary),#3b82f6)]",
+    "[background:linear-gradient(90deg,#8b5cf6,#3b82f6)]",
+    "drop-shadow-[0_0_20px_#8b5cf6]",
+    "text-[color:#ff0000]",
+    "bg-[color:#8b5cf6]",
+    "[color:#ff0000]",
+    "[background-color:#8b5cf6]",
+    "bg-[color-mix(in_oklch,var(--color-primary)_20%,#fff)]",
+  ])("warns about %s", (name) => expect(found(cls(name))).toEqual(["arbitrary-value:warn"]));
+  it.each([
+    `<div style={{ background: "linear-gradient(90deg,#8b5cf6,#3b82f6)" }} />`,
+    `<div style={{ filter: "drop-shadow(0 0 8px #8b5cf6)" }} />`,
+    "<div style={{ boxShadow: `0 0 ${n}px #8b5cf6` }} />",
+  ])("warns about %s", (code) => expect(found(code)).toEqual(["hardcoded:warn"]));
+  it("keeps the error for a color that is the whole value", () => expect(found(cls("bg-[#8b5cf6]"))).toEqual(["arbitrary-value:error"]));
+  it.each([
+    cls("shadow-[0_0_20px_var(--color-primary)]"),
+    cls("bg-[linear-gradient(90deg,var(--color-primary),transparent)]"),
+    cls("mask-[linear-gradient(#000,transparent)]"),
+    cls("fill-[url(#abc)]"),
+    cls("[&_#abc]:hidden"),
+    cls("before:content-['#100']"),
+    `<div style={{ maskImage: "linear-gradient(#000, transparent)" }} />`,
+    `<div style={{ content: "'#100'" }} />`,
+    "<div style={{ background: `hsl(${hue} 100% 50%)` }} />",
+    `<div style={{ fontFamily: "Red Hat Display" }} />`,
+  ])("accepts %s", (code) => expect(found(code)).toEqual([]));
+
+  it("reads a stylesheet the same way, and leaves the category switched off alone", () => {
+    const css = `.a { background: linear-gradient(90deg, #8b5cf6, var(--color-surface)); box-shadow: 0 0 8px #8b5cf6; }
+.b { box-shadow: 0 0 8px var(--color-primary); mask-image: linear-gradient(#000, transparent); content: "#100"; background: url(#a) }`;
+    const run = (r = rules) => checkCss(css, { ...ctxFor(), rules: r, file: "a.css" }).findings.map((f) => `${f.line}:${f.rule}:${f.severity}`);
+    expect(run()).toEqual(["1:hardcoded:warn", "1:hardcoded:warn"]);
+    expect(run(resolveRules({ css: { tokenRequired: { gap: "spacing.*" } } }))).toEqual([]);
+  });
 });

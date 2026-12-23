@@ -34,7 +34,7 @@ Keep room for a readable value and caret. Move a verbose action below the field 
 ## Accessibility
 
 - Role: InputGroup is a plain `<div>` and InputGroupAddon a `<span>`, with no roles. InputGroupInput is a native `<input>` (Base UI Input), so it works with FieldLabel inside a Field.
-- Keyboard: `Tab` skips text and icon addons and lands on the input; a button in an addon is its own `Tab` stop after the input.
+- Keyboard: `Tab` skips text and icon addons and lands on the input; a button in an addon is its own `Tab` stop after the input. An `Enter` that commits a Korean (or any IME) composition is not passed to `onKeyDown`.
 - Focus: `color.focus` ring, 2px wide and inset by 1px over the frame border, on `:focus-within` (it also shows after a click into the input).
 - Name: label InputGroupInput with FieldLabel, `<label htmlFor>` or `aria-label`. Addon text is not part of the name, so include a unit that matters in the label ("Weight (kg)"). Mark decorative icons `aria-hidden`, and name icon-only buttons with `aria-label`.
 

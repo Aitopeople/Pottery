@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { formatMoney } from "@/lib/format";
+import { createFormat, formatMoney } from "@/lib/format";
 import { displayAmount, sumValues } from "./parts/GroupedRecords";
 import { InvoiceGroups } from "./parts/InvoiceGroups";
 import { TimeSheet, type SaveTime } from "./parts/TimeSheet";
 
+const f = createFormat();
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const edit = () => button("Edit A-01");
 const minutes = () => screen.getByLabelText("Minutes") as HTMLInputElement;
@@ -16,9 +17,9 @@ afterEach(() => {
 });
 
 it("keeps missing, restricted and zero amounts distinct even in mixed groups", () => {
-  expect(displayAmount(sumValues([0]), formatMoney)).toBe(formatMoney(0));
-  expect(displayAmount(sumValues([12000, null]), formatMoney)).toBe("Unavailable");
-  expect(displayAmount(sumValues([null, "restricted", 5000]), formatMoney)).toBe("Restricted");
+  expect(displayAmount(f, sumValues([0]), formatMoney)).toBe(formatMoney(0));
+  expect(displayAmount(f, sumValues([12000, null]), formatMoney)).toBe("Unavailable");
+  expect(displayAmount(f, sumValues([null, "restricted", 5000]), formatMoney)).toBe("Restricted");
 });
 
 it("totals unpaid invoices across pages and keeps the active row on return", async () => {

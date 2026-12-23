@@ -19,11 +19,11 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { formatLocale, type FormatLocale } from "@/lib/format";
+import { useFormat, useLabels, useLocale } from "@/components/ui/pottery-provider";
+import type { FormatLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Counts arrive formatted for the locale ("1,284"), so a label only places them. */
-/** The English defaults, for a product that builds its own set from them. */
+/** The English text, for a product that builds its own set from it. Counts arrive formatted ("1,284"), so a label only places them. */
 export const exportDialogLabels = {
   trigger: "Export",
   title: "Export",
@@ -68,6 +68,44 @@ export const exportDialogLabels = {
 };
 
 export type ExportDialogLabels = typeof exportDialogLabels;
+
+const koreanLabels: ExportDialogLabels = {
+  trigger: "내보내기",
+  title: "내보내기",
+  description: "파일에 넣을 행과 열을 골라요.",
+  scopeLegend: "행",
+  scopes: { page: "이 페이지", filtered: "검색 결과 전체", selected: "선택한 행" },
+  scopeCount: (count) => `${count}건`,
+  columnsLegend: "열",
+  allColumns: "모든 열",
+  personal: "개인정보",
+  columnsRequired: "열을 하나 이상 골라 주세요.",
+  sensitiveLegend: "개인정보",
+  sensitiveDescription: "파일에 개인정보가 들어가요. 내보낼 때마다 사유와 함께 기록돼요.",
+  reason: "내보내는 사유",
+  reasonPlaceholder: "예: 택배사에 반품 송장 전달",
+  reasonRequired: "이 데이터를 내보내는 사유를 입력해 주세요.",
+  password: "파일 비밀번호",
+  passwordRule: "문자와 숫자를 섞어 8자 이상",
+  passwordInvalid: "문자와 숫자를 섞어 8자 이상으로 정해 주세요.",
+  passwordConfirm: "비밀번호 확인",
+  passwordMismatch: "비밀번호가 서로 달라요. 같은 비밀번호를 한 번 더 입력해 주세요.",
+  cancel: "닫기",
+  submit: (count) => `${count}건 내보내기`,
+  exporting: "내보내는 중…",
+  exportingStatus: (count) => `${count}건을 파일로 만들고 있어요…`,
+  stop: "멈추기",
+  stopped: "내보내기를 멈췄어요. 준비되면 다시 내보내요.",
+  failedTitle: "파일을 만들지 못했어요",
+  failedDescription: "연결 상태를 확인하고 다시 시도해 주세요. 고른 내용은 그대로 있어요.",
+  retry: "다시 시도",
+  doneTitle: (count) => `${count}건을 내보냈어요`,
+  doneDescription: "파일은 브라우저의 다운로드 목록에 있어요.",
+  donePassword: "파일을 열 때 정한 비밀번호를 입력해요.",
+  downloadAgain: "다시 받기",
+  close: "닫기",
+};
+const allLabels = { en: exportDialogLabels, ko: koreanLabels };
 
 export interface ExportScope {
   /** `page`, `filtered` and `selected` have built-in names; any other value needs `label`. */
@@ -126,9 +164,9 @@ export interface ExportDialogProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Language for counts. Default: the page's. */
+  /** Language of the text and counts. Default: the PotteryProvider's or the page's. */
   locale?: FormatLocale;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<ExportDialogLabels>;
 }
 
@@ -153,11 +191,12 @@ export function ExportDialog({
   labels,
   ...props
 }: ExportDialogProps) {
-  const l = {
-    ...exportDialogLabels,
-    ...labels,
-    scopes: { ...exportDialogLabels.scopes, ...labels?.scopes },
-  };
+  const locale = useLocale(props.locale);
+  const l = useLabels(
+    allLabels,
+    { ...labels, scopes: { ...allLabels[locale].scopes, ...labels?.scopes } },
+    locale,
+  );
   return (
     <Dialog open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <DialogTrigger render={trigger ?? <Button variant="secondary" />}>
@@ -186,8 +225,7 @@ function ExportForm({
   "trigger" | "open" | "defaultOpen" | "onOpenChange" | "labels"
 > & { l: ExportDialogLabels }) {
   const id = React.useId();
-  const tag = formatLocale(locale) === "ko" ? "ko-KR" : "en-US";
-  const num = (n: number) => new Intl.NumberFormat(tag).format(n);
+  const { number: num } = useFormat({ locale });
 
   const firstWithRows =
     scopes.find((s) => s.value === "selected" && s.count > 0) ??
@@ -222,6 +260,7 @@ function ExportForm({
   const rule =
     typeof sensitive?.password === "object" ? sensitive.password : {};
   const hasPersonal = columns.some((c) => c.personal);
+  const checkPassword = rule.check ?? defaultCheck;
   const asksSensitive =
     !!(sensitive?.reason || sensitive?.password) &&
     (!hasPersonal ||
@@ -236,7 +275,7 @@ function ExportForm({
     if (!selected.length) next.columns = l.columnsRequired;
     if (asksReason && !reason.trim()) next.reason = l.reasonRequired;
     if (asksPassword) {
-      if (!(rule.check ?? defaultCheck)(password))
+      if (!checkPassword(password))
         next.password = rule.invalid ?? l.passwordInvalid;
       else if (password !== confirm) next.confirm = l.passwordMismatch;
     }
@@ -245,6 +284,8 @@ function ExportForm({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    // React events pass through the dialog's portal: a form around the trigger would submit too.
+    event.stopPropagation();
     if (busy || !scope) return;
     const next = validate();
     setErrors(next);
@@ -486,7 +527,15 @@ function ExportForm({
                     type="password"
                     autoComplete="new-password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setPassword(next);
+                      setErrors((x) => ({
+                        ...x,
+                        password: checkPassword(next) ? undefined : x.password,
+                        confirm: next === confirm ? undefined : x.confirm,
+                      }));
+                    }}
                     required
                     disabled={busy}
                     aria-invalid={errors.password ? true : undefined}

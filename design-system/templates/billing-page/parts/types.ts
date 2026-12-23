@@ -2,12 +2,15 @@
  * The shape of a billing page's content (content.ts): the subscription a workspace pays for, what it has used of
  * it, and what it was charged. The parts and the page read these values; only content.ts knows the example
  * domain. A project's own content type-checks against the same shape.
+ *
+ * Every date here is a calendar date (local midnight: `new Date(2026, 4, 20)`), the same day for every reader.
+ * Turn a billing provider's timestamp into one with `calendarDay(moment, timeZone)` from `@/lib/format`.
  */
 
 /** How a plan's price repeats. */
 export type BillingPeriod = "month" | "year";
 
-/** A quantity counted in both languages ("1,400 messages", "1,400건"), as `formatCount` takes it. */
+/** A quantity counted in both languages ("1,400 messages", "1,400건"), as `f.count` takes it. */
 export interface CountWords {
   en: { one: string; other: string };
   ko: { noun: string; counter: string };

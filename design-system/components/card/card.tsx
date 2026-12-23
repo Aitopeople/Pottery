@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils";
 
 const surfaces = {
   flat: "",
-  filled: "rounded-lg bg-surface-subtle p-lg forced-colors:border forced-colors:border-current",
-  outlined: "rounded-lg border border-line bg-surface-raised p-lg",
-  elevated: "rounded-lg bg-surface-floating p-lg shadow-drag border border-transparent forced-colors:border-current",
+  filled: "rounded-lg bg-surface-subtle [--surface-here:var(--color-surface-subtle)] p-lg forced-colors:border forced-colors:border-current",
+  outlined: "rounded-lg border border-line bg-surface-raised [--surface-here:var(--color-surface-raised)] p-lg",
+  elevated: "rounded-lg bg-surface-floating [--surface-here:var(--color-surface-floating)] p-lg shadow-drag border border-transparent forced-colors:border-current",
 } as const;
 
 export interface CardGroupProps extends React.ComponentProps<"div"> {
@@ -61,7 +61,7 @@ export interface CardProps extends React.ComponentProps<"div"> {
 }
 
 export function Card({ variant, heightMode, className, ...props }: CardProps) {
-  const surface = variant === undefined ? "rounded-lg border border-line bg-surface-raised p-lg shadow-sm" : surfaces[variant];
+  const surface = variant === undefined ? "rounded-lg border border-line bg-surface-raised [--surface-here:var(--color-surface-raised)] p-lg shadow-sm" : surfaces[variant];
   return <div data-slot="card" data-variant={variant} className={cn("flex min-w-0 flex-col gap-md text-fg", surface, heightMode === "content" && "self-start", heightMode === "stretch" && "self-stretch", className)} {...props} />;
 }
 

@@ -1,12 +1,12 @@
-import { sample } from "@/lib/sample";
+import type { Format } from "@/lib/format";
 import type { AuthKind } from "./types";
 
-export const authTitles = (): Record<AuthKind, string> => sample({
+export const authTitles = (f: Format): Record<AuthKind, string> => f.text({
   en: { "sign-in": "Sign in", "forgot-password": "Forgot your password?", "reset-password": "Set a new password", "verify-code": "Verify your code" },
   ko: { "sign-in": "로그인", "forgot-password": "비밀번호를 잊으셨나요?", "reset-password": "새 비밀번호 설정", "verify-code": "인증번호 확인" },
 });
 
-export const authMessages = () => sample({
+export const authMessages = (f: Format) => f.text({
   en: {
     expired: "This reset link has expired. Request a new link to change your password.",
     changed: "Your password has changed. Sign in with your new password.",

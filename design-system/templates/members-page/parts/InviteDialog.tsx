@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { MultiValueInput } from "@/components/ui/search-panel";
 import { Select } from "@/components/ui/select";
-import { formatCount, josa } from "@/lib/format";
-import { sample } from "@/lib/sample";
+import { useFormat } from "@/components/ui/pottery-provider";
+import { josa } from "@/lib/format";
 import { isEmail } from "./rules";
 import type { InviteOutcome, InviteResult, MemberRole, MembersEntity, MembersServices } from "./types";
 import { emailsLabel, invalidEmails, inviteFailedTitle, inviteLabel, inviteRoleLabel, inviteSummary, noSeatsTitle, sendingLabel, sendLabel } from "./words";
@@ -39,6 +39,7 @@ const tones: Record<InviteOutcome, NonNullable<BadgeProps["tone"]>> = { sent: "s
  * as one success or one failure. When every address went through, the dialog closes and the page says so.
  */
 export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, expiresInDays, seats, onManageSeats, invite, onInvited }: InviteDialogProps) {
+  const f = useFormat();
   const fieldId = useId();
   const errorId = useId();
   const seatsId = useId();
@@ -51,13 +52,17 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
   const [phase, setPhase] = useState<Phase>({ step: "form", failed: false });
 
   // Each time it opens, it starts empty: an invitation is a new act, not a draft.
-  useEffect(() => {
-    if (!open) return;
-    setEmails([]);
-    setRole(defaultRole);
-    setError(null);
-    setPhase({ step: "form", failed: false });
-  }, [open, defaultRole]);
+  const opening = open ? defaultRole : null;
+  const [opened, setOpened] = useState(opening);
+  if (opened !== opening) {
+    setOpened(opening);
+    if (open) {
+      setEmails([]);
+      setRole(defaultRole);
+      setError(null);
+      setPhase({ step: "form", failed: false });
+    }
+  }
   // The button that was pressed is gone once the results show: focus goes to what they say.
   useEffect(() => {
     if (phase.step === "results") resultsTitle.current?.focus();
@@ -74,8 +79,8 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
     if (emails.length === 0 || bad.length > 0) {
       setError(
         emails.length === 0
-          ? sample({ en: "Enter at least one email address.", ko: "이메일 주소를 하나 이상 적어 주세요." })
-          : invalidEmails(bad),
+          ? f.text({ en: "Enter at least one email address.", ko: "이메일 주소를 하나 이상 적어 주세요." })
+          : invalidEmails(f, bad),
       );
       field.current?.focus();
       return;
@@ -96,11 +101,11 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
 
   const outcomeText = (outcome: InviteOutcome) =>
     ({
-      sent: sample({ en: "Sent", ko: "보냈어요" }),
-      "already-member": sample({ en: "Already joined", ko: `이미 ${josa(entity.ko.noun, "으로/로")} 있어요` }),
-      "already-invited": sample({ en: "Already invited", ko: "이미 초대했어요" }),
-      "no-seat": sample({ en: "No seat left", ko: "남은 좌석이 없어요" }),
-      failed: sample({ en: "Not sent", ko: "보내지 못했어요" }),
+      sent: f.text({ en: "Sent", ko: "보냈어요" }),
+      "already-member": f.text({ en: "Already joined", ko: `이미 ${josa(entity.ko.noun, "으로/로")} 있어요` }),
+      "already-invited": f.text({ en: "Already invited", ko: "이미 초대했어요" }),
+      "no-seat": f.text({ en: "No seat left", ko: "남은 좌석이 없어요" }),
+      failed: f.text({ en: "Not sent", ko: "보내지 못했어요" }),
     })[outcome];
 
   if (phase.step === "results") {
@@ -113,9 +118,9 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent>
           <DialogTitle ref={resultsTitle} tabIndex={-1}>
-            {inviteSummary(sent, results.length)}
+            {inviteSummary(f, sent, results.length)}
           </DialogTitle>
-          <DialogDescription>{sample({ en: "Here's what happened to each address.", ko: "주소마다 어떻게 됐는지 확인해 주세요." })}</DialogDescription>
+          <DialogDescription>{f.text({ en: "Here's what happened to each address.", ko: "주소마다 어떻게 됐는지 확인해 주세요." })}</DialogDescription>
           <ul className="mt-md flex flex-col gap-sm">
             {results.map((r) => (
               <li key={r.email} className="flex flex-col gap-3xs">
@@ -130,14 +135,14 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
           {noSeat && (
             <div className="mt-md flex flex-col items-start gap-xs">
               <p className="text-body-sm text-fg-subtle break-keep">
-                {sample({
+                {f.text({
                   en: "To invite the rest, add seats, or remove someone or revoke an invitation first.",
                   ko: "나머지를 초대하려면 좌석을 늘리거나, 먼저 누군가를 내보내거나 초대를 취소해 주세요.",
                 })}
               </p>
               {onManageSeats && (
                 <Button type="button" variant="secondary" size="sm" onClick={onManageSeats}>
-                  {sample({ en: "Add seats", ko: "좌석 늘리기" })}
+                  {f.text({ en: "Add seats", ko: "좌석 늘리기" })}
                 </Button>
               )}
             </div>
@@ -152,10 +157,10 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
                   setPhase({ step: "form", failed: false });
                 }}
               >
-                {sample({ en: `Edit ${formatCount(again.length, { en: { one: "address", other: "addresses" }, ko: { noun: "주소", counter: "개" } })}`, ko: `주소 ${again.length}개 고치기` })}
+                {f.text({ en: `Edit ${f.count(again.length, { en: { one: "address", other: "addresses" }, ko: { noun: "주소", counter: "개" } })}`, ko: `주소 ${again.length}개 고치기` })}
               </Button>
             )}
-            <DialogClose render={<Button type="button" />}>{sample({ en: "Done", ko: "확인" })}</DialogClose>
+            <DialogClose render={<Button type="button" />}>{f.text({ en: "Done", ko: "확인" })}</DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -172,9 +177,9 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
     >
       <DialogContent>
         <form onSubmit={submit} noValidate>
-          <DialogTitle>{inviteLabel(entity)}</DialogTitle>
+          <DialogTitle>{inviteLabel(f, entity)}</DialogTitle>
           <DialogDescription>
-            {sample({
+            {f.text({
               en: `Each address gets an email with a link to join ${entity.place}. The link works for ${expiresInDays} days.`,
               ko: `주소마다 ${entity.place}에 들어오는 링크를 이메일로 보내요. 링크는 ${expiresInDays}일 동안 쓸 수 있어요.`,
             })}
@@ -182,9 +187,9 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
           <div className="mt-md flex flex-col gap-md">
             {left !== undefined && left <= 0 && (
               <Alert tone="warning" aria-labelledby={seatsId}>
-                <AlertTitle id={seatsId}>{noSeatsTitle()}</AlertTitle>
+                <AlertTitle id={seatsId}>{noSeatsTitle(f)}</AlertTitle>
                 <AlertDescription>
-                  {sample({
+                  {f.text({
                     en: `All ${seats!.limit} seats are taken, counting invitations not yet accepted. Add seats, or remove someone or revoke an invitation, then invite.`,
                     ko: `아직 수락하지 않은 초대까지 좌석 ${seats!.limit}석이 모두 찼어요. 좌석을 늘리거나, 누군가를 내보내거나 초대를 취소한 뒤 초대해 주세요.`,
                   })}
@@ -192,7 +197,7 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
                 {onManageSeats && (
                   <div className="mt-xs">
                     <Button type="button" variant="secondary" size="sm" onClick={onManageSeats}>
-                      {sample({ en: "Add seats", ko: "좌석 늘리기" })}
+                      {f.text({ en: "Add seats", ko: "좌석 늘리기" })}
                     </Button>
                   </div>
                 )}
@@ -201,9 +206,9 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
             {phase.step === "form" && phase.failed && (
               // An alert, so it is read out while focus stays on the button that tries again.
               <Alert tone="danger" aria-labelledby={failedId}>
-                <AlertTitle id={failedId}>{inviteFailedTitle()}</AlertTitle>
+                <AlertTitle id={failedId}>{inviteFailedTitle(f)}</AlertTitle>
                 <AlertDescription>
-                  {sample({
+                  {f.text({
                     en: "Nothing was sent. Check your connection and try again; the addresses are still here.",
                     ko: "아무것도 보내지 않았어요. 연결을 확인하고 다시 시도해 주세요. 적은 주소는 그대로 있어요.",
                   })}
@@ -212,7 +217,7 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
             )}
             <div className="flex flex-col gap-2xs">
               <label htmlFor={fieldId} className="text-body-sm font-medium text-fg">
-                {emailsLabel()}
+                {emailsLabel(f)}
               </label>
               <MultiValueInput
                 autoGrow
@@ -228,11 +233,11 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
                 spellCheck={false}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
-                labels={sample({
+                labels={f.text({
                   en: {
                     hint: "Separate addresses with commas, spaces or new lines",
                     count: (count: number, duplicates: number) =>
-                      `${formatCount(count, { en: { one: "address", other: "addresses" }, ko: { noun: "주소", counter: "개" } })}${duplicates ? `, ${duplicates} repeated left out` : ""}`,
+                      `${f.count(count, { en: { one: "address", other: "addresses" }, ko: { noun: "주소", counter: "개" } })}${duplicates ? `, ${duplicates} repeated left out` : ""}`,
                   },
                   ko: {
                     hint: "쉼표, 띄어쓰기, 줄바꿈으로 주소를 나눠 주세요",
@@ -249,10 +254,10 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
             </div>
             <div className="flex flex-col gap-2xs">
               <span aria-hidden className="text-body-sm font-medium text-fg">
-                {inviteRoleLabel()}
+                {inviteRoleLabel(f)}
               </span>
               <Select
-                aria-label={inviteRoleLabel()}
+                aria-label={inviteRoleLabel(f)}
                 className="w-full"
                 options={roles.map((r) => ({ value: r.value, label: r.label }))}
                 value={role}
@@ -267,17 +272,17 @@ export function InviteDialog({ open, onOpenChange, entity, roles, defaultRole, e
             </div>
             {left !== undefined && left > 0 && (
               <p className="text-label-sm text-fg-subtle break-keep">
-                {sample({
-                  en: `${formatCount(left, { en: { one: "seat", other: "seats" }, ko: { noun: "좌석", counter: "석" } })} left. Each invitation holds a seat until it's accepted or expires.`,
+                {f.text({
+                  en: `${f.count(left, { en: { one: "seat", other: "seats" }, ko: { noun: "좌석", counter: "석" } })} left. Each invitation holds a seat until it's accepted or expires.`,
                   ko: `남은 좌석은 ${left}석이에요. 초대는 수락되거나 만료될 때까지 좌석 하나를 차지해요.`,
                 })}
               </p>
             )}
           </div>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="secondary" disabled={sending} focusableWhenDisabled />}>{sample({ en: "Cancel", ko: "취소" })}</DialogClose>
+            <DialogClose render={<Button type="button" variant="secondary" disabled={sending} focusableWhenDisabled />}>{f.text({ en: "Cancel", ko: "취소" })}</DialogClose>
             <Button type="submit" disabled={sending} focusableWhenDisabled>
-              {sending ? sendingLabel() : sendLabel()}
+              {sending ? sendingLabel(f) : sendLabel(f)}
             </Button>
           </DialogFooter>
         </form>

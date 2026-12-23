@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import type { ResolvedConfig } from "../config.js";
 import { coreMessages, pick } from "../i18n/index.js";
 import { sha256 } from "../tokens/source.js";
@@ -37,6 +37,22 @@ export function rewriteImports(content: string, config: ResolvedConfig): string 
   const lib = config.raw.components?.libDir ?? "src/lib";
   return content.replace(/(["'])@\/(components\/ui|lib)\//g, (_, quote, kind) =>
     quote + (kind === "lib" ? "@" + lib.slice(3) : config.components.alias) + "/");
+}
+
+/** React hooks and context only run in client components. */
+const CLIENT_API = /\b(?:use[A-Z]\w*|createContext)\s*(?:<[^;()]*>)?\(/;
+
+/**
+ * With `rsc` on, open a file with `"use client"` when a server component may import it directly and it cannot run
+ * there: an item marked `client`, one that calls hooks, and a template's page, which passes handlers to its parts.
+ * Lib functions stay unmarked, for a server component may call `cn` and the formatters; a lib .tsx that calls hooks is
+ * a shared part (the pause toggle) and is marked like a component.
+ */
+export function withClientDirective(config: ResolvedConfig, item: RegistryItem, fileType: string, content: string, target = ""): string {
+  if (!config.rsc || /^["']use client["']/.test(content)) return content;
+  const client = fileType === "registry:page" || (fileType === "registry:ui" && (item.meta.pottery.client || CLIENT_API.test(content))) ||
+    (fileType === "registry:lib" && target.endsWith(".tsx") && CLIENT_API.test(content));
+  return client ? `"use client";\n\n${content}` : content;
 }
 
 /** What an installed item is when it is not a component. */
@@ -92,8 +108,9 @@ export interface InstallOptions {
 /**
  * Where an item's file goes in the project. Components go to the components folder and lib files to
  * src/lib; a page template's files go to the first `preview.pages` folder (templates/README.md), where
- * the dashboard renders the page as it is. Effects and recipes are components whose targets start with
- * `effects/` and `recipes/`, so they land in `<components.dir>/effects/` and `<components.dir>/recipes/`.
+ * the dashboard renders the page as it is. That is src/screens in a Next.js project (config.ts).
+ * Effects and recipes are components whose targets start with `effects/` and `recipes/`, so they land in
+ * `<components.dir>/effects/` and `<components.dir>/recipes/`.
  */
 export function installTarget(config: ResolvedConfig, itemType: string, fileType: string, target: string): string {
   if (itemType === "registry:block") return toPosix(join(pagesDir(config.preview.pages), target));
@@ -177,10 +194,7 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
         if (!tracked) omitted = true;
         continue;
       }
-      let content = rewriteImports(normalize(f.content), config);
-      if (config.rsc && item.meta.pottery.client && f.type === "registry:ui" && !content.startsWith('"use client"')) {
-        content = `"use client";\n\n${content}`;
-      }
+      let content = withClientDirective(config, item, f.type, rewriteImports(normalize(f.content), config), f.target);
       // A template's, effect's or recipe's file says where it came from; pottery.lock keeps the hash of the
       // body under that line.
       let hash = sha256(content);
@@ -242,6 +256,28 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
         }
       }
       pending.push({ rel, content, hash, decision });
+    }
+    // A part the new version ships elsewhere (or not at all) is no longer imported by the page. An unedited copy just
+    // stays on disk; a team's edit would silently stop showing.
+    if (update.template) {
+      const m = coreMessages().install;
+      const folder = pagesDir(config.preview.pages) + "/";
+      const shipped = item.files.map((f) => installTarget(config, item.type, f.type, f.target));
+      for (const [rel, lockedHash] of Object.entries(previous?.files ?? {})) {
+        if (shipped.includes(rel) || !rel.startsWith(folder) || /\.stories\.\w+$/.test(rel)) continue;
+        const disk = snapshot(join(config.root, rel));
+        if (disk === undefined || lockHash(disk) === lockedHash) continue;
+        const to = shipped.find((file) => basename(file) === basename(rel) && !Object.hasOwn(previous!.files, file));
+        const reason = options.overwrite ? m.partLeft(rel, to) : m.partMoved(rel, to);
+        decisions.push({ file: rel, action: options.overwrite ? "keep" : "review", local: "edited", reason });
+        result.skipped.push({ name, file: rel, reason });
+        // Once the page has moved on, the old file is the team's own.
+        if (options.overwrite) delete files[rel];
+        else if (!update.conflict) {
+          update.conflict = rel;
+          update.moved = reason;
+        }
+      }
     }
     // A new story can import props missing from the team's implementation. Keep the component's
     // files, base and lock entry together even when the registry lists its stories first.

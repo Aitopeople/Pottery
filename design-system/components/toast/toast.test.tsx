@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 
 function Trigger() {
@@ -82,7 +82,74 @@ describe("Toast keyboard", () => {
     await user.tab();
     const close = screen.getByRole("button", { name: "닫기" });
     expect(document.activeElement).toBe(close);
-    expect(close.className).toContain("focus-visible:outline-focus");
+    // color.focus is only 2.9:1 on the inverted surface in dark mode; the inverse text color is checked at 4.5:1.
+    expect(close.className).toContain("focus-visible:outline-fg-inverse");
+    expect(close.className).not.toContain("outline-focus");
     expect(close.textContent).toBe(""); // an inline SVG, not a text glyph
   });
+});
+
+describe("Toast stack", () => {
+  function Many({ count }: { count: number }) {
+    const toast = useToast();
+    return <button type="button" onClick={() => { for (let i = 1; i <= count; i++) toast.add({ title: `Saved ${i}`, timeout: 0 }); }}>Save all</button>;
+  }
+
+  it("hides the toasts over the limit, which Base UI makes inert, and shows them again as newer ones close", async () => {
+    const user = userEvent.setup();
+    render(<ToastProvider><Many count={4} /></ToastProvider>);
+    await user.click(screen.getByRole("button", { name: "Save all" }));
+    const oldest = (await screen.findByText("Saved 1")).closest<HTMLElement>("[data-slot=toast]")!;
+    expect(oldest.hasAttribute("data-limited")).toBe(true);
+    expect(oldest.classList.contains("data-limited:hidden")).toBe(true);
+    // Base UI hides the close buttons from screen readers until the viewport has focus or the pointer.
+    await user.click(screen.getAllByLabelText("Close")[0]);
+    await waitFor(() => expect(oldest.hasAttribute("data-limited")).toBe(false));
+  });
+});
+
+describe("Toast action", () => {
+  it("shows the button from actionProps before the close button and runs it from the keyboard", async () => {
+    const user = userEvent.setup();
+    const undo = vi.fn();
+    function Remove() {
+      const toast = useToast();
+      return (
+        <button type="button" onClick={() => {
+          const id = toast.add({ title: "File deleted", timeout: 0, actionProps: { children: "Undo", onClick: () => { undo(); toast.close(id); } } });
+        }}>
+          Delete
+        </button>
+      );
+    }
+    render(<ToastProvider><Remove /></ToastProvider>);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await screen.findByRole("dialog", { name: "File deleted" });
+    await user.keyboard("{F6}");
+    await user.tab();
+    await user.tab();
+    const action = screen.getByRole("button", { name: "Undo" });
+    expect(document.activeElement).toBe(action);
+    await user.keyboard("{Enter}");
+    expect(undo).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "File deleted" })).toBeNull());
+  });
+
+  it("leaves the button out when there is no action", async () => {
+    const user = userEvent.setup();
+    render(<Example />);
+    await user.click(screen.getByRole("button", { name: "Print" }));
+    const toast = await screen.findByRole("dialog", { name: "Printed 23 labels" });
+    expect(toast.querySelectorAll("button")).toHaveLength(1);
+  });
+});
+
+it("keeps the close button in the accessibility tree while the pointer is elsewhere", async () => {
+  function Add() {
+    const toast = useToast();
+    return <button onClick={() => toast.add({ title: "Saved" })}>Add</button>;
+  }
+  render(<ToastProvider><Add /></ToastProvider>);
+  await userEvent.setup().click(screen.getByRole("button", { name: "Add" }));
+  expect(await screen.findByRole("button", { name: "Close" })).toBeTruthy();
 });

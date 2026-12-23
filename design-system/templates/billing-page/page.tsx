@@ -3,9 +3,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/ui/page-shell";
 import { useToast } from "@/components/ui/toast";
-import { sample } from "@/lib/sample";
-import { ListError } from "../list-page/parts/ListError";
-import { content as exampleContent } from "./content";
+import { useFormat } from "@/components/ui/pottery-provider";
+import { ListError } from "../shared/parts/ListError";
+import { contentIn } from "./content";
 import { BillingLoading } from "./parts/BillingLoading";
 import { actionRow, BillingNotice, errorFits, type Notice } from "./parts/BillingNotice";
 import { CurrentPlan } from "./parts/CurrentPlan";
@@ -21,7 +21,6 @@ import {
   cancelTitle,
   cardName,
   day,
-  money,
   overTitle,
   pastDueSentence,
   paymentFailedBody,
@@ -76,7 +75,7 @@ export interface BillingPageProps extends BillingServices {
  * Needs a ToastProvider around the app, for the notices that a change is done.
  */
 export function BillingPage({
-  content = exampleContent,
+  content: given,
   status = "ready",
   invoicesStatus = "ready",
   onRetry = () => {},
@@ -90,6 +89,8 @@ export function BillingPage({
   invoicePageSize = 6,
   now: fixedNow,
 }: BillingPageProps) {
+  const f = useFormat();
+  const content = useMemo(() => given ?? contentIn(f), [given, f]);
   const toast = useToast();
   const now = useMemo(() => fixedNow ?? new Date(), [fixedNow]);
   const { currency, notices: rules, can, plans, paymentMethod, usage } = content;
@@ -100,25 +101,31 @@ export function BillingPage({
   // change instead (queryClient.invalidateQueries), and these go.
   const [plan, setPlan] = useState(content.plan);
   const [invoices, setInvoices] = useState(content.invoices);
-  useEffect(() => {
+  const [loaded, setLoaded] = useState(content);
+  if (loaded.plan !== content.plan || loaded.invoices !== content.invoices) {
+    setLoaded(content);
     setPlan(content.plan);
     setInvoices(content.invoices);
-  }, [content.plan, content.invoices]);
+  }
 
   const [scheduled, setScheduled] = useState<{ name: string; at: Date } | undefined>();
   const [choosing, setChoosing] = useState(false);
   const [retry, setRetry] = useState<"idle" | "running" | "failed">("idle");
   const [resuming, setResuming] = useState(false);
   const [failure, setFailure] = useState<{ title: string; description: string } | null>(null);
+  // Another plan, or a change of what may be done, ends every open step and drops its late answer.
   const revision = useRef(0);
-  useLayoutEffect(() => {
+  const scope = JSON.stringify([manage, status, content.plan.id, !!changePlan, !!resumePlan, !!retryPayment]);
+  const [acting, setActing] = useState(scope);
+  if (acting !== scope) {
+    setActing(scope);
     setChoosing(false);
     setFailure(null);
     setRetry("idle");
     setResuming(false);
     setScheduled(undefined);
-    return () => { revision.current++; };
-  }, [manage, status, content.plan.id, !!changePlan, !!resumePlan, !!retryPayment]);
+  }
+  useLayoutEffect(() => () => { revision.current += 1; }, [scope]);
   const failureId = useId();
   const invoicesRef = useRef<HTMLDivElement>(null);
   const planHeading = useRef<HTMLHeadingElement>(null);
@@ -138,55 +145,9 @@ export function BillingPage({
   const periodEnd = plan.next?.at ?? plan.cancelsAt ?? plan.trialEndsAt;
   const seePlans = openPlans && (
     <Button variant="secondary" size="sm" onClick={openPlans}>
-      {sample({ en: "See plans", ko: "요금제 보기" })}
+      {f.text({ en: "See plans", ko: "요금제 보기" })}
     </Button>
   );
-
-  const failed = failedInvoice(invoices);
-  const notices: Notice[] = [];
-  if (failed) {
-    const deadline = pastDueSentence(addDays(failed.issuedAt, rules.pastDue.graceDays), rules.pastDue.then);
-    const method = paymentMethod?.kind === "card" ? cardName(paymentMethod.brand, paymentMethod.last4) : undefined;
-    notices.push({
-      id: "payment",
-      tone: "danger",
-      title: retry === "failed" ? retryFailedTitle() : paymentFailedTitle(money(failed.amount, code)),
-      description: `${retry === "failed" ? retryFailedBody() : paymentFailedBody(failed.issuedAt, method)} ${deadline}`,
-      actions: manage && (retryPayment || onUpdatePaymentMethod) && (
-        <>
-          {retryPayment && (
-            <Button size="sm" disabled={retry === "running"} focusableWhenDisabled onClick={() => payAgain(failed)}>
-              {retry === "running" ? retryingLabel() : retryLabel()}
-            </Button>
-          )}
-          {onUpdatePaymentMethod && (
-            <Button variant="secondary" size="sm" disabled={retry === "running"} focusableWhenDisabled onClick={onUpdatePaymentMethod}>
-              {updateMethodLabel()}
-            </Button>
-          )}
-        </>
-      ),
-    });
-  }
-  for (const m of usage) {
-    if (usageState(m) === "over") notices.push({ id: `over-${m.id}`, tone: "warning", title: overTitle(m.label), description: usageSentence(m), actions: seePlans });
-  }
-  if (plan.trialEndsAt) {
-    notices.push({ id: "trial", tone: "info", title: trialTitle(daysUntil(plan.trialEndsAt, now)), description: trialBody(plan.trialEndsAt, rules.trialThen), actions: seePlans });
-  }
-  if (plan.cancelsAt) {
-    notices.push({
-      id: "cancel",
-      tone: "warning",
-      title: cancelTitle(plan.name, plan.cancelsAt),
-      description: cancelBody(rules.cancelThen),
-      actions: manage && resumePlan && (
-        <Button size="sm" disabled={resuming} focusableWhenDisabled onClick={resume}>
-          {resuming ? resumingLabel() : resumeLabel(plan.name)}
-        </Button>
-      ),
-    });
-  }
 
   async function payAgain(invoice: Invoice) {
     if (!manage || !retryPayment || retry === "running") return;
@@ -197,7 +158,7 @@ export function BillingPage({
       if (request !== revision.current) return;
       setInvoices((list) => list.map((i) => (i.id === invoice.id ? { ...i, status: "paid" } : i)));
       setRetry("idle");
-      toast.add({ title: paymentRecoveredToast(money(invoice.amount, code)) });
+      toast.add({ title: paymentRecoveredToast(f, f.money(invoice.amount, code)) });
     } catch {
       if (request !== revision.current) return;
       // Nothing was charged: the notice says so, and the invoice stays failed.
@@ -214,13 +175,59 @@ export function BillingPage({
       await resumePlan();
       if (request !== revision.current) return;
       setPlan((p) => ({ ...p, cancelsAt: undefined, next: p.next ?? (p.cancelsAt && p.price > 0 ? { at: p.cancelsAt, amount: p.price } : undefined) }));
-      toast.add({ title: resumedToast(plan.name) });
+      toast.add({ title: resumedToast(f, plan.name) });
     } catch {
       if (request !== revision.current) return;
-      setFailure({ title: resumeFailedTitle(plan.name), description: tryAgain() });
+      setFailure({ title: resumeFailedTitle(f, plan.name), description: tryAgain(f) });
     } finally {
       if (request === revision.current) setResuming(false);
     }
+  }
+
+  const failed = failedInvoice(invoices);
+  const notices: Notice[] = [];
+  if (failed) {
+    const deadline = pastDueSentence(f, addDays(failed.issuedAt, rules.pastDue.graceDays), rules.pastDue.then);
+    const method = paymentMethod?.kind === "card" ? cardName(f, paymentMethod.brand, paymentMethod.last4) : undefined;
+    notices.push({
+      id: "payment",
+      tone: "danger",
+      title: retry === "failed" ? retryFailedTitle(f) : paymentFailedTitle(f, f.money(failed.amount, code)),
+      description: `${retry === "failed" ? retryFailedBody(f) : paymentFailedBody(f, failed.issuedAt, method)} ${deadline}`,
+      actions: manage && (retryPayment || onUpdatePaymentMethod) && (
+        <>
+          {retryPayment && (
+            <Button size="sm" disabled={retry === "running"} focusableWhenDisabled onClick={() => payAgain(failed)}>
+              {retry === "running" ? retryingLabel(f) : retryLabel(f)}
+            </Button>
+          )}
+          {onUpdatePaymentMethod && (
+            <Button variant="secondary" size="sm" disabled={retry === "running"} focusableWhenDisabled onClick={onUpdatePaymentMethod}>
+              {updateMethodLabel(f)}
+            </Button>
+          )}
+        </>
+      ),
+    });
+  }
+  for (const m of usage) {
+    if (usageState(m) === "over") notices.push({ id: `over-${m.id}`, tone: "warning", title: overTitle(f, m.label), description: usageSentence(f, m), actions: seePlans });
+  }
+  if (plan.trialEndsAt) {
+    notices.push({ id: "trial", tone: "info", title: trialTitle(f, daysUntil(plan.trialEndsAt, now, f.timeZone)), description: trialBody(f, plan.trialEndsAt, rules.trialThen), actions: seePlans });
+  }
+  if (plan.cancelsAt) {
+    notices.push({
+      id: "cancel",
+      tone: "warning",
+      title: cancelTitle(f, plan.name, plan.cancelsAt),
+      description: cancelBody(f, rules.cancelThen),
+      actions: manage && resumePlan && (
+        <Button size="sm" disabled={resuming} focusableWhenDisabled onClick={resume}>
+          {resuming ? resumingLabel(f) : resumeLabel(f, plan.name)}
+        </Button>
+      ),
+    });
   }
 
   const change = async (option: PlanOption) => {
@@ -231,11 +238,11 @@ export function BillingPage({
     const when = direction(plan, option) === "up" ? plans!.upgrade : plans!.downgrade;
     if (when === "next-period" && periodEnd) {
       setScheduled({ name: option.name, at: periodEnd });
-      toast.add({ title: scheduledToast(option.name, periodEnd) });
+      toast.add({ title: scheduledToast(f, option.name, periodEnd) });
     } else {
       setPlan((p) => ({ ...p, id: option.id, name: option.name, price: option.price, period: option.period, next: p.next && { ...p.next, amount: option.price } }));
       setScheduled(undefined);
-      toast.add({ title: switchedToast(option.name) });
+      toast.add({ title: switchedToast(f, option.name) });
     }
     setChoosing(false);
   };
@@ -243,18 +250,18 @@ export function BillingPage({
   const firstInvoice = plan.next?.at ?? plan.trialEndsAt;
   const empty = free
     ? {
-        title: sample({ en: `Nothing to pay on ${plan.name}`, ko: `${plan.name} 요금제는 결제할 금액이 없어요` }),
-        description: sample({
+        title: f.text({ en: `Nothing to pay on ${plan.name}`, ko: `${plan.name} 요금제는 결제할 금액이 없어요` }),
+        description: f.text({
           en: "It's free, so there's no payment method and no invoice. On a paid plan, an invoice shows here every period.",
           ko: "무료라서 결제 수단도 청구서도 없어요. 유료 요금제로 바꾸면 기간마다 여기에 청구서가 쌓여요.",
         }),
         action: seePlans,
       }
     : {
-        title: sample({ en: "No invoices yet", ko: "아직 청구서가 없어요" }),
+        title: f.text({ en: "No invoices yet", ko: "아직 청구서가 없어요" }),
         description: firstInvoice
-          ? sample({ en: `The first one is issued on ${day(firstInvoice)}, and each one shows here.`, ko: `첫 청구서는 ${day(firstInvoice)}에 발행되고, 발행될 때마다 여기에 보여요.` })
-          : sample({ en: "Each invoice shows here once it's issued.", ko: "청구서가 발행되면 여기에 보여요." }),
+          ? f.text({ en: `The first one is issued on ${day(f, firstInvoice)}, and each one shows here.`, ko: `첫 청구서는 ${day(f, firstInvoice)}에 발행되고, 발행될 때마다 여기에 보여요.` })
+          : f.text({ en: "Each invoice shows here once it's issued.", ko: "청구서가 발행되면 여기에 보여요." }),
       };
 
   return (
@@ -265,11 +272,11 @@ export function BillingPage({
         const action = target.querySelector<HTMLElement>('[data-record] button:not(:disabled), tbody button:not(:disabled)');
         (action ?? target).focus({ preventScroll: true });
         (action ?? target).scrollIntoView({ block: action ? "center" : "start" });
-      }}>{sample({ en: "Jump to invoices", ko: "청구서 바로가기" })}</Button>}>
+      }}>{f.text({ en: "Jump to invoices", ko: "청구서 바로가기" })}</Button>}>
       {!manage && (
         <Alert tone="info">
           <AlertDescription className="break-keep">
-            {sample({
+            {f.text({
               en: `You can see the plan, usage and invoices. To change the plan or how it's paid, ask ${can.ask}.`,
               ko: `요금제, 사용량, 청구서를 볼 수 있어요. 요금제나 결제 수단을 바꾸려면 ${can.ask}에게 요청해 주세요.`,
             })}
@@ -279,8 +286,8 @@ export function BillingPage({
       {status === "error" ? (
         <div className={errorFits}>
           <ListError
-            title={sample({ en: "Couldn't load billing", ko: "결제 정보를 불러오지 못했어요" })}
-            description={sample({
+            title={f.text({ en: "Couldn't load billing", ko: "결제 정보를 불러오지 못했어요" })}
+            description={f.text({
               en: "The connection to the server was lost. Check your network and try again.",
               ko: "서버와 연결이 끊겼어요. 네트워크를 확인하고 다시 시도해 주세요.",
             })}
@@ -296,7 +303,7 @@ export function BillingPage({
           updateMethod={manage && !!onUpdatePaymentMethod}
           taxDetails={!free && content.taxDetails.length > 0}
           editTax={manage && !!onEditTaxDetails}
-          status={sample({ en: "Loading billing", ko: "결제 정보를 불러오고 있어요" })}
+          status={f.text({ en: "Loading billing", ko: "결제 정보를 불러오고 있어요" })}
         />
       ) : (
         <>
@@ -307,7 +314,7 @@ export function BillingPage({
               <AlertDescription>{failure.description}</AlertDescription>
               <div className={`mt-xs ${actionRow}`}>
                 <Button variant="ghost" size="sm" onClick={() => setFailure(null)}>
-                  {sample({ en: "Dismiss", ko: "닫기" })}
+                  {f.text({ en: "Dismiss", ko: "닫기" })}
                 </Button>
               </div>
             </Alert>
@@ -320,7 +327,7 @@ export function BillingPage({
           {(!free && (paymentMethod || content.taxDetails.length > 0)) && (
             <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,23rem),1fr))] gap-lg border-y border-line-subtle py-lg">
               {paymentMethod && <PaymentMethod method={paymentMethod} onUpdate={manage ? onUpdatePaymentMethod : undefined} />}
-              {/* The Korean example's part: its values come from sample({ en: [], ko: [...] }), so English has none. */}
+              {/* The Korean example's part: its values come from f.text({ en: [], ko: [...] }), so English has none. */}
               {content.taxDetails[0] && <TaxDetails details={content.taxDetails[0]} onEdit={manage ? onEditTaxDetails : undefined} />}
             </div>
           )}
@@ -332,8 +339,8 @@ export function BillingPage({
               error={
                 <div className={errorFits}>
                   <ListError
-                    title={sample({ en: "Couldn't load the invoices", ko: "청구서를 불러오지 못했어요" })}
-                    description={sample({ en: "The plan and usage above are up to date. Try loading the invoices again.", ko: "위의 요금제와 사용량은 최신이에요. 청구서를 다시 불러와 주세요." })}
+                    title={f.text({ en: "Couldn't load the invoices", ko: "청구서를 불러오지 못했어요" })}
+                    description={f.text({ en: "The plan and usage above are up to date. Try loading the invoices again.", ko: "위의 요금제와 사용량은 최신이에요. 청구서를 다시 불러와 주세요." })}
                     onRetry={onRetryInvoices}
                   />
                 </div>

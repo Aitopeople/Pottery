@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Editable } from "@/components/ui/editable";
 
@@ -111,5 +112,36 @@ describe("Editable", () => {
       if (previous) Object.defineProperty(Element.prototype, "scrollIntoView", previous);
       else Reflect.deleteProperty(Element.prototype, "scrollIntoView");
     }
+  });
+});
+
+describe("Editable when the owner applies the value inside onSave", () => {
+  function Owner({ save, change }: { save: (apply: (value: string) => void, signal: AbortSignal) => Promise<void>; change?: (value: string) => void }) {
+    const [value, setValue] = useState("a");
+    return <Editable label="Name" value={value} onValueChange={change} onSave={(next, _previous, signal) => save((to) => setValue(to === "next" ? next : to), signal)} />;
+  }
+
+  it("finishes the save instead of reporting a conflict", async () => {
+    const change = vi.fn();
+    let finish!: () => void;
+    let signal!: AbortSignal;
+    render(<Owner change={change} save={(apply, s) => { signal = s; apply("next"); return new Promise<void>((resolve) => { finish = resolve; }); }} />);
+    enter("b");
+    fireEvent.click(button("Save"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(signal.aborted).toBe(false);
+    await act(async () => finish());
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText("b")).toBeTruthy();
+    expect(change).toHaveBeenCalledExactlyOnceWith("b");
+  });
+
+  it("offers a retry when the owner rolls an optimistic value back and rejects", async () => {
+    render(<Owner save={async (apply) => { apply("next"); await Promise.resolve(); apply("a"); throw new Error("offline"); }} />);
+    enter("b");
+    await act(async () => { fireEvent.click(button("Save")); });
+    expect(screen.getByRole("alert").textContent).toContain("Try again");
+    expect(text().value).toBe("b");
+    expect(text().readOnly).toBe(false);
   });
 });

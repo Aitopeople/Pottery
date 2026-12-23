@@ -56,10 +56,14 @@ export function updateMipmaps(gl: WebGL2RenderingContext, t: Target): void {
 
 /** Two targets that swap each frame: draw into `write`, read last frame from `read`. */
 export class PingPong {
-  constructor(
-    public read: Target,
-    public write: Target,
-  ) {}
+  read: Target;
+  write: Target;
+
+  constructor(read: Target, write: Target) {
+    this.read = read;
+    this.write = write;
+  }
+
   swap(): void {
     [this.read, this.write] = [this.write, this.read];
   }

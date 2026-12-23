@@ -3,8 +3,9 @@ import * as React from "react";
 /*
  * The state of a list page (page, page size, sort, tab, filters), kept in the URL's search parameters so a
  * reload, a shared link and the back button bring the same list back. It never fetches: the page passes
- * `state` to whatever loads its data. It depends on React and the browser's `location` and `history` only, so
- * it works the same in Vite, Next.js, Remix or anything else.
+ * `state` to whatever loads its data. On its own it uses the browser's `location` and `history`. An app with a
+ * client-side router passes it as `router`: a router changes the address without telling the page, and keeps
+ * its own copy, so writing past it makes the two disagree.
  *
  * In the URL:
  *   page=3  pageSize=50  sort=-createdAt (a minus for descending)  tab=collecting  from=2026-12-01  ids=A&ids=B
@@ -34,9 +35,29 @@ export interface TableQueryState<F extends TableFilters = TableFilters> {
   filters: F & TableFilters;
 }
 
+/**
+ * The app's router, in the two things a list needs. React Router:
+ *
+ * ```ts
+ * const { search } = useLocation();
+ * const navigate = useNavigate();
+ * const router = { search, replace: (search: string) => navigate({ search }, { replace: true, preventScrollReset: true }) };
+ * ```
+ *
+ * Next.js: `search: useSearchParams().toString()`, and in `replace` `router.replace(pathname + search, { scroll: false })`.
+ */
+export interface TableQueryRouter {
+  /** The current search string, from the router's own hook, so the page renders again when it changes. */
+  search: string;
+  /** Put this search string (`"?page=2"`, or `""`) in the address bar without a new history entry. */
+  replace: (search: string) => void;
+}
+
 export interface TableQueryOptions {
   /** `"url"` keeps the state in the URL's search parameters (`history.replaceState`); `"none"` keeps it in memory only. */
   sync: "url" | "none";
+  /** Pass the app's router when links and Back go through it. Without it a link to `?q=kim` changes the address and not the list. */
+  router?: TableQueryRouter;
   /** Put before every parameter name, for a second list on the same page: `prefix: "log."` gives `log.page=2`. */
   prefix?: string;
   /**
@@ -184,6 +205,9 @@ export function mergeTableQuery<F extends TableFilters>(
 
 const hasWindow = () => typeof window !== "undefined" && typeof window.location !== "undefined";
 
+/** One spelling for a search string: routers differ in the `?` and in what they escape. */
+const canonical = (search: string) => new URLSearchParams(search).toString();
+
 /**
  * A list page's state, kept in the URL with `sync: "url"`.
  *
@@ -199,7 +223,7 @@ const hasWindow = () => typeof window !== "undefined" && typeof window.location 
  */
 export function useTableQuery<F extends TableFilters = TableFilters>(defaults: TableQueryState<NoInfer<F>>, options: TableQueryOptions): TableQuery<F> {
   // The first render's defaults and options are the ones used: an object literal is new on every render.
-  const initial = React.useRef({ defaults, options }).current;
+  const [initial] = React.useState({ defaults, options });
   const url = initial.options.sync === "url";
   const read = React.useCallback(
     (search: string) => parseTableQuery(search, initial.defaults, initial.options),
@@ -207,13 +231,28 @@ export function useTableQuery<F extends TableFilters = TableFilters>(defaults: T
   );
   const [state, setState] = React.useState<TableQueryState<F>>(() => {
     if (!url) return initial.defaults;
-    const search = initial.options.search ?? (hasWindow() ? window.location.search : undefined);
+    const search = initial.options.search ?? initial.options.router?.search ?? (hasWindow() ? window.location.search : undefined);
     return search === undefined ? initial.defaults : read(search);
   });
+
+  const router = React.useRef(options.router);
+  React.useLayoutEffect(() => {
+    router.current = options.router;
+  });
+  // What this list wrote and the router has not shown yet: the router may answer late, after another change.
+  const written = React.useRef<string[]>([]);
 
   // Write after every change. replaceState: a filter change is not a new page in the history.
   React.useEffect(() => {
     if (!url || !hasWindow()) return;
+    if (router.current) {
+      const from = router.current.search;
+      const search = mergeTableQuery(from, state, initial.defaults, initial.options);
+      if (canonical(search) === canonical(from)) return;
+      written.current.push(canonical(search));
+      router.current.replace(search);
+      return;
+    }
     const search = mergeTableQuery(window.location.search, state, initial.defaults, initial.options);
     if (search === window.location.search) return;
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${search}${window.location.hash}`);
@@ -221,11 +260,28 @@ export function useTableQuery<F extends TableFilters = TableFilters>(defaults: T
 
   // Back and forward between entries the app pushed: read the URL again.
   React.useEffect(() => {
-    if (!url || !hasWindow()) return;
+    if (!url || !hasWindow() || router.current) return;
     const onPop = () => setState(read(window.location.search));
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [url, read]);
+
+  // The router moved: a link, Back, or this list's own write coming back.
+  const routed = url ? options.router?.search : undefined;
+  const lastRouted = React.useRef(routed);
+  React.useEffect(() => {
+    if (routed === undefined || routed === lastRouted.current) return;
+    lastRouted.current = routed;
+    const own = written.current.indexOf(canonical(routed));
+    if (own >= 0) {
+      written.current.splice(0, own + 1);
+      return;
+    }
+    written.current = [];
+    const key = (s: TableQueryState<F>) => serializeTableQuery(s, initial.defaults, initial.options).toString();
+    const next = read(routed);
+    setState((s) => (key(s) === key(next) ? s : next));
+  }, [routed, read, initial]);
 
   const setPage = React.useCallback((page: number) => setState((s) => ({ ...s, page: Math.max(1, Math.floor(page)) })), []);
   const setPageSize = React.useCallback((pageSize: number) => setState((s) => ({ ...s, pageSize, page: 1 })), []);

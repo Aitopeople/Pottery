@@ -15,18 +15,16 @@ An effect is a shader layer stacked inside `<EffectCanvas>` (`@/lib/effects`); a
 
 ## Rules
 
-- **I1** Where. Effects, scroll scenes and marketing recipes belong on landing, product, campaign and portfolio pages, sign-in screens and empty states. Screens people work in (tables, forms, dashboards, settings) get state-change motion only. A recipe's `surface` says which it is for (Drift `scene-in-app`). Asked to make an app screen flashy, say why not and build the screen without one.
+- **I0** Before the first line of code on a landing, product, campaign or portfolio page, write four lines and show them. *Fact*: one thing only this product can say, as a number or an action. *Place*: who reads the page, when and where; it justifies the color and the type size. *Lead*: the piece of the real product shown largest. *Values*: the theme values that follow from these; everything else keeps its default. Use the brand the product already has. If the lines still hold with a competitor’s name in them, start again from the fact. Wait for an answer unless the person said to go ahead.
+- **I1** Where. Effects, scroll scenes and marketing recipes belong on landing, product, campaign and portfolio pages, sign-in screens and empty states. Screens people work in (tables, forms, dashboards, settings) get state-change motion only. A recipe's `surface` says which it is for (Drift `scene-in-app`). Asked to make an app screen flashy, state the cost in one sentence and offer a lighter option first. If the person still wants it, build it and keep contrast, pause and reduced motion intact.
 - **I2** One focus. A viewport has one lead: one canvas whose stack carries the look, with at most one T2 layer in it. Anything else in view supports it: quiet DOM motion, or nothing.
 - **I3** Stack in the grammar's order, bottom to top: generator (one to three, blended), warp, color mapping, shape or mask, finish, interaction. Layers are flat siblings; nest only to apply an effect to some layers and not the rest (Drift `effect-nesting`). The finish (`grain`, `vignette`) goes on top, once. Hide a layer with `visible={false}`, never `opacity={0}`, which still draws (Drift `effect-hidden-by-opacity`). Start from the closest row of [the look table](references/looks.md) and change its values; [the catalog](references/catalog.md) has every prop, range and binding.
-- **I4** Budget. The layers on a page cost 8 at most (T1 = 1, T2 = 3, T3 = 5, each layer counted), in one WebGL context, with at most three passes in a canvas and one T2 layer in a viewport (Drift `effect-page-budget`). A layer counts as its tier, or as the lower one the catalog lists for its configuration (`flow-field` with `levels={1}` counts as T1). Spend the T2 field or the gather on the one dramatic element. T3 only when the person asks for it in words. For combined effects check visible, offscreen, reduced and remounted canvases. Report active contexts, draws and cleanup separately. Use rendering details to explain estimates. Reserve heat and battery claims for device measurements. Revisit the same product route after a package change and check pause, static fallback and resource cleanup with the original theme.
+- **I4** Budget. The layers in a canvas cost 6 at most (T1 = 1, T2 = 3, T3 = 5, each layer counted), and the canvases on screen together 8. A page holds at most 2 WebGL contexts (1 by default), a canvas at most 3 passes and a viewport one T2 layer (Drift `effect-page-budget`). A layer counts as its tier, or as the lower one the catalog lists for its configuration (`flow-field` with `levels={1}` counts as T1). Spend the T2 field or the gather on the one dramatic element. T3 only when the person asks for it in words. For combined effects check visible, offscreen, reduced and remounted canvases. Report active contexts, draws and cleanup separately. Use rendering details to explain estimates. Reserve heat and battery claims for device measurements. Revisit the same product route after a package change and check pause, static fallback and resource cleanup with the original theme.
 - **I5** Legibility. Text over an effect sits on a surface, or on a scrim made from a surface token, and `text-over-effect` passes at every point of the filmstrip, in both themes. Text an effect draws itself (a heading through `text-mask`, in `neon` or `liquid-metal`) stays in the page as real text and passes `text-in-effect`; a warning there is a frame to judge by eye. An effect that draws light and has no light-theme treatment in the catalog sits on a surface that is dark in both themes. The first screen's text is in the page from the start: never hidden and then revealed. Pair a mask’s DOM foreground with a solid fallback such as `poster="--color-surface"`. Check `poster-contrast` under `gpu:none` and inspect icons and offscreen content. Use `onAvailabilityChange` to disable source comparison without a rendered frame.
 - **I6** Our tools only. The catalog first; when no stack makes the look, `defineEffect` with standard chunks only (below). No rendering, shader or scroll library from outside, such as three, gsap or lenis (Drift `immersive-import`), no WebGL context of your own (Drift `raw-webgl`), no shader code copied from another project.
 - **I7** Tokens and local files. Color props take token variables only (Drift `effect-color-literal`). Posters, masks, images and fonts are files in the project; nothing is fetched at runtime (Drift `effect-remote-asset`).
 - **I8** Look, then fix. Give the story of the page or section `tags: ["immersive"]`, run `pottery verify` on it, read the filmstrip and the effect findings, fix what they show, and run it again.
-- **I9** Also run the section with a failed asset, reduced motion and a short viewport. Follow keyboard and touch across its boundaries in both directions. The next action must stay reachable, text must survive missing media and the scene must release scroll. Verify cleanup on exit and re-entry before accepting a filmstrip.
-- **I10** For a scene that returns after navigation use a stable scene id or `pauseKey`. Match the seed and compare poster, still and live. Read requested and rendered time and progress, throttle and fallback separately. Move, cancel and leave the pointer, then verify that an input-only canvas becomes idle.
-- **I11** Choose by role. Separate the input image, the effect and the DOM foreground. A filter needs a source. Compare the same frame with the effect off, on and restored. For a scroll binding show a reachable start, midpoint and end. A frozen preview does not exercise velocity.
-- **I12** Declare the numeric inputs that drive the clock with `timeInputs`. Set them all to zero, wait for settling and check both pixels and submitted frames. Keep independent input working, then restore one driver. Check a slow stroke and a fast jump, cancel and move the page under the pointer.
+- **I9** Also run the section with a failed asset, reduced motion and a short viewport. Follow keyboard and touch across its boundaries in both directions. The next action must stay reachable, text must survive missing media and the scene must release scroll. Verify cleanup on exit and re-entry before accepting a filmstrip. For a scene that returns after navigation, a filter or a pointer response also read [live checks](references/live-checks.md).
 
 ## The stack
 
@@ -40,9 +38,22 @@ An effect is a shader layer stacked inside `<EffectCanvas>` (`@/lib/effects`); a
 </EffectCanvas>
 ```
 
-This stack is T2, 2 passes, and costs 6 of the page's 8: every layer that draws counts, the finish too. The canvas sits behind the section's content (`relative isolate` on the section), which stays ordinary DOM: headings, text and controls are never drawn into a canvas. A canvas with a `label` is an image to assistive technology; without one it is decoration. Leave `pauseControl` alone: a canvas that moves on its own for more than five seconds shows a pause button.
+This stack is T2, 2 passes, and costs all 6 a canvas may: every layer that draws counts, the finish too. The canvas sits behind the section's content (`relative isolate` on the section), which stays ordinary DOM: headings, text and controls are never drawn into a canvas. A canvas with a `label` is an image to assistive technology; without one it is decoration. Leave `pauseControl` alone: a canvas that moves on its own for more than five seconds shows a pause button.
 
 A page that tells a story as it scrolls uses one `ScrollScene` with a sticky stage and one canvas (`scene` on `<EffectCanvas>` feeds `scroll` bindings), not a canvas per section. Scroll stays native: no wheel or touch handler, no snapping; the keyboard and Tab keep working, and under reduced motion the scene lists its steps in their final state.
+
+## Finished pages to read
+
+Four landing templates put effects, large type, cards and a scroll scene together. `pottery add <name>` installs one with its parts; its `template.md` says when it fits.
+
+| Template | Its lead | Read it for |
+| --- | --- | --- |
+| `landing-output` | The product's own output, with no canvas | A page that needs no effect |
+| `landing-moment` | A curve that is the picture | An effect cut to a shape, a pinned scene, the fallback list |
+| `landing-event` | A print in two inks | An effect whose props follow the scene's steps |
+| `landing-demo` | A slider that changes the picture | State that drives an effect, next to the action |
+
+Start from one when the four lines of I0 lead to the same kind of lead. Then replace its facts, picture and `theme.colors`: its bakery yellow or tide teal says nothing about another product. When none fits, build the page from its own fact.
 
 ## When the catalog does not have it
 
@@ -67,11 +78,11 @@ A page that tells a story as it scrolls uses one `ScrollScene` with a sticky sta
 
 | Look for | Fix |
 | --- | --- |
-| `<EffectCanvas`, `ScrollScene` or a marketing recipe on a screen people work in | Take it out; state-change motion only (I1) |
+| `<EffectCanvas`, `ScrollScene` or a marketing recipe on a screen people work in | State-change motion only, unless the person chose it knowing the cost; then write that reason in the `pottery-ignore drift scene-in-app` comment (I1) |
 | Two canvases, or two T2 layers, in one viewport | One lead; the rest supports it (I2) |
 | `opacity={0}` on a layer, or a layer nested in another with nothing scoped | `visible={false}`; flat siblings (I3) |
 | `grain` or `vignette` twice in a canvas, or under another layer | Once, on top (I3) |
-| Layer tiers that add up to more than 8 on the page, `data-passes` above 3, a T3 nobody asked for | Drop or swap layers until it fits (I4) |
+| Layer tiers that add up to more than 6 in a canvas or 8 on screen together, `data-passes` above 3, a T3 nobody asked for | Drop or swap layers until it fits (I4) |
 | A heading or body text straight over a canvas | A surface or a surface-token scrim under it; `text-over-effect` passes (I5) |
 | An effect that draws light, with `—` under Light theme in the catalog, on a surface that is light in either theme | A surface dark in both themes, or an effect marked `ink` or `own` (I5) |
 | First-screen text that starts hidden (`opacity-0`, a reveal on the hero's copy) | Visible from the start (I5) |

@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { affectedSources, CONFIG_FILES, storyConditionHints, generateTokens, loadConfig, previewCss, readProjectTokens, toPosix, type ResolvedConfig } from "@ptry/core";
+import { affectedSources, CONFIG_FILES, storyConditionHints, findFiles, generateTokens, loadConfig, previewCss, readProjectTokens, toPosix, type ResolvedConfig } from "@ptry/core";
 import {
   assembleFilmstrip,
   budgetFindings,
@@ -12,6 +12,7 @@ import {
   captureTransitionRow,
   compileFindings,
   compileTimeFindings,
+  compileWarningFindings,
   contextLossFindings,
   describeStill,
   FILMSTRIP_CONDITIONS,
@@ -35,6 +36,7 @@ import {
   readProbe,
   reducedIdleFindings,
   restlessCanvases,
+  softEdgeFindings,
   type StillSample,
   stillFindings,
   summarizeMeasures,
@@ -47,7 +49,8 @@ import {
 import { encodePng } from "./png.js";
 import { verificationFingerprint, verificationHistory } from "./verify-history.js";
 import { t } from "./messages.js";
-import { listPages, listStories, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
+import { pageLanguageFindings, READ_TEXTS, type PageTexts } from "./page-language.js";
+import { listPages, listStories, PAGE_PREFIX, PREVIEW_PATH, startPreviewServer, type StoryEntry } from "./preview.js";
 import { readTransitions, transitionContext, transitionFindings, WATCH_TRANSITIONS } from "./view-transition.js";
 
 /**
@@ -79,8 +82,11 @@ export interface Condition {
   colorScheme: "light" | "dark";
   contrast: "regular" | "high";
   textScale: number;
-  /** `pseudo`: sample() text accented and padded to the length a translation may reach. */
-  lang: "en" | "ko" | "pseudo";
+  /**
+   * `pseudo`: sample() text accented and padded to the length a translation may reach. `page`: Korean by
+   * `<html lang="ko">` alone, as in a product, without the preview's own language.
+   */
+  lang: "en" | "ko" | "pseudo" | "page";
   /** `attr`: `<html data-motion="reduce">` with the media query left at no-preference. */
   motion: "full" | "reduce" | "attr";
   engine: "chromium" | "webkit" | "firefox";
@@ -88,7 +94,9 @@ export interface Condition {
   gpu: "auto" | "none";
   /** `slow`: the main thread throttled 4× (Chromium). */
   cpu: "normal" | "slow";
-  /** Runs only for targets with this tag (`immersive` or `reflow`), as `devices.ts` says with `only`. */
+  /** Device pixels per CSS pixel. 2 shows what a canvas draws on a high-density screen, where it may be softer than the text around it. */
+  deviceScale: number;
+  /** Runs only for targets with this tag (`immersive` or `reflow`), as `devices.ts` says with `only`. `page` is every page and the stories beside one. */
   only?: string;
 }
 
@@ -118,7 +126,9 @@ export interface VerifyFinding {
     | "pointer-gated"
     | "no-third-party"
     // A flow that starts a view transition (view-transition.ts):
-    | "view-transition";
+    | "view-transition"
+    // A Korean page whose own code keeps text in English (page-language.ts):
+    | "language";
   severity: "error" | "warn";
   message: string;
   /** axe rule id. */
@@ -220,6 +230,9 @@ export const DEFAULT_MATRIX: DeviceMatrix = {
   sets: { pr: { engines: ["chromium"], scope: "affected" }, full: { engines: ["chromium", "webkit", "firefox"], scope: "all" } },
 };
 
+/** The tag of a target that is a screen of the product, given by where its file is (`pageTargets`), not by its author. */
+const PAGE_TAG = "page";
+
 /**
  * Axes Pottery adds to the matrix: every target is also seen in Korean, pseudo-translated (text grown to
  * what a translation may reach, so cut-off and overflowing text shows before anyone translates) and
@@ -231,6 +244,10 @@ const POTTERY_AXES: Record<string, string | number>[] = [
   { viewport: 360, input: "touch", textScale: 2, lang: "ko", only: "reflow" },
   { viewport: 320, height: 640, input: "touch", textScale: 2, lang: "ko", only: "narrow" },
   { viewport: 360, height: 280, input: "touch", textScale: 2, lang: "ko", only: "short" },
+  // A canvas sizes itself by the screen's pixels: a blurry one shows only here.
+  { deviceScale: 2, only: "immersive" },
+  // `lang:ko` sets the preview's own language, which a product does not have. Pages also run as the product serves them.
+  { lang: "page", only: PAGE_TAG },
 ];
 
 /** Axis values this release renders. Anything else in the matrix is reported as not checked. */
@@ -241,13 +258,14 @@ const SUPPORTED: Record<string, (value: string | number) => boolean> = {
   colorScheme: (v) => v === "light" || v === "dark",
   contrast: (v) => v === "regular" || v === "high",
   textScale: (v) => typeof v === "number" && v > 0,
-  lang: (v) => v === "en" || v === "ko" || v === "pseudo",
+  lang: (v) => v === "en" || v === "ko" || v === "pseudo" || v === "page",
   motion: (v) => v === "full" || v === "reduce" || v === "attr",
   engine: (v) => v === "chromium" || v === "webkit" || v === "firefox",
   gpu: (v) => v === "auto" || v === "none",
   cpu: (v) => v === "normal" || v === "slow",
   density: (v) => v === "regular" || v === "compact",
   network: (v) => v === "normal" || v === "slow",
+  deviceScale: (v) => v === 1 || v === 2,
 };
 
 const axisLabel = (axes: Record<string, string | number>) =>
@@ -263,7 +281,7 @@ const axisLabel = (axes: Record<string, string | number>) =>
  * Unsupported conditions are returned in `notChecked`.
  */
 export function planConditions(matrix: DeviceMatrix, set: VerifySet, stress = false): { conditions: Condition[]; notChecked: string[] } {
-  const base: Record<string, string | number> = { lang: "en", motion: "full", gpu: "auto", cpu: "normal", ...matrix.baseline };
+  const base: Record<string, string | number> = { lang: "en", motion: "full", gpu: "auto", cpu: "normal", deviceScale: 1, ...matrix.baseline };
   const conditions: Condition[] = [];
   const notChecked: string[] = [];
   const add = (axes: Record<string, string | number>, label = axisLabel(axes)) => {
@@ -516,7 +534,9 @@ async function loadPlaywright(root: string): Promise<Playwright> {
 const AXE_PATH = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
 /** WCAG A/AA, the same tags as the design system's own axe tests, plus contrast, which needs a real browser. */
-const AXE_RUN = `(async () => {
+export const AXE_RUN = `(async () => {
+  // Base UI's focus guards take Tab only to pass it on, and stay hidden from screen readers on purpose.
+  window.axe.configure({ rules: [{ id: "aria-hidden-focus", selector: '[aria-hidden="true"]:not([data-base-ui-focus-guard])' }] });
   const result = await window.axe.run(document.body, {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     resultTypes: ["violations"],
@@ -910,13 +930,13 @@ interface RunResult {
 async function contextFor(browser: PwBrowser, condition: Condition): Promise<PwContext> {
   const context = await browser.newContext({
     viewport: { width: condition.viewport, height: condition.height ?? viewportHeight(condition.viewport) },
-    // One device pixel per CSS pixel: pixel measurements (two pixels inside a letter) mean the same everywhere.
-    deviceScaleFactor: 1,
+    // One device pixel per CSS pixel unless the condition says so: pixel measurements (two pixels inside a letter) mean the same everywhere.
+    deviceScaleFactor: condition.deviceScale,
     hasTouch: condition.input === "touch",
     colorScheme: condition.colorScheme,
     reducedMotion: condition.motion === "reduce" ? "reduce" : "no-preference",
     contrast: condition.contrast === "high" ? "more" : "no-preference",
-    locale: condition.lang === "ko" ? "ko-KR" : "en-US",
+    locale: condition.lang === "ko" || condition.lang === "page" ? "ko-KR" : "en-US",
   });
   if (condition.gpu === "none") await context.addInitScript(NO_GPU);
   if (condition.motion === "attr") await context.addInitScript(MOTION_ATTR);
@@ -970,6 +990,13 @@ function readTags(page: PwPage) {
   return page.evaluate<string[]>("Array.isArray(window.__POTTERY_TAGS__) ? window.__POTTERY_TAGS__ : []");
 }
 
+/** Pages, and the stories in the folders pages are kept in, where `pottery add` puts a template's. */
+export function pageTargets(config: Pick<ResolvedConfig, "root" | "components" | "preview">, targets: StoryEntry[]): Set<string> {
+  const files = new Set(findFiles(config.root, config.preview.pages, ["**/node_modules/**"]));
+  const components = `${toPosix(config.components.dir).replace(/\/$/, "")}/`;
+  return new Set(targets.filter((e) => e.id.startsWith(PAGE_PREFIX) || (files.has(e.file) && !e.file.startsWith(components))).map((e) => e.id));
+}
+
 async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, condition: Condition, axePath: string, screenshot: string, root: string, compactCss: () => string): Promise<RunResult> {
   const context = await contextFor(browser, condition);
   const findings: VerifyFinding[] = [];
@@ -1015,7 +1042,8 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     tags = await readTags(page);
     const immersive = tags.includes(IMMERSIVE);
     // A story with a flow is checked where its steps lead, not where it starts.
-    const stuck = await playFlow(page);
+    // `lang:page` compares renders of the starting state: a flow finds its targets by the text being checked.
+    const stuck = condition.lang === "page" ? null : await playFlow(page);
     if (stuck) findings.push(stuck);
     if (condition.network === "slow" && delayed === 0) {
       findings.push({ kind: "flow", severity: "warn", message: "network:slow did not observe a fetch or XHR request" });
@@ -1047,13 +1075,26 @@ async function runOne(browser: PwBrowser, baseUrl: string, target: StoryEntry, c
     if (probe?.canvases.length) canvases = canvasReadings(probe.canvases);
     const plain = condition.gpu === "auto" && condition.cpu === "normal";
     if (probe) {
-      findings.push(...compileFindings(probe), ...budgetFindings(probe, { coarse: condition.input === "touch", viewportHeight: condition.height ?? viewportHeight(condition.viewport) }));
+      findings.push(...compileFindings(probe), ...budgetFindings(probe, { coarse: condition.input === "touch", viewportHeight: condition.height ?? viewportHeight(condition.viewport), deviceScale: condition.deviceScale }), ...softEdgeFindings(probe, condition.deviceScale));
+      if (condition.label === "baseline") findings.push(...compileWarningFindings(probe));
       if (condition.label === "baseline") findings.push(...compileTimeFindings(probe, await page.evaluate<{ id: string | null; state: string }[]>("window.__POTTERY_FX_STATES__ || []")));
       if (condition.motion !== "full") findings.push(...(await reducedIdleFindings(page, probe)));
     }
     mkdirSync(join(root, dirname(screenshot)), { recursive: true });
     await page.screenshot({ path: join(root, screenshot), fullPage: true });
     if (immersive && !failed && condition.gpu === "none") findings.push(...await posterTextFindings(page));
+    if (!failed && condition.lang === "page") {
+      findings.push(...await pageLanguageFindings(await page.evaluate<PageTexts>(READ_TEXTS), async (lang) => {
+        const other = await context.newPage();
+        try {
+          await storyOpener(baseUrl, target, { ...condition, lang }).open(other);
+          await other.evaluate(SETTLE);
+          return await other.evaluate<PageTexts>(READ_TEXTS);
+        } finally {
+          await other.close();
+        }
+      }));
+    }
     // These change the page (pause, scroll, lose the context), so they run after its screenshot.
     if (probe && condition.label === "baseline") {
       restless = await restlessCanvases(page, probe);
@@ -1218,12 +1259,12 @@ async function prepareVerify(options: VerifyOptions) {
   });
   const unknown = only?.filter(label => !conditions.some(c => c.label === label));
   if (unknown?.length || !requested.length) throw new VerifySetupError("no-conditions", (unknown ?? []).join(", "));
-  return { config, set, all, targets, scope, only, conditions, requested, notChecked, quick };
+  return { config, set, all, targets, scope, only, conditions, requested, notChecked, quick, pages: pageTargets(config, targets) };
 }
 
 /** Estimate before launching browsers. Never import a story or trust hints as execution evidence. */
 export async function planVerify(options: VerifyOptions) {
-  const { config, all, targets, scope, requested, notChecked, set, quick } = await prepareVerify(options);
+  const { config, all, targets, scope, requested, notChecked, set, quick, pages } = await prepareVerify(options);
   const files = new Map<string, Map<string, string[]>>();
   const unknown: string[] = [];
   let estimatedRuns = 0, rawBytes = 0;
@@ -1231,9 +1272,9 @@ export async function planVerify(options: VerifyOptions) {
     if (!id.startsWith("page:") && !files.has(file)) files.set(file, storyConditionHints(file, readFileSync(join(config.root, file), "utf8")));
     const tags = id.startsWith("page:") ? [] : files.get(file)!.get(name);
     if (!tags) unknown.push(id);
-    const conditions = requested.filter(c => !c.only || !tags || tags.includes(c.only));
+    const conditions = requested.filter(c => c.only === PAGE_TAG ? pages.has(id) : !c.only || !tags || tags.includes(c.only));
     estimatedRuns += conditions.length;
-    for (const c of conditions) rawBytes += c.viewport * (c.height ?? viewportHeight(c.viewport)) * 4;
+    for (const c of conditions) rawBytes += c.viewport * (c.height ?? viewportHeight(c.viewport)) * c.deviceScale ** 2 * 4;
     return { id, conditions: conditions.map(c => c.label) };
   });
   // Sample only the verifier's own directory. PNG sizes vary with page height and content.
@@ -1261,7 +1302,7 @@ export function runVerify(options: VerifyOptions): Promise<VerifyReport> {
 
 /** Browser tests use an empty private directory so they never replace a user's last report. */
 export async function verifyInto(options: VerifyOptions, evidenceRoot?: string): Promise<VerifyReport> {
-  const { config, set, all, targets, scope, only, conditions, requested, notChecked, quick } = await prepareVerify(options);
+  const { config, set, all, targets, scope, only, conditions, requested, notChecked, quick, pages } = await prepareVerify(options);
   const playwright = await loadPlaywright(config.root);
   const engines = [...new Set<Condition["engine"]>(["chromium", ...requested.map((c) => c.engine)])];
   const installed = engines.filter((engine) => existsSync(playwright[engine].executablePath()));
@@ -1278,15 +1319,23 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
   const stamp = options.resume ? fingerprint() : undefined;
   const history = verificationHistory(evidence, OUTPUT_DIR, options.resume, stamp);
   const out = history.output;
-  const browsers = new Map<Condition["engine"], PwBrowser>();
+  const browsers = new Map<string, Promise<PwBrowser>>();
+  // Emulating a device scale does not reach `devicePixelContentBoxSize`, which canvases size themselves by: Chromium has to start with it.
+  const browserFor = ({ engine, deviceScale }: Pick<Condition, "engine" | "deviceScale">) => {
+    const scale = engine === "chromium" ? deviceScale : 1;
+    const key = `${engine} ${scale}`;
+    if (!browsers.has(key)) {
+      const args = ["--force-color-profile=srgb", ...(scale === 1 ? [] : [`--force-device-scale-factor=${scale}`])];
+      browsers.set(key, playwright[engine].launch(engine === "chromium" ? { args } : {}));
+    }
+    return browsers.get(key)!;
+  };
   let server: Awaited<ReturnType<typeof startPreviewServer>> | undefined;
   let ready: Promise<void> | undefined;
   let baseUrl = "";
   // A complete checkpoint must not launch browsers or warm Vite. Share one startup on concurrent misses.
   const start = () => ready ??= (async () => {
-    for (const engine of installed) {
-      browsers.set(engine, await playwright[engine].launch(engine === "chromium" ? { args: ["--force-color-profile=srgb"] } : {}));
-    }
+    for (const engine of installed) await browserFor({ engine, deviceScale: 1 });
     server = await startPreviewServer(config, options.port ?? 4180, []);
     baseUrl = `http://127.0.0.1:${(server.httpServer?.address() as AddressInfo).port}`;
   })();
@@ -1299,15 +1348,16 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
     // A targeted recheck can request just a tagged condition. Discover its stories
     // without running a baseline audit or counting untagged stories as checked.
     const declared = new Map<string, string[]>();
+    const own = (target: StoryEntry) => (pages.has(target.id) ? [PAGE_TAG] : []);
     const probe = tagged[0];
     if (!always.length && probe) {
       await start();
       const matches = await pool(targets, 3, async (target) => {
-        const context = await contextFor(browsers.get(probe.engine)!, probe);
+        const context = await contextFor(await browserFor(probe), probe);
         try {
           const page = await context.newPage();
           await storyOpener(baseUrl, target, probe, true).open(page);
-          const tags = await readTags(page);
+          const tags = [...await readTags(page), ...own(target)];
           declared.set(target.id, tags);
           return tagged.filter((c) => tags.includes(c.only!)).map((condition) => ({ target, condition, first: false }));
         } finally {
@@ -1336,11 +1386,12 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
       const suffix = `${folders.get(target.id)}/${files.get(condition.label)}.png`;
       const cached = history.lookup(target.id, condition.label, suffix);
       if (!cached) await start();
-      const result: RunResult = cached ?? await runOne(browsers.get(condition.engine)!, baseUrl, target, condition, AXE_PATH, out + "/" + suffix, evidence, compactCss);
+      const result: RunResult = cached ?? await runOne(await browserFor(condition), baseUrl, target, condition, AXE_PATH, out + "/" + suffix, evidence, compactCss);
       if (!cached) history.record(result.run, result.tags);
       if (first) {
-        declared.set(target.id, result.tags);
-        for (const extra of tagged.filter((c) => result.tags.includes(c.only!))) {
+        const tags = [...result.tags, ...own(target)];
+        declared.set(target.id, tags);
+        for (const extra of tagged.filter((c) => tags.includes(c.only!))) {
           queue({ target, condition: extra, first: false }, history.priority(target.id, extra.label, false) === 0);
           total++;
         }
@@ -1354,7 +1405,7 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
     for (const result of results.filter((r) => r.stillsLater)) {
       const target = targets.find((t) => t.id === result.run.target)!;
       const condition = runnable.find((c) => c.label === result.run.condition)!;
-      await runStills(browsers.get(condition.engine)!, baseUrl, target, condition, result);
+      await runStills(await browserFor(condition), baseUrl, target, condition, result);
     }
     if (stamp && fingerprint() !== stamp) {
       history.invalidate();
@@ -1408,7 +1459,7 @@ export async function verifyInto(options: VerifyOptions, evidenceRoot?: string):
     writeFileSync(join(evidence, out, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
     return report;
   } finally {
-    const closed = await Promise.allSettled([server?.close(), ...Array.from(browsers.values(), browser => browser.close())]);
+    const closed = await Promise.allSettled([server?.close(), ...Array.from(browsers.values(), browser => browser.then(b => b.close()))]);
     const failure = closed.find(result => result.status === "rejected");
     if (failure) throw failure.reason;
   }

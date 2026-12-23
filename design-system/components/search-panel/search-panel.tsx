@@ -2,6 +2,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Textarea } from "@/components/ui/textarea";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = {
@@ -11,6 +12,8 @@ const defaultLabels = {
   reset: "Reset",
 };
 
+const allLabels = { en: defaultLabels, ko: { title: "검색 조건", search: "검색", reset: "초기화" } };
+
 const defaultValueLabels = {
   /** Shown under an empty input. */
   hint: "Separate values with commas, spaces or line breaks",
@@ -18,6 +21,13 @@ const defaultValueLabels = {
     `${count} ${count === 1 ? "value" : "values"}${duplicates ? `, ${duplicates} ${duplicates === 1 ? "duplicate" : "duplicates"} left out` : ""}`,
   tooMany: (count: number, max: number) => `${count} values entered. Search up to ${max} at a time`,
 };
+
+const koreanValueLabels: typeof defaultValueLabels = {
+  hint: "쉼표, 띄어쓰기, 줄바꿈으로 나눠 입력해요",
+  count: (count, duplicates) => `${count}개 입력${duplicates ? ` · 중복 ${duplicates}개 제외` : ""}`,
+  tooMany: (count, max) => `${count}개를 입력했어요. 한 번에 ${max}개까지 검색할 수 있어요`,
+};
+const allValueLabels = { en: defaultValueLabels, ko: koreanValueLabels };
 
 // Complete class strings only, so Tailwind can find them in the source.
 const COLUMNS = {
@@ -43,7 +53,7 @@ export interface SearchPanelProps extends Omit<React.ComponentProps<"form">, "on
   onOpenChange?: (open: boolean) => void;
   /** Fields per row at panel widths of 64rem and up. A field with `wide` takes a whole row. Default 1. */
   columns?: keyof typeof COLUMNS;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
 }
 
@@ -52,7 +62,7 @@ export interface SearchPanelProps extends Omit<React.ComponentProps<"form">, "on
  * one column on a phone, with Search and Reset under the conditions. The page holds each condition's value.
  */
 export function SearchPanel({ variant = "outlined", onSearch, onReset, collapsible, defaultOpen = true, open, onOpenChange, columns = 1, labels, className, children, ...props }: SearchPanelProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     onSearch?.(new FormData(event.currentTarget));
@@ -93,7 +103,8 @@ export function SearchPanel({ variant = "outlined", onSearch, onReset, collapsib
           <div data-slot="search-panel-header" className="flex items-center px-md py-sm @max-[12rem]/search-panel:px-xs @max-[8.5rem]/search-panel:px-2xs">
             <CollapsibleTrigger>{l.title}</CollapsibleTrigger>
           </div>
-          <CollapsibleContent>
+          {/* Closing only hides the conditions: an uncontrolled input would lose its value if it unmounted. */}
+          <CollapsibleContent keepMounted>
             <div className={variant === "outlined" ? "border-t border-line" : undefined}>{body}</div>
           </CollapsibleContent>
         </Collapsible>
@@ -169,7 +180,7 @@ export interface MultiValueInputProps extends Omit<React.ComponentProps<typeof T
   onChange?: (values: string[]) => void;
   /** The most values one search takes. Past it the count turns into an error and the input is `aria-invalid`. */
   max?: number;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultValueLabels>;
 }
 
@@ -178,7 +189,7 @@ export interface MultiValueInputProps extends Omit<React.ComponentProps<typeof T
  * line breaks. It says how many it read, and how many repeats it left out.
  */
 export function MultiValueInput({ value, defaultValue, onChange, max, labels, id, name, rows = 3, className, "aria-describedby": describedBy, ...props }: MultiValueInputProps) {
-  const l = { ...defaultValueLabels, ...labels };
+  const l = useLabels(allValueLabels, labels);
   const field = React.useContext(SearchFieldContext);
   const countId = React.useId();
   const controlId = id ?? field?.controlId;

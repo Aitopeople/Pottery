@@ -38,7 +38,7 @@ Activate each summary link, including a field under a sticky header. Verify focu
 - The heading is an `h2` by default (`headingLevel={3}` inside a section that already has an `h2`). Messages are a list of links, `href="#id"`.
 - Keyboard: Tab moves from the summary through its links; Enter on a link moves focus to the field, or to the first control inside a group, and scrolls the field's label (or the group's legend) into view. With no matching element the browser follows the hash.
 - Focus moves to the summary when it appears and when `focusKey` changes. A 2px inset `color.danger.fg` outline covers the border without shifting the content. Links retain their `color.focus` ring on keyboard focus.
-- Built-in text: English by default (`There is a problem`); pass `title`, or `labels={{ title: "입력한 내용을 확인해 주세요" }}`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("There is a problem"). Pass `labels` with only the entries to change, or pass `title`.
 - Colour is not the only signal: the heading, the list and the links say it is an error summary.
 
 ## Spacing

@@ -1,15 +1,18 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { effectsSystem } from "../../test/effects-system.js";
 import { removeTemp, temp, write } from "../../test/template-system.js";
 import { resolveConfig } from "../config.js";
+import { setLocale } from "../i18n/locale.js";
 import { buildRegistry } from "../registry/build.js";
 import { readLock } from "../registry/lock.js";
 import { readCopyProvenance, readProvenance } from "../registry/provenance.js";
 import { copyEffect, renameEffect } from "./copy.js";
 import { exportedNames } from "./source.js";
 
+// The messages compared below are the English ones, whatever the system language.
+beforeEach(() => setLocale("en"));
 afterEach(removeTemp);
 
 describe("pottery add effect <name> --as <new-name>", () => {

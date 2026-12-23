@@ -240,3 +240,8 @@ describe("Table keyboard", () => {
     }
   });
 });
+
+it("keeps its sticky header and pinned columns in its own layer, below dialogs and menus", () => {
+  render(<Table stickyHeader maxHeight="12rem" />);
+  expect(screen.getByRole("table").parentElement!.classList.contains("isolate")).toBe(true);
+});

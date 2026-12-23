@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadContext } from "../find/catalog.js";
-import { collectInfo, detectPackageManager, installedVersion, pathAliasFor } from "./info.js";
+import { aliasOutsideSrc, collectInfo, detectPackageManager, installedVersion, pathAliasFor } from "./info.js";
 
 const systemDir = resolve(import.meta.dirname, "../../../../design-system");
 
@@ -58,7 +58,42 @@ describe("project facts", () => {
   });
 });
 
+describe("aliasOutsideSrc", () => {
+  const alias = (compilerOptions: object) => {
+    const root = temp();
+    write(join(root, "tsconfig.json"), JSON.stringify({ compilerOptions }));
+    return aliasOutsideSrc(root);
+  };
+
+  it("names where @/ points in an app without a src folder", () => {
+    expect(alias({ paths: { "@/*": ["./*"] } })).toBe("*");
+    expect(alias({ baseUrl: ".", paths: { "@/*": ["app/*"] } })).toBe("app/*");
+  });
+
+  it("accepts src in every form, and says nothing without an entry", () => {
+    expect(alias({ paths: { "@/*": ["./src/*"] } })).toBeNull();
+    expect(alias({ baseUrl: "src", paths: { "@/*": ["*"] } })).toBeNull();
+    expect(alias({ paths: { "@/*": ["./src/*", "./*"] } })).toBeNull();
+    expect(alias({})).toBeNull();
+    expect(aliasOutsideSrc(temp())).toBeNull();
+  });
+});
+
 describe("collectInfo", () => {
+  it("shows the levels the product gave its Drift rules, with the reasons", async () => {
+    const root = temp();
+    const rules = { "hardcoded": { severity: "warn", reason: "Migrating in March" }, "raw-html": { severity: "off", reason: "Legacy tables" } };
+    write(join(root, "pottery.config.mjs"), `export default ${JSON.stringify({ system: { source: systemDir }, drift: { rules } })};`);
+    const info = await collectInfo((await loadContext(root))!, { version: "0", commands: [] });
+    expect(info.rules.severity).toMatchObject({ hardcoded: "warn", "raw-html": "off" });
+    // The product's level holds for every category of a hardcoded value.
+    expect(info.rules.tokenRequired.find((r) => r.category === "color")!.severity).toBe("warn");
+    expect(info.rules.overrides).toEqual([
+      { rule: "hardcoded", from: "error", to: "warn", reason: "Migrating in March" },
+      { rule: "raw-html", from: expect.any(String), to: "off", reason: "Legacy tables" },
+    ]);
+  });
+
   it("describes a design-system repository: no config, token forms, rules and its own checks", async () => {
     const context = (await loadContext(systemDir))!;
     const info = await collectInfo(context, { version: "9.9.9", commands: [{ name: "find [...query]", description: "Look things up" }] });

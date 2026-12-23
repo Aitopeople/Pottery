@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Select } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
+import { PotteryProvider } from "@/components/ui/pottery-provider";
 
 const options = [
   { label: "Paid", value: "paid" },
@@ -27,15 +28,13 @@ describe("Select keyboard", () => {
     }
   });
 
-  it("exposes only its own temporary tab stops, including when opened on mount", async () => {
+  it("leaves Base UI's focus guards as they are when opened on mount, and tabs on after Escape", async () => {
     const user = userEvent.setup();
-    render(<><Select options={options} aria-label="Status" defaultOpen />
-      <button>After</button><div><span data-base-ui-focus-guard="" aria-hidden="true" tabIndex={0} data-testid="other" /></div></>);
+    render(<><Select options={options} aria-label="Status" defaultOpen /><button>After</button></>);
     await screen.findByRole("listbox");
-    await waitFor(() => {
-      const hidden = document.querySelectorAll('[data-base-ui-focus-guard][tabindex="0"][aria-hidden="true"]');
-      expect([...hidden]).toEqual([screen.getByTestId("other")]);
-    });
+    const guards = document.querySelectorAll("[data-base-ui-focus-guard]");
+    expect(guards.length).toBeGreaterThan(0);
+    for (const guard of guards) expect(guard.matches('[tabindex="0"][aria-hidden="true"]')).toBe(true);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox")));
     await user.tab();
@@ -128,6 +127,37 @@ it("labels the trigger externally and keeps supplementary text out of its value"
   expect(trigger.getAttribute("aria-describedby")).toBe("help");
   expect(trigger.getAttribute("aria-invalid")).toBe("true");
   await user.click(trigger);
-  await user.click(await screen.findByText("Available today"));
+  // By role: Base UI mounts the list hidden on focus, before the click has opened it.
+  await user.click(await screen.findByRole("option", { name: /Available today/ }));
   expect(trigger.textContent).toBe("Ready");
+});
+
+it("shows a danger border for aria-invalid, and a dashed one in forced colors, as Input does", () => {
+  render(<Select options={options} aria-label="Status" aria-invalid />);
+  const classes = screen.getByRole("combobox", { name: "Status" }).classList;
+  for (const cls of ["aria-invalid:border-danger-fg", "forced-colors:aria-invalid:border-dashed", "forced-colors:data-invalid:border-dashed"]) {
+    expect(classes.contains(cls)).toBe(true);
+  }
+});
+
+describe("Select in a form", () => {
+  it("stops the submit while a required one is empty, with Korean built-in text on a Korean page", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const form = (value: string | null) => (
+      <PotteryProvider locale="ko">
+        <form onSubmit={onSubmit}>
+          <Select options={[{ label: "완료", value: "done" }]} value={value} name="status" required aria-label="상태" />
+          <button>저장</button>
+        </form>
+      </PotteryProvider>
+    );
+    const { rerender } = render(form(null));
+    expect(screen.getByRole("combobox", { name: "상태" }).textContent).toBe("선택");
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    rerender(form("done"));
+    await user.click(screen.getByRole("button", { name: "저장" }));
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
 });

@@ -55,7 +55,7 @@ Keep metrics, trends and breakdowns on one surface. Make the header rule stronge
 
 ## Composition
 
-- **Adapt `content.ts`, not the parts.** The title, the periods, the measures and their units, the groups and the empty state are in `content.ts`, with the sample figures; the page and its parts only lay them out. A measure the brief does not name is asked about or marked as an assumption, never kept from the example.
+- **Adapt `content.ts`, not the parts.** The title, the periods, the measures and their units, the groups and the empty state are in `content.ts`, with the sample figures; the page and its parts only lay them out. `contentIn(f)` returns it in the reader's language; a product with one language can write plain strings. A measure the brief does not name is asked about or marked as an assumption, never kept from the example.
 
 - **Answer, then explanation, then detail.** The headline numbers go first, the trend that explains them next, the table last. People stop reading as soon as they have their answer, so the answer is what they meet first.
 - **Six headline numbers at most.** Past six nothing stands out, and the strip stops being an answer. Choose the measures someone acts on; move the rest to the table or another page.
@@ -69,8 +69,8 @@ Keep metrics, trends and breakdowns on one surface. Make the header rule stronge
 - When the card has less than 14rem of space for the chart, a list shows every value for the selected measure. This keeps labels and values together at larger text sizes.
 - **Pick the chart by the question.** A trend over time is a line; a comparison between groups is bars side by side (`dashboard-comparison`); parts of a whole are a stacked bar or a table, rarely a pie. The overview's main chart answers a trend question, so it is a line.
 - **One unit per axis.** Spend and signups never share an axis: two scales on one chart invite false readings of where the lines cross. Switch between measures instead, or use two charts.
-- **Chart colors in order, at most what the theme has.** Series take `chartColors` from the first, in order, and a chart never needs more series than the theme has colors (three today). Name every series in a legend or the card's text, so color is never the only key.
-- **Numbers as raw values.** Pass numbers to `Stat` with a `format`; write every other number, date and amount through `@/lib/format`. A formatted string cannot be compared, re-formatted for another language or checked.
+- **Chart colors in order, at most what the theme has.** Series take `chartColors` from the first, in order, and a chart never needs more series than the theme has colors (six today). Name every series in a legend or the card's text, so color is never the only key.
+- **Numbers as raw values.** Pass numbers to `Stat` with a `format`; write every other number, date and amount with `useFormat()`. A formatted string cannot be compared, re-formatted for another language or checked.
 
 ## States
 

@@ -51,7 +51,7 @@ const Stage = (props: { children: ReactNode }) => (
   </section>
 );
 
-/** The default: a 240 px light in `--color-decor-glow` that fades in when a mouse enters and out when it leaves. */
+/** The default: a 260 px light in `--color-decor-glow` that fades in when a mouse enters and out when it leaves. */
 export const Default = {
   render: () => (
     <Stage>
@@ -75,7 +75,7 @@ export const ReducedMotion = {
 export const Resting = {
   render: () => (
     <Stage>
-      <CursorLight idle={0.5} position={[0.5, 0.75]} radius={320} />
+      <CursorLight idle={0.5} position={[0.5, 0.75]} radius={590} />
     </Stage>
   ),
 };
@@ -85,7 +85,7 @@ export const ScrollBound = {
   render: () => (
     <ScrollStudy>
       <Stage>
-        <CursorLight follow={false} position={[0.5, 0.8]} strength={{ bind: "scroll", to: [0, 1.4] }} radius={300} />
+        <CursorLight follow={false} position={[0.5, 0.8]} strength={{ bind: "scroll", to: [0, 1.4] }} radius={550} />
       </Stage>
     </ScrollStudy>
   ),

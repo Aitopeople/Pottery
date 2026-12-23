@@ -16,7 +16,7 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 
 - What to build, one of: an approved brief at `.pottery/work/<task>/brief.md` (`status: approved`; a draft goes back to the user, see `pottery-shape`); a Figma frame (with Figma's tools connected, read its design context, variables and a screenshot); an image; or a written description.
 - When this is the product screen in `pottery-flow`, first read `flow.md` for the chosen variant or the reason variants were skipped. If that decision is missing, return to the variants stage before editing the screen. If variants were made, read `variants.md` for the chosen view (`status: chosen`). For a draft choice, return to `pottery-variants`.
-- Where it goes: a page in one of the `preview.pages` folders (`src/pages` by default, so it shows on the dashboard's Pages screen), or a component. Ask when it is not clear.
+- Where it goes: a page in one of the `preview.pages` folders (`src/pages` by default, `src/screens` in a Next.js project, so it shows on the dashboard's Pages screen), or a component. Ask when it is not clear.
 - A short task name in kebab case. Notes go to `.pottery/work/<task>/`, which is committed with the change.
 
 ## Rules

@@ -8,7 +8,8 @@
     }
   },
   "registryDependencies": [
-    "utils"
+    "utils",
+    "pottery-provider"
   ],
   "files": [
     {
@@ -54,6 +55,7 @@
       "spacing.xs",
       "text.body-sm",
       "text.label-sm"
-    ]
+    ],
+    "client": true
   }
 }

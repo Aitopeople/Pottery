@@ -1,5 +1,8 @@
 import * as React from "react";
 import { DayButton as DayPickerDayButton, DayPicker, type DayButtonProps } from "react-day-picker";
+import { ko } from "react-day-picker/locale/ko";
+import { useLocale, useTimeZone } from "@/components/ui/pottery-provider";
+import { calendarDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,18 +19,23 @@ function DayButton({ children, "aria-label": label, ...props }: DayButtonProps) 
   );
 }
 
-/** Pass `locale` (from `react-day-picker/locale`) for month and day names in another language, `labels` for the screen-reader text. */
+/** Follows the PotteryProvider's or the page's language. Pass `locale` (from `react-day-picker/locale`) for another one, `labels` for the screen-reader text. */
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
 const day = "flex min-h-(--calendar-cell-size) pointer-coarse:min-h-touch min-w-0 items-center justify-center not-[.rdp-range-middle]:rounded-md text-body-sm";
 const monthButton =
   "pointer-events-auto flex size-(--spacing-control-sm) pointer-coarse:min-h-touch pointer-coarse:min-w-touch items-center justify-center rounded-md text-fg-subtle hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
-export function Calendar({ className, classNames, components, ...props }: CalendarProps) {
+export function Calendar({ className, classNames, components, locale, today, ...props }: CalendarProps) {
+  const language = useLocale();
+  const timeZone = useTimeZone();
   return (
     <DayPicker
       data-slot="calendar"
       showOutsideDays
+      locale={locale ?? (language === "ko" ? ko : undefined)}
+      // "Today" where the product is, not where the browser is. DayPicker works it out itself when it has a zone.
+      today={today ?? (props.timeZone ? undefined : calendarDay(new Date(), timeZone))}
       components={{ DayButton, ...components }}
       className={cn("w-[calc(7*var(--calendar-cell-size))] max-w-full min-w-0 text-fg", className)}
       classNames={{

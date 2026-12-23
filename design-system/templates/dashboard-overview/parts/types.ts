@@ -7,7 +7,7 @@ import type { StatFormat } from "@/components/ui/stat";
  * and the page read these values; only content.ts knows the example domain.
  */
 
-/** Count words in both languages, as `formatCount` takes them: the English singular and plural, the Korean noun and its counter. */
+/** Count words in both languages, as `f.count` takes them: the English singular and plural, the Korean noun and its counter. */
 export interface CountWords {
   en: { one: string; other: string };
   ko: { noun: string; counter: string };
@@ -96,7 +96,7 @@ export interface DashboardFilters {
   segment: string;
 }
 
-/** One day of the period: raw values, formatted only where they are shown. */
+/** One day of the period, as a calendar date (local midnight): raw values, formatted only where they are shown. */
 export type DailyPoint<S extends string> = { date: Date } & Record<S, number>;
 
 /** One row of the breakdown: raw values for this period, and the period before's first-series value when it exists. */

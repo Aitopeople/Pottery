@@ -3,7 +3,8 @@
  * fragment shader and runs shaders in a browser page. Used by `std.slow.test.ts` and the cost probe;
  * not part of what `pottery add` installs.
  */
-import { chunkOrder, chunksCalledBy, chunkSource, STD, type ChunkId, type ExampleKind } from "./index";
+import { DOCS, type ExampleKind } from "./docs";
+import { chunkOrder, chunksCalledBy, chunkSource, STD, type ChunkId } from "./index";
 
 /** `Ctx` as the contract defines it. */
 export const CTX_GLSL = `struct Ctx {
@@ -17,6 +18,7 @@ export const CTX_GLSL = `struct Ctx {
   float progress;
   vec2 pointer;
   float dark;
+  float pixelRatio;
 };`;
 
 export const VERTEX_SHADER = `#version 300 es
@@ -73,6 +75,7 @@ void main() {
   c.progress = 0.0;
   c.pointer = vec2(-1.0);
   c.dark = 1.0;
+  c.pixelRatio = 1.0;
   ${CALLS[kind]}
 }
 `;
@@ -80,7 +83,7 @@ void main() {
 
 /** The shader for a chunk's doc example. */
 export function exampleFragment(id: ChunkId): string {
-  const { kind, glsl } = STD[id].doc.example;
+  const { kind, glsl } = DOCS[id].example;
   return effectFragment(kind, glsl, [id]);
 }
 
@@ -113,7 +116,6 @@ export const BENCH: Record<ChunkId, { kind: ExampleKind; body: string }> = {
     pattern_idwPoint(c.uv, vec2(0.5, 0.9), vec3(0.5, -0.1, 0.0), 3.5) + pattern_idwPoint(c.uv, vec2(0.2, 0.7), vec3(0.8, 0.0, -0.1), 3.5) +
     pattern_idwPoint(c.uv, vec2(0.9, 0.8), vec3(0.4, 0.1, 0.1), 3.5) + pattern_idwPoint(c.uv, vec2(0.4, 0.4), vec3(0.9, 0.0, 0.0), 3.5)), 1.0)`),
   "pattern.ribbon": gen("vec4(vec3(pattern_ribbon(c.uv - 0.5, 0.0, 0.1, 6.0, c.time, 0.05)), 1.0)"),
-  "pattern.polarRays": gen("vec4(vec3(pattern_polarRays(c.uv, vec2(0.5, 1.0), 14.0, 4.0, c.time)), 1.0)"),
   "pattern.metaball": gen(`vec4(vec3(pattern_metaballs(c.uv, vec3[8](vec3(0.2, 0.3, 0.2), vec3(0.6, 0.4, 0.25), vec3(0.4, 0.7, 0.2),
     vec3(0.8, 0.8, 0.15), vec3(0.3, 0.5, 0.1), vec3(0.7, 0.2, 0.2), vec3(0.0), vec3(0.0)), 6)), 1.0)`),
   "pattern.triWarp": gen("vec4(pattern_triWarp(c.uv * 3.0, 6, c.time), 0.0, 1.0)"),

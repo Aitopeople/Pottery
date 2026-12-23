@@ -5,11 +5,12 @@ export const lightTrails = defineEffect({
   name: "light-trails",
   kind: "generator",
   tier: "T1",
+  edges: true,
   description: { en: "Points of light sweep along curved paths with soft, tapering tails", ko: "곡선을 따라 흐르며 꼬리가 부드럽게 사라지는 빛줄기" },
   mood: ["light", "technical", "flow", "speed"],
   timeInputs: ["speed"],
   props: {
-    colors: { type: "colors", default: ["--color-graphic-1", "--color-info", "--color-graphic-3"], min: 1, max: 6 },
+    colors: { type: "colors", default: ["--color-glow-1", "--color-info", "--color-glow-3"], min: 1, max: 6 },
     count: { type: "int", default: 14, range: [3, 24] },
     width: { type: "number", default: 1.2, range: [0.5, 4], step: 0.1 },
     bend: { type: "number", default: 0.65, range: [0, 1], step: 0.01, bindable: ["pointer", "scroll", "intro"] },

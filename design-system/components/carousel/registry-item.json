@@ -8,6 +8,7 @@
   ],
   "registryDependencies": [
     "utils",
+    "pottery-provider",
     "button"
   ],
   "files": [

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { en } from "./en.js";
 import { coreMessages, detectLocale, getLocale, localeFromAcceptLanguage, parseLocale, setLocale, withLocale } from "./index.js";
@@ -48,5 +50,17 @@ describe("i18n: locale resolution", () => {
 describe("i18n: catalogs", () => {
   it("have the same keys in English and Korean", () => {
     expect(leaves(ko).sort()).toEqual(leaves(en).sort());
+  });
+
+  it("fits the Korean particle after an inserted value with josa()", () => {
+    const packages = join(import.meta.dirname, "../../..");
+    // "값(${x})이" agrees with the noun before the bracket, and "${n}이다" is right after any number.
+    const glued = /\$\{[^{}]*\}["'>`\\]*(?:을|를|이|가|은|는|과|와|로|으로|이\(가\)|은\(는\)|을\(를\)|\(으\)로)(?=[\s`,.])/g;
+    for (const file of ["core/src/i18n/ko.ts", "cli/src/messages.ts", "dashboard/server/messages.ts"]) {
+      const text = readFileSync(join(packages, file), "utf8");
+      expect([...text.matchAll(glued)].map((m) => `${file}: ${m[0]}`)).toEqual([]);
+    }
+    expect(ko.source.computedProp("label", "x")).toMatch(/^label은 /);
+    expect(ko.drift.localeFreeCall("toLocaleString")).toContain("toLocaleString()은");
   });
 });

@@ -109,3 +109,19 @@ describe("ToggleGroup keyboard", () => {
     expect(list.getAttribute("aria-pressed")).toBe("false");
   });
 });
+
+it("stacks the items when vertical, matching its arrow keys", async () => {
+  const user = userEvent.setup();
+  render(
+    <ToggleGroup orientation="vertical" defaultValue={["list"]} aria-label="View">
+      <ToggleGroupItem value="list">List</ToggleGroupItem>
+      <ToggleGroupItem value="board">Board</ToggleGroupItem>
+    </ToggleGroup>,
+  );
+  const group = screen.getByRole("group");
+  expect(group.dataset.orientation).toBe("vertical");
+  expect(group.classList.contains("data-[orientation=vertical]:flex-col")).toBe(true);
+  await user.tab();
+  await user.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(item("Board"));
+});

@@ -72,7 +72,8 @@ export function formatInfo(info: PotteryInfo): string {
   const bySeverity = new Map<string, string[]>();
   for (const r of rules.tokenRequired) bySeverity.set(r.severity, [...(bySeverity.get(r.severity) ?? []), r.category]);
   lines.push(row(m.drift, [...bySeverity].map(([severity, categories]) => `${categories.join(", ")}: ${severity}`).join(" · ")));
-  if (rules.rawHtml.length) lines.push(row(m.rawHtml, m.rawHtmlHint(rules.rawHtml.map((e) => `<${e}>`).join(" "))));
+  if (rules.overrides) lines.push(row("", m.changedRules(rules.overrides.map((o) => `${o.rule} ${o.from} → ${o.to} (${o.reason})`).join(", "))));
+  if (rules.rawHtml.length && rules.severity["raw-html"] !== "off") lines.push(row(m.rawHtml, m.rawHtmlHint(rules.rawHtml.map((e) => `<${e}>`).join(" "))));
   lines.push(row(m.verify, rules.verify.join(" && ")));
   lines.push("", m.footer);
   return lines.join("\n");
@@ -114,6 +115,8 @@ export function formatFind(result: FindResult): string {
       }
       if (hit.installed !== undefined) notes.push(hit.installed ? m.installed : m.notInstalled(hit.id));
       if (hit.maturity) notes.push(hit.maturity);
+    } else if (hit.kind === "chunk") {
+      if (hit.also) notes.push(`${m.call} ${hit.also.join("; ")}`);
     } else {
       if (hit.match === "exact") notes.push(m.exact);
       if (hit.match === "nearest" && hit.distance) notes.push(m.nearest(hit.distance));

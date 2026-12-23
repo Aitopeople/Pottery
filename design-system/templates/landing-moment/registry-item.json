@@ -1,0 +1,58 @@
+{
+  "name": "landing-moment",
+  "title": "Landing: one moment",
+  "description": "A landing page about one moment in the day, with the curve that decides it as the first picture and a scroll scene of what happens next",
+  "i18n": {
+    "ko": {
+      "title": "한순간을 짚는 랜딩",
+      "description": "하루 중 한 시점을 알려 주는 서비스의 랜딩 페이지. 그 시점을 정하는 곡선이 첫 그림이고, 스크롤하면 그 뒤에 일어나는 일을 보여 준다"
+    }
+  },
+  "registryDependencies": ["badge", "button", "container", "effects", "flow-field", "item", "pottery-provider", "scene-steps", "scroll-scene", "typography"],
+  "files": [
+    { "path": "page.tsx", "target": "landing-moment.tsx", "type": "registry:page" },
+    { "path": "content.ts", "target": "landing-moment/content.ts", "type": "registry:component" },
+    { "path": "parts/types.ts", "target": "landing-moment/parts/types.ts", "type": "registry:component" },
+    { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },
+    { "path": "../shared/parts/LandingFrame.tsx", "target": "shared/parts/LandingFrame.tsx", "type": "registry:component" },
+    { "path": "parts/MomentChart.tsx", "target": "landing-moment/parts/MomentChart.tsx", "type": "registry:component" },
+    { "path": "parts/Water.tsx", "target": "landing-moment/parts/Water.tsx", "type": "registry:component" },
+    { "path": "parts/RisingScene.tsx", "target": "landing-moment/parts/RisingScene.tsx", "type": "registry:component" },
+    { "path": "parts/WeekList.tsx", "target": "landing-moment/parts/WeekList.tsx", "type": "registry:component" },
+    { "path": "page.stories.tsx", "target": "landing-moment.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "template": {
+      "workflow": {
+        "en": {"task": "Find out when to act", "success": "The moment and its consequence are clear", "recovery": "Read the steps as a list when motion is reduced"},
+        "ko": {"task": "움직여야 할 시각 확인", "success": "시각과 놓쳤을 때의 결과를 이해", "recovery": "동작 줄이기에서는 단계를 목록으로 읽음"},
+        "stories": ["Default", "ReducedMotion"]
+      },
+      "question": "When do I have to act, and what happens if I don't?",
+      "surface": "marketing",
+      "keywords": ["time alert landing", "tide", "reminder service landing", "countdown landing", "시간 알림 서비스 소개", "알림 서비스 랜딩", "물때", "스크롤 스토리 랜딩"],
+      "notFor": [
+        { "when": "a product that hands people a table or a number", "instead": "landing-output" },
+        { "when": "one date, one place and a sign-up", "instead": "landing-event" },
+        { "when": "trying a control on the page", "instead": "landing-demo" },
+        { "when": "reading values off a chart to work with them", "instead": "dashboard-overview" },
+        { "when": "bookings and deadlines on a calendar", "instead": "calendar-page" }
+      ],
+      "parts": {"MomentChart": "required", "Water": "example", "RisingScene": "optional", "WeekList": "optional"},
+      "context": [
+        { "key": "brand", "required": true, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
+        { "key": "theme", "required": false, "en": "The page's own color tokens and whether it holds one scheme", "ko": "이 페이지만 쓰는 색 토큰과 한 가지 테마로 고정할지" },
+        { "key": "nav", "required": true, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
+        { "key": "hero", "required": true, "en": "The moment as an instruction, and the action", "ko": "시점을 말하는 제목과 행동" },
+        { "key": "chart", "required": true, "en": "The hours shown, the value at each hour and the two marks", "ko": "보여 줄 시간대, 시각마다의 값, 표시할 두 시점" },
+        { "key": "scene", "required": false, "en": "What happens after the moment, in order", "ko": "그 시점 뒤에 순서대로 벌어지는 일" },
+        { "key": "week", "required": false, "en": "The answer for the next days", "ko": "앞으로 며칠의 답" },
+        { "key": "closing", "required": true, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
+        { "key": "footer", "required": true, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
+      ],
+      "sampleTerms": ["Turn of Tide", "Sol Island", "flats", "tide", "물때", "솔섬", "갯벌", "갯골"]
+    }
+  }
+}

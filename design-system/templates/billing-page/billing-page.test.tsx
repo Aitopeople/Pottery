@@ -1,12 +1,16 @@
-import { render, screen, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderCommits } from "../../test/first-commit.tsx";
 import { play, type Step } from "../../test/play.ts";
 import { renderStory, storyNames, type StoryModule } from "../../test/stories.tsx";
 import { ToastProvider } from "@/components/ui/toast";
-import { content, sampleNow } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn, sampleNow } from "./content";
 import { BillingPage } from "./page";
 import * as stories from "./page.stories";
+import { InvoiceTable } from "./parts/InvoiceTable";
 import { addDays, usageState } from "./parts/rules";
 import type { BillingContent, UsageMeasure } from "./parts/types";
 import {
@@ -14,7 +18,6 @@ import {
   changePlanLabel,
   chooseLabel,
   downloadLabel,
-  money,
   overTitle,
   pastDueSentence,
   paymentFailedTitle,
@@ -29,6 +32,8 @@ import {
 } from "./parts/words";
 import item from "./registry-item.json";
 
+const f = createFormat();
+const content = contentIn(f);
 const mod = stories as unknown as StoryModule;
 const setLocale = (value?: string) => {
   if (value === undefined) delete (globalThis as { __POTTERY_LOCALE__?: unknown }).__POTTERY_LOCALE__;
@@ -61,7 +66,7 @@ describe("billing-page: the Korean example's part", () => {
     setLocale("ko");
     vi.resetModules();
     const korean = (await import("./page.stories")) as unknown as StoryModule;
-    const koContent = (await import("./content")).content;
+    const koContent = (await import("./content")).contentIn(createFormat());
     renderStory(korean, "Default");
     const card = document.querySelector<HTMLElement>('[data-part="tax-details"]')!;
     expect(within(card).getByRole("heading", { name: "세금계산서 발행 정보" })).toBeTruthy();
@@ -87,7 +92,7 @@ describe("billing-page: usage against each limit", () => {
 
   it("past a billed limit, a notice and the meter say how much over and what it costs", () => {
     renderStory(story({ content: withContent({ usage: usageWith("messages", { used: 10_450 }) }) }), "Case");
-    const notice = screen.getByRole("alert", { name: overTitle(messages.label) });
+    const notice = screen.getByRole("alert", { name: overTitle(f, messages.label) });
     expect(notice.textContent).toContain(`Over by 450 messages. ${messages.overNote}`);
     expect(screen.getByRole("meter", { name: messages.label }).getAttribute("aria-valuetext")).toContain("Over the limit");
   });
@@ -110,23 +115,23 @@ describe("billing-page: usage against each limit", () => {
 describe("billing-page: a failed payment", () => {
   it("says what failed, on which card, and what happens by when, with the failed row", () => {
     renderStory(mod, "PaymentFailed");
-    const notice = screen.getByRole("alert", { name: paymentFailedTitle(money(failed.amount, code)) });
+    const notice = screen.getByRole("alert", { name: paymentFailedTitle(f, f.money(failed.amount, code)) });
     expect(notice.textContent).toContain("the Visa card ending 4242");
-    expect(notice.textContent).toContain(pastDueSentence(addDays(failed.issuedAt, content.notices.pastDue.graceDays), content.notices.pastDue.then));
+    expect(notice.textContent).toContain(pastDueSentence(f, addDays(failed.issuedAt, content.notices.pastDue.graceDays), content.notices.pastDue.then));
     const table = screen.getByRole("table", { name: "Invoices" });
     const row = within(table).getByText(failed.number).closest("tr")!;
     expect(row.textContent).toContain("Failed");
-    expect(within(notice).getByRole("button", { name: updateMethodLabel() })).toBeTruthy();
+    expect(within(notice).getByRole("button", { name: updateMethodLabel(f) })).toBeTruthy();
   });
 
   it("pays again: the notice goes, the row says Paid, and a toast says how much", async () => {
     const retryPayment = vi.fn(() => Promise.resolve());
     const user = userEvent.setup();
     renderStory(story({ content: withContent({ invoices: failedInvoices }), retryPayment }), "Case");
-    await user.click(screen.getByRole("button", { name: retryLabel() }));
+    await user.click(screen.getByRole("button", { name: retryLabel(f) }));
     expect(retryPayment).toHaveBeenCalledWith(failed.id);
-    expect(await screen.findByRole("dialog", { name: paymentRecoveredToast(money(failed.amount, code)) })).toBeTruthy();
-    expect(screen.queryByRole("alert", { name: paymentFailedTitle(money(failed.amount, code)) })).toBeNull();
+    expect(await screen.findByRole("dialog", { name: paymentRecoveredToast(f, f.money(failed.amount, code)) })).toBeTruthy();
+    expect(screen.queryByRole("alert", { name: paymentFailedTitle(f, f.money(failed.amount, code)) })).toBeNull();
     const row = within(screen.getByRole("table", { name: "Invoices" })).getByText(failed.number).closest("tr")!;
     expect(row.textContent).toContain("Paid");
   });
@@ -134,11 +139,11 @@ describe("billing-page: a failed payment", () => {
   it("failing again keeps the invoice failed and says nothing was charged, the deadline still there", async () => {
     const user = userEvent.setup();
     renderStory(story({ content: withContent({ invoices: failedInvoices }), retryPayment: () => Promise.reject(new Error("declined")) }), "Case");
-    await user.click(screen.getByRole("button", { name: retryLabel() }));
-    const notice = await screen.findByRole("alert", { name: retryFailedTitle() });
+    await user.click(screen.getByRole("button", { name: retryLabel(f) }));
+    const notice = await screen.findByRole("alert", { name: retryFailedTitle(f) });
     expect(notice.textContent).toContain("Nothing was charged");
     expect(notice.textContent).toContain("If it isn't paid by");
-    expect(within(notice).getByRole("button", { name: retryLabel() })).toBeTruthy();
+    expect(within(notice).getByRole("button", { name: retryLabel(f) })).toBeTruthy();
   });
 
   it("changing the payment method is the provider's screen: the page calls out and takes no card details", async () => {
@@ -146,7 +151,7 @@ describe("billing-page: a failed payment", () => {
     const user = userEvent.setup();
     renderStory(story({ content: withContent({ invoices: failedInvoices }), onUpdatePaymentMethod }), "Case");
     expect(document.querySelectorAll("input, textarea, select").length).toBe(0);
-    await user.click(within(screen.getByRole("alert", { name: paymentFailedTitle(money(failed.amount, code)) })).getByRole("button", { name: updateMethodLabel() }));
+    await user.click(within(screen.getByRole("alert", { name: paymentFailedTitle(f, f.money(failed.amount, code)) })).getByRole("button", { name: updateMethodLabel(f) }));
     expect(onUpdatePaymentMethod).toHaveBeenCalledTimes(1);
   });
 });
@@ -164,12 +169,12 @@ describe("billing-page: changing the plan", () => {
     );
     const user = userEvent.setup();
     const { rerender } = render(view(true));
-    await user.click(screen.getByRole("button", { name: changePlanLabel() }));
-    await user.click(screen.getByRole("button", { name: chooseLabel(up.name) }));
+    await user.click(screen.getByRole("button", { name: changePlanLabel(f) }));
+    await user.click(screen.getByRole("button", { name: chooseLabel(f, up.name) }));
     expect(await screen.findByRole("alertdialog")).toBeTruthy();
     rerender(view(false));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(screen.queryByRole("button", { name: chooseLabel(up.name) })).toBeNull();
+    expect(screen.queryByRole("button", { name: chooseLabel(f, up.name) })).toBeNull();
     expect(changePlan).not.toHaveBeenCalled();
   });
 
@@ -177,16 +182,16 @@ describe("billing-page: changing the plan", () => {
     const changePlan = vi.fn(() => Promise.resolve());
     const user = userEvent.setup();
     renderStory(story({ changePlan }), "Case");
-    await user.click(screen.getByRole("button", { name: changePlanLabel() }));
+    await user.click(screen.getByRole("button", { name: changePlanLabel(f) }));
     // The plans take focus; the current one says so and has no button.
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Choose a plan" }));
-    expect(screen.queryByRole("button", { name: chooseLabel(content.plan.name) })).toBeNull();
-    await user.click(screen.getByRole("button", { name: chooseLabel(up.name) }));
+    expect(screen.queryByRole("button", { name: chooseLabel(f, content.plan.name) })).toBeNull();
+    await user.click(screen.getByRole("button", { name: chooseLabel(f, up.name) }));
     const dialog = await screen.findByRole("alertdialog", { name: `Switch to ${up.name}?` });
     expect(dialog.textContent).toContain("starts as soon as you switch");
-    await user.click(within(dialog).getByRole("button", { name: switchLabel(up.name) }));
+    await user.click(within(dialog).getByRole("button", { name: switchLabel(f, up.name) }));
     expect(changePlan).toHaveBeenCalledWith(up.id);
-    expect(await screen.findByRole("dialog", { name: switchedToast(up.name) })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: switchedToast(f, up.name) })).toBeTruthy();
     expect(screen.getByText(up.name, { selector: "span" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Choose a plan" })).toBeNull();
   });
@@ -194,12 +199,12 @@ describe("billing-page: changing the plan", () => {
   it("a downgrade starts when the period ends: the plan stays, and the page says what changes and when", async () => {
     const user = userEvent.setup();
     renderStory(story({ changePlan: () => Promise.resolve() }), "Case");
-    await user.click(screen.getByRole("button", { name: changePlanLabel() }));
-    await user.click(screen.getByRole("button", { name: chooseLabel(down.name) }));
+    await user.click(screen.getByRole("button", { name: changePlanLabel(f) }));
+    await user.click(screen.getByRole("button", { name: chooseLabel(f, down.name) }));
     const dialog = await screen.findByRole("alertdialog", { name: `Switch to ${down.name}?` });
     expect(dialog.textContent).toContain(`Until then you keep ${content.plan.name}`);
-    await user.click(within(dialog).getByRole("button", { name: switchLabel(down.name) }));
-    expect(await screen.findByRole("dialog", { name: scheduledToast(down.name, content.plan.next!.at) })).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: switchLabel(f, down.name) }));
+    expect(await screen.findByRole("dialog", { name: scheduledToast(f, down.name, content.plan.next!.at) })).toBeTruthy();
     expect(screen.getByText(`${down.name} from Jun 20`)).toBeTruthy();
     expect(screen.getByText(content.plan.name, { selector: "span" })).toBeTruthy();
   });
@@ -207,12 +212,12 @@ describe("billing-page: changing the plan", () => {
   it("a change that could not be made keeps the plan and says so in the dialog", async () => {
     const user = userEvent.setup();
     renderStory(story({ changePlan: () => Promise.reject(new Error("offline")) }), "Case");
-    await user.click(screen.getByRole("button", { name: changePlanLabel() }));
-    await user.click(screen.getByRole("button", { name: chooseLabel(up.name) }));
+    await user.click(screen.getByRole("button", { name: changePlanLabel(f) }));
+    await user.click(screen.getByRole("button", { name: chooseLabel(f, up.name) }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: switchLabel(up.name) }));
-    expect(await within(dialog).findByRole("alert", { name: changeFailedTitle(content.plan.name) })).toBeTruthy();
-    expect(within(dialog).getByRole("button", { name: switchLabel(up.name) })).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: switchLabel(f, up.name) }));
+    expect(await within(dialog).findByRole("alert", { name: changeFailedTitle(f, content.plan.name) })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: switchLabel(f, up.name) })).toBeTruthy();
   });
 });
 
@@ -222,7 +227,7 @@ describe("billing-page: the other conditions", () => {
     const user = userEvent.setup();
     renderStory({ ...mod, Canceling: { ...(mod.Canceling as object), args: { ...(mod.Canceling as { args: object }).args, resumePlan } } } as StoryModule, "Canceling");
     expect(screen.getByRole("alert", { name: `${content.plan.name} ends on Jun 20` })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: resumeLabel(content.plan.name) }));
+    await user.click(screen.getByRole("button", { name: resumeLabel(f, content.plan.name) }));
     expect(resumePlan).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole("dialog", { name: `${content.plan.name} continues` })).toBeTruthy();
     expect(screen.queryByRole("alert", { name: `${content.plan.name} ends on Jun 20` })).toBeNull();
@@ -245,10 +250,10 @@ describe("billing-page: the other conditions", () => {
   it("someone who may not pay sees the amounts, no buttons, and whom to ask", () => {
     renderStory(mod, "ReadOnly");
     expect(screen.getByText(new RegExp(escape(content.can.ask)))).toBeTruthy();
-    for (const name of [retryLabel(), updateMethodLabel(), changePlanLabel()]) expect(screen.queryByRole("button", { name })).toBeNull();
-    expect(screen.getByRole("alert", { name: paymentFailedTitle(money(failed.amount, code)) })).toBeTruthy();
+    for (const name of [retryLabel(f), updateMethodLabel(f), changePlanLabel(f)]) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.getByRole("alert", { name: paymentFailedTitle(f, f.money(failed.amount, code)) })).toBeTruthy();
     // Reading is not paying: invoices still download.
-    expect(screen.getByRole("button", { name: downloadLabel(content.invoices[0].number) })).toBeTruthy();
+    expect(screen.getByRole("button", { name: downloadLabel(f, content.invoices[0].number) })).toBeTruthy();
   });
 
   it("when only the invoices fail, the plan and usage still show", () => {
@@ -279,17 +284,52 @@ describe("billing-page: the other conditions", () => {
   });
 });
 
+it("billing-page on a product's Korean page writes Korean text, money and dates", async () => {
+  document.documentElement.lang = "ko";
+  try {
+    render(<ToastProvider><BillingPage now={sampleNow} retryPayment={async () => {}} changePlan={async () => {}} onUpdatePaymentMethod={() => {}} onDownloadInvoice={() => {}} /></ToastProvider>);
+    await userEvent.setup().click(screen.getByRole("button", { name: "요금제 변경" }));
+    const text = document.body.textContent!;
+    for (const ko of ["결제 수단", "세금계산서 발행 정보", "월 99,000원 (부가세 포함)", "6월 20일, 99,000원", "10,000건 중 4,350건", "2026년 5월 20일", "2026. 5. 20. ~ 2026. 6. 19.", "요금제 선택"]) expect(text).toContain(ko);
+    expect(text).not.toContain("₩");
+    expect(text.match(/\b(Billing|Plan|Usage|Seats|Storage|Invoices?|Paid|Download|Change|Close|Free|Price|Next|Previous|May|Jun)\b/g)).toBeNull();
+  } finally {
+    cleanup();
+    document.documentElement.lang = "";
+  }
+});
+
 /*
  * Design §7.2: the flows depend on content, not on the example's words. The stories are loaded again with
  * content.ts swapped for another product's (a CI service billed in dollars); every story is rendered and its flow
  * played the way `pottery verify` plays it (targets by role and accessible name, a string matching as a
  * case-insensitive substring), and none of the example's sample terms may show on the page.
  */
+describe("billing-page: nothing from before shows, even for one frame", () => {
+  it("shows the loaded plan at once, never the one the page had before", () => {
+    const services = { retryPayment: async () => {}, changePlan: async () => {}, resumePlan: async () => {} };
+    const page = (props: Partial<ComponentProps<typeof BillingPage>>) => <ToastProvider><BillingPage now={sampleNow} {...services} {...props} /></ToastProvider>;
+    const view = renderCommits(page({ status: "loading" }));
+    const loaded = withContent({ plan: { id: "loaded", name: "Loaded plan", price: 5_000, period: "month" }, plans: undefined });
+    const first = view.show(page({ content: loaded }));
+    expect(first).toContain("Loaded plan");
+    expect(first).not.toContain(content.plan.name);
+  });
+
+  it("goes to the last page at once when fewer invoices remain", () => {
+    const table = (count: number) => <InvoiceTable invoices={content.invoices.slice(0, count)} currency={code} pageSize={1} empty={{ title: "None", description: "None" }} />;
+    const view = renderCommits(table(3));
+    act(() => screen.getByRole("button", { name: /3/ }).click());
+    expect(document.body.textContent).toContain(content.invoices[2].number);
+    expect(view.show(table(2))).toContain(content.invoices[1].number);
+  });
+});
+
 describe("billing-page: the flows find their targets in another product's content", async () => {
   vi.resetModules();
   vi.doMock("./content", () => import("./test/build-minutes-content"));
   const other = (await import("./page.stories")) as unknown as StoryModule;
-  const otherContent = (await import("./test/build-minutes-content")).content;
+  const otherContent = (await import("./test/build-minutes-content")).contentIn(f);
   vi.doUnmock("./content");
   vi.resetModules();
   const flows = storyNames(other).filter((name) => typeof (other[name] as { flow?: unknown }).flow === "function");

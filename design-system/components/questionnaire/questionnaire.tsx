@@ -1,9 +1,12 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = { other: "Write your own answer", send: "Send" };
+const koreanLabels: typeof defaultLabels = { other: "직접 답하기", send: "보내기" };
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export interface QuestionnaireProps {
   question: string;
@@ -13,16 +16,18 @@ export interface QuestionnaireProps {
   onAnswer?: (answer: string) => void;
   /** Start answered, e.g. when showing a past conversation. `onAnswer` is not called for it. */
   defaultAnswer?: string;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   className?: string;
 }
 
 export function Questionnaire({ question, options, allowOther = true, onAnswer, defaultAnswer, labels, className }: QuestionnaireProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const [answer, setAnswer] = React.useState<string | undefined>(defaultAnswer);
   const [other, setOther] = React.useState("");
   const submit = (value: string) => {
+    // The chosen option keeps focus, so it stays enabled; pressing it again is not a second answer.
+    if (answer !== undefined) return;
     setAnswer(value);
     onAnswer?.(value);
   };

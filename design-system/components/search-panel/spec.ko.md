@@ -25,7 +25,7 @@
 ## 상태
 
 - `default` — 모든 조건이 보이고 아직 검색하지 않았다 → `Default`
-- `collapsed` — `collapsible`이고 접혀 있다. 머리글과 토글만 보인다 → `Collapsed`
+- `collapsed` — `collapsible`이고 접혀 있다. 머리글과 토글만 보인다. 조건은 폼에 남아 있어 입력한 값이 유지되고 함께 제출된다 → `Collapsed`
 - `values-read` — 값이 있는 MultiValueInput. 아래 줄에 읽은 개수를 보여 준다("4개 입력") → `ValuesRead`
 - `pasted` — 같은 값이 섞인 열을 붙여 넣었다. 값마다 한 번만 읽고 뺀 중복 개수를 알려 준다("4개 입력 · 중복 1개 제외") → `Pasted`
 - `too-many` — `max`보다 많다. 아래 줄이 `color.danger.fg`로 바뀌어 한도를 말하고, 입력은 `aria-invalid`다. 패널은 그래도 검색한다. 검색할지는 페이지가 정한다 → `TooMany`
@@ -47,7 +47,7 @@
 - IME: 한 줄 입력에서 한글(또는 다른 IME) 조합 중에 누른 `Enter`는 조합만 끝내고 검색하지 않는다.
 - 포커스: 검색과 초기화를 눌러도 포커스는 그 자리에 있다. 초기화가 포커스를 옮기지 않는다. 토글은 Collapsible을 따른다(`aria-expanded`, `color.focus` 링).
 - MultiValueInput의 개수 줄은 입력의 설명(`aria-describedby`)이자 polite 라이브 영역이라, 입력하거나 붙여 넣은 뒤 스크린 리더가 새 개수를 읽는다. `max`를 넘으면 입력이 `aria-invalid`가 되고, 빨간색만이 아니라 글로 한도를 말한다.
-- 내장 문구: 영어가 기본이다. 바꿀 항목만 `labels`로 넘긴다. 예: SearchPanel에 `labels={{ title: "검색 조건", search: "검색", reset: "초기화" }}`, MultiValueInput에 `` labels={{ hint: "쉼표, 띄어쓰기, 줄바꿈으로 나눠 입력해요", count: (n, d) => `${n}개 입력${d ? ` · 중복 ${d}개 제외` : ""}`, tooMany: (n, max) => `${n}개를 입력했어요. 한 번에 ${max}개까지 검색할 수 있어요` }} ``.
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다(SearchPanel은 "검색 조건", "검색", "초기화", MultiValueInput은 도움말과 개수, 한도). 바꿀 항목만 `labels`로 넘긴다.
 - `name`을 주면 MultiValueInput은 값마다 폼 항목을 하나씩 보내므로, `onSearch`의 FormData에서 `getAll(name)`으로 읽는다.
 
 ## 간격

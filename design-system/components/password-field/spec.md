@@ -49,7 +49,7 @@ Keep the reveal action reachable as text grows. Test the caret and keyboard when
 - The Caps Lock notice is a `role="status"` line that is always in the document, so it is announced when it fills in. The field learns the state from a key or pointer press in the input, so the notice appears with the first key pressed, not before.
 - While shown, the input turns off `autocapitalize`, `autocorrect` and `spellcheck`, so the browser neither changes the password nor sends it to a spelling service.
 - Focus: `color.focus` ring around the frame on `:focus-within`; the button also shows the Button focus ring when it has focus.
-- Built-in text: English by default; Korean screens pass `labels`, e.g. `labels={{ show: "비밀번호 보기", capsLock: "Caps Lock이 켜져 있어요", met: "충족", unmet: "아직" }}`. Rule labels are the page's own text.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Show password", "Caps Lock is on", "Met", "Not yet"). Pass `labels` with only the entries to change; rule labels are the page's own text.
 
 ## Spacing
 

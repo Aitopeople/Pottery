@@ -123,6 +123,19 @@ describe("ScrollScene", () => {
     expect(scene.dataset.layout).toBe("scene");
   });
 
+  it("stays pinned when a layer starts outside a wrapper that clips it", () => {
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(() => 400);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => 400);
+    // The layer itself fits; a wrapper's scroll height also counts the part waiting below.
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) { return this.getAttribute("data-slot") === "scene-layer" ? 400 : 800; });
+    const layout = (id: string, children: React.ReactNode) => render(<ScrollScene id={id}><SceneStage>{children}</SceneStage></ScrollScene>)
+      .container.querySelector<HTMLElement>('[data-slot="scroll-scene"]')!.dataset.layout;
+    const layer = <SceneLayer from={{ y: "100%" }} to={{ y: 0 }}>Water</SceneLayer>;
+    expect(layout("clipped-layer", <div style={{ overflowY: "clip" }}>{layer}</div>)).toBe("scene");
+    expect(layout("open-layer", <div>{layer}</div>)).toBe("list");
+    expect(layout("clipped-text", <div style={{ overflowY: "clip" }}>Long copy</div>)).toBe("list");
+  });
+
   it("registers with the effects runtime under its id while mounted, so <EffectCanvas scene> gets progress", () => {
     const { unmount } = render(<Scene />);
     // Pinned: 0 at the scene's top, 1 when its bottom meets the viewport's bottom.

@@ -1,6 +1,6 @@
 # Light and dark modes
 
-Use one component and semantic colors for both modes. Avoid per-page color inversions or `dark:` color overrides. The system follows the device preference unless you set `data-color-scheme="light"` or `"dark"` on the document root. Keep portals in the same scheme.
+Use one component and semantic colors for both modes. Avoid per-page color inversions or `dark:` color overrides. The system follows the device preference unless you set `data-color-scheme="light"` or `"dark"` on the document root. A section with the attribute also sets its text color; give it `bg-surface`. Popups opened from the section keep its scheme. For a portal of your own use `RegionPortal` from `@/lib/region-portal`.
 
 ## Surfaces
 

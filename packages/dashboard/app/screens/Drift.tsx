@@ -37,7 +37,8 @@ export function filterDrift(report: CheckReport, kind: string, rule: string, que
   const rules = new Set<string>();
   let total = report.review.length;
   for (const f of report.findings) {
-    if (f.baseline && !f.exception?.valid) continue;
+    // A grouped finding is already named in the first of its rule.
+    if (f.grouped || (f.baseline && !f.exception?.valid)) continue;
     total++;
     rules.add(f.rule);
     if (!matches(f.file) || (rule && f.rule !== rule)) continue;
@@ -207,6 +208,18 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
       )}
       {applied && <Diff file={applied.file} lines={applied.lines} />}
 
+      {!!report.ruleOverrides?.length && (
+        <section className="file-block">
+          <h3>{t.changedRules}</h3>
+          <ul className="plain">
+            {report.ruleOverrides.map((r) => (
+              <li key={r.rule}>
+                <strong>{ruleLabel(r.rule)}</strong> {t.levels[r.from]} → {t.levels[r.to]} <span className="muted">{t.exceptionReason(r.reason)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {!count && <p className="notice">{filtering ? t.empty : t.noDrift}</p>}
       {[...groups].map(([file, findings]) => (
         <section key={file} className="file-block">

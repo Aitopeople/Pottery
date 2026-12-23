@@ -171,7 +171,7 @@ const RELATIVE_IMPORT = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.\.?\/[
 
 /**
  * Template file paths, `<template>/<path>` without its extension, → the file's install target. A file
- * another template lists by path (`../dashboard-overview/parts/LoadError.tsx`) keys as its own folder's.
+ * another template lists by path (`../shared/parts/LoadError.tsx`) keys as its own folder's.
  */
 export function templateTargets(sources: readonly { src: TemplateSource }[]): Map<string, string> {
   const map = new Map<string, string>();

@@ -1,10 +1,17 @@
-import { screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { PotteryProvider } from "@/components/ui/pottery-provider";
+import { createFormat } from "@/lib/format";
 import { renderStory, type StoryModule } from "../../test/stories.tsx";
-import { content, type Row } from "./content";
+import { contentIn, noMatch, type Row } from "./content";
+import { ListPage } from "./page";
 import * as stories from "./page.stories";
+import { DetailExample } from "./parts/DetailExample";
+import { InvoiceGroups } from "./parts/InvoiceGroups";
+import { TimeSheet } from "./parts/TimeSheet";
 
+const content = contentIn(createFormat());
 const records: Row[] = (["paid", "shipping", "paid", "paid"] as const).map((status, i) => ({
   ...content.rows[i], id: `ref-${i}`, customer: i === 3 ? "Other" : "Lee", company: undefined, status,
 }));
@@ -18,8 +25,8 @@ it("keeps the original interactions and loads sparse adaptations without targeti
     for (const count of [0, 1]) {
       vi.resetModules();
       vi.doMock("./content", () => ({
-        content: { ...content, rows: records.slice(0, count), rowActions: [], bulkActions: [] },
-        noMatch: "absent", longRows: [],
+        contentIn: () => ({ ...content, rows: records.slice(0, count), rowActions: [], bulkActions: [] }),
+        noMatch: "absent", longRowsIn: () => [],
       }));
       const adapted = await import("./page.stories");
       expect(adapted.RowActions.flow).toBeUndefined();
@@ -59,4 +66,26 @@ it("clears both filters and resets the page after an empty intersection", async 
   await user.click(screen.getByRole("button", { name: "Clear search and filter" }));
   expect(await screen.findByText("ref-0")).toBeTruthy();
   expect(screen.getByText("4 orders")).toBeTruthy();
+});
+
+it("writes the page and its examples in the page's language, with no preview", () => {
+  document.documentElement.lang = "ko";
+  try {
+    const page = render(<PotteryProvider timeZone="Asia/Seoul"><ListPage /></PotteryProvider>);
+    for (const text of ["주문 등록", "배송 중", "12월 7일 (월) 오후 12:50", "9,900원"]) expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+    expect(screen.getByRole("searchbox", { name: "주문 검색" })).toBeTruthy();
+    const examples = [
+      <ListPage key="error" status="error" />, <ListPage key="empty" defaultQuery={noMatch} />, <InvoiceGroups key="groups" />,
+      <TimeSheet key="time" />, <DetailExample key="invoices" kind="invoices" />, <DetailExample key="customers" kind="customers" />,
+    ];
+    for (const next of [null, ...examples]) {
+      if (next) page.rerender(next);
+      // Record numbers and the time sheet's owners are data.
+      const words = Array.from(page.container.querySelectorAll("*"), (node) => [node.getAttribute("aria-label"), node.getAttribute("placeholder")]).flat();
+      const shown = [page.container.textContent, ...words].join(" ").replace(/\b(ORD|INV|CUS)-[\d-]+|Studio|Design|Research/g, "");
+      expect(shown.match(/[A-Za-z]{3,}/g)).toBeNull();
+    }
+  } finally {
+    document.documentElement.lang = "";
+  }
 });

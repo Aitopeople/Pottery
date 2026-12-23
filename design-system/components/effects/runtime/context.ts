@@ -110,11 +110,13 @@ export interface ContextClient {
 export class ContextPolicy {
   private readonly live: ContextClient[] = [];
   private readonly waiting: ContextClient[] = [];
+  readonly preferred: number;
+  readonly max: number;
 
-  constructor(
-    readonly preferred = DEFAULT_CONTEXTS,
-    readonly max = MAX_CONTEXTS,
-  ) {}
+  constructor(preferred = DEFAULT_CONTEXTS, max = MAX_CONTEXTS) {
+    this.preferred = preferred;
+    this.max = max;
+  }
 
   get count(): number {
     return this.live.length;
@@ -211,8 +213,11 @@ export class ProgramCache {
   private readonly order: { gl: WebGL2RenderingContext; key: string }[] = [];
   private readonly users = new Map<string, number>();
   private readonly parallel = new WeakMap<WebGL2RenderingContext, boolean>();
+  private readonly limit: number;
 
-  constructor(private readonly limit = PROGRAMS_PER_PAGE) {}
+  constructor(limit = PROGRAMS_PER_PAGE) {
+    this.limit = limit;
+  }
 
   /** Whether the context compiles without blocking. */
   isParallel(gl: WebGL2RenderingContext): boolean {

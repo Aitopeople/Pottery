@@ -29,6 +29,7 @@ At 320px, text enlargement and RTL, check a menu-only row, the last entry, resiz
 ## Accessibility
 
 Provide a group `label` and translated `moreLabel`. Tab reaches actions and the menu trigger. Arrow keys traverse the menu. Escape returns focus. The measuring row is inert and hidden.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("More"). Pass `moreLabel` to change it.
 
 ## Spacing
 

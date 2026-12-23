@@ -1,8 +1,6 @@
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatStatValue } from "@/components/ui/stat";
-import { formatMoney } from "@/lib/format";
-import { sample } from "@/lib/sample";
 import type { ComparedGroup, ComparedMeasure, ComparisonContent } from "./types";
 
 export interface DifferenceTableProps<S extends string> {
@@ -20,12 +18,13 @@ export interface DifferenceTableProps<S extends string> {
  * switch here would only repeat it.
  */
 export function DifferenceTable<S extends string>({ text, measure, groups, names }: DifferenceTableProps<S>) {
+  const f = useFormat();
   const title = text.title;
   const key = measure.key;
-  const money = (value: number) => (measure.format.kind === "currency" ? formatMoney(value) : formatStatValue(value));
+  const money = (value: number) => (measure.format.kind === "currency" ? f.money(value) : f.number(value));
   const gap = (g: ComparedGroup<S>) => g.a[key] - g.b[key];
   const sorted = [...groups].sort((x, y) => Math.abs(gap(y)) - Math.abs(gap(x)));
-  const write = (value: number) => (value === 0 ? sample({ en: "Same", ko: "같음" }) : `${value > 0 ? "+" : "−"}${money(Math.abs(value))}`);
+  const write = (value: number) => (value === 0 ? f.text({ en: "Same", ko: "같음" }) : `${value > 0 ? "+" : "−"}${money(Math.abs(value))}`);
   return (
     <Card variant="flat">
       <CardHeader>
@@ -38,7 +37,7 @@ export function DifferenceTable<S extends string>({ text, measure, groups, names
             <TableHead>{text.group}</TableHead>
             <TableHead align="right">{names.a}</TableHead>
             <TableHead align="right">{names.b}</TableHead>
-            <TableHead align="right">{sample({ en: "Gap", ko: "차이" })}</TableHead>
+            <TableHead align="right">{f.text({ en: "Gap", ko: "차이" })}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

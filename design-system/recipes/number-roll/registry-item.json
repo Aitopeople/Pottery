@@ -9,7 +9,7 @@
     }
   },
   "dependencies": ["motion@^15.0.2"],
-  "registryDependencies": ["button", "utils", "motion-base", "motion-config"],
+  "registryDependencies": ["button", "utils", "pottery-provider", "motion-base", "motion-config"],
   "files": [
     { "path": "number-roll.tsx", "target": "recipes/number-roll.tsx", "type": "registry:ui" },
     { "path": "number-roll.stories.tsx", "target": "recipes/number-roll.stories.tsx", "type": "registry:example" }

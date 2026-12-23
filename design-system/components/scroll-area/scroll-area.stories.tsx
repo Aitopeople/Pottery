@@ -20,6 +20,17 @@ function Chapters({ limit = false }: { limit?: boolean }) {
 }
 
 export const Default = { render: () => <Chapters /> };
+export const Wide = {
+  render: () => (
+    <ScrollArea aria-label={name()} className="h-[10rem] max-w-[18rem] rounded-md border border-line">
+      <ul className="w-[30rem] p-sm text-body-sm">
+        {Array.from({ length: 20 }, (_, i) => (
+          <li key={i} className="py-2xs">{sample({ en: `Chapter ${i + 1}: a title kept on one line`, ko: `제${i + 1}장 한 줄로 보여 주는 제목` })}</li>
+        ))}
+      </ul>
+    </ScrollArea>
+  ),
+};
 export const MaxHeight = {
   tags: ["narrow", "short"],
   render: () => <Chapters limit />,

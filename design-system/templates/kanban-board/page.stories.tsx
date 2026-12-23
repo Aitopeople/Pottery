@@ -1,15 +1,18 @@
 import { useRef, useState } from "react";
-import { sample } from "@/lib/sample";
-import { content, listLabel, searchLabel, selectedLabel } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn, listLabel, searchLabel, selectedLabel } from "./content";
 import { KanbanBoard } from "./page";
 import { moveLabel, retryLabel, selectLabel } from "./parts/TaskCard";
+
+const f = createFormat();
+const content = contentIn(f);
 
 export default { title: "Templates/Kanban board", component: KanbanBoard, args: { content } };
 
 const [first, ...rest] = content.tasks;
 const destination = content.stages.find(stage => stage.id !== first?.stage);
-const retry = () => ({ click: { role: "button", name: retryLabel() } });
-const openMenu = () => [{ click: { role: "button", name: moveLabel(first.id) } }];
+const retry = () => ({ click: { role: "button", name: retryLabel(f) } });
+const openMenu = () => [{ click: { role: "button", name: moveLabel(f, first.id) } }];
 const move = () => [...openMenu(), { click: { role: "menuitem", name: destination!.label } }];
 
 function LoadExample() {
@@ -33,14 +36,14 @@ export const EmptyFirstUse = { args: { content: { ...content, tasks: [] } } };
 export const ErrorRetry = { render: () => <LoadExample /> };
 export const Recovered = { ...ErrorRetry, flow: () => [retry()] };
 export const NoResults = first ? {
-  flow: () => [{ fill: { label: searchLabel(), value: sample({ en: "Unassigned", ko: "미배정" }) } }],
+  flow: () => [{ fill: { label: searchLabel(f), value: f.text({ en: "Unassigned", ko: "미배정" }) } }],
 } : {};
 export const FilteredList = first ? {
   tags: ["reflow"],
   flow: () => [
-    { click: { role: "checkbox", name: selectLabel(first.id) } },
-    { click: { role: "button", name: selectedLabel() } },
-    { click: { role: "button", name: listLabel() } },
+    { click: { role: "checkbox", name: selectLabel(f, first.id) } },
+    { click: { role: "button", name: selectedLabel(f) } },
+    { click: { role: "button", name: listLabel(f) } },
   ],
 } : {};
 export const MoveMenu = first && destination ? { tags: ["reflow"], flow: openMenu } : {};
@@ -54,11 +57,11 @@ export const MoveRetried = first && destination ? {
   ...MoveFailed,
   flow: () => [...move(), retry()],
   keyboardFlow: () => {
-    const trigger = { role: "button", name: moveLabel(first.id) };
+    const trigger = { role: "button", name: moveLabel(f, first.id) };
     return [
-      { press: "Tab" }, { press: "Tab" }, { expectFocus: { role: "searchbox", name: searchLabel() } },
-      { press: "Tab" }, { expectFocus: { role: "button", name: selectedLabel() } },
-      { press: "Tab" }, { expectFocus: { role: "checkbox", name: selectLabel(first.id) } },
+      { press: "Tab" }, { press: "Tab" }, { expectFocus: { role: "searchbox", name: searchLabel(f) } },
+      { press: "Tab" }, { expectFocus: { role: "button", name: selectedLabel(f) } },
+      { press: "Tab" }, { expectFocus: { role: "checkbox", name: selectLabel(f, first.id) } },
       { press: "Tab" }, { expectFocus: trigger },
       { press: "Shift+ArrowRight" }, { waitFor: retry().click }, { expectFocus: trigger },
       { press: "Tab" }, { expectFocus: retry().click }, { press: "Enter" }, { expectFocus: trigger },
@@ -70,7 +73,7 @@ export const ReadOnly = first ? {
 } : {};
 export const LongText = first ? {
   tags: ["reflow"],
-  args: { content: { ...content, tasks: [{ ...first, title: sample({
+  args: { content: { ...content, tasks: [{ ...first, title: f.text({
     en: "Confirm delivery dates for every item in the international traveling exhibition",
     ko: "국제순회전시참여작품별배송예정일과도착후보관장소확인하기",
   }) }, ...rest] } },

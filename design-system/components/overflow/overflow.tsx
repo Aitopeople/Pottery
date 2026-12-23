@@ -1,7 +1,10 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
+
+const text = { en: { more: "More" }, ko: { more: "더 보기" } };
 
 export interface OverflowAction {
   id: string;
@@ -33,7 +36,8 @@ function visibleCount(widths: number[], width: number, gap: number, more: number
 }
 
 /** Text actions in a constrained space. Wrap as a fallback when measurement is unavailable. */
-export function Overflow({ label, actions, moreLabel = "More", className }: OverflowProps) {
+export function Overflow({ label, actions, moreLabel: more, className }: OverflowProps) {
+  const moreLabel = useLabels(text, { more }).more;
   const [count, setCount] = React.useState(Infinity);
   const [open, setOpen] = React.useState(false);
   const row = React.useRef<HTMLDivElement>(null);
@@ -42,6 +46,7 @@ export function Overflow({ label, actions, moreLabel = "More", className }: Over
   const restore = React.useRef<{ id?: string } | null>(null);
   const focused = React.useRef<{ element: HTMLElement; id?: string } | null>(null);
   const menuActions = actions.slice(count);
+  if (!menuActions.length && open) setOpen(false);
 
   React.useLayoutEffect(() => {
     const root = row.current, measure = line.current;
@@ -76,7 +81,6 @@ export function Overflow({ label, actions, moreLabel = "More", className }: Over
 
   React.useLayoutEffect(() => {
     const root = row.current;
-    if (!menuActions.length && open) setOpen(false);
     if (!root) {
       focused.current = restore.current = null;
       return;

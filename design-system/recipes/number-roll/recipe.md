@@ -28,7 +28,7 @@ with `spring.gentle`. Separators, units and signs (`,`, `.`, `만`, `억`, `원`
 | --- | --- | --- | --- |
 | `value` | number | | The number. A change rolls the digits that changed |
 | `format` | `number`, `compact`, `money`, `(value, locale) => string` | `number` | How to write it |
-| `locale` | `en`, `ko` | the page's | The language to write it in |
+| `locale` | `en`, `ko` | the PotteryProvider's or the page's | The language to write it in |
 | `currency` | ISO code | `KRW` | For `format="money"` |
 | `live` | `off`, `polite` | `off` | Announce changes to screen readers |
 | `className`, … | | | Everything a `span` takes. It inherits the font, size and colour around it |

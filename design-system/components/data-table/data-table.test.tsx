@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DataTable } from "@/components/ui/data-table";
+import { PotteryProvider } from "@/components/ui/pottery-provider";
 
 interface Row {
   id: string;
@@ -296,5 +297,40 @@ describe("fixed layout", () => {
         expect(size()).toEqual(["160px", "340px", "220px"]);
       }
     } finally { client.mockRestore(); }
+  });
+});
+
+it("keeps NaN and invalid dates last in both directions, in the order given", async () => {
+  const user = userEvent.setup();
+  const data = [3, NaN, 1, NaN, 2, 0].map((amount, i) => ({ id: `r${i}`, amount, day: new Date(amount) }));
+  const sortable = [
+    { key: "amount", header: "Amount", cell: (r: (typeof data)[number]) => `${r.id}:${r.amount}`, sortable: true },
+    { key: "day", header: "Day", cell: () => "", sortable: true },
+  ];
+  render(<DataTable columns={sortable} rows={data} getRowId={(r) => r.id} />);
+  const order = () => screen.getAllByRole("row").slice(1).map((row) => row.querySelector("td")!.textContent);
+  for (const name of ["Amount", "Day"]) {
+    await user.click(screen.getByRole("button", { name }));
+    expect(order()).toEqual(["r5:0", "r2:1", "r4:2", "r0:3", "r1:NaN", "r3:NaN"]);
+    await user.click(screen.getByRole("button", { name }));
+    expect(order()).toEqual(["r0:3", "r4:2", "r2:1", "r5:0", "r1:NaN", "r3:NaN"]);
+  }
+});
+
+describe("DataTable language", () => {
+  it("sorts text in the page's language and says so in it", () => {
+    const rows = ["Ä", "Z", "가", "A"].map((name) => ({ name }));
+    const table = (locale: "ko" | "en", list: typeof rows) => (
+      <PotteryProvider locale={locale}>
+        <DataTable columns={[{ key: "name", header: "Name", cell: (r) => r.name, sortable: true }]} rows={list} getRowId={(r) => r.name} defaultSort={{ key: "name", direction: "asc" }} />
+      </PotteryProvider>
+    );
+    const order = () => screen.getAllByRole("cell").map((cell) => cell.textContent);
+    const { rerender } = render(table("en", rows));
+    expect(order()).toEqual([...rows.map((r) => r.name)].sort(new Intl.Collator("en", { sensitivity: "base" }).compare));
+    rerender(table("ko", rows));
+    expect(order()).toEqual([...rows.map((r) => r.name)].sort(new Intl.Collator("ko", { sensitivity: "base" }).compare));
+    rerender(table("ko", []));
+    expect(order()).toEqual(["데이터가 없어요"]);
   });
 });

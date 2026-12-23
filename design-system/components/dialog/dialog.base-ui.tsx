@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Dialog as Base } from "@base-ui/react/dialog";
 import { cn, revealPanelFocus } from "@/lib/utils";
+import { RegionPortal } from "@/lib/region-portal";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
@@ -23,7 +24,7 @@ export function DialogContent({
   still?: boolean;
 }) {
   return (
-    <Base.Portal>
+    <RegionPortal of={Base.Portal}>
       <Base.Backdrop className="cn-backdrop" />
       <Base.Viewport className="cn-viewport">
         {/* The token selector belongs to the popup. Compositions put their own slot on the content. */}
@@ -35,7 +36,7 @@ export function DialogContent({
           {flush ? children : <div data-slot="dialog-scroll" className="cn-scroll" onFocusCapture={revealPanelFocus}>{children}</div>}
         </Base.Popup>
       </Base.Viewport>
-    </Base.Portal>
+    </RegionPortal>
   );
 }
 

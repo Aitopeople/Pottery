@@ -45,10 +45,10 @@ Use `PageShell width="lg"` for the plan and invoice history.
 | `RecordTable` | Required | Aligned invoice rows | Compare payments across periods |
 | `ResponsiveRecords` | Required | Cards on narrow screens and a table when space permits | Keep the download with the invoice it belongs to |
 | `BillingLoading` | Required | Each section's title over Skeleton in its shape | No "no invoices" or "0 used" before the answer is there |
-| `ListError` (from `list-page`) | Required | The page could not load; or only the invoices could not, in their card | When only part fails, the rest still shows |
+| `ListError` (shared) | Required | The page could not load; or only the invoices could not, in their card | When only part fails, the rest still shows |
 | `PaymentMethod` | Optional | The card by brand, last four digits and expiry, or how a contract is paid; Change payment method, which leads to the provider's screen | A contract paid against invoices has no card to show. Drop it then |
 | `PlanOptions` | Optional | Two to four plan cards: name, price, who it is for, what it includes; the current one marked; Choose, then a confirm that says what changes and when | Drop it when there is one plan, or when a plan changes through sales |
-| `TaxDetails` | Example | Tax invoice details (business number, company, the address that receives them), read only, with Edit; in the Korean example only | Shows how a regional part plugs in: from `sample({ en: [], ko: [...] })` |
+| `TaxDetails` | Example | Tax invoice details (business number, company, the address that receives them), read only, with Edit; in the Korean example only | Shows how a regional part plugs in: from `f.text({ en: [], ko: [...] })` |
 
 ## Context
 
@@ -65,17 +65,17 @@ Use `PageShell width="lg"` for the plan and invoice history.
 
 ## Composition
 
-- **Adapt `content.ts`, not the parts.** The plan, the currency, the measures and what happens past each limit, the invoices, the payment method, the plans and their rules, the conditions and who may act are all there; the page writes its own sentences from them through `parts/words.ts`.
-- **The currency is never the example's.** Every amount goes through `formatMoney` with `content.currency.code`, and the tax wording is `content.currency.tax`. A brief that does not say them is asked, or the page marks them as assumptions.
+- **Adapt `content.ts`, not the parts.** The plan, the currency, the measures and what happens past each limit, the invoices, the payment method, the plans and their rules, the conditions and who may act are all there; the page writes its own sentences from them through `parts/words.ts`. `contentIn(f)` writes it in the reader's language; a product with one language can write plain strings.
+- **The currency is never the example's.** Every amount is written with `f.money(amount, content.currency.code)`, and the tax wording is `content.currency.tax`. A brief that does not say them is asked, or the page marks them as assumptions.
 - **What needs doing comes first, in words, with a date.** A failed payment says on which card it failed and what happens by when (`notices.pastDue`); a trial, how many days are left and what follows; a cancellation, until when the plan can be used and the way to keep it. Never only a red badge in a table.
 - **A limit is numbers and a sentence.** The meter shows the amount used and the limit; near the limit the page says how many are left and until when; past it, what is happening now (billed per unit or blocked), from the measure's own `overNote`. The meter's colour always comes with words.
 - **Card details are the provider's.** Change payment method calls `onUpdatePaymentMethod` and the product opens its payment provider's screen. This page only shows a summary, and has no field for a card.
 - **Every change says what changes and when before it happens.** A plan change opens a confirm with the new price and when it starts (now, or when the period ends, as `plans.upgrade` and `plans.downgrade` say). A failure stays in the dialog and the plan stays as it was.
 - **A service that could not be reached changes nothing.** A retry that rejects keeps the invoice failed and says nothing was charged; a plan change or resume that rejects keeps the plan.
 - **Someone who may not pay sees everything and changes nothing.** No buttons that would act on money; the page says whom to ask (`can.ask`). Downloading an invoice is reading, so it stays.
-- **Regional parts plug in.** Tax invoice details are the Korean example's (`content.taxDetails` is `sample({ en: [], ko: [...] })`). What a tax invoice must say is the product's and the law's.
+- **Regional parts plug in.** Tax invoice details are the Korean example's (`content.taxDetails` is `f.text({ en: [], ko: [...] })`). What a tax invoice must say is the product's and the law's.
 - **The page never fetches.** It calls the services it is given (`retryPayment`, `changePlan`, `resumePlan`, `onUpdatePaymentMethod`) and shows what they answer; after each change your loader fetches again. The page's own store of changed values stands in for that in the template.
-- **Parts shared with `list-page` are imported by path, not copied.** `ListError` comes from `../list-page/parts`.
+- **Parts shared with `list-page` are imported by path, not copied.** `ListError` comes from `../shared/parts`.
 
 ## States
 

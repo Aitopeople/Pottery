@@ -71,7 +71,7 @@ export const Filled = {
   render: () => (
     <Sign>
       <TextMask id="title" visible={false} />
-      <Neon shape="title" width={0} glow={16} flicker={0} color="--color-graphic-2" />
+      <Neon shape="title" width={0} glow={16} flicker={0} color="--color-glow-2" />
     </Sign>
   ),
 };
@@ -82,7 +82,7 @@ export const Framed = {
     <Sign>
       <TextMask id="title" visible={false} />
       <ShapeRoundedBox id="frame" visible={false} size={[0.86, 0.72]} radius={0.1} />
-      <Neon shape="frame" color="--color-graphic-2" width={4} glow={28} flicker={0} />
+      <Neon shape="frame" color="--color-glow-2" width={4} glow={28} flicker={0} />
       <Neon shape="title" width={0} />
     </Sign>
   ),

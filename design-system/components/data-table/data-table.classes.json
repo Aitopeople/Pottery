@@ -1,5 +1,6 @@
 {
-  "select-cell": "w-[3rem] leading-[0] [&>[role=checkbox]]:align-top group-data-[layout=auto]/table:min-w-[3rem]",
+  "select-cell": "w-[3rem] group-data-[layout=auto]/table:min-w-[3rem]",
+  "select-control": "flex justify-center",
   "empty": "h-[8rem]",
   "empty-text": "text-fg-subtle",
   "numeric": "tabular-nums",

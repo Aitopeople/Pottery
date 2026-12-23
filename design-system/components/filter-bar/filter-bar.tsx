@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn, isComposing } from "@/lib/utils";
 
 export interface AppliedFilter {
@@ -13,6 +14,11 @@ const english = {
   applied: "Applied filters", apply: "Apply", applying: "Applying…", reset: "Reset",
   dirty: "Changes have not been applied.", clear: (label: string) => "Remove " + label,
 };
+const korean: typeof english = {
+  applied: "적용한 조건", apply: "적용", applying: "적용 중…", reset: "초기화",
+  dirty: "수정한 조건을 아직 적용하지 않았어요.", clear: (label) => label + " 삭제",
+};
+const text = { en: english, ko: korean };
 
 export interface FilterBarProps {
   label: string;
@@ -32,7 +38,7 @@ export interface FilterBarProps {
 
 /** The caller owns data, URL and request lifetime. This is a form, so do not nest it inside another. */
 export function FilterBar({ label, children, applied = [], dirty, pending, disabled, error, onApply, onReset, onRemove, labels, className }: FilterBarProps) {
-  const l = { ...english, ...labels };
+  const l = useLabels(text, labels);
   const locked = !!pending || !!disabled;
   const apply = React.useRef<HTMLButtonElement>(null);
   const status = React.useId();

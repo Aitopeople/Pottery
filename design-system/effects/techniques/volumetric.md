@@ -6,7 +6,8 @@ Marching a ray through a glowing, absorbing volume and adding up its light: plas
 
 Light that seems to have depth: a twisting column of plasma, a pillar of light, glowing smoke with a bright core.
 In the [look table](../../../docs/plans/몰입형%20인터랙티브%20계획.md#52-룩--블록-대응) it is **볼류메트릭 빛**
-(volumetric light), followed by a bloom. The catalog's `plasma-volume` is built on it.
+(volumetric light), followed by a bloom. The catalog's `plasma-volume` and
+`aurora-volume` are built on it.
 
 ## The idea
 
@@ -89,7 +90,7 @@ vec4 effect(Ctx c) {
 Measured (whole sketch, 1280×720, SwiftShader, multiple of the flat baseline): **20.9×**. The cost is steps ×
 the density function (here a rotation, two sin/cos pairs and an exp). As T2 the field renders at half resolution,
 a quarter of the pixels, which is what makes 40 steps affordable: at full resolution the same loop would cost about
-four times as much, past T2's 64×.
+four times as much, close to T2's 96×.
 
 Bring it down in this order: a cheaper density (no noise; periodic functions instead), fewer steps with a little
 jitter of the start (`noise_ign`) to hide the slicing, then the field scale (0.35×). Noise inside the loop
@@ -114,7 +115,6 @@ jitter of the start (`noise_ign`) to hide the slicing, then the field scale (0.3
 - Add a T2 bloom layer (`composite.mipBloom`) above: **볼류메트릭 빛**.
 - Shift the hue along the ray with `color_hueRotate` for a prismatic burst.
 - Use [`fbm`](fbm.md) (2D, once per pixel, outside the loop) to vary the density per pixel cheaply.
-- Put [`polar-rays`](polar-rays.md) on top for light shafts leaving the core.
 
 ## Sources
 

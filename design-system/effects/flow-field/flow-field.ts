@@ -15,7 +15,7 @@ export const flowField = defineEffect({
   mood: ["fluid", "organic", "dramatic", "premium"],
   timeInputs: ["speed"],
   props: {
-    colors: { type: "colors", default: ["--color-decor-1-soft", "--color-decor-2", "--color-decor-2-soft", "--color-decor-1"], min: 2, max: 8 },
+    colors: { type: "colors", default: ["--color-decor-1-soft", "--color-surface", "--color-decor-1", "--color-decor-2"], min: 2, max: 8 },
     scale: { type: "number", default: 1.6, range: [0.5, 4], step: 0.01 },
     warp: { type: "number", default: 1.4, range: [0, 3], step: 0.01, bindable: ["scroll", "intro", "pointer"] },
     levels: { type: "int", default: 2, range: [1, 2], compileTime: true },

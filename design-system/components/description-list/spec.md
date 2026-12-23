@@ -37,7 +37,7 @@ Place a wide value below its term when needed. Keep each pair together across wr
 - Role: a `<dl>`; each item is a `<div>` holding a `<dt>` (term) and a `<dd>` (value), so screen readers announce a term and its definition. The order on screen is the order read, across the row then down.
 - The empty dash is `aria-hidden` and the value is read as `labels.empty` ("Not provided").
 - Keyboard: none of its own; controls inside a value (a MaskedValue's button) keep their own.
-- Built-in text: English by default (`Not provided`); `labels={{ empty: "입력되지 않음" }}`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Not provided"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

@@ -9,6 +9,8 @@ export interface ItemUpdate {
   /** Changes to shared bodies matter here. A provenance header alone creates no dependency. */
   changes: Set<string>;
   conflict?: string;
+  /** Why, when the conflict is an edited part the new version no longer ships at that path. */
+  moved?: string;
 }
 
 /** Capture ownership before the first planned write. New consumers may share an existing
@@ -36,7 +38,7 @@ export function holdUpdates(
   for (const [name, update] of updates) {
     if (update.conflict) {
       const file = update.conflict;
-      holds.set(name, { file, code: "local-conflict", reason: update.template ? m.templateConflict(file) : m.implementationHold(file) });
+      holds.set(name, { file, code: "local-conflict", reason: update.moved ?? (update.template ? m.templateConflict(file) : m.implementationHold(file)) });
     }
     for (const file of update.changes) {
       if (!owners.has(file)) owners.set(file, new Set());
@@ -93,7 +95,9 @@ export function holdUpdates(
     item.hold = reason;
     item.blocker = blocker;
     const existing = plan.result.skipped.find(s => s.name === item.name && s.file === hold.file);
-    if (existing) existing.reason += " " + hold.reason;
+    if (existing) {
+      if (existing.reason !== hold.reason) existing.reason += " " + hold.reason;
+    }
     else plan.result.skipped.push({ name: item.name, file: hold.file, reason });
     for (const decision of item.files) {
       kept.add(decision.file);

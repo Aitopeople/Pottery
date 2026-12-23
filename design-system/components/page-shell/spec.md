@@ -51,7 +51,7 @@ PageShell provides a main landmark, responsive content width, gutters and sectio
 - Keyboard: from `lg` up, `Tab` goes through the sidebar first, then the header actions, the filters and the content. Below `lg`, the menu button comes first; `Enter` or `Space` opens the panel, focus moves into it, `Tab` and `Shift+Tab` stay inside, and `Escape` closes it.
 - Focus: the menu and close buttons show the Button focus ring (`color.focus`). When the panel closes, focus returns to the menu button.
 - Name: the menu button is named "Open navigation" (`aria-haspopup="dialog"`, `aria-expanded`), the panel "Navigation" (a visually hidden SheetTitle) and its close button "Close navigation". The icons are decorative (`aria-hidden`).
-- Built-in text: English by default; pass `labels` with only the entries to change, e.g. `labels={{ menu: "메뉴 열기", navigation: "메뉴", close: "메뉴 닫기" }}`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Open navigation", "Navigation", "Close navigation"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

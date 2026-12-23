@@ -8,7 +8,7 @@ import type { StatFormat } from "@/components/ui/stat";
  */
 
 /**
- * What the record is, in both languages, as `formatCount` takes it. The page writes its plain sentences from
+ * What the record is, in both languages, as `f.count` takes it. The page writes its plain sentences from
  * it ("Loading member", "회원을 불러오고 있어요"), so they need no copy of their own.
  */
 export interface DetailEntity {
@@ -17,11 +17,12 @@ export interface DetailEntity {
 }
 
 /**
- * How a field's value is written. `id` is monospaced; `date` and `datetime` go through `@/lib/format` in the
- * reader's language; `money` and `number` are formatted, never pre-written strings; `boolean` is written in
- * words (`yesNo`); `status` is a Badge with words.
+ * How a field's value is written. `id` is monospaced; `date` and `datetime` are moments, written in the
+ * reader's language and the app's time zone; `day` is a calendar date (a birthday, a due date), which no time
+ * zone moves; `money` and `number` are formatted, never pre-written strings; `boolean` is written in words
+ * (`yesNo`); `status` is a Badge with words.
  */
-export type DetailFieldKind = "text" | "id" | "date" | "datetime" | "money" | "number" | "boolean" | "status";
+export type DetailFieldKind = "text" | "id" | "day" | "date" | "datetime" | "money" | "number" | "boolean" | "status";
 
 export interface DetailField<T> {
   /** The record's property this field shows. */

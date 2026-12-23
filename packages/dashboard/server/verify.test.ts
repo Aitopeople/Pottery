@@ -200,10 +200,12 @@ describe("planConditions", () => {
       "viewport:360 input:touch textScale:2 lang:ko",
       "viewport:320 height:640 input:touch textScale:2 lang:ko",
       "viewport:360 height:280 input:touch textScale:2 lang:ko",
+      "deviceScale:2",
+      "lang:page",
     ]);
-    expect(conditions[0]).toMatchObject({ viewport: 1280, input: "mouse", colorScheme: "light", lang: "en", motion: "full", engine: "chromium", gpu: "auto", cpu: "normal" });
+    expect(conditions[0]).toMatchObject({ viewport: 1280, input: "mouse", colorScheme: "light", lang: "en", motion: "full", engine: "chromium", gpu: "auto", cpu: "normal", deviceScale: 1 });
     expect(conditions[0].only).toBeUndefined();
-    // Immersive stories also run without a GPU, on a slow CPU and with reduced motion set by an attribute.
+    // Immersive stories also run without a GPU, on a slow CPU, with reduced motion set by an attribute and on a 2× screen.
     expect(conditions.filter((c) => c.only).map((c) => [c.label, c.only])).toEqual([
       ["density:compact", "density-aware"], ["input:keyboard", "keyboard-flow"],
       ["network:slow", "data-loading"],
@@ -211,6 +213,8 @@ describe("planConditions", () => {
       ["viewport:360 input:touch textScale:2 lang:ko", "reflow"],
       ["viewport:320 height:640 input:touch textScale:2 lang:ko", "narrow"],
       ["viewport:360 height:280 input:touch textScale:2 lang:ko", "short"],
+      ["deviceScale:2", "immersive"],
+      ["lang:page", "page"],
     ]);
     expect(conditions.find((c) => c.label === "motion:attr")).toMatchObject({ motion: "attr", gpu: "auto", viewport: 1280 });
     // One axis changes; the rest stay at the baseline.

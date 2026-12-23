@@ -33,7 +33,7 @@
 - 역할: 네이티브 `<select>`(접근성 트리에서는 `combobox`). 선택지는 스크린 리더와 플랫폼 선택기가 처리한다.
 - 키보드: `Tab`으로 포커스한다. 나머지는 브라우저가 처리한다. `ArrowUp`/`ArrowDown`으로 선택지를 바꾸거나(플랫폼에 따라 목록을 연다), `Alt`+`ArrowDown`이나 `Space`로 목록을 열고, 글자를 치면 맞는 선택지로 가며, `Escape`로 닫는다.
 - 포커스: `:focus-visible`에서만 `color.focus` 외곽선, 두께 2px, 안쪽으로 1px.
-- 이름: `aria-label`을 주거나 Label을 `htmlFor`/`id`로 연결한다. `aria-invalid`를 줄 때는 보이는 오류 문구를 `aria-describedby`로 연결한다.
+- 이름: Field 안에서는 FieldLabel, FieldDescription, FieldError, `name`, 비활성 상태가 저절로 연결된다. 그 밖에서는 `aria-label`을 주거나 Label을 `htmlFor`/`id`로 연결한다. `aria-invalid`를 줄 때는 보이는 오류 문구를 `aria-describedby`로 연결한다.
 - 화살표 아이콘은 장식이다(`aria-hidden`).
 
 ## 간격

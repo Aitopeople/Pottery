@@ -16,7 +16,7 @@ export const plasmaVolume = defineEffect({
   mood: ["dramatic", "futuristic", "energetic", "night"],
   timeInputs: ["speed"],
   props: {
-    colors: { type: "colors", default: ["--color-graphic-1", "--color-info", "--color-graphic-3"], min: 1, max: 3 },
+    colors: { type: "colors", default: ["--color-glow-1", "--color-info", "--color-glow-3"], min: 1, max: 3 },
     density: { type: "number", default: 0.5, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },
     twist: { type: "number", default: 0.4, range: [-1, 1], step: 0.01, bindable: ["pointer", "scroll"] },
     center: { type: "vec2", default: [0.5, 0.7], range: [-0.5, 1.5] },

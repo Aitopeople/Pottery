@@ -6,7 +6,7 @@ Points of light travel along a fan of curves. The paths stay in place, so the mo
 
 | Prop | Range | Default | Purpose |
 | --- | --- | --- | --- |
-| `colors` | 1–6 tokens | graphic-1, info, graphic-3 | A ramp across the fan |
+| `colors` | 1–6 tokens | glow-1, info, glow-3 | A ramp across the fan |
 | `count` | 3–24 | 14 | Number of paths |
 | `width` | 0.5–4 | 1.2 | Stroke in CSS pixels |
 | `bend` | 0–1 | 0.65 | Curvature. Binds to pointer, scroll or intro |

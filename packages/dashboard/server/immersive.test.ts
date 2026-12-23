@@ -1,11 +1,17 @@
 import { setLocale } from "@ptry/core";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { CANVAS_BUDGET } from "../../core/src/drift/immersive.js";
 import type { DrawnTextMeasure } from "./drawn-text.js";
 import { encodePng, type Image } from "./png.js";
 import {
   assembleFilmstrip,
   bandOf,
+  BUDGET,
   budgetFindings,
+  compileWarningFindings,
+  costliestTogether,
   ceilingOf,
   changedShare,
   compileFindings,
@@ -25,6 +31,7 @@ import {
   type Probe,
   type ProbeCanvas,
   type StillSample,
+  softEdgeFindings,
   stillFindings,
   summarizeMeasures,
   thirdPartyFindings,
@@ -36,12 +43,13 @@ beforeEach(() => setLocale("en"));
 
 describe("describeStill", () => {
   const image = { width: 10, height: 10, data: new Uint8Array(400).fill(255) };
-  const capture = (over: { areas?: { x: number; y: number; width: number; height: number }[]; empty?: number }, state = "still") => ({
+  type Area = { x: number; y: number; width: number; height: number };
+  const capture = (over: { areas?: Area[]; judged?: Area[]; empty?: number }, state = "still") => ({
     probe: probe([canvas({ state })]),
     shot: image,
     under: image,
     effect: image,
-    over: { width: 10, areas: over.areas ?? [], empty: over.empty, texts: [] },
+    over: { width: 10, areas: over.areas ?? [], judged: over.judged, empty: over.empty, texts: [] },
   });
 
   it("calls an effect whose element has no size blank, and does not judge one scrolled out of view", () => {
@@ -50,6 +58,13 @@ describe("describeStill", () => {
     expect(describeStill(still, "default", capture({ empty: 0 })).blank).toBeNull();
     // A canvas on its poster has no still to judge, sized or not.
     expect(describeStill(still, "default", capture({ empty: 1 }, "poster")).blank).toBeNull();
+  });
+
+  it("does not judge the last strip of an effect", () => {
+    const still = { time: 0, progress: 0 };
+    const strip = { x: 0, y: 0, width: 10, height: 1 };
+    expect(describeStill(still, "default", capture({ areas: [strip], judged: [strip] })).blank).toBe(true);
+    expect(describeStill(still, "default", capture({ areas: [strip], judged: [] })).blank).toBeNull();
   });
 });
 
@@ -76,11 +91,47 @@ const canvas = (over: Partial<ProbeCanvas> = {}): ProbeCanvas => ({
 });
 const probe = (canvases: ProbeCanvas[], contexts = canvases.length): Probe => ({ contexts, canvases, restore: true });
 
+const worstIds = (...canvases: ProbeCanvas[]) => costliestTogether(canvases, 900).ids;
+
+describe("compileWarningFindings", () => {
+  it("reports what the compiler says costs more than its tier, and nothing on a runtime that does not say", () => {
+    expect(compileWarningFindings(probe([canvas()]))).toEqual([]);
+    expect(compileWarningFindings(probe([canvas({ warnings: [{ layer: "l0", effect: "steps", line: 5, message: "this loop runs 30 steps" }, { layer: "l1", effect: "ink", line: 0, message: "full resolution" }] })]))).toEqual([
+      { kind: "effect-tier", severity: "warn", message: "canvas hero (steps / l0:5): this loop runs 30 steps", nodes: ["hero"] },
+      { kind: "effect-tier", severity: "warn", message: "canvas hero (ink / l1): full resolution", nodes: ["hero"] },
+    ]);
+  });
+});
+
+it("keeps the skill's numbers the ones the checks enforce", () => {
+  const read = (name: string) => readFileSync(join(import.meta.dirname, "../../../skills/pottery-immersive", name), "utf8").split("\n").find((l) => l.startsWith("- **I4**"))!;
+  expect([CANVAS_BUDGET, BUDGET.canvasCost, BUDGET.cost, BUDGET.contexts, BUDGET.passes]).toEqual([6, 6, 8, 2, 3]);
+  expect(read("SKILL.md")).toMatch(/cost 6 at most.*together 8\..*at most 2 WebGL contexts.*at most 3 passes/);
+  expect(read("SKILL.ko.md")).toMatch(/합쳐서 6까지.*8까지다.*페이지에 2개까지.*하나에 3개까지/);
+});
+
 describe("budgetFindings", () => {
   const fine = { coarse: false, viewportHeight: 900 };
 
   it("passes a page within every budget", () => {
     expect(budgetFindings(probe([canvas(), canvas({ id: "card", tier: "T2", cost: 3, pixels: 300_000, top: 2000 })]), fine)).toEqual([]);
+  });
+
+  it("lets canvases with edges draw the screen's own pixels at a device scale of 2", () => {
+    const sharp = probe([canvas({ pixels: 2560 * 1800 })]);
+    expect(budgetFindings(sharp, fine)).toHaveLength(1);
+    expect(budgetFindings(sharp, { ...fine, deviceScale: 2 })).toEqual([]);
+    expect(budgetFindings(probe([canvas({ pixels: 12_000_000 })]), { ...fine, deviceScale: 2 })).toHaveLength(1);
+  });
+
+  it("warns about edges the pixel budget keeps soft at a device scale of 2, not about a slow GPU or a soft field", () => {
+    const at = (over: Partial<ProbeCanvas>) => softEdgeFindings(probe([canvas({ edges: true, pixels: 8_294_400, throttle: { governor: 1, budget: 0.8 }, ...over })]), 2);
+    expect(at({})).toEqual([{ kind: "effect-budget", severity: "warn", message: expect.stringMatching(/^canvas hero draws text, dots or lines at 80% of a 2× screen's resolution/), nodes: ["hero"] }]);
+    expect(at({ throttle: { governor: 0.5, budget: 1 } })).toEqual([]);
+    expect(at({ edges: false })).toEqual([]);
+    expect(at({ edges: undefined })).toEqual([]);
+    expect(at({ pixels: 0 })).toEqual([]);
+    expect(softEdgeFindings(probe([canvas({ edges: true, throttle: { governor: 1, budget: 0.8 } })]), 1)).toEqual([]);
   });
 
   it("reports contexts, passes, pixels, cost and T3 over budget", () => {
@@ -92,10 +143,40 @@ describe("budgetFindings", () => {
       "3 WebGL contexts are live on the page; the budget is 2",
       "canvas a draws 4 passes; the budget is 3 per canvas",
       "the page's canvases draw 3,421,600 pixels; the budget here is 2,400,000",
-      "the page's effects cost 11 (T1 = 1, T2 = 3, T3 = 5); the budget is 8",
       "2 T3 canvases on one page; at most one is allowed",
     ]);
     expect(findings.every((f) => f.kind === "effect-budget" && f.severity === "error")).toBe(true);
+  });
+
+  const at = (id: string, top: number, cost: number, over: Partial<ProbeCanvas> = {}) => canvas({ id, top, cost, pixels: 100_000, rect: { x: 0, y: top, width: 1280, height: 600 }, ...over });
+  const costs = (...canvases: ProbeCanvas[]) => budgetFindings(probe(canvases, 1), fine).map((f) => [f.message, f.nodes]);
+
+  it("adds up only the canvases that can be on screen together", () => {
+    // Three sections of 4 points, each a screen and more below the last: 12 on the page, 4 at a time.
+    expect(costs(at("a", 0, 4), at("b", 2000, 4), at("c", 4000, 4))).toEqual([]);
+    // One pixel of the first is still in view when the third comes in: all three count.
+    expect(costs(at("a", 0, 3), at("b", 700, 3), at("c", 1499, 3))).toEqual([["effects that can be on screen together cost 9 (T1 = 1, T2 = 3, T3 = 5); the budget is 8", ["a", "b", "c"]]]);
+    expect(costs(at("a", 0, 3), at("b", 700, 3), at("c", 1500, 3))).toEqual([]);
+    // The worst place is not always the top of the page.
+    expect(worstIds(at("a", 0, 1), at("b", 3000, 5), at("c", 3700, 4))).toEqual(["b", "c"]);
+  });
+
+  it("counts a fixed canvas everywhere, a sticky one along its scene, and one with no height nowhere", () => {
+    const hero = at("hero", 0, 4);
+    const far = at("far", 5000, 5);
+    expect(worstIds(hero, far)).toEqual(["far"]);
+    expect(worstIds({ ...hero, span: null }, far)).toEqual(["hero", "far"]);
+    expect(worstIds({ ...hero, span: { top: 0, bottom: 4200 } }, far)).toEqual(["hero", "far"]);
+    expect(worstIds({ ...hero, span: null, rect: { x: 0, y: 0, width: 0, height: 0 } }, far)).toEqual(["far"]);
+    // Two T2 canvases a page apart, one of them fixed.
+    const t2 = { tier: "T2", cost: 3 };
+    expect(costs(at("hero", 0, 3, t2), at("far", 5000, 3, t2))).toEqual([]);
+    expect(costs(at("hero", 0, 3, { ...t2, span: null }), at("far", 5000, 3, t2))).toEqual([["T2 canvases hero and far can be on screen together; at most one T2 per viewport", ["hero", "far"]]]);
+  });
+
+  it("holds one canvas to 6, whatever else is on the page", () => {
+    expect(costs(at("a", 0, 6))).toEqual([]);
+    expect(costs(at("a", 0, 8))).toEqual([["the layers of canvas a cost 8 (T1 = 1, T2 = 3, T3 = 5); the budget is 6 per canvas", ["a"]]]);
   });
 
   it("halves the pixel budget on a coarse pointer", () => {
@@ -108,13 +189,21 @@ describe("budgetFindings", () => {
     const far = [near[0], { ...near[1], top: 400 + 900 + 1 }];
     expect(budgetFindings(probe(far), fine)).toEqual([]);
   });
+
+  it("leaves the T2 place free for a field whose configuration counts as T1", () => {
+    const field = (id: string, top: number, budget: string) =>
+      canvas({ id, tier: "T2", cost: budget === "T2" ? 3 : 1, rect: { x: 0, y: top, width: 600, height: 400 }, top, layers: [{ id: "flow", effect: "flow-field", tier: "T2", budget, visible: true }] });
+    expect(budgetFindings(probe([field("a", 0, "T1"), field("b", 500, "T1")]), fine)).toEqual([]);
+    expect(budgetFindings(probe([field("a", 0, "T2"), field("b", 500, "T1")]), fine)).toEqual([]);
+    expect(budgetFindings(probe([field("a", 0, "T2"), field("b", 500, "T2")]), fine).map((f) => f.nodes)).toEqual([["a", "b"]]);
+  });
 });
 
 describe("compileFindings", () => {
   it("reports a canvas a compile left unavailable, with the author's line", () => {
-    const failed = canvas({ state: "unavailable", reason: "compile", error: { layer: "rays", effect: "light-rays", line: 12, column: 5, message: "'foo' : undeclared identifier" } });
+    const failed = canvas({ state: "unavailable", reason: "compile", error: { layer: "plasma", effect: "plasma-volume", line: 12, column: 5, message: "'foo' : undeclared identifier" } });
     expect(compileFindings(probe([failed, canvas({ id: "x", state: "unavailable", reason: "no-webgl2" })]))).toEqual([
-      { kind: "effect-compile", severity: "error", message: "canvas hero did not compile (light-rays / rays:12:5): 'foo' : undeclared identifier", nodes: ["hero"] },
+      { kind: "effect-compile", severity: "error", message: "canvas hero did not compile (plasma-volume / plasma:12:5): 'foo' : undeclared identifier", nodes: ["hero"] },
     ]);
   });
 
@@ -127,6 +216,14 @@ describe("compileFindings", () => {
 
 describe("compileTimeFindings", () => {
   const slow = probe([canvas({ compileMs: 450 })]);
+  it("names in Korean too what the canvas showed instead of its poster", () => {
+    setLocale("ko");
+    try {
+      expect(compileTimeFindings(slow, [{ id: "hero", state: "live" }])[0].message).toContain('"live"');
+    } finally {
+      setLocale("en");
+    }
+  });
   it("accepts a slow compile behind the poster, and reports one that left the canvas empty", () => {
     expect(compileTimeFindings(slow, [{ id: "hero", state: "poster" }, { id: "hero", state: "live" }])).toEqual([]);
     expect(compileTimeFindings(slow, [{ id: "hero", state: "live" }])[0]).toMatchObject({ kind: "effect-compile-time", severity: "warn", message: 'canvas hero took 450 ms to compile and showed "live" first, not its poster' });
@@ -145,11 +242,11 @@ describe("tiers", () => {
   const layer = (effect: string, tier: string, over: object = {}) => ({ id: effect, effect, tier, budget: tier, visible: true, ...over });
 
   it("takes the median of the frames over the baselines timed beside them, on the terms of a 1280×720 canvas, with quartiles", () => {
-    expect([tierOf(8), tierOf(8.1), tierOf(32), tierOf(45)]).toEqual(["T1", "T2", "T2", "T3"]);
+    expect([tierOf(12), tierOf(12.1), tierOf(48), tierOf(60)]).toEqual(["T1", "T2", "T2", "T3"]);
     // Half the pixels: the drawing doubles at 1280×720, the 0.5 ms read-back does not. A 1.25 ms baseline there is 2 ms; 18.25 and 22.25 ms frames are 36 and 44.
     const half = (frame: number) => canvas({ pixels: 460_800, timing: timing(frame, 1.25, 5) });
     const [hero] = measureTiers([still([half(18.25)]), still([half(22.25)])]);
-    expect(hero).toEqual({ id: "hero", declared: "T1", ms: 40, baselineMs: 2, ratio: 20, q1: 18, q3: 22, pairs: 10, ceiling: 8, band: "over", measured: "T2", untimed: false, restless: false });
+    expect(hero).toEqual({ id: "hero", declared: "T1", ms: 40, baselineMs: 2, ratio: 20, q1: 18, q3: 22, pairs: 10, ceiling: 12, band: "over", measured: "T2", untimed: false, restless: false });
     // A canvas with no timing (a live one, a runtime without the baseline) is not measured at all.
     expect(measureTiers([still([canvas()])])).toEqual([]);
   });
@@ -165,45 +262,45 @@ describe("tiers", () => {
   });
 
   it("passes a canvas within its ceiling, says when one is at the edge, and warns only beyond a quarter over or when the lower quartile is over too", () => {
-    expect([bandOf(8, 7.5, 8), bandOf(8.1, 7.5, 8), bandOf(10, 7.9, 8), bandOf(10.1, 7.5, 8), bandOf(8.5, 8.1, 8), bandOf(500, 400, null)]).toEqual(["within", "edge", "edge", "over", "over", "within"]);
+    expect([bandOf(12, 11, 12), bandOf(12.1, 11, 12), bandOf(15, 11.9, 12), bandOf(15.1, 11, 12), bandOf(12.5, 12.1, 12), bandOf(500, 400, null)]).toEqual(["within", "edge", "edge", "over", "over", "within"]);
     const at = (frame: number) => measureTiers([still([canvas({ timing: timing(frame) })])]);
-    expect(tierFindings(at(16))).toEqual([]);
-    // A median of 9× of 8 with a quarter of the pairs under 8: at the edge. Recorded, not warned about, and still the tier it declares.
-    const spread = { frame: [15, 15, 15, 18, 18, 18, 18, 19, 19, 19], baseline: Array(10).fill(2), sync: Array(10).fill(0.5) };
+    expect(tierFindings(at(24))).toEqual([]);
+    // A median of 13× of 12 with a quarter of the pairs under 12: at the edge. Recorded, not warned about, and still the tier it declares.
+    const spread = { frame: [23, 23, 23, 26, 26, 26, 26, 27, 27, 27], baseline: Array(10).fill(2), sync: Array(10).fill(0.5) };
     const edge = measureTiers([still([canvas({ timing: spread })])]);
-    expect(edge[0]).toMatchObject({ ratio: 9, q1: 7.9, band: "edge", measured: "T1" });
+    expect(edge[0]).toMatchObject({ ratio: 13, q1: 11.9, band: "edge", measured: "T1" });
     expect(tierFindings(edge)).toEqual([]);
-    expect(at(25)[0]).toMatchObject({ ratio: 12.5, band: "over", measured: "T2" });
-    expect(tierFindings(at(25))).toEqual([{ kind: "effect-tier", severity: "warn", message: "canvas hero costs 12.5× the baseline pass (quartiles 12.5–12.5; 25 ms a frame at 1280×720 on SwiftShader); its layers' budget allows 8×", nodes: ["hero"] }]);
-    // 8.5× with every pair over 8: the lower quartile is over, so this is not noise around the ceiling.
-    expect(at(17)[0]).toMatchObject({ ratio: 8.5, q1: 8.5, band: "over" });
+    expect(at(35)[0]).toMatchObject({ ratio: 17.5, band: "over", measured: "T2" });
+    expect(tierFindings(at(35))).toEqual([{ kind: "effect-tier", severity: "warn", message: "canvas hero costs 17.5× the baseline pass (quartiles 17.5–17.5; 35 ms a frame at 1280×720 on SwiftShader); its layers' budget allows 12×", nodes: ["hero"] }]);
+    // 12.5× with every pair over 12: the lower quartile is over, so this is not noise around the ceiling.
+    expect(at(25)[0]).toMatchObject({ ratio: 12.5, q1: 12.5, band: "over" });
   });
 
-  it("holds a canvas to the sum of its layers' budget tiers, less the tails they share, and never to more than 32", () => {
+  it("holds a canvas to the sum of its layers' budget tiers, less the tails they share, and never to more than 48", () => {
     const one = { tier: "T1", passes: 1 };
-    expect(ceilingOf({ ...one, layers: [] })).toBe(8);
-    expect(ceilingOf({ tier: "T2", passes: 2, layers: [] })).toBe(32);
+    expect(ceilingOf({ ...one, layers: [] })).toBe(12);
+    expect(ceilingOf({ tier: "T2", passes: 2, layers: [] })).toBe(48);
     expect(ceilingOf({ tier: "T3", passes: 3, layers: [] })).toBeNull();
-    expect(ceilingOf({ ...one, layers: [layer("mesh-gradient", "T1")] })).toBe(8);
-    // Three layers folded into one pass pay the tail once: 3 × 8 less two baselines.
-    expect(ceilingOf({ ...one, layers: [layer("mesh-gradient", "T1"), layer("vignette", "T0"), layer("grain", "T0")] })).toBe(22);
+    expect(ceilingOf({ ...one, layers: [layer("mesh-gradient", "T1")] })).toBe(12);
+    // Three layers folded into one pass pay the tail once: 3 × 12 less two baselines.
+    expect(ceilingOf({ ...one, layers: [layer("mesh-gradient", "T1"), layer("vignette", "T0"), layer("grain", "T0")] })).toBe(34);
     // The same three in two passes share one tail less.
-    expect(ceilingOf({ tier: "T1", passes: 2, layers: [layer("mesh-gradient", "T1"), layer("pixelate", "T1"), layer("grain", "T0")] })).toBe(23);
+    expect(ceilingOf({ tier: "T1", passes: 2, layers: [layer("mesh-gradient", "T1"), layer("pixelate", "T1"), layer("grain", "T0")] })).toBe(35);
     // A layer that is only a mask is not drawn; a configuration in budgetWhen counts as the tier it is budgeted at.
-    expect(ceilingOf({ ...one, layers: [layer("text-mask", "T1", { visible: false }), layer("flow-field", "T2", { budget: "T1" })] })).toBe(8);
-    expect(ceilingOf({ tier: "T2", passes: 3, layers: [layer("flow-field", "T2"), layer("bloom", "T2")] })).toBe(32);
+    expect(ceilingOf({ ...one, layers: [layer("text-mask", "T1", { visible: false }), layer("flow-field", "T2", { budget: "T1" })] })).toBe(12);
+    expect(ceilingOf({ tier: "T2", passes: 3, layers: [layer("flow-field", "T2"), layer("bloom", "T2")] })).toBe(48);
     expect(ceilingOf({ tier: "T3", passes: 3, layers: [layer("fluid", "T3"), layer("grain", "T0")] })).toBeNull();
-    // A stack is measured against its sum: 15× is over one T1 layer's 8 and within three layers' 22.
+    // A stack is measured against its sum: 15× is over one T1 layer's 12 and within three layers' 34.
     const stack = canvas({ layers: [layer("mesh-gradient", "T1"), layer("vignette", "T0"), layer("grain", "T0")], timing: timing(30) });
-    expect(measureTiers([still([stack])])[0]).toMatchObject({ ratio: 15, ceiling: 22, band: "within", measured: "T1" });
+    expect(measureTiers([still([stack])])[0]).toMatchObject({ ratio: 15, ceiling: 34, band: "within", measured: "T1" });
     // flow-field with one warp level is budgeted T1 (budgetWhen): 15× is over that, whatever tier it renders as.
     const oneLevel = canvas({ tier: "T2", passes: 2, layers: [layer("flow-field", "T2", { budget: "T1" })], timing: timing(30) });
-    expect(measureTiers([still([oneLevel])])[0]).toMatchObject({ declared: "T2", ceiling: 8, band: "over", measured: "T2" });
-    expect(tierFindings(measureTiers([still([oneLevel])]))[0].message).toMatch(/its layers' budget allows 8×$/);
+    expect(measureTiers([still([oneLevel])])[0]).toMatchObject({ declared: "T2", ceiling: 12, band: "over", measured: "T2" });
+    expect(tierFindings(measureTiers([still([oneLevel])]))[0].message).toMatch(/its layers' budget allows 12×$/);
   });
 
   it("never lowers a declared tier, and keeps T0 for a canvas that draws once whatever that frame costs", () => {
-    expect([measuredTier("T1", 5, "within", false), measuredTier("T1", 9, "edge", false), measuredTier("T1", 12.5, "over", false), measuredTier("T2", 5, "within", false), measuredTier("T2", 45, "over", false), measuredTier("T3", 5, "within", false)]).toEqual(["T1", "T1", "T2", "T2", "T3", "T3"]);
+    expect([measuredTier("T1", 5, "within", false), measuredTier("T1", 9, "edge", false), measuredTier("T1", 12.5, "over", false), measuredTier("T2", 5, "within", false), measuredTier("T2", 65, "over", false), measuredTier("T3", 5, "within", false)]).toEqual(["T1", "T1", "T2", "T2", "T3", "T3"]);
     expect([measuredTier("T0", 12.5, "over", false), measuredTier("T0", 12.5, "over", true), measuredTier("T0", 5, "within", true)]).toEqual(["T0", "T2", "T1"]);
     // Paper: one frame at 12.5× the baseline, drawn once. Not a finding, and not T1.
     const paper = [still([canvas({ id: "paper", tier: "T0", timing: timing(25) })])];
@@ -227,9 +324,9 @@ describe("tiers", () => {
   });
 
   it("sums a story up by the canvas that stands worst against its ceiling, and its slowest compile", () => {
-    // The hero at 7.5 of 8 stands worse than the background at 22.5 of 32.
+    // The hero at 7.5 of 12 stands worse than the background at 22.5 of 48.
     const samples = [still([canvas({ timing: timing(15), compileMs: 12.4 }), canvas({ id: "bg", tier: "T2", timing: timing(45), compileMs: 41.6 })])];
-    expect(summarizeMeasures(measureTiers(samples), samples)).toEqual({ msPerFrame: 15, baselineMs: 2, ratio: 7.5, q1: 7.5, q3: 7.5, pairs: 10, ceiling: 8, band: "within", declared: "T1", tier: "T1", compileMs: 42 });
+    expect(summarizeMeasures(measureTiers(samples), samples)).toEqual({ msPerFrame: 15, baselineMs: 2, ratio: 7.5, q1: 7.5, q3: 7.5, pairs: 10, ceiling: 12, band: "within", declared: "T1", tier: "T1", compileMs: 42 });
     expect(summarizeMeasures([], [])).toEqual(NOT_MEASURED);
   });
 });

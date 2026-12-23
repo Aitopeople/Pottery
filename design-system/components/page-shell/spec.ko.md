@@ -51,7 +51,7 @@ PageShell은 본문 랜드마크, 반응형 내용 폭, 좌우 여백과 구역 
 - 키보드: `lg`부터는 `Tab`이 사이드바를 먼저 지나고, 머리말의 작업, 필터, 내용 순서로 간다. `lg` 미만에서는 메뉴 버튼이 먼저다. `Enter`나 `Space`로 패널을 열면 포커스가 안으로 들어가고, `Tab`과 `Shift+Tab`은 안에서만 돈다. `Escape`로 닫는다.
 - 포커스: 메뉴 버튼과 닫기 버튼은 Button의 포커스 링(`color.focus`)을 보인다. 패널이 닫히면 포커스는 메뉴 버튼으로 돌아온다.
 - 이름: 메뉴 버튼은 "Open navigation"(`aria-haspopup="dialog"`, `aria-expanded`), 패널은 "Navigation"(눈에 보이지 않는 SheetTitle), 닫기 버튼은 "Close navigation"이다. 아이콘은 장식이다(`aria-hidden`).
-- 내장 문구: 기본은 영어다. 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ menu: "메뉴 열기", navigation: "메뉴", close: "메뉴 닫기" }}`.
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다("메뉴 열기", "메뉴", "메뉴 닫기"). 바꿀 항목만 `labels`로 넘긴다.
 
 ## 간격
 

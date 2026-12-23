@@ -272,7 +272,10 @@ export function ScrollScene({ id, length = "200vh", mode = "pin", onStep, classN
       const normal = children.filter((child) => !["absolute", "fixed"].includes(getComputedStyle(child).position));
       const gap = parseFloat(getComputedStyle(stage).rowGap) || 0;
       const height = normal.reduce((h, child) => h + child.offsetHeight, gap * Math.max(0, normal.length - 1));
-      const exceedsStage = (child: HTMLElement) => child.scrollHeight > stage.clientHeight + 1;
+      // A wrapper that clips a layer waiting outside it hides that layer on purpose: its own box counts, and the
+      // layer is measured by itself below. Any other clipped content is content the reader would lose.
+      const clips = (child: HTMLElement) => ["clip", "hidden"].includes(getComputedStyle(child).overflowY) && Array.from(layers).some((layer) => layer !== child && child.contains(layer));
+      const exceedsStage = (child: HTMLElement) => (clips(child) ? child.offsetHeight : child.scrollHeight) > stage.clientHeight + 1;
       if (height > stage.clientHeight + 1 || children.some(exceedsStage) || Array.from(layers).some(exceedsStage) || panels.some(exceedsStage)) setClipped(true);
     };
     // Recheck the pinned layout once on a new viewport, never in a scroll handler.
@@ -292,7 +295,9 @@ export function ScrollScene({ id, length = "200vh", mode = "pin", onStep, classN
   const [stepProgress, setStepProgress] = React.useState<number[]>([]);
   const [index, setIndex] = React.useState(0);
   const onStepRef = React.useRef(onStep);
-  onStepRef.current = onStep;
+  React.useLayoutEffect(() => {
+    onStepRef.current = onStep;
+  });
   // Step crossings relative to the scene, so moving its root never makes the steps drift.
   const lines = React.useRef<number[]>([]);
   const indexRef = React.useRef(0);

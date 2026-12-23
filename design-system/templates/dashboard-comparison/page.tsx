@@ -2,11 +2,11 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { PageShell } from "@/components/ui/page-shell";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { josa } from "@/lib/format";
-import { sample } from "@/lib/sample";
-import { DashboardSkeleton } from "../dashboard-overview/parts/DashboardSkeleton";
-import { LoadError } from "../dashboard-overview/parts/LoadError";
-import { content as exampleContent, type MeasureKey } from "./content";
+import { DashboardSkeleton } from "../shared/parts/DashboardSkeleton";
+import { LoadError } from "../shared/parts/LoadError";
+import { contentIn, type MeasureKey } from "./content";
 import { ComparisonChart } from "./parts/ComparisonChart";
 import { ComparisonFilters } from "./parts/ComparisonFilters";
 import { ComparisonKpis } from "./parts/ComparisonKpis";
@@ -35,12 +35,17 @@ type Figures = { status: "loading" } | { status: "error" } | { status: "ready"; 
 function useFigures(source: ComparisonSource, filters: ComparisonFilterValues, attempt: number): Figures {
   const [figures, setFigures] = React.useState<Figures>({ status: "loading" });
   const sourceRef = React.useRef(source);
-  sourceRef.current = source;
+  React.useLayoutEffect(() => {
+    sourceRef.current = source;
+  });
+  // By field, so a new filters object with the same choices does not load again.
+  const { period, a, b } = filters;
   React.useEffect(() => {
     let current = true;
     try {
-      const answer = sourceRef.current(filters);
+      const answer = sourceRef.current({ period, a, b });
       if (answer instanceof Promise) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- only the source's answer tells whether there is anything to wait for
         setFigures({ status: "loading" });
         answer.then(
           (data) => current && setFigures({ status: "ready", data }),
@@ -55,8 +60,7 @@ function useFigures(source: ComparisonSource, filters: ComparisonFilterValues, a
     return () => {
       current = false;
     };
-    // filters is compared by its fields, so a new object with the same choices does not load again.
-  }, [filters.period, filters.a, filters.b, attempt]);
+  }, [period, a, b, attempt]);
   return figures;
 }
 
@@ -65,7 +69,9 @@ function useFigures(source: ComparisonSource, filters: ComparisonFilterValues, a
  * chart is optional, for when the gap in totals is itself the answer. Everything the page says about what
  * it compares comes from `content`.
  */
-export function DashboardComparisonPage({ source, content = exampleContent, initialFilters }: DashboardComparisonPageProps) {
+export function DashboardComparisonPage({ source, content: given, initialFilters }: DashboardComparisonPageProps) {
+  const f = useFormat();
+  const content = React.useMemo(() => given ?? contentIn(f), [given, f]);
   const { periods, measures, totals, gaps, empty } = content;
   const [metric, setMetric] = React.useState<MeasureKey>(measures[0].key);
   const measure = measures.find(m => m.key === metric) ?? measures[0];
@@ -95,7 +101,7 @@ export function DashboardComparisonPage({ source, content = exampleContent, init
           action={
             replacement && (
               <Button variant="secondary" onClick={() => setFilters({ ...filters, [emptySide]: replacement.value })}>
-                {sample({ en: `Compare with ${replacement.label}`, ko: `${replacement.label} 비교하기` })}
+                {f.text({ en: `Compare with ${replacement.label}`, ko: `${replacement.label} 비교하기` })}
               </Button>
             )
           }
@@ -106,7 +112,7 @@ export function DashboardComparisonPage({ source, content = exampleContent, init
         <>
           {/* Optional. When it is here it goes first: then the gap in totals is the answer, and the chart explains it. */}
           {totals && (
-            <ComparisonKpis totals={totals} a={a} b={b} names={names} label={sample({ en: `Totals, ${names.a} and ${names.b}`, ko: `${josa(names.a, "과/와")} ${names.b} 합계` })} />
+            <ComparisonKpis totals={totals} a={a} b={b} names={names} label={f.text({ en: `Totals, ${names.a} and ${names.b}`, ko: `${josa(names.a, "과/와")} ${names.b} 합계` })} />
           )}
           <ComparisonChart metric={measure.key} onMetricChange={setMetric} measures={measures} groups={groups} names={names} />
           {gaps && <DifferenceTable text={measure === measures[0] ? gaps : { ...gaps, title: measure.title }} measure={measure} groups={groups} names={names} />}
@@ -118,16 +124,17 @@ export function DashboardComparisonPage({ source, content = exampleContent, init
   return (
     <PageShell scrollbarGutter="stable"
       title={content.title}
-      description={sample({ en: `${names.a} vs ${names.b} · ${period.description}`, ko: `${josa(names.a, "과/와")} ${names.b} · ${period.description}` })}
+      description={f.text({ en: `${names.a} vs ${names.b} · ${period.description}`, ko: `${josa(names.a, "과/와")} ${names.b} · ${period.description}` })}
       actions={
         <div className="grid w-[32rem] max-w-full grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-xs">
           <ComparisonFilters
             value={filters}
             onChange={setFilters}
-            periods={periods}
+            // The dates are the page's description. Keep them out of each option's name.
+            periods={periods.map(({ value, label }) => ({ value, label }))}
             sides={sides}
             labels={{
-              period: sample({ en: "Period", ko: "기간" }),
+              period: f.text({ en: "Period", ko: "기간" }),
               a: content.sides.labelA,
               b: content.sides.labelB,
             }}

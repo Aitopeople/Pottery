@@ -1,10 +1,10 @@
 import { TZDate } from "react-day-picker";
-import { formatDate, formatLocale } from "@/lib/format";
+import type { Format } from "@/lib/format";
 import type { ScheduleEntry } from "./types";
 
 // Calendar and DatePicker exchange local Date objects. Only their civil date matters.
 export const pickerDate = (day: string) => new Date(day + "T12:00:00");
-export const dayLabel = (day: string) => formatDate(pickerDate(day));
+export const dayLabel = (f: Format, day: string) => f.day(pickerDate(day));
 const pad = (value: number) => String(value).padStart(2, "0");
 export const dayKey = (date: Date) => [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-");
 const clock = (date: Date) => [pad(date.getHours()), pad(date.getMinutes())].join(":");
@@ -37,8 +37,8 @@ export function overlaps(entry: ScheduleEntry, other: ScheduleEntry) {
     Date.parse(entry.start) < Date.parse(other.end) && Date.parse(other.start) < Date.parse(entry.end);
 }
 
-export function schedule(entries: ScheduleEntry[], zone: string) {
-  const time = new Intl.DateTimeFormat(formatLocale(), { timeZone: zone, hour: "numeric", minute: "2-digit" });
+export function schedule(f: Format, entries: ScheduleEntry[], zone: string) {
+  const time = new Intl.DateTimeFormat(f.locale, { timeZone: zone, hour: "numeric", minute: "2-digit" });
   return [...entries].sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).map(entry => {
     const start = Date.parse(entry.start);
     const day = localParts(start, zone).day;
@@ -49,7 +49,7 @@ export function schedule(entries: ScheduleEntry[], zone: string) {
       const endDay = localParts(end, zone).day;
       // A booking ending exactly at midnight leaves the following day free.
       lastDay = localParts(end - 1, zone).day;
-      when += " – " + (day === endDay ? "" : dayLabel(endDay) + " · ") + time.format(end);
+      when += " – " + (day === endDay ? "" : dayLabel(f, endDay) + " · ") + time.format(end);
     }
     return { entry, day, lastDay, when };
   });

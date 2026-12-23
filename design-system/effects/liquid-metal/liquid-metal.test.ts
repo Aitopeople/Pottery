@@ -38,7 +38,7 @@ describe("liquid-metal", () => {
     const a = planTree([d, node("m", LiquidMetal, { shape: "d" })], env).key;
     const stops = [
       { color: "--color-primary", at: 0 },
-      { color: "--color-graphic-2", at: 1 },
+      { color: "--color-glow-2", at: 1 },
     ];
     expect(planTree([d, node("m", LiquidMetal, { shape: "d", stops, repetition: 6, angle: -20, speed: 1 })], env).key).toBe(a);
   });

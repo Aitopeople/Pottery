@@ -115,6 +115,9 @@ export const KO_GLOSSARY: Record<string, string[]> = {
   아코디언: ["accordion"],
   페이지네이션: ["pagination"],
   차트: ["chart"],
+  // GLSL chunks
+  노이즈: ["noise"],
+  심플렉스: ["simplex"],
 };
 
 /** Multiword names disambiguate terms such as 시간 (a clock time or a duration). */

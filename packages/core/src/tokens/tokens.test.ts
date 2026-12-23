@@ -165,6 +165,11 @@ describe("reduced motion", () => {
     expect(css).toMatch(/\[data-motion="reduce"\] \{[^}]*--motion-offset-enter: 0px;/);
   });
 
+  it("defines the variants that follow the product's attributes", () => {
+    const css = renderTokensCss(set);
+    for (const name of ["dark", "not-dark", "motion-reduce", "motion-safe"]) expect(css).toContain(`@custom-variant ${name} {`);
+  });
+
   it("keeps the reduced values ahead of the preview's important tokens", () => {
     expect(previewCss(set)).toMatch(/\[data-motion="reduce"\] \{[^}]*--motion-scale-enter: 1 !important;/);
   });
@@ -174,5 +179,18 @@ describe("reduced motion", () => {
     expect(byPath.get("transition-duration.fast")?.cssVar).toBe("--transition-duration-fast");
     expect(byPath.get("ease.out")?.cssVar).toBe("--ease-out");
     expect(byPath.get("default.transition-duration")?.light).toBe(byPath.get("transition-duration.fast")?.light);
+  });
+});
+
+describe("type scale", () => {
+  it("keeps small text at 12px whatever the ratio, without raising a smaller base", () => {
+    const { seeds, definitions } = readTokenSource(templateDir);
+    const sizes = (type: { base: number; ratio: number }) => {
+      const { primitives } = generateTokens({ seeds: { ...seeds, type }, definitions, overrides: {} });
+      return ["n2", "n1", "0", "6"].map((step) => primitives.find((p) => p.path === `font-size.${step}`)?.value);
+    };
+    expect(sizes({ base: 16, ratio: 1.125 })).toEqual(["13px", "14px", "16px", "32px"]);
+    expect(sizes({ base: 16, ratio: 1.333 })).toEqual(["12px", "12px", "16px", "90px"]);
+    expect(sizes({ base: 10, ratio: 1.25 })).toEqual(["10px", "10px", "10px", "38px"]);
   });
 });

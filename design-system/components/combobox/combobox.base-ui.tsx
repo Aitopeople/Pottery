@@ -1,6 +1,8 @@
 import * as React from "react";
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn, isComposing } from "@/lib/utils";
+import { RegionPortal } from "@/lib/region-portal";
 
 const defaultLabels = {
   open: "Show options",
@@ -12,7 +14,18 @@ const defaultLabels = {
   chipHint: "Press Backspace or Delete to remove",
   /** Read after the input's name when something is chosen, with `multiple`. */
   selectedCount: (count: number) => `${count} selected. From the start of the input, press Left Arrow to reach them`,
+  /** Shown when no option matches, unless `emptyText` is passed. */
+  empty: "No matches",
 };
+const koreanLabels: typeof defaultLabels = {
+  open: "목록 열기",
+  selected: "고른 항목",
+  remove: (label) => `${label} 빼기`,
+  chipHint: "Backspace나 Delete를 누르면 빠져요",
+  selectedCount: (count) => `${count}개를 골랐어요. 입력 맨 앞에서 왼쪽 화살표를 누르면 고른 항목으로 가요`,
+  empty: "맞는 항목이 없어요",
+};
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export type ComboboxLabels = typeof defaultLabels;
 
@@ -25,11 +38,19 @@ interface ComboboxBaseProps {
   options: ComboboxOption[];
   placeholder?: string;
   emptyText?: string;
+  /** Called with the input's text when it changes: typing, clearing, or picking. Use it to request options from a server. */
+  onInputValueChange?: (text: string) => void;
+  /** Set false when `options` already are the matches, e.g. from a server. By default the typed text filters their labels. */
+  filter?: boolean;
   disabled?: boolean;
+  /** Submits the chosen value with the form around it; with `multiple`, one entry per value. */
+  name?: string;
+  /** The form cannot be submitted while nothing is chosen. */
+  required?: boolean;
   /** Open the popup on first render. */
   defaultOpen?: boolean;
   autoFocus?: boolean;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<ComboboxLabels>;
   className?: string;
   "aria-label"?: string;
@@ -37,6 +58,8 @@ interface ComboboxBaseProps {
 
 export interface ComboboxSingleProps extends ComboboxBaseProps {
   multiple?: false;
+  /** The chosen option, or `null` for none, when controlled. */
+  value?: ComboboxOption | null;
   defaultValue?: ComboboxOption | null;
   onValueChange?: (value: ComboboxOption | null) => void;
 }
@@ -66,13 +89,18 @@ export function Combobox(props: ComboboxProps) {
   return props.multiple ? <MultipleCombobox {...props} /> : <SingleCombobox {...props} />;
 }
 
-function SingleCombobox({ options, placeholder, emptyText = "No matches", labels, className, onValueChange, defaultValue, disabled, defaultOpen, autoFocus, ...props }: ComboboxSingleProps) {
-  const l = { ...defaultLabels, ...labels };
+function SingleCombobox({ options, placeholder, emptyText, labels, className, value, onValueChange, onInputValueChange, filter = true, defaultValue, disabled, defaultOpen, autoFocus, ...props }: ComboboxSingleProps) {
+  const l = useLabels(allLabels, labels);
   return (
     <BaseCombobox.Root
       items={options}
+      value={value}
       defaultValue={defaultValue}
+      onInputValueChange={(text) => onInputValueChange?.(text)}
+      filter={filter ? undefined : null}
       disabled={disabled}
+      name={props.name}
+      required={props.required}
       defaultOpen={defaultOpen}
       onValueChange={(v) => onValueChange?.(v as ComboboxOption | null)}
       itemToStringLabel={toLabel}
@@ -82,16 +110,20 @@ function SingleCombobox({ options, placeholder, emptyText = "No matches", labels
         <BaseCombobox.Input placeholder={placeholder} aria-label={props["aria-label"]} autoFocus={autoFocus} className="cn-input" onKeyDown={onInputKeyDown} />
         <ComboboxTrigger label={l.open} />
       </BaseCombobox.InputGroup>
-      <ComboboxPopup emptyText={emptyText} />
+      <ComboboxPopup emptyText={emptyText ?? l.empty} />
     </BaseCombobox.Root>
   );
 }
 
-function MultipleCombobox({ options, placeholder, emptyText = "No matches", labels, className, value, defaultValue, onValueChange, disabled, defaultOpen, autoFocus, ...props }: ComboboxMultipleProps) {
-  const l = { ...defaultLabels, ...labels };
+function MultipleCombobox({ options, placeholder, emptyText, labels, className, value, defaultValue, onValueChange, onInputValueChange, filter = true, disabled, defaultOpen, autoFocus, ...props }: ComboboxMultipleProps) {
+  const l = useLabels(allLabels, labels);
   const [inner, setInner] = React.useState<string[]>(defaultValue ?? []);
   const values = value ?? inner;
-  const chosen = values.map((v) => options.find((o) => o.value === v)).filter((o): o is ComboboxOption => o !== undefined);
+  // A chosen value can be missing from `options`: retired, or replaced by the next server search. Keep it,
+  // under the last label seen for it.
+  const [seen, setSeen] = React.useState(() => ({ options, byValue: new Map(options.map((o) => [o.value, o])) }));
+  if (seen.options !== options) setSeen({ options, byValue: new Map([...seen.byValue, ...options.map((o) => [o.value, o] as const)]) });
+  const chosen = values.map((v) => seen.byValue.get(v) ?? { label: v, value: v });
   return (
     <BaseCombobox.Root
       multiple
@@ -102,11 +134,15 @@ function MultipleCombobox({ options, placeholder, emptyText = "No matches", labe
         setInner(nextValues);
         onValueChange?.(nextValues);
       }}
+      onInputValueChange={(text) => onInputValueChange?.(text)}
+      filter={filter ? undefined : null}
       // Picking several options is the point: keep the list open after each pick.
       onOpenChange={(open, details) => {
         if (!open && details.reason === "item-press") details.cancel();
       }}
       disabled={disabled}
+      name={props.name}
+      required={props.required}
       defaultOpen={defaultOpen}
       itemToStringLabel={toLabel}
       isItemEqualToValue={sameOption}
@@ -134,7 +170,7 @@ function MultipleCombobox({ options, placeholder, emptyText = "No matches", labe
         </BaseCombobox.Chips>
         <ComboboxTrigger label={l.open} />
       </BaseCombobox.InputGroup>
-      <ComboboxPopup emptyText={emptyText} />
+      <ComboboxPopup emptyText={emptyText ?? l.empty} />
     </BaseCombobox.Root>
   );
 }
@@ -151,7 +187,7 @@ function ComboboxTrigger({ label }: { label: string }) {
 
 function ComboboxPopup({ emptyText }: { emptyText: string }) {
   return (
-    <BaseCombobox.Portal>
+    <RegionPortal of={BaseCombobox.Portal}>
       <BaseCombobox.Positioner className="cn-positioner" sideOffset={4}>
         <BaseCombobox.Popup className="cn-popup">
           <BaseCombobox.Empty className="cn-empty">{emptyText}</BaseCombobox.Empty>
@@ -167,6 +203,6 @@ function ComboboxPopup({ emptyText }: { emptyText: string }) {
           </BaseCombobox.List>
         </BaseCombobox.Popup>
       </BaseCombobox.Positioner>
-    </BaseCombobox.Portal>
+    </RegionPortal>
   );
 }

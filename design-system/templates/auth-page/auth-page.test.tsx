@@ -1,17 +1,22 @@
-import { act, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { PotteryProvider } from "@/components/ui/pottery-provider";
+import { createFormat } from "@/lib/format";
 import { play, type Step } from "../../test/play.ts";
 import { renderStory, storyNames, type StoryModule } from "../../test/stories.tsx";
-import { content, samples } from "./content";
+import { contentIn, samples } from "./content";
+import { AuthPage } from "./page";
 import * as stories from "./page.stories";
 import { formWords } from "./parts/formWords";
 import { authMessages, authTitles } from "./parts/navigation";
 import type { AuthServices } from "./parts/types";
 
 const mod = stories as unknown as StoryModule;
-const words = formWords();
-const notices = authMessages();
+const f = createFormat();
+const content = contentIn(f);
+const words = formWords(f);
+const notices = authMessages(f);
 
 describe("auth-page: the product's sign-in providers", () => {
   it("omits the Korean sign-in providers in English", () => {
@@ -25,7 +30,7 @@ describe("auth-page: the product's sign-in providers", () => {
     vi.resetModules();
     try {
       const koStories = (await import("./page.stories")) as unknown as StoryModule;
-      const { content: ko } = await import("./content");
+      const ko = (await import("./content")).contentIn(createFormat());
       renderStory(koStories, "WithProviders");
       expect(ko.providers.map((p) => p.id)).toEqual(["kakao", "naver"]);
       for (const provider of ko.providers) {
@@ -57,7 +62,7 @@ describe("auth-page: recovery", () => {
     renderStory(mod, "ResetExpiredLink");
     expect(screen.queryByLabelText(words.newPassword)).toBeNull();
     await user.click(screen.getByRole("button", { name: notices.forgot }));
-    expect(screen.getByRole("heading", { level: 1, name: authTitles()["forgot-password"] })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: authTitles(f)["forgot-password"] })).toBeTruthy();
     await user.type(screen.getByLabelText(content.identifier.label), samples.longIdentifier);
     await user.click(screen.getByRole("button", { name: words.sendLink }));
     expect(await screen.findByRole("status", { name: words.sent })).toBeTruthy();
@@ -85,7 +90,7 @@ describe("auth-page: recovery", () => {
     await user.click(screen.getByRole("button", { name: words.signIn }));
     await user.click(screen.getByRole("button", { name: notices.back }));
     await act(async () => finish({ status: "ok" }));
-    expect(screen.getByRole("heading", { level: 1, name: authTitles()["forgot-password"] })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: authTitles(f)["forgot-password"] })).toBeTruthy();
     expect(screen.queryByRole("link", { name: content.product.home.label })).toBeNull();
   });
 
@@ -123,5 +128,32 @@ describe("auth-page: the stories work after replacing content", async () => {
       if (flow) await play(flow());
       expect(document.body.textContent).not.toContain("Harbor");
     });
+  }
+});
+
+/** Everything the page says: its text, and the names and hints only some readers get. */
+const said = () => [document.body.textContent, ...[...document.querySelectorAll("[aria-label], [placeholder]")].flatMap((n) => [n.getAttribute("aria-label"), n.getAttribute("placeholder")])].join(" ");
+
+it("writes everything in Korean on a Korean page", async () => {
+  document.documentElement.lang = "ko";
+  try {
+    const user = userEvent.setup();
+    const never = () => new Promise<never>(() => {});
+    const signIn: AuthServices["signIn"] = async () => ({ status: "locked", until: new Date("2026-12-09T05:32:00Z") });
+    render(
+      <PotteryProvider timeZone="Asia/Seoul">
+        <AuthPage kind="sign-in" signIn={signIn} requestReset={never} setPassword={never} verifyCode={never} resendCode={never} />
+      </PotteryProvider>,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "로그인" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "카카오로 로그인" })).toBeTruthy();
+    await user.type(screen.getByLabelText("이메일 주소"), "mina@example.com");
+    await user.type(screen.getByLabelText("비밀번호", { exact: true }), "example");
+    await user.click(screen.getByRole("button", { name: "로그인" }));
+    expect((await screen.findByRole("alert", { name: "로그인이 잠시 잠겼어요." })).textContent).toContain("12월 9일 (수) 오후 2:32 이후에 다시 시도해 주세요.");
+    // The product's name is all that is not Korean.
+    expect(said().replace("Harbor", "")).not.toMatch(/[a-z]{2}/i);
+  } finally {
+    document.documentElement.lang = "en";
   }
 });

@@ -32,7 +32,7 @@ T2 gather. 생성기 위에서 패스 두 개를 쓴다. 세기가 양수일 때
 
 ## 쓰는 곳
 
-- `neon`, `starfield`, `light-rays`나 밝은 점 위. 광원이 빛나게.
+- `neon`, `starfield`, `light-trails`나 밝은 점 위. 광원이 빛나게.
 - 위에 `tone`(`tonemap="aces"`)을 두고 강한 글로우를 잘리지 않게 눌러 준다.
 - `intensity`를 `intro`에 바인딩해 구획이 나타날 때 빛이 차오르게.
 

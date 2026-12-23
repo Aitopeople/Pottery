@@ -25,6 +25,7 @@ Check a long filename, its extension and remove action together. Preserve access
 
 - `default` — uploaded: the size shows under the name → `Default`
 - `uploading` — `progress` below 100: the line reads `Uploading 42%` and a `color.primary` bar fills along the bottom edge
+- `no-extension` — a name without an extension, such as `README`: the badge shows a file icon → `NoExtension`
 - `focus-visible` — focus ring on the remove button after keyboard focus → `FocusVisible`
 - Hover on the remove button darkens its icon from `color.fg.subtle` to `color.fg.default`; it is a pointer interaction, so it has no story.
 
@@ -34,7 +35,7 @@ Check a long filename, its extension and remove action together. Preserve access
 - Keyboard: `Tab` moves to the remove button; `Enter` and `Space` call `onRemove`. Without `onRemove` the attachment has no tab stop.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. After a removal, move focus to a sensible place (the next attachment or the message field), since the button is gone.
 - Name: the remove button's `aria-label` includes the file name (`Remove orders_1207.xlsx`), so several attachments stay distinguishable.
-- Built-in text: English by default (`Uploading 42%`, `Remove <name>`). To show it in another language, pass `labels` with only the entries to change, for example `` labels={{ uploading: (p) => `올리는 중 ${p}%`, remove: (name) => `${name} 제거` }} ``.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Uploading 42%", "Remove <name>"). Pass `labels` with only the entries to change.
 - `autoFocus` focuses the remove button on mount.
 
 ## Spacing

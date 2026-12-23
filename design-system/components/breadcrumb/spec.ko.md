@@ -31,8 +31,8 @@
 ## 접근성
 
 - 역할: `<ol>`을 감싼 `<nav>` 랜드마크. `/` 구분자는 `aria-hidden` 목록 항목이라 스크린 리더는 화면만 센다.
-- 이름: `<nav>`의 기본 이름은 "Breadcrumb"이다.
-- 내장 문구: 내비게이션 이름 "Breadcrumb"은 영어가 기본이다. 제품 언어로 `aria-label`을 넘겨 바꾼다. 예: `aria-label="경로"`
+- 이름: `<nav>`의 기본 이름은 "현재 위치", 영어로는 "Breadcrumb"이다.
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다(랜드마크 이름, "현재 위치"). `aria-label`로 바꾼다.
 - 키보드: `Tab`으로 링크 사이를 이동하고 `Enter`로 연다. BreadcrumbPage는 일반 텍스트라 포커스를 받지 않는다.
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px, 모서리 `radius.sm`.
 - Breadcrumb은 모든 자식 사이에 구분자를 넣으므로 BreadcrumbItem만 넣는다(`null`을 그리는 조건부 자식은 빠진다).

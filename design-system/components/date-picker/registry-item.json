@@ -13,6 +13,8 @@
   ],
   "registryDependencies": [
     "utils",
+    "button",
+    "pottery-provider",
     "calendar",
     "popover",
     "field"

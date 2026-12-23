@@ -181,7 +181,7 @@ const toastPages = new Set(${JSON.stringify(toastPages)});
 const toastModules = import.meta.glob(${JSON.stringify(toastFile)});
 const previewSetup = ${JSON.stringify(previewSetup)};
 // The page sets the dashboard's language (?lang=) before this module runs; the preview's own few messages use it too.
-const L = ${JSON.stringify(catalogs)}[window.__POTTERY_LOCALE__ === "ko" ? "ko" : "en"].runtime;
+const L = ${JSON.stringify(catalogs)}[document.documentElement.lang === "ko" ? "ko" : "en"].runtime;
 window.__POTTERY_LAYOUT__ = measureLayout;
 window.__POTTERY_FOCUS__ = focusVisibility;
 const rootEl = document.getElementById("root");
@@ -342,7 +342,7 @@ async function renderPage(id, seq) {
   post({ type: "pottery:story", id, hasRender: true, args: [], flowSteps: 0 });
   if (typeof Page !== "function" && !(Page && Page.$$typeof)) { root.render(createElement("p", { "data-pottery-error": "" }, L.notComponent + id)); return; }
   const decorators = setup.decorators || (setup.default && setup.default.decorators) || [];
-  const labels = window.__POTTERY_LOCALE__ === "ko" ? { close: L.closeToast, viewport: L.notifications } : undefined;
+  const labels = document.documentElement.lang === "ko" ? { close: L.closeToast, viewport: L.notifications } : undefined;
   let View = () => ToastProvider ? createElement(ToastProvider, { labels }, createElement(Page)) : createElement(Page);
   for (const d of decorators) { const Inner = View; View = () => d(Inner); }
   root.render(boundaryFor(id, createElement(View)));
@@ -467,11 +467,47 @@ function locatePlugin(config: ResolvedConfig): Plugin {
 /**
  * The dashboard's language, passed as ?lang=. Stories show sample text in it (sample() in the design
  * system's lib/sample.ts) and the runtime its own few messages. "pseudo" is pottery verify's
- * pseudo-translation: sample() pads and accents the English. Anything else is English.
+ * pseudo-translation: sample() pads and accents the English. "page" is verify's too: a Korean page as the
+ * product serves it, with `<html lang="ko">` and no preview language. Anything else is English.
  */
-export function previewLocale(url: string): "en" | "ko" | "pseudo" {
+export function previewLocale(url: string): "en" | "ko" | "pseudo" | "page" {
   const lang = new URL(url, "http://localhost").searchParams.get("lang");
-  return lang === "ko" || lang === "pseudo" ? lang : "en";
+  return lang === "ko" || lang === "pseudo" || lang === "page" ? lang : "en";
+}
+
+/**
+ * Under ?lang=page the preview's language is set only while a story itself calls sample(), so what a story
+ * passes in is Korean, as a Korean product's own content is, and text left in English comes from product code.
+ */
+const previewLanguage = (lang: ReturnType<typeof previewLocale>) =>
+  lang === "page"
+    ? `window.__POTTERY_STORY__ = (fn) => (...args) => { window.__POTTERY_LOCALE__ = "ko"; try { return fn(...args); } finally { delete window.__POTTERY_LOCALE__; } };`
+    : `window.__POTTERY_LOCALE__ = "${lang}";`;
+
+/** Has a story call sample() and sampleLocale() through window.__POTTERY_STORY__, on the import's own line so positions keep. */
+export function storySample(code: string): string {
+  return code.replace(/\bimport\s*\{([^{}]*)\}\s*from\s*(["'][^"']*\/sample(?:\.[jt]s)?["'])[ \t]*;?/g, (whole, names: string, from: string) => {
+    const wrapped: string[] = [];
+    const imports = names.replace(/(^|,)(\s*)(sample|sampleLocale)(?:\s+as\s+([\w$]+))?(?=\s*(?:,|$))/g, (_, start: string, space: string, name: string, alias = name) => {
+      wrapped.push(`const ${alias} = window.__POTTERY_STORY__?.(__pottery_${name}) ?? __pottery_${name};`);
+      return `${start}${space}${name} as __pottery_${name}`;
+    });
+    return wrapped.length ? `import {${imports}} from ${from}; ${wrapped.join(" ")}` : whole;
+  });
+}
+
+function storyLanguagePlugin(config: ResolvedConfig): Plugin {
+  const setup = config.preview.setup && toPosix(resolve(config.root, config.preview.setup));
+  return {
+    name: "pottery:story-language",
+    enforce: "pre",
+    transform(code, id) {
+      const file = toPosix(id.split("?")[0]);
+      if (file.includes("/node_modules/") || (!/\.stories\.[jt]sx$/.test(file) && file !== setup)) return undefined;
+      const next = storySample(code);
+      return next === code ? undefined : { code: next, map: null };
+    },
+  };
 }
 
 function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin {
@@ -501,12 +537,12 @@ function previewPlugin(config: ResolvedConfig, parentOrigins: string[]): Plugin 
         const lang = previewLocale(req.url);
         // __POTTERY_LOCALE__ is set before any story module loads: sample() in story args reads it at import.
         const html = `<!doctype html>
-<html lang="${lang === "pseudo" ? "en-XA" : lang}">
+<html lang="${lang === "pseudo" ? "en-XA" : lang === "page" ? "ko" : lang}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pottery preview</title>
-    <script>window.__POTTERY_PARENTS__ = ${JSON.stringify(parentOrigins)};window.__POTTERY_LOCALE__ = "${lang}";${DEVTOOLS_HOOK}</script>
+    <script>window.__POTTERY_PARENTS__ = ${JSON.stringify(parentOrigins)};${previewLanguage(lang)}${DEVTOOLS_HOOK}</script>
   </head>
   <body>
     <div id="root" style="padding: 24px"></div>
@@ -565,7 +601,7 @@ export async function startPreviewServer(config: ResolvedConfig, port: number, p
       entries: [...STORY_GLOBS, ...config.preview.pages, ...(config.preview.setup ? [config.preview.setup] : [])],
       include: ["react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime"],
     },
-    plugins: [locatePlugin(config) as never, previewPlugin(config, parentOrigins) as never],
+    plugins: [storyLanguagePlugin(config) as never, locatePlugin(config) as never, previewPlugin(config, parentOrigins) as never],
   });
   await server.listen();
   return server;

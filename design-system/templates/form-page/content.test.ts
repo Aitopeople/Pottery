@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { brokenRule, fromDateValue, fromDraft, toDateValue, toDraft } from "./parts/validate";
+import { createFormat } from "@/lib/format";
+import { contentIn } from "./content";
+import { brokenRule, fromDateValue, fromDraft, toDateValue, toDraft } from "../shared/parts/validate";
 import type { FormDate } from "./parts/types";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -20,10 +22,9 @@ it("round-trips local draft dates without shifting years or normalizing impossib
   expect(brokenRule<RecordWithDate>(field, "2024-02-29")).toBeUndefined();
 });
 
-it.each(["en", "ko", "pseudo"])("preserves category values when editing a record in %s", async (locale) => {
+it.each(["en", "ko", "pseudo"])("preserves category values when editing a record in %s", (locale) => {
   vi.stubGlobal("__POTTERY_LOCALE__", locale);
-  vi.resetModules();
-  const { content } = await import("./content");
+  const content = contentIn(createFormat());
   const fields = content.sections.flatMap((section) => section.fields);
   const category = fields.find((field) => field.name === "category");
   if (category?.kind !== "select") throw new Error("Missing category select");

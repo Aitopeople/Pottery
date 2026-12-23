@@ -40,7 +40,7 @@ Use `PageShell width="lg"`. Section headings sit beside fields when space permit
 | `SaveBar` | Required | The page's one primary button, and its saving state | One save for the whole page: people know what is kept and when. It is never disabled for an incomplete form; pressing it shows what is missing |
 | `SaveError` | Required | That saving failed, that the input is still there, and to save again | A failed save must not look like success or lose what was typed |
 | `SettingsLoading` | Required | The real legends with Skeleton fields | The form keeps its shape while the saved values arrive, and nothing can be edited or saved before they do |
-| `ListError` (from `list-page`) | Required | What failed to load and Try again | Without the saved values the form would show blanks that overwrite real settings on save |
+| `ListError` (shared) | Required | What failed to load and Try again | Without the saved values the form would show blanks that overwrite real settings on save |
 
 ## Context
 

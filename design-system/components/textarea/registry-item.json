@@ -7,6 +7,9 @@
       "description": "여러 줄 텍스트 입력"
     }
   },
+  "dependencies": [
+    "@base-ui/react"
+  ],
   "registryDependencies": [
     "utils"
   ],
@@ -53,6 +56,7 @@
       "text.body-sm",
       "color.surface.subtle",
       "text.entry"
-    ]
+    ],
+    "client": true
   }
 }

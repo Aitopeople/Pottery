@@ -1,9 +1,12 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = { menu: "Open navigation", navigation: "Navigation", close: "Close navigation" };
+const koreanLabels: typeof defaultLabels = { menu: "메뉴 열기", navigation: "메뉴", close: "메뉴 닫기" };
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 // Complete class strings only, so Tailwind can find them in the source.
 const WIDTH = {
@@ -43,7 +46,7 @@ export interface PageShellProps extends Omit<React.ComponentProps<"div">, "title
   width?: keyof typeof WIDTH;
   /** Reserve the document scrollbar track while this page owns scrolling. Leave unset in embeds. */
   scrollbarGutter?: "stable" | "both-edges";
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
 }
 
@@ -70,7 +73,7 @@ function CloseIcon() {
  * which header parts to include and the order of sections in the body.
  */
 export function PageShell({ title, description, actions, filters, sidebar, width = "default", scrollbarGutter, labels, className, children, ...props }: PageShellProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const [navOpen, setNavOpen] = React.useState(false);
   const menu = React.useRef<HTMLButtonElement>(null);
   const [direction, setDirection] = React.useState<"ltr" | "rtl">("ltr");
@@ -120,7 +123,7 @@ export function PageShell({ title, description, actions, filters, sidebar, width
               )}
               {hasHeading && (
                 <div className="flex min-w-0 grow basis-[12rem] flex-col gap-2xs">
-                  {hasContent(title) && <h1 className="text-page-title font-semibold tracking-tight break-keep wrap-anywhere text-fg">{title}</h1>}
+                  {hasContent(title) && <h1 className="text-page-title font-semibold break-keep wrap-anywhere text-fg">{title}</h1>}
                   {hasContent(description) && <p className="max-w-[65ch] text-body-sm wrap-anywhere text-fg-subtle">{description}</p>}
                 </div>
               )}

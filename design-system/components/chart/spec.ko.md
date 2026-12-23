@@ -10,7 +10,7 @@ recharts 차트에 팀 토큰(색, 글자)을 입히는 틀이다.
 
 - 요일별 주문 수처럼 몇 개 계열의 추세나 비교를 보여줄 때 쓴다.
 - 정확한 값이 필요하면 Table을 쓰거나, 같은 데이터의 Table을 차트 옆에 둔다. 숫자 하나는 그 수치를 담은 Card로, 범위 안의 값 하나는 Meter나 Progress로 보여준다.
-- 계열 색은 graphic 토큰을 쓴다. `chartColors`(`color.graphic.1`~`color.graphic.3`)에서 가져온다. graphic은 extendable이라 제품에서 차트를 고치지 않고 바꿀 수 있다.
+- 계열 색은 graphic 토큰을 쓴다. `chartColors`(`color.graphic.1`~`color.graphic.6`)에서 순서대로 가져온다. 앞의 세 색은 적록 색각 이상에서도 구분된다. 네 번째부터는 직접 레이블이나 다른 선 모양을 함께 쓴다. graphic은 extendable이라 제품에서 차트를 고치지 않고 바꿀 수 있다.
 - recharts 차트 하나만 자식으로 넣는다. ChartContainer가 너비를 채우고 높이는 `height`(기본 240px)로 맞춘다.
 
 ## 변형

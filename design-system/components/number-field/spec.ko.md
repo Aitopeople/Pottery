@@ -35,7 +35,7 @@
 - 키보드: `Tab`으로 input에 포커스가 온다. 증감 버튼은 탭 순서에 없다. `ArrowUp`과 `ArrowDown`은 `step`만큼, `Shift`와 함께면 `largeStep`(10)만큼, `Alt`와 함께면 `smallStep`(0.1)만큼 값을 바꾼다. `min`과 `max`가 있으면 `Home`과 `End`로 그 값으로 간다. 숫자를 직접 입력할 수도 있다.
 - 포커스: `:focus-within`에서 `color.focus` 링, 두께 2px, 틀 테두리 위로 1px 안쪽. 입력을 클릭해도 보인다.
 - 이름: 보이는 레이블과 같은 `aria-label`을 NumberField에 준다. 증감 버튼의 이름은 기본으로 "Decrease"와 "Increase"다.
-- 내장 문구: 영어가 기본이다(`Decrease`, `Increase`). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ decrement: "줄이기", increment: "늘리기" }}`
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다("줄이기", "늘리기", 스크린 리더가 읽는 역할 이름 "숫자 입력"). 바꿀 항목만 `labels`로 넘긴다.
 - −와 + 기호는 스크린 리더에서 숨긴 인라인 SVG이고, 버튼 이름은 `labels`에서만 온다.
 
 ## 간격

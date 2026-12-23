@@ -32,7 +32,7 @@ Keep the marker close to its sentence. Ensure adjacent citations can be reached 
 - Keyboard: `Tab` reaches each marker in reading order; `Enter` follows the link. (`Space` does not: it is a link, not a button.)
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only.
 - Name: built in as `Source {index}: {title}` (or `Source {index}` without `title`), so a screen reader hears more than a bare number. The visible number stays part of the name. `title` also shows as the native tooltip.
-- Built-in text: the name is English by default ("Source 1: <title>"); pass `aria-label` in your product's language, for example `aria-label="출처 1: 물류센터 출고 기록"`, keeping the number in it.
+- Built-in text: the name follows the page's language ("Source 1: <title>", "출처 1: <title>"). `aria-label` replaces it; keep the number in it.
 - `autoFocus` focuses the marker on mount; Marker does it itself, since React only auto-focuses form controls.
 
 ## Spacing

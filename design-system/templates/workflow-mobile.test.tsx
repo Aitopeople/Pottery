@@ -1,16 +1,21 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { formatMoney } from "@/lib/format";
-import { content as billing } from "./billing-page/content";
+import { createFormat, formatMoney } from "@/lib/format";
+import { contentIn as billingIn } from "./billing-page/content";
 import { InvoiceTable } from "./billing-page/parts/InvoiceTable";
-import { downloadLabel, invoiceStatusLabels, money } from "./billing-page/parts/words";
-import { content as orders } from "./list-page/content";
-import { ResponsiveRecords } from "./list-page/parts/ResponsiveRecords";
+import { downloadLabel, invoiceStatusLabels } from "./billing-page/parts/words";
+import { contentIn as ordersIn } from "./list-page/content";
+import { ResponsiveRecords } from "./shared/parts/ResponsiveRecords";
 import { ListPage } from "./list-page/page";
-import { content as returns } from "./queue-page/content";
+import { contentIn as returnsIn } from "./queue-page/content";
 import { QueuePage } from "./queue-page/page";
 import type { MoveResult } from "./queue-page/parts/types";
+
+const f = createFormat();
+const billing = billingIn(f);
+const orders = ordersIn(f);
+const returns = returnsIn(f);
 
 let width = 360;
 const measures = new Set<() => void>();
@@ -106,11 +111,11 @@ it("keeps invoice amounts, statuses, pagination and the correct download on eith
     empty={{ title: "Empty", description: "" }} onDownload={onDownload} />);
   const [first, next] = billing.invoices;
   const list = within(screen.getByRole("list", { name: "Invoices" }));
-  expect(list.getByText(money(first.amount, billing.currency.code)).closest("details")).toBeNull();
-  expect(list.getByText(invoiceStatusLabels()[first.status]).closest("details")).toBeNull();
+  expect(list.getByText(f.money(first.amount, billing.currency.code)).closest("details")).toBeNull();
+  expect(list.getByText(invoiceStatusLabels(f)[first.status]).closest("details")).toBeNull();
   expect(list.getByText("Period").closest("details")).toBeNull();
   await user.click(screen.getByRole("button", { name: /Next page/i }));
-  const download = () => screen.getByRole("button", { name: downloadLabel(next.number) });
+  const download = () => screen.getByRole("button", { name: downloadLabel(f, next.number) });
   await user.click(download());
   expect(onDownload.mock.calls).toEqual([[next]]);
   resize(800);
@@ -123,7 +128,7 @@ it("ignores a previous download after access is withdrawn and re-granted", async
   const props = { invoices: billing.invoices, currency: billing.currency.code, empty: { title: "Empty", description: "" } };
   const onDownload = () => new Promise<void>(resolve => { finish = resolve; });
   const view = render(<InvoiceTable {...props} onDownload={onDownload} />);
-  await userEvent.setup().click(screen.getByRole("button", { name: downloadLabel(billing.invoices[0].number) }));
+  await userEvent.setup().click(screen.getByRole("button", { name: downloadLabel(f, billing.invoices[0].number) }));
   view.rerender(<InvoiceTable {...props} />);
   view.rerender(<InvoiceTable {...props} onDownload={onDownload} />);
   await act(async () => finish());
@@ -137,7 +142,7 @@ it("locks a pending download across layout changes and retries the same invoice 
   render(<InvoiceTable invoices={billing.invoices} currency={billing.currency.code} pageSize={1}
     empty={{ title: "Empty", description: "" }} onDownload={onDownload} />);
   const [first] = billing.invoices;
-  const download = () => screen.getByRole("button", { name: downloadLabel(first.number) });
+  const download = () => screen.getByRole("button", { name: downloadLabel(f, first.number) });
   download().focus();
   await user.keyboard("{Enter}{Enter}");
   resize(800);

@@ -55,8 +55,11 @@ describe("surface boundaries", () => {
         <TableBody><TableRow selected><TableCell>One</TableCell></TableRow></TableBody>
       </Table>,
     );
-    // Collapsed borders take the row's color in preference to the row group.
-    expect(screen.getByRole("columnheader").closest("thead")?.classList.contains("[&_tr]:border-line")).toBe(true);
+    // The header is set apart by its background, so its rule stays as quiet as the rows'.
+    const head = screen.getByRole("columnheader").closest("thead")!;
+    expect(head.classList.contains("bg-(--table-tint,var(--color-surface-subtle))")).toBe(true);
+    expect(head.classList.contains("border-line-subtle")).toBe(true);
+    expect(head.className).not.toMatch(/border-line(?!-)/);
     const row = screen.getByRole("row", { name: "One" });
     expect(row.classList.contains("border-line-subtle")).toBe(true);
     expect(row.hasAttribute("data-selected")).toBe(true);

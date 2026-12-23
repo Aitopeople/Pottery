@@ -1,21 +1,20 @@
 import { color } from "./color";
 import { composite } from "./composite";
 import { coord } from "./coord";
-import { COSTS } from "./costs";
 import { finish } from "./finish";
-import type { ChunkSource, ExampleKind, Text } from "./glsl";
+import type { ChunkSource } from "./glsl";
 import { noise } from "./noise";
 import { pattern } from "./pattern";
 import { sdf } from "./sdf";
 
-export { glsl, type ExampleKind, type Text } from "./glsl";
+export { glsl } from "./glsl";
 
 /** The standard chunks an effect may name in `uses`: `<group>.<name>`, as in the contract's table. */
 export type ChunkId =
   | "coord.fit" | "coord.aspect" | "coord.rotate2" | "coord.polar" | "coord.perspective"
   | "noise.hash" | "noise.ign" | "noise.value2" | "noise.simplex2" | "noise.perlin3" | "noise.fbm"
   | "noise.warp1" | "noise.warp2" | "noise.voronoi"
-  | "pattern.idwPoints" | "pattern.ribbon" | "pattern.polarRays" | "pattern.metaball" | "pattern.triWarp"
+  | "pattern.idwPoints" | "pattern.ribbon" | "pattern.metaball" | "pattern.triWarp"
   | "pattern.hashCells" | "pattern.curveGlow"
   | "sdf.circle" | "sdf.ring" | "sdf.arc" | "sdf.box" | "sdf.roundedBox" | "sdf.capsule" | "sdf.smin"
   | "sdf.aastep" | "sdf.capsuleTrail"
@@ -24,45 +23,18 @@ export type ChunkId =
   | "finish.vignette" | "finish.edgeFade" | "finish.applyReveal"
   | "composite.mipBloom" | "composite.bicubicUp" | "composite.encodeHdr8";
 
-/** What `REFERENCE.md` is generated from. */
-export interface ChunkDoc {
-  summary: Text;
-  /** GLSL prototypes of what the chunk declares for callers. */
-  signatures: string[];
-  params: { name: string; range: string; text: Text }[];
-  returns: { range: string; text: Text };
-  cost: {
-    /** What the cost is made of. */
-    ops: Text;
-    /** Mean ms per frame of `example` on SwiftShader at 1280×720 (see `costs.ts`). */
-    ms: number;
-    /** `ms` divided by a flat gradient's in the same run (= 1). */
-    relative: number;
-  };
-  example: { kind: ExampleKind; glsl: string };
-  mistakes: Text[];
-  tier?: Text;
-  credit?: string;
-}
-
 export interface Chunk {
   /** GLSL ES 3.00 declarations; every global is named `<group>_<name>` (constants `<GROUP>_<NAME>`). */
   glsl: string;
   /** Chunks this one calls. The compiler includes them first. */
   deps: ChunkId[];
-  doc: ChunkDoc;
 }
 
 const SOURCES: Record<ChunkId, ChunkSource<ChunkId>> = { ...coord, ...noise, ...pattern, ...sdf, ...color, ...finish, ...composite };
 
-function build(id: ChunkId, source: ChunkSource<ChunkId>): Chunk {
-  const { ops, ...doc } = source.doc;
-  return { glsl: source.glsl.trim(), deps: source.deps, doc: { ...doc, cost: { ops, ...COSTS[id] } } };
-}
-
 /** Every standard chunk by id. */
 export const STD = Object.fromEntries(
-  (Object.keys(SOURCES) as ChunkId[]).map((id) => [id, build(id, SOURCES[id])]),
+  (Object.keys(SOURCES) as ChunkId[]).map((id) => [id, { glsl: SOURCES[id].glsl.trim(), deps: SOURCES[id].deps }]),
 ) as Record<ChunkId, Chunk>;
 
 export const CHUNK_IDS = Object.keys(STD) as ChunkId[];

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { api, type ComponentState } from "../api.ts";
-import { useT } from "../i18n.tsx";
+import { useLocale } from "../i18n.tsx";
 
 export function Installation({ components, snapshot }: { components: ComponentState[]; snapshot: unknown }) {
-  const t = useT().changes.install;
+  const { locale, t: { changes: { install: t } } } = useLocale();
   const [selected, setSelected] = useState("");
   const [request, setRequest] = useState<{ name: string }>();
   const [operation, setOperation] = useState<Awaited<ReturnType<typeof api.recovery>>>();
@@ -53,7 +53,7 @@ export function Installation({ components, snapshot }: { components: ComponentSt
         {operation && !op && <p>{t.none}</p>}
         {op && <>
           <h3>{op.state === "completed" ? t.latest : t[op.state]} · {t[op.scope]}</h3>
-          <p>{new Date(op.at).toLocaleString()} · {t.files(op.files.length)} · {Math.ceil(op.bytes / 1024)} KB</p>
+          <p>{new Date(op.at).toLocaleString(locale === "ko" ? "ko-KR" : "en-US")} · {t.files(op.files.length)} · {Math.ceil(op.bytes / 1024)} KB</p>
           <details open={!!op.conflicts.length}>
             <summary>{t.restore} · {t.files(op.files.length)}</summary>
             <ul>{op.files.map(file => <li key={file.path}><strong>{t[file.action]}</strong><span>{file.path}</span></li>)}</ul>

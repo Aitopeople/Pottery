@@ -7,7 +7,7 @@ type ScrollBinding = Extract<Binding, { bind: "scroll" }>;
 
 /**
  * A prop bound to a scene's progress: `to` at the ends of `from` (default the whole scene), eased. For
- * `<ShaderScene layers>`: `<LightRays intensity={sceneBinding("glow", [0.2, 1])} />`.
+ * `<ShaderScene layers>`: `<Aurora height={sceneBinding("glow", [0.2, 1])} />`.
  */
 export function sceneBinding(scene: string, to: [number, number], from: [number, number] = [0, 1], ease: Ease = "linear"): ScrollBinding {
   return { bind: "scroll", scene, from, to, ease };
@@ -16,7 +16,7 @@ export function sceneBinding(scene: string, to: [number, number], from: [number,
 export interface ShaderSceneProps extends Omit<React.ComponentProps<"div">, "id"> {
   /** The scene's id: `sceneBinding(id, …)` and the canvas follow it. */
   id: string;
-  /** Effect layers whose props take `sceneBinding(id, …)`: ray intensity, a ripple, a ramp's offset. */
+  /** Effect layers whose props take `sceneBinding(id, …)`: an aurora's height, a ripple, a ramp's offset. */
   layers: React.ReactNode;
   /** Names the effect for assistive technology; leave out when it is decorative. */
   label?: string;

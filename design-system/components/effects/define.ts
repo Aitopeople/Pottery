@@ -398,6 +398,9 @@ export function defineEffect<const P extends PropsSpec = {}, const X extends Rea
   if (spec.reveal !== undefined && spec.reveal !== "none" && spec.kind !== "generator")
     throw specError(name, `reveal "${spec.reveal}": the runtime reveals generators only; a ${spec.kind} declares "none" and reads c.reveal itself if it needs the intro`);
   if (spec.themes?.light !== undefined && !THEME_LOOKS.has(spec.themes.light)) throw specError(name, `unknown themes.light "${spec.themes.light}"`);
+  if (spec.lit !== undefined && typeof spec.lit !== "boolean") throw specError(name, "lit must be true or false");
+  if (spec.lit && spec.kind !== "generator") throw specError(name, `lit describes a generator's own light; a ${spec.kind} changes what is below it`);
+  if (spec.edges !== undefined && typeof spec.edges !== "boolean") throw specError(name, "edges must be true or false");
   checkBudgetWhen(name, spec.tier, props, spec.budgetWhen);
   checkPointerWhen(name, props, spec.pointerWhen);
   if (spec.timeInputs !== undefined) {

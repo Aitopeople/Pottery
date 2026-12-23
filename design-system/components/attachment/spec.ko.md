@@ -25,6 +25,7 @@
 
 - `default` — 다 올라간 상태. 이름 아래에 크기가 보인다 → `Default`
 - `uploading` — `progress`가 100 미만. `Uploading 42%`라고 쓰고(`labels`로 바꾸면 `올리는 중 42%`), 아래 가장자리를 따라 `color.primary` 막대가 찬다
+- `no-extension` — `README`처럼 확장자가 없는 이름. 배지에 파일 아이콘을 보여 준다 → `NoExtension`
 - `focus-visible` — 키보드로 제거 버튼에 포커스했을 때의 포커스 링 → `FocusVisible`
 - 제거 버튼에 hover하면 아이콘이 `color.fg.subtle`에서 `color.fg.default`로 진해진다. 포인터 상호작용이라 스토리가 없다.
 
@@ -34,7 +35,7 @@
 - 키보드: `Tab`으로 제거 버튼에 가고, `Enter`와 `Space`로 `onRemove`를 부른다. `onRemove`가 없으면 탭 순서에 들어가지 않는다.
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px. 제거하면 버튼이 사라지므로 포커스를 알맞은 곳(다음 첨부 파일이나 메시지 입력란)으로 옮긴다.
 - 이름: 제거 버튼의 `aria-label`에 파일 이름이 들어간다(기본값 `Remove 주문내역_1207.xlsx`). 첨부 파일이 여러 개여도 서로 구별된다.
-- 내장 문구: 영어가 기본이다(`Uploading 42%`, `Remove <이름>`). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `` labels={{ uploading: (p) => `올리는 중 ${p}%`, remove: (name) => `${name} 제거` }} ``
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다("올리는 중 42%", "<이름> 제거"). 바꿀 항목만 `labels`로 넘긴다.
 - `autoFocus`를 주면 마운트할 때 제거 버튼에 포커스한다.
 
 ## 간격

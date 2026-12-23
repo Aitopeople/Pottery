@@ -3,7 +3,7 @@
   "title": "Data Table",
   "description": "A table rendered from column definitions and row data, with stable widths, column resizing, sticky headers and columns, disclosure, selection, sorting, loading and empty states",
   "i18n": { "ko": { "description": "열 정의와 행 데이터로 그리는 표. 열 너비 유지·크기 조절·고정, 상세 행 펼침, 선택·정렬·로딩·빈 상태를 지원한다" } },
-  "registryDependencies": ["utils", "table", "checkbox", "skeleton", "badge"],
+  "registryDependencies": ["utils", "pottery-provider", "table", "checkbox", "skeleton", "badge"],
   "files": [
     { "path": "data-table.tsx", "target": "data-table.tsx", "type": "registry:ui" },
     { "path": "data-table.stories.tsx", "target": "data-table.stories.tsx", "type": "registry:example" }

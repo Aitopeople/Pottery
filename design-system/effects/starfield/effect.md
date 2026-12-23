@@ -79,7 +79,7 @@ Use an opaque text surface in the hero. Individual stars travel behind the headi
 
 - Behind a dark hero for a data, infrastructure or space-themed product.
 - With `warp` bound to scroll velocity, on a long page where scrolling should feel like travel.
-- Under `aurora` or `light-rays` as a quiet bottom layer.
+- Under `aurora` or `light-trails` as a quiet bottom layer.
 
 ## When not to use
 

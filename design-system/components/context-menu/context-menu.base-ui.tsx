@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ContextMenu as Base } from "@base-ui/react/context-menu";
-import { cn, exposePopupTabStops } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { RegionPortal } from "@/lib/region-portal";
 
 type WithClass<T> = Omit<T, "className"> & { className?: string };
 
@@ -9,11 +10,11 @@ export const ContextMenuTrigger = Base.Trigger;
 
 export function ContextMenuContent({ className, ...props }: WithClass<React.ComponentProps<typeof Base.Popup>>) {
   return (
-    <Base.Portal>
-      <Base.Positioner ref={exposePopupTabStops} className="cn-positioner">
+    <RegionPortal of={Base.Portal}>
+      <Base.Positioner className="cn-positioner">
         <Base.Popup data-slot="context-menu" className={cn("cn-popup", className)} {...props} />
       </Base.Positioner>
-    </Base.Portal>
+    </RegionPortal>
   );
 }
 

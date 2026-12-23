@@ -4,7 +4,7 @@
   "description": "Search incoming messages, filter unread ones, open a message and follow its related work.",
   "i18n": { "ko": { "description": "받은 메시지를 검색하고 안 읽은 메시지만 골라 본문과 관련 자료를 확인하는 받은편지함" } },
   "dependencies": ["lucide-react"],
-  "registryDependencies": ["page-shell", "input", "toggle", "button", "avatar", "badge", "stack", "skeleton", "empty", "alert", "card", "utils"],
+  "registryDependencies": ["page-shell", "input", "toggle", "button", "avatar", "badge", "stack", "pottery-provider", "skeleton", "empty", "alert", "card", "utils"],
   "files": [
     { "path": "page.tsx", "target": "inbox-page.tsx", "type": "registry:page" },
     { "path": "content.ts", "target": "inbox-page/content.ts", "type": "registry:component" },

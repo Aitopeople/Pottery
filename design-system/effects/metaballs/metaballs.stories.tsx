@@ -82,7 +82,7 @@ export const FewLarge = {
 export const OneColor = {
   render: () => (
     <Panel>
-      <Metaballs colors={["--color-graphic-1"]} count={8} />
+      <Metaballs colors={["--color-glow-1"]} count={8} />
     </Panel>
   ),
 };
@@ -91,7 +91,7 @@ export const OneColor = {
 export const GrowOnIntro = {
   render: () => (
     <Panel>
-      <Metaballs size={{ bind: "intro", duration: "slow", to: [0.04, 0.1] }} />
+      <Metaballs size={{ bind: "intro", duration: "slow", to: [0.04, 0.12] }} />
     </Panel>
   ),
 };

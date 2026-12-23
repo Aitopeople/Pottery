@@ -4,8 +4,9 @@ import { defineEffect, layer } from "@/lib/effects";
  * Trail: the pointer paints a stroke of token color that fades with time, over the layers below. A history
  * layer: each frame reads its own previous frame, moves it toward what is below now by `exp(-dt/τ)` (dt from the
  * clock, so the fade takes the same time at any frame rate), and paints the capsule from the last pointer position
- * to this one on top. Where what is below moves, the trail also carries its motion for τ, a short echo. Costs two
- * passes of its own (what is below as a texture, and the trail's own pair of buffers): opt in.
+ * to this one on top, up to the stronger of its ink and the ink already there. Where what is below moves, the trail
+ * also carries its motion for τ, a short echo. Costs two passes of its own (what is below as a texture, and the
+ * trail's own pair of buffers): opt in.
  * Nothing is painted without a fine pointer: on touch and under reduced motion it shows what is below unchanged.
  * Spec: effect.md.
  */
@@ -50,7 +51,11 @@ vec4 effect(Ctx c, sampler2D below, sampler2D prev) {
   float d = sdf_capsule(c.px, x_segment.xy, x_segment.zw, r);
   float ink = (1.0 - smoothstep(-r * p_softness, 1.0, d)) * x_on;
   vec4 paint = vec4(color_oklabToLinear(p_color.xyz), 1.0);
-  return mix(base, paint, ink);
+  // Consecutive capsules overlap: painting both would darken the soft edge at every joint. The ink already here is how
+  // far the pixel is from what is below toward the paint; add only what brings it to the stronger of the two.
+  vec4 reach = paint - now;
+  float had = clamp(dot(base - now, reach) / max(dot(reach, reach), 1e-6), 0.0, 1.0);
+  return mix(base, paint, clamp((ink - had) / max(1.0 - had, 1e-4), 0.0, 1.0));
 }
 `,
   still: { frame: 0 },

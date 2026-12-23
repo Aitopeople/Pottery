@@ -20,12 +20,22 @@ function shadow(value: string): boolean {
     parts.every((v, i) => /^(0|-?\d+(?:\.\d+)?px)$/.test(v) && (i !== 2 || parseFloat(v) >= 0));
 }
 
+const LENGTH = String.raw`(\d*\.?\d+)(px|rem)`;
+/** `clamp(2.5rem, 1.671rem + 3.536vw, 4.5rem)`: a size that follows the window, from a smallest to a largest. */
+const FLUID = new RegExp(String.raw`^clamp\(\s*${LENGTH}\s*,\s*(?:${LENGTH}\s*\+\s*)?\d*\.?\d+vw\s*,\s*${LENGTH}\s*\)$`);
+const inPx = (n: string, unit: string) => +n * (unit === "rem" ? 16 : 1);
+
 function valid(token: ResolvedToken, raw: string) {
   const v = raw.trim();
   if (!v || /[;{}\\\n\r]/.test(v)) return false;
   switch (token.type) {
     case "dimension": {
       const [min, max = Infinity] = token.editor?.range ?? [0];
+      const fluid = String(token.editor?.original).startsWith("clamp(") ? FLUID.exec(v) : null;
+      if (fluid) {
+        const [low, high] = [inPx(fluid[1], fluid[2]), inPx(fluid[5], fluid[6])];
+        return low >= min && low <= high && high <= max;
+      }
       return /^\d+(?:\.\d+)?px$/.test(v) && Number.isFinite(parseFloat(v)) && parseFloat(v) >= min && parseFloat(v) <= max;
     }
     case "fontWeight": return /^\d{1,4}$/.test(v) && +v >= 1 && +v <= 1000;

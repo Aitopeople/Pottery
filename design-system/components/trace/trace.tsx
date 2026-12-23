@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 export interface TraceStep {
@@ -10,6 +11,8 @@ export interface TraceStep {
 
 // Screen-reader text for each status; the icon itself is decorative.
 const defaultLabels = { done: "Done", running: "In progress", error: "Failed", pending: "Not started" };
+const koreanLabels: typeof defaultLabels = { done: "완료", running: "진행 중", error: "실패", pending: "대기" };
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 const ICON = { done: "✓", running: "…", error: "!", pending: "" } as const;
 const TONE = {
@@ -21,7 +24,7 @@ const TONE = {
 
 export interface TraceProps {
   steps: TraceStep[];
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   /** Index of the step whose detail starts open. */
   defaultOpen?: number;
@@ -29,7 +32,7 @@ export interface TraceProps {
 }
 
 export function Trace({ steps, labels, defaultOpen, className }: TraceProps) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
   const id = React.useId();
   const [open, setOpen] = React.useState<number | undefined>(defaultOpen);
   return (

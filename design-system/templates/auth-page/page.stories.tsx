@@ -1,8 +1,12 @@
-import { content, samples } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn, samples } from "./content";
 import { AuthPage } from "./page";
 import { formWords } from "./parts/formWords";
 import { authMessages, authTitles } from "./parts/navigation";
 import type { AuthServices } from "./parts/types";
+
+const f = createFormat();
+const content = contentIn(f);
 
 const services: AuthServices = {
   signIn: async () => ({ status: "ok" }),
@@ -24,9 +28,9 @@ const exact = (value: string) => new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\
 const click = (name: string) => ({ click: { role: "button", name: exact(name) } });
 const fill = (label: string, value: string) => ({ fill: { label: exact(label), value } });
 const waitFor = (role: string, name: string) => ({ waitFor: { role, name: exact(name) } });
-const words = formWords();
-const notices = authMessages();
-const titles = authTitles();
+const words = formWords(f);
+const notices = authMessages(f);
+const titles = authTitles(f);
 const enter = [
   fill(content.identifier.label, samples.identifier),
   fill(words.password, samples.password),

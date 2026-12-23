@@ -115,6 +115,19 @@ describe("emoji-icon", () => {
 });
 
 describe("invented-metric", () => {
+  it("flags an audience nobody counted, and leaves a small count alone", () => {
+    const code = `const a = <main><p>Trusted by 10,000+ teams</p><p>Loved by 2 million people</p><p>1만 개 팀이 선택했어요</p><p>5,000+ customers</p><p>Used by 3 projects</p><p>12 teams</p><p>팀 12개가 참여 중이에요</p><p>5명의 사용자가 보고 있어요</p></main>;`;
+    expect(texts(code, "invented-metric")).toEqual(["Trusted by 10,000+ teams", "Loved by 2 million people", "1만 개 팀이 선택", "5,000+ customers"]);
+  });
+
+  it("reads a claim by its size and its verb, not by any number beside an audience", () => {
+    const data = ["3명의 사용자가 선택되었어요", "2개 팀이 선택됨", "3개 기업이 선택한 항목이에요", "5명의 사용자가 추천했어요", "1,204명의 사용자가 선택되었어요", "For 10+ users", "For 100+ users", "5+ teams", "Used by 1,204 orders", "Used by 1024 MB of cache"];
+    const claims = ["10만 명이 선택한 서비스", "1,000개 이상의 기업이 선택했어요", "1만 팀이 사용 중이에요", "수천 개 팀이 신뢰하는 도구", "Join 50,000 developers", "Trusted by thousands of teams", "Trusted by 50+ companies", "Used by 10,000 growing teams"];
+    const page = (lines: string[]) => `const a = <main>${lines.map((l) => `<p>${l}</p>`).join("")}</main>;`;
+    expect(texts(page(data), "invented-metric")).toEqual([]);
+    expect(texts(page(claims), "invented-metric")).toHaveLength(claims.length);
+  });
+
   it("finds multipliers and percentages that make a claim", () => {
     const code = `
       const a = <p>10× faster builds</p>;

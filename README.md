@@ -27,7 +27,7 @@
 
 Pottery keeps a design system, the UI built from it and the checks between them in one workflow:
 
-- **A design system to start from** includes tokens, 101 components on Base UI and 17 page templates, copied into your project as source you own. Use it as it is or make it your own.
+- **A design system to start from** includes tokens, 106 components on Base UI and 21 page templates, copied into your project as source you own. Use it as it is or make it your own.
 - **A CLI** that finds components by role, installs components and optional templates, looks up tokens, and checks both the code (Drift) and the rendered screens (`verify`).
 - **A local dashboard** to edit tokens with a live preview, edit props on a page, and see where the code drifts from the system.
 - **Agent skills** that make a coding agent work the same way: look things up before writing them, use tokens, check its own screens.
@@ -75,6 +75,8 @@ pnpm add @base-ui/react
 
 `init` writes `pottery.config.ts` and `src/styles/global.css` (Tailwind plus the design system's tokens), copies the components into `src/components/ui` with their stories, records them in `pottery.lock`, and installs the agent skills into `.claude/skills`. It ends by printing the packages the components need: here `@base-ui/react`, the last line above.
 
+In a Next.js project `init` also sets `rsc: true` in `pottery.config.ts`, so an installed component that needs the browser starts with `"use client"` and a server page can render it. Create the app with a `src` folder and point `@/*` at `./src/*`; `init` stops and says what to change when it points elsewhere. Import `src/styles/global.css` in `src/app/layout.tsx` in place of the template's stylesheet. In a project configured earlier, add `rsc: true` yourself and review `pnpm pottery add <name> --dry-run` for the components you have.
+
 **3. Use the design system's styles.** In `src/main.tsx`, import the new stylesheet instead of the template's:
 
 ```diff
@@ -114,7 +116,7 @@ pnpm pottery build "return requests with status tabs and bulk approve"
 pnpm pottery add queue-page
 ```
 
-`build` works offline and without a model. It suggests components and optional page examples with fit, limitations and context. `add` installs a template, parts, stories and sample content under `src/pages`. Connect product data, actions and permissions before shipping. Agents can read `build --json`.
+`build` works offline and without a model. It suggests components and optional page examples with fit, limitations and context. `add` installs a template, parts, stories and sample content under `src/pages`. In Next.js, where every file in that folder is a route, they go to `src/screens`: import the page from there in your own `src/app/<route>/page.tsx`. A project that already has templates in `src/pages` keeps using it, and `preview.pages` overrides either. Connect product data, actions and permissions before shipping. Agents can read `build --json`.
 
 | Template | The question it answers |
 | --- | --- |
@@ -135,8 +137,12 @@ pnpm pottery add queue-page
 | `form-wizard` | How do I complete a setup in steps and resume where I left off? |
 | `billing-page` | What plan is this account on, how much has it used, and which invoices has it received? |
 | `auth-page` | How do I sign in, verify a code or recover access to my account? |
+| `landing-output` | What would this product hand me, and why should I believe it? |
+| `landing-moment` | When do I have to act, and what happens if I don't? |
+| `landing-event` | Is this worth a day of mine, and what do I need to know to come? |
+| `landing-demo` | What does it do when I try it, and where does it stop? |
 
-Pottery shipped eight templates in 0.2.0 and added four in 0.3.0. Version 0.4.0 adds three experimental templates for project galleries, inboxes and unified search.
+Pottery shipped eight templates in 0.2.0 and added four in 0.3.0. Version 0.4.0 adds three experimental templates for project galleries, inboxes and unified search. Version 0.7.4 adds four experimental landing pages.
 
 For individual lookups, install [`list-page`](design-system/templates/list-page/template.md) and render `<ListPage responsive />`. Below 40rem of list width, records become cards. Selection covers the current page and survives resizing. Searching, filtering, sorting or paging clears it. Keep the default table to compare columns. Try `ResponsiveMembers`, `InvoiceDetail` and `PurchaseHistory` in the list stories. The [Table examples](design-system/components/table/spec.md) also show how to expand a project budget in place.
 
@@ -144,10 +150,12 @@ For individual lookups, install [`list-page`](design-system/templates/list-page/
 
 A template fixes the frame (in `PageShell`) and guides what goes in it: each section is required, optional or an example to replace, and its `template.md` says when not to use it. The contract is [`design-system/templates/README.md`](design-system/templates/README.md).
 
+The four landing pages combine effects, large type, cards and scroll scenes in finished pages, in English and Korean. They do not use `PageShell`. Each sets its own colors in `content.ts`; replace them and every sample fact with the product's.
+
 ### Find the right component or token
 
 ```bash
-pnpm pottery find date picker     # components, tokens and templates by words, English or Korean
+pnpm pottery find date picker     # components, tokens, templates and shader chunks by words, English or Korean
 pnpm pottery find --value 16px    # the token for a design value, exact matches first
 pnpm pottery info                 # versions, installed components, every token name, Drift rules
 ```
@@ -170,7 +178,7 @@ pnpm exec playwright install chromium
 pnpm pottery verify --changed
 ```
 
-`verify` renders stories and pages in Chromium at the widths, colour schemes, contrast and text sizes in the design system's `devices.ts`, in Korean, pseudo-translated (English padded to the length a translation may reach) and with reduced motion. It reports axe violations (contrast included), runtime errors, sideways overflow and text cut off in its box, with a screenshot of each run in `.pottery/cache/verify`. `--changed` includes paired stories (with folder fallback for unmatched files), transitive consumers of local imports and re-exports, and possible callers with unresolved dynamic imports. A global stylesheet, preview setup, lockfile or project configuration change can select every story. Inspect `coverage.review` for uncertain dependencies. Name affected screens directly when an alias, external package or runtime data is outside this graph.
+`verify` renders stories and pages in Chromium at the widths, colour schemes, contrast and text sizes in the design system's `devices.ts`, in Korean (pages once more with only `<html lang="ko">`, to find product text that stays English), pseudo-translated (English padded to the length a translation may reach) and with reduced motion. It reports axe violations (contrast included), runtime errors, sideways overflow and text cut off in its box, with a screenshot of each run in `.pottery/cache/verify`. `--changed` includes paired stories (with folder fallback for unmatched files), transitive consumers of local imports and re-exports, and possible callers with unresolved dynamic imports. A global stylesheet, preview setup, lockfile or project configuration change can select every story. Inspect `coverage.review` for uncertain dependencies. Name affected screens directly when an alias, external package or runtime data is outside this graph.
 
 Preview the cost with `pnpm pottery verify --changed --plan`. For intermediate feedback add `--quick` to the actual affected check. Complete the ordinary check before review. For deterministic inputs, `--resume <key>` keeps completed evidence in `.pottery/cache/verify-runs`. Change the key with external data, dependencies or environment. See [verification stages](CONTRIBUTING.md#choosing-checks-during-development).
 
@@ -188,7 +196,7 @@ To check the result at the focused control, add `expanded`, `checked`, `pressed`
 
 If a Firefox tab crashes during an accessibility check, record both the Playwright and browser versions. This repository uses Playwright 1.66.0. Run `pnpm exec playwright install chromium firefox webkit` after updating to install the matching browsers.
 
-Stories tagged `immersive` (effects and scroll scenes) also run without a GPU, with the CPU slowed 4× and with reduced motion set by `<html data-motion="reduce">`. Verify reads the effects runtime and reports shaders that do not compile, budgets (contexts, passes, pixels, cost), a tier slower than declared, canvases that keep drawing under reduced motion, off screen or paused, a lost context that does not show the poster or come back, a blank effect, text over it below WCAG contrast, and requests to other origins. Each such story gets a filmstrip, stills over time and scroll in four conditions, in `.pottery/verify/<story>/filmstrip.png` with `filmstrip.json`.
+Stories tagged `immersive` (effects and scroll scenes) also run without a GPU, with the CPU slowed 4×, on a 2× screen and with reduced motion set by `<html data-motion="reduce">`. Verify reads the effects runtime and reports shaders that do not compile, budgets (contexts, passes, pixels, cost), a tier slower than declared, canvases that keep drawing under reduced motion, off screen or paused, a lost context that does not show the poster or come back, a blank effect, text over it below WCAG contrast, and requests to other origins. Each such story gets a filmstrip, stills over time and scroll in four conditions, in `.pottery/verify/<story>/filmstrip.png` with `filmstrip.json`.
 
 A state that appears only after a click (a confirm step, a menu, a failed save) is checked through a `flow` on its story: the steps that lead there, each finding its target by role and accessible name or by label. Verify plays them with real input in every condition:
 
@@ -278,8 +286,8 @@ Pottery 0.3.0 includes `pottery-variants`, `pottery-extend` and `pottery-flow`. 
 | `pottery add <names>` | Install components, or a page template into the pages folder; never overwrites a file you edited |
 | `pottery add <name> --as <new-name>` | Copy one component under a new name as the start of a one-off: your own code, left out of `pottery.lock` |
 | `pottery build "<idea>"` | Pick the page template to start from, with alternatives, what does not fit and the parts it lacks |
-| `pottery find <words>` | Look up components, tokens and templates by words, or a token by value (`--value 16px`) |
-| `pottery info` | The project's design-system facts: versions, components, token names, Drift rules (`--json`) |
+| `pottery find <words>` | Look up components, tokens, templates and the GLSL chunks for a custom effect by words, or a token by value (`--value 16px`) |
+| `pottery info` | The project's design-system facts: versions, components, token names, Drift rules with the levels the project changed (`--json`) |
 | `pottery check` | Drift: exit 1 on errors |
 | `pottery verify [targets]` | Render stories and pages under the device matrix and report what breaks (`--changed`) |
 | `pottery dev` | The dashboard on 127.0.0.1:4100 |
@@ -317,7 +325,7 @@ The dashboard and CLI speak English and Korean: the dashboard follows the browse
 | `packages/core` | Token generator, Drift engine, template recommendation, registry build and install. Every entry point calls it, so they give the same verdict |
 | `packages/cli` | The `pottery` command |
 | `packages/dashboard` | The local dashboard and `pottery verify`'s renderer |
-| `design-system` | The default design system with token sources, 101 components (Base UI), 17 page templates, Drift rules and device matrix |
+| `design-system` | The default design system with token sources, 106 components (Base UI), 21 page templates, Drift rules and device matrix |
 | `skills` | The agent skills the CLI ships, with Korean copies, and `evals` for measuring them |
 | `examples/order-table` | An order operations table in Vite + React + Tailwind v4, the first validation case |
 

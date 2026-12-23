@@ -9,7 +9,7 @@
 ## 사용
 
 - 기능이 많은 도구에서 빠르게 이동하고 실행하는 데 쓴다: "주문 목록으로 이동", "엑셀로 내보내기", 주문번호.
-- 전역 팔레트는 CommandDialog로 만든다. macOS에서는 ⌘K, 그 밖에서는 Ctrl+K로 열려면 `useCommandShortcut(() => setOpen(true))`를 부른다 → `Shortcut`. 여는 일만 한다. 열린 동안 Ctrl+K는 cmdk의 "이전 항목"으로 남고 `Escape`로 닫는다.
+- 전역 팔레트는 CommandDialog로 만든다. macOS에서는 ⌘K, 그 밖에서는 Ctrl+K로 열려면 `useCommandShortcut(() => setOpen(true))`를 부른다 → `Shortcut`. 여는 일만 한다. 열린 동안 Ctrl+K는 cmdk의 "이전 항목"으로 남고 `Escape`로 닫는다. 한글 자판을 켠 상태에서도 열린다.
 - 폼 값을 고르는 데는 쓰지 않는다. Combobox를 쓴다. 기능에 닿는 유일한 길로 쓰지 않는다. 같은 동작을 다른 곳에도 보이는 컨트롤로 둔다.
 - 항목은 CommandGroup의 `heading`으로 묶고, 짧게 쓴다. 동작은 동사로 시작한다.
 
@@ -38,10 +38,10 @@
 ## 접근성
 
 - 역할: 입력은 `listbox`를 제어하는 `role="combobox"`다. 항목은 `aria-selected`를 가진 `option`이고, 제목으로 이름 붙은 `group` 안에 있다. CommandEmpty는 비활성 `option`으로 렌더링돼 "결과 없음" 문구가 목록의 일부가 된다. CommandSeparator는 장식이다(`aria-hidden`).
-- 키보드: `Tab`으로 입력에 포커스한다. 글자를 치면 항목이 걸러진다. `ArrowDown`/`ArrowUp`(또는 `Ctrl`+`N`/`Ctrl`+`P`, `Ctrl`+`J`/`Ctrl`+`K`)으로 선택을 옮기고, 비활성 항목은 건너뛴다. 끝에서 처음으로 돌아가지 않는다. `Home`/`End`로 처음이나 마지막 항목으로 가고, `Alt`+`ArrowUp`/`ArrowDown`으로 그룹 사이를 건너뛴다. `Enter`로 선택한 항목의 `onSelect`를 실행한다. 한국어처럼 IME로 글자를 조합하는 중에 누른 `Enter`는 조합만 끝내고, Command나 CommandInput에 넘긴 `onKeyDown`에도 닿지 않는다. CommandDialog에서는 `Escape`로 대화상자를 닫는다.
+- 키보드: `Tab`으로 입력에 포커스한다. 글자를 치면 항목이 걸러진다. 한국어처럼 IME로 글자를 조합하는 동안에는 조합이 끝난 뒤에 거른다(Android 자판에서는 바뀔 때마다 거른다). `ArrowDown`/`ArrowUp`(또는 `Ctrl`+`N`/`Ctrl`+`P`, `Ctrl`+`J`/`Ctrl`+`K`)으로 선택을 옮기고, 비활성 항목은 건너뛴다. 끝에서 처음으로 돌아가지 않는다. `Home`/`End`로 처음이나 마지막 항목으로 가고, `Alt`+`ArrowUp`/`ArrowDown`으로 그룹 사이를 건너뛴다. `Enter`로 선택한 항목의 `onSelect`를 실행한다. 한국어처럼 IME로 글자를 조합하는 중에 누른 `Enter`는 조합만 끝내고, Command나 CommandInput에 넘긴 `onKeyDown`에도 닿지 않는다. CommandDialog에서는 `Escape`로 대화상자를 닫는다.
 - 포커스: 포커스는 입력에 있고 입력 안쪽 2px에 `color.focus` 링(두께 2px)이 보인다. 선택한 항목은 `aria-activedescendant`로 읽힌다. CommandDialog는 열릴 때 포커스를 입력으로 옮기고, 닫힐 때 연 요소로 돌려준다.
 - 이름: Command에 `label`을 준다(cmdk가 입력의 숨은 레이블로 렌더링한다). CommandDialog에 `label`을 주면 대화상자와 입력 모두의 이름이 된다. placeholder는 레이블이 아니다. 목록의 이름은 기본으로 "Suggestions"다.
-- 내장 문구: 영어가 기본이다(목록의 스크린 리더 이름 `Suggestions`). 다른 언어로 보이려면 Command나 CommandDialog에 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ list: "검색 결과" }}`. CommandList에 준 `label`이 이보다 앞선다.
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다(목록의 스크린 리더 이름, "검색 결과"). 바꿀 항목만 `labels`로 넘긴다(Command나 CommandDialog에). CommandList에 준 `label`이 이보다 앞선다.
 - CommandDialog는 DialogContent를 `flush`(패딩 없음)로 그려서 입력과 목록이 대화상자 가장자리까지 닿는다.
 
 ## 간격

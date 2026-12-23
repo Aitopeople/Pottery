@@ -1,6 +1,6 @@
 # Scroll Area
 
-A vertical scroll area that looks the same on every operating system.
+A scroll area that looks the same on every operating system.
 
 ## Caller decisions
 
@@ -10,7 +10,7 @@ Decide what scrolls independently and which parent constrains its height. Prefer
 
 - Use only inside fixed-size regions such as panels, popovers and side lists. Give it a height (or a max height) so its content can overflow.
 - For full-page scrolling, use the browser default.
-- It shows a vertical scrollbar only. Don't put content that is wider than the area in it; wrap or truncate it instead.
+- It shows a scrollbar for each direction that overflows. Prefer to wrap text; scroll sideways only for content that must keep its width, such as code or a wide diagram.
 - For long lists of messages that stick to the bottom, use Message Scroller.
 
 ## Variants
@@ -24,6 +24,7 @@ Use height or max-height on the root and allow its flex or grid parent to shrink
 ## States
 
 - `default` — a fixed-height list that overflows → `Default`
+- `wide` — content wider and taller than the area: a scrollbar on each axis → `Wide`
 - The scrollbar is hidden at rest and fades in while the pointer is over the area or while it scrolls (`data-hovering`, `data-scrolling`). These are pointer and scroll interactions, so they have no story.
 - `max-height` — Tab shows the `color.focus` ring on the viewport. End reaches the bottom and Home returns to the top → `MaxHeight`
 

@@ -14,11 +14,12 @@ export const lineWaves = defineEffect({
   name: "line-waves",
   kind: "generator",
   tier: "T1",
+  edges: true,
   description: { en: "Thin lines of light waving across a section", ko: "구획을 가로질러 일렁이는 가는 빛의 선" },
   mood: ["calm", "technical", "elegant", "night"],
   timeInputs: ["speed"],
   props: {
-    colors: { type: "colors", default: ["--color-graphic-3", "--color-graphic-2", "--color-graphic-1"], min: 1, max: 8 },
+    colors: { type: "colors", default: ["--color-glow-3", "--color-glow-2", "--color-glow-1"], min: 1, max: 8 },
     count: { type: "int", default: 7, range: [1, 12] },
     amplitude: { type: "number", default: 0.5, range: [0, 1], step: 0.01, bindable: ["pointer", "scroll", "intro"] },
     spread: { type: "number", default: 0.35, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },

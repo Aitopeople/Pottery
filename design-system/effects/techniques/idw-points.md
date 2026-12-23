@@ -7,8 +7,8 @@ heavier the closer each point is.
 
 Soft color fields that flow into each other with no visible edges: the "blob" background behind a hero, an
 app icon glow, a card that shifts color slowly. In the [look table](../../../docs/plans/몰입형%20인터랙티브%20계획.md#52-룩--블록-대응)
-it is the generator of **메시 블롭** (mesh blob), the `mesh-gradient` under **신의 빛줄기 히어로** (god-ray
-hero) and the tone source of **하프톤 인쇄** (halftone print). The catalog's `mesh-gradient` is built on it.
+it is the generator of **메시 블롭** (mesh blob) and the tone source of **하프톤 인쇄** (halftone
+print). The catalog's `mesh-gradient` is built on it.
 
 ## The idea
 
@@ -30,7 +30,7 @@ defineEffect({
   tier: "T1",
   description: { en: "Color points blended by inverse distance", ko: "역거리 가중으로 섞이는 색점" },
   props: {
-    colors: { type: "colors", default: ["--color-primary", "--color-info", "--color-graphic-2", "--color-surface-inverse"], min: 2, max: 8 },
+    colors: { type: "colors", default: ["--color-primary", "--color-info", "--color-glow-2", "--color-surface-inverse"], min: 2, max: 8 },
     power: { type: "number", default: 3.5, range: [1, 6] },
     warp: { type: "number", default: 0.08, range: [0, 0.2] },
     speed: { type: "number", default: 0.4, range: [0, 2] },
@@ -78,10 +78,10 @@ vec4 effect(Ctx c) {
 ## Cost
 
 Measured (whole sketch, 1280×720, SwiftShader, multiple of the flat baseline): **9.4×** with its four colors
-(runs vary between 9× and 12×), 12.6× with six and 14.9× with eight, which is close to T1's limit of 16×. Without
+(runs vary between 9× and 12×), 12.6× with six and 14.9× with eight, within T1's limit of 24×. Without
 the points the sketch is 2.4× (the warp, the OKLab conversion and the output stage); each point read from the
 uniform arrays adds about 1.6×. `pattern.idwPoints` alone is 3.3× for six constant points. It is T1, with room for
-a light layer on top at four points and almost none at eight.
+a light layer on top at four points and less at eight.
 
 - The cost grows with the number of points (one `pow` and one division each). Four points cost about three
   quarters of six.
@@ -108,7 +108,6 @@ a light layer on top at four points and almost none at eight.
 ## Combining
 
 - Add [`fbm`](fbm.md) grain to the warp (`p += 0.05 * (noise_fbm(p * 4.0, 3) - 0.5)`) for an organic edge.
-- Put [`polar-rays`](polar-rays.md) over it with `blend="screen"` for the god-ray hero.
 - Feed it to [`halftone-dither`](halftone-dither.md) as the tone for a print look.
 - The points can be the pointer: set one point from `frame.pointer` in `cpu` (convert uv to `coord_aspect` units).
 

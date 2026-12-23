@@ -8,7 +8,7 @@
 
 ## 사용
 
-- 보이는 레이블이 필요한 폼 컨트롤은 모두 감싼다. 텍스트는 FieldControl을, Select·Combobox·Autocomplete 같은 Base UI 컨트롤은 안에 둔다.
+- 보이는 레이블이 필요한 폼 컨트롤은 모두 감싼다. 텍스트는 FieldControl을, Textarea·NativeSelect·Select·Combobox·Autocomplete 같은 컨트롤은 안에 둔다.
 - 여러 Field를 한 제목 아래 묶으면 Fieldset, 함께 검증하고 제출하면 Form을 쓴다.
 - FieldControl 옆에 맨 Label을 두지 않는다. FieldLabel은 컨트롤에 스스로 연결되지만 Label은 그렇지 않다.
 - 오류 문구는 무엇이 틀렸는지만이 아니라 무엇을 하면 되는지 적는다("연락처를 입력한다").

@@ -70,7 +70,7 @@ export function RouteTransition({ routeKey, focus = "h1", className, children, .
       return;
     }
     land(page.current, focus);
-    // Only a new route moves focus; a new `focus` prop on the same route does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new route moves focus; a new `focus` prop on the same route does not
   }, [routeKey]);
   return (
     <>

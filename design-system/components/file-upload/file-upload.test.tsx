@@ -1,13 +1,15 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import type * as React from "react";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { FileUpload } from "@/components/ui/file-upload";
 
 describe.each(["pick", "drop"])("FileUpload %s", (method) => {
   function submit(files: File[]) {
     const zone = screen.getByRole("button", { name: /Drop files/ });
     if (method === "drop") fireEvent.drop(zone, { dataTransfer: { files } });
-    else fireEvent.change(zone.querySelector("input")!, { target: { files } });
+    else fireEvent.change(document.querySelector("input[type=file]")!, { target: { files } });
   }
 
   it("keeps the last valid file on cancellation, invalid type, invalid size or multiple files", () => {
@@ -95,5 +97,89 @@ describe("FileUpload keyboard", () => {
     await user.keyboard(" ");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /Drop files here/ }));
     expect(document.activeElement).not.toBe(document.body);
+  });
+});
+
+describe("FileUpload disabled", () => {
+  const file = new File(["a"], "a.csv");
+  const cases: [string, React.ReactElement][] = [
+    ["its own prop", <FileUpload key="prop" disabled defaultFiles={[file]} />],
+    ["a disabled fieldset", <fieldset key="fieldset" disabled><FileUpload defaultFiles={[file]} /></fieldset>],
+  ];
+  it.each(cases)("takes no files, focus or removal through %s", async (_, ui) => {
+    const user = userEvent.setup();
+    const { container } = render(ui);
+    const zone = screen.getByRole("button", { name: /Drop files/ });
+    const input = container.querySelector<HTMLInputElement>("input[type=file]")!;
+    const onPick = vi.fn();
+    input.addEventListener("click", onPick);
+    const over = createEvent.dragOver(zone, { dataTransfer: { files: [] } });
+    fireEvent(zone, over);
+    expect(over.defaultPrevented).toBe(true); // otherwise the browser opens the dropped file
+    expect(zone.hasAttribute("data-dragging")).toBe(false);
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(["b"], "b.csv")] } });
+    fireEvent.change(input, { target: { files: [new File(["c"], "c.csv")] } });
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    await user.click(zone);
+    await user.click(screen.getByRole("button", { name: "Remove a.csv" }));
+    expect(onPick).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    await user.tab();
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+it("shows files under 1 KB in bytes", () => {
+  render(<FileUpload defaultFiles={[new File([], "empty.txt"), new File(["x".repeat(300)], "small.txt"), new File(["x".repeat(2048)], "two.txt")]} />);
+  expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["empty.txt0 B", "small.txt300 B", "two.txt2 KB"]);
+});
+
+it("takes focus on mount with autoFocus, and hydrates without a mismatch", async () => {
+  const { unmount } = render(<FileUpload autoFocus />);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: /Drop files/ }));
+  unmount();
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const container = document.body.appendChild(document.createElement("div"));
+  container.innerHTML = renderToString(<FileUpload autoFocus />);
+  const view = render(<FileUpload autoFocus />, { container, hydrate: true });
+  expect(error).not.toHaveBeenCalled();
+  view.unmount();
+  container.remove();
+  error.mockRestore();
+});
+
+describe("FileUpload in a form", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("hands every listed file to the form, blocks an empty required one, and goes back on reset", async () => {
+    // jsdom has no DataTransfer, and its file inputs take only their own FileList.
+    vi.stubGlobal("DataTransfer", class { files: File[] = []; items = { add: (file: File) => this.files.push(file) }; });
+    const given = vi.spyOn(HTMLInputElement.prototype, "files", "set").mockImplementation(() => {});
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const user = userEvent.setup();
+    const { container } = render(
+      <form onSubmit={onSubmit}>
+        <FileUpload name="invoice" required />
+        <button>Send</button>
+        <button type="reset">Clear</button>
+      </form>,
+    );
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    const files = [new File(["a"], "a.csv"), new File(["b"], "b.csv")];
+    for (const file of files) fireEvent.change(container.querySelector("input[type=file]:not([name])")!, { target: { files: [file] } });
+    const last = given.mock.lastCall as unknown as [File[]];
+    expect(last[0]).toEqual(files);
+    expect(given.mock.instances.at(-1)).toBe(container.querySelector("input[name=invoice]"));
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSubmit).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    given.mockRestore();
+  });
+
+  it("changes to MB where the rounded KB would read 1024", () => {
+    render(<FileUpload defaultFiles={[new File([new Uint8Array(1024 * 1024 - 100)], "a.csv")]} />);
+    expect(screen.getByRole("listitem").textContent).toContain("1.0 MB");
   });
 });

@@ -1,0 +1,57 @@
+# Landing: the result first
+
+What would this product hand me, and why should I believe it?
+
+## Use when
+
+- The product's output is a table, a schedule, a plan or a number, and seeing it explains the product faster than a description.
+- People will doubt the number, so the page has to show where it comes from.
+
+## Not for
+
+- a product people understand by moving a control → `landing-demo`.
+- one date, one place and a sign-up → `landing-event`.
+- a page about one moment in the day → `landing-moment`.
+- comparing plans and prices → `page-shell`.
+- a dashboard people work in → `dashboard-overview`.
+
+## Frame
+
+`LandingFrame` holds the header over the first screen, the closing, the footer and the page's colors. The first screen is two columns from `lg`: the headline on the left, the sheet on the right. Below that the sheet follows the headline. There is no canvas on this page; the sheet is the picture.
+
+## Parts
+
+| Part | Required, optional or example | What it shows | Why |
+| --- | --- | --- | --- |
+| `WorkSheet` | Required | The output, with the lead row marked and one switch | Set it large enough to read from a few steps away; a small screenshot proves nothing. |
+| `ReasonSum` | Optional | The sum behind the lead number, left to right | A number people can check is one they can trust. |
+
+## Context
+
+| Context | content.ts | Example here | Required |
+| --- | --- | --- | --- |
+| The product's name and where it links | `brand` | Proofsheet | Yes |
+| The page's own color tokens and whether it holds one scheme | `theme` | Butter and crust, light and dark | No |
+| The header's one link | `nav` | Try it free | Yes |
+| The headline around the live number, and the action | `hero` | Tomorrow: 84 salt rolls | Yes |
+| The output: its rows, the lead row and what the switch changes | `sheet` | Five breads, rain forecast | Yes |
+| The terms that add up to the lead number | `reasons` | 81 + 3 − 8 | No |
+| The last words and the same action again | `closing` | Have the sheet ready before you mix | Yes |
+| What the law and visitors expect at the bottom | `footer` | Privacy, contact | Yes |
+
+## Composition
+
+- The headline and the marked row read the same number from `sheet.rows`, and the switch changes both at once. Keep it that way: two copies of one number drift apart.
+- `reasons.base`, `changes` and `adjustment` must add up to the lead row's `quantity` and `adjusted`. A test in the product's own suite should check it.
+- Leave `ReasonSum` out when the product cannot explain its number. Do not fill the space with feature cards.
+- `theme.colors` in `content.ts` sets color tokens on this page only, effects included. Replace the example's values with the product's, or delete `theme.colors` to use the product's theme. Check text contrast after changing them: `pottery verify` measures it.
+- Every name, number and time here is made up for the example. Publish only what the product can show or prove, and point the links at real routes.
+
+## States
+
+| State | Story |
+| --- | --- |
+| As it opens | `Default` |
+| The switch on: every number and the sum change | `AdjustmentOn` |
+| Long names and large numbers on a narrow screen | `LongText` |
+| Reduced motion: numbers change at once | `ReducedMotion` |

@@ -10,8 +10,8 @@
 
 - 폼 안에서 하루 중 시각을 받을 때 쓴다: 집하 시간, 영업 시작 시간, 공지가 나가는 시각.
 - 날짜와 시각을 함께 받으면 Date Picker와 Time Field를 나란히 둔다. 걸리는 시간(2시간 30분)은 Number Field, 훑어보고 고르는 몇 개의 정해진 시간대는 Select나 Radio Group을 쓴다.
-- `value`는 보이는 시계와 관계없이 24시간제 `"HH:mm"`("09:05", "21:30")이거나 `null`이다. `onChange`는 모든 칸이 채워지면 그 값을, 칸을 지우면 `null`을 받는다. `value`가 없으면 자체 상태를 쓴다. `name`을 주면 폼에 같은 글자로 제출한다.
-- `hourCycle`은 `12`(오전/오후 포함)나 `24`다. 기본은 언어(`locale`, 없으면 미리보기나 페이지의 언어)를 따른다. `Intl`은 영어와 한국어 모두 12시간제로 보이고, 한국어는 시 앞에 오전/오후를 둔다. 24시간제로 시각을 쓰는 운영 화면이면 `hourCycle={24}`를 준다.
+- `value`는 보이는 시계와 관계없이 24시간제 `"HH:mm"`("09:05", "21:30")이거나 `null`이다. `onChange`는 모든 칸이 채워지면 그 값을, 칸을 지우면 `null`을 받는다. `value`가 없으면 자체 상태를 쓴다. `name`을 주면 폼에 같은 글자로 제출하고, `required`면 모든 칸을 채울 때까지 제출을 막는다. 폼을 초기화하면 `defaultValue`로 돌아간다.
+- `hourCycle`은 `12`(오전/오후 포함)나 `24`다. 기본은 언어(`locale`, 없으면 PotteryProvider나 페이지의 언어)를 따른다. `Intl`은 영어와 한국어 모두 12시간제로 보이고, 한국어는 시 앞에 오전/오후를 둔다. 24시간제로 시각을 쓰는 운영 화면이면 `hourCycle={24}`를 준다.
 - `minuteStep`(기본 1)은 화살표 키로 분이 움직이는 단위다. 입력한 분은 그 단위로 내림한다(단위가 15면 "52"는 45). 15분 단위 집하처럼 일부 분만 맞을 때 쓴다.
 
 ## 변형
@@ -42,7 +42,7 @@
 - 포커스: 어느 칸이든 포커스가 있으면 상자 둘레에 `color.focus` 외곽선, 두께 2px, 안쪽으로 1px(`:focus-within`). 포커스한 칸은 `color.primary.subtle`. `autoFocus`는 첫 칸에 포커스한다.
 - 이름: FieldLabel이 있는 Field 안에 두면 레이블이 `aria-labelledby`로 그룹 이름이 되고, FieldDescription이나 FieldError가 그룹을 설명한다. 아니면 `aria-label`을 준다. 칸마다 자기 이름이 있다("Hour", "Minute", "AM/PM").
 - IME: 칸은 텍스트 입력이 아니라서 조합이 열리지 않고 Enter도 하는 일이 없다. 막을 것이 없다.
-- 내장 문구: 영어가 기본이다(`hour`, `minute`, `period`, `am`, `pm`, `empty`). 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ hour: "시", minute: "분", am: "오전", pm: "오후" }}`.
+- 내장 문구: 언어에 따라 한국어나 영어로 쓴다(`hour`, `minute`, `period`, `am`, `pm`, `empty`, `choose`, `done`). 바꿀 항목만 `labels`로 넘긴다.
 
 ## 간격
 

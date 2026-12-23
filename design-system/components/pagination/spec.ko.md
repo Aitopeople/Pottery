@@ -29,6 +29,7 @@ Pagination은 놓인 줄의 폭을 다 차지하고 버튼을 끝쪽에 정렬�
 - `first-page` — 1페이지에서는 이전이 비활성화되지만(`aria-disabled`) 포커스는 받는다 → `FirstPage`
 - `last-page` — 마지막 페이지에서는 다음이 비활성화되지만(`aria-disabled`) 포커스는 받는다 → `LastPage`
 - `few-pages` — 페이지가 다섯 개 이하면 번호를 모두 보여 준다 → `FewPages`
+- `no-pages` — `pageCount`가 0이면 위치를 표시하지 않고 이전과 다음을 모두 비활성화한다 → `NoPages`
 - hover는 버튼을 `color.surface.muted`로 칠한다(ghost Button). 포인터 상호작용이라 스토리가 없다.
 
 ## 접근성
@@ -37,8 +38,8 @@ Pagination은 놓인 줄의 폭을 다 차지하고 버튼을 끝쪽에 정렬�
 - 키보드: `Tab`은 이전, 페이지 번호, 다음 순서로 지난다. `Enter`와 `Space`로 그 페이지로 간다. 비활성화된 이전·다음도 Tab 순서에 남고, 눌러도 아무 일도 하지 않는다.
 - 포커스: Button의 포커스 링(`color.focus`). 페이지가 바뀌는 동안 누른 버튼에 포커스가 남는다. 다음을 눌러 마지막 페이지로(또는 이전을 눌러 1페이지로) 가면 그 버튼은 비활성화되지만 포커스는 받을 수 있어서(`focusableWhenDisabled`, Carousel과 같다) 포커스가 그대로 남는다.
 - 이름: 이전과 다음은 기본으로 "Previous page", "Next page"이고, 페이지 버튼은 번호가 이름이다. 한 화면에 페이지네이션이 둘이면 둘러싼 영역으로 구분되게 한다.
-- 내장 문구: 영어가 기본이다(`Pagination`, `Previous`, `Next`, `Previous page`, `Next page`). 다른 언어로 보이려면 바꿀 항목만 `labels`로 넘긴다. 예: `labels={{ navigation: "페이지 이동", previous: "이전", next: "다음", previousPage: "이전 페이지", nextPage: "다음 페이지" }}`
-- "3 / 12" 요약은 라이브 영역이 아닌 일반 텍스트다. 새 페이지 결과를 비동기로 불러오면 다른 곳에서 알린다.
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다("페이지 이동", "이전", "다음", "이전 페이지", "다음 페이지"). 바꿀 항목만 `labels`로 넘긴다.
+- "3 / 12" 요약은 라이브 영역(polite)이라 페이지가 바뀌면 읽힌다. 새 페이지 결과를 비동기로 불러오면 그 결과는 다른 곳에서 알린다.
 
 ## 간격
 

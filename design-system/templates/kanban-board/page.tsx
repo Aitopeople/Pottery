@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Columns3, List } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -9,13 +9,12 @@ import { Grid } from "@/components/ui/grid";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageShell } from "@/components/ui/page-shell";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HStack } from "@/components/ui/stack";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formatCompact, formatCount } from "@/lib/format";
-import { sample } from "@/lib/sample";
-import { content as example, listLabel, searchLabel, selectedLabel, type BoardContent, type Stage, type Task } from "./content";
+import { contentIn, listLabel, searchLabel, selectedLabel, type BoardContent, type Stage, type Task } from "./content";
 import { TaskCard, retryLabel } from "./parts/TaskCard";
 
 export interface TaskMove {
@@ -35,7 +34,9 @@ export interface KanbanBoardProps {
   onMove?: (change: TaskMove) => Promise<void>;
 }
 
-export function KanbanBoard({ content = example, defaultView = "board", status = "ready", onRetry, onMove }: KanbanBoardProps) {
+export function KanbanBoard({ content: given, defaultView = "board", status = "ready", onRetry, onMove }: KanbanBoardProps) {
+  const f = useFormat();
+  const content = useMemo(() => given ?? contentIn(f), [given, f]);
   const { stages, tasks } = content;
   const [list, setList] = useState(defaultView === "list");
   const [query, setQuery] = useState("");
@@ -64,17 +65,19 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
   const needle = query.trim().toLowerCase();
   const matched = rows.filter(task => (!onlySelected || selected.has(task.id))
     && [task.id, task.title, task.team].some(value => value?.toLowerCase().includes(needle)));
-  const count = formatCount(matched.length, { en: { one: "task", other: "tasks" }, ko: { noun: "작업", counter: "개" } });
+  const count = f.count(matched.length, { en: { one: "task", other: "tasks" }, ko: { noun: "작업", counter: "개" } });
   const ready = status === "ready" && !invalid;
   const loading = status === "loading";
   const canFilter = loading || (ready && tasks.length > 0);
 
   // The server may replace or remove a task, revoke write access or retire a stage mid-move.
   // Ignore the old response even if access returns before the request completes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- checked after every render; each branch clears what it tests
   useLayoutEffect(() => {
     const obsolete = (move: TaskMove) => !ready || !byStage.has(move.to)
       || (move.beforeId !== undefined && !rows.some(row => row.id === move.beforeId && row.stage === move.to))
       || !rows.some(row => row.id === move.id && !row.readOnly && row.stage === move.from);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the state and the request refs have to be retired together
     if (failed && (failed.base !== base || obsolete(failed))) setFailed(undefined);
     if (pending && (pending.base !== base || obsolete(pending))) {
       revision.current++;
@@ -105,7 +108,7 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
     if (beforeId !== undefined) change.beforeId = beforeId;
     setPending({ ...change, base });
     setFailed(undefined);
-    setAnnouncement(sample({ en: `Moving ${task.id} to ${stage.label}…`, ko: `${task.id} 작업을 ${stage.label} 단계로 이동 중…` }));
+    setAnnouncement(f.text({ en: `Moving ${task.id} to ${stage.label}…`, ko: `${task.id} 작업을 ${stage.label} 단계로 이동 중…` }));
     try {
       if (onMove) await onMove(change);
       if (request !== revision.current) return;
@@ -115,8 +118,8 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
       setLayout({ base, order });
       const position = order.slice(0, index).filter(row => row.stage === stage.id).length + 1;
       setAnnouncement(task.stage === stage.id
-        ? sample({ en: `Moved ${task.id} to position ${position}.`, ko: `${task.id} 작업을 ${position}번째로 옮겼어요.` })
-        : sample({ en: `Moved ${task.id} to ${stage.label}.`, ko: `${task.id} 작업을 ${stage.label} 단계로 옮겼어요.` }));
+        ? f.text({ en: `Moved ${task.id} to position ${position}.`, ko: `${task.id} 작업을 ${position}번째로 옮겼어요.` })
+        : f.text({ en: `Moved ${task.id} to ${stage.label}.`, ko: `${task.id} 작업을 ${stage.label} 단계로 옮겼어요.` }));
     } catch {
       if (request === revision.current) {
         setFailed({ ...change, base });
@@ -170,30 +173,30 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
   const columns = { base: 1, md: width === 4 ? 2 : width, lg: width } as const;
   return (
     <PageShell scrollbarGutter="stable" title={content.title}
-      description={<span role="status">{status === "loading" ? sample({ en: "Loading tasks…", ko: "작업을 불러오고 있어요…" }) : ready ? count : ""}
+      description={<span role="status">{status === "loading" ? f.text({ en: "Loading tasks…", ko: "작업을 불러오고 있어요…" }) : ready ? count : ""}
         <span className="sr-only">{announcement}</span>
       </span>}
       actions={canFilter && (
-        <ToggleGroup required disabled={loading} aria-label={sample({ en: "View", ko: "보기 방식" })} value={[list ? "list" : "board"]}
+        <ToggleGroup required disabled={loading} aria-label={f.text({ en: "View", ko: "보기 방식" })} value={[list ? "list" : "board"]}
           onValueChange={next => setList(next[0] === "list")}>
-          <ToggleGroupItem value="board"><Columns3 size={16} aria-hidden className="hidden md:block" />{sample({ en: "Board", ko: "보드" })}</ToggleGroupItem>
-          <ToggleGroupItem value="list"><List size={16} aria-hidden className="hidden md:block" />{listLabel()}</ToggleGroupItem>
+          <ToggleGroupItem value="board"><Columns3 size={16} aria-hidden className="hidden md:block" />{f.text({ en: "Board", ko: "보드" })}</ToggleGroupItem>
+          <ToggleGroupItem value="list"><List size={16} aria-hidden className="hidden md:block" />{listLabel(f)}</ToggleGroupItem>
         </ToggleGroup>
       )}
       filters={canFilter && (
         <>
-          <Label htmlFor={searchId}>{searchLabel()}</Label>
-          <div className="min-w-0 grow basis-48 md:max-w-(--container-sm)">
+          <Label htmlFor={searchId}>{searchLabel(f)}</Label>
+          <div className="min-w-0 grow basis-[12rem] md:max-w-(--container-sm)">
             <Input disabled={loading} ref={search} id={searchId} type="search" value={query} onChange={event => setQuery(event.target.value)} />
           </div>
-          <Toggle disabled={loading} pressed={onlySelected} onPressedChange={setOnlySelected}>{selectedLabel()}</Toggle>
+          <Toggle disabled={loading} pressed={onlySelected} onPressedChange={setOnlySelected}>{selectedLabel(f)}</Toggle>
         </>
       )}
     >
       {ready && failed && !matched.some(task => task.id === failed.id) && (
         <Alert tone="danger">
-          <AlertTitle>{sample({ en: `Couldn’t move ${failed.id}.`, ko: `${failed.id} 작업을 옮기지 못했어요.` })}</AlertTitle>
-          <Button variant="secondary" size="sm" onClick={retryMove}>{retryLabel()}</Button>
+          <AlertTitle>{f.text({ en: `Couldn’t move ${failed.id}.`, ko: `${failed.id} 작업을 옮기지 못했어요.` })}</AlertTitle>
+          <Button variant="secondary" size="sm" onClick={retryMove}>{retryLabel(f)}</Button>
         </Alert>
       )}
       {status === "loading" ? (
@@ -210,21 +213,21 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
         </Grid>
       ) : status === "error" || invalid ? (
         <Alert tone="danger">
-          <AlertTitle>{sample({ en: "Couldn’t load tasks", ko: "작업을 불러오지 못했어요" })}</AlertTitle>
+          <AlertTitle>{f.text({ en: "Couldn’t load tasks", ko: "작업을 불러오지 못했어요" })}</AlertTitle>
           <AlertDescription>{status === "error"
-            ? sample({ en: "Check your connection and try again.", ko: "연결 상태를 확인하고 다시 시도해 주세요." })
-            : sample({ en: "Check for duplicate IDs and missing stages.", ko: "중복된 ID나 누락된 단계가 있는지 확인해 주세요." })}</AlertDescription>
-          {onRetry && <Button variant="secondary" size="sm" className="mt-xs" onClick={onRetry}>{retryLabel()}</Button>}
+            ? f.text({ en: "Check your connection and try again.", ko: "연결 상태를 확인하고 다시 시도해 주세요." })
+            : f.text({ en: "Check for duplicate IDs and missing stages.", ko: "중복된 ID나 누락된 단계가 있는지 확인해 주세요." })}</AlertDescription>
+          {onRetry && <Button variant="secondary" size="sm" className="mt-xs" onClick={onRetry}>{retryLabel(f)}</Button>}
         </Alert>
       ) : !tasks.length ? (
-        <Empty headingLevel={2} title={sample({ en: "No tasks yet", ko: "아직 작업이 없어요" })} />
+        <Empty headingLevel={2} title={f.text({ en: "No tasks yet", ko: "아직 작업이 없어요" })} />
       ) : !matched.length ? (
-        <Empty headingLevel={2} title={sample({ en: "No matching tasks", ko: "조건에 맞는 작업이 없어요" })}
+        <Empty headingLevel={2} title={f.text({ en: "No matching tasks", ko: "조건에 맞는 작업이 없어요" })}
           action={<Button variant="secondary" onClick={() => {
             setQuery("");
             setOnlySelected(false);
             search.current?.focus();
-          }}>{sample({ en: "Show all tasks", ko: "전체 작업 보기" })}</Button>} />
+          }}>{f.text({ en: "Show all tasks", ko: "전체 작업 보기" })}</Button>} />
       ) : list ? (
         <div className="divide-y divide-line-subtle">
           {matched.map(task => <div key={task.id} className="py-md">{item(task)}</div>)}
@@ -244,11 +247,11 @@ export function KanbanBoard({ content = example, defaultView = "board", status =
                     <div className="flex flex-col gap-sm rounded-lg @min-[18rem]:bg-surface-subtle @min-[18rem]:p-sm">
                       <HStack wrap gap="xs" className="mx-2xs mb-sm mt-2xs">
                         <h2 className="min-w-0 text-body-sm font-semibold text-fg wrap-anywhere">{stage.label}</h2>
-                        <Badge tone={stage.tone}>{formatCompact(visible.length)}</Badge>
+                        <Badge tone={stage.tone}>{f.compact(visible.length)}</Badge>
                       </HStack>
                       {visible.length ? visible.map((task, i) => item(task, visible, i)) : (
                         <p className="rounded-md border border-dashed border-line-strong p-md text-center text-body-sm text-fg-subtle wrap-anywhere">
-                          {sample({ en: "No tasks here", ko: "이 단계에 작업이 없어요" })}
+                          {f.text({ en: "No tasks here", ko: "이 단계에 작업이 없어요" })}
                         </p>
                       )}
                     </div>

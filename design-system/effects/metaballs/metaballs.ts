@@ -26,7 +26,7 @@ export function metaballPaths(seed: number, time: number, aspect: number): [numb
     const wy = 0.19 + 0.3 * rand(i, seed, 2);
     const px = rand(i, seed, 3) * 6.2832;
     const py = rand(i, seed, 4) * 6.2832;
-    const rx = (0.2 + 0.22 * rand(i, seed, 5)) * width;
+    const rx = (0.1 + 0.16 * rand(i, seed, 5)) * width;
     const ry = 0.16 + 0.2 * rand(i, seed, 6);
     out.push([rx * Math.sin(time * wx + px), ry * Math.cos(time * wy + py), 0.75 + 0.5 * rand(i, seed, 7)]);
   }
@@ -37,22 +37,22 @@ export function metaballPaths(seed: number, time: number, aspect: number): [numb
  * Metaballs: up to eight soft blobs drifting on their own paths, melting into each other where they meet. Each
  * ball adds a kernel (1 − d²/r²)³ to a field; the shape is where the field passes a threshold, cut with `fwidth`
  * so the edge stays one pixel soft at any size. `gooeyness` raises the threshold and widens the kernels to match,
- * so a lone ball keeps its size while neighbours reach for each other from further away. The colors are a ramp
- * in OKLab; each ball takes a stop, and where balls meet the color runs between their stops, weighted by their
- * kernels. A fine pointer is one more ball. Spec: effect.md.
+ * so a lone ball keeps its size while neighbours reach for each other from further away. Each ball
+ * keeps its own color; where balls meet, the colors mix in OKLab by how close each ball is. A fine pointer is one more ball. Spec: effect.md.
  */
 export const metaballs = defineEffect({
   name: "metaballs",
   kind: "generator",
   tier: "T1",
+  edges: true,
   description: { en: "Soft blobs that drift and melt into each other", ko: "떠다니다 서로 녹아드는 말랑한 방울" },
   mood: ["playful", "fluid", "friendly", "soft"],
   timeInputs: ["speed"],
   props: {
-    colors: { type: "colors", default: ["--color-primary", "--color-info", "--color-graphic-2"], min: 1, max: 8 },
-    count: { type: "int", default: 6, range: [1, 8] },
-    size: { type: "number", default: 0.1, range: [0.04, 0.3], step: 0.01, bindable: ["scroll", "intro"] },
-    gooeyness: { type: "number", default: 0.5, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },
+    colors: { type: "colors", default: ["--color-primary", "--color-info", "--color-glow-2"], min: 1, max: 8 },
+    count: { type: "int", default: 8, range: [1, 8] },
+    size: { type: "number", default: 0.12, range: [0.04, 0.3], step: 0.01, bindable: ["scroll", "intro"] },
+    gooeyness: { type: "number", default: 0.7, range: [0, 1], step: 0.01, bindable: ["scroll", "intro"] },
     reach: { type: "number", default: 0.6, range: [0, 1], step: 0.01 },
     speed: { type: "number", default: 0.4, range: [0, 2], step: 0.01 },
   },
@@ -62,15 +62,6 @@ export const metaballs = defineEffect({
   }),
   extra: { balls: { type: "vec3[]", size: 8 } },
   glsl: /* glsl */ `
-// The ramp through the colors in OKLab: u = 0 is the first color, 1 the last.
-vec3 rampAt(float u) {
-  int n = max(p_colors_count, 1);
-  float x = clamp(u, 0.0, 1.0) * float(n - 1);
-  int i = int(floor(x));
-  int j = min(i + 1, n - 1);
-  return mix(p_colors[i].xyz, p_colors[j].xyz, x - float(i));
-}
-
 vec4 effect(Ctx c) {
   vec2 p = coord_aspect(c.uv, c.aspect);
   // The threshold rises with gooeyness; the kernel radius follows so a lone ball's edge stays at size:
@@ -78,31 +69,31 @@ vec4 effect(Ctx c) {
   float T = mix(0.15, 0.6, p_gooeyness);
   float r = p_size * inversesqrt(1.0 - pow(T, 1.0 / 3.0));
 
-  // Ball i takes stop i mod n of the ramp. The balls' ramp positions are averaged by their kernels and the color
-  // read once, and balls past count weigh nothing instead of ending the loop: indexing the color array per ball
-  // and breaking out at count together measured twice the cost on SwiftShader.
-  float n1 = float(max(p_colors_count, 1) - 1);
-  float last = float(p_count) - 0.5;
+  // Every ball keeps its own color; where balls meet, the colors mix by how close each one is.
+  int n = max(p_colors_count, 1);
   float field = 0.0;
-  float uSum = 0.0;
+  float wsum = 0.0;
+  vec3 lab = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    float w = pattern_metaball(p, x_balls[i].xy, r * x_balls[i].z) * step(float(i), last);
+    if (i >= p_count) break;
+    float w = pattern_metaball(p, x_balls[i].xy, r * x_balls[i].z);
     field += w;
-    uSum += w * mod(float(i), n1 + 1.0);
+    float cw = pattern_metaball(p, x_balls[i].xy, 1.25 * r * x_balls[i].z);
+    cw *= cw;
+    lab += cw * p_colors[i % n].xyz;
+    wsum += cw;
   }
-  // A fine pointer is one more ball, in the last color.
   if (c.pointer.x >= 0.0) {
     float w = pattern_metaball(p, coord_aspect(c.pointer, c.aspect), r * p_reach);
     field += w;
-    uSum += w * n1;
+    lab += w * w * p_colors[n - 1].xyz;
+    wsum += w * w;
   }
-  vec3 lab = rampAt(n1 > 0.0 ? uSum / max(field, 1e-4) / n1 : 0.0);
+  lab /= max(wsum, 1e-6);
 
   // The edge: a one-pixel antialiased step of the field at the threshold (fwidth of the field, so it is as sharp
   // where the field is flat between two balls as at a lone ball's rim).
   float inside = sdf_aastep(T, field);
-  // A little lift toward the thick middles, so the blobs read as soft volumes rather than flat cut-outs.
-  lab.x += 0.06 * smoothstep(T, T + 0.8, field);
   vec3 rgb = color_oklabToLinear(lab);
   return vec4(rgb * inside, inside);
 }
@@ -112,5 +103,5 @@ vec4 effect(Ctx c) {
   reveal: "alpha",
 });
 
-/** `<Metaballs count={6} />` inside `<EffectCanvas>`; a fine pointer joins in as one more ball. */
+/** `<Metaballs count={5} />` inside `<EffectCanvas>`; a fine pointer joins in as one more ball. */
 export const Metaballs = layer(metaballs);

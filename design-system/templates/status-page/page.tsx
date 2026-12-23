@@ -1,8 +1,10 @@
+import { useMemo } from "react";
 import { CircleAlert, FileQuestion, LockKeyhole, Wrench } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
-import { content as exampleContent } from "./content";
+import { useFormat } from "@/components/ui/pottery-provider";
+import { contentIn } from "./content";
 import { MaintenanceWindow } from "./parts/MaintenanceWindow";
-import { StatusActions, type StatusAction } from "./parts/StatusActions";
+import { StatusActions, type StatusAction } from "../shared/parts/StatusActions";
 import { StatusReference } from "./parts/StatusReference";
 import type { StatusContent, StatusKind } from "./parts/types";
 
@@ -44,7 +46,9 @@ function waysOut(kind: StatusKind, content: StatusContent, onRetry: () => void, 
  * happened in plain words, the line under it says why, and the ways out come first in the content; the details
  * support needs come last. Everything the product says comes from `content`.
  */
-export function StatusPage({ kind, content = exampleContent, reference, maintenance, onRetry = reload, onBack = goBack }: StatusPageProps) {
+export function StatusPage({ kind, content: given, reference, maintenance, onRetry = reload, onBack = goBack }: StatusPageProps) {
+  const f = useFormat();
+  const content = useMemo(() => given ?? contentIn(f), [given, f]);
   const copy = content.kinds[kind];
   const Symbol = { "not-found": FileQuestion, forbidden: LockKeyhole, "server-error": CircleAlert, maintenance: Wrench }[kind];
   const { text } = content;

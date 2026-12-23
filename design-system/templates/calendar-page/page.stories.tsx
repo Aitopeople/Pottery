@@ -1,30 +1,33 @@
 import { useRef, useState } from "react";
-import { sample } from "@/lib/sample";
-import { content } from "./content";
+import { createFormat } from "@/lib/format";
+import { contentIn } from "./content";
 import { CalendarPage, type ScheduleEntry } from "./page";
+
+const f = createFormat();
+const content = contentIn(f);
 
 export default { title: "Templates/Calendar page", component: CalendarPage, args: { content } };
 
 // Keep interactions deterministic when the installed schedule has different dates, a new zone or no events.
 const session = {
-  id: "session", kind: "booking", title: sample({ en: "Planning meeting", ko: "기획 회의" }),
+  id: "session", kind: "booking", title: f.text({ en: "Planning meeting", ko: "기획 회의" }),
   start: "2026-12-14T00:30:00Z", end: "2026-12-14T01:30:00Z",
 } satisfies ScheduleEntry;
 const deadline = {
-  id: "notes", kind: "deadline", title: sample({ en: "Share notes", ko: "회의록 공유" }), start: "2026-12-14T02:00:00Z",
+  id: "notes", kind: "deadline", title: f.text({ en: "Share notes", ko: "회의록 공유" }), start: "2026-12-14T02:00:00Z",
 } satisfies ScheduleEntry;
 const night = {
-  ...session, id: "night", title: sample({ en: "Overnight maintenance", ko: "야간 점검" }),
+  ...session, id: "night", title: f.text({ en: "Overnight maintenance", ko: "야간 점검" }),
   start: "2026-12-14T14:30:00Z", end: "2026-12-14T16:00:00Z",
 };
 const fixture = { ...content, timeZone: "Asia/Seoul", initialDate: "2026-12-14", entries: [session, deadline, night] };
 const args = { content: fixture };
 const click = (name: string) => ({ click: { role: "button", name } });
-const list = click(sample({ en: "List", ko: "목록" }));
-const edit = click(sample({ en: "Edit event", ko: "일정 수정" }));
-const save = click(sample({ en: "Save", ko: "저장" }));
-const add = click(sample({ en: "Add event", ko: "일정 추가" }));
-const update = { fill: { label: sample({ en: "Event title", ko: "일정 제목" }), value: sample({ en: "Team review", ko: "팀 검토" }) } };
+const list = click(f.text({ en: "List", ko: "목록" }));
+const edit = click(f.text({ en: "Edit event", ko: "일정 수정" }));
+const save = click(f.text({ en: "Save", ko: "저장" }));
+const add = click(f.text({ en: "Add event", ko: "일정 추가" }));
+const update = { fill: { label: f.text({ en: "Event title", ko: "일정 제목" }), value: f.text({ en: "Team review", ko: "팀 검토" }) } };
 const editing = () => [click(session.title), edit];
 
 export const Default = { tags: ["reflow"] };
@@ -39,7 +42,7 @@ export const ErrorRetry = {
 };
 export const LongText = {
   tags: ["reflow"],
-  args: { content: { ...fixture, entries: [{ ...session, title: sample({
+  args: { content: { ...fixture, entries: [{ ...session, title: f.text({
     en: "Review the accessibility of the exhibition plan with the international partners",
     ko: "국제협력사업본부와전시기획운영지원팀의공동접근성검토회의",
   }) }] } },
@@ -53,7 +56,7 @@ export const NewEvent = {
   args, flow: () => [add],
   keyboardFlow: () => {
     const title = { role: "textbox", name: update.fill.label };
-    const due = { role: "button", name: sample({ en: "Deadline", ko: "마감" }) };
+    const due = { role: "button", name: f.text({ en: "Deadline", ko: "마감" }) };
     return [
       { press: "Tab" }, { expectFocus: add.click }, { press: "Enter" }, { expectFocus: title },
       { press: "Shift+Tab" }, { expectFocus: due }, { press: "Enter" },
@@ -64,9 +67,9 @@ export const NewEvent = {
 export const Conflict = {
   tags: ["reflow"], args, flow: () => [add, update, save],
   keyboardFlow: () => {
-    const start = { role: "group", name: sample({ en: "Start time", ko: "시작 시각" }), within: true };
-    const end = { role: "group", name: sample({ en: "End time", ko: "종료 시각" }), within: true };
-    const cancel = { role: "button", name: sample({ en: "Cancel", ko: "취소" }) };
+    const start = { role: "group", name: f.text({ en: "Start time", ko: "시작 시각" }), within: true };
+    const end = { role: "group", name: f.text({ en: "End time", ko: "종료 시각" }), within: true };
+    const cancel = { role: "button", name: f.text({ en: "Cancel", ko: "취소" }) };
     const tab = { press: "Tab" };
     return [
       tab, { expectFocus: add.click }, { press: "Enter" }, { expectFocus: { role: "textbox", name: update.fill.label } },

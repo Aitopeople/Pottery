@@ -106,7 +106,8 @@ export interface BudgetWhen {
 
 const TIERS = new Set(["T0", "T1", "T2", "T3"]);
 export const TIER_COST: Record<Tier, number> = { T0: 0, T1: 1, T2: 3, T3: 5 };
-export const PAGE_BUDGET = 8;
+/** What the layers of one `EffectCanvas` may cost. What several canvases on screen together cost is verify's to measure: a file does not say where they stand. */
+export const CANVAS_BUDGET = 6;
 
 export function emptyImmersiveIndex(): ImmersiveIndex {
   return { effects: new Map(), recipes: new Map(), templates: new Map() };
@@ -499,22 +500,22 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
     }
   };
 
-  let pageCost = 0;
   let t3 = 0;
-  let overBudget = false;
   const checkBudget = (canvas: LayerNode[]) => {
     let t2 = 0;
+    let cost = 0;
+    let overBudget = false;
     const count = (list: LayerNode[]) => {
       for (const L of list) {
         if (!L.visible) continue;
         if (L.tier) {
-          pageCost += TIER_COST[L.tier];
+          cost += TIER_COST[L.tier];
           const open = L.el.openingElement;
           if (L.tier === "T2" && ++t2 === 2) push("effect-page-budget", open, m.effectBudgetT2(L.name), `<${L.name}>`);
           if (L.tier === "T3" && ++t3 === 2) push("effect-page-budget", open, m.effectBudgetT3(L.name), `<${L.name}>`);
-          if (pageCost > PAGE_BUDGET && !overBudget) {
+          if (cost > CANVAS_BUDGET && !overBudget) {
             overBudget = true;
-            push("effect-page-budget", open, m.effectBudgetCost(pageCost, PAGE_BUDGET), `<${L.name}>`);
+            push("effect-page-budget", open, m.effectBudgetCost(cost, CANVAS_BUDGET), `<${L.name}>`);
           }
         }
         count(L.children);

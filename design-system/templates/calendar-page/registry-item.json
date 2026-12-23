@@ -4,7 +4,7 @@
   "description": "Browse a schedule by day or list, edit bookings and deadlines in one time zone and resolve overlapping bookings.",
   "i18n": { "ko": { "description": "달력과 목록에서 예약과 마감 일정을 조회·편집하고 같은 시간대의 예약 충돌을 해결하는 일정 관리 화면" } },
   "dependencies": ["lucide-react", "react-day-picker@^10.0.2"],
-  "registryDependencies": ["page-shell", "calendar", "date-picker", "time-field", "field", "button", "grid", "stack", "badge", "alert", "empty", "skeleton", "utils"],
+  "registryDependencies": ["page-shell", "calendar", "date-picker", "time-field", "field", "button", "grid", "stack", "badge", "alert", "empty", "skeleton", "pottery-provider", "utils"],
   "files": [
     { "path": "page.tsx", "target": "calendar-page.tsx", "type": "registry:page" },
     { "path": "content.ts", "target": "calendar-page/content.ts", "type": "registry:component" },

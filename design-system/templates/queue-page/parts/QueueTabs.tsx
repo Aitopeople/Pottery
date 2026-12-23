@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { formatStatValue } from "@/components/ui/stat";
+import { useFormat } from "@/components/ui/pottery-provider";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 
 export interface QueueTabsProps {
@@ -22,13 +22,14 @@ export interface QueueTabsProps {
  * holds the list; the tab row scrolls sideways on a narrow screen instead of wrapping.
  */
 export function QueueTabs({ label, stages, counts, value, onValueChange, panelRef, children }: QueueTabsProps) {
+  const f = useFormat();
   return (
     <Tabs value={value} onValueChange={(next) => onValueChange(String(next))}>
       <TabsList aria-label={label}>
         {stages.map((stage) => (
           <TabsTab key={stage.value} value={stage.value} className="shrink-0 whitespace-nowrap">
             {stage.label}
-            {counts && <span className="ms-2xs tabular-nums text-fg-subtle"> {formatStatValue(counts[stage.value] ?? 0)}</span>}
+            {counts && <span className="ms-2xs tabular-nums text-fg-subtle"> {f.number(counts[stage.value] ?? 0)}</span>}
           </TabsTab>
         ))}
       </TabsList>

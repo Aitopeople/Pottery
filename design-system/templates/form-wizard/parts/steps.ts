@@ -1,7 +1,7 @@
 import { formatBusinessNumber } from "@/components/ui/business-number-field";
-import { formatDate } from "@/lib/format";
-import type { FieldErrors, FormField } from "../../form-page/parts/types";
-import { fromDateValue, fromDraft, toDraft, validateAll, type Draft } from "../../form-page/parts/validate";
+import type { Format } from "@/lib/format";
+import type { FieldErrors, FormField } from "../../shared/parts/form/types";
+import { fromDateValue, fromDraft, toDraft, validateAll, type Draft } from "../../shared/parts/validate";
 import { checkIdentity } from "./BusinessIdentity";
 import type { WizardContent, WizardStep } from "./types";
 import { yesNo } from "./words";
@@ -75,18 +75,18 @@ export function resumeIndex<V>(content: WizardContent<V>, step: string, draft: D
 }
 
 /** A value as the review reads it: the content's own way first, then by the field's kind. Empty reads as nothing. */
-export function showValue<V>(content: WizardContent<V>, field: FormField<V>, draft: Draft, values: V): string {
+export function showValue<V>(f: Format, content: WizardContent<V>, field: FormField<V>, draft: Draft, values: V): string {
   const raw = draft[field.name];
   const custom = content.review.show?.[field.name as keyof V & string];
   if (custom) return raw === "" || raw == null ? "" : custom(raw, values);
   switch (field.kind) {
     case "checkbox":
-      return yesNo(Boolean(raw));
+      return yesNo(f, Boolean(raw));
     case "select":
       return field.options.find((o) => o.value === raw)?.label ?? "";
     case "date": {
       const date = fromDateValue(raw);
-      return date ? formatDate(date, "long") : "";
+      return date ? f.day(date) : "";
     }
     case "address": {
       const a = raw as { postcode?: string; address?: string; detail?: string } | undefined;

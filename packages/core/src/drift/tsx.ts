@@ -3,13 +3,13 @@ import { gridSize, tracks, unwrapGrid } from "./grid.js";
 import { classLiterals } from "./bindings.js";
 import { parse } from "@babel/parser";
 import { coreMessages } from "../i18n/index.js";
-import { classifyClass, swapVar, tokenClass, type ClassVerdict } from "./classes.js";
+import { classifyClass, rawColorsIn, swapVar, tokenClass, type ClassVerdict } from "./classes.js";
 import { checkContent } from "./content.js";
 import { checkCopy } from "./copy.js";
 import { motionLiterals, swapMotion, transitionsAll, type CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { checkImmersive } from "./immersive.js";
-import { isAllowedValue, requiredCategory, severityOf } from "./rules.js";
+import { embeddedSeverity, isAllowedValue, requiredCategory, severityOf, verdictSeverity } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
 import type { Candidate, Finding, ReviewCandidate } from "./types.js";
 import { defaultComponentOf, isReachIn, isThemeOverride, restyleGroup } from "./usage.js";
@@ -597,14 +597,14 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
       const candidates = element && suggested ? preferRemoval(suggested, cls, element) : suggested;
       findings.push({
         rule: verdict.rule,
-        severity: severityOf(ctx.rules, verdict.rule, verdict.category),
+        severity: verdictSeverity(ctx.rules, verdict),
         file: ctx.file,
         line,
         column,
         message: verdict.message ?? cls,
         text: cls,
         category: verdict.category,
-        property: verdict.property,
+        property: verdict.property || undefined,
         element,
         candidates,
       });
@@ -686,7 +686,27 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         });
       }
       const category = requiredCategory(ctx.rules, prop);
-      if (!category) continue;
+      const embedded = () => {
+        const text = v.type === "StringLiteral" ? v.value : v.type === "TemplateLiteral" ? v.quasis.map((q: Node) => q.value.raw).join("var") : ""; // `hsl(${h} 50% 50%)` is computed
+        if (!text || !ctx.rules.tokenCategories.has("color") || isAllowedValue(ctx.rules, prop, text)) return;
+        if (rawColorsIn(prop, text).every((c) => isAllowedValue(ctx.rules, prop, c))) return;
+        findings.push({
+          rule: "hardcoded",
+          severity: embeddedSeverity(ctx.rules, "hardcoded"),
+          file: ctx.file,
+          line: v.loc!.start.line,
+          column: v.loc!.start.column + 1,
+          message: coreMessages().drift.embeddedColor(`style.${key}`, v.type === "StringLiteral" ? text : slice(v)),
+          text: `${key}: ${slice(v)}`,
+          category: "color",
+          property: prop,
+          element,
+        });
+      };
+      if (!category) {
+        embedded();
+        continue;
+      }
       /** The raw value: matched against tokens when it is set, and what the message shows. */
       let literal: string | undefined;
       let flagged = false;

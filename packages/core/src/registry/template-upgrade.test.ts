@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { removeTemp, temp, write } from "../../test/template-system.js";
 import { resolveConfig } from "../config.js";
 import { installComponents, planInstall } from "./install.js";
@@ -152,4 +152,86 @@ it("keeps a local story and unchanged upstream part without holding unrelated ed
   expect(read(shared)).toBe("// team table");
   expect(read("src/pages/alpha.stories.tsx")).toBe("// team story");
   expect(read("src/pages/beta.tsx")).toContain("// page 2");
+});
+
+describe("a part the new version ships at another path", () => {
+  const old = "src/pages/alpha/parts/Fields.tsx";
+  const next = "src/pages/shared/parts/Fields.tsx";
+  const content = "src/pages/wizard/content.ts";
+
+  /** Version 1 ships wizard with alpha's part, version 2 with the shared one; `removed` drops it altogether. */
+  function moving(removed = false) {
+    const root = temp("pottery-part-moved-");
+    const config = resolveConfig(root, { system: { source: temp("pottery-registry-") } });
+    const dir = config.components.registry;
+    const read = (file: string) => readFileSync(join(root, file), "utf8");
+    function publish(version: string, part?: string) {
+      write(join(dir, "index.json"), JSON.stringify({ version, items: [], templates: [{ name: "wizard", kind: "template", implementations: { "base-ui": "experimental" } }] }));
+      const file = (target: string, code: string, type = "registry:component") => ({ target, type, content: code });
+      write(join(dir, "v" + version, "base-ui", "wizard.json"), JSON.stringify({
+        name: "wizard", type: "registry:block", dependencies: [], registryDependencies: [], meta: { pottery: { maturity: "experimental" } },
+        files: [
+          file("wizard.tsx", part ? `import { Fields } from "./${part}/parts/Fields"; export const Wizard = () => <Fields />;` : "export const Wizard = () => null;", "registry:page"),
+          file("wizard/content.ts", "export const title = 1;"),
+          ...(part ? [file(part + "/parts/Fields.tsx", "export const Fields = () => null;")] : []),
+        ],
+      }));
+    }
+    publish("1", "alpha");
+    installComponents(config, ["wizard"]);
+    const entry = () => readLock(root)!.components.wizard;
+    return { root, config, read, entry, publish: () => publish("2", removed ? undefined : "shared") };
+  }
+
+  it("holds the update while the old copy has a team edit, naming where the part went", () => {
+    const { root, config, read, entry, publish } = moving();
+    write(join(root, old), "// team field\n" + read(old));
+    const before = [read(old), read("src/pages/wizard.tsx")];
+    publish();
+    const plan = planInstall(config, ["wizard"]);
+    expect(plan.items[0]).toMatchObject({ blocker: { code: "local-conflict", file: old }, previous: "1" });
+    expect(plan.items[0].files).toContainEqual(expect.objectContaining({ file: old, action: "review", local: "edited" }));
+    expect(plan.result.skipped).toEqual([{ name: "wizard", file: old, reason: plan.items[0].hold }]);
+    expect(plan.items[0].hold).toContain(next);
+    expect(plan.items[0].hold).toContain("--overwrite");
+    expect(installComponents(config, ["wizard"])).toEqual(plan.result);
+    expect(entry().version).toBe("1");
+    expect([read(old), read("src/pages/wizard.tsx")]).toEqual(before);
+    expect(existsSync(join(root, next))).toBe(false);
+  });
+
+  it("goes through with --overwrite, leaves the edited copy, and is settled on the next add", () => {
+    const { root, config, read, entry, publish } = moving();
+    write(join(root, old), "// team field");
+    publish();
+    const result = installComponents(config, ["wizard"], { overwrite: true });
+    expect(result.skipped).toEqual([{ name: "wizard", file: old, reason: expect.stringContaining(next) }]);
+    expect(entry().version).toBe("2");
+    expect(read(old)).toBe("// team field");
+    expect(read("src/pages/wizard.tsx")).toContain("shared/parts/Fields");
+    expect(Object.keys(entry().files)).not.toContain(old);
+    expect(installComponents(config, ["wizard"])).toMatchObject({ installed: [{ files: expect.any(Array) }], skipped: [] });
+  });
+
+  it("upgrades past an unedited copy and past an edited content.ts, leaving the unused file on disk", () => {
+    const { root, config, read, entry, publish } = moving();
+    write(join(root, content), "export const title = 2;");
+    publish();
+    installComponents(config, ["wizard"]);
+    expect(entry().version).toBe("2");
+    expect(read(content)).toBe("export const title = 2;");
+    expect(existsSync(join(root, old))).toBe(true);
+    expect(read("src/pages/wizard.tsx")).toContain("shared/parts/Fields");
+  });
+
+  it("also holds when the part is gone, and ignores one the team deleted", () => {
+    const edited = moving(true);
+    write(join(edited.root, old), "// team field");
+    edited.publish();
+    expect(planInstall(edited.config, ["wizard"]).items[0].blocker).toEqual({ code: "local-conflict", file: old });
+    const deleted = moving(true);
+    rmSync(join(deleted.root, old));
+    deleted.publish();
+    expect(planInstall(deleted.config, ["wizard"]).result.skipped).toEqual([]);
+  });
 });

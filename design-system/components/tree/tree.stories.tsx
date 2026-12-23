@@ -57,7 +57,7 @@ export const FocusVisible = {
   ),
 };
 
-/** `selected` sits inside a closed branch: Tab lands on its closest visible ancestor (Shoes). */
+/** `selected` sits inside a branch that `defaultExpanded` leaves out: the branches above it open. */
 export const SelectedInClosedBranch = {
   args: { selected: "sneakers" },
   render: (args: Parameters<typeof Tree>[0]) => (

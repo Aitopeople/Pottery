@@ -42,6 +42,7 @@
 - 키보드: `onStepSelect`가 없으면 없음. 이때 Stepper에는 포커스를 받는 요소가 없다. 있으면 Tab이 `current`보다 앞의 단계를 차례로 지나고, Enter나 Space가 그 단계의 순번으로 `onStepSelect`를 부른다. 각 단계는 그 단계가 이름인 네이티브 `<button>`이다("Completed, Business details").
 - 포커스: `:focus-visible`에서만 `color.focus` 링, 두께 2px, 오프셋 2px, 모서리 `radius.sm`. 단계를 고른 뒤 포커스를 옮기는 것은 화면의 일이다. Stepper는 옮기지 않는다.
 - 상태를 색으로만 구분하지 않는다. 완료한 단계는 번호 대신 체크 표시를 보이고, 예정 단계의 이름은 더 옅은 글자색을 쓰고, `error` 단계는 느낌표를 보이며 글로도 알린다.
+- 내장 문구: PotteryProvider나 페이지의 언어에 따라 한국어나 영어로 쓴다("완료", "확인 필요"). 바꿀 항목만 `labels`로 넘긴다.
 
 ## 간격
 

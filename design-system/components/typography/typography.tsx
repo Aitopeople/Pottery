@@ -1,7 +1,11 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-const HEADING = { display: "text-display-md", lg: "text-heading-lg", md: "text-heading-md", sm: "text-heading-sm" } as const;
+const HEADING = {
+  "display-xl": "text-display-xl text-balance",
+  "display-lg": "text-display-lg text-balance",
+  display: "text-display-md", lg: "text-heading-lg", md: "text-heading-md", sm: "text-heading-sm",
+} as const;
 const TEXT = { lg: "text-body-lg", md: "text-body-md", sm: "text-body-sm", label: "text-label-sm" } as const;
 const TONE = { default: "text-fg", subtle: "text-fg-subtle", danger: "text-danger-fg", success: "text-success-fg" } as const;
 

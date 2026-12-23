@@ -13,7 +13,7 @@ The folds contribute to one coverage-weighted position on the OKLab ramp. The sh
 
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
-| `colors` | 2–8 token variables | `--color-graphic-3`, `--color-info`, `--color-graphic-1` | — | The ramp: first color at the hems, last at the top |
+| `colors` | 2–8 token variables | `--color-glow-3`, `--color-info`, `--color-glow-1` | — | The ramp: first color at the hems, last at the top |
 | `amplitude` | 0–1 | 0.5 | `pointer`, `scroll`, `intro` | How far the hems fold and the curtains sway |
 | `softness` | 0–1 | 0.35 | — | Softness of the hems' lower edge: 0 is a sharp corona edge, 1 a haze |
 | `height` | 0.1–1 | 0.6 | `scroll`, `intro` | How far the curtains reach above their hems |

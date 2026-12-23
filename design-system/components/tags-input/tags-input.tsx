@@ -1,7 +1,9 @@
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLabels } from "@/components/ui/pottery-provider";
 import { cn, isComposing } from "@/lib/utils";
 
 const english = {
@@ -11,6 +13,14 @@ const english = {
   limit: (n: number) => `Limit of ${n} reached. Remaining entries are still in the input.`,
   count: (n: number) => `${n} added`,
 };
+const korean: typeof english = {
+  add: "추가", hint: "Enter로 추가하세요. 여러 항목은 쉼표나 줄 바꿈으로 구분해 붙여넣으세요.",
+  remove: (value) => value + " 삭제",
+  duplicate: "이미 추가한 항목이에요.",
+  limit: (n) => `${n}개까지 추가할 수 있어요. 나머지는 입력 칸에 남겨 뒀어요.`,
+  count: (n) => `${n}개 추가됨`,
+};
+const allLabels = { en: english, ko: korean };
 
 export interface TagsInputProps {
   label: string;
@@ -30,7 +40,7 @@ const identity = (word: string) => word.trim().normalize("NFC");
 
 /** Enter and paste accept complete items. Never drop an entry past the limit. */
 export function TagsInput({ label, name, value, defaultValue = empty, onValueChange, max, disabled, labels, className }: TagsInputProps) {
-  const l = { ...english, ...labels };
+  const l = useLabels(allLabels, labels);
   const inputId = React.useId();
   const hintId = React.useId();
   const feedbackId = React.useId();
@@ -58,6 +68,28 @@ export function TagsInput({ label, name, value, defaultValue = empty, onValueCha
     return () => form.removeEventListener("reset", reset);
   }, [value, defaultValue]);
 
+  // Text left in the field when the form is submitted counts as a tag. Runs before the form's own handler.
+  const beforeSubmit = React.useRef<(event: Event) => void>(undefined);
+  React.useLayoutEffect(() => {
+    beforeSubmit.current = event => {
+      if (!text.trim() || field.current?.matches(":disabled")) return;
+      let fits = true;
+      // The handler and the form's data are read next, so the new tag has to be on the page by then.
+      flushSync(() => { fits = commit(text); });
+      if (fits) return;
+      if (!event.defaultPrevented) focusAfterEdit(field.current);
+      event.preventDefault();
+      event.stopPropagation();
+    };
+  });
+  React.useEffect(() => {
+    const form = field.current?.form;
+    if (!form) return;
+    const submit = (event: Event) => beforeSubmit.current?.(event);
+    form.addEventListener("submit", submit, true);
+    return () => form.removeEventListener("submit", submit, true);
+  }, []);
+
   function change(next: string[]) {
     if (value === undefined) setLocal(next);
     onValueChange?.(next);
@@ -76,8 +108,8 @@ export function TagsInput({ label, name, value, defaultValue = empty, onValueCha
     });
   }
 
-  function add(raw: string) {
-    if (disabled) return;
+  /** Adds the entries that fit and leaves the rest as text. False when some are left. */
+  function commit(raw: string) {
     const seen = new Set(tags.map(identity));
     const extra: string[] = [], left: string[] = [];
     let duplicate = false;
@@ -91,6 +123,12 @@ export function TagsInput({ label, name, value, defaultValue = empty, onValueCha
     setText(left.join(", "));
     setProblem(left.length ? "limit" : duplicate ? "duplicate" : undefined);
     if (extra.length) change([...tags, ...extra]);
+    return !left.length;
+  }
+
+  function add(raw: string) {
+    if (disabled) return;
+    commit(raw);
     focusAfterEdit(field.current);
   }
 

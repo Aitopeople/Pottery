@@ -2,6 +2,7 @@ import * as React from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useLabels, useLocale } from "@/components/ui/pottery-provider";
 import { cn } from "@/lib/utils";
 
 const defaultLabels = {
@@ -11,7 +12,18 @@ const defaultLabels = {
   selectRow: (id: string) => `Select ${id}`,
   /** Read by screen readers while `loading` shows skeleton rows. */
   loading: "Loading rows",
+  /** Shown in place of the rows when there are none, unless `empty` is passed. */
+  empty: "No data",
 };
+const koreanLabels: typeof defaultLabels = {
+  details: (id) => `${id} 추가 정보`,
+  resize: (label) => `${label} 너비 조절`,
+  selectAll: "전체 선택",
+  selectRow: (id) => `${id} 선택`,
+  loading: "행을 불러오는 중",
+  empty: "데이터가 없어요",
+};
+const allLabels = { en: defaultLabels, ko: koreanLabels };
 
 export type DataTableSortDirection = "asc" | "desc";
 
@@ -88,7 +100,7 @@ export interface DataTableProps<T> {
   /** How many skeleton rows `loading` shows. Defaults to the number of rows shown now, or 5 when there are none. */
   loadingRows?: number;
   empty?: React.ReactNode;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<typeof defaultLabels>;
   "aria-label"?: string;
   className?: string;
@@ -101,22 +113,25 @@ export function nextSort(current: DataTableSort | null, key: string, first: Data
   return null;
 }
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+/** In the page's language: the browser's own would order the same rows differently for each person. */
+const collator = (locale: string) => new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
 
-const isMissing = (v: unknown) => v === null || v === undefined || v === "";
+/** NaN and an invalid date compare as neither larger nor smaller, which would scramble the rows around them. */
+const isMissing = (v: unknown) => v === null || v === undefined || v === "" || Number.isNaN(v instanceof Date ? v.getTime() : v);
 
 /** Two present values: dates and numbers by size, everything else as text in natural order ("A-2" before "A-10"). */
-function compareValues(a: unknown, b: unknown): number {
+function compareValues(a: unknown, b: unknown, text: Intl.Collator): number {
   if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime();
   if (typeof a === "number" && typeof b === "number") return a - b;
-  return collator.compare(String(a), String(b));
+  return text.compare(String(a), String(b));
 }
 
 /** Rows in client mode: sorted by the column's `sortValue` (or `row[key]`), missing values last in either direction. */
-function sortRows<T>(rows: T[], columns: DataTableColumn<T>[], sort: DataTableSort | null): T[] {
+function sortRows<T>(rows: T[], columns: DataTableColumn<T>[], sort: DataTableSort | null, locale: string): T[] {
   const col = sort && columns.find((c) => c.key === sort.key && c.sortable);
   if (!sort || !col) return rows;
   const value = col.sortValue ?? ((row: T) => (row as Record<string, unknown>)[col.key] as string | number | Date | null | undefined);
+  const text = collator(locale);
   const sign = sort.direction === "asc" ? 1 : -1;
   return rows
     .map((row, index) => ({ row, index, v: value(row) }))
@@ -124,7 +139,7 @@ function sortRows<T>(rows: T[], columns: DataTableColumn<T>[], sort: DataTableSo
       const missingA = isMissing(a.v);
       const missingB = isMissing(b.v);
       if (missingA || missingB) return missingA === missingB ? a.index - b.index : missingA ? 1 : -1;
-      return sign * compareValues(a.v, b.v) || a.index - b.index;
+      return sign * compareValues(a.v, b.v, text) || a.index - b.index;
     })
     .map((x) => x.row);
 }
@@ -234,7 +249,9 @@ const SelectionCell = React.memo(function SelectionCell({ id, label, checked, di
 }) {
   return (
     <TableCell data-control="" align="center" className="cn-select-cell">
-      <Checkbox aria-label={label} checked={checked} disabled={disabled} onCheckedChange={next => change(id, next)} />
+      <div className="cn-select-control">
+        <Checkbox aria-label={label} checked={checked} disabled={disabled} onCheckedChange={next => change(id, next)} />
+      </div>
     </TableCell>
   );
 });
@@ -244,7 +261,7 @@ export function DataTable<T>({
   rows,
   getRowId,
   selectable,
-  empty = "No data",
+  empty: emptyContent,
   defaultSort = null,
   loading = false,
   loadingRows,
@@ -252,7 +269,9 @@ export function DataTable<T>({
   className,
   ...props
 }: DataTableProps<T>) {
-  const l = { ...defaultLabels, ...labels };
+  const l = useLabels(allLabels, labels);
+  const locale = useLocale();
+  const empty = emptyContent === undefined ? l.empty : emptyContent;
   const uid = React.useId();
   const columns = React.useMemo(() => definitions.filter(col => !col.hidden), [definitions]);
   const fixed = props.layout ? props.layout === "fixed" : columns.some(col =>
@@ -309,7 +328,7 @@ export function DataTable<T>({
     if (!controlledSort) setInnerSort(next);
     props.onSortChange?.(next);
   };
-  const shown = React.useMemo(() => (controlledSort ? rows : sortRows(rows, definitions, innerSort)), [controlledSort, rows, definitions, innerSort]);
+  const shown = React.useMemo(() => (controlledSort ? rows : sortRows(rows, definitions, innerSort, locale)), [controlledSort, rows, definitions, innerSort, locale]);
 
   const ids = shown.map(row => getRowId(row));
   const selectedIds = new Set(selected);
@@ -338,13 +357,15 @@ export function DataTable<T>({
         <TableRow>
           {selectable && (
             <TableHead data-control="" align="center" className="cn-select-cell">
-              <Checkbox
-                aria-label={l.selectAll}
-                checked={allChecked}
-                indeterminate={someChecked}
-                disabled={loading || !ids.length || props.selectionDisabled}
-                onCheckedChange={selectPage}
-              />
+              <div className="cn-select-control">
+                <Checkbox
+                  aria-label={l.selectAll}
+                  checked={allChecked}
+                  indeterminate={someChecked}
+                  disabled={loading || !ids.length || props.selectionDisabled}
+                  onCheckedChange={selectPage}
+                />
+              </div>
             </TableHead>
           )}
           {props.renderExpandedRow && <TableHead aria-hidden="true" data-control="" align="center" className="cn-detail-cell" />}

@@ -12,28 +12,27 @@ threshold, cut with `sdf_aastep`: the edge is one device pixel soft at any size,
 between two balls as at a lone ball's rim.
 
 `gooeyness` raises the threshold from 0.15 to 0.6 and widens the kernels to match (`r = size / √(1 − ∛T)`), so a
-lone ball keeps its size while two balls reach for each other from further away. The colors are a ramp in OKLab:
-ball i takes stop i mod n, and where balls meet the color runs between their stops, weighted by their kernels. A
-small lift in lightness toward the thick middles makes the blobs read as soft volumes.
+lone ball keeps its size while two balls reach for each other from further away. Ball i takes color i mod n and
+keeps it; where balls meet, their colors mix in OKLab by the square of a slightly wider kernel (1.25 times the
+radius), so the change stays close to the seam. The blobs are flat color, without shading.
 
-Split: generator only. Techniques: metaball kernel sum, `fwidth` threshold, positions on the CPU, OKLab ramp.
+Split: generator only. Techniques: metaball kernel sum, `fwidth` threshold, positions on the CPU, OKLab mixing.
 
 ## Props
 
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
-| `colors` | 1–8 token variables | `--color-primary`, `--color-info`, `--color-graphic-2` | — | The ramp; each ball takes a stop in turn, the pointer's ball the last |
-| `count` | 1–8 | 6 | — | Balls. Balls past the count weigh nothing, so changing it does not recompile |
-| `size` | 0.04–0.3 | 0.1 | `scroll`, `intro` | Radius of a lone ball, as a share of the canvas's short side |
-| `gooeyness` | 0–1 | 0.5 | `scroll`, `intro` | How far apart balls start to melt together: 0 firm drops, 1 long bridges |
+| `colors` | 1–8 token variables | `--color-primary`, `--color-info`, `--color-glow-2` | — | Each ball takes a color in turn, the pointer's ball the last |
+| `count` | 1–8 | 8 | — | Balls. Balls past the count weigh nothing, so changing it does not recompile |
+| `size` | 0.04–0.3 | 0.12 | `scroll`, `intro` | Radius of a lone ball, as a share of the canvas's short side |
+| `gooeyness` | 0–1 | 0.7 | `scroll`, `intro` | How far apart balls start to melt together: 0 firm drops, 1 long bridges |
 | `reach` | 0–1 | 0.6 | — | Size of the pointer's ball relative to `size`; 0 leaves the pointer out |
 | `speed` | 0–2 | 0.4 | — | How fast the balls drift |
 
 ## Budget
 
-Generator, tier T1, one pass at full resolution. Measured on SwiftShader at 1280×720 with eight balls: about 7× the
-baseline (T1 allows 16×). A first version that read the color array per ball and broke out of the loop at `count`
-measured 13–14×; averaging the ramp position and weighing the unused balls to zero halved it. In `pottery verify` on
+Generator, tier T1, one pass at full resolution. Measured on SwiftShader at 1280×720 with eight balls: about 6–9× the
+baseline pass from run to run, within what T1 allows (12×). In `pottery verify` on
 this machine's GPU it measured T1. It reads `time` and the pointer, so it runs at 30 fps, 60 while a fine pointer
 is over the page. The still is at 1.2 s with a 5 s `firstFrameOffset`.
 

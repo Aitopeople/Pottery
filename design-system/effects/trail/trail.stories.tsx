@@ -59,7 +59,7 @@ export const Brush = {
   render: () => (
     <Panel>
       <Field />
-      <Trail width={80} softness={1} fade={2500} color="--color-graphic-2" />
+      <Trail width={80} softness={1} fade={2500} color="--color-glow-2" />
     </Panel>
   ),
 };

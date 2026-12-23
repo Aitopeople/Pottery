@@ -20,7 +20,7 @@ const index: ImmersiveIndex = {
   effects: new Map([
     ["mesh-gradient", "T1"],
     ["grain", "T1"],
-    ["light-rays", "T2"],
+    ["plasma-volume", "T2"],
     ["liquid", "T2"],
     ["fluid", "T3"],
     ["ray-march", "T3"],
@@ -41,7 +41,7 @@ const EFFECTS = `
   import { EffectCanvas } from "@/lib/effects";
   import { MeshGradient } from "@/components/ui/effects/mesh-gradient";
   import { Grain } from "@/components/ui/effects/grain";
-  import { LightRays } from "@/components/ui/effects/light-rays";
+  import { PlasmaVolume } from "@/components/ui/effects/plasma-volume";
   import { Liquid } from "@/components/ui/effects/liquid";
   import { Fluid } from "@/components/ui/effects/fluid";
   import { RayMarch } from "@/components/ui/effects/ray-march";
@@ -152,7 +152,7 @@ describe("effect-color-literal", () => {
       const a = (
         <EffectCanvas>
           <MeshGradient colors={["#7c3aed", "--color-primary", "oklch(0.7 0.1 200)"]} />
-          <LightRays color="white" ramp={[{ color: "rgb(0 0 0)", at: 0 }, { color: "--color-info", at: 1 }]} />
+          <PlasmaVolume color="white" ramp={[{ color: "rgb(0 0 0)", at: 0 }, { color: "--color-info", at: 1 }]} />
         </EffectCanvas>
       );
     `;
@@ -232,7 +232,7 @@ describe("effect-nesting", () => {
     const code = `${EFFECTS}
       const a = (
         <EffectCanvas>
-          <LightRays />
+          <PlasmaVolume />
           <Grain><MeshGradient /></Grain>
         </EffectCanvas>
       );
@@ -248,25 +248,26 @@ describe("effect-nesting", () => {
 
 describe("effect-page-budget", () => {
   it("flags two T2 layers in one canvas", () => {
-    const code = `${EFFECTS} const a = <EffectCanvas><LightRays /><Liquid /></EffectCanvas>;`;
+    const code = `${EFFECTS} const a = <EffectCanvas><PlasmaVolume /><Liquid /></EffectCanvas>;`;
     expect(texts(code, "effect-page-budget")).toEqual(["<Liquid>"]);
   });
 
-  it("flags a second T3 layer in the file and a total cost over 8", () => {
+  it("flags a second T3 layer in the file, and layers that cost over 6 in one canvas", () => {
     const code = `${EFFECTS}
       const hero = <EffectCanvas><Fluid /><Grain /></EffectCanvas>;
       const footer = <EffectCanvas><RayMarch /></EffectCanvas>;
     `;
-    const messages = found(code, "effect-page-budget").map((f) => f.message);
-    expect(messages).toHaveLength(2);
-    expect(messages[0]).toContain("second T3");
-    expect(messages[1]).toContain("cost 11");
+    // 6 in the first canvas and 5 in the second: each is within a canvas's 6, and whether both show at once is verify's to see.
+    expect(found(code, "effect-page-budget").map((f) => f.message)).toEqual([expect.stringContaining("second T3")]);
+    const stack = (n: number) => `${EFFECTS} const a = <EffectCanvas><Fluid />${"<Grain />".repeat(n)}</EffectCanvas>; const b = <EffectCanvas><PlasmaVolume /></EffectCanvas>;`;
+    expect(found(stack(1), "effect-page-budget")).toEqual([]);
+    expect(found(stack(3), "effect-page-budget").map((f) => f.message)).toEqual([expect.stringContaining("cost 7")]);
   });
 
   it("stays within budget: one T2 per canvas, a hidden layer, layers whose tier is unknown", () => {
     const code = `${EFFECTS}
       import { Aurora } from "@/components/ui/effects/aurora";
-      const hero = <EffectCanvas><LightRays /><MeshGradient /><Grain /></EffectCanvas>;
+      const hero = <EffectCanvas><PlasmaVolume /><MeshGradient /><Grain /></EffectCanvas>;
       const lower = <EffectCanvas><Liquid /><Liquid visible={false} /></EffectCanvas>;
       const more = <EffectCanvas><Aurora /><Aurora /><Aurora /></EffectCanvas>;
     `;
@@ -275,24 +276,21 @@ describe("effect-page-budget", () => {
 
   it("counts a configuration in budgetWhen as its lower tier, when the props are written as literals", () => {
     const withBudgets: ImmersiveIndex = { ...index, budgets: new Map([["liquid", [{ props: { levels: 1 }, as: "T1" }]]]) };
-    const two = (props: string) => `${EFFECTS} const a = <EffectCanvas><LightRays /><Liquid ${props} /></EffectCanvas>;`;
+    const two = (props: string) => `${EFFECTS} const a = <EffectCanvas><PlasmaVolume /><Liquid ${props} /></EffectCanvas>;`;
     expect(texts(two("levels={1}"), "effect-page-budget", { immersive: withBudgets })).toEqual([]);
     // The full configuration, a computed value and a spread still count as T2.
     expect(texts(two("levels={2}"), "effect-page-budget", { immersive: withBudgets })).toEqual(["<Liquid>"]);
     expect(texts(two(""), "effect-page-budget", { immersive: withBudgets })).toEqual(["<Liquid>"]);
     expect(texts(two("levels={n}"), "effect-page-budget", { immersive: withBudgets })).toEqual(["<Liquid>"]);
     expect(texts(two("{...rest} levels={1}"), "effect-page-budget", { immersive: withBudgets })).toEqual(["<Liquid>"]);
-    // The cost follows too: T3 + T2 + T1 is 9, over the page's 8; with the T2 counted as T1 it is 7.
-    const page = (props: string) => `${EFFECTS}
-      const a = <EffectCanvas><Fluid /></EffectCanvas>;
-      const b = <EffectCanvas><Liquid ${props} /></EffectCanvas>;
-      const c = <EffectCanvas><Grain /></EffectCanvas>;`;
-    expect(found(page("levels={2}"), "effect-page-budget", { immersive: withBudgets }).map((f) => f.message)).toEqual([expect.stringContaining("cost 9")]);
+    // The cost follows too: T3 + T2 is 8, over a canvas's 6; with the T2 counted as T1 it is 6.
+    const page = (props: string) => `${EFFECTS} const a = <EffectCanvas><Fluid /><Liquid ${props} /></EffectCanvas>;`;
+    expect(found(page("levels={2}"), "effect-page-budget", { immersive: withBudgets }).map((f) => f.message)).toEqual([expect.stringContaining("cost 8")]);
     expect(texts(page("levels={1}"), "effect-page-budget", { immersive: withBudgets })).toEqual([]);
   });
 
   it("is quiet without tiers in the registry index", () => {
-    const code = `${EFFECTS} const a = <EffectCanvas><LightRays /><Liquid /></EffectCanvas>;`;
+    const code = `${EFFECTS} const a = <EffectCanvas><PlasmaVolume /><Liquid /></EffectCanvas>;`;
     expect(texts(code, "effect-page-budget", { immersive: emptyImmersiveIndex() })).toEqual([]);
   });
 });
@@ -712,7 +710,7 @@ describe("registry index", () => {
       mkdirSync(join(dir, "registry"));
       const items = [
         { name: "mesh-gradient", meta: { pottery: { effect: { tier: "T1" } } } },
-        { name: "light-rays", effect: { tier: "T2" } },
+        { name: "plasma-volume", effect: { tier: "T2" } },
         { name: "scene-expand", meta: { recipe: { surface: "marketing" } } },
         { name: "button" },
         { name: "bad", effect: { tier: "T9" } },
@@ -721,7 +719,7 @@ describe("registry index", () => {
       const loaded = loadImmersiveIndex(dir);
       expect([...loaded.effects]).toEqual([
         ["mesh-gradient", "T1"],
-        ["light-rays", "T2"],
+        ["plasma-volume", "T2"],
       ]);
       expect([...loaded.recipes]).toEqual([["scene-expand", "marketing"]]);
       expect([...loaded.templates]).toEqual([["launch-page", "marketing"]]);

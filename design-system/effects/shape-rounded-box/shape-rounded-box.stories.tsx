@@ -16,7 +16,7 @@ const field = defineEffect({
   kind: "generator",
   tier: "T1",
   description: { en: "A test field for the shape-rounded-box stories", ko: "shape-rounded-box 스토리용 테스트 필드" },
-  props: { colors: { type: "colors", default: ["--color-primary", "--color-graphic-2"], min: 2, max: 2 } },
+  props: { colors: { type: "colors", default: ["--color-primary", "--color-glow-2"], min: 2, max: 2 } },
   uses: ["coord.aspect", "color.oklab"],
   glsl: /* glsl */ `
 vec4 effect(Ctx c) {

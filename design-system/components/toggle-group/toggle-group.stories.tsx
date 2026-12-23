@@ -33,6 +33,19 @@ export const Multiple = {
   ),
 };
 
+export const Vertical = {
+  keyboardFlow: () => [
+    { press: "Tab" }, { press: "ArrowDown" }, { expectFocus: { role: "button", name: sample({ en: "Board", ko: "보드" }) } },
+  ],
+  render: () => (
+    <ToggleGroup orientation="vertical" defaultValue={["list"]} aria-label={sample({ en: "View", ko: "보기 방식" })}>
+      <ToggleGroupItem value="list">{sample({ en: "List", ko: "목록" })}</ToggleGroupItem>
+      <ToggleGroupItem value="board">{sample({ en: "Board", ko: "보드" })}</ToggleGroupItem>
+      <ToggleGroupItem value="calendar">{sample({ en: "Calendar", ko: "달력" })}</ToggleGroupItem>
+    </ToggleGroup>
+  ),
+};
+
 export const Disabled = {
   render: () => (
     <ToggleGroup defaultValue={["list"]} disabled aria-label={sample({ en: "View", ko: "보기 방식" })}>

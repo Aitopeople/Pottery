@@ -1,4 +1,4 @@
-import { getLocale, type Locale } from "@ptry/core";
+import { getLocale, josa, type Locale } from "@ptry/core";
 
 const en = {
   noSourceLocation: "The selected element has no source location. Select it again",
@@ -55,7 +55,11 @@ const en = {
     budgetContexts: (n: number, max: number) => `${n} WebGL contexts are live on the page; the budget is ${max}`,
     budgetPasses: (id: string, n: number, max: number) => `canvas ${id} draws ${n} passes; the budget is ${max} per canvas`,
     budgetPixels: (n: number, max: number) => `the page's canvases draw ${n.toLocaleString("en")} pixels; the budget here is ${max.toLocaleString("en")}`,
-    budgetCost: (n: number, max: number) => `the page's effects cost ${n} (T1 = 1, T2 = 3, T3 = 5); the budget is ${max}`,
+    softEdges: (id: string, percent: number, scale: number, pixels: number, side: number) =>
+      `canvas ${id} draws text, dots or lines at ${percent}% of a ${scale}× screen's resolution, so they look soft on any GPU: canvases with edges share ${pixels.toLocaleString("en")} pixels, ${side.toLocaleString("en")} on the longest side. Draw them in a smaller canvas`,
+    budgetCost: (n: number, max: number) => `effects that can be on screen together cost ${n} (T1 = 1, T2 = 3, T3 = 5); the budget is ${max}`,
+    budgetCanvasCost: (id: string, n: number, max: number) => `the layers of canvas ${id} cost ${n} (T1 = 1, T2 = 3, T3 = 5); the budget is ${max} per canvas`,
+    effectCostly: (id: string, where: string, message: string) => `canvas ${id} (${where}): ${message}`,
     budgetT3: (n: number) => `${n} T3 canvases on one page; at most one is allowed`,
     budgetT2: (a: string, b: string) => `T2 canvases ${a} and ${b} can be on screen together; at most one T2 per viewport`,
     compileFailed: (id: string, where: string, message: string) => `canvas ${id} did not compile${where ? ` (${where})` : ""}${message ? `: ${message}` : ""}`,
@@ -97,6 +101,8 @@ const en = {
     vtFocusHidden: (where: string) => `after the view transition the focused element cannot be seen (${where})`,
     vtLong: (ms: number, slow: number, slack: number) => `a view transition runs ${ms} ms; duration-slow is ${slow} ms, and ${slack} ms over it is the most a page change should take`,
     thirdParty: (n: number) => `${n} requests to other origins; an immersive page loads nothing from elsewhere`,
+    pageLanguage: (n: number, quoted: string) =>
+      `with <html lang="ko"> alone, as in the product, ${n} text(s) stay English that only the preview shows in Korean: ${quoted}. Pick them by the page's language (useFormat().text or useLabels from pottery-provider) and keep sample() to stories`,
   },
 };
 
@@ -116,23 +122,23 @@ const ko: ServerMessages = {
   tokenChangeTitle: (label) => `${label} 변경`,
   tokensChangeTitle: (n) => `토큰 ${n}개 변경`,
   elementNotInSource: "선택한 요소를 소스에서 찾지 못했다. 파일이 바뀌었으면 다시 선택한다",
-  storyNotFound: (story) => `예제 ${story}를 찾지 못했다`,
+  storyNotFound: (story) => `예제 ${josa(story, "을/를")} 찾지 못했다`,
   propsChangeTitle: (component, props) => `${component} ${props} 변경`,
   nothingToUndo: "되돌릴 저장이 없다",
   notInWorkingChanges: "커밋 안 된 변경 목록에 없는 파일이다",
   notTokenChange: "토큰 변경 기록이 아니다",
   lineMissing: "줄을 찾을 수 없다. 파일이 바뀌었다",
-  textNotOnLine: (text, line) => `${text}이(가) ${line}번째 줄에 없다. 파일이 바뀌었다`,
-  portInUse: (port) => `포트 ${port}를 이미 다른 프로세스가 쓰고 있다. pottery dev가 이미 떠 있는지 확인하거나 --port로 다른 포트를 준다`,
-  configReloaded: (file) => `${file}이(가) 바뀌어 미리보기 서버를 다시 시작했다`,
-  configReloadFailed: (file, message) => `${file}을(를) 불러오지 못해 미리보기는 이전 설정을 유지한다: ${message}`,
+  textNotOnLine: (text, line) => `${josa(text, "이/가")} ${line}번째 줄에 없다. 파일이 바뀌었다`,
+  portInUse: (port) => `포트 ${josa(port, "을/를")} 이미 다른 프로세스가 쓰고 있다. pottery dev가 이미 떠 있는지 확인하거나 --port로 다른 포트를 준다`,
+  configReloaded: (file) => `${josa(file, "이/가")} 바뀌어 미리보기 서버를 다시 시작했다`,
+  configReloadFailed: (file, message) => `${josa(file, "을/를")} 불러오지 못해 미리보기는 이전 설정을 유지한다: ${message}`,
   previewRestartFailed: (message) => `미리보기 서버를 다시 시작하지 못했다: ${message}`,
   history: {
     notFound: "변경 기록을 찾지 못했다",
     unreadable: ".pottery/cache/history.json을 읽지 못했습니다. 파일을 확인한 뒤 대시보드를 다시 시작하세요.",
     alreadyReverted: "이미 되돌렸다",
-    outsideProject: (file) => `${file}은 프로젝트 밖이라 되돌리지 않는다`,
-    changedSince: (file) => `${file}이 이 변경 뒤에 다시 바뀌어 되돌리지 않았다`,
+    outsideProject: (file) => `${josa(file, "은/는")} 프로젝트 밖이라 되돌리지 않는다`,
+    changedSince: (file) => `${josa(file, "이/가")} 이 변경 뒤에 다시 바뀌어 되돌리지 않았다`,
   },
   pagesSection: "화면",
   defaultExport: "기본",
@@ -150,18 +156,22 @@ const ko: ServerMessages = {
   },
   verify: {
     wheelStuck: (at, max) => `휠을 굴려도 화면이 움직이지 않았다(${max}px 중 ${at}px): 무언가가 휠 입력을 가로챈다(스크롤 하이재킹)`,
-    keyStuck: (key, at, max) => `${key}를 눌러도 화면이 움직이지 않았다(${max}px 중 ${at}px): 키보드 스크롤이 막혀 있다`,
+    keyStuck: (key, at, max) => `${josa(key, "을/를")} 눌러도 화면이 움직이지 않았다(${max}px 중 ${at}px): 키보드 스크롤이 막혀 있다`,
     budgetContexts: (n, max) => `페이지에 WebGL 컨텍스트가 ${n}개 살아 있다. 예산은 ${max}개다`,
-    budgetPasses: (id, n, max) => `캔버스 ${id}가 패스 ${n}개를 그린다. 예산은 캔버스당 ${max}개다`,
+    budgetPasses: (id, n, max) => `캔버스 ${josa(id, "이/가")} 패스 ${n}개를 그린다. 예산은 캔버스당 ${max}개다`,
     budgetPixels: (n, max) => `페이지의 캔버스가 ${n.toLocaleString("ko")}픽셀을 그린다. 여기서 예산은 ${max.toLocaleString("ko")}픽셀이다`,
-    budgetCost: (n, max) => `페이지의 효과 비용이 ${n}이다(T1 = 1, T2 = 3, T3 = 5). 예산은 ${max}이다`,
+    softEdges: (id, percent, scale, pixels, side) =>
+      `캔버스 ${josa(id, "이/가")} 글자나 점, 선을 ${scale}배 화면 해상도의 ${percent}%로 그려 어떤 GPU에서도 흐리게 보인다. 윤곽이 있는 캔버스들이 함께 쓸 수 있는 픽셀은 ${pixels.toLocaleString("ko")}개, 긴 변은 ${side.toLocaleString("ko")}픽셀까지다. 더 작은 캔버스에 그린다`,
+    budgetCost: (n, max) => `한 화면에 함께 보일 수 있는 효과의 비용이 ${n}이다(T1 = 1, T2 = 3, T3 = 5). 예산은 ${max}이다`,
+    budgetCanvasCost: (id, n, max) => `캔버스 ${id}의 레이어 비용이 ${n}이다(T1 = 1, T2 = 3, T3 = 5). 예산은 캔버스당 ${max}이다`,
+    effectCostly: (id, where, message) => `캔버스 ${id} (${where}): ${message}`,
     budgetT3: (n) => `한 페이지에 T3 캔버스가 ${n}개다. 하나만 허용된다`,
-    budgetT2: (a, b) => `T2 캔버스 ${a}와 ${b}가 한 화면에 함께 보일 수 있다. 뷰포트당 T2는 하나까지다`,
-    compileFailed: (id, where, message) => `캔버스 ${id}를 컴파일하지 못했다${where ? `(${where})` : ""}${message ? `: ${message}` : ""}`,
-    compileSlow: (id, ms) => `캔버스 ${id}의 컴파일에 ${ms}ms가 걸렸는데 그동안 포스터를 보여 주지 않았다`,
+    budgetT2: (a, b) => `T2 캔버스 ${josa(a, "과/와")} ${josa(b, "이/가")} 한 화면에 함께 보일 수 있다. 뷰포트당 T2는 하나까지다`,
+    compileFailed: (id, where, message) => `캔버스 ${josa(id, "을/를")} 컴파일하지 못했다${where ? `(${where})` : ""}${message ? `: ${message}` : ""}`,
+    compileSlow: (id, ms, first) => `캔버스 ${id}의 컴파일에 ${ms}ms가 걸렸는데 포스터가 아니라 "${first}" 상태를 먼저 보여 주었다`,
     compileSlowUnknown: (id, ms) => `캔버스 ${id}의 컴파일에 ${ms}ms가 걸렸다. 컨테이너에 data-effect-id가 없어 그동안 포스터가 보였는지는 확인하지 못했다`,
     tierOver: (id, ratio, q1, q3, ceiling, ms) => `캔버스 ${id}의 비용이 기준 패스의 ${ratio}배다(사분위 ${q1}–${q3}, SwiftShader 1280×720에서 프레임당 ${ms}ms). 레이어의 예산이 허용하는 것은 ${ceiling}배다`,
-    tierMoves: (id, measured, ratio) => `캔버스 ${id}는 T0(한 번만 그림)로 선언했지만 프레임을 계속 그린다. 한 프레임의 실측은 ${measured}다: 기준 패스의 ${ratio}배`,
+    tierMoves: (id, measured, ratio) => `캔버스 ${josa(id, "은/는")} T0(한 번만 그림)로 선언했지만 프레임을 계속 그린다. 한 프레임의 실측은 ${measured}다: 기준 패스의 ${ratio}배`,
     tierUntimed: (id) => `캔버스 ${id}의 스틸에 걸린 시간이 그 크기를 한 번 그리는 시간보다 짧다: 런타임이 그리기를 재지 않아 티어를 측정하지 못했다`,
     idleReduced: (ids) => `모션 줄이기에서도 프레임을 계속 그린다: ${ids}`,
     pauseControl: (id, pause) => `버튼으로 애니메이션을 ${pause ? "일시정지" : "다시 재생"}할 수 없다 (${id})`,
@@ -170,8 +180,8 @@ const ko: ServerMessages = {
     idlePointer: (ids, seconds) => `포인터가 멈추고 ${seconds}초가 지나도 프레임을 계속 그린다: ${ids}`,
     pointerDead: (where) => `효과가 포인터를 읽는데, 포인터를 둔 정지 프레임이 포인터 없는 것과 같다(${where}): 바인딩이 아무 일도 하지 않는다`,
     pointerUngated: (where) => `포인터 입력이 꺼져야 하는 조건(모션 줄이기, 터치 화면)에서 효과가 포인터를 따라간다: ${where}`,
-    lossNoPoster: (id, state) => `캔버스 ${id}가 WebGL 컨텍스트를 잃은 뒤 포스터 대신 "${state}" 상태다`,
-    lossPosterBlank: (id) => `캔버스 ${id}가 WebGL 컨텍스트를 잃은 뒤 그 자리가 비어 있다: 포스터가 보이지 않는다`,
+    lossNoPoster: (id, state) => `캔버스 ${josa(id, "이/가")} WebGL 컨텍스트를 잃은 뒤 포스터 대신 "${state}" 상태다`,
+    lossPosterBlank: (id) => `캔버스 ${josa(id, "이/가")} WebGL 컨텍스트를 잃은 뒤 그 자리가 비어 있다: 포스터가 보이지 않는다`,
     lossNoRestore: (id, state) => `캔버스 ${id}의 컨텍스트를 복구했는데 "${state}" 상태에 머물고 다시 그리지 않는다`,
     lossRestoredBlank: (id) => `캔버스 ${id}의 컨텍스트를 복구한 뒤 그 자리가 비어 있다`,
     frameMismatch: (id, target, actual) => `캔버스 ${id} 목표 ${target}, 실제 ${actual}`,
@@ -195,6 +205,8 @@ const ko: ServerMessages = {
     vtFocusHidden: (where) => `뷰 전환 뒤 포커스가 놓인 요소가 보이지 않는다(${where})`,
     vtLong: (ms, slow, slack) => `뷰 전환이 ${ms}ms 동안 돈다. duration-slow가 ${slow}ms이고, 페이지 전환은 그보다 ${slack}ms까지만 길 수 있다`,
     thirdParty: (n) => `다른 출처로 요청을 ${n}번 보냈다. 몰입형 페이지는 외부에서 아무것도 불러오지 않는다`,
+    pageLanguage: (n, quoted) =>
+      `제품처럼 <html lang="ko">만 켜면 문구 ${n}개가 영어로 남는다. 한국어는 미리보기에서만 보인다: ${quoted}. 페이지 언어로 고르고(pottery-provider의 useFormat().text나 useLabels) sample()은 스토리에서만 쓴다`,
   },
 };
 

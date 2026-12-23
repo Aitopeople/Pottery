@@ -157,7 +157,7 @@ function ProjectRows({ project, initiallyOpen }: { project: (typeof projects)[nu
           {formatMoney(project.total)}
         </TableCell>
       </TableRow>
-      <TableRow id={detailId} hidden={!expanded} className="bg-surface-subtle">
+      <TableRow id={detailId} hidden={!expanded} className="bg-(--table-tint,var(--color-surface-subtle))">
         <TableCell colSpan={3}>
           <ul className="space-y-xs" aria-label={sample({ en: `Items in ${project.name}`, ko: `${project.name} 항목` })}>
             {project.items.map((item) => (

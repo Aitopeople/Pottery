@@ -28,7 +28,7 @@ linear, OKLab ramp, `tanh` tone mapping.
 
 | Prop | Range | Default | Bindable | What it does |
 | --- | --- | --- | --- | --- |
-| `colors` | 1–8 token variables | `--color-graphic-3`, `--color-graphic-2`, `--color-graphic-1` | — | The ramp, from the first line to the last |
+| `colors` | 1–8 token variables | `--color-glow-3`, `--color-glow-2`, `--color-glow-1` | — | The ramp, from the first line to the last |
 | `count` | 1–12 | 7 | — | Lines. A loop of 12 gated at runtime, so changing it does not recompile |
 | `amplitude` | 0–1 | 0.5 | `pointer`, `scroll`, `intro` | How high the waves rise |
 | `spread` | 0–1 | 0.35 | `scroll`, `intro` | Height of the band the lines share, as a share of the short side. 0 puts them all on one line |
@@ -40,7 +40,7 @@ linear, OKLab ramp, `tanh` tone mapping.
 ## Budget
 
 Generator, tier T1, one pass at full resolution. Measured on SwiftShader at 1280×720: about 8× the baseline at the
-defaults and 11× at the most (12 lines, full spread and amplitude, the widest glow), so within T1's 16×. A first
+defaults and 11× at the most (12 lines, full spread and amplitude, the widest glow), so within T1's 24× on this scale. A first
 version with `pattern_curveGlow` per line and the color ramp read per line measured 27× at 12 lines: the `fwidth`
 and the ramp moved out of the loop. In `pottery verify` on this machine's GPU it measured T1. It reads `time` and
 the pointer, so it runs at 30 fps, 60 while a fine pointer is over the page. The still is at 1.2 s with a 3 s

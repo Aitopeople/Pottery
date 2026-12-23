@@ -40,6 +40,7 @@ Let the label wrap while keeping the value and unit readable. Include an equival
 - `aria-valuetext` is the percentage, or the `valueLabel` text when there is one ("8,200 / 10,000"). Past `max`, `aria-valuenow` stays at `max`, and without `valueLabel` the percentage reads 100%: pass `valueLabel` where the amount over matters.
 - A status is never color alone: its words are always shown after the value, and they are added to `aria-valuetext` ("8,200 / 10,000, Close to the limit"), because assistive tech reads a meter's value, not the text inside it. Both fills keep 3:1 against the track.
 - The words come from `labels`, e.g. `labels={{ near: "한도에 가까워요", over: "한도를 넘었어요" }}`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Close to the limit", "Over the limit"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

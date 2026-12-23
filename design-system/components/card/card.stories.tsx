@@ -112,7 +112,7 @@ export const PanelHeight = {
   args: { heightMode: "content" },
   argTypes: { heightMode: { options: ["content", "stretch"] } },
   render: ({ heightMode }: CardProps) => (
-    <div className="grid grid-cols-1 items-stretch gap-md sm:grid-cols-2">
+    <div className="grid grid-cols-1 items-stretch gap-md md:grid-cols-2">
       <Card heightMode={heightMode}>
         <CardTitle>{sample({ en: "Short summary", ko: "짧은 요약" })}</CardTitle>
       </Card>

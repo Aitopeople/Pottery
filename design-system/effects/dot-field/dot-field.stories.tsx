@@ -25,7 +25,7 @@ const Hero = () => (
     <StudyCanvas className="absolute inset-0 -z-10">
       <DotField />
     </StudyCanvas>
-    <div className="flex max-w-(--container-sm) flex-col items-center gap-md relative isolate rounded-xl bg-surface px-lg py-xl text-center before:pointer-events-none before:absolute before:-inset-sm before:-z-10 before:rounded-xl before:bg-surface before:blur-lg">
+    <div className="flex max-w-(--container-sm) flex-col items-center gap-md relative isolate rounded-xl bg-surface px-lg py-xl text-center before:pointer-events-none before:absolute before:-inset-sm before:-z-10 before:rounded-xl before:bg-surface">
       <h1 className="text-display-md text-balance break-keep [overflow-wrap:anywhere] font-semibold text-fg">{copy.title}</h1>
       <p className="text-body-lg text-pretty break-keep [overflow-wrap:anywhere] text-fg">{copy.body}</p>
     </div>

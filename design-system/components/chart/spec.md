@@ -10,7 +10,7 @@ Decide the question, series, units and accessible equivalent. Use Table when exa
 
 - Use to show a trend or a comparison across a handful of series, such as orders per day.
 - When people need exact values, use Table, or put a Table of the same data next to the chart. For a single number, use a Card with the figure; for one value against a range, use Meter or Progress.
-- Use graphic tokens for series colors: take them from `chartColors` (`color.graphic.1` to `color.graphic.3`). graphic is extendable, so products can change it without forking the chart.
+- Use graphic tokens for series colors: take them from `chartColors` (`color.graphic.1` to `color.graphic.6`), in order. The first three stay apart under red-green color blindness; from the fourth on, add direct labels or different line styles. graphic is extendable, so products can change it without forking the chart.
 - Pass one recharts chart as the only child; ChartContainer makes it fill the width at `height` (240px by default).
 
 ## Variants

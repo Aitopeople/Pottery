@@ -7,6 +7,7 @@ export { defineEffect, layer, MAX_COLORS } from "./define";
 export type { CommonLayerProps, DefinedEffect, LayerComponent, LayerInput } from "./define";
 export { EffectCanvas, PauseToggle, pauseLabels } from "./canvas";
 export type { EffectCanvasProps, PauseLabels, PauseToggleProps, Poster } from "./canvas";
+export { placedShape, placedShapeProps } from "./shape";
 export { planTree } from "./runtime/compile";
 export { STD } from "./std/index";
 export type { ChunkId } from "./std/index";

@@ -23,6 +23,8 @@ export interface ProbeCanvas {
   rendered?: { time: number; progress: number; count: number; reduced: boolean } | null;
   /** Separate governor pressure from the shared pixel budget. */
   throttle?: { governor: number; budget: number };
+  /** The canvas draws edges (text, dots, lines), which show when it renders below the screen's pixels. Absent on older runtimes. */
+  edges?: boolean;
   /**
    * A still's timed draws, in ms, for verify's tier ratio: the canvas's frame (`frame`) beside the baseline pass
    * (`baseline`, a flat gradient with one sin through the same compiler tail, on the same canvas) and that pass
@@ -44,6 +46,8 @@ export interface ProbeCanvas {
    * (lower than `tier` for a configuration in the effect's `budgetWhen`).
    */
   layers: ProbeLayer[];
+  /** What the compiler says costs more than the layer's tier is meant to. Absent on older runtimes. */
+  warnings?: ProbeError[];
   /** Includes texture failures and deliberate poster modes (forced-colors or preview). */
   reason: string | null;
   /** The compile error at the author's line when `reason` is `compile` and it could be located. */

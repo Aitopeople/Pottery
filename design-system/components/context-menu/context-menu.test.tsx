@@ -45,6 +45,10 @@ describe("ContextMenu keyboard", () => {
     render(<Example />);
     await user.pointer({ keys: "[MouseRight]", target: screen.getByText("Right-click here") });
     await screen.findByRole("menu");
+    // The empty guards Base UI traps Tab with stay hidden from screen readers.
+    const guards = document.querySelectorAll("[data-base-ui-focus-guard]");
+    expect(guards.length).toBeGreaterThan(0);
+    for (const guard of guards) expect(guard.matches('[tabindex="0"][aria-hidden="true"]')).toBe(true);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });

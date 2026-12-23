@@ -1,7 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
+import { Field, FieldControl, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+
+const describedBy = (el: HTMLElement) => (el.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent);
 
 describe("Textarea keyboard", () => {
   it("takes focus with Tab and inserts a line break on Enter", async () => {
@@ -70,5 +74,53 @@ describe("Textarea IME", () => {
     await user.click(textarea);
     await user.keyboard("{Enter}");
     expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Textarea in a Field", () => {
+  it("takes the label, help text and error, and keeps ids and descriptions passed to it", async () => {
+    const user = userEvent.setup();
+    const view = (props: React.ComponentProps<typeof Textarea> = {}) => (
+      <Field invalid>
+        <FieldLabel>Delivery note</FieldLabel>
+        <Textarea {...props} />
+        <FieldDescription>Up to 100 characters</FieldDescription>
+        <FieldError match>Enter a note</FieldError>
+      </Field>
+    );
+    const { rerender } = render(view());
+    const note = screen.getByRole("textbox", { name: "Delivery note" });
+    expect(note.tagName).toBe("TEXTAREA");
+    expect(describedBy(note)).toEqual(["Up to 100 characters", "Enter a note"]);
+    expect(note.getAttribute("aria-invalid")).toBe("true");
+    await user.click(screen.getByText("Delivery note"));
+    expect(document.activeElement).toBe(note);
+
+    rerender(<>{view({ id: "note", "aria-describedby": "extra", "aria-label": "Note for the courier" })}<p id="extra">Extra</p></>);
+    const named = screen.getByRole("textbox", { name: "Note for the courier" });
+    expect(named.id).toBe("note");
+    expect(describedBy(named)).toEqual(["Extra", "Up to 100 characters", "Enter a note"]);
+    await user.click(screen.getByText("Delivery note"));
+    expect(document.activeElement).toBe(named);
+  });
+
+  it("still works as the element FieldControl renders", async () => {
+    const user = userEvent.setup();
+    const validate = vi.fn((value: unknown) => (value === "ok" ? null : "Write ok"));
+    render(
+      <Field validationMode="onChange" validate={validate} name="memo">
+        <FieldLabel>Memo</FieldLabel>
+        <FieldControl render={<Textarea rows={4} />} />
+        <FieldError />
+      </Field>,
+    );
+    const memo = screen.getByRole("textbox", { name: "Memo" }) as HTMLTextAreaElement;
+    expect([memo.tagName, memo.rows, memo.name]).toEqual(["TEXTAREA", 4, "memo"]);
+    await user.type(memo, "o");
+    expect(await screen.findByText("Write ok")).toBeTruthy();
+    expect(describedBy(memo)).toEqual(["Write ok"]);
+    await user.type(memo, "k");
+    await waitFor(() => expect(screen.queryByText("Write ok")).toBeNull());
+    expect(memo.value).toBe("ok");
   });
 });

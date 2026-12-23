@@ -60,3 +60,14 @@ describe("Questionnaire keyboard", () => {
     expect(onAnswer).not.toHaveBeenCalled();
   });
 });
+
+it("reports an answer once, even when the chosen option is pressed again", async () => {
+  const user = userEvent.setup();
+  const onAnswer = vi.fn();
+  render(<Questionnaire question="지연 주문 4건을 어떻게 처리할까?" options={options} onAnswer={onAnswer} />);
+  const chosen = screen.getByRole("button", { name: options[0] });
+  await user.dblClick(chosen);
+  await user.keyboard("{Enter}");
+  expect(onAnswer).toHaveBeenCalledTimes(1);
+  expect(chosen.getAttribute("aria-pressed")).toBe("true");
+});

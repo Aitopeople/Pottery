@@ -86,6 +86,8 @@ export interface Finding {
   exception?: { reason: string; valid: boolean; until?: string };
   /** Set when the finding is part of the recorded baseline. */
   baseline?: boolean;
+  /** An earlier finding of the same rule already speaks for this one: reports and counts leave it out, the baseline does not. */
+  grouped?: boolean;
 }
 
 /** Places where the value cannot be resolved statically. Not a verdict; shown for review. */
@@ -107,12 +109,23 @@ export interface FileReport {
   tokens: string[];
 }
 
+/** A rule whose level the product changed in pottery.config.ts (`drift.rules`). */
+export interface RuleOverrideReport {
+  rule: RuleId;
+  /** The design system's level. */
+  from: Severity;
+  to: Severity;
+  reason: string;
+}
+
 export interface CheckReport {
   root: string;
   files: FileReport[];
   findings: Finding[];
   review: ReviewCandidate[];
   unusedTokens: string[];
+  /** Left out when the product changes no level. */
+  ruleOverrides?: RuleOverrideReport[];
   summary: {
     files: number;
     errors: number;

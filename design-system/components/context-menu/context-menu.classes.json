@@ -1,7 +1,7 @@
 {
   "positioner": "z-(--layer-menu) outline-hidden",
   "popup": "min-w-[min(10rem,var(--available-width))] max-w-(--available-width) max-h-(--available-height) overflow-y-auto overscroll-contain wrap-anywhere py-2xs rounded-md border border-line bg-surface-floating text-fg shadow-menu outline-hidden transition-opacity duration-instant ease-out data-ending-style:opacity-0 data-instant:transition-none",
-  "item": "flex pointer-coarse:min-h-touch cursor-default items-center gap-xs px-sm py-xs text-body-sm forced-colors:data-highlighted:outline-2 forced-colors:data-highlighted:-outline-offset-2 select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled",
+  "item": "flex pointer-coarse:min-h-touch cursor-default items-center gap-xs px-sm py-xs text-body-sm outline-hidden forced-colors:data-highlighted:outline-2 forced-colors:data-highlighted:-outline-offset-2 select-none data-highlighted:bg-surface-muted data-disabled:text-fg-disabled",
   "danger": "text-danger-fg",
   "separator": "mx-2xs my-2xs h-px bg-line"
 }

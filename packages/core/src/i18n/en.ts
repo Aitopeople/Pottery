@@ -11,14 +11,16 @@ export const en = {
     spacingShadowsContainer: (cls: string, name: string, prefix: string) =>
       `${cls}: spacing.${name} shares a name with a container. Check the rendered width or use ${prefix}-(--container-${name}) for the container`,
     deprecatedToken: (path: string, replacement?: string) => `Deprecated token ${path}${replacement ? ` (use ${replacement})` : ""}`,
-    offThemeUtility: (cls: string) => `${cls}: no matching token in the checked theme. Check the name and the product stylesheet`,
+    offThemeUtility: (cls: string) => `${cls}: no matching token in the checked theme. Check the name, or declare it in the product's @theme`,
+    noCss: (cls: string, variable: string) => `${cls}: makes no CSS, because the checked theme has no ${variable}. Use a name the theme has, or declare it in the product's @theme`,
     primitiveVar: (subject: string) => `${subject}: references a Primitive variable directly. Use a Semantic token`,
     unknownVar: (subject: string) => `${subject}: variable is not in the token source`,
     deprecatedVar: (subject: string) => `${subject}: deprecated token`,
     parseError: (message: string) => `Could not check this file because of a syntax error: ${message}`,
     fixedTokenOverride: (prop: string, token: string) =>
-      `${prop}: fixed token (${token}) cannot be redefined in a product. Use an extendable token or a Component token`,
+      `${prop}: fixed token (${token}) cannot be redefined in a product stylesheet. Change its value in pottery/theme.json or the design system, or declare a new name in @theme`,
     hardcoded: (subject: string, value: string) => `${subject}: ${value} — hardcoded value on a property that requires a token`,
+    embeddedColor: (subject: string, value: string) => `${subject}: ${value} — raw color inside the value; use a color token`,
     gridSpan: (at: string, span: number, columns: number) => `GridItem spans ${span} of ${columns} columns at ${at}. Set span for that breakpoint to avoid implicit tracks.`,
     gridDynamic: "Check GridItem span against Grid columns at base, md and lg in the rendered view.",
     dynamicClass: "Class cannot be determined statically",
@@ -47,6 +49,8 @@ export const en = {
     localeFreeDate: () => "A date put together from its parts: use formatDate() or formatDateTime() from @/lib/format",
     localeFreeCall: (name: string) => `${name}() without a locale follows the browser's language, not the screen's: pass the locale, or use @/lib/format`,
     experimentalComponent: (name: string) => `${name} is experimental: its API and look may change in any release`,
+    experimentalComponents: (names: string[]) =>
+      `${names.length} installed items are experimental: their API and look may change in any release (${names.slice(0, 8).join(", ")}${names.length > 8 ? ` and ${names.length - 8} more` : ""})`,
     deprecatedComponent: (name: string) => `${name} is deprecated: move to its replacement before it is removed`,
     fillerCopy: (text: string) => `"${text}" is filler: write the words this page needs, or realistic text in sample({ en, ko })`,
     emojiIcon: (emoji: string, element: string) =>
@@ -84,7 +88,7 @@ export const en = {
     effectNesting: (element: string) =>
       `<${element}> wraps the bottom of its stack: with nothing below it, its children placed before it as siblings give the same picture in a flatter tree that reads as one stack. Move them out`,
     effectBudgetCost: (cost: number, max: number) =>
-      `Effects in this file cost ${cost} (T1 = 1, T2 = 3, T3 = 5); a page allows ${max}. Drop a layer or pick a lower-tier effect`,
+      `The layers of this EffectCanvas cost ${cost} (T1 = 1, T2 = 3, T3 = 5); a canvas allows ${max}. Drop a layer or pick a lower-tier effect`,
     effectBudgetT2: (element: string) => `<${element}> is a second T2 layer in one EffectCanvas: a viewport allows one. Use a T1 effect here, or a canvas further down the page`,
     effectBudgetT3: (element: string) => `<${element}> is a second T3 layer in this file: a page allows one`,
     sceneInApp: (what: string, why: string) =>
@@ -111,6 +115,7 @@ export const en = {
     reason: { current: "matches current value", previous: "matches previous value", nearest: "closest value", replacement: "declared replacement", spec: "named in the component spec", similar: "similar name", "same-primitive": "uses the same primitive", "already-applied": "the component already applies this token" },
     changesTo: (from: string, to: string) => `, applying changes ${from} → ${to}`,
     invalidException: (until?: string) => `Invalid exception comment: ${until !== undefined ? `expired (${until})` : "no reason given"}`,
+    ruleOverrides: "Rule levels changed in pottery.config.ts",
     summary: (s: { files: number; errors: number; warnings: number; baseline: number; exceptions: number; review: number }) =>
       `${s.files} ${s.files === 1 ? "file" : "files"} checked · error ${s.errors} · warn ${s.warnings} · baseline ${s.baseline} · exceptions ${s.exceptions} · needs review ${s.review}`,
   },
@@ -180,6 +185,10 @@ export const en = {
     dependencyHold: (file: string, symbol: string, caller: string) => `Held ${caller}. Could not verify ${symbol} in the retained ${file}. Reconcile the dependency before retrying.`,
     implementationHold: (file: string) => `Update held. Reconcile the local and incoming implementation of ${file} before retrying.`,
     templateConflict: (file: string) => `Template update held. Reconcile the project and incoming versions of ${file} together before retrying.`,
+    partMoved: (file: string, to?: string) =>
+      `Template update held. Your team edited ${file}, and the new version ${to ? `uses ${to} instead` : "no longer uses it"}. To update, carry the edit over: run add again with --overwrite, which keeps ${file} but replaces other edited files, then apply the edit ${to ? `in ${to}` : "where the new page needs it"}.`,
+    partLeft: (file: string, to?: string) =>
+      `your team's edited copy stays here, but the page no longer uses it. Carry the edit over ${to ? `to ${to}` : "where the new page needs it"}`,
     templateShared: (file: string, page: string) => `Template update held because ${file} is shared with the pending ${page} update.`,
     templateOutside: (file: string, page: string) => `Template update held. Include ${page} in the same add command to upgrade ${file} together.`,
     teamEdited: (base: string) => `edited by the team, so it was not overwritten. Compare it with the installed original at ${base}, or pass --overwrite to replace it`,

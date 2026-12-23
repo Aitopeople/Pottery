@@ -20,17 +20,17 @@ function Kpi(props: { motion?: "reduce" }) {
   const [step, setStep] = React.useState(0);
   const value = STEPS[step % STEPS.length];
   return (
-    <div data-pottery-contain="" data-motion={props.motion} className="flex w-full max-w-(--container-sm) flex-col gap-md rounded-lg border border-line bg-surface p-sm sm:p-lg">
-      <dl className="grid grid-cols-1 gap-md sm:grid-cols-2">
+    <div data-pottery-contain="" data-motion={props.motion} className="flex w-full max-w-(--container-sm) flex-col gap-md rounded-lg border border-line bg-surface p-sm md:p-lg">
+      <dl className="grid grid-cols-1 gap-md md:grid-cols-2">
         <div className="flex flex-col gap-2xs">
           <dt className="text-body-sm text-fg-subtle">{sample({ en: "Revenue", ko: "매출" })}</dt>
-          <dd className="text-heading-sm font-bold sm:text-heading-lg text-fg">
+          <dd className="text-heading-sm font-bold md:text-heading-lg text-fg">
             <NumberRoll value={value} format="money" />
           </dd>
         </div>
         <div className="flex flex-col gap-2xs">
           <dt className="text-body-sm text-fg-subtle">{sample({ en: "Visitors", ko: "방문자" })}</dt>
-          <dd className="text-heading-sm font-bold sm:text-heading-lg text-fg">
+          <dd className="text-heading-sm font-bold md:text-heading-lg text-fg">
             <NumberRoll value={value * 37} format="compact" />
           </dd>
         </div>

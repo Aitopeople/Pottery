@@ -9,7 +9,7 @@ Choose message order, identity and when to request history. Keep reading positio
 ## Usage
 
 - Use as the container for a chat's Message list. Give it a fixed height (or a flex parent that bounds it) and an `aria-label`.
-- It follows new messages only while the reader is at the bottom. If they have scrolled up to read, it keeps their position and shows a jump button.
+- It follows new messages, and a last message that grows as it streams in, only while the reader is at the bottom. If they have scrolled up to read, it keeps their position and shows a jump button.
 - Don't use it for a static transcript or a long page of content that is not a live conversation: use ScrollArea, or let the page scroll.
 
 ## Variants
@@ -22,8 +22,12 @@ After the composer or keyboard changes height, keep the first visible message an
 
 ## States
 
-- `default` — at the bottom: a new message scrolls into view → `Default`
-- Scrolled up: once the reader is more than 24px from the bottom, new messages no longer move the view and a `Jump to new messages` button appears at the bottom centre. It depends on scroll position, so it has no story.
+- `default` — at the bottom: a new or growing message scrolls into view → `Default`
+- Scrolled up: once the reader scrolls up, new messages no longer move the view. More than 24px from the bottom, a `Jump to new messages` button appears at the bottom centre. It depends on scroll position, so it has no story.
+
+## Motion
+
+- The jump button scrolls smoothly. Under reduced motion (the system setting, or `data-motion="reduce"` on an ancestor) it goes there at once. Following is always immediate.
 
 ## Accessibility
 
@@ -31,7 +35,7 @@ After the composer or keyboard changes height, keep the first visible message an
 - Keyboard: the region is in the tab order (`tabIndex={0}`), so `Tab` focuses it and the arrow keys, `Page Up`/`Page Down`, `Home` and `End` scroll it. After it, `Tab` moves to the controls inside the messages, then to the jump button when it shows. `Enter` or `Space` on the jump button scrolls to the newest message.
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only. Focus stays where it is when a new message arrives.
 - Name: always pass `aria-label` (e.g. "Conversation"); without it the log has no name.
-- Built-in text: the jump button reads `Jump to new messages` by default; pass `labels` with only the entries to change, for example `labels={{ jumpToLatest: "새 메시지로 이동" }}`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Jump to new messages"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

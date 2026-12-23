@@ -177,3 +177,23 @@ describe("MultiValueInput", () => {
     expect(input.value).toBe("");
   });
 });
+
+it("keeps what was typed in uncontrolled conditions while the panel is closed", async () => {
+  const user = userEvent.setup();
+  render(
+    <SearchPanel collapsible>
+      <SearchField label="Orders"><MultiValueInput name="ids" /></SearchField>
+      <SearchField label="Keyword" htmlFor="kw"><input id="kw" name="keyword" /></SearchField>
+    </SearchPanel>,
+  );
+  await user.type(screen.getByRole("textbox", { name: "Orders" }), "A-1 A-2");
+  await user.type(screen.getByRole("textbox", { name: "Keyword" }), "blue");
+  const toggle = screen.getByRole("button", { name: "Search filters" });
+  await user.click(toggle);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  const data = new FormData(screen.getByRole("search") as HTMLFormElement);
+  expect([data.getAll("ids"), data.get("keyword")]).toEqual([["A-1", "A-2"], "blue"]);
+  await user.click(toggle);
+  expect((screen.getByRole("textbox", { name: "Orders" }) as HTMLTextAreaElement).value).toBe("A-1 A-2");
+  expect((screen.getByRole("textbox", { name: "Keyword" }) as HTMLInputElement).value).toBe("blue");
+});

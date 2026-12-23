@@ -42,6 +42,7 @@ Keep the current step and its name visible. Check the longest completed and upco
 - Keyboard: none without `onStepSelect`; Stepper then holds no focusable elements. With it, Tab moves through the steps before `current` in order, and Enter or Space calls `onStepSelect` with that step's index. Each is a native `<button>` named by its step ("Completed, Business details").
 - Focus: `color.focus` ring, 2px wide with a 2px offset, on `:focus-visible` only, with `radius.sm` corners. Moving focus after a step is chosen is the page's: Stepper does not move it.
 - State is not shown by color alone: complete steps swap the number for a check mark, upcoming names use a lighter text color, and an `error` step shows an exclamation mark and says so in words.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Completed", "Needs attention"). Pass `labels` with only the entries to change.
 
 ## Spacing
 

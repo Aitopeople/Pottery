@@ -1,5 +1,5 @@
 import { ExportDialog, exportDialogLabels, type ExportColumn, type ExportDialogLabels, type ExportDialogProps } from "@/components/ui/export-dialog";
-import { sample } from "@/lib/sample";
+import { useFormat } from "@/components/ui/pottery-provider";
 
 export interface ExportActionProps {
   /** How many rows each choice exports: this page, everything the search found, the selected rows. */
@@ -55,7 +55,8 @@ const ko: Partial<ExportDialogLabels> = {
  * the file. A queue exports what the search found, so the counts follow the search panel and the tab.
  */
 export function ExportAction({ counts, columns, sensitive, reasonExample, onExport }: ExportActionProps) {
-  const labels = sample({ en: exportDialogLabels, ko });
+  const f = useFormat();
+  const labels = f.text({ en: exportDialogLabels, ko });
   return (
     <ExportDialog
       scopes={[

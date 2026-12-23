@@ -3,6 +3,7 @@ import { dirname, join, relative } from "node:path";
 import { t } from "./messages.js";
 import { installSessionHook, printSkillsResult, skillSource, SETTINGS_FILE } from "./skills.js";
 import {
+  aliasOutsideSrc,
   buildRegistry,
   buildTokens,
   copyComponent,
@@ -13,6 +14,7 @@ import {
   installComponents,
   planInstall,
   installSkills,
+  isNextProject,
   loadConfig,
   readRegistryIndex,
   resolveConfig,
@@ -24,21 +26,29 @@ import {
   type PotteryConfig,
 } from "@ptry/core";
 
+/** Before a first config is written: everything installed goes under src and is imported through `@/`. */
+function requireSourceAlias(root: string): void {
+  const target = aliasOutsideSrc(root);
+  if (target) throw new Error(t().init.aliasOutsideSrc(target));
+}
+
+/** The type comes from @ptry/cli: the product installs that package itself, and pnpm does not expose @ptry/core to it. */
 function configSource(config: PotteryConfig, minimal: boolean): string {
   const system = config.system.source ? `{ source: ${JSON.stringify(config.system.source)} }` : `{ package: ${JSON.stringify(config.system.package)} }`;
   const lines = [
-    'import type { PotteryConfig } from "@ptry/core";',
+    'import type { PotteryConfig } from "@ptry/cli";',
     "",
     "export default {",
     `  system: ${system},`,
     '  components: { dir: "src/components/ui", alias: "@/components/ui", primitives: "base-ui" },',
+    ...(config.rsc ? ["  rsc: true,"] : []),
   ];
   if (!minimal) {
     lines.push(
       '  styles: { global: "src/styles/global.css" },',
       '  drift: { include: ["src/**/*.{ts,tsx,css}"] },',
       '  preview: { setup: ".pottery/preview.tsx" },',
-      '  inspect: { url: "http://localhost:5173" },',
+      `  inspect: { url: "http://localhost:${config.rsc ? 3000 : 5173}" },`,
     );
   }
   lines.push("} satisfies PotteryConfig;", "");
@@ -164,6 +174,8 @@ function report(root: string, result: InstallResult): void {
 export function adoptionReport(root: string, system: string) {
   const source = readFileSync(join(system, "dist/tokens.css"), "utf8");
   const spacing = new Set(Array.from(source.matchAll(/--spacing-([\w-]+)\s*:/g), m => m[1]));
+  // `max-w-md` reads `--max-width-md` before spacing, so it collides only in a system without those variables.
+  const maxWidths = new Set(Array.from(source.matchAll(/--max-width-([\w-]+)\s*:/g), m => m[1]));
   const containers = new Set(Array.from(source.matchAll(/--container-([\w-]+)\s*:/g), m => m[1]));
   const files = findFiles(root, ["{src,app,pages,components,styles}/**/*.{js,jsx,ts,tsx,css,mdx}", "*.css"], ["**/generated/**"]);
   const collisions: { file: string; line: number; utility: string; variable: string; declared: boolean }[] = [];
@@ -180,6 +192,7 @@ export function adoptionReport(root: string, system: string) {
     for (const [i, line] of code.split("\n").entries()) {
       for (const m of line.matchAll(/(?:^|[\s"'`:])((?:min-|max-)?w-([\w-]+))(?=$|[\s!"'`])/g)) {
         const name = m[2]!;
+        if (m[1]!.startsWith("max-w-") && maxWidths.has(name)) continue;
         if (spacing.has(name) && (containers.has(name) || /^(?:xs|sm|md|lg|\d*xl)$/.test(name)))
           collisions.push({ file, line: i + 1, utility: m[1]!, variable: "--container-" + name, declared: false });
       }
@@ -207,9 +220,12 @@ export async function runInit(
   }
   const created: string[] = [];
   const existingConfig = findConfigFile(root);
+  const next = isNextProject(root);
   if (!existingConfig) {
     if (!opts.system && !opts.package) throw new Error(t().init.needSystem);
-    writeIfMissing(join(root, "pottery.config.ts"), configSource({ system: { source: opts.system, package: opts.package } }, false), created);
+    requireSourceAlias(root);
+    writeIfMissing(join(root, "pottery.config.ts"), configSource({ system: { source: opts.system, package: opts.package }, rsc: next }, false), created);
+    if (next) console.log(t().init.nextDetected);
   }
   const config = await loadConfig(root);
   ensureSystemBuilt(config.systemDir);
@@ -228,6 +244,7 @@ export async function runInit(
       "  body {",
       "    @apply bg-surface text-fg font-sans;",
       `    word-break: keep-all; ${t().init.globalCssComment}`,
+      `    overflow-wrap: break-word; ${t().init.overflowWrapComment}`,
       "  }",
       "}",
       "",
@@ -288,7 +305,8 @@ export async function runAdd(root: string, names: string[], opts: InstallOptions
   else {
     // Trial adoption: no init. Write the minimal config and take the team token package as is.
     if (!opts.system) throw new Error(t().add.noConfig);
-    const raw: PotteryConfig = { system: { source: opts.system } };
+    requireSourceAlias(root);
+    const raw: PotteryConfig = { system: { source: opts.system }, rsc: isNextProject(root) };
     if (!opts.dryRun) {
       writeFileSync(join(root, "pottery.config.ts"), configSource(raw, true));
       console.log(t().add.createdTrialConfig);

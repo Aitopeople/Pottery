@@ -118,6 +118,17 @@ export interface CatalogRecipe extends CatalogItemBase {
   recipe: RecipeMeta;
 }
 
+/** A standard GLSL chunk an effect's shader may call: `noise.simplex2`. */
+export interface CatalogChunk {
+  /** What `uses` in `defineEffect` names. */
+  name: string;
+  /** English; other languages in `i18n`. */
+  description: string;
+  i18n?: ContentTranslations;
+  /** GLSL prototypes of what it declares: `float noise_simplex2(vec2 p)`. */
+  signatures: string[];
+}
+
 export interface FindCatalog {
   tokens: ResolvedToken[];
   components: CatalogComponent[];
@@ -127,6 +138,8 @@ export interface FindCatalog {
   effects?: CatalogEffect[];
   /** Recipes; empty or absent when the design system has none. */
   recipes?: CatalogRecipe[];
+  /** Standard GLSL chunks; empty or absent when the design system has none. */
+  chunks?: CatalogChunk[];
   alias: string;
 }
 
@@ -248,7 +261,22 @@ function registryTemplates(systemDir: string, registryDir: string): RegistryTemp
   });
 }
 
-/** Tokens, components, page templates, effects and recipes to search. `specs: false` skips reading spec files (info lists components without them). */
+/** `effects/std/REFERENCE.md`, which the design system generates and ships: a section per chunk with its summary and prototypes. */
+function readChunks(systemDir: string): CatalogChunk[] {
+  const sections = (file: string) => {
+    const path = join(systemDir, "effects", "std", file);
+    const text = existsSync(path) ? readFileSync(path, "utf8").replace(/\r\n/g, "\n") : "";
+    return new Map([...text.matchAll(/^### `([\w.]+)`\n\n([^\n]+)\n([\s\S]*?)(?=^### |^## |(?![\s\S]))/gm)].map(([, id, summary, body]) => [id, { summary: summary.replace(/`/g, ""), body }]));
+  };
+  const korean = sections("REFERENCE.ko.md");
+  return [...sections("REFERENCE.md")].map(([name, { summary, body }]) => {
+    const ko = korean.get(name)?.summary;
+    const declared = /```glsl\n([\s\S]*?)```/.exec(body)?.[1] ?? "";
+    return { name, description: summary, ...(ko ? { i18n: { ko: { description: ko } } } : {}), signatures: declared.split("\n").filter((l) => l.includes("(")) };
+  });
+}
+
+/** Tokens, components, page templates, effects, recipes and GLSL chunks to search. `specs: false` skips reading spec files (info lists components without them). */
 export function loadCatalog(context: PotteryContext, tokens: TokenSet = generateTokens(readProjectTokens(context.systemDir, context.config)), options: { specs?: boolean } = {}): FindCatalog {
   const installed = new Set(Object.keys(context.lock?.components ?? {}));
   const lib = context.config?.raw.components?.libDir;
@@ -289,5 +317,5 @@ export function loadCatalog(context: PotteryContext, tokens: TokenSet = generate
   });
   const effects = registryCatalogItems(context.systemDir, context.registryDir, "effect").map((e) => ({ ...catalogItem(e, "effects", "effect"), effect: normalizeEffectMeta(e.effect) }));
   const recipes = registryCatalogItems(context.systemDir, context.registryDir, "recipe").map((r) => ({ ...catalogItem(r, "recipes", "recipe"), recipe: normalizeRecipeMeta(r.recipe) }));
-  return { tokens: tokens.semantic, components, templates, effects, recipes, alias: context.alias };
+  return { tokens: tokens.semantic, components, templates, effects, recipes, chunks: options.specs === false ? [] : readChunks(context.systemDir), alias: context.alias };
 }

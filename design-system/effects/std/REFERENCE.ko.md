@@ -29,7 +29,6 @@
 | [`noise.voronoi`](#noisevoronoi) | 주변 3×3 칸을 보는 셀룰러(Worley) 노이즈. | 13.6× |
 | [`pattern.idwPoints`](#patternidwpoints) | 역거리 가중 색점. 픽셀마다 최대 8개 색의 가중 평균을 내고, 점이 가까울수록 무겁게 친다. | 3.3× |
 | [`pattern.ribbon`](#patternribbon) | 사인 리본과 커튼. y = y0 + amp·sin(freq·x + phase)를 따라가는 부드러운 띠, 또는 그 선을 밑단으로 위로 사라지는 커튼. | 1.4× |
-| [`pattern.polarRays`](#patternpolarrays) | 한 점에서 뻗는 빛줄기. 각도 방향의 두 물결이 서로 어긋나 빛줄기가 고르지 않아 보인다. | 2.2× |
 | [`pattern.metaball`](#patternmetaball) | 메타볼 커널 (1 − d²/r²)³. 합한 뒤 임곗값을 걸면 가까운 덩어리끼리 녹아 붙는다. | 5.2× |
 | [`pattern.triWarp`](#patterntriwarp) | 반복 삼각함수 워프. 단계마다 x를 y의 사인만큼, y를 x의 코사인만큼 휘고 주파수를 높인다. | 4.6× |
 | [`pattern.hashCells`](#patternhashcells) | 3×3 이웃을 보는 해시 칸. 일부 칸에 무작위 점이 하나씩 있고, 점마다 크기와 반짝임이 다르다. | 11.9× |
@@ -515,14 +514,14 @@ vec4 effect(Ctx c) {
 
 **흔한 실수**
 
-- 소용돌이를 늘리려고 `noise_warp1`을 두 번 겹친다. 그건 `noise_warp2`이고 T2 전용이다.
+- 소용돌이를 늘리려고 `noise_warp1`을 두 번 겹친다. 그건 `noise_warp2`이고 T2 필드에서 쓴다.
 - 색을 위해 fbm을 더 계산한다. `q`를 다시 쓰면 비용이 없다.
 
 **출처**: Domain warping after Inigo Quilez, "Domain Warping" (iquilezles.org/articles/warp), including the offset (5.2, 1.3).
 
 ### `noise.warp2`
 
-2단 도메인 워프. 물속 잉크처럼 깊게 접힌 형태. fbm 5회라서 0.5배로 그리는 T2 필드에서만 쓴다.
+2단 도메인 워프. 물속 잉크처럼 깊게 접힌 형태. fbm 5회라서 0.5배로 그리는 T2 필드에서 쓴다.
 
 **선언**
 
@@ -542,7 +541,7 @@ float noise_warp2(vec2 p, float amount, int octaves, out vec2 q, out vec2 r)
 
 **비용**: 47.2× (220.4ms). fbm 5회(5옥타브면 value noise 25회).
 
-**등급**: T2 전용: T2로 선언한 효과의 저해상도 필드에서만 부르고, 전체 해상도에서는 부르지 않는다.
+**등급**: T2: T2로 선언한 효과의 저해상도 필드에서 부른다. 전체 해상도에서는 비용이 세 배쯤 들고 컴파일러가 경고한다.
 
 **의존**: [`noise.fbm`](#noisefbm)
 
@@ -558,7 +557,7 @@ vec4 effect(Ctx c) {
 
 **흔한 실수**
 
-- T1 효과에서 전체 해상도로 쓴다. SwiftShader에서 이것 하나만으로 T1 예산의 몇 배가 든다(비용 참고). 효과를 T2로 선언한다.
+- T1 효과에서 전체 해상도로 쓴다. 약한 내장 GPU에서 이것 하나만으로 5–9ms가 들어 T1 예산 3.2ms를 넘는다. 컴파일러가 경고한다. 효과를 T2로 선언한다.
 - 필드 안에 그레인이나 잔디테일을 넣는다. 필드는 확대되어 흐려진다. 그레인은 위에 있는 전체 해상도 pointwise 레이어에 둔다.
 
 **출처**: Two-level domain warping after Inigo Quilez, "Domain Warping" (iquilezles.org/articles/warp), including the offsets.
@@ -692,46 +691,6 @@ vec4 effect(Ctx c) {
 
 - 세로 거리만 재면 기울기가 큰 곳에서 리본이 가늘어진다. 이 조각은 이미 기울기로 나눈다. 되돌리지 않는다.
 - 레이어 하나에 리본을 4개보다 많이 쌓는다. 하나마다 픽셀당 sin과 cos가 든다. 상한 8인 루프에 넣고 개수를 적게 둔다.
-
-### `pattern.polarRays`
-
-한 점에서 뻗는 빛줄기. 각도 방향의 두 물결이 서로 어긋나 빛줄기가 고르지 않아 보인다. 반지름 감쇠를 곱하면 갓 레이(god rays)가 된다.
-
-**선언**
-
-```glsl
-float pattern_polarRays(vec2 p, vec2 origin, float count, float sharpness, float phase)
-```
-
-| 매개변수 | 범위 | 뜻 |
-| --- | --- | --- |
-| `p, origin` | 제한 없음 | 점과 광원 위치. 같은 공간. |
-| `count` | 2–40 | 한 바퀴의 빛줄기 수. 이음매가 없도록 내림한다. |
-| `sharpness` | 1–16 | 클수록 빛줄기가 가늘다. |
-| `phase` | 라디안 | 빛줄기를 돌린다. 천천히 움직인다. |
-
-**반환** (0–1): 각도에 따른 빛줄기 세기.
-
-**비용**: 2.2× (10.4ms). atan 1회, cos 2회, pow 1회.
-
-**의존**: 없음
-
-**예** (`generator`)
-
-```glsl
-vec4 effect(Ctx c) {
-  vec2 p = coord_aspect(c.uv, c.aspect);
-  vec2 o = vec2(0.0, 0.6);
-  float rays = pattern_polarRays(p, o, 14.0, 4.0, c.time * 0.3);
-  float fall = exp(-2.5 * length(p - o));
-  return vec4(vec3(1.0, 0.9, 0.7) * rays * fall, 1.0);
-}
-```
-
-**흔한 실수**
-
-- 반지름 감쇠를 빼면 빛줄기가 모서리까지 같은 세기로 뻗어 바람개비처럼 보인다.
-- 빛줄기를 알파 덮기로 합친다. 빛은 더해진다. linear RGB에서 `blend="add"`나 `screen`을 쓴다.
 
 ### `pattern.metaball`
 
@@ -1532,8 +1491,8 @@ vec3 finish_applyGrain(vec3 linear, float grain, float amount)
 
 | 매개변수 | 범위 | 뜻 |
 | --- | --- | --- |
-| `px` | 장치 px | `gl_FragCoord.xy`. 그레인이 픽셀 크기를 유지한다. |
-| `size` | 1–4 | 장치 픽셀 단위의 그레인 칸 크기. |
+| `px` | CSS px | `gl_FragCoord.xy / c.pixelRatio`. 해상도가 달라도 그레인 크기가 같다. |
+| `size` | 1–4 | CSS px 단위의 그레인 칸 크기. |
 | `seed` | 정수 | 무늬를 바꾼다. `floor(c.time * 24.0)`이면 움직인다. |
 | `amount` | 0–0.15 | 세기. 0.04–0.08이면 필름처럼 보인다. |
 
@@ -1547,7 +1506,7 @@ vec3 finish_applyGrain(vec3 linear, float grain, float amount)
 
 ```glsl
 vec4 effect(Ctx c, vec4 below) {
-  float g = finish_grain(gl_FragCoord.xy, 1.5, floor(c.time * 24.0) + c.seed);
+  float g = finish_grain(gl_FragCoord.xy / c.pixelRatio, 1.5, floor(c.time * 24.0) + c.seed);
   return vec4(finish_applyGrain(below.rgb, g, 0.06), below.a);
 }
 ```
@@ -1582,7 +1541,7 @@ float finish_bayer(vec2 px, int size)
 
 ```glsl
 vec4 effect(Ctx c, vec4 below) {
-  vec2 cell = floor(gl_FragCoord.xy / 3.0);
+  vec2 cell = floor(gl_FragCoord.xy / max(1.0, floor(3.0 * c.pixelRatio + 0.5)));
   float lum = dot(color_linearToSrgb(below.rgb), vec3(0.2126, 0.7152, 0.0722));
   float on = step(finish_bayer(cell, 8), lum);
   return vec4(mix(vec3(0.02, 0.02, 0.05), vec3(0.6, 1.0, 0.7), on), 1.0);
@@ -1592,7 +1551,7 @@ vec4 effect(Ctx c, vec4 below) {
 **흔한 실수**
 
 - linear 휘도와 비교한다. 무늬가 너무 어둡게 보인다. sRGB(지각) 값으로 비교한다.
-- 2배 화면에서 CSS px로 굵은 픽셀을 만든다. 칸이 의도의 절반이 된다. 장치 px(`gl_FragCoord`)를 쓴다.
+- `gl_FragCoord`를 고정된 크기로 나눈다. 2배 화면에서 칸이 의도의 절반이 된다. 크기에 `c.pixelRatio`를 곱하고 정수 픽셀로 반올림한다.
 
 **출처**: Ordered dithering after Bryce Bayer, "An optimum method for two-level rendition of continuous-tone pictures" (1973).
 
@@ -1949,7 +1908,6 @@ vec4 effect(Ctx c, sampler2D below) {
 | `pattern_idwPoint` | [`pattern.idwPoints`](#patternidwpoints) |
 | `pattern_metaball` | [`pattern.metaball`](#patternmetaball) |
 | `pattern_metaballs` | [`pattern.metaball`](#patternmetaball) |
-| `pattern_polarRays` | [`pattern.polarRays`](#patternpolarrays) |
 | `pattern_ribbon` | [`pattern.ribbon`](#patternribbon) |
 | `pattern_sineDist` | [`pattern.curveGlow`](#patterncurveglow) |
 | `pattern_triWarp` | [`pattern.triWarp`](#patterntriwarp) |

@@ -42,6 +42,8 @@ export default { component: Button, args: { children: sample({ en: "Save", ko: "
 
 Pottery's preview sets the language before any story loads and reloads when you switch it. Outside the preview (Storybook, your app) `sample()` returns English; set `globalThis.__POTTERY_LOCALE__ = "ko"` first, for example in `.storybook/preview.ts`, to see Korean.
 
+In your app nothing sets that variable, so text a page takes from `sample()` stays English there even under `<html lang="ko">`. `pottery verify` renders pages and the stories in the page folders once more with only the page language set (`lang:page`) and warns about text, placeholders and `aria-label`s that stay as they are in English. Text from the story file itself does not count, and the story's `flow` is not played. Write product text with your own messages, and format values with `useFormat()`.
+
 ## Built-in text
 
 Components ship their own text (Previous/Next, Copy, Close, empty states, screen-reader labels) in English. Content props keep their names (`placeholder`, `emptyText`, `empty`, `label`); other built-in text goes in a `labels` prop where you pass only the entries to change:
@@ -72,7 +74,7 @@ Each file starts with `// pottery: status-button started as a copy of button@<ve
 
 ## Overriding classes
 
-`cn` joins class strings; it does not merge them. When `className` repeats a property a component already sets (`p-0` on a padded dialog, `text-right` on a left-aligned table head), Tailwind's stylesheet order decides which wins, not the order you wrote. So components expose those choices as props instead: `align` on TableHead and TableCell, `fit` on PopoverContent, `flush` on DialogContent, `shape` on Skeleton, `headingLevel` on headings. Use `className` for what the component leaves open (width, margin, layout around it). The design system's tests render every story and fail on an element that carries two classes for the same property.
+Layout classes you pass win. `cn` drops a component's own width, height, margin, flex or grid placement class when a later one sets the same property under the same variants, so `<Input className="w-[10rem]" />` is 10rem wide. Everything else is joined, not merged: when `className` repeats a look a component already sets (`p-0` on a padded dialog, `text-right` on a left-aligned table head), Tailwind's stylesheet order decides which wins, not the order you wrote. So components expose those choices as props instead: `align` on TableHead and TableCell, `fit` on PopoverContent, `flush` on DialogContent, `shape` on Skeleton, `headingLevel` on headings. Use `className` for what the component leaves open (width, margin, layout around it). The design system's tests render every story and fail on an element that carries two classes for the same property.
 
 ## Icons
 

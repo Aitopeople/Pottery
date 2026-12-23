@@ -1,6 +1,7 @@
 import { coreMessages } from "../i18n/index.js";
 import type { ResolvedToken } from "../tokens/types.js";
-import { hasName, isBuiltinVar, type ThemeIndex } from "./theme.js";
+import { missingThemeVar } from "./no-css.js";
+import { hasName, hasThemeVar, isBuiltinVar, isDefined, type ThemeIndex } from "./theme.js";
 import type { RuleId, TokenCategory } from "./types.js";
 
 /** Split `md:hover:!p-[13px]` into variants and the utility, ignoring `:` inside brackets. */
@@ -64,7 +65,7 @@ const FAMILIES: [string[], Family][] = [
   [sides("m", ["x", "y", "t", "r", "b", "l", "s", "e"]), { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "auto"], property: "margin", propertyByPrefix: sideProperties("m", "margin") }],
   [["gap", "gap-x", "gap-y"], { namespaces: ["spacing"], category: "spacing", keywords: SPACE_KW, property: "gap" }],
   [["space-x", "space-y"], { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "reverse"], property: "gap" }],
-  [["inset", "inset-x", "inset-y", "top", "right", "bottom", "left", "start", "end"], { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "auto", "full"], fractions: true, property: "inset" }],
+  [["inset", "inset-x", "inset-y", "inset-s", "inset-e", "inset-bs", "inset-be", "top", "right", "bottom", "left", "start", "end"], { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "auto", "full"], fractions: true, property: "inset" }],
   [["w", "h", "size", "min-w", "min-h", "max-w", "max-h"], {
     namespaces: ["spacing", "container", "breakpoint"],
     category: "layout",
@@ -76,7 +77,7 @@ const FAMILIES: [string[], Family][] = [
   }],
   [["bg"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "none"], passthrough: /^(clip|origin|repeat|no-repeat|blend|linear|radial|conic|fixed|local|scroll|cover|contain|auto|center|top|bottom|left|right|position|size|gradient)/, property: "background-color" }],
   [["text"], { namespaces: ["text", "color"], category: "color", keywords: ["transparent", "current", "inherit", "left", "center", "right", "justify", "start", "end", "wrap", "nowrap", "balance", "pretty", "ellipsis", "clip"], property: "color" }],
-  [sides("border", ["-x", "-y", "-t", "-r", "-b", "-l", "-s", "-e"]), { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "solid", "dashed", "dotted", "double", "hidden", "none", "collapse", "separate"], numeric: true, passthrough: /^spacing/, property: "border-color" }],
+  [sides("border", ["-x", "-y", "-t", "-r", "-b", "-l", "-s", "-e", "-bs", "-be"]), { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "solid", "dashed", "dotted", "double", "hidden", "none", "collapse", "separate"], numeric: true, passthrough: /^spacing/, property: "border-color" }],
   [["ring", "ring-offset", "inset-ring"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "inset"], numeric: true, property: "box-shadow" }],
   [["outline"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "none", "hidden", "solid", "dashed", "dotted", "double"], numeric: true, passthrough: /^offset/, property: "outline-color" }],
   [["divide"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "x", "y", "x-reverse", "y-reverse", "solid", "dashed", "dotted", "double", "hidden", "none"], numeric: true, passthrough: /^[xy]-/, property: "border-color" }],
@@ -84,7 +85,8 @@ const FAMILIES: [string[], Family][] = [
   [["stroke"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "none"], numeric: true, property: "stroke" }],
   [["decoration"], { namespaces: ["color"], category: "color", keywords: ["transparent", "current", "inherit", "solid", "double", "dotted", "dashed", "wavy", "auto", "from-font", "clone", "slice"], numeric: true, property: "text-decoration-color" }],
   [sides("rounded", ["-t", "-r", "-b", "-l", "-s", "-e", "-tl", "-tr", "-br", "-bl", "-ss", "-se", "-es", "-ee"]), { namespaces: ["radius"], category: "radius", keywords: ["none", "full"], property: "border-radius" }],
-  [["shadow", "inset-shadow"], { namespaces: ["shadow", "color"], category: "shadow", keywords: ["none", "transparent", "inherit", "current"], property: "box-shadow" }],
+  [["shadow", "inset-shadow"], { namespaces: ["shadow", "color"], category: "shadow", keywords: ["none", "transparent", "inherit", "current", "initial"], property: "box-shadow" }],
+  [["text-shadow"], { namespaces: ["text-shadow", "color"], category: "shadow", keywords: ["none", "transparent", "inherit", "current", "initial"], property: "text-shadow" }],
   [["font"], { namespaces: ["font", "font-weight"], category: "other", passthrough: /^(stretch|features)/, property: "font" }],
   [["duration"], { namespaces: ["transition-duration"], category: "motion", keywords: ["initial"], bare: (n) => `${n}ms`, property: "transition-duration" }],
   [["ease"], { namespaces: ["ease"], category: "motion", keywords: ["linear", "initial"], property: "transition-timing-function" }],
@@ -108,6 +110,8 @@ function productUtility(vars: ReadonlySet<string>, family: Family, prefix: strin
   const [name, modifier, extra] = rest.split("/");
   if (!name || name.includes("--") || extra !== undefined) return false;
   if (family.namespaces.includes("spacing") && vars.has("--spacing") && SPACING_MULTIPLE.test(rest)) return true;
+  // Keys named after the property come first in Tailwind: `--height-hero` is `h-hero`, `--margin-gutter` is `mx-gutter`.
+  if (modifier === undefined && [family.property, PROPERTY_BY_PREFIX.get(prefix)].some((property) => vars.has(`--${property}-${name}`))) return true;
   return family.namespaces.some(ns => {
     if (ns === "breakpoint" || (ns === "container" && !["w", "min-w", "max-w"].includes(prefix))) return false;
     if (!vars.has(`--${ns}-${name}`)) return false;
@@ -126,12 +130,39 @@ export interface ClassVerdict {
   token?: ResolvedToken;
   /** For arbitrary values: the raw value inside the brackets. */
   arbitrary?: string;
+  /** A raw color inside a longer value: reported a level softer than a color that is the whole value (`embeddedSeverity`). */
+  embedded?: boolean;
+  /** The class makes no CSS, because the theme lacks a name it reads. A warning at most, like `embedded` (`verdictSeverity`). */
+  noCss?: boolean;
   /** The variable a primitive, deprecated or unknown verdict is about (`--gap` in `p-(--gap)`). */
   varName?: string;
   message?: string;
 }
 
 const COLOR_LIKE = /^(#|rgb|hsl|oklch|oklab|lab|lch|color\(|color-mix)/i;
+/** A raw color function or hex anywhere in a value. One built from a variable (`rgb(var(--x) / 0.5)`) is the token's. */
+const RAW_COLOR = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})(?![\w-])|(?<![\w-])(?:rgba?|hsla?|hwb|oklch|oklab|lch|lab|color)\((?!\s*from\b)[^()]*\)/gi;
+/** The named colors people write into gradients and shadows. */
+const NAMED_COLOR =
+  /(?<![\w-])(?:black|white|gr[ae]y|silver|red|maroon|crimson|tomato|coral|salmon|orange(?:red)?|gold|yellow|khaki|green|lime|olive|teal|turquoise|aqua|cyan|blue|navy|indigo|violet|purple|magenta|fuchsia|orchid|plum|(?:hot|deep|light)pink|pink|brown|beige|ivory|lavender|(?:dark|light|medium|royal|sky|steel|slate|dodger|midnight|deepsky|cornflower)(?:blue|green|red|gr[ae]y|orange|violet|purple|cyan|salmon|seagreen|slateblue|turquoise|orchid))(?![\w-])/gi;
+const COLOR_PROPERTY = /background|shadow|filter|border|outline|fill|stroke|color|decoration|caret|image/;
+
+/**
+ * The raw colors inside a longer value (`0 0 20px #8b5cf6`, `linear-gradient(90deg, red, …)`). Not counted: a mask,
+ * which reads only alpha; `url(#id)` and quoted text (`content: "#100"`), which name no color; a variable with its
+ * fallback; a custom property, which is where a value gets its name.
+ */
+export function rawColorsIn(property: string, value: string): string[] {
+  if (/^(?:-webkit-)?mask|^content$|^--/.test(property)) return [];
+  const read = value
+    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, "")
+    .replace(/url\([^)]*\)/gi, "")
+    .replace(/var\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/gi, "var");
+  // `rgb(var(--x) / 0.5)` reads as `rgb(var / 0.5)` here.
+  const raw = (read.match(RAW_COLOR) ?? []).filter((c) => !/\bvar\b/.test(c));
+  return COLOR_PROPERTY.test(property) ? [...raw, ...(read.match(NAMED_COLOR) ?? [])] : raw;
+}
+
 const LENGTH_LIKE = /^-?\d*\.?\d+(px|rem|em|%|vh|vw|ch|lh)?$/;
 
 /** Arbitrary values: is the category one the team requires tokens for? */
@@ -171,6 +202,43 @@ export function classifyClass(
   localVars: Set<string>,
   allowed?: (property: string, value: string) => boolean,
 ): ClassVerdict | undefined {
+  const verdict = classifyUtility(cls, theme, tokenCategories, localVars, allowed);
+  if (verdict?.rule) return verdict;
+  const color = tokenCategories.has("color") ? embeddedColor(cls, allowed) : undefined;
+  if (color) return color;
+  const { variants, utility } = splitVariants(cls);
+  const missing = missingThemeVar(variants, utility.replace(/^!/, "").replace(/!$/, "").replace(/^-/, ""), theme);
+  if (!missing) return verdict;
+  return { category: "other", property: "", prefix: "", ...verdict, rule: "off-theme-class", noCss: true, message: coreMessages().drift.noCss(cls, missing) };
+}
+
+/**
+ * A raw color written where no token family looks: inside a longer value (`shadow-[0_0_20px_#8b5cf6]`), as a whole
+ * property (`[background:linear-gradient(…)]`) or behind a type hint (`text-[color:#f00]`).
+ */
+function embeddedColor(cls: string, allowed?: (property: string, value: string) => boolean): ClassVerdict | undefined {
+  const utility = splitVariants(cls).utility.replace(/^!/, "").replace(/!$/, "");
+  const bracket = /^(?:([\w-]+)-)?\[(?:([\w-]+):)?(.+)\](?:\/[\w.%[\]-]+)?$/.exec(utility);
+  if (!bracket) return undefined;
+  const [, name, hint, raw] = bracket;
+  if (!name && !hint) return undefined;
+  const prefix = name && PREFIXES.find((p) => name === p);
+  // `[background:…]` names the property; in `text-[color:…]` the hint is a type and the utility names it.
+  const property = name ? (prefix ? PROPERTY_BY_PREFIX.get(prefix)! : name) : hint;
+  // `mask-[…]` and `content-[…]` are read by the utility's own name.
+  const read = name && /^(?:mask|content)\b/.test(name) ? name.replace(/^(mask|content).*/, "$1") : property;
+  const value = raw.replace(/_/g, " ");
+  if (allowed?.(property, value) || rawColorsIn(read, value).every((c) => allowed?.(property, c))) return undefined;
+  return { rule: "arbitrary-value", category: "color", property, prefix: prefix ?? "", embedded: true, message: coreMessages().drift.arbitraryValue(cls, "color") };
+}
+
+function classifyUtility(
+  cls: string,
+  theme: ThemeIndex,
+  tokenCategories: Set<TokenCategory>,
+  localVars: Set<string>,
+  allowed?: (property: string, value: string) => boolean,
+): ClassVerdict | undefined {
   let { utility } = splitVariants(cls);
   utility = utility.replace(/^!/, "").replace(/!$/, "");
   const negative = utility.startsWith("-");
@@ -188,7 +256,8 @@ export function classifyClass(
   const base = { category: family.category, property: PROPERTY_BY_PREFIX.get(prefix)!, prefix };
 
   // Arbitrary value: p-[13px], bg-[#3b82f6], p-(--gap)
-  const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((--[\w-]+)\)$/.exec(rest)?.[1];
+  // `bg-(--x,var(--color-surface))` means `--x` may be unset, so only its fallback is checked.
+  const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((--[\w-]+(?:,.+)?)\)$/.exec(rest)?.[1];
   if (arbitrary !== undefined) {
     const value = arbitrary.replace(/_/g, " ");
     const vars = referencedVars(value);
@@ -213,7 +282,9 @@ export function classifyClass(
   if (family.fractions && /^\d+\/\d+$/.test(rest)) return undefined;
   if (prefix === "from" || prefix === "via" || prefix === "to") if (/^\d+%$/.test(name)) return undefined;
 
-  // Tailwind v4 looks up sizing names in --spacing-* before --container-*, so `max-w-2xl` silently becomes 48px.
+  if (prefix === "max-w" && hasThemeVar(theme, `--max-width-${name}`)) return undefined;
+
+  // Tailwind v4 looks up sizing names in --spacing-* before --container-*, so `w-2xl` silently becomes 48px.
   if (family.category === "layout"
     && (hasName(theme, "spacing", name) || theme.productVars?.has(`--spacing-${name}`))
     && (hasName(theme, "container", name) || theme.productVars?.has(`--container-${name}`) || localVars.has(`--container-${name}`))) {
@@ -239,7 +310,7 @@ export function classifyClass(
     const value = family.bare(name);
     return { ...base, rule: "arbitrary-value", arbitrary: value, message: coreMessages().drift.bareValue(cls, value, family.category) };
   }
-  if (family.lenient) return undefined;
+  if (family.lenient || isDefined(theme, utility)) return undefined;
   return { ...base, rule: "off-theme-class", message: coreMessages().drift.offThemeUtility(cls) };
 }
 
@@ -249,8 +320,8 @@ const ARBITRARY_TAIL = /-(?:\[[^\]]+\]|\(--[\w-]+\))$/;
 /**
  * The class that applies `token` in place of the value `cls` has. By name only where the utility looks
  * the token's namespace up and Drift would accept the result; otherwise by variable, which works for any
- * namespace: `px-(--layout-gutter)` (Tailwind has no layout namespace), `max-w-(--container-2xl)` (spacing
- * shadows container names, and Tailwind reads container names for widths only).
+ * namespace: `px-(--layout-gutter)` (Tailwind has no layout namespace), `max-w-(--container-2xl)` (spacing and
+ * the default max widths shadow container names, and Tailwind reads container names for widths only).
  *
  * `cls` may carry an arbitrary value (`p-[13px]`, `p-(--gap)`) or a theme name (`bg-old-blue/50`, for a
  * deprecated token); variants, `!` and the opacity modifier are kept.
@@ -261,7 +332,8 @@ export function tokenClass(cls: string, prefix: string, token: ResolvedToken, th
     !!family &&
     family.namespaces.includes(token.namespace) &&
     token.namespace !== "container" &&
-    !(family.category === "layout" && hasName(theme, "container", token.name));
+    !(family.category === "layout" && hasName(theme, "container", token.name)) &&
+    !(prefix === "max-w" && hasThemeVar(theme, `--max-width-${token.name}`));
   const value = byName ? token.name : `(${token.cssVar})`;
   if (ARBITRARY_TAIL.test(cls)) return cls.replace(ARBITRARY_TAIL, `-${value}`);
   // Theme name: the last `prefix-name` segment, after any variants, before an opacity modifier.

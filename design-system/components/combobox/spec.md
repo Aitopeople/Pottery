@@ -10,8 +10,10 @@ Define the allowed values, label identity and single or multiple selection. Use 
 
 - Use when there are enough options that search is needed (roughly 10 or more, or names people know by heart).
 - Use Select for a short list people scan rather than search, and Autocomplete when values outside the list are allowed.
-- Pass `options` as `{ label, value }`; `onValueChange` receives the whole option, or `null` when cleared.
-- With `multiple`, `value` and `defaultValue` are arrays of option values (`string[]`) in the order they were picked, and `onValueChange` receives the new array. Use it to filter a list by several carriers or statuses; for a handful of options people tick rather than search, use Checkbox Group.
+- Pass `options` as `{ label, value }`; `onValueChange` receives the whole option, or `null` when cleared. To control it, pass `value` as an option or `null`.
+- For options from a server, request them in `onInputValueChange(text)` and pass `filter={false}`, so the matches show as the server returned them. It runs whenever the input's text changes, including when a pick fills it. Wait for a pause in typing before requesting.
+- With `multiple`, `value` and `defaultValue` are arrays of option values (`string[]`) in the order they were picked, and `onValueChange` receives the new array. Use it to filter a list by several carriers or statuses; for a handful of options people tick rather than search, use Checkbox Group. A chosen value missing from `options` keeps its chip, under the last label seen for it or else the value itself, and stays in the array until it is removed.
+- With `name` the chosen value submits with the form around it, one entry per value with `multiple`; `required` stops the submit while nothing is chosen. Inside a Field, its FieldError shows the reason.
 - Write `emptyText` as a plain statement of what happened ("No matching carrier").
 
 ## Variants
@@ -49,7 +51,7 @@ Wrap selected chips. Filter to a different option and then clear the query. Chec
 - Focus: stays in the input the whole time, except when the arrow keys move it to a chip; the highlighted option is announced through `aria-activedescendant`. `color.focus` outline, 2px, inset by 1px, on `:focus-visible` only.
 - Name: pass `aria-label`, or put the Combobox in a Field with a FieldLabel (Base UI links the label and FieldError to the input). The placeholder is not a label.
 - Chips (`multiple`): the row is a `toolbar` named "Selected"; each chip reads its label and "Press Backspace or Delete to remove" (`aria-description`), and its remove button is named "Remove CJ Logistics" and is out of the Tab order, since the keys above do the same. Once something is chosen the input says how many and how to reach them ("2 selected. From the start of the input, press Left Arrow to reach them"). While the list is open, Base UI hides the chips from screen readers along with the rest of the page outside it.
-- Built-in text: English by default (the chevron button's name "Show options", `emptyText` "No matches", and with `multiple` `selected`, `remove`, `chipHint` and `selectedCount`; `remove` and `selectedCount` are functions). To show it in another language, pass `labels` with only the entries to change, for example `` labels={{ open: "목록 열기", remove: (label) => `${label} 빼기` }} ``, and pass `emptyText`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Show options", "No matches", and with `multiple` the names and hints of the chips). Pass `labels` with only the entries to change. `emptyText` replaces "No matches".
 - The check on the selected option is an inline SVG hidden from screen readers; `aria-selected` carries the state.
 
 ## Spacing

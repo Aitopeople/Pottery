@@ -25,7 +25,7 @@ Define fields, applied query, reset values and the data request. Use MultiValueI
 ## States
 
 - `default` — every condition shown, nothing searched yet → `Default`
-- `collapsed` — `collapsible` and closed: only the header and its toggle show → `Collapsed`
+- `collapsed` — `collapsible` and closed: only the header and its toggle show. The conditions stay in the form, so what was typed is kept and still submitted → `Collapsed`
 - `values-read` — MultiValueInput with values: the line under it says how many it read ("4 values") → `ValuesRead`
 - `pasted` — a pasted column with a repeat: it reads each value once and says how many repeats it left out ("4 values, 1 duplicate left out") → `Pasted`
 - `too-many` — more values than `max`: the line turns `color.danger.fg` and says the limit, and the input is `aria-invalid`. The panel still searches; the page decides whether to → `TooMany`
@@ -47,7 +47,7 @@ Define fields, applied query, reset values and the data request. Use MultiValueI
 - IME: `Enter` while a Korean (or any IME) composition is open in a one-line input commits the composition and does not search.
 - Focus: stays where it is on Search and Reset; Reset does not move it. The toggle follows Collapsible (`aria-expanded`, `color.focus` ring).
 - MultiValueInput's count line is its description (`aria-describedby`) and a polite live region, so a screen reader hears the new count after typing or pasting. Past `max` the input is `aria-invalid` and the line says the limit in words, not only in red.
-- Built-in text: English by default. Pass `labels` with only the entries to change, for example `labels={{ title: "검색 조건", search: "검색", reset: "초기화" }}` on SearchPanel, and on MultiValueInput `` labels={{ hint: "쉼표, 띄어쓰기, 줄바꿈으로 나눠 입력해요", count: (n, d) => `${n}개 입력${d ? ` · 중복 ${d}개 제외` : ""}`, tooMany: (n, max) => `${n}개를 입력했어요. 한 번에 ${max}개까지 검색할 수 있어요` }} ``.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language (SearchPanel: "Search filters", "Search", "Reset"; MultiValueInput: the hint, the count and the limit). Pass `labels` with only the entries to change.
 - With `name`, MultiValueInput submits one form entry per value, so `onSearch`'s FormData has `getAll(name)`.
 
 ## Spacing

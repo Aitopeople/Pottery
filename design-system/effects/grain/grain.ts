@@ -1,7 +1,7 @@
 import { defineEffect, layer } from "@/lib/effects";
 
 /**
- * Film grain: a fresh random value per 1.5-device-pixel cell, 24 times a second. Over a layer it lightens or
+ * Film grain: a fresh random value per 1.5 px cell (CSS px), 24 times a second. Over a layer it lightens or
  * darkens that color in a roughly perceptual space (square root), so grain reads the same in shadows and
  * highlights; where nothing is below, it draws faint black and white specks over the page itself.
  * Spec: effect.md.
@@ -19,8 +19,9 @@ export const grain = defineEffect({
   uses: ["noise.hash"],
   glsl: /* glsl */ `
 vec4 effect(Ctx c, vec4 below) {
-  // Cells in device pixels, so grain keeps its size at any canvas size. Inputs stay non-negative for the hash.
-  ivec2 cell = ivec2(gl_FragCoord.xy / 1.5);
+  // Cells in CSS px, so grain keeps its size at any canvas size, display and resolution. Inputs stay non-negative
+  // for the hash.
+  ivec2 cell = ivec2(gl_FragCoord.xy / (1.5 * c.pixelRatio));
   int frame = int(c.time * 24.0);
   float n = noise_hash21(cell + ivec2(frame, int(abs(c.seed))) * 4096) - 0.5;
 

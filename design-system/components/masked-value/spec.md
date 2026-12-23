@@ -38,7 +38,7 @@ Check both masked and revealed widths, denial text and the hide action. Keep sen
 - While hidden the masked text is `aria-hidden` and screen readers hear `maskedLabel` (default "Hidden"), not a string of stars. The value sits in a polite live region, so it is read when revealed and "Hidden" is read when hidden again.
 - A refusal or failure fills a `role="status"` line that is always in the document, so it is announced.
 - Keyboard: Tab reaches the button; Enter or Space reveals and hides. Focus stays on the button through every state; while checking it is `aria-disabled` but still focusable.
-- Built-in text: English by default (`Show`, `Hide`, `Checking…`, `Hidden`, the refusal and failure sentences); pass `labels` with only the entries to change, e.g. `{ reveal: "보기", hide: "숨기기", checking: "확인하는 중…", hidden: "가려짐", refused: "볼 수 있는 권한이 없어요.", failed: "권한을 확인하지 못했어요. 다시 시도해 주세요." }`.
+- Built-in text: English or Korean, by the PotteryProvider's or the page's language ("Show", "Hide", "Checking…", "Hidden", the refusal and failure sentences). Pass `labels` with only the entries to change.
 
 ## Spacing
 

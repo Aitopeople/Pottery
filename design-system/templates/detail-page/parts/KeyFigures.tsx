@@ -1,5 +1,5 @@
+import { useFormat } from "@/components/ui/pottery-provider";
 import { Stat, StatGroup } from "@/components/ui/stat";
-import { sample } from "@/lib/sample";
 import type { DetailFigure } from "./types";
 
 export interface KeyFiguresProps<T> {
@@ -15,7 +15,8 @@ export interface KeyFiguresProps<T> {
  * section below. No comparison with a period before: this is one record, not a trend.
  */
 export function KeyFigures<T>({ label, items, record }: KeyFiguresProps<T>) {
-  const labels = sample({ en: { missing: "No data" }, ko: { missing: "값 없음" } });
+  const f = useFormat();
+  const labels = f.text({ en: { missing: "No data" }, ko: { missing: "값 없음" } });
   return (
     <div className="rounded-lg bg-surface-subtle p-md md:p-lg">
       <StatGroup label={label}>

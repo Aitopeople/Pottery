@@ -269,7 +269,7 @@ cli
   .option("--value <value>", m.find.value)
   .option("--json", m.find.json)
   .action(async (query: string[], opts: { kind?: string; limit: number; value?: string | number; json?: boolean }) => {
-    if (opts.kind !== undefined && !["token", "component", "template", "effect", "recipe"].includes(String(opts.kind))) throw new Error(m.find.badKind(String(opts.kind)));
+    if (opts.kind !== undefined && !["token", "component", "template", "effect", "recipe", "chunk"].includes(String(opts.kind))) throw new Error(m.find.badKind(String(opts.kind)));
     const limit = Number(opts.limit);
     if (!Number.isInteger(limit) || limit < 1) throw new Error(m.find.badLimit(opts.limit));
     // cac reads `--value 0.95` as a number; the lookup wants the text as written.

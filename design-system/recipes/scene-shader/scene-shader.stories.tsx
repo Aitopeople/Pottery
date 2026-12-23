@@ -55,9 +55,9 @@ vec4 effect(Ctx c) {
 const Scene = (props: { grain?: number }) => (
   <>
     <ShaderScene id="glow" grain={props.grain} layers={<Rays intensity={sceneBinding("glow", [0.1, 1], [0, 0.8], "out")} offset={sceneBinding("glow", [0, 1])} />}>
-      <SceneLayer range={[0, 1]} from={{ y: 0 }} to={{ y: "-3svh" }} className={props.grain ? "absolute inset-x-0 bottom-0 flex justify-center px-xs pb-3xl sm:px-md" : "absolute inset-x-0 bottom-0 flex justify-center px-xs pb-lg sm:px-md sm:pb-3xl"}>
-        <div className="flex max-w-full flex-col items-center gap-sm rounded-xl bg-surface px-sm py-md sm:px-lg text-center text-balance [overflow-wrap:anywhere]">
-          <h2 className="text-heading-lg sm:text-display-md font-semibold text-fg">{sample({ en: "First light", ko: "아침 햇살" })}</h2>
+      <SceneLayer range={[0, 1]} from={{ y: 0 }} to={{ y: "-3svh" }} className={props.grain ? "absolute inset-x-0 bottom-0 flex justify-center px-xs pb-3xl md:px-md" : "absolute inset-x-0 bottom-0 flex justify-center px-xs pb-lg md:px-md md:pb-3xl"}>
+        <div className="flex max-w-full flex-col items-center gap-sm rounded-xl bg-surface px-sm py-md md:px-lg text-center text-balance [overflow-wrap:anywhere]">
+          <h2 className="text-heading-lg md:text-display-md font-semibold text-fg">{sample({ en: "First light", ko: "아침 햇살" })}</h2>
           <p className="text-body-md text-fg-subtle">{sample({ en: "The sun rises over three ridges.", ko: "세 겹의 산등성이 위로 해가 떠오릅니다." })}</p>
           <a tabIndex={0} href="#light" className="text-body-md text-primary-fg underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
             {sample({ en: "Skip to the series", ko: "장면 건너뛰고 연작 보기" })}
@@ -65,7 +65,7 @@ const Scene = (props: { grain?: number }) => (
         </div>
       </SceneLayer>
     </ShaderScene>
-    <h2 id="light" tabIndex={-1} className="py-xl text-heading-lg [overflow-wrap:anywhere] sm:text-display-md font-semibold text-fg">{sample({ en: "Mountain studies", ko: "산의 빛 연작" })}</h2>
+    <h2 id="light" tabIndex={-1} className="py-xl text-heading-lg [overflow-wrap:anywhere] md:text-display-md font-semibold text-fg">{sample({ en: "Mountain studies", ko: "산의 빛 연작" })}</h2>
   </>
 );
 

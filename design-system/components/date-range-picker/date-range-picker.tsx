@@ -1,11 +1,13 @@
 import * as React from "react";
-import { useLabelableContext, useLabelableId } from "@base-ui/react/internals/labelable-provider";
+import { Field as BaseField } from "@base-ui/react/field";
 import { Button } from "@/components/ui/button";
 import { Calendar, type CalendarProps } from "@/components/ui/calendar";
+import { FormValue, useFormReset } from "@/components/ui/form-value";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
-import { formatLocale, formatRange, type FormatLocale } from "@/lib/format";
+import { useLabels, useLocale, useTimeZone } from "@/components/ui/pottery-provider";
+import { calendarDay, formatRange, languageOf, type FormatLocale } from "@/lib/format";
 import { cn, isComposing } from "@/lib/utils";
 
 const defaultLabels = {
@@ -24,12 +26,40 @@ const defaultLabels = {
   format: "YYYY-MM-DD",
   invalid: "Enter a date like 2026-12-09",
   endBeforeStart: "The end date is before the start date",
+  missingFrom: "Enter a start date too",
+  missingTo: "Enter an end date too",
+  /** A typed date outside `startMonth` to `endMonth`. */
+  outOfRange: "This date is outside the period you can pick",
   /** Name of the basis list. */
   basis: "Date basis",
   clear: "Clear",
 };
 
 export type DateRangePickerLabels = typeof defaultLabels;
+
+const allLabels: Record<FormatLocale, DateRangePickerLabels> = {
+  en: defaultLabels,
+  ko: {
+    placeholder: "기간 선택",
+    presets: "빠른 기간",
+    today: "오늘",
+    yesterday: "어제",
+    last7: "최근 7일",
+    last30: "최근 30일",
+    thisMonth: "이번 달",
+    lastMonth: "지난달",
+    from: "시작일",
+    to: "종료일",
+    format: "YYYY-MM-DD",
+    invalid: "2026-12-09처럼 입력해 주세요",
+    endBeforeStart: "종료일이 시작일보다 빨라요",
+    missingFrom: "시작일도 입력해 주세요",
+    missingTo: "종료일도 입력해 주세요",
+    outOfRange: "고를 수 있는 기간을 벗어난 날짜예요",
+    basis: "날짜 기준",
+    clear: "지우기",
+  },
+};
 
 /** A period, both ends included, each at local midnight. */
 export interface DateRangeValue {
@@ -61,21 +91,26 @@ export interface DateRangePickerProps {
   presets?: "default" | DateRangePreset[];
   /** A list in front of the period that says which date it is counted on. */
   basis?: DateRangeBasis;
-  /** "Today" for the presets and the calendar. The current date by default. */
+  /** "Today" for the presets and the calendar. The current date in the PotteryProvider's time zone by default. */
   today?: Date;
-  /** Language of the calendar, from `react-day-picker/locale`; the trigger's dates follow it (Korean for a `ko` locale). English when unset. */
+  /** Language of the calendar, from `react-day-picker/locale`; the trigger's dates and the built-in text follow it (Korean for a `ko` locale). The PotteryProvider's or the page's by default. */
   locale?: CalendarProps["locale"];
-  /** The earliest month the calendar reaches; the year list starts there. 100 years before this year by default. */
+  /** The earliest month the calendar reaches; the year list starts there and an earlier typed date is refused. 100 years before this year by default. */
   startMonth?: Date;
-  /** The latest month the calendar reaches; the year list ends there. 10 years after this year by default. */
+  /** The latest month the calendar reaches; the year list ends there and a later typed date is refused. 10 years after this year by default. */
   endMonth?: Date;
+  /** Submit the two dates as `"YYYY-MM-DD"` under these names in a form. */
+  fromName?: string;
+  toName?: string;
+  /** Block submitting without a period, and leave out the Clear button. */
+  required?: boolean;
   disabled?: boolean;
   /** Marks the value as wrong: a danger border and `aria-invalid`. */
   invalid?: boolean;
   /** Open the popover on first render. */
   defaultOpen?: boolean;
   autoFocus?: boolean;
-  /** Built-in text, English by default. Pass only the entries to change, e.g. in your product's language. */
+  /** Built-in text, in the current language. Pass only the entries to change. */
   labels?: Partial<DateRangePickerLabels>;
   className?: string;
   "aria-label"?: string;
@@ -119,7 +154,15 @@ export function parseDateInput(text: string): Date | null | undefined {
   return date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d ? date : null;
 }
 
+/** What a Field gives the control inside it: the id its label points at, and the ids of the label and the descriptions. */
+type FieldIds = Pick<React.ComponentProps<"input">, "id" | "aria-labelledby" | "aria-describedby">;
+
 export function DateRangePicker(props: DateRangePickerProps) {
+  // Field.Control is Base UI's public way to read these ids. Disabled, it registers nothing with the form: FormValue does that.
+  return <BaseField.Control disabled render={(ids) => <DateRangePickerControl {...props} ids={ids} />} />;
+}
+
+function DateRangePickerControl({ ids, ...props }: DateRangePickerProps & { ids: FieldIds }) {
   const {
     value,
     defaultValue = null,
@@ -130,6 +173,9 @@ export function DateRangePicker(props: DateRangePickerProps) {
     locale,
     startMonth,
     endMonth,
+    fromName,
+    toName,
+    required,
     disabled,
     invalid,
     defaultOpen = false,
@@ -138,9 +184,10 @@ export function DateRangePicker(props: DateRangePickerProps) {
     className,
   } = props;
   const controlled = "value" in props;
-  const l = { ...defaultLabels, ...labels };
-  const today = day(todayProp ?? new Date());
-  const lang: FormatLocale = locale ? (locale.code?.startsWith("ko") ? "ko" : "en") : formatLocale();
+  const lang: FormatLocale = useLocale(locale && languageOf(locale.code));
+  const l = useLabels(allLabels, labels, lang);
+  const timeZone = useTimeZone();
+  const today = todayProp ? day(todayProp) : calendarDay(new Date(), timeZone);
   const presetList = presets === "default" ? defaultPresets(l) : (presets ?? []);
 
   const [open, setOpen] = React.useState(defaultOpen);
@@ -160,6 +207,14 @@ export function DateRangePicker(props: DateRangePickerProps) {
     setError(null);
     if (r) setMonth(r.from);
   };
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const fromInput = React.useRef<HTMLInputElement>(null);
+  const toInput = React.useRef<HTMLInputElement>(null);
+  useFormReset(triggerRef, () => {
+    if (controlled) return;
+    setInner(defaultValue);
+    showRange(defaultValue);
+  });
   // An external reset while the popover is open must also clear the inputs. Otherwise closing
   // the popover would commit the old dates again. Equal dates in a new object preserve edits.
   const [previousRange, setPreviousRange] = React.useState(range);
@@ -184,6 +239,12 @@ export function DateRangePicker(props: DateRangePickerProps) {
       setError({ field: from === null ? "from" : "to", message: l.invalid });
       return null;
     }
+    const outside = (d: Date | undefined) =>
+      !!d && ((!!startMonth && d < new Date(startMonth.getFullYear(), startMonth.getMonth(), 1)) || (!!endMonth && d >= new Date(endMonth.getFullYear(), endMonth.getMonth() + 1, 1)));
+    if (outside(from) || outside(to)) {
+      setError({ field: outside(from) ? "from" : "to", message: l.outOfRange });
+      return null;
+    }
     if (from && to && to < from) {
       setError({ field: "to", message: l.endBeforeStart });
       return null;
@@ -200,11 +261,26 @@ export function DateRangePicker(props: DateRangePickerProps) {
     else setDraft({ from, to });
     return { from, to };
   };
+  const warned = React.useRef<string | null>(null);
   const onOpenChange = (next: boolean, details: { reason: string }) => {
     // Each opening starts from the chosen period, not from a half-picked one. Closing keeps a period
     // typed into the inputs, unless it was Escape, which leaves the period as it was.
     if (next) showRange(range);
-    else if (details.reason !== "escape-key") readTyped(true, false);
+    else if (details.reason !== "escape-key" && !readTyped(true, false) && (fromText.trim() || toText.trim())) {
+      // Closing now would drop what was typed. Say what is missing and stay open, once: closing again lets go.
+      const typed = `${fromText}|${toText}`;
+      if (warned.current !== typed) {
+        warned.current = typed;
+        const from = parseDateInput(fromText);
+        const to = parseDateInput(toText);
+        const field = !from ? "from" : "to";
+        if (from === undefined && to) setError({ field, message: l.missingFrom });
+        else if (from && to === undefined) setError({ field, message: l.missingTo });
+        (field === "from" ? fromInput : toInput).current?.focus();
+        return;
+      }
+    }
+    warned.current = null;
     setOpen(next);
   };
 
@@ -214,8 +290,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
     readTyped(true, true);
   };
 
-  const id = useLabelableId();
-  const { labelId, getDescriptionProps } = useLabelableContext();
+  const labelId = ids["aria-labelledby"];
   const valueId = React.useId();
   const errorId = React.useId();
   const text = range ? formatRange(range.from, range.to, { locale: lang }) : undefined;
@@ -225,8 +300,9 @@ export function DateRangePicker(props: DateRangePickerProps) {
 
   const trigger = (
     <PopoverTrigger
-      {...getDescriptionProps({})}
-      id={id}
+      ref={triggerRef}
+      id={ids.id}
+      aria-describedby={ids["aria-describedby"]}
       data-slot={basis ? undefined : "date-range-picker"}
       disabled={disabled}
       autoFocus={autoFocus}
@@ -255,8 +331,16 @@ export function DateRangePicker(props: DateRangePickerProps) {
 
   const popover = (
     <Popover open={open} onOpenChange={onOpenChange}>
+      <FormValue name={fromName} required={required} disabled={disabled} value={toInputText(range?.from)} onFocus={() => triggerRef.current?.focus()} />
+      {toName && <input type="hidden" name={toName} value={toInputText(range?.to)} disabled={disabled} />}
       {trigger}
-      <PopoverContent fit align="start" className="max-h-(--available-height) max-w-(--available-width) overflow-auto">
+      <PopoverContent
+        fit
+        align="start"
+        aria-label={ariaLabel ?? (labelId ? undefined : l.placeholder)}
+        aria-labelledby={ariaLabel ? undefined : labelId}
+        className="max-h-(--available-height) max-w-(--available-width) overflow-auto"
+      >
         {/* Use the calendar width for the column, letting presets wrap above it on a phone. */}
         <div className="flex w-min max-w-full flex-col gap-sm md:flex-row">
           {presetList.length > 0 && (
@@ -275,6 +359,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
           <div className="@container flex w-[calc(7*var(--spacing-control-md))] max-w-full min-w-0 flex-col gap-sm">
             <div className="grid grid-cols-1 @min-[15rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2xs">
               <Input
+                ref={fromInput}
                 aria-label={l.from}
                 placeholder={l.format}
                 inputMode="numeric"
@@ -290,6 +375,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                 –
               </span>
               <Input
+                ref={toInput}
                 aria-label={l.to}
                 placeholder={l.format}
                 inputMode="numeric"
@@ -330,7 +416,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                 }}
               />
             </div>
-            {range && (
+            {range && !required && (
               <Button variant="ghost" size="sm" className="self-end" onClick={() => commit(null, true)}>
                 {l.clear}
               </Button>

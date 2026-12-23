@@ -12,6 +12,7 @@
   ],
   "registryDependencies": [
     "utils",
+    "pottery-provider",
     "button"
   ],
   "files": [
@@ -54,7 +55,9 @@
       "spacing.sm",
       "spacing.xs",
       "spacing.control-sm",
+      "spacing.2xs",
       "spacing.3xs",
+      "spacing.touch",
       "text.body-sm",
       "font-weight.semibold",
       "color.focus",

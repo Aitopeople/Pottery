@@ -21,7 +21,7 @@ DialogContent accepts `size` (sm, md or lg) with maximum widths of 24, 32 and 44
 
 ## Narrow screens
 
-Use `<DialogContent size="sm">` for a smaller prompt. A width such as `max-w-sm` can pick up the spacing token and clip the entire panel. Check both title and last action after changing size.
+Use `<DialogContent size="sm">` for a smaller prompt. Leave width classes off: `max-w-sm` is Tailwind's 24rem, not the dialog's own size, and `w-sm` is a spacing token that clips the entire panel. Check both title and last action after changing size.
 
 At 360×280 with enlarged text reach the title, last field and final action in both directions. Reuse the dialog scrollport before adding a ScrollArea. Check sticky bars and focus return. Reduce the height while an input has focus. Its full control should stay visible when it fits, without scrolling the document.
 
