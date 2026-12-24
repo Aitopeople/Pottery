@@ -81,7 +81,9 @@ export function measureLayout(doc = document, onIssue, onGuide) {
   for (const el of doc.querySelectorAll("main,main [class*='max-w-'],[data-slot=page-shell-content],[data-pottery-reading]")) {
     if (!shown(el) || (el.textContent || "").trim().length < 30) continue;
     if (el.matches("button,a,svg,input,span,img,[role=tab]")) continue;
-    const em = parseFloat(win.getComputedStyle(el).fontSize);
+    const style = win.getComputedStyle(el);
+    if (style.writingMode !== "horizontal-tb") continue; // A vertical line is read down, not across.
+    const em = parseFloat(style.fontSize);
     if (rect(el).width < 6 * em && el.parentElement?.clientWidth >= 12 * em)
       report("reading-width", "check reading width and theme aliases", [el], "warn");
   }

@@ -154,6 +154,16 @@ describe("layout-only-classname", () => {
     const index = loadUsageIndex(systemDir);
     expect(index.get("box")?.classNameAccepts?.Box).toContain("background");
     expect(index.get("popover")?.classNameAccepts?.PopoverTrigger).toEqual(["*"]);
+    // Layout parts have no look of their own, so the caller gives them one, though not to what is inside ("*" would).
+    // Section and Container keep their padding.
+    for (const [item, name] of [["stack", "HStack"], ["flex", "Flex"], ["grid", "GridItem"], ["simple-grid", "SimpleGrid"], ["wrap", "Wrap"]] as const) {
+      expect(index.get(item)?.classNameAccepts?.[name], name).toEqual(expect.arrayContaining(["background", "border", "padding", "radius"]));
+      expect(index.get(item)?.classNameAccepts?.[name], name).not.toContain("*");
+    }
+    for (const [item, name] of [["section", "Section"], ["container", "Container"]] as const) {
+      expect(index.get(item)?.classNameAccepts?.[name]).toContain("background");
+      expect(index.get(item)?.classNameAccepts?.[name]).not.toContain("padding");
+    }
   });
 });
 

@@ -17,6 +17,20 @@ A value written where it is used (`bg-[#f4d35e]`, `p-[13px]`) is Drift. A change
 
 A product stylesheet cannot redefine a token the design system fixes (`fixed-token-override`).
 
+## What a page lays out itself
+
+Drift keeps the values a product shares. How a page is composed is the page's own, on every kind of screen, and is not reported:
+
+| Free on any page | Still a token |
+| --- | --- |
+| Plain `<main>`, `<section>`, `<aside>` with grid and flex. No rule asks for `PageShell`, a header, filters or cards | Colors, font sizes, corners, shadows |
+| Columns, widths, heights and ratios: `grid-cols-[2fr_1fr]`, `w-[38%]`, `min-h-svh`, `aspect-[4/5]` | |
+| Position: `top-[12%]`, `left-[3rem]`, `inset-x-[8vw]` | A position your design system lists in `tokenRequired` |
+| Space that is a share of the window, the container or the parent: `py-[12vh]`, `gap-[4vw]`, `px-[max(1rem,5vw)]`, also in `style` and CSS | Fixed space: `p-[13px]`, `gap-[1.3rem]`, and the fixed part of `p-[13px_5%]` |
+| A look from tokens on layout parts: background, border, corners, type, padding (Stack, Flex, Grid, SimpleGrid, Wrap; on Section and Container all but padding) | The look of components that have one, such as Button and Card, also from a parent (`[&_button]:…`) |
+
+A share says how the page divides its space, which no step of the scale can. A fixed length competes with the scale.
+
 ## Marketing pages
 
 Drift checks every file as an app screen unless the project says otherwise. List the pages that show the brand, such as a
@@ -29,7 +43,7 @@ surfaces: { marketing: ["src/pages/launch/**", "src/app/(site)/**"] }
 
 | Check | App screen | Marketing page |
 | --- | --- | --- |
-| A raw size, spacing or corner (`text-[9rem]`, `py-[12vh]`) | error | not reported |
+| A raw size, spacing or corner (`text-[9rem]`, `py-[13px]`) | error | not reported |
 | A raw shadow, duration or easing | as set | not reported |
 | A raw color, also one set on a color token in `style` | error for the first, not reported for the second | warning: move it to a page theme ([Where a value goes](#where-a-value-goes)) |
 | A component's look in `className` | warning | not reported with `!` (`rounded-full!`), a warning without it |

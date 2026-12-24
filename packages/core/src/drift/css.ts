@@ -5,7 +5,7 @@ import { isColor } from "../tokens/color.js";
 import { classifyClass, classifyVar, messageFor, rawColorsIn, referencedVars, swapVar } from "./classes.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { checkImmersiveCss, type ImmersiveIndex } from "./immersive.js";
-import { embeddedSeverity, isAllowedValue, requiredCategory, severityOf, verdictSeverity, type DriftRules } from "./rules.js";
+import { embeddedSeverity, isAllowedValue, isProportionalSpace, requiredCategory, severityOf, valueParts, verdictSeverity, type DriftRules } from "./rules.js";
 import { suggestForVar, suggestTokens, type SpecRules } from "./suggest.js";
 import type { ThemeIndex } from "./theme.js";
 import type { Finding, RuleId } from "./types.js";
@@ -42,23 +42,6 @@ export interface CheckOutput {
   findings: Finding[];
   ignores: IgnoreComment[];
   tokens: Set<string>;
-}
-
-/** Split a CSS value on top-level whitespace and commas, or on top-level commas only (a list's layers). */
-function valueParts(value: string, layers = false): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let current = "";
-  for (const ch of value) {
-    if (ch === "(") depth++;
-    if (ch === ")") depth--;
-    if ((ch === "," || (!layers && /\s/.test(ch))) && depth === 0) {
-      if (current.trim()) parts.push(current.trim());
-      current = "";
-    } else current += ch;
-  }
-  if (current.trim()) parts.push(current.trim());
-  return parts;
 }
 
 const LENGTH = /^-?\d*\.?\d+(px|rem|em|%|vh|vw|ch)?$/;
@@ -246,7 +229,7 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
       return;
     }
     const literal = valueParts(decl.value).filter((part) => {
-      if (allowed.has(part)) return false;
+      if (allowed.has(part) || isProportionalSpace(prop, part)) return false;
       if (category === "color") return isColor(part);
       return LENGTH.test(part) && Number.parseFloat(part) !== 0;
     });
@@ -271,7 +254,7 @@ export function checkCss(css: string, ctx: CheckContext): CheckOutput {
     if (insideTheme(rule as unknown as Declaration)) return;
     for (const cls of rule.params.split(/\s+/).filter(Boolean)) {
       if (ctx.rules.allowArbitrary.has(cls) || ctx.rules.ignoreClasses.some((r) => r.test(cls))) continue;
-      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars, (property, value) => isAllowedValue(ctx.rules, property, value));
+      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, ctx.localVars, (property, value) => isAllowedValue(ctx.rules, property, value), (property) => requiredCategory(ctx.rules, property));
       if (!verdict) continue;
       if (verdict.token) tokens.add(verdict.token.path);
       if (!verdict.rule) continue;

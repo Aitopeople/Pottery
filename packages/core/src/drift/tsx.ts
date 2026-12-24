@@ -9,7 +9,7 @@ import { checkCopy } from "./copy.js";
 import { motionLiterals, swapMotion, transitionsAll, type CheckContext } from "./css.js";
 import { parseIgnore, type IgnoreComment } from "./exceptions.js";
 import { checkImmersive } from "./immersive.js";
-import { embeddedSeverity, isAllowedValue, requiredCategory, severityOf, verdictSeverity } from "./rules.js";
+import { embeddedSeverity, isAllowedValue, isProportionalSpace, requiredCategory, severityOf, verdictSeverity } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
 import type { Candidate, Finding, ReviewCandidate } from "./types.js";
 import { hasThemeVar } from "./theme.js";
@@ -579,7 +579,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           element,
         });
       }
-      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, vars, (property, value) => isAllowedValue(ctx.rules, property, value));
+      const verdict = classifyClass(cls, ctx.theme, ctx.rules.tokenCategories, vars, (property, value) => isAllowedValue(ctx.rules, property, value), (property) => requiredCategory(ctx.rules, property));
       if (!verdict) return;
       if (verdict.token) tokens.add(verdict.token.path);
       if (!verdict.rule) return;
@@ -751,7 +751,7 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         literal = raw.length === 1 ? raw[0] : undefined;
         swap = (cssVar) => swapMotion(v.value, raw[0], `var(${cssVar})`);
       } else if (v.type === "StringLiteral") {
-        flagged = !v.value.includes("var(") && !ctx.rules.allow.has(v.value);
+        flagged = !v.value.includes("var(") && !ctx.rules.allow.has(v.value) && !isProportionalSpace(prop, v.value);
         literal = v.value;
       } else {
         addReview(v, coreMessages().drift.dynamicStyle(key));

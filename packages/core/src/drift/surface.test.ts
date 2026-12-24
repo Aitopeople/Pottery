@@ -41,8 +41,8 @@ describe("marketing pages", () => {
   it.each([
     ["a size", '<h1 className="text-[9rem]">Sale</h1>', "arbitrary-value error"],
     ["a size in style", '<h1 style={{ fontSize: "9rem" }}>Sale</h1>', "hardcoded error"],
-    ["spacing", '<section className="py-[12vh]" />', "arbitrary-value error"],
-    ["overlap", '<div className="-mt-[6vw]" />', "arbitrary-value error"],
+    ["spacing", '<section className="py-[13px]" />', "arbitrary-value error"],
+    ["overlap", '<div className="-mt-[1.3rem]" />', "arbitrary-value error"],
     ["corners", '<div className="rounded-[2rem_0]" />', "arbitrary-value error"],
     ["timing", '<div className="duration-[900ms]" />', "arbitrary-value warn"],
     ["a component's look", '<Button className="rounded-full!">Go</Button>', "layout-only-classname warn"],
@@ -50,6 +50,43 @@ describe("marketing pages", () => {
     const report = await check(project({ [LAUNCH]: page(jsx), [ORDERS]: page(jsx) }), { surfaces: marketing });
     expect(found(report, LAUNCH)).toEqual([]);
     expect(found(report, ORDERS)).toEqual([onApp]);
+  });
+
+  // Position and proportion are a page's layout, whatever kind of page it is; the scale still owns fixed space.
+  it("let any page place things and space them by proportion, and keep fixed lengths on the scale", async () => {
+    const layout = [
+      '<section className="grid min-h-svh grid-cols-[2fr_1fr] gap-[4vw] py-[12vh] px-[max(1rem,5vw)]" />',
+      '<div className="absolute top-[12%] left-[8vw] -mt-[6cqw] mx-[calc(50%-50vw)]" />',
+      '<div style={{ paddingBlock: "12vh", marginInline: "calc(50% - 50vw)", gap: "4%", top: "12%" }} />',
+    ].join("");
+    const css = ".a { padding: 12vh 5%; margin-top: -6vw; }\n";
+    const passes = await check(project({ [ORDERS]: page(layout), "src/pages/orders/a.css": css }));
+    expect(passes.findings).toEqual([]);
+    const fixed = '<div className="py-[13px]" /><div className="gap-[1.3rem]" /><div className="text-[10vw]" /><div className="rounded-[4vw]" /><div style={{ paddingTop: "13px" }} />';
+    const kept = await check(project({ [ORDERS]: page(fixed), "src/pages/orders/a.css": ".a { padding: 12vh 13px; }\n" }));
+    expect(found(kept, ORDERS)).toEqual(["arbitrary-value error", "arbitrary-value error", "arbitrary-value error", "arbitrary-value error", "hardcoded error"]);
+    expect(found(kept, "src/pages/orders/a.css")).toEqual(["hardcoded error"]);
+  });
+
+  it("read each part of a space, in a class, a style and CSS alike", async () => {
+    const jsx = '<div className="p-[13px_5%]" /><div className="p-[13px_0%]" /><div style={{ padding: "13px 5vw" }} /><div className="p-[0_5%]" />';
+    const report = await check(project({ [ORDERS]: page(jsx), "src/pages/orders/a.css": ".a { padding: 13px 5vw; }\n.b { margin: 0 auto 5vh; }\n" }));
+    expect(found(report, ORDERS)).toEqual(["arbitrary-value error", "arbitrary-value error", "hardcoded error"]);
+    expect(found(report, "src/pages/orders/a.css")).toEqual(["hardcoded error"]);
+  });
+
+  it("keep a position on the scale for a team that asks for it", async () => {
+    const root = project({ [ORDERS]: page('<div className="top-[13px]" /><div className="left-[13px]" /><div className="inset-x-[13px]" />') });
+    const env = await loadCheckEnvironment(root, configOf(root));
+    expect(found(runCheckWith(env), ORDERS)).toEqual([]);
+    env.rules = resolveRules({ css: { tokenRequired: { ...DEFAULT_TOKEN_REQUIRED, top: "spacing.*", "inset-*": "spacing.*" } } });
+    expect(runCheckWith(env).findings.map((x) => `${x.rule} ${x.text}`)).toEqual(["arbitrary-value top-[13px]", "arbitrary-value inset-x-[13px]"]);
+  });
+
+  it("let a layout part take a look from tokens, and not style what is inside it", async () => {
+    const jsx = 'import { Stack } from "@/components/ui/stack";\nexport const Page = () => <Stack className="rounded-lg bg-surface-muted p-lg [&_button]:rounded-none"><button type="button">Go</button></Stack>;\n';
+    const report = await check(project({ [ORDERS]: jsx }));
+    expect(report.findings.filter((x) => x.rule !== "raw-html").map((x) => `${x.rule} ${x.text}`)).toEqual(["no-reach-in-selectors [&_button]:rounded-none"]);
   });
 
   it("report a raw color as a warning, inside a longer value too", async () => {
@@ -104,7 +141,7 @@ describe("marketing pages", () => {
   });
 
   it("check a stylesheet of the page the same way", async () => {
-    const css = ".hero { padding: 12vh; font-size: 9rem; color: #16130f; }\n";
+    const css = ".hero { padding: 13px; font-size: 9rem; color: #16130f; }\n";
     const report = await check(project({ "src/pages/launch/hero.css": css, "src/pages/orders/hero.css": css }), { surfaces: marketing });
     expect(found(report, "src/pages/launch/hero.css")).toEqual(["hardcoded warn"]);
     expect(found(report, "src/pages/orders/hero.css")).toEqual(["hardcoded error", "hardcoded error", "hardcoded error"]);

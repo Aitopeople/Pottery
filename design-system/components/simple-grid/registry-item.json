@@ -35,6 +35,7 @@
         "when": {"en": "Fit equal tracks into the space available. Choose Grid for explicit spans.", "ko": "같은 너비의 칸을 가용 폭에 맞춰 채운다. 항목별 열 수를 지정하려면 Grid를 쓴다."}
       }
     ],
+    "classNameAccepts": {"SimpleGrid": ["padding", "background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"]},
     "exports": [
       "SimpleGrid"
     ],

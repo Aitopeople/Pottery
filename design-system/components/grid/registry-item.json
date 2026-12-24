@@ -31,6 +31,7 @@
         "when": {"en": "Match span to the active Grid columns. Use SimpleGrid when the cell count depends on free space.", "ko": "span을 현재 Grid 열 수에 맞춘다. 남은 폭으로 열 수를 정할 때는 SimpleGrid를 쓴다."}
       }
     ],
+    "classNameAccepts": {"Grid": ["padding", "background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"], "GridItem": ["padding", "background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"]},
     "exports": [
       "Grid",
       "GridItem"

@@ -39,6 +39,12 @@ describe.runIf(existsSync(chromium.executablePath()))("rendered layout contracts
     expect(await check(sample(false))).toEqual([]);
   });
 
+  it("does not measure a vertical title across", async () => {
+    const title = (mode: string) => `<div style="width:320px"><div data-pottery-reading style="width:40px;height:240px;writing-mode:${mode}">A vertical title of several words</div></div>`;
+    expect((await check(title("horizontal-tb"))).map((i) => i.rule)).toContain("reading-width");
+    expect((await check(title("vertical-rl"))).map((i) => i.rule)).not.toContain("reading-width");
+  });
+
   it("rejects overflow after a disclosure expands, even with visible overflow", async () => {
     const sample = (size: number) => `<div id="root"><button data-slot="table-disclosure" aria-expanded="true">
       <span style="display:block;width:${size}px;white-space:nowrap">private content</span></button></div>`;

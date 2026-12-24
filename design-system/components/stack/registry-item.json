@@ -30,6 +30,7 @@
         "when": {"en": "Place short items in a row. Consider Wrap when items should flow onto more lines.", "ko": "짧은 항목을 가로로 둔다. 여러 줄로 흐르는 묶음은 Wrap을 검토한다."}
       }
     ],
+    "classNameAccepts": {"Stack": ["padding", "background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"], "HStack": ["padding", "background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"], "VStack": ["padding", "background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"]},
     "exports": ["Stack", "HStack", "VStack"],
     "tokens": ["spacing.*"]
   }

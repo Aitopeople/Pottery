@@ -36,6 +36,7 @@
         "when": {"en": "Flow items onto another line. Use Overflow to keep actions on one row and reveal extras in a menu.", "ko": "넘치는 항목을 다음 줄에 보인다. 한 줄을 유지하며 동작을 접으려면 Overflow를 쓴다."}
       }
     ],
+    "classNameAccepts": {"Wrap": ["padding", "background", "border", "radius", "shadow", "color", "typography", "opacity", "outline", "motion"]},
     "exports": [
       "Wrap"
     ],

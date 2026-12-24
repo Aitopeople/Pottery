@@ -142,13 +142,42 @@ export const DEFAULT_SEVERITY_BY_CATEGORY: Partial<Record<TokenCategory, Severit
 
 export const DEFAULT_ALLOW = ["0", "auto", "inherit", "initial", "unset", "currentColor", "currentcolor", "transparent", "100%", "none"];
 
+/** Split a CSS value on top-level whitespace and commas, or on top-level commas only (a list's layers). */
+export function valueParts(value: string, layers = false): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of value) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    if ((ch === "," || (!layers && /\s/.test(ch))) && depth === 0) {
+      if (current.trim()) parts.push(current.trim());
+      current = "";
+    } else current += ch;
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+const SPACE_PROPERTY = /^(?:scroll-)?(?:padding|margin)(?:-|$)|^(?:row-|column-)?gap$/;
+/** A length that follows the window, the container or the parent: `12vh`, `5%`, `max(1rem, 4vw)`. `0%` follows nothing. */
+const PROPORTION = /(?:^|[^\w.])-?(?=[\d.]*[1-9])\d*\.?\d+(?:[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max)|%)/;
+
+/**
+ * Space that is a share of something is part of a page's layout, as `w-[40%]` is: no token on the scale says
+ * "an eighth of the window". A fixed length (`13px`, `1.3rem`) competes with the scale and still needs a token.
+ */
+export function isProportionalSpace(property: string, value: string): boolean {
+  return SPACE_PROPERTY.test(property) && valueParts(value).every((part) => part === "0" || part === "auto" || PROPORTION.test(part));
+}
+
 /**
  * Whether the team accepts `value` as written for `property` (`css.allow`, `css.allowByProperty`): keywords
  * that name no design value (`inherit`, `transparent`, `0`). One answer for a CSS declaration, an inline
  * style and a class with an arbitrary value (`rounded-[inherit]` is `border-radius: inherit`).
  */
 export function isAllowedValue(rules: Pick<DriftRules, "allow" | "allowByProperty">, property: string, value: string): boolean {
-  return rules.allow.has(value) || (rules.allowByProperty[property]?.includes(value) ?? false);
+  return rules.allow.has(value) || (rules.allowByProperty[property]?.includes(value) ?? false) || isProportionalSpace(property, value);
 }
 
 export const DEFAULT_RAW_HTML = ["button", "input", "select", "textarea", "dialog"];

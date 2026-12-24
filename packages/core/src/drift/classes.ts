@@ -65,7 +65,7 @@ const FAMILIES: [string[], Family][] = [
   [sides("m", ["x", "y", "t", "r", "b", "l", "s", "e"]), { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "auto"], property: "margin", propertyByPrefix: sideProperties("m", "margin") }],
   [["gap", "gap-x", "gap-y"], { namespaces: ["spacing"], category: "spacing", keywords: SPACE_KW, property: "gap" }],
   [["space-x", "space-y"], { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "reverse"], property: "gap" }],
-  [["inset", "inset-x", "inset-y", "inset-s", "inset-e", "inset-bs", "inset-be", "top", "right", "bottom", "left", "start", "end"], { namespaces: ["spacing"], category: "spacing", keywords: [...SPACE_KW, "auto", "full"], fractions: true, property: "inset" }],
+  [["inset", "inset-x", "inset-y", "inset-s", "inset-e", "inset-bs", "inset-be", "top", "right", "bottom", "left", "start", "end"], { namespaces: ["spacing"], category: "layout", keywords: [...SPACE_KW, "auto", "full"], fractions: true, property: "inset" }],
   [["w", "h", "size", "min-w", "min-h", "max-w", "max-h"], {
     namespaces: ["spacing", "container", "breakpoint"],
     category: "layout",
@@ -201,8 +201,9 @@ export function classifyClass(
   tokenCategories: Set<TokenCategory>,
   localVars: Set<string>,
   allowed?: (property: string, value: string) => boolean,
+  required?: (property: string) => TokenCategory | undefined,
 ): ClassVerdict | undefined {
-  const verdict = classifyUtility(cls, theme, tokenCategories, localVars, allowed);
+  const verdict = classifyUtility(cls, theme, tokenCategories, localVars, allowed, required);
   if (verdict?.rule) return verdict;
   const color = tokenCategories.has("color") ? embeddedColor(cls, allowed) : undefined;
   if (color) return color;
@@ -232,12 +233,25 @@ function embeddedColor(cls: string, allowed?: (property: string, value: string) 
   return { rule: "arbitrary-value", category: "color", property, prefix: prefix ?? "", embedded: true, message: coreMessages().drift.arbitraryValue(cls, "color") };
 }
 
+/** The CSS property a position utility sets, where the names differ. */
+const POSITION: Record<string, string> = {
+  "inset-x": "inset-inline",
+  "inset-y": "inset-block",
+  "inset-s": "inset-inline-start",
+  "inset-e": "inset-inline-end",
+  "inset-bs": "inset-block-start",
+  "inset-be": "inset-block-end",
+  start: "inset-inline-start",
+  end: "inset-inline-end",
+};
+
 function classifyUtility(
   cls: string,
   theme: ThemeIndex,
   tokenCategories: Set<TokenCategory>,
   localVars: Set<string>,
   allowed?: (property: string, value: string) => boolean,
+  required?: (property: string) => TokenCategory | undefined,
 ): ClassVerdict | undefined {
   let { utility } = splitVariants(cls);
   utility = utility.replace(/^!/, "").replace(/!$/, "");
@@ -268,8 +282,10 @@ function classifyUtility(
       }
       return undefined;
     }
-    const category = arbitraryCategory(family, prefix, value);
-    if (!tokenCategories.has(category)) return undefined;
+    // A position is layout, unless the team asks for a token there (`tokenRequired: { top: "spacing.*" }`).
+    const position = family.property === "inset" ? required?.(POSITION[prefix] ?? prefix) : undefined;
+    const category = position ?? arbitraryCategory(family, prefix, value);
+    if (!position && !tokenCategories.has(category)) return undefined;
     if (allowed?.(base.property, value)) return undefined;
     return { ...base, category, rule: "arbitrary-value", arbitrary: value, message: coreMessages().drift.arbitraryValue(cls, category) };
   }
@@ -285,7 +301,7 @@ function classifyUtility(
   if (prefix === "max-w" && hasThemeVar(theme, `--max-width-${name}`)) return undefined;
 
   // Tailwind v4 looks up sizing names in --spacing-* before --container-*, so `w-2xl` silently becomes 48px.
-  if (family.category === "layout"
+  if (family.namespaces.includes("container")
     && (hasName(theme, "spacing", name) || theme.productVars?.has(`--spacing-${name}`))
     && (hasName(theme, "container", name) || theme.productVars?.has(`--container-${name}`) || localVars.has(`--container-${name}`))) {
     return {
@@ -332,7 +348,7 @@ export function tokenClass(cls: string, prefix: string, token: ResolvedToken, th
     !!family &&
     family.namespaces.includes(token.namespace) &&
     token.namespace !== "container" &&
-    !(family.category === "layout" && hasName(theme, "container", token.name)) &&
+    !(family.namespaces.includes("container") && hasName(theme, "container", token.name)) &&
     !(prefix === "max-w" && hasThemeVar(theme, `--max-width-${token.name}`));
   const value = byName ? token.name : `(${token.cssVar})`;
   if (ARBITRARY_TAIL.test(cls)) return cls.replace(ARBITRARY_TAIL, `-${value}`);
