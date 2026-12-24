@@ -10,7 +10,7 @@ import type { OutputLandingContent } from "./types";
 export function WorkSheet({ sheet, adjusted, onAdjustedChange }: { sheet: OutputLandingContent["sheet"]; adjusted: boolean; onAdjustedChange: (on: boolean) => void }) {
   const id = useId();
   return (
-    <Card className="gap-lg">
+    <Card>
       <div className="flex flex-wrap items-center justify-between gap-md">
         <div className="min-w-0">
           <Heading level={2} size="lg" id={`${id}-title`}>{sheet.title}</Heading>
