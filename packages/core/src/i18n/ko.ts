@@ -64,7 +64,7 @@ export const ko: CoreMessages = {
     immersiveImport: (source) =>
       `${source}: 이 프로젝트의 Drift 규칙은 외부 애니메이션·3D 엔진을 쓰지 않는다. 셰이더는 @/lib/effects(EffectCanvas, defineEffect)로 그리고 DOM은 CSS나 motion 레시피로 움직이거나, immersive-import를 끈다`,
     rawWebgl: (kind) =>
-      `@/lib/effects 밖의 getContext("${kind}"): 따로 만든 컨텍스트는 예산, 포스터, 컨텍스트 복구, 모션 줄이기를 모두 건너뛴다. 카탈로그 효과를 EffectCanvas에 쓰거나, 새 효과는 defineEffect로 만든다`,
+      `@/lib/effects 밖의 getContext("${kind}"): 따로 만든 컨텍스트는 예산, 포스터, 컨텍스트 복구, 모션 줄이기를 모두 건너뛴다. 카탈로그 효과는 EffectCanvas에 쓰고, 새 효과는 defineEffect로, 페이지만의 그림은 art-stage 레시피로 그린다`,
     effectColorLiteral: (element, prop, value) =>
       `<${element}> ${prop}: ${josa(`"${value}"`, "은/는")} 색 리터럴이다. 효과 색은 토큰 변수(--color-…)로 줘야 테마와 다크 모드를 따른다`,
     effectRemoteAsset: (element, prop, url) =>

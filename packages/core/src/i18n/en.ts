@@ -66,7 +66,7 @@ export const en = {
     immersiveImport: (source: string) =>
       `${source}: this project's Drift rules keep outside animation and 3D engines out. Draw shaders with @/lib/effects (EffectCanvas, defineEffect) and move the DOM with CSS or motion recipes, or turn immersive-import off`,
     rawWebgl: (kind: string) =>
-      `getContext("${kind}") outside @/lib/effects: a context of its own skips the budgets, the poster, context-loss recovery and reduced motion. Use EffectCanvas with a catalog effect, or defineEffect for a new one`,
+      `getContext("${kind}") outside @/lib/effects: a context of its own skips the budgets, the poster, context-loss recovery and reduced motion. Use EffectCanvas with a catalog effect, defineEffect for a new one, or the art-stage recipe for a picture of the page's own`,
     effectColorLiteral: (element: string, prop: string, value: string) =>
       `<${element}> ${prop}: "${value}" is a color literal. Effect colors are token variables (--color-…), so they follow the theme and dark mode`,
     effectRemoteAsset: (element: string, prop: string, url: string) =>
