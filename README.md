@@ -116,7 +116,7 @@ pnpm pottery build "return requests with status tabs and bulk approve"
 pnpm pottery add queue-page
 ```
 
-`build` works offline and without a model. It suggests components and optional page examples with fit, limitations and context. `add` installs a template, parts, stories and sample content under `src/pages`. In Next.js, where every file in that folder is a route, they go to `src/screens`: import the page from there in your own `src/app/<route>/page.tsx`. A project that already has templates in `src/pages` keeps using it, and `preview.pages` overrides either. Connect product data, actions and permissions before shipping. Agents can read `build --json`.
+`build` works offline and without a model. It says whether a template fits the idea's purpose or the page is better laid out for its content, and names components, the closest example, limitations and context. You need no template to start: how a page is composed is its own ([Composition](docs/composition.md)). `add` installs a template, parts, stories and sample content under `src/pages`. In Next.js, where every file in that folder is a route, they go to `src/screens`: import the page from there in your own `src/app/<route>/page.tsx`. A project that already has templates in `src/pages` keeps using it, and `preview.pages` overrides either. Connect product data, actions and permissions before shipping. Agents can read `build --json`.
 
 | Template | The question it answers |
 | --- | --- |
@@ -148,7 +148,7 @@ For individual lookups, install [`list-page`](design-system/templates/list-page/
 
 `InvoiceList` keeps the ID, amount and status visible on narrow screens. Compare totals by payment status with page subtotals in `GroupedInvoices`. Edit minutes and assignees in `WorkLog`. Try `SaveFailed` and `TimeConflict` to retry a draft or keep the latest record. These examples use local data.
 
-A template fixes the frame (in `PageShell`) and guides what goes in it: each section is required, optional or an example to replace, and its `template.md` says when not to use it. The contract is [`design-system/templates/README.md`](design-system/templates/README.md).
+A template is a finished example for one kind of page, with its states. Its sections are marked required, optional or an example to replace, for a page that keeps its shape; change the layout when your content asks for another. Its `template.md` says when not to use it. The contract is [`design-system/templates/README.md`](design-system/templates/README.md).
 
 The four landing pages combine effects, large type, cards and scroll scenes in finished pages, in English and Korean. They do not use `PageShell`. Each sets its own colors in `content.ts`; replace them and every sample fact with the product's.
 
@@ -299,16 +299,17 @@ The table lists the skills in this repository. `pottery init` installs the skill
 | Skill | Kind | What it does |
 | --- | --- | --- |
 | `pottery` | knowledge | Reads `pottery info` once per session, looks a component or token up before writing one, keeps `className` to placement, and ends with the project's checks |
+| `pottery-direction` | knowledge | What a page is for, what leads, how it is laid out and what gives it character, decided from its content before any template or component |
 | `pottery-a11y` | knowledge | The accessibility floor, and which check proves each part: Drift, the token build, `pottery verify`, or a person |
 | `pottery-motion` | knowledge | Whether something should move at all, then the motion tokens and Base UI's starting and ending styles, checked slowed down and with reduced motion |
 | `pottery-copy` | knowledge | How every string is worded in Korean and English, in the design system's voice (`copy.json`); values through `@/lib/format` and `josa()` |
-| `pottery-immersive` | knowledge | Chooses catalog effects and scroll or pointer interactions for a page, checks their cost against the page budget, and inspects the rendered filmstrip |
-| `pottery-shape` | procedure | A request → a brief in words (the job, a fixed time budget, a breadboard, the states, what is not being done); stops for your approval |
-| `pottery-variants` | procedure | Compares views that differ on one design question, or three whole directions for a landing page that has none, shows each with screenshots, and waits for you to choose |
+| `pottery-immersive` | knowledge | Decides what an effect is for, stacks catalog effects, scroll scenes and pictures of the page's own, checks their cost against the page budget, and inspects the rendered filmstrip |
+| `pottery-shape` | procedure | A request → a brief in words (the job, who it is for, the brand, content and references, places and actions, limits); stops for your approval |
+| `pottery-variants` | procedure | Compares views that differ on one design question, or three whole directions for a page that has none, shows each with screenshots, and waits for you to choose |
 | `pottery-extend` | procedure | Documents a missing part and its uses, then asks you to choose among reusing what exists, a one-off, a product recipe or a design-system change |
-| `pottery-build` | procedure | Approved brief, Figma frame, image or description → a screen from a template or registry components; every design value maps to a token or becomes a question |
+| `pottery-build` | procedure | Approved brief, Figma frame, image or description → a page laid out for its content with registry components and tokens; templates are optional examples |
 | `pottery-states` | procedure | Every state off the normal path as its own story with realistic worst-case data, checked with `pottery verify` |
-| `pottery-review` | procedure | Drift, the floor, a copy pass, then the rendered screens; fixes the cheapest way first and reports Fixed, Blocking, Recommended and Not verified |
+| `pottery-review` | procedure | The design judged by what the page is for, then Drift, the floor, a copy pass and the rendered screens; fixes the cheapest way first and reports Fixed, Blocking, Recommended and Not verified |
 | `pottery-flow` | procedure | Guides open design decisions, multi-step work, shared changes and consequential actions through independent review. Resumes from `.pottery/work/<task>/` |
 
 Knowledge skills load when the agent's task matches them; procedure skills are steps you or an agent call. Check for missing or edited files with `pottery skills list --json`. Inspect `pottery skills update --dry-run --json` for files to install, skip or remove. Run `pottery skills update` to update all registered folders together. The CLI preserves local edits. If a file changes during installation, it stops and tries to undo only its own writes. For another agent, `pottery skills add --dir <its skills folder>` or `npx skills add Aitopeople/Pottery`.
@@ -353,6 +354,7 @@ The dashboard and CLI speak English and Korean: the dashboard follows the browse
 | Doc | What it covers |
 | --- | --- |
 | [docs/dashboard.md](docs/dashboard.md) | The dashboard's screens, Inspect mode (how props are edited in place), and a worked example |
+| [docs/composition.md](docs/composition.md) | What Pottery keeps consistent, what a page decides for itself, and moving from an earlier version |
 | [docs/drift.md](docs/drift.md) | Every Drift rule, what it allows, and how a replacement is picked |
 | [docs/components.md](docs/components.md) | Sample text in two languages, built-in text and `labels`, why components take props instead of override classes, icons |
 | [design-system/templates/README.md](design-system/templates/README.md) | The page-template contract: folder, registry item, `content.ts`, `template.md` |
