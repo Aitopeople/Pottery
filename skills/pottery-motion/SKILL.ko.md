@@ -29,6 +29,4 @@
 
 | 찾을 것 | 고치는 법 |
 | --- | --- |
-| `width`, `height`, `top`, `left`, `margin`의 전환, 또는 `scale-0` | 들어오기 토큰에서 시작하는 opacity, scale, translate (M4, M5) |
-| 애니메이션 길이와 지연이 같은 `setTimeout` | Base UI 상태나 `transitionend` (M8) |
 | 느리게, 끊어서, 줄여서 본 적이 없는 모션 | 셋 다 한다 (M11) |

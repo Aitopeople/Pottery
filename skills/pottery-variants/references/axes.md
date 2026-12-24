@@ -1,6 +1,6 @@
 # Axes
 
-A page with no direction yet starts with [exploring](exploring.md), not with an axis. These axes refine a chosen direction. An axis is the one dimension the variants differ on. Everything else is the same in all of them: the brief, the data, the frame, the copy, the tokens (on the mood axis, all but the draft theme). Name the axis and the question it answers before building (`pottery-variants` V1).
+A page with no direction yet starts with its directions (`pottery-direction` D7), not with an axis. These axes refine a chosen direction. An axis is the one dimension the variants differ on. Everything else is the same in all of them: the brief, the data, the frame, the copy, the tokens (on the mood axis, all but the draft theme). Name the axis and the question it answers before building (`pottery-variants` V1).
 
 | Axis | What changes | What stays | Three positions, for example |
 | --- | --- | --- | --- |

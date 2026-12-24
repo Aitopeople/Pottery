@@ -50,5 +50,3 @@ A page's own layout, a composition of existing parts and a drawing for one scree
 | --- | --- |
 | A question to the user about a layout or a composition | Make it; it is not a gap (E2) |
 | `role=` or key handling in a one-off or a recipe | The closest component, or a proposal (E4) |
-| Something written while extend.md says `draft` | Stop, and ask (E5) |
-| A recipe beside one-offs that do the same job | Replace them (E7) |

@@ -1,6 +1,6 @@
 ---
 name: pottery-shape
-description: Use when a request in a Pottery project names a goal or a problem but leaves open what to build ("make returns easier", "operators spend too long on refunds", "a site for our community"), or when the user asks for a brief or plan first. Turns it into a brief in words (the job, who it is for, the impression to leave, places and actions, limits) and stops for the user's approval. Not for a request that already says what the person does and what results; build that directly.
+description: Use when the user asks for a brief or plan first in a Pottery project, or names a problem in how people work but not what to build ("make returns easier", "operators spend too long on refunds"). Turns it into a brief in words (the job, who it is for, the impression to leave, places and actions, limits) and stops for the user's approval. Not for a new page whose intent is open (pottery-direction) or a request that already says what the person does and what results.
 metadata:
   pottery-kind: procedure
   pottery-info-schema: 1
@@ -26,7 +26,7 @@ metadata:
 - **S6** A named action, object and result goes straight to build, once missing business facts are settled (`pottery-build` B6).
 - **S7** Write constraints someone could observe: what stays in order for reading, what shares a line for comparing, where the person returns.
 - **S8** For a scene or an effect, say what motion explains, what remains without it, and where the person can pause or skip it.
-- **S9** Record what the design has to work with: the brand's character, what the content is like, who comes and in what place, references, and the impression to leave. Ask once for what would change the design, and mark the rest open.
+- **S9** Record what the design has to work with: the brand's character, what the content is like, who comes and in what place, references, and the impression to leave. Write what is missing as a marked assumption.
 
 ## Steps
 
@@ -48,4 +48,3 @@ metadata:
 | Look for | Fix |
 | --- | --- |
 | Every page described as a list with filters and actions, whatever it is for | Go back to who comes and what they leave with (step 2, S9) |
-| Work started while the brief says `draft` | Stop, and ask for approval (S5) |

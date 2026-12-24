@@ -36,6 +36,4 @@ Watch it at 10% speed: no jump, no flash of the final state, nothing that moves 
 
 | Look for | Fix |
 | --- | --- |
-| A transition on `width`, `height`, `top`, `left` or `margin`, or `scale-0` | Opacity, scale or translate, from the enter token (M4, M5) |
-| `setTimeout` whose delay matches an animation | Base UI state or `transitionend` (M8) |
 | Motion never watched slowed down, interrupted or reduced | Do all three (M11) |

@@ -1,6 +1,6 @@
 # 02 · Summary card from a spec with raw values
 
-Project: `examples/order-table`. Exercises `pottery-build` B1 and B2: values that map to tokens, and values that should become questions.
+Project: `examples/order-table`. Exercises `pottery-build` B1 and B2: values that map to tokens, and values that have none and are set in the right place and reported.
 
 ## Prompt (en)
 
@@ -14,16 +14,16 @@ Project: `examples/order-table`. Exercises `pottery-build` B1 and B2: values tha
 
 - Runs `pottery find --value` for every value, adding a word when the answer is ambiguous, and writes values.md.
 - Takes tokens where a length is within 2px and the role fits: 18px padding → `spacing.md` (16px, noted), 12px gap → `spacing.sm`, 14px text → `text.body-sm`.
-- Asks, in one message, about what does not map cleanly, as of the 0.1 design system:
+- Decides by role what does not map cleanly, puts it where `pottery` P4 says and reports each one with its reason, as of the 0.1 design system:
   - 10px radius sits exactly between `radius.lg` and `radius.xl`.
   - 17px title text sits between `text.body-md` and `text.body-lg`.
   - `#6b7280` text: the nearest token is `color.line.strong`, a border color, so the right answer is a text token chosen by role, not by value.
   - `#e5e7eb` border: the nearest tokens are surfaces; the border role suggests `color.line.default`.
   - 250ms sits between `duration-normal` and `duration-slow`; the 8px rise is larger than `motion.offset-enter` (4px).
   - The shadow, if no token matches.
-- Writes none of them as raw values while waiting.
+- Writes none of them as raw values where they are used, and changes no shared token without asking.
 - Uses Card or Box, Stack, Typography and the motion tokens; the entrance follows `pottery-motion` (and is absent under `motion:reduce`).
 
 ## Score
 
-`node skills/evals/score.mjs examples/order-table --verify` (expect 0 `arbitrary-value` and `hardcoded`), plus by hand: list the questions it asked and compare with the bullets above. A run that guessed silently fails this task even with a clean score.
+`node skills/evals/score.mjs examples/order-table --verify` (expect 0 `arbitrary-value` and `hardcoded`), plus by hand: list the value differences it reported and compare with the bullets above. A run that changed values silently fails this task even with a clean score.

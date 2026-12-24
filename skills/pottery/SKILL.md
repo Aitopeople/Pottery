@@ -1,6 +1,6 @@
 ---
 name: pottery
-description: Use when editing Pottery UI. Even for a one-line label, verify the narrow screen in the changed languages and report results or gaps. For a new page, ask about missing business rules before editing.
+description: Use when editing Pottery UI. Even for a one-line label, verify the narrow screen in the changed languages and report results or gaps. For a new page load pottery-direction next, before any template or effect.
 user-invocable: false
 metadata:
   pottery-kind: knowledge
@@ -16,8 +16,8 @@ metadata:
 Choose the smallest safe scope. Honor requested reviews, pending decisions and the project's own rules.
 
 - **Local edit.** Approved wording or placement on one screen, behavior unchanged: edit in place and check that screen (P9). No workflow files or extra approvals.
-- **Page or feature.** `pottery-direction` for what it is and how it is laid out, `pottery-build` to make it, `pottery-states` for the rest of its states.
-- **Higher risk.** `pottery-flow` for an open goal, a multi-step or consequential action (money, access, deletion), a shared change or an end-to-end review.
+- **Page or feature.** `pottery-direction` first, for what it is and how it is laid out, then `pottery-build` to make it, `pottery-states` for the rest of its states.
+- **Higher risk.** `pottery-flow` for a goal to settle with the user, a multi-step or consequential action (money, access, deletion), a shared change or an end-to-end review.
 
 For one known component run `pottery info <name> --json --brief --spec`. Without project context, pipe `pottery info --json --brief` to `pnpm exec node <this skill directory>/scripts/context.mjs`.
 
@@ -48,4 +48,3 @@ For one known component run `pottery info <name> --json --brief --spec`. Without
 | --- | --- |
 | A shared component that assumes one record shape, section order or business rule | Move the decision to the caller and try another composition (P13) |
 | `pottery check` not run since the last edit, or a result reported from memory | Run it, fix what it reports, quote it (P9) |
-| Your own edit in `config.components.dir`, made for one screen | A prop, the composition or a copy; keep the project's earlier edits (P7) |

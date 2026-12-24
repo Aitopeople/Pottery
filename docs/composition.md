@@ -49,10 +49,10 @@ It weighs what the page is for as well as the words. "A brand landing page to re
 
 ## The order of work
 
-1. **Direction.** Purpose, lead, layout and character, in four lines ([`pottery-direction`](../skills/pottery-direction/SKILL.md)).
-2. **Layout.** What stands where at desktop and on a phone, before looking for parts.
+1. **Direction.** Facts and marked assumptions, then five directions for the whole page in words, and one chosen that is not the expected one ([`pottery-direction`](../skills/pottery-direction/SKILL.md)). A work screen that joins a product compares two layouts in words.
+2. **Layout.** What stands where, at desktop and on a phone. Templates and effects may be opened from here on, for how something is made.
 3. **Parts and tokens.** A component for each role that has one; plain HTML for the rest.
-4. **Look, then check.** Judge the rendered page by its purpose, then run Drift and Verify.
+4. **Draft, judge, finish.** Write the whole page once. A context that did not make it looks at the screenshots and says whether to refine it or start from another direction. Polish, states, Drift and Verify come after that.
 
 ## Moving from an earlier version
 

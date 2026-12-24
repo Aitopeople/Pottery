@@ -37,7 +37,5 @@ The voice belongs to the design system: `pottery info --json` gives it under `co
 | Look for | Fix |
 | --- | --- |
 | 하시, 하실, 시겠어요, 되어요; 완료되었습니다, 처리되었어요 | Drop the honorific; write actively (C1, C2) |
-| OK, 확인, 완료, Submit, Click here on a button or link | The result or destination (C6) |
-| An error string without a next step | What to do, or another way (C7) |
 | "놓치지 마세요", "Don't miss out", "#1", "안심하세요" | Facts the person can check (C8) |
 | A headline any competitor could print | The fact (C16) |

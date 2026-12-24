@@ -1,6 +1,6 @@
 # Looks
 
-A look is a stack of catalog layers in one `<EffectCanvas>`, bottom to top: generator, warp, color mapping, shape or mask, finish, interaction (I3). Start from the row closest to what was asked and change its values; [catalog.md](catalog.md) has every prop, range and binding.
+A look is a stack of catalog layers in one `<EffectCanvas>`, bottom to top: generator, warp, color mapping, shape or mask, finish, interaction (I3). Open this once the page's direction is chosen (`pottery-direction` D7): it shows how layers combine to make a picture you already have, not which picture to have. [catalog.md](catalog.md) has every prop, range and binding.
 
 How to read the tables:
 

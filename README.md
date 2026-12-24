@@ -299,13 +299,13 @@ The table lists the skills in this repository. `pottery init` installs the skill
 | Skill | Kind | What it does |
 | --- | --- | --- |
 | `pottery` | knowledge | Reads `pottery info` once per session, looks a component or token up before writing one, keeps `className` to placement, and ends with the project's checks |
-| `pottery-direction` | knowledge | What a page is for, what leads, how it is laid out and what gives it character, decided from its content before any template or component |
+| `pottery-direction` | knowledge | Settles what a page is for, then compares five directions in words, picks one before any template or effect, and has the first full draft judged by a fresh context. Fills open intent with assumptions and reports them |
 | `pottery-a11y` | knowledge | The accessibility floor, and which check proves each part: Drift, the token build, `pottery verify`, or a person |
 | `pottery-motion` | knowledge | Whether something should move at all, then the motion tokens and Base UI's starting and ending styles, checked slowed down and with reduced motion |
 | `pottery-copy` | knowledge | How every string is worded in Korean and English, in the design system's voice (`copy.json`); values through `@/lib/format` and `josa()` |
 | `pottery-immersive` | knowledge | Decides what an effect is for, stacks catalog effects, scroll scenes and pictures of the page's own, checks their cost against the page budget, and inspects the rendered filmstrip |
 | `pottery-shape` | procedure | A request → a brief in words (the job, who it is for, the brand, content and references, places and actions, limits); stops for your approval |
-| `pottery-variants` | procedure | Compares views that differ on one design question, or three whole directions for a page that has none, shows each with screenshots, and waits for you to choose |
+| `pottery-variants` | procedure | When you want to choose: shows three first screens for the direction, or views that differ on one design question, with screenshots, and waits for you |
 | `pottery-extend` | procedure | Documents a missing part and its uses, then asks you to choose among reusing what exists, a one-off, a product recipe or a design-system change |
 | `pottery-build` | procedure | Approved brief, Figma frame, image or description → a page laid out for its content with registry components and tokens; templates are optional examples |
 | `pottery-states` | procedure | Every state off the normal path as its own story with realistic worst-case data, checked with `pottery verify` |
@@ -327,7 +327,7 @@ Pottery 0.3.0 includes `pottery-variants`, `pottery-extend` and `pottery-flow`. 
 | `pottery init` | Adopt a design system: config, `global.css`, the chosen components (`--components`), the agent skills |
 | `pottery add <names>` | Install components, or a page template into the pages folder; never overwrites a file you edited |
 | `pottery add <name> --as <new-name>` | Copy one component under a new name as the start of a one-off: your own code, left out of `pottery.lock` |
-| `pottery build "<idea>"` | Pick the page template to start from, with alternatives, what does not fit and the parts it lacks |
+| `pottery build "<idea>"` | Say whether a template fits the idea or the page should be laid out for its content, with alternatives, what does not fit and the parts it lacks |
 | `pottery find <words>` | Look up components, tokens, templates and the GLSL chunks for a custom effect by words, or a token by value (`--value 16px`) |
 | `pottery info` | The project's design-system facts: versions, components, token names, Drift rules with the levels the project changed (`--json`) |
 | `pottery check` | Drift: exit 1 on errors |

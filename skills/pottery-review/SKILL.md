@@ -13,7 +13,7 @@ metadata:
 ## Inputs
 
 - The scope: files changed against a base, uncommitted ones included, or named pages and stories.
-- `brief.md`, `values.md`, `states.md` and `variants.md` from `.pottery/work/<task>/` when present.
+- `design.md`, `brief.md`, `values.md`, `states.md` and `variants.md` from `.pottery/work/<task>/` when present.
 
 ## Rules
 
@@ -32,7 +32,7 @@ metadata:
 ## Steps
 
 1. **Scope.** List changed paths against the base, read the changed hunks and new files once, and find the pages and stories they reach.
-2. **Design.** Open the page at desktop and 360px before the code. Ask: does it do its job; does one thing lead; does the layout follow the content; are balance, type and rhythm deliberate; is anything repeated or boxed without need; is the main action found at once; does it fit the brand and the chosen direction; is the phone view composed rather than stacked?
+2. **Design.** Open the page at desktop and 360px before the code. Ask: does it do its job; does one thing lead; does the layout follow the content; are balance, type and rhythm deliberate; is anything repeated or boxed without need; is the main action found at once; does it keep the brand and what its chosen direction promised; is the phone view composed rather than stacked?
 3. **Fit.** Compare fields, order and behavior with the request and the choices on record. For shared changes try another composition (`pottery` P13). For a consequential action try cancelling, submitting twice, failure and missing permission.
 4. **Drift.** Read the `pottery check` findings, running it if they are missing or stale. Check that `surfaces.marketing` lists only pages that show the brand.
 5. **Floor.** Go through `pottery-a11y` for what no tool checks.
@@ -50,5 +50,4 @@ metadata:
 | Look for | Fix |
 | --- | --- |
 | A finding whose only ground is that a template or a common layout looks different | Drop it, or say what fails for the reader (R11) |
-| Fixes made after the last check or verify run | Run both again (step 8) |
 | No Not verified section | Write it, with verify's "Not checked" list and the keyboard paths you did not try |

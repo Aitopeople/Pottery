@@ -1,6 +1,6 @@
 ---
 name: pottery-immersive
-description: Use when a page in a Pottery project should impress, explain or tell a story with a shader background, a drawn scene, a scroll scene or a pointer response, or when someone asks to make any screen flashy, dramatic or animated. Decides what an effect is for, stacks catalog layers within the page budget, and fixes what the filmstrip shows.
+description: Use when a page in a Pottery project should impress, explain or tell a story with a shader background, a drawn scene, a scroll scene or a pointer response, or when someone asks to make any screen flashy, dramatic or animated. For a new page load pottery-direction first. Decides what an effect is for, stacks catalog layers within the page budget, and fixes what the filmstrip shows.
 user-invocable: false
 metadata:
   pottery-kind: knowledge
@@ -11,13 +11,13 @@ metadata:
 
 > Spectacle is spent, not sprinkled: one moment per viewport, inside the budget, and proven by the filmstrip.
 
-The page's direction comes first (`pottery-direction` D1, D7). An effect is a shader layer inside `<EffectCanvas>`; a recipe is an installable piece of scroll or pointer motion. `pottery find --kind effect` and `pottery find --kind recipe` list them.
+The page's direction comes first (`pottery-direction` D7): on a new page open the lists, the looks and the catalog only after its direction is chosen, for how to make it. An effect is a shader layer inside `<EffectCanvas>`; a recipe is an installable piece of scroll or pointer motion. `pottery find --kind effect <purpose>` and `pottery find --kind recipe <purpose>` find them.
 
 ## Rules
 
 - **I1** Judge by purpose: an effect carries the page's idea, explains something or answers an action, on any page. Where people repeat a task all day it costs attention, so on such a screen say the cost in one sentence, offer a lighter option, and build it if the person still wants it, with contrast, pause and reduced motion intact. Drift `scene-in-app` then needs their reason.
 - **I2** One focus. A viewport has one lead: a picture of the page's own (I11), or one canvas with at most one T2 layer. The rest is quiet DOM motion, or still.
-- **I3** Stack bottom to top: generator (one to three, blended), warp, color mapping, shape or mask, finish once, interaction. Layers are flat siblings (Drift `effect-nesting`), hidden with `visible={false}`, never `opacity={0}`. Start from the closest row of [the looks](references/looks.md) and change its values; [the catalog](references/catalog.md) has every prop.
+- **I3** Stack bottom to top: generator (one to three, blended), warp, color mapping, shape or mask, finish once, interaction. Layers are flat siblings (Drift `effect-nesting`), hidden with `visible={false}`, never `opacity={0}`. Build the stack for the picture you chose: [the looks](references/looks.md) show how layers combine, and [the catalog](references/catalog.md) has every prop.
 - **I4** The layers in a canvas cost 6 at most (T1 = 1, T2 = 3, T3 = 5), and the canvases on screen together 8. A page holds at most 2 WebGL contexts, a canvas at most 3 passes and a viewport one T2 layer (Drift `effect-page-budget`). T3 only when the person asks for it in words.
 - **I5** Text over an effect sits on a surface or a scrim from a surface token, and `text-over-effect` passes along the whole filmstrip in both themes. Text an effect draws stays in the page as real text too, and the first screen's text is never hidden and then revealed. An effect that draws light without a light-theme treatment sits on a surface dark in both themes.
 - **I6** Choose the tool by the job: the catalog, `defineEffect`, or a library such as three, gsap or lenis when the project has it, the person asks or it does the job better. Say why, check its license, load it only on its pages, dispose of it on unmount, and give it a reduced-motion still, a pause past five seconds, a fallback without WebGL and keyboard scrolling. No bare WebGL context (Drift `raw-webgl`).

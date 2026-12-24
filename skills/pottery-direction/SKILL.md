@@ -1,6 +1,6 @@
 ---
 name: pottery-direction
-description: Use when a page in a Pottery project is new, reshaped or judged on its design, before looking for templates or components. Decides what leads, how it is laid out and what gives it character, on work screens, everyday products, reading pages and brand pages alike. Not for a change inside a settled layout.
+description: Use when a page in a Pottery project is new, reshaped or judged on its design. Load it before pottery-build and pottery-immersive. Settles the intent, compares directions in words, picks one before any template or effect is opened, and has the first full draft judged by a fresh context, on every kind of page. Not for a change inside a settled layout.
 user-invocable: false
 metadata:
   pottery-kind: knowledge
@@ -15,22 +15,33 @@ The composition is yours to design, on every kind of page. No frame, template, s
 
 ## Rules
 
-- **D1** Direction before parts. Write four lines in `values.md` and show them: *Purpose* (who comes, in what situation, to know, do or feel what), *Lead* (what the eye meets first, and why), *Layout* (what stands where, in what order, and what a phone shows first), *Character* (what the brand, the content and the place ask of type, color, surface, images and motion). Then go on; stop only where `pottery-variants` V10 or an open product question asks for it.
-- **D2** Derive the lines from this content, this brand and this use, not from a style name, a preset or what such pages usually look like. On a page under D7, lines that still hold with another product's name start again from a fact only this one has. What the person, the brand or a reference has settled comes before your own idea.
+- **D1** Intent before parts. In `.pottery/work/<task>/design.md` ([template](references/design-template.md)) write the facts from the request, the project and the brand, and fill every gap with an assumption, marked as one: who comes and when, what they should know, do or feel, and the impression to leave. Go on without asking, except for what `pottery-build` B6 lists.
+- **D2** Derive it from this content, this brand and this use, not from a style name, a preset or what such pages usually look like. On a page that must persuade or be remembered, an idea that still holds with another product's name starts again from a fact only this one has. What the person, the brand or a reference has settled comes before your own idea.
 - **D3** One lead. It wins at a glance through size, space or position before color and boxes; then the main action, then the rest in reading order.
 - **D4** Compose from the content: one column or several, centered or weighted to one side, a document that scrolls or a workspace that fills the window, a map, a player, a picture or a conversation that owns the screen. A header, a sidebar, a filter row, cards and a footer are each there only when they have a job.
 - **D5** Rhythm follows importance: let sections differ in size, density and alignment. Equal cards in equal rows say that everything matters equally.
 - **D6** Name what carries the character: a title face, a field of color, photographs, a drawing, the data itself, or restraint. Spend it in one place and keep the rest quiet. Choose, order and crop images for what they show; where one is missing, mark its place with subject and ratio, not decoration.
-- **D7** A page that must persuade or be remembered needs a lead no competitor could use. Name three candidates: a piece of the real product, an image from its name or brand, and what it does shown as something people already know. Cross out the generic one and take the boldest that still carries the fact.
-- **D8** Such a page also gets a title font of its own, unless the brand has one. Pick it yourself from Google Fonts, compare the real headline in two or three, and say which and why ([title fonts](references/title-fonts.md)).
+- **D7** Think widely in words: for a new page (a work screen joining a product compares two layouts) write five [directions](references/directions.md) for the whole page: its lead, how it runs from top to bottom, and what carries its character; two that share a lead or an order of sections count as one. Mark the one any such page would have and leave it, and open no template, effect list or look until one is chosen.
+- **D8** A page that must persuade or be remembered also gets a title font of its own, unless the brand has one. Pick it yourself from Google Fonts, compare the real headline in two or three, and say which and why ([title fonts](references/title-fonts.md)).
 - **D9** Pages of one product belong together: keep its navigation, vocabulary, type and color, and let each layout follow its own job.
-- **D10** Judge the rendered page at desktop and 360px. The lead leads, the main action is found without searching, and nothing is there only because pages have one.
+- **D10** Draft the whole page at once, then have it judged before you polish it. A fresh context gets the request, the facts and the screenshots, never your reasons, and answers `refine` or `change` by the [critique](references/critique.md). Fix the composition before any part, draft again from another direction on `change`, and stop after three rounds.
+- **D11** Choose the direction whose purpose reads at once, that would feel wrong under another product's name, and that you can finish. Being the safest is not a reason. Pick it yourself, with a line on why, and stop only for a person who asked to see options: draw them three [first screens](references/first-screens.md).
+
+## How much to compare
+
+| The request | Compare |
+| --- | --- |
+| A new or reshaped page; also when only a color, a type size or a moving background is settled, which all of them then share | Five directions in words |
+| A work screen that joins an existing product | Two layouts in words |
+| The person's design or words settle lead, layout and type | Nothing: quote them |
+| One text or placement | Nothing, and no record |
 
 ## Before you finish
 
 | Look for | Fix |
 | --- | --- |
-| Title, description, buttons on the right, filters, then cards, on a page whose content did not ask for it | Go back to Lead and Layout (D1, D4) |
+| Title, description, buttons on the right, filters, then cards, on a page whose content did not ask for it | Go back to the facts and the lead (D1, D4) |
 | Everything the same size, or a card around every group | Give the lead its room and let space do the grouping (D3, D5) |
-| A line that would suit any product, or a style name in place of a reason | Start from the fact (D2) |
-| A phone layout that is the desktop stacked in source order, the lead below the fold | Decide what a phone shows first (D1) |
+| An idea that would suit any product, or a style name in place of a reason | Start from the fact (D2) |
+| Directions that differ in color or words while the order of the page stays | Rewrite from another starting point (D7) |
+| A draft mended line by line while its composition is the problem | Start again on `change` (D10) |
