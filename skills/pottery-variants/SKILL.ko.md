@@ -28,30 +28,30 @@
 
 ## 단계
 
-1. **열린 결정인지.** V2를 본다. 이미 정해진 선택이면 무엇이 정했는지 말하고 이 스킬을 그만 쓴다. 토큰 하나의 값은 대시보드의 Theme 화면이나 디자인 시스템으로, 문구는 `pottery-copy`로, 다른 문제는 `pottery-shape`로 간다.
+1. **열린 결정인지.** V2를 본다. 이미 정해진 선택이면 무엇이 정했는지 말하고 이 스킬을 그만 쓴다. 토큰 하나의 값은 대시보드의 Theme 화면이나 디자인 시스템으로, 랜딩 한 페이지의 색은 그 페이지로(`pottery` P4), 문구는 `pottery-copy`로, 다른 문제는 `pottery-shape`로 간다.
 2. **축.** 열린 결정이 놓인 축을 고르고 그 질문을 적는다(V1). 선택지들이 두 축에서 다르면 브리프의 할 일이 더 기대는 축을 고르고, 다른 축은 고정하고, 무엇을 고정했는지 말한다.
 3. **자리.** 축 위에서 실제로 선택할 만한 안을 최대 셋까지 고른다. 각각은 그 일을 하는 한 가지 방식에 묶여 있다(V3). [템플릿](references/variants-template.md)을 `.pottery/work/<작업>/variants.md`로 복사하고, 코드를 쓰기 전에 거기에 적는다.
 4. **부품과 데이터.** `pottery` P1에서 확인한 부품을 재사용하고 남은 역할에 맞는 부품을 찾는다. `src/variants/<작업>/fixtures.ts`를 `pottery-build` B4대로 한 번만 쓴다.
-5. **만들기.** `src/variants/<작업>/`에 시안마다 뷰 하나를 둔다. 이름은 시안이 무엇인지 말하고(`dense-table.tsx`, `card-list.tsx`, `split-view.tsx`), 데이터는 props로 받는다(`pottery-states` ST1). 스토리 파일은 `variants.stories.tsx` 하나이고 제목은 `Variants/<작업>`이다. 시안마다 같은 이름의 스토리 하나(`DenseTable`, `CardList`, `SplitView`)와 V5가 허용하는 상태 하나를 둔다. A, B, C는 variants.md의 표지이지 코드의 이름이 아니다. 분위기 축에서는 뷰와 스토리를 하나만 만들고, 초안은 [축](references/axes.ko.md)의 설명대로 코드 밖에 둔다.
+5. **만들기.** `src/variants/<작업>/`에 시안마다 뷰 하나를 둔다. 이름은 시안이 무엇인지 말하고(`dense-table.tsx`, `card-list.tsx`, `split-view.tsx`), 데이터는 props로 받는다(`pottery-states` ST1). 스토리 파일은 `variants.stories.tsx` 하나이고 제목은 `Variants/<작업>`이다. 시안마다 같은 이름의 스토리 하나(`DenseTable`, `CardList`, `SplitView`)와 V5가 허용하는 상태 하나를 둔다. A, B, C는 variants.md의 표지이지 코드의 이름이 아니다. 표현 화면(`pottery` P4)의 시안이면 9단계에서 지울 때까지 이 폴더를 `surfaces.marketing`에 적는다. 초안별 페이지 테마는 `pottery/themes/`에 둔다. 분위기 축에서는 뷰와 스토리를 하나만 만들고 초안은 코드 밖에 둔다. 랜딩이나 캠페인 한 페이지라면 초안마다 스토리를 하나씩 두어 뷰에 페이지 테마를 단다. 둘 다 [축](references/axes.ko.md)에 설명이 있다.
 6. **검사.** `pottery check`를 돌리고, `pottery verify src/variants/<작업>`을 모든 시안에 한 번에 돌린다. verify는 실행을 시작할 때마다 스크린샷을 지우므로, 따로 돌리면 마지막 시안의 것만 남는다. 오류를 고치고 다시 돌린다(V6).
 7. **보고 남기기.** 시안마다 baseline, `viewport:360 input:touch`, `colorScheme:dark`, `lang:ko` 스크린샷을 연다. 밀도 축이면 `lang:pseudo`의 넘침과 잘림 결과도 읽는다. 다음 verify 실행 전에 `.pottery/cache/verify/`에서 시안마다 PNG 두 장(baseline과 360px)을 `.pottery/work/<작업>/variants/`로 복사한다. 스토리와 조건을 구분할 수 있는 파일명을 쓴다. 복사한 파일을 직접 열고 variants.md에 그 경로를 연결한다. 복사 권한이 없으면 어떤 이미지가 빠졌는지 밝히고, 캐시에 이미지가 남아 있을 때 시안을 비교하는 메시지에서 해당 파일 복사를 요청한다.
 8. **보여 주고 멈추기.** 한 메시지에 담는다: 축과 그 질문, 표(무엇이 다른지, 언제 좋은지, 무엇을 포기하는지), 스크린샷 경로, 실제로 볼 수 있는 곳(대시보드 Components 화면의 `Variants/<작업>`), verify 결과, 추천과 그 이유. 글자로 구분할 때는 뷰 이름을 함께 써서 “B”라는 답이 어느 시안을 가리키는지 알 수 있게 한다. 선택이나 조합을 묻는다. 기다린다(V7).
-9. **고른 뒤.** variants.md에 고른 것, 사용자의 이유, `status: chosen`을 적는다. 고른 뷰를 제자리(`preview.pages` 폴더 중 하나의 페이지, 또는 컴포넌트)로 옮기고, `src/variants/<작업>/`을 지우고, `.pottery/work/<작업>/values.md`의 "Variants"에 선택을 적는다. `pottery-build`로 이어 간다. 섞기나 "다 아니다"에는 V8을 따른다. 무엇이 문제인지 묻고, 그에 따라 시안, 축, 브리프 중 하나를 바꾼다.
+9. **고른 뒤.** variants.md에 고른 것, 사용자의 이유, `status: chosen`을 적는다. 고른 뷰를 제자리(`preview.pages` 폴더 중 하나의 페이지, 또는 컴포넌트)로 옮기고, `src/variants/<작업>/`을 지우고, `surfaces.marketing`에 적었다면 페이지의 경로로 바꾸고, `.pottery/work/<작업>/values.md`의 "Variants"에 선택을 적는다. `pottery-build`로 이어 간다. 섞기나 "다 아니다"에는 V8을 따른다. 무엇이 문제인지 묻고, 그에 따라 시안, 축, 브리프 중 하나를 바꾼다.
 
 ## 끝나는 조건
 
 - `.pottery/work/<작업>/variants.md`에 축 하나와 그 질문이 있고, 시안마다 두 줄(V3), 스토리, 스크린샷, 결과가 있다.
-- 고르기 전: `pottery verify` 한 번의 실행이 모든 시안을 오류 없이 다뤘고, 사용자가 시안을 봤고, `src/variants/<작업>/`과 작업 폴더 밖은 바뀌지 않았다.
+- 고르기 전: `pottery verify` 한 번의 실행이 모든 시안을 오류 없이 다뤘고, 사용자가 시안을 봤고, `src/variants/<작업>/`, 작업 폴더, `surfaces.marketing`에 적은 경로, 초안의 페이지 테마와 거기서 `pottery tokens build`가 만든 파일 밖은 바뀌지 않았다.
 - 고른 뒤: variants.md가 사용자의 이유와 함께 `chosen`이고, 고른 뷰가 제자리에 있고, `src/variants/<작업>/`이 없다.
 
 ## 마치기 전에
 
 | 찾을 것 | 고치는 법 |
 | --- | --- |
-| 색, 글꼴, 모서리, 간격 값이 다른 시안 | 분위기를 비교하려는 요청이면 분위기 축으로 다룬다. 시안마다 테마 초안을 하나씩 쓰고, 화면 코드에 값을 직접 넣지 않는다. 확정은 Theme 화면에서 한다 (V2) |
+| 색, 글꼴, 모서리, 간격 값이 다른 시안 | 분위기를 비교하려는 요청이면 분위기 축으로 다룬다. 시안마다 테마 초안을 하나씩 쓰고, 뷰에 값을 직접 넣지 않는다. 확정은 Theme 화면에서 하고, 랜딩이나 캠페인 한 페이지면 그 페이지에만 적용한다 (V2, `pottery` P4) |
 | 시안 사이에 두 가지가 바뀜(배치와 밀도) | 축은 하나다. 다른 하나는 고정한다 (V1) |
 | "언제 좋은지"나 "포기하는 것" 줄이 없는 시안, 또는 내놓지 않을 시안 | 줄을 쓰거나, 빼고 둘만 보여 준다 (V2, V3) |
-| 한 시안에만 있는 새 토큰, 모양을 바꾼 컴포넌트, 직접 만든 부품 | 레지스트리 부품을 있는 그대로 쓴다. 없는 것이 있으면 `pottery-extend`가 먼저다 (V4) |
+| 한 시안에만 있는 새 토큰, `pottery` P3을 넘어 모양을 바꾼 컴포넌트, 직접 만든 부품 | 레지스트리 부품을 있는 그대로 쓴다. 없는 것이 있으면 `pottery-extend`가 먼저다 (V4) |
 | 시안마다 따로 쓴 예제 데이터 | 모두가 쓰는 `fixtures.ts` 하나 (V5) |
 | 시안마다 있는 로딩, 빈 상태, 오류 스토리 | 지운다. 상태는 고른 뒤에 다룬다 (V5) |
 | 따로 돌린 verify, 또는 `.pottery/cache/verify/`만 가리키는 스크린샷 경로 | 폴더에 한 번 돌리고, 스크린샷을 작업 폴더로 복사한다 (V6, 7단계) |

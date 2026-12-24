@@ -47,14 +47,15 @@ An axis is the one dimension the variants differ on. Everything else is the same
 - **The question**: what should the product feel like to this person?
 - **Good when**: the person asks to compare moods, or the brief leaves the look open and the structure is settled.
 - **Positions**: one draft theme per variant, made of what the dashboard's Theme screen offers. Write each draft's values in variants.md. Build the view once, preview it under one draft at a time on the Theme screen, capture it and discard the draft before the next. Apply nothing before the choice, and write no value into the screen.
-- **Not when**: one token's value is the question (`pottery` P4), or a single screen should look different from the rest. A theme changes every screen; say so with the variants.
-- **The extra state**: the dark theme of each draft. `pottery verify` sees only the applied theme, so check the view before the drafts, then apply the choice on the Theme screen and run it again. A draft below the contrast requirement cannot be applied: fix it before showing it.
+- **Not when**: one token's value is the question (`pottery` P4), or one app screen should look different from the rest. A theme changes every screen; say so with the variants.
+- **One landing or campaign page**: each draft is a page theme (`pottery` P4), with one story per draft instead of the Theme screen. `pottery verify` sees them all. Keep the chosen file, delete the others and run `pottery tokens build` again.
+- **The extra state**: the dark theme of each draft. For the product's theme `pottery verify` sees only the applied one, so check the view before the drafts, then apply the choice on the Theme screen and run it again. A draft below the contrast requirement cannot be applied: fix it before showing it.
 
 ## Not axes
 
 | It looks like a choice | Why it is not an axis | Where it goes |
 | --- | --- | --- |
-| The value of one color, font, radius, shadow or spacing token | The token decides it, for every screen at once | The dashboard's Theme screen, or the design system. Comparing whole looks is the mood axis |
+| The value of one color, font, radius, shadow or spacing token | The token decides it, for every screen at once | The dashboard's Theme screen, or the design system; a color for one landing or campaign page goes on that page (`pottery` P4). Comparing whole looks is the mood axis |
 | The wording, or the speech level | The voice belongs to the design system | `pottery-copy`; proposals as `pottery-review` R7 |
 | Decorative motion | Motion has a job or is left out | `pottery-motion` M2 |
 | A part the registry lacks | A variant is made of what exists | `pottery-extend` |

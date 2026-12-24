@@ -32,30 +32,30 @@ The choice of a variant is the second decision point, after the brief (`pottery-
 
 ## Steps
 
-1. **Open or not.** Check V2. If the choice is settled, say what settles it and stop using this skill: the value of one token goes to the dashboard's Theme screen or to the design system, wording to `pottery-copy`, a different problem to `pottery-shape`.
+1. **Open or not.** Check V2. If the choice is settled, say what settles it and stop using this skill: the value of one token goes to the dashboard's Theme screen or to the design system, a color for one landing page to that page (`pottery` P4), wording to `pottery-copy`, a different problem to `pottery-shape`.
 2. **Axis.** Pick the axis the open decision sits on and write its question (V1). When the options differ on two axes, take the one the brief's job depends on more, hold the other fixed, and say which you held.
 3. **Positions.** Choose up to three viable positions on the axis, each tied to a way the job is done (V3). Copy [the template](references/variants-template.md) to `.pottery/work/<task>/variants.md` and write them there before writing code.
 4. **Parts and data.** Reuse the parts identified under `pottery` P1 and resolve any remaining roles. Write `src/variants/<task>/fixtures.ts` once, with data per `pottery-build` B4.
-5. **Build.** One view per variant in `src/variants/<task>/`, named for what it is (`dense-table.tsx`, `card-list.tsx`, `split-view.tsx`) and taking its data as props (`pottery-states` ST1). One stories file, `variants.stories.tsx`, titled `Variants/<task>`, with one story per variant under the same name (`DenseTable`, `CardList`, `SplitView`) and the one extra state V5 allows. A, B and C are labels in variants.md, not names in code. On the mood axis build one view and one story, and keep the drafts out of the code, as [the axes](references/axes.md) describe.
+5. **Build.** One view per variant in `src/variants/<task>/`, named for what it is (`dense-table.tsx`, `card-list.tsx`, `split-view.tsx`) and taking its data as props (`pottery-states` ST1). One stories file, `variants.stories.tsx`, titled `Variants/<task>`, with one story per variant under the same name (`DenseTable`, `CardList`, `SplitView`) and the one extra state V5 allows. A, B and C are labels in variants.md, not names in code. For a marketing page (`pottery` P4), list this folder under `surfaces.marketing` until step 9 deletes it. A page theme per draft goes in `pottery/themes/`. On the mood axis build one view and one story, and keep the drafts out of the code; for one landing or campaign page, one story per draft puts its page theme on the view. [The axes](references/axes.md) describe both.
 6. **Check.** Run `pottery check`, then `pottery verify src/variants/<task>` once for all of them: verify clears its screenshots at the start of every run, so separate runs leave only the last variant's. Fix the errors and run it again (V6).
 7. **Look and keep.** Open each variant’s baseline, `viewport:360 input:touch`, `colorScheme:dark` and `lang:ko` screenshots. For density, also read the `lang:pseudo` overflow and clipping findings. Before the next verify run, copy the two PNGs per variant (baseline and 360px) from `.pottery/cache/verify/` into `.pottery/work/<task>/variants/`, using distinct names for each story and condition. Open the destination files and link those paths in variants.md. If permission prevents the copy, identify the missing images and ask for the specific copy at the comparison stop while the cache still holds them.
 8. **Show and stop.** In one message: the axis and its question, the table (what differs, when it wins, what it gives up), the screenshot paths, where to see them live (the dashboard's Components screen, under `Variants/<task>`), the verify result, and your recommendation with its reason. Pair any letter with its view name so a reply such as “B” identifies one visible option. Ask for a choice or what to take from which. Wait (V7).
-9. **After the choice.** Write the choice, the user's reason and `status: chosen` in variants.md. Move the chosen view to its place (a page in one of the `preview.pages` folders, or a component), delete `src/variants/<task>/`, and note the choice under "Variants" in `.pottery/work/<task>/values.md`. Go on with `pottery-build`. For a mix, or for "none of these", follow V8: ask what is wrong, and change the variant, the axis or the brief accordingly.
+9. **After the choice.** Write the choice, the user's reason and `status: chosen` in variants.md. Move the chosen view to its place (a page in one of the `preview.pages` folders, or a component), delete `src/variants/<task>/`, replace its `surfaces.marketing` entry with the page's path if it had one, and note the choice under "Variants" in `.pottery/work/<task>/values.md`. Go on with `pottery-build`. For a mix, or for "none of these", follow V8: ask what is wrong, and change the variant, the axis or the brief accordingly.
 
 ## Done when
 
 - `.pottery/work/<task>/variants.md` names one axis and its question, and each variant has its two lines (V3), its story, its screenshots and its findings.
-- Before the choice: one `pottery verify` run covers every variant with no errors, the user has seen them, and nothing outside `src/variants/<task>/` and the work folder has changed.
+- Before the choice: one `pottery verify` run covers every variant with no errors, the user has seen them, and nothing outside `src/variants/<task>/`, the work folder, its `surfaces.marketing` entry and the drafts' page themes with what `pottery tokens build` makes from them has changed.
 - After the choice: variants.md is `chosen` with the user's reason, the chosen view is in its place, and `src/variants/<task>/` is gone.
 
 ## Before you finish
 
 | Look for | Fix |
 | --- | --- |
-| Variants that differ in a color, a font, a radius or a spacing value | If the person wants to compare moods, use the mood axis: one draft theme per variant, no values written into the screen. The choice is applied on the Theme screen (V2) |
+| Variants that differ in a color, a font, a radius or a spacing value | If the person wants to compare moods, use the mood axis: one draft theme per variant, no values written into the view. The choice is applied on the Theme screen, or on the page alone for one landing or campaign page (V2, `pottery` P4) |
 | Two things changed between variants (the layout and the density) | One axis; hold the other fixed (V1) |
 | A variant without its "wins when" or "gives up" line, or one you would not ship | Write the lines, or drop it and show two (V2, V3) |
-| A new token, a restyled component or a hand-built part in one variant | Registry parts as they are; `pottery-extend` first when one is missing (V4) |
+| A new token, a component restyled beyond P3 of `pottery` or a hand-built part in one variant | Registry parts as they are; `pottery-extend` first when one is missing (V4) |
 | Sample data written inside each variant | One `fixtures.ts` for all of them (V5) |
 | Loading, empty and error stories for every variant | Delete them; the states come after the choice (V5) |
 | Variants verified in separate runs, or screenshots cited only from `.pottery/cache/verify/` | One run on the folder; copy the screenshots to the work folder (V6, step 7) |

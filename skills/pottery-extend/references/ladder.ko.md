@@ -17,13 +17,14 @@
 | --- | --- | --- |
 | 부품 | 0, 1, 2, 3 | 사다리 전체 |
 | 컴포넌트 변형이나 prop | 0 또는 3 | 변형은 컴포넌트를 쓰는 자리에서 만들 수 없다 |
-| 토큰 | 0 또는 3, 그동안은 날짜 있는 예외 | 값은 토큰이다 |
+| 토큰 | 0, 제품 `@theme`의 토큰, 또는 3 | 이 제품에만 필요한 이름이면 `@theme`, 다른 제품도 쓰면 디자인 시스템 |
 
 ## 단마다 남는 것
 
 | 단 | 파일 | 기록 |
 | --- | --- | --- |
 | 0 | 새 파일 없음 | values.md에 잃는 것 |
+| 제품 토큰 | 제품 `@theme`의 새 이름 | values.md에 이름과 값, 장부 한 줄 |
 | 1 | 화면 옆, `config.components.dir` 밖의 부품과 스토리 | values.md의 Parts에 "one-off", 장부 한 줄 |
 | 2 | `<components.dir>/recipes/<이름>.tsx`와 스토리. 첫 줄에 이 제품의 레시피라는 것과 쓰는 곳 | 장부의 이전 줄을 레시피로 고침 |
 | 3 | 디자인 시스템에: 컴포넌트, 스토리, 두 언어의 스펙, 레지스트리 항목, 인터랙티브하면 키보드 테스트 | 장부 한 줄, extend.md에 `pottery maturity` 결과 |
@@ -33,11 +34,13 @@
 
 ## 예외
 
+어떤 예외에 사용자의 동의와 이유가 필요한지는 `pottery-review` R2가 정한다.
+
 | 상황 | 쓰는 것 | 쓰지 않는 것 |
 | --- | --- | --- |
-| 토큰이 생길 때까지 값이 대신해야 한다 | `// pottery-ignore drift <rule> until=YYYY-MM-DD: <사용자의 이유>` | 이유나 날짜가 없는 예외 |
-| experimental 컴포넌트를 제품에서 쓴다 | import 위에 `// pottery-ignore drift experimental-usage: <사용자의 이유>` | 규칙 수준 낮추기 |
-| 새 코드에 Drift 결과가 있다 | 고친다 | 기준선에 기록하기 |
+| 토큰이 생길 때까지 값이 대신해야 한다 | `// pottery-ignore drift <rule> until=YYYY-MM-DD: <이유>` | 이유나 날짜가 없는 예외 |
+| experimental 컴포넌트를 제품에서 쓴다 | import 위에 `// pottery-ignore drift experimental-usage: <사용자의 이유>` | import 하나를 숨기려고 규칙 수준 낮추기 |
+| 새 코드에 Drift 결과가 있다 | 고친다. 경고라면 남긴 이유를 보고해도 된다(`pottery` P9) | 기준선에 기록하기 |
 
 ## 장부
 

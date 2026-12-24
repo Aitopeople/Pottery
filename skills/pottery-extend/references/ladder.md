@@ -15,13 +15,14 @@ Four rungs. What separates them is how far the use reaches and whether a new loo
 | --- | --- | --- |
 | A part | 0, 1, 2, 3 | The whole ladder |
 | A component variant or prop | 0 or 3 | A variant cannot be made where the component is used |
-| A token | 0 or 3, with a dated exception meanwhile | A value is a token |
+| A token | 0, a token in the product's `@theme`, or 3 | `@theme` when only this product needs the name; the design system when others do |
 
 ## What each rung leaves behind
 
 | Rung | Files | Record |
 | --- | --- | --- |
 | 0 | None new | What is lost, in values.md |
+| Product token | A new name in the product's `@theme` | The name and value in values.md; a ledger line |
 | 1 | The part and its story, next to the screen, outside `config.components.dir` | "one-off" under Parts in values.md; a ledger line |
 | 2 | `<components.dir>/recipes/<name>.tsx` and its stories, the first line saying it is this product's recipe and where it is used | The earlier ledger lines changed to the recipe |
 | 3 | In the design system: the component, its stories, both specs, its registry item, a keyboard test when interactive | A ledger line; the `pottery maturity` result in extend.md |
@@ -31,11 +32,13 @@ The gates a component must meet are whatever `pottery maturity <name>` reports f
 
 ## Exceptions
 
+`pottery-review` R2 says which ones need the user's agreement and reason.
+
 | Situation | Write | Never |
 | --- | --- | --- |
-| A value has to stand in until a token exists | `// pottery-ignore drift <rule> until=YYYY-MM-DD: <the user's reason>` | An exception with no reason or no date |
-| An experimental component is used in the product | `// pottery-ignore drift experimental-usage: <the user's reason>` above the import | Lowering the rule's level |
-| New code has a Drift finding | Fix it | Recording it in the baseline |
+| A value has to stand in until a token exists | `// pottery-ignore drift <rule> until=YYYY-MM-DD: <reason>` | An exception with no reason or no date |
+| An experimental component is used in the product | `// pottery-ignore drift experimental-usage: <the user's reason>` above the import | Lowering the rule's level to hide one import |
+| New code has a Drift finding | Fix it, or for a warning report why it stays (`pottery` P9) | Recording it in the baseline |
 
 ## The ledger
 

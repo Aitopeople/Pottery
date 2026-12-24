@@ -41,6 +41,7 @@ created: <YYYY-MM-DD>
 | Rung | What it takes | What happens next | Open to this gap |
 | --- | --- | --- | --- |
 | Use what exists | <the closest thing, and what is lost> | Build goes on | yes |
+| Product token, for a token gap | <the new name and value in `@theme`> | | <yes / no, and why> |
 | One-off | <the file, its story> | | <yes / no, and why> |
 | Recipe | <the file, the one-offs it replaces> | | |
 | Design-system component (or a proposal) | <what `pottery maturity` will ask for> | | |
@@ -57,7 +58,7 @@ created: <YYYY-MM-DD>
 
 ## Decision
 
-- Chosen: <use-existing | one-off | recipe | component | proposal>
+- Chosen: <use-existing | product-token | one-off | recipe | component | proposal>
 - In the user's words: <…>
 - Date: <YYYY-MM-DD>
-- Exceptions agreed: <none, or the rule, the reason and the `until=` date>
+- Exceptions: <none, or the rule, the reason, whose reason it is and the `until=` date if it is a stand-in>
