@@ -14,8 +14,8 @@ Which requests are waiting, and how do I move them on?
 - One request's detail, its history and what happens to it next: `detail-page`, which the row's actions open.
 - Creating or editing one request: `form-page`.
 - Headline numbers of how much waits and how fast it moves: `dashboard-overview`.
-- A board people drag cards across, column to column (a sprint board): `PageShell` with the columns of your own; a queue moves many rows at once by a button, not one card by hand.
-- A handful of requests that fit on one screen without search: `PageShell` with a Card or Item list.
+- A board people drag cards across, column to column (a sprint board): `kanban-board`; a queue moves many rows at once by a button, not one card by hand.
+- A handful of requests that fit on one screen without search: no template, just a Card or Item list.
 
 ## Frame
 
@@ -25,7 +25,7 @@ On wide screens, Date and IDs start open when either has an initial value. Below
 
 Cards keep the request number, decision details, stage and actions together. Set `secondaryOnCard` for less urgent fields. Retry only the failed IDs with the original reason. Changing the selection dismisses that retry. A late response cannot reselect requests after a search or stage change.
 
-`PageShell` with the default width. Not to be changed on a page.
+`PageShell` with the default width. Change it when the page's content asks for another layout.
 
 - Header: the title (what waits here) and, at its end, `ImportAction` and `ExportAction`. No description: the tabs' counts are the numbers.
 - No filters row: `QueueSearch` is the first section, because a condition panel has several rows and collapses, and a filters row is one line.

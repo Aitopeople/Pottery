@@ -13,9 +13,9 @@ together with everything that reads it.
 
 | Principle | What it means |
 | --- | --- |
-| Frame fixed, composition by principle | The frame lives in `PageShell`, a component (landing pages have their own, batch 4): a page that needs another frame changes the component, which Drift reports (`modified-component`). Sections are content: add, drop and reorder them by the template's principles |
+| An example, not a frame to fit into | A template shows one page that works: its states, its behavior and one layout. The layout comes from `PageShell` (landing pages have `LandingFrame`), and a page built from it may change that layout, add, drop and reorder sections, or take only a part. What stays is what the states and the behavior protect |
 | Brief before template | The job and the breadboard decide the structure; the template is picked to fit them, never the other way round |
-| A way out | When no template fits, start from `PageShell` alone. Every template says when not to use it |
+| No template is an answer | Most kinds of page have no template here, and none is needed: compose the page from its content with components, grid and flex. `PageShell` is one layout such a page may use. Every template says when not to use it. In `notFor`, `"instead": "page-shell"` means "no template" (the value is kept for older readers), and `pottery build` says so |
 | Variants by question | A kind of page has variants by the question it answers (`dashboard-overview`, `dashboard-comparison`), so picking one is a decision |
 | Measured | The evals include a request no template fits; a template that makes that request score lower on `fit` is a regression |
 | Context in one place | People and agents bring their own context (the entity, its fields, its states, its actions). Everything a template knows about its example domain lives in `content.ts`, so adapting a template means rewriting that one file. A blank in the context is asked about or marked as an assumption, never filled with the example's value |
@@ -169,10 +169,10 @@ Sections, in this order (the Korean copy has the same sections and the same numb
 
 1. `# <Title>` and one line: the question this page answers.
 2. `## Use when`: the requests it fits, as bullets.
-3. `## Not for`: requests it does not fit, each with what to start from instead (another template, or
-   `PageShell` alone).
-4. `## Frame`: what `PageShell` fixes here (width, header, filters row, sidebar or not) and where each state
-   shows. Not to be changed on a page.
+3. `## Not for`: requests it does not fit, each with what to do instead (another template, or
+   `no template` and what the page is made of).
+4. `## Frame`: what `PageShell` supplies here (width, header, filters row, sidebar or not) and where each state
+   shows. A page may change it when its content asks for another layout.
 5. `## Parts`: a table `| Part | Required, optional or example | What it shows | Why |`.
 6. `## Context`: a table `| Context | content.ts | Example here | Required |`: what the request has to say,
    where it goes, and the example domain's value. The same rows as `meta.template.context`.
@@ -188,14 +188,15 @@ Sections, in this order (the Korean copy has the same sections and the same numb
   actions={<Button>New order</Button>} // optional, the header's end; wraps under the title when narrow
   filters={<ListToolbar … />}          // optional, one row under the header: page-wide filters only
   sidebar={<Sidebar … />}              // optional, navigation; without it the page is one column
-  width="default"                      // "default" | "wide" | "full": the content's max width
+  width="default"                      // "default" | "narrow" | "md" | "lg" | "wide" | "full": the content's max width
+  spacing="page"                       // "page" | "none": "none" leaves the vertical spacing to the sections
 >
   <Section>…</Section>                 // children are the page's sections
 </PageShell>
 ```
 
 `PageShell` owns the header, the filters row, the content width, the gutters and the space between
-sections; a page passes content, never layout classes. `width` maps to the container tokens (`default` is
+sections; with `spacing="none"` the sections own their spacing. A page that needs another layout is its own `<main>`. `width` maps to the container tokens (`default` is
 `container.2xl`, `wide` is none with gutters, `full` has no max width).
 
 ## Stat (`@/components/ui/stat`)
@@ -475,8 +476,7 @@ access and answers the full value, or `null` to refuse; without it contacts stay
 
 Must ship: `PendingInvites`, `InvitePartial`, `LastAdminBlocked`.
 
-**`form-wizard`** (`FormWizard`). `PageShell`, default width, the form no wider than `container.md` as in
-`form-page`. Three to five steps; the last is a review, not input.
+**`form-wizard`** (`FormWizard`). `PageShell` with `width="md"`, one column. Three to five steps; the last is a review, not input.
 
 | Part | Role |
 | --- | --- |
@@ -500,7 +500,7 @@ field and `verifyBusiness` for the Korean example’s business lookup.
 
 Must ship: `EarlierStepError`, `Resumed`, `SaveDraft`.
 
-**`billing-page`** (`BillingPage`). `PageShell`, default width. In this order: what needs doing, how things
+**`billing-page`** (`BillingPage`). `PageShell` with `width="lg"`. In this order: what needs doing, how things
 stand, the record.
 
 | Part | Role |

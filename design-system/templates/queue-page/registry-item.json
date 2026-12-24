@@ -88,7 +88,7 @@
         { "when": "one request's detail, its history and what happens to it next", "instead": "detail-page" },
         { "when": "creating or editing one request", "instead": "form-page" },
         { "when": "headline numbers of how much waits and how fast it moves", "instead": "dashboard-overview" },
-        { "when": "a board people drag cards across, column to column", "instead": "page-shell" },
+        { "when": "a board people drag cards across, column to column", "instead": "kanban-board" },
         { "when": "a handful of requests that fit on one screen without search", "instead": "page-shell" }
       ],
       "parts": {

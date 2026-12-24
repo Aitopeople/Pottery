@@ -12,11 +12,11 @@ Why can't I see this page, and where do I go?
 ## Not for
 
 - One record that is missing or off limits on a page that otherwise works: `detail-page`, whose own states reuse `StatusActions` with words about that record.
-- One section that failed while the rest of the page loaded: `PageShell` with an Alert and Try again in that section (`ListError` in `list-page`); the rest of the page stays usable.
+- One section that failed while the rest of the page loaded: no template, just an Alert and Try again in that section (`ListError` in `list-page`); the rest of the page stays usable.
 - An empty list, with nothing made yet or nothing matching: `list-page`, whose empty states say what to do next.
 - A save or a submit that failed: `form-page`; the input stays and the error says how to fix it.
 - Signing in, or a session that expired: `auth-page`; a 403 is for someone signed in who is still not allowed.
-- A public page of service uptime and incident history: `PageShell` alone; it is a page of its own news, not a way out.
+- A public page of service uptime and incident history: no template. It is a page of its own news, not a way out.
 
 ## Frame
 

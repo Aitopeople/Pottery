@@ -99,6 +99,7 @@ export const KO_GLOSSARY: Record<string, string[]> = {
   목록: ["list"],
   링크: ["link"],
   페이지: ["page"],
+  설정: ["settings"],
   폼: ["form"],
   필드: ["field"],
   라디오: ["radio"],

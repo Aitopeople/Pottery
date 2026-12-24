@@ -287,9 +287,9 @@ export function lintTemplates(templatesDir: string, options: { only?: string[]; 
         `"## Not for"에 맞지 않는 요청을 글머리 목록이나 표로 적는다`);
       for (const b of entries) {
         // A template of this design system, or one registry-item.json names as `instead` (a later batch's).
-        const instead = /\bPageShell\b/.test(b.text) || [...b.text.matchAll(/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/g)].some((m) => (known.has(m[0]) || insteads.has(m[0])) && m[0] !== name);
-        if (!instead) report(mdFile, b.line, "say what to start from instead: another template by name, or PageShell alone",
-          `대신 사용할 템플릿 이름이나 PageShell을 적는다`);
+        const instead = /\bPageShell\b|\bno template\b/i.test(b.text) || [...b.text.matchAll(/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/g)].some((m) => (known.has(m[0]) || insteads.has(m[0])) && m[0] !== name);
+        if (!instead) report(mdFile, b.line, "say what to start from instead: another template by name, or \"no template\" and what the page is composed of",
+          `대신 사용할 템플릿 이름을 적는다. 없으면 "no template"과 페이지를 이루는 내용을 적는다`);
       }
     }
     for (const title of ["Frame", "Composition"]) {

@@ -10,7 +10,7 @@ Which messages still need my attention, and where can I follow up?
 ## Not for
 
 - Start approval workflows with `queue-page`.
-- Start live conversations or outgoing mail with `PageShell`.
+- Live conversations or outgoing mail: no template, just compose the conversation and its composer as one screen.
 
 ## Frame
 

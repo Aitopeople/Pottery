@@ -5,6 +5,7 @@ import type { ResolvedToken } from "../tokens/types.js";
 import type { CatalogChunk, CatalogComponent, CatalogEffect, CatalogRecipe, CatalogTemplate, FindCatalog } from "./catalog.js";
 import { EN_SYNONYMS, KO_GLOSSARY, KO_NAMES, stripParticle } from "./glossary.js";
 import { requestedConcepts, roleConcepts, type RoleConcept } from "./intent.js";
+import { pagePurpose, purposeFactor } from "../templates/purpose.js";
 import { HIDDEN_NAMESPACES, NAMESPACE_USAGE, tokenForms, tokenWrite } from "./usage.js";
 
 export type FindKind = "token" | "component" | "template" | "effect" | "recipe" | "chunk";
@@ -99,10 +100,14 @@ const CHUNK_UNDER = 0.8;
 const STOP_WORDS = new Set(["a", "an", "the", "for", "of", "to", "in", "on", "with", "and", "or", "use", "using", "my", "i", "is", "it", "that", "this"]);
 const HANGUL = /[가-힣]/;
 
+/** Words for "a page". Every `*-page` template has one in its name, so they say nothing about which. */
+const PAGE_WORDS = new Set(["page", "screen", "view", "template", "app", "ui", "페이지", "화면", "템플릿", "앱"]);
+
 /** Lower-case words, split on spaces, punctuation, `-`, `_` and camelCase. */
 export function tokenize(text: string): string[] {
   return text
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([가-힣]{2,})(페이지|화면)(?=(?:을|를|이|가|은|는|의|에|에서|으로|로)?(?![가-힣]))/g, "$1 $2") // 랜딩페이지, 설정화면
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
@@ -541,6 +546,9 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
     ...(wants("recipe") ? (catalog.recipes ?? []).map(recipeDoc) : []),
     ...(wants("chunk") ? (catalog.chunks ?? []).map(chunkDoc) : []),
   ];
+  const telling = parsed.filter((q) => !q.variants.some((v) => v.factor === 1 && PAGE_WORDS.has(v.word)));
+  const forTemplates = telling.length ? telling : parsed;
+  const purpose = pagePurpose(query);
   const literal = docs.some(doc => doc.exact.has(whole));
   const request = !literal && wants("component") ? roleQuery(whole, parsed) : undefined;
   const candidates = docs.map((doc) => {
@@ -553,7 +561,8 @@ export function find(catalog: FindCatalog, query: string, options: FindOptions =
     const role = entry ? { export: entry.export, when: entry.when[options.locale ?? getLocale()] } : undefined;
     const strength = (named || role) && !doc.exact.has(whole) ? EXACT_BONUS : match?.bonus ?? 0;
     const bonus = strength * (doc.deprecated ? DEPRECATED_FACTOR : 1);
-    const text = scoreDoc(doc, parsed, whole);
+    const text = !doc.template ? scoreDoc(doc, parsed, whole)
+      : Math.round(scoreDoc(doc, forTemplates, whole) * (doc.exact.has(whole) ? 1 : purposeFactor(purpose, doc.template.surface)) * 10) / 10;
     const lexical = text + bonus;
     return { id: doc.id, doc, symbol: exact ?? role?.export, role, text, lexical, score: lexical, named, samePurpose: match?.samePurpose };
   });

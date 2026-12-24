@@ -12,7 +12,7 @@ Which project do I recognize by its cover and want to open or save?
 - To attach an image to a new record, use `form-page`.
 - Compare fields across rows with `list-page`.
 - Give one record a full screen with `detail-page`.
-- Start a static showcase with `PageShell` alone.
+- A static showcase needs no template: compose it around the work.
 
 ## Frame
 

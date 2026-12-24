@@ -12,18 +12,18 @@ Answers "how do A and B differ?" for two segments or two periods: both side by s
 
 | Request | Start from instead |
 | --- | --- |
-| A public pricing page that compares plans | `PageShell` with the product's marketing layout |
+| A public pricing page that compares plans | No template, just the product's marketing layout |
 | How things stand overall, with changes from the period before | `dashboard-overview` |
-| One metric explored in depth (its drivers, its distribution, cohorts) | `PageShell` alone: that metric's chart at full width, then its breakdowns as sections |
+| One metric explored in depth (its drivers, its distribution, cohorts) | No template: that metric's chart at full width, then its breakdowns as sections |
 | One record's detail (an order, a customer, a campaign) | `detail-page` |
 | A list people work through (orders to ship, tickets to answer) | `list-page`, or `queue-page` when each item moves on stage by stage |
-| More than three sides at once (every region, every plan) | `dashboard-overview` with the segment in its breakdown table, or one chart of all sides from `PageShell` alone |
+| More than three sides at once (every region, every plan) | `dashboard-overview` with the segment in its breakdown table, or no template and one chart of all sides |
 
 ## Frame
 
 Group the measures, chart and table in one comparison with headings and space.
 
-`PageShell` fixes these; a page does not change them.
+`PageShell` supplies these. Change them when the page's content asks for another layout.
 
 - Width `default` (`container.2xl`), one column, no sidebar unless the product's navigation needs one.
 - Header: a plain title and, under it, what is compared and over which period ("Website vs Mobile app · December to date").

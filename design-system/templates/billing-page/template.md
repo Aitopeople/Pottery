@@ -11,13 +11,13 @@ What plan are we on, how much of it have we used, and what have we been charged?
 
 ## Not for
 
-- A public pricing page that compares plans: `PageShell` with the product's own marketing layout. This page is for a workspace that already pays.
-- Checkout, or entering card details: `PageShell` with the payment provider's own screen. Card details are never typed into this page.
+- A public pricing page that compares plans: no template, just the product's own marketing layout. This page is for a workspace that already pays.
+- Checkout, or entering card details: no template, just the payment provider's own screen. Card details are never typed into this page.
 - One invoice's line items: `detail-page`.
 - Invoices or payments as records to search, filter and export (a finance team's list of customers' invoices): `list-page`.
 - Failed payments of many customers to collect: `queue-page`.
 - Revenue or spend over time, with trend charts: `dashboard-overview`.
-- Usage explored in depth, by day or by key: `PageShell` with the product's own charts. `UsageMeters` here only says where each limit stands.
+- Usage explored in depth, by day or by key: no template, just the product's own charts. `UsageMeters` here only says where each limit stands.
 - Who holds a seat and what they can do: `members-page`. Seats are counted here and bought here; who sits in them is there.
 
 ## Frame

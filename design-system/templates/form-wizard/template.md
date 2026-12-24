@@ -14,10 +14,10 @@ How do I get through this setup, one step at a time?
 - One record made or changed in a single form: `form-page`. Many fields alone are no reason for steps.
 - Settings saved in place with one button: `settings-page`.
 - A task people repeat many times a day: `form-page`. Steps slow a repeated task down.
-- A first-run checklist or tour across the product: `PageShell` with a list of what to do, each item leading to its own page.
-- Checkout with payment: `PageShell` and the payment provider's own screen.
-- A survey answered one question at a time: `PageShell` with one question a screen.
-- More than five steps, or steps that branch on an answer: `PageShell`, or split the task in two.
+- A first-run checklist or tour across the product: no template, just a list of what to do, each item leading to its own page.
+- Checkout with payment: no template, just the payment provider's own screen.
+- A survey answered one question at a time: no template, just one question a screen.
+- More than five steps, or steps that branch on an answer: no template, or split the task in two.
 - Uploading a file of many records and reading the result: `queue-page` with `ImportDialog`.
 
 ## Frame

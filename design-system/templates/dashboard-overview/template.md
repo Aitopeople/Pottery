@@ -14,7 +14,7 @@ Answers "how are we doing right now?": the headline numbers first, then the tren
 | Request | Start from instead |
 | --- | --- |
 | How two segments or periods differ ("app vs web", "this November vs last") | `dashboard-comparison` |
-| One metric explored in depth (its drivers, its distribution, cohorts) | `PageShell` alone: that metric's chart at full width, then its breakdowns as sections |
+| One metric explored in depth (its drivers, its distribution, cohorts) | No template: that metric's chart at full width, then its breakdowns as sections |
 | One record's detail (an order, a customer, a campaign) | `detail-page` |
 | A list people work through (orders to ship, tickets to answer) | `list-page`, or `queue-page` when each item moves on stage by stage |
 
@@ -22,7 +22,7 @@ Answers "how are we doing right now?": the headline numbers first, then the tren
 
 Keep metrics, trends and breakdowns on one surface. Make the header rule stronger than the row rules.
 
-`PageShell` fixes these; a page does not change them.
+`PageShell` supplies these. Change them when the page's content asks for another layout.
 
 - Width `default` (`container.2xl`), one column, no sidebar unless the product's navigation needs one.
 - Header: a plain title and, under it, the period the page shows. A running period says so ("December to date").

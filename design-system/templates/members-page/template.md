@@ -1,8 +1,8 @@
 # Members page
 
-Below 40rem the members list uses cards in the same field order. Role changes, contact disclosure and removal keep the same permissions as the table.
-
 Who is in this workspace, and what can each of them do?
+
+Below 40rem the members list uses cards in the same field order. Role changes, contact disclosure and removal keep the same permissions as the table.
 
 ## Use when
 
@@ -18,14 +18,14 @@ Who is in this workspace, and what can each of them do?
 - Editing my own profile or account: `settings-page`.
 - Creating or editing a role, permission by permission: `form-page`. The roles tab here only reads.
 - Access requests waiting to be approved or declined: `queue-page`.
-- A staff directory or org chart with no roles to manage: `PageShell` with an Item list.
+- A staff directory or org chart with no roles to manage: no template, just an Item list.
 - Plans, seats to buy and invoices: `billing-page`. `SeatUsage` here only says how many are taken and leads there.
 
 ## Frame
 
 Keep the header and selected edge more distinct than the repeated row separators.
 
-`PageShell` with the default width. Not to be changed on a page.
+`PageShell` with the default width. Change it when the page's content asks for another layout.
 
 - Header: the title, the place's name under it, and at its end "Invite", the page's one action. A person who may not invite has no button; the page says whom to ask instead.
 - No filters row: search and the role filter belong to the members tab, not to the page.

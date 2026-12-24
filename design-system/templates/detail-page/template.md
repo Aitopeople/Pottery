@@ -15,7 +15,7 @@ What state is this record in, and what happens next?
 - Creating a record, or editing one record's fields: `form-page`; this page links to it for an edit.
 - Requests waiting to be moved on, many at a time: `queue-page`; a detail page moves one record.
 - Settings saved with one button: `settings-page`.
-- Two records compared side by side: `PageShell` alone with two columns of `DescriptionList`; one record's page answers one record's question.
+- Two records compared side by side: no template, just two columns of `DescriptionList`; one record's page answers one record's question.
 - A page that cannot be shown at all (an unknown address, maintenance): `status-page`. A record that is missing or off limits is this page's own state.
 
 ## Frame
