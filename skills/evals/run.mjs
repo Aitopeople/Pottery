@@ -20,6 +20,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { readProcess, transcriptLines, VERDICTS } from "./process.mjs";
 import { blindLabels, deliveredAnswers, extractJson, JUDGE_DIMENSIONS, parseConfig, parseTask, redact, reportedVerifyErrors, runNumbers, stopState as stopStateOf, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -446,6 +447,7 @@ async function runJob(job) {
     // final-before-answer.md, then final-before-answer-2.md and so on.
     (before ?? []).forEach((text, i) => writeFileSync(join(dest, i ? `final-before-answer-${i + 1}.md` : "final-before-answer.md"), `${redact(text)}\n`));
     if (agent.dry) return;
+    if (!codex) saveProcess(job.label, dest);
     if (!serial) {
       ahead.release();
       held = false;
@@ -463,6 +465,17 @@ async function runJob(job) {
     if (held) ahead.release();
     if (!keep) await cleanUp(job.label, wt);
     else if (!flag("keep")) log(`${job.label}: kept ${wt}; score it again with --finish ${keyFile}`);
+  }
+}
+
+/** In what order the run designed (process.mjs), read before its transcript is deleted. Never stops a paid run. */
+function saveProcess(label, dest) {
+  try {
+    const result = readProcess(transcriptLines(join(scratch, `${label}-config`, "projects")));
+    writeFileSync(join(dest, "process.json"), `${JSON.stringify(result, null, 2)}\n`);
+    log(`${label}: ${VERDICTS[result.verdict].en}`);
+  } catch (error) {
+    log(`${label}: could not read how it designed (${error.message.split("\n")[0]})`);
   }
 }
 

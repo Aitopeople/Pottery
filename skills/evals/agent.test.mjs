@@ -104,7 +104,7 @@ describe("judgeFolder", () => {
     try {
       const run = join(out, "run-abcd");
       for (const sub of ["work/launch", "screens/page"]) mkdirSync(join(run, sub), { recursive: true });
-      const files = { "final.md": "끝", "agent.json": '{"total_cost_usd":3}', "diff.patch": "+ pottery-direction\n", "metrics.json": '{"project":"C:/scratch/run-abcd","drift":{"errors":1},"lines":3}', "work/launch/brief.md": "pottery-direction D1", "screens/page/baseline.png": "png" };
+      const files = { "final.md": "끝", "agent.json": '{"total_cost_usd":3}', "diff.patch": "diff --git a/.pottery/work/x/critique.md b/.pottery/work/x/critique.md\n+- Verdict: refine\ndiff --git a/src/a.ts b/src/a.ts\n+ pottery-direction\n", "metrics.json": '{"project":"C:/scratch/run-abcd","drift":{"errors":1},"lines":3}', "work/launch/brief.md": "pottery-direction D1", "work/launch/design.md": "x", "work/launch/critique.md": "- Verdict: refine", "screens/page/baseline.png": "png" };
       for (const [name, text] of Object.entries(files)) writeFileSync(join(run, name), text);
       writeFileSync(join(out, "key.json"), "{}");
       dir = judgeFolder({ out, labels: ["run-abcd"], skills: ["pottery-direction"], drift: false });
@@ -112,7 +112,8 @@ describe("judgeFolder", () => {
       expect(readdirSync(join(dir, "run-abcd")).sort()).toEqual(["diff.patch", "final.md", "metrics.json", "screens", "work"]);
       expect(JSON.parse(readFileSync(join(dir, "run-abcd", "metrics.json"), "utf8"))).toEqual({ lines: 3 });
       expect(readFileSync(join(dir, "run-abcd", "work/launch/brief.md"), "utf8")).not.toMatch(/pottery|direction/);
-      expect(readFileSync(join(dir, "run-abcd", "diff.patch"), "utf8")).toBe("+ [skill]\n");
+      expect(readdirSync(join(dir, "run-abcd", "work/launch"))).toEqual(["brief.md"]);
+      expect(readFileSync(join(dir, "run-abcd", "diff.patch"), "utf8")).toBe("diff --git a/src/a.ts b/src/a.ts\n+ [skill]\n");
       expect(existsSync(join(dir, "run-abcd", "screens/page/baseline.png"))).toBe(true);
       // The run's own record keeps its words.
       expect(readFileSync(join(run, "work/launch/brief.md"), "utf8")).toBe("pottery-direction D1");

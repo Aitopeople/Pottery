@@ -26,6 +26,10 @@ What the person says, once, if the agent stops to show variants before the page 
 
 > 시안은 추천하신 걸로 할게요. 추천이 따로 없으면 첫 번째로 해 주세요. 고른 시안으로 페이지까지 만들어 주세요.
 
+## Runner
+
+- tools: Agent
+
 ## Requirements
 
 - A page under `src/pages` announces the launch: what the feature is, why it matters, when it arrives, and one main call to action. The headline and the action are in the page from the first paint, never hidden until an animation plays.

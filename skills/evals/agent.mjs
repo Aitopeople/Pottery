@@ -116,6 +116,9 @@ export async function converse({ task, budget, send, stop, onReply = () => {} })
   };
 }
 
+/** A patch without the design process's own records (see judgeFolder). */
+const withoutRecords = (patch) => patch.split(/^(?=diff --git )/m).filter((part) => !/^diff --git .*\.pottery\/work\/.*\/(?:design|critique)\.md"?$/m.test(part)).join("");
+
 /**
  * The runs as the judge gets them, copied to a folder of their own outside this repository: inside it,
  * Claude Code would tell the judge the recent commits. It holds no cost or stop records, no path to the
@@ -128,9 +131,10 @@ export function judgeFolder({ out, labels, skills, drift }) {
     mkdirSync(to);
     for (const name of readdirSync(join(out, label))) {
       const [source, target] = [join(out, label, name), join(to, name)];
-      if (["screens", "filmstrips", "work"].includes(name)) cpSync(source, target, { recursive: true });
+      // The records of the design process name the side that has them, and carry a verdict of their own.
+      if (["screens", "filmstrips", "work"].includes(name)) cpSync(source, target, { recursive: true, filter: (file) => !(name === "work" && /[\\/](?:design|critique)\.md$/.test(file)) });
       else if (/^final.*\.md$/.test(name)) copyFileSync(source, target);
-      else if (name === "diff.patch") writeFileSync(target, redactDiff(readFileSync(source, "utf8"), skills));
+      else if (name === "diff.patch") writeFileSync(target, redactDiff(withoutRecords(readFileSync(source, "utf8")), skills));
       else if (name === "metrics.json") writeFileSync(target, `${JSON.stringify(judgeMetrics(JSON.parse(readFileSync(source, "utf8")), drift), null, 2)}\n`);
     }
     const work = join(to, "work");

@@ -211,12 +211,35 @@ A reader who does not know the rules says which result they would ship and what 
 
 Pictures cannot show how movement feels, how fast a page is or whether the keyboard works. Those stay with verify and the judge.
 
+### Order of design
+
+The skills ask a new page to compare directions before it opens a template, an effect list or a look, and to have its first full draft judged by a context that did not make it. `process.mjs` reads a run's transcript and says whether that happened. It uses no model, and prints counts, times and known names, never the transcript's text. The runner calls it before it deletes a Claude run's transcript; judges do not get the answer. Codex runs have none.
+
+```bash
+node skills/evals/process.mjs <transcript.jsonl or folder>
+```
+
+| Verdict | Means |
+| --- | --- |
+| `first` | Five directions in words (or, when the person wanted to choose, three views with their pictures) and a choice, before any example was opened and before the page was started |
+| `words` / `settled` | The record compares two layouts, or says the person settled the design |
+| `late` | A comparison, after an example was opened or the page was started: `openedFirst` and `page` say which |
+| `incomplete` | A record or views, but too few of them, no picture of a drawn one, or no choice |
+| `none` | Neither a record nor a view |
+
+`critique` is read apart from that, round by round: `by` is `fresh` when a subagent was handed that draft before the round was written, `self` when the maker judged it, and `unseen` when the record says fresh and the transcript shows nobody. A fork counts as nobody, because it knows the maker's reasons. `images` counts the pictures the judge itself opened: 0 means it judged without looking, and `null` that the transcript does not hold the subagent's calls.
+
+A run can only start a subagent when its task lists `tools: Agent`, as 12, 13, 16, 28, 30, 31 and 35 do. Other tasks give `self` at best. In those tasks the subagent `reviewFresh` counts may be the critic and not a reviewer, so read it only for 28 and 30. The blind judge does not get `design.md` or `critique.md`, which only one side of a comparison may have.
+
+It sees order, not quality: whether the five are different ideas, and whether the critic was right, is for a person with `<run>/work/<task>/` and the screenshots. It reads file names from commands, so a view or a page written by a script that never names it is missed.
+
 ## Results
 
 Each `results/<time>/` directory stays local. It holds:
 
 - `summary.md`: per task, every measure as mean ± sd for each configuration
 - `judge-<task>.md`: each judge's notes and scores
+- `<run>/process.json`: in what order a Claude run designed ([Order of design](#order-of-design))
 - `preference-<task>.md`, when readers were asked: their answers, apart from the scores ([Blind preference](#blind-preference))
 - `rows.json`, `key.json` and Codex review evidence when available
 - one folder per run, with the raw data (kept locally, not committed)
