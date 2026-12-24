@@ -57,6 +57,8 @@
   },
   "devDependencies": {
     "@base-ui/react": "^1.9.0",
+    "@fontsource-variable/hahmlet": "^5.3.1",
+    "@fontsource/black-han-sans": "^5.3.1",
     "@ptry/core": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

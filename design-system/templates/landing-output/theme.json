@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "overrides": {
+    "color.surface.default": { "light": "#ffe9a8", "dark": "#1d1706" },
+    "color.surface.subtle": { "light": "#ffdf85", "dark": "#2a210a" },
+    "color.surface.raised": { "light": "#fffaf0", "dark": "#2a210a" },
+    "color.surface.muted": { "light": "#fff0c4", "dark": "#3a2e10" },
+    "color.fg.default": { "light": "#2b1a08", "dark": "#fff3d1" },
+    "color.fg.subtle": { "light": "#6a5023", "dark": "#d8c28a" },
+    "color.line.subtle": { "light": "#f0dca0", "dark": "#463813" },
+    "color.line.default": { "light": "#e3c56c", "dark": "#5a4818" },
+    "color.line.strong": { "light": "#8a6a2c", "dark": "#b39a5c" },
+    "color.line.interactive": { "light": "#6b3b00", "dark": "#ffd766" },
+    "color.primary.default": { "light": "#2b1a08", "dark": "#ffd766" },
+    "color.primary.hover": { "light": "#47300f", "dark": "#ffe9a8" },
+    "color.primary.pressed": { "light": "#5c4015", "dark": "#fff3d1" },
+    "color.primary.subtle": { "light": "#ffe9a8", "dark": "#4a3a10" },
+    "color.on-primary": { "light": "#ffffff", "dark": "#1d1706" },
+    "color.focus": { "light": "#6b3b00", "dark": "#ffd766" }
+  }
+}

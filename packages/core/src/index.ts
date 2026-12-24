@@ -11,6 +11,11 @@ export * from "./tokens/generate.js";
 export * from "./tokens/css.js";
 export * from "./tokens/source.js";
 export * from "./tokens/project.js";
+export type { ThemeFile } from "./tokens/stylesheet.js";
+export {
+  hasPageThemes, isPageThemeFile, PAGE_THEMES_CSS, PAGE_THEMES_DIR, pageThemeFile, planPageThemes, readPageThemes,
+  type PageTheme, type PageThemeContrast, type PageThemesPlan,
+} from "./tokens/page-themes.js";
 export * from "./tokens/build.js";
 
 export * from "./drift/types.js";

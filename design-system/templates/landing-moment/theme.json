@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "overrides": {
+    "font.display": "\"Hahmlet Variable\", ui-serif, \"Noto Serif KR\", \"Apple Myungjo\", Batang, serif",
+    "font-weight.title": "500",
+    "tracking.display": "-0.04em",
+    "color.surface.default": { "light": "#fbf7ef", "dark": "#0b1112" },
+    "color.surface.subtle": { "light": "#f2ebdd", "dark": "#131c1d" },
+    "color.surface.muted": { "light": "#e6dac3", "dark": "#2a2820" },
+    "color.primary.default": { "light": "#0b5d63", "dark": "#5cc3c4" },
+    "color.primary.hover": { "light": "#07474c", "dark": "#8adcdc" },
+    "color.primary.pressed": { "light": "#05363a", "dark": "#a9e8e6" },
+    "color.primary.fg": { "light": "#0b5d63", "dark": "#8adcdc" },
+    "color.primary.subtle": { "light": "#d3ecea", "dark": "#0d3436" },
+    "color.focus": { "light": "#0b5d63", "dark": "#5cc3c4" },
+    "color.graphic.1": { "light": "#0b5d63", "dark": "#0a3f44" },
+    "color.graphic.2": { "light": "#1f8f92", "dark": "#0f5a5e" },
+    "color.graphic.3": { "light": "#05393f", "dark": "#06282c" },
+    "color.graphic.4": { "light": "#8fd6cf", "dark": "#3a9a99" }
+  }
+}

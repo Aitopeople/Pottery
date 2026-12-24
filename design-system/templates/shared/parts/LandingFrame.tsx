@@ -22,7 +22,7 @@ export function LandingAction({ to, ...props }: { to: LandingLink } & Pick<Butto
 export function LandingFrame({ content, children }: { content: LandingContent; children: ReactNode }) {
   const { brand, nav, theme, closing, footer } = content;
   return (
-    <div data-color-scheme={theme.scheme} style={theme.colors} className="bg-surface text-fg wrap-break-word">
+    <div data-color-scheme={theme.scheme} data-page-theme={theme.page} style={theme.colors} className="bg-surface text-fg wrap-break-word">
       <header className="relative z-10 py-lg">
         <Container className="flex flex-wrap items-center justify-between gap-sm">
           <a href={brand.href} className="flex min-h-touch min-w-0 items-center text-body-lg font-bold wrap-anywhere">{brand.label}</a>

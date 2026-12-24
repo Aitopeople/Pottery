@@ -257,7 +257,7 @@ function classifyUtility(
 
   // Arbitrary value: p-[13px], bg-[#3b82f6], p-(--gap)
   // `bg-(--x,var(--color-surface))` means `--x` may be unset, so only its fallback is checked.
-  const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((--[\w-]+(?:,.+)?)\)$/.exec(rest)?.[1];
+  const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((?:[a-z-]+:)?(--[\w-]+(?:,.+)?)\)$/.exec(rest)?.[1]; // font-(family-name:--x) names the variable's type
   if (arbitrary !== undefined) {
     const value = arbitrary.replace(/_/g, " ");
     const vars = referencedVars(value);
@@ -315,7 +315,7 @@ function classifyUtility(
 }
 
 /** The value at the end of a class: `-[13px]`, the variable form `-(--gap)`, or a theme name `-md` (with an opacity modifier `/50`). */
-const ARBITRARY_TAIL = /-(?:\[[^\]]+\]|\(--[\w-]+\))$/;
+const ARBITRARY_TAIL = /-(?:\[[^\]]+\]|\((?:[a-z-]+:)?--[\w-]+(?:,[^)]+)?\))$/;
 
 /**
  * The class that applies `token` in place of the value `cls` has. By name only where the utility looks

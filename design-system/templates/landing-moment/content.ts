@@ -13,23 +13,7 @@ export const contentIn = (f: Format): MomentLandingContent => {
     brand: { label: f.text({ en: "Turn of Tide", ko: "물때" }), href: "/" },
     nav: { label: f.text({ en: "Find my flats", ko: "내 갯벌 찾기" }), href: "/places" },
     // Deep water against dry sand: read outdoors, in the sun, with one hand.
-    theme: {
-      colors: {
-        "--color-surface": "light-dark(#fbf7ef, #0b1112)",
-        "--color-surface-subtle": "light-dark(#f2ebdd, #131c1d)",
-        "--color-surface-muted": "light-dark(#e6dac3, #2a2820)",
-        "--color-primary": "light-dark(#0b5d63, #5cc3c4)",
-        "--color-primary-hover": "light-dark(#07474c, #8adcdc)",
-        "--color-primary-pressed": "light-dark(#05363a, #a9e8e6)",
-        "--color-primary-fg": "light-dark(#0b5d63, #8adcdc)",
-        "--color-primary-subtle": "light-dark(#d3ecea, #0d3436)",
-        "--color-focus": "light-dark(#0b5d63, #5cc3c4)",
-        "--color-graphic-1": "light-dark(#0b5d63, #0a3f44)",
-        "--color-graphic-2": "light-dark(#1f8f92, #0f5a5e)",
-        "--color-graphic-3": "light-dark(#05393f, #06282c)",
-        "--color-graphic-4": "light-dark(#8fd6cf, #3a9a99)",
-      },
-    },
+    theme: { page: "landing-moment" },
     hero: {
       title: f.text({ en: "Turn back\nby 1:45", ko: "1시 45분에는\n뭍으로 돌아서세요" }),
       text: f.text({

@@ -33,7 +33,7 @@ When do I have to act, and what happens if I don't?
 | Context | content.ts | Example here | Required |
 | --- | --- | --- | --- |
 | The product's name and where it links | `brand` | Turn of Tide | Yes |
-| The page's own color tokens and whether it holds one scheme | `theme` | Deep water and dry sand, light and dark | No |
+| The page's own colors and title font, and whether it holds one scheme | `theme` | Deep water and dry sand, light and dark, a calm serif title | No |
 | The header's one link | `nav` | Find my flats | Yes |
 | The moment as an instruction, and the action | `hero` | Turn back by 1:45 | Yes |
 | The hours shown, the value at each hour and the two marks | `chart` | 10:20 to 18:20, low water at 2:20 | Yes |
@@ -47,7 +47,8 @@ When do I have to act, and what happens if I don't?
 - `chart.level` is a function of the hour from 0 to 1, lowest near the middle of the range. The picture and the marks read the same function, so the mark always sits on the curve.
 - `RisingScene` draws the example's ground and channel. For another product, redraw its picture and keep the steps, which say everything the picture shows.
 - When a wrong time can hurt someone, say on the page where the data comes from and what to follow instead.
-- `theme.colors` in `content.ts` sets color tokens on this page only, effects included. Replace the example's values with the product's, or delete `theme.colors` to use the product's theme. Check text contrast after changing them: `pottery verify` measures it.
+- The page's colors are a page theme, `pottery/themes/landing-moment.json`: they apply to this page, its effects and the popups it opens. Replace the example's values with the product's and run `pottery tokens build`, which stops when text contrast is too low. To use the product's theme instead, delete the file and `page` from `theme` in `content.ts`, then run the build again.
+- The title is set in Hahmlet, a serif for Korean and Latin whose calm suits an instruction people must trust. For another product find a face of its own (`pottery-immersive` I10). `page.tsx` imports the npm package that `pottery add` tells you to install.
 - Every name, number and time here is made up for the example. Publish only what the product can show or prove, and point the links at real routes.
 
 ## States

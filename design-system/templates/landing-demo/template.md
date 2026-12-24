@@ -44,7 +44,7 @@ What does it do when I try it, and where does it stop?
 - `LiveDemo` maps one value to the picture. The words beside the slider say the value too, so nobody has to see the picture to know what changed.
 - The picture is an illustration, not a measurement. When the demo plays sound, start it only from a button and give it a stop.
 - `demo.start` leaves something to take away. A demo that opens at its best has nothing to show.
-- `theme.colors` in `content.ts` sets color tokens on this page only, effects included. Replace the example's values with the product's, or delete `theme.colors` to use the product's theme. Check text contrast after changing them: `pottery verify` measures it.
+- The page's colors are a page theme, `pottery/themes/landing-demo.json`: they apply to this page, its effects and the popups it opens. Replace the example's values with the product's and run `pottery tokens build`, which stops when text contrast is too low. To use the product's theme instead, delete the file and `page` from `theme` in `content.ts`, then run the build again.
 - Every name, number and time here is made up for the example. Publish only what the product can show or prove, and point the links at real routes.
 
 ## States

@@ -11,6 +11,7 @@
   "registryDependencies": ["button", "card", "container", "number-roll", "pottery-provider", "scroll-reveal", "switch", "table", "typography"],
   "files": [
     { "path": "page.tsx", "target": "landing-output.tsx", "type": "registry:page" },
+    { "path": "theme.json", "target": "landing-output.json", "type": "registry:theme" },
     { "path": "content.ts", "target": "landing-output/content.ts", "type": "registry:component" },
     { "path": "parts/types.ts", "target": "landing-output/parts/types.ts", "type": "registry:component" },
     { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },

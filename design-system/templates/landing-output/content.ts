@@ -6,26 +6,7 @@ export const contentIn = (f: Format): OutputLandingContent => ({
   brand: { label: f.text({ en: "Proofsheet", ko: "반죽표" }), href: "/" },
   nav: { label: f.text({ en: "Try it free", ko: "무료로 써 보기" }), href: "/start" },
   // Butter and crust: the sheet is read at 3 a.m. from a few steps away.
-  theme: {
-    colors: {
-      "--color-surface": "light-dark(#ffe9a8, #1d1706)",
-      "--color-surface-subtle": "light-dark(#ffdf85, #2a210a)",
-      "--color-surface-raised": "light-dark(#fffaf0, #2a210a)",
-      "--color-surface-muted": "light-dark(#fff0c4, #3a2e10)",
-      "--color-fg": "light-dark(#2b1a08, #fff3d1)",
-      "--color-fg-subtle": "light-dark(#6a5023, #d8c28a)",
-      "--color-line-subtle": "light-dark(#f0dca0, #463813)",
-      "--color-line": "light-dark(#e3c56c, #5a4818)",
-      "--color-line-strong": "light-dark(#8a6a2c, #b39a5c)",
-      "--color-line-interactive": "light-dark(#6b3b00, #ffd766)",
-      "--color-primary": "light-dark(#2b1a08, #ffd766)",
-      "--color-primary-hover": "light-dark(#47300f, #ffe9a8)",
-      "--color-primary-pressed": "light-dark(#5c4015, #fff3d1)",
-      "--color-primary-subtle": "light-dark(#ffe9a8, #4a3a10)",
-      "--color-on-primary": "light-dark(#fffaf0, #1d1706)",
-      "--color-focus": "light-dark(#6b3b00, #ffd766)",
-    },
-  },
+  theme: { page: "landing-output" },
   hero: {
     title: f.text({ en: { before: "Tomorrow:\n", after: " salt rolls" }, ko: { before: "내일 소금빵은\n", after: "개 구우세요" } }),
     text: f.text({

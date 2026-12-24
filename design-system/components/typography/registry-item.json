@@ -55,7 +55,10 @@
     "tokens": [
       "text.*",
       "font.mono",
+      "font.display",
+      "tracking.display",
       "font-weight.semibold",
+      "font-weight.title",
       "color.fg.default",
       "color.fg.subtle",
       "color.danger.fg",

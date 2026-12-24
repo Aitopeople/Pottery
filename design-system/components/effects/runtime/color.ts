@@ -340,7 +340,7 @@ export function isDark(el: Element): boolean {
 }
 
 /** Attributes whose change on `el` or an ancestor can change what tokens resolve to. */
-export const THEME_ATTRIBUTES = ["class", "style", "data-theme", "data-color-scheme"];
+export const THEME_ATTRIBUTES = ["class", "style", "data-theme", "data-color-scheme", "data-page-theme"];
 
 /**
  * Calls `onChange` (at most once per task) when the theme where `el` sits may have changed: one of

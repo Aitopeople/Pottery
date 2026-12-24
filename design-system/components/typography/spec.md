@@ -11,6 +11,7 @@ Choose semantic level independently of type size. Use Label for a form control a
 - Use `Heading` for section titles, `Text` for paragraphs and supporting copy, and `Code` for identifiers inline in text (an order number, a token name).
 - Heading level (`level`) and size (`size`) are set separately: `level` for document structure, `size` for visual size. A small heading can still be an `h2`.
 - On landing, product and campaign pages use `display-xl` for the first title and `display-lg` for section titles. They grow with the window and balance their lines. Keep `display` and below on screens people work in.
+- The three display sizes read `font.display`, `tracking.display` and `font-weight.title`. The first two have no value by default, so titles keep the product's own `h1` font and spacing, or those around them. A font class in `className` wins over the theme. The weight is semibold. Set it to the typeface's own when it has only one. Set them in the product's theme, or in a page theme for one landing page.
 - Use CodeBlock for multi-line code, Kbd for keys, and Label for form field labels.
 - Don't set sizes with arbitrary classes (`text-[15px]`): pick the nearest text token.
 

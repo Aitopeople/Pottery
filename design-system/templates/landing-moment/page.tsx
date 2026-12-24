@@ -1,3 +1,5 @@
+// The title's font. Imported by the page, so no other screen loads it.
+import "@fontsource-variable/hahmlet";
 import { useMemo } from "react";
 import { Container } from "@/components/ui/container";
 import { useFormat } from "@/components/ui/pottery-provider";

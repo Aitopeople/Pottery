@@ -44,7 +44,7 @@ What would this product hand me, and why should I believe it?
 - The headline and the marked row read the same number from `sheet.rows`, and the switch changes both at once. Keep it that way: two copies of one number drift apart.
 - `reasons.base`, `changes` and `adjustment` must add up to the lead row's `quantity` and `adjusted`. A test in the product's own suite should check it.
 - Leave `ReasonSum` out when the product cannot explain its number. Do not fill the space with feature cards.
-- `theme.colors` in `content.ts` sets color tokens on this page only, effects included. Replace the example's values with the product's, or delete `theme.colors` to use the product's theme. Check text contrast after changing them: `pottery verify` measures it.
+- The page's colors are a page theme, `pottery/themes/landing-output.json`: they apply to this page, its effects and the popups it opens. Replace the example's values with the product's and run `pottery tokens build`, which stops when text contrast is too low. To use the product's theme instead, delete the file and `page` from `theme` in `content.ts`, then run the build again.
 - Every name, number and time here is made up for the example. Publish only what the product can show or prove, and point the links at real routes.
 
 ## States

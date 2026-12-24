@@ -245,6 +245,47 @@ Use **Pick element** to edit JSX in a page. To adjust the gap between a Stat's l
 
 With `system.package`, the first theme edit creates `pottery/theme.json` and `pottery/theme.css` and imports the stylesheet in your global CSS. Commit all three files. Run `pnpm pottery tokens build` after editing the JSON manually or upgrading the package. With `system.source`, Apply edits the linked design system directly.
 
+#### Page themes
+
+A landing or campaign page can have a theme of its own. Write what it changes in `pottery/themes/summer-sale.json`:
+
+```json
+{
+  "version": 1,
+  "seeds": { "color": { "primary": "#7a1f5c" }, "font": { "sans": "Georgia, serif" } },
+  "overrides": { "component.button.radius": "{radius.max}" }
+}
+```
+
+Run `pnpm pottery tokens build` and name it on the page's root:
+
+```tsx
+<main data-page-theme="summer-sale" className="bg-surface text-fg">…</main>
+```
+
+A seed works out the colors that depend on it, hover and pressed included. The theme applies inside that element and in the menus and dialogs opened from it. The build writes `pottery/themes.css` with its import, and stops when text, a control or the focus ring has too little contrast. A tinted surface often needs a deeper brand color, so the message names the closest step of the scale that passes. Two schemes take `{ "light": "#fff7e6", "dark": "#1d1706" }`. A page that holds one scheme adds `"scheme": "light"` to the file and `data-color-scheme="light"` to the element. Breakpoints and container widths belong to the whole site.
+
+Titles can have a font of their own. Install it from npm, for example `pnpm add @fontsource-variable/hahmlet`, import it in the page's file and name it in the theme:
+
+```tsx
+import "@fontsource-variable/hahmlet";
+```
+
+```json
+{
+  "version": 1,
+  "overrides": {
+    "font.display": "\"Hahmlet Variable\", serif",
+    "font-weight.title": "500",
+    "tracking.display": "-0.04em"
+  }
+}
+```
+
+`Heading` uses these three tokens at the `display` sizes. Without them titles look like the text around them, as before. The import belongs in the page, not in the global stylesheet: a Korean font adds a lot of CSS to every screen that loads it. A package without `-variable` in its name imports only the regular weight, so import the weight you use, as in `@fontsource/gowun-batang/700.css`, or the browser draws a false bold. Fontsource carries Google Fonts as npm packages, so the page fetches nothing from another host. The Theme screen sets the same tokens for the whole product.
+
+Commit the theme, the generated file and the import. `pnpm pottery tokens check` says when they are out of date.
+
 If saving or undoing a theme, Props or Drift edit fails, the dashboard rolls back its own changes and preserves any intervening edits. Review files named in the error. If another dashboard changed the same project's history, stop the older server and reopen the project.
 
 Open **Components → Data Table → AllSelected → Tokens**. Change the cell padding and compare the preview with the original. Table shares this cell style. Shared tokens affect every use in the theme. Files change only when you apply the edits.

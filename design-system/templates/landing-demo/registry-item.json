@@ -11,6 +11,7 @@
   "registryDependencies": ["button", "container", "effects", "line-waves", "pottery-provider", "scroll-reveal", "slider", "table", "typography"],
   "files": [
     { "path": "page.tsx", "target": "landing-demo.tsx", "type": "registry:page" },
+    { "path": "theme.json", "target": "landing-demo.json", "type": "registry:theme" },
     { "path": "content.ts", "target": "landing-demo/content.ts", "type": "registry:component" },
     { "path": "parts/types.ts", "target": "landing-demo/parts/types.ts", "type": "registry:component" },
     { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },

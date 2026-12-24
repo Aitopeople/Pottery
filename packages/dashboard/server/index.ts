@@ -45,6 +45,9 @@ import {
   sha256,
   readProjectTokens,
   projectThemePlan,
+  pageThemeFile,
+  planPageThemes,
+  type PageThemeContrast,
   usesProjectTheme,
   runCheckWith,
   TOKEN_FILES,
@@ -328,21 +331,24 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     ];
   };
 
+  /** A page theme's failures beside the product's: the file's name says which page would become hard to read. */
+  const pageContrast = (failures: PageThemeContrast[]) => failures.map((c) => ({ ...c, foreground: `${pageThemeFile(c.theme)} ${c.foreground}` }));
+
   // Render the same prior set for the preview and for an undo. Do not persist generated outputs in history.
-  const tokensBefore = (entry: { files: { abs: string; display: string; before: string; created?: boolean }[] }) => {
+  const sourceBefore = (entry: { files: { abs: string; display: string; before: string; created?: boolean }[] }) => {
     const content = (abs: string) => entry.files.find(f => f.abs === abs)?.before;
     const source = readProjectTokens(config.systemDir, config, content(join(config.root, PROJECT_THEME)) || undefined);
     if (usesProjectTheme(config)) {
       const initial = entry.files.some(f => f.display === PROJECT_THEME && f.created);
-      return generateTokens(initial ? readProjectTokens(config.systemDir) : source);
+      return initial ? readProjectTokens(config.systemDir) : source;
     }
     const seeds = content(seedsFile());
     const overrides = content(overridesFile());
-    return generateTokens({
+    return {
       ...source,
       seeds: seeds ? parseJson<typeof source.seeds>(seeds, seedsFile()) : source.seeds,
       overrides: overrides ? parseJson<typeof source.overrides>(overrides, overridesFile()) : source.overrides,
-    });
+    };
   };
 
   // One check session for the server's life: the state, Drift, inspect and replace routes all reuse
@@ -441,22 +447,23 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const draft = validatedDraft(source, edits, seeds);
       const { set, overrides, nextSeeds } = draft;
       if (usesProjectTheme(config)) {
-        const { files } = projectThemePlan(config, { ...source, overrides, seeds: nextSeeds });
+        const { files, pageContrastFailures } = projectThemePlan(config, { ...source, overrides, seeds: nextSeeds });
         return {
           css: previewCss(set),
           tokens: localizeTokens(set).semantic,
-          contrast: set.contrast.filter(c => !c.pass),
+          contrast: [...set.contrast.filter(c => !c.pass), ...pageContrast(pageContrastFailures)],
           diffs: files.map(f => ({ file: f.display, lines: compactDiff(lineDiff(f.before, f.after)) })),
           generated: [],
         };
       }
+      const pages = planPageThemes(config, { ...source, overrides, seeds: nextSeeds });
       const diffs = sourceFiles(edits, seeds, draft).map(f => ({ file: f.name, lines: compactDiff(lineDiff(f.before, f.after)) }));
       return {
         css: previewCss(set),
         tokens: localizeTokens(set).semantic,
-        contrast: set.contrast.filter((c) => !c.pass),
+        contrast: [...set.contrast.filter((c) => !c.pass), ...pageContrast(pages.contrastFailures)],
         diffs,
-        generated: Object.values(GENERATED_FILES),
+        generated: [...Object.values(GENERATED_FILES), ...pages.files.map((f) => f.display)],
       };
     },
 
@@ -465,7 +472,10 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const source = readProjectTokens(config.systemDir, config);
       const draft = validatedDraft(source, edits, seeds);
       const { set, overrides, nextSeeds } = draft;
-      const failures = set.contrast.filter((c) => !c.pass);
+      const next = { ...source, overrides, seeds: nextSeeds };
+      // The sheet of page themes holds what they change against these tokens, so it is planned, and checked, with them.
+      const pages = planPageThemes(config, next);
+      const failures = [...set.contrast.filter((c) => !c.pass), ...pageContrast(pages.contrastFailures)];
       if (failures.length) throw new HttpError(409, t().contrastBlocked, { contrast: failures });
       if (hash && tokenHash() !== hash) {
         throw new HttpError(409, t().overridesChanged, { conflict: true });
@@ -483,12 +493,12 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       }
       const title = details.length === 1 ? t().tokenChangeTitle(details[0].label) : t().tokensChangeTitle(details.length);
       if (usesProjectTheme(config)) {
-        const { files } = projectThemePlan(config, { ...source, overrides, seeds: nextSeeds });
+        const { files } = projectThemePlan(config, next);
         history.apply({ kind: "tokens", title, details, files });
         return { files: files.map(f => f.display), overridesHash: tokenHash() };
       }
       const files = sourceFiles(edits, seeds, draft);
-      const outputs = planTokenOutputs(config.systemDir, set);
+      const outputs = [...planTokenOutputs(config.systemDir, set), ...pages.files.map((f) => ({ ...f, before: f.created ? undefined : f.before }))];
       history.apply({ kind: "tokens", title, details, files, rebuild: true }, outputs);
       return { files: [...files.map(f => f.name), ...outputs.map(f => f.display)], overridesHash: tokenHash() };
     },
@@ -603,7 +613,12 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
       const { id } = await readBody<{ id: string }>(req);
       try {
         history.revert(id, abs => inScope(abs) && !(usesProjectTheme(config) && isUnder(abs, config.systemDir)),
-          entry => usesProjectTheme(config) ? [] : planTokenOutputs(config.systemDir, tokensBefore(entry)));
+          entry => {
+            if (usesProjectTheme(config)) return [];
+            const source = sourceBefore(entry);
+            const pages = planPageThemes(config, source).files.map((f) => ({ ...f, before: f.created ? undefined : f.before }));
+            return [...planTokenOutputs(config.systemDir, generateTokens(source)), ...pages];
+          });
       } catch (error) {
         throw new HttpError(409, (error as Error).message);
       }
@@ -614,7 +629,7 @@ export async function startDashboard(options: DashboardOptions): Promise<Dashboa
     "GET /api/changes/before-css": async (_req, url) => {
       const entry = history.get(url.searchParams.get("id") ?? "");
       if (!entry || entry.kind !== "tokens") throw new HttpError(404, t().notTokenChange);
-      return { css: previewCss(tokensBefore(entry)) };
+      return { css: previewCss(generateTokens(sourceBefore(entry))) };
     },
 
     "POST /api/drift/replace": async (req) => {

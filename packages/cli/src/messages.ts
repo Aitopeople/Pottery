@@ -95,6 +95,7 @@ const en = {
     templateHint: (names: string) => `\n${names}: keep the frame described in the template.md; add, drop and reorder sections by its Composition section, and replace its example parts.`,
     noConfig: "No config file. For trial adoption, also pass --system <design system path>",
     createdTrialConfig: "  created pottery.config.ts (minimal config for trial adoption)",
+    generated: (files: string) => `  Page theme: ${files}. After changing a file in pottery/themes, run pottery tokens build.`,
     dependencies: (list: string) => `\nInstall the packages they need:\n  pnpm add ${list}`,
   },
   check: {
@@ -105,8 +106,10 @@ const en = {
     baselineWritten: (file: string) => `Baseline written: ${file}`,
   },
   tokens: {
-    description: "tokens build: generate token files. tokens check: check a package project's theme without writing",
-    checkPackage: "tokens check needs a project with system.package and does not accept --force.",
+    description: "tokens build: generate token files and page themes. tokens check: check the project's themes without writing",
+    checkPackage: "tokens check needs a project with system.package or a page theme in pottery/themes, and does not accept --force.",
+    manualImport: (file: string, statement: string) => `\nAdd this after the token import in ${file}, or the page themes do nothing:\n  ${statement}`,
+    graphicContrast: (themes: string, pairs: number) => `\n${themes}: ${pairs} graphic color ${pairs === 1 ? "pair is" : "pairs are"} under 3:1. Fine in a picture. For a chart on that page, choose colors that stand out more.`,
     current: "The project theme is up to date.",
     stale: "Theme files need updating. Review these paths and run pnpm pottery tokens build.",
     noTheme: "This project has no custom theme.",
@@ -114,6 +117,7 @@ const en = {
     manualTheme: "pottery/theme.css has manual edits. Review them and move the intended changes to pottery/theme.json before rebuilding.",
     force: "Overwrite generated files that were edited by hand",
     contrastFailures: "\nBelow the contrast requirement:",
+    suggestion: (token: string, mode: string, step: string) => `\n    ${step} is the closest step that passes: "${token}": { "${mode}": "${step}", … }`,
   },
   registry: {
     description: "registry build: build components, page templates, effects and recipes into per-implementation registry files (run in the design system repository)",
@@ -415,6 +419,7 @@ const ko: CliMessages = {
     templateHint: (names) => `\n${names}: 틀은 template.md에 적힌 대로 유지한다. 구획은 같은 문서의 "구성"에 따라 더하고 빼고 순서를 바꾸며, 예시 부품은 바꿔 쓴다.`,
     noConfig: "설정 파일이 없다. 시험 도입은 --system <디자인 시스템 경로>를 함께 준다",
     createdTrialConfig: "  생성 pottery.config.ts (시험 도입용 최소 설정)",
+    generated: (files) => `  페이지 테마: ${files}. pottery/themes의 파일을 바꾼 뒤에는 pottery tokens build를 실행한다.`,
     dependencies: (list) => `\n필요한 패키지를 설치한다:\n  pnpm add ${list}`,
   },
   check: {
@@ -425,8 +430,10 @@ const ko: CliMessages = {
     baselineWritten: (file) => `기준선을 기록했다: ${file}`,
   },
   tokens: {
-    description: "tokens build로 토큰을 생성하고 tokens check로 패키지 프로젝트의 테마를 쓰기 전에 검사한다",
-    checkPackage: "tokens check는 system.package 프로젝트에서 --force 없이 사용하세요.",
+    description: "tokens build로 토큰과 페이지 테마를 생성하고 tokens check로 프로젝트의 테마를 쓰기 전에 검사한다",
+    checkPackage: "tokens check는 system.package 프로젝트나 pottery/themes에 페이지 테마가 있는 프로젝트에서 --force 없이 사용하세요.",
+    manualImport: (file, statement) => `\n${file}의 토큰 가져오기 다음에 아래 줄을 추가하세요. 없으면 페이지 테마가 적용되지 않습니다.\n  ${statement}`,
+    graphicContrast: (themes, pairs) => `\n${themes}: 그래픽 색 ${pairs}쌍의 대비가 3:1보다 낮습니다. 그림에는 괜찮습니다. 그 페이지에 차트를 넣는다면 더 뚜렷한 색을 고르세요.`,
     current: "프로젝트 테마가 최신 상태입니다.",
     stale: "갱신할 테마 파일이 있습니다. 아래 경로를 검토하고 pnpm pottery tokens build를 실행하세요.",
     noTheme: "사용자 지정 테마가 없는 프로젝트입니다.",
@@ -434,6 +441,7 @@ const ko: CliMessages = {
     manualTheme: "pottery/theme.css가 직접 수정됐습니다. 변경 내용을 검토하고 필요한 값을 pottery/theme.json에 옮긴 뒤 다시 생성하세요.",
     force: "손으로 고친 생성물을 덮어쓴다",
     contrastFailures: "\n대비 기준 미달:",
+    suggestion: (token, mode, step) => `\n    기준을 넘는 가장 가까운 단계는 ${step}: "${token}": { "${mode}": "${step}", … }`,
   },
   registry: {
     description: "registry build: 컴포넌트, 페이지 템플릿, 효과, 레시피를 구현별 레지스트리 파일로 빌드한다 (디자인 시스템 저장소에서 실행)",

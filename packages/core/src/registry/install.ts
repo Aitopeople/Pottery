@@ -2,6 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import type { ResolvedConfig } from "../config.js";
 import { coreMessages, pick } from "../i18n/index.js";
+import { isPageThemeFile, planPageThemes } from "../tokens/page-themes.js";
+import { readProjectTokens } from "../tokens/project.js";
+import type { FileChange } from "../file-changes.js";
 import { sha256 } from "../tokens/source.js";
 import { pagesDir } from "../templates/source.js";
 import { readJson, toPosix } from "../util.js";
@@ -63,6 +66,10 @@ export interface InstallResult {
   installed: { name: string; files: string[]; kind?: ItemKind }[];
   skipped: { name: string; file: string; reason: string }[];
   dependencies: string[];
+  /** Files made from an installed page theme (`pottery/themes.css`, the global stylesheet's import). */
+  generated?: string[];
+  /** The import the global stylesheet needs, when it could not be added. */
+  manualImport?: string;
 }
 
 export interface InstallFile {
@@ -110,9 +117,10 @@ export interface InstallOptions {
  * src/lib; a page template's files go to the first `preview.pages` folder (templates/README.md), where
  * the dashboard renders the page as it is. That is src/screens in a Next.js project (config.ts).
  * Effects and recipes are components whose targets start with `effects/` and `recipes/`, so they land in
- * `<components.dir>/effects/` and `<components.dir>/recipes/`.
+ * `<components.dir>/effects/` and `<components.dir>/recipes/`. A page theme is the project's, beside its own theme.
  */
 export function installTarget(config: ResolvedConfig, itemType: string, fileType: string, target: string): string {
+  if (fileType === "registry:theme") return toPosix(join("pottery/themes", target));
   if (itemType === "registry:block") return toPosix(join(pagesDir(config.preview.pages), target));
   return toPosix(join(fileType === "registry:lib" ? config.raw.components?.libDir ?? "src/lib" : config.components.dir, target));
 }
@@ -329,6 +337,14 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
       }
     }
   }
+  // A page theme works through the sheet made from it, so both are written, and undone, together.
+  const generated: FileChange[] = [];
+  if ([...writes.keys()].some(isPageThemeFile)) {
+    const themes = planPageThemes(config, readProjectTokens(config.systemDir, config), { planned: writes });
+    for (const { abs, before, after, created } of themes.files) generated.push({ abs, before: created ? undefined : before, after });
+    if (themes.files.length) result.generated = themes.files.map((f) => f.display);
+    if (themes.manualImport) result.manualImport = themes.manualImport;
+  }
   result.dependencies = missingDependencies(config.root, result.dependencies);
   // Include every mirror, even if the implementation is already current.
   for (const file of writes.keys()) snapshot(join(config.root, BASE_DIR, file));
@@ -336,13 +352,13 @@ function prepareInstall(config: ResolvedConfig, names: string[], options: Instal
   plan.revision = sha256(JSON.stringify([
     names, plan.mode, !!options.overwrite, !!options.examples, lock,
     [...expected].map(([abs, text]) => [toPosix(relative(config.root, abs)), text]),
-    [...inputs], [...writes], result.dependencies, plan.review,
+    [...inputs], [...writes], result.dependencies, plan.review, ...(generated.length ? [generated.map((f) => f.after)] : []),
     plan.items.map(item => [item.name, item.blocker, item.files.map(f => [f.action, f.upgrade?.callers])]),
   ]));
   if (options.expect !== undefined && options.expect !== plan.revision) {
     throw new Error(pick({ en: "The installation plan changed. Run add --dry-run again.", ko: "설치 계획이 바뀌었습니다. add --dry-run으로 다시 확인하세요." }));
   }
-  return { plan, writes, lock, expected, guard, lockChanged: originalLock !== JSON.stringify(lock) };
+  return { plan, writes, lock, expected, guard, generated, lockChanged: originalLock !== JSON.stringify(lock) };
 }
 
 /** Inspect a fresh plan without writing the project, base copies or lock. */
@@ -352,8 +368,8 @@ export function planInstall(config: ResolvedConfig, names: string[], options: In
 
 export function installComponents(config: ResolvedConfig, names: string[], options: InstallOptions = {}): InstallResult {
   // Plan again at application time so an earlier preview can never authorize a later overwrite.
-  const { plan, writes, lock, expected, lockChanged } = prepareInstall(config, names, options, options.expect !== undefined);
-  commitInstall(config.root, expected, writes, lock, lockChanged, "components");
+  const { plan, writes, lock, expected, generated, lockChanged } = prepareInstall(config, names, options, options.expect !== undefined);
+  commitInstall(config.root, expected, writes, lock, lockChanged, "components", generated);
   return plan.result;
 }
 
@@ -368,12 +384,12 @@ export function installCopy(
   const conflicts = files.filter((_, i) => copies[i].before !== undefined);
   if (conflicts.length && !overwrite) throw new Error(coreMessages().install.copyInTheWay(conflicts.map(f => f.rel).join(", ")));
 
-  const { plan, writes, lock, expected, guard, lockChanged } = prepareInstall(config, dependencies, {});
+  const { plan, writes, lock, expected, guard, generated, lockChanged } = prepareInstall(config, dependencies, {});
   for (const { rel, body } of files) {
     const problem = guard.problem(rel, body);
     if (problem) throw new Error(problem.reason);
   }
-  commitInstall(config.root, expected, writes, lock, dependencies.length > 0 && lockChanged, "copy", copies);
+  commitInstall(config.root, expected, writes, lock, dependencies.length > 0 && lockChanged, "copy", [...copies, ...generated]);
   return plan.result;
 }
 

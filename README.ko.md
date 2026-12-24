@@ -280,6 +280,47 @@ export const RowActions = {
 
 `system.package`로 설치한 프로젝트에서 테마를 처음 적용하면 `pottery/theme.json`과 `pottery/theme.css`를 만들고 전역 CSS에 가져오기 한 줄을 추가해요. 세 파일을 함께 커밋하세요. 설정을 직접 고치거나 패키지를 업그레이드한 뒤에는 `pnpm pottery tokens build`로 CSS를 다시 만들어요. `system.source`는 연결한 디자인 시스템 원본을 수정해요.
 
+#### 페이지 테마
+
+랜딩이나 캠페인 페이지에는 그 페이지만의 테마를 둘 수 있어요. `pottery/themes/summer-sale.json`에 바꿀 값만 적으세요.
+
+```json
+{
+  "version": 1,
+  "seeds": { "color": { "primary": "#7a1f5c" }, "font": { "sans": "Georgia, serif" } },
+  "overrides": { "component.button.radius": "{radius.max}" }
+}
+```
+
+`pnpm pottery tokens build`를 실행하고 페이지의 루트에 이름을 적어요.
+
+```tsx
+<main data-page-theme="summer-sale" className="bg-surface text-fg">…</main>
+```
+
+시드 하나를 바꾸면 호버와 눌림처럼 그 색을 따르는 값도 함께 계산해요. 테마는 그 요소 안과 거기서 여는 메뉴, 대화창에 적용돼요. 빌드는 `pottery/themes.css`와 가져오기 한 줄을 쓰고, 글자나 컨트롤, 초점 표시의 대비가 낮으면 멈춰요. 바탕에 색을 입히면 더 진한 브랜드 색이 필요할 때가 많아서, 기준을 넘는 가장 가까운 단계를 알려 줘요. 모드별로 다르게 쓰려면 `{ "light": "#fff7e6", "dark": "#1d1706" }`로 적으세요. 한 가지 모드로 고정하려면 파일에 `"scheme": "light"`를, 요소에 `data-color-scheme="light"`를 함께 적으세요. 화면 폭 기준과 컨테이너 너비는 사이트 전체의 값이라 페이지 테마에서 바꿀 수 없어요.
+
+제목에만 다른 서체를 쓸 수도 있어요. `pnpm add @fontsource-variable/hahmlet`처럼 npm에서 설치하고, 페이지 파일에서 import한 뒤 테마에 이름을 적으세요.
+
+```tsx
+import "@fontsource-variable/hahmlet";
+```
+
+```json
+{
+  "version": 1,
+  "overrides": {
+    "font.display": "\"Hahmlet Variable\", serif",
+    "font-weight.title": "500",
+    "tracking.display": "-0.04em"
+  }
+}
+```
+
+`Heading`의 `display` 크기가 이 세 토큰을 써요. 적지 않으면 지금처럼 주변 글자와 같은 서체로 나와요. 한글 서체는 CSS가 크니 전역 스타일시트가 아니라 그 페이지에서 import하세요. 이름에 `-variable`이 없는 패키지는 보통 굵기만 들어와요. `@fontsource/gowun-batang/700.css`처럼 쓸 굵기를 import하지 않으면 브라우저가 억지로 굵게 그려요. Fontsource는 Google Fonts를 npm 패키지로 배포하므로 페이지가 다른 서버에서 글꼴을 받지 않아요. 제품 전체의 제목 서체와 자간, 굵기는 테마 화면에서 바꿔요.
+
+테마 파일과 생성된 파일, 가져오기 줄을 함께 커밋하세요. 최신 상태인지는 `pnpm pottery tokens check`로 확인해요.
+
 테마·Props·Drift 수정과 되돌리기를 저장할 때 파일이나 이력 기록에 실패하면 이번 변경을 복구해요. 그사이 직접 고친 파일은 보존하므로 오류에 표시된 파일을 확인하세요. 다른 대시보드에서 같은 프로젝트의 이력을 바꿨다면 이전 서버를 닫고 프로젝트를 다시 여세요.
 
 **컴포넌트 → Data Table → AllSelected → 토큰**에서 셀 안쪽 여백을 바꿔 원본과 비교해 보세요. 셀 스타일을 바꾸면 Table에도 적용돼요. 공용 토큰을 바꾸면 그 토큰을 참조하는 모든 곳에 영향을 줘요. 적용하기 전에는 파일이 바뀌지 않아요.

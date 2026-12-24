@@ -4,13 +4,15 @@ export interface LandingLink {
 }
 
 /**
- * The page's own look: only the color tokens that follow from what the page says. They apply inside the page and
- * nowhere else. Leave `colors` out to use the product's theme; once more than this page needs them, move them to
- * the theme.
+ * The page's own look: only what follows from what the page says. It applies inside the page, and in the menus and
+ * dialogs it opens, and nowhere else. Leave `page` out to use the product's theme.
  */
 export interface LandingTheme {
-  /** Hold one scheme. Without it the page follows the reader's. */
+  /** The page theme: `pottery/themes/<page>.json`. Run `pottery tokens build` after changing the file. */
+  page?: string;
+  /** Hold one scheme, the one the theme file names. Without it the page follows the reader's. */
   scheme?: "light" | "dark";
+  /** Color tokens set in code, for a page without a theme file. Popups do not get them and no build checks them. */
   colors?: Record<`--color-${string}`, string>;
 }
 

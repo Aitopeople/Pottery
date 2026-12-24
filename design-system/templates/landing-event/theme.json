@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "scheme": "light",
+  "overrides": {
+    "font.display": "\"Black Han Sans\", \"Pretendard Variable\", Pretendard, \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif",
+    "font-weight.title": "400",
+    "tracking.display": "-0.02em",
+    "text.display-xl": "clamp(2.75rem, min(12.5vw, 18svh), 10rem)",
+    "color.surface.default": "#ffffff",
+    "color.surface.subtle": "#f3efe8",
+    "color.fg.default": "#16130f",
+    "color.fg.subtle": "#57514a",
+    "color.line.default": "#cfc8bd",
+    "color.line.subtle": "#e4dfd6",
+    "color.line.strong": "#847c71",
+    "color.primary.default": "#16130f",
+    "color.primary.hover": "#3a342c",
+    "color.primary.pressed": "#57514a",
+    "color.primary.fg": "#2f4bb8",
+    "color.on-primary": "#ffffff",
+    "color.focus": "#2f4bb8",
+    "color.graphic.1": "#3d5fdc",
+    "color.graphic.5": "#ff5583"
+  }
+}

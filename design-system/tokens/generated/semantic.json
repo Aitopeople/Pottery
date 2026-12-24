@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "6c1f14aa2f9ac18dd0edae0780f5ab75e3ccfc85a295da05c0c5bc3ab4db961f"
+    "sha256": "744c7ddbdafee0aa31a536312b4e32cab9174310530b7ca9948df6926dc326e2"
   },
   "color": {
     "surface": {
@@ -1393,6 +1393,36 @@
     "mono": {
       "$type": "fontFamily",
       "$value": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"
+    },
+    "display": {
+      "$type": "fontFamily",
+      "$value": "inherit",
+      "$description": "Titles in a display size. `inherit` keeps the font of the text around them",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "display 크기의 제목 서체. `inherit`이면 주변 글과 같은 서체를 쓴다"
+            }
+          }
+        }
+      }
+    }
+  },
+  "tracking": {
+    "display": {
+      "$type": "dimension",
+      "$value": "inherit",
+      "$description": "Letter spacing of titles in a display size, in em. `inherit` keeps the spacing around them",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "display 크기의 제목 자간(em). `inherit`이면 주변 글과 같은 자간을 쓴다"
+            }
+          }
+        }
+      }
     }
   },
   "font-weight": {
@@ -1411,6 +1441,20 @@
     "bold": {
       "$type": "fontWeight",
       "$value": "700"
+    },
+    "title": {
+      "$type": "fontWeight",
+      "$value": "600",
+      "$description": "Titles in a display size. A typeface with one weight needs that weight here, or the browser thickens it",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "display 크기의 제목 굵기. 굵기가 하나뿐인 서체라면 그 굵기로 맞춘다. 다르면 브라우저가 억지로 두껍게 그린다"
+            }
+          }
+        }
+      }
     }
   },
   "shadow": {

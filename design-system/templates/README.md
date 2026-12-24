@@ -89,7 +89,8 @@ The same authoring shape as a component's, with three differences:
 }
 ```
 
-- File types: `registry:page` (the page), `registry:component` (a part), `registry:example` (stories).
+- File types: `registry:page` (the page), `registry:component` (a part), `registry:example` (stories), `registry:theme`
+  (`theme.json`, the page theme of a template with colors of its own).
   These match shadcn's registry file types.
 - The built item's `type` is `registry:block`, as in shadcn, and the template metadata is under
   `meta.pottery.template`. The registry index lists templates with their `template` metadata, so `find`,
@@ -151,6 +152,7 @@ Targets are relative to the project's first `preview.pages` folder (`src/pages` 
 | File type | Installs to |
 | --- | --- |
 | `registry:page` | `src/pages/<target>` |
+| `registry:theme` | `pottery/themes/<target>`; `add` also writes `pottery/themes.css` and its import |
 | `registry:component` | `src/pages/<target>` (so `src/pages/list-page/parts/ListDetail.tsx`, and `src/pages/shared/parts/ListToolbar.tsx` for a shared part) |
 | `registry:example` | `src/pages/<target>` |
 

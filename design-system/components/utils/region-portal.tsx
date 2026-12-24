@@ -1,10 +1,10 @@
 import * as React from "react";
 
-const ATTRIBUTES = ["data-color-scheme", "data-motion"];
+const ATTRIBUTES = ["data-color-scheme", "data-motion", "data-page-theme"];
 
 /**
  * A popup's portal that keeps the theme of the place it opens from. A portal is a child of `<body>`, so without
- * this a menu opened in a `data-color-scheme="dark"` section would follow the page. The hidden mark stays where
+ * this a menu opened in a `data-color-scheme="dark"` section, or on a page with its own theme, would follow the site. The hidden mark stays where
  * the popup is written; each opening reads the attributes around it.
  */
 export function RegionPortal({ of: Portal, children }: { of: React.ElementType; children: React.ReactNode }) {

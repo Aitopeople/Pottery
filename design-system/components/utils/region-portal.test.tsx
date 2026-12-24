@@ -27,6 +27,13 @@ it.each(Object.entries(popups))("opens a %s in the theme and motion of the secti
   expect(motionOf(inside)).toBe("reduce");
 });
 
+it.each(Object.entries(popups))("opens a %s with the page's own theme", async (_, popup) => {
+  render(<main data-page-theme="summer-sale">{popup}</main>);
+  const inside = await screen.findByText("내용");
+  expect(inside.closest("main")).toBeNull();
+  expect(inside.closest("[data-page-theme]")?.getAttribute("data-page-theme")).toBe("summer-sale");
+});
+
 it("leaves the popup to the page outside a section", async () => {
   render(popups.Popover);
   expect(schemeOf(await screen.findByText("내용"))).toBeUndefined();

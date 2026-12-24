@@ -5,6 +5,10 @@ import { resolve } from "node:path";
 import {
   buildRegistry,
   applyThemePlan,
+  PAGE_THEMES_CSS,
+  pageThemeFile,
+  planPageThemes,
+  hasPageThemes,
   projectThemePlan,
   projectThemeState,
   readProjectTokens,
@@ -34,6 +38,7 @@ import {
   type FindKind,
   type PotteryContext,
   type ReportFormat,
+  type ThemeFile,
 } from "@ptry/core";
 import { runAdd, runInit } from "./init.js";
 import { formatFind, formatInfo, formatJson } from "./lookup.js";
@@ -151,37 +156,52 @@ cli
     if (action !== "build" && action !== "check") throw new Error(m.unknownAction("tokens", action));
     const root = process.cwd();
     const config = findConfigFile(root) ? await loadConfig(root) : undefined;
+    const pages = !!config && hasPageThemes(root);
+    const state = usesProjectTheme(config) ? projectThemeState(config) : undefined;
     if (action === "check") {
-      if (opts.force || !usesProjectTheme(config)) throw new Error(m.tokens.checkPackage);
-      const state = projectThemeState(config);
+      if (opts.force || (!state && !pages)) throw new Error(m.tokens.checkPackage);
       if (state === "missing-source") throw new Error(m.tokens.missingSource);
-      if (state === "absent") {
+      if (state === "absent" && !pages) {
         console.log(m.tokens.noTheme);
         return;
       }
     }
-    const result = usesProjectTheme(config)
-      ? (() => {
-          let plan;
-          try {
-            plan = projectThemePlan(config, readProjectTokens(config.systemDir, config), opts.force);
-          } catch (error) {
-            if (error instanceof HandEditedError) throw new Error(m.tokens.manualTheme);
-            throw error;
-          }
-          if (action === "build" && !plan.contrastFailures.length) applyThemePlan(plan.files);
-          if (action === "check" && plan.files.length) {
-            console.log(m.tokens.stale);
-            process.exitCode = 1;
-          }
-          if (action === "check" && !plan.files.length && !plan.contrastFailures.length) console.log(m.tokens.current);
-          return { files: plan.files.map(f => f.display), contrastFailures: plan.contrastFailures };
-        })()
-      : buildTokens(config?.systemDir ?? await systemDirFor(root), { force: opts.force });
-    for (const f of result.files) console.log(`  ${f}`);
-    if (result.contrastFailures.length) {
+    const files: ThemeFile[] = [];
+    const failures: { theme?: string; foreground: string; background: string; mode: string; ratio: number; required: number; suggestion?: string }[] = [];
+    let written: string[] = [];
+    if (usesProjectTheme(config) && (state !== "absent" || !pages)) {
+      let plan;
+      try {
+        plan = projectThemePlan(config, readProjectTokens(config.systemDir, config), opts.force);
+      } catch (error) {
+        if (error instanceof HandEditedError && !error.message.includes(PAGE_THEMES_CSS)) throw new Error(m.tokens.manualTheme);
+        throw error;
+      }
+      files.push(...plan.files);
+      failures.push(...plan.contrastFailures);
+    } else if (!state && action === "build") {
+      const result = buildTokens(config?.systemDir ?? await systemDirFor(root), { force: opts.force });
+      written = result.files;
+      failures.push(...result.contrastFailures);
+    }
+    // Planned after a linked design system is built, since a page holds what it changes against those tokens.
+    const page = config && pages ? planPageThemes(config, readProjectTokens(config.systemDir, config), { force: opts.force }) : undefined;
+    if (page) {
+      failures.push(...page.contrastFailures);
+      for (const file of page.files) if (!files.some((f) => f.abs === file.abs)) files.push(file);
+    }
+    if (action === "build" && !failures.length) applyThemePlan(files);
+    if (action === "check" && files.length) {
+      console.log(m.tokens.stale);
+      process.exitCode = 1;
+    }
+    if (action === "check" && !files.length && !failures.length) console.log(m.tokens.current);
+    for (const f of [...written, ...files.map((f) => f.display)]) console.log(`  ${f}`);
+    if (page?.manualImport) console.log(m.tokens.manualImport(config!.styles.global, page.manualImport));
+    if (page?.graphicContrast.length) console.log(m.tokens.graphicContrast([...new Set(page.graphicContrast.map((c) => c.theme))].join(", "), page.graphicContrast.length));
+    if (failures.length) {
       console.log(m.tokens.contrastFailures);
-      for (const c of result.contrastFailures) console.log(`  ${c.foreground} / ${c.background} (${c.mode}) ${c.ratio}:1 < ${c.required}:1`);
+      for (const c of failures) console.log(`  ${c.theme ? `${pageThemeFile(c.theme)}  ` : ""}${c.foreground} / ${c.background} (${c.mode}) ${c.ratio}:1 < ${c.required}:1${c.suggestion ? m.tokens.suggestion(c.foreground, c.mode, c.suggestion) : ""}`);
       process.exitCode = 1;
     }
   });

@@ -131,7 +131,7 @@ function installChecks(plan: InstallPlan) {
     checks[action].size ? [{ action, files: [...checks[action]] }] : []);
 }
 
-function reportPlan(plan: InstallPlan, trial: boolean, checks: ReturnType<typeof installChecks>) {
+function reportPlan(plan: InstallPlan, trial: boolean, checks: ReturnType<typeof installChecks>, global: string) {
   const m = t().add;
   console.log(`${m.dryTitle} · v${plan.version}`);
   if (!trial) console.log(`  --expect ${plan.revision}`);
@@ -157,12 +157,16 @@ function reportPlan(plan: InstallPlan, trial: boolean, checks: ReturnType<typeof
   for (const site of plan.review) console.log(`  ${m.uncertain}  ${site.file}${site.line ? ":" + site.line : ""} · ${m.review[site.reason]}`);
   if (plan.items.some(item => item.files.some(file => file.upgrade))) console.log(`\n${m.verify}`);
   if (plan.items.some(item => !item.hold && item.files.some(file => file.action === "omit"))) console.log(m.restore(plan.items.filter(i => i.requested && !i.hold).map(i => i.name).join(" ")));
+  if (plan.result.generated) console.log(m.generated(plan.result.generated.join(", ")));
+  if (plan.result.manualImport) console.log(t().tokens.manualImport(global, plan.result.manualImport));
   if (plan.result.dependencies.length) console.log(m.dependencies(plan.result.dependencies.join(" ")));
 }
 
-function report(root: string, result: InstallResult): void {
+function report(root: string, result: InstallResult, global: string): void {
   for (const c of result.installed) console.log(`  + ${c.name}${c.files.length ? `  (${c.files.join(", ")})` : ""}`);
   for (const s of result.skipped) console.log(`  ! ${s.name}${s.file ? ` ${s.file}` : ""}: ${s.reason}`);
+  if (result.generated) console.log(t().add.generated(result.generated.join(", ")));
+  if (result.manualImport) console.log(t().tokens.manualImport(global, result.manualImport));
   if (result.skipped.some(s => s.file)) console.log(t().add.reviewSkipped);
   if (result.dependencies.length) console.log(t().add.dependencies(result.dependencies.join(" ")));
   const templates = result.installed.filter((i) => i.kind === "template").map((i) => i.name);
@@ -272,7 +276,7 @@ export async function runInit(
   const result = installComponents(config, ["utils", ...requested]);
 
   for (const f of created) console.log(t().init.created(toPosix(relative(root, f))));
-  report(root, result);
+  report(root, result, config.styles.global);
   if (opts.skills !== false) {
     const source = skillSource(version);
     if (existsSync(source.dir)) {
@@ -318,7 +322,7 @@ export async function runAdd(root: string, names: string[], opts: InstallOptions
     const plan = planInstall(config, names, opts);
     const checks = installChecks(plan);
     if (opts.json) console.log(JSON.stringify({ checks, ...plan, createsConfig: trial }, null, 2));
-    else reportPlan(plan, trial, checks);
+    else reportPlan(plan, trial, checks, config.styles.global);
     return;
   }
   ensureSystemBuilt(config.systemDir);
@@ -338,6 +342,6 @@ export async function runAdd(root: string, names: string[], opts: InstallOptions
     else if (story) console.log(t().add.copyHint(copy.name, story));
     return;
   }
-  report(root, installComponents(config, names, opts));
+  report(root, installComponents(config, names, opts), config.styles.global);
   if (opts.minimal) console.log(t().add.restore(names.join(" ")));
 }

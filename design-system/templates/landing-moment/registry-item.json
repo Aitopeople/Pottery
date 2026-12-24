@@ -8,9 +8,11 @@
       "description": "하루 중 한 시점을 알려 주는 서비스의 랜딩 페이지. 그 시점을 정하는 곡선이 첫 그림이고, 스크롤하면 그 뒤에 일어나는 일을 보여 준다"
     }
   },
+  "dependencies": ["@fontsource-variable/hahmlet@^5.3.1"],
   "registryDependencies": ["badge", "button", "container", "effects", "flow-field", "item", "pottery-provider", "scene-steps", "scroll-scene", "typography"],
   "files": [
     { "path": "page.tsx", "target": "landing-moment.tsx", "type": "registry:page" },
+    { "path": "theme.json", "target": "landing-moment.json", "type": "registry:theme" },
     { "path": "content.ts", "target": "landing-moment/content.ts", "type": "registry:component" },
     { "path": "parts/types.ts", "target": "landing-moment/parts/types.ts", "type": "registry:component" },
     { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },
@@ -43,7 +45,7 @@
       "parts": {"MomentChart": "required", "Water": "example", "RisingScene": "optional", "WeekList": "optional"},
       "context": [
         { "key": "brand", "required": true, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
-        { "key": "theme", "required": false, "en": "The page's own color tokens and whether it holds one scheme", "ko": "이 페이지만 쓰는 색 토큰과 한 가지 테마로 고정할지" },
+        { "key": "theme", "required": false, "en": "The page's own colors and title font, and whether it holds one scheme", "ko": "이 페이지만 쓰는 색과 제목 서체, 한 가지 테마로 고정할지" },
         { "key": "nav", "required": true, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
         { "key": "hero", "required": true, "en": "The moment as an instruction, and the action", "ko": "시점을 말하는 제목과 행동" },
         { "key": "chart", "required": true, "en": "The hours shown, the value at each hour and the two marks", "ko": "보여 줄 시간대, 시각마다의 값, 표시할 두 시점" },

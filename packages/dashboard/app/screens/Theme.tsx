@@ -80,6 +80,18 @@ const sansOptions = (m: ThemeMessages) => [
   { label: "Noto Sans KR", value: '"Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif' },
   { label: m.systemFont, value: 'system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' },
 ];
+/** Titles follow the text around them until a font is picked. The families fall back to what the reader's device has. */
+const displayOptions = (m: ThemeMessages) => [
+  { label: m.sameAsBody, value: "inherit" },
+  ...sansOptions(m),
+  { label: m.systemSerif, value: 'ui-serif, "Noto Serif KR", "Apple Myungjo", Batang, Georgia, serif' },
+];
+const trackingOptions = (m: ThemeMessages) => [
+  { label: m.sameAsBody, value: "inherit" },
+  { label: "-0.02em", value: "-0.02em" },
+  { label: "-0.04em", value: "-0.04em" },
+  { label: "0.02em", value: "0.02em" },
+];
 const monoOptions = (m: ThemeMessages) => [
   { label: "JetBrains Mono", value: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' },
   { label: "D2Coding", value: "D2Coding, ui-monospace, SFMono-Regular, Menlo, monospace" },
@@ -183,6 +195,23 @@ function BaseTab({ state, seeds, patch, setPatch, edits, setEdit }: { edits: Edi
                 // A saved token override otherwise masks the new base family.
                 if (token?.overridden || edit !== undefined) setEdit(path, token?.overridden ? null : undefined);
                 set("font", { [key]: v });
+              }} />
+            </Row>
+          );
+        })}
+        {([
+          { path: "font.display", label: m.displayFont, hint: m.displayFontHint, options: displayOptions(m) },
+          { path: "tracking.display", label: m.displayTracking, hint: m.displayTrackingHint, options: trackingOptions(m) },
+        ]).map(({ path, label, hint, options }) => {
+          const token = state.tokens.semantic.find((t) => t.path === path);
+          if (!token) return null;
+          const edit = edits[path];
+          const active = edit === null ? "inherit" : edit ?? token.light;
+          const value = typeof active === "object" ? active.light : active;
+          return (
+            <Row key={path} label={label} hint={hint} changed={edit !== undefined}>
+              <Select label={label} value={value} options={fontLabel(options, value, m.customFont)} onChange={(v) => {
+                if (v !== value && options.some((o) => o.value === v)) setEdit(path, v === token.light ? undefined : v === "inherit" ? null : v);
               }} />
             </Row>
           );
@@ -363,7 +392,7 @@ export function AdvancedRow({ error, token, current, edit, onEdit, usedBy, easin
     </Row>;
   }
   if (token.type === "shadow" || token.type === "fontFamily") {
-    const presets = token.name === "sans" ? sansOptions(m) : token.name === "mono" ? monoOptions(m) : [];
+    const presets = token.name === "sans" ? sansOptions(m) : token.name === "mono" ? monoOptions(m) : token.name === "display" ? displayOptions(m) : [];
     return <ThemeValue {...{ token, current, edit, label, hint, onEdit, error, presets }} />;
   }
   const ms = token.type === "duration" ? parseDuration(light) : undefined;

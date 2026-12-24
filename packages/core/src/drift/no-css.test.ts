@@ -154,6 +154,11 @@ describe("max-w names", () => {
       expect(renderTokensCss(set), name).toContain(`--max-width-${name}: ${own};`);
     }
     expect(judge("max-w-(--max-width-md)")).toBeUndefined();
+    // A variable can say its type, where one prefix sets several properties.
+    expect(judge("font-(family-name:--font-display)")).toBeUndefined();
+    expect(judge("text-(length:--text-body-md)")).toBeUndefined();
+    expect(judge("[:where(&)]:font-(family-name:--font-display,revert-layer)")).toBeUndefined();
+    expect(judge("font-(family-name:--font-dispaly)")!.rule).toBe("unknown-token");
     expect([width("w-md"), width("min-w-md"), width("basis-md")]).toEqual(Array(3).fill("var(--spacing-md)"));
     expect(judge("w-md")!.rule).toBe("off-theme-class");
   });

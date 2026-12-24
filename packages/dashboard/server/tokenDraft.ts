@@ -30,6 +30,8 @@ function valid(token: ResolvedToken, raw: string) {
   if (!v || /[;{}\\\n\r]/.test(v)) return false;
   switch (token.type) {
     case "dimension": {
+      // Letter spacing grows with the text, so it is in em, and titles are usually set tighter.
+      if (token.namespace === "tracking") return v === "inherit" || (/^-?\d*\.?\d+em$/.test(v) && Math.abs(parseFloat(v)) <= 0.5);
       const [min, max = Infinity] = token.editor?.range ?? [0];
       const fluid = String(token.editor?.original).startsWith("clamp(") ? FLUID.exec(v) : null;
       if (fluid) {

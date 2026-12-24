@@ -8,9 +8,11 @@
       "description": "워크숍, 전시, 장터를 알리는 랜딩 페이지. 만들거나 볼 것을 크게 보여 주고 날짜, 장소, 참가비와 하루의 순서를 함께 둔다"
     }
   },
-  "registryDependencies": ["button", "container", "description-list", "effects", "overprint", "pottery-provider", "scene-steps", "scroll-scene", "typography"],
+  "dependencies": ["@fontsource/black-han-sans@^5.3.1"],
+  "registryDependencies": ["button", "container", "effects", "overprint", "pottery-provider", "scene-steps", "scroll-scene", "typography"],
   "files": [
     { "path": "page.tsx", "target": "landing-event.tsx", "type": "registry:page" },
+    { "path": "theme.json", "target": "landing-event.json", "type": "registry:theme" },
     { "path": "content.ts", "target": "landing-event/content.ts", "type": "registry:component" },
     { "path": "parts/types.ts", "target": "landing-event/parts/types.ts", "type": "registry:component" },
     { "path": "../shared/parts/landing.ts", "target": "shared/parts/landing.ts", "type": "registry:component" },
@@ -42,7 +44,7 @@
       "parts": {"EventDetails": "required", "PlateScene": "example", "DayPlan": "optional"},
       "context": [
         { "key": "brand", "required": true, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
-        { "key": "theme", "required": false, "en": "The page's own color tokens and whether it holds one scheme", "ko": "이 페이지만 쓰는 색 토큰과 한 가지 테마로 고정할지" },
+        { "key": "theme", "required": false, "en": "The page's own colors and title font, and whether it holds one scheme", "ko": "이 페이지만 쓰는 색과 제목 서체, 한 가지 테마로 고정할지" },
         { "key": "nav", "required": true, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
         { "key": "hero", "required": true, "en": "What people take from the day, and the action", "ko": "그날 얻어 가는 것과 행동" },
         { "key": "details", "required": true, "en": "Date, place and price", "ko": "날짜, 장소, 참가비" },

@@ -84,7 +84,7 @@ export function isThemeOverride(cls: string, theme: ThemeIndex): boolean {
   const prefix = COLOR_PREFIXES.find((p) => u.startsWith(`${p}-`));
   if (!prefix) return false;
   const rest = u.slice(prefix.length + 1);
-  const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((--[\w-]+)\)$/.exec(rest)?.[1];
+  const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((?:[a-z-]+:)?(--[\w-]+)(?:,[^)]+)?\)$/.exec(rest)?.[1];
   if (arbitrary !== undefined) return COLOR_VALUE.test(arbitrary.replace(/^color:/, "")) || arbitrary.startsWith("--color");
   const name = rest.split("/")[0];
   return !!hasName(theme, "color", name) || !!theme.productVars?.has(`--color-${name}`) || /^(transparent|current|white|black)$/.test(name) || /^[a-z]+-\d{2,3}$/.test(name);
@@ -115,6 +115,12 @@ export function isReachIn(cls: string): boolean {
   });
 }
 
+/** `p-0!`, or `!p-0` as Tailwind 3 wrote it. */
+export function isImportant(cls: string): boolean {
+  const { utility } = splitVariants(cls);
+  return utility.startsWith("!") || utility.endsWith("!");
+}
+
 /**
  * The look a class changes, or undefined for a class that only places the element (margin, size,
  * position, display, flex and grid item properties) or that Drift does not know. Unknown classes are
@@ -137,7 +143,7 @@ export function restyleGroup(cls: string, theme: ThemeIndex): ClassGroup | undef
     const rest = u.slice(5);
     if (TEXT_ALIGN.test(rest)) return "typography";
     if (TEXT_LAYOUT.test(rest)) return undefined;
-    const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((--[\w-]+)\)$/.exec(rest)?.[1];
+    const arbitrary = /^\[(.+)\]$/.exec(rest)?.[1] ?? /^\((?:[a-z-]+:)?(--[\w-]+)(?:,[^)]+)?\)$/.exec(rest)?.[1];
     if (arbitrary !== undefined) return COLOR_VALUE.test(arbitrary) || arbitrary.startsWith("--color") ? "color" : "typography";
     const name = rest.split("/")[0];
     if (hasName(theme, "text", name) || theme.productVars?.has(`--text-${name}`)) return "typography";

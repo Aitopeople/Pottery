@@ -6,26 +6,7 @@ export const contentIn = (f: Format): EventLandingContent => ({
   brand: { label: f.text({ en: "Twotone Press", ko: "두색 인쇄소" }), href: "/" },
   nav: { label: f.text({ en: "Find us", ko: "오시는 길" }), href: "/visit" },
   // Ink on white paper. The scheme is held, because paper does not turn dark.
-  theme: {
-    scheme: "light",
-    colors: {
-      "--color-surface": "#ffffff",
-      "--color-surface-subtle": "#f3efe8",
-      "--color-fg": "#16130f",
-      "--color-fg-subtle": "#57514a",
-      "--color-line": "#cfc8bd",
-      "--color-line-subtle": "#e4dfd6",
-      "--color-line-strong": "#847c71",
-      "--color-primary": "#16130f",
-      "--color-primary-hover": "#3a342c",
-      "--color-primary-pressed": "#57514a",
-      "--color-primary-fg": "#2f4bb8",
-      "--color-on-primary": "#ffffff",
-      "--color-focus": "#2f4bb8",
-      "--color-graphic-1": "#3d5fdc",
-      "--color-graphic-5": "#ff5583",
-    },
-  },
+  theme: { page: "landing-event", scheme: "light" },
   hero: {
     title: f.text({ en: "Two inks,\nthree colors", ko: "잉크는 둘,\n나오는 색은 셋" }),
     text: f.text({ en: "One Saturday. Split your drawing into two plates and take home 50 posters.", ko: "토요일 하루, 내 그림을 두 판으로 나눠 포스터 50장을 찍어 가세요." }),

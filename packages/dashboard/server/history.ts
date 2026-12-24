@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { commitFileChanges, type FileChange } from "@ptry/core";
+import { commitFileChanges, PAGE_THEMES_CSS, type FileChange } from "@ptry/core";
 import { compactDiff, lineDiff, type DiffLine } from "./diff.js";
 import { t } from "./messages.js";
 import { diffable, samePath } from "./working.js";
@@ -168,7 +168,7 @@ export class ChangeHistory {
     if (moved) throw new Error(t().history.changedSince(moved.display));
     // Undo imports before removing their targets. A locked file must leave the entry retryable.
     const restored = [...e.files].reverse().map(f => {
-      const remove = f.created && !f.before && ["pottery/theme.css", "pottery/theme.json"].includes(f.display) &&
+      const remove = f.created && !f.before && ["pottery/theme.css", "pottery/theme.json", PAGE_THEMES_CSS].includes(f.display) &&
         samePath(f.abs, join(dirname(this.file), "../..", f.display));
       return { abs: f.abs, before: f.after, after: remove ? undefined : f.before };
     });

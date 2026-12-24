@@ -9,12 +9,12 @@ const mod = stories as unknown as StoryModule;
 const content = contentIn(createFormat());
 
 describe("landing-event", () => {
-  it("holds the light scheme and its own inks inside the page", () => {
+  it("holds the light scheme and its own theme inside the page", () => {
     const { container } = renderStory(mod, "Default", "dark");
     const page = container.querySelector<HTMLElement>("[data-color-scheme]")!;
     expect(page.dataset.colorScheme).toBe("light");
-    expect(page.style.getPropertyValue("--color-graphic-1")).toBe(content.theme.colors!["--color-graphic-1"]);
-    expect(document.documentElement.style.getPropertyValue("--color-graphic-1")).toBe("");
+    expect(page.dataset.pageTheme).toBe("landing-event");
+    expect(document.documentElement.dataset.pageTheme).toBeUndefined();
   });
 
   it("puts the date, the place and the price before the scene", () => {
