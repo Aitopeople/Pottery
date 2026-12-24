@@ -2,27 +2,30 @@
 
 AppSurface isolates an existing shell with a sticky header. Keep body portals outside it and test the topmost dialog control and focus return.
 
-PageShell provides a main landmark, responsive content width, gutters and section spacing. It can also place navigation beside the content and move it into a panel on smaller screens.
+PageShell provides a main landmark, responsive content width, gutters and section spacing. It can also place navigation beside the content and move it into a panel on smaller screens. It is one layout among many, not the starting point of a page: a page may just as well be its own `<main>` with sections laid out in grid and flex.
 
 ## Usage
 
-- Use it when the page needs its own `<main>`. If the host already provides one, use a Container or arrange sections directly.
-- Use `width` for the space the content needs. Let the shell apply the gutters and section gaps.
+- Use it when what it does fits the page: centred content under a heading, or navigation that folds into a panel. When the page leads with a picture, a map, a player, a conversation or a text, lay it out directly.
+- If the host already provides a `<main>`, use a Container or arrange sections directly.
+- Use `width` for the space the content needs. The shell applies the gutters and section gaps; pass `spacing="none"` when the content sets its own rhythm.
 - Keep one page heading. Pass `title` to render an `<h1>` in the built-in header, or supply that heading in the body when its position or structure is part of the content.
 
 ## Caller decisions
 
 - Choose the order and content of `children`. Each header part is optional. Supply `description`, `actions` and `filters` independently, or compose controls in the body where they apply.
 - Supply the navigation as `sidebar` and localize its controls with `labels`. Choose the width independently of the sidebar and filters.
+- Split, asymmetric and full-window layouts are the caller's: put a grid in `children`, with an `<aside>` or `<footer>` where the page needs one.
 
 ## Variants
 
-- `width-default` — `width="default"`: content up to `container.2xl` (86rem), centred. Fits most pages → `WidthDefault`
+- `width-default` — `width="default"`: content up to `container.2xl` (86rem), centred. For content that uses a wide window, such as tables beside summaries → `WidthDefault`
 - `width-md` — `width="md"` keeps search results and stepped forms in one `container.md` column → `WidthMd`
 - `width-lg` — `width="lg"` limits pages with adjacent descriptions and fields to `container.lg` → `WidthLg`
 - `width-wide` — `width="wide"`: no max width, gutters kept. For wide tables and boards → `WidthWide`
 - `width-full` — `width="full"`: content edge to edge, with no gutters (a map, a full-bleed table); the header and filters keep theirs → `WidthFull`
 - `width-narrow` — `width="narrow"` centres header and content in `container.sm` (40rem) → `WidthNarrow`
+- `spacing-none` — `spacing="none"`: no page top, bottom or section spacing. With `width="full"` and `className="h-dvh"` the content fills the window and scrolls inside itself, and the shell keeps the landmark and the navigation → `SpacingNone`
 - `with-sidebar` — `sidebar`: the navigation in a column beside the content from `lg` up, and behind a menu button below `lg` → `WithSidebar`
 
 ## States
@@ -55,12 +58,12 @@ PageShell provides a main landmark, responsive content width, gutters and sectio
 
 ## Spacing
 
-- The page has `layout.page-top` above the header and `layout.content-bottom` below the content.
+- The page has `layout.page-top` above the header and `layout.content-bottom` below the content; below `md` the top is `spacing.md`. With `spacing="none"` these and the section gaps are gone, and a header, if there is one, has `spacing.sm` above and below.
 - Gutters: `layout.gutter-narrow` below `lg`, `layout.gutter` from `lg`. The header and filters always have them; the content has them except at `width="full"`.
 - Max width: `container.2xl` at `width="default"`, `container.md` at `md`, `container.lg` at `lg` and `container.sm` at `width="narrow"`, centred, gutters included; none at `wide` and `full`.
 - Header: `spacing.md` between the title and the actions, `spacing.2xs` between the title and the description, `spacing.xs` between the menu button and the title and between actions. The title is `text.page-title` semibold in `color.fg.default`; the description `text.body-sm` in `color.fg.subtle`.
-- The filters row sits `spacing.lg` under the header, with `spacing.sm` between filters.
-- The content starts `layout.section-gap` under the header (or the filters), with `layout.section-gap` between sections. A Section child drops its own page-level padding here, because PageShell owns that space.
+- The filters row sits `spacing.lg` under the header, with `spacing.sm` between filters; below `md`, `spacing.md` and `spacing.xs`.
+- The content starts `layout.section-gap` under the header (or the filters), `spacing.md` below `md`, with `layout.section-gap` between sections. A Section child drops its own page-level padding here, because PageShell owns that space.
 - The narrow panel is a Sheet at the inline start edge; the sidebar fills it edge to edge, and the close button sits `spacing.xs` from its top and end.
 
 ```pottery-rules

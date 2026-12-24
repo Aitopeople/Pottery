@@ -12,7 +12,7 @@ Choose direction, gap and whether the sequence can wrap. Use Grid when separate 
 
 - Use for elements in a single column or row with even spacing: form fields, a card's contents, a row of filters.
 - `Stack` is a column by default; `HStack` is a row with items centred; `VStack` is a column.
-- For page-level vertical spacing, use Section's `layout.*` tokens, not a Stack gap.
+- Between page sections use Section when pages share one rhythm, or the page's own spacing utilities when it sets its own.
 - For reversed direction or space-around justification, use Flex. For tags or chips that wrap, use Wrap.
 
 ## Variants

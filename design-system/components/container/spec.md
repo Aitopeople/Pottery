@@ -8,7 +8,7 @@ Set a readable width and outer gutters. Use PageShell when the page also needs n
 
 ## Usage
 
-- Wrap each page's content in one Container so every page shares the same width and edges.
+- Use one Container where content needs a maximum width and gutters. Pages that should line up with each other use the same size. A page or section that runs the full width, or sets its own columns, does without it.
 - The default is `container.2xl`. Limit forms, detail views and prose to `md` for readable line length, even in the business preset.
 - Don't nest Containers, and don't use one inside a card or dialog: those set their own width and padding.
 - For vertical spacing between page regions, use Section inside the Container.

@@ -4,7 +4,7 @@ Starts an action on the current screen: save, submit, open a dialog.
 
 ## Usage
 
-- Use for an action the user takes now. Keep one `primary` button per screen or dialog.
+- Use for an action the user takes now. Keep one `primary` button for each decision: one in a dialog or a work screen, and one in each region of a longer page that asks for its own (a plan, a product, a repeated call to action).
 - Use `danger` only for irreversible actions, and confirm them (AlertDialog).
 - Don't use a button to navigate to another page: use a link. Pass `render={<a href="…" />}` only when a link must look like a button.
 - Don't disable a submit button to hint that a form is incomplete: leave it enabled and show the errors on submit.
@@ -15,7 +15,7 @@ Choose the action name, availability, pending state and outcome. Use `flush` to 
 
 ## Variants
 
-- `primary` — the main action; at most one per screen
+- `primary` — the main action; one per decision
 - `secondary` — alternative or supporting actions (cancel, export)
 - `ghost` — low-emphasis actions in toolbars, table rows and cards. With `aria-current="page"` it shows the current item of a set (`color.primary.subtle`), as Pagination's current page does; with `aria-pressed="true"` it shows the chosen one of a set of shortcuts the same way, as Date Range Picker's presets do
 - `danger` — irreversible actions such as delete

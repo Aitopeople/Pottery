@@ -9,7 +9,7 @@ Define fields, applied query, reset values and the data request. Use MultiValueI
 ## Usage
 
 - Use above a list that people narrow with several conditions at once and then search, as in a Korean seller center or admin console: a period, a list of order numbers, statuses, a keyword. The list changes when Search is pressed, not on every change.
-- With one or two conditions that apply as soon as they change, use PageShell's `filters` row with the controls on their own instead.
+- With one or two conditions that apply as soon as they change, place the controls on their own where they apply, such as PageShell's `filters` row or above the list.
 - The page holds every condition's value (with `useTableQuery`'s `setFilters` from `@/lib/table-query`, or its own state). `onSearch` hands them to what loads the list; `onReset` puts them back to the page's defaults. The panel holds no values and never fetches.
 - Use `MultiValueInput` where people look up many records by their numbers. Pass `max` when the server takes a limited number per search.
 - Put the conditions people use most first. Use `collapsible` when the panel is tall and the list matters more once the search is set.

@@ -27,6 +27,18 @@ describe("PageShell", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("leaves the page's vertical spacing to the caller when asked, and keeps it by default", () => {
+    const { rerender } = render(<PageShell width="full" spacing="none" className="h-dvh"><section>Map</section></PageShell>);
+    const main = screen.getByRole("main");
+    const content = () => main.querySelector('[data-slot="page-shell-content"]')!.className;
+    expect(main.className).not.toMatch(/\bp[tb]-/);
+    expect(content()).not.toMatch(/\bgap-|py-0!|\bmt-/);
+    expect(content()).toContain("flex-1");
+    rerender(<PageShell width="full" className="h-dvh"><section>Map</section></PageShell>);
+    expect(main.className).toContain("pb-(--layout-content-bottom)");
+    expect(content()).toContain("gap-(--layout-section-gap)");
+  });
+
   it("renders the title as the page's one h1, with the description, actions and filters", () => {
     render(
       <PageShell title="Orders" description="23 orders today" actions={<button type="button">New order</button>} filters={<input aria-label="Search" />}>

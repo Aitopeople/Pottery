@@ -9,8 +9,8 @@ Define routes, current location, permitted destinations and persistence. PageShe
 ## Usage
 
 - Use for the product's main navigation between top-level pages, grouped by area.
-- Show it expanded at lg and up. On narrower screens, put the same content inside a Drawer; Sidebar itself does not collapse or switch. It fits the available width up to 15rem and wraps long labels.
-- Don't use it for actions (use buttons in the page header or a Toolbar), for the path to the current page (use Breadcrumb), or for views within one page (use Tabs).
+- Show it expanded at lg and up. On narrower screens, put the same content in a panel that opens over the page (Sheet, as PageShell does, or Drawer); Sidebar itself does not collapse or switch. It fits the available width up to 15rem and wraps long labels.
+- Don't use it for actions (use buttons where they apply, or a Toolbar), for the path to the current page (use Breadcrumb), or for views within one page (use Tabs).
 - Mark exactly one item `active`: the page the user is on.
 
 ## Variants

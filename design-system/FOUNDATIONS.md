@@ -25,7 +25,7 @@ Open the role picker in the member invitation dialog. Check pointer access to it
 
 ## Alignment and available width
 
-Decide what readers compare. PageShell owns the outer gutter, the parent layout separates sections, each surface owns its inset and Stack spaces its children. Compare edges at the same depth. Center icons on their control or one line of text. Align the first baselines of different type sizes. Align actions with the filter input, keeping the label, hint and error outside the measurement.
+Decide what readers compare. PageShell, a Container or the page itself owns the outer gutter, the parent layout separates sections, each surface owns its inset and Stack spaces its children. Compare edges at the same depth. Center icons on their control or one line of text. Align the first baselines of different type sizes. Align actions with the filter input, keeping the label, hint and error outside the measurement.
 
 | Reading task | Composition | Check |
 | --- | --- | --- |

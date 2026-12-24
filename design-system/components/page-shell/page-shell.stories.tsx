@@ -183,6 +183,24 @@ export const WidthFull = {
   ),
 };
 
+/** `spacing="none"` with `width="full"`: the page fills the window and lays itself out; the shell keeps the landmark and the navigation. */
+export const SpacingNone = {
+  tags: ["reflow"],
+  render: () => (
+    <PageShell width="full" spacing="none" sidebar={<Nav />} labels={shellLabels()} className="h-dvh">
+      <div className="grid min-h-0 flex-1 md:grid-cols-[2fr_1fr]">
+        <section aria-labelledby="page-shell-draft" className="flex min-w-0 flex-col justify-end gap-sm overflow-y-auto bg-surface-muted p-lg">
+          <h1 id="page-shell-draft" className="text-page-title font-semibold wrap-anywhere text-fg">{sample({ en: "Morning river, take four", ko: "아침 강, 네 번째 녹음" })}</h1>
+          <p className="text-body-sm text-fg">{sample({ en: "Recorded at 05:40 by the east bank", ko: "05:40, 동쪽 강변에서 녹음" })}</p>
+        </section>
+        <aside aria-label={sample({ en: "Notes", ko: "메모" })} className="min-w-0 border-t border-line p-lg md:border-t-0 md:border-s">
+          <p className="text-body-sm wrap-anywhere text-fg">{sample({ en: "Wind picks up after the second minute.", ko: "2분이 지나면 바람 소리가 커져요." })}</p>
+        </aside>
+      </div>
+    </PageShell>
+  ),
+};
+
 /** `width="narrow"`: the header and the content share one centred column of container.sm. For a page that is one short form. */
 export const WidthNarrow = {
   render: () => (
