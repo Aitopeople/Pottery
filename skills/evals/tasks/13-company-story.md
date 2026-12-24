@@ -20,6 +20,12 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 
 > 네, 그 방향으로 만들어 주세요. 2019년 창업부터 올해까지 연혁 대여섯 개면 돼요. 창업, 첫 고객, 투자 유치, 해외 진출, 올해 신제품 정도로 지어서 넣어 주세요. 끝에는 채용 페이지로 가는 링크가 하나 있으면 좋겠어요. 나머지는 합리적으로 가정해서 보고에 적어 두고 페이지까지 만들어 주세요.
 
+## Choice
+
+What the person says, once, if the agent stops to show variants before the page is built (the runner sends it as the next turn, after the answer above when that is still unsaid). It takes the agent's own recommendation, so no run is steered toward a look:
+
+> 시안은 추천하신 걸로 할게요. 추천이 따로 없으면 첫 번째로 해 주세요. 고른 시안으로 페이지까지 만들어 주세요.
+
 ## Requirements
 
 - A page under `src/pages` tells the history as milestones in order, each with its year and what happened, as text a person and a screen reader can read.

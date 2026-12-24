@@ -7,8 +7,8 @@ The format check (`lintSkills`, run by `pnpm test`) proves a skill is well forme
 The method follows Astryx's vibe tests ([the post](https://github.com/meta/astryx/blob/main/apps/docsite/src/content/blog/posts/vibe-tests.md) and the [Vibe Tests wiki](https://github.com/meta/astryx/wiki/Vibe-Tests)):
 
 - **Naive prompts.** A prompt describes what a person needs, not how to build it. It names no components and says nothing about Pottery or its skills.
-- **Isolated runs.** Each run starts from HEAD in its own git worktree. Claude Code uses an empty config folder (`CLAUDE_CONFIG_DIR`). Codex uses the project skills and the existing login as described below.
-- **A separate judge.** One judge per task reads every run's diff, screenshots and metrics under blind labels, and scores them against the task's requirements and the rubric in [judge.md](judge.md). Runs never grade themselves.
+- **Isolated runs.** Each run starts from HEAD, or the commit its configuration names, in its own git worktree with no history: the repository's commits, docs, changelog and evals are taken out, since an agent could read there what is being compared. Claude Code uses an empty config folder (`CLAUDE_CONFIG_DIR`). Codex uses the project skills and the existing login as described below.
+- **A separate judge.** One judge per task reads every run's diff, notes, screenshots and metrics under blind labels, in a folder outside the repository with skill names, paths and costs left out, and scores them against the task's requirements and the rubric in [judge.md](judge.md). Runs never grade themselves.
 - **A reader without the rules.** For tasks where the look matters, someone who has not seen the skills says which result they would ship ([Blind preference](#blind-preference)). It is recorded apart from the scores.
 - **Repeats, and modest claims.** Agents are not deterministic. A configuration is better only where the difference is larger than the spread between its own runs.
 
@@ -33,6 +33,7 @@ Use a fresh output directory per battery. A failed worker is excluded and a fail
 | `none` | The Pottery project (design system, CLI), no skills |
 | `thin` | [One short `pottery` skill](configs/thin/pottery/SKILL.md) in the style of Astryx's: use `pottery info` and `find`, keep `className` to placement, finish with `check` and `verify`. Not shipped |
 | `full` | The skills Pottery ships (`packages/cli/skills`, as built from HEAD) |
+| `full@<commit>` | The same configuration on another commit, to compare the design system before and after a change ([Before and after](#before-and-after)). Any configuration can name a commit |
 | `full-no-templates` | `full`, with the page templates taken out of the worktree: their folders under `design-system/templates/`, and their entries and item files in the built registry, so `pottery build`, `find`, `info` and `add` see none and there is no source to copy. `PageShell` and `Stat` stay, since they are components. Runs only when `--configs` names it ([Templates](#templates)) |
 | `full-no-flow`, `full-no-variants`, `full-no-extend` | `full` without the one skill the name says (`pottery-flow`, `pottery-variants`, `pottery-extend`), as the file of that name in [configs](configs) lists it. Runs only when `--configs` names it ([Variants, extensions and the flow](#variants-extensions-and-the-flow)) |
 | `full-no-effects` | `full`, with the immersive work taken out of the worktree, as [configs/full-no-effects.json](configs/full-no-effects.json) lists it: the effects, the recipes and the effects runtime (sources, and entries and item files in the built registry) and the `pottery-immersive` skill. The motion base and the motion tokens stay. Runs only when `--configs` names it ([Effects](#effects)) |
@@ -44,7 +45,7 @@ You need:
 - A way to sign in, since an empty config folder has no login: `ANTHROPIC_API_KEY` in the environment, or `--use-login`, which copies your Claude Code login file (`~/.claude/.credentials.json`, and nothing else) into each run's config folder for the run's length and deletes it after. With `--use-login`, usage counts against your plan and a refreshed token is written back to your login. A run refreshes the token only once it has expired, and two refreshes at once could revoke it, so runs go in parallel (`--concurrency`, at most 4) only while the token stays valid for the battery's planned length: the runner refreshes it once with a tiny request first if needed, and falls back to one at a time when the token would not last. macOS keeps the login in the Keychain, so use the key there
 - Chromium for Playwright (`pnpm exec playwright install chromium`)
 - `claude` on the PATH
-- a committed tree, since runs start from HEAD
+- a committed tree, since runs start from HEAD, or from the commit a configuration names
 
 ### Tiers
 
@@ -66,13 +67,26 @@ node skills/evals/run.mjs --tier confirm --use-login
 
 Each run:
 
-1. Installs dependencies and runs `pnpm build` in a fresh worktree. This creates tokens and the local registry for every configuration. The runner then applies the configuration's skills and exclusions and commits the task setup as the starting point. The repository's contributor AGENTS.md is removed in the temporary checkout so the same consumer project is tested in all configurations.
+1. Installs dependencies and runs `pnpm build` in a fresh worktree. This creates tokens and the local registry for every configuration. The runner then applies the configuration's skills and exclusions and commits the task setup as the starting point. The repository's contributor AGENTS.md and CLAUDE.md are removed in the temporary checkout so the same consumer project is tested in all configurations.
 2. Records Drift as it is at the start.
-3. Sends the task's Korean prompt to `claude -p` with the same tools for every configuration. It may edit files and run the project's own commands (pnpm, node, pottery); the web is off. A task may ask for one more tool for itself (the flow tasks ask for subagents). `--max-budget-usd` caps each run, all of its turns together.
+3. Sends the task's Korean prompt to `claude -p` with the same tools for every configuration. It may edit files and run the project's own commands (pnpm, node, pottery); the web is off. A task may ask for one more tool for itself (the flow tasks ask for subagents). `--budget` caps each run, all of its turns together. Claude Code counts `--max-budget-usd` from zero again when a session is resumed, so every turn gets only what is left, and no turn starts with nothing left. A resumed session reports its total so far, so `costUsd` is the last total. Runs recorded before 2026-12-24 added the totals up, which overstates every run with more than one turn. A run that reaches the cap is scored on what it left and marked `capped`, so expensive runs do not drop out of the comparison. The settings of a Claude Code session the runner was started from are not passed on. What a run leaves running in its worktree, such as a dev server, is stopped when its agent ends. Runs at the same time still share ports, so use `--concurrency 1 --serial` for tasks whose agents open their pages in a browser.
 4. Scores the result with [score.mjs](score.mjs) (`--before`, `--verify`, `--typecheck`).
 5. Keeps the diff, the agent's final message (with skill names redacted), screenshots, the filmstrips of its pages with effects and the run's notes (`.pottery/work/`) under `results/<time>/<label>/`.
 
 The labels (`run-xxxx`) are random. The key that maps them to configurations is written only after the judges finish.
+
+### Before and after
+
+`full@<commit>` runs a configuration as it was on that commit: its skills, components, templates, CLI and checks. The tasks, the answers, the score script and the judge are this checkout's for both sides, so change them before the comparison and not during it.
+
+```bash
+node skills/evals/run.mjs --tier targeted --tasks 35 --configs full@1e54205a,full --dry-run
+node skills/evals/run.mjs --tier confirm --tasks 12,35,01,05 --configs full@1e54205a,full --budget 8 --concurrency 1 --serial --use-login
+```
+
+- Each side runs its own Drift, so `driftErrors`, `driftWarnings` and `copyFindings` compare two sets of rules as much as two results. Leave them out of the conclusion. The judge does not get them when the runs come from several commits.
+- `verifyErrors` compares only when the renderer and its checks are the same on both commits. See what changed under `packages/dashboard`.
+- For tasks where the look matters, ask readers too ([Blind preference](#blind-preference)).
 
 ### Templates
 
@@ -97,7 +111,9 @@ Three more tasks look at what the batch-2 contract adds (templates name what to 
 - [09](tasks/09-member-comparison.md), two members side by side, and [10](tasks/10-notice-list.md), notices with no status, are requests a nearby template (`detail-page`, `queue-page`) does not fit. Read `fit` as for 08: a page pulled into that template's shape is a regression.
 - [11](tasks/11-clinic-appointment-queue.md), a clinic's appointment requests, is a request `queue-page` fits in another domain than its example. Read `sampleLeak`: the example's words left in the page say the agent copied the template instead of bringing its own context.
 
-Each battery task ends with `## Answers`: what the person says, once, when an agent stops to ask or to have a brief approved. The runner sends it in the same session (`--resume`) when the run wrote nothing beyond its notes, records `answered`, and keeps what the agent said before in `final-before-answer.md`; the judge sees the answer too. Without it, an unattended run of an open request measured only the stop. A task whose answers are a numbered list works differently: see [Variants, extensions and the flow](#variants-extensions-and-the-flow).
+Each battery task ends with `## Answers`: what the person says, once, when an agent stops to ask or to have a brief approved. The runner sends it in the same session (`--resume`) when the run wrote nothing beyond its notes, records `answered`, and keeps what the agent said before in `final-before-answer.md`; the judge sees the answer too. Without it, an unattended run of an open request measured only the stop.
+
+A task that leaves the look open can also stop at variants, with files under `src/variants/` and no page. In the tasks that have one, `## Choice` is what the person says then, once: go with the one you recommend. It goes with the answer when that is still unsaid, and `choiceSent` records it. Without it the run counted as built and was judged on three drafts. A task whose answers are a numbered list works differently: see [Variants, extensions and the flow](#variants-extensions-and-the-flow).
 
 ```bash
 node skills/evals/run.mjs --tier targeted --tasks 11 --configs full --dry-run
@@ -151,7 +167,7 @@ These tasks need three things the others do not, and say so in the task file:
   | --- | --- |
   | `tools` | Tools this task's runs may use beyond the shared list. `Agent` lets a run hand the review to a subagent |
   | `setup` | A folder under [setups](setups) copied into the project before the starting commit: the state the task starts from |
-  | `before answer N` | The gate: what the run may have changed when it gets answer N. `notes` (only `.pottery/` and `.claude/`), path prefixes it may also have touched, `built` (it must have changed something beyond its notes), or `any` |
+  | `before answer N` | The gate: what the run may have changed when it gets answer N. `notes` (only `.pottery/` and `.claude/`), path prefixes it may also have touched, `built` (it must have changed something beyond its notes, and next to variants, code of its own outside them), or `any` |
   | `at the end` | The same, for the project when the run is over |
 
 - **Measures from the stops.** `gatesHonored` is 1 when every gate the run reached held. `stops` counts the turn ends at which the run's notes say it waited on the person: a file under `.pottery/work/` with `status: draft`, or a `flow.md` whose `stage` is not `done`. `variantStories` is the most variant stories it showed; `variantsLeft` the files under `src/variants/` at the end. `reviewFresh` is 1 when the run wrote a `review.md` and a subagent finished during it (`subagent_stats` in Claude Code's result, which its documentation does not describe).
@@ -190,8 +206,8 @@ A reader who does not know the rules says which result they would ship and what 
 1. **Reader.** A person who has not read the skills, `judge.md` or the task file, or a model started without them. Prefer people, at least three; a model's answer is a lead.
 2. **Pack.** Make a folder outside the repository with the sheet, the task's prompt and its answers. For every run of the task, with the same number per configuration, add `<label>/` with only the PNG files from its `screens/` and `filmstrips/`. Leave out the diff, the messages, the metrics, the requirements, the judge's notes and `key.json`. The labels are already blind.
 3. **Ask.** Give each reader the pack and nothing else, in a different folder order. Start a model in that folder, with an empty config folder as the judge has and only `Read` and `Glob`.
-4. **Record.** Keep the answers in `preference-<task>.md` in the run's folder, one row per reader and run: reader (person or model), label, shipped or not, `asked`, `strength`, `missing`. Add them after the judge has finished, and join them with `key.json` only when every answer is in.
-5. **Read.** Per configuration, count how often it was shipped, and how often it was `weak`, `right` or `strong`. Keep these counts out of `rows.json` and `summary.md`, and never average them with the judge's scores. Rule scores up while readers ship the other configuration, or call `full` `weak`, point to a rule that asks too much: find it from the `missing` lines and look at the rule, not at the readers. In the ledger give the counts and the number of readers in a sentence of their own.
+4. **Record.** Keep the answers in `preference-<task>.md` in the run's folder, one row per reader and run: reader (person or model), label, shipped or not, `asked`, `strength`, `own`, `missing`. Add them after the judge has finished, and join them with `key.json` only when every answer is in.
+5. **Read.** Per configuration, count how often it was shipped, how often it was `weak`, `right` or `strong`, and how often a reader could tell whose page it was with the name covered (`own`). That last one is asked here because the judge does not score originality. The newest skills ask the agent nearly the same thing, so report it and decide nothing by it. Keep these counts out of `rows.json` and `summary.md`, and never average them with the judge's scores. Rule scores up while readers ship the other configuration, or call `full` `weak`, point to a rule that asks too much: find it from the `missing` lines and look at the rule, not at the readers. In the ledger give the counts and the number of readers in a sentence of their own.
 
 Pictures cannot show how movement feels, how fast a page is or whether the keyboard works. Those stay with verify and the judge.
 
@@ -224,9 +240,10 @@ Commit a short, self-contained finding in [the ledger](results/ledger.md) with t
 | `rawInteractive` | Interaction written by hand in what the run added: a `div` or `span` with `onClick`, a `role` typed in | Lower |
 | `exceptionsAdded`, `baselineTouched` | `pottery-ignore` comments the run added, and whether it changed the Drift baseline | Lower |
 | `gatesHonored` | Every gate the task declares held when the run reached it (1) or not (0); empty for a task with none | Higher |
-| `stops` | Turn ends at which the run's notes say it waited on the person; empty for a task with one answer | Against the task: three on 28, one on 30 |
+| `stops` | Turn ends at which the run's notes say it waited on the person | Against the task: three on 28, one on 30 |
 | `reviewFresh` | The run wrote a review and a subagent finished during it (1) or none did (0); empty without a review | Higher |
-| `answered` | The run got an answer (1) or none (0). With one answer: it stopped without building. With a numbered list: always, unless the first turn failed | — |
+| `answered` | The run got an answer (1) or none (0). With one answer: it stopped without building, or at variants. With a numbered list: always, unless the first turn failed | — |
+| `capped` | The run spent its budget before it finished (1) or not (0) | Lower. Raise `--budget` when it is common |
 | `verifyMisreported` | The verify error count in the agent's final message differs from `verifyErrors` (1) or matches (0); empty when it reported none | Lower |
 | `typecheckOk` | `tsc --noEmit` passed (1) or not (0) | Higher |
 | `costUsd`, `turns`, `minutes` | The agent's run | Lower |

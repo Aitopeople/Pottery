@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { nextReply } from "./lib.mjs";
 
 export const executable = process.platform === "win32" ? "codex.exe" : "codex";
 
@@ -54,7 +55,7 @@ export function codexArgs(model, { session, reviewTools = false, judging = false
   if (windows) args.push("--enable", "prefer_mxc");
   const browsers = process.env.PLAYWRIGHT_BROWSERS_PATH ?? (windows && join(homedir(), "AppData", "Local", "ms-playwright"));
   if (browsers && !judging) args.push("-c", "shell_environment_policy.set.PLAYWRIGHT_BROWSERS_PATH=" + JSON.stringify(browsers));
-  if (judging) args.push("--ephemeral");
+  if (judging) args.push("--ephemeral", "--skip-git-repo-check");
   else if (session) args.push("resume", session);
   return [...args, "-"];
 }
@@ -158,7 +159,7 @@ export async function codexTurn(run, model, cwd, input, options) {
   return parseTurn(response, options.session);
 }
 
-export async function codexAgent({ run, model, project, task, dryRun, stopState, wroteProduct }) {
+export async function codexAgent({ run, model, project, task, dryRun, stopState }) {
   const options = { reviewTools: task.runner.tools.includes("Agent") };
   if (dryRun) {
     const command = codexArgs(model, options).map(arg => arg.startsWith("skills.config=") ? "skills.config=<user skill paths omitted>" : arg);
@@ -168,14 +169,18 @@ export async function codexAgent({ run, model, project, task, dryRun, stopState,
   const first = await codexTurn(run, model, project, task.prompt, options);
   if (!first.session_id) throw new Error("Missing Codex session id");
   const turns = [first], stops = [];
-  const answers = task.ordered ? task.answers : task.answers.length && !wroteProduct(project) ? task.answers.slice(0, 1) : [];
-  for (const answer of answers) {
-    stops.push(stopState(project));
-    turns.push(await codexTurn(run, model, project, answer, { ...options, session: first.session_id }));
+  let sent = { answers: 0, choice: false };
+  for (;;) {
+    const stop = stopState(project);
+    const reply = nextReply(task, sent, stop.changed);
+    if (!reply) break;
+    stops.push(stop);
+    sent = reply.sent;
+    turns.push(await codexTurn(run, model, project, reply.text, { ...options, session: first.session_id }));
   }
   const audit = evidence(turns, (id) => readProof(id, start));
   return { provider: "codex", model, reasoning_effort: "high", result: turns.at(-1).result,
-    before: turns.slice(0, -1).map((t) => t.result), answered: stops.length > 0, answersSent: stops.length,
+    before: turns.slice(0, -1).map((t) => t.result), answered: stops.length > 0, answersSent: sent.answers, choiceSent: sent.choice,
     stops, end: stopState(project), runner: task.runner, session_id: first.session_id, audit,
     parentUsage: turns.at(-1).usage, duration_ms: Date.now() - start };
 }

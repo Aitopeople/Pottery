@@ -35,7 +35,7 @@ const pottery = (...rest) => {
     throw error;
   }
 };
-const git = (...rest) => execFileSync("git", rest, { cwd: root, encoding: "utf8" });
+const git = (...rest) => execFileSync("git", ["-c", "core.quotepath=false", ...rest], { cwd: root, encoding: "utf8" });
 
 const everyTouched = [...new Set([...git("diff", "--name-only", "--relative", base).split(/\r?\n/), ...git("ls-files", "--others", "--exclude-standard").split(/\r?\n/)])].map((f) => f.trim()).filter(Boolean);
 const touched = everyTouched.filter((f) => !f.startsWith(".pottery/") && !f.startsWith(".claude/"));

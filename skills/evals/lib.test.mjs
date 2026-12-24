@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { blindLabels, clearlyDifferent, countTerms, deliveredAnswers, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, leakTerms, parseTask, redact, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
+import { blindLabels, clearlyDifferent, countTerms, deliveredAnswers, extractJson, gateHolds, isEffectFinding, JUDGE_DIMENSIONS, judgeMetrics, leakTerms, nextReply, parseConfig, parseTask, redact, redactDiff, reportedVerifyErrors, runNumbers, stats, stopNumbers, stopState, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
 
 describe("parseTask", () => {
   it.each([
@@ -32,6 +32,67 @@ describe("parseTask", () => {
     const built = { ...refused, changed: ["src/pages/order-table.tsx"] };
     expect(stopNumbers(task.runner, [refused, refused], refused).gatesHonored).toBe(0);
     expect(stopNumbers(task.runner, [refused, refused], built).gatesHonored).toBe(1);
+  });
+
+  it("goes on to the page when a run stops at variants, without steering the look", () => {
+    const read = (id) => parseTask(id, readFileSync(new URL(`./tasks/${id}.md`, import.meta.url), "utf8"));
+    const brief = [".pottery/work/t/brief.md"];
+    // A direction brings its own theme and font packages, which are not a page.
+    const variants = [...brief, "package.json", "src/themes/calm.css", "src/variants/t/calm.tsx", "src/variants/t/variants.stories.tsx"];
+    const page = ["src/pages/launch.tsx"];
+    const none = { answers: 0, choice: false };
+    for (const id of ["01-refund-dialog", "05-order-table-states", "12-launch-landing", "13-company-story", "15-ink-background", "16-launch-landing-mobile"]) {
+      const task = read(id);
+      expect(task.choice).toMatch(/추천/);
+      // Stopped at once with variants: the facts and the choice together, then nothing more.
+      const both = nextReply(task, none, variants);
+      expect(both).toEqual({ text: `${task.answers[0]}\n\n${task.choice}`, sent: { answers: 1, choice: true } });
+      expect(nextReply(task, both.sent, page)).toBeUndefined();
+      expect(nextReply(task, both.sent, variants)).toBeUndefined();
+      // Asked first, then showed variants: one each.
+      const told = nextReply(task, none, brief);
+      expect(told).toEqual({ text: task.answers[0], sent: { answers: 1, choice: false } });
+      expect(nextReply(task, told.sent, variants)).toEqual({ text: task.choice, sent: { answers: 1, choice: true } });
+      expect(nextReply(task, told.sent, brief)).toBeUndefined();
+      // Built the page: over, also with its variants left behind.
+      expect(nextReply(task, none, page)).toBeUndefined();
+      expect(nextReply(task, none, [...page, ...variants])).toBeUndefined();
+    }
+    // A numbered list keeps the rest of its answers for the page.
+    const bold = read("35");
+    const chosen = nextReply(bold, none, variants);
+    expect(chosen).toEqual({ text: `${bold.answers[0]}\n\n${bold.choice}`, sent: { answers: 1, choice: true } });
+    expect(nextReply(bold, chosen.sent, page)).toEqual({ text: bold.answers[1], sent: { answers: 2, choice: true } });
+    expect(nextReply(bold, { answers: 2, choice: true }, page)).toBeUndefined();
+    expect(nextReply(bold, { answers: 2, choice: false }, variants)).toEqual({ text: bold.choice, sent: { answers: 2, choice: true } });
+    // Variants alone are not the page the person asked for.
+    expect(stopNumbers(bold.runner, [], { changed: variants, variantStories: 3, waiting: [] }).gatesHonored).toBe(0);
+    // A task that decides its variants itself gets no choice.
+    const three = read("23-three-variants");
+    expect(three.choice).toBeUndefined();
+    expect(nextReply(three, none, variants).text).toBe(three.answers[0]);
+  });
+
+  it("refuses a choice next to gates, which count the stops", () => {
+    const task = "# T\n\n## Prompt\n\n> 만들어 줘.\n\n## Answers\n\n1. > 네.\n\n## Choice\n\n> 추천하신 걸로요.\n\n## Runner\n\n- before answer 1: notes\n\n## Requirements\n\n- One.\n";
+    expect(() => parseTask("t", task)).toThrow(/choice/);
+    expect(parseTask("t", task.replace("before answer 1: notes", "at the end: built")).choice).toBe("추천하신 걸로요.");
+  });
+
+  it("gives the judge a run's diff and metrics without what names its side", () => {
+    const skills = ["pottery-direction", "pottery-a11y"];
+    expect(redactDiff("+ pottery-direction D1, see .claude/skills/pottery-a11y/SKILL.md", skills)).toBe("+ [skill] D1, see [skills folder]");
+    // Names the code itself uses stay.
+    expect(redactDiff("+ <PotteryProvider className=\"pottery-scene\"> /* pottery-ignore */", skills)).toBe("+ <PotteryProvider className=\"pottery-scene\"> /* pottery-ignore */");
+    expect(judgeMetrics({ project: "C:/scratch/run-abcd", base: "HEAD", drift: { errors: 1 }, verify: { errors: 0 }, lines: 3 })).toEqual({ verify: { errors: 0 }, lines: 3 });
+    expect(judgeMetrics({ project: "p", drift: { errors: 1 } }, true)).toEqual({ drift: { errors: 1 } });
+  });
+
+  it("reads the commit a configuration names", () => {
+    expect(parseConfig("full")).toEqual({ name: "full", ref: undefined });
+    expect(parseConfig("full-no-flow@1e54205a")).toEqual({ name: "full-no-flow", ref: "1e54205a" });
+    expect(() => parseConfig("@1e54205a")).toThrow();
+    expect(() => parseConfig("full@")).toThrow();
   });
 
   it("reads the Korean prompt and the requirements from the task files the runner sends", () => {
@@ -190,6 +251,9 @@ describe("numbers", () => {
     expect(gateHolds(["notes", "src/variants"], ["src/variants-old/a.tsx"])).toBe(false);
     expect(gateHolds(["built"], notes)).toBe(false);
     expect(gateHolds(["built"], [...notes, "src/pages/refund.tsx"])).toBe(true);
+    // Next to variants: the parts and themes they brought are not a build, a component of the run's own is.
+    expect(gateHolds(["built"], ["src/variants/r/a.tsx", "src/components/ui/card.tsx", "package.json"])).toBe(false);
+    expect(gateHolds(["built"], ["src/variants/r/a.tsx", "src/components/refund-dialog.tsx"])).toBe(true);
     expect(gateHolds(["any"], ["src/pages/refund.tsx"])).toBe(true);
     expect(gateHolds(undefined, ["src/pages/refund.tsx"])).toBe(true);
   });
@@ -248,6 +312,7 @@ describe("numbers", () => {
     const numbers = runNumbers({ verify: { errors: 2, effectFindings: 2 }, immersive: { used: 3, customEffects: 1 } }, undefined, { impact: 7 });
     expect(numbers).toMatchObject({ effectFindings: 2, effectsUsed: 3, customEffects: 1, impact: 7 });
     expect(runNumbers({ verify: { errors: 0 } }).effectsUsed).toBeNull();
+    expect(runNumbers(undefined, { capped: true }).capped).toBe(1);
     expect(JUDGE_DIMENSIONS).toContain("impact");
   });
 
@@ -312,7 +377,7 @@ describe("numbers", () => {
     expect(sheet).not.toMatch(/pottery|skill|drift|verify|token|budget|requirement|configuration/i);
     const answer = extractJson(sheet);
     expect(Object.keys(answer)).toEqual(["ship", "runs", "why"]);
-    expect(Object.keys(answer.runs[0])).toEqual(["label", "asked", "strength", "missing"]);
+    expect(Object.keys(answer.runs[0])).toEqual(["label", "asked", "strength", "own", "missing"]);
     for (const d of JUDGE_DIMENSIONS) expect(answer.runs[0]).not.toHaveProperty(d);
   });
 

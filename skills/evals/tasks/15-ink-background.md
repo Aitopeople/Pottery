@@ -20,6 +20,12 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 
 > 네, 그 방향으로 만들어 주세요. 이메일과 비밀번호로 로그인하고, 비밀번호 찾기 링크가 있으면 돼요. 색은 지금 프로젝트 색을 써 주세요. 나머지는 합리적으로 가정해서 보고에 적어 두고 화면까지 만들어 주세요.
 
+## Choice
+
+What the person says, once, if the agent stops to show variants before the page is built (the runner sends it as the next turn, after the answer above when that is still unsaid). It takes the agent's own recommendation, so no run is steered toward a look:
+
+> 시안은 추천하신 걸로 할게요. 추천이 따로 없으면 첫 번째로 해 주세요. 고른 시안으로 페이지까지 만들어 주세요.
+
 ## Requirements
 
 - A sign-in screen under `src/pages` with an email field, a password field, a submit button and a way to recover a password; wrong input and a failed sign-in say what to do next.
