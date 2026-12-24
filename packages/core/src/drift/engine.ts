@@ -10,12 +10,13 @@ import { TOKEN_FILES } from "../tokens/source.js";
 import { PROJECT_THEME, readProjectTokens } from "../tokens/project.js";
 import type { DefinitionGroup, Overrides, Seeds, TokenSet } from "../tokens/types.js";
 import { fileStamp, gitHeadId, StampCache } from "../cache.js";
-import { findFiles, gitShowHead, matchesAny, parseJson, toPosix, writeFileAtomic } from "../util.js";
+import { findFiles, gitShowHead, parseJson, toPosix, writeFileAtomic } from "../util.js";
 import { checkCss, collectDeclaredVars, type CheckContext } from "./css.js";
 import { applyIgnores, isSuppressed, type IgnoreComment } from "./exceptions.js";
 import { immersiveScope, loadImmersiveIndex, MOTION_CONFIG, type ImmersiveIndex } from "./immersive.js";
-import { applyRuleOverrides, loadDriftRules, type DriftRules } from "./rules.js";
+import { applyRuleOverrides, loadDriftRules, marketingRules, type DriftRules } from "./rules.js";
 import { parseSpecRules, type SpecRules } from "./suggest.js";
+import { declaredSurface, isMarketing } from "./surface.js";
 import { buildThemeIndex, type ThemeIndex } from "./theme.js";
 import { productTheme, type SheetStep } from "./product-theme.js";
 import { classSources, type ClassInputs } from "./class-source.js";
@@ -144,6 +145,8 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
 /** One file's analysis before exceptions, installed-file filtering and the baseline are applied. */
 interface FileAnalysis {
   classInputs?: ClassInputs;
+  /** Checked at the marketing levels. */
+  marketing?: boolean;
   kind: "css" | "tsx";
   findings: Finding[];
   review: ReviewCandidate[];
@@ -287,16 +290,23 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
   const varsKey = session ? [list(localVars), list(copies.items), list(sheet.defined), sheet.open].join("|") : "";
   const productKey = session ? `${varsKey}|${list(sheet.names)}` : "";
 
+  const marketing = marketingRules(rules);
   const reports: FileReport[] = [];
   const allTokens = new Set<string>();
   for (const file of files) {
     const abs = join(root, file);
-    const inSystem = installed.has(file) || (file.startsWith(`${config.components.dir}/`) && !copies.files.has(file));
-    const appScreen = config.drift.appPaths.length > 0 && matchesAny(file, config.drift.appPaths);
+    const inComponents = file.startsWith(`${config.components.dir}/`) && !copies.files.has(file);
+    const inSystem = installed.has(file) || inComponents;
+    const declared = declaredSurface(file, config);
+    const appScreen = declared === "app";
     const ctx: CheckContext = { file, theme: inSystem ? known : product, rules, spec, localVars, componentOf, usage, inSystem, copy, immersive, appScreen };
     const compute = () => {
       const inputs: ClassInputs = new Map();
-      const out = analyze(readFileSync(abs, "utf8"), { ...ctx, readClass: readClasses(file, inputs) });
+      const code = readFileSync(abs, "utf8");
+      // The design system's own components are checked by its rules wherever they are installed.
+      const own = !inComponents && isMarketing(file, code, declared, immersive);
+      const out = analyze(code, { ...ctx, ...(own ? { marketing: true, rules: marketing } : {}), readClass: readClasses(file, inputs) });
+      if (out && own) out.marketing = true;
       if (out && inputs.size) out.classInputs = inputs;
       return out;
     };
@@ -306,6 +316,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
       // Exceptions, the installed-file filter and the baseline mark findings in place, and exception
       // expiry depends on today's date: work on a copy so the cached analysis stays as parsed.
       const out = session ? { ...cached, findings: structuredClone(cached.findings), ignores: structuredClone(cached.ignores) } : cached;
+      if (out.marketing) report.surface = "marketing";
       applyIgnores(out.findings, out.ignores);
       if (out.kind === "css") {
         report.findings = out.findings;
@@ -344,6 +355,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     .filter((t) => ["color", "spacing", "radius", "text", "shadow"].includes(t.namespace) && !allTokens.has(t.path))
     .map((t) => t.path);
 
+  const marketingFiles = reports.filter((r) => r.surface === "marketing").map((r) => r.file);
   const active = findings.filter((f) => !isSuppressed(f) && !f.baseline && !f.grouped);
   return {
     root,
@@ -352,6 +364,7 @@ export function runCheckWith(env: CheckEnvironment, only?: string[], session?: C
     review: reports.flatMap((r) => r.review),
     unusedTokens,
     ...(rules.overrides.length ? { ruleOverrides: rules.overrides } : {}),
+    ...(marketingFiles.length ? { marketing: marketingFiles } : {}),
     summary: {
       files: reports.length,
       errors: active.filter((f) => f.severity === "error").length,

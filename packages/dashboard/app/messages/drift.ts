@@ -72,6 +72,7 @@ export const en = {
   exceptionsHeading: (n: number) => (n === 1 ? "1 exception" : `${n} exceptions`),
   exceptionReason: (reason: string | undefined) => `Reason: ${reason ?? ""}`,
   changedRules: "Rule levels changed in pottery.config.ts",
+  marketing: (n: number) => `${n} ${n === 1 ? "file" : "files"} checked as marketing pages. Sizes, spacing, corners, shadows and timing are theirs to set. A raw color is a warning. Levels set in drift.rules still hold.`,
   levels: { error: "Error", warn: "Warning", off: "Off" },
   unusedTokens: (n: number) => (n === 1 ? "1 unused token" : `${n} unused tokens`),
 };
@@ -138,6 +139,7 @@ export const ko: typeof en = {
   exceptionsHeading: (n) => `예외 ${n}건`,
   exceptionReason: (reason) => `사유: ${reason ?? ""}`,
   changedRules: "pottery.config.ts에서 바꾼 규칙 단계",
+  marketing: (n) => `파일 ${n}개를 표현 화면으로 검사했어요. 크기, 여백, 모서리, 그림자, 시간은 화면이 정하고, 직접 쓴 색은 경고예요. drift.rules에서 정한 단계는 그대로 따라요.`,
   levels: { error: "오류", warn: "경고", off: "끔" },
   unusedTokens: (n) => `미사용 토큰 ${n}개`,
 };

@@ -220,6 +220,14 @@ export function DriftScreen({ root, onChanged }: { root: string; onChanged: () =
           </ul>
         </section>
       )}
+      {!!report.marketing?.length && (
+        <details className="file-block">
+          <summary>{t.marketing(report.marketing.length)}</summary>
+          <ul className="plain">
+            {report.marketing.map((file) => <li key={file} className="mono">{file}</li>)}
+          </ul>
+        </details>
+      )}
       {!count && <p className="notice">{filtering ? t.empty : t.noDrift}</p>}
       {[...groups].map(([file, findings]) => (
         <section key={file} className="file-block">

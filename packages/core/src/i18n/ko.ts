@@ -21,6 +21,7 @@ export const ko: CoreMessages = {
     fixedTokenOverride: (prop, token) => `${prop}: 고정 토큰(${token})은 제품 스타일시트에서 재정의할 수 없다. 값은 pottery/theme.json이나 디자인 시스템에서 바꾸고, 새 이름은 @theme에 선언한다`,
     hardcoded: (subject, value) => `${subject}: ${value} — 토큰 필수 속성에 값을 직접 썼다`,
     embeddedColor: (subject, value) => `${subject}: ${value} — 값 안에 색을 직접 썼다. 색 토큰을 쓴다`,
+    pageColor: (name, value) => `${name}: ${value} — 이 페이지의 색이다. pottery/themes/<이름>.json에 적고 페이지 루트에 data-page-theme을 단다. 빌드가 대비를 확인하고 메뉴와 대화창에도 적용된다`,
     gridSpan: (at, span, columns) => `${at}에서 GridItem이 ${columns}열 중 ${span}칸을 차지한다. 암시적 열이 생기지 않게 해당 구간의 span을 지정한다.`,
     gridDynamic: "실제 화면에서 base, md, lg별 Grid 열 수와 GridItem의 span을 대조한다.",
     dynamicClass: "클래스를 정적으로 확정할 수 없다",
@@ -30,6 +31,8 @@ export const ko: CoreMessages = {
     rawHtml: (name) => `<${name}>: 디자인 시스템 컴포넌트가 있는 원시 요소다`,
     layoutOnlyClassName: (cls, element, source) =>
       `${cls} 클래스가 ${element}의 모양을 바꾼다. className은 배치에 쓰고 ${source}의 속성과 변형을 확인한다.`,
+    lookNeedsImportant: (cls, element) =>
+      `${element}의 ${cls} 클래스는 적용되지 않을 수 있다. 순서와 관계없이 컴포넌트의 클래스가 이기기도 한다. 이 화면의 모양이 적용되도록 ${cls}!로 쓴다`,
     themeOverride: (cls) => `${cls}: 다크 모드에서만 색을 바꾼다. 토큰은 light-dark()로 라이트·다크를 이미 전환한다. 두 값을 가진 Semantic 토큰을 쓴다`,
     reachIn: (cls, element, source) => `${cls} 클래스가 ${element}의 내부를 밖에서 꾸민다. ${source}의 속성과 변형을 확인한다.`,
     iconButtonLabel: (element, empty) =>
@@ -59,7 +62,7 @@ export const ko: CoreMessages = {
         hint ? `${josa(`format="${hint.format}"`, "을/를")} 준다` : `format("number", "compact", "currency", "percent" 중 하나)을 준다`
       }. ${josa(component, "이/가")} @/lib/format으로 화면 언어에 맞게 쓴다`,
     immersiveImport: (source) =>
-      `${source}: 두 번째 애니메이션·3D 엔진이다. Pottery는 셰이더를 @/lib/effects(EffectCanvas, defineEffect)로 그리고 DOM은 CSS나 motion 레시피로 움직여 페이지 예산 안에 둔다`,
+      `${source}: 이 프로젝트의 Drift 규칙은 외부 애니메이션·3D 엔진을 쓰지 않는다. 셰이더는 @/lib/effects(EffectCanvas, defineEffect)로 그리고 DOM은 CSS나 motion 레시피로 움직이거나, immersive-import를 끈다`,
     rawWebgl: (kind) =>
       `@/lib/effects 밖의 getContext("${kind}"): 따로 만든 컨텍스트는 예산, 포스터, 컨텍스트 복구, 모션 줄이기를 모두 건너뛴다. 카탈로그 효과를 EffectCanvas에 쓰거나, 새 효과는 defineEffect로 만든다`,
     effectColorLiteral: (element, prop, value) =>
@@ -114,6 +117,7 @@ export const ko: CoreMessages = {
     changesTo: (from, to) => `, 적용하면 ${from} → ${to}`,
     invalidException: (until) => `예외 주석이 무효다: ${until !== undefined ? `만료됨(${until})` : "사유가 없다"}`,
     ruleOverrides: "pottery.config.ts에서 바꾼 규칙 단계",
+    marketing: (files) => `${files}개 파일은 표현 화면으로 검사했다: 크기, 여백, 모서리, 그림자, 시간은 화면이 정하고, 직접 쓴 색은 경고다. drift.rules에서 단계를 정한 규칙은 그 단계를 따른다`,
     summary: (s) => `${s.files}개 파일 검사 · error ${s.errors} · warn ${s.warnings} · 기존(기준선) ${s.baseline} · 예외 ${s.exceptions} · 검토 후보 ${s.review}`,
   },
   source: {

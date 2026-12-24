@@ -84,9 +84,10 @@ export const RECOMMENDED: Record<RuleId, Severity> = {
   // A formatted string where a component takes the raw number and formats it itself (Stat value, previous).
   "formatted-number-prop": "warn",
   // Effects, scroll and motion (docs/plans/몰입형 인터랙티브 계획.md §8; contracts in design-system/effects and
-  // design-system/recipes). Errors break the page for someone: a second engine, a context outside the budgets,
+  // design-system/recipes). Errors break the page for someone: a bare context outside the budgets,
   // colours that ignore the theme, remote fetches, content hidden until JS runs, taken input, unnamed graphics.
-  "immersive-import": "error",
+  // Outside engines (three, gsap, lenis …) are the product's choice. A team that wants one engine turns this on.
+  "immersive-import": "off",
   "raw-webgl": "error",
   "effect-color-literal": "error",
   "effect-remote-asset": "error",
@@ -240,6 +241,22 @@ export function applyRuleOverrides(rules: DriftRules, changed: RuleOverrides = {
   const overrides = (Object.entries(changed) as [RuleId, RuleOverride][]).map(([rule, { severity, reason }]) => ({ rule, from: rules.severity[rule], to: severity, reason: reason.trim() }));
   if (!overrides.length) return rules;
   return { ...rules, overrides, severity: { ...rules.severity, ...Object.fromEntries(overrides.map((o) => [o.rule, o.to])) } };
+}
+
+/**
+ * The rules on a marketing page. Only colors have to be tokens: sizes, spacing, corners, shadows and timing are the page's
+ * own composition. A raw color stays a warning, on its own or inside a shadow, since a page color set as a token follows
+ * the scheme and can be checked for contrast. Rules about access, broken code and unknown names keep their level, and a
+ * rule whose level the product set itself (`drift.rules`) checks what it checks elsewhere.
+ */
+export function marketingRules(rules: DriftRules): DriftRules {
+  const set = (rule: RuleId) => rules.overrides.some((o) => o.rule === rule);
+  return {
+    ...rules,
+    tokenCategories: set("arbitrary-value") ? rules.tokenCategories : new Set([...rules.tokenCategories].filter((category) => category === "color")),
+    tokenRequired: set("hardcoded") ? rules.tokenRequired : rules.tokenRequired.filter((required) => required.category === "color"),
+    severityByCategory: { ...rules.severityByCategory, color: rules.severityByCategory.color === "off" ? "off" : "warn" },
+  };
 }
 
 /** A finding's level: the category's, for a value that bypasses tokens, unless the rule itself is off. */

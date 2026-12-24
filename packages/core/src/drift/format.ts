@@ -33,6 +33,7 @@ export function formatText(report: CheckReport): string {
     for (const o of report.ruleOverrides) lines.push(`  ${o.rule}  ${o.from} → ${o.to}  ${o.reason}`);
     lines.push("");
   }
+  if (report.marketing) lines.push(m.marketing(report.marketing.length), "");
   lines.push(m.summary(report.summary));
   return lines.join("\n");
 }
@@ -42,6 +43,7 @@ export function formatGithub(report: CheckReport): string {
     ...report.findings
       .filter((f) => !isSuppressed(f) && !f.baseline && !f.grouped)
       .map((f) => `::${f.severity === "error" ? "error" : "warning"} file=${f.file},line=${f.line},col=${f.column},title=pottery ${f.rule}::${f.message}`),
+    ...(report.marketing ? [`::notice title=pottery surfaces::${coreMessages().report.marketing(report.marketing.length)}`] : []),
     ...(report.ruleOverrides ?? []).map((o) => `::notice title=pottery ${o.rule} ${o.from} → ${o.to}::${o.reason.replace(/\s+/g, " ")}`),
   ].join("\n");
 }
@@ -56,6 +58,7 @@ export function formatSarif(report: CheckReport): string {
       runs: [
         {
           tool: { driver: { name: "pottery", rules: rules.map((id) => ({ id, ...(overrides.has(id) ? { properties: { override: overrides.get(id) } } : {}) })) } },
+          ...(report.marketing ? { properties: { marketing: report.marketing } } : {}),
           results: report.findings.filter((f) => !f.grouped).map((f) => ({
             ruleId: f.rule,
             level: f.severity === "error" ? "error" : "warning",

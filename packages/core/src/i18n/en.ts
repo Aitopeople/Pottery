@@ -21,6 +21,7 @@ export const en = {
       `${prop}: fixed token (${token}) cannot be redefined in a product stylesheet. Change its value in pottery/theme.json or the design system, or declare a new name in @theme`,
     hardcoded: (subject: string, value: string) => `${subject}: ${value} — hardcoded value on a property that requires a token`,
     embeddedColor: (subject: string, value: string) => `${subject}: ${value} — raw color inside the value; use a color token`,
+    pageColor: (name: string, value: string) => `${name}: ${value} — a color of this page. Put it in pottery/themes/<name>.json with data-page-theme on the page's root: the build checks its contrast, and menus and dialogs get it too`,
     gridSpan: (at: string, span: number, columns: number) => `GridItem spans ${span} of ${columns} columns at ${at}. Set span for that breakpoint to avoid implicit tracks.`,
     gridDynamic: "Check GridItem span against Grid columns at base, md and lg in the rendered view.",
     dynamicClass: "Class cannot be determined statically",
@@ -30,6 +31,8 @@ export const en = {
     rawHtml: (name: string) => `<${name}>: raw element with a design-system component available`,
     layoutOnlyClassName: (cls: string, element: string, source: string) =>
       `${cls} changes the appearance of ${element}. Keep className for placement and check the props and variants in ${source}.`,
+    lookNeedsImportant: (cls: string, element: string) =>
+      `${cls} on ${element} may change nothing: the component's own class can win, whatever the order. Write ${cls}! so this page's look applies`,
     themeOverride: (cls: string) =>
       `${cls}: sets a colour for dark mode only. Tokens already switch between light and dark with light-dark(); use a semantic token that has both values`,
     reachIn: (cls: string, element: string, source: string) =>
@@ -61,7 +64,7 @@ export const en = {
         hint ? ` with format="${hint.format}"` : ` and set format ("number", "compact", "currency" or "percent")`
       }. ${component} writes it with @/lib/format in the screen's language`,
     immersiveImport: (source: string) =>
-      `${source}: a second animation or 3D engine. Pottery draws shaders with @/lib/effects (EffectCanvas, defineEffect) and moves the DOM with CSS or motion recipes, inside the page budgets`,
+      `${source}: this project's Drift rules keep outside animation and 3D engines out. Draw shaders with @/lib/effects (EffectCanvas, defineEffect) and move the DOM with CSS or motion recipes, or turn immersive-import off`,
     rawWebgl: (kind: string) =>
       `getContext("${kind}") outside @/lib/effects: a context of its own skips the budgets, the poster, context-loss recovery and reduced motion. Use EffectCanvas with a catalog effect, or defineEffect for a new one`,
     effectColorLiteral: (element: string, prop: string, value: string) =>
@@ -116,6 +119,7 @@ export const en = {
     changesTo: (from: string, to: string) => `, applying changes ${from} → ${to}`,
     invalidException: (until?: string) => `Invalid exception comment: ${until !== undefined ? `expired (${until})` : "no reason given"}`,
     ruleOverrides: "Rule levels changed in pottery.config.ts",
+    marketing: (files: number) => `${files} ${files === 1 ? "file" : "files"} checked as marketing pages: sizes, spacing, corners, shadows and timing are theirs to set and a raw color is a warning, except where drift.rules sets a level`,
     summary: (s: { files: number; errors: number; warnings: number; baseline: number; exceptions: number; review: number }) =>
       `${s.files} ${s.files === 1 ? "file" : "files"} checked · error ${s.errors} · warn ${s.warnings} · baseline ${s.baseline} · exceptions ${s.exceptions} · needs review ${s.review}`,
   },

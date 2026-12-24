@@ -12,7 +12,8 @@ import { checkImmersive } from "./immersive.js";
 import { embeddedSeverity, isAllowedValue, requiredCategory, severityOf, verdictSeverity } from "./rules.js";
 import { suggestForVar, suggestTokens } from "./suggest.js";
 import type { Candidate, Finding, ReviewCandidate } from "./types.js";
-import { defaultComponentOf, isReachIn, isThemeOverride, restyleGroup } from "./usage.js";
+import { hasThemeVar } from "./theme.js";
+import { defaultComponentOf, isImportant, isReachIn, isThemeOverride, restyleGroup } from "./usage.js";
 
 // Babel's AST is walked generically; a loose node type keeps the walker short.
 type Node = { type: string; loc?: { start: { line: number; column: number }; end: { line: number; column: number } }; start?: number; end?: number; [key: string]: any };
@@ -611,10 +612,16 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
     });
   };
 
+  /**
+   * A marketing page may give a component its own look, unless the product set the rule's level itself. cn joins
+   * classes, so a look wins over the component's own only when it is important: without `!` it may do nothing.
+   */
+  const ownLook = !!ctx.marketing && !ctx.rules.overrides.some((o) => o.rule === "layout-only-classname");
+
   /** A class that layout-only-classname would report on this element: it restyles a design-system component. */
   const restylesComponent = (cls: string, element: string): boolean => {
     const system = systemElement(element);
-    if (!system || ctx.rules.severity["layout-only-classname"] === "off") return false;
+    if (!system || ownLook || ctx.rules.severity["layout-only-classname"] === "off") return false;
     const accepted = new Set<string>(ctx.usage?.get(system.item)?.classNameAccepts?.[system.name] ?? []);
     if (accepted.has("*")) return false;
     const group = restyleGroup(cls, ctx.theme);
@@ -658,10 +665,32 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
         if (reachIn !== "off") push("no-reach-in-selectors", cls, line, column, coreMessages().drift.reachIn(cls, element, system.source));
         return;
       }
-      if (placement === "off") return;
+      if (placement === "off" || (ownLook && isImportant(cls))) return;
       const group = restyleGroup(cls, ctx.theme);
-      if (group && !accepted.has(group)) push("layout-only-classname", cls, line, column, coreMessages().drift.layoutOnlyClassName(cls, element, system.source));
+      const m = coreMessages().drift;
+      if (group && !accepted.has(group)) push("layout-only-classname", cls, line, column, ownLook ? m.lookNeedsImportant(cls, element) : m.layoutOnlyClassName(cls, element, system.source));
     });
+  };
+
+  /** A color token given a raw color on a marketing page: a page theme does the same, checks contrast and reaches popups. */
+  const checkPageColors = (obj: Node, element: string) => {
+    for (const p of obj.properties) {
+      const key = p.type === "ObjectProperty" && p.key.type === "StringLiteral" ? (p.key.value as string) : "";
+      const v = p.value as Node;
+      if (!key.startsWith("--color-") || !hasThemeVar(ctx.theme, key) || v?.type !== "StringLiteral" || !rawColorsIn("color", v.value).length) continue;
+      findings.push({
+        rule: "hardcoded",
+        severity: severityOf(ctx.rules, "hardcoded", "color"),
+        file: ctx.file,
+        line: v.loc!.start.line,
+        column: v.loc!.start.column + 1,
+        message: coreMessages().drift.pageColor(key, v.value),
+        text: `${key}: ${slice(v)}`,
+        category: "color",
+        property: key,
+        element,
+      });
+    }
   };
 
   const checkStyle = (obj: Node, element: string) => {
@@ -803,8 +832,12 @@ export function checkTsx(code: string, ctx: CheckContext): TsxOutput {
           const rendered = renderedElement(open);
           const target = rendered === undefined ? systemElement(name) : rendered && systemElement(rendered);
           if (target) checkComponentClasses(strings, rendered || name, target);
-        } else if (attrName === "style" && attr.value?.expression?.type === "ObjectExpression") {
-          checkStyle(attr.value.expression, name);
+        } else if (attrName === "style" && attr.value?.expression) {
+          // Custom properties need a cast in TypeScript, so a page color sits under `as CSSProperties`.
+          let object = attr.value.expression as Node;
+          if (ctx.marketing) while (["TSAsExpression", "TSSatisfiesExpression"].includes(object.type)) object = object.expression;
+          if (ctx.marketing && object.type === "ObjectExpression") checkPageColors(object, name);
+          if (attr.value.expression.type === "ObjectExpression") checkStyle(attr.value.expression, name);
         } else if (attr.value) {
           walk(attr.value, name);
         }

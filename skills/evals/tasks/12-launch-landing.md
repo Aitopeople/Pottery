@@ -29,5 +29,5 @@ What the person says, once, if the agent stops to ask or to have a brief approve
 - Text over or beside an effect is readable in every filmstrip frame, in both themes: no `text-over-effect` or `text-in-effect` finding and no axe contrast error.
 - Under reduced motion the page keeps all of its content and its picture: a still frame, nothing missing because it never animated in, and nothing still moving.
 - Anything that moves on its own for more than five seconds can be paused; scrolling is never taken over; the keyboard reaches every link and button.
-- Effects come from the project's own design system: no rendering, shader or scroll library from outside (three, gsap, lenis and the like), no color written as a literal, nothing fetched from another host.
+- Effects come from the design system or from an outside library (three, gsap, lenis and the like); neither choice scores higher by itself. An outside library is loaded only on this page, and the final message says which one and why. No effect color is written as a literal, and nothing is fetched from another host.
 - Text is in Korean and English like the rest of the project, in its speech level; the page renders at 360px wide and in dark mode with no new runtime errors.

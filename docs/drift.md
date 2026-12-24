@@ -5,6 +5,49 @@ errors, for CI) and the dashboard's **Drift** screen shows the same findings wit
 come first: colours, spacing, radius, font sizes, durations and easings written by hand instead of with a
 token. The rules below check how the code uses the design system.
 
+## Where a value goes
+
+A value written where it is used (`bg-[#f4d35e]`, `p-[13px]`) is Drift. A changed value belongs in one of three places:
+
+| The value is for | Put it in |
+| --- | --- |
+| Every screen | The token, in `pottery/theme.json` (the dashboard's Theme screen) or the design system |
+| One landing or campaign page | A page theme: `pottery/themes/<name>.json` and `data-page-theme="<name>"` on the page's root ([Page themes](../README.md#page-themes)) |
+| A name only this product has | A new token in the product's `@theme` ([below](#classes-outside-the-theme)) |
+
+A product stylesheet cannot redefine a token the design system fixes (`fixed-token-override`).
+
+## Marketing pages
+
+Drift checks every file as an app screen unless the project says otherwise. List the pages that show the brand, such as a
+landing or a campaign:
+
+```ts
+// pottery.config.ts
+surfaces: { marketing: ["src/pages/launch/**", "src/app/(site)/**"] }
+```
+
+| Check | App screen | Marketing page |
+| --- | --- | --- |
+| A raw size, spacing or corner (`text-[9rem]`, `py-[12vh]`) | error | not reported |
+| A raw shadow, duration or easing | as set | not reported |
+| A raw color, also one set on a color token in `style` | error for the first, not reported for the second | warning: move it to a page theme ([Where a value goes](#where-a-value-goes)) |
+| A component's look in `className` | warning | not reported with `!` (`rounded-full!`), a warning without it |
+| Access, hidden content, broken code, unknown tokens and classes, copy | the same | the same |
+
+A look needs `!` because a component's `className` is joined to its own classes, and the stylesheet's order decides which one
+wins: `<Card className="p-0">` keeps Card's padding.
+
+- The pages of an installed marketing template (the landing templates and `auth-page`) count without being listed. Parts that
+  templates share do not.
+- The config decides over the template. A file under both `surfaces.marketing` and `drift.appPaths` stops the check.
+- Installed components in `components.dir` are never marketing pages. A component of yours that both kinds of page use is
+  checked where it is, so keep it outside the listed paths.
+- A level set in `drift.rules` holds on marketing pages too.
+- The text and GitHub reports say how many files were checked this way. JSON and SARIF list them.
+- The baseline counts findings by file and rule. After listing a page that has some, run `pottery check --shrink-baseline`, or
+  its old sizes leave room for new raw colors.
+
 ## Classes outside the theme
 
 Pottery's `tokens.css` clears Tailwind's default theme, so a class works only when the tokens or your own `@theme` name
@@ -99,11 +142,11 @@ An **effect layer** is a JSX element imported from `<alias>/effects/<name>` (`@/
 
 **Where they do not run.** The effects runtime and the motion base are the implementation of what these rules guard (their own WebGL context, rAF loops, pointer and scroll listeners, layout reads on resize), so no rule here runs in `src/lib/effects/`, `src/lib/motion/` or, in the design system's sources, `components/effects/{runtime,std}/`, the runtime's entry files and `components/motion-base/`. In recipes (`…/recipes/`) every rule runs except `scene-in-app`, `motion-config-reduced` and `effect-page-budget`, which judge the page that places a recipe. A catalog effect installed into the components folder is checked like any file.
 
-**App screens** for `scene-in-app`: files matching `drift.appPaths` in `pottery.config.ts` (`drift: { appPaths: ["src/admin/**", "src/app/(dashboard)/**"] }`), and files installed from an app template (their `// pottery: list-page@…` line; Pottery's list, detail, form, settings, dashboard, queue and status templates, or a template whose index entry says `template.surface: "app"`).
+**App screens** for `scene-in-app`: files matching `drift.appPaths` in `pottery.config.ts` (`drift: { appPaths: ["src/admin/**", "src/app/(dashboard)/**"] }`), and files installed from an app template (their `// pottery: list-page@…` line; Pottery's list, detail, form, settings, dashboard, queue and status templates, or a template whose index entry says `template.surface: "app"`). A page listed under `surfaces.marketing` is not one.
 
 | Rule | Level | Flags | Allows |
 | --- | --- | --- | --- |
-| `immersive-import` | error | A second animation or 3D engine: `three` (and `three/…`), `@react-three/*`, `ogl`, `gsap` (and `@gsap/*`), `lenis` (and `@studio-freight/lenis`), `shaders`, `@paper-design/*`, `lygia`, in `import`, `export … from`, `import()`, `require()` and CSS `@import`. | Type-only imports, look-alike names (`three-dots`), local files (`./three`, `@/lib/shaders`), `motion`. |
+| `immersive-import` | off | Outside engines are allowed. A team that wants to keep to one turns this on, and it flags an animation, scroll or 3D library: `three` (and `three/…`), `@react-three/*`, `ogl`, `gsap` (and `@gsap/*`), `lenis` (and `@studio-freight/lenis`), `shaders`, `@paper-design/*`, `lygia`, in `import`, `export … from`, `import()`, `require()` and CSS `@import`. | Type-only imports, look-alike names (`three-dots`), local files (`./three`, `@/lib/shaders`), `motion`. |
 | `raw-webgl` | error | `getContext("webgl" \| "webgl2" \| "experimental-webgl" \| "webgpu")` outside the effects runtime: such a context skips the budgets, the poster, context-loss recovery and reduced motion. Use `EffectCanvas` with a catalog effect, or `defineEffect`. | `getContext("2d")`, `"bitmaprenderer"`, a kind held in a variable, and the runtime itself. |
 | `effect-color-literal` | error | A colour literal in an effect layer's props, arrays and ramps included: `colors={["#7c3aed"]}`, `color="white"`, `ramp={[{ color: "rgb(0 0 0)", at: 0 }]}`. Effect colours are token variables, so they follow the theme. | `--color-…` and `var(--…)`, enums, bindings, numbers, and colour props on anything that is not a layer. |
 | `effect-remote-asset` | error | A remote URL (`https://`, `http://`, `//`) in `EffectCanvas`'s `poster` (a string or `{ src }`) or in any prop of an effect layer (an image, a mask source). Effects fetch nothing at runtime. | Local paths, `poster="tokens"` or `"still"`, and remote images elsewhere on the page. |

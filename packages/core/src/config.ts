@@ -25,6 +25,12 @@ export interface PotteryConfig {
   };
   styles?: { global?: string };
   /**
+   * `marketing`: globs for the pages that show the brand, such as a landing or a campaign. Drift leaves their sizes,
+   * spacing, corners, shadows and timing to the page, and reports a raw color as a warning. Every other file is an
+   * app screen, except the pages of an installed marketing template.
+   */
+  surfaces?: { marketing?: string[] };
+  /**
    * `appPaths`: globs for the project's app screens (dashboards, admin, settings). Drift's `scene-in-app`
    * warns when a scroll scene or a marketing recipe is used there; pages built from an app template count
    * without being listed.
@@ -49,12 +55,28 @@ export interface ResolvedConfig {
   systemDir: string;
   components: { dir: string; alias: string; primitives: Primitives; registry: string };
   styles: { global: string };
+  surfaces: { marketing: string[] };
   drift: { include: string[]; exclude: string[]; appPaths: string[]; rules: RuleOverrides };
   preview: { setup?: string; viteConfig?: string; pages: string[] };
   inspect: { url?: string };
   rsc: boolean;
   raw: PotteryConfig;
 }
+
+/** A misspelled surface would leave its pages checked as app screens without a word. */
+function parseSurfaces(value: unknown): { marketing: string[] } {
+  if (value === undefined) return { marketing: [] };
+  const example = 'surfaces must be an object such as { marketing: ["src/pages/launch/**"] }';
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(example);
+  const unknown = Object.keys(value).find((key) => key !== "marketing");
+  if (unknown) throw new Error(`surfaces: there is no surface named "${unknown}". ${example}`);
+  const { marketing = [] } = value as { marketing?: unknown };
+  if (!Array.isArray(marketing) || marketing.some((glob) => typeof glob !== "string" || !glob.trim())) throw new Error(`surfaces.marketing: ${example}`);
+  return { marketing: marketing.map(projectGlob) };
+}
+
+/** Files are matched by their path from the root, `src/…`, however the glob is written. */
+const projectGlob = (glob: string) => glob.trim().replace(/\\/g, "/").replace(/^\.\//, "");
 
 export function defineConfig(config: PotteryConfig): PotteryConfig {
   return config;
@@ -126,10 +148,11 @@ export function resolveConfig(root: string, raw: PotteryConfig, configFile?: str
       registry: registry ? abs(registry) : join(systemDir, "registry"),
     },
     styles: { global: raw.styles?.global ?? "src/styles/global.css" },
+    surfaces: parseSurfaces(raw.surfaces),
     drift: {
       include: raw.drift?.include ?? DEFAULT_DRIFT_INCLUDE,
       exclude: [...DEFAULT_DRIFT_EXCLUDE, ...(raw.drift?.exclude ?? [])],
-      appPaths: raw.drift?.appPaths ?? [],
+      appPaths: (raw.drift?.appPaths ?? []).map(projectGlob),
       rules: parseRuleOverrides(raw.drift?.rules),
     },
     preview: { ...raw.preview, pages: raw.preview?.pages ?? defaultPageGlobs(root) },

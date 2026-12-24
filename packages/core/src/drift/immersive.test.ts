@@ -51,20 +51,32 @@ afterEach(() => setLocale("en"));
 
 describe("severities", () => {
   it("errors for what breaks the page, warnings for cost and judgement", () => {
-    const errors: RuleId[] = ["immersive-import", "raw-webgl", "effect-color-literal", "effect-remote-asset", "scroll-hidden-base", "animation-timeline-order", "non-passive-scroll-listener", "split-without-sr-text", "canvas-unlabeled", "cursor-hidden", "global-side-effect"];
+    const errors: RuleId[] = ["raw-webgl", "effect-color-literal", "effect-remote-asset", "scroll-hidden-base", "animation-timeline-order", "non-passive-scroll-listener", "split-without-sr-text", "canvas-unlabeled", "cursor-hidden", "global-side-effect"];
     const warnings: RuleId[] = ["effect-hidden-by-opacity", "effect-nesting", "effect-page-budget", "scene-in-app", "scroll-style-read", "motion-config-reduced", "scroll-linked-motion-value", "pointer-effect-ungated", "naive-text-split", "raf-without-cleanup"];
     for (const r of errors) expect(RECOMMENDED[r], r).toBe("error");
     for (const r of warnings) expect(RECOMMENDED[r], r).toBe("warn");
   });
 
   it("follows a rule turned off in drift-rules", () => {
-    const rules = resolveRules({ severity: { "immersive-import": "off" } });
-    expect(texts(`import * as THREE from "three";`, "immersive-import", { rules })).toEqual([]);
+    const rules = resolveRules({ severity: { "raw-webgl": "off" } });
+    const code = `const gl = canvas.getContext("webgl2");`;
+    expect(texts(code, "raw-webgl")).toHaveLength(1);
+    expect(texts(code, "raw-webgl", { rules })).toEqual([]);
   });
 });
 
 describe("immersive-import", () => {
-  it("flags the engines Pottery replaces, however they are imported", () => {
+  const rules = resolveRules({ severity: { "immersive-import": "error" } });
+
+  it("lets a product use an outside engine unless its team turns the rule on", () => {
+    expect(RECOMMENDED["immersive-import"]).toBe("off");
+    const code = `import * as THREE from "three";\nimport gsap from "gsap";\nimport Lenis from "lenis";`;
+    expect(checkTsx(code, ctx()).findings).toEqual([]);
+    expect(css(`@import "lenis/dist/lenis.css";`, "immersive-import")).toEqual([]);
+    expect(texts(code, "immersive-import", { rules })).toEqual(["three", "gsap", "lenis"]);
+  });
+
+  it("flags the engines, however they are imported", () => {
     const code = `
       import * as THREE from "three";
       import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -80,7 +92,7 @@ describe("immersive-import", () => {
       const later = () => import("three");
       const old = require("@studio-freight/lenis");
     `;
-    expect(texts(code, "immersive-import")).toEqual([
+    expect(texts(code, "immersive-import", { rules })).toEqual([
       "three",
       "three/examples/jsm/controls/OrbitControls.js",
       "@react-three/fiber",
@@ -106,11 +118,11 @@ describe("immersive-import", () => {
       import type { Mesh } from "three";
       import { EffectCanvas } from "@/lib/effects";
     `;
-    expect(texts(code, "immersive-import")).toEqual([]);
+    expect(texts(code, "immersive-import", { rules })).toEqual([]);
   });
 
   it("flags a stylesheet imported from one", () => {
-    expect(css(`@import "lenis/dist/lenis.css";\n@import "./tokens.css";`, "immersive-import")).toEqual(["lenis/dist/lenis.css"]);
+    expect(checkCss(`@import "lenis/dist/lenis.css";\n@import "./tokens.css";`, ctx({ file: "src/styles/landing.css", rules })).findings.map((f) => f.text)).toEqual(["lenis/dist/lenis.css"]);
   });
 });
 

@@ -34,6 +34,8 @@ export interface CheckContext {
   immersive?: ImmersiveIndex;
   /** The file is under one of the project's configured app paths (`drift.appPaths`): an app screen. */
   appScreen?: boolean;
+  /** The file is a marketing page (surface.ts). `rules` then hold the marketing levels (`marketingRules`). */
+  marketing?: boolean;
 }
 
 export interface CheckOutput {

@@ -402,7 +402,7 @@ export function checkImmersive(ast: Node, code: string, ctx: CheckContext): Find
   // App screen: a configured app path, or a file installed from an app template (its provenance line).
   const provenance = readProvenance(code);
   const appTemplate = provenance && templateSurface(provenance.name, index) === "app" ? provenance.name : undefined;
-  const appScreen = ctx.appScreen ? m.appPathReason : appTemplate ? m.appTemplateReason(appTemplate) : undefined;
+  const appScreen = ctx.marketing ? undefined : ctx.appScreen ? m.appPathReason : appTemplate ? m.appTemplateReason(appTemplate) : undefined;
 
   // A <ScrollScene> the file renders is reported where it is rendered. Once the index says its recipe is a
   // marketing one, the import would report the same scene a second time, so the element's finding stands for it.

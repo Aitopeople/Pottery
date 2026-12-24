@@ -33,6 +33,22 @@ it("shows the rule levels the project changed, with their reasons", async () => 
   vi.unstubAllGlobals();
 });
 
+it("says which files were checked as marketing pages", async () => {
+  const report = {
+    root: "/p", generatedAt: "", findings: [], review: [], unusedTokens: [], marketing: ["src/pages/launch/page.tsx"],
+    summary: { files: 1, errors: 0, warnings: 0, baseline: 0, exceptions: 0, review: 0 },
+  } as unknown as CheckReport;
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify(report), { headers: { "content-type": "application/json" } }));
+  const box = document.createElement("div");
+  const root = createRoot(box);
+  await act(async () => root.render(createElement(DriftScreen, { root: "/p", onChanged: () => undefined })));
+  expect(box.querySelector("details summary")?.textContent).toContain("1 file checked as marketing pages");
+  expect(box.querySelector("details li")?.textContent).toBe("src/pages/launch/page.tsx");
+  act(() => root.unmount());
+  vi.unstubAllGlobals();
+});
+
 it("filters active findings without changing verdicts, counting baselines or mixing review with errors", () => {
   const report = {
     findings: [

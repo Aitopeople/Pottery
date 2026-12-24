@@ -107,6 +107,8 @@ export interface FileReport {
   components: string[];
   /** Semantic tokens this file references (utility or var). */
   tokens: string[];
+  /** Set on a file checked at the marketing levels (surface.ts). */
+  surface?: "marketing";
 }
 
 /** A rule whose level the product changed in pottery.config.ts (`drift.rules`). */
@@ -126,6 +128,8 @@ export interface CheckReport {
   unusedTokens: string[];
   /** Left out when the product changes no level. */
   ruleOverrides?: RuleOverrideReport[];
+  /** Files checked at the marketing levels. Left out when there are none. */
+  marketing?: string[];
   summary: {
     files: number;
     errors: number;

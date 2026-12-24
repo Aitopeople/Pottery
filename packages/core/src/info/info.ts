@@ -7,6 +7,7 @@ import { HIDDEN_NAMESPACES, NAMESPACE_USAGE, tokenTemplate } from "../find/usage
 import type { Locale } from "../i18n/index.js";
 import { componentStatus } from "../registry/lock.js";
 import { generateTokens } from "../tokens/generate.js";
+import { readPageThemes } from "../tokens/page-themes.js";
 import { readProjectTokens } from "../tokens/project.js";
 import { readJson, toPosix } from "../util.js";
 import { skillStatus, type SkillSource } from "../skills/install.js";
@@ -40,6 +41,8 @@ export interface PotteryInfo {
     globalCss: string;
     previewSetup: string | null;
     drift: { include: string[] };
+    /** Globs of the pages Drift checks as marketing pages (`surfaces.marketing`), when the project lists any. */
+    surfaces?: { marketing: string[] };
     /** Languages story sample text is written in (`sample({ en, ko })`), when the utils item is installed. */
     locales?: Locale[];
   } | null;
@@ -272,6 +275,7 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
           globalCss: config.styles.global,
           previewSetup: config.preview.setup ?? null,
           drift: { include: config.drift.include },
+          ...(config.surfaces.marketing.length ? { surfaces: config.surfaces } : {}),
           ...(utilsFiles.some((f) => f.endsWith("/sample.ts")) ? { locales: ["en", "ko"] as Locale[] } : {}),
         }
       : null,
@@ -355,7 +359,7 @@ export async function collectInfo(context: PotteryContext, options: InfoOptions)
       severity: rules.severity,
       ...(rules.overrides.length ? { overrides: rules.overrides } : {}),
       rawHtml: [...rules.rawHtml],
-      verify: context.inSystem ? ["pottery tokens build", "pottery registry build", "pottery maturity"] : ["pottery check"],
+      verify: context.inSystem ? ["pottery tokens build", "pottery registry build", "pottery maturity"] : ["pottery check", ...(readPageThemes(context.root).length ? ["pottery tokens check"] : [])],
     },
     copy: {
       ko: copy.ko,
