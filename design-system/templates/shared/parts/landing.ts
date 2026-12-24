@@ -4,14 +4,19 @@ export interface LandingLink {
 }
 
 /**
- * The page's own look: only the color tokens that follow from what the page says. They apply inside the page and
- * nowhere else. Leave `colors` out to use the product's theme; once more than this page needs them, move them to
- * the theme.
+ * The page's own look: the colors and the title's typeface that follow from what the page says. They apply inside
+ * the page and nowhere else. Leave them out to use the product's theme; once more than this page needs them, move
+ * them to the theme.
  */
 export interface LandingTheme {
   /** Hold one scheme. Without it the page follows the reader's. */
   scheme?: "light" | "dark";
   colors?: Record<`--color-${string}`, string>;
+  /**
+   * The typeface of the largest titles. Load it from a file in the project, cut down to the glyphs the page uses, and
+   * name fallbacks: `"Gasoek One", "Pretendard Variable", sans-serif`. `weight` is the one the file has.
+   */
+  title?: { family: string; weight?: number };
 }
 
 /** What every landing page says around its own sections. */

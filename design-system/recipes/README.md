@@ -125,6 +125,11 @@ renders under `data-motion="reduce"` (the maturity gate, `design-system/MATURITY
 `scroll-reveal`, `scroll-progress`, `marquee`, `spotlight-card`, `tilt-card`, `split-text`, `number-roll`,
 `motion-highlight`, `route-transition`, `motion-sheet`, `motion-reorder`, `edge-glint`.
 
+## The page's own picture
+
+`art-stage` hands a drawing a 2D or WebGL2 context and keeps the size, clock, pause, reduced motion, context loss and
+fallback. It is the one place for a canvas that is not a stack of effects; what it draws is the page's choice.
+
 Use `edge-glint` for one decorative sweep on focus, a fine hover or an explicit change of `active`. Keep the real focus indicator. A `marquee` containing actions uses one stationary list. Do not clone links. For a stack, only the card itself takes input. On a short viewport, let oversized steps scroll naturally and keep the actual focused control in view.
 
 `tilt-card` is allowed only on marketing surfaces, for a decorative picture: fine pointer only, off under

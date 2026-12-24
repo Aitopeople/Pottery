@@ -2,9 +2,9 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const HEADING = {
-  "display-xl": "text-display-xl text-balance",
-  "display-lg": "text-display-lg text-balance",
-  display: "text-display-md", lg: "text-heading-lg", md: "text-heading-md", sm: "text-heading-sm",
+  "display-xl": "text-display-xl text-balance font-display font-headline",
+  "display-lg": "text-display-lg text-balance font-display font-headline",
+  display: "text-display-md font-semibold", lg: "text-heading-lg font-semibold", md: "text-heading-md font-semibold", sm: "text-heading-sm font-semibold",
 } as const;
 const TEXT = { lg: "text-body-lg", md: "text-body-md", sm: "text-body-sm", label: "text-label-sm" } as const;
 const TONE = { default: "text-fg", subtle: "text-fg-subtle", danger: "text-danger-fg", success: "text-success-fg" } as const;
@@ -16,7 +16,7 @@ export interface HeadingProps extends React.ComponentProps<"h2"> {
 
 export function Heading({ level = 2, size = "md", className, ...props }: HeadingProps) {
   const Tag = ("h" + level) as "h2";
-  return <Tag className={cn(HEADING[size], "font-semibold text-fg", className)} {...props} />;
+  return <Tag className={cn(HEADING[size], "text-fg", className)} {...props} />;
 }
 
 export interface TextProps extends React.ComponentProps<"p"> {

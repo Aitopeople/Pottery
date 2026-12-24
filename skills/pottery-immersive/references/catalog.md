@@ -2,7 +2,7 @@
 
 <!-- Generated from each effect's `defineEffect` and `registry-item.json` (`design-system/effects/*/`) and each recipe's `registry-item.json` (`design-system/recipes/*/`) by `node design-system/scripts/effects-catalog.mjs`. Do not edit; change the effect or the recipe. -->
 
-The 39 effects and 20 recipes of Pottery's default design system, as of the CLI these skills came with. A project's registry may differ: `pottery find --kind effect` and `pottery find --kind recipe` list what it has, and each effect's `effect.md` says when not to use it.
+The 39 effects and 21 recipes of Pottery's default design system, as of the CLI these skills came with. A project's registry may differ: `pottery find --kind effect` and `pottery find --kind recipe` list what it has, and each effect's `effect.md` says when not to use it.
 
 How to read it:
 
@@ -555,6 +555,7 @@ Set all of `speed` to 0 to stop this layer's clock.
 
 | Recipe | Surface | Weight | Loops | Reads scroll | Needs | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
+| `art-stage` | marketing | heavy | yes | no | — | A place for one picture of the page's own, drawn in 2D or WebGL. The stage owns the context, size, clock, pause, reduced motion and fallback; what is drawn is free |
 | `edge-glint` | marketing | light | no | no | — | A single sweep of light along a surface on hover, focus or explicit activation |
 | `marquee` | marketing | heavy | yes | no | — | A pausable logo rail with an inert decorative copy. Interactive children and reduced motion use one stationary, wrapping list |
 | `motion-config` | app | light | no | no | `motion` | PotteryMotionConfig: Motion's MotionConfig with reduced motion taken from the motion base (system setting or data-motion="reduce"). Every recipe that uses Motion renders under it |

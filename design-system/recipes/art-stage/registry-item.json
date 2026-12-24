@@ -1,0 +1,26 @@
+{
+  "name": "art-stage",
+  "title": "Art stage",
+  "description": "A place for one picture of the page's own, drawn in 2D or WebGL. The stage owns the context, size, clock, pause, reduced motion and fallback; what is drawn is free",
+  "i18n": {
+    "ko": {
+      "title": "그림 자리",
+      "description": "페이지만의 그림 하나를 2D나 WebGL로 직접 그리는 자리. 컨텍스트, 크기, 시계, 일시정지, 동작 줄이기, 대체 그림은 여기서 맡고 무엇을 그릴지는 정하지 않는다"
+    }
+  },
+  "registryDependencies": ["utils", "motion-base", "button"],
+  "files": [
+    { "path": "art-stage.tsx", "target": "recipes/art-stage.tsx", "type": "registry:ui" },
+    { "path": "art-stage.stories.tsx", "target": "recipes/art-stage.stories.tsx", "type": "registry:example" }
+  ],
+  "meta": {
+    "owner": "@design-system",
+    "maturity": { "base-ui": "experimental" },
+    "recipe": {
+      "surface": "marketing",
+      "weight": "heavy",
+      "loops": true,
+      "needs": []
+    }
+  }
+}

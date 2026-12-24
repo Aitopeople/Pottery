@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Heading, Text } from "@/components/ui/typography";
-import type { LandingContent, LandingLink } from "./landing";
+import type { LandingContent, LandingLink, LandingTheme } from "./landing";
 
 /** A link that looks like the page's action. */
 export function LandingAction({ to, ...props }: { to: LandingLink } & Pick<ButtonProps, "variant" | "size" | "className">) {
@@ -11,6 +11,11 @@ export function LandingAction({ to, ...props }: { to: LandingLink } & Pick<Butto
       {to.label}
     </Button>
   );
+}
+
+/** The page's colors and title typeface as token values. */
+function landingStyle({ colors, title }: LandingTheme): CSSProperties {
+  return { ...colors, ...(title && { "--font-display": title.family, "--font-weight-headline": title.weight ?? 400 }) } as CSSProperties;
 }
 
 /**
@@ -22,7 +27,7 @@ export function LandingAction({ to, ...props }: { to: LandingLink } & Pick<Butto
 export function LandingFrame({ content, children }: { content: LandingContent; children: ReactNode }) {
   const { brand, nav, theme, closing, footer } = content;
   return (
-    <div data-color-scheme={theme.scheme} style={theme.colors} className="bg-surface text-fg wrap-break-word">
+    <div data-color-scheme={theme.scheme} style={landingStyle(theme)} className="bg-surface text-fg wrap-break-word">
       <header className="relative z-10 py-lg">
         <Container className="flex flex-wrap items-center justify-between gap-sm">
           <a href={brand.href} className="flex min-h-touch min-w-0 items-center text-body-lg font-bold wrap-anywhere">{brand.label}</a>

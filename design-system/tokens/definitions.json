@@ -1926,6 +1926,20 @@
     "mono": {
       "$type": "fontFamily",
       "$value": "{font-family.mono}"
+    },
+    "display": {
+      "$type": "fontFamily",
+      "$value": "{font-family.sans}",
+      "$description": "Typeface of the largest titles (display-xl, display-lg). A landing page sets its own; everywhere else it is the text typeface",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "가장 큰 제목(display-xl, display-lg)의 서체. 랜딩 페이지는 자기 서체를 정하고, 그 밖에는 본문 서체와 같다"
+            }
+          }
+        }
+      }
     }
   },
   "font-weight": {
@@ -1944,6 +1958,20 @@
     "bold": {
       "$type": "fontWeight",
       "$value": "700"
+    },
+    "headline": {
+      "$type": "fontWeight",
+      "$value": "600",
+      "$description": "Weight of the largest titles, set together with font.display: many display typefaces have one weight",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "가장 큰 제목의 굵기. 굵기가 하나뿐인 제목 서체가 많아 font.display와 함께 정한다"
+            }
+          }
+        }
+      }
     }
   },
   "shadow": {

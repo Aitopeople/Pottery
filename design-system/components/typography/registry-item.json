@@ -62,7 +62,9 @@
       "color.success.fg",
       "color.surface.muted",
       "spacing.2xs",
-      "radius.sm"
+      "radius.sm",
+      "font.display",
+      "font-weight.headline"
     ]
   }
 }

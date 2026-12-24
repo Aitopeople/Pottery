@@ -2,7 +2,7 @@
 
 <!-- 효과마다의 `defineEffect`와 `registry-item.json`(`design-system/effects/*/`), 레시피마다의 `registry-item.json`(`design-system/recipes/*/`)에서 `node design-system/scripts/effects-catalog.mjs`로 생성했다. 직접 고치지 말고 효과나 레시피를 고친다. -->
 
-Pottery 기본 디자인 시스템의 효과 39개와 레시피 20개다. 이 스킬과 함께 온 CLI 시점의 목록이므로, 프로젝트의 레지스트리는 다를 수 있다. `pottery find --kind effect`와 `pottery find --kind recipe`가 그 프로젝트에 있는 것을 보여 주고, 효과마다의 `effect.md`가 쓰지 않을 때를 말한다.
+Pottery 기본 디자인 시스템의 효과 39개와 레시피 21개다. 이 스킬과 함께 온 CLI 시점의 목록이므로, 프로젝트의 레지스트리는 다를 수 있다. `pottery find --kind effect`와 `pottery find --kind recipe`가 그 프로젝트에 있는 것을 보여 주고, 효과마다의 `effect.md`가 쓰지 않을 때를 말한다.
 
 읽는 법:
 
@@ -555,6 +555,7 @@ Pottery 기본 디자인 시스템의 효과 39개와 레시피 20개다. 이 �
 
 | 레시피 | 표면 | 무게 | 반복 | 스크롤 읽음 | 필요 | 하는 일 |
 | --- | --- | --- | --- | --- | --- | --- |
+| `art-stage` | marketing | heavy | 예 | 아니오 | — | 페이지만의 그림 하나를 2D나 WebGL로 직접 그리는 자리. 컨텍스트, 크기, 시계, 일시정지, 동작 줄이기, 대체 그림은 여기서 맡고 무엇을 그릴지는 정하지 않는다 |
 | `edge-glint` | marketing | light | 아니오 | 아니오 | — | 포인터를 올리거나 초점을 옮기거나 활성화할 때 표면 가장자리를 한 번 지나가는 빛 |
 | `marquee` | marketing | heavy | 예 | 아니오 | — | 멈출 수 있는 장식용 로고 띠. 복제본은 입력을 받지 않는다. 링크나 버튼이 있거나 동작 줄이기를 켜면 줄바꿈하는 정적 목록 하나로 표시한다 |
 | `motion-config` | app | light | 아니오 | 아니오 | `motion` | PotteryMotionConfig: 모션 바탕의 동작 줄이기 설정(시스템 설정 또는 data-motion="reduce")을 Motion의 MotionConfig에 넘긴다. Motion을 쓰는 레시피는 모두 이 아래에서 그린다 |

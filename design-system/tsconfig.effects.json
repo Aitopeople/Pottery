@@ -53,6 +53,7 @@
       "@/components/ui/effects/tone": ["./effects/tone/tone.ts"],
       "@/components/ui/effects/trail": ["./effects/trail/trail.ts"],
       "@/components/ui/effects/vignette": ["./effects/vignette/vignette.ts"],
+      "@/components/ui/recipes/art-stage": ["./recipes/art-stage/art-stage.tsx"],
       "@/components/ui/recipes/edge-glint": ["./recipes/edge-glint/edge-glint.tsx"],
       "@/components/ui/recipes/marquee": ["./recipes/marquee/marquee.tsx"],
       "@/components/ui/recipes/motion-config": ["./recipes/motion-config/motion-config.tsx"],

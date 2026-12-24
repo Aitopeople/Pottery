@@ -1,7 +1,7 @@
 {
   "$generated": {
     "by": "pottery",
-    "sha256": "6c1f14aa2f9ac18dd0edae0780f5ab75e3ccfc85a295da05c0c5bc3ab4db961f"
+    "sha256": "8e638349d2a4db4c2d532b2ed116988e34f6e5f32224585912361587581e887a"
   },
   "color": {
     "surface": {
@@ -1393,6 +1393,20 @@
     "mono": {
       "$type": "fontFamily",
       "$value": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"
+    },
+    "display": {
+      "$type": "fontFamily",
+      "$value": "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Apple SD Gothic Neo\", \"Noto Sans KR\", system-ui, sans-serif",
+      "$description": "Typeface of the largest titles (display-xl, display-lg). A landing page sets its own; everywhere else it is the text typeface",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "가장 큰 제목(display-xl, display-lg)의 서체. 랜딩 페이지는 자기 서체를 정하고, 그 밖에는 본문 서체와 같다"
+            }
+          }
+        }
+      }
     }
   },
   "font-weight": {
@@ -1411,6 +1425,20 @@
     "bold": {
       "$type": "fontWeight",
       "$value": "700"
+    },
+    "headline": {
+      "$type": "fontWeight",
+      "$value": "600",
+      "$description": "Weight of the largest titles, set together with font.display: many display typefaces have one weight",
+      "$extensions": {
+        "pottery": {
+          "i18n": {
+            "ko": {
+              "description": "가장 큰 제목의 굵기. 굵기가 하나뿐인 제목 서체가 많아 font.display와 함께 정한다"
+            }
+          }
+        }
+      }
     }
   },
   "shadow": {
