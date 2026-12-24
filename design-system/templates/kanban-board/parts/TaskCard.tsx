@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { memo, useId } from "react";
 import { CalendarDays, ChevronDown, GripVertical, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,13 +25,14 @@ interface TaskCardProps {
   busy: boolean;
   pending?: Stage;
   failed?: Stage;
-  trigger: (node: HTMLElement | null) => void;
-  onSelect: (checked: boolean) => void;
-  onMove: (target: Stage, beforeId?: string) => void;
+  /** Keep these four the same between renders: a card then renders only when its own task or state changes. */
+  trigger: (id: string, node: HTMLElement | null) => void;
+  onSelect: (id: string, checked: boolean) => void;
+  onMove: (task: Task, target: Stage, beforeId?: string) => void;
   onRetry: () => void;
 }
 
-export function TaskCard({ task, stages, list, previous, next, selected, busy, pending, failed, trigger, onSelect, onMove, onRetry }: TaskCardProps) {
+export const TaskCard = memo(function TaskCard({ task, stages, list, previous, next, selected, busy, pending, failed, trigger, onSelect, onMove, onRetry }: TaskCardProps) {
   const f = useFormat();
   const title = useId();
   const help = useId();
@@ -43,14 +44,14 @@ export function TaskCard({ task, stages, list, previous, next, selected, busy, p
   const identity = (
     <HStack gap="xs" wrap>
       {!list && movable && <DragHandle><GripVertical size={16} className="text-fg-subtle" /></DragHandle>}
-      <Checkbox size="lg" checked={selected} aria-label={selectLabel(f, task.id)} onCheckedChange={onSelect} />
+      <Checkbox size="lg" checked={selected} aria-label={selectLabel(f, task.id)} onCheckedChange={checked => onSelect(task.id, checked)} />
       <span className="text-label-sm font-medium text-fg-subtle wrap-anywhere">{task.id}</span>
     </HStack>
   );
   const action = movable ? (
     <DropdownMenu>
       <DropdownMenuTrigger
-        ref={trigger}
+        ref={(node: HTMLElement | null) => trigger(task.id, node)}
         disabled={busy}
         render={<Button variant="ghost" size="sm" focusableWhenDisabled />}
         aria-label={moveLabel(f, task.id)}
@@ -63,14 +64,14 @@ export function TaskCard({ task, stages, list, previous, next, selected, busy, p
           if (sortable && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
             event.preventDefault();
             const anchor = event.key === "ArrowUp" ? previous : next;
-            if (anchor !== undefined) onMove(stages[index], anchor ?? undefined);
+            if (anchor !== undefined) onMove(task, stages[index], anchor ?? undefined);
             return;
           }
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
           event.preventDefault();
           const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
           const adjacent = stages[index + ((event.key === "ArrowRight") !== rtl ? 1 : -1)];
-          if (adjacent) onMove(adjacent);
+          if (adjacent) onMove(task, adjacent);
         }}
       >
         {move(f)}
@@ -78,14 +79,14 @@ export function TaskCard({ task, stages, list, previous, next, selected, busy, p
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {stages.filter(stage => stage.id !== task.stage).map(stage => (
-          <DropdownMenuItem key={stage.id} onClick={() => onMove(stage)}>
+          <DropdownMenuItem key={stage.id} onClick={() => onMove(task, stage)}>
             <span className="wrap-anywhere">{stage.label}</span>
           </DropdownMenuItem>
         ))}
-        {previous !== undefined && <DropdownMenuItem onClick={() => onMove(stages[index], previous)}>
+        {previous !== undefined && <DropdownMenuItem onClick={() => onMove(task, stages[index], previous)}>
           {f.text({ en: "Move up", ko: "위로 이동" })}
         </DropdownMenuItem>}
-        {next !== undefined && <DropdownMenuItem onClick={() => onMove(stages[index], next ?? undefined)}>
+        {next !== undefined && <DropdownMenuItem onClick={() => onMove(task, stages[index], next ?? undefined)}>
           {f.text({ en: "Move down", ko: "아래로 이동" })}
         </DropdownMenuItem>}
       </DropdownMenuContent>
@@ -156,4 +157,4 @@ export function TaskCard({ task, stages, list, previous, next, selected, busy, p
     </div>
   );
   return <Draggable itemId={task.id} disabled={!movable} preview={preview}>{card}</Draggable>;
-}
+});

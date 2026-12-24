@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Columns3, List } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -53,15 +53,19 @@ export function KanbanBoard({ content: given, defaultView = "board", status = "r
   const buttons = useRef(new Map<string, HTMLElement>());
   const focusAfterMove = useRef<{ id: string; pointer: boolean } | null>(null);
 
-  const byId = new Map(tasks.map(task => [task.id, task]));
+  const byId = useMemo(() => new Map(tasks.map(task => [task.id, task])), [tasks]);
   const byStage = new Map(stages.map(stage => [stage.id, stage]));
   const invalid = byId.size !== tasks.length || byStage.size !== stages.length
     || byId.has("") || byStage.has("") || tasks.some(task => !byStage.has(task.stage));
   // Accept a new server order atomically. A title or permission edit keeps the local order.
   const base = JSON.stringify([stages.map(stage => stage.id), tasks.map(task => [task.id, task.stage])]);
-  const rows = layout?.base === base
-    ? layout.order.map(({ id, stage }) => ({ ...byId.get(id)!, stage }))
-    : tasks;
+  // A task that stayed in its stage keeps its object, so its card does not render again.
+  const rows = useMemo(() => layout?.base === base
+    ? layout.order.map(({ id, stage }) => {
+      const task = byId.get(id)!;
+      return task.stage === stage ? task : { ...task, stage };
+    })
+    : tasks, [layout, base, byId, tasks]);
   const needle = query.trim().toLowerCase();
   const matched = rows.filter(task => (!onlySelected || selected.has(task.id))
     && [task.id, task.title, task.team].some(value => value?.toLowerCase().includes(needle)));
@@ -154,6 +158,17 @@ export function KanbanBoard({ content: given, defaultView = "board", status = "r
     }
   }
 
+  // The cards get functions that never change and call the latest ones.
+  const latest = useRef({ move, select, retryMove });
+  useLayoutEffect(() => { latest.current = { move, select, retryMove }; });
+  const registerTrigger = useCallback((id: string, node: HTMLElement | null) => {
+    if (node) buttons.current.set(id, node);
+    else buttons.current.delete(id);
+  }, []);
+  const selectTask = useCallback((id: string, checked: boolean) => latest.current.select(id, checked), []);
+  const moveTask = useCallback((task: Task, stage: Stage, beforeId?: string) => void latest.current.move(task, stage, beforeId), []);
+  const retryTask = useCallback(() => latest.current.retryMove(), []);
+
   function item(task: Task, siblings?: readonly Task[], index = 0) {
     return (
       <TaskCard key={task.id} task={task} stages={stages} list={list}
@@ -161,10 +176,10 @@ export function KanbanBoard({ content: given, defaultView = "board", status = "r
         selected={selected.has(task.id)} busy={!!pending}
         pending={pending?.id === task.id ? byStage.get(pending.to) : undefined}
         failed={failed?.id === task.id && failed.from === task.stage && !task.readOnly ? byStage.get(failed.to) : undefined}
-        trigger={node => { if (node) buttons.current.set(task.id, node); else buttons.current.delete(task.id); }}
-        onSelect={checked => select(task.id, checked)}
-        onMove={(stage, beforeId) => move(task, stage, beforeId)}
-        onRetry={retryMove}
+        trigger={registerTrigger}
+        onSelect={selectTask}
+        onMove={moveTask}
+        onRetry={retryTask}
       />
     );
   }

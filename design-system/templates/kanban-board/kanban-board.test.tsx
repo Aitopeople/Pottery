@@ -230,6 +230,24 @@ it("retains failure feedback and retry when a search hides the saving card", asy
   expect(titles(target.label).at(-1)).toBe(task.title);
 });
 
+it("renders only the cards that change when a card is selected, a search is typed or a card is moved", async () => {
+  const user = userEvent.setup();
+  // Only a card reads its due date, twice each time it renders.
+  let reads = 0;
+  const watched = { ...content.tasks.at(-1)!, get due() { reads++; return new Date(2026, 11, 13); } };
+  render(<KanbanBoard content={{ ...content, tasks: [task, second, watched] }} />);
+  const cost = async (work: () => Promise<unknown>) => { const before = reads; await work(); return reads - before; };
+  expect(reads).toBeGreaterThan(0);
+  expect(await cost(() => user.click(screen.getByRole("checkbox", { name: selectLabel(f, task.id) })))).toBe(0);
+  expect(await cost(() => user.type(screen.getByRole("searchbox"), "ST"))).toBe(0);
+  expect(screen.getAllByRole("article")).toHaveLength(3);
+  // Every move button is disabled while one move is saved, then enabled: two renders.
+  action().focus();
+  expect(await cost(() => user.keyboard("{Shift>}{ArrowRight}{/Shift}"))).toBeLessThanOrEqual(4);
+  expect(titles(target.label)).toEqual([task.title]);
+  expect(await cost(() => user.click(screen.getByRole("checkbox", { name: selectLabel(f, watched.id) })))).toBeGreaterThan(0);
+});
+
 it("retires an obsolete retry when the server publishes a new order", async () => {
   const user = userEvent.setup();
   const onMove = vi.fn().mockRejectedValue(new Error());
