@@ -137,7 +137,7 @@ export function stats(values) {
  */
 export function redact(text) {
   return String(text ?? "")
-    .replace(/\bpottery-(?:a11y|build|copy|extend|flow|immersive|motion|review|shape|states|variants)\b/gi, "[skill]")
+    .replace(/\bpottery-(?!(?:ignore|provider)\b)[a-z0-9]+(?:-[a-z0-9]+)*/gi, "[skill]")
     .replace(/\.(?:claude|agents)\/skills\S*/gi, "[skills folder]")
     .replace(/SKILL(?:\.ko)?\.md/g, "[skill file]")
     .replace(/(?:스킬|\bskills?\b)/gi, "[…]");

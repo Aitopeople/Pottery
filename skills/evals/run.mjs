@@ -11,12 +11,13 @@
 // Authentication: an empty config folder has no login, so either ANTHROPIC_API_KEY is set, or
 // --use-login copies your Claude Code login file (and only that) into each run's config folder for the
 // run's length. Also needs Chromium for Playwright, and a clean working tree: runs start from HEAD.
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { ALLOWED, isolatedConfig as isolated, LOGIN_FILE, run, semaphore } from "./agent.mjs";
 import { codexAgent, codexTurn, executable } from "./codex.mjs";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { blindLabels, deliveredAnswers, extractJson, JUDGE_DIMENSIONS, parseTask, redact, reportedVerifyErrors, runNumbers, stopState as stopStateOf, summarize, withoutEffects, withoutTemplates } from "./lib.mjs";
@@ -73,55 +74,20 @@ const useLogin = flag("use-login");
 // the same token at once would leave one of them, and possibly your login, with a revoked token. So with
 // --use-login, runs go in parallel only while the token stays valid for the whole battery (planConcurrency).
 let parallel = useLogin ? 1 : concurrency;
-/** Claude Code's login on Windows and Linux; on macOS it lives in the Keychain, so use ANTHROPIC_API_KEY there. */
-const LOGIN_FILE = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), ".credentials.json");
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 const out = resolve(opt("out", join(here, "results", stamp)));
 // A --finish run works in the stopped battery's scratch folder (where its key file is), to score what was left.
 let scratch = join(tmpdir(), "pottery-evals", stamp + "-" + randomUUID().slice(0, 8));
 
-/** Tools every run may use, the same for every configuration: files, and the project's own commands. */
-const ALLOWED = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(pnpm *)", "Bash(npm *)", "Bash(npx *)", "Bash(node *)", "Bash(mkdir *)", "Bash(pottery *)", "Bash(git status*)", "Bash(git diff*)", "Bash(ls *)"];
 // The last two exist only for stories tagged `immersive`: reduced motion's still, and the poster with no WebGL.
 const SCREEN_CONDITIONS = ["baseline", "viewport_360_input_touch", "colorScheme_dark", "lang_ko", "lang_pseudo", "motion_reduce", "gpu_none"];
 
 const sh = (cmd, cmdArgs, cwd, extra = {}) => execFileSync(cmd, cmdArgs, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024, shell: process.platform === "win32" && cmd === "pnpm", ...extra });
-/** A child process as a promise, so several runs can work at once. */
-function run(cmd, cmdArgs, { cwd, input, env, timeout = 60 * 60 * 1000 } = {}) {
-  return new Promise((resolvePromise) => {
-    const child = spawn(cmd, cmdArgs, { cwd, env: env ?? process.env, stdio: ["pipe", "pipe", "pipe"], shell: process.platform === "win32" && cmd === "pnpm" });
-    let stdout = "";
-    let stderr = "";
-    child.on("error", (error) => { stderr += error.message; });
-    child.stdin.on("error", (error) => { stderr += error.message; });
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (d) => (stdout += d));
-    child.stderr.on("data", (d) => (stderr += d));
-    const timer = setTimeout(() => child.kill(), timeout);
-    child.on("close", (status) => {
-      clearTimeout(timer);
-      resolvePromise({ status, stdout, stderr });
-    });
-    child.stdin.end(input ?? "");
-  });
-}
-
 /** `run`, failing on a non-zero exit, for setup steps that must succeed. */
 async function exec(cmd, cmdArgs, cwd) {
   const res = await run(cmd, cmdArgs, { cwd, timeout: 20 * 60 * 1000 });
   if (res.status !== 0) throw new Error(`${cmd} ${cmdArgs.join(" ")} exited ${res.status}: ${res.stderr.trim().split(/\r?\n/).slice(-3).join(" ")}`);
   return res.stdout;
-}
-
-/** At most `n` holders at a time; waiters are served in the order they asked. */
-function semaphore(n) {
-  let free = n;
-  const waiting = [];
-  return {
-    acquire: () => (free > 0 ? (free--, Promise.resolve()) : new Promise((r) => waiting.push(r))),
-    release: () => (waiting.length ? waiting.shift()() : free++),
-  };
 }
 
 const log = (...m) => console.log(`[${new Date().toLocaleTimeString()}]`, ...m);
@@ -166,29 +132,10 @@ async function preflight() {
   if (version.status !== 0) throw new Error("claude (Claude Code) is not on PATH.");
 }
 
-/**
- * An empty config folder for one run (no memory, CLAUDE.md, plugins or skills of yours), with your login
- * file in it when --use-login is on. Returns a function that removes the login again; if the run
- * refreshed the token, it is written back to your login first (only when your login has not changed
- * meanwhile), so a rotated refresh token does not log you out.
- */
-function isolatedConfig(dir) {
-  mkdirSync(dir, { recursive: true });
-  if (!useLogin) return () => {};
-  const copy = join(dir, ".credentials.json");
-  copyFileSync(LOGIN_FILE, copy);
-  const original = readFileSync(LOGIN_FILE);
-  const copied = readFileSync(copy);
-  return () => {
-    if (!existsSync(copy)) return;
-    const after = readFileSync(copy);
-    if (!after.equals(copied)) {
-      if (parallel > 1) log(`warning: a run refreshed the login while ${parallel} ran at once; if later runs fail to sign in, rerun with --concurrency 1`);
-      if (readFileSync(LOGIN_FILE).equals(original)) writeFileSync(LOGIN_FILE, after);
-    }
-    rmSync(copy, { force: true });
-  };
-}
+const isolatedConfig = (dir) => isolated(dir, {
+  useLogin,
+  onRefresh: () => { if (parallel > 1) log(`warning: a run refreshed the login while ${parallel} ran at once; if later runs fail to sign in, rerun with --concurrency 1`); },
+});
 
 /** How long the login's access token stays valid, in ms; 0 when it cannot be read. Reads the expiry only. */
 function loginValidFor() {

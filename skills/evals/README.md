@@ -1,6 +1,6 @@
 # Skill evals
 
-[Paired rule probes](pairs/README.md) compare generated interactions with a fixed API catalog and check decisions from supplied evidence. Use the project workflow below for open-ended tasks with tool access.
+[Paired rule probes](pairs/README.md) compare generated interactions with a fixed API catalog and check decisions from supplied evidence. Use the project workflow below for open-ended tasks with tool access. The [diversity benchmark](diversity/README.md) builds pages with different jobs in an empty project and measures how alike they come out.
 
 The format check (`lintSkills`, run by `pnpm test`) proves a skill is well formed. It cannot prove the skill makes an agent's work better. These evals do that: the same prompt, run several times under each configuration, scored the same way.
 
