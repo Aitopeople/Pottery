@@ -17,7 +17,7 @@ What would this product hand me, and why should I believe it?
 
 ## Frame
 
-`LandingFrame` holds the header over the first screen, the closing, the footer and the page's colors. The first screen is two columns from `lg`: the headline on the left, the sheet on the right. Below that the sheet follows the headline. There is no canvas on this page; the sheet is the picture.
+`LandingFrame` holds the header over the first screen, the closing, the footer and the page's colors. The first screen is two columns from `lg`: the headline on the left, the sheet on the right. Below that the sheet follows the headline. There is no canvas on this page; the sheet is the picture. The header and the closing are drawn only when `content.ts` has them. Without a header, reduce the first section's `pt-3xl` and `mt-2xl`, which leave room for it.
 
 ## Parts
 
@@ -30,13 +30,13 @@ What would this product hand me, and why should I believe it?
 
 | Context | content.ts | Example here | Required |
 | --- | --- | --- | --- |
-| The product's name and where it links | `brand` | Proofsheet | Yes |
+| The product's name and where it links | `brand` | Proofsheet | No |
 | The page's own color tokens and whether it holds one scheme | `theme` | Butter and crust, light and dark | No |
-| The header's one link | `nav` | Try it free | Yes |
+| The header's one link | `nav` | Try it free | No |
 | The headline around the live number, and the action | `hero` | Tomorrow: 84 salt rolls | Yes |
 | The output: its rows, the lead row and what the switch changes | `sheet` | Five breads, rain forecast | Yes |
 | The terms that add up to the lead number | `reasons` | 81 + 3 − 8 | No |
-| The last words and the same action again | `closing` | Have the sheet ready before you mix | Yes |
+| The last words and the same action again | `closing` | Have the sheet ready before you mix | No |
 | What the law and visitors expect at the bottom | `footer` | Privacy, contact | Yes |
 
 ## Composition

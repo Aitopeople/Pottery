@@ -1,8 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createFormat } from "@/lib/format";
 import { renderStory, type StoryModule } from "../../test/stories.tsx";
+import { LandingFrame } from "../shared/parts/LandingFrame";
 import { contentIn } from "./content";
 import * as stories from "./page.stories";
 
@@ -37,6 +38,15 @@ describe("landing-output", () => {
   it("offers the hero's action again at the end, as links", () => {
     renderStory(mod, "Default");
     const actions = screen.getAllByRole("link", { name: content.hero.action.label });
-    expect(actions.map((a) => a.getAttribute("href"))).toEqual([content.hero.action.href, content.closing.action.href]);
+    expect(actions.map((a) => a.getAttribute("href"))).toEqual([content.hero.action.href, content.closing?.action.href]);
+  });
+
+  it("leaves out the header and the closing when the page opens and ends its own way", () => {
+    const { container } = render(<LandingFrame content={{ theme: { page: "own", scheme: "dark" }, footer: content.footer }}><h1>Own</h1></LandingFrame>);
+    expect(screen.queryByRole("banner")).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(screen.getByRole("main").className).toBe("");
+    expect(screen.getByRole("contentinfo")).toBeTruthy();
+    expect(container.querySelector('[data-page-theme="own"][data-color-scheme="dark"]')).toBeTruthy();
   });
 });

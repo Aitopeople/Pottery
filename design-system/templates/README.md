@@ -576,7 +576,8 @@ the password again before a refund (does not).
 
 All four declare `surface: "marketing"`. They are pages people arrive at, so they use `LandingFrame`
 (`shared/parts/LandingFrame.tsx`) instead of `PageShell`: a header over the first screen, the sections, a closing that
-repeats the hero's action, and a footer. The page's `content` extends `LandingContent` (`shared/parts/landing.ts`).
+repeats the hero's action, and a footer. The header and the closing are drawn only when the content has `brand` or `nav`
+and `closing`: a page that opens or ends its own way leaves them out and keeps the page theme, scheme and popups. The page's `content` extends `LandingContent` (`shared/parts/landing.ts`).
 
 - `content.theme.colors` sets color tokens on the page's root element, so components and effects inside it follow and
   the rest of the product does not. Components take no color props for it. A product whose theme already has these

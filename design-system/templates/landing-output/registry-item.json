@@ -41,13 +41,13 @@
       ],
       "parts": {"WorkSheet": "required", "ReasonSum": "optional"},
       "context": [
-        { "key": "brand", "required": true, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
+        { "key": "brand", "required": false, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
         { "key": "theme", "required": false, "en": "The page's own color tokens and whether it holds one scheme", "ko": "이 페이지만 쓰는 색 토큰과 한 가지 테마로 고정할지" },
-        { "key": "nav", "required": true, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
+        { "key": "nav", "required": false, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
         { "key": "hero", "required": true, "en": "The headline around the live number, and the action", "ko": "숫자가 들어가는 제목과 행동" },
         { "key": "sheet", "required": true, "en": "The output: its rows, the lead row and what the switch changes", "ko": "결과물의 행, 제목에 쓸 행, 스위치가 바꾸는 값" },
         { "key": "reasons", "required": false, "en": "The terms that add up to the lead number", "ko": "그 숫자를 이루는 항목" },
-        { "key": "closing", "required": true, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
+        { "key": "closing", "required": false, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
         { "key": "footer", "required": true, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
       ],
       "sampleTerms": ["Proofsheet", "salt roll", "ciabatta", "dough", "반죽표", "소금빵", "치아바타", "빵집"]

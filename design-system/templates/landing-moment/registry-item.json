@@ -44,14 +44,14 @@
       ],
       "parts": {"MomentChart": "required", "Water": "example", "RisingScene": "optional", "WeekList": "optional"},
       "context": [
-        { "key": "brand", "required": true, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
+        { "key": "brand", "required": false, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
         { "key": "theme", "required": false, "en": "The page's own colors and title font, and whether it holds one scheme", "ko": "이 페이지만 쓰는 색과 제목 서체, 한 가지 테마로 고정할지" },
-        { "key": "nav", "required": true, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
+        { "key": "nav", "required": false, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
         { "key": "hero", "required": true, "en": "The moment as an instruction, and the action", "ko": "시점을 말하는 제목과 행동" },
         { "key": "chart", "required": true, "en": "The hours shown, the value at each hour and the two marks", "ko": "보여 줄 시간대, 시각마다의 값, 표시할 두 시점" },
         { "key": "scene", "required": false, "en": "What happens after the moment, in order", "ko": "그 시점 뒤에 순서대로 벌어지는 일" },
         { "key": "week", "required": false, "en": "The answer for the next days", "ko": "앞으로 며칠의 답" },
-        { "key": "closing", "required": true, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
+        { "key": "closing", "required": false, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
         { "key": "footer", "required": true, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
       ],
       "sampleTerms": ["Turn of Tide", "Sol Island", "flats", "tide", "물때", "솔섬", "갯벌", "갯골"]

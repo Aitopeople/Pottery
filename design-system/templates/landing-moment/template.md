@@ -17,7 +17,7 @@ When do I have to act, and what happens if I don't?
 
 ## Frame
 
-`LandingFrame` holds the header, the closing, the footer and the page's colors. The hero is one screen: the curve fills it and the headline stands in the dip. On a narrow screen the curve keeps to the lower two fifths and the headline stays above it. On a tall screen the curve keeps its shape at the bottom. The scene after it pins while its steps pass; under reduced motion it is a list with the last picture.
+`LandingFrame` holds the header, the closing, the footer and the page's colors. The hero is one screen: the curve fills it and the headline stands in the dip. On a narrow screen the curve keeps to the lower two fifths and the headline stays above it. On a tall screen the curve keeps its shape at the bottom. The scene after it pins while its steps pass; under reduced motion it is a list with the last picture. The header and the closing are drawn only when `content.ts` has them. Without a header, reduce the first section's `pt-3xl`, which leaves room for it.
 
 ## Parts
 
@@ -32,14 +32,14 @@ When do I have to act, and what happens if I don't?
 
 | Context | content.ts | Example here | Required |
 | --- | --- | --- | --- |
-| The product's name and where it links | `brand` | Turn of Tide | Yes |
+| The product's name and where it links | `brand` | Turn of Tide | No |
 | The page's own colors and title font, and whether it holds one scheme | `theme` | Deep water and dry sand, light and dark, a calm serif title | No |
-| The header's one link | `nav` | Find my flats | Yes |
+| The header's one link | `nav` | Find my flats | No |
 | The moment as an instruction, and the action | `hero` | Turn back by 1:45 | Yes |
 | The hours shown, the value at each hour and the two marks | `chart` | 10:20 to 18:20, low water at 2:20 | Yes |
 | What happens after the moment, in order | `scene` | 1:45, 2:20, 3:05 | No |
 | The answer for the next days | `week` | Six days at one place | No |
-| The last words and the same action again | `closing` | Set the alert before you walk out | Yes |
+| The last words and the same action again | `closing` | Set the alert before you walk out | No |
 | What the law and visitors expect at the bottom | `footer` | Example notice, privacy, contact | Yes |
 
 ## Composition

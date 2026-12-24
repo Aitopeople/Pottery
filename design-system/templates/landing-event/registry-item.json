@@ -43,14 +43,14 @@
       ],
       "parts": {"EventDetails": "required", "PlateScene": "example", "DayPlan": "optional"},
       "context": [
-        { "key": "brand", "required": true, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
+        { "key": "brand", "required": false, "en": "The product's name and where it links", "ko": "제품 이름과 연결할 곳" },
         { "key": "theme", "required": false, "en": "The page's own colors and title font, and whether it holds one scheme", "ko": "이 페이지만 쓰는 색과 제목 서체, 한 가지 테마로 고정할지" },
-        { "key": "nav", "required": true, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
+        { "key": "nav", "required": false, "en": "The header's one link", "ko": "머리글에 놓을 링크 하나" },
         { "key": "hero", "required": true, "en": "What people take from the day, and the action", "ko": "그날 얻어 가는 것과 행동" },
         { "key": "details", "required": true, "en": "Date, place and price", "ko": "날짜, 장소, 참가비" },
         { "key": "steps", "required": false, "en": "The making of the picture, in order", "ko": "그림이 만들어지는 순서" },
         { "key": "day", "required": false, "en": "The day's plan with times", "ko": "시각이 적힌 하루의 순서" },
-        { "key": "closing", "required": true, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
+        { "key": "closing", "required": false, "en": "The last words and the same action again", "ko": "마지막 한마디와 같은 행동" },
         { "key": "footer", "required": true, "en": "What the law and visitors expect at the bottom", "ko": "맨 아래에 있어야 할 안내와 링크" }
       ],
       "sampleTerms": ["Twotone Press", "risograph", "January 9", "두색 인쇄소", "리소그래프", "망원동", "1월 9일"]

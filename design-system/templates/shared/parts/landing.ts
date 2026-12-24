@@ -18,12 +18,13 @@ export interface LandingTheme {
 
 /** What every landing page says around its own sections. */
 export interface LandingContent {
-  brand: LandingLink;
+  /** The product's name in the header. Without `brand` and `nav` there is no header: the page opens its own way. */
+  brand?: LandingLink;
   /** The one link in the header. */
-  nav: LandingLink;
+  nav?: LandingLink;
   theme: LandingTheme;
-  /** The page's last words: the hero's action again, once the reader has seen why. */
-  closing: { title: string; text: string; action: LandingLink };
+  /** The page's last words: the hero's action again, once the reader has seen why. Leave it out when a section ends the page. */
+  closing?: { title: string; text: string; action: LandingLink };
   footer: { note: string; links: LandingLink[] };
 }
 
