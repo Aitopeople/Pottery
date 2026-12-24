@@ -304,7 +304,7 @@ The table lists the skills in this repository. `pottery init` installs the skill
 | `pottery-copy` | knowledge | How every string is worded in Korean and English, in the design system's voice (`copy.json`); values through `@/lib/format` and `josa()` |
 | `pottery-immersive` | knowledge | Chooses catalog effects and scroll or pointer interactions for a page, checks their cost against the page budget, and inspects the rendered filmstrip |
 | `pottery-shape` | procedure | A request → a brief in words (the job, a fixed time budget, a breadboard, the states, what is not being done); stops for your approval |
-| `pottery-variants` | procedure | Compares views that differ on one design question, shows each with screenshots, and waits for you to choose |
+| `pottery-variants` | procedure | Compares views that differ on one design question, or three whole directions for a landing page that has none, shows each with screenshots, and waits for you to choose |
 | `pottery-extend` | procedure | Documents a missing part and its uses, then asks you to choose among reusing what exists, a one-off, a product recipe or a design-system change |
 | `pottery-build` | procedure | Approved brief, Figma frame, image or description → a screen from a template or registry components; every design value maps to a token or becomes a question |
 | `pottery-states` | procedure | Every state off the normal path as its own story with realistic worst-case data, checked with `pottery verify` |

@@ -1,6 +1,6 @@
 # Axes
 
-An axis is the one dimension the variants differ on. Everything else is the same in all of them: the brief, the data, the frame, the copy, the tokens (on the mood axis, all but the draft theme). Name the axis and the question it answers before building (`pottery-variants` V1).
+A landing or campaign page with no direction yet starts with [exploring](exploring.md), not with an axis. An axis is the one dimension the variants differ on. Everything else is the same in all of them: the brief, the data, the frame, the copy, the tokens (on the mood axis, all but the draft theme). Name the axis and the question it answers before building (`pottery-variants` V1).
 
 | Axis | What changes | What stays | Three positions, for example |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ An axis is the one dimension the variants differ on. Everything else is the same
 - **Good when**: the person asks to compare moods, or the brief leaves the look open and the structure is settled.
 - **Positions**: one draft theme per variant, made of what the dashboard's Theme screen offers. Write each draft's values in variants.md. Build the view once, preview it under one draft at a time on the Theme screen, capture it and discard the draft before the next. Apply nothing before the choice, and write no value into the screen.
 - **Not when**: one token's value is the question (`pottery` P4), or one app screen should look different from the rest. A theme changes every screen; say so with the variants.
-- **One landing or campaign page**: each draft is a page theme (`pottery` P4), with one story per draft instead of the Theme screen. `pottery verify` sees them all. Keep the chosen file, delete the others and run `pottery tokens build` again.
+- **One landing or campaign page** whose direction is chosen: each draft is a page theme (`pottery` P4), with one story per draft instead of the Theme screen. `pottery verify` sees them all. Keep the chosen file, delete the others and run `pottery tokens build` again.
 - **The extra state**: the dark theme of each draft. For the product's theme `pottery verify` sees only the applied one, so check the view before the drafts, then apply the choice on the Theme screen and run it again. A draft below the contrast requirement cannot be applied: fix it before showing it.
 
 ## Not axes
