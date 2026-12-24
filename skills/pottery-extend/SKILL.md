@@ -25,7 +25,7 @@ A recipe here is a composition several screens of this product share, made of co
 
 - Try AppSurface for sticky headers, TabsList layout for wrapping and Select option descriptions before adding local CSS. Retest the consuming screen.
 
-- **E1** For a suspected gap, reuse `pottery` P1 results. Try another term or language if the role is still unclear. Read the closest specs and try `pottery-review` R1 and composition first. Record the searches and the specific missing behavior.
+- **E1** For a suspected gap, reuse `pottery` P1 results. Try another term or language if the role is still unclear. Read the closest specs and try `pottery-review` R1 and composition first. Record the searches and the specific missing behavior. A display-only drawing for one screen is no gap: `pottery` P1 lets the screen draw it from tokens. It comes here when a third screen needs it.
 - **E2** Name the gap: a part (no component does the job), a component variant or prop (the component exists), or a token (the value does not). A variant or token gap is never filled where the component is used (`pottery` P3, P4, P7): use what exists and write what is lost, or change the design system.
 - **E3** Count before choosing: this screen, other screens in the code, and the ledger. One or two uses make a one-off. The third use, or two with a third in an approved brief, makes a recipe.
 - **E4** A reusable visual or interaction need belongs in the design system, including a missing token, role, keyboard model or focus behavior. Apply `pottery` P13. Show the same API with different content or actions before promoting a product pattern to a shared component.

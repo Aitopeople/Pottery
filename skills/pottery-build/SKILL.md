@@ -32,15 +32,17 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 - **B5** Page templates are optional. Only inspect one if the user asks for a template or the target already uses it. For a requested search use `pottery find --kind template <purpose>`. Check `pottery info <name> --json` for fit, exclusions, context and required, optional and example parts. Follow Composition in `template.md` where available. Resolve conflicts before installing. Preserve its frame, remove unused sections and flows, and replace sample terms in the page, stories and any `content.ts`. Check the retained workflow under `pottery-states` ST7.
 - **B6** Before adding files or editing, check the request, agreed decisions and project sources. Ask once and wait only for missing roles, fields, business rules or persistence decisions that affect the result. Ask for field names, never credentials. Keep an existing demo simulated and report assumptions. Ask before real integration, irreversible action or an unresolved product decision.
 - **B7** Compare the item’s exports, props and composition with the installed code. Omit `--brief` when token references and editing details matter. Preview the requested items and dependencies with `pottery add <name> --dry-run` when available. Treat a retained dependency as a compatibility check. Compare its spec, project implementation and incoming use, preserve edits, then typecheck. Never use bulk overwrite to fix a mismatch. Choose installed text and shadow roles by purpose. Check portal order independently of visual depth.
-- **B8** Pick alignment by what people compare. For independent cards use natural height. For a shared action edge use `CardGroup align="footer"`. For peer values use `CardGroup align="compare"` with direct Card children, CardHeader containing CardTitle and optional CardDescription, then CardContent and optional CardFooter. Use StatGroup for metrics. Test unequal titles, omitted slots and single-column flow. Avoid fixed text heights, blank fillers and clipping. For a constrained value, fit the parent’s inner width. Let the grid shrink and wrap grouped numbers with their sign and unit. Keep the full value available.
+- **B8** Pick alignment by what people compare. For independent cards use natural height. For a shared action edge use `CardGroup align="footer"`. For peer values use `CardGroup align="compare"` with direct Card children, CardHeader containing CardTitle and optional CardDescription, then CardContent and optional CardFooter. StatGroup suits several measures of similar weight. When one of them is the answer, give it the lead under B11 and keep the others smaller.
 - **B9** Choose one vertical scroll owner per task. Constrain the viewport with a shrinkable track. In a document page whose length changes, opt into `scrollbarGutter="stable"` on PageShell. Keep horizontal tables local. Open overlays in the same window, check content width with and without the scrollbar, then follow `pottery-a11y` A15.
 - **B10** Keep the first heading and action in the DOM while the shader loads. Measure compressed bytes and first visible draw on the same fixture before and after. Check the importing page after remount. For decorative motion, choose the smallest surface that serves the interaction. Check a real input in its parent. Keep copy and pause controls out of the moving layer.
+- **B11** For a new or reshaped page people work in, write one sentence before choosing parts: what must they know or do first? Let it decide the layout. Put that answer first and make it the largest thing on the page. A dashboard is usually made of cards, charts and tables: take the ones the answer needs, and none is required. Use the product’s sidebar when it has one; do not add one for a single page. Choose the form of each part from its data with [data forms](references/data-forms.md). A structure the user chose, or a template used under B5, comes first.
+- **B12** Whatever the layout, keep its content whole. Test unequal titles, omitted slots and single-column flow. Avoid fixed text heights, blank fillers and clipping. For a constrained value, fit the parent’s inner width. Let the grid shrink and wrap grouped numbers with their sign and unit. Keep the full value available.
 
 - Keep column order and meaning with the caller. Set density separately from layout. Use inset inside a flush card, outlined for a standalone frame, quiet for an unshaded header. Give each edge one owner.
 
 ## Steps
 
-1. **Parts.** Resolve B6. Map the task to components under `pottery` P1–P2 and P13. In `.pottery/work/<task>/values.md` record Parts (role, component and install status), Context (required inputs and sources) and Values. Add Template (fit, context and dropped sections) only when using one under B5.
+1. **Answer and parts.** Resolve B6. For a page under B11, write its sentence and sketch the layout from it before looking for parts. Then map the task to components under `pottery` P1–P2 and P13. In `.pottery/work/<task>/values.md` record Answer (the B11 sentence, when it applies), Parts (role, component or “drawn”, and install status), Context (required inputs and sources) and Values. Add Template (fit, context and dropped sections) only when using one under B5.
 2. **Values.** For each distinct unmapped design value, run `pottery find --value <value>`. Add a word for what it styles when the answer is ambiguous (`pottery find padding --value 16px`). Write each under "Values" in values.md: source value, token, difference. Apply B1 and ask.
 3. **Install.** Import compatible installed components. Use `pottery add` only for missing parts, then install the packages it prints. Check for changes to shared dependencies and include their consumers in verification.
 4. **Assemble.** Use documented props and variants, B3 for layout, B4 for data, `pottery-copy` in each shipped language and `pottery-motion` for motion. Record each main boundary’s purpose and variant under P11. Trace required values through the rendered screen. Cover action states with `flow` stories under `pottery-states` ST6. Check what applies.
@@ -54,18 +56,19 @@ The rules for writing the code are in `pottery`; the floor every screen meets is
 
 ## Done when
 
-- Every part is a registry component, or the user decided what it is.
+- Every part is a registry component, a display-only drawing made from tokens (`pottery` P1), or something the user decided.
 - Every value is a token, or the user answered the question about it.
 - `pottery check` has no errors and no new warnings in the files you touched, and the typecheck passes.
 - `pottery verify` on the affected targets has no errors, and the screenshots were inspected or assigned under step 6.
-- `.pottery/work/<task>/values.md` lists the parts, context and values, with template details only if used.
+- `.pottery/work/<task>/values.md` lists the answer (B11), parts, context and values, with template details only if used.
 
 ## Before you finish
 
 | Look for | Fix |
 | --- | --- |
 | A `div` tree doing what a registry component does (a table, tabs, a menu, a dialog) | The component (`pottery` P1) |
-| A part with no registry match and no recorded decision | Follow `pottery-extend` and record the user's choice under Parts in values.md (step 1) |
+| A control or shared part with no registry match and no recorded decision | Follow `pottery-extend` and record the user's choice under Parts in values.md (step 1) |
+| The answer is the same size as every other number, or a card, chart or table is there only because dashboards have one | Give the answer the lead and drop the rest (B11) |
 | A source value written straight into a class: `p-[`, `gap-[`, `w-[`, `text-[`, `rounded-[` | Its token from values.md (B1) |
 | `div`s with `flex`, `grid` and `gap-*` classes for page layout | Stack, Flex, Grid or Container (B3) |
 | Lorem ipsum, "Item 1", "Test", `example@example.com`, `1000` without formatting | Realistic data and `@/lib/format` (B4) |

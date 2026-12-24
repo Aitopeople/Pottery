@@ -54,6 +54,7 @@ All packages (`@ptry/cli`, `@ptry/core`, `@ptry/dashboard`, `@ptry/design-system
 - The billing and members pages, the invite dialog and the remove dialog no longer start with the previous content for one render. Shipped React code is checked with React's own lint rules (`pnpm lint`).
 - `pottery verify` renders immersive stories on a 2× screen as well, and its messages and the dashboard's follow the chosen language, with Korean particles that fit the name before them.
 - The skills no longer contradict each other or the checks on expressive effects, looping motion, edits to installed files and WebGL budgets. An expressive result the person clearly asked for is allowed. For a landing page the immersive skill now asks for four lines of direction before any code: a fact, a place, a lead and the values that follow.
+- The skills leave more of the layout of work screens to the content. `pottery-build` asks for one sentence before any parts: what must the person know or do first? That answer leads the page and may use a display size. A dashboard is usually made of cards, charts and tables, but none is required, and a new reference suggests a form for each kind of data. A display-only picture that no component covers can be drawn from tokens without asking; controls, new tokens and shared parts still go to `pottery-extend`. Rules against clipping, broken wrapping and double scrolling are unchanged.
 
 ## 0.7.3 — Unreleased
 
