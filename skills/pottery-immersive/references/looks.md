@@ -40,7 +40,7 @@ For a brief highlight on a control, place `<EdgeGlint />` as a direct child of t
 
 ## Looks the catalog does not make yet
 
-These need a block the catalog lacks. Offer the closest stack, or write the missing block as a custom effect (SKILL.md, "When the catalog does not have it"); or use an outside library that does it better (I6).
+These need a block the catalog lacks. Offer the closest stack, or write the missing block as a custom effect ([custom effects](custom-effects.md)); or use an outside library that does it better (I6).
 
 | Look | Missing | Closest with the catalog |
 | --- | --- | --- |

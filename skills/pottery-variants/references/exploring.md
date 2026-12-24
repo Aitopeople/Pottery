@@ -1,25 +1,25 @@
 # Exploring directions
 
-For a marketing page (`pottery` P4) whose direction is open (`pottery-variants` V10). Build three directions that differ in everything the eye meets and in nothing the reader is told. The person answers one question: which one looks like this product?
+For a page whose direction is open (`pottery-variants` V10), most often one that shows the brand. Build three directions that differ in everything the eye meets and in nothing the reader is told. The person answers one question: which one looks like this product?
 
 | The same in all three | Different in each |
 | --- | --- |
-| The facts and numbers, from one `fixtures.ts` | The lead (`pottery-immersive` I0) |
+| The facts and numbers, from one `fixtures.ts` | The lead (`pottery-direction` D3, D7) |
 | What the copy claims | The structure: how the first screen is composed, the order of the sections, how the page opens and ends |
-| What each action does and where it leads | The title font (I10) |
+| What each action does and where it leads | The title font (D8), on a page that shows the brand |
 | Access, reduced motion and the narrow screen | The page theme: palette and light or dark |
 | Colors and fonts the brand has settled | Whatever of those the brand leaves open |
 
 ## Before any code
 
 1. **Facts first.** Collect what only this product can say from the product, the brief and the person, and write it in `fixtures.ts`. Do not open a landing template or another product's finished page yet; this product's own screens are a source. Three directions thought up beside one example are that example three times.
-2. **Three leads.** Write the four lines of I0 for each direction, each with a lead of its own. The three kinds of candidate in I0 are a start. Replace one a competitor could also use with another that carries the fact.
+2. **Three leads.** Write the four lines of `pottery-direction` D1 for each direction, each with a lead of its own. The three kinds of candidate in D7 are a start. Replace one a competitor could also use with another that carries the fact.
 3. **Three structures.** For each direction write one sentence on what stands where on the first screen, and the sections in order. Compare the three. Mirroring a layout or renaming a section is not a difference: if two share a composition or an order, rework one now.
 4. **Record.** Copy [the template](directions-template.md) to `.pottery/work/<task>/variants.md` and fill it in, with when each direction wins and what it gives up (V3).
 
 ## Build and check
 
-- Work in `src/variants/<task>/` and list it under `surfaces.marketing` until the choice (`pottery-variants` steps 5 and 9).
+- Work in `src/variants/<task>/` (`pottery-variants` step 4). When the page shows the brand, list the folder under `surfaces.marketing` until the choice.
 - One view and one story per direction, named for its lead (`paper-stack.tsx`, `PaperStack`). Import the title font in the view's own file. Give each story `tags: ["reflow"]`, and `"immersive"` too when it has an effect or an `ArtStage`.
 - One page theme per direction, `pottery/themes/<task>-<lead>.json`, on the view's root as `data-page-theme`. Run `pottery tokens build` once for all three.
 - Give each direction its own opening and ending. A shared header, closing or frame makes three pages look like one.
@@ -29,4 +29,4 @@ For a marketing page (`pottery` P4) whose direction is open (`pottery-variants` 
 
 ## After the choice
 
-Delete the other views, their page themes and the font packages only they used, and run `pottery tokens build` again. Now read a landing template, for how it handles the narrow screen, reduced motion and the fallback (`pottery-immersive`, “Finished pages to read”). Before a later comparison writes a new `variants.md`, rename this record to `directions.md`. From there a comparison changes one axis (V1), and its rounds are counted anew (V8).
+Delete the other views, their page themes and the font packages only they used, and run `pottery tokens build` again. For a landing page, now read a landing template for how it handles the narrow screen, reduced motion and the fallback (`pottery-immersive`, “The stack”). Before a later comparison writes a new `variants.md`, rename this record to `directions.md`. From there a comparison changes one axis (V1), and its rounds are counted anew (V8).

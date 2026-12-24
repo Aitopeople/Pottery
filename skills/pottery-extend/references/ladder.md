@@ -30,6 +30,23 @@ Four rungs. What separates them is how far the use reaches and whether a new loo
 
 The gates a component must meet are whatever `pottery maturity <name>` reports for it. Read them from the command, not from memory.
 
+## Doing each rung
+
+- **Use what exists.** Pick the candidate that preserves the person's action. Compare whether the choices stay visible, how many actions it takes and what the keyboard does. For a short scale with one visible choice, look at radio and single-select toggle groups.
+- **Product token.** Declare a new name in the `@theme` of the stylesheet `styles.global` names, after the Pottery import, and use its utility.
+- **One-off.** Start from the closest component with `pottery add button --as status-button`. The copy is the product's own: not in `pottery.lock`, never touched by `pottery add`. Move the file and its story next to the screen, keep their provenance comments and fix the story's import. Run `pottery check` and `pottery verify` on its story.
+- **Recipe.** Write the file and stories the table names. A motion or interaction piece follows the design system's recipe contract and `pottery-motion`.
+- **Design-system component.** A story for each variant and state, the spec in English and Korean, a registry item (experimental, an owner the user names), a keyboard test when interactive, new tokens through `pottery tokens build`. Then `pottery registry build`, `pottery maturity <name>` until its machine gates pass, and `pottery add <name>` in the product.
+- **Proposal.** Copy [the proposal template](proposal-template.md) to `.pottery/work/<task>/proposal-<name>.md`, then go on with a lower rung.
+
+## Checking a shared change
+
+- Compile an unchanged caller, another field order and an invalid case. Record dependencies, bundle change and fallback.
+- Try the same long content in the part and in one screen that imports it. Name callers the verify plan cannot see.
+- Before local CSS, try AppSurface for sticky headers, the TabsList layout for wrapping and Select option descriptions. In a custom table cell keep header and value alignment paired.
+- For content that must stay inside a custom container's padding, put `data-pottery-contain` on it in the story.
+- A held dependency is fixed by the smallest safe change its blocker names, never by overwriting the team's module.
+
 ## Exceptions
 
 `pottery-review` R2 says which ones need the user's agreement and reason.

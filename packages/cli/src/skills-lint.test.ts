@@ -28,6 +28,20 @@ it.each(["SKILL.md", "SKILL.ko.md"])("keeps component lookup independent of page
   }
 });
 
+it("keeps the skills short enough to read together", () => {
+  const words = lintSkills(join(repo, "skills"), { commands: {} }).skills.map(({ name }) => readFileSync(join(repo, "skills", name, "SKILL.md"), "utf8").split(/\s+/).filter(Boolean).length);
+  expect(words.reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(10_000);
+});
+
+/** A page's frame is the project's choice: no skill may make one of these a requirement again. */
+it.each(["SKILL.md", "SKILL.ko.md"])("leaves the page's composition open in %s", file => {
+  const read = (skill: string) => readFileSync(join(repo, "skills", skill, file), "utf8");
+  expect(read("pottery")).toContain("pottery-direction");
+  expect(read("pottery-build")).toMatch(/\*\*B3\*\*.*(Semantic HTML|시맨틱 HTML)/);
+  expect(read("pottery-build")).toMatch(/\*\*B5\*\*.*(optional examples|선택해서 보는 예시)/);
+  expect(read("pottery-review")).toMatch(/PageShell.*(is not a defect|결함이 아니)/);
+});
+
 describe.runIf(existsSync(bin))("the skills in this repository", () => {
   const context = (input: string) => execFileSync(process.execPath, [join(repo, "packages/cli/skills/pottery/scripts/context.mjs")], { input, encoding: "utf8" });
 
@@ -62,6 +76,6 @@ describe.runIf(existsSync(bin))("the skills in this repository", () => {
     expect(commands.init).toContain("--no-skills");
     const { skills, problems } = lintSkills(join(repo, "skills"), { commands });
     expect(problems).toEqual([]);
-    expect(skills.map((s) => s.name)).toEqual(expect.arrayContaining(["pottery", "pottery-a11y", "pottery-build", "pottery-copy", "pottery-extend", "pottery-flow", "pottery-immersive", "pottery-motion", "pottery-review", "pottery-shape", "pottery-states", "pottery-variants"]));
+    expect(skills.map((s) => s.name)).toEqual(expect.arrayContaining(["pottery", "pottery-a11y", "pottery-build", "pottery-copy", "pottery-direction", "pottery-extend", "pottery-flow", "pottery-immersive", "pottery-motion", "pottery-review", "pottery-shape", "pottery-states", "pottery-variants"]));
   });
 });

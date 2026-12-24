@@ -1,6 +1,6 @@
 # Axes
 
-A landing or campaign page with no direction yet starts with [exploring](exploring.md), not with an axis. An axis is the one dimension the variants differ on. Everything else is the same in all of them: the brief, the data, the frame, the copy, the tokens (on the mood axis, all but the draft theme). Name the axis and the question it answers before building (`pottery-variants` V1).
+A page with no direction yet starts with [exploring](exploring.md), not with an axis. These axes refine a chosen direction. An axis is the one dimension the variants differ on. Everything else is the same in all of them: the brief, the data, the frame, the copy, the tokens (on the mood axis, all but the draft theme). Name the axis and the question it answers before building (`pottery-variants` V1).
 
 | Axis | What changes | What stays | Three positions, for example |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ A landing or campaign page with no direction yet starts with [exploring](explori
 
 - **The question**: what must this person notice first?
 - **Good when**: the screen has several things that could lead (work waiting, totals, recent changes) and the brief's "Done means" does not rank them.
-- **Positions**: change the order and which part gets the heading level, the primary button or the top of the page. One primary action per variant.
+- **Positions**: change the order and which part gets the heading level, the primary button or the top of the page. One main action per decision.
 - **Not when**: the difference would be a color or a weight. Emphasis here is position and hierarchy; color and type belong to the theme.
 - **The extra state**: the day the leading part is empty (nothing waiting, no changes). A lead that is often empty is a weak lead.
 
@@ -38,7 +38,7 @@ A landing or campaign page with no direction yet starts with [exploring](explori
 
 - **The question**: where does this step happen, and what does the person keep in view while doing it?
 - **Good when**: an action needs input or a confirmation, and the brief does not say whether the person has to see the list while doing it.
-- **Positions**: in place (the row opens), over the page (a dialog), beside the page (a sheet). Each is a registry component used as its spec says.
+- **Positions**: in place (the row opens), over the page (a dialog), beside the page (a sheet). Overlays are registry components used as their specs say.
 - **Not when**: a component's spec settles it. A destructive action asks first in an alert dialog; that is not one of three options.
 - **The extra state**: the step open, reached by a story with a `flow` (`pottery-states` ST6).
 

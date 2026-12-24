@@ -16,9 +16,20 @@ When <situation>, I want to <motivation>, so I can <outcome>.
 - Device: <desktop / phone / both>, input: <pointer / touch / keyboard>
 - Languages it ships in: <ko, en>
 
+## What the design has to work with
+
+- Brand: <its character, and what is settled: name, logo, colors, fonts, voice>
+- Content: <what it is really like: how much text, which images exist, what the data looks like>
+- Place: <where and in what state of mind people meet it>
+- References: <links or files, and what is liked about each>
+- Impression to leave: <one or two words, and what they should not feel>
+- What should lead: <the thing people should meet first, or "your choice">
+
+Leave out nothing silently: write "open" where nobody knows yet.
+
 ## Time budget
 
-<Half a day / two days / a week>. If it does not fit, cut scope; do not move the budget.
+<Half a day / two days / a week>. If it does not fit, propose what to cut and ask; do not move the budget.
 
 ## Breadboard
 
@@ -50,6 +61,6 @@ Places, what can be done in each, and where it leads. Words only.
 
 ## Open questions
 
-For an open design choice, name the difference a person would experience between two workable options (where they start, what they see first or which steps they take). Carry the question into `pottery-variants` after approval. If the choice is settled, name what settles it.
+For an open design choice, name the difference a person would experience between two workable options (where they start, what they see first or which steps they take). It goes to the direction (`pottery-direction`), and to `pottery-variants` only when the person wants to compare. If the choice is settled, name what settles it.
 
 - <Question for the user, with the options if there are any>

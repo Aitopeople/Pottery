@@ -48,7 +48,7 @@ When do I have to act, and what happens if I don't?
 - `RisingScene` draws the example's ground and channel. For another product, redraw its picture and keep the steps, which say everything the picture shows.
 - When a wrong time can hurt someone, say on the page where the data comes from and what to follow instead.
 - The page's colors are a page theme, `pottery/themes/landing-moment.json`: they apply to this page, its effects and the popups it opens. Replace the example's values with the product's and run `pottery tokens build`, which stops when text contrast is too low. To use the product's theme instead, delete the file and `page` from `theme` in `content.ts`, then run the build again.
-- The title is set in Hahmlet, a serif for Korean and Latin whose calm suits an instruction people must trust. For another product find a face of its own (`pottery-immersive` I10). `page.tsx` imports the npm package that `pottery add` tells you to install.
+- The title is set in Hahmlet, a serif for Korean and Latin whose calm suits an instruction people must trust. For another product find a face of its own (`pottery-direction` D8). `page.tsx` imports the npm package that `pottery add` tells you to install.
 - Every name, number and time here is made up for the example. Publish only what the product can show or prove, and point the links at real routes.
 
 ## States

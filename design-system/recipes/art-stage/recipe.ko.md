@@ -52,7 +52,7 @@ const draw = ({ context: gl, color, signal }: ArtTools<WebGL2RenderingContext>):
 
 ## 쓸 때
 
-- 랜딩, 제품 소개, 캠페인 페이지의 주인공이 그 페이지만의 이미지일 때(`pottery-immersive` I0, I11).
+- 랜딩, 제품 소개, 캠페인 페이지의 주인공이 그 페이지만의 이미지일 때(`pottery-direction` D7, `pottery-immersive` I11).
 - 옆에 있는 조작에 답하는 그림.
 
 ## 쓰지 않을 때

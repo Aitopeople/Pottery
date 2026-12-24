@@ -47,7 +47,7 @@ Is this worth a day of mine, and what do I need to know to come?
 - `Overprint` draws the example's picture. Use another effect or a photo when the event is not about print, and keep one lead picture on the first screen.
 - Say the refund deadline and what the price includes before people ask.
 - The page's colors are a page theme, `pottery/themes/landing-event.json`: they apply to this page, its effects and the popups it opens. Replace the example's values with the product's and run `pottery tokens build`, which stops when text contrast is too low. To use the product's theme instead, delete the file and `page` from `theme` in `content.ts`, then run the build again.
-- The title is set in Black Han Sans, which suits printed ink. It covers Korean and Latin in one weight, so the theme sets `font-weight.title` to 400. For another event find a face of its own (`pottery-immersive` I10). `page.tsx` imports the npm package that `pottery add` tells you to install. Keep the title to two short lines so the print stays in view.
+- The title is set in Black Han Sans, which suits printed ink. It covers Korean and Latin in one weight, so the theme sets `font-weight.title` to 400. For another event find a face of its own (`pottery-direction` D8). `page.tsx` imports the npm package that `pottery add` tells you to install. Keep the title to two short lines so the print stays in view.
 - Every name, number and time here is made up for the example. Publish only what the product can show or prove, and point the links at real routes.
 
 ## States

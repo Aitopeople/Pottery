@@ -20,11 +20,11 @@ Brief: `.pottery/work/<task>/brief.md` (if there is one)
 
 | | A · <lead> | B · <lead> | C · <lead> |
 | --- | --- | --- | --- |
-| Fact | | | |
-| Place | | | |
+| Purpose: who comes, to do or feel what | | | |
+| Fact only this one can say | | | |
 | Lead | | | |
-| Values: title font, palette, scheme | | | |
-| First screen: what stands where | | | |
+| Layout: what stands where on the first screen | | | |
+| Character: title font, palette, images, motion | | | |
 | Sections in order | | | |
 | Opens and ends with | | | |
 | Wins when | | | |

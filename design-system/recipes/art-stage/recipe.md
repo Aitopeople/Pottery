@@ -52,7 +52,7 @@ const draw = ({ context: gl, color, signal }: ArtTools<WebGL2RenderingContext>):
 
 ## Use it
 
-- For the lead of a landing, product or campaign page when it is an image of the page's own (`pottery-immersive` I0, I11).
+- For the lead of a landing, product or campaign page when it is an image of the page's own (`pottery-direction` D7, `pottery-immersive` I11).
 - For a picture that answers a control beside it.
 
 ## When not to use
